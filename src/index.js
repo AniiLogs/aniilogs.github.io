@@ -3,7 +3,12 @@ import { commentsApi, commentsPath } from "./comments.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
-import { INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
+import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
+// A stored Interlink buff's name: the current name of the id the app matched, else the name it sent
+function interlinkBuffName(buff) {
+  const id = buff?.id === undefined || buff?.id === null ? "" : String(buff.id);
+  return INTERLINK_BUFF_NAMES[id] || String(buff?.name || "");
+}
 // A buff's full description (the owner, 29 Nov: on hover). A picked buff's text is its level's; a name the app read as
 // "A or B" (it couldn't tell them apart) gets both texts.
 function interlinkBuffText(name, level = null) {
@@ -2391,7 +2396,7 @@ async function battleHistory(env, discordId, params, { owner }) {
         players: withProfiles(parseJsonColumn(row.players_json), profiles, extra.lineup) || [],
         lineup: lineupWithLeads(seatedLineup(mergedLineup(publicLineup(extra.lineup), copies), parseJsonColumn(row.players_json)), extra.leads),
         // the buffs the party went in with (the leader picks them on the Party screen)
-        buffs: (parseJsonColumn(row.buffs_json) || []).slice(0, 12).map((buff) => ({ name: buff.name, ...(Number.isInteger(buff.level) ? { level: buff.level } : {}) })),
+        buffs: (parseJsonColumn(row.buffs_json) || []).slice(0, 12).map((buff) => ({ name: interlinkBuffName(buff), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}) })),
         newBests: Array.isArray(extra.newBests) ? extra.newBests.slice(0, 8) : null,
         hasEvidence: Boolean(row.evidence_key),
         hasBattleEvidence: Boolean(row.battle_evidence_key),
@@ -7436,8 +7441,8 @@ async function interlinkAniimoBoard(request, env) {
         boss: { id: String(row.bossId), name: interlinkBossName(list, row.bossId, row.bossName, row.cycle) },
         partySize: row.partySize,
         buffs: (parseJsonColumn(row.buffsJson) || []).slice(0, 12).filter((buff) => buff?.name)
-          .map((buff) => ({ name: String(buff.name).slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
-            ...(interlinkBuffText(buff.name, buff.level) ? { desc: interlinkBuffText(buff.name, buff.level) } : {}) })),
+          .map((buff) => ({ name: interlinkBuffName(buff).slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
+            ...(interlinkBuffText(interlinkBuffName(buff), buff.level) ? { desc: interlinkBuffText(interlinkBuffName(buff), buff.level) } : {}) })),
         weekBuffs: weekBuffs ? Object.fromEntries(Object.entries(weekBuffs).map(([kind, buff]) => [kind,
           { ...buff, ...(interlinkBuffText(buff.name) ? { desc: interlinkBuffText(buff.name) } : {}) }])) : null,
         // the kill time (a cleared run's time on the result screen) and the team's Avg DPS (Battle Data)
@@ -8050,9 +8055,12 @@ async function submissionEvidence(request, env, submissionId) {
       .filter((boss) => boss && Number.isInteger(boss.breaks) && boss.breaks >= 0 && boss.breaks <= 999)
       .map((boss) => ({ name: typeof boss.name === "string" ? boss.name.slice(0, 40) : null, breaks: boss.breaks }));
     const buffs = (parseJsonColumn(row.buffsJson) || []).slice(0, 12).filter((buff) => buff?.name)
-      .map((buff) => ({ name: String(buff.name).slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
-        ...(Number.isInteger(buff.floor) ? { floor: buff.floor } : {}),
-        ...(row.kind === "interlink_run" && interlinkBuffText(buff.name, buff.level) ? { desc: interlinkBuffText(buff.name, buff.level) } : {}) }));
+      .map((buff) => {
+        const name = row.kind === "interlink_run" ? interlinkBuffName(buff) : String(buff.name);
+        return { name: name.slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
+          ...(Number.isInteger(buff.floor) ? { floor: buff.floor } : {}),
+          ...(row.kind === "interlink_run" && interlinkBuffText(name, buff.level) ? { desc: interlinkBuffText(name, buff.level) } : {}) };
+      });
     // A best sent from the game's menu is proof of the score only: its picture is the menu, and the viewer shows it beside
     // the pictures of the player's best run of that boss and week (the owner, 7 Nov: the menu proof is added, it doesn't
     // replace the run's pictures). Runs a teammate's app sent count too, as on the boards, so the viewer shows the run the
