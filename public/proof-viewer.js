@@ -123,7 +123,11 @@
               p.nickname ? el("span", { class: "lb-party-lead-nick", text: nick(p), title: "The player's own name for this Aniimo" }) : null,
               level ? el("span", { class: "lb-party-lead-facts", text: level }) : null) : el("span", { class: "lb-party-none", text: "—" })),
             cell("With", el("span", { class: "lb-party-team", text: team.length ? team.join(", ") : "—" })),
-            dps ? cell("Avg DPS", Number.isFinite(p.avgDps) && p.avgDps > 0 ? el("span", { class: "lb-party-dps", text: number(p.avgDps) })
+            // and their Damage % (their share of the team's damage: their Avg DPS / the team's; the owner, 29 Nov: shown on
+            // every run, a team figure, so not on the Per Aniimo boards)
+            dps ? cell("Avg DPS", Number.isFinite(p.avgDps) && p.avgDps > 0 ? el("span", { class: "lb-party-dps" }, number(p.avgDps),
+              teamDps && p.avgDps <= teamDps * 1.005 ? el("small", { class: "lb-party-share", title: "Damage %: the player's share of the team's damage (their Avg DPS / the team's)",
+                text: ` · Damage ${(Math.min(1, p.avgDps / teamDps) * 100).toFixed(1)}%` }) : null)
               : el("span", { class: "lb-party-none", text: "Not captured", title: "No Battle Data card for this player came with the run" })) : null);
         })) : null,
       summary.length ? el("p", { class: "lb-party-summary" }, summary) : null);

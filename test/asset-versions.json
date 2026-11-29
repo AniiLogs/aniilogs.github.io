@@ -120,12 +120,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.28-buff-text",
-    "sha256": "9813647c6c927034be92098f5bd473cba0d31c7508f0fb7cadc09ffcdccf6a33"
+    "tag": "0.3.29-tight-rows",
+    "sha256": "72031afaa07b20ac102d8fa97172a67e53c5c28cef6d04e2ecccf1ec0aa30e93"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.49-damage-share",
-    "sha256": "b55e77372ec798c553f7def86f567d12c26f6db177b0508ca9a3d157a0361bc5"
+    "tag": "0.3.52-tight-rows",
+    "sha256": "7e73471d908bb98d8e09556cfffd08365776304e9992c56a28bba3fb8d012bdf"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -156,8 +156,8 @@
     "sha256": "bd161672132ae6482e14efe3131cc5e9ba40ab6efd3e48537b257b290eb11f40"
   },
   "proof-viewer.js": {
-    "tag": "0.2.14-buff-text",
-    "sha256": "cf3d38cc34313a45c7ee089b4ffcebd81a1c4f03dc96611b1ccc9c2793285f32"
+    "tag": "0.2.16-damage-pct",
+    "sha256": "d6bdfed11bc5bf4b10e6c5755b83db9ec0a8d3c8a054ec36ea3f2afae26a0a4a"
   },
   "run-checks.css": {
     "tag": "0.1.0",
