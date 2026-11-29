@@ -95,7 +95,7 @@ test("the boards page is wider on a wide screen and leaves the docked sidebar it
   assert.match(css, /@media \(min-width: 1644px\) \{\s*:root \{ --lb-page-width: max\(1180px, min\(1560px, 100vw - 464px\)\); \}\s*body \.site-sidebar\.is-docked \{ --site-margin: calc\(\(100vw - var\(--lb-page-width\)\) \/ 2\); \}/u);
   const page = read("leaderboard/index.html");
   assert.match(page, /leaderboard\.css\?v=0.3.28-buff-text/u);
-  assert.match(page, /leaderboard\.js\?v=0.3.47-buff-text/u);
+  assert.match(page, /leaderboard\.js\?v=0.3.49-damage-share/u);
 });
 
 // the page's own teamSeats(), taken out of the page script and run as it is

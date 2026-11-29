@@ -4846,19 +4846,21 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   // filters: a boss, and a party size
   assert.deepEqual((await board("aniimo=Emberpup&boss=80000107")).entries.map((e) => e.avgDps), [25000]);
   assert.deepEqual((await board("aniimo=Emberpup&party=4")).entries, []);
-  // ranked by kill time: one boss only (a1 wasn't cleared, so it has no kill time); without a boss it stays Avg DPS
-  const kill = await board("aniimo=Emberpup&boss=80000109&rank=kill");
-  assert.equal(kill.rank, "kill");
-  assert.deepEqual(kill.entries.map((e) => [e.rank, e.killTimeS]), [[1, 150]]);
-  assert.deepEqual((await board("aniimo=Emberpup&boss=80000107&rank=kill")).entries, []);
-  // on every boss, each kill against that boss's record that week (1 = the record): the one cleared run is the record
-  const relative = await board("aniimo=Emberpup&rank=kill");
-  assert.deepEqual([relative.rank, relative.relative], ["kill", true]);
-  assert.deepEqual(relative.entries.map((e) => [e.rank, e.killTimeS, e.killShare, e.killRecordS]), [[1, 150, 1, 150]]);
-  // the overview ranks the same way: on Omega Sherro, the one cleared run (150 s) had Emberpup and Celestis as mains,
-  // so both share 1st
-  assert.deepEqual((await board("boss=80000109&rank=kill&unlinked=1")).overview.map((a) => [a.rank, a.name, a.killTimeS]),
-    [[1, "Emberpup", 150], [1, "Celestis", 150]]);
+  // Total damage = Avg DPS x the fight's time: a1 25000 x 180 s = 4,500,000; a2 30000 x 150 s = 4,500,000. The tie goes
+  // to the higher Avg DPS (a2)
+  const damage = await board("aniimo=Emberpup&rank=damage");
+  assert.equal(damage.rank, "damage");
+  assert.deepEqual(damage.entries.map((e) => [e.rank, e.totalDamage, e.avgDps, e.boss.name]), [[1, 4500000, 30000, "Omega Sherro"]]);
+  // Damage share = the player's Avg DPS / the team's (40000): a2 30000 = 75%, a1 25000 = 62.5%
+  const share = await board("aniimo=Emberpup&rank=share");
+  assert.equal(share.rank, "share");
+  assert.deepEqual(share.entries.map((e) => [e.rank, e.damageShare, e.avgDps]), [[1, 0.75, 30000]]);
+  assert.deepEqual((await board("aniimo=Emberpup&boss=80000107&rank=share")).entries.map((e) => e.damageShare), [0.625]);
+  // the overview ranks the same way: Friend's Celestis on Omega Infergon, 21000 x 180 s = 3,780,000 and 52.5%
+  assert.deepEqual((await board("rank=damage&unlinked=1")).overview.map((a) => [a.rank, a.name, a.totalDamage]),
+    [[1, "Emberpup", 4500000], [2, "Celestis", 3780000]]);
+  assert.deepEqual((await board("rank=share&unlinked=1")).overview.map((a) => [a.rank, a.name, a.damageShare]),
+    [[1, "Emberpup", 0.75], [2, "Celestis", 0.525]]);
   assert.deepEqual((await board("boss=80000107&unlinked=1")).overview.map((a) => [a.name, a.avgDps]), [["Emberpup", 25000], ["Celestis", 21000]]);
   // no Aniimo asked: only the list, and the overview (every Aniimo ranked by its best run as a main, all weeks)
   const all = await board("unlinked=1");
