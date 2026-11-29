@@ -10743,8 +10743,68 @@ function artworkExitBar() {
 // The model loads only after the button is pressed (the page never waits on
 // it); leaving the mode removes the frame and keeps the same Aniimo selected.
 
+// Developer Mode only: unreleased models from the viewer's signed-in pages (/dev/stage4/). Their Aniilog entry
+// comes from the Developer Mode overlay and carries view_model {appearances, form?, look?, stages?}, so nothing
+// about them ships in public files. The frame is signed in with a one-use ticket posted into it
+// (redeem-embed); that sign-in lasts 15 minutes, after which the frame is signed in again.
+const DEV_VIEW_MODEL_PATH = "/dev/stage4/player-3846247/frame-player.html";
+const DEV_VIEW_MODEL_REDEEM_PATH = "/qa/current3634150/redeem-embed";
+const DEV_VIEW_MODEL_SESSION_MS = 14 * 60 * 1000;
+let devViewModelSignedInAt = 0;
+
+function devViewModel(entry) {
+  const model = entry?.view_model;
+  if (!isDeveloperOverlayEntry(entry) || !developerContentAllowed() || !model || typeof model !== "object") return null;
+  return Array.isArray(model.appearances) ? model : null;
+}
+
+function devViewModelUrl(entry, model, appearance) {
+  const url = new URL(`${VIEW_MODEL_ORIGIN}${DEV_VIEW_MODEL_PATH}`);
+  if (/^\d{5}$/u.test(String(model.form ?? ""))) {
+    // A model with no 7-digit form of its own opens by its model id, at a stage that matches the screen.
+    const res = window.matchMedia("(max-width: 760px), (pointer: coarse)").matches ? "mobile" : "desktop";
+    url.searchParams.set("form", String(model.form));
+    url.searchParams.set("look", String(model.look || "s0"));
+    url.searchParams.set("stage", String(model.stages?.[res] || ""));
+    url.searchParams.set("res", res);
+  } else {
+    url.searchParams.set("choice", `${entry.form_id}:${appearance}`);
+  }
+  url.searchParams.set("embed", "1");
+  return url.href;
+}
+
+// Posts a fresh one-use ticket into the frame; resolves once the frame has loaded the signed-in page.
+async function signInDevViewModelFrame(frame) {
+  const response = await apiFetch("/dev-preview/ticket", { method: "POST" });
+  if (!response.ok) throw new Error("Developer preview ticket unavailable");
+  const { ticket } = await response.json();
+  if (!/^[A-Za-z0-9_-]{32,128}\.[A-Za-z0-9_-]{43}$/u.test(String(ticket || ""))) throw new Error("Developer preview ticket invalid");
+  if (!frame.isConnected) return false;
+  const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = `${VIEW_MODEL_ORIGIN}${DEV_VIEW_MODEL_REDEEM_PATH}`;
+  form.target = frame.name;
+  form.hidden = true;
+  const input = document.createElement("input");
+  input.type = "hidden";
+  input.name = "ticket";
+  input.value = ticket;
+  form.append(input);
+  document.body.append(form);
+  form.submit();
+  form.remove();
+  await loaded;
+  devViewModelSignedInAt = Date.now();
+  return frame.isConnected;
+}
+
 function viewModelAppearances(entry) {
-  if (!VIEW_MODEL_ORIGIN || !VIEW_MODEL_CATALOG?.forms) return [];
+  if (!VIEW_MODEL_ORIGIN) return [];
+  const dev = devViewModel(entry);
+  if (dev) return dev.appearances.filter((item) => Array.isArray(item) && typeof item[0] === "string" && typeof item[1] === "string");
+  if (!VIEW_MODEL_CATALOG?.forms) return [];
   const list = VIEW_MODEL_CATALOG.forms[String(entry?.form_id ?? "")];
   return Array.isArray(list) ? list : [];
 }
@@ -10795,6 +10855,8 @@ function attachViewModel(record, entry, appearances) {
   record.append(host);
   let frame = null;
   let carryPending = false;
+  const devModel = devViewModel(entry);
+  let devRetried = false;
   const setStatus = (text) => { status.textContent = text; status.hidden = !text; };
   let lastProgress = null;
   const resetLoading = () => { lastProgress = null; loader?.loop(); loadingText.textContent = "Loading model"; };
@@ -10818,6 +10880,14 @@ function attachViewModel(record, entry, appearances) {
     if (message.type === "state") {
       // The viewer says "ready" once, before its first model; the page is already showing the loader then.
       if (message.state === "ready") return;
+      // A Developer Mode frame whose 15-minute sign-in ran out: sign in again once.
+      if (message.state === "failed" && devModel && !devRetried) {
+        devRetried = true;
+        devViewModelSignedInAt = 0;
+        host.stop();
+        host.start({ keepRetry: true });
+        return;
+      }
       if (message.state === "loading" && host.dataset.state !== "loading") resetLoading();
       host.dataset.state = message.state;
       // still: a browser without WebGPU gets the model's picture instead of the 3D view; that is not a failure.
@@ -10837,8 +10907,9 @@ function attachViewModel(record, entry, appearances) {
       if (wantMotion && wantMotion !== message.motion && (message.motions || []).some((m) => m.value === wantMotion)) host.control({ motion: wantMotion });
     }
   };
-  host.start = () => {
+  host.start = ({ keepRetry = false } = {}) => {
     if (frame || !record.isConnected) return;
+    if (!keepRetry) devRetried = false;
     carryPending = true;
     const appearance = viewModelAppearanceFor(entry, appearances);
     // The stage 4 viewer (released looks only, no sign-in); it picks desktop or phone lighting itself.
@@ -10851,11 +10922,26 @@ function attachViewModel(record, entry, appearances) {
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
     frame.setAttribute("allow", "webgpu");
     frame.setAttribute("referrerpolicy", "no-referrer");
-    frame.src = url.href;
     resetLoading();
     host.dataset.state = "loading";
     window.addEventListener("message", onMessage);
-    host.prepend(frame);
+    if (!devModel) {
+      frame.src = url.href;
+      host.prepend(frame);
+      return;
+    }
+    const devFrame = frame;
+    devFrame.name = `aniilogs-dev-model-${Math.random().toString(36).slice(2)}`;
+    host.prepend(devFrame);
+    const target = devViewModelUrl(entry, devModel, appearance);
+    const fresh = Date.now() - devViewModelSignedInAt < DEV_VIEW_MODEL_SESSION_MS;
+    (fresh ? Promise.resolve(true) : signInDevViewModelFrame(devFrame))
+      .then((ok) => { if (ok && frame === devFrame) devFrame.src = target; })
+      .catch(() => {
+        if (frame !== devFrame) return;
+        host.dataset.state = "failed";
+        setStatus("This model could not be loaded right now.");
+      });
   };
   host.stop = () => {
     window.removeEventListener("message", onMessage);
