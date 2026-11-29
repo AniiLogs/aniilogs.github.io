@@ -103,8 +103,10 @@
     const cell = (label, ...children) => el("div", { class: "lb-party-cell", "data-label": label }, el("span", { class: "lb-party-value" }, ...children));
     const summary = [
       teamDps ? el("span", { class: "lb-party-sum" }, el("span", { class: "lb-party-sum-label", text: "Team avg DPS" }), ` ${number(teamDps)}`) : null,
-      buffs.length ? el("span", { class: "lb-party-sum lb-party-buffs" }, el("span", { class: "lb-party-sum-label", text: "Buffs" }),
-        ` ${buffs.map((b) => `${b.name}${b.level ? ` Lv ${b.level}` : ""}`).join(" · ")}`) : null,
+      // each buff with its full description on hover (Interlink: the game's text)
+      buffs.length ? el("span", { class: "lb-party-sum lb-party-buffs" }, el("span", { class: "lb-party-sum-label", text: "Buffs" }), " ",
+        buffs.flatMap((b, index) => [index ? " · " : null, el("span", { class: b.desc ? "lb-buff-name has-desc" : "lb-buff-name", title: b.desc || null,
+          text: `${b.name}${b.level ? ` Lv ${b.level}` : ""}` })]).filter(Boolean)) : null,
       breaks.length ? el("span", { class: "lb-party-sum lb-party-breaks", title: "How many times the boss was broken, as the AniiLogs app saw it" },
         el("span", { class: "lb-party-sum-label", text: "Breaks" }), ` ${breakText}`) : null,
     ].filter(Boolean);
