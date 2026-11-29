@@ -1483,8 +1483,8 @@
         el("span", { text: "Avg DPS is the game's Battle Data figure for the player's whole team." })));
     picker.ready();
     // the game's words: the team is the players, a player's party is their Aniimo
-    els.head.replaceChildren(el("tr", {}, ["#", "Player", `Avg DPS${byDamage ? "" : " ▼"}`, `Total damage${byDamage ? " ▼" : ""}`, "Kill time", "Boss · week", "Buffs", "Party", "Team", "Played"]
-      .map((text, index) => el("th", { scope: "col", class: index === 9 ? "lb-hide-sm" : null, text }))));
+    els.head.replaceChildren(el("tr", {}, ["#", "Player", `Avg DPS${byDamage ? "" : " ▼"}`, `Total damage${byDamage ? " ▼" : ""}`, "Kill time", "Boss · week", "Buffs", "Party", "Team"]
+      .map((text) => el("th", { scope: "col", text }))));
     const weekLabel = (entry) => (entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : `Week ${entry.cycle}`);
     const buffChip = (text, kind, title = null) => el("span", { class: `lb-buff-chip is-${kind}`, title }, el("span", { text }), el("i", { text: kind }));
     const partyIcons = (names, size = "is-small") => el("span", { class: "lb-party-icons" }, ...(names || []).map((name) => aniimoIcon(name, icons.get(name), `lb-aniimo-icon ${size}`)));
@@ -1497,10 +1497,13 @@
         `${entry.weekBuffs.effect.desc || entry.weekBuffs.effect.short || ""}${entry.weekBuffs.effect.desc || entry.weekBuffs.effect.short ? "\n\n" : ""}This boss's effect that week.`),
         entry.weekBuffs?.mechanic && buffChip(entry.weekBuffs.mechanic.name, "mechanic",
           `${entry.weekBuffs.mechanic.desc || entry.weekBuffs.mechanic.short || ""}${entry.weekBuffs.mechanic.desc || entry.weekBuffs.mechanic.short ? "\n\n" : ""}This boss's arena mechanic that week.`)].filter(Boolean);
-      const party = el("span", { class: "lb-team-list" }, partyIcons(entry.party), el("small", { text: (entry.party || []).join(", ") }));
+      // the party as pictures (each Aniimo's name on hover), to keep the rows narrow
+      const party = el("span", { class: "lb-team-list", title: (entry.party || []).join(", ") || null }, partyIcons(entry.party, ""));
       // every player of the team: their name, their main (marked) and the rest of their party
-      const team = el("span", { class: "lb-team" }, ...(entry.team || []).map((seat) => el("span", { class: seat.self ? "lb-team-seat is-self" : "lb-team-seat" },
-        el("span", { class: "lb-team-who" }, el("b", { text: seat.ai ? "AI" : seat.name || "Player" }), seat.self ? el("small", { text: "(this player)" }) : null),
+      // two columns: seats 1-2 on the left, 3-4 on the right; the row's own player highlighted
+      const team = el("span", { class: "lb-team" }, ...(entry.team || []).map((seat) => el("span", { class: seat.self ? "lb-team-seat is-self" : "lb-team-seat",
+        title: seat.self ? "This player" : null },
+        el("span", { class: "lb-team-who" }, el("b", { text: seat.ai ? "AI" : seat.name || "Player" })),
         seat.party?.length ? partyIcons(seat.party) : seat.main ? partyIcons([seat.main]) : el("small", { class: "lb-sub", text: "Party not read" }))));
       return el("tr", { class: entry.own ? "is-own lb-aniimo-row" : "lb-aniimo-row", tabindex: "0",
         title: "Open the run", onclick: (event) => { if (!event.target.closest("a, button")) void proofViewer.open(entry.submissionId); },
@@ -1517,14 +1520,14 @@
         el("td", {}, entry.boss?.id && entry.cycle
           ? el("a", { class: "lb-boss-link", title: "Open this boss's board for that week",
             href: `?${new URLSearchParams({ mode: "interlink", kind: "interlink_boss", week: String(entry.cycle), boss: entry.boss.id, ladder: "dps" })}` },
-          el("span", { text: entry.boss.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) }))
-          : [el("span", { text: entry.boss?.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) })]),
+          el("span", { text: entry.boss.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) }), entry.playedAt ? el("small", { class: "lb-sub", text: `Played ${date(entry.playedAt)}` }) : null)
+          : [el("span", { text: entry.boss?.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) }), entry.playedAt ? el("small", { class: "lb-sub", text: `Played ${date(entry.playedAt)}` }) : null]),
         el("td", { class: "lb-buff-cell" }, picked.length ? el("span", { class: "lb-buff-list" }, ...picked) : null, fixed.length ? el("span", { class: "lb-buff-list" }, ...fixed) : null),
         el("td", {}, party),
         el("td", {}, team),
-        el("td", { class: "lb-hide-sm", text: date(entry.playedAt) }));
+        );
     });
-    els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "10", class: "lb-empty",
+    els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "9", class: "lb-empty",
       text: data.aniimo ? "No runs with this Aniimo as main yet." : "No Interlink runs yet." }))]));
     els.tableWrap.hidden = false;
     els.summary.textContent = data.aniimo ? `${data.aniimo.name} · ${number(data.total)} player${data.total === 1 ? "" : "s"}` : "";

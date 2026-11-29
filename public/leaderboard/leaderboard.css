@@ -535,7 +535,7 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-aniimo-row:hover td, .lb-aniimo-row:focus-visible td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .lb-dps { font-weight: 800; white-space: nowrap; }
 .lb-sub { display: block; color: var(--muted); font-size: 0.75rem; }
-.lb-buff-cell { min-width: 240px; max-width: 340px; }
+.lb-buff-cell { min-width: 330px; max-width: 420px; }
 .lb-buff-list { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .lb-buff-list + .lb-buff-list { margin-top: 0.3rem; }
 .lb-buff-chip { display: inline-flex; align-items: baseline; gap: 0.35rem; padding: 0.15rem 0.5rem;
@@ -555,12 +555,15 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-player .lb-run-button { display: block; margin-top: 0.35rem; padding: 0.15rem 0.5rem; font-size: 0.72rem; }
 .lb-run-button:hover { border-color: var(--accent); }
 .lb-party-icons { display: inline-flex; flex-wrap: wrap; gap: 0.15rem; }
+/* a player's own party on the Per Aniimo board: a 2x2 square of pictures */
+.lb-team-list > .lb-party-icons { display: grid; grid-template-columns: repeat(2, auto); gap: 0.2rem; }
 .lb-kill { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lb-kill.is-ranked { font-weight: 800; }
-.lb-team { display: grid; gap: 0.3rem; min-width: 180px; }
-.lb-team-seat { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; padding: 0.15rem 0.3rem; border-radius: 6px; }
+/* the team in two columns: seats 1-2 on the left, 3-4 on the right, each name over its party */
+.lb-team { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.25rem 0.4rem; min-width: 230px; }
+.lb-team-seat { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.15rem 0.3rem; border-radius: 6px; min-width: 0; }
 .lb-team-seat.is-self { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.lb-team-who { display: inline-flex; gap: 0.3rem; align-items: baseline; min-width: 6.5rem; font-size: 0.8rem; }
+.lb-team-who { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; }
 .lb-team-who small { color: var(--muted); font-size: 0.68rem; }
 .lb-comp { display: flex; gap: 0.35rem; }
 .lb-comp-seat { display: grid; justify-items: center; gap: 0.15rem; width: 54px; color: var(--muted); font-size: 0.65rem; text-align: center; }
