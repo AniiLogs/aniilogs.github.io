@@ -528,6 +528,9 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-aniimo-icon img { width: 100%; height: 100%; object-fit: cover; }
 .lb-aniimo-icon.is-big { width: 36px; height: 36px; }
 .lb-aniimo-icon.is-small { width: 22px; height: 22px; font-size: 0.55rem; }
+.lb-aniimo-name { display: inline-flex; align-items: center; gap: 0.5rem; }
+.lb-aniimo-back { padding: 0.35rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
+.lb-aniimo-back:hover { border-color: var(--accent); }
 .lb-aniimo-row { cursor: pointer; }
 .lb-aniimo-row:hover td, .lb-aniimo-row:focus-visible td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .lb-dps { font-weight: 800; white-space: nowrap; }

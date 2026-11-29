@@ -120,12 +120,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.22-per-aniimo",
-    "sha256": "af51188c64688f6e036d3b3e181dd96bc288cf27445303b792dbe0bd798e3573"
+    "tag": "0.3.23-aniimo-overview",
+    "sha256": "dac581aed1aa42cfef766cbfa4ccc1f82f508ca81af32ef7ee52726867a7c61e"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.39-per-aniimo",
-    "sha256": "502bc1bb9257e4518fd127c70930a492abb16fcc3a15b49a49d1b3c3d1a05cd2"
+    "tag": "0.3.41-aniimo-overview",
+    "sha256": "7bf99f1667ce8bd2765aa288c59776d58bbca57a9a4bc4235e7f5aebe83c88b2"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

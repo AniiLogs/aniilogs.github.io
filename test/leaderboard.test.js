@@ -4836,6 +4836,11 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   // filters: a boss, and a party size
   assert.deepEqual((await board("aniimo=Emberpup&boss=80000107")).entries.map((e) => e.avgDps), [25000]);
   assert.deepEqual((await board("aniimo=Emberpup&party=4")).entries, []);
-  // no Aniimo asked: only the list
-  assert.deepEqual((await board("")).entries, []);
+  // no Aniimo asked: only the list, and the overview (every Aniimo ranked by its best run as a main, all weeks)
+  const all = await board("unlinked=1");
+  assert.deepEqual(all.entries, []);
+  assert.deepEqual(all.overview.map((a) => [a.rank, a.name, a.avgDps, a.player, a.boss.name, a.players, a.runs]),
+    [[1, "Emberpup", 30000, "DevOne", "Omega Sherro", 1, 2], [2, "Celestis", 21000, "Friend", "Omega Infergon", 1, 3]]);
+  assert.equal(all.overview[1].unclaimed, true);
+  assert.deepEqual((await board("")).overview.map((a) => a.name), ["Emberpup"]);
 });
