@@ -4791,3 +4791,51 @@ test("a profile's Holo-Battle Sim and Egg Heist places are the boards' own (issu
   }
   assert.deepEqual(simBoard.map((row) => row.clearTimeS), [300, 450]);
 });
+
+test("Per Aniimo board: each player's best Avg DPS with that main, the week's buffs on that boss, the comp", async () => {
+  // the Aniimo names come from the content release's link index (aniimoIndexOf): a fake one, kept as R2 keeps it
+  const index = { forms: [
+    { id: "1001100", name: "Emberpup", basic: true, icon: "assets/emberpup.png" },
+    { id: "1002100", name: "Celestis", basic: true, icon: "assets/celestis.png" },
+    { id: "1003100", name: "Chirpi", basic: true, icon: "" },
+  ] };
+  const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
+  const token = await namedToken(env, SESSIONS.dev);
+  const party = (dps, main, friendDps) => ({
+    players: [{ name: "DevOne", self: true, avgDps: dps }, { name: "Friend", avgDps: friendDps }, { name: "Mario", ai: true, avgDps: 3000 }],
+    extra: { lineup: [
+      { slot: 0, name: "DevOne", self: true, aniimo: main, team: [{ aniimo: main }, { aniimo: "Celestis" }] },
+      { slot: 1, name: "Friend", aniimo: "Celestis" },
+      { slot: 2, name: "Mario", ai: true, aniimo: "Chirpi" },
+    ] },
+  });
+  const sherro = { id: "80000109", name: "Omega Sherro", level: 60 };
+  assert.equal((await sendRun(env, token, run("a1", { ...party(25000, "Emberpup", 21000), partySize: 2 }))).status, 201);           // Omega Infergon
+  assert.equal((await sendRun(env, token, run("a2", { ...party(30000, "Emberpup", 20000), boss: sherro, partySize: 2,
+    buffs: [{ name: "Coordinated Offensive", level: 7 }] }))).status, 201);
+  assert.equal((await sendRun(env, token, run("a3", { ...party(99000, "Tiamat", 1000), partySize: 2 }))).status, 201);              // a nickname: no board
+  const board = async (q) => (await call(env, `/api/leaderboard/interlink/aniimo?${q}`)).json();
+
+  const ember = await board("aniimo=emberpup");
+  assert.deepEqual(ember.aniimo, { name: "Emberpup", icon: "assets/emberpup.png" });
+  assert.deepEqual(ember.entries.map((e) => [e.rank, e.player, e.avgDps, e.boss.name]), [[1, "DevOne", 30000, "Omega Sherro"]]);
+  const [row] = ember.entries;
+  // week 3005's left boss: Multi-Cast and Trick Bomb (bossrush_cycle_data)
+  assert.deepEqual([row.weekBuffs.effect.name, row.weekBuffs.mechanic.name], ["Multi-Cast", "Trick Bomb"]);
+  assert.deepEqual(row.buffs, [{ name: "Coordinated Offensive", level: 7 }]);
+  assert.deepEqual(row.comp, [{ aniimo: "Emberpup", ai: false, self: true }, { aniimo: "Celestis", ai: false }, { aniimo: "Chirpi", ai: true }]);
+  assert.deepEqual(row.team, ["Emberpup", "Celestis"]);
+  assert.deepEqual(ember.icons, { Emberpup: "assets/emberpup.png", Celestis: "assets/celestis.png" });   // Chirpi has none
+  // the list of mains: linked players only by default (Friend is known only by name); a nickname is no Aniimo
+  assert.deepEqual(ember.mains.map((m) => [m.name, m.players]), [["Emberpup", 1]]);
+  // with Show unlinked, Friend's Celestis runs count; their best is 21000 on Omega Infergon
+  const celestis = await board("aniimo=Celestis&unlinked=1");
+  assert.deepEqual(celestis.entries.map((e) => [e.player, e.avgDps, e.boss.name, e.unclaimed]), [["Friend", 21000, "Omega Infergon", true]]);
+  assert.deepEqual(celestis.mains.map((m) => [m.name, m.players]), [["Celestis", 1], ["Emberpup", 1]]);
+  // filters: a boss, and a party size
+  assert.deepEqual((await board("aniimo=Emberpup&boss=80000107")).entries.map((e) => e.avgDps), [25000]);
+  assert.deepEqual((await board("aniimo=Emberpup&party=4")).entries, []);
+  // no Aniimo asked: only the list
+  assert.deepEqual((await board("")).entries, []);
+});
