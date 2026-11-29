@@ -124,8 +124,8 @@
     "sha256": "9813647c6c927034be92098f5bd473cba0d31c7508f0fb7cadc09ffcdccf6a33"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.47-buff-text",
-    "sha256": "1e0cdf7a6fa75ee0e1ebe3f0784a56dc16cf38dd4f69bb8818e803e683574643"
+    "tag": "0.3.48-kill-ties",
+    "sha256": "20feee404fc23bb1e32764146295dbb7f8e70780fc4b4ae1f2862a434f47f807"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

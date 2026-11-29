@@ -1432,8 +1432,8 @@
         rankSwitch,
         updatedLine(data.updatedAt)),
       el("p", { class: "lb-rules" },
-        el("span", { text: relative ? "Every Aniimo, ranked by its best kill against that boss's record that week (100% = the record; 50% = twice as long), on a run where it was the player's main."
-          : byKill ? "Every Aniimo, ranked by the fastest kill of this boss on a run where it was the player's main."
+        el("span", { text: relative ? "Every Aniimo, ranked by its best kill against that boss's record that week (100% = the record; 50% = twice as long), on a run where it was the player's main Ties go to the higher Avg DPS."
+          : byKill ? "Every Aniimo, ranked by the fastest kill of this boss on a run where it was the player's main Ties go to the higher Avg DPS."
           : `Every Aniimo, ranked by the best Avg DPS of a run where it was the player's main, ${scope}.` }),
         el("span", { text: "Click an Aniimo to see its players, bosses, buffs and team comps." })));
     picker.ready();
@@ -1478,8 +1478,8 @@
         rankSwitch,
         updatedLine(data.updatedAt)),
       el("p", { class: "lb-rules" },
-        el("span", { text: relative ? "Each player's best kill against that boss's record that week (100% = the record; 50% = twice as long), on a run where this Aniimo was their main."
-          : byKill ? "Each player's fastest kill of this boss on a run where this Aniimo was their main (their lead on the Party screen)."
+        el("span", { text: relative ? "Each player's best kill against that boss's record that week (100% = the record; 50% = twice as long), on a run where this Aniimo was their main Ties go to the higher Avg DPS."
+          : byKill ? "Each player's fastest kill of this boss on a run where this Aniimo was their main (their lead on the Party screen) Ties go to the higher Avg DPS."
           : "Each player's best Avg DPS on a run where this Aniimo was their main (their lead on the Party screen)." }),
         el("span", { text: "Avg DPS is the game's Battle Data figure for the player's whole team." })));
     picker.ready();
