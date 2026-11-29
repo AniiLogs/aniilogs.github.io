@@ -7362,6 +7362,8 @@ async function interlinkAniimoBoard(request, env) {
     const byName = name ? lineup.filter((seat) => !seat.ai && seat.name && nameSkeleton(seat.name) === nameSkeleton(name)) : [];
     return byName.length === 1 ? byName[0] : null;
   };
+  const better = byKill ? (a, b) => a.killTimeS < b.killTimeS : (a, b) => Number(a.avgDps) > Number(b.avgDps);
+  const same = byKill ? (a, b) => a.killTimeS === b.killTimeS : (a, b) => Number(a.avgDps) === Number(b.avgDps);
   const mains = new Map();                                     // folded species -> Set of players
   const runsOf = new Map();                                    // folded species -> how many credited runs
   const topOf = new Map();                                     // folded species -> its best row (the overview)
@@ -7374,13 +7376,12 @@ async function interlinkAniimoBoard(request, env) {
     if (!mains.has(key)) mains.set(key, new Set());
     mains.get(key).add(row.discordId);
     runsOf.set(key, (runsOf.get(key) || 0) + 1);
-    const top = topOf.get(key);
-    if (!top || Number(row.avgDps) > Number(top.avgDps) || (Number(row.avgDps) === Number(top.avgDps) && row.firstAt < top.firstAt)) topOf.set(key, row);
-    if (key !== asked) continue;
+    // ranked by kill time, only runs with one count; the overview's row and a player's row are their fastest kill
     if (byKill && !Number.isFinite(row.killTimeS)) continue;
+    const top = topOf.get(key);
+    if (!top || better(row, top) || (same(row, top) && row.firstAt < top.firstAt)) topOf.set(key, row);
+    if (key !== asked) continue;
     const held = best.get(row.discordId);
-    const better = byKill ? (a, b) => a.killTimeS < b.killTimeS : (a, b) => Number(a.avgDps) > Number(b.avgDps);
-    const same = byKill ? (a, b) => a.killTimeS === b.killTimeS : (a, b) => Number(a.avgDps) === Number(b.avgDps);
     if (!held || better(row, held.row) || (same(row, held.row) && row.firstAt < held.row.firstAt)) best.set(row.discordId, { row, seat });
   }
   const partyOf = (seat) => (seat?.team || []).map((member) => species.get(fold(member.aniimo))?.name || member.aniimo).filter(Boolean).slice(0, 6);
@@ -7439,7 +7440,8 @@ async function interlinkAniimoBoard(request, env) {
       .sort((a, b) => b.players - a.players || a.name.localeCompare(b.name)),
     // the overview (the owner, 29 Nov): every Aniimo ranked by the best Avg DPS of a run it was a main on, across every
     // week and boss the filters allow, with that run's player and how many players and runs it has
-    overview: placed([...topOf].map(([key, row]) => ({ key, row, avgDps: Number(row.avgDps), firstAt: row.firstAt })), (a, b) => b.avgDps - a.avgDps)
+    overview: placed([...topOf].map(([key, row]) => ({ key, row, avgDps: Number(row.avgDps), killTimeS: row.killTimeS, firstAt: row.firstAt })),
+      byKill ? (a, b) => a.killTimeS - b.killTimeS : (a, b) => b.avgDps - a.avgDps)
       .map(({ rank, key, row }) => {
         const unclaimed = String(row.discordId).startsWith("name:");
         const week = interlinkCycle(list, row.cycle);
