@@ -519,3 +519,42 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-stack-teamdps small { font-size: 0.7rem; }
   .lb-stack-when .lb-when, .lb-stack-when time { font-size: 0.76rem; }
 }
+
+/* Per Aniimo (Interlink): the Aniimo picker with its picture, each row's buffs as chips, the comp as pictures */
+.lb-aniimo-bar { justify-content: flex-start; }
+.lb-aniimo-bar .lb-updated { margin-left: auto; }
+.lb-aniimo-icon { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; overflow: hidden;
+  border-radius: 50%; background: color-mix(in srgb, var(--accent) 18%, var(--panel)); color: var(--text); font-size: 0.65rem; font-weight: 800; }
+.lb-aniimo-icon img { width: 100%; height: 100%; object-fit: cover; }
+.lb-aniimo-icon.is-big { width: 36px; height: 36px; }
+.lb-aniimo-icon.is-small { width: 22px; height: 22px; font-size: 0.55rem; }
+.lb-aniimo-row { cursor: pointer; }
+.lb-aniimo-row:hover td, .lb-aniimo-row:focus-visible td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.lb-dps { font-weight: 800; white-space: nowrap; }
+.lb-sub { display: block; color: var(--muted); font-size: 0.75rem; }
+.lb-buff-cell { min-width: 240px; max-width: 340px; }
+.lb-buff-list { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.lb-buff-list + .lb-buff-list { margin-top: 0.3rem; }
+.lb-buff-chip { display: inline-flex; align-items: baseline; gap: 0.35rem; padding: 0.15rem 0.5rem;
+  border-radius: 6px; background: color-mix(in srgb, var(--line) 60%, transparent); font-size: 0.78rem; white-space: nowrap; }
+.lb-buff-chip i { color: var(--muted); font-style: normal; font-size: 0.7rem; }
+.lb-buff-chip.is-picked { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.lb-comp { display: flex; gap: 0.35rem; }
+.lb-comp-seat { display: grid; justify-items: center; gap: 0.15rem; width: 54px; color: var(--muted); font-size: 0.65rem; text-align: center; }
+.lb-comp-seat small { max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-comp-seat.is-self .lb-aniimo-icon { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lb-team-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; max-width: 220px; }
+.lb-team-list small { flex-basis: 100%; color: var(--muted); font-size: 0.72rem; }
+/* a phone: one card per player - place, name and Avg DPS on top, then the boss, the buffs and the comp */
+@media (max-width: 760px) {
+  table.is-aniimo, table.is-aniimo tbody { display: block; }
+  table.is-aniimo thead { display: none; }
+  table.is-aniimo .lb-aniimo-row { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0.35rem 0.5rem;
+    padding: 0.7rem 0.2rem; border-bottom: 1px solid var(--line); }
+  table.is-aniimo .lb-aniimo-row td { display: block; padding: 0; border: 0; }
+  table.is-aniimo .lb-aniimo-row td:nth-child(n+4) { grid-column: 2 / -1; }
+  table.is-aniimo .lb-aniimo-row .lb-hide-sm { display: none; }
+  .lb-buff-cell { min-width: 0; max-width: none; }
+  .lb-comp-seat { width: 46px; }
+  .lb-buff-chip { white-space: normal; }
+}

@@ -2,6 +2,7 @@
 import { commentsApi, commentsPath } from "./comments.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
+import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
 import { botSql, botsOf, cardSeats, lineupBySeat, lineupSeats, nameSkeleton, NEAR_FLOOR, partyBySeat, realPlayersOf, seatKey, seatNameSimilarity, slotIsBot, withSeatCp } from "./bots.js";
 import { cardPngResponse, createPlacementLinks, escapeLinkHtml, GLYPH_PACK_BLOCK, glyphPackKey, isLinkCrawler, LB_BOARDS, LB_PATH, linkOriginOf, linkPage, PLACEMENT_CARD_PATH, PLACEMENT_CODE, PLACEMENT_PATH, readGlyphPack } from "./placement-links.js";
 import { ANIIMO_CARD_PATH, ANIIMO_INDEX_VERSION, ANIIMO_PATH, aniimoLinkIndex, createAniimoLinks } from "./aniimo-links.js";
@@ -7285,6 +7286,142 @@ function unlinkedOfRun(run, shown, members = new Set(), uids = new Set()) {
 
 // internal: the week's answer as an object, not a response (placement links read the board through it); null when the
 // boards aren't open to everyone
+// ---------------------------------------------------------------- Per Aniimo board (Interlink)
+// The owner, 29 Nov: per-Aniimo Avg DPS boards for Interlink, with each row's boss, buffs and team comp. A player's run
+// counts under their main Aniimo only (the lead on the Party screen; the picture's reading when a staff viewer stored
+// one, lineupWithLeads), his choice: their Avg DPS is the game's Battle Data figure for their whole team, so the board
+// is "the best players whose main was X", not X's own damage. One row per player: their best Avg DPS with that main
+// (every run, every copy credited to them, as the Per Boss boards credit them), ties sharing a place. A main that isn't
+// an Aniimo's name (a nickname the picture never settled) is on no board. Each row: the run's boss and week, the buffs
+// the party picked, the week's fixed buffs on that boss (INTERLINK_WEEK_BUFFS), every player's main (seat order) and the
+// player's own team. ?aniimo= (a species name; none: only the list of mains), ?cycle=, ?boss=, ?party=1-4, ?server=,
+// ?unlinked=1. The list of mains (with how many players each) always comes back, for the board's picker.
+const PER_ANIIMO_LIMIT = 200;
+async function interlinkAniimoBoard(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!leaderboardAllowed(account, env)) return gatedResponse(account);
+  const params = new URL(request.url).searchParams;
+  const list = await interlinkCycles(env);
+  const fold = (value) => String(value ?? "").trim().toLowerCase();
+  const asked = fold(params.get("aniimo")).slice(0, 40);
+  const cycle = /^\d{1,12}$/u.test(params.get("cycle") || "") ? params.get("cycle") : null;
+  const boss = /^\d{1,12}$/u.test(params.get("boss") || "") ? params.get("boss") : null;
+  const party = /^[1-4]$/u.test(params.get("party") || "") ? Number(params.get("party")) : null;
+  const server = String(params.get("server") || "").trim().slice(0, 40) || null;
+  const unlinked = params.get("unlinked") === "1";
+  const index = await aniimoIndexOf(env);
+  const species = new Map();                                   // folded name -> { name, icon } (the basic form's art first)
+  for (const form of index?.forms || []) {
+    const key = fold(form.name);
+    if (!species.has(key) || (form.basic && !species.get(key).basic)) species.set(key, { name: form.name, icon: form.icon, basic: form.basic });
+  }
+  const binds = [];
+  let where = `r.kind = 'interlink_run' AND r.status = 'visible' AND COALESCE(r.outcome, '') <> 'invalid'
+    AND r.boss_id IS NOT NULL AND r.cycle IS NOT NULL AND typeof(r.p_dps) IN ('integer', 'real') AND r.p_dps > 0 AND ${onBoards(unlinked, "r")}`;
+  if (cycle) { where += " AND r.cycle = ?"; binds.push(cycle); }
+  if (boss) { where += " AND r.boss_id = ?"; binds.push(boss); }
+  if (party) { where += " AND r.party_size = ?"; binds.push(party); }
+  if (server) { where += " AND r.server = ?"; binds.push(server); }
+  const { results } = await env.DB.prepare(
+    `SELECT r.who AS discordId, r.teammate, r.submission_id AS runId, r.cycle, r.boss_id AS bossId, r.boss_name AS bossName,
+       r.p_dps AS avgDps, r.party_size AS partySize, r.buffs_json AS buffsJson, r.extra_json AS extraJson, r.players_json AS playersJson,
+       r.evidence_key IS NOT NULL AS hasEvidence, r.created_at AS firstAt, COALESCE(r.played_at, r.created_at) AS playedAt,
+       CASE WHEN r.who LIKE 'name:%' THEN r.teammate ELSE COALESCE(
+         (SELECT character_name FROM game_characters gc WHERE gc.discord_id = r.who AND gc.game_uid = COALESCE(r.teammate_uid, r.game_uid)),
+         (SELECT character_name FROM game_characters gc WHERE gc.discord_id = r.who AND gc.character_name IS NOT NULL
+          ORDER BY gc.last_seen_at DESC LIMIT 1)) END AS player,
+       (SELECT CASE WHEN p.is_public = 1 THEN p.public_id END FROM profiles p WHERE p.discord_id = r.who) AS profileId
+     FROM ${CREDITED_RUNS} r WHERE ${where}`,
+  ).bind(...binds).all();
+  const rows = (results || []).filter((row) => {
+    // a week the game data lists counts only its own three bosses (a misread boss name adds no board)
+    const week = interlinkCycle(list, row.cycle);
+    return !week || week.bosses.some((one) => one.id === String(row.bossId));
+  });
+  const extras = new Map(rows.map((row) => [row.runId, parseJsonColumn(row.extraJson) || {}]));
+  const copiesOf = await sharedCopies(env, [...extras.values()].map((extra) => extra.sharedRun));
+  const lineups = new Map();                                   // runId -> the run's lineup with each seat's Avg DPS
+  const lineupOf = (row) => {
+    if (!lineups.has(row.runId)) {
+      const extra = extras.get(row.runId);
+      const copies = (copiesOf.get(extra.sharedRun) || []).filter((copy) => copy.id !== row.runId).map((copy) => copy.lineup);
+      const lineup = lineupWithLeads(seatedLineup(mergedLineup(publicLineup(extra.lineup), copies), parseJsonColumn(row.playersJson), true), extra.leads);
+      lineups.set(row.runId, Array.isArray(lineup) ? lineup.filter((seat) => seat && typeof seat === "object") : []);
+    }
+    return lineups.get(row.runId);
+  };
+  // the player's seat: the one with their Avg DPS (each card's own figure), else the one with their name
+  const seatOf = (row) => {
+    const lineup = lineupOf(row);
+    const byDps = lineup.filter((seat) => !seat.ai && Number(seat.avgDps) === Number(row.avgDps));
+    if (byDps.length === 1) return byDps[0];
+    const name = row.teammate || row.player;
+    const byName = name ? lineup.filter((seat) => !seat.ai && seat.name && nameSkeleton(seat.name) === nameSkeleton(name)) : [];
+    return byName.length === 1 ? byName[0] : null;
+  };
+  const mains = new Map();                                     // folded species -> Set of players
+  const best = new Map();                                      // who -> { row, seat } (the asked Aniimo only)
+  for (const row of rows) {
+    const seat = seatOf(row);
+    const main = seat && species.get(fold(seat.aniimo));
+    if (!main) continue;
+    const key = fold(main.name);
+    if (!mains.has(key)) mains.set(key, new Set());
+    mains.get(key).add(row.discordId);
+    if (key !== asked) continue;
+    const held = best.get(row.discordId);
+    if (!held || Number(row.avgDps) > Number(held.row.avgDps)
+      || (Number(row.avgDps) === Number(held.row.avgDps) && row.firstAt < held.row.firstAt)) best.set(row.discordId, { row, seat });
+  }
+  const identities = await nameIdentities(env, [...best.values()].filter(({ row }) => String(row.discordId).startsWith("name:")).map(({ row }) => row.player));
+  const entries = placed([...best.values()].map(({ row, seat }) => ({ ...row, seat })), (a, b) => Number(b.avgDps) - Number(a.avgDps))
+    .slice(0, PER_ANIIMO_LIMIT).map((row) => {
+      const week = interlinkCycle(list, row.cycle);
+      const slot = week ? week.bosses.findIndex((one) => one.id === String(row.bossId)) : -1;
+      const weekBuffs = slot >= 0 ? INTERLINK_WEEK_BUFFS[String(row.cycle)]?.[slot] || null : null;
+      const lineup = lineupOf(row).slice().sort((a, b) => (a.slot ?? 9) - (b.slot ?? 9));
+      const unclaimed = String(row.discordId).startsWith("name:");
+      return {
+        rank: row.rank,
+        player: row.player || "Pathfinder",
+        ...(row.profileId ? { profileId: row.profileId } : {}),
+        ...(unclaimed ? { unclaimed: true, ...(identities(row.player).lookalike ? { lookalike: true } : {}) } : {}),
+        ...(account && row.discordId === account.discordId ? { own: true } : {}),
+        avgDps: Number(row.avgDps),
+        cycle: row.cycle,
+        week: week ? { start: week.start, end: week.end, season: week.season } : null,
+        boss: { id: String(row.bossId), name: interlinkBossName(list, row.bossId, row.bossName, row.cycle) },
+        partySize: row.partySize,
+        buffs: (parseJsonColumn(row.buffsJson) || []).slice(0, 12).filter((buff) => buff?.name)
+          .map((buff) => ({ name: String(buff.name).slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}) })),
+        weekBuffs,
+        // every player's main in seat order (the player's own marked), and the player's own team
+        comp: lineup.map((seat) => ({ aniimo: species.get(fold(seat.aniimo))?.name || null, ai: Boolean(seat.ai), ...(seat === row.seat ? { self: true } : {}) })),
+        team: (row.seat.team || []).map((member) => species.get(fold(member.aniimo))?.name || member.aniimo).filter(Boolean).slice(0, 6),
+        submissionId: row.runId,
+        hasEvidence: Boolean(row.hasEvidence),
+        playedAt: row.playedAt,
+      };
+    });
+  // the pictures of every Aniimo the rows name (their comps and teams)
+  const icons = {};
+  for (const entry of entries) {
+    for (const name of [...entry.comp.map((seat) => seat.aniimo), ...entry.team]) {
+      const known = name && species.get(fold(name));
+      if (known?.icon) icons[known.name] = known.icon;
+    }
+  }
+  return json({
+    aniimo: species.get(asked) ? { name: species.get(asked).name, icon: species.get(asked).icon || null } : null,
+    total: best.size,
+    entries,
+    icons,
+    mains: [...mains].map(([key, players]) => ({ name: species.get(key).name, icon: species.get(key).icon || null, players: players.size }))
+      .sort((a, b) => b.players - a.players || a.name.localeCompare(b.name)),
+    updatedAt: Math.floor(Date.now() / 1000),
+  });
+}
+
 async function interlinkBoards(request, env, internal = false) {
   const account = await leaderboardAccount(request, env);
   if (!leaderboardAllowed(account, env)) return internal ? null : gatedResponse(account);
@@ -8567,6 +8704,7 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/status" && request.method === "GET") return leaderboardStatus(request, env);
   if (url.pathname === "/api/leaderboard/entries" && request.method === "GET") return reusedBriefly(await leaderboardEntries(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink" && request.method === "GET") return reusedBriefly(await interlinkBoards(request, env), url);
+  if (url.pathname === "/api/leaderboard/interlink/aniimo" && request.method === "GET") return reusedBriefly(await interlinkAniimoBoard(request, env), url);
   if (url.pathname === "/api/links" && request.method === "POST") return placementLinks.create(request, env);
   const glyphPackMatch = url.pathname.match(/^\/api\/admin\/card-glyphs\/([0-9a-f]{4})$/u);
   if (glyphPackMatch && request.method === "PUT") return putGlyphPack(request, env, glyphPackMatch[1]);
