@@ -4841,6 +4841,12 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   // filters: a boss, and a party size
   assert.deepEqual((await board("aniimo=Emberpup&boss=80000107")).entries.map((e) => e.avgDps), [25000]);
   assert.deepEqual((await board("aniimo=Emberpup&party=4")).entries, []);
+  // ranked by kill time: one boss only (a1 wasn't cleared, so it has no kill time); without a boss it stays Avg DPS
+  const kill = await board("aniimo=Emberpup&boss=80000109&rank=kill");
+  assert.equal(kill.rank, "kill");
+  assert.deepEqual(kill.entries.map((e) => [e.rank, e.killTimeS]), [[1, 150]]);
+  assert.deepEqual((await board("aniimo=Emberpup&boss=80000107&rank=kill")).entries, []);
+  assert.equal((await board("aniimo=Emberpup&rank=kill")).rank, "dps");
   // no Aniimo asked: only the list, and the overview (every Aniimo ranked by its best run as a main, all weeks)
   const all = await board("unlinked=1");
   assert.deepEqual(all.entries, []);

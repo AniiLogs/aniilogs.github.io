@@ -231,6 +231,7 @@
     state.server = params.get("server") || "";
     state.aniimo = board().custom === "aniimo" ? (params.get("aniimo") || "").slice(0, 40) : "";
     state.aniimoBoss = board().custom === "aniimo" ? (params.get("boss") || "") : "";
+    state.aniimoSort = board().custom === "aniimo" && params.get("rank") === "kill" ? "kill" : "";
     state.unlinked = params.get("unlinked") === "1"; els.unlinked.checked = state.unlinked;
     for (const name of ["cycle", "boss", "level", "difficulty", "trial", "style", "party", "buff", "player"]) {
       const field = els.filters.elements[name];
@@ -261,6 +262,7 @@
       if (state.aniimo) params.set("aniimo", state.aniimo);
       if (state.week) params.set("week", state.week);
       if (state.aniimoBoss) params.set("boss", state.aniimoBoss);
+      if (state.aniimoBoss && state.aniimoSort === "kill") params.set("rank", "kill");
       if (state.players) params.set("players", state.players);
       return params;
     }
@@ -1359,6 +1361,7 @@
     if (state.aniimo) ask.set("aniimo", state.aniimo);
     if (state.aniimo && state.week) ask.set("cycle", state.week);
     if (state.aniimo && state.aniimoBoss) ask.set("boss", state.aniimoBoss);
+    if (state.aniimo && state.aniimoBoss && state.aniimoSort === "kill") ask.set("rank", "kill");
     if (state.players) ask.set("party", state.players);
     if (state.server) ask.set("server", state.server);
     if (state.unlinked) ask.set("unlinked", "1");
@@ -1422,6 +1425,14 @@
     const icons = new Map([...(data.mains || []).map((main) => [main.name, main.icon]), ...Object.entries(data.icons || {})]);
     const picker = aniimoPicker(data);
     const pickAniimo = picker.pick;
+    // Rank by: Avg DPS (every boss) or Kill time (one boss: kill times only compare on the same boss)
+    const byKill = data.rank === "kill";
+    const rankBy = (sort) => { state.aniimoSort = sort; void loadEntries(); };
+    const rankSwitch = el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Rank by" },
+      el("span", { text: "Rank by" }),
+      el("button", { type: "button", class: byKill ? null : "is-on", "aria-pressed": String(!byKill), text: "Avg DPS", onclick: () => rankBy("") }),
+      el("button", { type: "button", class: byKill ? "is-on" : null, "aria-pressed": String(byKill), text: "Kill time", disabled: !state.aniimoBoss,
+        title: state.aniimoBoss ? "Each player's fastest kill of this boss" : "Pick a boss first: kill times only compare on the same boss", onclick: () => rankBy("kill") }));
     const weeks = [...(state.weekList || [])].sort((a, b) => b.start - a.start);
     const pickWeek = el("select", { "aria-label": "Week", onchange: (event) => { state.week = event.target.value; state.aniimoBoss = ""; void loadEntries(); } },
       el("option", { value: "", text: "All weeks" }),
@@ -1442,33 +1453,20 @@
         el("label", { class: "lb-split lb-aniimo-pick" }, aniimoIcon(data.aniimo?.name, data.aniimo?.icon, "lb-aniimo-icon is-big"), el("span", { text: "Aniimo" }), pickAniimo),
         el("label", { class: "lb-split" }, el("span", { text: "Week" }), pickWeek),
         el("label", { class: "lb-split" }, el("span", { text: "Boss" }), pickBoss),
+        rankSwitch,
         updatedLine(data.updatedAt)),
       el("p", { class: "lb-rules" },
-        el("span", { text: "Each player's best Avg DPS on a run where this Aniimo was their main (their lead on the Party screen)." }),
+        el("span", { text: byKill ? "Each player's fastest kill of this boss on a run where this Aniimo was their main (their lead on the Party screen)."
+          : "Each player's best Avg DPS on a run where this Aniimo was their main (their lead on the Party screen)." }),
         el("span", { text: "Avg DPS is the game's Battle Data figure for the player's whole team." })));
     picker.ready();
-    // the game's words: the team is the players, a player's party is their Aniimo. With one boss picked, the kill time
-    // header ranks by the fastest kill instead (kill times compare on one boss only)
-    const byKill = Boolean(state.aniimoBoss) && state.aniimoSort === "kill";
-    const killHead = state.aniimoBoss
-      ? el("button", { type: "button", class: `lb-sort-head${byKill ? " is-on" : ""}`, title: byKill ? "Rank by Avg DPS" : "Rank by the fastest kill",
-        text: `Kill time${byKill ? " ▲" : ""}`, onclick: () => { state.aniimoSort = byKill ? "" : "kill"; renderAniimo(data); } })
-      : "Kill time";
-    const dpsHead = el("span", { text: `Avg DPS${byKill ? "" : " ▼"}` });
-    els.head.replaceChildren(el("tr", {}, ["#", "Player", dpsHead, killHead, "Boss · week", "Buffs", "Party", "Team", "Played"]
-      .map((text, index) => el("th", { scope: "col", class: index === 8 ? "lb-hide-sm" : null }, text))));
+    // the game's words: the team is the players, a player's party is their Aniimo
+    els.head.replaceChildren(el("tr", {}, ["#", "Player", `Avg DPS${byKill ? "" : " ▼"}`, `Kill time${byKill ? " ▲" : ""}`, "Boss · week", "Buffs", "Party", "Team", "Played"]
+      .map((text, index) => el("th", { scope: "col", class: index === 8 ? "lb-hide-sm" : null, text }))));
     const weekLabel = (entry) => (entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : `Week ${entry.cycle}`);
     const buffChip = (text, kind, title = null) => el("span", { class: `lb-buff-chip is-${kind}`, title }, el("span", { text }), el("i", { text: kind }));
     const partyIcons = (names, size = "is-small") => el("span", { class: "lb-party-icons" }, ...(names || []).map((name) => aniimoIcon(name, icons.get(name), `lb-aniimo-icon ${size}`)));
-    let entries = data.entries || [];
-    if (byKill) {
-      const timed = entries.filter((entry) => Number.isFinite(entry.killTimeS)).sort((a, b) => a.killTimeS - b.killTimeS);
-      let place = 0;
-      entries = [...timed.map((entry, index) => {
-        if (!index || entry.killTimeS !== timed[index - 1].killTimeS) place = index + 1;
-        return { ...entry, rank: place };
-      }), ...entries.filter((entry) => !Number.isFinite(entry.killTimeS)).map((entry) => ({ ...entry, rank: "—" }))];
-    }
+    const entries = data.entries || [];
     const rows = entries.map((entry) => {
       const picked = (entry.buffs || []).map((buff) => buffChip(`${buff.name}${buff.level ? ` Lv ${buff.level}` : ""}`, "picked", "Picked by the team on the Party screen"));
       const fixed = [entry.weekBuffs?.effect && buffChip(entry.weekBuffs.effect.name, "effect", entry.weekBuffs.effect.short || "This boss's effect that week"),
@@ -1482,7 +1480,9 @@
         title: "Open the run", onclick: (event) => { if (!event.target.closest("a, button")) void proofViewer.open(entry.submissionId); },
         onkeydown: (event) => { if (event.key === "Enter") void proofViewer.open(entry.submissionId); } },
         el("td", { class: "lb-rank", text: String(entry.rank) }),
-        el("td", { class: "lb-player" }, playerName(entry)),
+        // the player, and a shortcut to the run's details (pictures, Battle Data, every player's party, buffs, breaks)
+        el("td", { class: "lb-player" }, playerName(entry), el("button", { type: "button", class: "lb-run-button", text: "View run",
+          title: "Open this run's details", onclick: () => { void proofViewer.open(entry.submissionId); } })),
         el("td", { class: `lb-dps${byKill ? "" : " is-ranked"}` }, el("span", { text: number(entry.avgDps) }),
           entry.teamDps ? el("small", { class: "lb-sub", text: `Team ${number(entry.teamDps)}`, title: "The team's Avg DPS (Battle Data)" }) : null),
         el("td", { class: `lb-kill${byKill ? " is-ranked" : ""}`, text: Number.isFinite(entry.killTimeS) ? duration(entry.killTimeS) : "—",

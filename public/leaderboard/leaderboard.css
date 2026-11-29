@@ -545,11 +545,16 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-boss-link { display: block; color: inherit; text-decoration: none; }
 .lb-boss-link > span { text-decoration: underline dotted; text-underline-offset: 3px; }
 .lb-boss-link:hover > span { color: var(--accent); }
+.lb-rank-switch { display: inline-flex; align-items: center; gap: 0.25rem; }
+.lb-rank-switch > span { color: var(--muted); font-size: 0.8rem; margin-right: 0.2rem; }
+.lb-rank-switch button, .lb-run-button { padding: 0.3rem 0.65rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; font-size: 0.8rem; white-space: nowrap; }
+.lb-rank-switch button.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+.lb-rank-switch button:disabled { opacity: 0.45; cursor: not-allowed; }
+.lb-player .lb-run-button { display: block; margin-top: 0.35rem; padding: 0.15rem 0.5rem; font-size: 0.72rem; }
+.lb-run-button:hover { border-color: var(--accent); }
 .lb-party-icons { display: inline-flex; flex-wrap: wrap; gap: 0.15rem; }
 .lb-kill { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lb-kill.is-ranked { font-weight: 800; }
-.lb-sort-head { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; text-decoration: underline dotted; }
-.lb-sort-head.is-on { color: var(--accent); }
 .lb-team { display: grid; gap: 0.3rem; min-width: 180px; }
 .lb-team-seat { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; padding: 0.15rem 0.3rem; border-radius: 6px; }
 .lb-team-seat.is-self { background: color-mix(in srgb, var(--accent) 12%, transparent); }

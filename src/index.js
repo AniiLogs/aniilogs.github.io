@@ -7309,6 +7309,8 @@ async function interlinkAniimoBoard(request, env) {
   const party = /^[1-4]$/u.test(params.get("party") || "") ? Number(params.get("party")) : null;
   const server = String(params.get("server") || "").trim().slice(0, 40) || null;
   const unlinked = params.get("unlinked") === "1";
+  // ?rank=kill (one boss only: kill times compare on one boss): each player's fastest kill instead of their best Avg DPS
+  const byKill = params.get("rank") === "kill" && Boolean(boss);
   const index = await aniimoIndexOf(env);
   const species = new Map();                                   // folded name -> { name, icon } (the basic form's art first)
   for (const form of index?.forms || []) {
@@ -7375,14 +7377,17 @@ async function interlinkAniimoBoard(request, env) {
     const top = topOf.get(key);
     if (!top || Number(row.avgDps) > Number(top.avgDps) || (Number(row.avgDps) === Number(top.avgDps) && row.firstAt < top.firstAt)) topOf.set(key, row);
     if (key !== asked) continue;
+    if (byKill && !Number.isFinite(row.killTimeS)) continue;
     const held = best.get(row.discordId);
-    if (!held || Number(row.avgDps) > Number(held.row.avgDps)
-      || (Number(row.avgDps) === Number(held.row.avgDps) && row.firstAt < held.row.firstAt)) best.set(row.discordId, { row, seat });
+    const better = byKill ? (a, b) => a.killTimeS < b.killTimeS : (a, b) => Number(a.avgDps) > Number(b.avgDps);
+    const same = byKill ? (a, b) => a.killTimeS === b.killTimeS : (a, b) => Number(a.avgDps) === Number(b.avgDps);
+    if (!held || better(row, held.row) || (same(row, held.row) && row.firstAt < held.row.firstAt)) best.set(row.discordId, { row, seat });
   }
   const partyOf = (seat) => (seat?.team || []).map((member) => species.get(fold(member.aniimo))?.name || member.aniimo).filter(Boolean).slice(0, 6);
   const identities = await nameIdentities(env, [...[...best.values()].map(({ row }) => row), ...topOf.values()]
     .filter((row) => String(row.discordId).startsWith("name:")).map((row) => row.player));
-  const entries = placed([...best.values()].map(({ row, seat }) => ({ ...row, seat })), (a, b) => Number(b.avgDps) - Number(a.avgDps))
+  const entries = placed([...best.values()].map(({ row, seat }) => ({ ...row, seat })),
+    byKill ? (a, b) => a.killTimeS - b.killTimeS : (a, b) => Number(b.avgDps) - Number(a.avgDps))
     .slice(0, PER_ANIIMO_LIMIT).map((row) => {
       const week = interlinkCycle(list, row.cycle);
       const slot = week ? week.bosses.findIndex((one) => one.id === String(row.bossId)) : -1;
@@ -7427,6 +7432,7 @@ async function interlinkAniimoBoard(request, env) {
   return json({
     aniimo: species.get(asked) ? { name: species.get(asked).name, icon: species.get(asked).icon || null } : null,
     total: best.size,
+    rank: byKill ? "kill" : "dps",
     entries,
     icons,
     mains: [...mains].map(([key, players]) => ({ name: species.get(key).name, icon: species.get(key).icon || null, players: players.size }))
