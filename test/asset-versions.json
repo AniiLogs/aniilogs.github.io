@@ -120,12 +120,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.27-rank-switch",
-    "sha256": "18c13c8655a28a883c70796ed3d2c2e3eed53fa24d104d7e0b52e04d93af5c05"
+    "tag": "0.3.28-buff-text",
+    "sha256": "9813647c6c927034be92098f5bd473cba0d31c7508f0fb7cadc09ffcdccf6a33"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.46-overview-rank",
-    "sha256": "a12c3f739d7b2ce1314a6db1da9b1473d1f30a9e6d116f2899def7651222a682"
+    "tag": "0.3.47-buff-text",
+    "sha256": "1e0cdf7a6fa75ee0e1ebe3f0784a56dc16cf38dd4f69bb8818e803e683574643"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -156,8 +156,8 @@
     "sha256": "bd161672132ae6482e14efe3131cc5e9ba40ab6efd3e48537b257b290eb11f40"
   },
   "proof-viewer.js": {
-    "tag": "0.2.13-breaks",
-    "sha256": "7f4429616c8f9b665a63f2de10214ce4940cece8d938d55155d0225420d6b424"
+    "tag": "0.2.14-buff-text",
+    "sha256": "cf3d38cc34313a45c7ee089b4ffcebd81a1c4f03dc96611b1ccc9c2793285f32"
   },
   "run-checks.css": {
     "tag": "0.1.0",

@@ -541,6 +541,8 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-buff-chip { display: inline-flex; align-items: baseline; gap: 0.35rem; padding: 0.15rem 0.5rem;
   border-radius: 6px; background: color-mix(in srgb, var(--line) 60%, transparent); font-size: 0.78rem; white-space: nowrap; }
 .lb-buff-chip i { color: var(--muted); font-style: normal; font-size: 0.7rem; }
+.lb-buff-chip[title], .lb-buff-name.has-desc { cursor: help; }
+.lb-buff-name.has-desc { text-decoration: underline dotted; text-underline-offset: 3px; }
 .lb-buff-chip.is-picked { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .lb-boss-link { display: block; color: inherit; text-decoration: none; }
 .lb-boss-link > span { text-decoration: underline dotted; text-underline-offset: 3px; }

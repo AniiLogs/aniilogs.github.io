@@ -452,7 +452,8 @@ test("Holo-Battle Sim's Gizmo views are stored with the run, listed in order, se
   const runId = (await runSent.json()).submissionId;
   const details = await (await call(env, `/api/leaderboard/submissions/${runId}/evidence?shot=list`)).json();
   assert.deepEqual(details.shots, ["summary", "battle"]);
-  assert.deepEqual(details.buffs, [{ name: "Overtime", level: 2 }]);                  // what the party went in with
+  assert.deepEqual(details.buffs.map((b) => [b.name, b.level]), [["Overtime", 2]]);   // what the party went in with
+  assert.match(details.buffs[0].desc, /^Gains an additional 60s of combat time/u);      // and its full description
   assert.deepEqual(details.lineup.map((p) => [p.name, p.aniimo ?? null, (p.team || []).map((m) => m.aniimo)]),
     [["MinMax", "Pawney", ["Pawney", "Emberpup"]], ["Bot", null, []]]);
   // each player's Avg DPS off the Battle Data card (null: no card came for the AI), and the team's DPS
@@ -4825,7 +4826,11 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   const [row] = ember.entries;
   // week 3005's left boss: Multi-Cast and Trick Bomb (bossrush_cycle_data)
   assert.deepEqual([row.weekBuffs.effect.name, row.weekBuffs.mechanic.name], ["Multi-Cast", "Trick Bomb"]);
-  assert.deepEqual(row.buffs, [{ name: "Coordinated Offensive", level: 7 }]);
+  // each buff with its full description (the game's text, that level's numbers filled in)
+  assert.deepEqual(row.buffs.map((b) => [b.name, b.level]), [["Coordinated Offensive", 7]]);
+  assert.match(row.buffs[0].desc, /^Team members deal 14% more damage, with an additional 14% increase/u);
+  assert.match(row.weekBuffs.effect.desc, /\S/u);
+  assert.match(row.weekBuffs.mechanic.desc, /\S/u);
   // the player's own party, and the team: every player with their main and party (the player marked)
   assert.deepEqual(row.party, ["Emberpup", "Celestis"]);
   assert.deepEqual(row.team, [{ name: "DevOne", ai: false, main: "Emberpup", party: ["Emberpup", "Celestis"], self: true },
@@ -4846,7 +4851,10 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   assert.equal(kill.rank, "kill");
   assert.deepEqual(kill.entries.map((e) => [e.rank, e.killTimeS]), [[1, 150]]);
   assert.deepEqual((await board("aniimo=Emberpup&boss=80000107&rank=kill")).entries, []);
-  assert.equal((await board("aniimo=Emberpup&rank=kill")).rank, "dps");
+  // on every boss, each kill against that boss's record that week (1 = the record): the one cleared run is the record
+  const relative = await board("aniimo=Emberpup&rank=kill");
+  assert.deepEqual([relative.rank, relative.relative], ["kill", true]);
+  assert.deepEqual(relative.entries.map((e) => [e.rank, e.killTimeS, e.killShare, e.killRecordS]), [[1, 150, 1, 150]]);
   // the overview ranks the same way: on Omega Sherro, the one cleared run (150 s) had Emberpup and Celestis as mains,
   // so both share 1st
   assert.deepEqual((await board("boss=80000109&rank=kill&unlinked=1")).overview.map((a) => [a.rank, a.name, a.killTimeS]),
