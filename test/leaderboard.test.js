@@ -4851,16 +4851,15 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   const damage = await board("aniimo=Emberpup&rank=damage");
   assert.equal(damage.rank, "damage");
   assert.deepEqual(damage.entries.map((e) => [e.rank, e.totalDamage, e.avgDps, e.boss.name]), [[1, 4500000, 30000, "Omega Sherro"]]);
-  // Damage share = the player's Avg DPS / the team's (40000): a2 30000 = 75%, a1 25000 = 62.5%
-  const share = await board("aniimo=Emberpup&rank=share");
-  assert.equal(share.rank, "share");
-  assert.deepEqual(share.entries.map((e) => [e.rank, e.damageShare, e.avgDps]), [[1, 0.75, 30000]]);
-  assert.deepEqual((await board("aniimo=Emberpup&boss=80000107&rank=share")).entries.map((e) => e.damageShare), [0.625]);
+  // Damage share on every row (shown, not ranked by): the player's Avg DPS / the team's (40000): a2 30000 = 75%,
+  // a1 25000 = 62.5%; ?rank=share is no ranking (Avg DPS)
+  assert.deepEqual(damage.entries.map((e) => e.damageShare), [0.75]);
+  assert.deepEqual((await board("aniimo=Emberpup&boss=80000107")).entries.map((e) => e.damageShare), [0.625]);
+  assert.equal((await board("aniimo=Emberpup&rank=share")).rank, "dps");
   // the overview ranks the same way: Friend's Celestis on Omega Infergon, 21000 x 180 s = 3,780,000 and 52.5%
   assert.deepEqual((await board("rank=damage&unlinked=1")).overview.map((a) => [a.rank, a.name, a.totalDamage]),
     [[1, "Emberpup", 4500000], [2, "Celestis", 3780000]]);
-  assert.deepEqual((await board("rank=share&unlinked=1")).overview.map((a) => [a.rank, a.name, a.damageShare]),
-    [[1, "Emberpup", 0.75], [2, "Celestis", 0.525]]);
+  assert.deepEqual((await board("unlinked=1")).overview.map((a) => [a.name, a.damageShare]), [["Emberpup", 0.75], ["Celestis", 0.525]]);
   assert.deepEqual((await board("boss=80000107&unlinked=1")).overview.map((a) => [a.name, a.avgDps]), [["Emberpup", 25000], ["Celestis", 21000]]);
   // no Aniimo asked: only the list, and the overview (every Aniimo ranked by its best run as a main, all weeks)
   const all = await board("unlinked=1");

@@ -7326,10 +7326,10 @@ async function interlinkAniimoBoard(request, env) {
   // ?rank=damage (the owner, 29 Nov, in place of kill time, which skewed the board): the player's total damage, their
   // Avg DPS x the fight's time on the result screen. Checked against the result screen's own "Total Damage Dealt" on
   // 133 real results: within 1% on 132 (fast clears read up to ~0.9% high: the screen shows whole seconds)
-  // ?rank=share (the owner, 29 Nov): the player's share of their team's damage, their Avg DPS / the team's Avg DPS
-  // (same fight, same time; the team's figure is the sum of the cards' on 96 of 97 real runs), so it compares across
-  // every boss
-  const rankBy = ["damage", "share"].includes(params.get("rank")) ? params.get("rank") : "dps";
+  // damageShare on every row (the owner, 29 Nov: a figure shown on every run, not a ranking): the player's share of
+  // their team's damage, their Avg DPS / the team's (same fight, same time; the team's figure is the sum of the cards'
+  // on 96 of 97 real runs)
+  const rankBy = params.get("rank") === "damage" ? "damage" : "dps";
   const index = await aniimoIndexOf(env);
   const species = new Map();                                   // folded name -> { name, icon } (the basic form's art first)
   for (const form of index?.forms || []) {
@@ -7388,7 +7388,7 @@ async function interlinkAniimoBoard(request, env) {
     // a share over 100% is a misread card: no share
     if (Number.isFinite(team) && team > 0 && Number(row.avgDps) <= team * 1.005) row.damageShare = Math.min(1, Number(row.avgDps) / team);
   }
-  const metric = rankBy === "damage" ? (row) => row.totalDamage || 0 : rankBy === "share" ? (row) => row.damageShare || 0 : (row) => Number(row.avgDps);
+  const metric = rankBy === "damage" ? (row) => row.totalDamage || 0 : (row) => Number(row.avgDps);
   // ties go to the higher Avg DPS
   const byDamageThenDps = (a, b) => metric(b) - metric(a) || Number(b.avgDps) - Number(a.avgDps);
   const better = (a, b) => byDamageThenDps(a, b) < 0;
