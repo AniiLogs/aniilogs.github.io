@@ -4847,6 +4847,11 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   assert.deepEqual(kill.entries.map((e) => [e.rank, e.killTimeS]), [[1, 150]]);
   assert.deepEqual((await board("aniimo=Emberpup&boss=80000107&rank=kill")).entries, []);
   assert.equal((await board("aniimo=Emberpup&rank=kill")).rank, "dps");
+  // the overview ranks the same way: on Omega Sherro, the one cleared run (150 s) had Emberpup and Celestis as mains,
+  // so both share 1st
+  assert.deepEqual((await board("boss=80000109&rank=kill&unlinked=1")).overview.map((a) => [a.rank, a.name, a.killTimeS]),
+    [[1, "Emberpup", 150], [1, "Celestis", 150]]);
+  assert.deepEqual((await board("boss=80000107&unlinked=1")).overview.map((a) => [a.name, a.avgDps]), [["Emberpup", 25000], ["Celestis", 21000]]);
   // no Aniimo asked: only the list, and the overview (every Aniimo ranked by its best run as a main, all weeks)
   const all = await board("unlinked=1");
   assert.deepEqual(all.entries, []);

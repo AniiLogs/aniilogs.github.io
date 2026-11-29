@@ -1359,9 +1359,9 @@
     }
     const ask = new URLSearchParams();
     if (state.aniimo) ask.set("aniimo", state.aniimo);
-    if (state.aniimo && state.week) ask.set("cycle", state.week);
-    if (state.aniimo && state.aniimoBoss) ask.set("boss", state.aniimoBoss);
-    if (state.aniimo && state.aniimoBoss && state.aniimoSort === "kill") ask.set("rank", "kill");
+    if (state.week) ask.set("cycle", state.week);
+    if (state.aniimoBoss) ask.set("boss", state.aniimoBoss);
+    if (state.aniimoBoss && state.aniimoSort === "kill") ask.set("rank", "kill");
     if (state.players) ask.set("party", state.players);
     if (state.server) ask.set("server", state.server);
     if (state.unlinked) ask.set("unlinked", "1");
@@ -1375,7 +1375,8 @@
   }
   // the Aniimo picker (a search box): "All Aniimo" is the overview, a name its details
   function aniimoPicker(data) {
-    const go = (name) => { state.push = true; state.aniimo = name; state.week = ""; state.aniimoBoss = ""; void loadEntries(); };
+    // the week, boss and Rank by stay as they are between the overview and an Aniimo's details
+    const go = (name) => { state.push = true; state.aniimo = name; void loadEntries(); };
     const pick = el("select", { "aria-label": "Aniimo", onchange: (event) => go(event.target.value) },
       el("option", { value: "", text: "All Aniimo" }),
       ...[...(data.mains || [])].sort((a, b) => a.name.localeCompare(b.name))
@@ -1383,31 +1384,63 @@
     pick.value = data.aniimo?.name || "";
     return { pick, go, ready: () => window.AniilogsPicker?.makeCombobox(pick, { placeholder: "Search an Aniimo", emptyText: "No matches" })?.refresh() };
   }
+  // The Per Aniimo filters, on the overview and the details alike: the week, the boss, and Rank by (Avg DPS on every
+  // boss, or Kill time on one boss: kill times only compare on the same boss)
+  function aniimoFilters(data) {
+    const byKill = data.rank === "kill";
+    const rankBy = (sort) => { state.aniimoSort = sort; void loadEntries(); };
+    const rankSwitch = el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Rank by" },
+      el("span", { text: "Rank by" }),
+      el("button", { type: "button", class: byKill ? null : "is-on", "aria-pressed": String(!byKill), text: "Avg DPS", onclick: () => rankBy("") }),
+      el("button", { type: "button", class: byKill ? "is-on" : null, "aria-pressed": String(byKill), text: "Kill time", disabled: !state.aniimoBoss,
+        title: state.aniimoBoss ? "The fastest kill of this boss" : "Pick a boss first: kill times only compare on the same boss", onclick: () => rankBy("kill") }));
+    const weeks = [...(state.weekList || [])].sort((a, b) => b.start - a.start);
+    const pickWeek = el("select", { "aria-label": "Week", onchange: (event) => { state.week = event.target.value; state.aniimoBoss = ""; void loadEntries(); } },
+      el("option", { value: "", text: "All weeks" }),
+      ...weeks.map((week) => el("option", { value: week.id, text: `${shortDate(week.start)} – ${shortDate(week.end)}` })));
+    pickWeek.value = state.week;
+    const bosses = new Map();
+    for (const week of weeks) {
+      if (state.week && week.id !== state.week) continue;
+      for (const boss of week.bosses || []) if (!bosses.has(boss.id)) bosses.set(boss.id, bossName(boss));
+    }
+    const pickBoss = el("select", { "aria-label": "Boss", onchange: (event) => { state.aniimoBoss = event.target.value; void loadEntries(); } },
+      el("option", { value: "", text: "All bosses" }),
+      ...[...bosses].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => el("option", { value: id, text: name })));
+    pickBoss.value = state.aniimoBoss;
+    return { byKill, rankSwitch, pickWeek, pickBoss };
+  }
   function renderAniimoOverview(data) {
     showStack();
     const picker = aniimoPicker(data);
+    const { byKill, rankSwitch, pickWeek, pickBoss } = aniimoFilters(data);
+    const scope = state.aniimoBoss ? "on this boss" : state.week ? "that week" : "across every week and boss";
     els.interlink.replaceChildren(
       el("div", { class: "lb-subbar lb-aniimo-bar" },
         el("label", { class: "lb-split lb-aniimo-pick" }, el("span", { text: "Aniimo" }), picker.pick),
+        el("label", { class: "lb-split" }, el("span", { text: "Week" }), pickWeek),
+        el("label", { class: "lb-split" }, el("span", { text: "Boss" }), pickBoss),
+        rankSwitch,
         updatedLine(data.updatedAt)),
       el("p", { class: "lb-rules" },
-        el("span", { text: "Every Aniimo, ranked by the best Avg DPS of a run where it was the player's main, across every week and boss." }),
+        el("span", { text: byKill ? "Every Aniimo, ranked by the fastest kill of this boss on a run where it was the player's main."
+          : `Every Aniimo, ranked by the best Avg DPS of a run where it was the player's main, ${scope}.` }),
         el("span", { text: "Click an Aniimo to see its players, bosses, buffs and team comps." })));
     picker.ready();
-    els.head.replaceChildren(el("tr", {}, ["#", "Aniimo", "Best Avg DPS", "Best player", "Mained by", "Runs"]
-      .map((text, index) => el("th", { scope: "col", class: index >= 5 ? "lb-hide-sm" : null, text }))));
+    els.head.replaceChildren(el("tr", {}, ["#", "Aniimo", byKill ? "Avg DPS" : "Best Avg DPS ▼", byKill ? "Fastest kill ▲" : "Kill time", "Best player", "Mained by", "Runs"]
+      .map((text, index) => el("th", { scope: "col", class: index >= 6 ? "lb-hide-sm" : null, text }))));
     const rows = (data.overview || []).map((entry) => el("tr", { class: entry.own ? "is-own lb-aniimo-row" : "lb-aniimo-row", tabindex: "0",
       title: `Open ${entry.name}`, onclick: (event) => { if (!event.target.closest("a, button")) picker.go(entry.name); },
       onkeydown: (event) => { if (event.key === "Enter") picker.go(entry.name); } },
       el("td", { class: "lb-rank", text: String(entry.rank) }),
       el("td", {}, el("span", { class: "lb-aniimo-name" }, aniimoIcon(entry.name, entry.icon), el("b", { text: entry.name }))),
-      el("td", { class: "is-ranked lb-dps" }, el("span", { text: number(entry.avgDps) }),
-        el("small", { class: "lb-sub", text: [entry.boss?.name || "—", Number.isFinite(entry.killTimeS) ? `killed in ${duration(entry.killTimeS)}` : "",
-          entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : ""].filter(Boolean).join(" · ") })),
+      el("td", { class: `lb-dps${byKill ? "" : " is-ranked"}` }, el("span", { text: number(entry.avgDps) }),
+        el("small", { class: "lb-sub", text: [entry.boss?.name || "—", entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : ""].filter(Boolean).join(" · ") })),
+      el("td", { class: `lb-kill${byKill ? " is-ranked" : ""}`, text: Number.isFinite(entry.killTimeS) ? duration(entry.killTimeS) : "—" }),
       el("td", { class: "lb-player" }, playerName(entry)),
       el("td", { text: `${number(entry.players)} player${entry.players === 1 ? "" : "s"}` }),
       el("td", { class: "lb-hide-sm", text: `${number(entry.runs)} run${entry.runs === 1 ? "" : "s"}` })));
-    els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "6", class: "lb-empty", text: "No Interlink runs yet." }))]));
+    els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "7", class: "lb-empty", text: byKill ? "No cleared runs on this boss yet." : "No Interlink runs yet." }))]));
     els.tableWrap.hidden = false;
     els.summary.textContent = `${number(rows.length)} Aniimo`;
   }
@@ -1425,28 +1458,7 @@
     const icons = new Map([...(data.mains || []).map((main) => [main.name, main.icon]), ...Object.entries(data.icons || {})]);
     const picker = aniimoPicker(data);
     const pickAniimo = picker.pick;
-    // Rank by: Avg DPS (every boss) or Kill time (one boss: kill times only compare on the same boss)
-    const byKill = data.rank === "kill";
-    const rankBy = (sort) => { state.aniimoSort = sort; void loadEntries(); };
-    const rankSwitch = el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Rank by" },
-      el("span", { text: "Rank by" }),
-      el("button", { type: "button", class: byKill ? null : "is-on", "aria-pressed": String(!byKill), text: "Avg DPS", onclick: () => rankBy("") }),
-      el("button", { type: "button", class: byKill ? "is-on" : null, "aria-pressed": String(byKill), text: "Kill time", disabled: !state.aniimoBoss,
-        title: state.aniimoBoss ? "Each player's fastest kill of this boss" : "Pick a boss first: kill times only compare on the same boss", onclick: () => rankBy("kill") }));
-    const weeks = [...(state.weekList || [])].sort((a, b) => b.start - a.start);
-    const pickWeek = el("select", { "aria-label": "Week", onchange: (event) => { state.week = event.target.value; state.aniimoBoss = ""; void loadEntries(); } },
-      el("option", { value: "", text: "All weeks" }),
-      ...weeks.map((week) => el("option", { value: week.id, text: `${shortDate(week.start)} – ${shortDate(week.end)}` })));
-    pickWeek.value = state.week;
-    const bosses = new Map();
-    for (const week of weeks) {
-      if (state.week && week.id !== state.week) continue;
-      for (const boss of week.bosses || []) if (!bosses.has(boss.id)) bosses.set(boss.id, bossName(boss));
-    }
-    const pickBoss = el("select", { "aria-label": "Boss", onchange: (event) => { state.aniimoBoss = event.target.value; void loadEntries(); } },
-      el("option", { value: "", text: "All bosses" }),
-      ...[...bosses].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => el("option", { value: id, text: name })));
-    pickBoss.value = state.aniimoBoss;
+    const { byKill, rankSwitch, pickWeek, pickBoss } = aniimoFilters(data);
     els.interlink.replaceChildren(
       el("div", { class: "lb-subbar lb-aniimo-bar" },
         el("button", { type: "button", class: "lb-aniimo-back", text: "← All Aniimo", onclick: () => picker.go("") }),
