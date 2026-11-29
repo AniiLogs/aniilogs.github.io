@@ -10744,7 +10744,7 @@ function artworkExitBar() {
 // it); leaving the mode removes the frame and keeps the same Aniimo selected.
 
 // Developer Mode only: unreleased models from the viewer's signed-in pages (/dev/stage4/). Their Aniilog entry
-// comes from the Developer Mode overlay and carries view_model {appearances, form?, look?, stages?}, so nothing
+// comes from the Developer Mode overlay and carries view_model {appearances}, so nothing
 // about them ships in public files. The frame is signed in with a one-use ticket posted into it
 // (redeem-embed); that sign-in lasts 15 minutes, after which the frame is signed in again.
 const DEV_VIEW_MODEL_PATH = "/dev/stage4/player-3846247/frame-player.html";
@@ -10758,18 +10758,9 @@ function devViewModel(entry) {
   return Array.isArray(model.appearances) ? model : null;
 }
 
-function devViewModelUrl(entry, model, appearance) {
+function devViewModelUrl(entry, appearance) {
   const url = new URL(`${VIEW_MODEL_ORIGIN}${DEV_VIEW_MODEL_PATH}`);
-  if (/^\d{5}$/u.test(String(model.form ?? ""))) {
-    // A model with no 7-digit form of its own opens by its model id, at a stage that matches the screen.
-    const res = window.matchMedia("(max-width: 760px), (pointer: coarse)").matches ? "mobile" : "desktop";
-    url.searchParams.set("form", String(model.form));
-    url.searchParams.set("look", String(model.look || "s0"));
-    url.searchParams.set("stage", String(model.stages?.[res] || ""));
-    url.searchParams.set("res", res);
-  } else {
-    url.searchParams.set("choice", `${entry.form_id}:${appearance}`);
-  }
+  url.searchParams.set("choice", `${entry.form_id}:${appearance}`);
   url.searchParams.set("embed", "1");
   return url.href;
 }
@@ -10933,7 +10924,7 @@ function attachViewModel(record, entry, appearances) {
     const devFrame = frame;
     devFrame.name = `aniilogs-dev-model-${Math.random().toString(36).slice(2)}`;
     host.prepend(devFrame);
-    const target = devViewModelUrl(entry, devModel, appearance);
+    const target = devViewModelUrl(entry, appearance);
     const fresh = Date.now() - devViewModelSignedInAt < DEV_VIEW_MODEL_SESSION_MS;
     (fresh ? Promise.resolve(true) : signInDevViewModelFrame(devFrame))
       .then((ok) => { if (ok && frame === devFrame) devFrame.src = target; })
