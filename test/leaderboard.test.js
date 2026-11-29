@@ -443,7 +443,8 @@ test("Holo-Battle Sim's Gizmo views are stored with the run, listed in order, se
     score: 20000, stars: 20, clearTimeS: 180, partySize: 2, buffs: [{ name: "Overtime", level: 2 }], teamDps: 9000,
     players: [{ name: "MinMax", self: true, ai: false, avgDps: 9000, breakValue: 10, damageTaken: 20, heal: 0 }],
     extra: { lineup: [{ slot: 0, name: "MinMax", self: true, aniimo: "Pawney", aniimoLevel: 60, cp: 41000,
-      team: [{ aniimo: "Pawney", aniimoLevel: 60, cp: 41000 }, { aniimo: "Emberpup" }] }, { slot: 1, name: "Bot", ai: true }] } }));
+      team: [{ aniimo: "Pawney", aniimoLevel: 60, cp: 41000 }, { aniimo: "Emberpup" }] }, { slot: 1, name: "Bot", ai: true }],
+      bosses: [{ id: "80000109", name: "Omega Sherro", maxHp: 5, damage: 5, defeated: true, seconds: 170, breaks: 3 }, { id: "x", name: "Unseen" }] } }));
   run.set("evidence", jpeg(2), "result.jpg");
   run.set("battle", jpeg(3), "battle.jpg");
   const runSent = await call(env, "/api/leaderboard/submissions", { token, method: "POST", form: run });
@@ -458,6 +459,7 @@ test("Holo-Battle Sim's Gizmo views are stored with the run, listed in order, se
   assert.deepEqual(details.lineup.map((p) => p.avgDps), [9000, null]);
   assert.deepEqual(details.lineup.map((p) => p.slot), [0, 1]);                       // the first seat's slot 0 is kept
   assert.equal(details.teamDps, 9000);
+  assert.deepEqual(details.breaks, [{ name: "Omega Sherro", breaks: 3 }]);            // the break counter (a boss never seen: none)
   // a better best sent from the game's menu is shown beside the run's pictures, never instead of them
   const menu = new FormData();
   menu.set("submission", JSON.stringify({ kind: "interlink_best", clientRunId: "best-3005-80000109", cycle: "3005",
@@ -4812,7 +4814,7 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   });
   const sherro = { id: "80000109", name: "Omega Sherro", level: 60 };
   assert.equal((await sendRun(env, token, run("a1", { ...party(25000, "Emberpup", 21000), partySize: 2 }))).status, 201);           // Omega Infergon
-  assert.equal((await sendRun(env, token, run("a2", { ...party(30000, "Emberpup", 20000), boss: sherro, partySize: 2,
+  assert.equal((await sendRun(env, token, run("a2", { ...party(30000, "Emberpup", 20000), boss: sherro, partySize: 2, cleared: true, clearTimeS: 150,
     buffs: [{ name: "Coordinated Offensive", level: 7 }] }))).status, 201);
   assert.equal((await sendRun(env, token, run("a3", { ...party(99000, "Tiamat", 1000), partySize: 2 }))).status, 201);              // a nickname: no board
   const board = async (q) => (await call(env, `/api/leaderboard/interlink/aniimo?${q}`)).json();
@@ -4824,8 +4826,11 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   // week 3005's left boss: Multi-Cast and Trick Bomb (bossrush_cycle_data)
   assert.deepEqual([row.weekBuffs.effect.name, row.weekBuffs.mechanic.name], ["Multi-Cast", "Trick Bomb"]);
   assert.deepEqual(row.buffs, [{ name: "Coordinated Offensive", level: 7 }]);
-  assert.deepEqual(row.comp, [{ aniimo: "Emberpup", ai: false, self: true }, { aniimo: "Celestis", ai: false }, { aniimo: "Chirpi", ai: true }]);
-  assert.deepEqual(row.team, ["Emberpup", "Celestis"]);
+  // the player's own party, and the team: every player with their main and party (the player marked)
+  assert.deepEqual(row.party, ["Emberpup", "Celestis"]);
+  assert.deepEqual(row.team, [{ name: "DevOne", ai: false, main: "Emberpup", party: ["Emberpup", "Celestis"], self: true },
+    { name: "Friend", ai: false, main: "Celestis", party: [] }, { name: null, ai: true, main: "Chirpi", party: [] }]);
+  assert.deepEqual([row.killTimeS, row.teamDps], [150, 40000]);
   assert.deepEqual(ember.icons, { Emberpup: "assets/emberpup.png", Celestis: "assets/celestis.png" });   // Chirpi has none
   // the list of mains: linked players only by default (Friend is known only by name); a nickname is no Aniimo
   assert.deepEqual(ember.mains.map((m) => [m.name, m.players]), [["Emberpup", 1]]);

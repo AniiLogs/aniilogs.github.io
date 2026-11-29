@@ -120,12 +120,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.23-aniimo-overview",
-    "sha256": "dac581aed1aa42cfef766cbfa4ccc1f82f508ca81af32ef7ee52726867a7c61e"
+    "tag": "0.3.25-boss-link",
+    "sha256": "f86d555ef161c2dfe069b9baaee86d5f9485f8b4f536fd82381b284c2b0f0341"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.41-aniimo-overview",
-    "sha256": "7bf99f1667ce8bd2765aa288c59776d58bbca57a9a4bc4235e7f5aebe83c88b2"
+    "tag": "0.3.43-boss-link",
+    "sha256": "2a01aab57714876f5957534604aa7effbab934cf945f85e73d7895929b9490d4"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -156,8 +156,8 @@
     "sha256": "bd161672132ae6482e14efe3131cc5e9ba40ab6efd3e48537b257b290eb11f40"
   },
   "proof-viewer.js": {
-    "tag": "0.2.12-store-leads",
-    "sha256": "ba68c037930de676647456fbfe33dbff027ceee3e3e03a997d4ba796a12523b1"
+    "tag": "0.2.13-breaks",
+    "sha256": "7f4429616c8f9b665a63f2de10214ce4940cece8d938d55155d0225420d6b424"
   },
   "run-checks.css": {
     "tag": "0.1.0",
