@@ -1344,7 +1344,8 @@
   }
 
   // ---------------------------------------------------------------- Per Aniimo
-  // One Aniimo's board (/api/leaderboard/interlink/aniimo): each player's best Avg DPS on a run where that Aniimo was
+  // With no Aniimo picked, the overview (the owner, 29 Nov): one row per Aniimo, ranked by the best Avg DPS of a run it
+  // was a main on, across every week and boss; a click opens that Aniimo's details. The details: one Aniimo's board (/api/leaderboard/interlink/aniimo): each player's best Avg DPS on a run where that Aniimo was
   // their main (their lead on the Party screen). A row: the player, their Avg DPS (the game's Battle Data figure, for
   // their whole team), the boss and week, the buffs the party picked, that boss's fixed buffs that week, every player's
   // main in seat order (theirs marked) and their own team. A click on the row opens the run.
@@ -1356,8 +1357,8 @@
     }
     const ask = new URLSearchParams();
     if (state.aniimo) ask.set("aniimo", state.aniimo);
-    if (state.week) ask.set("cycle", state.week);
-    if (state.aniimoBoss) ask.set("boss", state.aniimoBoss);
+    if (state.aniimo && state.week) ask.set("cycle", state.week);
+    if (state.aniimo && state.aniimoBoss) ask.set("boss", state.aniimoBoss);
     if (state.players) ask.set("party", state.players);
     if (state.server) ask.set("server", state.server);
     if (state.unlinked) ask.set("unlinked", "1");
@@ -1366,14 +1367,45 @@
     if (!response.ok) { failed(); return; }
     const data = await response.json();
     if (requestId !== state.requestId) return;
-    // nothing picked yet: the Aniimo most players mained
-    if (!state.aniimo && data.mains?.length) {
-      state.aniimo = data.mains[0].name;
-      void loadEntries();
-      return;
-    }
     writeUrl();
-    renderAniimo(data);
+    if (state.aniimo) renderAniimo(data); else renderAniimoOverview(data);
+  }
+  // the Aniimo picker (a search box): "All Aniimo" is the overview, a name its details
+  function aniimoPicker(data) {
+    const go = (name) => { state.push = true; state.aniimo = name; state.week = ""; state.aniimoBoss = ""; void loadEntries(); };
+    const pick = el("select", { "aria-label": "Aniimo", onchange: (event) => go(event.target.value) },
+      el("option", { value: "", text: "All Aniimo" }),
+      ...[...(data.mains || [])].sort((a, b) => a.name.localeCompare(b.name))
+        .map((main) => el("option", { value: main.name, text: `${main.name} (${number(main.players)})` })));
+    pick.value = data.aniimo?.name || "";
+    return { pick, go, ready: () => window.AniilogsPicker?.makeCombobox(pick, { placeholder: "Search an Aniimo", emptyText: "No matches" })?.refresh() };
+  }
+  function renderAniimoOverview(data) {
+    showStack();
+    const picker = aniimoPicker(data);
+    els.interlink.replaceChildren(
+      el("div", { class: "lb-subbar lb-aniimo-bar" },
+        el("label", { class: "lb-split lb-aniimo-pick" }, el("span", { text: "Aniimo" }), picker.pick),
+        updatedLine(data.updatedAt)),
+      el("p", { class: "lb-rules" },
+        el("span", { text: "Every Aniimo, ranked by the best Avg DPS of a run where it was the player's main, across every week and boss." }),
+        el("span", { text: "Click an Aniimo to see its players, bosses, buffs and team comps." })));
+    picker.ready();
+    els.head.replaceChildren(el("tr", {}, ["#", "Aniimo", "Best Avg DPS", "Best player", "Mained by", "Runs"]
+      .map((text, index) => el("th", { scope: "col", class: index >= 5 ? "lb-hide-sm" : null, text }))));
+    const rows = (data.overview || []).map((entry) => el("tr", { class: entry.own ? "is-own lb-aniimo-row" : "lb-aniimo-row", tabindex: "0",
+      title: `Open ${entry.name}`, onclick: (event) => { if (!event.target.closest("a, button")) picker.go(entry.name); },
+      onkeydown: (event) => { if (event.key === "Enter") picker.go(entry.name); } },
+      el("td", { class: "lb-rank", text: String(entry.rank) }),
+      el("td", {}, el("span", { class: "lb-aniimo-name" }, aniimoIcon(entry.name, entry.icon), el("b", { text: entry.name }))),
+      el("td", { class: "is-ranked lb-dps" }, el("span", { text: number(entry.avgDps) }),
+        el("small", { class: "lb-sub", text: `${entry.boss?.name || "—"}${entry.week ? ` · ${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : ""}` })),
+      el("td", { class: "lb-player" }, playerName(entry)),
+      el("td", { text: `${number(entry.players)} player${entry.players === 1 ? "" : "s"}` }),
+      el("td", { class: "lb-hide-sm", text: `${number(entry.runs)} run${entry.runs === 1 ? "" : "s"}` })));
+    els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "6", class: "lb-empty", text: "No Interlink runs yet." }))]));
+    els.tableWrap.hidden = false;
+    els.summary.textContent = `${number(rows.length)} Aniimo`;
   }
   function aniimoIcon(name, icon, className = "lb-aniimo-icon") {
     const box = el("span", { class: className, title: name || null });
@@ -1387,9 +1419,8 @@
   function renderAniimo(data) {
     showStack();
     const icons = new Map([...(data.mains || []).map((main) => [main.name, main.icon]), ...Object.entries(data.icons || {})]);
-    const pickAniimo = el("select", { "aria-label": "Aniimo", onchange: (event) => { state.push = true; state.aniimo = event.target.value; void loadEntries(); } },
-      ...(data.mains || []).map((main) => el("option", { value: main.name, text: `${main.name} (${number(main.players)})` })));
-    pickAniimo.value = data.aniimo?.name || state.aniimo;
+    const picker = aniimoPicker(data);
+    const pickAniimo = picker.pick;
     const weeks = [...(state.weekList || [])].sort((a, b) => b.start - a.start);
     const pickWeek = el("select", { "aria-label": "Week", onchange: (event) => { state.week = event.target.value; state.aniimoBoss = ""; void loadEntries(); } },
       el("option", { value: "", text: "All weeks" }),
@@ -1406,6 +1437,7 @@
     pickBoss.value = state.aniimoBoss;
     els.interlink.replaceChildren(
       el("div", { class: "lb-subbar lb-aniimo-bar" },
+        el("button", { type: "button", class: "lb-aniimo-back", text: "← All Aniimo", onclick: () => picker.go("") }),
         el("label", { class: "lb-split lb-aniimo-pick" }, aniimoIcon(data.aniimo?.name, data.aniimo?.icon, "lb-aniimo-icon is-big"), el("span", { text: "Aniimo" }), pickAniimo),
         el("label", { class: "lb-split" }, el("span", { text: "Week" }), pickWeek),
         el("label", { class: "lb-split" }, el("span", { text: "Boss" }), pickBoss),
@@ -1413,8 +1445,7 @@
       el("p", { class: "lb-rules" },
         el("span", { text: "Each player's best Avg DPS on a run where this Aniimo was their main (their lead on the Party screen)." }),
         el("span", { text: "Avg DPS is the game's Battle Data figure for the player's whole team." })));
-    const picker = window.AniilogsPicker?.makeCombobox(pickAniimo, { placeholder: "Type an Aniimo", emptyText: "No matches" });
-    if (picker) picker.refresh();
+    picker.ready();
     els.head.replaceChildren(el("tr", {}, ["#", "Player", "Avg DPS", "Boss · week", "Buffs", "Team comp", "Their team", "Played"]
       .map((text, index) => el("th", { scope: "col", class: index >= 6 ? "lb-hide-sm" : null, text }))));
     const weekLabel = (entry) => (entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : `Week ${entry.cycle}`);

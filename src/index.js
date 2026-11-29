@@ -7360,6 +7360,8 @@ async function interlinkAniimoBoard(request, env) {
     return byName.length === 1 ? byName[0] : null;
   };
   const mains = new Map();                                     // folded species -> Set of players
+  const runsOf = new Map();                                    // folded species -> how many credited runs
+  const topOf = new Map();                                     // folded species -> its best row (the overview)
   const best = new Map();                                      // who -> { row, seat } (the asked Aniimo only)
   for (const row of rows) {
     const seat = seatOf(row);
@@ -7368,12 +7370,16 @@ async function interlinkAniimoBoard(request, env) {
     const key = fold(main.name);
     if (!mains.has(key)) mains.set(key, new Set());
     mains.get(key).add(row.discordId);
+    runsOf.set(key, (runsOf.get(key) || 0) + 1);
+    const top = topOf.get(key);
+    if (!top || Number(row.avgDps) > Number(top.avgDps) || (Number(row.avgDps) === Number(top.avgDps) && row.firstAt < top.firstAt)) topOf.set(key, row);
     if (key !== asked) continue;
     const held = best.get(row.discordId);
     if (!held || Number(row.avgDps) > Number(held.row.avgDps)
       || (Number(row.avgDps) === Number(held.row.avgDps) && row.firstAt < held.row.firstAt)) best.set(row.discordId, { row, seat });
   }
-  const identities = await nameIdentities(env, [...best.values()].filter(({ row }) => String(row.discordId).startsWith("name:")).map(({ row }) => row.player));
+  const identities = await nameIdentities(env, [...[...best.values()].map(({ row }) => row), ...topOf.values()]
+    .filter((row) => String(row.discordId).startsWith("name:")).map((row) => row.player));
   const entries = placed([...best.values()].map(({ row, seat }) => ({ ...row, seat })), (a, b) => Number(b.avgDps) - Number(a.avgDps))
     .slice(0, PER_ANIIMO_LIMIT).map((row) => {
       const week = interlinkCycle(list, row.cycle);
@@ -7418,6 +7424,27 @@ async function interlinkAniimoBoard(request, env) {
     icons,
     mains: [...mains].map(([key, players]) => ({ name: species.get(key).name, icon: species.get(key).icon || null, players: players.size }))
       .sort((a, b) => b.players - a.players || a.name.localeCompare(b.name)),
+    // the overview (the owner, 29 Nov): every Aniimo ranked by the best Avg DPS of a run it was a main on, across every
+    // week and boss the filters allow, with that run's player and how many players and runs it has
+    overview: placed([...topOf].map(([key, row]) => ({ key, row, avgDps: Number(row.avgDps), firstAt: row.firstAt })), (a, b) => b.avgDps - a.avgDps)
+      .map(({ rank, key, row }) => {
+        const unclaimed = String(row.discordId).startsWith("name:");
+        const week = interlinkCycle(list, row.cycle);
+        return {
+          rank,
+          name: species.get(key).name,
+          icon: species.get(key).icon || null,
+          avgDps: Number(row.avgDps),
+          player: row.player || "Pathfinder",
+          ...(row.profileId ? { profileId: row.profileId } : {}),
+          ...(unclaimed ? { unclaimed: true, ...(identities(row.player).lookalike ? { lookalike: true } : {}) } : {}),
+          ...(account && row.discordId === account.discordId ? { own: true } : {}),
+          boss: { id: String(row.bossId), name: interlinkBossName(list, row.bossId, row.bossName, row.cycle) },
+          week: week ? { start: week.start, end: week.end, season: week.season } : null,
+          players: mains.get(key).size,
+          runs: runsOf.get(key),
+        };
+      }),
     updatedAt: Math.floor(Date.now() / 1000),
   });
 }
