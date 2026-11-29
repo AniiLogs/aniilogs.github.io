@@ -1487,7 +1487,12 @@
           entry.teamDps ? el("small", { class: "lb-sub", text: `Team ${number(entry.teamDps)}`, title: "The team's Avg DPS (Battle Data)" }) : null),
         el("td", { class: `lb-kill${byKill ? " is-ranked" : ""}`, text: Number.isFinite(entry.killTimeS) ? duration(entry.killTimeS) : "—",
           title: Number.isFinite(entry.killTimeS) ? null : "Not cleared, or no time read" }),
-        el("td", {}, el("span", { text: entry.boss?.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) })),
+        // the boss and week open that boss's board for that week (Per Boss, its Avg DPS ladder)
+        el("td", {}, entry.boss?.id && entry.cycle
+          ? el("a", { class: "lb-boss-link", title: "Open this boss's board for that week",
+            href: `?${new URLSearchParams({ mode: "interlink", kind: "interlink_boss", week: String(entry.cycle), boss: entry.boss.id, ladder: "dps" })}` },
+          el("span", { text: entry.boss.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) }))
+          : [el("span", { text: entry.boss?.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) })]),
         el("td", { class: "lb-buff-cell" }, picked.length ? el("span", { class: "lb-buff-list" }, ...picked) : null, fixed.length ? el("span", { class: "lb-buff-list" }, ...fixed) : null),
         el("td", {}, party),
         el("td", {}, team),

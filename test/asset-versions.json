@@ -120,12 +120,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.24-team-party",
-    "sha256": "66a0a85dac01561dd10592297daf5a8211ebc1a17b7f204ea2e29899beca2ef3"
+    "tag": "0.3.25-boss-link",
+    "sha256": "f86d555ef161c2dfe069b9baaee86d5f9485f8b4f536fd82381b284c2b0f0341"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.42-team-party",
-    "sha256": "fb015f94d1b4808ca148bf168fe07c51d07a4c2a63f4cbade023840cc77fddda"
+    "tag": "0.3.43-boss-link",
+    "sha256": "2a01aab57714876f5957534604aa7effbab934cf945f85e73d7895929b9490d4"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
