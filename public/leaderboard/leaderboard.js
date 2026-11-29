@@ -1399,7 +1399,8 @@
       el("td", { class: "lb-rank", text: String(entry.rank) }),
       el("td", {}, el("span", { class: "lb-aniimo-name" }, aniimoIcon(entry.name, entry.icon), el("b", { text: entry.name }))),
       el("td", { class: "is-ranked lb-dps" }, el("span", { text: number(entry.avgDps) }),
-        el("small", { class: "lb-sub", text: `${entry.boss?.name || "—"}${entry.week ? ` · ${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : ""}` })),
+        el("small", { class: "lb-sub", text: [entry.boss?.name || "—", Number.isFinite(entry.killTimeS) ? `killed in ${duration(entry.killTimeS)}` : "",
+          entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : ""].filter(Boolean).join(" · ") })),
       el("td", { class: "lb-player" }, playerName(entry)),
       el("td", { text: `${number(entry.players)} player${entry.players === 1 ? "" : "s"}` }),
       el("td", { class: "lb-hide-sm", text: `${number(entry.runs)} run${entry.runs === 1 ? "" : "s"}` })));
@@ -1446,31 +1447,53 @@
         el("span", { text: "Each player's best Avg DPS on a run where this Aniimo was their main (their lead on the Party screen)." }),
         el("span", { text: "Avg DPS is the game's Battle Data figure for the player's whole team." })));
     picker.ready();
-    els.head.replaceChildren(el("tr", {}, ["#", "Player", "Avg DPS", "Boss · week", "Buffs", "Team comp", "Their team", "Played"]
-      .map((text, index) => el("th", { scope: "col", class: index >= 6 ? "lb-hide-sm" : null, text }))));
+    // the game's words: the team is the players, a player's party is their Aniimo. With one boss picked, the kill time
+    // header ranks by the fastest kill instead (kill times compare on one boss only)
+    const byKill = Boolean(state.aniimoBoss) && state.aniimoSort === "kill";
+    const killHead = state.aniimoBoss
+      ? el("button", { type: "button", class: `lb-sort-head${byKill ? " is-on" : ""}`, title: byKill ? "Rank by Avg DPS" : "Rank by the fastest kill",
+        text: `Kill time${byKill ? " ▲" : ""}`, onclick: () => { state.aniimoSort = byKill ? "" : "kill"; renderAniimo(data); } })
+      : "Kill time";
+    const dpsHead = el("span", { text: `Avg DPS${byKill ? "" : " ▼"}` });
+    els.head.replaceChildren(el("tr", {}, ["#", "Player", dpsHead, killHead, "Boss · week", "Buffs", "Party", "Team", "Played"]
+      .map((text, index) => el("th", { scope: "col", class: index === 8 ? "lb-hide-sm" : null }, text))));
     const weekLabel = (entry) => (entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : `Week ${entry.cycle}`);
     const buffChip = (text, kind, title = null) => el("span", { class: `lb-buff-chip is-${kind}`, title }, el("span", { text }), el("i", { text: kind }));
-    const rows = (data.entries || []).map((entry) => {
-      const picked = (entry.buffs || []).map((buff) => buffChip(`${buff.name}${buff.level ? ` Lv ${buff.level}` : ""}`, "picked", "Picked by the party on the Party screen"));
+    const partyIcons = (names, size = "is-small") => el("span", { class: "lb-party-icons" }, ...(names || []).map((name) => aniimoIcon(name, icons.get(name), `lb-aniimo-icon ${size}`)));
+    let entries = data.entries || [];
+    if (byKill) {
+      const timed = entries.filter((entry) => Number.isFinite(entry.killTimeS)).sort((a, b) => a.killTimeS - b.killTimeS);
+      let place = 0;
+      entries = [...timed.map((entry, index) => {
+        if (!index || entry.killTimeS !== timed[index - 1].killTimeS) place = index + 1;
+        return { ...entry, rank: place };
+      }), ...entries.filter((entry) => !Number.isFinite(entry.killTimeS)).map((entry) => ({ ...entry, rank: "—" }))];
+    }
+    const rows = entries.map((entry) => {
+      const picked = (entry.buffs || []).map((buff) => buffChip(`${buff.name}${buff.level ? ` Lv ${buff.level}` : ""}`, "picked", "Picked by the team on the Party screen"));
       const fixed = [entry.weekBuffs?.effect && buffChip(entry.weekBuffs.effect.name, "effect", entry.weekBuffs.effect.short || "This boss's effect that week"),
         entry.weekBuffs?.mechanic && buffChip(entry.weekBuffs.mechanic.name, "mechanic", entry.weekBuffs.mechanic.short || "This boss's arena mechanic that week")].filter(Boolean);
-      const comp = el("span", { class: "lb-comp" }, ...(entry.comp || []).map((seat) => el("span", { class: seat.self ? "lb-comp-seat is-self" : "lb-comp-seat" },
-        aniimoIcon(seat.aniimo, icons.get(seat.aniimo)), el("small", { text: seat.ai ? "AI" : seat.aniimo || "?" }))));
-      const team = el("span", { class: "lb-team-list" }, ...(entry.team || []).map((name) => aniimoIcon(name, icons.get(name), "lb-aniimo-icon is-small")),
-        el("small", { text: (entry.team || []).join(", ") }));
+      const party = el("span", { class: "lb-team-list" }, partyIcons(entry.party), el("small", { text: (entry.party || []).join(", ") }));
+      // every player of the team: their name, their main (marked) and the rest of their party
+      const team = el("span", { class: "lb-team" }, ...(entry.team || []).map((seat) => el("span", { class: seat.self ? "lb-team-seat is-self" : "lb-team-seat" },
+        el("span", { class: "lb-team-who" }, el("b", { text: seat.ai ? "AI" : seat.name || "Player" }), seat.self ? el("small", { text: "(this player)" }) : null),
+        seat.party?.length ? partyIcons(seat.party) : seat.main ? partyIcons([seat.main]) : el("small", { class: "lb-sub", text: "Party not read" }))));
       return el("tr", { class: entry.own ? "is-own lb-aniimo-row" : "lb-aniimo-row", tabindex: "0",
         title: "Open the run", onclick: (event) => { if (!event.target.closest("a, button")) void proofViewer.open(entry.submissionId); },
         onkeydown: (event) => { if (event.key === "Enter") void proofViewer.open(entry.submissionId); } },
         el("td", { class: "lb-rank", text: String(entry.rank) }),
         el("td", { class: "lb-player" }, playerName(entry)),
-        el("td", { class: "is-ranked lb-dps", text: number(entry.avgDps) }),
+        el("td", { class: `lb-dps${byKill ? "" : " is-ranked"}` }, el("span", { text: number(entry.avgDps) }),
+          entry.teamDps ? el("small", { class: "lb-sub", text: `Team ${number(entry.teamDps)}`, title: "The team's Avg DPS (Battle Data)" }) : null),
+        el("td", { class: `lb-kill${byKill ? " is-ranked" : ""}`, text: Number.isFinite(entry.killTimeS) ? duration(entry.killTimeS) : "—",
+          title: Number.isFinite(entry.killTimeS) ? null : "Not cleared, or no time read" }),
         el("td", {}, el("span", { text: entry.boss?.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) })),
-        el("td", { class: "lb-buff-cell" }, el("div", { class: "lb-buff-list" }, ...picked), fixed.length ? el("div", { class: "lb-buff-list" }, ...fixed) : null),
-        el("td", {}, comp),
-        el("td", { class: "lb-hide-sm" }, team),
+        el("td", { class: "lb-buff-cell" }, picked.length ? el("span", { class: "lb-buff-list" }, ...picked) : null, fixed.length ? el("span", { class: "lb-buff-list" }, ...fixed) : null),
+        el("td", {}, party),
+        el("td", {}, team),
         el("td", { class: "lb-hide-sm", text: date(entry.playedAt) }));
     });
-    els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "8", class: "lb-empty",
+    els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "9", class: "lb-empty",
       text: data.aniimo ? "No runs with this Aniimo as main yet." : "No Interlink runs yet." }))]));
     els.tableWrap.hidden = false;
     els.summary.textContent = data.aniimo ? `${data.aniimo.name} · ${number(data.total)} player${data.total === 1 ? "" : "s"}` : "";

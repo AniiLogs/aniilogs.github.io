@@ -7324,7 +7324,8 @@ async function interlinkAniimoBoard(request, env) {
   if (server) { where += " AND r.server = ?"; binds.push(server); }
   const { results } = await env.DB.prepare(
     `SELECT r.who AS discordId, r.teammate, r.submission_id AS runId, r.cycle, r.boss_id AS bossId, r.boss_name AS bossName,
-       r.p_dps AS avgDps, r.party_size AS partySize, r.buffs_json AS buffsJson, r.extra_json AS extraJson, r.players_json AS playersJson,
+       r.p_dps AS avgDps, r.party_size AS partySize, r.buffs_json AS buffsJson, r.team_dps AS teamDps,
+       CASE WHEN r.cleared = 1 THEN r.clear_time_s END AS killTimeS, r.extra_json AS extraJson, r.players_json AS playersJson,
        r.evidence_key IS NOT NULL AS hasEvidence, r.created_at AS firstAt, COALESCE(r.played_at, r.created_at) AS playedAt,
        CASE WHEN r.who LIKE 'name:%' THEN r.teammate ELSE COALESCE(
          (SELECT character_name FROM game_characters gc WHERE gc.discord_id = r.who AND gc.game_uid = COALESCE(r.teammate_uid, r.game_uid)),
@@ -7378,6 +7379,7 @@ async function interlinkAniimoBoard(request, env) {
     if (!held || Number(row.avgDps) > Number(held.row.avgDps)
       || (Number(row.avgDps) === Number(held.row.avgDps) && row.firstAt < held.row.firstAt)) best.set(row.discordId, { row, seat });
   }
+  const partyOf = (seat) => (seat?.team || []).map((member) => species.get(fold(member.aniimo))?.name || member.aniimo).filter(Boolean).slice(0, 6);
   const identities = await nameIdentities(env, [...[...best.values()].map(({ row }) => row), ...topOf.values()]
     .filter((row) => String(row.discordId).startsWith("name:")).map((row) => row.player));
   const entries = placed([...best.values()].map(({ row, seat }) => ({ ...row, seat })), (a, b) => Number(b.avgDps) - Number(a.avgDps))
@@ -7401,9 +7403,14 @@ async function interlinkAniimoBoard(request, env) {
         buffs: (parseJsonColumn(row.buffsJson) || []).slice(0, 12).filter((buff) => buff?.name)
           .map((buff) => ({ name: String(buff.name).slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}) })),
         weekBuffs,
-        // every player's main in seat order (the player's own marked), and the player's own team
-        comp: lineup.map((seat) => ({ aniimo: species.get(fold(seat.aniimo))?.name || null, ai: Boolean(seat.ai), ...(seat === row.seat ? { self: true } : {}) })),
-        team: (row.seat.team || []).map((member) => species.get(fold(member.aniimo))?.name || member.aniimo).filter(Boolean).slice(0, 6),
+        // the kill time (a cleared run's time on the result screen) and the team's Avg DPS (Battle Data)
+        killTimeS: Number.isFinite(row.killTimeS) ? row.killTimeS : null,
+        teamDps: Number.isFinite(row.teamDps) && row.teamDps > 0 ? row.teamDps : null,
+        // the game's words (the owner, 29 Nov): the team is the players, a player's party is their Aniimo. The player's
+        // own party, then every player in seat order (the player marked) with their main and their party
+        party: partyOf(row.seat),
+        team: lineup.map((seat) => ({ name: seat.ai ? null : seat.name || null, ai: Boolean(seat.ai), main: species.get(fold(seat.aniimo))?.name || seat.aniimo || null,
+          party: partyOf(seat), ...(seat === row.seat ? { self: true } : {}) })),
         submissionId: row.runId,
         hasEvidence: Boolean(row.hasEvidence),
         playedAt: row.playedAt,
@@ -7412,7 +7419,7 @@ async function interlinkAniimoBoard(request, env) {
   // the pictures of every Aniimo the rows name (their comps and teams)
   const icons = {};
   for (const entry of entries) {
-    for (const name of [...entry.comp.map((seat) => seat.aniimo), ...entry.team]) {
+    for (const name of [...entry.party, ...entry.team.flatMap((seat) => [seat.main, ...seat.party])]) {
       const known = name && species.get(fold(name));
       if (known?.icon) icons[known.name] = known.icon;
     }
@@ -7441,6 +7448,7 @@ async function interlinkAniimoBoard(request, env) {
           ...(account && row.discordId === account.discordId ? { own: true } : {}),
           boss: { id: String(row.bossId), name: interlinkBossName(list, row.bossId, row.bossName, row.cycle) },
           week: week ? { start: week.start, end: week.end, season: week.season } : null,
+          killTimeS: Number.isFinite(row.killTimeS) ? row.killTimeS : null,
           players: mains.get(key).size,
           runs: runsOf.get(key),
         };
@@ -7994,6 +8002,10 @@ async function submissionEvidence(request, env, submissionId) {
   if (shot === "list") {
     const lineup = await runLineup(env, submissionId, extra, row.playersJson);
     const teamDps = Number.isInteger(row.teamDps) && row.teamDps > 0 ? row.teamDps : null;
+    // the break counter (the owner, 29 Nov): how many times each boss the app saw was broken (extra.bosses, aLogs PR 230)
+    const breaks = (Array.isArray(extra.bosses) ? extra.bosses : []).slice(0, 2)
+      .filter((boss) => boss && Number.isInteger(boss.breaks) && boss.breaks >= 0 && boss.breaks <= 999)
+      .map((boss) => ({ name: typeof boss.name === "string" ? boss.name.slice(0, 40) : null, breaks: boss.breaks }));
     const buffs = (parseJsonColumn(row.buffsJson) || []).slice(0, 12).filter((buff) => buff?.name)
       .map((buff) => ({ name: String(buff.name).slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
         ...(Number.isInteger(buff.floor) ? { floor: buff.floor } : {}) }));
@@ -8024,7 +8036,7 @@ async function submissionEvidence(request, env, submissionId) {
         time: typeof reading.result.time === "string" ? reading.result.time : null } } : {}), ...(reading.via ? { via: reading.via } : {}) } } : {}),
       ...(record.fightLog ? { fightLog: { bytes: record.fightLog.bytes ?? null, kept: recordLog } } : {}) } : null;
     const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(run?.id ? { runProof: run.id } : {}),
-      ...(fight ? { fight } : {}), ...(lineup?.length ? { lineup } : {}), ...(teamDps ? { teamDps } : {}), ...(buffs.length ? { buffs } : {}),
+      ...(fight ? { fight } : {}), ...(lineup?.length ? { lineup } : {}), ...(teamDps ? { teamDps } : {}), ...(buffs.length ? { buffs } : {}), ...(breaks.length ? { breaks } : {}),
       ...(times ? { fightShots: times } : {}), ...(log ? { fightLog: log } : {}), ...(summary ? { record: summary } : {}),
       // the leads are already stored from the Party picture (saveRunLeads): the viewer needn't send its reading
       ...(extra.leads ? { leadsRead: true } : {}) });

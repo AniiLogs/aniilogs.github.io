@@ -93,7 +93,11 @@
     const players = (details.lineup || []).filter((p) => p.name || p.aniimo || p.unnamed);
     const buffs = details.buffs || [];
     const teamDps = Number.isFinite(details.teamDps) && details.teamDps > 0 ? details.teamDps : null;
-    if (!players.length && !buffs.length) return null;
+    // the break counter: how many times the boss was broken (each boss of a two-boss fight the app saw, then the total)
+    const breaks = (details.breaks || []).filter((b) => Number.isInteger(b.breaks));
+    const breakTotal = breaks.reduce((sum, b) => sum + b.breaks, 0);
+    const breakText = breaks.length > 1 ? `${number(breakTotal)} (${breaks.map((b) => `${b.name || "Boss"} ${number(b.breaks)}`).join(" · ")})` : number(breakTotal);
+    if (!players.length && !buffs.length && !breaks.length) return null;
     // the Avg DPS column only when the API says (an older API, or a board row's lineup, has none: the row's table shows it)
     const dps = players.some((p) => Object.hasOwn(p, "avgDps"));
     const cell = (label, ...children) => el("div", { class: "lb-party-cell", "data-label": label }, el("span", { class: "lb-party-value" }, ...children));
@@ -101,6 +105,8 @@
       teamDps ? el("span", { class: "lb-party-sum" }, el("span", { class: "lb-party-sum-label", text: "Team avg DPS" }), ` ${number(teamDps)}`) : null,
       buffs.length ? el("span", { class: "lb-party-sum lb-party-buffs" }, el("span", { class: "lb-party-sum-label", text: "Buffs" }),
         ` ${buffs.map((b) => `${b.name}${b.level ? ` Lv ${b.level}` : ""}`).join(" · ")}`) : null,
+      breaks.length ? el("span", { class: "lb-party-sum lb-party-breaks", title: "How many times the boss was broken, as the AniiLogs app saw it" },
+        el("span", { class: "lb-party-sum-label", text: "Breaks" }), ` ${breakText}`) : null,
     ].filter(Boolean);
     return el("div", { class: "lb-proof-party" },
       players.length ? el("div", { class: `lb-party-grid${dps ? " has-dps" : ""}`, role: "table", "aria-label": "What each player went in with" },
