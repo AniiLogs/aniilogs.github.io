@@ -4816,7 +4816,8 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   const sherro = { id: "80000109", name: "Omega Sherro", level: 60 };
   assert.equal((await sendRun(env, token, run("a1", { ...party(25000, "Emberpup", 21000), partySize: 2 }))).status, 201);           // Omega Infergon
   assert.equal((await sendRun(env, token, run("a2", { ...party(30000, "Emberpup", 20000), boss: sherro, partySize: 2, cleared: true, clearTimeS: 150,
-    buffs: [{ name: "Coordinated Offensive", level: 7 }] }))).status, 201);
+    // id 6027 is Joint Defense Lv 7, which the game's own text named "Twine Defense" for a few days
+    buffs: [{ name: "Coordinated Offensive", level: 7 }, { id: 6027, name: "Twine Defense", level: 7 }] }))).status, 201);
   assert.equal((await sendRun(env, token, run("a3", { ...party(99000, "Tiamat", 1000), partySize: 2 }))).status, 201);              // a nickname: no board
   const board = async (q) => (await call(env, `/api/leaderboard/interlink/aniimo?${q}`)).json();
 
@@ -4827,7 +4828,8 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   // week 3005's left boss: Multi-Cast and Trick Bomb (bossrush_cycle_data)
   assert.deepEqual([row.weekBuffs.effect.name, row.weekBuffs.mechanic.name], ["Multi-Cast", "Trick Bomb"]);
   // each buff with its full description (the game's text, that level's numbers filled in)
-  assert.deepEqual(row.buffs.map((b) => [b.name, b.level]), [["Coordinated Offensive", 7]]);
+  assert.deepEqual(row.buffs.map((b) => [b.name, b.level]), [["Coordinated Offensive", 7], ["Joint Defense", 7]]);
+  assert.match(row.buffs[1].desc, /^Team members take 7% less damage/u);           // a buff shows its id's current name
   assert.match(row.buffs[0].desc, /^Team members deal 14% more damage, with an additional 14% increase/u);
   assert.match(row.weekBuffs.effect.desc, /\S/u);
   assert.match(row.weekBuffs.mechanic.desc, /\S/u);
