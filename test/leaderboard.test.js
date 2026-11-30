@@ -4872,6 +4872,31 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   assert.deepEqual((await board("")).overview.map((a) => a.name), ["Emberpup"]);
 });
 
+test("A run's copy without a break count shows a teammate's copy's count", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore() });
+  const devToken = await namedToken(env, SESSIONS.dev);
+  const userToken = await namedToken(env, SESSIONS.user);
+  const card = (n) => ({ avgDps: 1000 + n, breakValue: 2000 + n, damageTaken: 3000 + n, heal: n });
+  const at = Math.floor(Date.now() / 1000) - 60;
+  const players = (me) => [
+    { name: "UserOne", ai: false, self: me === "u", ...card(1) },
+    { name: "DevOne", ai: false, self: me === "d", ...card(2) },
+    { name: "Third", ai: false, ...card(3) },
+  ];
+  const sent = await sendRun(env, userToken, run("u-copy-b", { gameUid: "301000000003", score: 900, stars: 4, playedAt: at, players: players("u") }), ["evidence"]);
+  const userCopy = (await sent.json()).submissionId;
+  await sendRun(env, devToken, run("d-copy-b", { gameUid: "301000000001", score: 900, stars: 4, playedAt: at + 20, players: players("d") }), ["evidence"]);
+  const shared = (id) => JSON.parse(sqlite.prepare("SELECT extra_json FROM leaderboard_submissions WHERE client_run_id = ?").get(id).extra_json).sharedRun;
+  assert.ok(shared("d-copy-b"));
+  let read = 0;
+  const list = async () => (await (await call(env, `/api/leaderboard/submissions/${userCopy}/evidence?shot=list&n=${read++}`)).json()).breaks;
+  assert.equal(await list(), undefined);
+  // DevOne's app adds its past count to its own copy: UserOne's copy shows it too
+  const added = await call(env, "/api/leaderboard/submissions/breaks", { token: devToken, method: "POST", body: { runs: [{ clientRunId: "d-copy-b", breaks: 7 }] } });
+  assert.deepEqual(await added.json(), { updated: 1, unknown: 0 });
+  assert.deepEqual(await list(), [{ name: null, breaks: 7 }]);
+});
+
 test("Past runs' break counts: the app adds them to its own runs, only where a run has none", async () => {
   const { env } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore() });
   const token = await namedToken(env, SESSIONS.dev);
