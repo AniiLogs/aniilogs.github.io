@@ -71,6 +71,8 @@
         if (response.status === 404) return { shots: [], missing: true };    // no such run, or no pictures left
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const details = await response.json();
+        // an empty list: a run sent without pictures (its details still shown); no list at all: an older API
+        if (Array.isArray(details.shots) && !details.shots.length) return { ...details, shots: [], noPictures: true };
         return { ...details, shots: Array.isArray(details.shots) && details.shots.length ? details.shots : ["summary"] };
       // a run that isn't there (a link to a deleted run): no pictures; an older API: the two it always had
       })().catch((error) => ({ shots: String(error?.message) === "HTTP 404" ? [] : ["summary", "battle"] })));
@@ -606,7 +608,11 @@
       const picture = pictures[index];
       dialog.classList.remove("is-comments");
       comments?.tab.setAttribute("aria-selected", "false");
-      if (!picture) { body.replaceChildren(el("p", { class: "lb-empty", text: "This run isn't available." })); return; }
+      if (!picture) {
+        body.replaceChildren(el("p", { class: "lb-empty",
+          text: details.noPictures && !pictures.length ? "This run was sent without pictures." : "This run isn't available." }));
+        return;
+      }
       for (const tab of tabs.querySelectorAll("[data-proof-shot]")) tab.setAttribute("aria-selected", String(Number(tab.dataset.proofShot) === index));
       if (picture.fight) { fightPanel(body, picture, () => proofOpenFor === submissionId); return; }
       if (picture.gizmos) { gizmoPanel(body, picture, () => proofOpenFor === submissionId); return; }
