@@ -4872,6 +4872,21 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   assert.deepEqual((await board("")).overview.map((a) => a.name), ["Emberpup"]);
 });
 
+test("A run sent without pictures still has its details in the run viewer: no pictures, its break count", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore() });
+  const token = await namedToken(env, SESSIONS.dev);
+  const sent = await sendRun(env, token, run("bare-1", { extra: { breaks: 4 } }));
+  assert.equal(sent.status, 201);
+  const id = (await sent.json()).submissionId;
+  const listed = await call(env, `/api/leaderboard/submissions/${id}/evidence?shot=list`);
+  assert.equal(listed.status, 200);
+  const body = await listed.json();
+  assert.deepEqual(body.shots, []);
+  assert.deepEqual(body.breaks, [{ name: null, breaks: 4 }]);
+  // a run that isn't there is still not found
+  assert.equal((await call(env, "/api/leaderboard/submissions/nosuchrun123/evidence?shot=list")).status, 404);
+});
+
 test("A run's copy without a break count shows a teammate's copy's count", async () => {
   const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore() });
   const devToken = await namedToken(env, SESSIONS.dev);
