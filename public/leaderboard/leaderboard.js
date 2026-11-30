@@ -1501,7 +1501,7 @@
       const party = el("span", { class: "lb-team-list", title: (entry.party || []).join(", ") || null }, partyIcons(entry.party, ""));
       // every player of the team: their name, their main (marked) and the rest of their party
       // two columns: seats 1-2 on the left, 3-4 on the right; the row's own player highlighted
-      const team = el("span", { class: "lb-team" }, ...(entry.team || []).map((seat) => el("span", { class: seat.self ? "lb-team-seat is-self" : "lb-team-seat",
+      const team = el("span", { class: "lb-aniimo-team" }, ...(entry.team || []).map((seat) => el("span", { class: seat.self ? "lb-team-seat is-self" : "lb-team-seat",
         title: seat.self ? "This player" : null },
         el("span", { class: "lb-team-who" }, el("b", { text: seat.ai ? "AI" : seat.name || "Player" })),
         seat.party?.length ? partyIcons(seat.party) : seat.main ? partyIcons([seat.main]) : el("small", { class: "lb-sub", text: "Party not read" }))));
