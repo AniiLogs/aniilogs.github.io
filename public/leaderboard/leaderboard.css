@@ -560,7 +560,8 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-kill { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lb-kill.is-ranked { font-weight: 800; }
 /* the team in two columns: seats 1-2 on the left, 3-4 on the right, each name over its party */
-.lb-team { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.25rem 0.4rem; min-width: 230px; }
+/* its own class: .lb-team is the Per Boss board's team row (li.lb-row.lb-team), which this grid broke on 29 Nov */
+.lb-aniimo-team { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.25rem 0.4rem; min-width: 230px; }
 .lb-team-seat { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.15rem 0.3rem; border-radius: 6px; min-width: 0; }
 .lb-team-seat.is-self { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .lb-team-who { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; }
