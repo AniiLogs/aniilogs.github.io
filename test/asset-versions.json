@@ -156,8 +156,8 @@
     "sha256": "bd161672132ae6482e14efe3131cc5e9ba40ab6efd3e48537b257b290eb11f40"
   },
   "proof-viewer.js": {
-    "tag": "0.2.17-no-pictures",
-    "sha256": "e8ef1c04b4574bc1df88ddd8b0d05bbe27dcc0a7c5f22d48145395d19162685d"
+    "tag": "0.2.18-no-pictures-details",
+    "sha256": "010b421bcf09e98222129531e039eebbb6399afe6b68af17067de622e607f8ed"
   },
   "run-checks.css": {
     "tag": "0.1.0",

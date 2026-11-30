@@ -640,7 +640,8 @@
     const shareButton = share && details.shots.length ? share.button(options.link) : null;
     if (shareTag || shareButton) tabs.append(el("span", { class: "lb-proof-share" }, shareTag, shareButton));
     // options.tab "comments" opens on the Comments tab (a link to a run's comments); a run with no pictures left too
-    if (comments && (options?.tab === "comments" || (!pictures.length && await comments.ready))) {
+    // (a run sent without pictures opens on its details: the Comments tab would hide them)
+    if (comments && (options?.tab === "comments" || (!pictures.length && !details.noPictures && await comments.ready))) {
       if (proofOpenFor === submissionId) await showComments();
       return;
     }
