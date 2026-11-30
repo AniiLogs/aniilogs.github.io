@@ -8053,6 +8053,15 @@ async function deleteSubmission(request, env, submissionId) {
 // Screenshot evidence: visible to the submitter and to developers only.
 // A run's proof screenshot. Anyone may see the proof of an entry shown on the boards (the camera icon next to the
 // name); a hidden entry's only its submitter and developers.
+// A run's break counter: each boss's count (extra.bosses), else the fight's total (extra.breaks; the meter often keeps
+// only that) -> [{ name, breaks }]
+function runBreaks(extra) {
+  const perBoss = (Array.isArray(extra.bosses) ? extra.bosses : []).slice(0, 2)
+    .filter((boss) => boss && Number.isInteger(boss.breaks) && boss.breaks >= 0 && boss.breaks <= 999)
+    .map((boss) => ({ name: typeof boss.name === "string" ? boss.name.slice(0, 40) : null, breaks: boss.breaks }));
+  return perBoss.length ? perBoss
+    : Number.isInteger(extra.breaks) && extra.breaks >= 0 && extra.breaks <= 999 ? [{ name: null, breaks: extra.breaks }] : [];
+}
 async function submissionEvidence(request, env, submissionId) {
   const row = await env.DB.prepare(
     `SELECT discord_id AS discordId, evidence_key AS evidenceKey, battle_evidence_key AS battleKey, extra_json AS extraJson, status,
@@ -8100,12 +8109,18 @@ async function submissionEvidence(request, env, submissionId) {
     const lineup = await runLineup(env, submissionId, extra, row.playersJson);
     const teamDps = Number.isInteger(row.teamDps) && row.teamDps > 0 ? row.teamDps : null;
     // the break counter (the owner, 29 Nov): how many times each boss the app saw was broken (extra.bosses, aLogs PR 230)
-    const perBoss = (Array.isArray(extra.bosses) ? extra.bosses : []).slice(0, 2)
-      .filter((boss) => boss && Number.isInteger(boss.breaks) && boss.breaks >= 0 && boss.breaks <= 999)
-      .map((boss) => ({ name: typeof boss.name === "string" ? boss.name.slice(0, 40) : null, breaks: boss.breaks }));
-    // the meter often keeps only the fight's total (extra.breaks): shown when no boss has its own count
-    const breaks = perBoss.length ? perBoss
-      : Number.isInteger(extra.breaks) && extra.breaks >= 0 && extra.breaks <= 999 ? [{ name: null, breaks: extra.breaks }] : [];
+    let breaks = runBreaks(extra);
+    // a copy without one shows another copy's (the owner, 30 Nov): every player in a run saw the same boss broken, and
+    // only the copies sent with a count, or that their app added a past count to, have one
+    if (!breaks.length && row.kind === "interlink_run") {
+      const group = typeof extra.sharedRun === "string" ? extra.sharedRun : submissionId;
+      const { results } = await env.DB.prepare(
+        `SELECT extra_json AS extraJson FROM leaderboard_submissions WHERE kind = 'interlink_run' AND submission_id != ?
+           AND (submission_id = ? OR json_extract(extra_json, '$.sharedRun') = ?) ORDER BY created_at LIMIT 8`,
+      ).bind(submissionId, group, group).all();
+      const counts = (results || []).map((copy) => runBreaks(parseJsonColumn(copy.extraJson) || {})).filter((list) => list.length);
+      breaks = counts.find((list) => list.some((boss) => boss.name)) || counts[0] || [];
+    }
     const buffs = (parseJsonColumn(row.buffsJson) || []).slice(0, 12).filter((buff) => buff?.name)
       .map((buff) => {
         const name = row.kind === "interlink_run" ? interlinkBuffName(buff) : String(buff.name);
