@@ -5581,6 +5581,55 @@ export function cleanCharacterStats(raw) {
   return Object.keys(out).length ? out : null;
 }
 
+// POST /api/leaderboard/submissions/breaks (the owner, 29 Nov: past runs get the break counter): the desktop app sends,
+// once, the break counts its saved fight logs hold for Interlink runs it sent before it sent them with the run.
+// {runs: [{clientRunId, breaks (the fight's total), bosses?: [{id, breaks}]}]}, up to 100 runs. Only the sender's own
+// runs, and only a count a run doesn't have yet: extra.breaks (the total) and each extra.bosses entry's breaks.
+// Nothing else of a run changes. {updated, unknown}: runs changed, and ids with no run of this account.
+async function saveRunBreaks(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!account || !leaderboardAllowed(account, env)) return gatedResponse(account);
+  if (!account.viaToken) return json({ error: "Break counts are sent by the desktop app." }, 403);
+  let body;
+  try {
+    body = await readJsonBody(request, 64 * 1024);
+  } catch (error) {
+    return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
+  }
+  const count = (value) => (Number.isInteger(value) && value >= 0 && value <= 999 ? value : null);
+  const runs = Array.isArray(body?.runs) ? body.runs.slice(0, 100) : null;
+  if (!runs) return json({ error: "Send runs: [{ clientRunId, breaks, bosses: [{ id, breaks }] }]." }, 400);
+  let updated = 0;
+  let unknown = 0;
+  for (const sent of runs) {
+    const clientRunId = boundedText(sent?.clientRunId, 120, /^[A-Za-z0-9_.:-]+$/u);
+    if (!clientRunId) continue;
+    const total = count(sent.breaks);
+    const bosses = new Map((Array.isArray(sent.bosses) ? sent.bosses.slice(0, 4) : [])
+      .filter((boss) => boss && count(boss.breaks) !== null && boss.id !== undefined && boss.id !== null)
+      .map((boss) => [String(boss.id), boss.breaks]));
+    const { results } = await env.DB.prepare(
+      "SELECT submission_id AS id, extra_json AS extraJson FROM leaderboard_submissions WHERE discord_id = ? AND kind = 'interlink_run' AND client_run_id = ?",
+    ).bind(account.discordId, clientRunId).all();
+    if (!results?.length) { unknown += 1; continue; }
+    for (const row of results) {
+      const extra = parseJsonColumn(row.extraJson) || {};
+      let changed = false;
+      if (total !== null && count(extra.breaks) === null) { extra.breaks = total; changed = true; }
+      if (Array.isArray(extra.bosses)) {
+        for (const boss of extra.bosses) {
+          const add = boss && bosses.get(String(boss.id));
+          if (add !== undefined && count(boss.breaks) === null) { boss.breaks = add; changed = true; }
+        }
+      }
+      if (!changed) continue;
+      await env.DB.prepare("UPDATE leaderboard_submissions SET extra_json = ? WHERE submission_id = ?").bind(JSON.stringify(extra), row.id).run();
+      updated += 1;
+    }
+  }
+  return json({ updated, unknown });
+}
+
 async function saveCharacterStats(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!account || !leaderboardAllowed(account, env)) return gatedResponse(account);
@@ -8051,9 +8100,12 @@ async function submissionEvidence(request, env, submissionId) {
     const lineup = await runLineup(env, submissionId, extra, row.playersJson);
     const teamDps = Number.isInteger(row.teamDps) && row.teamDps > 0 ? row.teamDps : null;
     // the break counter (the owner, 29 Nov): how many times each boss the app saw was broken (extra.bosses, aLogs PR 230)
-    const breaks = (Array.isArray(extra.bosses) ? extra.bosses : []).slice(0, 2)
+    const perBoss = (Array.isArray(extra.bosses) ? extra.bosses : []).slice(0, 2)
       .filter((boss) => boss && Number.isInteger(boss.breaks) && boss.breaks >= 0 && boss.breaks <= 999)
       .map((boss) => ({ name: typeof boss.name === "string" ? boss.name.slice(0, 40) : null, breaks: boss.breaks }));
+    // the meter often keeps only the fight's total (extra.breaks): shown when no boss has its own count
+    const breaks = perBoss.length ? perBoss
+      : Number.isInteger(extra.breaks) && extra.breaks >= 0 && extra.breaks <= 999 ? [{ name: null, breaks: extra.breaks }] : [];
     const buffs = (parseJsonColumn(row.buffsJson) || []).slice(0, 12).filter((buff) => buff?.name)
       .map((buff) => {
         const name = row.kind === "interlink_run" ? interlinkBuffName(buff) : String(buff.name);
@@ -8814,6 +8866,7 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/interlink/cycles" && request.method === "POST") return uploadInterlinkCycles(request, env);
   if (url.pathname === "/api/leaderboard/facets" && request.method === "GET") return reusedBriefly(await leaderboardFacets(request, env), url);
   if (url.pathname === "/api/leaderboard/submissions" && request.method === "POST") return submitLeaderboardRecord(request, env);
+  if (url.pathname === "/api/leaderboard/submissions/breaks" && request.method === "POST") return saveRunBreaks(request, env);
   if (url.pathname === "/api/leaderboard/tokens" && request.method === "GET") return listLeaderboardTokens(request, env);
   if (url.pathname === "/api/leaderboard/tokens" && request.method === "POST") return createLeaderboardToken(request, env);
   const leaderboardTokenMatch = url.pathname.match(/^\/api\/leaderboard\/tokens\/([^/]+)$/u);

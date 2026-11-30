@@ -4871,3 +4871,29 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   assert.equal(all.overview[1].unclaimed, true);
   assert.deepEqual((await board("")).overview.map((a) => a.name), ["Emberpup"]);
 });
+
+test("Past runs' break counts: the app adds them to its own runs, only where a run has none", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore() });
+  const token = await namedToken(env, SESSIONS.dev);
+  const other = await namedToken(env, SESSIONS.dev2);
+  // a run sent before the app sent counts: one boss in extra.bosses, no counts
+  const old = await sendRun(env, token, run("past-1", { extra: { bosses: [{ id: "80000107", name: "Omega Infergon", maxHp: 5, damage: 5, defeated: true }] } }), ["evidence"]);
+  assert.equal(old.status, 201);
+  const id = (await old.json()).submissionId;
+  const breaks = (body, as = token) => call(env, "/api/leaderboard/submissions/breaks", { token: as, method: "POST", body });
+  let read = 0;                                     // a new address each read: the API reuses an answer for a few seconds
+  const list = async () => (await (await call(env, `/api/leaderboard/submissions/${id}/evidence?shot=list&n=${read++}`)).json()).breaks;
+  assert.equal(await list(), undefined);
+  // another account can't add counts to it; an unknown run is counted, not an error
+  assert.deepEqual(await (await breaks({ runs: [{ clientRunId: "past-1", breaks: 9 }] }, other)).json(), { updated: 0, unknown: 1 });
+  // the total alone: shown as the run's count
+  assert.deepEqual(await (await breaks({ runs: [{ clientRunId: "past-1", breaks: 6 }, { clientRunId: "nope", breaks: 1 }] })).json(), { updated: 1, unknown: 1 });
+  assert.deepEqual(await list(), [{ name: null, breaks: 6 }]);
+  // the boss's own count, when sent, wins over the total; a count already there is never changed
+  assert.deepEqual(await (await breaks({ runs: [{ clientRunId: "past-1", breaks: 99, bosses: [{ id: "80000107", breaks: 5 }] }] })).json(), { updated: 1, unknown: 0 });
+  assert.deepEqual(await list(), [{ name: "Omega Infergon", breaks: 5 }]);
+  assert.deepEqual(await (await breaks({ runs: [{ clientRunId: "past-1", bosses: [{ id: "80000107", breaks: 1 }] }] })).json(), { updated: 0, unknown: 0 });
+  assert.deepEqual(await list(), [{ name: "Omega Infergon", breaks: 5 }]);
+  // only the desktop app sends them
+  assert.equal((await call(env, "/api/leaderboard/submissions/breaks", { session: SESSIONS.dev, method: "POST", body: { runs: [] } })).status, 403);
+});
