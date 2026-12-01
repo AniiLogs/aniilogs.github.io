@@ -570,7 +570,7 @@ test("the fight's pictures go with the whole screens after 7 days, a proof file 
   const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE, ADMIN_DISCORD_IDS: IDS.dev });
   const token = await namedToken(env, SESSIONS.dev);
   const sim = (id, clearTimeS) => ({ kind: "sim_run", clientRunId: id, trial: "Training of Fire", difficulty: "Hard", clearTimeS, cleared: true, partySize: 1,
-    extra: { fightShots: [{ n: 1, t: 10 }] } });
+    extra: { fightShots: [{ n: 1, t: 10, fight: 1 }] } });
   const id = (client) => sqlite.prepare("SELECT submission_id AS id FROM leaderboard_submissions WHERE client_run_id = ?").get(client).id;
   const pictures = (client) => [...EVIDENCE.objects.keys()].filter((key) => key.includes(id(client)))
     .map((key) => /-(full|fight\d|proof|fightlog)\.(jpg|json|csv\.gz)$/u.exec(key)?.[1] || "crop").sort();
@@ -609,7 +609,7 @@ test("the fight's pictures go with the whole screens after 7 days, a proof file 
   const record = JSON.parse(new TextDecoder().decode(file.bytes));
   assert.equal(record.version, 1);
   assert.equal(record.why, "7 days");
-  assert.deepEqual(record.pictures, [{ shot: "full", bytes: 4, etag: "etag-4" }, { shot: "fight1", t: 10, bytes: 4, etag: "etag-4" }, { shot: "fight2", bytes: 4, etag: "etag-4" }]);
+  assert.deepEqual(record.pictures, [{ shot: "full", bytes: 4, etag: "etag-4" }, { shot: "fight1", t: 10, fight: 1, bytes: 4, etag: "etag-4" }, { shot: "fight2", bytes: 4, etag: "etag-4" }]);
   assert.equal(record.run.clearTimeS, 500);
   assert.equal(record.fight.mode, "sim");
   assert.equal(record.fightStats.rows, 40);
@@ -838,6 +838,201 @@ test("the fight log goes with the crops after 90 days; its figures stay", async 
   assert.equal(extra("slow").proofFightLog, undefined);
   assert.equal(extra("slow").fightStats.rows, 40);
   assert.ok(extra("best").proofFightLog);
+});
+
+test("a Holo-Battle Sim run's fights: up to 24 pictures and 6 logs with an update, grouped by fight, staff only, replaced or kept on a re-send", async () => {
+  const EVIDENCE = evidenceStore();
+  const { env, sqlite } = await setup({ EVIDENCE, LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev });
+  const token = await namedToken(env, SESSIONS.user);
+  const jpeg = (mark) => new Blob([new Uint8Array([0xff, 0xd8, 0xff, mark])], { type: "image/jpeg" });
+  const sim = (extra = {}) => ({ kind: "sim_run", clientRunId: "sim-fights", trial: "Training of Fire", difficulty: "Hard", clearTimeS: 400, cleared: true, partySize: 1, extra });
+  const send = (body, { evidence = false, pictures = 0, logs = [], from = 1 } = {}) => {
+    const form = new FormData();
+    form.set("submission", JSON.stringify(body));
+    if (evidence) form.set("evidence", jpeg(1), "result.jpg");
+    for (let i = 0; i < pictures; i += 1) form.set(`fight${from + i}`, jpeg(100 + i), `fight${from + i}.jpg`);
+    logs.forEach((log, i) => form.set(`fightlog${i + 1}`, log, `fight${i + 1}.csv.gz`));
+    return call(env, "/api/leaderboard/submissions", { token, method: "POST", form });
+  };
+  const first = await send(sim(), { evidence: true });
+  assert.equal(first.status, 201);
+  const { submissionId } = await first.json();
+  const base = `/api/leaderboard/submissions/${submissionId}/evidence`;
+  const stored = () => JSON.parse(sqlite.prepare("SELECT extra_json AS e FROM leaderboard_submissions WHERE submission_id = ?").get(submissionId).e || "{}");
+  const keys = (pattern) => [...EVIDENCE.objects.keys()].filter((key) => key.includes(submissionId) && pattern.test(key)).sort();
+  const entries = async () => (await call(env, "/api/leaderboard/entries?kind=sim_run")).text();
+  const lists = async () => Promise.all([SESSIONS.user, SESSIONS.dev2, undefined].map(async (session) => (await call(env, `${base}?shot=list`, { session })).text()));
+  const publicBefore = [await entries(), ...await lists()];
+
+  // the update: 25 pictures (the 25th is past the cap), three logs (the second isn't gzip), without the result screen
+  const log1 = gzipped(fightCsv(40));
+  const log1Bytes = new Uint8Array(await log1.arrayBuffer());
+  const shots = Array.from({ length: 25 }, (_, i) => ({ n: i + 1, t: i * 2.04, fight: Math.floor(i / 8) + 1 }));
+  shots[3] = { n: 4, t: 5 };                                   // no fight number: dropped
+  shots[4] = { n: 5, t: 5, fight: 25 };                        // past 24: dropped
+  shots[5] = { n: 6, t: 5, fight: 1.5 };                       // not whole: dropped
+  const update = sim({ fightShots: shots, fightLogs: [{ n: 1, fight: 1, rows: 40 }, { n: 2, fight: 2, rows: 30 }, { n: 3, fight: 3, rows: 50 }, { n: 4, fight: 0 }],
+    proofFightLogs: ["evidence/someone-else.gz"], fightStatsByLog: [{ n: 1, dps: 1 }], fightLogNotes: [{ n: 1, note: "x" }] });
+  assert.equal((await send(update, { pictures: 25, logs: [log1, new Blob([fightCsv(30)], { type: "application/gzip" }), gzipped(fightCsv(50))] })).status, 200);
+  assert.equal(keys(/-fight\d+\.jpg$/u).length, 24);
+  assert.deepEqual(stored().proofFight, Array.from({ length: 24 }, (_, i) => `evidence/${IDS.user}/${submissionId}-fight${i + 1}.jpg`));
+  const savedShots = stored().fightShots;
+  assert.equal(savedShots.length, 21);
+  assert.deepEqual(savedShots.slice(0, 4), [{ n: 1, t: 0, fight: 1 }, { n: 2, t: 2, fight: 1 }, { n: 3, t: 4.1, fight: 1 }, { n: 7, t: 12.2, fight: 1 }]);
+  assert.deepEqual(savedShots.at(-1), { n: 24, t: 46.9, fight: 3 });
+  const logKey = (n) => `evidence/${IDS.user}/${submissionId}-fightlog${n}.csv.gz`;
+  assert.deepEqual(keys(/-fightlog/u), [logKey(1), logKey(3)]);
+  assert.deepEqual(EVIDENCE.objects.get(logKey(1)).bytes, log1Bytes);             // kept as sent
+  assert.equal(EVIDENCE.objects.get(logKey(1)).type, "application/gzip");
+  assert.deepEqual(stored().proofFightLogs, [logKey(1), logKey(3)]);
+  assert.deepEqual(stored().fightStatsByLog.map(({ n, fight, rows }) => [n, fight, rows]), [[1, 1, 40], [3, 3, 50]]);
+  assert.equal(stored().fightStatsByLog[0].dps, 2000);
+  assert.deepEqual(stored().fightLogNotes, [{ n: 2, fight: 2, note: "not gzip" }]);
+  for (const field of ["fightLogs", "fightStats", "proofFightLog", "fightLogNote"]) assert.equal(stored()[field], undefined, field);
+
+  // public answers (the sender's too): as they were before the update; no review flag for the logs
+  assert.deepEqual([await entries(), ...await lists()], publicBefore);
+  assert.ok(!(await entries()).includes("fightlog"));
+  assert.equal(JSON.parse(sqlite.prepare("SELECT verify_json AS v FROM leaderboard_submissions WHERE submission_id = ?").get(submissionId).v || "{}").reviewOnly, undefined);
+  // staff: the pictures with their fights and times, each log with its fight, figures and note
+  const staffList = await call(env, `${base}?shot=list`, { session: SESSIONS.dev });
+  assert.equal(staffList.headers.get("cache-control"), "private, no-store");
+  const details = await staffList.json();
+  assert.deepEqual(details.shots.filter((s) => s.startsWith("fight")), Array.from({ length: 24 }, (_, i) => `fight${i + 1}`));
+  assert.deepEqual(details.fightShots, savedShots);
+  assert.equal(details.fightLog, undefined);
+  assert.deepEqual(details.fightLogs.map(({ n, fight, note, download }) => [n, fight, note, download]), [[1, 1, undefined, undefined], [2, 2, "not gzip", false], [3, 3, undefined, undefined]]);
+  assert.equal(details.fightLogs[0].stats.rows, 40);
+  assert.equal(details.fightLogs[0].stats.n, undefined);
+  assert.equal(details.fightLogs[1].stats, null);
+  // the logs: staff download them, never cached; anyone else, the sender's app too, the answer a missing picture gets
+  const download = await call(env, `${base}?shot=fightlog1`, { session: SESSIONS.dev });
+  assert.equal(download.status, 200);
+  assert.equal(download.headers.get("content-type"), "application/gzip");
+  assert.equal(download.headers.get("content-disposition"), `attachment; filename="fight-${submissionId}-1.csv.gz"`);
+  assert.equal(download.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(new Uint8Array(await download.arrayBuffer()), log1Bytes);
+  assert.equal((await call(env, `${base}?shot=fightlog2`, { session: SESSIONS.dev })).status, 404);
+  const missing = await (await call(env, `${base}?shot=fight30`, { session: SESSIONS.dev })).text();
+  for (const shot of ["fightlog1", "fightlog3", "fight24"]) {
+    for (const session of [SESSIONS.user, SESSIONS.dev2, undefined]) {
+      const answer = await call(env, `${base}?shot=${shot}`, { session });
+      assert.equal(answer.status, 404, shot);
+      assert.equal(await answer.text(), missing);
+    }
+    assert.equal((await call(env, `${base}?shot=${shot}`, { token })).status, 404);
+  }
+  const picture = await call(env, `${base}?shot=fight24`, { session: SESSIONS.dev });
+  assert.equal(picture.headers.get("cache-control"), "private, no-store");
+  assert.equal(new Uint8Array(await picture.arrayBuffer())[3], 123);
+
+  // a follow-up without pictures or logs keeps them all
+  assert.equal((await send(sim())).status, 200);
+  assert.equal(keys(/-fight\d+\.jpg$/u).length, 24);
+  assert.deepEqual(stored().fightShots, savedShots);
+  assert.deepEqual(stored().proofFightLogs, [logKey(1), logKey(3)]);
+  assert.equal(stored().fightLogNotes.length, 1);
+  // one whose only log can't be read keeps the set, and says why
+  assert.equal((await send(sim({ fightLogs: [{ n: 1, fight: 4 }] }), { logs: [gzipped(fightCsv(5))] })).status, 200);
+  assert.deepEqual(stored().proofFightLogs, [logKey(1), logKey(3)]);
+  assert.deepEqual(stored().fightLogNotes, [{ n: 1, fight: 4, note: "too few rows" }]);
+  assert.deepEqual((await (await call(env, `${base}?shot=list`, { session: SESSIONS.dev })).json()).fightLogs.map(({ n, note }) => [n, note]), [[1, "too few rows"], [3, undefined]]);
+  // one with a readable log replaces the set (the third log goes); new pictures replace the pictures
+  assert.equal((await send(sim({ fightShots: [{ n: 1, t: 3, fight: 2 }, { n: 2, t: 9, fight: 2 }], fightLogs: [{ n: 1, fight: 2 }] }),
+    { pictures: 2, logs: [gzipped(fightCsv(60))] })).status, 200);
+  assert.deepEqual(keys(/-fightlog/u), [logKey(1)]);
+  assert.deepEqual(stored().fightStatsByLog.map(({ n, fight, rows }) => [n, fight, rows]), [[1, 2, 60]]);
+  assert.equal(stored().fightLogNotes, undefined);
+  assert.equal(keys(/-fight\d+\.jpg$/u).length, 2);
+  assert.deepEqual(stored().fightShots, [{ n: 1, t: 3, fight: 2 }, { n: 2, t: 9, fight: 2 }]);
+
+  // a Sim run with no result screen at all takes none of them
+  const bare = { ...sim(), clientRunId: "sim-bare" };
+  assert.equal((await send(bare)).status, 201);
+  assert.equal((await send({ ...bare, extra: { fightLogs: [{ n: 1, fight: 1 }] } }, { pictures: 2, logs: [gzipped(fightCsv(40))] })).status, 200);
+  assert.equal([...EVIDENCE.objects.keys()].filter((key) => !key.includes(submissionId)).length, 0);
+  // an Interlink run's limits are as before: fight7 and fightlog1 are not taken
+  const form = new FormData();
+  form.set("submission", JSON.stringify(run("interlink-many")));
+  form.set("evidence", jpeg(1), "result.jpg");
+  for (let i = 1; i <= 8; i += 1) form.set(`fight${i}`, jpeg(i), `fight${i}.jpg`);
+  form.set("fightlog1", gzipped(fightCsv(40)), "fight1.csv.gz");
+  const interlink = await call(env, "/api/leaderboard/submissions", { token, method: "POST", form });
+  assert.equal(interlink.status, 201);
+  const interlinkId = (await interlink.json()).submissionId;
+  assert.equal([...EVIDENCE.objects.keys()].filter((key) => key.includes(`${interlinkId}-fight`)).length, 6);
+
+  // deleting the run deletes its pictures and logs
+  assert.equal((await call(env, `/api/leaderboard/submissions/${submissionId}`, { session: SESSIONS.dev, method: "DELETE" })).status, 200);
+  assert.deepEqual(keys(/./u), []);
+});
+
+test("request size: only a Holo-Battle Sim run may be bigger than Interlink's limit", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const token = await namedToken(env, SESSIONS.user);
+  const post = (body, length) => {
+    const form = new FormData();
+    form.set("submission", JSON.stringify(body));
+    return worker.fetch(new Request("https://api.aniilogs.example/api/leaderboard/submissions", { method: "POST", body: form,
+      headers: { authorization: `Bearer ${token}`, "content-length": String(length) } }), env);
+  };
+  const sim = { kind: "sim_run", clientRunId: "sim-big", trial: "Training of Fire", difficulty: "Hard", clearTimeS: 400, cleared: true, partySize: 1 };
+  const mb = 1024 * 1024;
+  assert.equal((await post(run("interlink-big"), 40 * mb)).status, 413);
+  assert.equal((await post(sim, 40 * mb)).status, 201);
+  assert.equal((await post({ ...sim, clientRunId: "sim-too-big" }, 70 * mb)).status, 413);
+});
+
+test("a Holo-Battle Sim run's fight logs: copied into the proof file after 7 days, gone with the crops after 90, then downloaded from the copy", async () => {
+  const EVIDENCE = evidenceStore();
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE, ADMIN_DISCORD_IDS: IDS.dev });
+  const token = await namedToken(env, SESSIONS.dev);
+  const jpeg = () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 1])], { type: "image/jpeg" });
+  const send = (id, clearTimeS, logs = []) => {
+    const form = new FormData();
+    form.set("submission", JSON.stringify({ kind: "sim_run", clientRunId: id, trial: "Training of Fire", difficulty: "Hard", clearTimeS, cleared: true, partySize: 1,
+      extra: { fightShots: [{ n: 1, t: 10, fight: 1 }, { n: 2, t: 4, fight: 2 }], fightLogs: logs.map((_, i) => ({ n: i + 1, fight: i + 1 })) } }));
+    form.set("evidence", jpeg(), "result.jpg");
+    form.set("fight1", jpeg(), "fight1.jpg");
+    form.set("fight2", jpeg(), "fight2.jpg");
+    logs.forEach((log, i) => form.set(`fightlog${i + 1}`, log, `fight${i + 1}.csv.gz`));
+    return call(env, "/api/leaderboard/submissions", { token, method: "POST", form });
+  };
+  const logs = [gzipped(fightCsv(40)), gzipped(fightCsv(50))];
+  const bytes = await Promise.all(logs.map(async (log) => new Uint8Array(await log.arrayBuffer())));
+  await send("slow", 500, logs);
+  await send("best", 300);
+  const id = (client) => sqlite.prepare("SELECT submission_id AS id FROM leaderboard_submissions WHERE client_run_id = ?").get(client).id;
+  const extra = (client) => JSON.parse(sqlite.prepare("SELECT extra_json AS e FROM leaderboard_submissions WHERE client_run_id = ?").get(client).e || "{}");
+  const files = () => [...EVIDENCE.objects.keys()].filter((key) => key.includes(id("slow")))
+    .map((key) => /-(fight\d+|proof|fightlog\d)\.(jpg|json|csv\.gz)$/u.exec(key)?.[1] || "crop").sort();
+  sqlite.prepare("UPDATE leaderboard_submissions SET created_at = created_at - 8 * 86400").run();
+  await sendRun(env, token, run("trigger-a"));
+  assert.deepEqual(files(), ["crop", "fightlog1", "fightlog2", "proof"]);
+  const record = JSON.parse(new TextDecoder().decode(EVIDENCE.objects.get(extra("slow").proofRecord).bytes));
+  assert.deepEqual(record.pictures.filter((p) => p.shot.startsWith("fight")).map(({ shot, t, fight }) => [shot, t, fight]), [["fight1", 10, 1], ["fight2", 4, 2]]);
+  assert.deepEqual(record.fightStatsByLog.map(({ n, fight, rows }) => [n, fight, rows]), [[1, 1, 40], [2, 2, 50]]);
+  assert.deepEqual(record.fightLogs.map(({ n, fight, gzipBase64 }) => [n, fight, Buffer.from(gzipBase64, "base64").length]), [[1, 1, bytes[0].length], [2, 2, bytes[1].length]]);
+  const base = `/api/leaderboard/submissions/${id("slow")}/evidence`;
+  const staff = await (await call(env, `${base}?shot=list`, { session: SESSIONS.dev })).json();
+  assert.deepEqual(staff.record.fightLogs, [{ n: 1, fight: 1, bytes: bytes[0].length, kept: true }, { n: 2, fight: 2, bytes: bytes[1].length, kept: true }]);
+  assert.ok(!JSON.stringify(staff).includes("gzipBase64"));
+  // 100 days: the log files go with the crops, their figures stay, and each log comes from the proof file
+  sqlite.prepare("UPDATE leaderboard_submissions SET created_at = created_at - 92 * 86400 WHERE client_run_id = 'slow'").run();
+  await sendRun(env, token, run("trigger-b"));
+  assert.deepEqual(files(), ["proof"]);
+  assert.equal(extra("slow").proofFightLogs, undefined);
+  assert.equal(extra("slow").fightStatsByLog.length, 2);
+  const later = await (await call(env, `${base}?shot=list`, { session: SESSIONS.dev })).json();
+  assert.deepEqual(later.fightLogs.map(({ n, fight, download }) => [n, fight, download]), [[1, 1, undefined], [2, 2, undefined]]);
+  for (const n of [1, 2]) {
+    const copy = await call(env, `${base}?shot=fightlog${n}`, { session: SESSIONS.dev });
+    assert.equal(copy.status, 200);
+    assert.equal(copy.headers.get("cache-control"), "private, no-store");
+    assert.deepEqual(new Uint8Array(await copy.arrayBuffer()), bytes[n - 1]);
+    assert.equal((await call(env, `${base}?shot=fightlog${n}`, { session: SESSIONS.user })).status, 404);
+  }
+  assert.equal((await call(env, `${base}?shot=fightlog3`, { session: SESSIONS.dev })).status, 404);
 });
 
 test("second reading (shadow mode): Workers AI re-reads the whole screens; a mismatch is listed for review, never held", async () => {

@@ -27,9 +27,9 @@ test("My runs: one proof viewer, shared by the leaderboards and the profile, loa
   // which fight the run is, over the pictures, from the API's fight; every page loads this version of the viewer
   assert.match(viewer, /const fight = fightLine\(details\.fight \|\| run\?\.fight\);/u);
   for (const page of [home, boards]) {
-    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0\.2\.7-proof-file">/u);
+    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0\.2\.8-sim-fights">/u);
     // its Comments tab (comments.js) loads just before it
-    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.0" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.18-no-pictures-details" defer><\/script>/u);
+    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.0" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0\.2\.19-sim-fights" defer><\/script>/u);
   }
   // the leaderboards use it rather than a copy of their own
   assert.doesNotMatch(leaderboard, /async function openProof/u);
@@ -52,14 +52,20 @@ test("the viewer's Fight tab (staff only): one tab for all the fight's pictures,
   // the fight log: the tab also for a log alone, its figures, a note, the download through the signed-in fetch
   assert.match(viewer, /\["Game clock against real time", clockRate\]/u);
   assert.match(viewer, /text: "Download the fight log"/u);
-  assert.match(viewer, /await apiFetch\(`\/leaderboard\/submissions\/\$\{encodeURIComponent\(id\)\}\/evidence\?shot=fightlog`\)/u);
+  assert.match(viewer, /const shot = options\.shot \|\| "fightlog";/u);
+  assert.match(viewer, /await apiFetch\(`\/leaderboard\/submissions\/\$\{encodeURIComponent\(id\)\}\/evidence\?shot=\$\{shot\}`\)/u);
   assert.match(viewerStyles, /\.lb-fight-log-figure dd \{[^}]*font-variant-numeric: tabular-nums;/u);
   // the proof file (issue 129): the same tab once the pictures are gone, its summary and a download of the file
-  assert.match(viewer, /fights\.length \|\| list\.fightLog \|\| list\.record \?/u);
+  assert.match(viewer, /fights\.length \|\| list\.fightLog \|\| simLogs\.length \|\| list\.record \?/u);
   assert.match(viewer, /picture\.record \? proofRecordPanel\(picture\.id, picture\.record\) : null/u);
   assert.match(viewer, /text: "Download the proof file"/u);
   assert.match(viewer, /evidence\?shot=record`\)/u);
   assert.match(viewer, /const download = stats && log\.download !== false \?/u);
+  // a Holo-Battle Sim run: the pictures grouped by the run's fight, each fight's log under them with its own download
+  assert.match(viewer, /if \(picture\.logs \|\| picture\.fight\.some\(\(shot\) => Number\.isInteger\(shot\.of\)\)\) \{ simFightPanel\(body, picture, current\); return; \}/u);
+  assert.match(viewer, /const name = \(group\) => \(group\.of \? `Fight \$\{group\.of\}` : "Fight not known"\);/u);
+  assert.match(viewer, /fightLogPanel\(picture\.id, log, \{ shot: `fightlog\$\{log\.n\}`, title: `\$\{name\(group\)\} log` \}\)/u);
+  assert.match(viewerStyles, /\.lb-fight-group-title \{/u);
 });
 
 test("My runs: search, mode filter, 20/30/50 per page (remembered), numbered pages, proof column, on your profile", () => {
