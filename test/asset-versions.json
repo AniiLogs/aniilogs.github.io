@@ -36,8 +36,8 @@
     "sha256": "5303082422265966d336181165e54b41287de348f430cb674aa3ab8cc77517de"
   },
   "explorer/app.js": {
-    "tag": "0.20.58-dev-models",
-    "sha256": "0c64321e3d8eabd5d3751810cbb5f79bb3a14c8b5079717bb47bb8a34c415e25"
+    "tag": "0.20.59-irisalis-outfits",
+    "sha256": "55aa15a826e34af8e314900f1e22b4a6db91c2caabd074702192f76774fa0ea6"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced",
@@ -84,8 +84,8 @@
     "sha256": "2c433f87324bfb3b9e9c5a2552bec17267083d81e8f8f133f9e02ec0511df12b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.42-model-frame",
-    "sha256": "928d664a8044cbfb087ee3745bf01b497f6bbb22bed5a1adaeff536c05ad4f89"
+    "tag": "0.21.43-outfit-menus",
+    "sha256": "b62ae26cd0c902dac0b2332b4f2e03676f310d53e5fe32f5ba999e93d53553de"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.15-bugged-note",
@@ -98,6 +98,10 @@
   "explorer/view-model-catalog.js": {
     "tag": "0.2.1-build4047363",
     "sha256": "6c6f7f7e7382bbcbc6ae0509017522ee75343b02f35d91d9610b170110cd70be"
+  },
+  "explorer/view-model-outfits.js": {
+    "tag": "0.1.0-build4047363",
+    "sha256": "b20e8d828b09ab1ec41efecb54687caed3f215ac00576d6374d2e45e176c2fbd"
   },
   "guides/guides.css": {
     "tag": "0.2.0-linked-guides",

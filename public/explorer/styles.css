@@ -9295,6 +9295,12 @@ body.aniilog-model-mode .catalog-model-controls .catalog-artwork-select-button {
   white-space: nowrap;
 }
 
+/* A form picked per slot (Irisalis: Form, Set, four slots and Sparkling) has too many menus
+   for one row: they wrap, and on phones sit four to a row. */
+body.aniilog-model-mode .catalog-heading .catalog-model-controls.has-outfit-menus.is-visible {
+  flex-wrap: wrap;
+}
+
 /* On phones every model menu sits side by side in a single row (the artwork
    menus do the same), so the header stays two short rows. */
 @media (max-width: 760px) {
@@ -9317,6 +9323,27 @@ body.aniilog-model-mode .catalog-model-controls .catalog-artwork-select-button {
     padding-left: 0.55rem;
     padding-right: 1.3rem;
     font-size: 0.72rem;
+  }
+  body.aniilog-model-mode .catalog-heading .catalog-model-controls.has-outfit-menus.is-visible {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* each list opens towards the middle of the screen and stays on it */
+  body.aniilog-model-mode .catalog-model-controls.has-outfit-menus .catalog-artwork-select-menu {
+    max-width: calc(75vw - 1rem);
+  }
+
+  body.aniilog-model-mode .catalog-model-controls.has-outfit-menus .catalog-artwork-menu:nth-child(4n + 1) .catalog-artwork-select-menu,
+  body.aniilog-model-mode .catalog-model-controls.has-outfit-menus .catalog-artwork-menu:nth-child(4n + 2) .catalog-artwork-select-menu {
+    right: auto;
+    left: 0;
+  }
+
+  body.aniilog-model-mode .catalog-model-controls.has-outfit-menus .catalog-artwork-menu:nth-child(4n + 3) .catalog-artwork-select-menu,
+  body.aniilog-model-mode .catalog-model-controls.has-outfit-menus .catalog-artwork-menu:nth-child(4n) .catalog-artwork-select-menu {
+    right: 0;
+    left: auto;
   }
 }
 
