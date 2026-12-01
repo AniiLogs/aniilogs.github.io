@@ -3,6 +3,8 @@ const SITE_CONFIG = window.ANIILOGS_CONFIG || window.ANIIPEDIA_CONFIG || {};
 // View Model: live 3D viewer origin and the released forms/appearances it shows.
 const VIEW_MODEL_ORIGIN = String(SITE_CONFIG.modelViewerOrigin || "").replace(/\/+$/u, "");
 const VIEW_MODEL_CATALOG = window.ANIILOGS_VIEW_MODEL_CATALOG ?? null;
+// Forms whose look is picked per slot (Irisalis): colour, wings, headwear and body, plus Sparkling.
+const VIEW_MODEL_OUTFITS = window.ANIILOGS_VIEW_MODEL_OUTFITS ?? null;
 const VIEW_MODEL_PATH = "/v/stage4/player-3846247/frame-player.html";
 const CONTENT_AVAILABLE = SITE_CONFIG.contentAvailable !== false;
 const CONTENT_BASE_URL = String(SITE_CONFIG.contentBaseUrl || ".").replace(/\/+$/u, "");
@@ -670,6 +672,7 @@ const state = {
   aniilogShowcaseMode: REQUESTED_ANIIMO_ARTWORK && REQUESTED_WORKSPACE_VIEW === "aniilog",
   aniilogModelMode: false,
   aniilogModelAppearance: {},
+  aniilogModelOutfit: {},
   aniilogModelGender: "",
   aniilogModelMotion: "",
   aniilogFilterSectionsOpen: new Set(["classes"]),
@@ -10649,7 +10652,48 @@ function renderCatalogPreview(options = {}) {
         options: modelVariants.map((candidate) => ({ value: candidate.id, label: candidate.form_label || candidate.form_name || "Variant", icon: candidate.icon })),
         onChange: (value) => { state.catalogSelection.aniilog = value; renderCatalogPreview(); },
       }));
-      addModelMenu("Rarity / appearance", createArtworkSelect({
+      const modelOutfits = viewModelOutfits(selected);
+      if (modelOutfits) {
+        modelControls.classList.add("has-outfit-menus");
+        // Picked per slot, like the game's outfit screen; a set fills all four slots. Each change reloads the model.
+        const formKey = String(selected.form_id || "");
+        const outfit = viewModelOutfitFor(selected, modelOutfits);
+        const pick = (change) => {
+          state.aniilogModelOutfit[formKey] = { ...outfit, ...change };
+          renderCatalogPreview();
+        };
+        const slots = VIEW_MODEL_OUTFIT_SLOTS.map((slot) => outfit[slot]);
+        const sets = modelOutfits.sets || [];
+        const defaults = VIEW_MODEL_OUTFIT_SLOTS.map((slot) => modelOutfits[slot][0][0]);
+        const allSets = [["Default", defaults], ...sets];
+        const currentSet = allSets.findIndex(([, ids]) => ids.every((id, i) => id === slots[i]));
+        // "Custom" is only what the slots show once they no longer match a set; picking it changes nothing.
+        addModelMenu("Set", createArtworkSelect({
+          label: "Choose an outfit set for the 3D model",
+          value: currentSet < 0 ? "custom" : String(currentSet),
+          options: [...allSets.map(([name], i) => ({ value: String(i), label: name })), { value: "custom", label: "Custom" }],
+          onChange: (value) => {
+            const set = allSets[Number(value)];
+            if (value !== "custom" && set) pick(Object.fromEntries(VIEW_MODEL_OUTFIT_SLOTS.map((slot, i) => [slot, set[1][i]])));
+          },
+        }), "outfit-set");
+        for (const [slot, labelText] of [["colour", "Colour"], ["wings", "Wings"], ["headwear", "Headwear"], ["body", "Body"]]) {
+          addModelMenu(labelText, createArtworkSelect({
+            label: `Choose the 3D model's ${labelText.toLowerCase()}`,
+            value: String(outfit[slot]),
+            options: modelOutfits[slot].map(([id, name]) => ({ value: String(id), label: name })),
+            onChange: (value) => pick({ [slot]: Number(value) }),
+          }), `outfit-${slot}`);
+        }
+        if (modelOutfits.sparkling) {
+          addModelMenu("Sparkling", createArtworkSelect({
+            label: "Choose whether the 3D model is Sparkling",
+            value: outfit.sparkling ? "on" : "off",
+            options: [{ value: "off", label: "Off" }, { value: "on", label: modelOutfits.sparkling }],
+            onChange: (value) => pick({ sparkling: value === "on" }),
+          }), "outfit-sparkling");
+        }
+      } else addModelMenu("Rarity / appearance", createArtworkSelect({
         label: "Choose the 3D model's appearance",
         value: viewModelAppearanceFor(selected, modelAppearances),
         disabled: modelAppearances.length < 2,
@@ -10800,8 +10844,36 @@ function viewModelAppearances(entry) {
   return Array.isArray(list) ? list : [];
 }
 
+const VIEW_MODEL_OUTFIT_SLOTS = ["colour", "wings", "headwear", "body"];
+
+// The outfit menus of a form whose look is picked per slot, or null (always null for a Developer Mode model).
+function viewModelOutfits(entry) {
+  if (!VIEW_MODEL_ORIGIN || devViewModel(entry)) return null;
+  const outfits = VIEW_MODEL_OUTFITS?.forms?.[String(entry?.form_id ?? "")];
+  return outfits && VIEW_MODEL_OUTFIT_SLOTS.every((slot) => outfits[slot]?.length) ? outfits : null;
+}
+
+// The outfit picked for a form: each slot's id (the first, the default, until one is picked) and Sparkling on or off.
+function viewModelOutfitFor(entry, outfits = viewModelOutfits(entry)) {
+  const picked = state.aniilogModelOutfit[String(entry?.form_id ?? "")] || {};
+  const outfit = { sparkling: Boolean(picked.sparkling && outfits?.sparkling) };
+  for (const slot of VIEW_MODEL_OUTFIT_SLOTS) {
+    const ids = outfits[slot].map(([id]) => id);
+    outfit[slot] = ids.includes(picked[slot]) ? picked[slot] : ids[0];
+  }
+  return outfit;
+}
+
 function viewModelAppearanceFor(entry, appearances = viewModelAppearances(entry)) {
   const formId = String(entry?.form_id ?? "");
+  const outfits = viewModelOutfits(entry);
+  if (outfits) {
+    // The viewer's outfit choice o<colour>-<wings>-<headwear>-<body>[-f]; all defaults is the common look.
+    const outfit = viewModelOutfitFor(entry, outfits);
+    const ids = VIEW_MODEL_OUTFIT_SLOTS.map((slot) => outfit[slot]);
+    if (!outfit.sparkling && VIEW_MODEL_OUTFIT_SLOTS.every((slot, i) => ids[i] === outfits[slot][0][0])) return "common";
+    return `o${ids.join("-")}${outfit.sparkling ? "-f" : ""}`;
+  }
   const wanted = state.aniilogModelAppearance[formId];
   if (appearances.some(([value]) => value === wanted)) return wanted;
   // Start from the appearance the artwork shows when the model has it.
