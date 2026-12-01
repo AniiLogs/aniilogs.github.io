@@ -156,12 +156,12 @@
     "sha256": "b8be926fe679fc50616b7ba4e56232bb0c685cf4b9639212ba48ce19b7849761"
   },
   "proof-viewer.css": {
-    "tag": "0.2.7-proof-file",
-    "sha256": "bd161672132ae6482e14efe3131cc5e9ba40ab6efd3e48537b257b290eb11f40"
+    "tag": "0.2.8-sim-fights",
+    "sha256": "6522cd106e5e88d8cf690b9340d10e387e6d3ba52c421fce2dc11bc9326fc6aa"
   },
   "proof-viewer.js": {
-    "tag": "0.2.18-no-pictures-details",
-    "sha256": "010b421bcf09e98222129531e039eebbb6399afe6b68af17067de622e607f8ed"
+    "tag": "0.2.19-sim-fights",
+    "sha256": "0564585cca6203efe795bf92423b0b1b88e9cd4aecb61c1a9e68de4bf2f02553"
   },
   "run-checks.css": {
     "tag": "0.1.0",

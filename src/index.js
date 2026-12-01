@@ -2519,19 +2519,20 @@ async function pruneProofs(env, max) {
         '$.proofRecord', ?) WHERE submission_id = ?`).bind(recordKey, row.submissionId).run();
       pruned += 1;
     }
-    // the crops (and the fight log; its figures stay) after 90 days
+    // the crops (and the fight logs; their figures stay) after 90 days
     const crops = (await env.DB.prepare(
       `SELECT c.submission_id AS submissionId, c.evidence_key AS evidenceKey, c.battle_evidence_key AS battleKey, c.extra_json AS extraJson
        FROM leaderboard_submissions c
        WHERE (c.evidence_key IS NOT NULL OR c.battle_evidence_key IS NOT NULL OR json_extract(c.extra_json, '$.proofParty') IS NOT NULL
-              OR json_extract(c.extra_json, '$.proofGizmos') IS NOT NULL OR json_extract(c.extra_json, '$.proofFightLog') IS NOT NULL)
+              OR json_extract(c.extra_json, '$.proofGizmos') IS NOT NULL OR json_extract(c.extra_json, '$.proofFightLog') IS NOT NULL
+              OR json_extract(c.extra_json, '$.proofFightLogs') IS NOT NULL)
          AND c.proof_pruned_at IS NULL AND (c.created_at < ? OR ${REPLACED_AT_ONCE}) AND ${NOBODYS_BEST}
        ORDER BY c.created_at ASC LIMIT ?`,
     ).bind(now - RETENTION.cropsS, max).all()).results || [];
     for (const row of crops) {
       for (const key of proofKeys(row)) await env.EVIDENCE.delete(key);
       await env.DB.prepare(`UPDATE leaderboard_submissions SET evidence_key = NULL, battle_evidence_key = NULL, proof_pruned_at = ?,
-        extra_json = json_remove(extra_json, '$.proofFull', '$.proofParty', '$.proofGizmos', '$.proofFight', '$.proofFightLog') WHERE submission_id = ?`).bind(now, row.submissionId).run();
+        extra_json = json_remove(extra_json, '$.proofFull', '$.proofParty', '$.proofGizmos', '$.proofFight', '$.proofFightLog', '$.proofFightLogs') WHERE submission_id = ?`).bind(now, row.submissionId).run();
       pruned += 1;
     }
   } catch (error) {
@@ -2550,7 +2551,7 @@ async function pruneProofs(env, max) {
 async function proofRecordOf(env, row, extra, now) {
   const full = extra.proofFull || {};
   const fights = Array.isArray(extra.proofFight) ? extra.proofFight : [];
-  const times = new Map((fightShots(extra.fightShots) || []).filter((item) => Number.isFinite(item.t)).map((item) => [item.n, item.t]));
+  const shots = new Map((fightShots(extra.fightShots, row.kind) || []).map((item) => [item.n, item]));
   const about = async (key) => {
     const head = env.EVIDENCE.head ? await env.EVIDENCE.head(key).catch(() => null) : null;
     return head ? { bytes: Number(head.size) || null, ...(head.etag ? { etag: String(head.etag) } : {}) } : { bytes: null };
@@ -2560,7 +2561,20 @@ async function proofRecordOf(env, row, extra, now) {
     if (full[name]) pictures.push({ shot, ...(await about(full[name])) });
   }
   for (const [i, key] of fights.entries()) {
-    pictures.push({ shot: `fight${i + 1}`, ...(times.has(i + 1) ? { t: times.get(i + 1) } : {}), ...(await about(key)) });
+    const shot = shots.get(i + 1);
+    pictures.push({ shot: `fight${i + 1}`, ...(Number.isFinite(shot?.t) ? { t: shot.t } : {}), ...(shot?.fight ? { fight: shot.fight } : {}), ...(await about(key)) });
+  }
+  // a Holo-Battle Sim run's fight logs: each copied in as Interlink's one is
+  const statsByLog = objectList(extra.fightStatsByLog) || [];
+  const fightLogs = [];
+  for (const key of Array.isArray(extra.proofFightLogs) ? extra.proofFightLogs : []) {
+    const n = simFightLogNumber(key);
+    if (!n) continue;
+    const fight = statsByLog.find((item) => item.n === n)?.fight;
+    const object = await env.EVIDENCE.get(key).catch(() => null);
+    const bytes = object ? new Uint8Array(await new Response(object.body).arrayBuffer()) : null;
+    fightLogs.push({ n, ...(Number.isInteger(fight) ? { fight } : {}), ...(!bytes ? { bytes: null }
+      : bytes.length <= PROOF_RECORD_LOG_BYTES ? { bytes: bytes.length, gzipBase64: base64Of(bytes) } : { bytes: bytes.length }) });
   }
   let fightLog = null;
   if (typeof extra.proofFightLog === "string") {
@@ -2584,6 +2598,9 @@ async function proofRecordOf(env, row, extra, now) {
     ...(extra.fightStats && typeof extra.fightStats === "object" && !Array.isArray(extra.fightStats) ? { fightStats: extra.fightStats } : {}),
     ...(typeof extra.fightLogNote === "string" ? { fightLogNote: extra.fightLogNote } : {}),
     ...(fightLog ? { fightLog } : {}),
+    ...(statsByLog.length ? { fightStatsByLog: statsByLog } : {}),
+    ...(objectList(extra.fightLogNotes) ? { fightLogNotes: objectList(extra.fightLogNotes) } : {}),
+    ...(fightLogs.length ? { fightLogs } : {}),
   };
   return JSON.parse(JSON.stringify(record));
 }
@@ -3004,10 +3021,21 @@ const MAX_EVIDENCE_BYTES = 1536 * 1024;
 const MAX_GIZMO_SHOTS = 12;
 const MAX_FIGHT_SHOTS = 6;
 const EVIDENCE_PARTS = 5 + MAX_GIZMO_SHOTS + MAX_FIGHT_SHOTS;
+// A Holo-Battle Sim run's update can bring pictures and a log of every fight of the run (staff only, as Interlink's):
+// "fight1" ... "fight24" (extra.fightShots [{ n, t, fight }]: fight = the fight's 1-based number in the run) and
+// "fightlog1" ... "fightlog6" (extra.fightLogs [{ n, fight, rows }]), each log the same CSV as Interlink's.
+const MAX_SIM_FIGHT_SHOTS = 24;
+const MAX_SIM_FIGHTS = 24;
+const MAX_SIM_FIGHT_LOGS = 6;
 // The fight log ("fightlog", with the fight pictures, staff only): aLogs' fight CSV, gzip-compressed (src/fight-log.js
 // reads it). Kept as sent; read under hard caps. One that is too big, isn't gzip or has too few rows is left out: it
 // never rejects or holds up the run (extra.fightLogNote says why).
 const FIGHT_LOG = Object.freeze({ bytes: 400 * 1024, unpacked: 3 * 1024 * 1024, lines: 30000 });
+// The largest request: every picture and log a run can send (Interlink's limit; a Holo-Battle Sim run's, with its
+// fights' pictures and logs, is checked once the request says it is one)
+const MAX_REQUEST_BYTES = MAX_SUBMISSION_BYTES + EVIDENCE_PARTS * MAX_EVIDENCE_BYTES + FIGHT_LOG.bytes + 16384;
+const MAX_SIM_REQUEST_BYTES = MAX_SUBMISSION_BYTES + (EVIDENCE_PARTS - MAX_FIGHT_SHOTS + MAX_SIM_FIGHT_SHOTS) * MAX_EVIDENCE_BYTES
+  + (1 + MAX_SIM_FIGHT_LOGS) * FIGHT_LOG.bytes + 32768;
 const FIGHT_LOG_TYPES = new Set(["application/gzip", "application/x-gzip", "application/octet-stream"]);
 const EVIDENCE_TYPES = Object.freeze({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" });
 const LEADERBOARD_KINDS = Object.freeze({
@@ -3365,20 +3393,50 @@ export function leaderboardSubmission(value) {
 // extra.fightShots, the app's list of when each fight picture was taken: [{ n: 1..6, t: seconds into the fight }], at
 // most MAX_FIGHT_SHOTS, one per picture. A bad entry (no whole n in 1..6, or an n already listed) is dropped; a bad t
 // (not a finite number in 0..3600) leaves the entry without its time. Null when nothing is left.
-function fightShots(value) {
+// A Holo-Battle Sim run's (kind "sim_run"): [{ n: 1..24, t, fight: 1..24 }], at most MAX_SIM_FIGHT_SHOTS; an entry
+// without a whole fight number in 1..24 is dropped too.
+function fightShots(value, kind = null) {
   if (!Array.isArray(value)) return null;
+  const sim = kind === "sim_run";
+  const max = sim ? MAX_SIM_FIGHT_SHOTS : MAX_FIGHT_SHOTS;
   const seen = new Set();
   const shots = [];
   for (const item of value) {
-    if (shots.length >= MAX_FIGHT_SHOTS) break;
+    if (shots.length >= max) break;
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const n = item.n;
-    if (!Number.isInteger(n) || n < 1 || n > MAX_FIGHT_SHOTS || seen.has(n)) continue;
+    if (!Number.isInteger(n) || n < 1 || n > max || seen.has(n)) continue;
+    const fight = item.fight;
+    if (sim && (!Number.isInteger(fight) || fight < 1 || fight > MAX_SIM_FIGHTS)) continue;
     seen.add(n);
     const t = item.t;
-    shots.push(typeof t === "number" && Number.isFinite(t) && t >= 0 && t <= 3600 ? { n, t: Math.round(t * 10) / 10 } : { n });
+    shots.push({ n, ...(typeof t === "number" && Number.isFinite(t) && t >= 0 && t <= 3600 ? { t: Math.round(t * 10) / 10 } : {}), ...(sim ? { fight } : {}) });
   }
   return shots.length ? shots : null;
+}
+
+// extra.fightLogs, a Holo-Battle Sim run's list of which fight each log part is of: [{ n: 1..6, fight: 1..24, rows }]
+// -> Map n -> fight. A bad entry (no whole n in 1..6, an n already listed, no whole fight in 1..24) is dropped.
+function simFightLogs(value) {
+  const fights = new Map();
+  for (const item of Array.isArray(value) ? value.slice(0, 64) : []) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const { n, fight } = item;
+    if (!Number.isInteger(n) || n < 1 || n > MAX_SIM_FIGHT_LOGS || fights.has(n)) continue;
+    if (!Number.isInteger(fight) || fight < 1 || fight > MAX_SIM_FIGHTS) continue;
+    fights.set(n, fight);
+  }
+  return fights;
+}
+// The number of a Holo-Battle Sim fight log's key ("...-fightlog3.csv.gz" -> 3), or null
+function simFightLogNumber(key) {
+  const match = /-fightlog([1-9]\d?)\.csv\.gz$/u.exec(String(key || ""));
+  return match ? Number(match[1]) : null;
+}
+// A stored list of objects (server-only extra fields), or null
+function objectList(value) {
+  const list = Array.isArray(value) ? value.filter((item) => item && typeof item === "object" && !Array.isArray(item) && Number.isInteger(item.n)) : [];
+  return list.length ? list : null;
 }
 
 async function readSubmissionRequest(request) {
@@ -3387,7 +3445,7 @@ async function readSubmissionRequest(request) {
     return { body: await readJsonBody(request, MAX_SUBMISSION_BYTES), evidence: null };
   }
   const declared = Number(request.headers.get("content-length") || 0);
-  if (declared > MAX_SUBMISSION_BYTES + EVIDENCE_PARTS * MAX_EVIDENCE_BYTES + FIGHT_LOG.bytes + 16384) throw new RangeError("Request body is too large.");
+  if (declared > MAX_SIM_REQUEST_BYTES) throw new RangeError("Request body is too large.");
   const form = await request.formData();
   const text = String(form.get("submission") || "");
   if (encoder.encode(text).byteLength > MAX_SUBMISSION_BYTES) throw new RangeError("Submission is too large.");
@@ -3397,6 +3455,9 @@ async function readSubmissionRequest(request) {
   } catch {
     throw new TypeError("Submission must be valid JSON.");
   }
+  // only a Holo-Battle Sim run may be bigger than Interlink's limit (its fights' pictures and logs)
+  const sim = body?.kind === "sim_run";
+  if (!sim && declared > MAX_REQUEST_BYTES) throw new RangeError("Request body is too large.");
   // the result screen ("evidence") and, for a best run, its Battle Data screen ("battle")
   const picture = (name) => {
     const file = form.get(name);
@@ -3414,17 +3475,26 @@ async function readSubmissionRequest(request) {
     if (!view) break;
     gizmos.push(view);
   }
-  // the fight's pictures (staff only), in N order; a gap ends the list, and any other "fightN" is ignored
+  // the fight's pictures (staff only), in N order; a gap ends the list, and any other "fightN" is ignored. A Holo-Battle
+  // Sim run sends its fights' pictures with an update that may not repeat the result screen: whether the run has one
+  // is checked when it is stored
   const fights = [];
-  for (let i = 1; evidence && i <= MAX_FIGHT_SHOTS; i += 1) {
+  for (let i = 1; (evidence || sim) && i <= (sim ? MAX_SIM_FIGHT_SHOTS : MAX_FIGHT_SHOTS); i += 1) {
     const view = picture(`fight${i}`);
     if (!view) break;
     fights.push(view);
   }
   // the fight log: checked when the run is stored (readFightLog), never a reason to turn the run away
   const log = evidence ? form.get("fightlog") : null;
+  // a Holo-Battle Sim run's fight logs ("fightlog1"...), in N order; a gap ends the list
+  const fightLogs = [];
+  for (let i = 1; sim && i <= MAX_SIM_FIGHT_LOGS; i += 1) {
+    const part = form.get(`fightlog${i}`);
+    if (!part || typeof part === "string") break;
+    fightLogs.push(part);
+  }
   return { body, evidence, battle, evidenceFull: evidence ? picture("evidence_full") : null, battleFull: battle ? picture("battle_full") : null,
-    party: picture("party"), gizmos, fights, fightLog: log && typeof log !== "string" ? log : null };
+    party: picture("party"), gizmos, fights, fightLog: log && typeof log !== "string" ? log : null, fightLogs };
 }
 
 // A fight log part -> { bytes, stats } to keep, or { note } saying why it was left out ("too large", "not gzip", "no
@@ -4455,8 +4525,12 @@ async function submitLeaderboardRecord(request, env) {
   // the fight's pictures, staff only (server-only extra.proofFight, in N order): a re-send with fight pictures replaces
   // them all, one without keeps them (and their times, extra.fightShots, unless it sends new ones), as the Gizmo views
   const stored = parseJsonColumn(existing?.extraJson) || {};
+  // a Holo-Battle Sim run's fights' pictures and logs come with an update: taken when this request or the stored run
+  // has the result screen (as Interlink's, never without it)
+  const sim = record.kind === "sim_run";
+  const fightProof = Boolean(parsed.evidence || (sim && existing?.evidenceKey));
   let proofFight = Array.isArray(stored.proofFight) ? stored.proofFight : null;
-  const fightsSent = Boolean(parsed.fights?.length && env.EVIDENCE);
+  const fightsSent = Boolean(fightProof && parsed.fights?.length && env.EVIDENCE);
   if (fightsSent) {
     const views = [];
     for (const [i, part] of parsed.fights.entries()) {
@@ -4467,7 +4541,7 @@ async function submitLeaderboardRecord(request, env) {
     for (const key of proofFight || []) if (!views.includes(key)) await env.EVIDENCE.delete(key);
     proofFight = views;
   }
-  const keptFightShots = !fightsSent && proofFight?.length ? fightShots(stored.fightShots) : null;
+  const keptFightShots = !fightsSent && proofFight?.length ? fightShots(stored.fightShots, record.kind) : null;
   // the fight log (server-only extra.proofFightLog, its figures extra.fightStats, extra.fightLogNote when one was left
   // out): a send with a readable log replaces file and figures; one without a log, or with one left out, keeps them
   let proofFightLog = typeof stored.proofFightLog === "string" ? stored.proofFightLog : null;
@@ -4484,12 +4558,43 @@ async function submitLeaderboardRecord(request, env) {
       fightLogNote = log.note;
     }
   }
+  // a Holo-Battle Sim run's fight logs (server-only extra.proofFightLogs, keys in N order; each kept log's figures in
+  // extra.fightStatsByLog [{ n, fight, ...figures }], extra.fightLogNotes [{ n, fight, note }] for those left out): a
+  // send with at least one readable log replaces the set, one with none readable keeps it, as Interlink's one log
+  let proofFightLogs = Array.isArray(stored.proofFightLogs) ? stored.proofFightLogs.filter((key) => typeof key === "string") : null;
+  let fightStatsByLog = objectList(stored.fightStatsByLog);
+  let fightLogNotes = objectList(stored.fightLogNotes);
+  if (sim && fightProof && parsed.fightLogs?.length && env.EVIDENCE) {
+    const fightOf = simFightLogs((parseJsonColumn(record.extraJson) || {}).fightLogs);
+    const kept = [];
+    const notes = [];
+    for (const [i, part] of parsed.fightLogs.entries()) {
+      const n = i + 1;
+      const fight = fightOf.has(n) ? { fight: fightOf.get(n) } : {};
+      const log = await readFightLog(part).catch(() => ({ note: "unreadable" }));
+      if (log.stats) kept.push({ n, bytes: log.bytes, stats: { n, ...fight, ...log.stats } });
+      else notes.push({ n, ...fight, note: log.note });
+    }
+    if (kept.length) {
+      const keys = [];
+      for (const log of kept) {
+        const key = `evidence/${account.discordId}/${submissionId}-fightlog${log.n}.csv.gz`;
+        await env.EVIDENCE.put(key, log.bytes, { httpMetadata: { contentType: "application/gzip" } });
+        keys.push(key);
+      }
+      for (const key of proofFightLogs || []) if (!keys.includes(key)) await env.EVIDENCE.delete(key);
+      proofFightLogs = keys;
+      fightStatsByLog = kept.map((log) => log.stats);
+    }
+    fightLogNotes = notes.length ? notes : null;
+  }
   // the proof file left when the whole screens and fight pictures went (pruneProofs): kept on a re-send
   const proofRecord = typeof stored.proofRecord === "string" ? stored.proofRecord : null;
   // the leads staff read off the Party picture (saveRunLeads): the app can't set them; kept on a re-send without a
   // new Party picture, dropped with one (that picture hasn't been read)
   const storedLeads = !parsed.party && stored.leads && typeof stored.leads === "object" ? stored.leads : null;
-  if (record.extraJson || Object.keys(proofFull).length || proofParty || proofGizmos || proofFight?.length || proofFightLog || storedFightStats || fightLogNote || proofRecord || storedLeads) {
+  if (record.extraJson || Object.keys(proofFull).length || proofParty || proofGizmos || proofFight?.length || proofFightLog || storedFightStats || fightLogNote
+    || proofFightLogs?.length || fightStatsByLog || fightLogNotes || proofRecord || storedLeads) {
     const extra = parseJsonColumn(record.extraJson) || {};
     delete extra.proofRecord;
     delete extra.leads;
@@ -4501,9 +4606,13 @@ async function submitLeaderboardRecord(request, env) {
     delete extra.proofFightLog;
     delete extra.fightStats;
     delete extra.fightLogNote;
+    delete extra.proofFightLogs;
+    delete extra.fightStatsByLog;
+    delete extra.fightLogNotes;
+    delete extra.fightLogs;               // read above: what it says is kept in fightStatsByLog and fightLogNotes
     delete extra.sharedRun;
     if (Object.hasOwn(extra, "fightShots")) {
-      const shots = fightShots(extra.fightShots);
+      const shots = fightShots(extra.fightShots, record.kind);
       if (shots) extra.fightShots = shots;
       else delete extra.fightShots;
     }
@@ -4515,6 +4624,9 @@ async function submitLeaderboardRecord(request, env) {
     if (proofFightLog) extra.proofFightLog = proofFightLog;
     if (storedFightStats) extra.fightStats = storedFightStats;
     if (fightLogNote) extra.fightLogNote = fightLogNote;
+    if (proofFightLogs?.length) extra.proofFightLogs = proofFightLogs;
+    if (fightStatsByLog) extra.fightStatsByLog = fightStatsByLog;
+    if (fightLogNotes) extra.fightLogNotes = fightLogNotes;
     if (proofRecord) extra.proofRecord = proofRecord;
     record.extraJson = Object.keys(extra).length ? JSON.stringify(extra) : null;
   }
@@ -7930,7 +8042,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
       buffs: parseJsonColumn(row.buffs_json),
       // the fight's pictures and log are staff only: none of their entries is shown here
       extra: (({ instanceId: _instance, proofFull, proofParty, proofGizmos, proofFight: _fight, fightShots: _fightShots, proofFightLog: _log, fightStats: _stats,
-        fightLogNote: _note, proofRecord: _record, leads: _leads, sharedRun: _shared, lineup, setup, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
+        fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, sharedRun: _shared, lineup, setup, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
         ...(Array.isArray(proofGizmos) && proofGizmos.length ? { gizmoShots: proofGizmos.length } : {}),
         ...(publicSimSetup(setup) ? { setup: publicSimSetup(setup) } : {}),
         ...(proofParty ? { hasPartyScreen: true } : {}),
@@ -8027,7 +8139,8 @@ function proofKeys(row) {
   const extra = parseJsonColumn(row?.extraJson) || {};
   const full = extra.proofFull || {};
   return [row?.evidenceKey, row?.battleKey, full.evidence, full.battle, extra.proofParty, ...(extra.proofGizmos || []),
-    ...(Array.isArray(extra.proofFight) ? extra.proofFight : []), extra.proofFightLog].filter(Boolean);
+    ...(Array.isArray(extra.proofFight) ? extra.proofFight : []), extra.proofFightLog,
+    ...(Array.isArray(extra.proofFightLogs) ? extra.proofFightLogs : [])].filter((key) => typeof key === "string" && key);
 }
 // ... and its proof file, which outlives them (pruneProofs): gone only with the run
 function runFileKeys(row) {
@@ -8081,12 +8194,21 @@ async function submissionEvidence(request, env, submissionId) {
   // and so is the fight log (extra.proofFightLog, its figures extra.fightStats, extra.fightLogNote)
   const fightLog = typeof extra.proofFightLog === "string" ? extra.proofFightLog : null;
   const logNote = typeof extra.fightLogNote === "string" ? extra.fightLogNote : null;
+  // and so are a Holo-Battle Sim run's fight logs (extra.proofFightLogs, "fightlog1"..., their figures
+  // extra.fightStatsByLog, extra.fightLogNotes)
+  const fightLogs = Array.isArray(extra.proofFightLogs) ? extra.proofFightLogs.filter((item) => typeof item === "string") : [];
+  const statsByLog = objectList(extra.fightStatsByLog) || [];
+  const logNotes = objectList(extra.fightLogNotes) || [];
+  const logShot = /^fightlog([1-9]\d?)$/u.exec(shot || "");
   // and so is the proof file left when the whole screens and fight pictures went (extra.proofRecord, issue 129)
   const recordKey = typeof extra.proofRecord === "string" ? extra.proofRecord : null;
-  const staffOnly = fights.length > 0 || Boolean(fightLog || logNote || recordKey);
+  const staffOnly = fights.length > 0 || fightLogs.length > 0 || statsByLog.length > 0 || logNotes.length > 0 || Boolean(fightLog || logNote || recordKey);
   let viewer;
   const viewerAccount = async () => (viewer === undefined ? (viewer = await leaderboardAccount(request, env)) : viewer);
-  const staff = Boolean(row && staffOnly && (shot === "list" || fightShot || shot === "fightlog" || shot === "record") && can(await viewerAccount(), "logs.read"));
+  const staff = Boolean(row && staffOnly && (shot === "list" || fightShot || shot === "fightlog" || logShot || shot === "record") && can(await viewerAccount(), "logs.read"));
+  // a Sim fight log's own file, else (once it went with the crops) its copy in the proof file
+  const simLogKey = logShot && staff ? fightLogs.find((item) => simFightLogNumber(item) === Number(logShot[1]))
+    || (recordKey && statsByLog.some((item) => item.n === Number(logShot[1])) ? recordKey : null) : null;
   // ?shot=list: the run's pictures, in the order they were on screen (the viewer's tabs), with what each player went in
   // with (the Party screen's lineup: lead, level, CP, team) and the run's buffs - public on the boards already
   const shots = row ? [row.evidenceKey && "summary", row.battleKey && "battle", ...gizmos.map((_, i) => `gizmo${i + 1}`),
@@ -8096,6 +8218,7 @@ async function submissionEvidence(request, env, submissionId) {
     : shot === "battle" ? row?.battleKey : shot === "full" ? full.evidence : shot === "battle_full" ? full.battle
     : shot === "party" ? extra.proofParty : gizmo ? gizmos[Number(gizmo[1]) - 1]
     : fightShot ? (staff ? fights[Number(fightShot[1]) - 1] : null) : shot === "fightlog" ? (staff ? fightLog || recordKey : null)
+    : logShot ? simLogKey
     : shot === "record" ? (staff ? recordKey : null) : row?.evidenceKey;
   if (!key || !env.EVIDENCE) return json({ error: "Evidence not found." }, 404);
   const visible = row.status === "visible";
@@ -8142,7 +8265,7 @@ async function submissionEvidence(request, env, submissionId) {
     ).bind(row.discordId, row.cycle, row.bossId).first() : null;
     const fight = await proofFight(env, row);
     // staff: when each fight picture was taken (extra.fightShots, for the viewer's labels)
-    const times = staff ? fightShots(extra.fightShots) : null;
+    const times = staff ? fightShots(extra.fightShots, row.kind) : null;
     const stats = extra.fightStats && typeof extra.fightStats === "object" && !Array.isArray(extra.fightStats) ? extra.fightStats : null;
     // staff: the proof file's summary once the pictures are gone (the file itself: ?shot=record)
     const record = staff && recordKey ? await storedProofRecord(env, extra) : null;
@@ -8154,10 +8277,26 @@ async function submissionEvidence(request, env, submissionId) {
       check: record.check?.state || null,
       ...(reading ? { reading: { ...(reading.result ? { result: { score: readNumber(reading.result.score), stars: readNumber(reading.result.stars),
         time: typeof reading.result.time === "string" ? reading.result.time : null } } : {}), ...(reading.via ? { via: reading.via } : {}) } } : {}),
-      ...(record.fightLog ? { fightLog: { bytes: record.fightLog.bytes ?? null, kept: recordLog } } : {}) } : null;
+      ...(record.fightLog ? { fightLog: { bytes: record.fightLog.bytes ?? null, kept: recordLog } } : {}),
+      ...(Array.isArray(record.fightLogs) && record.fightLogs.length ? { fightLogs: record.fightLogs.filter((item) => Number.isInteger(item?.n))
+        .map((item) => ({ n: item.n, ...(Number.isInteger(item.fight) ? { fight: item.fight } : {}), bytes: item.bytes ?? null, kept: typeof item.gzipBase64 === "string" })) } : {}) } : null;
+    // staff: a Holo-Battle Sim run's fight logs, in N order: each one's fight, figures, why it was left out, and whether
+    // it can be downloaded (?shot=fightlogN: its own file, or its copy in the proof file)
+    const simLogs = new Map();
+    for (const { n, fight: of, ...figures } of staff ? statsByLog : []) {
+      const kept = fightLogs.some((item) => simFightLogNumber(item) === n)
+        || Boolean(record?.fightLogs?.some?.((item) => item?.n === n && typeof item.gzipBase64 === "string"));
+      simLogs.set(n, { n, ...(Number.isInteger(of) ? { fight: of } : {}), stats: figures, ...(kept ? {} : { download: false }) });
+    }
+    for (const { n, fight: of, note } of staff ? logNotes : []) {
+      simLogs.set(n, { ...(simLogs.get(n) || { n, ...(Number.isInteger(of) ? { fight: of } : {}), stats: null, download: false }),
+        ...(typeof note === "string" ? { note } : {}) });
+    }
+    const simLogList = [...simLogs.values()].sort((a, b) => a.n - b.n);
     const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(run?.id ? { runProof: run.id } : {}),
       ...(fight ? { fight } : {}), ...(lineup?.length ? { lineup } : {}), ...(teamDps ? { teamDps } : {}), ...(buffs.length ? { buffs } : {}), ...(breaks.length ? { breaks } : {}),
-      ...(times ? { fightShots: times } : {}), ...(log ? { fightLog: log } : {}), ...(summary ? { record: summary } : {}),
+      ...(times ? { fightShots: times } : {}), ...(log ? { fightLog: log } : {}), ...(simLogList.length ? { fightLogs: simLogList } : {}),
+      ...(summary ? { record: summary } : {}),
       // the leads are already stored from the Party picture (saveRunLeads): the viewer needn't send its reading
       ...(extra.leads ? { leadsRead: true } : {}) });
     // a list naming the fight's pictures is never cached; the list depends on who asks
@@ -8166,25 +8305,28 @@ async function submissionEvidence(request, env, submissionId) {
     return listed;
   }
   // the fight log, once its own file has gone with the crops: the copy in the proof file
-  if (shot === "fightlog" && key === recordKey) {
-    const copy = (await storedProofRecord(env, extra))?.fightLog?.gzipBase64;
+  const logName = logShot ? `fight-${submissionId}-${logShot[1]}.csv.gz` : `fight-${submissionId}.csv.gz`;
+  if ((shot === "fightlog" || logShot) && key === recordKey) {
+    const saved = await storedProofRecord(env, extra);
+    const copy = logShot ? (Array.isArray(saved?.fightLogs) ? saved.fightLogs.find((item) => item?.n === Number(logShot[1])) : null)?.gzipBase64
+      : saved?.fightLog?.gzipBase64;
     if (typeof copy !== "string") return json({ error: "Evidence not found." }, 404);
     const bytes = Uint8Array.from(atob(copy), (ch) => ch.charCodeAt(0));
     return new Response(bytes, { status: 200, headers: securityHeaders(new Headers({ "content-type": "application/gzip",
-      "cache-control": "private, no-store", "content-disposition": `attachment; filename="fight-${submissionId}.csv.gz"` })) });
+      "cache-control": "private, no-store", "content-disposition": `attachment; filename="${logName}"` })) });
   }
   const object = await env.EVIDENCE.get(key);
   if (!object) return json({ error: "Evidence not found." }, 404);
   const headers = securityHeaders(new Headers());
   object.writeHttpMetadata?.(headers);
-  headers.set("cache-control", visible && !fightShot && shot !== "fightlog" && shot !== "record" ? "public, max-age=86400" : "private, no-store");
+  headers.set("cache-control", visible && !fightShot && !logShot && shot !== "fightlog" && shot !== "record" ? "public, max-age=86400" : "private, no-store");
   if (shot === "record") {
     headers.set("content-type", "application/json");
     headers.set("content-disposition", `attachment; filename="proof-${submissionId}.json"`);
   }
-  if (shot === "fightlog") {
+  if (shot === "fightlog" || logShot) {
     headers.set("content-type", "application/gzip");
-    headers.set("content-disposition", `attachment; filename="fight-${submissionId}.csv.gz"`);
+    headers.set("content-disposition", `attachment; filename="${logName}"`);
   }
   return new Response(object.body, { status: 200, headers });
 }

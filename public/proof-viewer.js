@@ -176,17 +176,21 @@
   // are shown merged into one tall picture of the whole list (mergeGizmos); a single look stays a plain picture.
   function listPictures(id, list, label) {
     const fights = list.shots.filter((shot) => /^fight\d+$/u.test(shot));
-    const times = new Map((Array.isArray(list.fightShots) ? list.fightShots : [])
-      .filter((item) => Number.isInteger(item?.n) && Number.isFinite(item?.t)).map((item) => [item.n, item.t]));
+    // when each was taken, and for a Holo-Battle Sim run which fight of the run it is of
+    const about = new Map((Array.isArray(list.fightShots) ? list.fightShots : []).filter((item) => Number.isInteger(item?.n)).map((item) => [item.n, item]));
+    const simLogs = Array.isArray(list.fightLogs) ? list.fightLogs.filter((log) => Number.isInteger(log?.n)) : [];
     const gizmos = list.shots.filter((shot) => /^gizmo\d+$/u.test(shot));
     const merged = gizmos.length > 1 ? gizmos : [];
     return [
       ...list.shots.filter((shot) => !fights.includes(shot) && (!merged.includes(shot) || shot === merged[0]))
         .map((shot) => (shot === merged[0] ? { id, shot: "gizmos", label: "Gizmos", gizmos: merged } : { id, shot, label: label(shot) })),
-      ...(fights.length || list.fightLog || list.record ? [{ id, shot: "fight",
-        label: fights.length || list.fightLog || list.record?.pictures?.some((p) => /^fight\d+$/u.test(p?.shot)) ? "Fight" : "Proof file",
-        fight: fights.map((shot) => ({ shot, t: times.get(Number(shot.slice(5))) })),
-        log: list.fightLog || null, record: list.record || null }] : []),
+      ...(fights.length || list.fightLog || simLogs.length || list.record ? [{ id, shot: "fight",
+        label: fights.length || list.fightLog || simLogs.length || list.record?.pictures?.some((p) => /^fight\d+$/u.test(p?.shot)) ? "Fight" : "Proof file",
+        fight: fights.map((shot) => {
+          const item = about.get(Number(shot.slice(5)));
+          return { shot, t: Number.isFinite(item?.t) ? item.t : undefined, ...(Number.isInteger(item?.fight) ? { of: item.fight } : {}) };
+        }),
+        log: list.fightLog || null, logs: simLogs.length ? simLogs : null, record: list.record || null }] : []),
     ];
   }
   // The Gizmo looks merged into one picture of the whole list. The list scrolls between fixed parts (the title and
@@ -339,9 +343,16 @@
     const why = record.why === "replaced by a better run" ? "when a better run replaced them" : "after 7 days";
     const pictures = (record.pictures || []).filter((p) => p && typeof p.shot === "string").map((p) => {
       const fight = /^fight(\d+)$/u.exec(p.shot);
-      const name = fight ? `Fight picture ${fight[1]}${has(p.t) ? ` · ${clock(p.t)}` : ""}` : PICTURE_NAMES[p.shot] || p.shot;
+      const name = fight ? `${Number.isInteger(p.fight) ? `Fight ${p.fight} picture` : `Fight picture ${fight[1]}`}${has(p.t) ? ` · ${clock(p.t)}` : ""}`
+        : PICTURE_NAMES[p.shot] || p.shot;
       return el("li", { text: [name, size(p.bytes)].filter(Boolean).join(" · ") });
     });
+    // a Holo-Battle Sim run's fight logs
+    for (const log of Array.isArray(record.fightLogs) ? record.fightLogs : []) {
+      if (!Number.isInteger(log?.n)) continue;
+      pictures.push(el("li", { text: [Number.isInteger(log.fight) ? `Fight ${log.fight} log` : `Fight log ${log.n}`, size(log.bytes),
+        log.kept ? "kept in the file" : ""].filter(Boolean).join(" · ") }));
+    }
     const result = record.reading?.result && typeof record.reading.result === "object" ? record.reading.result : null;
     const read = result ? [has(result.score) ? `${number(result.score)} pts` : "", has(result.stars) ? `${number(result.stars)} stars` : "",
       typeof result.time === "string" ? result.time : ""].filter(Boolean).join(" · ") : "";
@@ -364,7 +375,7 @@
     } });
     return el("section", { class: "lb-fight-log lb-proof-record", "aria-label": "Proof file" },
       el("h3", { class: "lb-fight-log-title", text: "Proof file" }),
-      el("p", { class: "lb-fight-log-note", text: `This run's pictures were removed ${why}${when ? ` (${when})` : ""}. What they showed is kept here: the run's numbers, the second reading, when each fight picture was taken, the fight log's figures${record.fightLog?.kept ? " and the fight log itself" : ""}.` }),
+      el("p", { class: "lb-fight-log-note", text: `This run's pictures were removed ${why}${when ? ` (${when})` : ""}. What they showed is kept here: the run's numbers, the second reading, when each fight picture was taken, the fight log's figures${record.fightLog?.kept || record.fightLogs?.some?.((log) => log?.kept) ? " and the fight log itself" : ""}.` }),
       pictures.length ? el("ul", { class: "lb-proof-record-list" }, pictures) : null,
       read ? el("p", { class: "lb-fight-log-note", text: `Second reading of the result screen: ${read}${record.check ? ` (${record.check})` : ""}.` }) : null,
       download);
@@ -378,7 +389,10 @@
   // download of the file (the same signed-in fetch: the API gives it to staff only)
   const LOG_NOTES = Object.freeze({ "too large": "it was too large", "not gzip": "it wasn't a gzip file", "no rows": "it had no rows",
     "too few rows": "it had fewer than 20 usable rows", unreadable: "it couldn't be read" });
-  function fightLogPanel(id, log) {
+  // A Holo-Battle Sim run's logs, one per fight (options: shot, the log's ?shot=, and title)
+  function fightLogPanel(id, log, options = {}) {
+    const shot = options.shot || "fightlog";
+    const file = shot === "fightlog" ? `fight-${id}.csv.gz` : `fight-${id}-${shot.slice(8)}.csv.gz`;
     const stats = log?.stats && typeof log.stats === "object" ? log.stats : null;
     const has = (value) => value !== null && value !== undefined && Number.isFinite(Number(value));
     const clockRate = !stats ? "" : has(stats.clockRate)
@@ -400,10 +414,10 @@
     const download = stats && log.download !== false ? el("button", { type: "button", class: "lb-fight-download", text: "Download the fight log", onclick: async () => {
       download.disabled = true;
       try {
-        const response = await apiFetch(`/leaderboard/submissions/${encodeURIComponent(id)}/evidence?shot=fightlog`);
+        const response = await apiFetch(`/leaderboard/submissions/${encodeURIComponent(id)}/evidence?shot=${shot}`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const url = URL.createObjectURL(await response.blob());
-        const link = el("a", { href: url, download: `fight-${id}.csv.gz` });
+        const link = el("a", { href: url, download: file });
         document.body.append(link);
         link.click();
         link.remove();
@@ -414,8 +428,9 @@
         download.disabled = false;
       }
     } }) : null;
-    return el("section", { class: "lb-fight-log", "aria-label": "Fight log" },
-      el("h3", { class: "lb-fight-log-title", text: "Fight log" }),
+    const title = options.title || "Fight log";
+    return el("section", { class: "lb-fight-log", "aria-label": title },
+      el("h3", { class: "lb-fight-log-title", text: title }),
       figures.length ? el("dl", { class: "lb-fight-log-figures" }, figures.map(([label, value]) => el("div", { class: "lb-fight-log-figure" },
         el("dt", { text: label }), el("dd", { text: value })))) : null,
       note ? el("p", { class: "lb-fight-log-note", text: note }) : null,
@@ -424,6 +439,7 @@
   // The Fight tab: a line saying what the pictures are, then each picture full width with its time into the fight in a
   // corner; a click (or Enter) opens one full size, with a way back to all of them. Never on hover. The fight log under them.
   function fightPanel(body, picture, current) {
+    if (picture.logs || picture.fight.some((shot) => Number.isInteger(shot.of))) { simFightPanel(body, picture, current); return; }
     const shots = picture.fight;
     const log = () => [picture.record ? proofRecordPanel(picture.id, picture.record) : null,
       picture.log ? fightLogPanel(picture.id, picture.log) : null];
@@ -452,6 +468,52 @@
       const back = el("button", { type: "button", class: "lb-fight-back", text: "← Back to all", onclick: () => strip(i) });
       const time = Number.isFinite(shots[i].t) ? el("span", { class: "lb-fight-at", text: `${alt(i)} · ${clock(shots[i].t)}` })
         : el("span", { class: "lb-fight-at", text: alt(i) });
+      body.replaceChildren(el("div", { class: "lb-fight" }, el("p", { class: "lb-fight-bar" }, back, time), img));
+      back.focus();
+    };
+    strip();
+  }
+  // A Holo-Battle Sim run's Fight tab: its pictures grouped by the run's fight ("Fight 1", "Fight 2"...), each with its
+  // time into that fight, and under each fight its log (figures and a download). A click opens a picture full size.
+  function simFightPanel(body, picture, current) {
+    const shots = picture.fight;
+    const logs = picture.logs || [];
+    const numbers = [...new Set([...shots.map((shot) => shot.of), ...logs.map((log) => log.fight)].filter(Number.isInteger))].sort((a, b) => a - b);
+    const groups = numbers.map((of) => ({ of, shots: shots.filter((shot) => shot.of === of), logs: logs.filter((log) => log.fight === of) }));
+    const loose = { of: null, shots: shots.filter((shot) => !Number.isInteger(shot.of)), logs: logs.filter((log) => !Number.isInteger(log.fight)) };
+    if (loose.shots.length || loose.logs.length) groups.push(loose);
+    const name = (group) => (group.of ? `Fight ${group.of}` : "Fight not known");
+    const alt = (group, i) => `${name(group)}, picture ${i + 1} of ${group.shots.length}`;
+    const note = shots.length ? "Moments of each fight of this run, grouped by fight, each with its time into that fight. The numbers are this player's own hits. Click a picture to open it full size." : "";
+    const load = (img, shot) => proofImage(picture.id, shot.shot)
+      .then((url) => { if (current()) img.src = url; })
+      .catch(() => { img.replaceWith(el("span", { class: "lb-empty", text: "This picture couldn't be loaded." })); });
+    const strip = (focus = null) => {
+      let focused = null;
+      const sections = groups.map((group) => {
+        const buttons = group.shots.map((shot, i) => {
+          const img = el("img", { alt: alt(group, i) });
+          load(img, shot);
+          const button = el("button", { type: "button", class: "lb-fight-shot", title: "Open full size", onclick: () => single(group, i) },
+            img, Number.isFinite(shot.t) ? el("span", { class: "lb-fight-time", text: clock(shot.t) }) : null);
+          if (focus && focus.group === group && focus.i === i) focused = button;
+          return button;
+        });
+        return el("section", { class: "lb-fight-group", "aria-label": name(group) },
+          el("h3", { class: "lb-fight-log-title lb-fight-group-title", text: name(group) }),
+          buttons.length ? el("div", { class: "lb-fight-strip" }, buttons) : null,
+          group.logs.map((log) => fightLogPanel(picture.id, log, { shot: `fightlog${log.n}`, title: `${name(group)} log` })));
+      });
+      body.replaceChildren(el("div", { class: "lb-fight" }, note ? el("p", { class: "lb-fight-note", text: note }) : null, sections,
+        picture.record ? proofRecordPanel(picture.id, picture.record) : null, picture.log ? fightLogPanel(picture.id, picture.log) : null));
+      focused?.focus();
+    };
+    const single = (group, i) => {
+      const shot = group.shots[i];
+      const img = el("img", { class: "lb-proof-image", alt: alt(group, i) });
+      load(img, shot);
+      const back = el("button", { type: "button", class: "lb-fight-back", text: "← Back to all", onclick: () => strip({ group, i }) });
+      const time = el("span", { class: "lb-fight-at", text: Number.isFinite(shot.t) ? `${alt(group, i)} · ${clock(shot.t)}` : alt(group, i) });
       body.replaceChildren(el("div", { class: "lb-fight" }, el("p", { class: "lb-fight-bar" }, back, time), img));
       back.focus();
     };
