@@ -96,8 +96,8 @@
     "sha256": "e23ab948bb9b12198bbfc0dd625bcbda85e11c9c6c310d2ff5a0c0e080a80f58"
   },
   "explorer/view-model-catalog.js": {
-    "tag": "0.2.0-build4047363",
-    "sha256": "398f3f11f3eea0569ec361067c4d4b5f47b75e9ea7bffe641b42ef2975cbb658"
+    "tag": "0.2.1-build4047363",
+    "sha256": "6c6f7f7e7382bbcbc6ae0509017522ee75343b02f35d91d9610b170110cd70be"
   },
   "guides/guides.css": {
     "tag": "0.2.0-linked-guides",
