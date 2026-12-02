@@ -198,6 +198,10 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 /* the game-server picker above the boards */
 .lb-pickers { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin: 0.4rem 0 1rem; }
 .lb-pickers .lb-board-tabs, .lb-pickers .lb-tabs { margin: 0; }
+/* Steady controls (the owner, 2 Dec: nothing may move when another board is picked): the board tabs are always the first
+   line, in the same place; then the filters every board has (Server, Show unlinked), then the ones only some boards
+   have (Team, Show), so a filter coming or going never shifts what comes before it */
+.lb-pickers .lb-board-tabs { flex: 1 1 100%; order: -1; }
 .lb-server, .lb-ladders { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--ink-soft); font-size: 0.85rem; font-weight: 700; }
 .lb-server[hidden] { display: none; }
 .lb-unlinked { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; color: var(--ink-soft); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
@@ -250,7 +254,9 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-interlink .is-left { --slot: var(--lb-left); }
 .lb-interlink .is-center { --slot: var(--lb-center); }
 .lb-interlink .is-right { --slot: var(--lb-right); }
-.lb-subbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; }
+.lb-subbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0.6rem 1rem; }
+/* a board's own pickers and Rank by from the left, in the same order on every board; Updated always at the right end */
+.lb-subbar > .lb-updated { margin-left: auto; }
 .lb-week-nav { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; }
 .lb-week-nav small { color: var(--muted); font-weight: 700; }
 .lb-week-nav button { width: 2rem; height: 2rem; flex: none; border: 1px solid var(--line); border-radius: 50%; background: transparent;

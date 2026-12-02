@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="/styles.css?v=0.17.8-points">
     <link rel="stylesheet" href="/proof-viewer.css?v=0.2.9-steady-viewer">
     <link rel="stylesheet" href="/buff-info.css?v=0.1.0">
-    <link rel="stylesheet" href="/leaderboard/leaderboard.css?v=0.3.35-points">
+    <link rel="stylesheet" href="/leaderboard/leaderboard.css?v=0.3.36-steady-controls">
     <link rel="stylesheet" href="/leaderboard/share.css?v=0.1.0">
     <link rel="stylesheet" href="/site-chrome.css?v=0.1.6-site-menu">
     <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
@@ -153,17 +153,17 @@
           <button type="button" role="tab" data-mode-tab="eggheist" aria-selected="false">Egg Heist</button>
         </div>
         <div class="lb-pickers">
+          <div class="lb-tabs lb-board-tabs" role="tablist" aria-label="Board" data-board-tabs></div>
           <label class="lb-server" data-server-pick hidden><span>Server</span>
             <select data-server-select></select>
           </label>
           <label class="lb-unlinked" title="Also rank players who aren't linked: teammates known only by the name read off the screen, and app users whose character name was never read. For spotting doubles and misread names. Without it, a team row still lists its unlinked teammates, softer and unranked."><input type="checkbox" data-unlinked> Show unlinked</label>
-          <div class="lb-show" role="group" aria-label="Show teams or players" title="Teams: one row per run, its players together. Players: one row each." data-rows-pick hidden><span>Show</span>
-            <div class="lb-seg"><button type="button" data-rows-choice="teams" aria-pressed="true">Teams</button><button type="button" data-rows-choice="players" aria-pressed="false">Players</button></div>
-          </div>
           <label class="lb-server lb-party-pick" title="Solo, Duo and Trio runs had bots in the team. This only hides rows: every run keeps its place on the whole board." data-party-pick hidden><span>Team</span>
             <select data-party-select aria-label="Show runs by team size"><option value="">All</option><option value="4">Four players</option><option value="3">Trio</option><option value="2">Duo</option><option value="1">Solo</option></select>
           </label>
-          <div class="lb-tabs lb-board-tabs" role="tablist" aria-label="Board" data-board-tabs></div>
+          <div class="lb-show" role="group" aria-label="Show teams or players" title="Teams: one row per run, its players together. Players: one row each." data-rows-pick hidden><span>Show</span>
+            <div class="lb-seg"><button type="button" data-rows-choice="teams" aria-pressed="true">Teams</button><button type="button" data-rows-choice="players" aria-pressed="false">Players</button></div>
+          </div>
         </div>
         <div class="lb-interlink" data-interlink hidden></div>
 
