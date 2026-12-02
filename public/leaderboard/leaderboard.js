@@ -1427,7 +1427,8 @@
           "aria-label": `${fight.boss?.name || "Boss"}: Rating ${rating1(fight.rating)}${Number.isFinite(fight.parse) ? `, Parse ${fight.parse}` : ""}`,
           text: Number.isFinite(fight.parse) ? String(fight.parse) : "–",
           onclick: () => { void proofViewer.open(fight.submissionId); },
-        })))));
+        })))),
+        phoneLine(best ? `${best.name} ${rating1(best.rating)}` : "", `${number(entry.played)} of ${number(data.fights)} fights`));
     });
     els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "7", class: "lb-empty", text: "No Interlink runs this season yet." }))]));
     els.tableWrap.hidden = false;
@@ -1499,6 +1500,11 @@
     pickBoss.value = state.aniimoBoss;
     return { byDamage, rankSwitch, pickWeek, pickBoss };
   }
+  // A row's second line on a phone (the owner, 2 Dec: each listing as slim as a leaderboard list): the rest of the row's
+  // figures are hidden there and this short line stands in for them; on wider screens it isn't shown (leaderboard.css)
+  function phoneLine(...parts) {
+    return el("td", { class: "lb-phone-line", text: parts.filter(Boolean).join(" · ") });
+  }
   // a figure's name, shown before it on a phone, where Per Aniimo's rows are cards (leaderboard.css, data-label)
   function labelledCell(cell, label) {
     cell.dataset.label = label;
@@ -1546,7 +1552,8 @@
       labelled(killCell(entry), "Kill time"),
       labelled(el("td", { class: "lb-player" }, playerName(entry)), "Best player"),
       labelled(el("td", { text: `${number(entry.players)} player${entry.players === 1 ? "" : "s"}` }), "Mained by"),
-      labelled(el("td", { class: "lb-hide-sm", text: `${number(entry.runs)} run${entry.runs === 1 ? "" : "s"}` }), "Runs")));
+      labelled(el("td", { class: "lb-hide-sm", text: `${number(entry.runs)} run${entry.runs === 1 ? "" : "s"}` }), "Runs"),
+      phoneLine(entry.player || "", entry.boss?.name || "", `${number(entry.players)} player${entry.players === 1 ? "" : "s"}`)));
     els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "8", class: "lb-empty", text: "No Interlink runs yet." }))]));
     els.tableWrap.hidden = false;
     els.summary.textContent = `${number(rows.length)} Aniimo`;
@@ -1631,6 +1638,7 @@
         el("td", { class: "lb-buff-cell" }, picked.length ? el("span", { class: "lb-buff-list" }, ...picked) : null, fixed.length ? el("span", { class: "lb-buff-list" }, ...fixed) : null),
         el("td", { "data-label": "Party" }, party),
         el("td", { "data-label": "Team" }, team),
+        phoneLine(entry.boss?.name || "", weekLabel(entry), Number.isFinite(entry.killTimeS) ? `killed in ${duration(entry.killTimeS)}` : ""),
         );
     });
     els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "9", class: "lb-empty",
