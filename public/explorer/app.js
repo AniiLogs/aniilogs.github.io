@@ -673,6 +673,8 @@ const state = {
   aniilogModelMode: false,
   aniilogModelAppearance: {},
   aniilogModelOutfit: {},
+  // View Model: forms shown as their Umbral form (form_id -> true). Umbral is a form, not a rarity.
+  aniilogModelUmbral: {},
   aniilogModelGender: "",
   aniilogModelMotion: "",
   aniilogFilterSectionsOpen: new Set(["classes"]),
@@ -10645,12 +10647,32 @@ function renderCatalogPreview(options = {}) {
         return field;
       };
       const modelVariants = variants.filter((candidate) => viewModelAppearances(candidate).length);
+      // Umbral counts as a form, not a rarity: a form with -umbral looks gets its own "<form> · Umbral" entry right
+      // after it, whose Rarity / appearance menu holds only those looks (and the form's own entry only the others).
+      const formOptions = modelVariants.flatMap((candidate) => {
+        const label = candidate.form_label || candidate.form_name || "Variant";
+        const option = { value: candidate.id, label, icon: candidate.icon };
+        return viewModelHasUmbral(viewModelAppearances(candidate))
+          ? [option, { value: `${candidate.id}${VIEW_MODEL_UMBRAL_OPTION}`, label: `${label} · Umbral`, icon: candidate.icon }]
+          : [option];
+      });
       addModelMenu("Form", createArtworkSelect({
         label: "Choose Aniimo form for the 3D model",
-        value: selected.id,
-        disabled: modelVariants.length < 2,
-        options: modelVariants.map((candidate) => ({ value: candidate.id, label: candidate.form_label || candidate.form_name || "Variant", icon: candidate.icon })),
-        onChange: (value) => { state.catalogSelection.aniilog = value; renderCatalogPreview(); },
+        value: `${selected.id}${viewModelIsUmbral(selected, modelAppearances) ? VIEW_MODEL_UMBRAL_OPTION : ""}`,
+        disabled: formOptions.length < 2,
+        options: formOptions,
+        onChange: (value) => {
+          const umbral = value.endsWith(VIEW_MODEL_UMBRAL_OPTION);
+          const id = umbral ? value.slice(0, -VIEW_MODEL_UMBRAL_OPTION.length) : value;
+          const formKey = String(modelVariants.find((candidate) => candidate.id === id)?.form_id ?? "");
+          if (formKey) {
+            state.aniilogModelUmbral[formKey] = umbral;
+            // The Umbral form opens on its plain Umbral look.
+            if (umbral) state.aniilogModelAppearance[formKey] = "common-umbral";
+          }
+          state.catalogSelection.aniilog = id;
+          renderCatalogPreview();
+        },
       }));
       const modelOutfits = viewModelOutfits(selected);
       if (modelOutfits) {
@@ -10696,8 +10718,8 @@ function renderCatalogPreview(options = {}) {
       } else addModelMenu("Rarity / appearance", createArtworkSelect({
         label: "Choose the 3D model's appearance",
         value: viewModelAppearanceFor(selected, modelAppearances),
-        disabled: modelAppearances.length < 2,
-        options: modelAppearances.map(([value, label]) => ({ value, label })),
+        disabled: viewModelFormLooks(selected, modelAppearances).length < 2,
+        options: viewModelFormLooks(selected, modelAppearances).map(([value, label]) => ({ value, label: viewModelLookLabel(value, label) })),
         onChange: (value) => {
           state.aniilogModelAppearance[String(selected.form_id || "")] = value;
           renderCatalogPreview();
@@ -10724,7 +10746,20 @@ function renderCatalogPreview(options = {}) {
           els.catalogPanel.querySelector(".catalog-model-viewer")?.control({ motion: value });
         });
       };
-      els.catalogPanel.querySelector(".catalog-heading")?.append(modelControls);
+      const heading = els.catalogPanel.querySelector(".catalog-heading");
+      heading?.append(modelControls);
+      // The form header (with its View Model button) is hidden while the model is shown, so the top bar carries
+      // the way back at its left end, then the Aniimo's name (in the bar's own row, so neither can sit on the
+      // menus); CSS shows both only in View Model mode.
+      const modelExit = document.createElement("button");
+      modelExit.type = "button";
+      modelExit.className = "catalog-model-exit-button";
+      modelExit.textContent = "Back to Aniilog UI";
+      modelExit.addEventListener("click", () => setAniilogModelMode(false));
+      const modelTitle = document.createElement("span");
+      modelTitle.className = "catalog-model-title";
+      modelTitle.textContent = els.catalogPanel.querySelector(".catalog-aniilog-record > .catalog-identity h2")?.textContent || selected.name || "";
+      heading?.prepend(modelExit, modelTitle);
     }
     setAniilogShowcaseMode(state.aniilogShowcaseMode);
     setAniilogModelMode(state.aniilogModelMode);
@@ -10844,6 +10879,27 @@ function viewModelAppearances(entry) {
   return Array.isArray(list) ? list : [];
 }
 
+// Umbral looks (common-umbral, style-NN-umbral) belong to the form's Umbral form, which the Form menu lists on its own.
+const VIEW_MODEL_UMBRAL_OPTION = "~umbral";
+const isUmbralLook = (value) => /(?:^|-)umbral$/u.test(String(value));
+const viewModelHasUmbral = (appearances) => appearances.some(([value]) => isUmbralLook(value));
+
+function viewModelIsUmbral(entry, appearances = viewModelAppearances(entry)) {
+  return Boolean(state.aniilogModelUmbral[String(entry?.form_id ?? "")]) && viewModelHasUmbral(appearances);
+}
+
+// The looks the Rarity / appearance menu offers for the form as picked: its Umbral looks or all the others.
+function viewModelFormLooks(entry, appearances = viewModelAppearances(entry)) {
+  const umbral = viewModelIsUmbral(entry, appearances);
+  return appearances.filter(([value]) => isUmbralLook(value) === umbral);
+}
+
+// Inside the Umbral form the menu drops the "Umbral · " prefix (the form already says it): Common, Sparkling Prototype, ...
+function viewModelLookLabel(value, label) {
+  if (!isUmbralLook(value)) return label;
+  return value === "common-umbral" ? "Common" : String(label).replace(/^Umbral · /u, "");
+}
+
 const VIEW_MODEL_OUTFIT_SLOTS = ["colour", "wings", "headwear", "body"];
 
 // The outfit menus of a form whose look is picked per slot, or null (always null for a Developer Mode model).
@@ -10874,12 +10930,14 @@ function viewModelAppearanceFor(entry, appearances = viewModelAppearances(entry)
     if (!outfit.sparkling && VIEW_MODEL_OUTFIT_SLOTS.every((slot, i) => ids[i] === outfits[slot][0][0])) return "common";
     return `o${ids.join("-")}${outfit.sparkling ? "-f" : ""}`;
   }
+  const looks = viewModelFormLooks(entry, appearances);
   const wanted = state.aniilogModelAppearance[formId];
-  if (appearances.some(([value]) => value === wanted)) return wanted;
+  if (looks.some(([value]) => value === wanted)) return wanted;
+  if (viewModelIsUmbral(entry, appearances)) return looks.some(([value]) => value === "common-umbral") ? "common-umbral" : looks[0][0];
   // Start from the appearance the artwork shows when the model has it.
   const artwork = /^sparkling-(\d\d)$/u.exec(String(state.aniilogAppearanceSelection[formId] ?? entry?.showcase_media?.id ?? ""));
   const fromArtwork = artwork ? `style-${artwork[1]}` : "common";
-  return appearances.some(([value]) => value === fromArtwork) ? fromArtwork : appearances[0]?.[0] ?? "common";
+  return looks.some(([value]) => value === fromArtwork) ? fromArtwork : looks[0]?.[0] ?? "common";
 }
 
 // The 3D viewer's loading stages, in order, with the percentage each one ends at, for a viewer that

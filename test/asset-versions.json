@@ -36,8 +36,8 @@
     "sha256": "5303082422265966d336181165e54b41287de348f430cb674aa3ab8cc77517de"
   },
   "explorer/app.js": {
-    "tag": "0.20.59-irisalis-outfits",
-    "sha256": "55aa15a826e34af8e314900f1e22b4a6db91c2caabd074702192f76774fa0ea6"
+    "tag": "0.20.60-umbral-forms",
+    "sha256": "671e302cd91ef154556124a6352cd4b27579c908fbded8daf6056db350af0537"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced",
@@ -84,8 +84,8 @@
     "sha256": "2c433f87324bfb3b9e9c5a2552bec17267083d81e8f8f133f9e02ec0511df12b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.43-outfit-menus",
-    "sha256": "b62ae26cd0c902dac0b2332b4f2e03676f310d53e5fe32f5ba999e93d53553de"
+    "tag": "0.21.44-model-exit",
+    "sha256": "3067b466e027b5d5067e5325ced39d419a729a93ef5d9abde63d6f9dbed1b0e4"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.15-bugged-note",
@@ -96,8 +96,8 @@
     "sha256": "e23ab948bb9b12198bbfc0dd625bcbda85e11c9c6c310d2ff5a0c0e080a80f58"
   },
   "explorer/view-model-catalog.js": {
-    "tag": "0.2.1-build4047363",
-    "sha256": "6c6f7f7e7382bbcbc6ae0509017522ee75343b02f35d91d9610b170110cd70be"
+    "tag": "0.3.0-build4047363",
+    "sha256": "f963cdd0c5ab64fb3882a09501fc75c95e0ce961886863b664516b86c102f6e5"
   },
   "explorer/view-model-outfits.js": {
     "tag": "0.1.0-build4047363",

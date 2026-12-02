@@ -316,7 +316,9 @@ test("an Aniilog entry has one row of buttons: View Model, one Hide/Show Artwork
   assert.doesNotMatch(css, /identity-actions > button:nth-child\(3\):last-child/u);
   // View Model: one place to switch forms, its Form menu with each form's head; the form chips are hidden there
   assert.match(css, /body\.aniilog-model-mode \.catalog-aniilog-record \.afp-forms,\s+body\.aniilog-model-mode \.catalog-mobile-sticky-aniilog \.afp-forms \{\s+display: none;/u);
-  assert.match(app, /options: modelVariants\.map\(\(candidate\) => \(\{ value: candidate\.id, label: [^}]+, icon: candidate\.icon \}\)\)/u);
+  assert.match(app, /const option = \{ value: candidate\.id, label, icon: candidate\.icon \};/u);
+  // Umbral is a form of its own there: "<form> · Umbral", right after the form, with the same head
+  assert.match(app, /\{ value: `\$\{candidate\.id\}\$\{VIEW_MODEL_UMBRAL_OPTION\}`, label: `\$\{label\} · Umbral`, icon: candidate\.icon \}/u);
   assert.match(app, /const head = makeIcon\("catalog-artwork-select-icon", option\.icon\);/u);
   // a narrow menu shortens the name with "…" instead of running into its arrow
   assert.match(app, /name\.className = "catalog-artwork-select-label";/u);

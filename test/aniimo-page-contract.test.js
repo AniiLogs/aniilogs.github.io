@@ -57,3 +57,24 @@ test("in the aLogs app the site hides its theme picker and sign-in, and offers O
   assert.match(themeShell, /\["embed", "uid", "theme", "v"\]\.forEach\(\(name\) => url\.searchParams\.delete\(name\)\)/u);
   assert.match(themeShell, /link\.target = "_blank";/u);
 });
+
+test("View Model: every released form has its Sparkling looks; Umbral is its own form; the top bar leads back", async () => {
+  const source = await readFile(new URL("../public/explorer/view-model-catalog.js", import.meta.url), "utf8");
+  const window = {};
+  new Function("window", source)(window);
+  const forms = window.ANIILOGS_VIEW_MODEL_CATALOG.forms;
+  const sizes = Object.values(forms).map((list) => list.length);
+  assert.equal(sizes.reduce((a, b) => a + b, 0), 6777);
+  assert.deepEqual(forms["1021300"], [["common", "Default"]]);
+  assert.equal(forms["6999301"].length, 14);
+  assert.equal(sizes.filter((n) => n === 28).length, 224);
+  const umbral = forms["1001100"];
+  assert.deepEqual(umbral.slice(13, 16), [["style-12", "Shadow Sparkling"], ["common-umbral", "Umbral"], ["style-00-umbral", "Umbral · Sparkling Prototype"]]);
+  // the form's own menu holds the looks without -umbral, the Umbral form only those, opening on common-umbral
+  assert.match(explorer, /return appearances\.filter\(\(\[value\]\) => isUmbralLook\(value\) === umbral\);/u);
+  assert.match(explorer, /if \(umbral\) state\.aniilogModelAppearance\[formKey\] = "common-umbral";/u);
+  assert.match(explorer, /disabled: viewModelFormLooks\(selected, modelAppearances\)\.length < 2,/u);
+  // the way back sits first in the top bar while the model is shown
+  assert.match(explorer, /heading\?\.prepend\(modelExit, modelTitle\);/u);
+  assert.match(styles, /body\.aniilog-model-mode \.catalog-heading > \.catalog-model-exit-button \{\s+display: inline-flex;/u);
+});
