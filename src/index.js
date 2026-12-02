@@ -1945,21 +1945,77 @@ const OWN_COPY_FIRST = (alias) => `(${alias}.discord_id = ${alias}.who) DESC, ${
 // (runCopies), so run_first is the same and far fewer rows are read
 const CREDITED_COPIES = (oneBoard = false) => `(SELECT cc.*, MIN(cc.created_at) OVER (PARTITION BY ${COPY_GROUP("cc")}) AS run_first
   FROM ${CREDITED_RUNS} cc${oneBoard ? " WHERE cc.cycle = ? AND cc.boss_id = ?" : ""})`;
-// The other copies of these shared runs, each run's newest build first: sharedRun -> [{ id, discordId, lineup }]
+// The other copies of these shared runs, each run's newest build first: sharedRun -> [{ id, discordId, lineup, buffs }]
 async function sharedCopies(env, sharedIds) {
   const ids = [...new Set(sharedIds.filter((id) => typeof id === "string"))];
   const copiesOf = new Map();
   if (!ids.length) return copiesOf;
   const copies = await allIn(env, ids, (list) => `SELECT submission_id AS id, discord_id AS discordId, client_version AS version, created_at AS at,
-      json_extract(extra_json, '$.sharedRun') AS shared, json_extract(extra_json, '$.lineup') AS lineup
+      json_extract(extra_json, '$.sharedRun') AS shared, json_extract(extra_json, '$.lineup') AS lineup, buffs_json AS buffs
     FROM leaderboard_submissions WHERE json_extract(extra_json, '$.sharedRun') IN (${list})`);
   copies.sort((a, b) => clientVersionRank(b.version) - clientVersionRank(a.version) || a.at - b.at || String(a.id).localeCompare(String(b.id)));
   for (const copy of copies) {
     const list = copiesOf.get(copy.shared) || [];
-    list.push({ id: copy.id, discordId: copy.discordId, lineup: publicLineup(parseJsonColumn(copy.lineup)) });
+    const buffs = parseJsonColumn(copy.buffs);
+    list.push({ id: copy.id, discordId: copy.discordId, lineup: publicLineup(parseJsonColumn(copy.lineup)), buffs: Array.isArray(buffs) ? buffs : [] });
     copiesOf.set(copy.shared, list);
   }
   return copiesOf;
+}
+// The Season Buffs of an Interlink run (ids 6011-6027: Coordinated Offensive, Joint Defense, by level); every other
+// buff a run's Party screen lists is the leader's Special Offering.
+const INTERLINK_SEASON_BUFFS = new Set(["Coordinated Offensive", "Joint Defense"]);
+const isSeasonBuff = (buff) => /^6\d{3}$/u.test(String(buff?.id ?? "")) || INTERLINK_SEASON_BUFFS.has(interlinkBuffName(buff));
+// A shared Interlink run's buffs filled in from every copy of it (the owner's report, 2 Dec: the copy a team row showed
+// had read the two Season Buffs only, another copy the leader's Special Offering too). Every player's app reads the
+// same leader's Party screen, so what one copy missed another may have read. The shown copy's own reads always stay
+// (a value copies disagree on - a level, an offering - is the shown copy's). A Season Buff it lacks comes from the other
+// copies; a Special Offering, when it has none, too. Where the other copies disagree, the read most of them agree on wins,
+// a tie a sure read's (with an id) over an unsure "A or B", else the first copy's (newest build first, as sharedCopies
+// lists them). own: this copy's stored buffs (buffs_json);
+// others: the other copies' stored buffs. Returns stored-shape buffs: the Season Buffs, then the offering.
+export function mergedBuffs(own, others) {
+  const mine = (Array.isArray(own) ? own : []).filter((buff) => buff && typeof buff === "object" && buff.name);
+  const lists = (others || []).map((list) => (Array.isArray(list) ? list : []).filter((buff) => buff && typeof buff === "object" && buff.name));
+  if (!lists.some((list) => list.length)) return mine;
+  const name = (buff) => interlinkBuffName(buff);
+  // the read most copies agree on (one vote a copy), a tie a sure read's (one with an id) over an "A or B", else the
+  // first copy's
+  const agreed = (candidates) => {
+    const votes = new Map();
+    for (const buff of candidates) {
+      const key = buff.level == null ? name(buff) : `${name(buff)}|${buff.level}`;
+      const entry = votes.get(key) || { count: 0, buffs: [] };
+      entry.count += 1; entry.buffs.push(buff);
+      votes.set(key, entry);
+    }
+    let best = null;
+    const sure = (entry) => entry.buffs.some((buff) => buff.id != null);   // a read the app matched to one buff
+    for (const entry of votes.values()) if (!best || entry.count > best.count || (entry.count === best.count && sure(entry) && !sure(best))) best = entry;
+    return best ? best.buffs.find((buff) => buff.id != null) || best.buffs[0] : null;
+  };
+  const season = mine.filter(isSeasonBuff);
+  const offerings = mine.filter((buff) => !isSeasonBuff(buff));
+  const have = new Set(season.map(name));
+  const missing = [];                                   // Season Buffs this copy lacks, in the order the copies list them
+  for (const list of lists) for (const buff of list) if (isSeasonBuff(buff) && !have.has(name(buff)) && !missing.includes(name(buff))) missing.push(name(buff));
+  for (const wanted of missing) {
+    const buff = agreed(lists.map((list) => list.find((one) => isSeasonBuff(one) && name(one) === wanted)).filter(Boolean));
+    if (buff) season.push(buff);
+  }
+  if (!offerings.length) {
+    const buff = agreed(lists.map((list) => list.find((one) => !isSeasonBuff(one))).filter(Boolean));
+    if (buff) offerings.push(buff);
+  }
+  return [...season, ...offerings];
+}
+// A run's buffs as its row shows them: an Interlink run's filled in from its other copies (mergedBuffs), any other
+// run's as stored. row: kind, submission id, buffs_json; copiesOf: sharedCopies' answer; shared: the run's sharedRun.
+function shownBuffs(kind, submissionId, buffsJson, shared, copiesOf) {
+  const own = parseJsonColumn(buffsJson);
+  if (kind !== "interlink_run" || typeof shared !== "string") return Array.isArray(own) ? own : [];
+  const others = (copiesOf.get(shared) || []).filter((copy) => copy.id !== submissionId).map((copy) => copy.buffs);
+  return mergedBuffs(own, others);
 }
 // A shared run's lineup filled in from every copy of it. Each player's slot comes from their own copy first (their
 // app saw their own panel best): its name, that they're a player and not AI, and their details. A slot nobody's own
@@ -2126,9 +2182,9 @@ function seatedLineup(merged, players, withDps = false) {
 // The run's players as the run viewer lists them (and the placement card): the Party screen's lineup filled in from every
 // copy (mergedLineup), then seatedLineup (by seat on a four-card run; else each with their Avg DPS (lineupDps), and
 // players only the Battle Data cards had (lineupWithCards)). extra: the copy's parsed extra_json; playersJson its
-// players_json. Null when the copy has no Party read.
-async function runLineup(env, submissionId, extra, playersJson, { leads = true } = {}) {
-  const copies = extra?.sharedRun ? ((await sharedCopies(env, [extra.sharedRun])).get(extra.sharedRun) || []) : [];
+// players_json. Null when the copy has no Party read. copiesOf: sharedCopies' answer when the caller read it already.
+async function runLineup(env, submissionId, extra, playersJson, { leads = true, copiesOf = null } = {}) {
+  const copies = extra?.sharedRun ? ((copiesOf || await sharedCopies(env, [extra.sharedRun])).get(extra.sharedRun) || []) : [];
   const players = parseJsonColumn(playersJson);
   const lineup = seatedLineup(mergedLineup(publicLineup(extra?.lineup), copies.filter((copy) => copy.id !== submissionId).map((copy) => copy.lineup)),
     players, true);
@@ -2396,7 +2452,7 @@ async function battleHistory(env, discordId, params, { owner }) {
         players: withProfiles(parseJsonColumn(row.players_json), profiles, extra.lineup) || [],
         lineup: lineupWithLeads(seatedLineup(mergedLineup(publicLineup(extra.lineup), copies), parseJsonColumn(row.players_json)), extra.leads),
         // the buffs the party went in with (the leader picks them on the Party screen)
-        buffs: (parseJsonColumn(row.buffs_json) || []).slice(0, 12).map((buff) => ({ name: interlinkBuffName(buff), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}) })),
+        buffs: shownBuffs(row.kind, row.submission_id, row.buffs_json, extra.sharedRun, copiesOf).slice(0, 12).map((buff) => ({ name: interlinkBuffName(buff), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}) })),
         newBests: Array.isArray(extra.newBests) ? extra.newBests.slice(0, 8) : null,
         hasEvidence: Boolean(row.evidence_key),
         hasBattleEvidence: Boolean(row.battle_evidence_key),
@@ -7601,7 +7657,7 @@ async function interlinkAniimoBoard(request, env) {
         week: week ? { start: week.start, end: week.end, season: week.season } : null,
         boss: { id: String(row.bossId), name: interlinkBossName(list, row.bossId, row.bossName, row.cycle) },
         partySize: row.partySize,
-        buffs: (parseJsonColumn(row.buffsJson) || []).slice(0, 12).filter((buff) => buff?.name)
+        buffs: shownBuffs("interlink_run", row.runId, row.buffsJson, extras.get(row.runId)?.sharedRun, copiesOf).slice(0, 12).filter((buff) => buff?.name)
           .map((buff) => ({ name: interlinkBuffName(buff).slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
             ...(interlinkBuffText(interlinkBuffName(buff), buff.level) ? { desc: interlinkBuffText(interlinkBuffName(buff), buff.level) } : {}) })),
         weekBuffs: weekBuffs ? Object.fromEntries(Object.entries(weekBuffs).map(([kind, buff]) => [kind,
@@ -8039,7 +8095,10 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
       server: row.server || null,
       profileId: row.profileId || null,
       players: withProfiles(parseJsonColumn(row.players_json), profiles, parseJsonColumn(row.extra_json)?.lineup),
-      buffs: parseJsonColumn(row.buffs_json),
+      // an Interlink run's filled in from its other copies (mergedBuffs); null when no copy read any
+      buffs: row.kind === "interlink_run"
+        ? (((list) => (list.length ? list : parseJsonColumn(row.buffs_json)))(shownBuffs(row.kind, row.submission_id, row.buffs_json, parseJsonColumn(row.extra_json)?.sharedRun, copiesOf)))
+        : parseJsonColumn(row.buffs_json),
       // the fight's pictures and log are staff only: none of their entries is shown here
       extra: (({ instanceId: _instance, proofFull, proofParty, proofGizmos, proofFight: _fight, fightShots: _fightShots, proofFightLog: _log, fightStats: _stats,
         fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, sharedRun: _shared, lineup, setup, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
@@ -8230,7 +8289,9 @@ async function submissionEvidence(request, env, submissionId) {
     }
   }
   if (shot === "list") {
-    const lineup = await runLineup(env, submissionId, extra, row.playersJson);
+    // the run's other copies (sharedCopies), read once for its lineup and its buffs
+    const copiesOf = typeof extra.sharedRun === "string" ? await sharedCopies(env, [extra.sharedRun]) : new Map();
+    const lineup = await runLineup(env, submissionId, extra, row.playersJson, { copiesOf });
     const teamDps = Number.isInteger(row.teamDps) && row.teamDps > 0 ? row.teamDps : null;
     // the break counter (the owner, 29 Nov): how many times each boss the app saw was broken (extra.bosses, aLogs PR 230)
     let breaks = runBreaks(extra);
@@ -8245,7 +8306,8 @@ async function submissionEvidence(request, env, submissionId) {
       const counts = (results || []).map((copy) => runBreaks(parseJsonColumn(copy.extraJson) || {})).filter((list) => list.length);
       breaks = counts.find((list) => list.some((boss) => boss.name)) || counts[0] || [];
     }
-    const buffs = (parseJsonColumn(row.buffsJson) || []).slice(0, 12).filter((buff) => buff?.name)
+    // a team run's buffs: what any copy read where this one read nothing (mergedBuffs)
+    const buffs = shownBuffs(row.kind, submissionId, row.buffsJson, extra.sharedRun, copiesOf).slice(0, 12).filter((buff) => buff?.name)
       .map((buff) => {
         const name = row.kind === "interlink_run" ? interlinkBuffName(buff) : String(buff.name);
         return { name: name.slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
