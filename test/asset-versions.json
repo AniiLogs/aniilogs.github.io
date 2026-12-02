@@ -148,8 +148,8 @@
     "sha256": "32e871095eb04d94c6a864615ebe548ec4a7dd0a96f06ec17f9570fd68684ade"
   },
   "more-tab.css": {
-    "tag": "0.1.0",
-    "sha256": "e2cac3d7462445c0a8ce292ce926d8f7e11c8a601446fb3ab534e056d865f5b5"
+    "tag": "0.1.1-lit-open",
+    "sha256": "2fb08ef9fb5fdbe0e677ac4f1f912b692982df8a7967e86150ff8ccb0cb5bbeb"
   },
   "more-tab.js": {
     "tag": "0.1.0",
