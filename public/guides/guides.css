@@ -357,3 +357,28 @@ details.guide-toc summary {
     padding: 12px 14px;
   }
 }
+
+/* Something not built yet (the planned Interlink Rating, rating-guide.js): the WIP tag on its card and title, and the
+   "WIP: planned" badge on each of its sections. */
+.guides-wip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f48972;
+  color: #1b0d09;
+  font-size: 0.5em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+.guides-card h2 .guides-wip {
+  font-size: 11px;
+}
+
+.guide-basis.is-planned {
+  border-color: #f48972;
+  background: rgba(244, 137, 114, 0.12);
+  color: #f48972;
+}

@@ -13,6 +13,7 @@
     text: ["From the game text", "Taken from the game's own skill text rather than its effect data."],
     server: ["Worked out on the server", "The game's server computes this and only sends the result, so the formula isn't in the game files."],
     measured: ["Measured from real results", "Read from real results by the aLogs meter, not from the game files."],
+    planned: ["WIP: planned", "Not built yet: how this part is planned to work, and it may still change."],
   });
   const SECTION_PREFIX = "guide-";
   // Aniimo named in the text, as { pattern, ids }: each name gets the "take me there" link (/aniimo-link.js) after it.
