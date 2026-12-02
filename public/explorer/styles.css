@@ -15891,6 +15891,13 @@ body.aniilog-model-mode .catalog-mobile-sticky-aniilog .afp-forms {
   white-space: nowrap;
 }
 
+/* View Model's open lists show every name whole (an Umbral form's "<name> · <form> · Umbral" is long); the closed
+   button still shortens it with "…". */
+.catalog-model-controls .catalog-artwork-select-option .catalog-artwork-select-label {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .catalog-artwork-select-icon {
   flex: none;
   width: 24px;

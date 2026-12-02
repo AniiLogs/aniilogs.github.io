@@ -10647,13 +10647,15 @@ function renderCatalogPreview(options = {}) {
         return field;
       };
       const modelVariants = variants.filter((candidate) => viewModelAppearances(candidate).length);
-      // Umbral counts as a form, not a rarity: a form with -umbral looks gets its own "<form> · Umbral" entry right
-      // after it, whose Rarity / appearance menu holds only those looks (and the form's own entry only the others).
+      // Umbral counts as a form, not a rarity: a form with -umbral looks gets its own "<name> · <form> · Umbral"
+      // entry right after it (the name and form as the page shows them), whose Rarity / appearance menu holds only
+      // those looks (and the form's own entry only the others).
       const formOptions = modelVariants.flatMap((candidate) => {
         const label = candidate.form_label || candidate.form_name || "Variant";
         const option = { value: candidate.id, label, icon: candidate.icon };
+        const umbralLabel = [candidate.name, label, "Umbral"].filter(Boolean).join(" · ");
         return viewModelHasUmbral(viewModelAppearances(candidate))
-          ? [option, { value: `${candidate.id}${VIEW_MODEL_UMBRAL_OPTION}`, label: `${label} · Umbral`, icon: candidate.icon }]
+          ? [option, { value: `${candidate.id}${VIEW_MODEL_UMBRAL_OPTION}`, label: umbralLabel, icon: candidate.icon }]
           : [option];
       });
       addModelMenu("Form", createArtworkSelect({
@@ -10758,7 +10760,7 @@ function renderCatalogPreview(options = {}) {
       modelExit.addEventListener("click", () => setAniilogModelMode(false));
       const modelTitle = document.createElement("span");
       modelTitle.className = "catalog-model-title";
-      modelTitle.textContent = els.catalogPanel.querySelector(".catalog-aniilog-record > .catalog-identity h2")?.textContent || selected.name || "";
+      modelTitle.textContent = selected.name || "";
       heading?.prepend(modelExit, modelTitle);
     }
     setAniilogShowcaseMode(state.aniilogShowcaseMode);
