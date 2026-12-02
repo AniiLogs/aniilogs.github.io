@@ -756,8 +756,25 @@
   function bossHead(boss, className, detail = "") {
     return el("div", { class: className },
       el("div", {}, el("div", { class: "lb-slot", text: [boss.slot || "Boss", detail].filter(Boolean).join(" · ") }),
-        el("h3", {}, bossName(boss), boss.level ? el("small", { text: ` · Lv ${boss.level}` }) : null)),
+        el("h3", {}, bossName(boss), boss.level ? el("small", { text: ` · Lv ${boss.level}` }) : null),
+        weekBuffLine(boss.weekBuffs)),
       boss.starCap ? el("div", { class: "lb-cap" }, el("span", { text: "Max stars" }), stars(boss.starCap)) : null);
+  }
+  // Under a board's boss: its effect and arena mechanic that week (the API's weekBuffs), each with its icon and, on
+  // hover or a tap, the game's full text (buff-info.js), as the Per Aniimo rows show them
+  const WEEK_BUFF_NOTES = Object.freeze({ effect: "This boss's effect that week.", mechanic: "This boss's arena mechanic that week." });
+  function weekBuffLine(weekBuffs) {
+    const buffs = window.AniilogsBuffs;
+    const items = ["effect", "mechanic"].filter((kind) => weekBuffs?.[kind]?.name).map((kind) => {
+      const buff = weekBuffs[kind];
+      const desc = buff.desc || buff.short || "";
+      const tag = el("i", { text: kind === "effect" ? "Effect" : "Mechanic" });
+      if (!buffs) return el("span", { class: "lb-week-buff", title: `${desc}${desc ? "\n\n" : ""}${WEEK_BUFF_NOTES[kind]}` }, el("span", { text: buff.name }), tag);
+      const node = buffs.label(buff.name, { kind, desc, note: WEEK_BUFF_NOTES[kind], className: "lb-week-buff" });
+      node.append(tag);
+      return node;
+    });
+    return items.length ? el("div", { class: "lb-week-buffs" }, items) : null;
   }
   function failed() {
     showStack();
@@ -1486,17 +1503,26 @@
     els.head.replaceChildren(el("tr", {}, ["#", "Player", `Avg DPS${byDamage ? "" : " ▼"}`, `Total damage${byDamage ? " ▼" : ""}`, "Kill time", "Boss · week", "Buffs", "Party", "Team"]
       .map((text) => el("th", { scope: "col", text }))));
     const weekLabel = (entry) => (entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : `Week ${entry.cycle}`);
-    const buffChip = (text, kind, title = null) => el("span", { class: `lb-buff-chip is-${kind}`, title }, el("span", { text }), el("i", { text: kind }));
+    // a buff chip: its icon and name, its kind after it, and its full text on hover or a tap (buff-info.js)
+    const buffChip = (name, kind, { level = null, desc = "", note = "" } = {}) => {
+      const buffs = window.AniilogsBuffs;
+      const tag = el("i", { text: kind });
+      if (!buffs) {
+        return el("span", { class: `lb-buff-chip is-${kind}`, title: `${desc}${desc ? "\n\n" : ""}${note}` },
+          el("span", { text: `${name}${level ? ` Lv ${level}` : ""}` }), tag);
+      }
+      const chip = buffs.label(name, { level, kind: kind === "picked" ? null : kind, desc, note, className: `lb-buff-chip is-${kind}` });
+      chip.append(tag);
+      return chip;
+    };
     const partyIcons = (names, size = "is-small") => el("span", { class: "lb-party-icons" }, ...(names || []).map((name) => aniimoIcon(name, icons.get(name), `lb-aniimo-icon ${size}`)));
     const entries = data.entries || [];
     const rows = entries.map((entry) => {
-      // hovering a buff shows its full description (the game's text, numbers filled in)
-      const picked = (entry.buffs || []).map((buff) => buffChip(`${buff.name}${buff.level ? ` Lv ${buff.level}` : ""}`, "picked",
-        buff.desc ? `${buff.desc}\n\nPicked by the team on the Party screen.` : "Picked by the team on the Party screen"));
-      const fixed = [entry.weekBuffs?.effect && buffChip(entry.weekBuffs.effect.name, "effect",
-        `${entry.weekBuffs.effect.desc || entry.weekBuffs.effect.short || ""}${entry.weekBuffs.effect.desc || entry.weekBuffs.effect.short ? "\n\n" : ""}This boss's effect that week.`),
-        entry.weekBuffs?.mechanic && buffChip(entry.weekBuffs.mechanic.name, "mechanic",
-          `${entry.weekBuffs.mechanic.desc || entry.weekBuffs.mechanic.short || ""}${entry.weekBuffs.mechanic.desc || entry.weekBuffs.mechanic.short ? "\n\n" : ""}This boss's arena mechanic that week.`)].filter(Boolean);
+      // hovering (or tapping) a buff shows its full description (the game's text, numbers filled in)
+      const picked = (entry.buffs || []).map((buff) => buffChip(buff.name, "picked",
+        { level: buff.level, desc: buff.desc || "", note: "Picked by the team on the Party screen." }));
+      const fixed = ["effect", "mechanic"].filter((kind) => entry.weekBuffs?.[kind]?.name).map((kind) => buffChip(entry.weekBuffs[kind].name, kind,
+        { desc: entry.weekBuffs[kind].desc || entry.weekBuffs[kind].short || "", note: WEEK_BUFF_NOTES[kind] }));
       // the party as pictures (each Aniimo's name on hover), to keep the rows narrow
       const party = el("span", { class: "lb-team-list", title: (entry.party || []).join(", ") || null }, partyIcons(entry.party, ""));
       // every player of the team: their name, their main (marked) and the rest of their party

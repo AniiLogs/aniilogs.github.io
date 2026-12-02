@@ -3340,12 +3340,25 @@ test("the proof viewer's line over the pictures: which fight the run is, for eve
     return (await (await call(env, `/api/leaderboard/submissions/${submissionId}/evidence?shot=list`)).json()).fight;
   };
   const week = (await (await call(env, "/api/leaderboard/interlink?cycle=3005")).json()).cycle;
-  assert.deepEqual(await fightOf(run("il", { score: 34324, stars: 34, clearTimeS: 187 }), 2), {
+  // an Interlink fight also carries the boss's effect and arena mechanic that week, with their full text (the viewer
+  // lists them with the run's buffs)
+  const weekBuffs = (fight) => { const { weekBuffs: fixed, ...rest } = fight; return [rest, fixed]; };
+  const [interlinkRun, runBuffs] = weekBuffs(await fightOf(run("il", { score: 34324, stars: 34, clearTimeS: 187 }), 2));
+  assert.deepEqual(interlinkRun, {
     mode: "interlink", kind: "interlink_run", title: "Omega Infergon", level: 60, week: { start: week.start, end: week.end }, stars: 34, score: 34324, time: 187 });
+  assert.deepEqual(Object.keys(runBuffs), ["effect", "mechanic"]);
+  assert.equal(runBuffs.effect.name, "BREAK Pursuit");
+  assert.equal(runBuffs.mechanic.name, "Chain Snare");
+  assert.match(runBuffs.mechanic.desc, /^At regular intervals, chains link 2 random players/u);
   // a menu best: its score and stars, no time
-  assert.deepEqual(await fightOf({ kind: "interlink_best", clientRunId: "best-3005-80000107", cycle: "3005",
-    boss: { id: "80000107", name: "Omega Infergon", level: 60 }, score: 35000, stars: 35 }, 3), {
+  const [menuBest, menuBuffs] = weekBuffs(await fightOf({ kind: "interlink_best", clientRunId: "best-3005-80000107", cycle: "3005",
+    boss: { id: "80000107", name: "Omega Infergon", level: 60 }, score: 35000, stars: 35 }, 3));
+  assert.deepEqual(menuBest, {
     mode: "interlink", kind: "interlink_best", title: "Omega Infergon", level: 60, week: { start: week.start, end: week.end }, stars: 35, score: 35000 });
+  assert.deepEqual(menuBuffs, runBuffs);
+  // the Per Boss board's card shows the same two for its boss
+  const boards = await (await call(env, "/api/leaderboard/interlink?cycle=3005")).json();
+  assert.deepEqual(boards.bosses.find((boss) => boss.id === "80000107").weekBuffs, runBuffs);
   assert.deepEqual(await fightOf({ kind: "sim_run", clientRunId: "sim", trial: "Training of Water", difficulty: "Hard", clearTimeS: 502, cleared: true, partySize: 1 }, 4),
     { mode: "sim", kind: "sim_run", title: "Training of Water", difficulty: "Hard", time: 502 });
   assert.deepEqual(await fightOf({ kind: "eggheist_match", clientRunId: "egg", cycle: "S1", score: 20000, clearTimeS: 224, cleared: true, difficulty: "Normal", defeats: 1 }, 5),

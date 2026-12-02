@@ -1,0 +1,223 @@
+// game-audit: 1.1.4057889 2026-12-02 bossrush_buff_data buffIcon / buffType / buffName (text_en)
+// Interlink buffs on the site: each buff's game icon and the pop-up with its full text, shared by the boards, the run
+// viewer and Battle History. window.AniilogsBuffs:
+//   icon(name, { fallback }) - the buff's icon (an <img> from the content store, assets/ui/bossrush/<icon>.webp), or a
+//     neutral glyph when the game has no icon for the name (a read the app couldn't settle, "A or B") and fallback is
+//     set; null otherwise. A picture that doesn't load turns into the same glyph.
+//   kind(name) - "season" | "offering" | "effect" | "mechanic" | "assist" | null
+//   label(name, { level, kind, desc, note, className }) - the icon and the name together, with the pop-up (below)
+//   tip(node, { title, text, note }) - makes node show the pop-up: on hover or keyboard focus, and on a tap or click
+//     (a phone has no hover), closed by a tap elsewhere, Esc or moving away. Text only: pictures never open on hover.
+// The icons are the game's own pictures, kept in the content store (never in this repository). Rebuild the table from
+// the game files when a game update adds buffs: bossrush_buff_data buffType Special (Special Offering), General
+// (Season Buff), Env (a week's effect), Interact (a week's arena mechanic), Assist (Grenadier, Rolling Aniipod);
+// buffIcon is the picture's name.
+(() => {
+  const ICONS = Object.freeze({
+    "Element Affinity Field β": ["ui_icon_bossrush_affix_101", "offering"],
+    "Charged Impact": ["ui_icon_bossrush_affix_102", "offering"],
+    "Resonant Combo": ["ui_skillicon_dark_breakslash", "offering"],
+    "Rain of Blessing": ["ui_icon_bossrush_affix_104", "offering"],
+    "Ultimate Enhancement": ["ui_icon_bossrush_affix_105", "offering"],
+    "Strike and Move": ["ui_icon_bossrush_affix_106", "offering"],
+    "Basic Attack Enhancement": ["ui_skillicon_common_tackle", "offering"],
+    "Battlebond": ["ui_icon_bossrush_affix_204", "offering"],
+    "Resurgence": ["ui_icon_bossrush_affix_202", "offering"],
+    "Overflowing Power": ["ui_icon_bossrush_affix_105", "offering"],
+    "Breaking Force": ["ui_icon_bossrush_affix_301", "offering"],
+    "Elemental Concerto": ["ui_img_skill_icon_buff_1047502", "offering"],
+    "Unstoppable Momentum": ["ui_icon_bossrush_affix_201", "offering"],
+    "Essence Leech": ["ui_icon_bossrush_affix_202", "offering"],
+    "Primary Attacker Rune": ["ui_icon_bossrush_affix_203", "offering"],
+    "Blessing": ["ui_icon_bossrush_affix_204", "offering"],
+    "Crushing Momentum": ["ui_icon_bossrush_affix_102", "offering"],
+    "Element Mastery": ["ui_icon_bossrush_affix_104", "offering"],
+    "Overtime": ["ui_img_skill_icon_bossrush_affix_buff_201", "offering"],
+    "Pulse Crystal": ["ui_icon_bossrush_env_301", "mechanic"],
+    "Chain Snare": ["ui_icon_bossrush_env_302", "mechanic"],
+    "Time Bomb": ["ui_icon_bossrush_env_304", "mechanic"],
+    "Trick Bomb": ["ui_icon_bossrush_env_304", "mechanic"],
+    "Chainbot": ["ui_icon_bossrush_env_305", "mechanic"],
+    "Bubble": ["ui_icon_bossrush_env_306", "mechanic"],
+    "One-after-one": ["ui_icon_bossrush_env_307", "mechanic"],
+    "Magical Shell": ["ui_icon_gamemodboss_icon_environment2", "effect"],
+    "Frequency Overload": ["ui_icon_gamemodboss_icon_environment2", "effect"],
+    "Reflective Field": ["ui_icon_gamemodboss_icon_environment2", "effect"],
+    "Call Lightning": ["ui_icon_gamemodboss_icon_environment2", "effect"],
+    "Turf": ["ui_icon_gamemodboss_icon_environment2", "effect"],
+    "Vein Resonance": ["ui_icon_gamemodboss_icon_environment2", "effect"],
+    "Anomaly Spark": ["ui_icon_bossrush_env_407", "effect"],
+    "Multi-Cast": ["ui_icon_bossrush_env_408", "effect"],
+    "Kinetic Recovery": ["ui_icon_bossrush_env_409", "effect"],
+    "BREAK Crit": ["ui_icon_bossrush_env_410", "effect"],
+    "Water Pressure Imbalance": ["ui_icon_bossrush_env_411", "effect"],
+    "Unscathed": ["ui_icon_bossrush_env_412", "effect"],
+    "Cold Snap": ["ui_icon_bossrush_env_413", "effect"],
+    "Volt Surge": ["ui_icon_bossrush_env_414", "effect"],
+    "Reversal Strike": ["ui_icon_bossrush_env_415", "effect"],
+    "BREAK Pursuit": ["ui_icon_bossrush_env_416", "effect"],
+    "Magical Missile": ["ui_icon_bossrush_env_417", "effect"],
+    "High Energy Ahead": ["ui_icon_bossrush_env_418", "effect"],
+    "Grenadier": ["ui_img_skill_icon_buff_fire", "assist"],
+    "Rolling Aniipod": ["ui_img_skill_icon_buff_03", "assist"],
+    "Coordinated Offensive": ["ui_icon_bossrush_affix_204", "season"],
+    "Joint Defense": ["ui_icon_bossrush_affix_403", "season"],
+  });
+  const KIND_LABELS = Object.freeze({ season: "Season Buff", offering: "Special Offering", effect: "Effect", mechanic: "Mechanic", assist: "Assist" });
+  const entry = (name) => ICONS[String(name || "").trim()] || null;
+  const kind = (name) => entry(name)?.[1] || null;
+  function contentUrl(path) {
+    const config = window.ANIILOGS_CONFIG || {};
+    const base = String(config.contentBaseUrl || "").replace(/\/+$/u, "");
+    if (!base) return "";
+    const url = new URL(`${base}/${path}`, window.location.href);
+    if (config.contentRevision) url.searchParams.set("v", String(config.contentRevision));
+    return url.toString();
+  }
+  function glyph(forKind) {
+    const node = document.createElement("span");
+    node.className = `buff-icon is-glyph${forKind ? ` is-${forKind}` : ""}`;
+    node.setAttribute("aria-hidden", "true");
+    return node;
+  }
+  function icon(name, { fallback = false } = {}) {
+    const found = entry(name);
+    if (!found) return fallback ? glyph(null) : null;
+    const src = contentUrl(`assets/ui/bossrush/${found[0]}.webp`);
+    if (!src) return glyph(found[1]);
+    const picture = document.createElement("img");
+    picture.className = `buff-icon is-${found[1]}`;
+    picture.src = src;
+    picture.alt = "";
+    picture.width = 48;
+    picture.height = 48;
+    picture.decoding = "async";
+    picture.loading = "lazy";
+    picture.addEventListener("error", () => picture.replaceWith(glyph(found[1])), { once: true });
+    return picture;
+  }
+
+  // The pop-up: one at a time, inside the open dialog when its buff is in one (a page-level box would sit under a
+  // modal), placed under the buff (over it when there's no room below) and kept on screen.
+  let box = null;
+  let shownFor = null;
+  let pinned = false;                                  // opened by a tap or click: stays until a tap elsewhere or Esc
+  function tip(node, { title = "", text = "", note = "" } = {}) {
+    if (!node || !(title || text || note)) return node;
+    node.classList.add("has-buff-tip");
+    node.dataset.buffTip = text || "";
+    if (title) node.dataset.buffTipTitle = title;
+    if (note) node.dataset.buffTipNote = note;
+    if (!node.hasAttribute("tabindex")) node.tabIndex = 0;
+    node.setAttribute("role", "button");
+    node.setAttribute("aria-expanded", "false");
+    return node;
+  }
+  function hide() {
+    if (shownFor) shownFor.setAttribute("aria-expanded", "false");
+    shownFor?.removeAttribute("aria-describedby");
+    box?.remove();
+    shownFor = null;
+    pinned = false;
+  }
+  function show(node) {
+    if (shownFor === node) return;
+    hide();
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "buff-tip";
+      box.id = "buff-tip";
+      box.setAttribute("role", "tooltip");
+    }
+    const parts = [];
+    const head = document.createElement("strong");
+    head.className = "buff-tip-title";
+    head.textContent = node.dataset.buffTipTitle || "";
+    if (head.textContent) parts.push(head);
+    for (const line of String(node.dataset.buffTip || "").split("\n")) {
+      if (!line.trim()) continue;
+      const p = document.createElement("p");
+      p.textContent = line;
+      parts.push(p);
+    }
+    if (node.dataset.buffTipNote) {
+      const p = document.createElement("p");
+      p.className = "buff-tip-note";
+      p.textContent = node.dataset.buffTipNote;
+      parts.push(p);
+    }
+    box.replaceChildren(...parts);
+    (node.closest("dialog[open]") || document.body).append(box);
+    shownFor = node;
+    node.setAttribute("aria-expanded", "true");
+    node.setAttribute("aria-describedby", box.id);
+    place(node);
+  }
+  function place(node) {
+    const gap = 6;
+    const rect = node.getBoundingClientRect();
+    const width = box.offsetWidth;
+    const height = box.offsetHeight;
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    const below = rect.bottom + gap + height <= window.innerHeight - 8 || rect.top - gap - height < 8;
+    box.style.left = `${Math.round(left)}px`;
+    box.style.top = `${Math.round(below ? rect.bottom + gap : rect.top - gap - height)}px`;
+  }
+  const target = (event) => (event.target instanceof Element ? event.target.closest(".has-buff-tip") : null);
+  // a mouse or pen hovering shows it; touch has no hover (its tap is the click below)
+  document.addEventListener("pointerover", (event) => {
+    if (event.pointerType === "touch" || pinned) return;
+    const node = target(event);
+    if (node) show(node);
+  });
+  document.addEventListener("pointerout", (event) => {
+    if (event.pointerType === "touch" || pinned || !shownFor) return;
+    const node = target(event);
+    if (node === shownFor && !node.contains(event.relatedTarget)) hide();
+  });
+  // a tap or click on a buff opens (or closes) its pop-up and does nothing else (a board row under it doesn't open);
+  // anywhere else closes it
+  document.addEventListener("click", (event) => {
+    const node = target(event);
+    if (!node) { if (shownFor) hide(); return; }
+    event.preventDefault();
+    event.stopPropagation();
+    if (shownFor === node && pinned) { hide(); return; }
+    show(node);
+    pinned = true;
+  }, true);
+  document.addEventListener("focusin", (event) => { const node = target(event); if (node && !pinned) show(node); });
+  document.addEventListener("focusout", (event) => { if (!pinned && target(event) === shownFor) hide(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && shownFor) {
+      const inDialog = shownFor.closest("dialog[open]");
+      hide();
+      if (inDialog) event.preventDefault();          // the first Esc closes the pop-up, not the run viewer
+      return;
+    }
+    const node = (event.key === "Enter" || event.key === " ") ? target(event) : null;
+    if (!node) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (shownFor === node && pinned) { hide(); return; }
+    show(node);
+    pinned = true;
+  }, true);
+  window.addEventListener("scroll", () => { if (shownFor) hide(); }, true);
+  window.addEventListener("resize", () => { if (shownFor) hide(); });
+  // A buff as the site shows it: its icon, then its name (and level), with the pop-up: the name and what kind of buff
+  // it is, the game's full text (desc), then a line on where it came from (note). options.kind: the kind when the
+  // caller knows it (a week's effect or mechanic), else the table's; options.className: the element's class.
+  function label(name, { level = null, kind: known = null, desc = "", note = "", className = "buff-label" } = {}) {
+    const node = document.createElement("span");
+    node.className = className;
+    const shown = `${name}${Number.isInteger(level) ? ` Lv ${level}` : ""}`;
+    const text = document.createElement("span");
+    text.className = "buff-label-name";
+    text.textContent = shown;
+    node.append(icon(name, { fallback: true }), text);
+    const forKind = known || kind(name);
+    return tip(node, { title: [shown, KIND_LABELS[forKind]].filter(Boolean).join(" · "), text: desc, note });
+  }
+  window.AniilogsBuffs = Object.freeze({ icon, kind, tip, label, KIND_LABELS });
+})();

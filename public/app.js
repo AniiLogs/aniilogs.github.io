@@ -1545,7 +1545,13 @@ function historyLineup(run) {
   if (buffs.length) {
     const line = element("div", "lineup-buffs");
     line.append(element("span", "lineup-label", "Team buffs"));
-    for (const buff of buffs) line.append(element("span", "lineup-chip is-buff", `${buff.name}${Number.isInteger(buff.level) ? ` ${buff.level}` : ""}`));
+    for (const buff of buffs) {
+      const chip = element("span", "lineup-chip is-buff", `${buff.name}${Number.isInteger(buff.level) ? ` ${buff.level}` : ""}`);
+      // an Interlink buff's game icon before its name (buff-info.js)
+      const icon = run.mode === "interlink" ? window.AniilogsBuffs?.icon(buff.name, { fallback: true }) : null;
+      if (icon) chip.prepend(icon);
+      line.append(chip);
+    }
     facts.append(line);
   }
   if (!picture) facts.append(element("p", "history-empty", run.proofPrunedAt ? "The Party screen's picture is no longer kept." : "No picture of the Party screen with this run."));

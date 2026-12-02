@@ -22,6 +22,15 @@ function interlinkBuffText(name, level = null) {
   if (!parts.length) return null;
   return parts.length === 1 ? parts[0][1] : parts.map(([part, text]) => `${part}: ${text}`).join("\n");
 }
+// A boss's fixed buffs in an Interlink week (INTERLINK_WEEK_BUFFS: its effect and arena mechanic), each with its full
+// text; slot: the boss's place in the week (0 left, 1 center, 2 right). A week without one of them leaves it out; null
+// when the week has neither.
+function interlinkWeekBuffs(cycleId, slot) {
+  const fixed = Number.isInteger(slot) && slot >= 0 ? INTERLINK_WEEK_BUFFS[String(cycleId)]?.[slot] : null;
+  const kinds = Object.entries(fixed || {}).filter(([, buff]) => buff?.name);
+  if (!kinds.length) return null;
+  return Object.fromEntries(kinds.map(([kind, buff]) => [kind, { ...buff, ...(interlinkBuffText(buff.name) ? { desc: interlinkBuffText(buff.name) } : {}) }]));
+}
 import { botSql, botsOf, cardSeats, lineupBySeat, lineupSeats, nameSkeleton, NEAR_FLOOR, partyBySeat, realPlayersOf, seatKey, seatNameSimilarity, slotIsBot, withSeatCp } from "./bots.js";
 import { cardPngResponse, createPlacementLinks, escapeLinkHtml, GLYPH_PACK_BLOCK, glyphPackKey, isLinkCrawler, LB_BOARDS, LB_PATH, linkOriginOf, linkPage, PLACEMENT_CARD_PATH, PLACEMENT_CODE, PLACEMENT_PATH, readGlyphPack } from "./placement-links.js";
 import { ANIIMO_CARD_PATH, ANIIMO_INDEX_VERSION, ANIIMO_PATH, aniimoLinkIndex, createAniimoLinks } from "./aniimo-links.js";
@@ -7643,7 +7652,6 @@ async function interlinkAniimoBoard(request, env) {
     .slice(0, PER_ANIIMO_LIMIT).map((row) => {
       const week = interlinkCycle(list, row.cycle);
       const slot = week ? week.bosses.findIndex((one) => one.id === String(row.bossId)) : -1;
-      const weekBuffs = slot >= 0 ? INTERLINK_WEEK_BUFFS[String(row.cycle)]?.[slot] || null : null;
       const lineup = lineupOf(row).slice().sort((a, b) => (a.slot ?? 9) - (b.slot ?? 9));
       const unclaimed = String(row.discordId).startsWith("name:");
       return {
@@ -7660,8 +7668,7 @@ async function interlinkAniimoBoard(request, env) {
         buffs: shownBuffs("interlink_run", row.runId, row.buffsJson, extras.get(row.runId)?.sharedRun, copiesOf).slice(0, 12).filter((buff) => buff?.name)
           .map((buff) => ({ name: interlinkBuffName(buff).slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
             ...(interlinkBuffText(interlinkBuffName(buff), buff.level) ? { desc: interlinkBuffText(interlinkBuffName(buff), buff.level) } : {}) })),
-        weekBuffs: weekBuffs ? Object.fromEntries(Object.entries(weekBuffs).map(([kind, buff]) => [kind,
-          { ...buff, ...(interlinkBuffText(buff.name) ? { desc: interlinkBuffText(buff.name) } : {}) }])) : null,
+        weekBuffs: interlinkWeekBuffs(row.cycle, slot),
         // the kill time (a cleared run's time on the result screen) and the team's Avg DPS (Battle Data)
         killTimeS: Number.isFinite(row.killTimeS) ? row.killTimeS : null,
         totalDamage: row.totalDamage || null,
@@ -7918,6 +7925,8 @@ async function interlinkBoards(request, env, internal = false) {
       slot: slotIndex >= 0 ? INTERLINK_RULES.slots[slotIndex] || null : null,
       slotIndex: slotIndex >= 0 ? slotIndex : null,
       starCap: slotIndex >= 0 ? caps[slotIndex] ?? null : null,
+      // the boss's effect and arena mechanic that week (the same for every run on this board)
+      weekBuffs: interlinkWeekBuffs(cycle.id, slotIndex),
       level: listed?.level ?? cycle.level ?? null,
       total: all.length,
       teams,
@@ -8406,7 +8415,9 @@ async function proofFight(env, row) {
     // a two-boss fight by both bosses
     fight = { mode, kind: row.kind, title: week ? interlinkBossName([week], row.bossId, row.bossName || null, week.id) : row.bossName || null, level: whole(row.bossLevel),
       week: week ? { start: week.start, end: week.end } : undefined, stars: whole(row.stars), score: whole(row.score),
-      time: row.kind === "interlink_run" ? time : undefined };
+      time: row.kind === "interlink_run" ? time : undefined,
+      // the boss's effect and arena mechanic that week (the run viewer lists them with the run's buffs)
+      weekBuffs: week ? interlinkWeekBuffs(week.id, week.bosses.findIndex((one) => one.id === String(row.bossId))) || undefined : undefined };
   } else if (mode === "sim") {
     fight = { mode, kind: row.kind, title: row.trial ? simStageName(row.trial, row.difficulty, row.cycle) : null,
       difficulty: row.difficulty || undefined, time };

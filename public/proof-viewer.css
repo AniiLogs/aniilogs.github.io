@@ -51,8 +51,21 @@
   .lb-party-cell::before { content: attr(data-label); flex: none; width: 6.5rem; color: var(--ink-soft); font-size: 0.72rem; font-weight: 700;
     letter-spacing: 0.04em; text-transform: uppercase; }
 }
-.lb-proof-dialog { width: auto; max-width: min(1280px, 96vw); }
 .lb-proof-image { max-height: 78vh; width: auto; max-width: 100%; }
+/* One size for every tab (the owner, 2 Dec: switching Summary, Battle Data, Party, Fight and Comments mustn't resize the
+   window): the window is as wide and as tall as the screen allows, up to 1280 x 960; the tabs and the fight line stay at
+   the top, the tab's content fills the rest (a picture shrinks to fit, a long tab scrolls inside it), the party table
+   and the Delete button under it. */
+.lb-proof-dialog { width: min(1280px, 96vw); max-width: none; height: min(960px, 92vh); height: min(960px, 92dvh); max-height: none; overflow: hidden; }
+.lb-proof-dialog[open] { display: flex; flex-direction: column; }
+.lb-proof-dialog > * { flex: none; }
+.lb-proof-dialog > .lb-proof-body { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; min-height: 0; overflow: auto; }
+.lb-proof-body > * { flex: none; max-width: 100%; margin-block: auto; }
+.lb-proof-body > .lb-proof-image { flex: 0 1 auto; min-height: 0; max-height: 100%; object-fit: contain; }
+.lb-proof-dialog > .lb-proof-party { flex: 0 1 auto; min-height: 0; max-height: 40%; overflow: auto; }
+@media (max-width: 560px) {
+  .lb-proof-dialog { width: calc(100vw - 1rem); height: calc(100vh - 1rem); height: calc(100dvh - 1rem); }
+}
 /* Holo-Battle Sim's gizmo list merged into one tall picture: full width, scrolled inside the window */
 .lb-gizmo-scroll { max-height: 78vh; overflow-y: auto; border-radius: 14px; }
 .lb-gizmo-merged { display: block; width: 100%; height: auto; }

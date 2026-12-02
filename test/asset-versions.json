@@ -4,16 +4,24 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.7-slot-0",
-    "sha256": "a61a5040723b0c3770ee90c35d80d65737a9622cc4af5fbbfa5417ff3de12b6b"
+    "tag": "0.14.8-buff-icons",
+    "sha256": "da40d4193adb8d285de368dc5e90b433ab3ca3ec17cc64d127fbf94bb7d46344"
+  },
+  "buff-info.css": {
+    "tag": "0.1.0",
+    "sha256": "4e75a589063fe04c0daac1e9fc4a6f587d9f87c752b6b26a93806b4fd0afb4a9"
+  },
+  "buff-info.js": {
+    "tag": "0.1.0",
+    "sha256": "e65f2918f184a547d4471090bfbabd10f49b9e291f8b7dcd05d6f6168365e91c"
   },
   "carry-in.js": {
     "tag": "0.1.0",
     "sha256": "afd6f2c5ba082b55536721fe32f49f59bb9aaf90242ed7dffb95fa3e7d3420c5"
   },
   "comments.css": {
-    "tag": "0.1.0",
-    "sha256": "4f5f580d49ebc327514bd73274e6b634cf47c4bdaafd1fe12e8a0c21442970ad"
+    "tag": "0.1.1-steady-viewer",
+    "sha256": "0bfd57622a6b8df8733c64a786e3d408d1c6b2feeac9d51bb45fef60abe3bf93"
   },
   "comments.js": {
     "tag": "0.1.0",
@@ -124,12 +132,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.30-per-boss-names",
-    "sha256": "d280907a6681e152260305edb4abe2b209f72b871294cdc0d0db6b21b52f4d2a"
+    "tag": "0.3.31-buff-icons",
+    "sha256": "9e08bfd3bfd93e5728d99d90371ca16c0f9266af907bab39641395e7a550c56c"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.53-per-boss-names",
-    "sha256": "c4415f1314d5df3579e9b87732279d4662485fedfc5cf6ec9bc67479ff010356"
+    "tag": "0.3.54-buff-icons",
+    "sha256": "0211f949abdd97774eb7f7e97749c26cece54612c4794bdfd3aefc5cfa9b7fe8"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -156,12 +164,12 @@
     "sha256": "b8be926fe679fc50616b7ba4e56232bb0c685cf4b9639212ba48ce19b7849761"
   },
   "proof-viewer.css": {
-    "tag": "0.2.8-sim-fights",
-    "sha256": "6522cd106e5e88d8cf690b9340d10e387e6d3ba52c421fce2dc11bc9326fc6aa"
+    "tag": "0.2.9-steady-viewer",
+    "sha256": "a51cd1a3b90402a32467942ce850668a6bf0e596b45949a6d87ac3b5886cf7bc"
   },
   "proof-viewer.js": {
-    "tag": "0.2.19-sim-fights",
-    "sha256": "0564585cca6203efe795bf92423b0b1b88e9cd4aecb61c1a9e68de4bf2f02553"
+    "tag": "0.2.20-buff-icons",
+    "sha256": "8b38018d7e7ba92fbe749bd1fcfc0b10e68b6cf97abb7e0b1de2e70d21b9bb64"
   },
   "run-checks.css": {
     "tag": "0.1.0",
