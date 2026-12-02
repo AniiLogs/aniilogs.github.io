@@ -273,6 +273,12 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-boss h3 small, .lb-full-head h3 small { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 .lb-cap { display: grid; justify-items: end; gap: 0.1rem; flex: none; color: var(--muted); font-size: 0.72rem; font-weight: 700; }
 .lb-cap .lb-stars { color: var(--text); font-size: 1rem; font-weight: 900; }
+/* under a board's boss: its effect and arena mechanic that week, each with its icon, the full text on hover or a tap */
+.lb-week-buffs { display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; margin-top: 0.35rem; font-size: 0.8rem; }
+.lb-week-buff { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; }
+.lb-week-buff .buff-icon { margin-right: 0; }
+.lb-week-buff .buff-label-name { font-weight: 650; text-decoration: underline dotted; text-underline-offset: 3px; }
+.lb-week-buff i { color: var(--muted); font-style: normal; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .lb-pair-note { flex-basis: 100%; }
 .lb-ladder { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.75rem; font-weight: 750; }
 .lb-interlink .lb-ladder select { flex: 1 1 0; width: 100%; min-width: 0; }
@@ -544,6 +550,10 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-buff-chip[title], .lb-buff-name.has-desc { cursor: help; }
 .lb-buff-name.has-desc { text-decoration: underline dotted; text-underline-offset: 3px; }
 .lb-buff-chip.is-picked { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+/* a chip with its icon (buff-info.js): the icon and the words on one centre line */
+.lb-buff-chip:has(.buff-icon) { align-items: center; gap: 0.3rem; padding-left: 0.3rem; }
+.lb-buff-chip .buff-icon { margin-right: 0; }
+.lb-buff-chip .buff-label-name { text-decoration: underline dotted; text-underline-offset: 3px; }
 .lb-boss-link { display: block; color: inherit; text-decoration: none; }
 .lb-boss-link > span { text-decoration: underline dotted; text-underline-offset: 3px; }
 .lb-boss-link:hover > span { color: var(--accent); }

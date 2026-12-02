@@ -1,0 +1,22 @@
+/* Interlink buffs (/buff-info.js): each buff's game icon and the pop-up with its full text */
+/* the icon, the height of a line of text; the white Special Offering and Season Buff glyphs on the game's dark backing */
+.buff-icon { display: inline-block; flex: none; width: 1.35em; height: 1.35em; margin-right: 0.3em; border-radius: 22%;
+  vertical-align: -0.32em; object-fit: contain; }
+.buff-icon.is-offering, .buff-icon.is-season { background: #2f2b45; }
+/* no picture for the name (or it didn't load): a neutral diamond in the same box */
+.buff-icon.is-glyph { position: relative; background: color-mix(in srgb, var(--ink-soft) 28%, transparent); }
+.buff-icon.is-glyph::after { content: ""; position: absolute; inset: 30%; background: var(--ink-soft); transform: rotate(45deg); border-radius: 2px; }
+/* a buff with a pop-up: the help cursor, a ring on keyboard focus */
+.has-buff-tip { cursor: help; }
+.has-buff-tip:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+.buff-tip { position: fixed; z-index: 1000; max-width: min(340px, calc(100vw - 16px)); margin: 0; padding: 8px 11px;
+  border: 1px solid var(--line); border-radius: 10px; background: rgb(var(--panel-rgb)); color: var(--ink); box-shadow: var(--shadow);
+  font-size: 0.82rem; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; pointer-events: none; }
+.buff-tip p { margin: 0; }
+.buff-tip p + p { margin-top: 4px; }
+.buff-tip-title { display: block; margin-bottom: 4px; font-weight: 700; }
+.buff-tip-note { color: var(--ink-soft); }
+/* where the site shows buffs: the run viewer's buff line (proof-viewer.js) and Battle History's team buffs (app.js) */
+.lb-buff-name.has-buff-tip { display: inline-flex; align-items: center; vertical-align: middle; }
+.lb-buff-name.has-buff-tip .buff-label-name { text-decoration: underline dotted; text-underline-offset: 3px; }
+.lineup-chip > .buff-icon { align-self: center; margin-right: 0; }

@@ -99,16 +99,33 @@
     const breaks = (details.breaks || []).filter((b) => Number.isInteger(b.breaks));
     const breakTotal = breaks.reduce((sum, b) => sum + b.breaks, 0);
     const breakText = breaks.length > 1 ? `${number(breakTotal)} (${breaks.map((b) => `${b.name || "Boss"} ${number(b.breaks)}`).join(" · ")})` : number(breakTotal);
-    if (!players.length && !buffs.length && !breaks.length) return null;
+    // the boss's effect and arena mechanic that week (the API's fight.weekBuffs: every run on that boss that week had them)
+    const weekBuffs = ["effect", "mechanic"].filter((kind) => details.fight?.weekBuffs?.[kind]?.name)
+      .map((kind) => ({ kind, ...details.fight.weekBuffs[kind] }));
+    if (!players.length && !buffs.length && !breaks.length && !weekBuffs.length) return null;
+    // an Interlink buff: its icon and name, the game's full text on hover or a tap (buff-info.js); other modes' buffs (and
+    // a page without buff-info.js): the name, the text on hover. A list without the fight (the API leaves it out for some
+    // runs) is Interlink when its buffs are: the API sends a buff's text only for Interlink, and the names are the game's.
+    const interlink = details.fight ? details.fight.mode === "interlink"
+      : buffs.some((b) => b.desc || window.AniilogsBuffs?.kind(b.name));
+    const buffInfo = interlink ? window.AniilogsBuffs : null;
+    const buffName = (name, { level = null, kind = null, desc = "", note = "" } = {}) => (buffInfo
+      ? buffInfo.label(name, { level, kind, desc, note, className: "lb-buff-name" })
+      : el("span", { class: desc ? "lb-buff-name has-desc" : "lb-buff-name", title: desc || null, text: `${name}${level ? ` Lv ${level}` : ""}` }));
+    const WEEK_NOTES = { effect: "This boss's effect that week.", mechanic: "This boss's arena mechanic that week." };
     // the Avg DPS column only when the API says (an older API, or a board row's lineup, has none: the row's table shows it)
     const dps = players.some((p) => Object.hasOwn(p, "avgDps"));
     const cell = (label, ...children) => el("div", { class: "lb-party-cell", "data-label": label }, el("span", { class: "lb-party-value" }, ...children));
     const summary = [
       teamDps ? el("span", { class: "lb-party-sum" }, el("span", { class: "lb-party-sum-label", text: "Team avg DPS" }), ` ${number(teamDps)}`) : null,
-      // each buff with its full description on hover (Interlink: the game's text)
+      // each buff with its full description on hover or a tap (Interlink: the game's text, with its icon)
       buffs.length ? el("span", { class: "lb-party-sum lb-party-buffs" }, el("span", { class: "lb-party-sum-label", text: "Buffs" }), " ",
-        buffs.flatMap((b, index) => [index ? " · " : null, el("span", { class: b.desc ? "lb-buff-name has-desc" : "lb-buff-name", title: b.desc || null,
-          text: `${b.name}${b.level ? ` Lv ${b.level}` : ""}` })]).filter(Boolean)) : null,
+        buffs.flatMap((b, index) => [index ? " · " : null, buffName(b.name, { level: Number.isInteger(b.level) ? b.level : null, desc: b.desc || "",
+          note: "Picked by the team on the Party screen." })]).filter(Boolean)) : null,
+      // then the week's effect and mechanic, each under its own label
+      ...weekBuffs.map((buff) => el("span", { class: "lb-party-sum lb-party-buffs" },
+        el("span", { class: "lb-party-sum-label", text: buff.kind === "effect" ? "Effect" : "Mechanic" }), " ",
+        buffName(buff.name, { kind: buff.kind, desc: buff.desc || buff.short || "", note: WEEK_NOTES[buff.kind] }))),
       breaks.length ? el("span", { class: "lb-party-sum lb-party-breaks", title: "How many times the boss was broken, as the AniiLogs app saw it" },
         el("span", { class: "lb-party-sum-label", text: "Breaks" }), ` ${breakText}`) : null,
     ].filter(Boolean);
