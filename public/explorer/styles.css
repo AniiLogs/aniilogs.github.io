@@ -8879,6 +8879,7 @@ select option:hover {
 
 .catalog-showcase-button,
 .catalog-model-button,
+.catalog-model-exit-button,
 .catalog-hide-artwork-button,
 .catalog-showcase-variant-select {
   border: 1px solid var(--accent-2);
@@ -9270,6 +9271,51 @@ body.aniilog-model-mode .catalog-aniilog-record.is-model-view > .catalog-model-v
    getting animation frames) until the viewer reports ready; the aLogs loader sits in front. */
 .catalog-model-viewer[data-state="loading"] > .catalog-model-frame {
   opacity: 0;
+}
+
+/* The way back from View Model: the top bar's first item, just right of the Aniimo list, then the Aniimo's name
+   (which otherwise floats over the bar); only while the model is shown. On phones the menus take the bar's second row. */
+.catalog-model-exit-button,
+.catalog-model-title {
+  display: none;
+}
+
+body.aniilog-model-mode .catalog-heading > .catalog-model-exit-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0;
+  white-space: nowrap;
+}
+
+body.aniilog-model-mode .catalog-heading > .catalog-model-title {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 auto 0 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: clamp(1.1rem, 2vw, 1.55rem);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.78);
+  white-space: nowrap;
+}
+
+body.aniilog-model-mode .catalog-panel .catalog-aniilog-record.is-showcase.is-model-view > .catalog-identity {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  body.aniilog-model-mode .catalog-heading > .catalog-model-exit-button {
+    min-height: 34px;
+    padding: 0 0.75rem;
+    font-size: 0.78rem;
+  }
+
+  body.aniilog-model-mode .catalog-heading > .catalog-model-title {
+    font-size: 1.05rem;
+  }
 }
 
 /* The model's menus share one header row with the buttons, like the artwork
@@ -15845,6 +15891,21 @@ body.aniilog-model-mode .catalog-mobile-sticky-aniilog .afp-forms {
   white-space: nowrap;
 }
 
+/* View Model's open lists show every name whole (an Umbral form's "<name> · <form> · Umbral" is long); the closed
+   button still shortens it with "…". */
+.catalog-model-controls .catalog-artwork-select-option .catalog-artwork-select-label {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* the closed button's suffix (" · Umbral") always shows, right after the name (its own leading space instead of
+   the gap); the name before it takes the "…" */
+.catalog-artwork-select-suffix {
+  flex: none;
+  margin-left: -8px;
+  white-space: pre;
+}
+
 .catalog-artwork-select-icon {
   flex: none;
   width: 24px;
@@ -15863,5 +15924,14 @@ body.aniilog-model-mode .catalog-mobile-sticky-aniilog .afp-forms {
   .catalog-artwork-select-button .catalog-artwork-select-icon {
     width: 18px;
     height: 18px;
+  }
+
+  .catalog-artwork-select-button .catalog-artwork-select-suffix {
+    margin-left: -5px;
+  }
+
+  /* a narrow closed button with a suffix drops the head, so "Umbral" fits even four menus to a row */
+  .catalog-artwork-select-button:has(.catalog-artwork-select-suffix) .catalog-artwork-select-icon {
+    display: none;
   }
 }

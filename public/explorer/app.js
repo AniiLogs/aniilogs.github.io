@@ -673,6 +673,8 @@ const state = {
   aniilogModelMode: false,
   aniilogModelAppearance: {},
   aniilogModelOutfit: {},
+  // View Model: forms shown as their Umbral form (form_id -> true). Umbral is a form, not a rarity.
+  aniilogModelUmbral: {},
   aniilogModelGender: "",
   aniilogModelMotion: "",
   aniilogFilterSectionsOpen: new Set(["classes"]),
@@ -10539,7 +10541,7 @@ function renderCatalogPreview(options = {}) {
         wrapper.setAttribute("aria-expanded", "false");
       };
       // an option with an icon (the Form menus: each form's head) shows it beside its name, in the list and once chosen
-      const fill = (target, option) => {
+      const fill = (target, option, closed = false) => {
         target.replaceChildren();
         if (option.icon) {
           const head = makeIcon("catalog-artwork-select-icon", option.icon);
@@ -10551,9 +10553,18 @@ function renderCatalogPreview(options = {}) {
         name.className = "catalog-artwork-select-label";
         name.textContent = option.label;
         target.append(name);
+        // An option's suffix (an Umbral form's " · Umbral") never shortens on the closed button: only the part
+        // before it gets the "…". The open list shows the whole label as one name.
+        if (closed && option.suffix && option.label.endsWith(option.suffix)) {
+          name.textContent = option.label.slice(0, -option.suffix.length);
+          const suffix = document.createElement("span");
+          suffix.className = "catalog-artwork-select-suffix";
+          suffix.textContent = option.suffix;
+          target.append(suffix);
+        }
       };
       const choose = (option) => {
-        fill(button, option);
+        fill(button, option, true);
         close();
         onChange(option.value);
       };
@@ -10567,7 +10578,7 @@ function renderCatalogPreview(options = {}) {
         item.setAttribute("aria-selected", String(String(option.value) === String(value)));
         item.addEventListener("click", () => choose(option));
         menu.append(item);
-        if (String(option.value) === String(value)) fill(button, option);
+        if (String(option.value) === String(value)) fill(button, option, true);
       });
       button.addEventListener("click", () => {
         if (disabled) return;
@@ -10645,12 +10656,34 @@ function renderCatalogPreview(options = {}) {
         return field;
       };
       const modelVariants = variants.filter((candidate) => viewModelAppearances(candidate).length);
+      // Umbral counts as a form, not a rarity: a form with -umbral looks gets its own "<name> · <form> · Umbral"
+      // entry right after it (the name and form as the page shows them), whose Rarity / appearance menu holds only
+      // those looks (and the form's own entry only the others).
+      const formOptions = modelVariants.flatMap((candidate) => {
+        const label = candidate.form_label || candidate.form_name || "Variant";
+        const option = { value: candidate.id, label, icon: candidate.icon };
+        const umbralLabel = [candidate.name, label, "Umbral"].filter(Boolean).join(" · ");
+        return viewModelHasUmbral(viewModelAppearances(candidate))
+          ? [option, { value: `${candidate.id}${VIEW_MODEL_UMBRAL_OPTION}`, label: umbralLabel, suffix: " · Umbral", icon: candidate.icon }]
+          : [option];
+      });
       addModelMenu("Form", createArtworkSelect({
         label: "Choose Aniimo form for the 3D model",
-        value: selected.id,
-        disabled: modelVariants.length < 2,
-        options: modelVariants.map((candidate) => ({ value: candidate.id, label: candidate.form_label || candidate.form_name || "Variant", icon: candidate.icon })),
-        onChange: (value) => { state.catalogSelection.aniilog = value; renderCatalogPreview(); },
+        value: `${selected.id}${viewModelIsUmbral(selected, modelAppearances) ? VIEW_MODEL_UMBRAL_OPTION : ""}`,
+        disabled: formOptions.length < 2,
+        options: formOptions,
+        onChange: (value) => {
+          const umbral = value.endsWith(VIEW_MODEL_UMBRAL_OPTION);
+          const id = umbral ? value.slice(0, -VIEW_MODEL_UMBRAL_OPTION.length) : value;
+          const formKey = String(modelVariants.find((candidate) => candidate.id === id)?.form_id ?? "");
+          if (formKey) {
+            state.aniilogModelUmbral[formKey] = umbral;
+            // The Umbral form opens on its plain Umbral look.
+            if (umbral) state.aniilogModelAppearance[formKey] = "common-umbral";
+          }
+          state.catalogSelection.aniilog = id;
+          renderCatalogPreview();
+        },
       }));
       const modelOutfits = viewModelOutfits(selected);
       if (modelOutfits) {
@@ -10696,8 +10729,8 @@ function renderCatalogPreview(options = {}) {
       } else addModelMenu("Rarity / appearance", createArtworkSelect({
         label: "Choose the 3D model's appearance",
         value: viewModelAppearanceFor(selected, modelAppearances),
-        disabled: modelAppearances.length < 2,
-        options: modelAppearances.map(([value, label]) => ({ value, label })),
+        disabled: viewModelFormLooks(selected, modelAppearances).length < 2,
+        options: viewModelFormLooks(selected, modelAppearances).map(([value, label]) => ({ value, label: viewModelLookLabel(value, label) })),
         onChange: (value) => {
           state.aniilogModelAppearance[String(selected.form_id || "")] = value;
           renderCatalogPreview();
@@ -10724,7 +10757,20 @@ function renderCatalogPreview(options = {}) {
           els.catalogPanel.querySelector(".catalog-model-viewer")?.control({ motion: value });
         });
       };
-      els.catalogPanel.querySelector(".catalog-heading")?.append(modelControls);
+      const heading = els.catalogPanel.querySelector(".catalog-heading");
+      heading?.append(modelControls);
+      // The form header (with its View Model button) is hidden while the model is shown, so the top bar carries
+      // the way back at its left end, then the Aniimo's name (in the bar's own row, so neither can sit on the
+      // menus); CSS shows both only in View Model mode.
+      const modelExit = document.createElement("button");
+      modelExit.type = "button";
+      modelExit.className = "catalog-model-exit-button";
+      modelExit.textContent = "Back to Aniilog UI";
+      modelExit.addEventListener("click", () => setAniilogModelMode(false));
+      const modelTitle = document.createElement("span");
+      modelTitle.className = "catalog-model-title";
+      modelTitle.textContent = selected.name || "";
+      heading?.prepend(modelExit, modelTitle);
     }
     setAniilogShowcaseMode(state.aniilogShowcaseMode);
     setAniilogModelMode(state.aniilogModelMode);
@@ -10844,6 +10890,27 @@ function viewModelAppearances(entry) {
   return Array.isArray(list) ? list : [];
 }
 
+// Umbral looks (common-umbral, style-NN-umbral) belong to the form's Umbral form, which the Form menu lists on its own.
+const VIEW_MODEL_UMBRAL_OPTION = "~umbral";
+const isUmbralLook = (value) => /(?:^|-)umbral$/u.test(String(value));
+const viewModelHasUmbral = (appearances) => appearances.some(([value]) => isUmbralLook(value));
+
+function viewModelIsUmbral(entry, appearances = viewModelAppearances(entry)) {
+  return Boolean(state.aniilogModelUmbral[String(entry?.form_id ?? "")]) && viewModelHasUmbral(appearances);
+}
+
+// The looks the Rarity / appearance menu offers for the form as picked: its Umbral looks or all the others.
+function viewModelFormLooks(entry, appearances = viewModelAppearances(entry)) {
+  const umbral = viewModelIsUmbral(entry, appearances);
+  return appearances.filter(([value]) => isUmbralLook(value) === umbral);
+}
+
+// Inside the Umbral form the menu drops the "Umbral · " prefix (the form already says it): Common, Sparkling Prototype, ...
+function viewModelLookLabel(value, label) {
+  if (!isUmbralLook(value)) return label;
+  return value === "common-umbral" ? "Common" : String(label).replace(/^Umbral · /u, "");
+}
+
 const VIEW_MODEL_OUTFIT_SLOTS = ["colour", "wings", "headwear", "body"];
 
 // The outfit menus of a form whose look is picked per slot, or null (always null for a Developer Mode model).
@@ -10874,12 +10941,14 @@ function viewModelAppearanceFor(entry, appearances = viewModelAppearances(entry)
     if (!outfit.sparkling && VIEW_MODEL_OUTFIT_SLOTS.every((slot, i) => ids[i] === outfits[slot][0][0])) return "common";
     return `o${ids.join("-")}${outfit.sparkling ? "-f" : ""}`;
   }
+  const looks = viewModelFormLooks(entry, appearances);
   const wanted = state.aniilogModelAppearance[formId];
-  if (appearances.some(([value]) => value === wanted)) return wanted;
+  if (looks.some(([value]) => value === wanted)) return wanted;
+  if (viewModelIsUmbral(entry, appearances)) return looks.some(([value]) => value === "common-umbral") ? "common-umbral" : looks[0][0];
   // Start from the appearance the artwork shows when the model has it.
   const artwork = /^sparkling-(\d\d)$/u.exec(String(state.aniilogAppearanceSelection[formId] ?? entry?.showcase_media?.id ?? ""));
   const fromArtwork = artwork ? `style-${artwork[1]}` : "common";
-  return appearances.some(([value]) => value === fromArtwork) ? fromArtwork : appearances[0]?.[0] ?? "common";
+  return looks.some(([value]) => value === fromArtwork) ? fromArtwork : looks[0]?.[0] ?? "common";
 }
 
 // The 3D viewer's loading stages, in order, with the percentage each one ends at, for a viewer that
@@ -11047,6 +11116,8 @@ function setAniilogModelMode(enabled) {
   document.querySelector(".catalog-mobile-sticky-identity")?.classList.toggle("is-showcase", on || showcase);
   if (record && on) record.setAttribute("aria-label", "Aniimo 3D model");
   applyArtworkHidden();
+  // The form header is hidden in View Model and shown again on exit: the phones' pinned copy of it follows.
+  scheduleMobileCatalogStickyIdentity();
 }
 
 function removeMobileCatalogStickyIdentity() {
@@ -11068,7 +11139,10 @@ function syncMobileCatalogStickyIdentity() {
   }
   const identityRect = identity.getBoundingClientRect();
   const recordRect = identity.closest(recordSelector)?.getBoundingClientRect();
-  const isStuck = identityRect.top <= 0
+  // A header that isn't drawn (View Model hides it; its name sits in the top bar) has a 0x0 box at the top, which
+  // is not "scrolled past": a copy made then would keep View Model's buttons and show up over the page on exit.
+  const isStuck = (identityRect.width > 0 || identityRect.height > 0)
+    && identityRect.top <= 0
     && Boolean(recordRect && recordRect.bottom > identityRect.height + 1);
   if (!isStuck) {
     removeMobileCatalogStickyIdentity();
