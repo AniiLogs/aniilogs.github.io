@@ -447,6 +447,60 @@ function interlinkWeek(week, { publicId, runsOpen }) {
   item.append(details);
   return item;
 }
+// The Interlink Rating (WIP, the owner's point system, 2 Dec; leaderboard.js has the full board): this player's season
+// Rating, place, best main and each fight's Rating and Parse, at the top of the Interlink card. Nothing when they have
+// none. publicId: the public profile shown; none: your own (the row the API marks own).
+const RATING_PARSE_TIERS = Object.freeze([[100, "gold"], [99, "pink"], [95, "orange"], [75, "purple"], [50, "blue"], [25, "green"], [0, "grey"]]);
+let ratingRequest = 0;
+async function renderRating({ publicId = null } = {}) {
+  const request = ++ratingRequest;
+  const body = overviewBody("interlink");
+  body.querySelector(".profile-rating")?.remove();
+  let data = null;
+  try {
+    const response = await apiFetch("/leaderboard/interlink/rating");
+    data = response.ok ? await response.json() : null;
+  } catch {
+    data = null;
+  }
+  if (request !== ratingRequest || !data) return;
+  const entry = (data.standings || []).find((row) => (publicId ? row.profileId === publicId : row.own));
+  if (!entry) return;
+  const one = (value) => (Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const tier = (parse) => (Number.isFinite(parse) ? RATING_PARSE_TIERS.find(([floor]) => parse >= floor)[1] : "none");
+  const box = element("div", "profile-rating");
+  const head = element("div", "profile-rating-head");
+  const title = element("a", "profile-rating-title", "Rating");
+  title.href = `/leaderboard/?mode=interlink&kind=interlink_rating${data.season != null ? `&season=${encodeURIComponent(data.season)}` : ""}`;
+  title.title = "Open the Rating board";
+  const wip = element("span", "profile-rating-wip", "WIP");
+  const figure = element("span", "profile-rating-figure");
+  figure.append(element("strong", "", one(entry.rating)),
+    element("small", "", `#${entry.rank} of ${(data.standings || []).length}${entry.mains?.[0] ? ` · best main ${entry.mains[0].name}` : ""}`));
+  head.append(title, wip, figure);
+  const list = element("ul", "profile-rating-fights");
+  for (const fight of entry.fights || []) {
+    const item = element("li");
+    const what = element("span", "profile-rating-fight");
+    what.append(element("span", "", fight.boss?.name || "Boss"),
+      element("small", "", [fight.main, fight.partySize ? (fight.partySize === 4 ? "full team" : `team of ${fight.partySize}`) : ""].filter(Boolean).join(" · ")));
+    const parse = element("span", `profile-rating-parse is-${tier(fight.parse)}`, Number.isFinite(fight.parse) ? String(fight.parse) : "–");
+    parse.title = Number.isFinite(fight.parse) ? `Parse ${fight.parse}: beat ${fight.parse}% of ${fight.players} players with this main`
+      : `No Parse yet: ${fight.players} of ${data.pool} players with this main`;
+    const score = element("b", "", one(fight.rating));
+    const right = element("span", "profile-rating-score");
+    right.append(parse, score);
+    item.append(what, right);
+    list.append(item);
+  }
+  const note = element("p", "profile-rating-note");
+  const guide = element("a", "", "How the Rating works");
+  guide.href = "/guides/?guide=rating";
+  note.append(`Work in progress: ${entry.played} of ${data.fights} fights this season. `, guide);
+  box.append(head, list, note);
+  body.prepend(box);
+}
+
 function renderInterlink(boards, { publicId = null, runsOpen = false } = {}) {
   const body = overviewBody("interlink");
   // an API from before the season parts: its season standing alone
@@ -992,6 +1046,7 @@ async function loadProfileOverview(publicId = "") {
     if (overview.leaderboards) {
       renderInterlink(overview.leaderboards, { publicId,
         runsOpen: !publicId || (Array.isArray(overview.parts) && overview.parts.includes("history")) });
+      void renderRating({ publicId });
       renderSim(overview.leaderboards);
       renderEggHeist(overview.leaderboards);
     }

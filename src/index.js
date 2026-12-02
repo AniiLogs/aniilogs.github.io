@@ -3,6 +3,7 @@ import { commentsApi, commentsPath } from "./comments.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
+import { interlinkRating, RATING_POOL, RATING_STEP } from "./interlink-rating.js";
 import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
 // A stored Interlink buff's name: the current name of the id the app matched, else the name it sent
 function interlinkBuffName(buff) {
@@ -7532,35 +7533,10 @@ function unlinkedOfRun(run, shown, members = new Set(), uids = new Set()) {
 // internal: the week's answer as an object, not a response (placement links read the board through it); null when the
 // boards aren't open to everyone
 // ---------------------------------------------------------------- Per Aniimo board (Interlink)
-// The owner, 29 Nov: per-Aniimo Avg DPS boards for Interlink, with each row's boss, buffs and team comp. A player's run
-// counts under their main Aniimo only (the lead on the Party screen; the picture's reading when a staff viewer stored
-// one, lineupWithLeads), his choice: their Avg DPS is the game's Battle Data figure for their whole team, so the board
-// is "the best players whose main was X", not X's own damage. One row per player: their best Avg DPS with that main
-// (every run, every copy credited to them, as the Per Boss boards credit them), ties sharing a place. A main that isn't
-// an Aniimo's name (a nickname the picture never settled) is on no board. Each row: the run's boss and week, the buffs
-// the party picked, the week's fixed buffs on that boss (INTERLINK_WEEK_BUFFS), every player's main (seat order) and the
-// player's own team. ?aniimo= (a species name; none: only the list of mains), ?cycle=, ?boss=, ?party=1-4, ?server=,
-// ?unlinked=1. The list of mains (with how many players each) always comes back, for the board's picker.
-const PER_ANIIMO_LIMIT = 200;
-async function interlinkAniimoBoard(request, env) {
-  const account = await leaderboardAccount(request, env);
-  if (!leaderboardAllowed(account, env)) return gatedResponse(account);
-  const params = new URL(request.url).searchParams;
-  const list = await interlinkCycles(env);
+// Every credited Interlink run with its lineup and the player's seat on it (each card's Avg DPS, else its name): the
+// runs the Per Aniimo board and the Rating (interlinkRating) rank. filters: { cycle, boss, party, server, unlinked }.
+async function interlinkMainRuns(env, list, { cycle = null, boss = null, party = null, server = null, unlinked = false } = {}) {
   const fold = (value) => String(value ?? "").trim().toLowerCase();
-  const asked = fold(params.get("aniimo")).slice(0, 40);
-  const cycle = /^\d{1,12}$/u.test(params.get("cycle") || "") ? params.get("cycle") : null;
-  const boss = /^\d{1,12}$/u.test(params.get("boss") || "") ? params.get("boss") : null;
-  const party = /^[1-4]$/u.test(params.get("party") || "") ? Number(params.get("party")) : null;
-  const server = String(params.get("server") || "").trim().slice(0, 40) || null;
-  const unlinked = params.get("unlinked") === "1";
-  // ?rank=damage (the owner, 29 Nov, in place of kill time, which skewed the board): the player's total damage, their
-  // Avg DPS x the fight's time on the result screen. Checked against the result screen's own "Total Damage Dealt" on
-  // 133 real results: within 1% on 132 (fast clears read up to ~0.9% high: the screen shows whole seconds)
-  // damageShare on every row (the owner, 29 Nov: a figure shown on every run, not a ranking): the player's share of
-  // their team's damage, their Avg DPS / the team's (same fight, same time; the team's figure is the sum of the cards'
-  // on 96 of 97 real runs)
-  const rankBy = params.get("rank") === "damage" ? "damage" : "dps";
   const index = await aniimoIndexOf(env);
   const species = new Map();                                   // folded name -> { name, icon } (the basic form's art first)
   for (const form of index?.forms || []) {
@@ -7612,6 +7588,39 @@ async function interlinkAniimoBoard(request, env) {
     const byName = name ? lineup.filter((seat) => !seat.ai && seat.name && nameSkeleton(seat.name) === nameSkeleton(name)) : [];
     return byName.length === 1 ? byName[0] : null;
   };
+  return { species, rows, extras, copiesOf, lineupOf, seatOf, fold };
+}
+
+// The owner, 29 Nov: per-Aniimo Avg DPS boards for Interlink, with each row's boss, buffs and team comp. A player's run
+// counts under their main Aniimo only (the lead on the Party screen; the picture's reading when a staff viewer stored
+// one, lineupWithLeads), his choice: their Avg DPS is the game's Battle Data figure for their whole team, so the board
+// is "the best players whose main was X", not X's own damage. One row per player: their best Avg DPS with that main
+// (every run, every copy credited to them, as the Per Boss boards credit them), ties sharing a place. A main that isn't
+// an Aniimo's name (a nickname the picture never settled) is on no board. Each row: the run's boss and week, the buffs
+// the party picked, the week's fixed buffs on that boss (INTERLINK_WEEK_BUFFS), every player's main (seat order) and the
+// player's own team. ?aniimo= (a species name; none: only the list of mains), ?cycle=, ?boss=, ?party=1-4, ?server=,
+// ?unlinked=1. The list of mains (with how many players each) always comes back, for the board's picker.
+const PER_ANIIMO_LIMIT = 200;
+async function interlinkAniimoBoard(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!leaderboardAllowed(account, env)) return gatedResponse(account);
+  const params = new URL(request.url).searchParams;
+  const list = await interlinkCycles(env);
+  const fold = (value) => String(value ?? "").trim().toLowerCase();
+  const asked = fold(params.get("aniimo")).slice(0, 40);
+  const cycle = /^\d{1,12}$/u.test(params.get("cycle") || "") ? params.get("cycle") : null;
+  const boss = /^\d{1,12}$/u.test(params.get("boss") || "") ? params.get("boss") : null;
+  const party = /^[1-4]$/u.test(params.get("party") || "") ? Number(params.get("party")) : null;
+  const server = String(params.get("server") || "").trim().slice(0, 40) || null;
+  const unlinked = params.get("unlinked") === "1";
+  // ?rank=damage (the owner, 29 Nov, in place of kill time, which skewed the board): the player's total damage, their
+  // Avg DPS x the fight's time on the result screen. Checked against the result screen's own "Total Damage Dealt" on
+  // 133 real results: within 1% on 132 (fast clears read up to ~0.9% high: the screen shows whole seconds)
+  // damageShare on every row (the owner, 29 Nov: a figure shown on every run, not a ranking): the player's share of
+  // their team's damage, their Avg DPS / the team's (same fight, same time; the team's figure is the sum of the cards'
+  // on 96 of 97 real runs)
+  const rankBy = params.get("rank") === "damage" ? "damage" : "dps";
+  const { species, rows, extras, copiesOf, lineupOf, seatOf } = await interlinkMainRuns(env, list, { cycle, boss, party, server, unlinked });
   for (const row of rows) {
     const time = Number(row.timeS);
     if (Number.isFinite(time) && time > 0) row.totalDamage = Math.round(Number(row.avgDps) * time);
@@ -7725,6 +7734,61 @@ async function interlinkAniimoBoard(request, env) {
           runs: runsOf.get(key),
         };
       }),
+    updatedAt: Math.floor(Date.now() / 1000),
+  });
+}
+
+// The Interlink Rating (WIP, the owner's point system, 2 Dec; src/interlink-rating.js, explained on the Guides page):
+// every player's season Rating from the runs the Per Aniimo board uses, ranked. ?season= (default: the current week's),
+// ?server=, ?unlinked=1. Each row: the season Rating, every main's Rating, and the best Rating and Parse on each fight.
+async function interlinkRatingBoard(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!leaderboardAllowed(account, env)) return gatedResponse(account);
+  const params = new URL(request.url).searchParams;
+  const list = await interlinkCycles(env);
+  const seasons = interlinkSeasons(list);
+  const asked = params.get("season");
+  const season = asked !== null && seasons.some((one) => String(one.season) === asked) ? Number(asked) : currentInterlinkCycle(list)?.season ?? null;
+  const server = String(params.get("server") || "").trim().slice(0, 40) || null;
+  const unlinked = params.get("unlinked") === "1";
+  const inSeason = new Set(list.filter((cycle) => cycle.season === season).map((cycle) => cycle.id));
+  const { species, rows, seatOf, fold } = await interlinkMainRuns(env, list, { server, unlinked });
+  const runs = [];
+  for (const row of rows) {
+    if (!inSeason.has(String(row.cycle))) continue;
+    const seat = seatOf(row);
+    const main = seat && species.get(fold(seat.aniimo));
+    if (main) runs.push({ who: row.discordId, cycle: String(row.cycle), bossId: String(row.bossId), partySize: row.partySize, main: main.name, avgDps: Number(row.avgDps), row });
+  }
+  const result = interlinkRating(runs);
+  const iconOf = (name) => species.get(fold(name))?.icon || null;
+  const players = result.players.map((player) => {
+    const any = player.fights[0].run.row;
+    const fights = player.fights.map((fight) => {
+      const week = interlinkCycle(list, fight.run.cycle);
+      const slot = week ? week.bosses.findIndex((one) => one.id === fight.run.bossId) : -1;
+      return {
+        cycle: fight.run.cycle, week: week ? { start: week.start, end: week.end } : null, slot,
+        boss: { id: fight.run.bossId, name: interlinkBossName(list, fight.run.bossId, fight.run.row.bossName, fight.run.cycle) },
+        main: fight.main, mainIcon: iconOf(fight.main), partySize: fight.partySize, rating: fight.rating, parse: fight.parse,
+        players: fight.players, avgDps: fight.avgDps, submissionId: fight.run.row.runId,
+      };
+    }).sort((a, b) => (a.week?.start ?? 0) - (b.week?.start ?? 0) || a.slot - b.slot);
+    return {
+      discordId: player.who, firstAt: Math.min(...player.fights.map((fight) => fight.run.row.firstAt || 0)),
+      player: any.player || "Pathfinder", ...(any.profileId ? { profileId: any.profileId } : {}),
+      ...(String(player.who).startsWith("name:") ? { unclaimed: true } : {}),
+      rating: player.rating, played: fights.length,
+      mains: player.mains.map((main) => ({ name: main.main, icon: iconOf(main.main), rating: main.rating, fights: main.fights })),
+      fights,
+    };
+  });
+  const standings = placed(players, (a, b) => b.rating - a.rating).map(({ discordId, firstAt, ...row }) => ({
+    ...row, ...(account && discordId === account.discordId ? { own: true } : {}),
+  }));
+  return json({
+    wip: true, season, seasons: seasons.map(({ season: id, label }) => ({ season: id, label })),
+    fights: result.fights, pool: RATING_POOL, step: RATING_STEP, server, unlinked, standings,
     updatedAt: Math.floor(Date.now() / 1000),
   });
 }
@@ -9079,6 +9143,7 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/entries" && request.method === "GET") return reusedBriefly(await leaderboardEntries(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink" && request.method === "GET") return reusedBriefly(await interlinkBoards(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink/aniimo" && request.method === "GET") return reusedBriefly(await interlinkAniimoBoard(request, env), url);
+  if (url.pathname === "/api/leaderboard/interlink/rating" && request.method === "GET") return reusedBriefly(await interlinkRatingBoard(request, env), url);
   if (url.pathname === "/api/links" && request.method === "POST") return placementLinks.create(request, env);
   const glyphPackMatch = url.pathname.match(/^\/api\/admin\/card-glyphs\/([0-9a-f]{4})$/u);
   if (glyphPackMatch && request.method === "PUT") return putGlyphPack(request, env, glyphPackMatch[1]);

@@ -16,6 +16,8 @@
       { kind: "interlink_ladder", label: "Season Ladder", custom: "season", sorts: [], fields: [] },
       // Per Aniimo: each player's best Avg DPS with that Aniimo as their main (the owner, 29 Nov)
       { kind: "interlink_aniimo", label: "Per Aniimo", custom: "aniimo", sorts: [], fields: [] },
+      // Rating (WIP, the owner's point system, 2 Dec; the Guides page explains it): each player's season Rating
+      { kind: "interlink_rating", label: "Rating", custom: "rating", wip: true, sorts: [], fields: [] },
     ],
     sim: [
       // one board per trial and difficulty, read from the Victory screen ("Battle time 00:08:22 Training of Water - Hard")
@@ -266,6 +268,10 @@
       if (state.players) params.set("players", state.players);
       return params;
     }
+    if (board().custom === "rating") {
+      if (state.season) params.set("season", state.season);
+      return params;
+    }
     if (board().custom === "season") {
       if (state.season) params.set("season", state.season);
       if (state.split) params.set("split", state.split);
@@ -357,9 +363,8 @@
       els.boardTabs.hidden = false;
     } else els.boardTabs.replaceChildren(...BOARDS[state.mode].map((item) => el("button", {
       type: "button", role: "tab", "aria-selected": String(item.kind === state.kind), "data-kind": item.kind,
-      text: item.label,
       onclick: () => pickBoard(item.kind),
-    })));
+    }, item.label, item.wip ? el("span", { class: "lb-wip", text: "WIP" }) : null)));
     if (state.mode !== "eggheist") els.boardTabs.hidden = BOARDS[state.mode].length < 2;
     const custom = board().custom;
     els.filters.hidden = Boolean(custom);
@@ -1362,6 +1367,73 @@
     renderPerBoss(topData, lastData);
   }
 
+  // ---------------------------------------------------------------- Rating (WIP)
+  // The planned point system (the owner, 2 Dec; /guides/?guide=rating explains it, src/interlink-rating.js works it out):
+  // each player's season Rating, their mains, and their best Rating and Parse on each fight of the season. A fight's
+  // chip is coloured by its Parse (a dash until 10 players used that main there) and opens that run.
+  const PARSE_TIERS = Object.freeze([[100, "gold"], [99, "pink"], [95, "orange"], [75, "purple"], [50, "blue"], [25, "green"], [0, "grey"]]);
+  const parseTier = (parse) => (Number.isFinite(parse) ? PARSE_TIERS.find(([floor]) => parse >= floor)[1] : "none");
+  const rating1 = (value) => (Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  async function loadRating(requestId) {
+    const ask = new URLSearchParams();
+    if (state.season) ask.set("season", state.season);
+    if (state.server) ask.set("server", state.server);
+    if (state.unlinked) ask.set("unlinked", "1");
+    const response = await apiFetch(`/leaderboard/interlink/rating?${ask}`);
+    if (requestId !== state.requestId) return;
+    if (!response.ok) { failed(); return; }
+    const data = await response.json();
+    if (requestId !== state.requestId) return;
+    state.season = data.season == null ? "" : String(data.season);
+    writeUrl();
+    renderRating(data);
+  }
+  function renderRating(data) {
+    showStack();
+    const pick = el("select", { "aria-label": "Season", onchange: (event) => { state.season = event.target.value; void loadEntries(); } },
+      ...[...(data.seasons || [])].reverse().map((season) => el("option", { value: String(season.season), text: season.label || `Season ${season.season}` })));
+    pick.value = String(data.season ?? "");
+    els.interlink.replaceChildren(
+      el("div", { class: "lb-subbar" }, el("label", { class: "lb-split" }, el("span", { text: "Season" }), pick), updatedLine(data.updatedAt)),
+      el("p", { class: "lb-rules lb-rating-rules" },
+        el("span", { class: "lb-wip", text: "WIP" }),
+        el("span", { text: `Work in progress: the numbers and steps may still change. Each run is compared with players who used the same main on that fight, week and team size (100 = typical); a main's Rating is spread over all ${number(data.fights)} fights of the season, and each extra good main adds a shrinking share.` }),
+        el("a", { href: "/guides/?guide=rating", text: "How the Rating works" })));
+    els.head.replaceChildren(el("tr", {}, ["#", "Player", "Rating ▼", "Best main", "Mains", "Fights", "Each fight (Parse)"]
+      .map((text, index) => el("th", { scope: "col", class: index === 4 ? "lb-hide-sm" : null, text }))));
+    const fightTitle = (fight) => [
+      `${fight.boss?.name || "Boss"} · ${fight.week ? `${shortDate(fight.week.start)} – ${shortDate(fight.week.end)}` : `Week ${fight.cycle}`}`,
+      `${fight.main}${fight.partySize ? ` · team of ${fight.partySize}` : ""}`,
+      `Rating ${rating1(fight.rating)} · Avg DPS ${number(fight.avgDps)}`,
+      Number.isFinite(fight.parse) ? `Parse ${fight.parse}: beat ${fight.parse}% of ${number(fight.players)} players with this main` : `No Parse yet: ${number(fight.players)} of ${number(data.pool)} players with this main`,
+      "Click to open the run",
+    ].join("\n");
+    const rows = (data.standings || []).map((entry) => {
+      const best = entry.mains?.[0];
+      return el("tr", { class: entry.own ? "is-own lb-rating-row" : "lb-rating-row" },
+        el("td", { class: "lb-rank", text: String(entry.rank) }),
+        el("td", { class: "lb-player" }, playerName(entry)),
+        el("td", { class: "lb-dps is-ranked lb-rating" }, el("span", { text: rating1(entry.rating) })),
+        el("td", {}, best ? el("span", { class: "lb-aniimo-name" }, aniimoIcon(best.name, best.icon), el("b", { text: best.name }),
+          el("small", { class: "lb-sub", text: rating1(best.rating) })) : "—"),
+        el("td", { class: "lb-hide-sm" }, el("span", { class: "lb-party-icons" }, ...(entry.mains || []).slice(0, 10).map((main) => {
+          const icon = aniimoIcon(main.name, main.icon, "lb-aniimo-icon is-small");
+          icon.title = `${main.name}: ${rating1(main.rating)} (${number(main.fights)} fight${main.fights === 1 ? "" : "s"})`;
+          return icon;
+        }))),
+        el("td", { text: `${number(entry.played)} of ${number(data.fights)} fights` }),
+        el("td", {}, el("span", { class: "lb-parse-list" }, ...(entry.fights || []).map((fight) => el("button", {
+          type: "button", class: `lb-parse is-${parseTier(fight.parse)}`, title: fightTitle(fight),
+          "aria-label": `${fight.boss?.name || "Boss"}: Rating ${rating1(fight.rating)}${Number.isFinite(fight.parse) ? `, Parse ${fight.parse}` : ""}`,
+          text: Number.isFinite(fight.parse) ? String(fight.parse) : "–",
+          onclick: () => { void proofViewer.open(fight.submissionId); },
+        })))));
+    });
+    els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "7", class: "lb-empty", text: "No Interlink runs this season yet." }))]));
+    els.tableWrap.hidden = false;
+    els.summary.textContent = `${number(rows.length)} player${rows.length === 1 ? "" : "s"} · WIP`;
+  }
+
   // ---------------------------------------------------------------- Per Aniimo
   // With no Aniimo picked, the overview (the owner, 29 Nov): one row per Aniimo, ranked by the best Avg DPS of a run it
   // was a main on, across every week and boss; a click opens that Aniimo's details. The details: one Aniimo's board (/api/leaderboard/interlink/aniimo): each player's best Avg DPS on a run where that Aniimo was
@@ -1562,10 +1634,17 @@
   async function loadEntries() {
     const requestId = ++state.requestId;
     els.rows.closest("table")?.classList.toggle("is-aniimo", board().custom === "aniimo");   // its own phone layout
+    els.rows.closest("table")?.classList.toggle("is-rating", board().custom === "rating");   // so has the Rating
     if (board().custom === "aniimo") {
       renderControls();
       els.summary.textContent = "Loading…";
       await loadAniimo(requestId);
+      return;
+    }
+    if (board().custom === "rating") {
+      renderControls();
+      els.summary.textContent = "Loading…";
+      await loadRating(requestId);
       return;
     }
     if (board().custom) {

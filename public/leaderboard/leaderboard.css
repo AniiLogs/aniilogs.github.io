@@ -595,3 +595,35 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-comp-seat { width: 46px; }
   .lb-buff-chip { white-space: normal; }
 }
+
+/* The Rating (WIP, leaderboard.js renderRating): the WIP tag, and each fight's chip coloured by its Parse (a dash until
+   enough players used that main there); the colours are the raid-log sites' tiers */
+.lb-wip { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.4rem; border-radius: 5px; background: #f48972; color: #1b0d09;
+  font-size: 0.62rem; font-weight: 800; letter-spacing: 0.08em; line-height: 1.4; vertical-align: middle; }
+.lb-rating-rules { align-items: center; }
+.lb-rating-rules .lb-wip { margin-left: 0; }
+.lb-rating-rules a { color: var(--accent); font-weight: 700; }
+.lb-rating span { font-size: 1.05rem; font-weight: 800; }
+.lb-parse-list { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 330px; }
+.lb-parse { min-width: 2rem; padding: 0.05rem 0.35rem; border: 0; border-radius: 5px; color: #0b1215; font: inherit; font-size: 0.75rem;
+  font-weight: 800; line-height: 1.5; cursor: pointer; }
+.lb-parse:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lb-parse.is-gold { background: #e8c35a; }
+.lb-parse.is-pink { background: #f06ab8; }
+.lb-parse.is-orange { background: #ff8a2a; }
+.lb-parse.is-purple { background: #b06cf2; }
+.lb-parse.is-blue { background: #4a9cf0; }
+.lb-parse.is-green { background: #3fcf6a; }
+.lb-parse.is-grey { background: #8a9496; }
+.lb-parse.is-none { background: color-mix(in srgb, var(--muted) 25%, transparent); color: var(--muted); }
+/* a phone: one card per player - place, name and Rating on top, then the best main, the fights and their chips */
+@media (max-width: 760px) {
+  table.is-rating, table.is-rating tbody { display: block; }
+  table.is-rating thead { display: none; }
+  table.is-rating .lb-rating-row { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0.35rem 0.5rem;
+    padding: 0.7rem 0.2rem; border-bottom: 1px solid var(--line); }
+  table.is-rating .lb-rating-row td { display: block; padding: 0; border: 0; }
+  table.is-rating .lb-rating-row td:nth-child(n+4) { grid-column: 2 / -1; }
+  table.is-rating .lb-rating-row .lb-hide-sm { display: none; }
+  .lb-parse-list { max-width: none; }
+}
