@@ -136,8 +136,8 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.35-points",
-    "sha256": "6c2ea26775dac1869e499dfae0dbad9908cba783633fa2564d030d820f8e7209"
+    "tag": "0.3.36-steady-controls",
+    "sha256": "2034788155e90702a3943948b294312fa8c84855a35857975dd7a3928a4a59f8"
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.3.59-points-season",
