@@ -11105,6 +11105,8 @@ function setAniilogModelMode(enabled) {
   document.querySelector(".catalog-mobile-sticky-identity")?.classList.toggle("is-showcase", on || showcase);
   if (record && on) record.setAttribute("aria-label", "Aniimo 3D model");
   applyArtworkHidden();
+  // The form header is hidden in View Model and shown again on exit: the phones' pinned copy of it follows.
+  scheduleMobileCatalogStickyIdentity();
 }
 
 function removeMobileCatalogStickyIdentity() {
@@ -11126,7 +11128,10 @@ function syncMobileCatalogStickyIdentity() {
   }
   const identityRect = identity.getBoundingClientRect();
   const recordRect = identity.closest(recordSelector)?.getBoundingClientRect();
-  const isStuck = identityRect.top <= 0
+  // A header that isn't drawn (View Model hides it; its name sits in the top bar) has a 0x0 box at the top, which
+  // is not "scrolled past": a copy made then would keep View Model's buttons and show up over the page on exit.
+  const isStuck = (identityRect.width > 0 || identityRect.height > 0)
+    && identityRect.top <= 0
     && Boolean(recordRect && recordRect.bottom > identityRect.height + 1);
   if (!isStuck) {
     removeMobileCatalogStickyIdentity();

@@ -36,8 +36,8 @@
     "sha256": "5303082422265966d336181165e54b41287de348f430cb674aa3ab8cc77517de"
   },
   "explorer/app.js": {
-    "tag": "0.20.60-umbral-forms",
-    "sha256": "671e302cd91ef154556124a6352cd4b27579c908fbded8daf6056db350af0537"
+    "tag": "0.20.61-sticky-after-model",
+    "sha256": "6a622dc7339b5287e8ee3714173f31ab4d097b670ec6fa2e3e54e7fa6f5e69a1"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced",

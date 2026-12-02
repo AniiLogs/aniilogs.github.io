@@ -78,3 +78,30 @@ test("View Model: every released form has its Sparkling looks; Umbral is its own
   assert.match(explorer, /heading\?\.prepend\(modelExit, modelTitle\);/u);
   assert.match(styles, /body\.aniilog-model-mode \.catalog-heading > \.catalog-model-exit-button \{\s+display: inline-flex;/u);
 });
+
+test("View Model: a hidden form header makes no pinned phone copy, and leaving View Model re-checks it", () => {
+  const start = explorer.indexOf("function syncMobileCatalogStickyIdentity() {");
+  const body = explorer.slice(start, explorer.indexOf("function scheduleMobileCatalogStickyIdentity() {", start));
+  const run = (rect) => {
+    const calls = [];
+    const box = (r) => ({ getBoundingClientRect: () => r });
+    const identity = { ...box(rect), closest: () => box({ top: 0, bottom: 800, width: 375, height: 800 }), dataset: {} };
+    const fake = {
+      state: { sidebarView: "aniilog" },
+      els: { catalogPanel: { hidden: false, querySelector: () => identity } },
+      removeMobileCatalogStickyIdentity: () => calls.push("removed"),
+      // reaching for the pinned copy means one would be made: stop there
+      document: { querySelector: () => { calls.push("pinned"); throw new Error("stop"); } },
+    };
+    try {
+      new Function(...Object.keys(fake), `${body}; return syncMobileCatalogStickyIdentity;`)(...Object.values(fake))();
+    } catch (error) { if (error.message !== "stop") throw error; }
+    return calls[0];
+  };
+  // View Model hides the header (a 0x0 box at the top): no copy
+  assert.equal(run({ top: 0, left: 0, width: 0, height: 0, bottom: 0 }), "removed");
+  // a header really scrolled past the top still gets one
+  assert.equal(run({ top: -40, left: 0, width: 375, height: 120, bottom: 80 }), "pinned");
+  const exit = explorer.slice(explorer.indexOf("function setAniilogModelMode(enabled) {"), explorer.indexOf("function removeMobileCatalogStickyIdentity() {"));
+  assert.match(exit, /scheduleMobileCatalogStickyIdentity\(\);\s*\}\s*$/u);
+});
