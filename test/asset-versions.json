@@ -140,8 +140,8 @@
     "sha256": "6c2ea26775dac1869e499dfae0dbad9908cba783633fa2564d030d820f8e7209"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.58-points",
-    "sha256": "0ca7c8d26689ea88f9e1839805d147b785b47207e084ed507d8d84e846e6b951"
+    "tag": "0.3.59-points-season",
+    "sha256": "e1a385867656091e262828555d62a58848ba0d5e2d0da3226dd5445391b14c18"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
