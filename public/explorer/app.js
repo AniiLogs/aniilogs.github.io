@@ -12497,14 +12497,15 @@ function applyAddressFromHistory(event) {
   restoreScrollPosition(event?.state?.scroll || null);
 }
 
-// Phones: a bottom tab bar replaces the top page links (the aLogs app shows its own tabs, so it has none).
+// Phones: a bottom tab bar replaces the top page links (the aLogs app shows its own tabs, so it has none): four tabs
+// and More (/more-tab.js), which lists the rest of the top bar's pages (Item-log and Checklists open in place).
 const BOTTOM_TABS = Object.freeze([
   ["map", "Map", "/explorer/", "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"],
   ["aniilog", "Aniilog", "/explorer/?view=aniilog", "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h11"],
-  ["itemlog", "Item-log", "/explorer/?view=itemlog", "M12 3 4 7v10l8 4 8-4V7l-8-4Zm0 0v18M4 7l8 4 8-4"],
-  ["checklist", "Checklists", "/explorer/?view=checklist", "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"],
+  ["leaderboards", "Boards", "/leaderboard/", "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4a3 3 0 0 0 3 4m10-4h3a3 3 0 0 1-3 4"],
   ["team", "Team", "/explorer/?view=team", "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20a6 6 0 0 1 12 0m-2 0a6 6 0 0 1 10-4"],
 ]);
+let bottomMoreTab = null;                                       // the More tab, once the bar is built (more-tab.js)
 
 // ---- Back to search on phones, in every section. The search and filters sit above the results and details, so
 // once they have scrolled away a round search button floats above the bottom tabs; it (or tapping the bottom tab you
@@ -12689,6 +12690,12 @@ function initBottomTabs() {
     nav.append(link);
   });
   document.body.append(nav);
+  bottomMoreTab = window.AniilogsMoreTab?.attach(nav, {
+    onPick: (view, event) => {
+      if (view === state.sidebarView && returnToCatalogSearch()) { event.preventDefault(); return; }
+      openWorkspaceFromNavigation(event, view);
+    },
+  }) || null;
   syncBottomTabs();
 }
 
@@ -12699,6 +12706,7 @@ function syncBottomTabs() {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+  bottomMoreTab?.setCurrent(state.sidebarView);
 }
 
 function openWorkspaceFromNavigation(event, view) {

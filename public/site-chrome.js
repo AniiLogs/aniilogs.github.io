@@ -8,13 +8,13 @@
   const siteConfig = window.ANIILOGS_CONFIG || {};
   const API_URL = String(siteConfig.apiUrl || siteConfig.shareApiUrl || "").replace(/\/+$/u, "");
   const AUTH_SESSION_STORAGE_KEY = "aniilogs:auth:session:v1";
-  // The explorer's own five sections, as its bottom tabs (public/explorer/app.js BOTTOM_TABS).
+  // The phone bar: four tabs, the explorer's bar's (public/explorer/app.js BOTTOM_TABS), and More (more-tab.js) with
+  // the rest of the top bar's pages.
   const BOTTOM_TABS = [
-    ["Map", "/explorer/", "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"],
-    ["Aniilog", "/explorer/?view=aniilog", "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h11"],
-    ["Item-log", "/explorer/?view=itemlog", "M12 3 4 7v10l8 4 8-4V7l-8-4Zm0 0v18M4 7l8 4 8-4"],
-    ["Checklists", "/explorer/?view=checklist", "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"],
-    ["Team", "/explorer/?view=team", "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20a6 6 0 0 1 12 0m-2 0a6 6 0 0 1 10-4"],
+    ["map", "Map", "/explorer/", "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"],
+    ["aniilog", "Aniilog", "/explorer/?view=aniilog", "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h11"],
+    ["leaderboards", "Boards", "/leaderboard/", "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4a3 3 0 0 0 3 4m10-4h3a3 3 0 0 1-3 4"],
+    ["team", "Team", "/explorer/?view=team", "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20a6 6 0 0 1 12 0m-2 0a6 6 0 0 1 10-4"],
   ];
 
   // The current page's link: the bar names it, except the home page, which is Profiles only on a profile view.
@@ -29,14 +29,16 @@
   const tabs = document.createElement("nav");
   tabs.className = "bottom-tabs";
   tabs.setAttribute("aria-label", "Sections");
-  for (const [label, href, path] of BOTTOM_TABS) {
+  for (const [key, label, href, path] of BOTTOM_TABS) {
     const link = document.createElement("a");
     link.href = href;
+    if (key === page) link.setAttribute("aria-current", "page");
     link.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg><span></span>`;
     link.querySelector("span").textContent = label;
     tabs.append(link);
   }
   document.body.append(tabs);
+  window.AniilogsMoreTab?.attach(tabs, { current: page });
 
   // ---------------------------------------------------------------- account (when the page leaves it to the bar)
   const sessionToken = () => {

@@ -44,8 +44,8 @@
     "sha256": "5303082422265966d336181165e54b41287de348f430cb674aa3ab8cc77517de"
   },
   "explorer/app.js": {
-    "tag": "0.20.63-umbral-suffix",
-    "sha256": "c67f2002dcd9e1b8d9e03028f53e36dc41993208befc73dc2fcba75f4ebfa2fb"
+    "tag": "0.20.64-more-tab",
+    "sha256": "d493e7ba8f488280deebb0aaca808ef34a40c589131e92204abdc6543034af6e"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced",
@@ -147,6 +147,14 @@
     "tag": "0.2.0-lb-links",
     "sha256": "32e871095eb04d94c6a864615ebe548ec4a7dd0a96f06ec17f9570fd68684ade"
   },
+  "more-tab.css": {
+    "tag": "0.1.0",
+    "sha256": "e2cac3d7462445c0a8ce292ce926d8f7e11c8a601446fb3ab534e056d865f5b5"
+  },
+  "more-tab.js": {
+    "tag": "0.1.0",
+    "sha256": "3e8b360ad4f46662551d01d042ecb5ad9d10a622d0d283bc8b8780570da41f71"
+  },
   "notifications.css": {
     "tag": "0.1.0",
     "sha256": "ad2b9b3bcbaaebc4a173e23bc86e86c9176afb53602d12ad65e027d3a20d33b9"
@@ -184,8 +192,8 @@
     "sha256": "9ffd7487fbc21a3b2c6176ff05aeb7f26d184dd18a73b9cb0d9c91643062549e"
   },
   "site-chrome.js": {
-    "tag": "0.1.0",
-    "sha256": "6bfb8a6ea5ca7a6a33d933a9515d95a31bca516ec18067be597cea169421ea20"
+    "tag": "0.1.1-more-tab",
+    "sha256": "84b4c82fb1526a0b96edbe147af3c46ca99a3f153c97184a1c237537694f33e6"
   },
   "site-sidebar.css": {
     "tag": "0.1.1",
