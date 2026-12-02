@@ -5,7 +5,7 @@ import { gzipSync } from "node:zlib";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
-import worker, { clientVersionRank, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
+import worker, { clientVersionRank, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
 
 const ORIGIN = "https://aniilogs.github.io";
 const IDS = { dev: "111111111111111111", dev2: "333333333333333333", user: "222222222222222222" };
@@ -2841,6 +2841,60 @@ test("copies of one shared run: a player's own copy is their row's proof and lin
   assert.equal(credited.submissionId, newer);
   assert.equal(credited.lineup.find((entry) => entry.slot === 3).aniimo, "Somniwing");
   assert.ok(dev2Token);
+});
+
+test("a shared run's buffs: what one copy read fills in what the shown copy missed, its own reads stay", async () => {
+  const { env } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true" });
+  const devToken = await namedToken(env, SESSIONS.dev);       // DevOne 301000000001
+  const userToken = await namedToken(env, SESSIONS.user);     // UserOne 301000000003
+  const jpeg = (mark) => { const data = new Uint8Array(2048); data.set([0xff, 0xd8, 0xff, mark]); return new Blob([data], { type: "image/jpeg" }); };
+  const at = Math.floor(Date.now() / 1000) - 600;
+  const players = (self) => [{ name: "UserOne", ai: false, self: self === "UserOne", avgDps: 5000 }, { name: "DevOne", ai: false, self: self === "DevOne", avgDps: 7000 }];
+  const lineup = (self) => [{ slot: 1, name: "UserOne", ai: false, self: self === "UserOne" }, { slot: 2, name: "DevOne", ai: false, self: self === "DevOne" }];
+  const send = async (token, id, body, mark) => {
+    const form = new FormData();
+    form.set("submission", JSON.stringify(run(id, { cycle: "3005", score: 30000, stars: 30, clearTimeS: 200, playedAt: at, ...body })));
+    form.set("evidence", jpeg(mark), "result.jpg");
+    const sent = await call(env, "/api/leaderboard/submissions", { token, method: "POST", form });
+    assert.ok([200, 201].includes(sent.status), String(sent.status));
+    return (await sent.json()).submissionId;
+  };
+  const season = [{ id: "6027", name: "Joint Defense", level: 7 }, { id: "6017", name: "Coordinated Offensive", level: 7 }];
+  // DevOne's app read the Season Buffs only, UserOne's the leader's Special Offering too
+  const devCopy = await send(devToken, "d-buffs", { gameUid: "301000000001", players: players("DevOne"), extra: { lineup: lineup("DevOne") }, buffs: season }, 1);
+  const userCopy = await send(userToken, "u-buffs", { gameUid: "301000000003", players: players("UserOne"), extra: { lineup: lineup("UserOne") },
+    buffs: [...season, { id: "112", name: "Elemental Concerto" }] }, 2);
+  const names = (list) => (list || []).map((buff) => [buff.name, buff.level ?? null]);
+  const expected = [["Joint Defense", 7], ["Coordinated Offensive", 7], ["Elemental Concerto", null]];
+  const listOf = async (id) => (await (await call(env, `/api/leaderboard/submissions/${id}/evidence?shot=list`)).json()).buffs;
+  assert.deepEqual(names(await listOf(devCopy)), expected);              // the team row's run view, on either copy
+  assert.deepEqual(names(await listOf(userCopy)), expected);
+  assert.ok((await listOf(devCopy))[2].desc);                            // with the offering's description
+  const history = (await historyOf(env, "/api/profile/history", SESSIONS.dev)).runs;
+  assert.deepEqual(names(history[0].buffs), expected);
+  const entries = (await (await call(env, "/api/leaderboard/entries?kind=interlink_run")).json()).entries;
+  assert.deepEqual(names(entries.find((entry) => entry.player === "DevOne").buffs), expected);
+});
+
+test("mergedBuffs: Season Buffs by buff, the offering only when the copy has none; disagreements keep the copy's own", () => {
+  const jd = (level) => ({ id: String(6020 + level), name: "Joint Defense", level });
+  const co = (level) => ({ id: String(6010 + level), name: "Coordinated Offensive", level });
+  const concerto = { id: "112", name: "Elemental Concerto" };
+  const momentum = { id: "205", name: "Crushing Momentum" };
+  const names = (list) => list.map((buff) => buff.name + (buff.level ? ` ${buff.level}` : ""));
+  // nothing to fill in: the copy as stored
+  assert.deepEqual(mergedBuffs([jd(7)], []), [jd(7)]);
+  assert.deepEqual(mergedBuffs(null, [null]), []);
+  // a missing Season Buff and the missing offering come from the other copies
+  assert.deepEqual(names(mergedBuffs([jd(7)], [[jd(7), co(6), concerto]])), ["Joint Defense 7", "Coordinated Offensive 6", "Elemental Concerto"]);
+  // a level the copies disagree on, and an offering of its own: the copy's own reads
+  assert.deepEqual(names(mergedBuffs([jd(5), momentum], [[jd(7), concerto]])), ["Joint Defense 5", "Crushing Momentum"]);
+  // an unsure "A or B" the copy read stays too
+  assert.deepEqual(names(mergedBuffs([{ name: "Spark Offering or Ember Offering" }], [[concerto]])), ["Spark Offering or Ember Offering"]);
+  // copies that disagree: most copies win, a tie a sure read over an unsure one, else the first copy's
+  assert.deepEqual(names(mergedBuffs([], [[momentum, co(3)], [concerto, co(4)], [concerto, co(4)]])), ["Coordinated Offensive 4", "Elemental Concerto"]);
+  assert.deepEqual(names(mergedBuffs([], [[{ name: "Elemental Concerto or Breaking Force" }], [momentum]])), ["Crushing Momentum"]);
+  assert.deepEqual(names(mergedBuffs([], [[momentum], [concerto]])), ["Crushing Momentum"]);
 });
 
 test("client versions rank by release, then RC number", () => {
