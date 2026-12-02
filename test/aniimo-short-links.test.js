@@ -320,7 +320,11 @@ test("an Aniilog entry has one row of buttons: View Model, one Hide/Show Artwork
   // Umbral is a form of its own there: "<name> · <form> · Umbral" (e.g. "Celestis · Basic Form · Umbral"), right
   // after the form, with the same head
   assert.match(app, /const umbralLabel = \[candidate\.name, label, "Umbral"\]\.filter\(Boolean\)\.join\(" · "\);/u);
-  assert.match(app, /\{ value: `\$\{candidate\.id\}\$\{VIEW_MODEL_UMBRAL_OPTION\}`, label: umbralLabel, icon: candidate\.icon \}/u);
+  assert.match(app, /\{ value: `\$\{candidate\.id\}\$\{VIEW_MODEL_UMBRAL_OPTION\}`, label: umbralLabel, suffix: " · Umbral", icon: candidate\.icon \}/u);
+  // on the closed button "Umbral" never shortens: only the name and form before it get the "…"
+  assert.match(app, /if \(closed && option\.suffix && option\.label\.endsWith\(option\.suffix\)\) \{/u);
+  assert.match(css, /\.catalog-artwork-select-suffix \{\s+flex: none;\s+margin-left: -8px;\s+white-space: pre;/u);
+  assert.match(css, /\.catalog-artwork-select-button:has\(\.catalog-artwork-select-suffix\) \.catalog-artwork-select-icon \{\s+display: none;/u);
   // the closed button shortens it with "…", the open list shows it whole
   assert.match(css, /\.catalog-model-controls \.catalog-artwork-select-option \.catalog-artwork-select-label \{\s+overflow-wrap: anywhere;\s+white-space: normal;/u);
   assert.match(app, /const head = makeIcon\("catalog-artwork-select-icon", option\.icon\);/u);

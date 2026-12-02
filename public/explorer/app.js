@@ -10541,7 +10541,7 @@ function renderCatalogPreview(options = {}) {
         wrapper.setAttribute("aria-expanded", "false");
       };
       // an option with an icon (the Form menus: each form's head) shows it beside its name, in the list and once chosen
-      const fill = (target, option) => {
+      const fill = (target, option, closed = false) => {
         target.replaceChildren();
         if (option.icon) {
           const head = makeIcon("catalog-artwork-select-icon", option.icon);
@@ -10553,9 +10553,18 @@ function renderCatalogPreview(options = {}) {
         name.className = "catalog-artwork-select-label";
         name.textContent = option.label;
         target.append(name);
+        // An option's suffix (an Umbral form's " · Umbral") never shortens on the closed button: only the part
+        // before it gets the "…". The open list shows the whole label as one name.
+        if (closed && option.suffix && option.label.endsWith(option.suffix)) {
+          name.textContent = option.label.slice(0, -option.suffix.length);
+          const suffix = document.createElement("span");
+          suffix.className = "catalog-artwork-select-suffix";
+          suffix.textContent = option.suffix;
+          target.append(suffix);
+        }
       };
       const choose = (option) => {
-        fill(button, option);
+        fill(button, option, true);
         close();
         onChange(option.value);
       };
@@ -10569,7 +10578,7 @@ function renderCatalogPreview(options = {}) {
         item.setAttribute("aria-selected", String(String(option.value) === String(value)));
         item.addEventListener("click", () => choose(option));
         menu.append(item);
-        if (String(option.value) === String(value)) fill(button, option);
+        if (String(option.value) === String(value)) fill(button, option, true);
       });
       button.addEventListener("click", () => {
         if (disabled) return;
@@ -10655,7 +10664,7 @@ function renderCatalogPreview(options = {}) {
         const option = { value: candidate.id, label, icon: candidate.icon };
         const umbralLabel = [candidate.name, label, "Umbral"].filter(Boolean).join(" · ");
         return viewModelHasUmbral(viewModelAppearances(candidate))
-          ? [option, { value: `${candidate.id}${VIEW_MODEL_UMBRAL_OPTION}`, label: umbralLabel, icon: candidate.icon }]
+          ? [option, { value: `${candidate.id}${VIEW_MODEL_UMBRAL_OPTION}`, label: umbralLabel, suffix: " · Umbral", icon: candidate.icon }]
           : [option];
       });
       addModelMenu("Form", createArtworkSelect({

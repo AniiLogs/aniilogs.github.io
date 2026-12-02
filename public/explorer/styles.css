@@ -15898,6 +15898,14 @@ body.aniilog-model-mode .catalog-mobile-sticky-aniilog .afp-forms {
   white-space: normal;
 }
 
+/* the closed button's suffix (" · Umbral") always shows, right after the name (its own leading space instead of
+   the gap); the name before it takes the "…" */
+.catalog-artwork-select-suffix {
+  flex: none;
+  margin-left: -8px;
+  white-space: pre;
+}
+
 .catalog-artwork-select-icon {
   flex: none;
   width: 24px;
@@ -15916,5 +15924,14 @@ body.aniilog-model-mode .catalog-mobile-sticky-aniilog .afp-forms {
   .catalog-artwork-select-button .catalog-artwork-select-icon {
     width: 18px;
     height: 18px;
+  }
+
+  .catalog-artwork-select-button .catalog-artwork-select-suffix {
+    margin-left: -5px;
+  }
+
+  /* a narrow closed button with a suffix drops the head, so "Umbral" fits even four menus to a row */
+  .catalog-artwork-select-button:has(.catalog-artwork-select-suffix) .catalog-artwork-select-icon {
+    display: none;
   }
 }

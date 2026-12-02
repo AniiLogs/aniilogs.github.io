@@ -36,8 +36,8 @@
     "sha256": "5303082422265966d336181165e54b41287de348f430cb674aa3ab8cc77517de"
   },
   "explorer/app.js": {
-    "tag": "0.20.62-umbral-name",
-    "sha256": "ffc6a1dfb4181f1548c6b0b6aac18453db895da783c25786dd0a31ae76a1af6d"
+    "tag": "0.20.63-umbral-suffix",
+    "sha256": "c67f2002dcd9e1b8d9e03028f53e36dc41993208befc73dc2fcba75f4ebfa2fb"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced",
@@ -84,8 +84,8 @@
     "sha256": "2c433f87324bfb3b9e9c5a2552bec17267083d81e8f8f133f9e02ec0511df12b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.45-umbral-name",
-    "sha256": "3c9d06f3c58b1b0986b0b369bea852c77640d6896bcc36ab062129ef6905cddc"
+    "tag": "0.21.46-umbral-suffix",
+    "sha256": "b0ca6bae0717610baf4d8de8a5572854dc0c7dfe1f11ce9fdd8819107786f23f"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.15-bugged-note",
