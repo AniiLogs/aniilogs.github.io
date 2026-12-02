@@ -961,8 +961,8 @@ body.profile-history-view .profile-arrange-bar { display: none !important; }
   }
 }
 
-/* The Interlink Rating on a profile (WIP, app.js renderRating): its figure and place, and each fight's Parse chip
-   (the Rating board's colours, leaderboard.css) and Rating */
+/* Interlink points on a profile (WIP, app.js renderRating): points, place and average Parse, points by Aniimo, and each
+   fight's Parse chip (FF Logs' colours, as leaderboard.css) and points */
 .profile-rating { display: grid; gap: 0.45rem; margin-bottom: 0.7rem; padding: 0.6rem 0.75rem; border: 1px dashed #f48972;
   border-radius: 12px; background: color-mix(in srgb, #f48972 6%, transparent); }
 .profile-rating-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem; }
@@ -979,13 +979,15 @@ body.profile-history-view .profile-arrange-bar { display: none !important; }
 .profile-rating-fight { display: grid; min-width: 0; }
 .profile-rating-score { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .profile-rating-parse { min-width: 1.9rem; padding: 0 0.35rem; border-radius: 5px; color: #0b1215; font-size: 0.75rem; font-weight: 800; text-align: center; }
-.profile-rating-parse.is-gold { background: #e8c35a; }
-.profile-rating-parse.is-pink { background: #f06ab8; }
-.profile-rating-parse.is-orange { background: #ff8a2a; }
-.profile-rating-parse.is-purple { background: #b06cf2; }
-.profile-rating-parse.is-blue { background: #4a9cf0; }
-.profile-rating-parse.is-green { background: #3fcf6a; }
-.profile-rating-parse.is-grey { background: #8a9496; }
+.profile-rating-parse.is-gold { background: #e5cc80; }
+.profile-rating-parse.is-pink { background: #e268a8; }
+.profile-rating-parse.is-orange { background: #ff8000; }
+.profile-rating-parse.is-purple { background: #a335ee; color: #fff; }
+.profile-rating-parse.is-blue { background: #0070ff; color: #fff; }
+.profile-rating-parse.is-green { background: #1eff00; }
+.profile-rating-parse.is-grey { background: #666666; color: #fff; }
 .profile-rating-parse.is-none { background: color-mix(in srgb, var(--ink-soft) 25%, transparent); color: var(--ink-soft); }
+.profile-rating-mains { margin: 0; color: var(--ink-soft); font-size: 0.8rem; }
+.profile-rating-mains b { color: var(--ink); }
 .profile-rating-note { margin: 0; }
 .profile-rating-note a { color: var(--teal); font-weight: 700; }

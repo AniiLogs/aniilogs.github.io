@@ -596,45 +596,51 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-buff-chip { white-space: normal; }
 }
 
-/* The Rating (WIP, leaderboard.js renderRating): the WIP tag, and each fight's chip coloured by its Parse (a dash until
-   enough players used that main there); the colours are the raid-log sites' tiers */
+/* Points and Parses (WIP, leaderboard.js renderPointsRows): the WIP tag, and each fight's chip coloured by its Parse in
+   FF Logs' own colours (articles.fflogs.com/help/rankings-and-parses); the middle fight's chip is outlined (it counts
+   double) */
 .lb-wip { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.4rem; border-radius: 5px; background: #f48972; color: #1b0d09;
   font-size: 0.62rem; font-weight: 800; letter-spacing: 0.08em; line-height: 1.4; vertical-align: middle; }
-.lb-rating-rules { align-items: center; }
-.lb-rating-rules .lb-wip { margin-left: 0; }
-.lb-rating-rules a { color: var(--accent); font-weight: 700; }
-.lb-rating span { font-size: 1.05rem; font-weight: 800; }
-.lb-parse-list { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 330px; }
+.lb-points-rules { align-items: center; }
+.lb-points-rules .lb-wip { margin-left: 0; }
+.lb-points-rules a { color: var(--accent); font-weight: 700; }
+.lb-points span { font-size: 1.05rem; font-weight: 800; }
+.lb-parse-list { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 470px; }
 .lb-parse { min-width: 2rem; padding: 0.05rem 0.35rem; border: 0; border-radius: 5px; color: #0b1215; font: inherit; font-size: 0.75rem;
   font-weight: 800; line-height: 1.5; cursor: pointer; }
 .lb-parse:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.lb-parse.is-gold { background: #e8c35a; }
-.lb-parse.is-pink { background: #f06ab8; }
-.lb-parse.is-orange { background: #ff8a2a; }
-.lb-parse.is-purple { background: #b06cf2; }
-.lb-parse.is-blue { background: #4a9cf0; }
-.lb-parse.is-green { background: #3fcf6a; }
-.lb-parse.is-grey { background: #8a9496; }
+.lb-parse.is-gold { background: #e5cc80; }
+.lb-parse.is-pink { background: #e268a8; }
+.lb-parse.is-orange { background: #ff8000; }
+.lb-parse.is-purple { background: #a335ee; color: #fff; }
+.lb-parse.is-blue { background: #0070ff; color: #fff; }
+.lb-parse.is-green { background: #1eff00; }
+.lb-parse.is-grey { background: #666666; color: #fff; }
 .lb-parse.is-none { background: color-mix(in srgb, var(--muted) 25%, transparent); color: var(--muted); }
+span.lb-parse { display: inline-block; text-align: center; cursor: default; }
+.lb-parse.is-middle { outline: 1px solid color-mix(in srgb, var(--text) 45%, transparent); outline-offset: 1px; }
+.lb-parse-week { display: inline-flex; gap: 0.2rem; padding: 0.12rem 0.2rem; border-radius: 6px; background: color-mix(in srgb, var(--muted) 10%, transparent); }
+.lb-wip.is-dev { background: #9d91dc; }
+.lb-team-members { font-weight: 700; }
 
-/* Per Aniimo and the Rating on a phone (the owner, 2 Dec: "each listing as slim as possible, so it looks like a
+/* Per Aniimo and the points lists on a phone (the owner, 2 Dec: "each listing as slim as possible, so it looks like a
    leaderboard list"): two lines a row - place, name and the ranked figure, then one short grey line (.lb-phone-line,
    leaderboard.js phoneLine) for the rest; the row (or the Aniimo's list, or the run) holds the details */
 .lb-phone-line { display: none; }
 @media (max-width: 760px) {
-  table.is-rating, table.is-rating tbody { display: block; }
-  table.is-rating thead { display: none; }
-  table.is-aniimo .lb-aniimo-row, table.is-rating .lb-rating-row { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  table.is-points, table.is-points tbody { display: block; }
+  table.is-points thead { display: none; }
+  table.is-aniimo .lb-aniimo-row, table.is-points .lb-points-row { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto;
     align-items: center; gap: 0.05rem 0.6rem; padding: 0.45rem 0.2rem; border-bottom: 1px solid var(--line); }
-  table.is-aniimo .lb-aniimo-row td, table.is-rating .lb-rating-row td { display: none; padding: 0; border: 0; background: none; }
-  table.is-aniimo .lb-aniimo-row td:nth-child(-n+3), table.is-rating .lb-rating-row td:nth-child(-n+3) { display: block; }
-  table.is-aniimo .lb-aniimo-row td:nth-child(1), table.is-rating .lb-rating-row td:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; }
-  table.is-aniimo .lb-aniimo-row td:nth-child(2), table.is-rating .lb-rating-row td:nth-child(2) { grid-column: 2; grid-row: 1; min-width: 0;
+  table.is-aniimo .lb-aniimo-row td, table.is-points .lb-points-row td { display: none; padding: 0; border: 0; background: none; }
+  table.is-aniimo .lb-aniimo-row td:nth-child(-n+3), table.is-points .lb-points-row td:nth-child(-n+3) { display: block; }
+  table.is-aniimo .lb-aniimo-row td:nth-child(1), table.is-points .lb-points-row td:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; }
+  table.is-aniimo .lb-aniimo-row td:nth-child(2), table.is-points .lb-points-row td:nth-child(2) { grid-column: 2; grid-row: 1; min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  table.is-aniimo .lb-aniimo-row td:nth-child(3), table.is-rating .lb-rating-row td:nth-child(3) { grid-column: 3; grid-row: 1; text-align: right; }
+  table.is-aniimo .lb-aniimo-row td:nth-child(3), table.is-points .lb-points-row td:nth-child(3) { grid-column: 3; grid-row: 1; text-align: right; }
   table.is-aniimo .lb-aniimo-row td:nth-child(3) .lb-sub, table.is-aniimo .lb-aniimo-row .lb-run-button { display: none; }
-  table.is-aniimo .lb-aniimo-row td.lb-phone-line, table.is-rating .lb-rating-row td.lb-phone-line { display: block; grid-column: 2 / -1; grid-row: 2;
+  table.is-aniimo .lb-aniimo-row td.lb-phone-line, table.is-points .lb-points-row td.lb-phone-line { display: block; grid-column: 2 / -1; grid-row: 2;
     overflow: hidden; color: var(--muted); font-size: 0.78rem; text-overflow: ellipsis; white-space: nowrap; }
   table.is-aniimo .lb-aniimo-row .lb-aniimo-icon { width: 26px; height: 26px; }
-  table.is-aniimo tr.is-own.lb-aniimo-row, table.is-rating tr.is-own.lb-rating-row { background: color-mix(in srgb, var(--accent-2) 10%, transparent); }
+  table.is-aniimo tr.is-own.lb-aniimo-row, table.is-points tr.is-own.lb-points-row { background: color-mix(in srgb, var(--accent-2) 10%, transparent); }
 }

@@ -447,9 +447,9 @@ function interlinkWeek(week, { publicId, runsOpen }) {
   item.append(details);
   return item;
 }
-// The Interlink Rating (WIP, the owner's point system, 2 Dec; leaderboard.js has the full board): this player's season
-// Rating, place, best main and each fight's Rating and Parse, at the top of the Interlink card. Nothing when they have
-// none. publicId: the public profile shown; none: your own (the row the API marks own).
+// Interlink points (WIP, the owner, 2 Dec, after FF Logs' rankings; leaderboard.js has the boards): this player's season
+// points, place and average Parse, their points with each Aniimo, and each fight's Parse and points, at the top of the
+// Interlink card. Nothing when they have none. publicId: the public profile shown; none: your own (the row marked own).
 const RATING_PARSE_TIERS = Object.freeze([[100, "gold"], [99, "pink"], [95, "orange"], [75, "purple"], [50, "blue"], [25, "green"], [0, "grey"]]);
 let ratingRequest = 0;
 async function renderRating({ publicId = null } = {}) {
@@ -458,7 +458,7 @@ async function renderRating({ publicId = null } = {}) {
   body.querySelector(".profile-rating")?.remove();
   let data = null;
   try {
-    const response = await apiFetch("/leaderboard/interlink/rating");
+    const response = await apiFetch("/leaderboard/interlink/points");
     data = response.ok ? await response.json() : null;
   } catch {
     data = null;
@@ -468,36 +468,46 @@ async function renderRating({ publicId = null } = {}) {
   if (!entry) return;
   const one = (value) => (Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const tier = (parse) => (Number.isFinite(parse) ? RATING_PARSE_TIERS.find(([floor]) => parse >= floor)[1] : "none");
+  const badge = (parse, title) => {
+    const node = element("span", `profile-rating-parse is-${tier(parse)}`, Number.isFinite(parse) ? String(parse) : "–");
+    node.title = title;
+    return node;
+  };
   const box = element("div", "profile-rating");
   const head = element("div", "profile-rating-head");
-  const title = element("a", "profile-rating-title", "Rating");
-  title.href = `/leaderboard/?mode=interlink&kind=interlink_rating${data.season != null ? `&season=${encodeURIComponent(data.season)}` : ""}`;
-  title.title = "Open the Rating board";
+  const title = element("a", "profile-rating-title", "Points");
+  title.href = `/leaderboard/?mode=interlink&kind=interlink_ladder&view=points${data.season != null ? `&season=${encodeURIComponent(data.season)}` : ""}`;
+  title.title = "Open the Season Ladder's Points";
   const wip = element("span", "profile-rating-wip", "WIP");
   const figure = element("span", "profile-rating-figure");
-  figure.append(element("strong", "", one(entry.rating)),
-    element("small", "", `#${entry.rank} of ${(data.standings || []).length}${entry.mains?.[0] ? ` · best main ${entry.mains[0].name}` : ""}`));
+  figure.append(element("strong", "", one(entry.points)),
+    element("small", "", `#${entry.rank} of ${(data.standings || []).length} · avg Parse`),
+    badge(entry.avgParse, "The average of the Parses on the fights played (the middle fight counts double)"));
   head.append(title, wip, figure);
+  const nodes = [head];
+  if (entry.mains?.length) {
+    const mains = element("p", "profile-rating-mains");
+    mains.append(element("span", "", "By Aniimo: "),
+      ...entry.mains.slice(0, 6).flatMap((main, index) => [index ? ", " : "", element("b", "", main.name), ` ${one(main.points)}`]));
+    nodes.push(mains);
+  }
   const list = element("ul", "profile-rating-fights");
   for (const fight of entry.fights || []) {
     const item = element("li");
     const what = element("span", "profile-rating-fight");
-    what.append(element("span", "", fight.boss?.name || "Boss"),
-      element("small", "", [fight.main, fight.partySize ? (fight.partySize === 4 ? "full team" : `team of ${fight.partySize}`) : ""].filter(Boolean).join(" · ")));
-    const parse = element("span", `profile-rating-parse is-${tier(fight.parse)}`, Number.isFinite(fight.parse) ? String(fight.parse) : "–");
-    parse.title = Number.isFinite(fight.parse) ? `Parse ${fight.parse}: beat ${fight.parse}% of ${fight.players} players with this main`
-      : `No Parse yet: ${fight.players} of ${data.pool} players with this main`;
-    const score = element("b", "", one(fight.rating));
+    what.append(element("span", "", `${fight.boss?.name || "Boss"}${fight.slot === 1 ? " (×2)" : ""}`),
+      element("small", "", [fight.main, fight.partySize ? (fight.partySize === 4 ? "team of 4" : fight.partySize === 1 ? "solo" : `team of ${fight.partySize}`) : ""].filter(Boolean).join(" · ")));
     const right = element("span", "profile-rating-score");
-    right.append(parse, score);
+    right.append(badge(fight.parse, `Parse ${fight.parse}: beat or tied ${fight.parse}% of the others on that fight`), element("b", "", one(fight.points)));
     item.append(what, right);
     list.append(item);
   }
   const note = element("p", "profile-rating-note");
-  const guide = element("a", "", "How the Rating works");
+  const guide = element("a", "", "How points work");
   guide.href = "/guides/?guide=rating";
   note.append(`Work in progress: ${entry.played} of ${data.fights} fights this season. `, guide);
-  box.append(head, list, note);
+  nodes.push(list, note);
+  box.append(...nodes);
   body.prepend(box);
 }
 

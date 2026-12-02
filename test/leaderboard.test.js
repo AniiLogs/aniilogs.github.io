@@ -5133,23 +5133,42 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   assert.equal(all.overview[1].unclaimed, true);
   assert.deepEqual((await board("")).overview.map((a) => a.name), ["Emberpup"]);
 
-  // The Rating (WIP, src/interlink-rating.js): the same runs. Linked players only: DevOne alone, typical on both fights
-  // they played as Emberpup (Omega Infergon and Omega Sherro, team of 2): 100
-  const rating = async (q) => (await call(env, `/api/leaderboard/interlink/rating?${q}`)).json();
-  const solo = await rating("season=1");
+  // Points and Parses (WIP, src/interlink-rating.js): the same runs. Linked players only: DevOne alone on both fights
+  // (Omega Infergon, where a3's 99000 is their best, and Omega Sherro): the best run on each, all the points there are
+  const points = async (q, options) => (await call(env, `/api/leaderboard/interlink/points?${q}`, options)).json();
+  const solo = await points("season=1");
   assert.equal(solo.wip, true);
-  assert.equal(solo.fights, 2);
-  assert.deepEqual(solo.standings.map((p) => [p.rank, p.player, p.rating, p.played]), [[1, "DevOne", 100, 2]]);
-  assert.deepEqual(solo.standings[0].mains, [{ name: "Emberpup", icon: "assets/emberpup.png", rating: 100, fights: 2 }]);
-  assert.deepEqual(solo.standings[0].fights.map((f) => [f.boss.name, f.main, f.partySize, f.rating, f.parse]),
-    [["Omega Sherro", "Emberpup", 2, 100, null], ["Omega Infergon", "Emberpup", 2, 100, null]]);   // in the week's boss order
-  // with Show unlinked, Friend (Celestis) joins: their best per fight is below DevOne's, so DevOne leads above 100
-  const everyone = await rating("season=1&unlinked=1");
-  assert.deepEqual(everyone.standings.map((p) => [p.rank, p.player]), [[1, "DevOne"], [2, "Friend"]]);
-  assert.ok(everyone.standings[0].rating > 100 && everyone.standings[1].rating < 100);
+  // a2 (Omega Sherro) is on the run checks' staff list: no points, no mark; only Omega Infergon counts
+  assert.equal(solo.fights, 1);
+  assert.deepEqual(solo.standings.map((p) => [p.player, p.played]), [["DevOne", 1]]);
+  // staff clear it (confirmed): it counts again
+  await env.DB.prepare("UPDATE leaderboard_submissions SET verify_state = 'confirmed' WHERE boss_id = '80000109'").run();
+  const cleared = await points("season=1&fresh=1");
+  assert.equal(cleared.fights, 2);
+  assert.deepEqual(cleared.standings.map((p) => [p.rank, p.player, p.points, p.avgParse, p.played]), [[1, "DevOne", cleared.maxPoints, 100, 2]]);
+  assert.deepEqual(cleared.standings[0].fights.map((f) => [f.boss.name, f.partySize, f.parse, f.points, f.avgDps]),
+    [["Omega Sherro", 2, 100, 120, 30000], ["Omega Infergon", 2, 100, 120, 99000]]);   // in the week's boss order
+  // their points with each Aniimo they used (a nickname is no Aniimo)
+  assert.deepEqual(cleared.standings[0].mains.map((m) => [m.name, m.points, m.played]), [["Emberpup", cleared.maxPoints, 2]]);   // Omega Infergon is that week's middle fight: double
+  // with Show unlinked, Friend joins below on every fight: Parse 0
+  const everyone = await points("season=1&unlinked=1");
+  assert.deepEqual(everyone.standings.map((p) => [p.rank, p.player, p.avgParse]), [[1, "DevOne", 100], [2, "Friend", 0]]);
   assert.equal(everyone.standings[1].unclaimed, true);
-  // a season with no runs: nobody
-  assert.deepEqual((await rating("season=0")).standings, []);
+  // Per Aniimo: Celestis is Friend's own field, so they are its best
+  const celestisPoints = await points("season=1&unlinked=1&aniimo=celestis");
+  assert.deepEqual(celestisPoints.aniimo, { name: "Celestis", icon: "assets/celestis.png" });
+  assert.deepEqual(celestisPoints.standings.map((p) => [p.player, p.avgParse, p.played]), [["Friend", 100, 2]]);
+  // a team size with no runs, and a season with none: nobody
+  assert.deepEqual((await points("season=1&party=4")).standings, []);
+  assert.deepEqual((await points("season=0")).standings, []);
+  // Team boards are for developer accounts only (until Aniimo has guilds): DevOne and Friend cleared Omega Sherro together
+  assert.equal((await call(env, "/api/leaderboard/interlink/teams?season=1")).status, 403);
+  const teams = await (await call(env, "/api/leaderboard/interlink/teams?season=1", { session: SESSIONS.dev })).json();
+  assert.equal(teams.metric, "speed");
+  assert.deepEqual(teams.standings.map((t) => [t.rank, [...t.team].sort(), t.points, t.played]), [[1, ["DevOne", "Friend"], 120, 1]]);
+  assert.equal(teams.standings[0].fights[0].killTimeS, 150);
+  const execution = await (await call(env, "/api/leaderboard/interlink/teams?season=1&metric=execution", { session: SESSIONS.dev })).json();
+  assert.equal(execution.metric, "execution");
 });
 
 test("A run sent without pictures still has its details in the run viewer: no pictures, its break count", async () => {

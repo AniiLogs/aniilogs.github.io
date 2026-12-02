@@ -3,7 +3,8 @@ import { commentsApi, commentsPath } from "./comments.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
-import { interlinkRating, RATING_POOL, RATING_STEP } from "./interlink-rating.js";
+import { BEST_POINTS, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
+import { EXCLUDED_FIGHTS } from "./interlink-excluded-fights.js";
 import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
 // A stored Interlink buff's name: the current name of the id the app matched, else the name it sent
 function interlinkBuffName(buff) {
@@ -7554,7 +7555,7 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
     `SELECT r.who AS discordId, r.teammate, r.submission_id AS runId, r.cycle, r.boss_id AS bossId, r.boss_name AS bossName,
        r.p_dps AS avgDps, r.party_size AS partySize, r.buffs_json AS buffsJson, r.team_dps AS teamDps,
        CASE WHEN r.cleared = 1 THEN r.clear_time_s END AS killTimeS, r.clear_time_s AS timeS, r.extra_json AS extraJson, r.players_json AS playersJson,
-       r.evidence_key IS NOT NULL AS hasEvidence, r.created_at AS firstAt, COALESCE(r.played_at, r.created_at) AS playedAt,
+       r.evidence_key IS NOT NULL AS hasEvidence, r.created_at AS firstAt, COALESCE(r.played_at, r.created_at) AS playedAt, r.verify_state AS verifyState,
        CASE WHEN r.who LIKE 'name:%' THEN r.teammate ELSE COALESCE(
          (SELECT character_name FROM game_characters gc WHERE gc.discord_id = r.who AND gc.game_uid = COALESCE(r.teammate_uid, r.game_uid)),
          (SELECT character_name FROM game_characters gc WHERE gc.discord_id = r.who AND gc.character_name IS NOT NULL
@@ -7738,57 +7739,146 @@ async function interlinkAniimoBoard(request, env) {
   });
 }
 
-// The Interlink Rating (WIP, the owner's point system, 2 Dec; src/interlink-rating.js, explained on the Guides page):
-// every player's season Rating from the runs the Per Aniimo board uses, ranked. ?season= (default: the current week's),
-// ?server=, ?unlinked=1. Each row: the season Rating, every main's Rating, and the best Rating and Parse on each fight.
-async function interlinkRatingBoard(request, env) {
+// Interlink points and Parses (WIP, the owner, 2 Dec; src/interlink-rating.js, FF Logs' rankings). The runs both boards
+// score: one season (and split), each with its week's boss slot (the middle fight counts double), leaving out runs the
+// run checks put on the staff list or staff rejected (no points, no public mark) and fights staff left out
+// (src/interlink-excluded-fights.js). filters: { season, split, party, server, unlinked }.
+const UNSCORED_CHECKS = new Set(["mismatch", "rejected"]);
+async function interlinkScoredRuns(env, list, { season, split = null, party = null, server = null, unlinked = false }) {
+  const weeks = new Map(list.filter((cycle) => cycle.season === season && (split === null || interlinkSplitOf(cycle.id) === split))
+    .map((cycle) => [cycle.id, cycle]));
+  const excluded = new Set(EXCLUDED_FIGHTS.map((fight) => String(fight)));
+  const gathered = await interlinkMainRuns(env, list, { party, server, unlinked });
+  const runs = [];
+  for (const row of gathered.rows) {
+    const week = weeks.get(String(row.cycle));
+    if (!week || UNSCORED_CHECKS.has(row.verifyState) || excluded.has(`${row.cycle}|${row.bossId}`)) continue;
+    const slot = week.bosses.findIndex((one) => one.id === String(row.bossId));
+    if (slot < 0) continue;
+    runs.push({ who: row.discordId, cycle: String(row.cycle), bossId: String(row.bossId), slot, bracket: row.partySize ?? null, row, week });
+  }
+  return { ...gathered, runs };
+}
+
+function interlinkSeasonFilters(params, list) {
+  const seasons = interlinkSeasons(list);
+  const asked = params.get("season");
+  const season = asked !== null && seasons.some((one) => String(one.season) === asked) ? Number(asked) : currentInterlinkCycle(list)?.season ?? null;
+  const splitParam = params.get("split");
+  const split = /^\d{1,6}$/u.test(splitParam || "") ? Number(splitParam) : null;
+  const party = /^[1-4]$/u.test(params.get("party") || "") ? Number(params.get("party")) : null;
+  const server = String(params.get("server") || "").trim().slice(0, 40) || null;
+  return { seasons, season, split, party, server, unlinked: params.get("unlinked") === "1" };
+}
+
+// One scored fight as the boards show it
+function scoredFight(list, fight, extra = {}) {
+  const { run } = fight;
+  return {
+    cycle: run.cycle, week: { start: run.week.start, end: run.week.end }, slot: fight.slot,
+    boss: { id: run.bossId, name: interlinkBossName(list, run.bossId, run.row.bossName, run.cycle) },
+    partySize: fight.bracket, parse: fight.parse, points: fight.points, players: fight.players,
+    submissionId: run.row.runId, ...extra,
+  };
+}
+const byWeekThenSlot = (a, b) => a.week.start - b.week.start || a.slot - b.slot;
+
+// The Season Ladder's Points view and Per Aniimo's points: GET ?season= &split= &party= &server= &unlinked= &aniimo=.
+// Without ?aniimo: every player's points (their best Avg DPS on each fight against everyone's there), ranked, with their
+// average Parse and their points with each Aniimo they used. With ?aniimo=: that Aniimo's own field.
+async function interlinkPointsBoard(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!leaderboardAllowed(account, env)) return gatedResponse(account);
   const params = new URL(request.url).searchParams;
   const list = await interlinkCycles(env);
-  const seasons = interlinkSeasons(list);
-  const asked = params.get("season");
-  const season = asked !== null && seasons.some((one) => String(one.season) === asked) ? Number(asked) : currentInterlinkCycle(list)?.season ?? null;
-  const server = String(params.get("server") || "").trim().slice(0, 40) || null;
-  const unlinked = params.get("unlinked") === "1";
-  const inSeason = new Set(list.filter((cycle) => cycle.season === season).map((cycle) => cycle.id));
-  const { species, rows, seatOf, fold } = await interlinkMainRuns(env, list, { server, unlinked });
-  const runs = [];
-  for (const row of rows) {
-    if (!inSeason.has(String(row.cycle))) continue;
-    const seat = seatOf(row);
-    const main = seat && species.get(fold(seat.aniimo));
-    if (main) runs.push({ who: row.discordId, cycle: String(row.cycle), bossId: String(row.bossId), partySize: row.partySize, main: main.name, avgDps: Number(row.avgDps), row });
+  const filters = interlinkSeasonFilters(params, list);
+  const { species, runs, seatOf, fold } = await interlinkScoredRuns(env, list, filters);
+  for (const run of runs) {
+    run.value = Number(run.row.avgDps);
+    const seat = seatOf(run.row);
+    run.main = (seat && species.get(fold(seat.aniimo))?.name) || null;
   }
-  const result = interlinkRating(runs);
+  const overall = seasonPoints(runs);
+  const perAniimo = seasonPoints(runs.filter((run) => run.main), { key: (run) => run.main });
   const iconOf = (name) => species.get(fold(name))?.icon || null;
-  const players = result.players.map((player) => {
-    const any = player.fights[0].run.row;
-    const fights = player.fights.map((fight) => {
-      const week = interlinkCycle(list, fight.run.cycle);
-      const slot = week ? week.bosses.findIndex((one) => one.id === fight.run.bossId) : -1;
-      return {
-        cycle: fight.run.cycle, week: week ? { start: week.start, end: week.end } : null, slot,
-        boss: { id: fight.run.bossId, name: interlinkBossName(list, fight.run.bossId, fight.run.row.bossName, fight.run.cycle) },
-        main: fight.main, mainIcon: iconOf(fight.main), partySize: fight.partySize, rating: fight.rating, parse: fight.parse,
-        players: fight.players, avgDps: fight.avgDps, submissionId: fight.run.row.runId,
-      };
-    }).sort((a, b) => (a.week?.start ?? 0) - (b.week?.start ?? 0) || a.slot - b.slot);
+  const mainsOf = new Map();
+  const playersOf = new Map();
+  for (const entry of perAniimo.players) {
+    if (!mainsOf.has(entry.who)) mainsOf.set(entry.who, []);
+    mainsOf.get(entry.who).push({ name: entry.key, icon: iconOf(entry.key), points: entry.points, avgParse: entry.avgParse, played: entry.played });
+    playersOf.set(entry.key, (playersOf.get(entry.key) || 0) + 1);
+  }
+  const askedAniimo = species.get(fold(params.get("aniimo")).slice(0, 40))?.name || null;
+  const source = askedAniimo ? perAniimo.players.filter((entry) => entry.key === askedAniimo) : overall.players;
+  const rows = source.map((entry) => {
+    const any = entry.fights[0].run.row;
     return {
-      discordId: player.who, firstAt: Math.min(...player.fights.map((fight) => fight.run.row.firstAt || 0)),
+      discordId: entry.who, firstAt: Math.min(...entry.fights.map((fight) => fight.run.row.firstAt || 0)),
       player: any.player || "Pathfinder", ...(any.profileId ? { profileId: any.profileId } : {}),
-      ...(String(player.who).startsWith("name:") ? { unclaimed: true } : {}),
-      rating: player.rating, played: fights.length,
-      mains: player.mains.map((main) => ({ name: main.main, icon: iconOf(main.main), rating: main.rating, fights: main.fights })),
-      fights,
+      ...(String(entry.who).startsWith("name:") ? { unclaimed: true } : {}),
+      points: entry.points, avgParse: entry.avgParse, played: entry.played,
+      ...(askedAniimo ? {} : { mains: (mainsOf.get(entry.who) || []).sort((a, b) => b.points - a.points) }),
+      fights: entry.fights.map((fight) => scoredFight(list, fight, { avgDps: fight.value, main: fight.run.main })).sort(byWeekThenSlot),
     };
   });
-  const standings = placed(players, (a, b) => b.rating - a.rating).map(({ discordId, firstAt, ...row }) => ({
+  const standings = placed(rows, (a, b) => b.points - a.points).map(({ discordId, firstAt, ...row }) => ({
     ...row, ...(account && discordId === account.discordId ? { own: true } : {}),
   }));
+  const fieldFights = askedAniimo ? new Set(source.flatMap((entry) => entry.fights.map((fight) => fight.fight))) : null;
+  const fights = askedAniimo ? overall.fights.filter((fight) => fieldFights.has(fight.fight)) : overall.fights;
   return json({
-    wip: true, season, seasons: seasons.map(({ season: id, label }) => ({ season: id, label })),
-    fights: result.fights, pool: RATING_POOL, step: RATING_STEP, server, unlinked, standings,
+    wip: true, season: filters.season, split: filters.split, party: filters.party,
+    seasons: filters.seasons.map(({ season, label, splits }) => ({ season, label, splits: splits.map(({ id, label: name, start, end }) => ({ id, label: name, start, end })) })),
+    fights: fights.length, maxPoints: fights.reduce((sum, fight) => sum + fight.weight * BEST_POINTS, 0), middleWeight: MIDDLE_WEIGHT,
+    ...(askedAniimo ? { aniimo: { name: askedAniimo, icon: iconOf(askedAniimo) } } : {}),
+    mains: [...playersOf].map(([name, players]) => ({ name, icon: iconOf(name), players })).sort((a, b) => b.players - a.players || a.name.localeCompare(b.name)),
+    standings, updatedAt: Math.floor(Date.now() / 1000),
+  });
+}
+
+// Team boards (developer only until Aniimo has guilds; the owner, 2 Dec): the same players together as one team, FF Logs'
+// Speed and Execution All Stars. ?metric=speed (the kill time) or execution (the whole team's damage taken, Battle Data;
+// Aniimo shows no deaths), cleared runs only. A team is the set of players on a run (bots aside).
+async function interlinkTeamsBoard(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!account?.developerModeAvailable) return json({ error: "Developer access required." }, 403);
+  const params = new URL(request.url).searchParams;
+  const list = await interlinkCycles(env);
+  const filters = interlinkSeasonFilters(params, list);
+  const metric = params.get("metric") === "execution" ? "execution" : "speed";
+  const { runs, extras } = await interlinkScoredRuns(env, list, { ...filters, unlinked: true });
+  const instances = new Map();
+  for (const run of runs) {
+    const extra = extras.get(run.row.runId) || {};
+    const id = extra.instanceId || `run:${extra.sharedRun || run.row.runId}`;
+    if (!instances.has(id)) instances.set(id, { members: new Map(), run });
+    instances.get(id).members.set(run.who, run.row.player || "Pathfinder");
+  }
+  const teamRuns = [];
+  for (const { members, run } of instances.values()) {
+    if (!Number.isFinite(run.row.killTimeS)) continue;                     // cleared runs only
+    const cards = parseJsonColumn(run.row.playersJson) || [];
+    const taken = cards.reduce((sum, card) => sum + (Number(card?.damageTaken) || 0), 0);
+    const value = metric === "speed" ? Number(run.row.killTimeS) : taken;
+    if (!(value > 0)) continue;
+    const who = [...members.keys()].sort().join("+");
+    teamRuns.push({ who, cycle: run.cycle, bossId: run.bossId, slot: run.slot, bracket: run.bracket, value, members, row: run.row, week: run.week });
+  }
+  const scored = seasonPoints(teamRuns, { higherWins: false });
+  const rows = scored.players.map((team) => {
+    const members = team.fights[0].run.members;
+    return {
+      discordId: team.who, firstAt: Math.min(...team.fights.map((fight) => fight.run.row.firstAt || 0)),
+      team: [...members.values()], points: team.points, avgParse: team.avgParse, played: team.played,
+      ...(account && members.has(account.discordId) ? { own: true } : {}),
+      fights: team.fights.map((fight) => scoredFight(list, fight, metric === "speed" ? { killTimeS: fight.value } : { damageTaken: fight.value })).sort(byWeekThenSlot),
+    };
+  });
+  return json({
+    dev: true, metric, season: filters.season, split: filters.split, party: filters.party,
+    seasons: filters.seasons.map(({ season, label, splits }) => ({ season, label, splits: splits.map(({ id, label: name, start, end }) => ({ id, label: name, start, end })) })),
+    fights: scored.fights.length, maxPoints: scored.maxPoints,
+    standings: placed(rows, (a, b) => b.points - a.points).map(({ discordId, firstAt, ...row }) => row),
     updatedAt: Math.floor(Date.now() / 1000),
   });
 }
@@ -9143,7 +9233,8 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/entries" && request.method === "GET") return reusedBriefly(await leaderboardEntries(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink" && request.method === "GET") return reusedBriefly(await interlinkBoards(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink/aniimo" && request.method === "GET") return reusedBriefly(await interlinkAniimoBoard(request, env), url);
-  if (url.pathname === "/api/leaderboard/interlink/rating" && request.method === "GET") return reusedBriefly(await interlinkRatingBoard(request, env), url);
+  if (url.pathname === "/api/leaderboard/interlink/points" && request.method === "GET") return reusedBriefly(await interlinkPointsBoard(request, env), url);
+  if (url.pathname === "/api/leaderboard/interlink/teams" && request.method === "GET") return await interlinkTeamsBoard(request, env);
   if (url.pathname === "/api/links" && request.method === "POST") return placementLinks.create(request, env);
   const glyphPackMatch = url.pathname.match(/^\/api\/admin\/card-glyphs\/([0-9a-f]{4})$/u);
   if (glyphPackMatch && request.method === "PUT") return putGlyphPack(request, env, glyphPackMatch[1]);

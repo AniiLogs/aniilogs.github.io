@@ -16,8 +16,8 @@
       { kind: "interlink_ladder", label: "Season Ladder", custom: "season", sorts: [], fields: [] },
       // Per Aniimo: each player's best Avg DPS with that Aniimo as their main (the owner, 29 Nov)
       { kind: "interlink_aniimo", label: "Per Aniimo", custom: "aniimo", sorts: [], fields: [] },
-      // Rating (WIP, the owner's point system, 2 Dec; the Guides page explains it): each player's season Rating
-      { kind: "interlink_rating", label: "Rating", custom: "rating", wip: true, sorts: [], fields: [] },
+      // Teams (developer only until Aniimo has guilds; the owner, 2 Dec): FF Logs' Speed and Execution All Stars
+      { kind: "interlink_teams", label: "Teams", custom: "teams", dev: true, sorts: [], fields: [] },
     ],
     sim: [
       // one board per trial and difficulty, read from the Victory screen ("Battle time 00:08:22 Training of Water - Hard")
@@ -104,6 +104,10 @@
   }
   function storeRows(value) {
     try { window.localStorage.setItem(ROWS_KEY, value); } catch { /* the choice lasts for this page only */ }
+  }
+  // Boards only developer accounts with Developer mode on see (the Teams board, until Aniimo has guilds)
+  function devBoards() {
+    return Boolean(state.status?.canModerate) && developerModeOn();
   }
   function developerModeOn() {
     try { return Boolean(JSON.parse(window.localStorage.getItem(PREFERENCES_KEY) || "{}").developerMode); } catch { return false; }
@@ -225,6 +229,8 @@
     // "View all": its ladder flipped, or listed by when the rows were submitted (newest or oldest first)
     state.viewOrder = state.viewBoss && ["asc", "desc", "submitted", "submitted_asc"].includes(state.order) ? state.order : "";
     state.season = params.get("season") || ""; state.split = params.get("split") || "";
+    state.ladderView = params.get("view") === "points" ? "points" : "";           // the Season Ladder: game score or Points
+    state.teamMetric = params.get("metric") === "execution" ? "execution" : "speed";
     state.rows = ["teams", "players"].includes(params.get("rows")) ? params.get("rows") : storedRows();
     state.players = ["1", "2", "3", "4"].includes(params.get("players")) ? params.get("players") : "";   // the Party filter
     // the Season Ladder's sorted column (?rank=, so ?rank=stars from older links still works) and ?order=
@@ -233,7 +239,7 @@
     state.server = params.get("server") || "";
     state.aniimo = board().custom === "aniimo" ? (params.get("aniimo") || "").slice(0, 40) : "";
     state.aniimoBoss = board().custom === "aniimo" ? (params.get("boss") || "") : "";
-    state.aniimoSort = board().custom === "aniimo" && params.get("rank") === "damage" ? "damage" : "";
+    state.aniimoSort = board().custom === "aniimo" && ["damage", "points"].includes(params.get("rank")) ? params.get("rank") : "";
     state.unlinked = params.get("unlinked") === "1"; els.unlinked.checked = state.unlinked;
     for (const name of ["cycle", "boss", "level", "difficulty", "trial", "style", "party", "buff", "player"]) {
       const field = els.filters.elements[name];
@@ -266,15 +272,20 @@
       if (state.aniimoBoss) params.set("boss", state.aniimoBoss);
       if (state.aniimoSort) params.set("rank", state.aniimoSort);
       if (state.players) params.set("players", state.players);
+      if (state.aniimoSort === "points" && state.season) params.set("season", state.season);
+      if (state.aniimoSort === "points" && state.split) params.set("split", state.split);
       return params;
     }
-    if (board().custom === "rating") {
+    if (board().custom === "teams") {
       if (state.season) params.set("season", state.season);
+      if (state.split) params.set("split", state.split);
+      if (state.teamMetric === "execution") params.set("metric", "execution");
       return params;
     }
     if (board().custom === "season") {
       if (state.season) params.set("season", state.season);
       if (state.split) params.set("split", state.split);
+      if (state.ladderView) params.set("view", state.ladderView);
       if (state.rank !== "score") params.set("rank", state.rank);
       if (state.rankOrder) params.set("order", state.rankOrder);
       return params;
@@ -361,10 +372,10 @@
       select.value = state.kind;
       els.boardTabs.replaceChildren(el("label", { class: "lb-ladders" }, el("span", { text: "Ladders" }), select));
       els.boardTabs.hidden = false;
-    } else els.boardTabs.replaceChildren(...BOARDS[state.mode].map((item) => el("button", {
+    } else els.boardTabs.replaceChildren(...BOARDS[state.mode].filter((item) => !item.dev || devBoards()).map((item) => el("button", {
       type: "button", role: "tab", "aria-selected": String(item.kind === state.kind), "data-kind": item.kind,
       onclick: () => pickBoard(item.kind),
-    }, item.label, item.wip ? el("span", { class: "lb-wip", text: "WIP" }) : null)));
+    }, item.label, item.wip ? el("span", { class: "lb-wip", text: "WIP" }) : null, item.dev ? el("span", { class: "lb-wip is-dev", text: "DEV" }) : null)));
     if (state.mode !== "eggheist") els.boardTabs.hidden = BOARDS[state.mode].length < 2;
     const custom = board().custom;
     els.filters.hidden = Boolean(custom);
@@ -1267,7 +1278,7 @@
     const now = Date.now() / 1000;
     const played = data.weeks.filter((week) => week.start <= now).length;
     els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar" }, el("label", { class: "lb-split" }, el("span", { text: "Split" }), pick), updatedLine(data.updatedAt)),
+      el("div", { class: "lb-subbar" }, el("label", { class: "lb-split" }, el("span", { text: "Split" }), pick), ladderViewSwitch(), updatedLine(data.updatedAt)),
       el("p", { class: "lb-rules" }, el("span", { text: "Each week: your best run on the left, center and right boss, added together; then every week added up." }),
         el("span", { text: "Stars reset when a split starts, so the current split shows first." })));
     const most = Math.max(1, ...data.standings.map((entry) => Number(entry.stars) || 0));
@@ -1321,6 +1332,17 @@
       }
       ask.set("season", state.season);
       ask.set("split", state.split || "all");
+      if (state.ladderView === "points") {
+        if (state.split === "all" || !state.split) ask.delete("split");
+        const response = await apiFetch(`/leaderboard/interlink/points?${ask}`);
+        if (requestId !== state.requestId) return;
+        if (!response.ok) { failed(); return; }
+        const data = await response.json();
+        if (requestId !== state.requestId) return;
+        writeUrl();
+        renderSeasonPoints(data);
+        return;
+      }
       if (state.rank === "stars") ask.set("sort", "stars");
       const data = await get(ask);
       if (requestId !== state.requestId) return;
@@ -1367,72 +1389,138 @@
     renderPerBoss(topData, lastData);
   }
 
-  // ---------------------------------------------------------------- Rating (WIP)
-  // The planned point system (the owner, 2 Dec; /guides/?guide=rating explains it, src/interlink-rating.js works it out):
-  // each player's season Rating, their mains, and their best Rating and Parse on each fight of the season. A fight's
-  // chip is coloured by its Parse (a dash until 10 players used that main there) and opens that run.
+  // ---------------------------------------------------------------- Points and Parses (WIP)
+  // The owner, 2 Dec, after FF Logs' rankings (src/interlink-rating.js works them out; /guides/?guide=rating explains):
+  // on each fight (a week's boss, per team size) your best run gets a Parse (the share of the others' bests you beat)
+  // and points (the best run 120; the middle fight counts double); players are ranked by their points and show their
+  // average Parse. The Season Ladder's Points view, Per Aniimo's Points (each Aniimo its own field), and the developer
+  // Teams board (Speed and Execution) all draw from here. FF Logs' colours.
   const PARSE_TIERS = Object.freeze([[100, "gold"], [99, "pink"], [95, "orange"], [75, "purple"], [50, "blue"], [25, "green"], [0, "grey"]]);
   const parseTier = (parse) => (Number.isFinite(parse) ? PARSE_TIERS.find(([floor]) => parse >= floor)[1] : "none");
-  const rating1 = (value) => (Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  async function loadRating(requestId) {
+  const points1 = (value) => (Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const parseBadge = (parse, title = null) => el("span", { class: `lb-parse is-${parseTier(parse)}`, title, text: Number.isFinite(parse) ? String(parse) : "–" });
+  // Game score or Points, on the Season Ladder
+  function ladderViewSwitch() {
+    const go = (view) => { if (state.ladderView === view) return; state.push = true; state.ladderView = view; void loadEntries(); };
+    return el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Rank by" },
+      el("span", { text: "Rank by" }),
+      el("button", { type: "button", class: state.ladderView ? null : "is-on", "aria-pressed": String(!state.ladderView), text: "Game score", onclick: () => go("") }),
+      el("button", { type: "button", class: state.ladderView === "points" ? "is-on" : null, "aria-pressed": String(state.ladderView === "points"),
+        title: "Points and Parses, ranked like FF Logs' All Stars (work in progress)", onclick: () => go("points") }, "Points", el("span", { class: "lb-wip", text: "WIP" })));
+  }
+  // The split picker the Points views share (a season's splits, or the whole season)
+  function pointsSplitPick(data) {
+    const pick = el("select", { "aria-label": "Season or split", onchange: (event) => {
+      [state.season, state.split] = event.target.value.split("|");
+      void loadEntries();
+    } }, ...[...(data.seasons || [])].reverse().flatMap((season) => [
+      ...[...(season.splits || [])].reverse().map((split) => el("option", { value: `${season.season}|${split.id}`,
+        text: `${season.label || `Season ${season.season}`} · ${split.label} (${shortDate(split.start)} – ${shortDate(split.end)})` })),
+      el("option", { value: `${season.season}|all`, text: `${season.label || `Season ${season.season}`} · whole season` }),
+    ]));
+    pick.value = `${data.season}|${data.split ?? "all"}`;
+    return el("label", { class: "lb-split" }, el("span", { text: "Split" }), pick);
+  }
+  // One fight's chip: its Parse, coloured; the boss, week, points and figure on hover; a click opens the run
+  function fightChip(fight, figure) {
+    const title = [
+      `${fight.boss?.name || "Boss"} · ${fight.week ? `${shortDate(fight.week.start)} – ${shortDate(fight.week.end)}` : `Week ${fight.cycle}`}${fight.slot === 1 ? " (middle: counts double)" : ""}`,
+      [fight.main, fight.partySize ? (fight.partySize === 4 ? "team of 4" : fight.partySize === 1 ? "solo" : `team of ${fight.partySize}`) : ""].filter(Boolean).join(" · "),
+      `${points1(fight.points)} points · ${figure}`,
+      `Parse ${fight.parse}: beat or tied ${fight.parse}% of ${number(Math.max(0, fight.players - 1))} other${fight.players === 2 ? "" : "s"}`,
+      "Click to open the run",
+    ].filter(Boolean).join("\n");
+    return el("button", { type: "button", class: `lb-parse is-${parseTier(fight.parse)}${fight.slot === 1 ? " is-middle" : ""}`, title,
+      "aria-label": `${fight.boss?.name || "Boss"}: Parse ${fight.parse}, ${points1(fight.points)} points`, text: String(fight.parse),
+      onclick: () => { void proofViewer.open(fight.submissionId); } });
+  }
+  // The fights grouped by week (left, middle, right)
+  function fightWeeks(fights, figure) {
+    const weeks = new Map();
+    for (const fight of fights || []) {
+      const key = fight.cycle;
+      if (!weeks.has(key)) weeks.set(key, []);
+      weeks.get(key).push(fight);
+    }
+    return el("span", { class: "lb-parse-list" }, ...[...weeks.values()].map((list) => el("span", { class: "lb-parse-week" },
+      ...list.sort((a, b) => a.slot - b.slot).map((fight) => fightChip(fight, figure(fight))))));
+  }
+  // The points table: rows { rank, who cell, points, avgParse, played, fights }; figure(fight) is the chip's figure
+  function renderPointsRows(data, { who, figure, empty, extra = null }) {
+    els.head.replaceChildren(el("tr", {}, ["#", extra?.label ? extra.label : "Player", "Points ▼", "Avg Parse", "Fights", "Each week (left · middle · right)"]
+      .map((text, index) => el("th", { scope: "col", class: index === 5 ? "lb-hide-sm" : null, text }))));
+    const rows = (data.standings || []).map((entry) => el("tr", { class: entry.own ? "is-own lb-points-row" : "lb-points-row" },
+      el("td", { class: "lb-rank", text: String(entry.rank) }),
+      el("td", { class: "lb-player" }, who(entry)),
+      el("td", { class: "lb-dps is-ranked lb-points" }, el("span", { text: points1(entry.points) })),
+      el("td", {}, parseBadge(entry.avgParse, "The average of this player's Parses on the fights they played (the middle fight counts double)")),
+      el("td", { text: `${number(entry.played)} of ${number(data.fights)}` }),
+      el("td", { class: "lb-hide-sm" }, fightWeeks(entry.fights, figure)),
+      phoneLine(`Avg Parse ${entry.avgParse}`, `${number(entry.played)} of ${number(data.fights)} fights`, extra?.line ? extra.line(entry) : "")));
+    els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "6", class: "lb-empty", text: empty }))]));
+    els.tableWrap.hidden = false;
+    return rows.length;
+  }
+  function pointsRules(text) {
+    return el("p", { class: "lb-rules lb-points-rules" }, el("span", { class: "lb-wip", text: "WIP" }), el("span", { text }),
+      el("a", { href: "/guides/?guide=rating", text: "How points work" }));
+  }
+  function renderSeasonPoints(data) {
+    showStack();
+    els.interlink.replaceChildren(
+      el("div", { class: "lb-subbar" }, pointsSplitPick(data), ladderViewSwitch(), updatedLine(data.updatedAt)),
+      pointsRules(`On each fight your best run is compared with everyone's best there (same boss, week and team size): the best gets 120 points, and your Parse is the share of the others you beat. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
+    const most = (entry) => entry.mains?.[0] ? `best Aniimo ${entry.mains[0].name}` : "";
+    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: (fight) => `Avg DPS ${number(fight.avgDps)}`,
+      empty: "No Interlink runs in this split yet.", extra: { line: most } });
+    els.summary.textContent = `${number(count)} player${count === 1 ? "" : "s"} · Points (WIP)`;
+  }
+  // Per Aniimo's Points: one Aniimo's own field
+  function renderAniimoPoints(data, picker, filters) {
+    showStack();
+    els.interlink.replaceChildren(
+      el("div", { class: "lb-subbar lb-aniimo-bar" },
+        el("button", { type: "button", class: "lb-aniimo-back", text: "← All Aniimo", onclick: () => picker.go("") }),
+        el("label", { class: "lb-split lb-aniimo-pick" }, aniimoIcon(data.aniimo?.name, data.aniimo?.icon, "lb-aniimo-icon is-big"), el("span", { text: "Aniimo" }), picker.pick),
+        pointsSplitPick(data), filters.rankSwitch, updatedLine(data.updatedAt)),
+      pointsRules(`Only runs where ${data.aniimo?.name || "this Aniimo"} was the player's main (their lead on the Party screen), compared with each other: the best with it on a fight gets 120 points. Points add up over the season's fights.`));
+    picker.ready();
+    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: (fight) => `Avg DPS ${number(fight.avgDps)}`,
+      empty: "No runs with this Aniimo as main in this split yet." });
+    els.summary.textContent = `${data.aniimo?.name || "Aniimo"} · ${number(count)} player${count === 1 ? "" : "s"} · Points (WIP)`;
+  }
+  // ---------------------------------------------------------------- Teams (developer only)
+  async function loadTeams(requestId) {
     const ask = new URLSearchParams();
     if (state.season) ask.set("season", state.season);
-    if (state.server) ask.set("server", state.server);
-    if (state.unlinked) ask.set("unlinked", "1");
-    const response = await apiFetch(`/leaderboard/interlink/rating?${ask}`);
+    if (state.split && state.split !== "all") ask.set("split", state.split);
+    if (state.teamMetric === "execution") ask.set("metric", "execution");
+    const response = await apiFetch(`/leaderboard/interlink/teams?${ask}`);
     if (requestId !== state.requestId) return;
     if (!response.ok) { failed(); return; }
     const data = await response.json();
     if (requestId !== state.requestId) return;
     state.season = data.season == null ? "" : String(data.season);
     writeUrl();
-    renderRating(data);
+    renderTeams(data);
   }
-  function renderRating(data) {
+  function renderTeams(data) {
     showStack();
-    const pick = el("select", { "aria-label": "Season", onchange: (event) => { state.season = event.target.value; void loadEntries(); } },
-      ...[...(data.seasons || [])].reverse().map((season) => el("option", { value: String(season.season), text: season.label || `Season ${season.season}` })));
-    pick.value = String(data.season ?? "");
+    const speed = data.metric !== "execution";
+    const go = (metric) => { state.teamMetric = metric; void loadEntries(); };
     els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar" }, el("label", { class: "lb-split" }, el("span", { text: "Season" }), pick), updatedLine(data.updatedAt)),
-      el("p", { class: "lb-rules lb-rating-rules" },
-        el("span", { class: "lb-wip", text: "WIP" }),
-        el("span", { text: `Work in progress: the numbers and steps may still change. Each run is compared with players who used the same main on that fight, week and team size (100 = typical); a main's Rating is spread over all ${number(data.fights)} fights of the season, and each extra good main adds a shrinking share.` }),
-        el("a", { href: "/guides/?guide=rating", text: "How the Rating works" })));
-    els.head.replaceChildren(el("tr", {}, ["#", "Player", "Rating ▼", "Best main", "Mains", "Fights", "Each fight (Parse)"]
-      .map((text, index) => el("th", { scope: "col", class: index === 4 ? "lb-hide-sm" : null, text }))));
-    const fightTitle = (fight) => [
-      `${fight.boss?.name || "Boss"} · ${fight.week ? `${shortDate(fight.week.start)} – ${shortDate(fight.week.end)}` : `Week ${fight.cycle}`}`,
-      `${fight.main}${fight.partySize ? ` · team of ${fight.partySize}` : ""}`,
-      `Rating ${rating1(fight.rating)} · Avg DPS ${number(fight.avgDps)}`,
-      Number.isFinite(fight.parse) ? `Parse ${fight.parse}: beat ${fight.parse}% of ${number(fight.players)} players with this main` : `No Parse yet: ${number(fight.players)} of ${number(data.pool)} players with this main`,
-      "Click to open the run",
-    ].join("\n");
-    const rows = (data.standings || []).map((entry) => {
-      const best = entry.mains?.[0];
-      return el("tr", { class: entry.own ? "is-own lb-rating-row" : "lb-rating-row" },
-        el("td", { class: "lb-rank", text: String(entry.rank) }),
-        el("td", { class: "lb-player" }, playerName(entry)),
-        el("td", { class: "lb-dps is-ranked lb-rating" }, el("span", { text: rating1(entry.rating) })),
-        el("td", {}, best ? el("span", { class: "lb-aniimo-name" }, aniimoIcon(best.name, best.icon), el("b", { text: best.name }),
-          el("small", { class: "lb-sub", text: rating1(best.rating) })) : "—"),
-        el("td", { class: "lb-hide-sm" }, el("span", { class: "lb-party-icons" }, ...(entry.mains || []).slice(0, 10).map((main) => {
-          const icon = aniimoIcon(main.name, main.icon, "lb-aniimo-icon is-small");
-          icon.title = `${main.name}: ${rating1(main.rating)} (${number(main.fights)} fight${main.fights === 1 ? "" : "s"})`;
-          return icon;
-        }))),
-        el("td", { text: `${number(entry.played)} of ${number(data.fights)} fights` }),
-        el("td", {}, el("span", { class: "lb-parse-list" }, ...(entry.fights || []).map((fight) => el("button", {
-          type: "button", class: `lb-parse is-${parseTier(fight.parse)}`, title: fightTitle(fight),
-          "aria-label": `${fight.boss?.name || "Boss"}: Rating ${rating1(fight.rating)}${Number.isFinite(fight.parse) ? `, Parse ${fight.parse}` : ""}`,
-          text: Number.isFinite(fight.parse) ? String(fight.parse) : "–",
-          onclick: () => { void proofViewer.open(fight.submissionId); },
-        })))),
-        phoneLine(best ? `${best.name} ${rating1(best.rating)}` : "", `${number(entry.played)} of ${number(data.fights)} fights`));
-    });
-    els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "7", class: "lb-empty", text: "No Interlink runs this season yet." }))]));
-    els.tableWrap.hidden = false;
-    els.summary.textContent = `${number(rows.length)} player${rows.length === 1 ? "" : "s"} · WIP`;
+      el("div", { class: "lb-subbar" }, pointsSplitPick(data),
+        el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Ranked by" }, el("span", { text: "Ranked by" }),
+          el("button", { type: "button", class: speed ? "is-on" : null, "aria-pressed": String(speed), text: "Speed", onclick: () => go("speed") }),
+          el("button", { type: "button", class: speed ? null : "is-on", "aria-pressed": String(!speed), text: "Execution", onclick: () => go("execution") })),
+        updatedLine(data.updatedAt)),
+      el("p", { class: "lb-rules lb-points-rules" }, el("span", { class: "lb-wip is-dev", text: "DEV" }),
+        el("span", { text: speed ? "Developer preview, not public until Aniimo has guilds. The same players together are one team: on each cleared fight the fastest kill gets 120 points (FF Logs' Speed All Stars); points add up over the season."
+          : "Developer preview, not public until Aniimo has guilds. On each cleared fight, the team that took the least damage (every Battle Data card added up) gets 120 points (FF Logs' Execution All Stars, without deaths: Aniimo shows none)." })));
+    const count = renderPointsRows(data, { who: (entry) => el("span", { class: "lb-team-members", text: (entry.team || []).join(" · ") }),
+      figure: (fight) => (speed ? `kill ${duration(fight.killTimeS)}` : `damage taken ${number(fight.damageTaken)}`),
+      empty: "No cleared team runs in this split yet.", extra: { label: "Team" } });
+    els.summary.textContent = `${number(count)} team${count === 1 ? "" : "s"} · ${speed ? "Speed" : "Execution"} (developer preview)`;
   }
 
   // ---------------------------------------------------------------- Per Aniimo
@@ -1455,6 +1543,24 @@
     if (state.players) ask.set("party", state.players);
     if (state.server) ask.set("server", state.server);
     if (state.unlinked) ask.set("unlinked", "1");
+    if (state.aniimo && state.aniimoSort === "points") {
+      const points = new URLSearchParams({ aniimo: state.aniimo });
+      if (state.season) points.set("season", state.season);
+      if (state.split && state.split !== "all") points.set("split", state.split);
+      if (state.players) points.set("party", state.players);
+      if (state.server) points.set("server", state.server);
+      if (state.unlinked) points.set("unlinked", "1");
+      const response = await apiFetch(`/leaderboard/interlink/points?${points}`);
+      if (requestId !== state.requestId) return;
+      if (!response.ok) { failed(); return; }
+      const data = await response.json();
+      if (requestId !== state.requestId) return;
+      state.season = data.season == null ? "" : String(data.season);
+      writeUrl();
+      const picker = aniimoPicker(data);
+      renderAniimoPoints(data, picker, aniimoFilters(data));
+      return;
+    }
     const response = await apiFetch(`/leaderboard/interlink/aniimo?${ask}`);
     if (requestId !== state.requestId) return;
     if (!response.ok) { failed(); return; }
@@ -1477,13 +1583,16 @@
   // The Per Aniimo filters, on the overview and the details alike: the week, the boss, and Rank by (Avg DPS, or Total
   // damage: the player's Avg DPS x the fight's time, the result screen's Total Damage Dealt; the owner, 29 Nov)
   function aniimoFilters(data) {
-    const byDamage = data.rank === "damage";
+    const byDamage = data.rank === "damage" && state.aniimoSort !== "points";
     const rankBy = (sort) => { state.aniimoSort = sort; void loadEntries(); };
     const rankSwitch = el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Rank by" },
       el("span", { text: "Rank by" }),
       el("button", { type: "button", class: byDamage ? null : "is-on", "aria-pressed": String(!byDamage), text: "Avg DPS", onclick: () => rankBy("") }),
       el("button", { type: "button", class: byDamage ? "is-on" : null, "aria-pressed": String(byDamage), text: "Total damage",
-        title: "The player's total damage in the fight: their Avg DPS x the fight's time (the result screen's Total Damage Dealt)", onclick: () => rankBy("damage") }));
+        title: "The player's total damage in the fight: their Avg DPS x the fight's time (the result screen's Total Damage Dealt)", onclick: () => rankBy("damage") }),
+      // Points (WIP): this Aniimo's players by points over the season, FF Logs' All Stars within a job
+      state.aniimo ? el("button", { type: "button", class: state.aniimoSort === "points" ? "is-on" : null, "aria-pressed": String(state.aniimoSort === "points"),
+        title: "This Aniimo's players ranked by points over the season (work in progress)", onclick: () => rankBy("points") }, "Points", el("span", { class: "lb-wip", text: "WIP" })) : null);
     const weeks = [...(state.weekList || [])].sort((a, b) => b.start - a.start);
     const pickWeek = el("select", { "aria-label": "Week", onchange: (event) => { state.week = event.target.value; state.aniimoBoss = ""; void loadEntries(); } },
       el("option", { value: "", text: "All weeks" }),
@@ -1650,17 +1759,18 @@
   async function loadEntries() {
     const requestId = ++state.requestId;
     els.rows.closest("table")?.classList.toggle("is-aniimo", board().custom === "aniimo");   // its own phone layout
-    els.rows.closest("table")?.classList.toggle("is-rating", board().custom === "rating");   // so has the Rating
+    els.rows.closest("table")?.classList.toggle("is-points", board().custom === "teams"
+      || (board().custom === "season" && state.ladderView === "points") || (board().custom === "aniimo" && state.aniimoSort === "points"));   // so have the points lists
     if (board().custom === "aniimo") {
       renderControls();
       els.summary.textContent = "Loading…";
       await loadAniimo(requestId);
       return;
     }
-    if (board().custom === "rating") {
+    if (board().custom === "teams") {
       renderControls();
       els.summary.textContent = "Loading…";
-      await loadRating(requestId);
+      await loadTeams(requestId);
       return;
     }
     if (board().custom) {
