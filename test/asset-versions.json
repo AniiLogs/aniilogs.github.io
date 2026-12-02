@@ -136,12 +136,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.32-rating-wip",
-    "sha256": "56781402683aee657d4d2ffd28e93c22f2f6fab30f26fdf42530b5bad6cddbd2"
+    "tag": "0.3.33-aniimo-phone",
+    "sha256": "f72a7baec0141a058ba5177e6c29ba566e670f33df282eb3c4239f1dbbabedd7"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.55-rating-wip",
-    "sha256": "e7ecd91215ce4e8fc20450ca3a260dbd344343bd7737d4e80b0c2f926d708980"
+    "tag": "0.3.56-aniimo-phone",
+    "sha256": "84a5506f5ad5b29d829bd20d552458f0e593c11668fd02cf9c82306c1ffcf5e9"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

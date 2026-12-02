@@ -1499,6 +1499,11 @@
     pickBoss.value = state.aniimoBoss;
     return { byDamage, rankSwitch, pickWeek, pickBoss };
   }
+  // a figure's name, shown before it on a phone, where Per Aniimo's rows are cards (leaderboard.css, data-label)
+  function labelledCell(cell, label) {
+    cell.dataset.label = label;
+    return cell;
+  }
   // the kill time (a cleared run's), and the player's total damage (Avg DPS x the fight's time)
   function killCell(entry) {
     return el("td", { class: "lb-kill", text: Number.isFinite(entry.killTimeS) ? duration(entry.killTimeS) : "—",
@@ -1527,18 +1532,21 @@
     picker.ready();
     els.head.replaceChildren(el("tr", {}, ["#", "Aniimo", byDamage ? "Avg DPS" : "Best Avg DPS ▼", byDamage ? "Most total damage ▼" : "Total damage", "Kill time", "Best player", "Mained by", "Runs"]
       .map((text, index) => el("th", { scope: "col", class: index >= 7 ? "lb-hide-sm" : null, text }))));
-    const rows = (data.overview || []).map((entry) => el("tr", { class: entry.own ? "is-own lb-aniimo-row" : "lb-aniimo-row", tabindex: "0",
+    // data-label: what each figure is, shown before it on a phone, where the overview is a card per Aniimo
+    // (leaderboard.css, .lb-aniimo-over)
+    const labelled = labelledCell;
+    const rows = (data.overview || []).map((entry) => el("tr", { class: entry.own ? "is-own lb-aniimo-row lb-aniimo-over" : "lb-aniimo-row lb-aniimo-over", tabindex: "0",
       title: `Open ${entry.name}`, onclick: (event) => { if (!event.target.closest("a, button")) picker.go(entry.name); },
       onkeydown: (event) => { if (event.key === "Enter") picker.go(entry.name); } },
       el("td", { class: "lb-rank", text: String(entry.rank) }),
-      el("td", {}, el("span", { class: "lb-aniimo-name" }, aniimoIcon(entry.name, entry.icon), el("b", { text: entry.name }))),
-      el("td", { class: `lb-dps${byDamage ? "" : " is-ranked"}` }, el("span", { text: number(entry.avgDps) }),
-        el("small", { class: "lb-sub", text: [entry.boss?.name || "—", entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : ""].filter(Boolean).join(" · ") })),
-      damageCell(entry, byDamage),
-            killCell(entry),
-      el("td", { class: "lb-player" }, playerName(entry)),
-      el("td", { text: `${number(entry.players)} player${entry.players === 1 ? "" : "s"}` }),
-      el("td", { class: "lb-hide-sm", text: `${number(entry.runs)} run${entry.runs === 1 ? "" : "s"}` })));
+      el("td", { class: "lb-over-name" }, el("span", { class: "lb-aniimo-name" }, aniimoIcon(entry.name, entry.icon), el("b", { text: entry.name }))),
+      labelled(el("td", { class: `lb-dps lb-over-best${byDamage ? "" : " is-ranked"}` }, el("span", { text: number(entry.avgDps) }),
+        el("small", { class: "lb-sub", text: [entry.boss?.name || "—", entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : ""].filter(Boolean).join(" · ") })), "Best Avg DPS"),
+      labelled(damageCell(entry, byDamage), "Total damage"),
+      labelled(killCell(entry), "Kill time"),
+      labelled(el("td", { class: "lb-player" }, playerName(entry)), "Best player"),
+      labelled(el("td", { text: `${number(entry.players)} player${entry.players === 1 ? "" : "s"}` }), "Mained by"),
+      labelled(el("td", { class: "lb-hide-sm", text: `${number(entry.runs)} run${entry.runs === 1 ? "" : "s"}` }), "Runs")));
     els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "8", class: "lb-empty", text: "No Interlink runs yet." }))]));
     els.tableWrap.hidden = false;
     els.summary.textContent = `${number(rows.length)} Aniimo`;
@@ -1612,8 +1620,8 @@
           title: "Open this run's details", onclick: () => { void proofViewer.open(entry.submissionId); } })),
         el("td", { class: `lb-dps${byDamage ? "" : " is-ranked"}` }, el("span", { text: number(entry.avgDps) }),
           entry.teamDps ? el("small", { class: "lb-sub", text: `Team ${number(entry.teamDps)}`, title: "The team's Avg DPS (Battle Data)" }) : null),
-        damageCell(entry, byDamage),
-                killCell(entry),
+        labelledCell(damageCell(entry, byDamage), "Total damage"),
+        labelledCell(killCell(entry), "Kill time"),
         // the boss and week open that boss's board for that week (Per Boss, its Avg DPS ladder)
         el("td", {}, entry.boss?.id && entry.cycle
           ? el("a", { class: "lb-boss-link", title: "Open this boss's board for that week",
@@ -1621,8 +1629,8 @@
           el("span", { text: entry.boss.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) }), entry.playedAt ? el("small", { class: "lb-sub", text: `Played ${date(entry.playedAt)}` }) : null)
           : [el("span", { text: entry.boss?.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) }), entry.playedAt ? el("small", { class: "lb-sub", text: `Played ${date(entry.playedAt)}` }) : null]),
         el("td", { class: "lb-buff-cell" }, picked.length ? el("span", { class: "lb-buff-list" }, ...picked) : null, fixed.length ? el("span", { class: "lb-buff-list" }, ...fixed) : null),
-        el("td", {}, party),
-        el("td", {}, team),
+        el("td", { "data-label": "Party" }, party),
+        el("td", { "data-label": "Team" }, team),
         );
     });
     els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "9", class: "lb-empty",

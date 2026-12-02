@@ -627,3 +627,23 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   table.is-rating .lb-rating-row .lb-hide-sm { display: none; }
   .lb-parse-list { max-width: none; }
 }
+
+/* Per Aniimo on a phone (the owner, 2 Dec: it looked broken): every figure under its label (data-label); the overview a card per Aniimo - place and name, then its
+   best Avg DPS with the boss and week, then the other figures two by two, each under its label (data-label) */
+@media (max-width: 760px) {
+  table.is-aniimo .lb-aniimo-row.lb-aniimo-over { grid-template-columns: 1.6rem minmax(0, 1fr) minmax(0, 1fr); gap: 0.45rem 0.75rem; }
+  table.is-aniimo .lb-aniimo-over td:nth-child(n) { grid-column: auto; background: none; }
+  table.is-aniimo .lb-aniimo-over td.lb-rank { grid-column: 1; grid-row: 1 / span 4; }
+  table.is-aniimo .lb-aniimo-over td.lb-over-name { grid-column: 2 / -1; grid-row: 1; }
+  table.is-aniimo .lb-aniimo-over td.lb-over-best { grid-column: 2 / -1; grid-row: 2; text-align: left; }
+  table.is-aniimo .lb-aniimo-over td.lb-over-best span { font-size: 1.05rem; }
+  table.is-aniimo .lb-aniimo-over td.lb-over-best .lb-sub { display: block; white-space: normal; }
+  table.is-aniimo .lb-aniimo-over td:nth-child(4) { grid-column: 2; grid-row: 3; }
+  table.is-aniimo .lb-aniimo-over td:nth-child(5) { grid-column: 3; grid-row: 3; }
+  table.is-aniimo .lb-aniimo-over td:nth-child(6) { grid-column: 2; grid-row: 4; min-width: 0; }
+  table.is-aniimo .lb-aniimo-over td:nth-child(7) { grid-column: 3; grid-row: 4; }
+  table.is-aniimo .lb-aniimo-row td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 0.1rem; color: var(--muted);
+    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  table.is-aniimo .lb-aniimo-over td[data-label] { text-align: left; font-size: 0.9rem; }
+  table.is-aniimo tr.is-own.lb-aniimo-over { background: color-mix(in srgb, var(--accent-2) 10%, transparent); border-radius: 10px; }
+}
