@@ -1328,7 +1328,8 @@
         if (requestId !== state.requestId) return;
         if (!now) { failed(); return; }
         state.season = String(now.cycle.season ?? "");
-        state.split = String(splitOf(now.seasons || [], now.cycle) ?? "all");
+        // Points run per season (the owner, 2 Dec: splits are a filter); the game score starts on the current split
+        state.split = state.ladderView === "points" ? "all" : String(splitOf(now.seasons || [], now.cycle) ?? "all");
       }
       ask.set("season", state.season);
       ask.set("split", state.split || "all");
@@ -1401,7 +1402,8 @@
   const parseBadge = (parse, title = null) => el("span", { class: `lb-parse is-${parseTier(parse)}`, title, text: Number.isFinite(parse) ? String(parse) : "–" });
   // Game score or Points, on the Season Ladder
   function ladderViewSwitch() {
-    const go = (view) => { if (state.ladderView === view) return; state.push = true; state.ladderView = view; void loadEntries(); };
+    // switching opens each view on its own default: Points the whole season, the game score the current split
+    const go = (view) => { if (state.ladderView === view) return; state.push = true; state.ladderView = view; state.split = ""; state.season = ""; void loadEntries(); };
     return el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Rank by" },
       el("span", { text: "Rank by" }),
       el("button", { type: "button", class: state.ladderView ? null : "is-on", "aria-pressed": String(!state.ladderView), text: "Game score", onclick: () => go("") }),
