@@ -46,7 +46,7 @@
       title: "When few people use an Aniimo",
       basis: "planned",
       paragraphs: [
-        "With only two or three players on an Aniimo, the middle run isn't a fair measure yet. Until 10 or more players have used it on that boss, its typical run comes partly from the Aniimo's place on the season's Per Aniimo board, and hands over to its own players' runs as more of them play.",
+        "With only two or three players on an Aniimo, the middle run isn't a fair measure yet. So its typical run is blended with what that Aniimo usually does across the whole season (how its players' runs compare with everyone's on the same fights), counted as 10 players' worth: with few players the season picture decides most of it, and as more people use the Aniimo on that boss, their own runs take over.",
       ],
     },
     {

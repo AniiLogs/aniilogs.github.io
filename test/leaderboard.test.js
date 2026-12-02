@@ -5132,6 +5132,24 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
     [[1, "Emberpup", 30000, "DevOne", "Omega Sherro", 1, 2], [2, "Celestis", 21000, "Friend", "Omega Infergon", 1, 3]]);
   assert.equal(all.overview[1].unclaimed, true);
   assert.deepEqual((await board("")).overview.map((a) => a.name), ["Emberpup"]);
+
+  // The Rating (WIP, src/interlink-rating.js): the same runs. Linked players only: DevOne alone, typical on both fights
+  // they played as Emberpup (Omega Infergon and Omega Sherro, team of 2): 100
+  const rating = async (q) => (await call(env, `/api/leaderboard/interlink/rating?${q}`)).json();
+  const solo = await rating("season=1");
+  assert.equal(solo.wip, true);
+  assert.equal(solo.fights, 2);
+  assert.deepEqual(solo.standings.map((p) => [p.rank, p.player, p.rating, p.played]), [[1, "DevOne", 100, 2]]);
+  assert.deepEqual(solo.standings[0].mains, [{ name: "Emberpup", icon: "assets/emberpup.png", rating: 100, fights: 2 }]);
+  assert.deepEqual(solo.standings[0].fights.map((f) => [f.boss.name, f.main, f.partySize, f.rating, f.parse]),
+    [["Omega Sherro", "Emberpup", 2, 100, null], ["Omega Infergon", "Emberpup", 2, 100, null]]);   // in the week's boss order
+  // with Show unlinked, Friend (Celestis) joins: their best per fight is below DevOne's, so DevOne leads above 100
+  const everyone = await rating("season=1&unlinked=1");
+  assert.deepEqual(everyone.standings.map((p) => [p.rank, p.player]), [[1, "DevOne"], [2, "Friend"]]);
+  assert.ok(everyone.standings[0].rating > 100 && everyone.standings[1].rating < 100);
+  assert.equal(everyone.standings[1].unclaimed, true);
+  // a season with no runs: nobody
+  assert.deepEqual((await rating("season=0")).standings, []);
 });
 
 test("A run sent without pictures still has its details in the run viewer: no pictures, its break count", async () => {
