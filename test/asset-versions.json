@@ -64,8 +64,8 @@
     "sha256": "c833a776bb33a5b3a0879a8c66873a89f5183970502e574949bf0a729a8bb63b"
   },
   "explorer/guide-page.js": {
-    "tag": "0.3.1-basis-labels",
-    "sha256": "fefb35cf5ad69886521cfa14994721d0e3063a0343dc4ac778ec4b3145f72c6e"
+    "tag": "0.3.2-planned",
+    "sha256": "8ee11853bc752b3ff1b2b8d38f9a0a5c8423283648beb10b5fd45f60f6ec4d19"
   },
   "explorer/held-item-picker.js": {
     "tag": "0.4.0-held-item-level",
@@ -112,12 +112,12 @@
     "sha256": "b20e8d828b09ab1ec41efecb54687caed3f215ac00576d6374d2e45e176c2fbd"
   },
   "guides/guides.css": {
-    "tag": "0.2.0-linked-guides",
-    "sha256": "1b85dc9f9ae6b3aabc66fefeb7b89530ea518a6d4060aa51920c65792effb68f"
+    "tag": "0.3.0-rating-wip",
+    "sha256": "6a6abd368251b2e9770c3f06a11f8378ef9cb90190b83488905c1e8b53cd55cf"
   },
   "guides/guides.js": {
-    "tag": "0.2.0-linked-guides",
-    "sha256": "d19e9a112ec7296a19df3f536b79573834d3c2fe7e773b10e53fa7022f02ed7c"
+    "tag": "0.3.0-rating-wip",
+    "sha256": "a57fe9df7cc307192a52e89611b5e1e275e183810d53b725bef4d1d7c89032d9"
   },
   "guides/interlink-guide.js": {
     "tag": "0.1.4-build4047363",
@@ -126,6 +126,10 @@
   "guides/linked-guides.js": {
     "tag": "0.2.0-resonance-fantasia",
     "sha256": "68d7083a9b671a5621e47e4e0972d229ef8162960bdea6fbbefa3e239f21b1c2"
+  },
+  "guides/rating-guide.js": {
+    "tag": "0.1.0",
+    "sha256": "0d4a501c9cabc7f366f4fc4477fec575ffb3cd05d1130c805519014e8277ebec"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",

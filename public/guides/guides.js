@@ -79,10 +79,13 @@
     const own = guides.map((guide) => {
       const card = el("a", "guides-card");
       card.href = guideHref(guide.id);
-      card.append(el("h2", "", guide.title), el("p", "", guide.summary || ""));
+      const heading = el("h2", "", guide.title);
+      // A guide to something not built yet (rating-guide.js) says so on its card and its page.
+      if (guide.wip) heading.append(" ", el("span", "guides-wip", "WIP"));
+      card.append(heading, el("p", "", guide.summary || ""));
       return card;
     });
-    const groups = [group("AniiLogs", "How Aniimo works under the hood, read from the game's own files. Each section says how sure it is.", own)];
+    const groups = [group("AniiLogs", "How Aniimo works under the hood, read from the game's own files, and how the AniiLogs boards rank runs. Each section says how sure it is.", own)];
     const linked = window.AniilogsLinkedGuides;
     if (linked && Array.isArray(linked.guides)) {
       const now = Date.now();
@@ -101,6 +104,7 @@
 
   function renderGuide(guide, aniilog) {
     title.textContent = guide.title;
+    if (guide.wip) title.append(" ", el("span", "guides-wip", "WIP"));
     lead.textContent = "";
     const back = el("a", "guides-back", "All guides");
     back.href = "/guides/";
