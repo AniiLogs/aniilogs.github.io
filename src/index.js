@@ -2525,7 +2525,9 @@ async function publicBattleHistory(request, env, id) {
 // When the whole screens and fight pictures go, a small proof file takes their place (proofRecordOf, extra.proofRecord):
 // what they showed that matters, kept as long as the run (the owner, 23 Nov: "after a week, a json file ... that holds
 // the information for proof", issue 129).
-const RETENTION = Object.freeze({ fullScreensS: 7 * 86400, cropsS: 90 * 86400 });
+// An Interlink run a better one replaced keeps all its pictures 4 days, not none: staff need the
+// fight pictures of every run for a while, not only of each player's best (the owner, 3 Dec: "4 days at most").
+const RETENTION = Object.freeze({ fullScreensS: 7 * 86400, cropsS: 90 * 86400, replacedFullS: 4 * 86400 });
 // A fight log up to this size (gzip, as sent; aLogs' logs are about 30-40 KB) is copied into the proof file, so it
 // outlives the 90-day crops; a bigger one is only named there.
 const PROOF_RECORD_LOG_BYTES = 64 * 1024;
@@ -2584,9 +2586,9 @@ async function pruneProofs(env, max) {
          c.verify_json AS verifyJson, c.created_at AS createdAt, c.created_at < ? AS aged
        FROM leaderboard_submissions c
        WHERE (json_extract(c.extra_json, '$.proofFull') IS NOT NULL OR json_extract(c.extra_json, '$.proofFight') IS NOT NULL)
-         AND (c.created_at < ? OR ${REPLACED_AT_ONCE}) AND ${NOBODYS_BEST}
+         AND (c.created_at < ? OR (${REPLACED_AT_ONCE} AND c.created_at < ?)) AND ${NOBODYS_BEST}
        ORDER BY c.created_at ASC LIMIT ?`,
-    ).bind(now - RETENTION.fullScreensS, now - RETENTION.fullScreensS, max).all()).results || [];
+    ).bind(now - RETENTION.fullScreensS, now - RETENTION.fullScreensS, now - RETENTION.replacedFullS, max).all()).results || [];
     for (const row of full) {
       const extra = parseJsonColumn(row.extraJson) || {};
       const pictures = [...Object.values(extra.proofFull || {}), ...(Array.isArray(extra.proofFight) ? extra.proofFight : [])];
@@ -2606,9 +2608,9 @@ async function pruneProofs(env, max) {
        WHERE (c.evidence_key IS NOT NULL OR c.battle_evidence_key IS NOT NULL OR json_extract(c.extra_json, '$.proofParty') IS NOT NULL
               OR json_extract(c.extra_json, '$.proofGizmos') IS NOT NULL OR json_extract(c.extra_json, '$.proofFightLog') IS NOT NULL
               OR json_extract(c.extra_json, '$.proofFightLogs') IS NOT NULL)
-         AND c.proof_pruned_at IS NULL AND (c.created_at < ? OR ${REPLACED_AT_ONCE}) AND ${NOBODYS_BEST}
+         AND c.proof_pruned_at IS NULL AND (c.created_at < ? OR (${REPLACED_AT_ONCE} AND c.created_at < ?)) AND ${NOBODYS_BEST}
        ORDER BY c.created_at ASC LIMIT ?`,
-    ).bind(now - RETENTION.cropsS, max).all()).results || [];
+    ).bind(now - RETENTION.cropsS, now - RETENTION.replacedFullS, max).all()).results || [];
     for (const row of crops) {
       for (const key of proofKeys(row)) await env.EVIDENCE.delete(key);
       await env.DB.prepare(`UPDATE leaderboard_submissions SET evidence_key = NULL, battle_evidence_key = NULL, proof_pruned_at = ?,

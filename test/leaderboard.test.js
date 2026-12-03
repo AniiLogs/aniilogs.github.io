@@ -667,7 +667,7 @@ test("the fight's pictures go with the whole screens after 7 days, a proof file 
   assert.equal([...EVIDENCE.objects.keys()].filter((key) => key.endsWith("-proof.json")).length, 0);
 });
 
-test("a run replaced by a better one at once gets its proof file too", async () => {
+test("a run a better one replaced keeps its whole screens 4 days, then gets its proof file too", async () => {
   const EVIDENCE = evidenceStore();
   const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE });
   const token = await namedToken(env, SESSIONS.dev);
@@ -675,6 +675,11 @@ test("a run replaced by a better one at once gets its proof file too", async () 
   await sendRun(env, token, run("better"), ["evidence", "evidence_full"]);
   sqlite.prepare("UPDATE leaderboard_submissions SET created_at = created_at - 600").run();      // the better run held up
   await sendRun(env, token, run("trigger"));
+  // under 4 days: the replaced run keeps its whole screen (the owner, 3 Dec: staff need every run's pictures a while)
+  const worseId = sqlite.prepare("SELECT submission_id AS id FROM leaderboard_submissions WHERE client_run_id = 'worse'").get().id;
+  assert.ok(JSON.parse(sqlite.prepare("SELECT extra_json AS e FROM leaderboard_submissions WHERE submission_id = ?").get(worseId).e).proofFull);
+  sqlite.prepare("UPDATE leaderboard_submissions SET created_at = created_at - 4 * 86400").run();
+  await sendRun(env, token, run("trigger-2"));
   const row = sqlite.prepare("SELECT extra_json AS e FROM leaderboard_submissions WHERE client_run_id = 'worse'").get();
   const extra = JSON.parse(row.e);
   assert.equal(extra.proofFull, undefined);
@@ -2637,7 +2642,7 @@ test("at most DAILY_RUN_LIMIT new records an account a day; re-sends still go th
   assert.notEqual((await sendRun(env, token, run("d2", { score: 25000 }))).status, 429);   // the same record again
 });
 
-test("pictures: a better Interlink run replaces the older one's proof at once; bests and runs under review keep theirs", async () => {
+test("pictures: a better Interlink run replaces the older one's proof (after 4 days); bests and runs under review keep theirs", async () => {
   const EVIDENCE = evidenceStore();
   const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE });
   const devToken = await namedToken(env, SESSIONS.dev);
@@ -2663,7 +2668,7 @@ test("pictures: a better Interlink run replaces the older one's proof at once; b
   // once it's through its check (and 5 minutes in), the older run's pictures go on the next submission (no 7 / 90
   // day wait); its numbers stay, and its proof file
   state("best", "match");
-  sqlite.prepare("UPDATE leaderboard_submissions SET created_at = created_at - 600 WHERE client_run_id IN ('best', 'worse', 'review')").run();
+  sqlite.prepare("UPDATE leaderboard_submissions SET created_at = created_at - 5 * 86400 WHERE client_run_id IN ('best', 'worse', 'review')").run();
   await prune();
   assert.deepEqual(pictures("worse"), []);
   assert.ok(EVIDENCE.objects.has(`evidence/${IDS.dev}/${id("worse")}-proof.json`));
