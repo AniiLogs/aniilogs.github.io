@@ -23,10 +23,11 @@
 .discord-name-mark { width: 1.05em; height: 1.05em; flex: none; color: #5865f2; }
 
 /* Docked in the empty margin left of the page (<main> is min(1180px, 92vw), centred), staying in view while the
-   page scrolls: up to 288px wide, 16px from the page and from the window's edge. site-sidebar.js docks it from 1644px. */
+   page scrolls: up to 288px wide, 16px from the page and from the window's edge, ending above the footer's height (it
+   scrolls inside when longer). site-sidebar.js docks it from 1644px. */
 .site-sidebar.is-docked { --site-margin: calc((100vw - 1180px) / 2); --site-sidebar-width: min(288px, calc(var(--site-margin) - 32px));
   position: fixed; z-index: 2; top: calc(58px + 1.5rem); left: calc(var(--site-margin) - 16px - var(--site-sidebar-width));
-  width: var(--site-sidebar-width); max-height: calc(100vh - 58px - 3rem); overflow-y: auto; scrollbar-width: thin; }
+  width: var(--site-sidebar-width); max-height: calc(100vh - 58px - 3rem - 6rem); overflow-y: auto; scrollbar-width: thin; }
 .site-sidebar.is-docked .site-sidebar-toggle { display: none; }
 
 /* Otherwise one line ("2 online · 5 joined this week") that opens the panels in place */
