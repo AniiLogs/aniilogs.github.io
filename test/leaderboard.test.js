@@ -503,10 +503,10 @@ test("the fight's pictures: stored in order, replaced or kept on a re-send, staf
   };
   // the app can't name stored pictures; its fightShots are kept, cleaned
   const body = run("fight-run", { extra: { proofFight: ["evidence/someone-else.jpg"], proofBoxes: { evidence: [0.1, 0.1, 0.9, 0.9] },
-    fightShots: [{ n: 1, t: 12.44 }, { n: 2, t: 75.06, x: "dropped" }, { n: 3, t: -1 }, { n: 2, t: 9 }, { n: 7, t: 5 }, { n: 1.5, t: 3 },
+    fightShots: [{ n: 1, t: 12.44 }, { n: 2, t: 75.06, x: "dropped" }, { n: 3, t: -1 }, { n: 2, t: 9 }, { n: 13, t: 5 }, { n: 1.5, t: 3 },
       "junk", { n: 4, t: Infinity }, { n: 5, t: "60" }, { n: 6, t: 3600 }] } });
-  // fight7 is ignored; a gap after fight3 would end the list
-  const sent = await send(body, [["evidence", 1], ["battle", 2], ["party", 3], ["fight1", 31], ["fight2", 32], ["fight3", 33], ["fight7", 37]]);
+  // fight13 is ignored; a gap after fight3 would end the list
+  const sent = await send(body, [["evidence", 1], ["battle", 2], ["party", 3], ["fight1", 31], ["fight2", 32], ["fight3", 33], ["fight13", 43]]);
   assert.equal(sent.status, 201);
   const { submissionId } = await sent.json();
   const base = `/api/leaderboard/submissions/${submissionId}/evidence`;
@@ -537,7 +537,7 @@ test("the fight's pictures: stored in order, replaced or kept on a re-send, staf
   assert.equal(staffPicture.headers.get("cache-control"), "private, no-store");
   assert.equal(new Uint8Array(await staffPicture.arrayBuffer())[3], 32);
   assert.equal((await picture("fight4", SESSIONS.dev)).status, 404);
-  assert.equal((await picture("fight7", SESSIONS.dev)).status, 404);
+  assert.equal((await picture("fight13", SESSIONS.dev)).status, 404);
   const missing = await (await picture("fight4", SESSIONS.dev)).text();
   for (const session of [SESSIONS.user, SESSIONS.dev2, undefined]) {
     const answer = await picture("fight1", session);
@@ -961,16 +961,16 @@ test("a Holo-Battle Sim run's fights: up to 24 pictures and 6 logs with an updat
   assert.equal((await send(bare)).status, 201);
   assert.equal((await send({ ...bare, extra: { fightLogs: [{ n: 1, fight: 1 }] } }, { pictures: 2, logs: [gzipped(fightCsv(40))] })).status, 200);
   assert.equal([...EVIDENCE.objects.keys()].filter((key) => !key.includes(submissionId)).length, 0);
-  // an Interlink run's limits are as before: fight7 and fightlog1 are not taken
+  // an Interlink run's limits are as before: twelve pictures (fight13 is not taken) and no fightlog1
   const form = new FormData();
   form.set("submission", JSON.stringify(run("interlink-many")));
   form.set("evidence", jpeg(1), "result.jpg");
-  for (let i = 1; i <= 8; i += 1) form.set(`fight${i}`, jpeg(i), `fight${i}.jpg`);
+  for (let i = 1; i <= 14; i += 1) form.set(`fight${i}`, jpeg(i), `fight${i}.jpg`);
   form.set("fightlog1", gzipped(fightCsv(40)), "fight1.csv.gz");
   const interlink = await call(env, "/api/leaderboard/submissions", { token, method: "POST", form });
   assert.equal(interlink.status, 201);
   const interlinkId = (await interlink.json()).submissionId;
-  assert.equal([...EVIDENCE.objects.keys()].filter((key) => key.includes(`${interlinkId}-fight`)).length, 6);
+  assert.equal([...EVIDENCE.objects.keys()].filter((key) => key.includes(`${interlinkId}-fight`)).length, 12);
 
   // deleting the run deletes its pictures and logs
   assert.equal((await call(env, `/api/leaderboard/submissions/${submissionId}`, { session: SESSIONS.dev, method: "DELETE" })).status, 200);
@@ -988,7 +988,7 @@ test("request size: only a Holo-Battle Sim run may be bigger than Interlink's li
   };
   const sim = { kind: "sim_run", clientRunId: "sim-big", trial: "Training of Fire", difficulty: "Hard", clearTimeS: 400, cleared: true, partySize: 1 };
   const mb = 1024 * 1024;
-  assert.equal((await post(run("interlink-big"), 40 * mb)).status, 413);
+  assert.equal((await post(run("interlink-big"), 50 * mb)).status, 413);
   assert.equal((await post(sim, 40 * mb)).status, 201);
   assert.equal((await post({ ...sim, clientRunId: "sim-too-big" }, 70 * mb)).status, 413);
 });
