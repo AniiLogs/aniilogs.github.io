@@ -77,19 +77,6 @@
         "If a fight is broken (a bug, or something that can be exploited), staff can leave the whole fight out of points.",
       ],
     },
-    {
-      id: "still-open",
-      title: "Still being decided",
-      basis: "planned",
-      paragraphs: [
-        "These parts may change before points are final. Tell us what you think in the Discord.",
-      ],
-      tests: [
-        { id: "middle", text: "Whether the middle fight should count double, as its stars do." },
-        { id: "brackets", text: "Whether Solo, Duo and Trio should stay apart from full teams." },
-        { id: "parse-field", text: "Whether the Season Ladder's Parse should compare you only with players using the same Aniimo, once there are enough of them." },
-      ],
-    },
   ]);
 
   window.AniilogsGuides = window.AniilogsGuides || [];

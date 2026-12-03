@@ -128,8 +128,8 @@
     "sha256": "68d7083a9b671a5621e47e4e0972d229ef8162960bdea6fbbefa3e239f21b1c2"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.1-clean",
-    "sha256": "d0cedd31f5082c73eec0fa905d957ccb55db6c92a37545d19e3ddab3faf5bc46"
+    "tag": "0.2.2-decided",
+    "sha256": "e366d3c836d476cb232bce1360cdf7ec9b558fac63c444235a4fba9a7904b0aa"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",
