@@ -136,12 +136,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.36-steady-controls",
-    "sha256": "2034788155e90702a3943948b294312fa8c84855a35857975dd7a3928a4a59f8"
+    "tag": "0.3.37-sim-board",
+    "sha256": "aee8d35997b89d4eab15a0ebed10dc0d6047328e667e70214105e5b6dbd7641c"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.59-points-season",
-    "sha256": "e1a385867656091e262828555d62a58848ba0d5e2d0da3226dd5445391b14c18"
+    "tag": "0.3.60-sim-board",
+    "sha256": "5f9b028a0dcd945d0b4c3ea6ce57b9c93da65710b53f5c17e1bd2bf83f2b1df9"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

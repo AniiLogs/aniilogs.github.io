@@ -61,14 +61,17 @@
       { label: "Season", sort: "cycle", value: (e) => e.cycle || "—" },
       { label: "Last updated", sort: "played_at", value: (e) => date(e.playedAt || e.submittedAt) },
     ],
+    // The owner, 2 Dec: livelier Sim boards. The battle time against the board's record, the team (head icons, the MVP
+    // marked, the swap-in from the Training Details screen, the Core), the style, each gizmo series and the time spent on
+    // each level (simCells below). The trial is the board's own (its banner); Difficulty stays for "Any difficulty".
     sim_run: [
-      { label: "Battle time", sort: "clear_time_s", value: (e) => duration(e.clearTimeS) },
-      { label: "Trial", value: (e) => e.trialName || e.trial || "—" },
-      { label: "Difficulty", value: (e) => e.difficulty || "—" },
-      { label: "Style", sort: "style", value: (e) => e.extra?.setup?.style || "—" },
-      // each gizmo series with its count ("Energy 6 · Valor 2"); runs from before the setup was read: their buff count
-      { label: "Gizmos", value: (e) => gizmoSeries(e.extra?.setup) || number(e.buffs?.length) },
-      { label: "Party", sort: "party_size", value: (e) => number(e.partySize) },
+      { label: "Battle time", sort: "clear_time_s", value: (e) => duration(e.clearTimeS), cell: (e) => simCells.time(e) },
+      { label: "Team", value: (e) => (e.extra?.setup?.team || []).map((t) => t.name).join(", "), cell: (e) => simCells.team(e) },
+      { label: "Difficulty", value: (e) => e.difficulty || "—", className: "lb-hide-sm" },
+      { label: "Style", sort: "style", value: (e) => e.extra?.setup?.style || "—", cell: (e) => simCells.style(e) },
+      // each gizmo series with its count; runs from before the setup was read: their buff count
+      { label: "Gizmos", value: (e) => gizmoSeries(e.extra?.setup) || number(e.buffs?.length), cell: (e) => simCells.gizmos(e) },
+      { label: "Splits", value: () => "", cell: (e) => simCells.splits(e), className: "lb-hide-sm" },
       { label: "Last updated", sort: "played_at", value: (e) => date(e.playedAt || e.submittedAt) },
     ],
   });
@@ -378,6 +381,7 @@
     }, item.label, item.wip ? el("span", { class: "lb-wip", text: "WIP" }) : null, item.dev ? el("span", { class: "lb-wip is-dev", text: "DEV" }) : null)));
     if (state.mode !== "eggheist") els.boardTabs.hidden = BOARDS[state.mode].length < 2;
     const custom = board().custom;
+    if (state.kind !== "sim_run") simShowcase.hide();
     els.filters.hidden = Boolean(custom);
     els.interlink.hidden = !custom;
     els.tableWrap.hidden = false;
@@ -461,6 +465,135 @@
     return stage && element ? `${stage.name.replace("{element}", element)}${f.difficulty.value ? ` - ${f.difficulty.value}` : ""}` : "";
   }
 
+  // ---------------------------------------------------------------- Holo-Battle Sim: banner, podium, cells
+  // The owner, 2 Dec. The art comes from the game's files, exported on a developer's PC and stored by the API
+  // (/api/sim-art/..., src/index.js): each difficulty's boss poster and backdrop (index/trial-art: the game's own table of
+  // difficulty names, levels and posters), and each Aniimo's card portrait (index/cards) for the top three's MVPs. The
+  // team column uses the Aniilog's head icons (/api/aniimo/icons). Anything missing just isn't drawn.
+  const simArt = { loaded: null, cards: {}, trials: {}, icons: {} };
+  const simArtUrl = (kind, name) => `${API_URL}/sim-art/${kind}/${encodeURIComponent(name)}.webp`;
+  async function loadSimArt() {
+    if (!simArt.loaded) {
+      const grab = async (url) => { try { const r = await fetch(url); return r.ok ? r.json() : null; } catch { return null; } };
+      simArt.loaded = Promise.all([grab(`${API_URL}/sim-art/index/cards.json`), grab(`${API_URL}/sim-art/index/trial-art.json`), grab(`${API_URL}/aniimo/icons`)])
+        .then(([cards, trials, icons]) => { simArt.cards = cards || {}; simArt.trials = trials || {}; simArt.icons = icons?.icons || {}; });
+    }
+    return simArt.loaded;
+  }
+  const simSetupOf = (e) => e.extra?.setup || {};
+  const simMvp = (e) => (simSetupOf(e).team || []).find((t) => t.mvp) || null;
+  // the Training Details screen's party (aLogs 0.1.39+): the one that didn't fight is the swap-in
+  const simSwap = (e) => (simSetupOf(e).prep?.party || []).find((t) => t.swap) || null;
+  const simHead = (name, className = "sim-head") => {
+    const box = el("span", { class: className, title: name || null });
+    const icon = simArt.icons[name];
+    if (icon) box.append(el("img", { src: contentUrl(icon), alt: "", decoding: "async" }));
+    else box.append(el("span", { class: "lb-aniimo-letters", text: String(name || "?").slice(0, 2) }));
+    return box;
+  };
+  const simCells = {
+    record: null,
+    time(e) {
+      const best = simCells.record;
+      const gap = best && e.clearTimeS > best ? `+${duration(e.clearTimeS - best)}` : "record";
+      return [el("b", { class: "sim-time", text: duration(e.clearTimeS) }), el("small", { class: "lb-sub", text: best ? gap : "" }),
+        best ? el("span", { class: "sim-bar", title: "Against the board's record" }, el("i", { style: "width:" + Math.round(100 * best / Math.max(best, e.clearTimeS)) + "%" })) : null];
+    },
+    team(e) {
+      const setup = simSetupOf(e);
+      const team = [...(setup.team || [])].sort((a, b) => (b.mvp ? 1 : 0) - (a.mvp ? 1 : 0));
+      const swap = simSwap(e);
+      return el("span", { class: "sim-team" },
+        ...team.map((t) => {
+          const head = simHead(t.name, t.mvp ? "sim-head is-mvp" : "sim-head");
+          head.title = `${t.name}${t.level ? ` · Lv ${t.level}` : ""}${t.mvp ? " · MVP" : ""}`;
+          return head;
+        }),
+        swap ? Object.assign(simHead(swap.name, "sim-head is-swap"), { title: `${swap.name} · the swap-in` })
+          : el("span", { class: "sim-head is-empty", title: "The swap-in Aniimo: read from the Training Details screen by newer aLogs" }, "⇄"),
+        setup.core ? el("span", { class: "sim-core", title: "Core", text: setup.core }) : null);
+    },
+    style(e) {
+      const style = simSetupOf(e).style || simSetupOf(e).prep?.style;
+      return el("span", { class: `sim-style${style ? ` is-${style.toLowerCase()}` : ""}`, text: style || "—" });
+    },
+    gizmos(e) {
+      const rows = simSetupOf(e).gizmos || [];
+      if (!rows.length) return el("span", { class: "lb-sub", text: e.buffs?.length ? `${number(e.buffs.length)} buffs` : "—" });
+      return el("span", { class: "sim-gizmos" }, ...rows.map((row) => el("span", {}, row.series, row.count == null ? null : el("b", { text: String(row.count) }))));
+    },
+    splits(e) {
+      const visit = e.extra?.stages?.visits?.[0];
+      const levels = visit?.levels || [];
+      if (levels.length < 2) return el("span", { class: "lb-sub", text: "—" });
+      const spans = levels.map((level, i) => level.t - (i ? levels[i - 1].t : visit.enteredAt));
+      const most = Math.max(...spans, 1);
+      const fightIn = (i) => (visit.fights || []).some((f) => f.t > (i ? levels[i - 1].t : visit.enteredAt) && f.t <= levels[i].t + 1);
+      return el("span", { class: "sim-splits", title: "Time on each level; red: a level with a fight" },
+        ...spans.map((span, i) => el("i", { class: fightIn(i) ? "is-fight" : null, style: "height:" + Math.max(3, Math.round(24 * span / most)) + "px",
+          title: `Level ${levels[i].n}: ${duration(Math.round(span))}` })));
+    },
+    // a phone's second line (leaderboard.css shows it below 760px)
+    line(e) {
+      const setup = simSetupOf(e);
+      const best = simCells.record;
+      return el("td", { class: "lb-phone-line", text: [setup.style, simMvp(e) ? `MVP ${simMvp(e).name}` : "", best && e.clearTimeS > best ? `+${duration(e.clearTimeS - best)}` : best ? "record" : ""].filter(Boolean).join(" · ") });
+    },
+  };
+  // The banner (the trial, its difficulty's boss over its scenery, the record, median, players and favourite style) and
+  // the podium (the top three, each with their MVP's card art) above a Sim board sorted by battle time
+  const simShowcase = {
+    node: null,
+    async prepare(result) {
+      await loadSimArt();
+      const ranked = !result.order || result.order === "asc";
+      simCells.record = result.sort === "clear_time_s" && ranked && result.offset === 0 && result.entries.length ? result.entries[0].clearTimeS
+        : (result.entries.length ? Math.min(...result.entries.map((e) => e.clearTimeS).filter(Number.isFinite)) : null);
+    },
+    hide() { if (this.node) this.node.hidden = true; },
+    render(result) {
+      if (!this.node) { this.node = el("div", { class: "sim-showcase" }); els.tableWrap.before(this.node); }
+      const f = els.filters.elements;
+      const [seasonId, stageId, element] = String(f.trial.value || "").split("|");
+      const stage = simStageOf(seasonId, stageId);
+      const difficulty = f.difficulty.value;
+      const entries = result.entries || [];
+      if (!element || !entries.length) { this.node.hidden = true; return; }
+      const art = (simArt.trials[seasonId]?.[element] || []).find((row) => row.difficulty === difficulty) || null;
+      const times = entries.map((e) => e.clearTimeS).filter(Number.isFinite).sort((a, b) => a - b);
+      const styles = new Map();
+      for (const e of entries) { const s = simSetupOf(e).style; if (s) styles.set(s, (styles.get(s) || 0) + 1); }
+      const favourite = [...styles].sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+      const stat = (value, label) => el("div", { class: "sim-stat" }, el("b", { text: value }), el("span", { text: label }));
+      const banner = el("div", { class: `sim-banner is-${element.toLowerCase()}`,
+        style: art?.backdrop ? "--sim-bg:url(\"" + simArtUrl("backdrop", art.backdrop) + "\")" : null },
+        art?.poster ? el("img", { class: "sim-boss", src: simArtUrl("boss", art.poster), alt: "", decoding: "async" }) : null,
+        el("div", { class: "sim-kicker", text: [`Season ${seasonId}`, stage?.label, difficulty ? `${difficulty}${art?.level ? ` · Lv ${art.level}` : ""}` : "Any difficulty"].filter(Boolean).join(" · ") }),
+        el("div", { class: "sim-title", text: stage ? stage.name.replace("{element}", element) : element }),
+        el("div", { class: "sim-stats" }, stat(times.length ? duration(times[0]) : "—", "Record"),
+          stat(times.length ? duration(times[(times.length - 1) >> 1]) : "—", "Median clear"),
+          stat(number(result.total), result.bestPerPlayer === false ? "Runs" : "Players cleared"), stat(favourite, "Most used style")),
+        art?.poster ? el("div", { class: "sim-bossline", text: "Final boss on this difficulty" }) : null);
+      const podium = result.sort === "clear_time_s" && (!result.order || result.order === "asc") && result.offset === 0
+        ? el("div", { class: "sim-podium" }, ...entries.slice(0, 3).map((e, i) => {
+          const mvp = simMvp(e);
+          const card = mvp && simArt.cards[mvp.name];
+          const gap = i && simCells.record ? `+${duration(e.clearTimeS - simCells.record)} behind the record` : "The record";
+          return el("div", { class: `sim-card is-${["gold", "silver", "bronze"][i]}` },
+            card ? el("span", { class: "sim-card-art", style: "background-image:url(\"" + simArtUrl("card", card) + "\")" }) : null,
+            el("span", { class: "sim-medal", text: String(e.rank) }),
+            el("div", { class: "sim-card-who" }, playerName(e)),
+            el("div", { class: "sim-card-time", text: duration(e.clearTimeS) }),
+            el("div", { class: "sim-card-gap", text: `${gap} · ${date(e.playedAt || e.submittedAt)}` }),
+            simCells.team(e), simCells.style(e),
+            mvp ? el("div", { class: "sim-card-mvp", text: `MVP · ${mvp.name}` }) : null);
+        }))
+        : null;
+      this.node.replaceChildren(banner, ...(podium ? [podium] : []));
+      this.node.hidden = false;
+    },
+  };
+
   // ---------------------------------------------------------------- table
   // A column header: a sort button (▲/▼ and aria-sort while the table is sorted by it) when the column sorts, plain
   // text otherwise, with its (i) explanation if it has one.
@@ -479,7 +612,7 @@
     for (const column of [{ label: "Player", sort: "player" }, ...columns]) {
       const active = state.sort === column.sort;
       headers.push(headCell(column.label, {
-        sortable: Boolean(column.sort) && board().sorts.includes(column.sort), active, order: currentOrder(),
+        sortable: Boolean(column.sort) && board().sorts.includes(column.sort), active, order: currentOrder(), className: column.className || null,
         info: column.info ? infoButton(column.info) : null,
         onSort: () => {
           if (active) state.order = currentOrder() === "asc" ? "desc" : "asc";
@@ -588,7 +721,9 @@
         }, entry.discordName ? shownName(entry.discordName, "discord") : null), ...nameMarks(entry),
         entry.hasEvidence ? proofButton(entry.submissionId) : null,
         entry.profileId ? profileName("View profile", entry.profileId, { class: "lb-character" }) : null),
-        ...columns.map((column) => el("td", { text: column.value(entry) })),
+        ...columns.map((column) => (column.cell ? el("td", { class: column.className || null }, column.cell(entry))
+          : el("td", { class: column.className || null, text: column.value(entry) }))),
+        state.kind === "sim_run" ? simCells.line(entry) : null,
       ];
       rows.push(el("tr", { class: [entry.own ? "is-own" : "", entry.status === "hidden" ? "is-hidden" : ""].join(" ").trim() || null }, cells));
       if (open) rows.push(detailRow(entry, span));
@@ -1795,7 +1930,11 @@
     }
     const result = await response.json();
     state.total = result.total;
+    if (state.kind === "sim_run") await simShowcase.prepare(result);
+    if (requestId !== state.requestId) return;
+    els.rows.closest("table")?.classList.toggle("is-sim", state.kind === "sim_run");
     renderRows(result.entries);
+    if (state.kind === "sim_run") simShowcase.render(result); else simShowcase.hide();
     const first = result.total ? result.offset + 1 : 0;
     const last = result.offset + result.entries.length;
     const simBoard = state.kind === "sim_run" ? simBoardName() : "";

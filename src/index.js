@@ -1920,7 +1920,17 @@ function publicSimSetup(setup) {
       picked: list(row.picked, 30).map(({ series: _series, ...item }) => gizmo(item)).filter((item) => item.name) })).filter((row) => row.series),
     picked: list(setup.picked, 40).map(gizmo).filter((item) => item.name),
     coins: whole(setup.coins, 1e9),
+    // the Training Details screen (aLogs 0.1.39+): the trial, level and difficulty, the style, and the party's five
+    // slots with their CP, the one that didn't fight marked swap; mismatch: what disagreed with the Victory screen
+    prep: setup.prep && typeof setup.prep === "object" && !Array.isArray(setup.prep) ? {
+      trial: text(setup.prep.trial, 60), level: whole(setup.prep.level, 200), difficulty: text(setup.prep.difficulty, 24),
+      style: SIM_RULES.styles.includes(setup.prep.style) ? setup.prep.style : undefined,
+      party: list(setup.prep.party, 5).map((member) => ({ slot: whole(member.slot, 5) || undefined, name: text(member.name),
+        cp: whole(member.cp, 10000000), swap: member.swap === true || undefined })),
+      mismatch: Array.isArray(setup.prep.mismatch) ? setup.prep.mismatch.filter((item) => ["trial", "difficulty"].includes(item)) : undefined,
+    } : undefined,
   }));
+  if (clean.prep && !clean.prep.mismatch?.length) delete clean.prep.mismatch;
   for (const [key, value] of Object.entries(clean)) {
     if ((Array.isArray(value) && !value.length) || (value && typeof value === "object" && !Object.keys(value).length)) delete clean[key];
   }
@@ -9248,6 +9258,11 @@ async function api(request, env) {
   if (mapLinkMatch && (request.method === "GET" || request.method === "HEAD")) {
     return mapLinkMatch[2] ? mapLinks.cardImage(request, env, mapLinkMatch[1]) : mapLinks.read(request, env, mapLinkMatch[1]);
   }
+  const simArtPut = url.pathname.match(SIM_ART_PUT_PATH);
+  if (simArtPut && request.method === "PUT") return putSimArt(request, env, simArtPut[1], simArtPut[2]);
+  const simArtGet = url.pathname.match(SIM_ART_GET_PATH);
+  if (simArtGet && (request.method === "GET" || request.method === "HEAD")) return getSimArt(request, env, simArtGet[1], simArtGet[2], simArtGet[3]);
+  if (url.pathname === "/api/aniimo/icons" && request.method === "GET") return reusedBriefly(await aniimoIcons(env), url);
   const mapBaseMatch = url.pathname.match(/^\/api\/admin\/map-card-bases\/([a-z0-9-]{1,80})$/u);
   if (mapBaseMatch && request.method === "PUT") return putMapCardBase(request, env, mapBaseMatch[1]);
   if (url.pathname === "/api/leaderboard/interlink/cycles" && request.method === "POST") return uploadInterlinkCycles(request, env);
@@ -9372,6 +9387,59 @@ async function putMapCardBase(request, env, mapId) {
   await env.EVIDENCE.put(mapCardBaseKey(mapId), bytes, { httpMetadata: { contentType: "image/png" } });
   mapBasesOf(env).delete(mapId);
   return json({ ok: true, map: mapId, width: picture.width, height: picture.height, bytes: bytes.length });
+}
+
+// The Holo-Battle Sim board's art (the owner, 2 Dec), made from the game's files on a developer's PC (a local export
+// script, never in a repository) and stored in R2 under the content release, like the map bases:
+//   boss/boss-<n>.webp      the difficulty screen's boss posters      backdrop/bg-<n>.webp   the trials' scenery
+//   card/<key>.webp         each Aniimo's card portrait (the Victory screen's art, for the top three's MVPs)
+//   index/cards.json        Aniimo name -> card key       index/trial-art.json   season -> element -> each difficulty's
+//                           name, level, poster and backdrop (the game's rogue_difficulty_data)
+// PUT /api/admin/sim-art/<kind>/<name> (tools/upload-sim-art.mjs; the map bases' permission), GET /api/sim-art/...
+const SIM_ART_PUT_PATH = /^\/api\/admin\/sim-art\/(boss|backdrop|card|index)\/([A-Za-z0-9_-]{1,40})$/u;
+const SIM_ART_GET_PATH = /^\/api\/sim-art\/(boss|backdrop|card|index)\/([A-Za-z0-9_-]{1,40})\.(webp|json)$/u;
+const SIM_ART_MAX_BYTES = 400 * 1024;
+const SIM_ART_INDEXES = new Set(["cards", "trial-art"]);
+const simArtKey = (kind, name) => `sim-art/${CONTENT_RELEASE}/${kind}/${name}.${kind === "index" ? "json" : "webp"}`;
+async function putSimArt(request, env, kind, name) {
+  if (!bearerToken(request) && !browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
+  const account = await leaderboardAccount(request, env);
+  if (!can(account, "logs.read")) return json({ error: "Access denied." }, 403);
+  if (kind === "index" && !SIM_ART_INDEXES.has(name)) return json({ error: "Unknown index." }, 400);
+  if (Number(request.headers.get("content-length") || 0) > SIM_ART_MAX_BYTES) return json({ error: "A picture is at most 400 KB." }, 413);
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (!bytes.length || bytes.length > SIM_ART_MAX_BYTES) return json({ error: "A picture is at most 400 KB." }, 413);
+  if (kind === "index") {
+    let value = null;
+    try { value = JSON.parse(new TextDecoder().decode(bytes)); } catch { value = null; }
+    if (!value || typeof value !== "object" || Array.isArray(value)) return json({ error: "An index is a JSON object." }, 400);
+  } else {
+    // a WebP: "RIFF" .... "WEBP"
+    const tag = (from, to) => String.fromCharCode(...bytes.slice(from, to));
+    if (bytes.length < 16 || tag(0, 4) !== "RIFF" || tag(8, 12) !== "WEBP") return json({ error: "A picture is a WebP." }, 400);
+  }
+  if (!env.EVIDENCE) return json({ error: "Storage is unavailable." }, 503);
+  await env.EVIDENCE.put(simArtKey(kind, name), bytes, { httpMetadata: { contentType: kind === "index" ? "application/json" : "image/webp" } });
+  return json({ ok: true, kind, name, bytes: bytes.length });
+}
+async function getSimArt(request, env, kind, name, ext) {
+  if ((kind === "index") !== (ext === "json") || (kind === "index" && !SIM_ART_INDEXES.has(name))) return json({ error: "Not found." }, 404);
+  const object = env.EVIDENCE ? await env.EVIDENCE.get(simArtKey(kind, name)) : null;
+  if (!object) return json({ error: "Not found." }, 404);
+  const headers = securityHeaders(new Headers());
+  headers.set("content-type", ext === "json" ? "application/json; charset=utf-8" : "image/webp");
+  headers.set("cache-control", "public, max-age=86400");                  // a new content release changes the key
+  headers.set("access-control-allow-origin", "*");
+  return new Response(request.method === "HEAD" ? null : object.body, { headers });
+}
+// Every Aniimo's head icon by name (the Aniilog's, the basic form's first), for boards that only have names
+async function aniimoIcons(env) {
+  const index = await aniimoIndexOf(env);
+  const icons = {};
+  for (const form of index?.forms || []) {
+    if (form.name && form.icon && (!icons[form.name] || form.basic)) icons[form.name] = form.icon;
+  }
+  return json({ icons });
 }
 
 // A file of the content release, as its public route serves it (with the older release's files behind it)
