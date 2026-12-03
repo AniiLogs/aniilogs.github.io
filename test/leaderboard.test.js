@@ -1457,7 +1457,7 @@ test("two app users sending the same run vouch for each other: each teammate slo
   }
 });
 
-test("a menu best that matches a run's score goes onto that run: the run keeps the row and opens with the menu picture", async () => {
+test("a menu best ranks nowhere (no proof behind it): the board shows the run alone, even when the menu's score is higher", async () => {
   const { env } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true" });
   const token = await desktopToken(env, SESSIONS.dev);
   const jpeg = (mark) => { const data = new Uint8Array(2048); data.set([0xff, 0xd8, 0xff, mark]); return new Blob([data], { type: "image/jpeg" }); };
@@ -1485,8 +1485,9 @@ test("a menu best that matches a run's score goes onto that run: the run keeps t
   assert.equal(row.proofId, tieId);                         // the run's row, though the menu best came first
   assert.equal(row.clearTimeS, 150);
   assert.equal(row.avgDps, 9000);
-  assert.equal(row.menuProofId, menuId);                    // its pictures open with the menu's
-  // a higher menu best gets a row of its own, with the run's pictures beside it
+  assert.equal(row.menuProofId, undefined);                 // no menu picture beside it
+  assert.ok(menuId);
+  // a higher menu best changes nothing: the run keeps the row
   const higher = new FormData();
   higher.set("submission", JSON.stringify({ kind: "interlink_best", clientRunId: "best-3005-80000109-b", cycle: "3005", boss: sherro, score: 26000, stars: 20 }));
   higher.set("evidence", jpeg(5), "menu.jpg");
@@ -1495,10 +1496,9 @@ test("a menu best that matches a run's score goes onto that run: the run keeps t
   const higherId = (await higherSent.json()).submissionId;
   const row2 = (await (await call(env, "/api/leaderboard/interlink?cycle=3005")).json()).bosses.find((x) => x.id === "80000109").entries
     .find((e) => e.player === "MinMax");
-  assert.equal(row2.score, 26000);
-  assert.equal(row2.proofId, higherId);
+  assert.equal(row2.score, 25000);
+  assert.equal(row2.proofId, tieId);
   assert.equal(row2.menuProofId, undefined);
-  assert.equal(row2.proofIds.dps, tieId);                   // the DPS ladder: the run's figure and pictures
   const details = await (await call(env, `/api/leaderboard/submissions/${higherId}/evidence?shot=list`)).json();
   assert.equal(details.runProof, tieId);
 });
@@ -1570,8 +1570,8 @@ test("a menu best's viewer shows the run a teammate's app sent for that player, 
     players: [{ name: "Kaela", ai: false, self: true }, { name: "MinMax", ai: false, uid: "302000000001", avgDps: 9000 }] }, [["evidence", 2], ["battle", 3]]);
   const row = (await (await call(env, "/api/leaderboard/interlink?cycle=3005")).json()).bosses.find((x) => x.id === "80000109").entries
     .find((e) => e.player === "MinMax");
-  assert.equal(row.proofId, runId);                         // the tying run a teammate's app sent keeps the row
-  assert.equal(row.menuProofId, menuId);
+  assert.equal(row.proofId, runId);                         // the run a teammate's app sent has the row
+  assert.equal(row.menuProofId, undefined);                 // a menu best ranks nowhere
   const details = await (await call(env, `/api/leaderboard/submissions/${menuId}/evidence?shot=list`)).json();
   assert.equal(details.runProof, runId);                    // the same run the clear ladder shows
 });
@@ -2040,8 +2040,8 @@ test("Interlink weeks: best per boss, week totals, every week kept, and season t
   assert.deepEqual(week.bosses.map((x) => x.name), ["Omega Sherro", "Omega Infergon", "Omega Tucking"]);
   assert.deepEqual(week.bosses[0].entries.map((e) => [e.rank, e.score]), [[1, 15000], [2, 12000]]);
   assert.deepEqual(week.bosses[0].entries.map((e) => e.clearTimeS), [null, null]);           // time ups: no kill time
-  assert.deepEqual(week.week.map((e) => [e.rank, e.total]), [[1, 21000], [2, 20000]]);   // 12000 + 9000 beats 15000 + 5000
-  assert.deepEqual(week.bosses[1].entries.map((e) => [e.stars, e.score, e.clearTimeS]), [[20, 5000, 142], [9, 9000, null]]);   // stars first; clear time
+  assert.deepEqual(week.week.map((e) => [e.rank, e.total]), [[1, 20000], [2, 12000]]);   // 15000 + 5000; dev's 9000 menu best counts nowhere
+  assert.deepEqual(week.bosses[1].entries.map((e) => [e.stars, e.score, e.clearTimeS]), [[20, 5000, 142]]);   // no menu best
   assert.equal(JSON.stringify(week).includes(IDS.dev), false);                              // no Discord ids
   assert.ok(week.weeks.some((w) => w.id === "3003"));                                       // past weeks listed
 
@@ -2049,11 +2049,11 @@ test("Interlink weeks: best per boss, week totals, every week kept, and season t
   assert.deepEqual(old.week.map((e) => e.total), [7000]);
 
   const season = await (await call(env, "/api/leaderboard/interlink?season=1")).json();
-  assert.deepEqual(season.standings.map((e) => [e.total, e.weeks]), [[27000, 2], [21000, 1]]);
-  assert.deepEqual(week.week.map((e) => e.stars), [29, 40]);                // best stars per boss, added up
-  assert.deepEqual(week.week[0].bossStars, { 80000109: 20, 80000107: 9 });   // and per boss
+  assert.deepEqual(season.standings.map((e) => [e.total, e.weeks]), [[27000, 2], [12000, 1]]);
+  assert.deepEqual(week.week.map((e) => e.stars), [40, 20]);                // best stars per boss, added up
+  assert.deepEqual(week.week[1].bossStars, { 80000109: 20 });   // and per boss
   const profile = await (await call(env, "/api/profile/overview", { session: SESSIONS.dev })).json();
-  assert.deepEqual(profile.leaderboards.interlinkSeason, { season: 1, total: 21000, stars: 29, weeks: 1, rank: 2, players: 2 });
+  assert.deepEqual(profile.leaderboards.interlinkSeason, { season: 1, total: 12000, stars: 20, weeks: 1, rank: 2, players: 2 });
   assert.equal((await call(env, "/api/leaderboard/interlink?season=99")).status, 404);
 });
 
@@ -2546,7 +2546,7 @@ test("My runs: numbered pages of 20, 30 or 50 with the total, and search as you 
   assert.equal((await call(env, "/api/profile/history?page=1&q=sherro")).status, 401);
 });
 
-test("My runs: menu bests have their own filter, and a run a menu best matches opens with the menu picture", async () => {
+test("My runs: menu bests are left out (no proof behind them), and no run opens with a menu picture", async () => {
   const { env } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true" });
   const token = await desktopToken(env, SESSIONS.dev);
   const jpeg = (mark) => { const data = new Uint8Array(2048); data.set([0xff, 0xd8, 0xff, mark]); return new Blob([data], { type: "image/jpeg" }); };
@@ -2566,12 +2566,11 @@ test("My runs: menu bests have their own filter, and a run a menu best matches o
     cleared: true, partySize: 1, players: [{ name: "MinMax", ai: false, self: true, avgDps: 8000 }] }, [["evidence", 5]]);
   const page = await historyOf(env, "/api/profile/history?page=1", SESSIONS.dev);
   const byId = new Map(page.runs.map((r) => [r.submissionId, r]));
-  assert.equal(byId.get(tieId).menuProofId, menuId);
+  assert.equal(byId.get(tieId).menuProofId, undefined);
   assert.equal(byId.get(lowId).menuProofId, undefined);
-  assert.equal(byId.get(menuId).kind, "interlink_best");
-  assert.ok(page.filters.modes.some((m) => m.value === "menu" && m.count === 1));
-  assert.deepEqual((await historyOf(env, "/api/profile/history?page=1&mode=menu", SESSIONS.dev)).runs.map((r) => r.submissionId), [menuId]);
-  assert.deepEqual((await historyOf(env, "/api/profile/history?page=1&q=menu", SESSIONS.dev)).runs.map((r) => r.submissionId), [menuId]);
+  assert.equal(byId.has(menuId), false);
+  assert.equal(page.filters.modes.some((m) => m.value === "menu" && m.count > 0), false);
+  assert.deepEqual((await historyOf(env, "/api/profile/history?page=1&mode=menu", SESSIONS.dev)).runs, []);
 });
 
 test("the profile's Interlink card: the current season part's weeks and bosses, its total alone, earlier parts with a link's filter", async () => {

@@ -475,9 +475,9 @@ async function renderRating({ publicId = null } = {}) {
   };
   const box = element("div", "profile-rating");
   const head = element("div", "profile-rating-head");
-  const title = element("a", "profile-rating-title", "Points");
+  const title = element("a", "profile-rating-title", "AniiPoints");
   title.href = `/leaderboard/?mode=interlink&kind=interlink_ladder&view=points${data.season != null ? `&season=${encodeURIComponent(data.season)}` : ""}`;
-  title.title = "Open the Season Ladder's Points";
+  title.title = "Open the Season Ladder's AniiPoints";
   const wip = element("span", "profile-rating-wip", "WIP");
   const figure = element("span", "profile-rating-figure");
   figure.append(element("strong", "", one(entry.points)),
@@ -503,7 +503,7 @@ async function renderRating({ publicId = null } = {}) {
     list.append(item);
   }
   const note = element("p", "profile-rating-note");
-  const guide = element("a", "", "How points work");
+  const guide = element("a", "", "How AniiPoints work");
   guide.href = "/guides/?guide=rating";
   note.append(`Work in progress: ${entry.played} of ${data.fights} fights this season. `, guide);
   nodes.push(list, note);
@@ -1976,9 +1976,9 @@ function startMyRuns(publicId = null) {
   historyFull.classList.add("is-my-runs");
   historyFull.querySelector("#history-title").textContent = publicId ? "Recent runs" : "My runs";
   historyFull.querySelector("[data-history-intro]").textContent = publicId
-    ? "Every run aLogs captured for this player, newest first, including runs a teammate's app captured with them in the party, and their menu bests."
+    ? "Every run aLogs captured for this player, newest first, including runs a teammate's app captured with them in the party."
     : `${runsArePublic ? "Public: visitors to your profile see this list too" : "Only you can see this list"}: every run aLogs captured for you, newest first, `
-      + "including runs a teammate's app captured with you in the party, and your menu bests.";
+      + "including runs a teammate's app captured with you in the party.";
   // a season part's runs, with a way back to all of them
   const scope = historyFull.querySelector("[data-myruns-scope]");
   if (myRuns.scope) {
