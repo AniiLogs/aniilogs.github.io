@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.12-aniipoints",
-    "sha256": "cc70977c60f8f6c693ad1bade0b741254a0e9421c49038a51848bfd90d451687"
+    "tag": "0.14.13-no-menu",
+    "sha256": "f091f418466b82030bdb64fe8abb173d85d61a1659484763f9767a2bb8c2601a"
   },
   "buff-info.css": {
     "tag": "0.1.0",

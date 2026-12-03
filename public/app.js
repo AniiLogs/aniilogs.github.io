@@ -1976,9 +1976,9 @@ function startMyRuns(publicId = null) {
   historyFull.classList.add("is-my-runs");
   historyFull.querySelector("#history-title").textContent = publicId ? "Recent runs" : "My runs";
   historyFull.querySelector("[data-history-intro]").textContent = publicId
-    ? "Every run aLogs captured for this player, newest first, including runs a teammate's app captured with them in the party, and their menu bests."
+    ? "Every run aLogs captured for this player, newest first, including runs a teammate's app captured with them in the party."
     : `${runsArePublic ? "Public: visitors to your profile see this list too" : "Only you can see this list"}: every run aLogs captured for you, newest first, `
-      + "including runs a teammate's app captured with you in the party, and your menu bests.";
+      + "including runs a teammate's app captured with you in the party.";
   // a season part's runs, with a way back to all of them
   const scope = historyFull.querySelector("[data-myruns-scope]");
   if (myRuns.scope) {
