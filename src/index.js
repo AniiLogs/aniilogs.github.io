@@ -1806,9 +1806,11 @@ async function profilesDirectory(env) {
            AND gc.presence_state IN ('online', 'afk'))`;
   const [recent, online, others, counts] = await Promise.all([
     env.DB.prepare(
-      `SELECT p.public_id AS publicId, ${PUBLIC_NAME_SQL} AS name, ${discordNameSql("p.discord_id")} AS discordName,
-         p.created_at AS joinedAt FROM profiles p
-       WHERE ${LISTED_PROFILE} ORDER BY p.created_at DESC LIMIT 8`,
+      // only players with a name to show: an account with no character read yet and no Discord name picked would only
+      // read "Pathfinder" (the owner, 3 Dec); it still counts in joinedThisWeek
+      `SELECT * FROM (SELECT p.public_id AS publicId, ${PUBLIC_NAME_SQL} AS name, ${discordNameSql("p.discord_id")} AS discordName,
+         p.created_at AS joinedAt FROM profiles p WHERE ${LISTED_PROFILE})
+       WHERE discordName IS NOT NULL OR name <> 'Pathfinder' ORDER BY joinedAt DESC LIMIT 8`,
     ).all(),
     env.DB.prepare(
       `SELECT p.public_id AS publicId, ${PUBLIC_NAME_SQL} AS name, ${discordNameSql("p.discord_id")} AS discordName,
