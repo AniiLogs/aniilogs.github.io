@@ -136,8 +136,8 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.38-clean",
-    "sha256": "4b66fed87e4e298e3fc6a52865edd889d33ecef2eafa98987b2f258fb1385209"
+    "tag": "0.3.39-sidebar",
+    "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.3.61-clean",
@@ -200,16 +200,16 @@
     "sha256": "84b4c82fb1526a0b96edbe147af3c46ca99a3f153c97184a1c237537694f33e6"
   },
   "site-sidebar.css": {
-    "tag": "0.1.1",
-    "sha256": "23f053228092b62d0592758b327a69d8a86c2f253aa699c623bfe5c90c9b5631"
+    "tag": "0.1.2",
+    "sha256": "d901a62a660260ac3fe801588ff0f89468cf8169855b931e903b4dc8f80c8352"
   },
   "site-sidebar.js": {
     "tag": "0.1.1",
     "sha256": "9eb052024ed9e8355f5fbf3927f7e90a89433e944001a79f336e54354cd88177"
   },
   "styles.css": {
-    "tag": "0.17.9-clean",
-    "sha256": "939ccaf479a86621aad3be4fc4d2d520abb161666f3be300152138cbb89394f7"
+    "tag": "0.17.10-footer",
+    "sha256": "73972108175ad2d3f57b691a4c3ef3db187d3c07ab9b72fc3cff83b743cbf52c"
   },
   "table-sort.js": {
     "tag": "0.1.0",

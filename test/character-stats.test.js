@@ -240,6 +240,21 @@ test("the Profiles page's directory: public profiles only by name, private playe
   assert.equal(JSON.stringify(await directory()).includes(IDS.owner), false);
 });
 
+test("Recently joined leaves out a public profile with no name to show (no character read, no Discord name picked)", async () => {
+  const { env, sqlite } = await setup();
+  const directory = async () => (await (await site(env, "/api/profiles/directory")).json());
+  sqlite.prepare("DELETE FROM game_characters WHERE discord_id = ?").run(IDS.other);
+  sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pub12345' WHERE discord_id = ?").run(IDS.owner);
+  sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pub67890' WHERE discord_id = ?").run(IDS.other);
+  const open = await directory();
+  assert.deepEqual(open.recent.map((row) => row.publicId), ["pub12345"]);            // never a "Pathfinder" row
+  assert.equal(open.counts.joinedThisWeek, 2);                                         // still counted
+  const now = Math.floor(Date.now() / 1000);
+  sqlite.prepare("INSERT INTO game_characters (game_uid, discord_id, character_name, source, linked_at, last_seen_at) VALUES (?, ?, ?, 'meter', ?, ?)")
+    .run("302000200001", IDS.other, "OtherChar", now, now);
+  assert.deepEqual((await directory()).recent.map((row) => row.name).sort(), ["MinMax", "OtherChar"]);   // listed once named
+});
+
 test("the sidebar's counts: everyone online (listed or only counted) and accounts made in the last 7 days", async () => {
   const { env, sqlite } = await setup();
   const directory = async () => (await (await site(env, "/api/profiles/directory")).json());
