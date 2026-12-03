@@ -16,7 +16,7 @@
       { kind: "interlink_ladder", label: "Season Ladder", custom: "season", sorts: [], fields: [] },
       // Per Aniimo: each player's best Avg DPS with that Aniimo as their main (the owner, 29 Nov)
       { kind: "interlink_aniimo", label: "Per Aniimo", custom: "aniimo", sorts: [], fields: [] },
-      // Teams (developer only until Aniimo has guilds; the owner, 2 Dec): FF Logs' Speed and Execution All Stars
+      // Teams (developer only until Aniimo has guilds; the owner, 2 Dec): Speed and Execution points
       { kind: "interlink_teams", label: "Teams", custom: "teams", dev: true, sorts: [], fields: [] },
     ],
     sim: [
@@ -1526,11 +1526,11 @@
   }
 
   // ---------------------------------------------------------------- Points and Parses (WIP)
-  // The owner, 2 Dec, after FF Logs' rankings (src/interlink-rating.js works them out; /guides/?guide=rating explains):
+  // The owner, 2 Dec (src/interlink-rating.js works them out; /guides/?guide=rating explains):
   // on each fight (a week's boss, per team size) your best run gets a Parse (the share of the others' bests you beat)
   // and points (the best run 120; the middle fight counts double); players are ranked by their points and show their
   // average Parse. The Season Ladder's Points view, Per Aniimo's Points (each Aniimo its own field), and the developer
-  // Teams board (Speed and Execution) all draw from here. FF Logs' colours.
+  // Teams board (Speed and Execution) all draw from here.
   const PARSE_TIERS = Object.freeze([[100, "gold"], [99, "pink"], [95, "orange"], [75, "purple"], [50, "blue"], [25, "green"], [0, "grey"]]);
   const parseTier = (parse) => (Number.isFinite(parse) ? PARSE_TIERS.find(([floor]) => parse >= floor)[1] : "none");
   const points1 = (value) => (Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -1543,7 +1543,7 @@
       el("span", { text: "Rank by" }),
       el("button", { type: "button", class: state.ladderView ? null : "is-on", "aria-pressed": String(!state.ladderView), text: "Game score", onclick: () => go("") }),
       el("button", { type: "button", class: state.ladderView === "points" ? "is-on" : null, "aria-pressed": String(state.ladderView === "points"),
-        title: "Points and Parses, ranked like FF Logs' All Stars (work in progress)", onclick: () => go("points") }, "Points", el("span", { class: "lb-wip", text: "WIP" })));
+        title: "Points and Parses (work in progress)", onclick: () => go("points") }, "Points", el("span", { class: "lb-wip", text: "WIP" })));
   }
   // The split picker the Points views share (a season's splits, or the whole season)
   function pointsSplitPick(data) {
@@ -1652,8 +1652,8 @@
           el("button", { type: "button", class: speed ? null : "is-on", "aria-pressed": String(!speed), text: "Execution", onclick: () => go("execution") })),
         updatedLine(data.updatedAt)),
       el("p", { class: "lb-rules lb-points-rules" }, el("span", { class: "lb-wip is-dev", text: "DEV" }),
-        el("span", { text: speed ? "Developer preview, not public until Aniimo has guilds. The same players together are one team: on each cleared fight the fastest kill gets 120 points (FF Logs' Speed All Stars); points add up over the season."
-          : "Developer preview, not public until Aniimo has guilds. On each cleared fight, the team that took the least damage (every Battle Data card added up) gets 120 points (FF Logs' Execution All Stars, without deaths: Aniimo shows none)." })));
+        el("span", { text: speed ? "Developer preview, not public until Aniimo has guilds. The same players together are one team: on each cleared fight the fastest kill gets 120 points; points add up over the season."
+          : "Developer preview, not public until Aniimo has guilds. On each cleared fight, the team that took the least damage (every Battle Data card added up) gets 120 points." })));
     const count = renderPointsRows(data, { who: (entry) => el("span", { class: "lb-team-members", text: (entry.team || []).join(" · ") }),
       figure: (fight) => (speed ? `kill ${duration(fight.killTimeS)}` : `damage taken ${number(fight.damageTaken)}`),
       empty: "No cleared team runs in this split yet.", extra: { label: "Team" } });
@@ -1727,7 +1727,7 @@
       el("button", { type: "button", class: byDamage ? null : "is-on", "aria-pressed": String(!byDamage), text: "Avg DPS", onclick: () => rankBy("") }),
       el("button", { type: "button", class: byDamage ? "is-on" : null, "aria-pressed": String(byDamage), text: "Total damage",
         title: "The player's total damage in the fight: their Avg DPS x the fight's time (the result screen's Total Damage Dealt)", onclick: () => rankBy("damage") }),
-      // Points (WIP): this Aniimo's players by points over the season, FF Logs' All Stars within a job
+      // Points (WIP): this Aniimo's players by points over the season, within that Aniimo
       state.aniimo ? el("button", { type: "button", class: state.aniimoSort === "points" ? "is-on" : null, "aria-pressed": String(state.aniimoSort === "points"),
         title: "This Aniimo's players ranked by points over the season (work in progress)", onclick: () => rankBy("points") }, "Points", el("span", { class: "lb-wip", text: "WIP" })) : null);
     const weeks = [...(state.weekList || [])].sort((a, b) => b.start - a.start);

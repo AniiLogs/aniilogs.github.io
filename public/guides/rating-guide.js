@@ -1,6 +1,6 @@
 // game-audit: n/a AniiLogs' Interlink points and Parses, worked out from runs players send; no game rules of its own
 // The Interlink points guide (WIP): how src/interlink-rating.js scores the Season Ladder's Points view and Per Aniimo's
-// Points (the owner, 2 Dec, after FF Logs' rankings). guides.js marks the card and the page WIP (wip: true) and every
+// Points (the owner, 2 Dec). guides.js marks the card and the page WIP (wip: true) and every
 // section carries the "planned" badge. The developer-only team boards are left out until they are public.
 // Same shape as interlink-guide.js; guides.js lists it on the Guides page as "rating".
 (() => {
@@ -10,7 +10,7 @@
       title: "What this is",
       basis: "planned",
       paragraphs: [
-        "Points and Parses for Interlink, scored the way raid-log sites such as FF Logs score their raids. They show on the Season Ladder (Rank by: Points) and on Per Aniimo (pick an Aniimo, then Points). This is a work in progress: the numbers may still change, and nothing you play is lost or locked in.",
+        "Points and Parses for Interlink. They show on the Season Ladder (Rank by: Points) and on Per Aniimo (pick an Aniimo, then Points). This is a work in progress: the numbers may still change, and nothing you play is lost or locked in.",
         "Two words the game already uses stay the game's: Score is the number on the result screen and pts are your season points. Ours are called Points and Parse.",
       ],
     },
@@ -36,14 +36,13 @@
         columns: ["Parse", "Colour"],
         rows: [["100", "Gold"], ["99", "Pink"], ["95 to 98", "Orange"], ["75 to 94", "Purple"], ["50 to 74", "Blue"], ["25 to 49", "Green"], ["0 to 24", "Grey"]],
       },
-      note: "The colours are FF Logs' own.",
     },
     {
       id: "points",
       title: "Points: what ranks you",
       basis: "planned",
       paragraphs: [
-        "Each fight gives points by FF Logs' All Star formula: 100 × (your Avg DPS ÷ the best Avg DPS there) or your Parse, whichever is higher, plus 20 × (your Avg DPS ÷ the best). The best run on a fight gets 120; half its damage with a low Parse gets about 60.",
+        "Each fight gives points: 100 × (your Avg DPS ÷ the best Avg DPS there) or your Parse, whichever is higher, plus 20 × (your Avg DPS ÷ the best). The best run on a fight gets 120; half its damage with a low Parse gets about 60.",
         "Your points from every fight of the season are added up, and the middle fight counts double, as its stars do. Being near the top on more fights is what climbs the ladder; beating someone once doesn't beat them overall.",
         "A fight you didn't play gives no points. Your average Parse is shown next to your points, but you're ranked by points.",
       ],
@@ -58,7 +57,7 @@
       basis: "planned",
       paragraphs: [
         "Pick an Aniimo on Per Aniimo and switch Rank by to Points: only runs where that Aniimo was the player's main (their lead on the Party screen) count, compared with each other. The best run with it on a fight gets 120, even if another Aniimo did more damage there.",
-        "So every Aniimo has its own ladder, like FF Logs ranks each job on its own. If you're strong with several Aniimo, you show high on each of their ladders; your profile lists your points with each.",
+        "So every Aniimo has its own ladder. If you're strong with several Aniimo, you show high on each of their ladders; your profile lists your points with each.",
       ],
     },
     {
@@ -66,7 +65,7 @@
       title: "Seasons and splits",
       basis: "planned",
       paragraphs: [
-        "Points run for one Interlink season and start again with the next, like FF Logs starts again with each raid tier. A split is a filter: pick one to see only its weeks, or the whole season.",
+        "Points run for one Interlink season and start again with the next. A split is a filter: pick one to see only its weeks, or the whole season.",
       ],
     },
     {
@@ -75,7 +74,7 @@
       basis: "planned",
       paragraphs: [
         "A run the checks couldn't confirm, or one staff turned down, earns no points and no Parse. It stays on the other boards as it is.",
-        "If a fight is broken (a bug, or something that can be exploited), staff can leave the whole fight out of points, as FF Logs does with such bosses.",
+        "If a fight is broken (a bug, or something that can be exploited), staff can leave the whole fight out of points.",
       ],
     },
     {
@@ -98,7 +97,7 @@
     id: "rating",
     wip: true,
     title: "Interlink points",
-    summary: "How the Season Ladder's Points and Per Aniimo's Points are worked out: a Parse on each fight, FF Logs-style All Star points added up over the season.",
+    summary: "How the Season Ladder's Points and Per Aniimo's Points are worked out: a Parse on each fight, and points added up over the season.",
     intro: "How Interlink points and Parses work. On each fight, your best run gets a Parse (how many of the others you beat) and points (the best run gets 120); your points add up over the season and decide your place. This is a work in progress.",
     sections: SECTIONS,
   }));
