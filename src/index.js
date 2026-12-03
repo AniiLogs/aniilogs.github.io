@@ -735,7 +735,7 @@ export function administratorAccountAllowed(discordId, env) {
 // Developer and above get the same Developer Mode access; a tester gets none of it. Managing roles is checked by
 // permission name: whoever grants developers grants testers too.
 const ROLE_PERMISSIONS = Object.freeze({
-  owner: Object.freeze(["roles.grant.developer", "roles.grant.administrator", "logs.read", "logs.clear", "beta.manage", "accounts.transfer", "runs.delete"]),
+  owner: Object.freeze(["roles.grant.developer", "roles.grant.administrator", "logs.read", "logs.clear", "beta.manage", "accounts.transfer", "runs.delete", "menu.trust"]),
   administrator: Object.freeze(["roles.grant.developer", "logs.read", "accounts.transfer"]),
   developer: Object.freeze([]),
   tester: Object.freeze([]),
@@ -2347,7 +2347,7 @@ async function battleHistory(env, discordId, params, { owner }) {
     .map((row) => String(row.uid)).filter((uid) => /^\d{4,24}$/u.test(uid)).slice(0, 10);
   // a visitor sees what the public boards show: never a hidden run, nor an invalid one (quit: on no board)
   const own = `SELECT ${HISTORY_COLUMNS}, 0 AS credited FROM leaderboard_submissions c
-    WHERE c.discord_id = ?1 AND c.kind NOT IN ('interlink_week', 'interlink_best')${owner ? "" : " AND c.status = 'visible' AND COALESCE(c.outcome, '') <> 'invalid'"}`;
+    WHERE c.discord_id = ?1 AND c.kind <> 'interlink_week' AND ${MENU_COUNTS("c")}${owner ? "" : " AND c.status = 'visible' AND COALESCE(c.outcome, '') <> 'invalid'"}`;
   // a teammate's copy: only through a UID of this account's that's proven (or confirmed in that party), and not a
   // run this player also sent themselves (same game instance)
   const credited = uids.length ? `SELECT ${HISTORY_COLUMNS}, 1 AS credited FROM leaderboard_submissions c
@@ -2414,8 +2414,20 @@ async function battleHistory(env, discordId, params, { owner }) {
     numbered ? env.DB.prepare(`SELECT COUNT(*) AS total FROM (${filtered})`).bind(...pageBinds).first() : null,
   ]);
   const rows = (results || []).slice(0, limit);
-  // no menu picture beside a run any more: a score from the game's menu has no proof behind it (the owner, 3 Dec)
+  // My runs: a run whose stars and score a menu best of the same boss and week matches opens with the menu's picture
+  // beside its own (as on the boards, menuProofId)
   const menuOf = new Map();
+  if (rows.some((row) => row.kind === "interlink_run")) {
+    const { results: menus } = await env.DB.prepare(
+      `SELECT submission_id AS id, cycle, boss_id AS bossId, stars, score FROM leaderboard_submissions
+       WHERE discord_id = ? AND kind = 'interlink_best' AND status = 'visible' AND evidence_key IS NOT NULL
+         AND discord_id IN (SELECT discord_id FROM menu_trusted) ORDER BY created_at ASC`,
+    ).bind(discordId).all();
+    for (const menu of menus || []) {
+      const key = `${menu.cycle}|${menu.bossId}|${menu.stars}|${menu.score}`;
+      if (!menuOf.has(key)) menuOf.set(key, menu.id);
+    }
+  }
   const profiles = await partyProfiles(env, rows);
   // a week's dates, for its label ("Week of Oct 28")
   const weekDates = (id) => { const week = interlinkCycle(weekList, id); return week ? { start: week.start, end: week.end } : {}; };
@@ -4851,7 +4863,7 @@ async function interlinkShownRun(env, discordId, submissionId, record) {
          ROW_NUMBER() OVER (ORDER BY (r.run_score IS NULL), r.run_score DESC, r.run_first ASC, ${OWN_COPY_FIRST("r")}, r.created_at ASC,
            r.submission_id ASC) AS standingTop
        FROM (SELECT c.*, ${RUN_SCORE("c")} AS run_score FROM ${CREDITED_COPIES(true)} c) r
-       WHERE r.who = ? AND r.status = 'visible' AND r.kind = 'interlink_run'
+       WHERE r.who = ? AND r.status = 'visible' AND r.kind IN ('interlink_run', 'interlink_best')
          AND (r.run_score IS NOT NULL OR r.stars IS NOT NULL) AND ${onBoards(false, "r")}
      ) b ON b.standingPick = 1 OR b.standingTop = 1`,
   ).bind(submissionId, record.cycle, record.bossId, discordId).all();
@@ -5167,12 +5179,13 @@ async function runMatters(env, row, submissionId) {
   if (row.score == null) return "no score sent";              // the reading supplies it (checkRun)
   const best = await env.DB.prepare(
     `SELECT MAX(score) AS best FROM leaderboard_submissions
-     WHERE discord_id = ? AND cycle = ? AND boss_id = ? AND kind = 'interlink_run' AND submission_id != ?`,
+     WHERE discord_id = ? AND cycle = ? AND boss_id = ? AND kind IN ('interlink_run', 'interlink_best') AND ${MENU_COUNTS("leaderboard_submissions")} AND submission_id != ?`,
   ).bind(row.discordId, row.cycle, row.bossId, submissionId).first();
   if (best?.best == null || Number(row.score) > Number(best.best)) return "personal best";
   const above = await env.DB.prepare(
     `SELECT COUNT(*) AS players FROM (SELECT discord_id, MAX(score) AS best FROM leaderboard_submissions
-       WHERE status = 'visible' AND COALESCE(outcome, '') <> 'invalid' AND cycle = ? AND boss_id = ? AND kind = 'interlink_run' GROUP BY discord_id)
+       WHERE status = 'visible' AND COALESCE(outcome, '') <> 'invalid' AND cycle = ? AND boss_id = ? AND kind IN ('interlink_run', 'interlink_best')
+         AND ${MENU_COUNTS("leaderboard_submissions")} GROUP BY discord_id)
      WHERE best > ?`,
   ).bind(row.cycle, row.bossId, row.score).first();
   const top = Math.max(0, Number.parseInt(env.VERIFY_TOP_RANK || "25", 10) || 0);
@@ -6455,7 +6468,12 @@ function timeLimitOf(sent, timeS, cycleId) {
 }
 // Keeps a run's outcome column current (after it's stored or re-sent); the boards skip invalid ones.
 function ON_BOARDS(alias) {      // a declaration: CREDITED_RUNS (built at load) uses it
-  return `COALESCE(${alias}.outcome, '') <> 'invalid'`;
+  return `COALESCE(${alias}.outcome, '') <> 'invalid' AND ${MENU_COUNTS(alias)}`;
+}
+// A score from the game's menu (interlink_best) has no proof behind it: it counts only for accounts the owner chose
+// (menu_trusted, the owner, 3 Dec), nobody else's anywhere.
+function MENU_COUNTS(alias, who = "discord_id") {
+  return `(${alias}.kind <> 'interlink_best' OR ${alias}.${who} IN (SELECT discord_id FROM menu_trusted))`;
 }
 async function storeRunOutcome(env, submissionId) {
   const row = await env.DB.prepare(
@@ -6763,7 +6781,7 @@ async function interlinkUpdatedAt(env, cycles) {
   if (!cycles.length) return null;
   const row = await env.DB.prepare(
     `SELECT MAX(s.created_at) AS at FROM ${CREDITED_RUNS} s
-     WHERE s.status = 'visible' AND s.kind = 'interlink_run' AND s.cycle IN (${cycles.map(() => "?").join(", ")})`,
+     WHERE s.status = 'visible' AND s.kind IN ('interlink_run', 'interlink_best') AND s.cycle IN (${cycles.map(() => "?").join(", ")})`,
   ).bind(...cycles).first();
   return row?.at ?? null;
 }
@@ -7011,8 +7029,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
              AND ${onBoards(unlinked, "r")}) s
      WHERE s.pick = 1`,
   ).bind(...narrow, ...cycles, ...(server ? [server] : [])).all();
-  // runs only: a score from the game's menu has no proof behind it, so it ranks nowhere (the owner, 3 Dec)
-  const { results } = await bests("'interlink_run'", false);
+  const { results } = await bests("'interlink_run', 'interlink_best'", false);
   // each player's own best of each ladder's figure (withOwnBest)
   const ownBests = new Map();
   const figures = await env.DB.prepare(
@@ -7023,7 +7040,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
        ${COPY_GROUP("r")} AS runGroup, r.run_first AS runFirst,
        COALESCE(r.teammate_uid, CASE WHEN r.teammate IS NULL THEN r.game_uid END) AS memberUid
      FROM ${CREDITED_COPIES(oneBoard)} r
-     WHERE r.status = 'visible' AND r.kind = 'interlink_run' AND COALESCE(r.outcome, '') <> 'invalid' AND r.boss_id IS NOT NULL
+     WHERE r.status = 'visible' AND r.kind IN ('interlink_run', 'interlink_best') AND COALESCE(r.outcome, '') <> 'invalid' AND r.boss_id IS NOT NULL
        AND r.cycle IN (${cycles.map(() => "?").join(", ")})${server ? " AND r.server = ?" : ""} AND ${onBoards(unlinked, "r")}
      ORDER BY r.run_first ASC, ${OWN_COPY_FIRST("r")}, r.created_at ASC, r.submission_id ASC`,
   ).bind(...narrow, ...cycles, ...(server ? [server] : [])).all();
@@ -7054,6 +7071,33 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
   }
   for (const row of results || []) {
     Object.defineProperty(row, "ownBests", { value: ownBests.get(`${row.discordId}|${row.cycle}|${row.bossId}`) || {}, enumerable: false });
+  }
+  // A best sent from the game's menu that matches a run's score goes onto that run: the run keeps the row, and its
+  // pictures open with the menu's (menuProofId). Only a menu best higher than every run (or with no run at all) has
+  // a row of its own (the owner, 7 Nov). Such a row's other figures and their pictures come from the player's best
+  // run with pictures of that boss and week, so the DPS, clear, BREAK, damage and healing ladders show that run.
+  if ((results || []).some((row) => row.kind === "interlink_run")) {
+    const menus = new Map(((await bests("'interlink_best'", true)).results || [])
+      .map((menu) => [`${menu.discordId}|${menu.cycle}|${menu.bossId}`, menu]));
+    for (const row of results || []) {
+      const menu = row.kind === "interlink_run" && menus.get(`${row.discordId}|${row.cycle}|${row.bossId}`);
+      if (menu && menu.stars === row.stars && menu.score === row.score) row.menuProofId = menu.runId;
+    }
+  }
+  if ((results || []).some((row) => row.kind === "interlink_best")) {
+    const runs = new Map(((await bests("'interlink_run'", true)).results || [])
+      .map((run) => [`${run.discordId}|${run.cycle}|${run.bossId}`, run]));
+    for (const row of results || []) {
+      const run = row.kind === "interlink_best" && runs.get(`${row.discordId}|${row.cycle}|${row.bossId}`);
+      if (!run) continue;
+      row.figureRuns = {};
+      for (const [metric, figure] of Object.entries(ROW_FIGURES)) {
+        if (metric === "score" || row[figure] != null || run[figure] == null) continue;
+        row[figure] = run[figure];
+        row.figureRuns[metric] = run.runId;
+      }
+      for (const field of ["teamDps", "outcome", "runTimeS", "sentLimit"]) row[field] ??= run[field];
+    }
   }
   // a teammate's name nobody claimed yet: marked when it looks like a claimed one
   const identities = await nameIdentities(env, (results || []).filter((row) => String(row.discordId).startsWith("name:")).map((row) => row.player));
@@ -8383,6 +8427,38 @@ function hiddenReason(moderationJson) {
   return HIDE_REASONS.has(reason) ? reason : null;
 }
 
+// Whose menu scores count (menu_trusted, MENU_COUNTS): the owner alone picks them, from a player's profile (the owner,
+// 3 Dec). GET answers { trusted }, PUT adds the profile's account, DELETE takes it off.
+async function menuTrust(request, env, publicId) {
+  if (request.method !== "GET" && !browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
+  const account = await currentAccount(request, env);
+  if (!can(account, "menu.trust")) return json({ error: "Only the owner chooses whose menu scores count." }, 403);
+  // a profile's link can name it by its id or a character's UID (as /api/profiles/<id>)
+  const resolved = await resolveProfileId(env, publicId);
+  const profile = resolved?.publicId
+    ? await env.DB.prepare("SELECT discord_id AS discordId FROM profiles WHERE public_id = ?").bind(resolved.publicId).first() : null;
+  if (!profile) return json({ error: "Profile not found." }, 404);
+  if (request.method === "PUT") {
+    await env.DB.prepare("INSERT OR IGNORE INTO menu_trusted (discord_id, added_at) VALUES (?, ?)").bind(profile.discordId, Math.floor(Date.now() / 1000)).run();
+  } else if (request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM menu_trusted WHERE discord_id = ?").bind(profile.discordId).run();
+  }
+  const row = await env.DB.prepare("SELECT 1 AS yes FROM menu_trusted WHERE discord_id = ?").bind(profile.discordId).first();
+  const answer = json({ trusted: Boolean(row) });
+  answer.headers.set("cache-control", "private, no-store");
+  return answer;
+}
+
+// Whether the asking account's menu scores count (the app asks before it sends one; it sends none when they don't).
+async function menuScoresAllowed(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!account) return json({ error: "Authentication required." }, 401);
+  const row = await env.DB.prepare("SELECT 1 AS yes FROM menu_trusted WHERE discord_id = ?").bind(account.discordId).first();
+  const answer = json({ menuScores: Boolean(row) });
+  answer.headers.set("cache-control", "private, no-store");
+  return answer;
+}
+
 // Every stored picture of a run: the crops and the whole screens.
 function proofKeys(row) {
   const extra = parseJsonColumn(row?.extraJson) || {};
@@ -9247,6 +9323,8 @@ async function api(request, env) {
   if (historyMatch && request.method === "GET") return publicBattleHistory(request, env, historyMatch[1]);
   if (url.pathname === "/api/sitemap/profiles.xml" && request.method === "GET") return profilesSitemap(env);
   if (url.pathname === "/api/sitemap/aniimo.xml" && request.method === "GET") return aniimoLinks.sitemap(request, env);
+  const menuTrustMatch = url.pathname.match(/^\/api\/admin\/menu-trust\/([A-Za-z0-9]{8,24}|\d{1,24})$/u);
+  if (menuTrustMatch && ["GET", "PUT", "DELETE"].includes(request.method)) return menuTrust(request, env, menuTrustMatch[1]);
   const publicProfileMatch = url.pathname.match(/^\/api\/profiles\/([A-Za-z0-9]{8,24}|\d{1,24})$/u);
   if (publicProfileMatch && request.method === "GET") return publicProfile(request, env, publicProfileMatch[1]);
   if (url.pathname === "/api/account" && request.method === "DELETE") return deleteOwnAccount(request, env);
@@ -9261,6 +9339,7 @@ async function api(request, env) {
     return updateDeveloperRole(request, env, developerRoleMatch[1], false);
   }
   if (url.pathname === "/api/leaderboard/status" && request.method === "GET") return leaderboardStatus(request, env);
+  if (url.pathname === "/api/leaderboard/menu-scores" && request.method === "GET") return menuScoresAllowed(request, env);
   if (url.pathname === "/api/leaderboard/entries" && request.method === "GET") return reusedBriefly(await leaderboardEntries(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink" && request.method === "GET") return reusedBriefly(await interlinkBoards(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink/aniimo" && request.method === "GET") return reusedBriefly(await interlinkAniimoBoard(request, env), url);
