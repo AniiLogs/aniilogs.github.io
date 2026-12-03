@@ -29,8 +29,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Enable auto-merge
+        # The maintainer's AUTO_MERGE_TOKEN first, so the merge counts as theirs and main's push workflows (Tests, the
+        # deploy) run; if it's missing, expired or can't reach this repository, the workflow's own token instead.
         env:
-          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN || secrets.GITHUB_TOKEN }}
+          OWNER_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+          BOT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash "$PR" || echo "Auto-merge could not be turned on; use the PR's button."
-
+        run: |
+          if [ -n "$OWNER_TOKEN" ] && GH_TOKEN="$OWNER_TOKEN" gh pr merge --auto --squash "$PR"; then exit 0; fi
+          echo "AUTO_MERGE_TOKEN missing or refused: using the workflow's token (main's push workflows won't start by themselves)."
+          GH_TOKEN="$BOT_TOKEN" gh pr merge --auto --squash "$PR" || echo "Auto-merge could not be turned on; use the PR's button."
