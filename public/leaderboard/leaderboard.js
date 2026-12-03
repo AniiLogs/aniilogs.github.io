@@ -681,15 +681,22 @@
     if (entry.meterDps !== null && entry.meterDps !== undefined) facts.push(`Meter DPS ${number(entry.meterDps)}`);
     if (entry.meterDamage) facts.push(`meter damage ${number(entry.meterDamage)}`);
     if (entry.status === "hidden") facts.push(entry.extra?.autoHidden === "party" ? "hidden: its Party screen shows another party"
-      : entry.extra?.autoHidden === "check" ? "hidden: held for review by the run checks" : "hidden by a moderator");
+      : entry.extra?.autoHidden === "check" ? "hidden: held for review by the run checks"
+      : `hidden by a moderator${entry.hiddenReason ? `: ${entry.hiddenReason}` : ""}`);
     if (facts.length) parts.push(el("p", { class: "lb-facts", text: facts.join(" · ") }));
     const actions = [];
     if (entry.hasEvidence) {
       actions.push(el("button", { type: "button", class: "secondary-button", text: "View screenshot", onclick: (event) => showEvidence(entry, event.currentTarget) }));
     }
     if (state.status?.canModerate) {
-      const hide = entry.status !== "hidden";
-      actions.push(el("button", { type: "button", class: "secondary-button", text: hide ? "Hide" : "Unhide", onclick: () => moderate(entry, hide ? "hidden" : "visible") }));
+      if (entry.status === "hidden") actions.push(el("button", { type: "button", class: "secondary-button", text: "Unhide", onclick: () => moderate(entry, "visible") }));
+      else {
+        for (const reason of ["cheated", "invalid"]) {
+          actions.push(el("button", { type: "button", class: "secondary-button", text: reason === "cheated" ? "Hide: cheated" : "Hide: invalid", onclick: () => {
+            if (window.confirm(`Hide this run as ${reason}? It leaves every board, ladder and profile, with its team's other copies. Staff can show it again.`)) void moderate(entry, "hidden", reason);
+          } }));
+        }
+      }
     }
     if (actions.length) parts.push(el("div", { class: "lb-actions" }, actions));
     if (!parts.length) parts.push(el("p", { class: "lb-facts", text: "No further details were recorded for this entry." }));
@@ -1972,9 +1979,9 @@
       button.textContent = "Screenshot unavailable";
     }
   }
-  async function moderate(entry, status) {
+  async function moderate(entry, status, reason) {
     const response = await apiFetch(`/leaderboard/submissions/${entry.submissionId}`, {
-      method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status }),
+      method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(reason ? { status, reason } : { status }),
     });
     if (!response.ok) window.alert("Could not update this record.");
     void loadEntries();
@@ -2088,7 +2095,8 @@
       return gate("Leaderboards are temporarily unavailable.", "The account service could not be reached. Try again shortly.");
     }
     state.status = status;
-    proofViewer.allowDelete({ any: Boolean(status.canDeleteRuns), onDeleted: () => { void loadEntries(); } });   // owner, administrators
+    proofViewer.allowDelete({ any: Boolean(status.canDeleteRuns), onDeleted: () => { void loadEntries(); } });   // the owner
+    proofViewer.allowModerate({ on: Boolean(status.canModerate), onChanged: () => { void loadEntries(); } });   // staff
     if (!status.public) {
       if (!status.authenticated) return gate("Leaderboards are in developer preview.", "Sign in with a developer account to preview them. ", { href: els.login.href, text: "Sign in with Discord" });
       if (!status.canRead) return gate("Leaderboards are in developer preview.", "They will open to everyone once they are ready.");

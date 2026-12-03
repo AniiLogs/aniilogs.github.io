@@ -140,8 +140,8 @@
     "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.61-clean",
-    "sha256": "54d641aef2c064238ffa5bc716a8fb9213b04bd587b4f0c9d8ad1c61734f5bcf"
+    "tag": "0.3.62-hide",
+    "sha256": "4854e1b9cc4f37e5e14a12ac8df7297e8e7df4ac480c47969da86dbd2dbf1252"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -176,12 +176,12 @@
     "sha256": "b8be926fe679fc50616b7ba4e56232bb0c685cf4b9639212ba48ce19b7849761"
   },
   "proof-viewer.css": {
-    "tag": "0.2.9-steady-viewer",
-    "sha256": "a51cd1a3b90402a32467942ce850668a6bf0e596b45949a6d87ac3b5886cf7bc"
+    "tag": "0.2.10-hide",
+    "sha256": "ebfb97f75feb65cf397dd9fd660241ce3658e5f5cd247619c6f7ccbc76701380"
   },
   "proof-viewer.js": {
-    "tag": "0.2.20-buff-icons",
-    "sha256": "8b38018d7e7ba92fbe749bd1fcfc0b10e68b6cf97abb7e0b1de2e70d21b9bb64"
+    "tag": "0.2.21-hide",
+    "sha256": "03b171b3bc259740108ab974ad409ec1fe145a8df3fe673f1bd51b836c372fa6"
   },
   "run-checks.css": {
     "tag": "0.1.0",
