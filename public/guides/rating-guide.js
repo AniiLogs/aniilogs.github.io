@@ -1,6 +1,6 @@
-// game-audit: n/a AniiLogs' Interlink points and Parses, worked out from runs players send; no game rules of its own
-// The Interlink points guide (WIP): how src/interlink-rating.js scores the Season Ladder's Points view and Per Aniimo's
-// Points (the owner, 2 Dec). guides.js marks the card and the page WIP (wip: true) and every
+// game-audit: n/a AniiLogs' Interlink AniiPoints and Parses, worked out from runs players send; no game rules of its own
+// The Interlink AniiPoints guide (WIP): how src/interlink-rating.js scores the Season Ladder's AniiPoints view and Per Aniimo's
+// AniiPoints (the owner, 2 Dec). guides.js marks the card and the page WIP (wip: true) and every
 // section carries the "planned" badge. The developer-only team boards are left out until they are public.
 // Same shape as interlink-guide.js; guides.js lists it on the Guides page as "rating".
 (() => {
@@ -10,8 +10,8 @@
       title: "What this is",
       basis: "planned",
       paragraphs: [
-        "Points and Parses for Interlink. They show on the Season Ladder (Rank by: Points) and on Per Aniimo (pick an Aniimo, then Points). This is a work in progress: the numbers may still change, and nothing you play is lost or locked in.",
-        "Two words the game already uses stay the game's: Score is the number on the result screen and pts are your season points. Ours are called Points and Parse.",
+        "AniiPoints and Parses for Interlink. They show on the Season Ladder (Rank by: AniiPoints) and on Per Aniimo (pick an Aniimo, then AniiPoints). This is a work in progress: the numbers may still change, and nothing you play is lost or locked in.",
+        "Two words the game already uses stay the game's: Score is the number on the result screen and pts are your season points. Ours are called AniiPoints and Parse.",
       ],
     },
     {
@@ -39,25 +39,25 @@
     },
     {
       id: "points",
-      title: "Points: what ranks you",
+      title: "AniiPoints: what ranks you",
       basis: "planned",
       paragraphs: [
-        "Each fight gives points: 100 × (your Avg DPS ÷ the best Avg DPS there) or your Parse, whichever is higher, plus 20 × (your Avg DPS ÷ the best). The best run on a fight gets 120; half its damage with a low Parse gets about 60.",
-        "Your points from every fight of the season are added up, and the middle fight counts double, as its stars do. Being near the top on more fights is what climbs the ladder; beating someone once doesn't beat them overall.",
-        "A fight you didn't play gives no points. Your average Parse is shown next to your points, but you're ranked by points.",
+        "Each fight gives AniiPoints: 100 × (your Avg DPS ÷ the best Avg DPS there) or your Parse, whichever is higher, plus 20 × (your Avg DPS ÷ the best). The best run on a fight gets 120; half its damage with a low Parse gets about 60.",
+        "Your AniiPoints from every fight of the season are added up, and the middle fight counts double, as its stars do. Being near the top on more fights is what climbs the ladder; beating someone once doesn't beat them overall.",
+        "A fight you didn't play gives no AniiPoints. Your average Parse is shown next to your AniiPoints, but you're ranked by AniiPoints.",
       ],
       table: {
-        columns: ["Your run against the best", "Your Parse", "Points"],
+        columns: ["Your run against the best", "Your Parse", "AniiPoints"],
         rows: [["The best run", "100", "120"], ["90% of it", "80", "108"], ["70% of it", "85", "99"], ["50% of it", "10", "60"]],
       },
     },
     {
       id: "per-aniimo",
-      title: "Per Aniimo: points with one Aniimo",
+      title: "Per Aniimo: AniiPoints with one Aniimo",
       basis: "planned",
       paragraphs: [
-        "Pick an Aniimo on Per Aniimo and switch Rank by to Points: only runs where that Aniimo was the player's main (their lead on the Party screen) count, compared with each other. The best run with it on a fight gets 120, even if another Aniimo did more damage there.",
-        "So every Aniimo has its own ladder. If you're strong with several Aniimo, you show high on each of their ladders; your profile lists your points with each.",
+        "Pick an Aniimo on Per Aniimo and switch Rank by to AniiPoints: only runs where that Aniimo was the player's main (their lead on the Party screen) count, compared with each other. The best run with it on a fight gets 120, even if another Aniimo did more damage there.",
+        "So every Aniimo has its own ladder. If you're strong with several Aniimo, you show high on each of their ladders; your profile lists your AniiPoints with each.",
       ],
     },
     {
@@ -65,7 +65,7 @@
       title: "Seasons and splits",
       basis: "planned",
       paragraphs: [
-        "Points run for one Interlink season and start again with the next. A split is a filter: pick one to see only its weeks, or the whole season.",
+        "AniiPoints run for one Interlink season and start again with the next. A split is a filter: pick one to see only its weeks, or the whole season.",
       ],
     },
     {
@@ -73,8 +73,8 @@
       title: "Runs and fights that earn nothing",
       basis: "planned",
       paragraphs: [
-        "A run the checks couldn't confirm, or one staff turned down, earns no points and no Parse. It stays on the other boards as it is.",
-        "If a fight is broken (a bug, or something that can be exploited), staff can leave the whole fight out of points.",
+        "A run the checks couldn't confirm, or one staff turned down, earns no AniiPoints and no Parse. It stays on the other boards as it is.",
+        "If a fight is broken (a bug, or something that can be exploited), staff can leave the whole fight out of AniiPoints.",
       ],
     },
   ]);
@@ -83,9 +83,9 @@
   window.AniilogsGuides.push(Object.freeze({
     id: "rating",
     wip: true,
-    title: "Interlink points",
-    summary: "How the Season Ladder's Points and Per Aniimo's Points are worked out: a Parse on each fight, and points added up over the season.",
-    intro: "How Interlink points and Parses work. On each fight, your best run gets a Parse (how many of the others you beat) and points (the best run gets 120); your points add up over the season and decide your place. This is a work in progress.",
+    title: "Interlink AniiPoints",
+    summary: "How the Season Ladder's AniiPoints and Per Aniimo's AniiPoints are worked out: a Parse on each fight, and AniiPoints added up over the season.",
+    intro: "How Interlink AniiPoints and Parses work. On each fight, your best run gets a Parse (how many of the others you beat) and AniiPoints (the best run gets 120); your AniiPoints add up over the season and decide your place. This is a work in progress.",
     sections: SECTIONS,
   }));
 })();
