@@ -5301,3 +5301,42 @@ test("staff hide a cheated run with every copy of it; a re-send or a later copy 
   assert.equal((await call(env, path, { session: SESSIONS.dev2, method: "DELETE" })).status, 403);
   assert.equal((await call(env, path, { session: SESSIONS.dev, method: "DELETE" })).status, 200);
 });
+
+test("menu scores count only for accounts the owner picks; only the owner can pick them", async () => {
+  const { env } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev });
+  const token = await desktopToken(env, SESSIONS.user);
+  const jpeg = (mark) => { const data = new Uint8Array(2048); data.set([0xff, 0xd8, 0xff, mark]); return new Blob([data], { type: "image/jpeg" }); };
+  await call(env, "/api/leaderboard/characters", { token, method: "POST", form: proofForm({ gameUid: "302000000003", name: "MinMax" }) });
+  const sherro = { id: "80000109", name: "Omega Sherro", level: 60 };
+  const send = async (submission, mark) => {
+    const form = new FormData();
+    form.set("submission", JSON.stringify(submission));
+    form.set("evidence", jpeg(mark), "shot.jpg");
+    const sent = await call(env, "/api/leaderboard/submissions", { token, method: "POST", form });
+    assert.ok([200, 201].includes(sent.status), String(sent.status));
+    return (await sent.json()).submissionId;
+  };
+  const runId = await send({ kind: "interlink_run", clientRunId: "il-run", cycle: "3005", boss: sherro, score: 25000, stars: 20, clearTimeS: 150,
+    cleared: true, partySize: 1, gameUid: "302000000003", players: [{ name: "MinMax", ai: false, self: true, avgDps: 9000 }] }, 2);
+  const menuId = await send({ kind: "interlink_best", clientRunId: "best-3005-80000109", cycle: "3005", boss: sherro, score: 26000, stars: 20 }, 4);
+  const row = async () => (await (await call(env, "/api/leaderboard/interlink?cycle=3005&fresh=1")).json()).bosses.find((x) => x.id === "80000109").entries
+    .find((e) => e.player === "MinMax");
+  assert.deepEqual([(await row()).score, (await row()).proofId], [25000, runId]);       // not picked: the run only
+  const profile = await (await call(env, "/api/profile", { session: SESSIONS.user, method: "PATCH", body: { displayName: "MinMax", isPublic: true } })).json();
+  const path = `/api/admin/menu-trust/${profile.profile.publicId}`;
+  // only the owner: a developer, the player themself and a visitor are turned away
+  for (const session of [SESSIONS.dev2, SESSIONS.user, undefined]) {
+    assert.equal((await call(env, path, { session, method: "PUT" })).status, 403);
+  }
+  assert.deepEqual(await (await call(env, path, { session: SESSIONS.dev })).json(), { trusted: false });
+  const allowed = async () => (await (await call(env, "/api/leaderboard/menu-scores", { token })).json()).menuScores;
+  assert.equal(allowed && await allowed(), false);                                     // the app asks before it sends one
+  assert.equal((await call(env, "/api/leaderboard/menu-scores")).status, 401);
+  assert.deepEqual(await (await call(env, path, { session: SESSIONS.dev, method: "PUT" })).json(), { trusted: true });
+  assert.equal(await allowed(), true);
+  // picked: the higher menu score has the row, with the run's figures beside it
+  const picked = await row();
+  assert.deepEqual([picked.score, picked.proofId, picked.avgDps], [26000, menuId, 9000]);
+  assert.deepEqual(await (await call(env, path, { session: SESSIONS.dev, method: "DELETE" })).json(), { trusted: false });
+  assert.deepEqual([(await row()).score, (await row()).proofId], [25000, runId]);
+});

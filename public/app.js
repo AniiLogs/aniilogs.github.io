@@ -112,7 +112,10 @@ async function consumeAuthHandoff() {
   window.localStorage.setItem(AUTH_SESSION_STORAGE_KEY, result.token);
 }
 
+// what the signed-in account may do (/auth/me): the owner's switch on a profile (menuTrustSwitch)
+let viewerPermissions = [];
 function showSignedOut(message = "") {
+  viewerPermissions = [];
   for (const link of loginLinks) link.hidden = false;
   accountMenu.hidden = true;
   accountButton.hidden = true;
@@ -135,6 +138,8 @@ function showSignedOut(message = "") {
 }
 
 function showSignedIn(account) {
+  viewerPermissions = Array.isArray(account.permissions) ? account.permissions : [];
+  if (PUBLIC_PROFILE_ID) void menuTrustSwitch(PUBLIC_PROFILE_ID);
   for (const link of loginLinks) link.hidden = true;
   const name = account.displayName || account.globalName || account.username;
   accountMenu.hidden = false;
@@ -976,6 +981,33 @@ function describeForSearch({ title = "", description = "", canonical = "", noind
 
 if (PROFILE_VIEW && !PUBLIC_PROFILE_ID) describeForSearch({ title: "AniiLogs — Player profiles", noindex: true });
 
+// The owner's switch on a player's profile (the owner, 3 Dec): whether their scores from the game's menu count on the
+// boards. Nobody else sees it, and the API checks again.
+let menuTrustFor = null;
+async function menuTrustSwitch(publicId) {
+  if (!viewerPermissions.includes("menu.trust") || menuTrustFor === publicId) return;
+  menuTrustFor = publicId;
+  const response = await apiFetch(`/admin/menu-trust/${encodeURIComponent(publicId)}`).catch(() => null);
+  if (!response?.ok) { menuTrustFor = null; return; }
+  const { trusted } = await response.json();
+  profileOverview.querySelector(".profile-menu-trust")?.remove();
+  const box = element("input", "");
+  box.type = "checkbox";
+  box.checked = Boolean(trusted);
+  box.addEventListener("change", async () => {
+    box.disabled = true;
+    const sent = await apiFetch(`/admin/menu-trust/${encodeURIComponent(publicId)}`, { method: box.checked ? "PUT" : "DELETE" }).catch(() => null);
+    const after = sent?.ok ? (await sent.json()).trusted : !box.checked;
+    box.checked = Boolean(after);
+    box.disabled = false;
+    if (!sent?.ok) window.alert("Could not change whose menu scores count.");
+  });
+  const label = element("label", "profile-menu-trust");
+  label.title = "Only you see this. Menu scores have no proof behind them, so they count only for players you pick.";
+  label.append(box, " Count this player's menu scores");
+  profileOverview.querySelector("[data-overview-bio]").after(label);
+}
+
 async function loadProfileOverview(publicId = "") {
   const overviewStatus = profileOverview.querySelector("[data-overview-status]");
   profileOverview.hidden = false;
@@ -1004,6 +1036,7 @@ async function loadProfileOverview(publicId = "") {
       : overview.profile?.visibility === "custom" ? "Custom · anyone with your link sees the parts you picked"
         : overview.profile?.isPublic ? "Public · anyone with your link can see this" : "Private · only you can see this";
     profileOverview.querySelector("[data-overview-bio]").textContent = overview.profile?.bio || "";
+    if (publicId) void menuTrustSwitch(publicId);
     if (publicId) {
       const who = overview.profile?.displayName || "Pathfinder";
       describeForSearch({
