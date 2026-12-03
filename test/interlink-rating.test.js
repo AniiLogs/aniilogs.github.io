@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allStarPoints, seasonPoints } from "../src/interlink-rating.js";
+import { fightPoints, seasonPoints } from "../src/interlink-rating.js";
 
 const run = (who, value, { cycle = "1", bossId = "b", slot = 0, bracket = 4, main = "Emberpup" } = {}) => ({ who, cycle, bossId, slot, bracket, value, main });
 
-test("FF Logs' All Star formula: the best run gets 120; the Parse keeps a close run from falling far", () => {
-  assert.equal(allStarPoints(1, 100), 120);
-  assert.equal(allStarPoints(0.5, 0), 60);
+test("the points formula: the best run gets 120; the Parse keeps a close run from falling far", () => {
+  assert.equal(fightPoints(1, 100), 120);
+  assert.equal(fightPoints(0.5, 0), 60);
   // half the best's damage but a Parse of 80: max(50, 80) + 10
-  assert.equal(allStarPoints(0.5, 80), 90);
+  assert.equal(fightPoints(0.5, 80), 90);
 });
 
 test("Each player counts once on a fight, with their best run, however many they send", () => {

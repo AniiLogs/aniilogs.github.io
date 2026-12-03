@@ -1,17 +1,16 @@
 // game-audit: n/a the AniiLogs Interlink points, worked out from runs players send; no game rules of its own
-// Interlink Parses and points (WIP; the owner, 2 Dec: "show the average, rank by points"), modelled on FF Logs' rankings
-// (articles.fflogs.com/help/rankings-and-parses, read 2 Dec):
-//   - a fight is one boss (or pair) in one week; its bracket is the team size (Solo/Duo/Trio had bots, like FF Logs'
-//     non-standard comps). Runs are only ever compared within one fight and bracket.
-//   - each player counts once there, with their best run (FF Logs: "you rank against each player's best parse").
+// Interlink Parses and points (WIP; the owner, 2 Dec: "show the average, rank by points"):
+//   - a fight is one boss (or pair) in one week; its bracket is the team size (Solo/Duo/Trio had bots).
+//     Runs are only ever compared within one fight and bracket.
+//   - each player counts once there, with their best run.
 //   - Parse: the share of the others' bests you beat or tie, 0-100 (alone on a fight: 100).
-//   - points on a fight, FF Logs' Character All Stars: max(100 x yours / the best, your Parse) + 20 x yours / the best,
+//   - points on a fight: max(100 x yours / the best, your Parse) + 20 x yours / the best,
 //     so the best run there gets 120. The middle fight counts double, as its stars do (MIDDLE_WEIGHT).
 //   - a player's season: their best entry on each fight (any bracket, unless one is asked), points added up (the
 //     ranking), Parses averaged over the fights they played (shown, never ranked by).
-//   - Per Aniimo: the same, but each Aniimo is its own field (FF Logs ranks within a job): a player's points with an
+//   - Per Aniimo: the same, but each Aniimo is its own field: a player's points with an
 //     Aniimo come from comparing their runs with that Aniimo against everyone else's with it.
-//   - teams (developer only until Aniimo has guilds): FF Logs' Speed and Execution All Stars for the same players
+//   - teams (developer only until Aniimo has guilds): Speed and Execution points for the same players
 //     together; Speed from the kill time, Execution from the whole team's damage taken (Aniimo shows no deaths).
 // Pure: no database. src/index.js gathers the runs and leaves out flagged runs and left-out fights.
 export const MIDDLE_WEIGHT = 2;
@@ -20,8 +19,8 @@ export const BEST_POINTS = 120;
 const round1 = (value) => Math.round(value * 10) / 10;
 const weightOf = (slot) => (slot === 1 ? MIDDLE_WEIGHT : 1);
 
-// FF Logs' All Stars on one fight: ratio 0-1 (yours against the best), percentile 0-100
-export function allStarPoints(ratio, percentile) {
+// Points on one fight: ratio 0-1 (yours against the best), percentile 0-100
+export function fightPoints(ratio, percentile) {
   return Math.max(100 * ratio, percentile) + 20 * ratio;
 }
 
@@ -40,7 +39,7 @@ function scoreField(entries, higherWins) {
   for (const entry of entries) {
     const ratio = higherWins ? entry.value / best : best / entry.value;
     entry.parse = percentileOf(entry.value, values, better);
-    entry.points = allStarPoints(ratio, entry.parse);
+    entry.points = fightPoints(ratio, entry.parse);
     entry.players = entries.length;
   }
 }

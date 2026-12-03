@@ -7749,7 +7749,7 @@ async function interlinkAniimoBoard(request, env) {
   });
 }
 
-// Interlink points and Parses (WIP, the owner, 2 Dec; src/interlink-rating.js, FF Logs' rankings). The runs both boards
+// Interlink points and Parses (WIP, the owner, 2 Dec; src/interlink-rating.js). The runs both boards
 // score: one season (and split), each with its week's boss slot (the middle fight counts double), leaving out runs the
 // run checks put on the staff list or staff rejected (no points, no public mark) and fights staff left out
 // (src/interlink-excluded-fights.js). filters: { season, split, party, server, unlinked }.
@@ -7846,8 +7846,8 @@ async function interlinkPointsBoard(request, env) {
   });
 }
 
-// Team boards (developer only until Aniimo has guilds; the owner, 2 Dec): the same players together as one team, FF Logs'
-// Speed and Execution All Stars. ?metric=speed (the kill time) or execution (the whole team's damage taken, Battle Data;
+// Team boards (developer only until Aniimo has guilds; the owner, 2 Dec): the same players together as one team, Speed
+// and Execution points. ?metric=speed (the kill time) or execution (the whole team's damage taken, Battle Data;
 // Aniimo shows no deaths), cleared runs only. A team is the set of players on a run (bots aside).
 async function interlinkTeamsBoard(request, env) {
   const account = await leaderboardAccount(request, env);

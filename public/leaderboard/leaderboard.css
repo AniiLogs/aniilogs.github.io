@@ -603,7 +603,7 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 }
 
 /* Points and Parses (WIP, leaderboard.js renderPointsRows): the WIP tag, and each fight's chip coloured by its Parse in
-   FF Logs' own colours (articles.fflogs.com/help/rankings-and-parses); the middle fight's chip is outlined (it counts
+   gold to grey by Parse; the middle fight's chip is outlined (it counts
    double) */
 .lb-wip { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.4rem; border-radius: 5px; background: #f48972; color: #1b0d09;
   font-size: 0.62rem; font-weight: 800; letter-spacing: 0.08em; line-height: 1.4; vertical-align: middle; }

@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.10-points",
-    "sha256": "f415215c3a8a2be3698c8149bb3dfb2f8a1ddd3bae1d6498cefc3ce2d1d252a1"
+    "tag": "0.14.11-clean",
+    "sha256": "fdab3bc4a5a7c84aebe83f0a7ec3b15c838038dc7d6acf6028ba81ef4df1caa8"
   },
   "buff-info.css": {
     "tag": "0.1.0",
@@ -128,20 +128,20 @@
     "sha256": "68d7083a9b671a5621e47e4e0972d229ef8162960bdea6fbbefa3e239f21b1c2"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.0-points",
-    "sha256": "c21e2e23dfecb248e62079e66d6d0e3025ff62832dc25621410e255e2bb0e49c"
+    "tag": "0.2.1-clean",
+    "sha256": "d0cedd31f5082c73eec0fa905d957ccb55db6c92a37545d19e3ddab3faf5bc46"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.37-sim-board",
-    "sha256": "aee8d35997b89d4eab15a0ebed10dc0d6047328e667e70214105e5b6dbd7641c"
+    "tag": "0.3.38-clean",
+    "sha256": "4b66fed87e4e298e3fc6a52865edd889d33ecef2eafa98987b2f258fb1385209"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.60-sim-board",
-    "sha256": "5f9b028a0dcd945d0b4c3ea6ce57b9c93da65710b53f5c17e1bd2bf83f2b1df9"
+    "tag": "0.3.61-clean",
+    "sha256": "54d641aef2c064238ffa5bc716a8fb9213b04bd587b4f0c9d8ad1c61734f5bcf"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -208,8 +208,8 @@
     "sha256": "9eb052024ed9e8355f5fbf3927f7e90a89433e944001a79f336e54354cd88177"
   },
   "styles.css": {
-    "tag": "0.17.8-points",
-    "sha256": "a2d85afa824c2de9b05150b8589c8f956b1b9d4c624c8d28419be14203d1789a"
+    "tag": "0.17.9-clean",
+    "sha256": "939ccaf479a86621aad3be4fc4d2d520abb161666f3be300152138cbb89394f7"
   },
   "table-sort.js": {
     "tag": "0.1.0",

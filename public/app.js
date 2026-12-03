@@ -447,7 +447,7 @@ function interlinkWeek(week, { publicId, runsOpen }) {
   item.append(details);
   return item;
 }
-// Interlink points (WIP, the owner, 2 Dec, after FF Logs' rankings; leaderboard.js has the boards): this player's season
+// Interlink points (WIP, the owner, 2 Dec; leaderboard.js has the boards): this player's season
 // points, place and average Parse, their points with each Aniimo, and each fight's Parse and points, at the top of the
 // Interlink card. Nothing when they have none. publicId: the public profile shown; none: your own (the row marked own).
 const RATING_PARSE_TIERS = Object.freeze([[100, "gold"], [99, "pink"], [95, "orange"], [75, "purple"], [50, "blue"], [25, "green"], [0, "grey"]]);

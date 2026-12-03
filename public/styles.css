@@ -962,7 +962,7 @@ body.profile-history-view .profile-arrange-bar { display: none !important; }
 }
 
 /* Interlink points on a profile (WIP, app.js renderRating): points, place and average Parse, points by Aniimo, and each
-   fight's Parse chip (FF Logs' colours, as leaderboard.css) and points */
+   fight's Parse chip (colours as leaderboard.css) and points */
 .profile-rating { display: grid; gap: 0.45rem; margin-bottom: 0.7rem; padding: 0.6rem 0.75rem; border: 1px dashed #f48972;
   border-radius: 12px; background: color-mix(in srgb, #f48972 6%, transparent); }
 .profile-rating-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem; }
