@@ -136,8 +136,8 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.38-clean",
-    "sha256": "4b66fed87e4e298e3fc6a52865edd889d33ecef2eafa98987b2f258fb1385209"
+    "tag": "0.3.39-sidebar",
+    "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.3.61-clean",

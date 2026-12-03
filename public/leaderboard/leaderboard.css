@@ -1,14 +1,14 @@
 /* Leaderboards page. Colors come from the shared theme variables set by theme-shell.js. */
 /* one column that never grows past the screen: a wide table scrolls inside its panel instead of widening the page.
    Wider than the site's other pages (styles.css: min(1180px, 92vw)), so three boards side by side get room on a wide
-   screen; 900px and under keeps the site's width (one board at a time starts at 1200px). From 1644px the site's sidebar docks in the
-   margin left of the page (site-sidebar.js): the page leaves that margin room for a 200px column (+ 16px either side),
-   and the sidebar is told the margin it really has (--site-margin, site-sidebar.css), so the two never overlap. */
+   screen; 900px and under keeps the site's width (one board at a time starts at 1200px). From 1644px the site's sidebar docks
+   left of the page in the same place and size as on every other page (site-sidebar.css: the margin of a 1180px page),
+   so the boards start just right of it (16px gap) and take the rest of the width, never past 1560px (the owner, 3 Dec). */
 :root { --lb-page-width: min(1560px, 94vw); }
 @media (max-width: 900px) { :root { --lb-page-width: min(1180px, 92vw); } }
 @media (min-width: 1644px) {
-  :root { --lb-page-width: max(1180px, min(1560px, 100vw - 464px)); }
-  body .site-sidebar.is-docked { --site-margin: calc((100vw - var(--lb-page-width)) / 2); }   /* "body": over site-sidebar.css, loaded later */
+  :root { --lb-page-start: calc((100vw - 1180px) / 2); --lb-page-width: min(1560px, 100vw - var(--lb-page-start) - 32px); }
+  .lb-main { margin-left: var(--lb-page-start); margin-right: auto; }
 }
 .lb-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; width: var(--lb-page-width); padding: 2rem 0 3rem; }
 .lb-main > * { min-width: 0; }
