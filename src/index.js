@@ -3084,10 +3084,10 @@ const MAX_SUBMISSION_BYTES = 64 * 1024;
 // still change their Aniimo until then, so it's the last capture). Each image is capped here; anything larger isn't a
 // screenshot from the app. Holo-Battle Sim's run also sends its Gizmo screen, a whole screen for each part of the list
 // ("gizmo1"...), at most MAX_GIZMO_SHOTS of them. An Interlink run can also send pictures of the fight itself ("fight1"
-// ... "fight6", each right after the biggest hit of a part of the fight): for staff only, never public (the owner).
+// ... "fight12", each right after the biggest hit of a part of the fight): for staff only, never public (the owner).
 const MAX_EVIDENCE_BYTES = 1536 * 1024;
 const MAX_GIZMO_SHOTS = 12;
-const MAX_FIGHT_SHOTS = 6;
+const MAX_FIGHT_SHOTS = 12;
 const EVIDENCE_PARTS = 5 + MAX_GIZMO_SHOTS + MAX_FIGHT_SHOTS;
 // A Holo-Battle Sim run's update can bring pictures and a log of every fight of the run (staff only, as Interlink's):
 // "fight1" ... "fight24" (extra.fightShots [{ n, t, fight }]: fight = the fight's 1-based number in the run) and
@@ -3458,8 +3458,8 @@ export function leaderboardSubmission(value) {
   return { record };
 }
 
-// extra.fightShots, the app's list of when each fight picture was taken: [{ n: 1..6, t: seconds into the fight }], at
-// most MAX_FIGHT_SHOTS, one per picture. A bad entry (no whole n in 1..6, or an n already listed) is dropped; a bad t
+// extra.fightShots, the app's list of when each fight picture was taken: [{ n: 1..12, t: seconds into the fight }], at
+// most MAX_FIGHT_SHOTS, one per picture. A bad entry (no whole n in 1..12, or an n already listed) is dropped; a bad t
 // (not a finite number in 0..3600) leaves the entry without its time. Null when nothing is left.
 // A Holo-Battle Sim run's (kind "sim_run"): [{ n: 1..24, t, fight: 1..24 }], at most MAX_SIM_FIGHT_SHOTS; an entry
 // without a whole fight number in 1..24 is dropped too.
