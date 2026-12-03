@@ -10,8 +10,10 @@ name: Auto-merge
 # repository only, Contents + Pull requests: read and write), the merge counts as that maintainer's and main's push
 # workflows run as usual. Without the secret it falls back to GITHUB_TOKEN, and the deploy has to be started by hand.
 
+# The trigger is pull_request (not pull_request_target, which GitHub blocks on public repositories by default since
+# Dec 2026): a PR from a branch in this repository gets a token with the permissions below, a fork's gets read only.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review]
 
 permissions:
