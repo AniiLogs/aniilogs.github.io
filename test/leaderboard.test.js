@@ -1249,7 +1249,7 @@ test("anyone can see a shown entry's proof; a hidden entry's is its submitter's 
   assert.equal((await (await call(env, "/api/leaderboard/entries?kind=interlink_run", { session: SESSIONS.user })).json()).total, 0);
   assert.equal((await (await call(env, "/api/leaderboard/entries?kind=interlink_run&hidden=1", { session: SESSIONS.dev })).json()).total, 1);
 
-  // deleting: the owner and administrators only, not the sender nor a developer
+  // deleting: the owner only, not the sender nor a developer
   assert.equal((await call(env, `/api/leaderboard/submissions/${submissionId}`, { token: userToken, method: "DELETE" })).status, 403);
   assert.equal((await call(env, `/api/leaderboard/submissions/${submissionId}`, { session: SESSIONS.dev2, method: "DELETE" })).status, 403);
   assert.equal((await (await call(env, "/api/leaderboard/status", { session: SESSIONS.dev2 })).json()).canDeleteRuns, false);
@@ -3640,7 +3640,7 @@ test("team rows, View all paging: 25 team rows a page, a team never split over t
 });
 
 test("team rows, proofs: each sender's entry points at their own copy of the run; a team-mate's at one of those copies; each opens that run", async () => {
-  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore() });
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore(), ADMIN_DISCORD_IDS: IDS.dev });
   const dev = await namedToken(env, SESSIONS.dev);
   const user = await namedToken(env, SESSIONS.user);
   const at = Math.floor(Date.now() / 1000) - 60;
@@ -3711,7 +3711,7 @@ test("team rows on a two-boss week: copies sent under the first and the second b
 // that fight by both (its runs are stored under the first boss). The run here is shaped like the live ones: all 40
 // stars at the full 180 s clock with the second boss still up (cleared false).
 test("a two-boss week: the Center is named by both bosses on its board, the run viewer, the profile, My runs and the menus", async () => {
-  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore() });
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore(), ADMIN_DISCORD_IDS: IDS.dev });
   const now = Math.floor(Date.now() / 1000);
   const week = { id: "4003", season: 1, start: now - 86400, end: now + 86400 * 5,
     bosses: [{ id: "80000109", name: "Omega Sherro" }, { id: "80000120", name: "Alpha Blazen", second: { id: "80000119", name: "Omega Tucking" } }, { id: "80000101", name: "Alpha Bouldus" }] };
@@ -5160,6 +5160,15 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
     [["Omega Sherro", 2, 100, 120, 30000], ["Omega Infergon", 2, 100, 120, 99000]]);   // in the week's boss order
   // their points with each Aniimo they used (a nickname is no Aniimo)
   assert.deepEqual(cleared.standings[0].mains.map((m) => [m.name, m.points, m.played]), [["Emberpup", cleared.maxPoints, 2]]);   // Omega Infergon is that week's middle fight: double
+  // a run staff hide (cheated) counts nowhere: on Omega Infergon DevOne's next best valid run (a1, 25000) takes a3's place
+  const a3 = (await env.DB.prepare("SELECT submission_id AS id FROM leaderboard_submissions WHERE client_run_id = 'a3'").first()).id;
+  const hide = (status) => call(env, `/api/leaderboard/submissions/${a3}`, { session: SESSIONS.dev, method: "PATCH", body: { status, reason: "cheated" } });
+  assert.equal((await hide("hidden")).status, 200);
+  const without = await points("season=1&fresh=1");
+  assert.deepEqual(without.standings[0].fights.map((f) => [f.boss.name, f.avgDps]), [["Omega Sherro", 30000], ["Omega Infergon", 25000]]);
+  assert.deepEqual((await board("aniimo=Emberpup&boss=80000107")).entries.map((e) => e.avgDps), [25000]);
+  assert.equal((await hide("visible")).status, 200);
+  assert.deepEqual((await points("season=1&fresh=1")).standings[0].fights.map((f) => f.avgDps), [30000, 99000]);
   // with Show unlinked, Friend joins below on every fight: Parse 0
   const everyone = await points("season=1&unlinked=1");
   assert.deepEqual(everyone.standings.map((p) => [p.rank, p.player, p.avgParse]), [[1, "DevOne", 100], [2, "Friend", 0]]);
@@ -5182,7 +5191,7 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
 });
 
 test("A run sent without pictures still has its details in the run viewer: no pictures, its break count", async () => {
-  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore() });
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore(), ADMIN_DISCORD_IDS: IDS.dev });
   const token = await namedToken(env, SESSIONS.dev);
   const sent = await sendRun(env, token, run("bare-1", { extra: { breaks: 4 } }));
   assert.equal(sent.status, 201);
@@ -5197,7 +5206,7 @@ test("A run sent without pictures still has its details in the run viewer: no pi
 });
 
 test("A run's copy without a break count shows a teammate's copy's count", async () => {
-  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore() });
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore(), ADMIN_DISCORD_IDS: IDS.dev });
   const devToken = await namedToken(env, SESSIONS.dev);
   const userToken = await namedToken(env, SESSIONS.user);
   const card = (n) => ({ avgDps: 1000 + n, breakValue: 2000 + n, damageTaken: 3000 + n, heal: n });
@@ -5222,7 +5231,7 @@ test("A run's copy without a break count shows a teammate's copy's count", async
 });
 
 test("Past runs' break counts: the app adds them to its own runs, only where a run has none", async () => {
-  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore() });
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore(), ADMIN_DISCORD_IDS: IDS.dev });
   const token = await namedToken(env, SESSIONS.dev);
   const other = await namedToken(env, SESSIONS.dev2);
   // a run sent before the app sent counts: one boss in extra.bosses, no counts
@@ -5245,4 +5254,51 @@ test("Past runs' break counts: the app adds them to its own runs, only where a r
   assert.deepEqual(await list(), [{ name: "Omega Infergon", breaks: 5 }]);
   // only the desktop app sends them
   assert.equal((await call(env, "/api/leaderboard/submissions/breaks", { session: SESSIONS.dev, method: "POST", body: { runs: [] } })).status, 403);
+});
+
+test("staff hide a cheated run with every copy of it; a re-send or a later copy stays hidden; only the owner deletes", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", EVIDENCE: evidenceStore(), ADMIN_DISCORD_IDS: IDS.dev });
+  const devToken = await namedToken(env, SESSIONS.dev);
+  const dev2Token = await namedToken(env, SESSIONS.dev2);
+  const userToken = await namedToken(env, SESSIONS.user);
+  const card = (n) => ({ avgDps: 1000 + n, breakValue: 2000 + n, damageTaken: 3000 + n, heal: n });
+  const at = Math.floor(Date.now() / 1000) - 60;
+  const team = (self) => [
+    { name: "UserOne", ai: false, ...card(1), ...(self === 0 ? { self: true } : {}) },
+    { name: "DevOne", ai: false, ...card(2), ...(self === 1 ? { self: true } : {}) },
+    { name: "DevTwo", ai: false, ...card(3), ...(self === 2 ? { self: true } : {}) },
+  ];
+  await sendRun(env, userToken, run("u-run", { gameUid: "301000000003", score: 900, stars: 10, playedAt: at, players: team(0) }), ["evidence"]);
+  await sendRun(env, devToken, run("d-run", { gameUid: "301000000001", score: 900, stars: 10, playedAt: at + 20, players: team(1) }));
+  const row = (id) => sqlite.prepare("SELECT submission_id AS id, status, moderation_json AS moderation FROM leaderboard_submissions WHERE client_run_id = ?").get(id);
+  const path = `/api/leaderboard/submissions/${row("u-run").id}`;
+  // not staff: refused; a reason that isn't one: refused
+  assert.equal((await call(env, path, { session: SESSIONS.user, method: "PATCH", body: { status: "hidden", reason: "cheated" } })).status, 403);
+  assert.equal((await call(env, path, { session: SESSIONS.dev2, method: "PATCH", body: { status: "hidden", reason: "banned" } })).status, 400);
+  // a developer hides it as cheated: both copies go
+  const hid = await call(env, path, { session: SESSIONS.dev2, method: "PATCH", body: { status: "hidden", reason: "cheated" } });
+  assert.equal(hid.status, 200);
+  assert.equal((await hid.json()).copies, 2);
+  assert.deepEqual([row("u-run").status, row("d-run").status], ["hidden", "hidden"]);
+  assert.equal(JSON.parse(row("d-run").moderation).reason, "cheated");
+  assert.equal((await (await call(env, "/api/leaderboard/entries?kind=interlink_run")).json()).total, 0);
+  // a re-send of it (extra_json replaced) and a team-mate's copy sent later: hidden as well
+  await sendRun(env, userToken, run("u-run", { gameUid: "301000000003", score: 900, stars: 10, playedAt: at, players: team(0) }));
+  await sendRun(env, dev2Token, run("d2-run", { gameUid: "301000000002", score: 900, stars: 10, playedAt: at + 30, players: team(2) }));
+  assert.deepEqual([row("u-run").status, row("d2-run").status], ["hidden", "hidden"]);
+  assert.equal(JSON.parse(row("d2-run").moderation).reason, "cheated");
+  // the reason is for staff: its sender sees only that it is hidden
+  const staffList = await (await call(env, "/api/leaderboard/entries?kind=interlink_run&hidden=1", { session: SESSIONS.dev2 })).json();
+  assert.ok(staffList.entries.length >= 1 && staffList.entries.every((entry) => entry.hiddenReason === "cheated"));
+  const senderView = await (await call(env, `${path}/evidence?shot=list`, { token: userToken })).json();
+  assert.equal(senderView.hidden, true);
+  assert.equal(senderView.hiddenReason, undefined);
+  assert.equal((await (await call(env, `${path}/evidence?shot=list`, { session: SESSIONS.dev2 })).json()).hiddenReason, "cheated");
+  // shown again: every copy staff hid comes back
+  assert.equal((await call(env, path, { session: SESSIONS.dev2, method: "PATCH", body: { status: "visible" } })).status, 200);
+  assert.deepEqual([row("u-run"), row("d-run"), row("d2-run")].map((r) => [r.status, r.moderation]),
+    [["visible", null], ["visible", null], ["visible", null]]);
+  // deleting: the owner only, not a developer
+  assert.equal((await call(env, path, { session: SESSIONS.dev2, method: "DELETE" })).status, 403);
+  assert.equal((await call(env, path, { session: SESSIONS.dev, method: "DELETE" })).status, 200);
 });

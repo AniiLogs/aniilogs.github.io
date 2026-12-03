@@ -318,7 +318,7 @@ test("roles: testers cannot manage roles, administrators grant only the develope
   const admin = await me(state.tokens.admin);
   assert.equal(admin.role, "administrator");
   assert.equal(admin.developerModeAvailable, true);
-  assert.deepEqual(admin.permissions, ["roles.grant.developer", "logs.read", "accounts.transfer", "runs.delete"]);
+  assert.deepEqual(admin.permissions, ["roles.grant.developer", "logs.read", "accounts.transfer"]);
 
   // An administrator grants and revokes the developer role...
   assert.equal((await call(state.tokens.admin, `/api/admin/developers/${state.discordIds.other}`, "PUT")).status, 200);

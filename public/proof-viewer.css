@@ -133,4 +133,5 @@
 .lb-proof-record-list li { margin: 2px 0; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .lb-fight-log-figures { grid-template-columns: 1fr 1fr; } }
 /* the owner and administrators: delete the run, under its pictures */
-.lb-proof-actions { display: flex; justify-content: flex-end; padding: 0 12px 12px; }
+.lb-proof-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 12px 12px; }
+.lb-proof-hidden { margin-right: auto; color: #ffb4a4; font-size: 0.9rem; }

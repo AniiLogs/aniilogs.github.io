@@ -2,7 +2,7 @@
 // screen, Battle Data, Holo-Battle Sim's Gizmo screen, the Party screen; for staff, the fight's pictures together in
 // one Fight tab), a menu best's picture beside its run's, and
 // what each player went in with, under a line saying which fight it is. window.AniilogsProof: open(submissionId, check, menuId, options), button(...), checkBadge,
-// partyPanel, allowDelete({ any, onDeleted }). options (the profile's trophies): shot, the picture to open on ("battle"), and note, a line over the
+// partyPanel, allowDelete({ any, onDeleted }), allowModerate({ on, onChanged }). options (the profile's trophies): shot, the picture to open on ("battle"), and note, a line over the
 // pictures (Battle Data shows the whole party: the note says whose row the trophy is). options.tab "comments": open on
 // the run's Comments tab (comments.js; also when the viewer already shows that run). options.link { run, ladder, player?,
 // code?, realPlayers? } (the boards): a button copying a link to that place, and the Solo / Duo / Trio tag.
@@ -547,7 +547,60 @@
   // Deleting a run from the viewer: only the owner and administrators (the API's canDeleteRuns; the page passes it to
   // allowDelete). The API checks again.
   let deleter = null;
-  function allowDelete(config) { deleter = config || null; }
+  function allowDelete(config) { deleter = config || null; redrawActions(); }
+  // Hiding a run from the viewer (the owner, 3 Dec): staff hide a cheated or invalid run and show it again; the API
+  // hides every copy of it. A menu best is hidden with the run it shows. The page passes allowModerate({ on, onChanged }).
+  let moderator = null;
+  function allowModerate(config) { moderator = config || null; redrawActions(); }
+  // the open run's actions, drawn again when the page learns who is looking (a run opened from a link opens first)
+  let actionsFor = null;
+  function drawActions(dialog, submissionId, details) {
+    actionsFor = { dialog, submissionId, details };
+    dialog.querySelector(".lb-proof-actions")?.remove();
+    moderateAction(dialog, submissionId, details);
+    deleteAction(dialog, submissionId, details);
+  }
+  function redrawActions() {
+    if (actionsFor?.dialog.open && proofOpenFor === actionsFor.submissionId) drawActions(actionsFor.dialog, actionsFor.submissionId, actionsFor.details);
+  }
+  function actionRow(dialog) {
+    return dialog.querySelector(".lb-proof-actions") || dialog.appendChild(el("div", { class: "lb-proof-actions" }));
+  }
+  async function setHidden(ids, body) {
+    for (const id of ids) {
+      const response = await apiFetch(`/leaderboard/submissions/${encodeURIComponent(id)}`, {
+        method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+      if (!response?.ok) return false;
+      proofLists.delete(id);
+    }
+    return true;
+  }
+  function moderateAction(dialog, submissionId, details) {
+    if (!moderator?.on) return;
+    const what = details.menu ? "menu best" : "run";
+    const ids = [submissionId, ...(details.menu && details.runProof ? [details.runProof] : [])];
+    const row = actionRow(dialog);
+    const done = () => { dialog.close(); moderator?.onChanged?.(submissionId); };
+    if (details.hidden) {
+      row.append(el("span", { class: "lb-proof-hidden", text: `Hidden${details.hiddenReason ? `: ${details.hiddenReason}` : ""}` }));
+      const button = el("button", { type: "button", class: "secondary-button", text: "Unhide", onclick: async () => {
+        button.disabled = true;
+        if (await setHidden(ids, { status: "visible" })) done();
+        else { button.disabled = false; window.alert(`Could not show this ${what} again.`); }
+      } });
+      row.append(button);
+      return;
+    }
+    for (const reason of ["cheated", "invalid"]) {
+      const button = el("button", { type: "button", class: "secondary-button", text: reason === "cheated" ? "Hide: cheated" : "Hide: invalid", onclick: async () => {
+        if (!window.confirm(`Hide this ${what} as ${reason}? It leaves every board, ladder and profile, with its team's other copies. Staff can show it again.`)) return;
+        button.disabled = true;
+        if (await setHidden(ids, { status: "hidden", reason })) done();
+        else { button.disabled = false; window.alert(`Could not hide this ${what}.`); }
+      } });
+      row.append(button);
+    }
+  }
   function deleteAction(dialog, submissionId, details) {
     if (!deleter?.any) return;
     const what = details.menu ? "menu best" : "run";
@@ -560,7 +613,7 @@
       dialog.close();
       deleter?.onDeleted?.(submissionId);
     } });
-    dialog.append(el("div", { class: "lb-proof-actions" }, button));
+    actionRow(dialog).append(button);
   }
   // Storing a Party picture's reading (POST .../leads, staff only): the cards it is sure of. Not staff: the first 403
   // ends it for the page.
@@ -669,7 +722,7 @@
           if (fresh && old) old.replaceWith(fresh);
         });
     }
-    deleteAction(dialog, submissionId, details);
+    drawActions(dialog, submissionId, details);
     // the run's comments (comments.js): a tab after the pictures; a menu best's go to its run
     const commentsRun = details.menu ? details.runProof : submissionId;
     const comments = commentsRun && window.AniilogsComments ? window.AniilogsComments.mount(commentsRun) : null;
@@ -728,5 +781,5 @@
     const start = options?.shot ? pictures.findIndex((picture) => picture.id === submissionId && picture.shot === options.shot) : -1;
     await show(Math.max(0, start));
   }
-  window.AniilogsProof = Object.freeze({ open: openProof, button: proofButton, checkBadge, partyPanel, allowDelete, readLeads });
+  window.AniilogsProof = Object.freeze({ open: openProof, button: proofButton, checkBadge, partyPanel, allowDelete, allowModerate, readLeads });
 })();

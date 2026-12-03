@@ -736,7 +736,7 @@ export function administratorAccountAllowed(discordId, env) {
 // permission name: whoever grants developers grants testers too.
 const ROLE_PERMISSIONS = Object.freeze({
   owner: Object.freeze(["roles.grant.developer", "roles.grant.administrator", "logs.read", "logs.clear", "beta.manage", "accounts.transfer", "runs.delete"]),
-  administrator: Object.freeze(["roles.grant.developer", "logs.read", "accounts.transfer", "runs.delete"]),
+  administrator: Object.freeze(["roles.grant.developer", "logs.read", "accounts.transfer"]),
   developer: Object.freeze([]),
   tester: Object.freeze([]),
   player: Object.freeze([]),
@@ -3277,7 +3277,7 @@ async function leaderboardStatus(request, env) {
     canRead: leaderboardAllowed(account, env),
     canSubmit: Boolean(account) && leaderboardAllowed(account, env),
     canModerate: Boolean(account?.developerModeAvailable),
-    canDeleteRuns: can(account, "runs.delete"),         // any run, from the proof viewer: the owner and administrators
+    canDeleteRuns: can(account, "runs.delete"),         // any run, from the proof viewer: the owner only
     evidenceStorage: Boolean(env.EVIDENCE),
   });
 }
@@ -4766,6 +4766,8 @@ async function submitLeaderboardRecord(request, env) {
   // its level record's verification ($.levels; after checkSimRun, which can rewrite the check)
   if (record.kind === "sim_run") await storeSimLevels(env, submissionId, record).catch((error) => { console.error("Sim level verification failed", error); });
   await corroborateRun(env, submissionId).catch((error) => { console.error("Settling the run's copies failed", error); });
+  // a copy of a run staff hid is hidden too
+  const moderatorHidden = await inheritModeration(env, submissionId).catch((error) => { console.error("Hiding a hidden run's copy failed", error); return false; });
   // the review-only checks (Egg Heist's figures, a result read off the screen, Interlink Avg DPS): listed for staff,
   // nothing else changes
   await reviewOnlyCheck(env, submissionId, record, existing).catch((error) => { console.error("Review-only checks failed", error); });
@@ -4789,7 +4791,7 @@ async function submitLeaderboardRecord(request, env) {
   else await pruning;
   // a run held back or hidden has no standing to tell; a failure here never fails the send (the record is stored)
   let standing = null;
-  if (!otherPartyHidden && !checkHeld && (existing?.status ?? "visible") === "visible") {
+  if (!otherPartyHidden && !checkHeld && !moderatorHidden && (existing?.status ?? "visible") === "visible") {
     try {
       standing = await submissionStanding(env, account.discordId, submissionId, record, weeks);
     } catch (error) {
@@ -8285,6 +8287,8 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
       hasBattleEvidence: Boolean(row.battle_evidence_key),
       check: runCheckBadge(row.verify_state),
       status: row.status,
+      // why staff hid it: for staff only
+      ...(account?.developerModeAvailable && row.status === "hidden" && hiddenReason(row.moderation_json) ? { hiddenReason: hiddenReason(row.moderation_json) } : {}),
       playedAt: row.played_at,
       submittedAt: row.created_at,
     })),
@@ -8350,6 +8354,22 @@ async function leaderboardFacets(request, env) {
   });
 }
 
+// Hiding a run (the owner, 3 Dec): staff (Developer Mode) hide a cheated or invalid run, which takes it off every board,
+// ladder, profile and points total; nobody is banned or blocked, and only the owner deletes. The reason is kept in its
+// own column (moderation_json), which a re-send never touches, and on every copy of the run (the team's other copies
+// would show it again); a copy that arrives later takes it (inheritModeration). Showing it again clears it from all.
+const HIDE_REASONS = new Set(["cheated", "invalid"]);
+async function runCopyIds(env, submissionId) {
+  const row = await env.DB.prepare("SELECT json_extract(extra_json, '$.sharedRun') AS sharedRun FROM leaderboard_submissions WHERE submission_id = ?")
+    .bind(submissionId).first();
+  if (!row) return [];
+  const group = typeof row.sharedRun === "string" ? row.sharedRun : submissionId;
+  const { results } = await env.DB.prepare(
+    `SELECT submission_id AS id FROM leaderboard_submissions
+     WHERE submission_id IN (?, ?) OR json_extract(extra_json, '$.sharedRun') = ? LIMIT 12`,
+  ).bind(submissionId, group, group).all();
+  return [...new Set([submissionId, ...(results || []).map((copy) => copy.id)])];
+}
 async function moderateSubmission(request, env, submissionId) {
   if (!browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
   const account = await currentAccount(request, env);
@@ -8361,11 +8381,43 @@ async function moderateSubmission(request, env, submissionId) {
     return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
   }
   if (body.status !== "visible" && body.status !== "hidden") return json({ error: "status must be visible or hidden." }, 400);
-  const result = await env.DB.prepare(
-    "UPDATE leaderboard_submissions SET status = ?, updated_at = ? WHERE submission_id = ?",
-  ).bind(body.status, Math.floor(Date.now() / 1000), submissionId).run();
-  if (Number(result.meta?.changes || 0) < 1) return json({ error: "Submission not found." }, 404);
-  return json({ ok: true, submissionId, status: body.status });
+  const reason = body.reason === undefined ? "invalid" : body.reason;
+  if (body.status === "hidden" && !HIDE_REASONS.has(reason)) return json({ error: "reason must be cheated or invalid." }, 400);
+  const ids = await runCopyIds(env, submissionId);
+  if (!ids.length) return json({ error: "Submission not found." }, 404);
+  const now = Math.floor(Date.now() / 1000);
+  const marks = ids.map(() => "?").join(", ");
+  if (body.status === "hidden") {
+    const moderation = JSON.stringify({ reason, at: now, by: account.discordId });
+    await env.DB.prepare(`UPDATE leaderboard_submissions SET status = 'hidden', moderation_json = ?, updated_at = ? WHERE submission_id IN (${marks})`)
+      .bind(moderation, now, ...ids).run();
+  } else {
+    // the asked run is shown whatever hid it (as before); its copies only when staff hid them
+    await env.DB.prepare(
+      `UPDATE leaderboard_submissions SET status = 'visible', moderation_json = NULL, updated_at = ?
+       WHERE submission_id IN (${marks}) AND (submission_id = ? OR moderation_json IS NOT NULL)`,
+    ).bind(now, ...ids, submissionId).run();
+  }
+  return json({ ok: true, submissionId, status: body.status, ...(body.status === "hidden" ? { reason } : {}), copies: ids.length });
+}
+// A run that arrives (or is re-sent) as a copy of a run staff hid: hidden the same way. Answers whether it is hidden.
+async function inheritModeration(env, submissionId) {
+  const ids = await runCopyIds(env, submissionId);
+  if (ids.length < 2) return false;
+  const marks = ids.map(() => "?").join(", ");
+  const hidden = await env.DB.prepare(
+    `SELECT moderation_json AS moderation FROM leaderboard_submissions
+     WHERE submission_id IN (${marks}) AND submission_id <> ? AND status = 'hidden' AND moderation_json IS NOT NULL LIMIT 1`,
+  ).bind(...ids, submissionId).first();
+  if (!hidden) return false;
+  await env.DB.prepare("UPDATE leaderboard_submissions SET status = 'hidden', moderation_json = ? WHERE submission_id = ? AND moderation_json IS NULL")
+    .bind(hidden.moderation, submissionId).run();
+  return true;
+}
+// The reason staff gave, for staff (a run's sender sees only that a moderator hid it).
+function hiddenReason(moderationJson) {
+  const reason = parseJsonColumn(moderationJson)?.reason;
+  return HIDE_REASONS.has(reason) ? reason : null;
 }
 
 // Every stored picture of a run: the crops and the whole screens.
@@ -8390,8 +8442,9 @@ async function deleteSubmission(request, env, submissionId) {
     "SELECT discord_id AS discordId, evidence_key AS evidenceKey, battle_evidence_key AS battleKey, extra_json AS extraJson, created_at AS createdAt FROM leaderboard_submissions WHERE submission_id = ?",
   ).bind(submissionId).first();
   if (!row) return json({ error: "Submission not found." }, 404);
-  // the owner and administrators only (runs.delete), any run; players can't delete theirs (the owner, 13 Nov)
-  if (!can(account, "runs.delete")) return json({ error: "Only the owner and administrators can delete runs." }, 403);
+  // the owner only (runs.delete), any run; players can't delete theirs (the owner, 13 Nov), and staff hide instead
+  // (the owner, 3 Dec)
+  if (!can(account, "runs.delete")) return json({ error: "Only the owner can delete runs." }, 403);
   await env.DB.prepare("DELETE FROM leaderboard_submissions WHERE submission_id = ?").bind(submissionId).run();
   for (const key of runFileKeys(row)) if (env.EVIDENCE) await env.EVIDENCE.delete(key);
   return json({ ok: true });
@@ -8412,7 +8465,7 @@ function runBreaks(extra) {
 async function submissionEvidence(request, env, submissionId) {
   const row = await env.DB.prepare(
     `SELECT discord_id AS discordId, evidence_key AS evidenceKey, battle_evidence_key AS battleKey, extra_json AS extraJson, status,
-       buffs_json AS buffsJson, kind, cycle, boss_id AS bossId, boss_name AS bossName, boss_level AS bossLevel, ${RUN_SCORE("s")} AS score,
+       moderation_json AS moderationJson, buffs_json AS buffsJson, kind, cycle, boss_id AS bossId, boss_name AS bossName, boss_level AS bossLevel, ${RUN_SCORE("s")} AS score,
        stars, clear_time_s AS clearTimeS, cleared, difficulty, trial, rank_name AS rankName, team_dps AS teamDps, players_json AS playersJson
      FROM leaderboard_submissions s WHERE submission_id = ?`,
   ).bind(submissionId).first();
@@ -8530,7 +8583,10 @@ async function submissionEvidence(request, env, submissionId) {
         ...(typeof note === "string" ? { note } : {}) });
     }
     const simLogList = [...simLogs.values()].sort((a, b) => a.n - b.n);
-    const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(run?.id ? { runProof: run.id } : {}),
+    // a hidden run (only its sender and staff get this far): said so, and to staff why (the viewer's Unhide)
+    const hiddenBy = visible ? null : { hidden: true, ...((await viewerAccount())?.developerModeAvailable && hiddenReason(row.moderationJson)
+      ? { hiddenReason: hiddenReason(row.moderationJson) } : {}) };
+    const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(run?.id ? { runProof: run.id } : {}), ...(hiddenBy || {}),
       ...(fight ? { fight } : {}), ...(lineup?.length ? { lineup } : {}), ...(teamDps ? { teamDps } : {}), ...(buffs.length ? { buffs } : {}), ...(breaks.length ? { breaks } : {}),
       ...(times ? { fightShots: times } : {}), ...(log ? { fightLog: log } : {}), ...(simLogList.length ? { fightLogs: simLogList } : {}),
       ...(summary ? { record: summary } : {}),
