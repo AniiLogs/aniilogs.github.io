@@ -200,6 +200,26 @@ test("a crawler gets the preview: how many pins on which map, the link on aniilo
   assert.equal(meta(html3, "og:title"), "1 pin on Test Cave — Underground");
 });
 
+test("Sim art: stored by an administrator only; served from R2 under the content release, pictures and the two indexes", async () => {
+  const { env, objects } = setup();
+  // nobody signed in: no storing
+  assert.equal((await call(env, "/api/admin/sim-art/boss/boss-7", { method: "PUT", body: "x" })).status, 403);
+  // what an administrator stored is served, with a day's caching, to any site
+  const webp = Uint8Array.from([..."RIFF"].map((c) => c.charCodeAt(0)).concat([20, 0, 0, 0], [..."WEBPVP8 "].map((c) => c.charCodeAt(0)), [0, 0, 0, 0]));
+  objects.set(`sim-art/${RELEASE}/boss/boss-7.webp`, webp);
+  objects.set(`sim-art/${RELEASE}/index/cards.json`, new TextEncoder().encode(JSON.stringify({ Irisalis: "10213" })));
+  const boss = await call(env, "/api/sim-art/boss/boss-7.webp");
+  assert.equal(boss.status, 200);
+  assert.equal(boss.headers.get("content-type"), "image/webp");
+  assert.match(boss.headers.get("cache-control"), /max-age=86400/u);
+  assert.deepEqual(new Uint8Array(await boss.arrayBuffer()), webp);
+  assert.deepEqual(await (await call(env, "/api/sim-art/index/cards.json")).json(), { Irisalis: "10213" });
+  // anything else: not found
+  for (const path of ["/api/sim-art/boss/boss-8.webp", "/api/sim-art/index/other.json", "/api/sim-art/index/cards.webp", "/api/sim-art/card/x.json"]) {
+    assert.equal((await call(env, path)).status, 404, path);
+  }
+});
+
 test("storing a map picture needs an administrator", async () => {
   const { env } = setup();
   const response = await call(env, "/api/admin/map-card-bases/test-meadow", { method: "PUT", body: "x" });

@@ -352,6 +352,16 @@ test("Holo-Battle Sim setup (aLogs B5): team with the MVP, Training Style, trans
   const facets = await (await call(env, "/api/leaderboard/facets?mode=sim")).json();
   assert.deepEqual(facets.simRules.styles, ["Energy", "Surge", "Defense", "Vitality", "Ironclad", "Valor", "Wealth"]);
   assert.deepEqual(facets.styles.map((row) => [row.value, row.count]).sort(), [["Energy", 1], ["Valor", 1]]);
+  // the Training Details screen (aLogs 0.1.39+): its trial, level, difficulty, style and five slots pass on, the swap-in
+  // marked; junk is dropped and an empty mismatch left out
+  const prep = { trial: "Earth Training", level: 73, difficulty: "Trial", style: "Energy", mismatch: [], secret: 1,
+    party: [{ slot: 1, name: "Irisalis", cp: 4234 }, { slot: 2, name: "Leafy", cp: 3072 }, { slot: 3, name: "Somniwing", cp: 3171 },
+      { slot: 4, name: "Glameep", cp: 3188 }, { slot: 5, name: "Hexxin", cp: 3352, swap: true }, { slot: 6, name: "Extra" }] };
+  assert.equal((await send(SESSIONS.dev, run("p1", "Energy", 500, { ...setupOf("Energy"), prep }))).status, 201);
+  const withPrep = (await board("")).find((e) => e.player === "DevOne");
+  assert.deepEqual(withPrep.extra.setup.prep, { trial: "Earth Training", level: 73, difficulty: "Trial", style: "Energy",
+    party: [{ slot: 1, name: "Irisalis", cp: 4234 }, { slot: 2, name: "Leafy", cp: 3072 }, { slot: 3, name: "Somniwing", cp: 3171 },
+      { slot: 4, name: "Glameep", cp: 3188 }, { slot: 5, name: "Hexxin", cp: 3352, swap: true }] });
 });
 
 test("Holo-Battle Sim runs stored before seasons were kept get Season 1 by themselves", async () => {

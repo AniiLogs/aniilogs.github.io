@@ -650,3 +650,85 @@ span.lb-parse { display: inline-block; text-align: center; cursor: default; }
   table.is-aniimo .lb-aniimo-row .lb-aniimo-icon { width: 26px; height: 26px; }
   table.is-aniimo tr.is-own.lb-aniimo-row, table.is-points tr.is-own.lb-points-row { background: color-mix(in srgb, var(--accent-2) 10%, transparent); }
 }
+
+/* Holo-Battle Sim (the owner, 2 Dec; leaderboard.js simShowcase / simCells): the trial's banner with its difficulty's
+   boss over its scenery (the game's own art), the top three with their MVP's card art, and the rows' team, style,
+   gizmos and level splits */
+.sim-showcase { display: grid; gap: 0.8rem; margin: 0 0 1rem; }
+.sim-showcase[hidden] { display: none; }
+.sim-banner { position: relative; overflow: hidden; min-height: 11rem; padding: 1.2rem 1.4rem; border: 1px solid rgba(217, 160, 92, 0.45); border-radius: 16px;
+  background: linear-gradient(90deg, rgba(12, 16, 18, 0.94) 0%, rgba(12, 16, 18, 0.78) 42%, rgba(12, 16, 18, 0.12) 78%), var(--sim-bg, none) center 35% / cover, #1a1712; }
+.sim-banner > :not(.sim-boss) { position: relative; }
+.sim-boss { position: absolute; right: 2rem; top: -1rem; height: 15rem; max-width: 45%; object-fit: contain; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55)); pointer-events: none; }
+.sim-kicker { color: #e8b56e; font-size: 0.7rem; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; }
+.sim-title { margin: 0.1rem 0 0.7rem; color: #fff4e0; font-size: 1.8rem; font-weight: 900; }
+.sim-stats { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; }
+.sim-stat b { display: block; color: #ffe2a8; font-size: 1.35rem; }
+.sim-stat span, .sim-bossline { color: #c9b597; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.sim-bossline { margin-top: 0.8rem; color: #e8d3b0; }
+.sim-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.sim-card { position: relative; overflow: hidden; min-height: 12rem; padding: 0.9rem; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2, #101a1e); }
+.sim-card > :not(.sim-card-art):not(.sim-medal):not(.sim-card-mvp) { position: relative; }
+.sim-card.is-gold { border-color: #e5cc80; box-shadow: 0 10px 30px rgba(229, 204, 128, 0.1); }
+.sim-card.is-silver { border-color: #c9d3d8; }
+.sim-card.is-bronze { border-color: #d08a55; }
+.sim-card-art { position: absolute; right: -0.4rem; top: -0.6rem; bottom: -3.5rem; width: 12rem; background: right top / cover no-repeat; opacity: 0.55;
+  -webkit-mask-image: linear-gradient(to left, #000 55%, transparent 100%); mask-image: linear-gradient(to left, #000 55%, transparent 100%); pointer-events: none; }
+.sim-medal { position: absolute; top: 0.75rem; right: 0.75rem; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; color: #0b1215; font-weight: 900; }
+.is-gold .sim-medal { background: linear-gradient(#f6e3a1, #c9a84a); }
+.is-silver .sim-medal { background: linear-gradient(#eef2f4, #9aa7ad); }
+.is-bronze .sim-medal { background: linear-gradient(#f0b383, #a8642f); }
+.sim-card-who { font-weight: 800; }
+.sim-card-time { margin: 0.3rem 0 0.1rem; color: var(--accent); font-size: 1.9rem; font-weight: 900; line-height: 1.1; }
+.sim-card-gap { color: var(--muted); font-size: 0.75rem; }
+.sim-card .sim-team { margin: 0.6rem 0 0.5rem; }
+.sim-card-mvp { position: absolute; right: 0.75rem; bottom: 0.6rem; color: #e5cc80; font-size: 0.62rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; }
+.sim-time { color: var(--accent); font-size: 1rem; }
+.sim-bar { display: block; width: 8rem; height: 6px; margin-top: 0.3rem; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--muted) 15%, transparent); }
+.sim-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #e5cc80); }
+.sim-team { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.sim-head { position: relative; display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; overflow: hidden; border: 2px solid color-mix(in srgb, var(--muted) 35%, transparent);
+  border-radius: 50%; background: color-mix(in srgb, var(--muted) 12%, transparent); color: var(--muted); font-size: 0.85rem; }
+.sim-head img { width: 100%; height: 100%; object-fit: cover; }
+.sim-head.is-mvp { border-color: #e5cc80; box-shadow: 0 0 0 2px rgba(229, 204, 128, 0.25); }
+.sim-head.is-swap { border-style: dashed; border-color: var(--accent); }
+.sim-head.is-empty { border-style: dashed; }
+.sim-core { padding: 0.1rem 0.5rem; border: 1px solid rgba(229, 204, 128, 0.45); border-radius: 999px; background: rgba(229, 204, 128, 0.08); color: #e5cc80; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+.sim-style { display: inline-block; padding: 0.1rem 0.6rem; border: 1px solid color-mix(in srgb, var(--muted) 40%, transparent); border-radius: 999px; color: var(--muted); font-size: 0.74rem; font-weight: 800; }
+.sim-style.is-energy { border-color: #3d8db3; background: rgba(61, 141, 179, 0.15); color: #7ad8ff; }
+.sim-style.is-surge { border-color: #b3613d; background: rgba(179, 97, 61, 0.15); color: #ff9e6b; }
+.sim-style.is-defense, .sim-style.is-ironclad { border-color: #6f86b8; background: rgba(111, 134, 184, 0.15); color: #a9bdf0; }
+.sim-style.is-vitality { border-color: #4f9e6a; background: rgba(79, 158, 106, 0.15); color: #8fe0aa; }
+.sim-style.is-valor { border-color: #b34b6b; background: rgba(179, 75, 107, 0.15); color: #ff8fb0; }
+.sim-style.is-wealth { border-color: #b39a3d; background: rgba(179, 154, 61, 0.15); color: #f0d77a; }
+.sim-gizmos { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 19rem; }
+.sim-gizmos span { padding: 0.05rem 0.45rem; border-radius: 6px; background: color-mix(in srgb, var(--muted) 12%, transparent); font-size: 0.72rem; }
+.sim-gizmos b { margin-left: 0.2rem; }
+.sim-splits { display: inline-flex; align-items: flex-end; gap: 2px; height: 24px; }
+.sim-splits i { display: block; width: 5px; border-radius: 2px 2px 0 0; background: var(--accent); opacity: 0.85; }
+.sim-splits i.is-fight { background: #f48972; }
+@media (max-width: 900px) {
+  .sim-podium { grid-template-columns: minmax(0, 1fr); }
+  .sim-boss { height: 8rem; right: -0.8rem; top: auto; bottom: -0.8rem; opacity: 0.45; }
+}
+/* a phone: two slim lines a run, like the other boards */
+@media (max-width: 760px) {
+  table.is-sim, table.is-sim tbody { display: block; }
+  table.is-sim thead { display: none; }
+  table.is-sim tbody tr { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.05rem 0.6rem; padding: 0.45rem 0.2rem; border-bottom: 1px solid var(--line); }
+  table.is-sim tbody td { display: none; padding: 0; border: 0; }
+  table.is-sim tbody td:nth-child(-n+3) { display: block; }
+  table.is-sim tbody td:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; }
+  table.is-sim tbody td:nth-child(2) { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.is-sim tbody td:nth-child(3) { grid-column: 3; grid-row: 1; text-align: right; }
+  table.is-sim tbody td:nth-child(3) .lb-sub, table.is-sim tbody td:nth-child(3) .sim-bar { display: none; }
+  table.is-sim tbody td.lb-phone-line { display: block; grid-column: 2 / -1; grid-row: 2; overflow: hidden; color: var(--muted); font-size: 0.78rem; text-overflow: ellipsis; white-space: nowrap; }
+  table.is-sim tbody tr.lb-detail { display: block; }
+  table.is-sim tbody tr.lb-detail td { display: block; }
+  .sim-title { font-size: 1.4rem; }
+}
+/* the podium cards keep to the team and the style: the Core is in the row below, an unknown style is left out */
+.sim-card .sim-core, .sim-card .sim-style:not([class*="is-"]) { display: none; }
+@media (max-width: 760px) {
+  table.is-sim tbody td.lb-player .lb-character, table.is-sim tbody td.lb-player .lb-proof { display: none; }
+}
