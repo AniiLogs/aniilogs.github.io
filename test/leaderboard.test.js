@@ -5160,6 +5160,15 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
     [["Omega Sherro", 2, 100, 120, 30000], ["Omega Infergon", 2, 100, 120, 99000]]);   // in the week's boss order
   // their points with each Aniimo they used (a nickname is no Aniimo)
   assert.deepEqual(cleared.standings[0].mains.map((m) => [m.name, m.points, m.played]), [["Emberpup", cleared.maxPoints, 2]]);   // Omega Infergon is that week's middle fight: double
+  // a run staff hide (cheated) counts nowhere: on Omega Infergon DevOne's next best valid run (a1, 25000) takes a3's place
+  const a3 = (await env.DB.prepare("SELECT submission_id AS id FROM leaderboard_submissions WHERE client_run_id = 'a3'").first()).id;
+  const hide = (status) => call(env, `/api/leaderboard/submissions/${a3}`, { session: SESSIONS.dev, method: "PATCH", body: { status, reason: "cheated" } });
+  assert.equal((await hide("hidden")).status, 200);
+  const without = await points("season=1&fresh=1");
+  assert.deepEqual(without.standings[0].fights.map((f) => [f.boss.name, f.avgDps]), [["Omega Sherro", 30000], ["Omega Infergon", 25000]]);
+  assert.deepEqual((await board("aniimo=Emberpup&boss=80000107")).entries.map((e) => e.avgDps), [25000]);
+  assert.equal((await hide("visible")).status, 200);
+  assert.deepEqual((await points("season=1&fresh=1")).standings[0].fights.map((f) => f.avgDps), [30000, 99000]);
   // with Show unlinked, Friend joins below on every fight: Parse 0
   const everyone = await points("season=1&unlinked=1");
   assert.deepEqual(everyone.standings.map((p) => [p.rank, p.player, p.avgParse]), [[1, "DevOne", 100], [2, "Friend", 0]]);
