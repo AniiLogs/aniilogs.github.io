@@ -90,9 +90,10 @@ test("a team row lists its run's bots in their seats: the Ai mark, plain softer 
   assert.match(boards, /claimedBadge\(\), " claimed player"\),\s*el\("span", \{\}, seatMark\(null, true\), " a bot"\),\s*el\("span", \{\}, el\("span", \{ class: "lb-legend-also", text: "Name \(1st\)" \}\), " ranked with another run"\),\s*el\("span", \{\}, checkBadge\("verified"\), " verified run"\)/u);
 });
 
-test("the boards page is wider on a wide screen and leaves the docked sidebar its margin", () => {
+test("the boards page is wider on a wide screen and starts right of the docked sidebar, which keeps its usual place", () => {
   assert.match(css, /:root \{ --lb-page-width: min\(1560px, 94vw\); \}/u);
-  assert.match(css, /@media \(min-width: 1644px\) \{\s*:root \{ --lb-page-width: max\(1180px, min\(1560px, 100vw - 464px\)\); \}\s*body \.site-sidebar\.is-docked \{ --site-margin: calc\(\(100vw - var\(--lb-page-width\)\) \/ 2\); \}/u);
+  assert.match(css, /@media \(min-width: 1644px\) \{\s*:root \{ --lb-page-start: calc\(\(100vw - 1180px\) \/ 2\); --lb-page-width: min\(1560px, 100vw - var\(--lb-page-start\) - 32px\); \}\s*\.lb-main \{ margin-left: var\(--lb-page-start\); margin-right: auto; \}/u);
+  assert.doesNotMatch(css, /site-sidebar\.is-docked/u);                   // the sidebar's place is site-sidebar.css's alone
   const page = read("leaderboard/index.html");
   assert.match(page, /leaderboard\.css\?v=0.3.39-sidebar/u);
   assert.match(page, /leaderboard\.js\?v=0.3.61-clean/u);
