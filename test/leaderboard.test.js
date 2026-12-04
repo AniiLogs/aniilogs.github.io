@@ -5204,7 +5204,10 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   const breakers = await points("season=1&unlinked=1&role=break");
   assert.equal(breakers.role, "break");
   assert.deepEqual(breakers.standings.map((p) => [p.rank, p.player, p.fights.length, p.fights[0].breakPerS]), [[1, "Friend", 1, 3000], [2, "DevOne", 1, 1000]]);
-  assert.deepEqual((await points("season=1&unlinked=1")).standings.map((p) => [p.player, p.break.rank, p.break.players]), [["DevOne", 2, 2], ["Friend", 1, 2]]);
+  assert.deepEqual((await points("season=1&unlinked=1")).standings.map((p) => [p.player, p.roles.break.rank, p.roles.break.players, p.roles.heal]), [["DevOne", 2, 2, undefined], ["Friend", 1, 2, undefined]]);
+  // ?role=heal: Healing per second; a player who healed nothing isn't on it
+  await env.DB.prepare("UPDATE leaderboard_submissions SET players_json = json_set(players_json, '$[0].heal', 90000, '$[1].heal', 0) WHERE client_run_id = 'a1'").run();
+  assert.deepEqual((await points("season=1&unlinked=1&role=heal")).standings.map((p) => [p.player, p.fights[0].healPerS]), [["DevOne", 500]]);
   await env.DB.prepare("UPDATE leaderboard_submissions SET cleared = 0, clear_time_s = 18 WHERE client_run_id = 'a1'").run();
   assert.deepEqual((await points("season=1&unlinked=1&role=break&fresh=1")).standings, []);
   // a team size with no runs, and a season with none: nobody

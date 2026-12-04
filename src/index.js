@@ -7670,7 +7670,7 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
   if (server) { where += " AND r.server = ?"; binds.push(server); }
   const { results } = await env.DB.prepare(
     `SELECT r.who AS discordId, r.teammate, r.submission_id AS runId, r.cycle, r.boss_id AS bossId, r.boss_name AS bossName,
-       r.p_dps AS avgDps, r.p_break AS breakValue, r.party_size AS partySize, r.buffs_json AS buffsJson, r.team_dps AS teamDps,
+       r.p_dps AS avgDps, r.p_break AS breakValue, r.p_heal AS heal, r.party_size AS partySize, r.buffs_json AS buffsJson, r.team_dps AS teamDps,
        CASE WHEN r.cleared = 1 THEN r.clear_time_s END AS killTimeS, r.clear_time_s AS timeS, r.extra_json AS extraJson, r.players_json AS playersJson,
        r.evidence_key IS NOT NULL AS hasEvidence, r.created_at AS firstAt, COALESCE(r.played_at, r.created_at) AS playedAt, r.verify_state AS verifyState,
        CASE WHEN r.who LIKE 'name:%' THEN r.teammate ELSE COALESCE(
@@ -7903,13 +7903,15 @@ const byWeekThenSlot = (a, b) => a.week.start - b.week.start || a.slot - b.slot;
 // The Season Ladder's Points view and Per Aniimo's points: GET ?season= &split= &party= &server= &unlinked= &aniimo=.
 // Without ?aniimo: every player's points (their best Avg DPS on each fight against everyone's there), ranked, with their
 // average Parse and their points with each Aniimo they used. With ?aniimo=: that Aniimo's own field.
-// ?role=break (the owner, 4 Dec: breakers fell behind on damage alone) scores BREAK per second instead, the same way: per
-// second, as a long fight would win on the total alone. The Damage ranking also carries each player's Break standing.
-const BREAK_MIN_TIME_S = 60;                                   // a run given up on sooner is only its opening burst
-function breakPerSecond(row) {
+// ?role=break or heal (the owner, 4 Dec: breakers and healers fell behind on damage alone) scores BREAK or Healing per
+// second instead, the same way: per second, as a long fight would win on the total alone. The Damage ranking also carries
+// each player's standing on the other two. There is no Support role: Battle Data shows no buffs, so it can't be measured.
+const POINTS_ROLES = Object.freeze({ break: { column: "breakValue", figure: "breakPerS" }, heal: { column: "heal", figure: "healPerS" } });
+const ROLE_MIN_TIME_S = 60;                                    // a run given up on sooner is only its opening burst
+function rolePerSecond(row, role) {
   const time = Number(row.timeS);
-  if (!(time > 0) || (!Number.isFinite(row.killTimeS) && time < BREAK_MIN_TIME_S)) return 0;
-  return Math.round(Number(row.breakValue) / time) || 0;       // 0: no BREAK read, the run isn't scored
+  if (!(time > 0) || (!Number.isFinite(row.killTimeS) && time < ROLE_MIN_TIME_S)) return 0;
+  return Math.round(Number(row[POINTS_ROLES[role].column]) / time) || 0;   // 0: none, or not read: the run isn't scored
 }
 async function interlinkPointsBoard(request, env) {
   const account = await leaderboardAccount(request, env);
@@ -7917,10 +7919,10 @@ async function interlinkPointsBoard(request, env) {
   const params = new URL(request.url).searchParams;
   const list = await interlinkCycles(env);
   const filters = interlinkSeasonFilters(params, list);
-  const role = params.get("role") === "break" ? "break" : "damage";
+  const role = Object.hasOwn(POINTS_ROLES, params.get("role") || "") ? params.get("role") : "damage";
   const { species, runs, seatOf, fold } = await interlinkScoredRuns(env, list, filters);
   for (const run of runs) {
-    run.value = role === "break" ? breakPerSecond(run.row) : Number(run.row.avgDps);
+    run.value = role === "damage" ? Number(run.row.avgDps) : rolePerSecond(run.row, role);
     const seat = seatOf(run.row);
     run.main = (seat && species.get(fold(seat.aniimo))?.name) || null;
   }
@@ -7936,11 +7938,13 @@ async function interlinkPointsBoard(request, env) {
   }
   const askedAniimo = species.get(fold(params.get("aniimo")).slice(0, 40))?.name || null;
   const source = askedAniimo ? perAniimo.players.filter((entry) => entry.key === askedAniimo) : overall.players;
-  const breakers = new Map();                                  // who -> their Break standing, for their profile
-  if (role === "damage" && !askedAniimo) {
-    const scored = seasonPoints(runs.map((run) => ({ ...run, value: breakPerSecond(run.row) }))).players
+  const others = new Map();                                    // who -> their standing on the other roles, for their profile
+  for (const other of role === "damage" && !askedAniimo ? Object.keys(POINTS_ROLES) : []) {
+    const scored = seasonPoints(runs.map((run) => ({ ...run, value: rolePerSecond(run.row, other) }))).players
       .map((entry) => ({ discordId: entry.who, firstAt: 0, points: entry.points }));
-    for (const { discordId, rank, points } of placed(scored, (a, b) => b.points - a.points)) breakers.set(discordId, { points, rank, players: scored.length });
+    for (const { discordId, rank, points } of placed(scored, (a, b) => b.points - a.points)) {
+      others.set(discordId, { ...others.get(discordId), [other]: { points, rank, players: scored.length } });
+    }
   }
   const rows = source.map((entry) => {
     const any = entry.fights[0].run.row;
@@ -7950,8 +7954,8 @@ async function interlinkPointsBoard(request, env) {
       ...(String(entry.who).startsWith("name:") ? { unclaimed: true } : {}),
       points: entry.points, avgParse: entry.avgParse, played: entry.played,
       ...(askedAniimo ? {} : { mains: (mainsOf.get(entry.who) || []).sort((a, b) => b.points - a.points) }),
-      ...(breakers.has(entry.who) ? { break: breakers.get(entry.who) } : {}),
-      fights: entry.fights.map((fight) => scoredFight(list, fight, { [role === "break" ? "breakPerS" : "avgDps"]: fight.value, main: fight.run.main })).sort(byWeekThenSlot),
+      ...(others.has(entry.who) ? { roles: others.get(entry.who) } : {}),
+      fights: entry.fights.map((fight) => scoredFight(list, fight, { [POINTS_ROLES[role]?.figure || "avgDps"]: fight.value, main: fight.run.main })).sort(byWeekThenSlot),
     };
   });
   const standings = placed(rows, (a, b) => b.points - a.points).map(({ discordId, firstAt, ...row }) => ({

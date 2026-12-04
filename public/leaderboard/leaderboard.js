@@ -233,7 +233,7 @@
     state.viewOrder = state.viewBoss && ["asc", "desc", "submitted", "submitted_asc"].includes(state.order) ? state.order : "";
     state.season = params.get("season") || ""; state.split = params.get("split") || "";
     state.ladderView = params.get("view") === "points" ? "points" : "";           // the Season Ladder: game score or Points
-    state.pointsRole = params.get("role") === "break" ? "break" : "";                // AniiPoints: Damage or Break
+    state.pointsRole = ["break", "heal"].includes(params.get("role")) ? params.get("role") : "";   // AniiPoints: Damage, Break or Healing
     state.teamMetric = params.get("metric") === "execution" ? "execution" : "speed";
     state.rows = ["teams", "players"].includes(params.get("rows")) ? params.get("rows") : storedRows();
     state.players = ["1", "2", "3", "4"].includes(params.get("players")) ? params.get("players") : "";   // the Party filter
@@ -1556,16 +1556,18 @@
       el("button", { type: "button", class: state.ladderView === "points" ? "is-on" : null, "aria-pressed": String(state.ladderView === "points"),
         title: "AniiPoints and Parses (work in progress)", onclick: () => go("points") }, "AniiPoints", el("span", { class: "lb-wip", text: "WIP" })));
   }
-  // What the AniiPoints compare: Avg DPS, or BREAK per second (the owner, 4 Dec)
+  // What the AniiPoints compare: Avg DPS, or BREAK or Healing per second (the owner, 4 Dec)
   function roleSwitch() {
     const go = (role) => { if (state.pointsRole === role) return; state.push = true; state.pointsRole = role; void loadEntries(); };
     const button = (role, text, title) => el("button", { type: "button", class: state.pointsRole === role ? "is-on" : null,
       "aria-pressed": String(state.pointsRole === role), title, text, onclick: () => go(role) });
     return el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Role" }, el("span", { text: "Role" }),
-      button("", "Damage", "AniiPoints from Avg DPS"), button("break", "Break", "AniiPoints from BREAK per second"));
+      button("", "Damage", "AniiPoints from Avg DPS"), button("break", "Break", "AniiPoints from BREAK per second"),
+      button("heal", "Healing", "AniiPoints from Healing per second"));
   }
-  const roleFigure = (fight) => (fight.breakPerS != null ? `${number(fight.breakPerS)} BREAK per second` : `Avg DPS ${number(fight.avgDps)}`);
-  const roleBasis = (data) => (data.role === "break" ? "BREAK per second" : "Avg DPS");
+  const roleFigure = (fight) => (fight.breakPerS != null ? `${number(fight.breakPerS)} BREAK per second`
+    : fight.healPerS != null ? `${number(fight.healPerS)} Healing per second` : `Avg DPS ${number(fight.avgDps)}`);
+  const roleBasis = (data) => ({ break: "BREAK per second", heal: "Healing per second" })[data.role] || "Avg DPS";
   // The split picker the Points views share (a season's splits, or the whole season)
   function pointsSplitPick(data) {
     const pick = el("select", { "aria-label": "Season or split", onchange: (event) => {
