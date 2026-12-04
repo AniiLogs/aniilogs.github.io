@@ -64,8 +64,8 @@
     "sha256": "c833a776bb33a5b3a0879a8c66873a89f5183970502e574949bf0a729a8bb63b"
   },
   "explorer/guide-page.js": {
-    "tag": "0.4.0-formulas",
-    "sha256": "4ad8dc705e32c15824ca8b4bc37c84d8e8c4dd8c42cbb27ffa45a5ad6014fdd8"
+    "tag": "0.5.0-skills",
+    "sha256": "3dd133708514cf49fd91132ec530b66bce9f93b1951beef8f79c73347d5ce09c"
   },
   "explorer/held-item-picker.js": {
     "tag": "0.4.0-held-item-level",
@@ -112,16 +112,16 @@
     "sha256": "b20e8d828b09ab1ec41efecb54687caed3f215ac00576d6374d2e45e176c2fbd"
   },
   "guides/formula-cards.js": {
-    "tag": "0.1.0",
-    "sha256": "379bbef058432788b2443453d7b83fa26854d70f371e96e79d3410d9d0b551c2"
+    "tag": "0.2.0-skills",
+    "sha256": "254fd51ec017c15ec4f0f46638fe74e4d6679d463c3075a0b98b8391553ff943"
   },
   "guides/guides.css": {
-    "tag": "0.4.0-formulas",
-    "sha256": "06f964f2670381279a09d20aee4ec709fb175a222c2ebba9e6ea935967beae0a"
+    "tag": "0.5.0-skills",
+    "sha256": "641e64d8e30a152632fb553932fd371db47c18123aa0073c3790bbe153ef7b4b"
   },
   "guides/guides.js": {
-    "tag": "0.4.0-formulas",
-    "sha256": "a7cd51a2042692cc55372e161edc528684899933d382d3f50060921aa0d12245"
+    "tag": "0.5.0-skills",
+    "sha256": "6aca99e7cb59518460708c2f8c1e6646fca429301c7ea6cd296c05740c6cea20"
   },
   "guides/interlink-guide.js": {
     "tag": "0.1.4-build4047363",
