@@ -147,6 +147,10 @@
     node.append(head);
     (section.paragraphs || []).forEach((text) => node.append(linkedEl("p", "", text)));
     if (section.table?.rows?.length) node.append(renderTable(section.table));
+    // formulas, each as a card with its graphs (/guides/formula-cards.js)
+    if (section.formulas?.length && window.AniilogsFormulaCards) {
+      section.formulas.forEach((card) => node.append(window.AniilogsFormulaCards.render(card, { renderTable, basisBadge })));
+    }
     // Open questions to test in the game, as a checklist.
     if (section.tests?.length) {
       const list = el("ul", "guide-tests");
