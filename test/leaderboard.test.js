@@ -3974,6 +3974,21 @@ test("settledRun: every order of three copies gives the same answer, and its ans
   assert.equal(copies[2].players[0].name, "Ashbee");
 });
 
+test("settledRun: an app that marked a team-mate's card as its sender's: the sender gets their own card back", () => {
+  const c = copyCard;
+  const copies = [
+    copyOf("aa", "900000000001", "Ashby", [seat("Ashby", { self: true, ...c(0) }), seat("Brenna", c(1)), seat("Corwin", c(2))]),
+    copyOf("bb", "900000000002", "Brenna", [seat("Ashby", c(0)), seat("Brenna", { self: true, ...c(1) }), seat("Corwin", c(2))]),
+    copyOf("cc", "900000000003", "Corwin", [seat("Ashby", c(0)), seat("Brenna", { self: true, ...c(1) }), seat("Qqxz", c(2))]),
+  ];
+  const first = settledRun(copies);
+  const cc = first.get("cc");
+  assert.deepEqual(cc.map((p) => [p.name, p.self ?? null, p.uid ?? null, Boolean(p.unsettled)]),
+    [["Ashby", null, "900000000001", false], ["Brenna", null, "900000000002", false], ["Corwin", true, null, false]]);
+  for (const id of ["aa", "bb"]) assert.equal(first.get(id)[2].uid, "900000000003");
+  assert.deepEqual(asObject(settledRun(feedBack(copies, first))), asObject(first));
+});
+
 test("settledRun: two copies agree against a third; a sender's own name wins over what the others read", () => {
   const out = settledRun([
     copyOf("aa", "900000000001", "Ashby", [seat("Ashby", { self: true }), seat("Pellam", copyCard(4))]),

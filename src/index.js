@@ -3730,10 +3730,12 @@ async function corroborateRun(env, submissionId, { dryRun = false } = {}) {
     const settled = settledRun(group.map((entry) => entry.copy));
     // the "I was in this run" notes of the fight's players who have no copy, on top of the copies' own answer
     const notesOf = await presenceNotesFor(env, group);
+    const companions = await companionNotes(env, group);
     const copyUids = new Set(group.map((entry) => entry.copy.gameUid).filter(Boolean).map(String));
     for (const entry of group) {
       const players = settled.get(entry.copy.id);
-      const notes = notesOf ? notesOf(entry) : [];
+      const given = notesOf ? notesOf(entry) : [];
+      const notes = [...given, ...companions.filter((one) => !given.some((note) => note.gameUid === one.gameUid))];
       if (notes.length || (players || []).some((slot) => slot?.noted === true)) {
         settled.set(entry.copy.id, presencePlayers(players, notes, { copyUids, lineup: entry.copy.lineup }));
       }
@@ -3790,6 +3792,7 @@ function stableJson(value) {
 // slot.read, so every pass votes on the apps' reads, never on its own earlier answers. Slots stored before that have no
 // read: their values are the reads.
 //
+// 0. An app that marked a team-mate's card as its sender's: the mark moves to the card the other copies name them on.
 // 1. Card seats: slots of different copies with the same Battle Data card are one player (a card two slots of one copy
 //    share, or that one copy alone has, says nothing).
 // 2. A card seat holding a copy's own (self) slot is that sender's - unless two senders' own slots share it (the card is
@@ -3819,17 +3822,46 @@ export function settledRun(input) {
         if (typeof out.name === "string" && out.name) out.skel = nameSkeleton(out.name); else delete out.skel;
       }
       if (Object.hasOwn(read, "ai")) out.ai = read.ai;
+      if (Object.hasOwn(read, "self")) out.self = read.self;
       delete out.read;
       delete out.unsettled;
       return out;
     });
-    const raw = players.map((slot) => (slot && typeof slot === "object" ? { name: slot.name ?? null, ai: slot.ai ?? null } : null));
+    const raw = players.map((slot) => (slot && typeof slot === "object" ? { name: slot.name ?? null, ai: slot.ai ?? null, self: slot.self ?? null } : null));
     const ownSkel = skelOf(copy.ownName);
     let self = players.findIndex((slot) => slot?.self === true);
     if (self < 0 && ownSkel) self = players.findIndex((slot) => slot && skelOf(slot.name) === ownSkel);
     const names = new Set([ownSkel, self >= 0 ? skelOf(raw[self].name) : null].filter(Boolean));
     const name = copy.ownName || (self >= 0 ? raw[self].name : null) || null;
     return { copy, players, raw, self, names, name };
+  });
+  // 0. an app that marked a team-mate's card as its sender's own: the card it marked carries another name, and the other
+  // copies read the sender's character name on one other card of this copy (never on the marked one)
+  const cardKeys = work.map(({ players }) => players.map((slot) => (hasBattleData(slot) ? BATTLE_DATA_FIELDS.map((field) => slot[field]).join("|") : null)));
+  const ownSeats = work.map(({ copy, raw, self }, o) => {
+    const ownSkel = skelOf(copy.ownName);
+    if (self < 0 || !ownSkel || raw[self].self !== true || skelOf(raw[self].name) === ownSkel) return -1;
+    const found = new Set();
+    work.forEach((other, c) => {
+      if (c === o) return;
+      other.raw.forEach((slot, i) => {
+        const key = cardKeys[c][i];
+        if (!key || skelOf(slot?.name) !== ownSkel) return;
+        const seats = cardKeys[o].flatMap((own, index) => (own === key ? [index] : []));
+        if (seats.length === 1) found.add(seats[0]);
+      });
+    });
+    return found.size === 1 && !found.has(self) ? [...found][0] : -1;
+  });
+  ownSeats.forEach((i, c) => {
+    if (i < 0) return;
+    const one = work[c];
+    one.players[one.self].self = null;
+    Object.assign(one.players[i], { self: true, ai: false, name: one.copy.ownName, skel: nameSkeleton(one.copy.ownName) });
+    delete one.players[i].uid;
+    delete one.players[i].confirmed;
+    one.self = i;
+    one.names = new Set([skelOf(one.copy.ownName)]);
   });
   const named = (c, i) => Boolean(work[c].raw[i]?.name);
   const isAi = (c, i) => work[c].raw[i]?.ai === true;
@@ -3841,8 +3873,8 @@ export function settledRun(input) {
   const join = (seat, c, i) => { seat.slots.set(c, i); seatOf.set(at(c, i), seat); };
   const leave = (seat, c) => { const i = seat.slots.get(c); seat.slots.delete(c); if (i !== undefined) seatOf.delete(at(c, i)); };
   const cards = new Map();
-  work.forEach(({ players }, c) => {
-    const keys = players.map((slot) => (hasBattleData(slot) ? BATTLE_DATA_FIELDS.map((field) => slot[field]).join("|") : null));
+  work.forEach((_, c) => {
+    const keys = cardKeys[c];
     keys.forEach((key, i) => {
       if (!key || keys.indexOf(key) !== keys.lastIndexOf(key)) return;
       cards.set(key, [...(cards.get(key) || []), [c, i]]);
@@ -3935,7 +3967,8 @@ export function settledRun(input) {
     const slots = players.map((_, i) => i).filter((i) => raw[i]?.name);
     const pairs = new Map();
     const left = new Set(entries);
-    const ownEntry = entries.find((entry) => entry.self === true);
+    const ownEntry = entries.find((entry) => entry.self === true && self >= 0 && nameSkeleton(entry.name) === skelOf(raw[self]?.name))
+      || entries.find((entry) => entry.self === true);
     if (self >= 0 && slots.includes(self) && ownEntry) { pairs.set(self, ownEntry.name); left.delete(ownEntry); }
     for (const i of slots) {
       if (pairs.has(i)) continue;
@@ -4072,6 +4105,7 @@ export function settledRun(input) {
       const read = {};
       if ((slot.name ?? null) !== raw[i].name) read.name = raw[i].name;
       if ((slot.ai ?? null) !== raw[i].ai) read.ai = raw[i].ai;
+      if ((slot.self ?? null) !== raw[i].self) read.self = raw[i].self;
       const marked = unsettled.has(at(c, i)) && !slot.uid;      // a slot with a UID is that player, whatever its name
       return { ...slot, ...(Object.keys(read).length ? { read } : {}), ...(marked ? { unsettled: true } : {}) };
     }));
@@ -4191,6 +4225,61 @@ async function presenceNotesFor(env, group) {
   return (entry) => notes.filter((note) => (note.instanceId.startsWith("run:") ? groupKeys.has(note.instanceId)
     : note.instanceId === entry.instanceId && (note.cycle == null || String(note.cycle) === String(entry.cycle))
       && (note.bossId == null || String(note.bossId) === String(entry.bossId))));
+}
+// A player whose aLogs wasn't running (or not linked yet) has no copy of the run and no note. Their seat still gets their UID when all of
+// this holds: the seat carries their verified character's exact name (one account only), and their own aLogs sent another
+// run within COMPANION_WINDOW_S whose party had one of this run's senders, confirmed by that sender's own copy. A name
+// alone still claims nothing. Same answer shape as presenceNotesFor's notes; worked out again on every pass, never stored.
+const COMPANION_WINDOW_S = 7 * 86400;
+const COMPANION_RUNS = 4;             // earlier runs settled again per new run (the rest follow with the next ones)
+const openSeat = (slot) => Boolean(slot && typeof slot === "object" && slot.self !== true && (!slot.uid || slot.noted === true)
+  && slot.unsettled !== true && typeof slot.name === "string" && slot.name.trim());
+async function companionNotes(env, group) {
+  const senders = [...new Set(group.map((entry) => entry.copy.gameUid).filter(Boolean).map(String))].slice(0, 8);
+  const names = [...new Set(group.flatMap((entry) => entry.copy.players.filter(openSeat).map((slot) => slot.name)))].slice(0, 16);
+  if (!senders.length || !names.length) return [];
+  const times = group.map((entry) => Number(entry.copy.at) || 0);
+  const marks = (list) => list.map(() => "?").join(", ");
+  const { results } = await env.DB.prepare(
+    `SELECT c.game_uid AS gameUid, c.character_name AS name FROM game_characters c
+     WHERE c.verified_at IS NOT NULL AND c.character_name IN (${marks(names)}) AND c.game_uid NOT IN (${marks(senders)})
+       AND EXISTS (SELECT 1 FROM leaderboard_submissions r, json_each(r.players_json) pl
+         WHERE r.discord_id = c.discord_id AND r.game_uid = c.game_uid AND r.kind = 'interlink_run' AND r.created_at BETWEEN ? AND ?
+           AND json_extract(pl.value, '$.confirmed') = 1 AND json_extract(pl.value, '$.noted') IS NULL
+           AND json_extract(pl.value, '$.uid') IN (${marks(senders)}))
+     ORDER BY c.game_uid`,
+  ).bind(...names, ...senders, Math.min(...times) - COMPANION_WINDOW_S, Math.max(...times) + COMPANION_WINDOW_S, ...senders).all();
+  const rows = results || [];
+  return rows.filter((row) => rows.filter((other) => other.name === row.name).length === 1)
+    .map((row) => ({ gameUid: String(row.gameUid), name: row.name, names: [row.name], slot: null, forced: false, addedBy: null }));
+}
+// ... and the party's earlier runs, sent before that player's aLogs was on: settled again once this run's copies confirm
+// them together.
+async function settleCompanions(env, members) {
+  const { results: party } = await env.DB.prepare(
+    `SELECT s.discord_id AS discordId, s.created_at AS at, c.character_name AS name FROM leaderboard_submissions s
+     LEFT JOIN game_characters c ON c.game_uid = s.game_uid WHERE s.submission_id IN (${members.map(() => "?").join(", ")})`,
+  ).bind(...members).all();
+  const accounts = [...new Set((party || []).map((row) => row.discordId))];
+  const names = new Set((party || []).map((row) => row.name).filter(Boolean));
+  if (accounts.length < 2 || !names.size) return;
+  const latest = Math.max(...party.map((row) => Number(row.at) || 0));
+  const marks = (list) => list.map(() => "?").join(", ");
+  const { results } = await env.DB.prepare(
+    `SELECT s.submission_id AS id FROM leaderboard_submissions s
+     WHERE s.kind = 'interlink_run' AND s.discord_id IN (${marks(accounts)}) AND s.created_at BETWEEN ? AND ?
+       AND s.submission_id NOT IN (${marks(members)})
+       AND EXISTS (SELECT 1 FROM json_each(s.players_json) pl WHERE json_extract(pl.value, '$.name') IN (${marks([...names])})
+         AND json_extract(pl.value, '$.uid') IS NULL AND COALESCE(json_extract(pl.value, '$.self'), 0) = 0
+         AND COALESCE(json_extract(pl.value, '$.unsettled'), 0) = 0)
+     ORDER BY RANDOM() LIMIT ?`,
+  ).bind(...accounts, latest - COMPANION_WINDOW_S, latest, ...members, ...names, COMPANION_RUNS).all();
+  const done = new Set(members);
+  for (const { id } of results || []) {
+    if (done.has(id)) continue;
+    const { members: copies = [] } = await corroborateRun(env, id);
+    for (const one of [id, ...copies]) done.add(one);
+  }
 }
 // Settles every stored copy a note may concern: the copies of its instance (or its run), group by group. -> the ids.
 async function settleNoteCopies(env, instanceId, cycle, bossId) {
@@ -4768,7 +4857,12 @@ async function submitLeaderboardRecord(request, env) {
     : false;
   // its level record's verification ($.levels; after checkSimRun, which can rewrite the check)
   if (record.kind === "sim_run") await storeSimLevels(env, submissionId, record).catch((error) => { console.error("Sim level verification failed", error); });
-  await corroborateRun(env, submissionId).catch((error) => { console.error("Settling the run's copies failed", error); });
+  const copies = await corroborateRun(env, submissionId).catch((error) => { console.error("Settling the run's copies failed", error); return null; });
+  if (copies?.members.length >= 2) {
+    const earlier = settleCompanions(env, copies.members).catch((error) => console.error("Crediting the party's earlier runs failed", error));
+    if (env.waitUntil) env.waitUntil(earlier);
+    else await earlier;
+  }
   // a copy of a run staff hid is hidden too
   const moderatorHidden = await inheritModeration(env, submissionId).catch((error) => { console.error("Hiding a hidden run's copy failed", error); return false; });
   // the review-only checks (Egg Heist's figures, a result read off the screen, Interlink Avg DPS): listed for staff,
