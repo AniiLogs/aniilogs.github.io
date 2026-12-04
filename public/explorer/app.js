@@ -4287,6 +4287,7 @@ function ensureAniilogData() {
         ];
       }
       window.AniipediaI18n.registerDisplay(payload.localizations);
+      await window.AniilogsSkillTags.ready;
       (payload.entries || []).forEach((entry) => window.AniilogsSkillTags.addSupportTags(window.AniilogsSkillTags.abilities(entry)));
       state.aniilogData = payload;
       state.aniilogRarityManifest = rarityManifest;

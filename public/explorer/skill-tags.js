@@ -8,80 +8,41 @@
 
   const key = (value) => String(value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
-  // Who a skill's heal, shield, boost or cleanse reaches, by skill id, as the skill files of game build 4057889 run it: the
-  // game text says "team" for both. Skills that only help the one using them, or that couldn't be told apart, have neither.
-  const SUPPORT_REACH = Object.freeze([
-    { label: "Full Team Support", note: "Helps your teammates' Aniimo too (some only nearby).", ids: new Set([
-      "10301260", // Baa-bble Wave
-      "10600880", // Blooming Drift
-      "10301270", // Cream Heal
-      "10600480", // Ethereal Light Wave
-      "10600500", // Healing Dance
-      "11300120", // Healing Impact
-      "10600580", // Healing Rose
-      "10900430", // Help! Gracewing!
-      "10301050", // Here Comes the Bubble
-      "10301051", // Here Comes the Bubble
-      "10500720", // Keep the Fire Bolt Going!
-      "10600890", // Leafwave Bubble
-      "10400110", // Lightning Discharge
-      "10600420", // Lotus Bloom
-      "10900650", // Mesmerwave Recharge
-      "11200330", // Nebula Burst
-      "11200340", // Nightmare Devourer
-      "10900260", // Nimbi Burst
-      "11200270", // Phantom Dance
-      "10600251", // Phantomfly
-      "10301300", // Pudding Storm
-      "10600110", // Purifying Dance
-      "10600590", // Rose Garden
-      "10400150", // Self-Destruction
-      "11300180", // Sparkling Rose
-      "10600760", // Spring Renewal
-      "10300050", // Spring of Life
-      "10900170", // Truce
-      "10600301", // Vitality Blooms
-      "10900670", // Wind Bomb Therapy
-      "10800450", // Wind of Regeneration
-      "10900221", // Wind of Rejuvenation
-    ]) },
-    { label: "Own Party Support", note: "Helps only your own Aniimo, not your teammates'.", ids: new Set([
-      "10600900", // Baa-Baa Leaf Shot
-      "10900760", // Baa-Baa Wind Bomb
-      "10301070", // Crazy Bubbles
-      "10600860", // Deepwater Croc King
-      "11200370", // Dream Blast
-      "11200240", // Fragrance Bomb
-      "11300160", // Glimmer Shot
-      "10300040", // Healing Water
-      "10500580", // Inspiration
-      "10400140", // Lightning Surge
-      "10300201", // Surge
-      "10600560", // Thorny Blessing
-      "10400380", // Thunder Sweep
-      "10301410", // Tide Resonance
-      "10500590", // Treat Feed
-      "11201180", // Withering Bloom
-      "11201210", // Withering Bloom
-      "10300190", // Wrath of the Sea
-      "10900290", // Zephyr’s Breath
-    ]) },
-  ]);
+  // Who a skill's heal, shield, boost or cleanse reaches, and what its description gets wrong: support-skills.json, the one
+  // file to edit when a skill changes. Skills that only help the one using them, or that couldn't be told apart, aren't in it.
+  const REACH = Object.freeze({
+    team: { label: "Full Team Support", note: "Helps your teammates' Aniimo too (some only nearby)." },
+    party: { label: "Own Party Support", note: "Helps only your own Aniimo, not your teammates'." },
+  });
+  const support = new Map();
+  function setSupport(file) {
+    support.clear();
+    for (const skill of file?.skills || []) if (REACH[skill?.reach]) support.set(String(skill.id), skill);
+  }
+  // Loaded once; without it the skills just have no such tags.
+  const ready = typeof fetch === "function"
+    ? fetch("/explorer/support-skills.json").then((response) => (response.ok ? response.json() : null)).then(setSupport).catch(() => {})
+    : Promise.resolve();
 
   // Adds those tags to skills as either data file lists them: the Aniilog's (combat.types) or the Team Builder's (tags).
   function addSupportTags(skills) {
     for (const skill of skills || []) {
-      const reach = SUPPORT_REACH.find((item) => item.ids.has(String(skill?.skill_id ?? skill?.ultimate_id ?? skill?.id ?? "")));
-      if (!reach) continue;
+      const label = REACH[support.get(String(skill?.skill_id ?? skill?.ultimate_id ?? skill?.id ?? ""))?.reach]?.label;
+      if (!label) continue;
       for (const tags of [skill.combat?.types, skill.upgrade?.combat?.types, skill.tags, skill.upgrade?.tags]) {
-        if (Array.isArray(tags) && !tags.includes(reach.label)) tags.push(reach.label);
+        if (Array.isArray(tags) && !tags.includes(label)) tags.push(label);
       }
     }
   }
 
   // What one of those two tags means, or "" for the game's own.
   function note(label) {
-    return SUPPORT_REACH.find((item) => item.label === label)?.note || "";
+    return Object.values(REACH).find((item) => item.label === label)?.note || "";
+  }
+
+  // What a skill's description gets wrong, or "".
+  function misleading(id) {
+    return support.get(String(id))?.misleading || "";
   }
 
   // An Aniimo's tagged abilities: combat skills, then Ultimates.
@@ -129,5 +90,5 @@
     return ![...(tagIds || [])].length || matchingSkills(entry, tagIds, mode).length > 0;
   }
 
-  window.AniilogsSkillTags = Object.freeze({ key, abilities, tagsOf, options, matchingSkills, matches, addSupportTags, note });
+  window.AniilogsSkillTags = Object.freeze({ key, abilities, tagsOf, options, matchingSkills, matches, ready, setSupport, addSupportTags, note, misleading });
 })();
