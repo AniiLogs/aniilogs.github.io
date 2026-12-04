@@ -1605,12 +1605,11 @@
     els.tableWrap.hidden = false;
     return rows.length;
   }
-  // what the run was scored on (its best part), and the kill
-  const fightFigure = (fight) => [
-    { avgDps: `Damage: Avg DPS ${number(fight.figure)}`, breakPerS: `Break: ${number(fight.figure)} BREAK per second`,
-      matesDps: `Support: teammates dealt ${number(fight.figure)} DPS`, healPerS: `Support: ${number(fight.figure)} Healing per second` }[fight.measure],
-    fight.killTimeS != null ? `killed in ${duration(fight.killTimeS)}` : "no kill",
-  ].join(" · ");
+  // what the run was scored on (its stronger part first), and the kill
+  const PART_FIGURES = Object.freeze({ avgDps: (value) => `Avg DPS ${value}`, teamDps: (value) => `team DPS ${value} (support)`,
+    breakPerS: (value) => `${value} BREAK per second`, healPerS: (value) => `${value} Healing per second` });
+  const fightFigure = (fight) => [...(fight.parts || []).map((part) => PART_FIGURES[part.measure](number(part.value))),
+    fight.killTimeS != null ? `killed in ${duration(fight.killTimeS)}` : "no kill"].join(" · ");
   function pointsRules(text) {
     return el("p", { class: "lb-rules lb-points-rules" }, el("span", { class: "lb-wip", text: "WIP" }), el("span", { text }),
       el("a", { href: "/guides/?guide=rating", text: "How AniiPoints work" }));
@@ -1619,7 +1618,7 @@
     showStack();
     els.interlink.replaceChildren(
       el("div", { class: "lb-subbar" }, pointsSplitPick(data), ladderViewSwitch(), updatedLine(data.updatedAt)),
-      pointsRules(`Each fight gives up to 120 points: up to 60 for your part (damage, break or support, whichever you did best) and up to 60 for the kill, the faster the better. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
+      pointsRules(`Each fight gives up to 120 points: up to 60 for your part (your damage, and your break or healing) and up to 60 for the kill, the faster the better. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
     const most = (entry) => entry.mains?.[0] ? `best Aniimo ${entry.mains[0].name}` : "";
     const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: fightFigure,
       empty: "No Interlink runs in this split yet.", extra: { line: most } });

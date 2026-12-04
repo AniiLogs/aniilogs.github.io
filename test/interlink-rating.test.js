@@ -69,19 +69,19 @@ test("Lower wins for team Speed and Execution: the fastest kill gets 120", () =>
   assert.deepEqual(players.map((p) => [p.who, p.points, p.avgParse]), [["t1", 120, 100], ["t3", 80, 50], ["t2", 60, 0]]);
 });
 
-test("one ranking for every role: a breaker and a support who did their work rank with the damage player, and a kill counts", () => {
-  const at = (who, killTimeS, measures) => ({ who, cycle: "1", bossId: "b", slot: 0, bracket: 4, killTimeS, measures });
-  const dps = (value) => ({ measure: "avgDps", value });
-  const brk = (value) => ({ measure: "breakPerS", value });
-  const mates = (value, scored) => ({ measure: "matesDps", value, scored });
-  const { players } = combinedPoints([
-    at("damage", 100, [dps(100000), brk(1000), mates(40000, false)]),
-    at("breaker", 100, [dps(20000), brk(9000), mates(120000, false)]),
-    at("support", 100, [dps(10000), brk(500), mates(130000, true)]),
-    at("slower", 200, [dps(100000), brk(1000), mates(40000, false)]),
-    at("no kill", null, [dps(100000), brk(1000), mates(40000, false)]),
-  ]);
-  const of = (who) => players.find((player) => player.who === who);
-  assert.deepEqual(["damage", "breaker", "support", "slower", "no kill"].map((who) => of(who).points), [120, 120, 120, 105, 60]);
-  assert.deepEqual(["damage", "breaker", "support"].map((who) => of(who).fights[0].run.measure), ["avgDps", "breakPerS", "matesDps"]);
+test("one ranking for every role: damage and work both count, a support's damage is the team's, and a kill counts", () => {
+  const at = (who, killTimeS, dps, brk, support = false) => ({ who, cycle: "1", bossId: "b", slot: 0, bracket: 4, killTimeS, measures: [
+    { part: "damage", measure: "avgDps", value: dps },
+    { part: "damage", measure: "teamDps", value: 200000, scored: support },
+    { part: "work", measure: "breakPerS", value: brk }] });
+  const points = (runs) => Object.fromEntries(combinedPoints(runs).players.map((player) => [player.who, player.points]));
+  const base = [at("damage", 100, 100000, 0), at("breaker", 100, 0, 9000), at("support", 100, 1000, 0, true)];
+  // the best at one thing and none of the other: 45 of 60, and 60 for the fastest kill, whichever role
+  assert.deepEqual(points(base), { damage: 105, breaker: 105, support: 105 });
+  // a breaker who also does damage scores higher than one who doesn't
+  const both = points([...base, at("both", 100, 100000, 9000)]);
+  assert.equal(both.both, 120);
+  assert.ok(both.both > both.breaker);
+  // twice as long: half the speed points; no kill: none of the kill's 60
+  assert.deepEqual(points([...base, at("slow", 200, 100000, 9000), at("none", null, 100000, 9000)]), { ...points(base), slow: 105, none: 60 });
 });

@@ -7903,22 +7903,25 @@ const byWeekThenSlot = (a, b) => a.week.start - b.week.start || a.slot - b.slot;
 // The Season Ladder's Points view and Per Aniimo's points: GET ?season= &split= &party= &server= &unlinked= &aniimo=.
 // Without ?aniimo: every player's points (their part in each fight, and the team's kill), ranked, with their
 // average Parse and their points with each Aniimo they used. With ?aniimo=: that Aniimo's own field.
-// One ranking for every role (combinedPoints), so each run is measured by its damage, its break and, where all four of
-// the player's Aniimo are Support, Healer or Regen (the game's classes; a damage player's team usually has three), its
-// support: Battle Data shows no buffs, so what the teammates dealt together, or Healing with a Healer in the team. Every
-// run sets the mark for the support measures; only a support's own scores on them.
+// One ranking for every role (combinedPoints; the owner, 4 Dec): every run is compared on damage and on its work.
+//   - damage: the player's Avg DPS. Battle Data counts a boost as the boosted player's damage, so for a support (all four of
+//     their Aniimo Support, Healer or Regen, the game's classes; a damage player's team usually has three) the whole team's.
+//   - work: BREAK per second, or a support's Healing per second with a Healer in the team.
+// Every run sets the mark for the support measures; only a support's own scores on them.
 const SUPPORT_CLASSES = new Set(["SUPPORT", "HEALER", "REGEN"]);
 const ROLE_MIN_TIME_S = 60;                                    // a run given up on sooner is only its opening burst
 function roleMeasures(row, { species, seatOf, fold }) {
-  const measures = [{ measure: "avgDps", value: Number(row.avgDps) }];
   const time = Number(row.timeS);
-  if (!(time > 0) || (!Number.isFinite(row.killTimeS) && time < ROLE_MIN_TIME_S)) return measures;
+  const worked = time > 0 && (Number.isFinite(row.killTimeS) || time >= ROLE_MIN_TIME_S);
+  const perSecond = (value) => (worked ? Math.round(Number(value) / time) || 0 : 0);
   const classes = (seatOf(row)?.team || []).map((one) => String(species.get(fold(one?.aniimo))?.role || "").toUpperCase());
   const support = classes.length === 4 && classes.every((one) => SUPPORT_CLASSES.has(one));
-  return [...measures,
-    { measure: "breakPerS", value: Math.round(Number(row.breakValue) / time) || 0 },
-    { measure: "matesDps", value: Number(row.teamDps) - Number(row.avgDps), scored: support },
-    { measure: "healPerS", value: Math.round(Number(row.heal) / time) || 0, scored: support && classes.includes("HEALER") }];
+  return [
+    { part: "damage", measure: "avgDps", value: Number(row.avgDps) },
+    { part: "damage", measure: "teamDps", value: worked ? Number(row.teamDps) : 0, scored: support },
+    { part: "work", measure: "breakPerS", value: perSecond(row.breakValue) },
+    { part: "work", measure: "healPerS", value: perSecond(row.heal), scored: support && classes.includes("HEALER") },
+  ];
 }
 async function interlinkPointsBoard(request, env) {
   const account = await leaderboardAccount(request, env);
@@ -7954,7 +7957,7 @@ async function interlinkPointsBoard(request, env) {
       ...(String(entry.who).startsWith("name:") ? { unclaimed: true } : {}),
       points: entry.points, avgParse: entry.avgParse, played: entry.played,
       ...(askedAniimo ? {} : { mains: (mainsOf.get(entry.who) || []).sort((a, b) => b.points - a.points) }),
-      fights: entry.fights.map((fight) => scoredFight(list, fight, { avgDps: Number(fight.run.row.avgDps), measure: fight.run.measure, figure: fight.value,
+      fights: entry.fights.map((fight) => scoredFight(list, fight, { avgDps: Number(fight.run.row.avgDps), parts: fight.run.parts,
         killTimeS: fight.run.killTimeS ?? null, main: fight.run.main })).sort(byWeekThenSlot),
     };
   });

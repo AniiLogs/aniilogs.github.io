@@ -30,7 +30,7 @@
       basis: "planned",
       paragraphs: [
         "Your Parse on a fight is the share of the other players' best runs there that your best run beat or tied: 99 means you beat 99 of every 100. Alone on a fight, you get 100.",
-        "It's measured on what you did best there: damage, break or support. So a breaker is compared on break, not on damage.",
+        "It's measured on what you did best there: damage, break or healing.",
       ],
       table: {
         columns: ["Parse", "Colour"],
@@ -43,23 +43,23 @@
       basis: "planned",
       paragraphs: [
         "Each fight gives up to 120 AniiPoints, in two halves: up to 60 for your part, and up to 60 for the kill.",
-        "Your part is your damage, break or support, whichever earns you the most, compared with everyone's on that fight: (100 × yours ÷ the best, or your Parse, whichever is higher, plus 20 × yours ÷ the best), halved.",
+        "Your part compares both your damage and your role's work (break, or healing) with everyone's on that fight. Each scores 100 × yours ÷ the best, or the share of players you beat, whichever is higher, plus 20 × yours ÷ the best. Your stronger one counts for 75%, the other for 25%, and the result is halved.",
         "The kill is the team's: 30 for killing the boss, plus up to 30 for speed (30 × the fastest kill there ÷ yours). Everyone in the team gets it, so a good team that works together climbs together. No kill earns none of these 60.",
         "Your AniiPoints from every fight of the season are added up, and the middle fight counts double, as its stars do. Being near the top on more fights is what climbs the ladder.",
         "A fight you didn't play gives no AniiPoints. Your average Parse is shown next to your AniiPoints, but you're ranked by AniiPoints.",
       ],
       table: {
         columns: ["Your part", "The kill", "AniiPoints"],
-        rows: [["The best there", "The fastest", "120"], ["The best there", "Twice as long as the fastest", "105"], ["Half the best, low Parse", "The fastest", "90"], ["The best there", "No kill", "60"]],
+        rows: [["The best at both", "The fastest", "120"], ["The best at one, none of the other", "The fastest", "105"], ["The best at both", "Twice as long as the fastest", "105"], ["The best at both", "No kill", "60"]],
       },
     },
     {
       id: "roles",
-      title: "Damage, break and support",
+      title: "Damage, breakers and supports",
       basis: "planned",
       paragraphs: [
-        "Damage is your Avg DPS, and break is your BREAK per second.",
-        "Support counts when all four of your Aniimo are Support, Healer or Regen. The game's results don't show who boosted whom, so you're measured by the damage your teammates dealt together or, with a Healer in your team, by your Healing per second.",
+        "Damage is your Avg DPS, and break is your BREAK per second. A breaker is compared on both.",
+        "You count as a support when all four of your Aniimo are Support, Healer or Regen. The game counts the damage you boost as your teammates' damage, so your damage can be your whole team's. With a Healer in your team, your Healing per second can count in place of your break.",
         "A run you gave up on within a minute counts for damage only.",
       ],
     },
