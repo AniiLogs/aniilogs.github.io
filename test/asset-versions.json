@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.14-menu-trust",
-    "sha256": "c65e42df495df7830425f5d2b6262423dcaf5904eb4ac270ed7c62cae9e27904"
+    "tag": "0.14.15-role-points",
+    "sha256": "dfd3b583151fb3e380eba8a2cc5daaa3d4bd5957b9d461bf67bac5166090f9c3"
   },
   "buff-info.css": {
     "tag": "0.1.0",
@@ -128,8 +128,8 @@
     "sha256": "68d7083a9b671a5621e47e4e0972d229ef8162960bdea6fbbefa3e239f21b1c2"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.3-aniipoints",
-    "sha256": "753eb68333e8ffeebff18a0200e39d1edc3340b0f43cd4fdef760bf93b1afc6b"
+    "tag": "0.2.4-role-points",
+    "sha256": "b208627221522097189ba32ebe2bd11e90085240ae48eecb2d5ed803a123f091"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",
@@ -140,8 +140,8 @@
     "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.63-aniipoints",
-    "sha256": "1d20f2da8f6471b91f43169fb42d40489c4e8f54d82b47d696f390bde9504470"
+    "tag": "0.3.64-role-points",
+    "sha256": "8a4e7ad9f8a1a18ea709f2d1aad18101c6908657dbc7a750efa9023124161904"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

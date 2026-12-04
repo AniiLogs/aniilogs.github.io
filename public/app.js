@@ -496,6 +496,14 @@ async function renderRating({ publicId = null } = {}) {
       ...entry.mains.slice(0, 6).flatMap((main, index) => [index ? ", " : "", element("b", "", main.name), ` ${one(main.points)}`]));
     nodes.push(mains);
   }
+  if (entry.break) {                                           // their place on the Break ranking, next to the Damage one above
+    const line = element("p", "profile-rating-mains");
+    const link = element("a", "", "Break");
+    link.href = `${title.href}&role=break`;
+    link.title = "Open the Break AniiPoints (BREAK per second)";
+    line.append(link, ": ", element("b", "", one(entry.break.points)), ` · #${entry.break.rank} of ${entry.break.players}`);
+    nodes.push(line);
+  }
   const list = element("ul", "profile-rating-fights");
   for (const fight of entry.fights || []) {
     const item = element("li");

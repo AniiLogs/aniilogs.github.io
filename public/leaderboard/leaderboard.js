@@ -233,6 +233,7 @@
     state.viewOrder = state.viewBoss && ["asc", "desc", "submitted", "submitted_asc"].includes(state.order) ? state.order : "";
     state.season = params.get("season") || ""; state.split = params.get("split") || "";
     state.ladderView = params.get("view") === "points" ? "points" : "";           // the Season Ladder: game score or Points
+    state.pointsRole = params.get("role") === "break" ? "break" : "";                // AniiPoints: Damage or Break
     state.teamMetric = params.get("metric") === "execution" ? "execution" : "speed";
     state.rows = ["teams", "players"].includes(params.get("rows")) ? params.get("rows") : storedRows();
     state.players = ["1", "2", "3", "4"].includes(params.get("players")) ? params.get("players") : "";   // the Party filter
@@ -277,6 +278,7 @@
       if (state.players) params.set("players", state.players);
       if (state.aniimoSort === "points" && state.season) params.set("season", state.season);
       if (state.aniimoSort === "points" && state.split) params.set("split", state.split);
+      if (state.aniimoSort === "points" && state.pointsRole) params.set("role", state.pointsRole);
       return params;
     }
     if (board().custom === "teams") {
@@ -289,6 +291,7 @@
       if (state.season) params.set("season", state.season);
       if (state.split) params.set("split", state.split);
       if (state.ladderView) params.set("view", state.ladderView);
+      if (state.ladderView && state.pointsRole) params.set("role", state.pointsRole);
       if (state.rank !== "score") params.set("rank", state.rank);
       if (state.rankOrder) params.set("order", state.rankOrder);
       return params;
@@ -1477,6 +1480,7 @@
       ask.set("split", state.split || "all");
       if (state.ladderView === "points") {
         if (state.split === "all" || !state.split) ask.delete("split");
+        if (state.pointsRole) ask.set("role", state.pointsRole);
         const response = await apiFetch(`/leaderboard/interlink/points?${ask}`);
         if (requestId !== state.requestId) return;
         if (!response.ok) { failed(); return; }
@@ -1552,6 +1556,16 @@
       el("button", { type: "button", class: state.ladderView === "points" ? "is-on" : null, "aria-pressed": String(state.ladderView === "points"),
         title: "AniiPoints and Parses (work in progress)", onclick: () => go("points") }, "AniiPoints", el("span", { class: "lb-wip", text: "WIP" })));
   }
+  // What the AniiPoints compare: Avg DPS, or BREAK per second (the owner, 4 Dec)
+  function roleSwitch() {
+    const go = (role) => { if (state.pointsRole === role) return; state.push = true; state.pointsRole = role; void loadEntries(); };
+    const button = (role, text, title) => el("button", { type: "button", class: state.pointsRole === role ? "is-on" : null,
+      "aria-pressed": String(state.pointsRole === role), title, text, onclick: () => go(role) });
+    return el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Role" }, el("span", { text: "Role" }),
+      button("", "Damage", "AniiPoints from Avg DPS"), button("break", "Break", "AniiPoints from BREAK per second"));
+  }
+  const roleFigure = (fight) => (fight.breakPerS != null ? `${number(fight.breakPerS)} BREAK per second` : `Avg DPS ${number(fight.avgDps)}`);
+  const roleBasis = (data) => (data.role === "break" ? "BREAK per second" : "Avg DPS");
   // The split picker the Points views share (a season's splits, or the whole season)
   function pointsSplitPick(data) {
     const pick = el("select", { "aria-label": "Season or split", onchange: (event) => {
@@ -1612,10 +1626,10 @@
   function renderSeasonPoints(data) {
     showStack();
     els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar" }, pointsSplitPick(data), ladderViewSwitch(), updatedLine(data.updatedAt)),
-      pointsRules(`On each fight your best run is compared with everyone's best there (same boss, week and team size): the best gets 120 points, and your Parse is the share of the others you beat. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
+      el("div", { class: "lb-subbar" }, pointsSplitPick(data), ladderViewSwitch(), roleSwitch(), updatedLine(data.updatedAt)),
+      pointsRules(`On each fight your best run by ${roleBasis(data)} is compared with everyone's best there (same boss, week and team size): the best gets 120 points, and your Parse is the share of the others you beat. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
     const most = (entry) => entry.mains?.[0] ? `best Aniimo ${entry.mains[0].name}` : "";
-    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: (fight) => `Avg DPS ${number(fight.avgDps)}`,
+    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: roleFigure,
       empty: "No Interlink runs in this split yet.", extra: { line: most } });
     els.summary.textContent = `${number(count)} player${count === 1 ? "" : "s"} · AniiPoints (WIP)`;
   }
@@ -1626,10 +1640,10 @@
       el("div", { class: "lb-subbar lb-aniimo-bar" },
         el("button", { type: "button", class: "lb-aniimo-back", text: "← All Aniimo", onclick: () => picker.go("") }),
         el("label", { class: "lb-split lb-aniimo-pick" }, aniimoIcon(data.aniimo?.name, data.aniimo?.icon, "lb-aniimo-icon is-big"), el("span", { text: "Aniimo" }), picker.pick),
-        pointsSplitPick(data), filters.rankSwitch, updatedLine(data.updatedAt)),
-      pointsRules(`Only runs where ${data.aniimo?.name || "this Aniimo"} was the player's main (their lead on the Party screen), compared with each other: the best with it on a fight gets 120 AniiPoints. AniiPoints add up over the season's fights.`));
+        pointsSplitPick(data), filters.rankSwitch, roleSwitch(), updatedLine(data.updatedAt)),
+      pointsRules(`Only runs where ${data.aniimo?.name || "this Aniimo"} was the player's main (their lead on the Party screen), compared with each other by ${roleBasis(data)}: the best with it on a fight gets 120 AniiPoints. AniiPoints add up over the season's fights.`));
     picker.ready();
-    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: (fight) => `Avg DPS ${number(fight.avgDps)}`,
+    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: roleFigure,
       empty: "No runs with this Aniimo as main in this split yet." });
     els.summary.textContent = `${data.aniimo?.name || "Aniimo"} · ${number(count)} player${count === 1 ? "" : "s"} · AniiPoints (WIP)`;
   }
@@ -1694,6 +1708,7 @@
       if (state.players) points.set("party", state.players);
       if (state.server) points.set("server", state.server);
       if (state.unlinked) points.set("unlinked", "1");
+      if (state.pointsRole) points.set("role", state.pointsRole);
       const response = await apiFetch(`/leaderboard/interlink/points?${points}`);
       if (requestId !== state.requestId) return;
       if (!response.ok) { failed(); return; }

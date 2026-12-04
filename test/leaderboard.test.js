@@ -5196,6 +5196,17 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   const celestisPoints = await points("season=1&unlinked=1&aniimo=celestis");
   assert.deepEqual(celestisPoints.aniimo, { name: "Celestis", icon: "assets/celestis.png" });
   assert.deepEqual(celestisPoints.standings.map((p) => [p.player, p.avgParse, p.played]), [["Friend", 100, 2]]);
+  // ?role=break: BREAK per second in place of Avg DPS, its own ranking. Friend breaks more, so they lead it: on Omega
+  // Infergon 540000 / 180 s = 3000; a run given up on within a minute isn't scored
+  const setBreak = (id, mine, friend) => env.DB.prepare(`UPDATE leaderboard_submissions SET players_json =
+    json_set(players_json, '$[0].breakValue', ?, '$[1].breakValue', ?) WHERE client_run_id = ?`).bind(mine, friend, id).run();
+  await setBreak("a1", 180000, 540000);
+  const breakers = await points("season=1&unlinked=1&role=break");
+  assert.equal(breakers.role, "break");
+  assert.deepEqual(breakers.standings.map((p) => [p.rank, p.player, p.fights.length, p.fights[0].breakPerS]), [[1, "Friend", 1, 3000], [2, "DevOne", 1, 1000]]);
+  assert.deepEqual((await points("season=1&unlinked=1")).standings.map((p) => [p.player, p.break.rank, p.break.players]), [["DevOne", 2, 2], ["Friend", 1, 2]]);
+  await env.DB.prepare("UPDATE leaderboard_submissions SET cleared = 0, clear_time_s = 18 WHERE client_run_id = 'a1'").run();
+  assert.deepEqual((await points("season=1&unlinked=1&role=break&fresh=1")).standings, []);
   // a team size with no runs, and a season with none: nobody
   assert.deepEqual((await points("season=1&party=4")).standings, []);
   assert.deepEqual((await points("season=0")).standings, []);
