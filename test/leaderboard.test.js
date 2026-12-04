@@ -5196,6 +5196,13 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   const celestisPoints = await points("season=1&unlinked=1&aniimo=celestis");
   assert.deepEqual(celestisPoints.aniimo, { name: "Celestis", icon: "assets/celestis.png" });
   assert.deepEqual(celestisPoints.standings.map((p) => [p.player, p.avgParse, p.played]), [["Friend", 100, 2]]);
+  // the result screen's Best Support title makes a support (their damage is the team's), unless its count is tiny
+  const titled = async (value) => {
+    await env.DB.prepare("UPDATE leaderboard_submissions SET players_json = json_set(players_json, '$[1].stat', 'Most Support Provided', '$[1].value', ?) WHERE client_run_id = 'a1'").bind(value).run();
+    const friend = (await points("season=1&unlinked=1")).standings.find((p) => p.player === "Friend");
+    return friend.fights.flatMap((f) => f.parts.map((part) => part.measure)).includes("teamDps");
+  };
+  assert.deepEqual([await titled(1), await titled(12)], [false, true]);
   // a team size with no runs, and a season with none: nobody
   assert.deepEqual((await points("season=1&party=4")).standings, []);
   assert.deepEqual((await points("season=0")).standings, []);

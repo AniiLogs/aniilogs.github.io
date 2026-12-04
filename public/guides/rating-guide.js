@@ -59,7 +59,7 @@
       basis: "planned",
       paragraphs: [
         "Damage is your Avg DPS, and break is your BREAK per second. A breaker is compared on both.",
-        "You count as a support when all four of your Aniimo are Support, Healer or Regen. The game counts the damage you boost as your teammates' damage, so your damage can be your whole team's. With a Healer in your team, your Healing per second can count in place of your break.",
+        "You count as a support when all four of your Aniimo are Support, Healer or Regen, or when the result screen gives you the Best Support title with at least 5 support. The game counts the damage you boost as your teammates' damage, so your damage can be your whole team's. With a Healer in your team, your Healing per second can count in place of your break.",
         "A run you gave up on within a minute counts for damage only.",
       ],
     },

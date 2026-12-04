@@ -7904,18 +7904,24 @@ const byWeekThenSlot = (a, b) => a.week.start - b.week.start || a.slot - b.slot;
 // Without ?aniimo: every player's points (their part in each fight, and the team's kill), ranked, with their
 // average Parse and their points with each Aniimo they used. With ?aniimo=: that Aniimo's own field.
 // One ranking for every role (combinedPoints; the owner, 4 Dec): every run is compared on damage and on its work.
-//   - damage: the player's Avg DPS. Battle Data counts a boost as the boosted player's damage, so for a support (all four of
-//     their Aniimo Support, Healer or Regen, the game's classes; a damage player's team usually has three) the whole team's.
+//   - damage: the player's Avg DPS. Battle Data counts a boost as the boosted player's damage, so for a support the whole team's.
+//     A support: all four of their Aniimo Support, Healer or Regen (the game's classes; a damage player's team usually has
+//     three), or the result screen's Best Support title with a real count. The game shows each player one title, Best
+//     Support only when they earned no other, so few supports have it, and a count of 1 or 2 may be anyone.
 //   - work: BREAK per second, or a support's Healing per second with a Healer in the team.
 // Every run sets the mark for the support measures; only a support's own scores on them.
 const SUPPORT_CLASSES = new Set(["SUPPORT", "HEALER", "REGEN"]);
+const SUPPORT_TITLE = "Most Support Provided";
+const SUPPORT_TITLE_MIN = 5;
 const ROLE_MIN_TIME_S = 60;                                    // a run given up on sooner is only its opening burst
 function roleMeasures(row, { species, seatOf, fold }) {
   const time = Number(row.timeS);
   const worked = time > 0 && (Number.isFinite(row.killTimeS) || time >= ROLE_MIN_TIME_S);
   const perSecond = (value) => (worked ? Math.round(Number(value) / time) || 0 : 0);
   const classes = (seatOf(row)?.team || []).map((one) => String(species.get(fold(one?.aniimo))?.role || "").toUpperCase());
-  const support = classes.length === 4 && classes.every((one) => SUPPORT_CLASSES.has(one));
+  const cards = (parseJsonColumn(row.playersJson) || []).filter((card) => Number(card?.avgDps) === Number(row.avgDps));
+  const titled = cards.length === 1 && cards[0].stat === SUPPORT_TITLE && Number(cards[0].value) >= SUPPORT_TITLE_MIN;
+  const support = titled || (classes.length === 4 && classes.every((one) => SUPPORT_CLASSES.has(one)));
   return [
     { part: "damage", measure: "avgDps", value: Number(row.avgDps) },
     { part: "damage", measure: "teamDps", value: worked ? Number(row.teamDps) : 0, scored: support },
