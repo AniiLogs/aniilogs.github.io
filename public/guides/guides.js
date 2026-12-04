@@ -39,6 +39,29 @@
     }
   }
 
+  // Guides for developers only (Developer Mode): the API serves them to nobody else, so nothing of them is in this site's
+  // files. Null for everyone else.
+  const DEVELOPER_GUIDES = ["formulas"];
+  async function loadDeveloperGuides() {
+    let token = "";
+    try {
+      // only asked for with Developer Mode on (the API checks it again)
+      const preferences = JSON.parse(window.localStorage.getItem("aniilogs:explorer:preferences:v1") || "{}");
+      if (preferences.developerMode === true) token = String(window.localStorage.getItem("aniilogs:auth:session:v1") || "");
+    } catch { /* signed out */ }
+    const api = String(config.apiUrl || config.shareApiUrl || "").replace(/\/+$/u, "");
+    if (!token || !api) return [];
+    const loaded = await Promise.all(DEVELOPER_GUIDES.map(async (id) => {
+      try {
+        const response = await fetch(`${api}/dev-content/guides/${id}.json`, { credentials: "omit", headers: { authorization: `Bearer ${token}` } });
+        return response.ok ? await response.json() : null;
+      } catch {
+        return null;
+      }
+    }));
+    return loaded.filter((guide) => guide?.id && guide.sections?.length);
+  }
+
   function guideHref(id) {
     return `/guides/?guide=${encodeURIComponent(id)}`;
   }
@@ -76,16 +99,19 @@
     title.textContent = "Guides";
     lead.textContent = "Guides by AniiLogs and by sargeeva.";
     document.title = "Aniimo Guides · AniiLogs";
-    const own = guides.map((guide) => {
-      const card = el("a", "guides-card");
-      card.href = guideHref(guide.id);
+    const card = (guide) => {
+      const node = el("a", "guides-card");
+      node.href = guideHref(guide.id);
       const heading = el("h2", "", guide.title);
       // A guide to something not built yet (rating-guide.js) says so on its card and its page.
       if (guide.wip) heading.append(" ", el("span", "guides-wip", "WIP"));
-      card.append(heading, el("p", "", guide.summary || ""));
-      return card;
-    });
+      node.append(heading, el("p", "", guide.summary || ""));
+      return node;
+    };
+    const own = guides.filter((guide) => !guide.dev).map(card);
+    const developers = guides.filter((guide) => guide.dev).map(card);
     const groups = [group("AniiLogs", "How Aniimo works under the hood, read from the game's own files, and how the AniiLogs boards rank runs. Each section says how sure it is.", own)];
+    if (developers.length) groups.push(group("Developer Mode", "Only developers see these.", developers));
     const linked = window.AniilogsLinkedGuides;
     if (linked && Array.isArray(linked.guides)) {
       const now = Date.now();
@@ -114,12 +140,19 @@
   }
 
   async function start() {
-    const guides = Array.isArray(window.AniilogsGuides) ? window.AniilogsGuides : [];
+    const guides = Array.isArray(window.AniilogsGuides) ? [...window.AniilogsGuides] : [];
     const id = new URLSearchParams(window.location.search).get("guide");
-    const guide = guides.find((item) => item.id === id);
+    let guide = guides.find((item) => item.id === id);
     if (!guide || !window.AniilogsGuidePage) {
       renderList(guides);
-      return;
+      const developers = await loadDeveloperGuides();
+      if (!developers.length) return;
+      guides.push(...developers);
+      guide = developers.find((item) => item.id === id);
+      if (!guide || !window.AniilogsGuidePage) {
+        renderList(guides);
+        return;
+      }
     }
     renderGuide(guide, null);
     // Re-render with the Aniimo links once the Aniilog arrives, keeping the reader's place.
