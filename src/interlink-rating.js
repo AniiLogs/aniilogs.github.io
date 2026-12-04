@@ -12,6 +12,7 @@
 //     Aniimo come from comparing their runs with that Aniimo against everyone else's with it.
 //   - teams (developer only until Aniimo has guilds): Speed and Execution points for the same players
 //     together; Speed from the kill time, Execution from the whole team's damage taken (Aniimo shows no deaths).
+//   - a run may be measured more than one way (measure): each is its own field, and the best entry counts.
 // Pure: no database. src/index.js gathers the runs and leaves out flagged runs and left-out fights.
 export const MIDDLE_WEIGHT = 2;
 export const BEST_POINTS = 120;
@@ -53,7 +54,7 @@ export function seasonPoints(runs, { higherWins = true, key = () => "" } = {}) {
     const value = Number(run.value);
     if (!run.who || !(value > 0)) continue;
     const fight = `${run.cycle}|${run.bossId}`;
-    const field = `${fight}|${run.bracket ?? 0}|${key(run)}`;
+    const field = `${fight}|${run.bracket ?? 0}|${key(run)}|${run.measure ?? ""}`;
     const id = `${run.who}\u0000${field}`;
     const held = best.get(id);
     if (!held || (higherWins ? value > held.value : value < held.value)) {

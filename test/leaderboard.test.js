@@ -5090,7 +5090,7 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   // the Aniimo names come from the content release's link index (aniimoIndexOf): a fake one, kept as R2 keeps it
   const index = { forms: [
     { id: "1001100", name: "Emberpup", basic: true, icon: "assets/emberpup.png" },
-    { id: "1002100", name: "Celestis", basic: true, icon: "assets/celestis.png" },
+    { id: "1002100", name: "Celestis", basic: true, role: "SUPPORT", icon: "assets/celestis.png" },
     { id: "1003100", name: "Chirpi", basic: true, icon: "" },
   ] };
   const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
@@ -5204,10 +5204,12 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   const breakers = await points("season=1&unlinked=1&role=break");
   assert.equal(breakers.role, "break");
   assert.deepEqual(breakers.standings.map((p) => [p.rank, p.player, p.fights.length, p.fights[0].breakPerS]), [[1, "Friend", 1, 3000], [2, "DevOne", 1, 1000]]);
-  assert.deepEqual((await points("season=1&unlinked=1")).standings.map((p) => [p.player, p.roles.break.rank, p.roles.break.players, p.roles.heal]), [["DevOne", 2, 2, undefined], ["Friend", 1, 2, undefined]]);
-  // ?role=heal: Healing per second; a player who healed nothing isn't on it
-  await env.DB.prepare("UPDATE leaderboard_submissions SET players_json = json_set(players_json, '$[0].heal', 90000, '$[1].heal', 0) WHERE client_run_id = 'a1'").run();
-  assert.deepEqual((await points("season=1&unlinked=1&role=heal")).standings.map((p) => [p.player, p.fights[0].healPerS]), [["DevOne", 500]]);
+  assert.deepEqual((await points("season=1&unlinked=1")).standings.map((p) => [p.player, p.roles.break.rank, p.roles.break.players, p.roles.support]), [["DevOne", 2, 2, undefined], ["Friend", 1, 2, undefined]]);
+  // ?role=support: only a player whose four Aniimo are all Support, Healer or Regen, by what their teammates dealt
+  await env.DB.prepare(`UPDATE leaderboard_submissions SET extra_json = json_set(extra_json, '$.lineup[1].team',
+    json('[{"aniimo":"Celestis"},{"aniimo":"Celestis"},{"aniimo":"Celestis"},{"aniimo":"Celestis"}]')) WHERE client_run_id = 'a1'`).run();
+  const supports = await points("season=1&unlinked=1&role=support");
+  assert.deepEqual(supports.standings.map((p) => [p.player, p.fights.length, p.fights[0].matesDps]), [["Friend", 1, 19000]]);
   await env.DB.prepare("UPDATE leaderboard_submissions SET cleared = 0, clear_time_s = 18 WHERE client_run_id = 'a1'").run();
   assert.deepEqual((await points("season=1&unlinked=1&role=break&fresh=1")).standings, []);
   // a team size with no runs, and a season with none: nobody

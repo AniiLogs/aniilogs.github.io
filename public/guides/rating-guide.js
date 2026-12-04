@@ -53,12 +53,12 @@
     },
     {
       id: "roles",
-      title: "Damage, Break and Healing: three rankings",
+      title: "Damage, Break and Support: three rankings",
       basis: "planned",
       paragraphs: [
-        "Damage, Break and Healing each have their own AniiPoints, so breakers and healers aren't measured on damage. Switch Role and the same rules apply, with your BREAK or Healing per second in place of your Avg DPS. The three are never added together.",
-        "It's per second so that a long fight doesn't win just by lasting longer. A run you didn't clear counts for Break and Healing only if it lasted at least a minute.",
-        "Healing isn't the same as Support. Boosting your team's damage and regen are support too, and the game's results don't show who did them, so there is no Support ranking.",
+        "Damage, Break and Support each have their own AniiPoints, so breakers and supports aren't measured on damage. Switch Role to see each one. The three are never added together.",
+        "Break works like Damage, with your BREAK per second in place of your Avg DPS. A run you didn't clear counts for Break and Support only if it lasted at least a minute.",
+        "A run counts for Support when all four of your Aniimo are Support, Healer or Regen. The game's results don't show who boosted whom, so you're measured by the damage your teammates dealt together. With a Healer in your team, your Healing per second can count instead, whichever earns you more. Both are compared with everyone on that fight.",
       ],
     },
     {

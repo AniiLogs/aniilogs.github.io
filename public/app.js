@@ -496,13 +496,13 @@ async function renderRating({ publicId = null } = {}) {
       ...entry.mains.slice(0, 6).flatMap((main, index) => [index ? ", " : "", element("b", "", main.name), ` ${one(main.points)}`]));
     nodes.push(mains);
   }
-  for (const [role, name, basis] of [["break", "Break", "BREAK"], ["heal", "Healing", "Healing"]]) {   // their places on the other rankings
+  for (const [role, name] of [["break", "Break"], ["support", "Support"]]) {   // their places on the other rankings
     const standing = entry.roles?.[role];
     if (!standing) continue;
     const line = element("p", "profile-rating-mains");
     const link = element("a", "", name);
     link.href = `${title.href}&role=${role}`;
-    link.title = `Open the ${name} AniiPoints (${basis} per second)`;
+    link.title = `Open the ${name} AniiPoints`;
     line.append(link, ": ", element("b", "", one(standing.points)), ` · #${standing.rank} of ${standing.players}`);
     nodes.push(line);
   }
