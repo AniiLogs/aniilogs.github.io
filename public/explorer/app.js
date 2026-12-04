@@ -6492,7 +6492,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
       name.textContent = displayed.name || "Ability";
       heading.append(name);
       // What the game text leaves out (damage-guide.js "i" notes, matched to this form).
-      const note = abilityExplanation(title === "Traits" ? "trait" : "skill", displayed.trait_id || displayed.skill_id || ability.trait_id || ability.skill_id);
+      const note = abilityExplanation(title === "Traits" ? "trait" : "skill", displayed.trait_id || displayed.skill_id || ability.trait_id || ability.skill_id || ability.ultimate_id);
       if (note?.text) heading.append(afpInfo(note.text));
       if (displayed.core) {
         const coreBadge = document.createElement("span");

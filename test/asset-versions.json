@@ -44,8 +44,8 @@
     "sha256": "5303082422265966d336181165e54b41287de348f430cb674aa3ab8cc77517de"
   },
   "explorer/app.js": {
-    "tag": "0.20.66-support-json",
-    "sha256": "8acf181bc11cda0b4397571436305c9e8e031d16e04fa298a1a1e513ab980193"
+    "tag": "0.20.67-support-json",
+    "sha256": "6e1851d84fa80f68f1ca4abab25c7cb3d87069d3dd1068a9c08c6f542eb22a47"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced",
