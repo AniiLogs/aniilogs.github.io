@@ -3,10 +3,47 @@
   "use strict";
 
   // Skill tags: the game's own labels on a combat skill or Ultimate (Control, Pound, Abnormal Status, REGEN...),
-  // which the release data carries as `combat.types`. Nothing here is hand-made: a tag exists only if some skill
-  // in the data has it. The Aniilog filter uses this to list every Aniimo with a skill that has the chosen tags.
+  // which the release data carries as `combat.types`. A tag exists only if some skill in the data has it. Two tags are
+  // the site's own (the owner, 4 Dec): who a skill's support reaches (SUPPORT_REACH), added to the data as it loads. The Aniilog filter uses this to list every Aniimo with a skill that has the chosen tags.
 
   const key = (value) => String(value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+  // Who a skill's heal, shield, boost or cleanse reaches, and what its description gets wrong: support-skills.json, the one
+  // file to edit when a skill changes. Skills that only help the one using them, or that couldn't be told apart, aren't in it.
+  const REACH = Object.freeze({
+    team: { label: "Full Team Support", note: "Helps your teammates' Aniimo too (some only nearby)." },
+    party: { label: "Own Party Support", note: "Helps only your own Aniimo, not your teammates'." },
+  });
+  const support = new Map();
+  function setSupport(file) {
+    support.clear();
+    for (const skill of file?.skills || []) if (REACH[skill?.reach]) support.set(String(skill.id), skill);
+  }
+  // Loaded once; without it the skills just have no such tags.
+  const ready = typeof fetch === "function"
+    ? fetch("/explorer/support-skills.json").then((response) => (response.ok ? response.json() : null)).then(setSupport).catch(() => {})
+    : Promise.resolve();
+
+  // Adds those tags to skills as either data file lists them: the Aniilog's (combat.types) or the Team Builder's (tags).
+  function addSupportTags(skills) {
+    for (const skill of skills || []) {
+      const label = REACH[support.get(String(skill?.skill_id ?? skill?.ultimate_id ?? skill?.id ?? ""))?.reach]?.label;
+      if (!label) continue;
+      for (const tags of [skill.combat?.types, skill.upgrade?.combat?.types, skill.tags, skill.upgrade?.tags]) {
+        if (Array.isArray(tags) && !tags.includes(label)) tags.push(label);
+      }
+    }
+  }
+
+  // What one of those two tags means, or "" for the game's own.
+  function note(label) {
+    return Object.values(REACH).find((item) => item.label === label)?.note || "";
+  }
+
+  // What a skill's description gets wrong, or "".
+  function misleading(id) {
+    return support.get(String(id))?.misleading || "";
+  }
 
   // An Aniimo's tagged abilities: combat skills, then Ultimates.
   function abilities(entry) {
@@ -53,5 +90,5 @@
     return ![...(tagIds || [])].length || matchingSkills(entry, tagIds, mode).length > 0;
   }
 
-  window.AniilogsSkillTags = Object.freeze({ key, abilities, tagsOf, options, matchingSkills, matches });
+  window.AniilogsSkillTags = Object.freeze({ key, abilities, tagsOf, options, matchingSkills, matches, ready, setSupport, addSupportTags, note, misleading });
 })();

@@ -584,6 +584,7 @@
         if (!teamPayload?.forms || !teamPayload?.buffs) throw new Error("Team Builder data has an invalid format.");
         aniilog = aniilogPayload;
         data = teamPayload;
+        Object.values(data?.forms || {}).forEach((form) => window.AniilogsSkillTags?.addSupportTags(form.skills));
         loadError = "";
       }).catch((error) => {
         loadPromise = null;

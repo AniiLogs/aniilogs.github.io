@@ -4287,6 +4287,8 @@ function ensureAniilogData() {
         ];
       }
       window.AniipediaI18n.registerDisplay(payload.localizations);
+      await window.AniilogsSkillTags.ready;
+      (payload.entries || []).forEach((entry) => window.AniilogsSkillTags.addSupportTags(window.AniilogsSkillTags.abilities(entry)));
       state.aniilogData = payload;
       state.aniilogRarityManifest = rarityManifest;
       state.aniilogArtworkManifest = artworkCandidate?.schema === "aniilogs.private.petmanual-artwork-manifest.v1"
@@ -6490,7 +6492,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
       name.textContent = displayed.name || "Ability";
       heading.append(name);
       // What the game text leaves out (damage-guide.js "i" notes, matched to this form).
-      const note = abilityExplanation(title === "Traits" ? "trait" : "skill", displayed.trait_id || displayed.skill_id || ability.trait_id || ability.skill_id);
+      const note = abilityExplanation(title === "Traits" ? "trait" : "skill", displayed.trait_id || displayed.skill_id || ability.trait_id || ability.skill_id || ability.ultimate_id);
       if (note?.text) heading.append(afpInfo(note.text));
       if (displayed.core) {
         const coreBadge = document.createElement("span");
@@ -6529,7 +6531,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           badge.className = `catalog-ability-badge catalog-ability-badge--${type}`;
           if (type === "type") {
             badge.type = "button";
-            badge.title = `Show every Aniimo with a ${label} skill`;
+            badge.title = [window.AniilogsSkillTags.note(label), `Show every Aniimo with a ${label} skill`].filter(Boolean).join(" ");
             badge.addEventListener("click", () => showAniimoWithSkillTag(label));
           }
           if (color) badge.style.setProperty("--catalog-ability-element-color", color);
