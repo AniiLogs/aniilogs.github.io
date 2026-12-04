@@ -993,6 +993,69 @@ test("a Holo-Battle Sim run's fights: up to 40 pictures and 6 logs with an updat
   assert.equal((await listOf(SESSIONS.user)).simRoute, undefined);
 });
 
+test("the clips of a run's fight: staff only, gone with the run; from CLIPS_REQUIRED_FROM a new run counts once its first clip is here", async () => {
+  const EVIDENCE = evidenceStore();
+  const { env, sqlite } = await setup({ EVIDENCE, LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev });
+  const token = await namedToken(env, SESSIONS.user);
+  const run = (id) => ({ kind: "sim_run", clientRunId: id, trial: "Training of Fire", difficulty: "Hard", clearTimeS: 400, cleared: true, partySize: 1 });
+  const send = async (id) => (await (await call(env, "/api/leaderboard/submissions", { token, method: "POST", body: run(id) })).json()).submissionId;
+  const mp4 = (size = 30000, head = "ftyp") => { const bytes = new Uint8Array(size); bytes.set([...head].map((c) => c.charCodeAt(0)), 4); return new Blob([bytes], { type: "video/mp4" }); };
+  const clip = async (id, n = 1, file = mp4(), extra = {}) => {
+    const form = new FormData();
+    form.set("submission", JSON.stringify({ kind: "sim_run", clientRunId: id, n, of: 2, at: 1796800000.4, t: 12.2, ...extra }));
+    if (file) form.set("clip", file, "clip.mp4");
+    return call(env, "/api/leaderboard/submissions/clips", { token, method: "POST", form });
+  };
+  const status = (id) => { const row = sqlite.prepare("SELECT status, extra_json AS e FROM leaderboard_submissions WHERE submission_id = ?").get(id); return [row.status, JSON.parse(row.e || "{}").autoHidden]; };
+  const listed = async (id, session) => (await call(env, `/api/leaderboard/submissions/${id}/evidence?shot=list`, { session })).json();
+
+  // before the date (or without one): a run counts without a clip, and still takes them
+  const before = await send("before");
+  assert.deepEqual(status(before), ["visible", undefined]);
+  assert.equal((await clip("before")).status, 200);
+  assert.equal((await clip("before", 2)).status, 200);
+  assert.deepEqual((await listed(before, SESSIONS.dev)).clips, [{ n: 1, at: 1796800000, t: 12 }, { n: 2, at: 1796800000, t: 12 }]);
+  // staff watch them; anyone else, the sender too, isn't told there are any
+  const film = await call(env, `/api/leaderboard/submissions/${before}/evidence?shot=clip1`, { session: SESSIONS.dev });
+  assert.deepEqual([film.status, film.headers.get("content-type"), film.headers.get("cache-control")], [200, "video/mp4", "private, no-store"]);
+  for (const session of [SESSIONS.user, SESSIONS.dev2, undefined]) {
+    assert.equal((await listed(before, session)).clips, undefined);
+    assert.equal((await call(env, `/api/leaderboard/submissions/${before}/evidence?shot=clip1`, { session })).status, 404);
+  }
+  // what isn't a clip of a run
+  assert.equal((await clip("before", 7)).status, 400);
+  assert.equal((await clip("before", 1, mp4(30000, "nope"))).status, 400);
+  assert.equal((await clip("before", 1, mp4(500))).status, 400);
+  assert.equal((await clip("before", 1, null)).status, 400);
+  assert.equal((await clip("no-such-run")).status, 404);
+  assert.equal((await call(env, "/api/leaderboard/submissions/clips", { method: "POST", form: new FormData() })).status, 401);
+
+  // from the date: a new run waits for its clip (a re-send changes nothing), then counts; the earlier ones are untouched
+  env.CLIPS_REQUIRED_FROM = String(Math.floor(Date.now() / 1000) - 10);
+  const waits = await send("waits");
+  assert.deepEqual(status(waits), ["hidden", "clip"]);
+  await send("waits");
+  assert.deepEqual(status(waits), ["hidden", "clip"]);
+  await send("before");
+  assert.deepEqual(status(before), ["visible", undefined]);
+  assert.equal((await clip("waits")).status, 200);
+  assert.deepEqual(status(waits), ["visible", undefined]);
+  // one staff hid stays hidden
+  const hidden = await send("hidden");
+  sqlite.prepare("UPDATE leaderboard_submissions SET moderation_json = '{}' WHERE submission_id = ?").run(hidden);
+  await clip("hidden");
+  assert.equal(status(hidden)[0], "hidden");
+  // a date still to come holds nothing
+  env.CLIPS_REQUIRED_FROM = String(Math.floor(Date.now() / 1000) + 86400);
+  assert.deepEqual(status(await send("early")), ["visible", undefined]);
+
+  // a clip goes after 7 days, with the next send
+  sqlite.prepare("UPDATE run_clips SET created_at = created_at - 8 * 86400 WHERE submission_id = ?").run(before);
+  await send("later");
+  assert.equal([...EVIDENCE.objects.keys()].filter((key) => key.includes(`${before}-clip`)).length, 0);
+  assert.equal([...EVIDENCE.objects.keys()].filter((key) => key.includes(`${waits}-clip`)).length, 1);
+});
+
 test("request size: only a Holo-Battle Sim run may be bigger than Interlink's limit", async () => {
   const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
   const token = await namedToken(env, SESSIONS.user);

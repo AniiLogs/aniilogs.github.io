@@ -210,7 +210,7 @@ export function simLevelsLogLine(levels) {
 }
 
 // simRoute(stages, names) -> the run level by level, for the viewer's pictures:
-//   { of, levels: [{ n, s? }], fights: [{ n, level?, name?, s, damage, defeated, breaks }] }
+//   { of, levels: [{ n, s? }], fights: [{ n, level?, name?, from, s, damage, defeated, breaks }] } (from: when it started, unix seconds)
 // levels: 1..of, s the seconds spent on it (left out when its counter wasn't read). fights: in the record's order (n as
 // the app numbers them in extra.fightShots), level the one it started on. A fight's t is its end, so it started s
 // earlier; the last level read by then, and one more for every area start since (a short level is never read), but
@@ -242,7 +242,7 @@ export function simRoute(raw, names = {}) {
         level = Math.min(levels[i].n + areas, next ? Math.max(levels[i].n, next.n - 1) : of);
       } else if (before !== null && !(visit.areas || []).some((area) => area.t > (visit.enteredAt ?? 0) + AREA_SLACK_S && area.t <= from)) level = before;
       const name = names[fight.id];
-      fights.push({ n: fights.length + 1, ...(level !== null ? { level } : {}), ...(name ? { name } : {}), s: fight.s ?? null, damage: fight.damage ?? null,
+      fights.push({ n: fights.length + 1, ...(level !== null ? { level } : {}), ...(name ? { name } : {}), from: Math.round(from), s: fight.s ?? null, damage: fight.damage ?? null,
         defeated: fight.defeated ?? null, breaks: fight.breaks ?? null });
     }
     if (levels.length) before = levels.at(-1).n;

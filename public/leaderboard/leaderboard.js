@@ -682,6 +682,7 @@
     if (entry.meterDamage) facts.push(`meter damage ${number(entry.meterDamage)}`);
     if (entry.status === "hidden") facts.push(entry.extra?.autoHidden === "party" ? "hidden: its Party screen shows another party"
       : entry.extra?.autoHidden === "check" ? "hidden: held for review by the run checks"
+      : entry.extra?.autoHidden === "clip" ? "not counted yet: waiting for the clip of its fight, which aLogs sends"
       : `hidden by a moderator${entry.hiddenReason ? `: ${entry.hiddenReason}` : ""}`);
     if (facts.length) parts.push(el("p", { class: "lb-facts", text: facts.join(" · ") }));
     const actions = [];
