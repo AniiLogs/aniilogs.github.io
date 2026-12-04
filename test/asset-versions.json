@@ -44,8 +44,8 @@
     "sha256": "5303082422265966d336181165e54b41287de348f430cb674aa3ab8cc77517de"
   },
   "explorer/app.js": {
-    "tag": "0.20.64-more-tab",
-    "sha256": "d493e7ba8f488280deebb0aaca808ef34a40c589131e92204abdc6543034af6e"
+    "tag": "0.20.65-support-tags",
+    "sha256": "f5d3b84793dbe5d2752a0a0da145aaa9bba96b73772c65c2b11fa3dc0646a89b"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced",
@@ -88,16 +88,16 @@
     "sha256": "bd47000c39ae6c343956b4c37e988d8ac7d4c8a3c921c7f02d470de1f4076fae"
   },
   "explorer/skill-tags.js": {
-    "tag": "0.1.0",
-    "sha256": "2c433f87324bfb3b9e9c5a2552bec17267083d81e8f8f133f9e02ec0511df12b"
+    "tag": "0.2.0-support",
+    "sha256": "1eed83dc26f2564566dc38e484237469323f9f4c923ff0e8b024570a46475f36"
   },
   "explorer/styles.css": {
     "tag": "0.21.46-umbral-suffix",
     "sha256": "b0ca6bae0717610baf4d8de8a5572854dc0c7dfe1f11ce9fdd8819107786f23f"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.15-bugged-note",
-    "sha256": "de4d3e2b8eb2048ab395483fefe18809059d343c60fac9e951565e1c93fc6455"
+    "tag": "0.9.17-support-tags",
+    "sha256": "a1f0989c514fe05134319a7f26b0ad0e91723108bfface5b9701cd1086443655"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.1-build4047363",

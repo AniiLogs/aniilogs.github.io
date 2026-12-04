@@ -49,3 +49,18 @@ test("the Aniilog filter uses it: its own section, cleared with the other filter
   assert.equal(explorer.split('["classes", "elements", "homeland", "stages", "forms", "skillTags"]').length, 4);
   assert.match(explorer, /badge\.addEventListener\("click", \(\) => showAniimoWithSkillTag\(label\)\)/u);
 });
+
+test("support skills are tagged by who they reach, in the Aniilog's data and the Team Builder's, once", () => {
+  const drift = { skill_id: "10600880", name: "Blooming Drift", combat: { types: ["Heal"] }, upgrade: { combat: { types: ["Heal"] } } };
+  const breath = { ultimate_id: "10900290", combat: { types: ["Enhance"] } };
+  const team = { id: 10900290, tags: ["Enhance"] };
+  const other = { skill_id: "1", combat: { types: ["Melee"] } };
+  T.addSupportTags([drift, breath, team, other]);
+  T.addSupportTags([drift]);
+  assert.deepEqual(Array.from(drift.combat.types), ["Heal", "Full Team Support"]);
+  assert.deepEqual(Array.from(drift.upgrade.combat.types), ["Heal", "Full Team Support"]);
+  assert.deepEqual([breath.combat.types, team.tags].map((tags) => tags[1]), ["Own Party Support", "Own Party Support"]);
+  assert.deepEqual(other.combat.types, ["Melee"]);
+  assert.match(T.note("Own Party Support"), /only your own Aniimo/u);
+  assert.equal(T.note("Heal"), "");
+});

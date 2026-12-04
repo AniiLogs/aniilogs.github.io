@@ -4287,6 +4287,7 @@ function ensureAniilogData() {
         ];
       }
       window.AniipediaI18n.registerDisplay(payload.localizations);
+      (payload.entries || []).forEach((entry) => window.AniilogsSkillTags.addSupportTags(window.AniilogsSkillTags.abilities(entry)));
       state.aniilogData = payload;
       state.aniilogRarityManifest = rarityManifest;
       state.aniilogArtworkManifest = artworkCandidate?.schema === "aniilogs.private.petmanual-artwork-manifest.v1"
@@ -6529,7 +6530,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           badge.className = `catalog-ability-badge catalog-ability-badge--${type}`;
           if (type === "type") {
             badge.type = "button";
-            badge.title = `Show every Aniimo with a ${label} skill`;
+            badge.title = [window.AniilogsSkillTags.note(label), `Show every Aniimo with a ${label} skill`].filter(Boolean).join(" ");
             badge.addEventListener("click", () => showAniimoWithSkillTag(label));
           }
           if (color) badge.style.setProperty("--catalog-ability-element-color", color);
