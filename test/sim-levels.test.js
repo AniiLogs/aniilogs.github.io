@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { MAX_AREAS, MAX_FIGHTS, MAX_LEVELS, MAX_VISITS, sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine } from "../src/sim-levels.js";
+import { MAX_AREAS, MAX_FIGHTS, MAX_LEVELS, MAX_VISITS, sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "../src/sim-levels.js";
 
 // made-up records: a visit with the given counter values, one area and one 30 s fight per level
 let clock = 1795000000;
@@ -212,4 +212,21 @@ test("area starts: only those after the earlier read and up to 5 s after the lat
   assert.equal(simLevels(record([60, 106])).verdict, "jump");         // 6 s after: the next level's
   assert.equal(simLevels(record([10, 100])).verdict, "jump");         // 10 is 1's own read: not after it
   assert.equal(simLevels(record([60, 100], null)).verdict, "jump");
+});
+
+test("simRoute: each level's time, and each fight on the level it started on, by the area starts where a level wasn't read", () => {
+  const names = { a: "Alpha A" };
+  const run = stages(8, { enteredAt: V1, fromStart: true, levels: [{ n: 1, of: 8, t: V1 + 10 }, { n: 2, of: 8, t: V1 + 50 }, { n: 5, of: 8, t: V1 + 200 }, { n: 6, of: 8, t: V1 + 230 }],
+    areas: [1, 49, 90, 120, 199, 229].map((s) => ({ t: V1 + s })),
+    fights: [{ t: V1 + 80, s: 20, damage: 5, id: "a", defeated: true, breaks: 1 }, { t: V1 + 150, s: 25, damage: 6, id: "b", defeated: true, breaks: 0 }, { t: V1 + 270, s: 30, damage: 7, id: "a", defeated: false, breaks: 2 }] });
+  const route = simRoute(run, names);
+  assert.equal(route.of, 8);
+  // 2's time isn't given: 3 and 4 weren't read, so it would hold theirs too; the last level's ends with its fight
+  assert.deepEqual(route.levels, [{ n: 1, s: 40 }, { n: 2 }, { n: 3 }, { n: 4 }, { n: 5, s: 30 }, { n: 6, s: 40 }, { n: 7 }, { n: 8 }]);
+  assert.deepEqual(route.fights.map(({ n, level, name }) => [n, level, name]), [[1, 2, "Alpha A"], [2, 4, undefined], [3, 6, "Alpha A"]]);
+  // continued later: a fight before that visit's first read is on the level the run was left on
+  const later = simRoute(stages(8, { enteredAt: V1, fromStart: true, levels: [{ n: 4, of: 8, t: V1 + 10 }], areas: [], fights: [] },
+    { enteredAt: V2, fromStart: false, levels: [], areas: [{ t: V2 }], fights: [{ t: V2 + 40, s: 30, id: "a" }] }), names);
+  assert.equal(later.fights[0].level, 4);
+  for (const none of [null, {}, { of: 1, visits: [] }]) assert.equal(simRoute(none, names), null);
 });

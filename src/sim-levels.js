@@ -208,3 +208,44 @@ export function simLevelsLogLine(levels) {
   return `Sim levels: ${levels.verdict}, N=${levels.of ?? "?"}, seen ${levels.seen.length}, backed ${levels.backed.length}, jumps ${jumps}, lastBefore ${levels.lastBefore ?? "-"}, `
     + `visits ${levels.visits}, areas ${levels.areas}, fights ${levels.fightsSeen} (${levels.fightSeconds} s), clear ${levels.clearTimeS ?? "?"} s`;
 }
+
+// simRoute(stages, names) -> the run level by level, for the viewer's pictures:
+//   { of, levels: [{ n, s? }], fights: [{ n, level?, name?, from, s, damage, defeated, breaks }] } (from: when it started, unix seconds)
+// levels: 1..of, s the seconds spent on it (left out when its counter wasn't read). fights: in the record's order (n as
+// the app numbers them in extra.fightShots), level the one it started on. A fight's t is its end, so it started s
+// earlier; the last level read by then, and one more for every area start since (a short level is never read), but
+// never past the next level read. names: boss id -> name. null without a usable record.
+export function simRoute(raw, names = {}) {
+  const stages = sanitizeStages(raw);
+  const of = Number(stages?.of);
+  if (!stages || !Number.isInteger(of) || of < 2 || of > MAX_LEVELS) return null;
+  const spent = new Map();
+  const fights = [];
+  let before = null;                     // the last level read in an earlier visit
+  for (const visit of stages.visits || []) {
+    const levels = (visit.levels || []).filter((level) => Number.isInteger(level.n) && level.n >= 1 && level.n <= of && Number.isFinite(level.t));
+    const list = visit.fights || [];
+    const end = Math.max(visit.leftAt ?? 0, ...list.map((fight) => fight.t ?? 0));
+    levels.forEach((level, i) => {
+      const next = levels[i + 1];
+      const until = next ? next.t : end;
+      // with levels between that weren't read, the time is theirs too: not this level's alone
+      if (until > level.t && (!next || next.n === level.n + 1)) spent.set(level.n, (spent.get(level.n) || 0) + until - level.t);
+    });
+    for (const fight of list) {
+      const from = (fight.t ?? 0) - (fight.s ?? 0);
+      const i = levels.findLastIndex((level) => level.t <= from + 2);
+      let level = null;
+      if (i >= 0) {
+        const next = levels[i + 1];
+        const areas = (visit.areas || []).filter((area) => area.t > levels[i].t + AREA_SLACK_S && area.t <= from).length;
+        level = Math.min(levels[i].n + areas, next ? Math.max(levels[i].n, next.n - 1) : of);
+      } else if (before !== null && !(visit.areas || []).some((area) => area.t > (visit.enteredAt ?? 0) + AREA_SLACK_S && area.t <= from)) level = before;
+      const name = names[fight.id];
+      fights.push({ n: fights.length + 1, ...(level !== null ? { level } : {}), ...(name ? { name } : {}), from: Math.round(from), s: fight.s ?? null, damage: fight.damage ?? null,
+        defeated: fight.defeated ?? null, breaks: fight.breaks ?? null });
+    }
+    if (levels.length) before = levels.at(-1).n;
+  }
+  return { of, levels: Array.from({ length: of }, (_, i) => ({ n: i + 1, ...(spent.has(i + 1) ? { s: Math.round(spent.get(i + 1)) } : {}) })), fights };
+}

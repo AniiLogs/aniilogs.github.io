@@ -3,7 +3,7 @@ import { commentsApi, commentsPath } from "./comments.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
-import { BEST_POINTS, combinedPoints, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
+import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
 import { EXCLUDED_FIGHTS } from "./interlink-excluded-fights.js";
 import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
 // A stored Interlink buff's name: the current name of the id the app matched, else the name it sent
@@ -39,7 +39,8 @@ import { ANIIMO_CARD_PATH, ANIIMO_INDEX_VERSION, ANIIMO_PATH, aniimoLinkIndex, c
 import { createMapLinks, MAP_LINK_API_PATH, MAP_LINK_PATH } from "./map-links.js";
 import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fightLogChecks, interlinkCheckLimits, interlinkDpsChecks, interlinkVerdict, limitPreview, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
 import { fightStats, parseFightCsv } from "./fight-log.js";
-import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine } from "./sim-levels.js";
+import { SIM_BOSS_NAMES } from "./sim-bosses.js";
+import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
 const SESSION_COOKIE = "__Host-aniilogs_session";
 const OAUTH_COOKIE = "__Host-aniilogs_oauth";
@@ -2644,7 +2645,8 @@ async function proofRecordOf(env, row, extra, now) {
   }
   for (const [i, key] of fights.entries()) {
     const shot = shots.get(i + 1);
-    pictures.push({ shot: `fight${i + 1}`, ...(Number.isFinite(shot?.t) ? { t: shot.t } : {}), ...(shot?.fight ? { fight: shot.fight } : {}), ...(await about(key)) });
+    pictures.push({ shot: `fight${i + 1}`, ...(Number.isFinite(shot?.t) ? { t: shot.t } : {}), ...(shot?.fight ? { fight: shot.fight } : {}),
+      ...(shot?.level ? { level: shot.level } : {}), ...(await about(key)) });
   }
   // a Holo-Battle Sim run's fight logs: each copied in as Interlink's one is
   const statsByLog = objectList(extra.fightStatsByLog) || [];
@@ -3047,6 +3049,8 @@ async function deleteOwnAccount(request, env) {
     for (const row of results || []) {
       for (const key of runFileKeys(row)) await env.EVIDENCE.delete(key);
     }
+    await dropClips(env, "submission_id IN (SELECT submission_id FROM leaderboard_submissions WHERE discord_id = ?)", discordId)
+      .catch((error) => console.error("Deleting an account's clips failed", error));
     const photos = await env.DB.prepare("SELECT photo_key AS photoKey FROM profile_photos WHERE discord_id = ?").bind(discordId).all();
     for (const row of photos.results || []) {
       await env.EVIDENCE.delete(row.photoKey);
@@ -3104,19 +3108,22 @@ const MAX_GIZMO_SHOTS = 12;
 const MAX_FIGHT_SHOTS = 12;
 const EVIDENCE_PARTS = 5 + MAX_GIZMO_SHOTS + MAX_FIGHT_SHOTS;
 // A Holo-Battle Sim run's update can bring pictures and a log of every fight of the run (staff only, as Interlink's):
-// "fight1" ... "fight24" (extra.fightShots [{ n, t, fight }]: fight = the fight's 1-based number in the run) and
+// "fight1" ... "fight40" (extra.fightShots [{ n, t, fight }]: fight = the fight's 1-based number in the run; or, for a
+// picture of a level without a boss fight, [{ n, t, level }]) and
 // "fightlog1" ... "fightlog6" (extra.fightLogs [{ n, fight, rows }]), each log the same CSV as Interlink's.
-const MAX_SIM_FIGHT_SHOTS = 24;
+const MAX_SIM_FIGHT_SHOTS = 40;
 const MAX_SIM_FIGHTS = 24;
+const MAX_SIM_LEVEL = 40;
 const MAX_SIM_FIGHT_LOGS = 6;
 // The fight log ("fightlog", with the fight pictures, staff only): aLogs' fight CSV, gzip-compressed (src/fight-log.js
 // reads it). Kept as sent; read under hard caps. One that is too big, isn't gzip or has too few rows is left out: it
 // never rejects or holds up the run (extra.fightLogNote says why).
 const FIGHT_LOG = Object.freeze({ bytes: 400 * 1024, unpacked: 3 * 1024 * 1024, lines: 30000 });
 // The largest request: every picture and log a run can send (Interlink's limit; a Holo-Battle Sim run's, with its
-// fights' pictures and logs, is checked once the request says it is one)
+// fights' pictures and logs, is checked once the request says it is one; room for 24 of its pictures at their largest:
+// they are a sixth of that, so all 40 fit)
 const MAX_REQUEST_BYTES = MAX_SUBMISSION_BYTES + EVIDENCE_PARTS * MAX_EVIDENCE_BYTES + FIGHT_LOG.bytes + 16384;
-const MAX_SIM_REQUEST_BYTES = MAX_SUBMISSION_BYTES + (EVIDENCE_PARTS - MAX_FIGHT_SHOTS + MAX_SIM_FIGHT_SHOTS) * MAX_EVIDENCE_BYTES
+const MAX_SIM_REQUEST_BYTES = MAX_SUBMISSION_BYTES + (EVIDENCE_PARTS - MAX_FIGHT_SHOTS + 24) * MAX_EVIDENCE_BYTES
   + (1 + MAX_SIM_FIGHT_LOGS) * FIGHT_LOG.bytes + 32768;
 const FIGHT_LOG_TYPES = new Set(["application/gzip", "application/x-gzip", "application/octet-stream"]);
 const EVIDENCE_TYPES = Object.freeze({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" });
@@ -3475,8 +3482,8 @@ export function leaderboardSubmission(value) {
 // extra.fightShots, the app's list of when each fight picture was taken: [{ n: 1..12, t: seconds into the fight }], at
 // most MAX_FIGHT_SHOTS, one per picture. A bad entry (no whole n in 1..12, or an n already listed) is dropped; a bad t
 // (not a finite number in 0..3600) leaves the entry without its time. Null when nothing is left.
-// A Holo-Battle Sim run's (kind "sim_run"): [{ n: 1..24, t, fight: 1..24 }], at most MAX_SIM_FIGHT_SHOTS; an entry
-// without a whole fight number in 1..24 is dropped too.
+// A Holo-Battle Sim run's (kind "sim_run"): [{ n: 1..40, t, fight: 1..24 }], or with level: 1..40 in place of fight
+// (a level's own picture, t seconds into it), at most MAX_SIM_FIGHT_SHOTS; an entry with neither is dropped too.
 function fightShots(value, kind = null) {
   if (!Array.isArray(value)) return null;
   const sim = kind === "sim_run";
@@ -3488,11 +3495,12 @@ function fightShots(value, kind = null) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const n = item.n;
     if (!Number.isInteger(n) || n < 1 || n > max || seen.has(n)) continue;
-    const fight = item.fight;
-    if (sim && (!Number.isInteger(fight) || fight < 1 || fight > MAX_SIM_FIGHTS)) continue;
+    const of = !sim ? {} : Number.isInteger(item.fight) && item.fight >= 1 && item.fight <= MAX_SIM_FIGHTS ? { fight: item.fight }
+      : item.fight === undefined && Number.isInteger(item.level) && item.level >= 1 && item.level <= MAX_SIM_LEVEL ? { level: item.level } : null;
+    if (!of) continue;
     seen.add(n);
     const t = item.t;
-    shots.push({ n, ...(typeof t === "number" && Number.isFinite(t) && t >= 0 && t <= 3600 ? { t: Math.round(t * 10) / 10 } : {}), ...(sim ? { fight } : {}) });
+    shots.push({ n, ...(typeof t === "number" && Number.isFinite(t) && t >= 0 && t <= 3600 ? { t: Math.round(t * 10) / 10 } : {}), ...of });
   }
   return shots.length ? shots : null;
 }
@@ -4765,8 +4773,10 @@ async function submitLeaderboardRecord(request, env) {
   // new Party picture, dropped with one (that picture hasn't been read)
   const storedLeads = !parsed.party && stored.leads && typeof stored.leads === "object" ? stored.leads : null;
   if (record.extraJson || Object.keys(proofFull).length || proofParty || proofGizmos || proofFight?.length || proofFightLog || storedFightStats || fightLogNote
-    || proofFightLogs?.length || fightStatsByLog || fightLogNotes || proofRecord || storedLeads) {
+    || proofFightLogs?.length || fightStatsByLog || fightLogNotes || proofRecord || storedLeads || stored.autoHidden === "clip") {
     const extra = parseJsonColumn(record.extraJson) || {};
+    delete extra.autoHidden;
+    if (stored.autoHidden === "clip") extra.autoHidden = "clip";   // still waiting for its clip
     delete extra.proofRecord;
     delete extra.leads;
     if (storedLeads) extra.leads = storedLeads;
@@ -4883,7 +4893,8 @@ async function submitLeaderboardRecord(request, env) {
     if (env.waitUntil) env.waitUntil(checking);
     else await checking;
   }
-  const pruning = pruneProofs(env, 4).catch((error) => console.error("Picture retention failed", error));
+  const pruning = pruneProofs(env, 4).catch((error) => console.error("Picture retention failed", error))
+    .then(() => dropClips(env, "created_at < ? ORDER BY created_at LIMIT 12", now - CLIP.keepS)).catch((error) => console.error("Clip retention failed", error));
   if (env.waitUntil) env.waitUntil(pruning);
   else await pruning;
   // a run held back or hidden has no standing to tell; a failure here never fails the send (the record is stored)
@@ -4895,6 +4906,8 @@ async function submitLeaderboardRecord(request, env) {
       console.error("Could not tell the send's standing", error);
     }
   }
+  // a new run waits for its clip, which the app sends next (its standing above is the one it has then)
+  if (!existing) await holdForClip(env, submissionId, record.kind, now).catch((error) => console.error("Holding a run for its clip failed", error));
   return json({
     ok: true,
     submissionId,
@@ -5877,6 +5890,80 @@ export function cleanCharacterStats(raw) {
 // {runs: [{clientRunId, breaks (the fight's total), bosses?: [{id, breaks}]}]}, up to 100 runs. Only the sender's own
 // runs, and only a count a run doesn't have yet: extra.breaks (the total) and each extra.bosses entry's breaks.
 // Nothing else of a run changes. {updated, unknown}: runs changed, and ids with no run of this account.
+// ---------------------------------------------------------------- the clips of a run's fight
+// aLogs sends short silent clips of every run's fight (10 s each, at random moments) right after the run, one request a
+// clip: staff watch them (run_clips, migration 0042), nobody else, and they go after 7 days. From CLIPS_REQUIRED_FROM
+// (unix seconds; unset or 0: never) a newly sent run is off the boards until its first clip is here
+// (extra.autoHidden "clip"). Runs stored before that are never touched.
+const CLIP_KINDS = Object.freeze(["interlink_run", "sim_run", "eggheist_match"]);
+const CLIP = Object.freeze({ most: 6, bytes: 6 * 1024 * 1024, least: 20 * 1024, keepS: 7 * 86400 });
+function clipsRequired(env, kind, now) {
+  const from = Number(env.CLIPS_REQUIRED_FROM);
+  return CLIP_KINDS.includes(kind) && Number.isFinite(from) && from > 0 && now >= from;
+}
+async function holdForClip(env, submissionId, kind, now) {
+  if (!clipsRequired(env, kind, now)) return false;
+  const held = await env.DB.prepare(
+    `UPDATE leaderboard_submissions SET status = 'hidden', extra_json = json_set(COALESCE(extra_json, '{}'), '$.autoHidden', 'clip')
+     WHERE submission_id = ? AND status = 'visible' AND NOT EXISTS (SELECT 1 FROM run_clips rc WHERE rc.submission_id = leaderboard_submissions.submission_id)`,
+  ).bind(submissionId).run();
+  return Number(held.meta?.changes || 0) > 0;
+}
+// POST /api/leaderboard/submissions/clips (the desktop app; multipart: submission { kind, clientRunId, n, at, t }, clip)
+async function saveRunClip(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!account || !leaderboardAllowed(account, env)) return gatedResponse(account);
+  if (!account.viaToken) return json({ error: "Clips are sent by the desktop app." }, 403);
+  if (!env.EVIDENCE) return json({ error: "Clips can't be stored now." }, 503);
+  if (Number(request.headers.get("content-length") || 0) > CLIP.bytes + 16384) return json({ error: "The clip is too large." }, 413);
+  let sent;
+  let file;
+  try {
+    const form = await request.formData();
+    sent = JSON.parse(String(form.get("submission") || "{}"));
+    file = form.get("clip");
+  } catch {
+    return json({ error: "Send the clip with its run as a form." }, 400);
+  }
+  const clientRunId = boundedText(sent?.clientRunId, 120, /^[A-Za-z0-9_.:-]+$/u);
+  const n = sent?.n;
+  if (!clientRunId || !CLIP_KINDS.includes(sent.kind) || !Number.isInteger(n) || n < 1 || n > CLIP.most) return json({ error: "Which run and which clip?" }, 400);
+  if (!file || typeof file === "string" || file.type !== "video/mp4") return json({ error: "The clip must be an MP4." }, 400);
+  if (file.size > CLIP.bytes) return json({ error: "The clip is too large." }, 413);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.length < CLIP.least || String.fromCharCode(...bytes.subarray(4, 8)) !== "ftyp") return json({ error: "The clip can't be read." }, 400);
+  const row = await env.DB.prepare("SELECT submission_id AS id FROM leaderboard_submissions WHERE discord_id = ? AND kind = ? AND client_run_id = ?")
+    .bind(account.discordId, sent.kind, clientRunId).first();
+  if (!row) return json({ error: "Run not found." }, 404);
+  const whole = (value, max) => (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= max ? Math.round(value) : null);
+  const key = `evidence/${account.discordId}/${row.id}-clip${n}.mp4`;
+  const now = Math.floor(Date.now() / 1000);
+  await env.EVIDENCE.put(key, bytes, { httpMetadata: { contentType: "video/mp4" } });
+  await env.DB.prepare(`INSERT INTO run_clips (submission_id, n, evidence_key, at, t, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(submission_id, n) DO UPDATE SET evidence_key = excluded.evidence_key, at = excluded.at, t = excluded.t, bytes = excluded.bytes, created_at = excluded.created_at`)
+    .bind(row.id, n, key, whole(sent.at, 1e11), whole(sent.t, 86400), bytes.length, now).run();
+  // a run waiting for its clip counts from here (one staff or a check hid stays hidden)
+  await env.DB.prepare(`UPDATE leaderboard_submissions SET status = 'visible', extra_json = json_remove(extra_json, '$.autoHidden')
+    WHERE submission_id = ? AND status = 'hidden' AND moderation_json IS NULL AND json_extract(extra_json, '$.autoHidden') = 'clip'`).bind(row.id).run();
+  return json({ ok: true, submissionId: row.id });
+}
+async function runClips(env, submissionId) {
+  try {
+    return (await env.DB.prepare("SELECT n, evidence_key AS key, at, t FROM run_clips WHERE submission_id = ? ORDER BY n").bind(submissionId).all()).results || [];
+  } catch (error) {
+    console.error("Clips need migration 0042", error);
+    return [];
+  }
+}
+// Clips gone with their run or account (where: a run_clips condition), or for their age
+async function dropClips(env, where, ...values) {
+  const { results } = await env.DB.prepare(`SELECT submission_id AS id, n, evidence_key AS key FROM run_clips WHERE ${where}`).bind(...values).all();
+  for (const clip of results || []) {
+    if (env.EVIDENCE) await env.EVIDENCE.delete(clip.key);
+    await env.DB.prepare("DELETE FROM run_clips WHERE submission_id = ? AND n = ?").bind(clip.id, clip.n).run();
+  }
+}
+
 async function saveRunBreaks(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!account || !leaderboardAllowed(account, env)) return gatedResponse(account);
@@ -7903,14 +7990,15 @@ const byWeekThenSlot = (a, b) => a.week.start - b.week.start || a.slot - b.slot;
 // The Season Ladder's Points view and Per Aniimo's points: GET ?season= &split= &party= &server= &unlinked= &aniimo=.
 // Without ?aniimo: every player's points (their part in each fight, and the team's kill), ranked, with their
 // average Parse and their points with each Aniimo they used. With ?aniimo=: that Aniimo's own field.
-// One ranking for every role (combinedPoints; the owner, 4 Dec): every run is compared on damage and on its work.
-//   - damage: the player's Avg DPS. For a support whose boosts reach the others, the whole team's: Battle Data counts a boost
-//     as the boosted player's damage. A support: all four of their Aniimo Support, Healer or Regen (the game's classes; a
+// One ranking for every role (combinedPoints; the owner, 4 Dec): every run is compared on the damage it caused
+// (damageCaused: BREAK counts as the damage it let the team do).
+//   - a support whose boosts reach the others may score on the whole team's damage instead: Battle Data counts a boost
+//     as the boosted player's damage. That stays until enough runs carry the support skills' uses to work out their share. A support: all four of their Aniimo Support, Healer or Regen (the game's classes; a
 //     damage player's team usually has three), or the result screen's Best Support title with a real count (the game shows
 //     each player one title, Best Support only when they earned no other; a count of 1 or 2 may be anyone).
 //     Most "whole team" boosts only reach the player's own Aniimo, so they're in their own DPS already; the ones that
 //     reach the others or weaken the boss for everyone: REACHING_BOOSTS (traced in the game's skill files, 4 Dec).
-//   - work: BREAK per second, or a support's Healing per second with a Healer in the team.
+//   - a support with a Healer in the team may score on Healing per second.
 // Every run sets the mark for the support measures; only a support's own scores on them.
 const SUPPORT_CLASSES = new Set(["SUPPORT", "HEALER", "REGEN"]);
 const REACHING_BOOSTS = new Set(["leafy", "turbo", "eklue", "glameep", "rookey"]);
@@ -7924,14 +8012,14 @@ function roleMeasures(row, { species, seatOf, fold }) {
   const team = seatOf(row)?.team || [];
   const classes = team.map((one) => String(species.get(fold(one?.aniimo))?.role || "").toUpperCase());
   const reaches = team.some((one) => REACHING_BOOSTS.has(fold(one?.aniimo)));
-  const cards = (parseJsonColumn(row.playersJson) || []).filter((card) => Number(card?.avgDps) === Number(row.avgDps));
-  const titled = cards.length === 1 && cards[0].stat === SUPPORT_TITLE && Number(cards[0].value) >= SUPPORT_TITLE_MIN;
+  const cards = parseJsonColumn(row.playersJson) || [];
+  const own = cards.filter((card) => Number(card?.avgDps) === Number(row.avgDps));
+  const titled = own.length === 1 && own[0].stat === SUPPORT_TITLE && Number(own[0].value) >= SUPPORT_TITLE_MIN;
   const support = titled || (classes.length === 4 && classes.every((one) => SUPPORT_CLASSES.has(one)));
   return [
-    { part: "damage", measure: "avgDps", value: Number(row.avgDps) },
-    { part: "damage", measure: "teamDps", value: worked ? Number(row.teamDps) : 0, scored: support && reaches },
-    { part: "work", measure: "breakPerS", value: perSecond(row.breakValue) },
-    { part: "work", measure: "healPerS", value: perSecond(row.heal), scored: support && classes.includes("HEALER") },
+    { measure: "caused", value: damageCaused(Number(row.avgDps), row.breakValue, cards) },
+    { measure: "teamDps", value: worked ? Number(row.teamDps) : 0, scored: support && reaches },
+    { measure: "healPerS", value: perSecond(row.heal), scored: support && classes.includes("HEALER") },
   ];
 }
 const KILL_SCORE = 25000;
@@ -7977,7 +8065,7 @@ async function interlinkPointsBoard(request, env) {
       points: entry.points, avgParse: entry.avgParse, played: entry.played,
       ...(runsOf.get(entry.who).size < TRUSTED_RUNS ? { provisional: runsOf.get(entry.who).size } : {}),
       ...(askedAniimo ? {} : { mains: (mainsOf.get(entry.who) || []).sort((a, b) => b.points - a.points) }),
-      fights: entry.fights.map((fight) => scoredFight(list, fight, { avgDps: Number(fight.run.row.avgDps), parts: fight.run.parts,
+      fights: entry.fights.map((fight) => scoredFight(list, fight, { avgDps: Number(fight.run.row.avgDps), measure: fight.run.measure, value: fight.value,
         killTimeS: fight.run.killTimeS ?? null, score: fight.run.score, main: fight.run.main })).sort(byWeekThenSlot),
     };
   });
@@ -8624,6 +8712,7 @@ async function deleteSubmission(request, env, submissionId) {
   // (the owner, 3 Dec)
   if (!can(account, "runs.delete")) return json({ error: "Only the owner can delete runs." }, 403);
   await env.DB.prepare("DELETE FROM leaderboard_submissions WHERE submission_id = ?").bind(submissionId).run();
+  await dropClips(env, "submission_id = ?", submissionId).catch((error) => console.error("Deleting a run's clips failed", error));
   for (const key of runFileKeys(row)) if (env.EVIDENCE) await env.EVIDENCE.delete(key);
   return json({ ok: true });
 }
@@ -8667,10 +8756,13 @@ async function submissionEvidence(request, env, submissionId) {
   const logShot = /^fightlog([1-9]\d?)$/u.exec(shot || "");
   // and so is the proof file left when the whole screens and fight pictures went (extra.proofRecord, issue 129)
   const recordKey = typeof extra.proofRecord === "string" ? extra.proofRecord : null;
-  const staffOnly = fights.length > 0 || fightLogs.length > 0 || statsByLog.length > 0 || logNotes.length > 0 || Boolean(fightLog || logNote || recordKey);
+  // and so are the clips of its fight (run_clips)
+  const clipShot = /^clip([1-9])$/u.exec(shot || "");
+  const clips = row && (shot === "list" || clipShot) ? await runClips(env, submissionId) : [];
+  const staffOnly = clips.length > 0 || fights.length > 0 || fightLogs.length > 0 || statsByLog.length > 0 || logNotes.length > 0 || Boolean(fightLog || logNote || recordKey);
   let viewer;
   const viewerAccount = async () => (viewer === undefined ? (viewer = await leaderboardAccount(request, env)) : viewer);
-  const staff = Boolean(row && staffOnly && (shot === "list" || fightShot || shot === "fightlog" || logShot || shot === "record") && can(await viewerAccount(), "logs.read"));
+  const staff = Boolean(row && staffOnly && (shot === "list" || fightShot || clipShot || shot === "fightlog" || logShot || shot === "record") && can(await viewerAccount(), "logs.read"));
   // a Sim fight log's own file, else (once it went with the crops) its copy in the proof file
   const simLogKey = logShot && staff ? fightLogs.find((item) => simFightLogNumber(item) === Number(logShot[1]))
     || (recordKey && statsByLog.some((item) => item.n === Number(logShot[1])) ? recordKey : null) : null;
@@ -8684,6 +8776,7 @@ async function submissionEvidence(request, env, submissionId) {
     : shot === "party" ? extra.proofParty : gizmo ? gizmos[Number(gizmo[1]) - 1]
     : fightShot ? (staff ? fights[Number(fightShot[1]) - 1] : null) : shot === "fightlog" ? (staff ? fightLog || recordKey : null)
     : logShot ? simLogKey
+    : clipShot ? (staff ? clips.find((clip) => clip.n === Number(clipShot[1]))?.key : null)
     : shot === "record" ? (staff ? recordKey : null) : row?.evidenceKey;
   if (!key || !env.EVIDENCE) return json({ error: "Evidence not found." }, 404);
   const visible = row.status === "visible";
@@ -8760,6 +8853,8 @@ async function submissionEvidence(request, env, submissionId) {
       simLogs.set(n, { ...(simLogs.get(n) || { n, ...(Number.isInteger(of) ? { fight: of } : {}), stats: null, download: false }),
         ...(typeof note === "string" ? { note } : {}) });
     }
+    // staff: the run level by level, to put its fights' pictures under their levels
+    const route = staff && row.kind === "sim_run" ? simRoute(extra.stages, SIM_BOSS_NAMES) : null;
     const simLogList = [...simLogs.values()].sort((a, b) => a.n - b.n);
     // a hidden run (only its sender and staff get this far): said so, and to staff why (the viewer's Unhide)
     const hiddenBy = visible ? null : { hidden: true, ...((await viewerAccount())?.developerModeAvailable && hiddenReason(row.moderationJson)
@@ -8767,6 +8862,8 @@ async function submissionEvidence(request, env, submissionId) {
     const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(run?.id ? { runProof: run.id } : {}), ...(hiddenBy || {}),
       ...(fight ? { fight } : {}), ...(lineup?.length ? { lineup } : {}), ...(teamDps ? { teamDps } : {}), ...(buffs.length ? { buffs } : {}), ...(breaks.length ? { breaks } : {}),
       ...(times ? { fightShots: times } : {}), ...(log ? { fightLog: log } : {}), ...(simLogList.length ? { fightLogs: simLogList } : {}),
+      ...(route ? { simRoute: route } : {}),
+      ...(staff && clips.length ? { clips: clips.map(({ n, at, t }) => ({ n, at, t })) } : {}),
       ...(summary ? { record: summary } : {}),
       // the leads are already stored from the Party picture (saveRunLeads): the viewer needn't send its reading
       ...(extra.leads ? { leadsRead: true } : {}) });
@@ -8790,7 +8887,7 @@ async function submissionEvidence(request, env, submissionId) {
   if (!object) return json({ error: "Evidence not found." }, 404);
   const headers = securityHeaders(new Headers());
   object.writeHttpMetadata?.(headers);
-  headers.set("cache-control", visible && !fightShot && !logShot && shot !== "fightlog" && shot !== "record" ? "public, max-age=86400" : "private, no-store");
+  headers.set("cache-control", visible && !fightShot && !clipShot && !logShot && shot !== "fightlog" && shot !== "record" ? "public, max-age=86400" : "private, no-store");
   if (shot === "record") {
     headers.set("content-type", "application/json");
     headers.set("content-disposition", `attachment; filename="proof-${submissionId}.json"`);
@@ -9508,6 +9605,7 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/facets" && request.method === "GET") return reusedBriefly(await leaderboardFacets(request, env), url);
   if (url.pathname === "/api/leaderboard/submissions" && request.method === "POST") return submitLeaderboardRecord(request, env);
   if (url.pathname === "/api/leaderboard/submissions/breaks" && request.method === "POST") return saveRunBreaks(request, env);
+  if (url.pathname === "/api/leaderboard/submissions/clips" && request.method === "POST") return saveRunClip(request, env);
   if (url.pathname === "/api/leaderboard/tokens" && request.method === "GET") return listLeaderboardTokens(request, env);
   if (url.pathname === "/api/leaderboard/tokens" && request.method === "POST") return createLeaderboardToken(request, env);
   const leaderboardTokenMatch = url.pathname.match(/^\/api\/leaderboard\/tokens\/([^/]+)$/u);

@@ -682,6 +682,7 @@
     if (entry.meterDamage) facts.push(`meter damage ${number(entry.meterDamage)}`);
     if (entry.status === "hidden") facts.push(entry.extra?.autoHidden === "party" ? "hidden: its Party screen shows another party"
       : entry.extra?.autoHidden === "check" ? "hidden: held for review by the run checks"
+      : entry.extra?.autoHidden === "clip" ? "not counted yet: waiting for the clip of its fight, which aLogs sends"
       : `hidden by a moderator${entry.hiddenReason ? `: ${entry.hiddenReason}` : ""}`);
     if (facts.length) parts.push(el("p", { class: "lb-facts", text: facts.join(" · ") }));
     const actions = [];
@@ -1606,10 +1607,10 @@
     els.tableWrap.hidden = false;
     return rows.length;
   }
-  // what the run was scored on (its stronger part first), and the kill
-  const PART_FIGURES = Object.freeze({ avgDps: (value) => `Avg DPS ${value}`, teamDps: (value) => `team DPS ${value} (support)`,
-    breakPerS: (value) => `${value} BREAK per second`, healPerS: (value) => `${value} Healing per second` });
-  const fightFigure = (fight) => [...(fight.parts || []).map((part) => PART_FIGURES[part.measure](number(part.value))),
+  // what the run was scored on, and the kill
+  const PART_FIGURES = Object.freeze({ caused: (value) => `${value} damage caused per second`, teamDps: (value) => `team DPS ${value} (support)`,
+    healPerS: (value) => `${value} Healing per second` });
+  const fightFigure = (fight) => [PART_FIGURES[fight.measure]?.(number(fight.value)) || `Avg DPS ${number(fight.avgDps)}`,
     `team score ${number(fight.score)}`, fight.killTimeS != null ? `killed in ${duration(fight.killTimeS)}` : "no kill"].join(" · ");
   function pointsRules(text) {
     return el("p", { class: "lb-rules lb-points-rules" }, el("span", { class: "lb-wip", text: "WIP" }), el("span", { text }),
@@ -1619,7 +1620,7 @@
     showStack();
     els.interlink.replaceChildren(
       el("div", { class: "lb-subbar" }, pointsSplitPick(data), ladderViewSwitch(), updatedLine(data.updatedAt)),
-      pointsRules(`Each fight gives up to 120 points: up to 60 for your part (your damage, and your break or healing) and up to 60 for the team's score, where a fast kill scores most. Players with fewer than ${number(data.trustedRuns)} runs are provisional. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
+      pointsRules(`Each fight gives up to 120 points: up to 60 for your part (the damage you caused, BREAK included) and up to 60 for the team's score, where a fast kill scores most. Players with fewer than ${number(data.trustedRuns)} runs are provisional. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
     const most = (entry) => entry.mains?.[0] ? `best Aniimo ${entry.mains[0].name}` : "";
     const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: fightFigure,
       empty: "No Interlink runs in this split yet.", extra: { line: most } });

@@ -219,8 +219,11 @@
   ]);
 
   function explanationFor(kind, id, formId) {
-    return EXPLANATIONS.find((note) => note.kind === kind && note.id === Number(id)
+    const found = EXPLANATIONS.find((note) => note.kind === kind && note.id === Number(id)
       && (!note.forms || note.forms.includes(Number(formId)))) || null;
+    // what a support skill's description gets wrong about who it helps (support-skills.json)
+    const wrong = kind === "skill" ? window.AniilogsSkillTags?.misleading?.(id) : "";
+    return wrong ? { kind, id: Number(id), basis: "exact", ...found, text: [wrong, found?.text].filter(Boolean).join(" ") } : found;
   }
 
   window.AniilogsGuide = Object.freeze({ title: TITLE, sections: SECTIONS, explanations: EXPLANATIONS, explanationFor });

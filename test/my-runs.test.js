@@ -27,9 +27,9 @@ test("My runs: one proof viewer, shared by the leaderboards and the profile, loa
   // which fight the run is, over the pictures, from the API's fight; every page loads this version of the viewer
   assert.match(viewer, /const fight = fightLine\(details\.fight \|\| run\?\.fight\);/u);
   for (const page of [home, boards]) {
-    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.10-hide">/u);
+    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.12-clips">/u);
     // its Comments tab (comments.js) loads just before it
-    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.0" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.21-hide" defer><\/script>/u);
+    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.0" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.23-clips" defer><\/script>/u);
   }
   // the leaderboards use it rather than a copy of their own
   assert.doesNotMatch(leaderboard, /async function openProof/u);
@@ -61,11 +61,14 @@ test("the viewer's Fight tab (staff only): one tab for all the fight's pictures,
   assert.match(viewer, /text: "Download the proof file"/u);
   assert.match(viewer, /evidence\?shot=record`\)/u);
   assert.match(viewer, /const download = stats && log\.download !== false \?/u);
-  // a Holo-Battle Sim run: the pictures grouped by the run's fight, each fight's log under them with its own download
-  assert.match(viewer, /if \(picture\.logs \|\| picture\.fight\.some\(\(shot\) => Number\.isInteger\(shot\.of\)\)\) \{ simFightPanel\(body, picture, current\); return; \}/u);
-  assert.match(viewer, /const name = \(group\) => \(group\.of \? `Fight \$\{group\.of\}` : "Fight not known"\);/u);
-  assert.match(viewer, /fightLogPanel\(picture\.id, log, \{ shot: `fightlog\$\{log\.n\}`, title: `\$\{name\(group\)\} log` \}\)/u);
-  assert.match(viewerStyles, /\.lb-fight-group-title \{/u);
+  // a Holo-Battle Sim run: the run's levels, the pictures under their level and boss, each fight's log with its own download
+  assert.match(viewer, /picture\.fight\.some\(\(shot\) => Number\.isInteger\(shot\.of\) \|\| Number\.isInteger\(shot\.level\)\)\) \{ simFightPanel\(body, picture, current, clips\); return; \}/u);
+  assert.match(viewer, /name: fight\?\.name \|\| `Fight \$\{of\}`/u);
+  assert.match(viewer, /fightLogPanel\(picture\.id, log, \{ shot: `fightlog\$\{log\.n\}`, title: `\$\{title\(group\)\} log` \}\)/u);
+  assert.match(viewerStyles, /\.lb-sim-title \{/u);
+  // the clips of the fight: the same tab, muted, through the signed-in fetch
+  assert.match(viewer, /proofImage\(picture\.id, `clip\$\{clip\.n\}`\)/u);
+  assert.match(viewer, /video\.muted = true;/u);
 });
 
 test("My runs: search, mode filter, 20/30/50 per page (remembered), numbered pages, proof column, on your profile", () => {
