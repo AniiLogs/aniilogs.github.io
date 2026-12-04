@@ -7670,7 +7670,7 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
   if (server) { where += " AND r.server = ?"; binds.push(server); }
   const { results } = await env.DB.prepare(
     `SELECT r.who AS discordId, r.teammate, r.submission_id AS runId, r.cycle, r.boss_id AS bossId, r.boss_name AS bossName,
-       r.p_dps AS avgDps, r.p_break AS breakValue, r.p_heal AS heal, r.party_size AS partySize, r.buffs_json AS buffsJson, r.team_dps AS teamDps,
+       r.p_dps AS avgDps, r.p_break AS breakValue, r.p_heal AS heal, r.score, r.stars, r.party_size AS partySize, r.buffs_json AS buffsJson, r.team_dps AS teamDps,
        CASE WHEN r.cleared = 1 THEN r.clear_time_s END AS killTimeS, r.clear_time_s AS timeS, r.extra_json AS extraJson, r.players_json AS playersJson,
        r.evidence_key IS NOT NULL AS hasEvidence, r.created_at AS firstAt, COALESCE(r.played_at, r.created_at) AS playedAt, r.verify_state AS verifyState,
        CASE WHEN r.who LIKE 'name:%' THEN r.teammate ELSE COALESCE(
@@ -7904,13 +7904,16 @@ const byWeekThenSlot = (a, b) => a.week.start - b.week.start || a.slot - b.slot;
 // Without ?aniimo: every player's points (their part in each fight, and the team's kill), ranked, with their
 // average Parse and their points with each Aniimo they used. With ?aniimo=: that Aniimo's own field.
 // One ranking for every role (combinedPoints; the owner, 4 Dec): every run is compared on damage and on its work.
-//   - damage: the player's Avg DPS. Battle Data counts a boost as the boosted player's damage, so for a support the whole team's.
-//     A support: all four of their Aniimo Support, Healer or Regen (the game's classes; a damage player's team usually has
-//     three), or the result screen's Best Support title with a real count. The game shows each player one title, Best
-//     Support only when they earned no other, so few supports have it, and a count of 1 or 2 may be anyone.
+//   - damage: the player's Avg DPS. For a support whose boosts reach the others, the whole team's: Battle Data counts a boost
+//     as the boosted player's damage. A support: all four of their Aniimo Support, Healer or Regen (the game's classes; a
+//     damage player's team usually has three), or the result screen's Best Support title with a real count (the game shows
+//     each player one title, Best Support only when they earned no other; a count of 1 or 2 may be anyone).
+//     Most "whole team" boosts only reach the player's own Aniimo, so they're in their own DPS already; the ones that
+//     reach the others or weaken the boss for everyone: REACHING_BOOSTS (traced in the game's skill files, 4 Dec).
 //   - work: BREAK per second, or a support's Healing per second with a Healer in the team.
 // Every run sets the mark for the support measures; only a support's own scores on them.
 const SUPPORT_CLASSES = new Set(["SUPPORT", "HEALER", "REGEN"]);
+const REACHING_BOOSTS = new Set(["leafy", "turbo", "eklue", "glameep", "rookey"]);
 const SUPPORT_TITLE = "Most Support Provided";
 const SUPPORT_TITLE_MIN = 5;
 const ROLE_MIN_TIME_S = 60;                                    // a run given up on sooner is only its opening burst
@@ -7918,17 +7921,21 @@ function roleMeasures(row, { species, seatOf, fold }) {
   const time = Number(row.timeS);
   const worked = time > 0 && (Number.isFinite(row.killTimeS) || time >= ROLE_MIN_TIME_S);
   const perSecond = (value) => (worked ? Math.round(Number(value) / time) || 0 : 0);
-  const classes = (seatOf(row)?.team || []).map((one) => String(species.get(fold(one?.aniimo))?.role || "").toUpperCase());
+  const team = seatOf(row)?.team || [];
+  const classes = team.map((one) => String(species.get(fold(one?.aniimo))?.role || "").toUpperCase());
+  const reaches = team.some((one) => REACHING_BOOSTS.has(fold(one?.aniimo)));
   const cards = (parseJsonColumn(row.playersJson) || []).filter((card) => Number(card?.avgDps) === Number(row.avgDps));
   const titled = cards.length === 1 && cards[0].stat === SUPPORT_TITLE && Number(cards[0].value) >= SUPPORT_TITLE_MIN;
   const support = titled || (classes.length === 4 && classes.every((one) => SUPPORT_CLASSES.has(one)));
   return [
     { part: "damage", measure: "avgDps", value: Number(row.avgDps) },
-    { part: "damage", measure: "teamDps", value: worked ? Number(row.teamDps) : 0, scored: support },
+    { part: "damage", measure: "teamDps", value: worked ? Number(row.teamDps) : 0, scored: support && reaches },
     { part: "work", measure: "breakPerS", value: perSecond(row.breakValue) },
     { part: "work", measure: "healPerS", value: perSecond(row.heal), scored: support && classes.includes("HEALER") },
   ];
 }
+const KILL_SCORE = 25000;
+const TRUSTED_RUNS = 20;                                       // fewer runs than this say little about a player: marked provisional
 async function interlinkPointsBoard(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!leaderboardAllowed(account, env)) return gatedResponse(account);
@@ -7937,10 +7944,16 @@ async function interlinkPointsBoard(request, env) {
   const filters = interlinkSeasonFilters(params, list);
   const gathered = await interlinkScoredRuns(env, list, filters);
   const { runs, species, seatOf, fold } = gathered;
+  const runsOf = new Map();                                    // who -> their runs this season (copies of one run count once)
   for (const run of runs) {
     const seat = seatOf(run.row);
     run.main = (seat && species.get(fold(seat.aniimo))?.name) || null;
-    run.killTimeS = run.row.killTimeS;
+    run.score = Number(run.row.score) || 1000 * (Number(run.row.stars) || 0);   // no score read: its stars' thousands
+    // a kill always scores above 25,000 (the middle one double): a run marked as one with less isn't
+    run.killTimeS = run.score >= KILL_SCORE * (run.slot === 1 ? 2 : 1) ? run.row.killTimeS : null;
+    const shared = gathered.extras.get(run.row.runId)?.sharedRun || run.row.runId;
+    if (!runsOf.has(run.who)) runsOf.set(run.who, new Set());
+    runsOf.get(run.who).add(shared);
     run.measures = roleMeasures(run.row, gathered);
   }
   const overall = combinedPoints(runs);
@@ -7962,9 +7975,10 @@ async function interlinkPointsBoard(request, env) {
       player: any.player || "Pathfinder", ...(any.profileId ? { profileId: any.profileId } : {}),
       ...(String(entry.who).startsWith("name:") ? { unclaimed: true } : {}),
       points: entry.points, avgParse: entry.avgParse, played: entry.played,
+      ...(runsOf.get(entry.who).size < TRUSTED_RUNS ? { provisional: runsOf.get(entry.who).size } : {}),
       ...(askedAniimo ? {} : { mains: (mainsOf.get(entry.who) || []).sort((a, b) => b.points - a.points) }),
       fights: entry.fights.map((fight) => scoredFight(list, fight, { avgDps: Number(fight.run.row.avgDps), parts: fight.run.parts,
-        killTimeS: fight.run.killTimeS ?? null, main: fight.run.main })).sort(byWeekThenSlot),
+        killTimeS: fight.run.killTimeS ?? null, score: fight.run.score, main: fight.run.main })).sort(byWeekThenSlot),
     };
   });
   const standings = placed(rows, (a, b) => b.points - a.points).map(({ discordId, firstAt, ...row }) => ({
@@ -7975,7 +7989,7 @@ async function interlinkPointsBoard(request, env) {
   return json({
     wip: true, season: filters.season, split: filters.split, party: filters.party,
     seasons: filters.seasons.map(({ season, label, splits }) => ({ season, label, splits: splits.map(({ id, label: name, start, end }) => ({ id, label: name, start, end })) })),
-    fights: fights.length, maxPoints: fights.reduce((sum, fight) => sum + fight.weight * BEST_POINTS, 0), middleWeight: MIDDLE_WEIGHT,
+    fights: fights.length, maxPoints: fights.reduce((sum, fight) => sum + fight.weight * BEST_POINTS, 0), middleWeight: MIDDLE_WEIGHT, trustedRuns: TRUSTED_RUNS,
     ...(askedAniimo ? { aniimo: { name: askedAniimo, icon: iconOf(askedAniimo) } } : {}),
     mains: [...playersOf].map(([name, players]) => ({ name, icon: iconOf(name), players })).sort((a, b) => b.players - a.players || a.name.localeCompare(b.name)),
     standings, updatedAt: Math.floor(Date.now() / 1000),

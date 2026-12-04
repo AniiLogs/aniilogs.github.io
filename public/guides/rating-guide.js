@@ -42,15 +42,15 @@
       title: "AniiPoints: what ranks you",
       basis: "planned",
       paragraphs: [
-        "Each fight gives up to 120 AniiPoints, in two halves: up to 60 for your part, and up to 60 for the kill.",
+        "Each fight gives up to 120 AniiPoints, in two halves: up to 60 for your part, and up to 60 for your team's result.",
         "Your part compares both your damage and your role's work (break, or healing) with everyone's on that fight. Each scores 100 × yours ÷ the best, or the share of players you beat, whichever is higher, plus 20 × yours ÷ the best. Your stronger one counts for 75%, the other for 25%, and the result is halved.",
-        "The kill is the team's: 30 for killing the boss, plus up to 30 for speed (30 × the fastest kill there ÷ yours). Everyone in the team gets it, so a good team that works together climbs together. No kill earns none of these 60.",
+        "Your team's result is 60 × its Challenge Score ÷ the best there. The game's score comes from the HP your team takes off, the kill and how fast it is, so everyone in the team gets it and a near-kill counts too.",
         "Your AniiPoints from every fight of the season are added up, and the middle fight counts double, as its stars do. Being near the top on more fights is what climbs the ladder.",
         "A fight you didn't play gives no AniiPoints. Your average Parse is shown next to your AniiPoints, but you're ranked by AniiPoints.",
       ],
       table: {
-        columns: ["Your part", "The kill", "AniiPoints"],
-        rows: [["The best at both", "The fastest", "120"], ["The best at one, none of the other", "The fastest", "105"], ["The best at both", "Twice as long as the fastest", "105"], ["The best at both", "No kill", "60"]],
+        columns: ["Your part", "Your team's score", "AniiPoints"],
+        rows: [["The best at both", "The best there", "120"], ["The best at one, none of the other", "The best there", "105"], ["The best at both", "Half the best", "90"]],
       },
     },
     {
@@ -59,8 +59,10 @@
       basis: "planned",
       paragraphs: [
         "Damage is your Avg DPS, and break is your BREAK per second. A breaker is compared on both.",
-        "You count as a support when all four of your Aniimo are Support, Healer or Regen, or when the result screen gives you the Best Support title with at least 5 support. The game counts the damage you boost as your teammates' damage, so your damage can be your whole team's. With a Healer in your team, your Healing per second can count in place of your break.",
+        "You count as a support when all four of your Aniimo are Support, Healer or Regen, or when the result screen gives you the Best Support title with at least 5 support. With a Healer in your team, your Healing per second can count in place of your break.",
+        "Most boosts only help your own Aniimo, so they already show in your own damage. If you're a support with Leafy, Turbo, Eklue, Glameep or Rookey, whose boosts reach your teammates or weaken the boss, your damage can be your whole team's. That list comes from the game's skill files and may grow.",
         "A run you gave up on within a minute counts for damage only.",
+        "One run says little about a player, so you're marked provisional until you have 20 runs in the season.",
       ],
     },
     {
@@ -97,7 +99,7 @@
     wip: true,
     title: "Interlink AniiPoints",
     summary: "How the Season Ladder's AniiPoints and Per Aniimo's AniiPoints are worked out: a Parse on each fight, and AniiPoints added up over the season.",
-    intro: "How Interlink AniiPoints and Parses work. On each fight, your best run gets a Parse (how many of the others you beat) and up to 120 AniiPoints, for your part and the team's kill; your AniiPoints add up over the season and decide your place. This is a work in progress.",
+    intro: "How Interlink AniiPoints and Parses work. On each fight, your best run gets a Parse (how many of the others you beat) and up to 120 AniiPoints, for your part and your team's result; your AniiPoints add up over the season and decide your place. This is a work in progress.",
     sections: SECTIONS,
   }));
 })();

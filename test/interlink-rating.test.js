@@ -69,19 +69,19 @@ test("Lower wins for team Speed and Execution: the fastest kill gets 120", () =>
   assert.deepEqual(players.map((p) => [p.who, p.points, p.avgParse]), [["t1", 120, 100], ["t3", 80, 50], ["t2", 60, 0]]);
 });
 
-test("one ranking for every role: damage and work both count, a support's damage is the team's, and a kill counts", () => {
-  const at = (who, killTimeS, dps, brk, support = false) => ({ who, cycle: "1", bossId: "b", slot: 0, bracket: 4, killTimeS, measures: [
+test("one ranking for every role: damage and work both count, and half is the team's score", () => {
+  const at = (who, score, dps, brk, support = false) => ({ who, cycle: "1", bossId: "b", slot: 0, bracket: 4, score, measures: [
     { part: "damage", measure: "avgDps", value: dps },
     { part: "damage", measure: "teamDps", value: 200000, scored: support },
     { part: "work", measure: "breakPerS", value: brk }] });
   const points = (runs) => Object.fromEntries(combinedPoints(runs).players.map((player) => [player.who, player.points]));
-  const base = [at("damage", 100, 100000, 0), at("breaker", 100, 0, 9000), at("support", 100, 1000, 0, true)];
-  // the best at one thing and none of the other: 45 of 60, and 60 for the fastest kill, whichever role
+  const base = [at("damage", 36000, 100000, 0), at("breaker", 36000, 0, 9000), at("support", 36000, 1000, 0, true)];
+  // the best at one thing and none of the other: 45 of 60, and 60 for the best score, whichever role
   assert.deepEqual(points(base), { damage: 105, breaker: 105, support: 105 });
   // a breaker who also does damage scores higher than one who doesn't
-  const both = points([...base, at("both", 100, 100000, 9000)]);
+  const both = points([...base, at("both", 36000, 100000, 9000)]);
   assert.equal(both.both, 120);
   assert.ok(both.both > both.breaker);
-  // twice as long: half the speed points; no kill: none of the kill's 60
-  assert.deepEqual(points([...base, at("slow", 200, 100000, 9000), at("none", null, 100000, 9000)]), { ...points(base), slow: 105, none: 60 });
+  // half the best score: half the team's points
+  assert.equal(points([...base, at("half", 18000, 100000, 9000)]).half, 90);
 });

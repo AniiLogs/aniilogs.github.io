@@ -5,11 +5,12 @@
 //   - each player counts once there, with their best run.
 //   - Parse: the share of the others' bests you beat or tie, 0-100 (alone on a fight: 100).
 //   - points on a fight (combinedPoints; the owner, 4 Dec: one ranking for every role, where good team play is a kill, the
-//     faster the better): half for the player's part, half for the team's kill, 120 at most.
+//     faster the better): half for the player's part, half for the team's result, 120 at most.
 //       part: damage and the role's work (break; a support's healing) each score max(100 x yours / the best, your Parse)
 //         + 20 x yours / the best; the stronger counts MAIN_SHARE and the other the rest, halved (60). A support's
-//         damage is the whole team's, where their boosts show (src/index.js, roleMeasures).
-//       kill: 30 for killing the boss, and up to 30 for speed (the fastest kill there / yours). No kill: none.
+//         damage is the whole team's if their boosts reach the others (src/index.js, roleMeasures).
+//       team: 60 x the run's Challenge Score / the best there. The game's score is the HP taken off, the kill and its speed,
+//         and nothing else (measured on 366 runs, 4 Dec).
 //     The middle fight counts double, as its stars do (MIDDLE_WEIGHT).
 //   - a player's season: their best entry on each fight (any bracket, unless one is asked), points added up (the
 //     ranking), Parses averaged over the fights they played (shown, never ranked by).
@@ -104,17 +105,16 @@ function standings(byPlayer, fights) {
 }
 
 export const MAIN_SHARE = 0.75;
-export const KILL_POINTS = 30;
-export const SPEED_POINTS = 30;
+export const TEAM_POINTS = 60;
 
-// One ranking for every role. runs: { who, cycle, bossId, slot, bracket, killTimeS (null: no kill), measures: [{ measure,
+// One ranking for every role. runs: { who, cycle, bossId, slot, bracket, score (the team's), measures: [{ measure,
 // value, part, scored }] }: part "damage" or "work", of which the run's best measure counts; scored false: the value only
 // sets the mark the others are compared with. Same result as seasonPoints; each entry's value and Parse are its stronger
 // part's, and its run carries both parts (parts: [{ measure, value, parse }], the stronger first).
 export function combinedPoints(runs, { key = () => "" } = {}) {
   const bests = new Map();                                     // field + measure -> { top, of: who -> their best value }
   const worked = new Set();                                    // the fields with any work (break, healing) in them
-  const fastest = new Map();                                   // field -> the fastest kill
+  const topScore = new Map();                                  // field -> the best Challenge Score
   const fieldOf = (run) => `${run.cycle}|${run.bossId}|${run.bracket ?? 0}|${key(run)}`;
   for (const run of runs) {
     const field = fieldOf(run);
@@ -127,7 +127,7 @@ export function combinedPoints(runs, { key = () => "" } = {}) {
       held.top = Math.max(held.top, value);
       held.of.set(run.who, Math.max(held.of.get(run.who) || 0, value));
     }
-    if (run.killTimeS > 0) fastest.set(field, Math.min(fastest.get(field) ?? Infinity, run.killTimeS));
+    if (run.score > 0) topScore.set(field, Math.max(topScore.get(field) || 0, run.score));
   }
   const fights = new Map();
   const byPlayer = new Map();
@@ -148,13 +148,13 @@ export function combinedPoints(runs, { key = () => "" } = {}) {
     // a fight where nobody broke or healed anything is on damage alone
     const share = worked.has(field) ? MAIN_SHARE : 1;
     const part = share * main.points + (1 - share) * (other?.points || 0);
-    const kill = run.killTimeS > 0 ? KILL_POINTS + SPEED_POINTS * (fastest.get(field) / run.killTimeS) : 0;
+    const team = run.score > 0 ? (TEAM_POINTS * run.score) / topScore.get(field) : 0;
     const fight = `${run.cycle}|${run.bossId}`;
     fights.set(fight, run.slot);
     const id = `${run.who}\u0000${key(run)}`;
     if (!byPlayer.has(id)) byPlayer.set(id, new Map());
     const entry = { who: run.who, key: key(run), fight, slot: run.slot, bracket: run.bracket ?? null, value: main.value, parse: main.parse,
-      points: part / 2 + kill, players: main.players,
+      points: part / 2 + team, players: main.players,
       run: { ...run, parts: [main, other].filter(Boolean).map(({ measure, value, parse }) => ({ measure, value, parse })) } };
     const held = byPlayer.get(id).get(fight);
     if (!held || entry.points > held.points) byPlayer.get(id).set(fight, entry);
