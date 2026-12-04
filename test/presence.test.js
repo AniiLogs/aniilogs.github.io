@@ -200,3 +200,40 @@ test("staff link a seat by hand (the name check, force) and undo it; a non-staff
   // the answers carry no names
   assert.equal(/Ansel|Briar|Delph|Quill/u.test(JSON.stringify(await (await seat({ submissionId: id, seat: 2, profileId: p.Ansel.profileId })).json())), false);
 });
+
+// ---- a player whose aLogs wasn't running
+const verify = (sqlite, who) => sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run(who.gameUid);
+const backdate = (sqlite, id, seconds) => sqlite.prepare("UPDATE leaderboard_submissions SET created_at = created_at - ? WHERE client_run_id = ?").run(seconds, id);
+
+test("no aLogs running: credited once a later run confirms them with the same party, in either order", async () => {
+  const { env, sqlite, p } = await team();
+  verify(sqlite, p.Ansel);
+  await send(env, p.Briar, "early", { cards: CARDS });
+  backdate(sqlite, "early", 5 * 86400);
+  assert.equal(seatOf(stored(sqlite, "early"), p.Ansel.gameUid), -1);                    // a name alone claims nothing
+  const next = { cards: CARDS, instanceId: "inst-2", score: 20000, at: 900 };
+  await send(env, p.Briar, "later", next);
+  await send(env, p.Ansel, "later-2", next);                                             // the party, confirmed
+  assert.equal(seatOf(stored(sqlite, "early"), p.Ansel.gameUid), 1);
+  const history = await (await call(env, "/api/profile/history", { session: p.Ansel.session })).json();
+  assert.equal(history.runs.length, 2);
+  // a run after that, Ansel's aLogs off again: at once
+  await send(env, p.Briar, "after", { cards: CARDS, instanceId: "inst-3", score: 21000, at: 1800 });
+  assert.equal(seatOf(stored(sqlite, "after"), p.Ansel.gameUid), 1);
+});
+
+test("no aLogs running: not without a verified character, after more than 7 days, or with another party", async () => {
+  const { env, sqlite, p } = await team();
+  const next = { cards: CARDS, instanceId: "inst-2", score: 20000, at: 900 };
+  await send(env, p.Briar, "later", next);
+  await send(env, p.Ansel, "later-2", next);
+  sqlite.prepare("UPDATE game_characters SET verified_at = NULL").run();
+  await send(env, p.Briar, "unverified", { cards: CARDS, instanceId: "inst-3", score: 21000, at: 1800 });
+  assert.equal(seatOf(stored(sqlite, "unverified"), p.Ansel.gameUid), -1);
+  verify(sqlite, p.Ansel);
+  await send(env, p.Corin, "other-party", { cards: CARDS, instanceId: "inst-4", score: 22000, at: 2700 });
+  assert.equal(seatOf(stored(sqlite, "other-party"), p.Ansel.gameUid), -1);
+  for (const id of ["later", "later-2"]) backdate(sqlite, id, 8 * 86400);
+  await send(env, p.Briar, "too-late", { cards: CARDS, instanceId: "inst-5", score: 23000, at: 3600 });
+  assert.equal(seatOf(stored(sqlite, "too-late"), p.Ansel.gameUid), -1);
+});
