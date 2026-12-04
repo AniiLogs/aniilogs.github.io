@@ -1536,7 +1536,7 @@
   // ---------------------------------------------------------------- Points and Parses (WIP)
   // The owner, 2 Dec (src/interlink-rating.js works them out; /guides/?guide=rating explains):
   // on each fight (a week's boss, per team size) your best run gets a Parse (the share of the others' bests you beat)
-  // and points (the best run 120; the middle fight counts double); players are ranked by their points and show their
+  // and points (your part and the team's score: 120 at most; the middle fight counts double); players are ranked by their points and show their
   // average Parse. The Season Ladder's Points view, Per Aniimo's Points (each Aniimo its own field), and the developer
   // Teams board (Speed and Execution) all draw from here.
   const PARSE_TIERS = Object.freeze([[100, "gold"], [99, "pink"], [95, "orange"], [75, "purple"], [50, "blue"], [25, "green"], [0, "grey"]]);
@@ -1596,7 +1596,8 @@
       .map((text, index) => el("th", { scope: "col", class: index === 5 ? "lb-hide-sm" : null, text }))));
     const rows = (data.standings || []).map((entry) => el("tr", { class: entry.own ? "is-own lb-points-row" : "lb-points-row" },
       el("td", { class: "lb-rank", text: String(entry.rank) }),
-      el("td", { class: "lb-player" }, who(entry)),
+      el("td", { class: "lb-player" }, who(entry), entry.provisional ? el("span", { class: "lb-when", text: `Provisional: ${number(entry.provisional)} of ${number(data.trustedRuns)} runs`,
+        title: "Too few runs so far to say much about this player" }) : null),
       el("td", { class: "lb-dps is-ranked lb-points" }, el("span", { text: points1(entry.points) })),
       el("td", {}, parseBadge(entry.avgParse, "The average of this player's Parses on the fights they played (the middle fight counts double)")),
       el("td", { text: `${number(entry.played)} of ${number(data.fights)}` }),
@@ -1606,6 +1607,11 @@
     els.tableWrap.hidden = false;
     return rows.length;
   }
+  // what the run was scored on, and the kill
+  const PART_FIGURES = Object.freeze({ caused: (value) => `${value} damage caused per second`, teamDps: (value) => `team DPS ${value} (support)`,
+    healPerS: (value) => `${value} Healing per second` });
+  const fightFigure = (fight) => [PART_FIGURES[fight.measure]?.(number(fight.value)) || `Avg DPS ${number(fight.avgDps)}`,
+    `team score ${number(fight.score)}`, fight.killTimeS != null ? `killed in ${duration(fight.killTimeS)}` : "no kill"].join(" · ");
   function pointsRules(text) {
     return el("p", { class: "lb-rules lb-points-rules" }, el("span", { class: "lb-wip", text: "WIP" }), el("span", { text }),
       el("a", { href: "/guides/?guide=rating", text: "How AniiPoints work" }));
@@ -1614,9 +1620,9 @@
     showStack();
     els.interlink.replaceChildren(
       el("div", { class: "lb-subbar" }, pointsSplitPick(data), ladderViewSwitch(), updatedLine(data.updatedAt)),
-      pointsRules(`On each fight your best run is compared with everyone's best there (same boss, week and team size): the best gets 120 points, and your Parse is the share of the others you beat. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
+      pointsRules(`Each fight gives up to 120 points: up to 60 for your part (the damage you caused, BREAK included) and up to 60 for the team's score, where a fast kill scores most. Players with fewer than ${number(data.trustedRuns)} runs are provisional. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
     const most = (entry) => entry.mains?.[0] ? `best Aniimo ${entry.mains[0].name}` : "";
-    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: (fight) => `Avg DPS ${number(fight.avgDps)}`,
+    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: fightFigure,
       empty: "No Interlink runs in this split yet.", extra: { line: most } });
     els.summary.textContent = `${number(count)} player${count === 1 ? "" : "s"} · AniiPoints (WIP)`;
   }
@@ -1628,9 +1634,9 @@
         el("button", { type: "button", class: "lb-aniimo-back", text: "← All Aniimo", onclick: () => picker.go("") }),
         el("label", { class: "lb-split lb-aniimo-pick" }, aniimoIcon(data.aniimo?.name, data.aniimo?.icon, "lb-aniimo-icon is-big"), el("span", { text: "Aniimo" }), picker.pick),
         pointsSplitPick(data), filters.rankSwitch, updatedLine(data.updatedAt)),
-      pointsRules(`Only runs where ${data.aniimo?.name || "this Aniimo"} was the player's main (their lead on the Party screen), compared with each other: the best with it on a fight gets 120 AniiPoints. AniiPoints add up over the season's fights.`));
+      pointsRules(`Only runs where ${data.aniimo?.name || "this Aniimo"} was the player's main (their lead on the Party screen), compared with each other: their part in the fight and the team's score, up to 120 AniiPoints. AniiPoints add up over the season's fights.`));
     picker.ready();
-    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: (fight) => `Avg DPS ${number(fight.avgDps)}`,
+    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: fightFigure,
       empty: "No runs with this Aniimo as main in this split yet." });
     els.summary.textContent = `${data.aniimo?.name || "Aniimo"} · ${number(count)} player${count === 1 ? "" : "s"} · AniiPoints (WIP)`;
   }

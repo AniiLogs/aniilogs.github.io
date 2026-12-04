@@ -132,8 +132,8 @@
     "sha256": "68d7083a9b671a5621e47e4e0972d229ef8162960bdea6fbbefa3e239f21b1c2"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.3-aniipoints",
-    "sha256": "753eb68333e8ffeebff18a0200e39d1edc3340b0f43cd4fdef760bf93b1afc6b"
+    "tag": "0.2.8-caused",
+    "sha256": "f1550a4b915c63bfa10ade504b649a594c7c138d3397bc8c7ebae9def73d5bad"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",
@@ -144,8 +144,8 @@
     "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.64-clips",
-    "sha256": "17434d2a62272beea1f836fd5b43026ad1e6baf5cddcc5e6575a876ac85c026e"
+    "tag": "0.3.68-caused",
+    "sha256": "d06dba5ee5b2ab076e1e89892ca31c1063b6599ebf3af7a5f130424eb4053be6"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

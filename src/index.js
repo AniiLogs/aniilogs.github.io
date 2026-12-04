@@ -3,7 +3,7 @@ import { commentsApi, commentsPath } from "./comments.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
-import { BEST_POINTS, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
+import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
 import { EXCLUDED_FIGHTS } from "./interlink-excluded-fights.js";
 import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
 // A stored Interlink buff's name: the current name of the id the app matched, else the name it sent
@@ -7746,7 +7746,7 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
   const species = new Map();                                   // folded name -> { name, icon } (the basic form's art first)
   for (const form of index?.forms || []) {
     const key = fold(form.name);
-    if (!species.has(key) || (form.basic && !species.get(key).basic)) species.set(key, { name: form.name, icon: form.icon, basic: form.basic });
+    if (!species.has(key) || (form.basic && !species.get(key).basic)) species.set(key, { name: form.name, icon: form.icon, basic: form.basic, role: form.role });
   }
   const binds = [];
   let where = `r.kind = 'interlink_run' AND r.status = 'visible' AND COALESCE(r.outcome, '') <> 'invalid'
@@ -7757,7 +7757,7 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
   if (server) { where += " AND r.server = ?"; binds.push(server); }
   const { results } = await env.DB.prepare(
     `SELECT r.who AS discordId, r.teammate, r.submission_id AS runId, r.cycle, r.boss_id AS bossId, r.boss_name AS bossName,
-       r.p_dps AS avgDps, r.party_size AS partySize, r.buffs_json AS buffsJson, r.team_dps AS teamDps,
+       r.p_dps AS avgDps, r.p_break AS breakValue, r.p_heal AS heal, r.score, r.stars, r.party_size AS partySize, r.buffs_json AS buffsJson, r.team_dps AS teamDps,
        CASE WHEN r.cleared = 1 THEN r.clear_time_s END AS killTimeS, r.clear_time_s AS timeS, r.extra_json AS extraJson, r.players_json AS playersJson,
        r.evidence_key IS NOT NULL AS hasEvidence, r.created_at AS firstAt, COALESCE(r.played_at, r.created_at) AS playedAt, r.verify_state AS verifyState,
        CASE WHEN r.who LIKE 'name:%' THEN r.teammate ELSE COALESCE(
@@ -7988,22 +7988,64 @@ function scoredFight(list, fight, extra = {}) {
 const byWeekThenSlot = (a, b) => a.week.start - b.week.start || a.slot - b.slot;
 
 // The Season Ladder's Points view and Per Aniimo's points: GET ?season= &split= &party= &server= &unlinked= &aniimo=.
-// Without ?aniimo: every player's points (their best Avg DPS on each fight against everyone's there), ranked, with their
+// Without ?aniimo: every player's points (their part in each fight, and the team's kill), ranked, with their
 // average Parse and their points with each Aniimo they used. With ?aniimo=: that Aniimo's own field.
+// One ranking for every role (combinedPoints; the owner, 4 Dec): every run is compared on the damage it caused
+// (damageCaused: BREAK counts as the damage it let the team do).
+//   - a support whose boosts reach the others may score on the whole team's damage instead: Battle Data counts a boost
+//     as the boosted player's damage. That stays until enough runs carry the support skills' uses to work out their share. A support: all four of their Aniimo Support, Healer or Regen (the game's classes; a
+//     damage player's team usually has three), or the result screen's Best Support title with a real count (the game shows
+//     each player one title, Best Support only when they earned no other; a count of 1 or 2 may be anyone).
+//     Most "whole team" boosts only reach the player's own Aniimo, so they're in their own DPS already; the ones that
+//     reach the others or weaken the boss for everyone: REACHING_BOOSTS (traced in the game's skill files, 4 Dec).
+//   - a support with a Healer in the team may score on Healing per second.
+// Every run sets the mark for the support measures; only a support's own scores on them.
+const SUPPORT_CLASSES = new Set(["SUPPORT", "HEALER", "REGEN"]);
+const REACHING_BOOSTS = new Set(["leafy", "turbo", "eklue", "glameep", "rookey"]);
+const SUPPORT_TITLE = "Most Support Provided";
+const SUPPORT_TITLE_MIN = 5;
+const ROLE_MIN_TIME_S = 60;                                    // a run given up on sooner is only its opening burst
+function roleMeasures(row, { species, seatOf, fold }) {
+  const time = Number(row.timeS);
+  const worked = time > 0 && (Number.isFinite(row.killTimeS) || time >= ROLE_MIN_TIME_S);
+  const perSecond = (value) => (worked ? Math.round(Number(value) / time) || 0 : 0);
+  const team = seatOf(row)?.team || [];
+  const classes = team.map((one) => String(species.get(fold(one?.aniimo))?.role || "").toUpperCase());
+  const reaches = team.some((one) => REACHING_BOOSTS.has(fold(one?.aniimo)));
+  const cards = parseJsonColumn(row.playersJson) || [];
+  const own = cards.filter((card) => Number(card?.avgDps) === Number(row.avgDps));
+  const titled = own.length === 1 && own[0].stat === SUPPORT_TITLE && Number(own[0].value) >= SUPPORT_TITLE_MIN;
+  const support = titled || (classes.length === 4 && classes.every((one) => SUPPORT_CLASSES.has(one)));
+  return [
+    { measure: "caused", value: damageCaused(Number(row.avgDps), row.breakValue, cards) },
+    { measure: "teamDps", value: worked ? Number(row.teamDps) : 0, scored: support && reaches },
+    { measure: "healPerS", value: perSecond(row.heal), scored: support && classes.includes("HEALER") },
+  ];
+}
+const KILL_SCORE = 25000;
+const TRUSTED_RUNS = 20;                                       // fewer runs than this say little about a player: marked provisional
 async function interlinkPointsBoard(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!leaderboardAllowed(account, env)) return gatedResponse(account);
   const params = new URL(request.url).searchParams;
   const list = await interlinkCycles(env);
   const filters = interlinkSeasonFilters(params, list);
-  const { species, runs, seatOf, fold } = await interlinkScoredRuns(env, list, filters);
+  const gathered = await interlinkScoredRuns(env, list, filters);
+  const { runs, species, seatOf, fold } = gathered;
+  const runsOf = new Map();                                    // who -> their runs this season (copies of one run count once)
   for (const run of runs) {
-    run.value = Number(run.row.avgDps);
     const seat = seatOf(run.row);
     run.main = (seat && species.get(fold(seat.aniimo))?.name) || null;
+    run.score = Number(run.row.score) || 1000 * (Number(run.row.stars) || 0);   // no score read: its stars' thousands
+    // a kill always scores above 25,000 (the middle one double): a run marked as one with less isn't
+    run.killTimeS = run.score >= KILL_SCORE * (run.slot === 1 ? 2 : 1) ? run.row.killTimeS : null;
+    const shared = gathered.extras.get(run.row.runId)?.sharedRun || run.row.runId;
+    if (!runsOf.has(run.who)) runsOf.set(run.who, new Set());
+    runsOf.get(run.who).add(shared);
+    run.measures = roleMeasures(run.row, gathered);
   }
-  const overall = seasonPoints(runs);
-  const perAniimo = seasonPoints(runs.filter((run) => run.main), { key: (run) => run.main });
+  const overall = combinedPoints(runs);
+  const perAniimo = combinedPoints(runs.filter((run) => run.main), { key: (run) => run.main });
   const iconOf = (name) => species.get(fold(name))?.icon || null;
   const mainsOf = new Map();
   const playersOf = new Map();
@@ -8021,8 +8063,10 @@ async function interlinkPointsBoard(request, env) {
       player: any.player || "Pathfinder", ...(any.profileId ? { profileId: any.profileId } : {}),
       ...(String(entry.who).startsWith("name:") ? { unclaimed: true } : {}),
       points: entry.points, avgParse: entry.avgParse, played: entry.played,
+      ...(runsOf.get(entry.who).size < TRUSTED_RUNS ? { provisional: runsOf.get(entry.who).size } : {}),
       ...(askedAniimo ? {} : { mains: (mainsOf.get(entry.who) || []).sort((a, b) => b.points - a.points) }),
-      fights: entry.fights.map((fight) => scoredFight(list, fight, { avgDps: fight.value, main: fight.run.main })).sort(byWeekThenSlot),
+      fights: entry.fights.map((fight) => scoredFight(list, fight, { avgDps: Number(fight.run.row.avgDps), measure: fight.run.measure, value: fight.value,
+        killTimeS: fight.run.killTimeS ?? null, score: fight.run.score, main: fight.run.main })).sort(byWeekThenSlot),
     };
   });
   const standings = placed(rows, (a, b) => b.points - a.points).map(({ discordId, firstAt, ...row }) => ({
@@ -8033,7 +8077,7 @@ async function interlinkPointsBoard(request, env) {
   return json({
     wip: true, season: filters.season, split: filters.split, party: filters.party,
     seasons: filters.seasons.map(({ season, label, splits }) => ({ season, label, splits: splits.map(({ id, label: name, start, end }) => ({ id, label: name, start, end })) })),
-    fights: fights.length, maxPoints: fights.reduce((sum, fight) => sum + fight.weight * BEST_POINTS, 0), middleWeight: MIDDLE_WEIGHT,
+    fights: fights.length, maxPoints: fights.reduce((sum, fight) => sum + fight.weight * BEST_POINTS, 0), middleWeight: MIDDLE_WEIGHT, trustedRuns: TRUSTED_RUNS,
     ...(askedAniimo ? { aniimo: { name: askedAniimo, icon: iconOf(askedAniimo) } } : {}),
     mains: [...playersOf].map(([name, players]) => ({ name, icon: iconOf(name), players })).sort((a, b) => b.players - a.players || a.name.localeCompare(b.name)),
     standings, updatedAt: Math.floor(Date.now() / 1000),

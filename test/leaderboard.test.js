@@ -5164,7 +5164,7 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   // the Aniimo names come from the content release's link index (aniimoIndexOf): a fake one, kept as R2 keeps it
   const index = { forms: [
     { id: "1001100", name: "Emberpup", basic: true, icon: "assets/emberpup.png" },
-    { id: "1002100", name: "Celestis", basic: true, icon: "assets/celestis.png" },
+    { id: "1002100", name: "Celestis", basic: true, role: "SUPPORT", icon: "assets/celestis.png" },
     { id: "1003100", name: "Chirpi", basic: true, icon: "" },
   ] };
   const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
@@ -5270,6 +5270,13 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   const celestisPoints = await points("season=1&unlinked=1&aniimo=celestis");
   assert.deepEqual(celestisPoints.aniimo, { name: "Celestis", icon: "assets/celestis.png" });
   assert.deepEqual(celestisPoints.standings.map((p) => [p.player, p.avgParse, p.played]), [["Friend", 100, 2]]);
+  // the result screen's Best Support title makes a support, unless its count is tiny; their damage is the team's only with an Aniimo whose boost reaches the others (Leafy)
+  const titled = async (value, aniimo = "Leafy") => {
+    await env.DB.prepare("UPDATE leaderboard_submissions SET players_json = json_set(players_json, '$[1].stat', 'Most Support Provided', '$[1].value', ?), extra_json = json_set(extra_json, '$.lineup[1].team', json(?)) WHERE client_run_id = 'a1'").bind(value, JSON.stringify([{ aniimo }])).run();
+    const friend = (await points("season=1&unlinked=1")).standings.find((p) => p.player === "Friend");
+    return friend.fights.map((f) => f.measure).includes("teamDps");
+  };
+  assert.deepEqual([await titled(1), await titled(12), await titled(12, "Celestis")], [false, true, false]);
   // a team size with no runs, and a season with none: nobody
   assert.deepEqual((await points("season=1&party=4")).standings, []);
   assert.deepEqual((await points("season=0")).standings, []);

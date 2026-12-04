@@ -30,7 +30,7 @@
       basis: "planned",
       paragraphs: [
         "Your Parse on a fight is the share of the other players' best runs there that your best run beat or tied: 99 means you beat 99 of every 100. Alone on a fight, you get 100.",
-        "On the Season Ladder it's measured on your Avg DPS against everyone on that fight, whatever Aniimo they brought: picking the right Aniimo for each boss is part of the skill.",
+        "It's measured on the damage you caused there: see below.",
       ],
       table: {
         columns: ["Parse", "Colour"],
@@ -42,21 +42,35 @@
       title: "AniiPoints: what ranks you",
       basis: "planned",
       paragraphs: [
-        "Each fight gives AniiPoints: 100 × (your Avg DPS ÷ the best Avg DPS there) or your Parse, whichever is higher, plus 20 × (your Avg DPS ÷ the best). The best run on a fight gets 120; half its damage with a low Parse gets about 60.",
-        "Your AniiPoints from every fight of the season are added up, and the middle fight counts double, as its stars do. Being near the top on more fights is what climbs the ladder; beating someone once doesn't beat them overall.",
+        "Each fight gives up to 120 AniiPoints, in two halves: up to 60 for your part, and up to 60 for your team's result.",
+        "Your part compares the damage you caused with everyone's on that fight: 100 × yours ÷ the best, or your Parse, whichever is higher, plus 20 × yours ÷ the best. The result is halved.",
+        "Your team's result is 60 × its Challenge Score ÷ the best there. The game's score comes from the HP your team takes off, the kill and how fast it is, so everyone in the team gets it and a near-kill counts too.",
+        "Your AniiPoints from every fight of the season are added up, and the middle fight counts double, as its stars do. Being near the top on more fights is what climbs the ladder.",
         "A fight you didn't play gives no AniiPoints. Your average Parse is shown next to your AniiPoints, but you're ranked by AniiPoints.",
       ],
       table: {
-        columns: ["Your run against the best", "Your Parse", "AniiPoints"],
-        rows: [["The best run", "100", "120"], ["90% of it", "80", "108"], ["70% of it", "85", "99"], ["50% of it", "10", "60"]],
+        columns: ["Your part", "Your team's score", "AniiPoints"],
+        rows: [["The best", "The best there", "120"], ["Half the best, with a low Parse", "The best there", "90"], ["The best", "Half the best", "90"]],
       },
+    },
+    {
+      id: "roles",
+      title: "Damage caused: damage, breakers and supports",
+      basis: "planned",
+      paragraphs: [
+        "A broken boss takes 250% damage. On 78 measured runs that extra came to about 27% of the team's damage, on every boss. Those who broke the boss made it possible, so that 27% is shared out by BREAK, and everyone keeps 73% of their own damage. The team's total stays the same.",
+        "You count as a support when all four of your Aniimo are Support, Healer or Regen, or when the result screen gives you the Best Support title with at least 5 support. With a Healer in your team, your Healing per second can count instead, if that gives you more.",
+        "Most boosts only help your own Aniimo, so they already show in your own damage. If you're a support with Leafy, Turbo, Eklue, Glameep or Rookey, whose boosts reach your teammates or weaken the boss, your whole team's damage can count instead. That list comes from the game's skill files and may grow.",
+        "A run you gave up on within a minute counts for damage caused only.",
+        "One run says little about a player, so you're marked provisional until you have 20 runs in the season.",
+      ],
     },
     {
       id: "per-aniimo",
       title: "Per Aniimo: AniiPoints with one Aniimo",
       basis: "planned",
       paragraphs: [
-        "Pick an Aniimo on Per Aniimo and switch Rank by to AniiPoints: only runs where that Aniimo was the player's main (their lead on the Party screen) count, compared with each other. The best run with it on a fight gets 120, even if another Aniimo did more damage there.",
+        "Pick an Aniimo on Per Aniimo and switch Rank by to AniiPoints: only runs where that Aniimo was the player's main (their lead on the Party screen) count, compared with each other, the same way.",
         "So every Aniimo has its own ladder. If you're strong with several Aniimo, you show high on each of their ladders; your profile lists your AniiPoints with each.",
       ],
     },
@@ -85,7 +99,7 @@
     wip: true,
     title: "Interlink AniiPoints",
     summary: "How the Season Ladder's AniiPoints and Per Aniimo's AniiPoints are worked out: a Parse on each fight, and AniiPoints added up over the season.",
-    intro: "How Interlink AniiPoints and Parses work. On each fight, your best run gets a Parse (how many of the others you beat) and AniiPoints (the best run gets 120); your AniiPoints add up over the season and decide your place. This is a work in progress.",
+    intro: "How Interlink AniiPoints and Parses work. On each fight, your best run gets a Parse (how many of the others you beat) and up to 120 AniiPoints, for your part and your team's result; your AniiPoints add up over the season and decide your place. This is a work in progress.",
     sections: SECTIONS,
   }));
 })();

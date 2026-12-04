@@ -4,8 +4,13 @@
 //     Runs are only ever compared within one fight and bracket.
 //   - each player counts once there, with their best run.
 //   - Parse: the share of the others' bests you beat or tie, 0-100 (alone on a fight: 100).
-//   - points on a fight: max(100 x yours / the best, your Parse) + 20 x yours / the best,
-//     so the best run there gets 120. The middle fight counts double, as its stars do (MIDDLE_WEIGHT).
+//   - points on a fight (combinedPoints; the owner, 4 Dec: one ranking for every role, where good team play is a kill, the
+//     faster the better): half for the player's part, half for the team's result, 120 at most.
+//       part: damage caused (damageCaused) scores max(100 x yours / the best, your Parse) + 20 x yours / the best,
+//         halved (60). A support may score on the team's damage or their healing instead (src/index.js, roleMeasures).
+//       team: 60 x the run's Challenge Score / the best there. The game's score is the HP taken off, the kill and its speed,
+//         and nothing else (measured on 366 runs, 4 Dec).
+//     The middle fight counts double, as its stars do (MIDDLE_WEIGHT).
 //   - a player's season: their best entry on each fight (any bracket, unless one is asked), points added up (the
 //     ranking), Parses averaged over the fights they played (shown, never ranked by).
 //   - Per Aniimo: the same, but each Aniimo is its own field: a player's points with an
@@ -76,6 +81,11 @@ export function seasonPoints(runs, { higherWins = true, key = () => "" } = {}) {
     const held = perFight.get(entry.fight);
     if (!held || entry.points > held.points) perFight.set(entry.fight, entry);
   }
+  return standings(byPlayer, fights);
+}
+
+// Each player's entries, one a fight, added up and ranked
+function standings(byPlayer, fights) {
   const players = [...byPlayer.values()].map((perFight) => {
     const entries = [...perFight.values()];
     const weights = entries.map((entry) => weightOf(entry.slot));
@@ -91,4 +101,67 @@ export function seasonPoints(runs, { higherWins = true, key = () => "" } = {}) {
   }).sort((a, b) => b.points - a.points || b.avgParse - a.avgParse);
   const fightList = [...fights].map(([fight, slot]) => ({ fight, slot, weight: weightOf(slot) }));
   return { fights: fightList, maxPoints: fightList.reduce((sum, fight) => sum + fight.weight * BEST_POINTS, 0), players };
+}
+
+export const TEAM_POINTS = 60;
+
+// Damage caused, per second (the owner, 4 Dec: one number for every role). A broken boss takes 250% damage, and that came to
+// 27% of the team's damage on 78 measured runs, nearly the same on every boss (25-30% for half of them). So that 27% of the
+// team's damage goes to those who broke the boss, by their BREAK, and everyone keeps the rest of their own. The team's total
+// stays the same. Without every player's numbers: their own damage.
+export const BROKEN_SHARE = 0.27;
+export function damageCaused(avgDps, breakValue, cards) {
+  const known = cards?.length > 1 && cards.every((card) => Number(card?.avgDps) >= 0 && card.avgDps !== null && Number(card.breakValue) >= 0 && card.breakValue !== null);
+  const team = known ? cards.reduce((sum, card) => sum + Number(card.avgDps), 0) : 0;
+  const broke = known ? cards.reduce((sum, card) => sum + Number(card.breakValue), 0) : 0;
+  if (!(broke > 0)) return Number(avgDps);
+  return Math.round(avgDps * (1 - BROKEN_SHARE) + BROKEN_SHARE * team * (Number(breakValue) || 0) / broke);
+}
+
+// One ranking for every role. runs: { who, cycle, bossId, slot, bracket, score (the team's), measures: [{ measure,
+// value, scored }] }: the measure with the most points counts; scored false: the value only sets the mark the others are
+// compared with. Same result as seasonPoints; each entry's value and Parse are that measure's, named by run.measure.
+export function combinedPoints(runs, { key = () => "" } = {}) {
+  const bests = new Map();                                     // field + measure -> { top, of: who -> their best value }
+  const topScore = new Map();                                  // field -> the best Challenge Score
+  const fieldOf = (run) => `${run.cycle}|${run.bossId}|${run.bracket ?? 0}|${key(run)}`;
+  for (const run of runs) {
+    const field = fieldOf(run);
+    for (const { measure, value } of run.measures) {
+      if (!(value > 0)) continue;
+      const id = `${field}|${measure}`;
+      if (!bests.has(id)) bests.set(id, { top: 0, of: new Map() });
+      const held = bests.get(id);
+      held.top = Math.max(held.top, value);
+      held.of.set(run.who, Math.max(held.of.get(run.who) || 0, value));
+    }
+    if (run.score > 0) topScore.set(field, Math.max(topScore.get(field) || 0, run.score));
+  }
+  const fights = new Map();
+  const byPlayer = new Map();
+  for (const run of runs) {
+    const field = fieldOf(run);
+    let main = null;
+    for (const { measure, value, scored = true } of run.measures) {
+      if (!scored || !(value > 0)) continue;
+      const { top, of } = bests.get(`${field}|${measure}`);
+      let beaten = 0;
+      for (const [who, other] of of) if (who !== run.who && value >= other) beaten += 1;
+      const parse = of.size > 1 ? Math.floor((100 * beaten) / (of.size - 1)) : 100;
+      const points = fightPoints(value / top, parse);
+      if (!main || points > main.points) main = { measure, value, parse, points, players: of.size };
+    }
+    if (!run.who || !main) continue;
+    const team = run.score > 0 ? (TEAM_POINTS * run.score) / topScore.get(field) : 0;
+    const fight = `${run.cycle}|${run.bossId}`;
+    fights.set(fight, run.slot);
+    const id = `${run.who}\u0000${key(run)}`;
+    if (!byPlayer.has(id)) byPlayer.set(id, new Map());
+    const entry = { who: run.who, key: key(run), fight, slot: run.slot, bracket: run.bracket ?? null, value: main.value, parse: main.parse,
+      points: main.points / 2 + team, players: main.players,
+      run: { ...run, measure: main.measure } };
+    const held = byPlayer.get(id).get(fight);
+    if (!held || entry.points > held.points) byPlayer.get(id).set(fight, entry);
+  }
+  return standings(byPlayer, fights);
 }
