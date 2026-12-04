@@ -39,7 +39,8 @@ import { ANIIMO_CARD_PATH, ANIIMO_INDEX_VERSION, ANIIMO_PATH, aniimoLinkIndex, c
 import { createMapLinks, MAP_LINK_API_PATH, MAP_LINK_PATH } from "./map-links.js";
 import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fightLogChecks, interlinkCheckLimits, interlinkDpsChecks, interlinkVerdict, limitPreview, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
 import { fightStats, parseFightCsv } from "./fight-log.js";
-import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine } from "./sim-levels.js";
+import { SIM_BOSS_NAMES } from "./sim-bosses.js";
+import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
 const SESSION_COOKIE = "__Host-aniilogs_session";
 const OAUTH_COOKIE = "__Host-aniilogs_oauth";
@@ -2644,7 +2645,8 @@ async function proofRecordOf(env, row, extra, now) {
   }
   for (const [i, key] of fights.entries()) {
     const shot = shots.get(i + 1);
-    pictures.push({ shot: `fight${i + 1}`, ...(Number.isFinite(shot?.t) ? { t: shot.t } : {}), ...(shot?.fight ? { fight: shot.fight } : {}), ...(await about(key)) });
+    pictures.push({ shot: `fight${i + 1}`, ...(Number.isFinite(shot?.t) ? { t: shot.t } : {}), ...(shot?.fight ? { fight: shot.fight } : {}),
+      ...(shot?.level ? { level: shot.level } : {}), ...(await about(key)) });
   }
   // a Holo-Battle Sim run's fight logs: each copied in as Interlink's one is
   const statsByLog = objectList(extra.fightStatsByLog) || [];
@@ -3104,19 +3106,22 @@ const MAX_GIZMO_SHOTS = 12;
 const MAX_FIGHT_SHOTS = 12;
 const EVIDENCE_PARTS = 5 + MAX_GIZMO_SHOTS + MAX_FIGHT_SHOTS;
 // A Holo-Battle Sim run's update can bring pictures and a log of every fight of the run (staff only, as Interlink's):
-// "fight1" ... "fight24" (extra.fightShots [{ n, t, fight }]: fight = the fight's 1-based number in the run) and
+// "fight1" ... "fight40" (extra.fightShots [{ n, t, fight }]: fight = the fight's 1-based number in the run; or, for a
+// picture of a level without a boss fight, [{ n, t, level }]) and
 // "fightlog1" ... "fightlog6" (extra.fightLogs [{ n, fight, rows }]), each log the same CSV as Interlink's.
-const MAX_SIM_FIGHT_SHOTS = 24;
+const MAX_SIM_FIGHT_SHOTS = 40;
 const MAX_SIM_FIGHTS = 24;
+const MAX_SIM_LEVEL = 40;
 const MAX_SIM_FIGHT_LOGS = 6;
 // The fight log ("fightlog", with the fight pictures, staff only): aLogs' fight CSV, gzip-compressed (src/fight-log.js
 // reads it). Kept as sent; read under hard caps. One that is too big, isn't gzip or has too few rows is left out: it
 // never rejects or holds up the run (extra.fightLogNote says why).
 const FIGHT_LOG = Object.freeze({ bytes: 400 * 1024, unpacked: 3 * 1024 * 1024, lines: 30000 });
 // The largest request: every picture and log a run can send (Interlink's limit; a Holo-Battle Sim run's, with its
-// fights' pictures and logs, is checked once the request says it is one)
+// fights' pictures and logs, is checked once the request says it is one; room for 24 of its pictures at their largest:
+// they are a sixth of that, so all 40 fit)
 const MAX_REQUEST_BYTES = MAX_SUBMISSION_BYTES + EVIDENCE_PARTS * MAX_EVIDENCE_BYTES + FIGHT_LOG.bytes + 16384;
-const MAX_SIM_REQUEST_BYTES = MAX_SUBMISSION_BYTES + (EVIDENCE_PARTS - MAX_FIGHT_SHOTS + MAX_SIM_FIGHT_SHOTS) * MAX_EVIDENCE_BYTES
+const MAX_SIM_REQUEST_BYTES = MAX_SUBMISSION_BYTES + (EVIDENCE_PARTS - MAX_FIGHT_SHOTS + 24) * MAX_EVIDENCE_BYTES
   + (1 + MAX_SIM_FIGHT_LOGS) * FIGHT_LOG.bytes + 32768;
 const FIGHT_LOG_TYPES = new Set(["application/gzip", "application/x-gzip", "application/octet-stream"]);
 const EVIDENCE_TYPES = Object.freeze({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" });
@@ -3475,8 +3480,8 @@ export function leaderboardSubmission(value) {
 // extra.fightShots, the app's list of when each fight picture was taken: [{ n: 1..12, t: seconds into the fight }], at
 // most MAX_FIGHT_SHOTS, one per picture. A bad entry (no whole n in 1..12, or an n already listed) is dropped; a bad t
 // (not a finite number in 0..3600) leaves the entry without its time. Null when nothing is left.
-// A Holo-Battle Sim run's (kind "sim_run"): [{ n: 1..24, t, fight: 1..24 }], at most MAX_SIM_FIGHT_SHOTS; an entry
-// without a whole fight number in 1..24 is dropped too.
+// A Holo-Battle Sim run's (kind "sim_run"): [{ n: 1..40, t, fight: 1..24 }], or with level: 1..40 in place of fight
+// (a level's own picture, t seconds into it), at most MAX_SIM_FIGHT_SHOTS; an entry with neither is dropped too.
 function fightShots(value, kind = null) {
   if (!Array.isArray(value)) return null;
   const sim = kind === "sim_run";
@@ -3488,11 +3493,12 @@ function fightShots(value, kind = null) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const n = item.n;
     if (!Number.isInteger(n) || n < 1 || n > max || seen.has(n)) continue;
-    const fight = item.fight;
-    if (sim && (!Number.isInteger(fight) || fight < 1 || fight > MAX_SIM_FIGHTS)) continue;
+    const of = !sim ? {} : Number.isInteger(item.fight) && item.fight >= 1 && item.fight <= MAX_SIM_FIGHTS ? { fight: item.fight }
+      : item.fight === undefined && Number.isInteger(item.level) && item.level >= 1 && item.level <= MAX_SIM_LEVEL ? { level: item.level } : null;
+    if (!of) continue;
     seen.add(n);
     const t = item.t;
-    shots.push({ n, ...(typeof t === "number" && Number.isFinite(t) && t >= 0 && t <= 3600 ? { t: Math.round(t * 10) / 10 } : {}), ...(sim ? { fight } : {}) });
+    shots.push({ n, ...(typeof t === "number" && Number.isFinite(t) && t >= 0 && t <= 3600 ? { t: Math.round(t * 10) / 10 } : {}), ...of });
   }
   return shots.length ? shots : null;
 }
@@ -8717,6 +8723,8 @@ async function submissionEvidence(request, env, submissionId) {
       simLogs.set(n, { ...(simLogs.get(n) || { n, ...(Number.isInteger(of) ? { fight: of } : {}), stats: null, download: false }),
         ...(typeof note === "string" ? { note } : {}) });
     }
+    // staff: the run level by level, to put its fights' pictures under their levels
+    const route = staff && row.kind === "sim_run" ? simRoute(extra.stages, SIM_BOSS_NAMES) : null;
     const simLogList = [...simLogs.values()].sort((a, b) => a.n - b.n);
     // a hidden run (only its sender and staff get this far): said so, and to staff why (the viewer's Unhide)
     const hiddenBy = visible ? null : { hidden: true, ...((await viewerAccount())?.developerModeAvailable && hiddenReason(row.moderationJson)
@@ -8724,6 +8732,7 @@ async function submissionEvidence(request, env, submissionId) {
     const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(run?.id ? { runProof: run.id } : {}), ...(hiddenBy || {}),
       ...(fight ? { fight } : {}), ...(lineup?.length ? { lineup } : {}), ...(teamDps ? { teamDps } : {}), ...(buffs.length ? { buffs } : {}), ...(breaks.length ? { breaks } : {}),
       ...(times ? { fightShots: times } : {}), ...(log ? { fightLog: log } : {}), ...(simLogList.length ? { fightLogs: simLogList } : {}),
+      ...(route ? { simRoute: route } : {}),
       ...(summary ? { record: summary } : {}),
       // the leads are already stored from the Party picture (saveRunLeads): the viewer needn't send its reading
       ...(extra.leads ? { leadsRead: true } : {}) });

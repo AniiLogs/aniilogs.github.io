@@ -205,8 +205,10 @@
         label: fights.length || list.fightLog || simLogs.length || list.record?.pictures?.some((p) => /^fight\d+$/u.test(p?.shot)) ? "Fight" : "Proof file",
         fight: fights.map((shot) => {
           const item = about.get(Number(shot.slice(5)));
-          return { shot, t: Number.isFinite(item?.t) ? item.t : undefined, ...(Number.isInteger(item?.fight) ? { of: item.fight } : {}) };
+          return { shot, t: Number.isFinite(item?.t) ? item.t : undefined, ...(Number.isInteger(item?.fight) ? { of: item.fight } : {}),
+            ...(Number.isInteger(item?.level) ? { level: item.level } : {}) };
         }),
+        route: list.simRoute || null,
         log: list.fightLog || null, logs: simLogs.length ? simLogs : null, record: list.record || null }] : []),
     ];
   }
@@ -360,7 +362,7 @@
     const why = record.why === "replaced by a better run" ? "when a better run replaced them" : "after 7 days";
     const pictures = (record.pictures || []).filter((p) => p && typeof p.shot === "string").map((p) => {
       const fight = /^fight(\d+)$/u.exec(p.shot);
-      const name = fight ? `${Number.isInteger(p.fight) ? `Fight ${p.fight} picture` : `Fight picture ${fight[1]}`}${has(p.t) ? ` · ${clock(p.t)}` : ""}`
+      const name = fight ? `${Number.isInteger(p.fight) ? `Fight ${p.fight} picture` : Number.isInteger(p.level) ? `Level ${p.level} picture` : `Fight picture ${fight[1]}`}${has(p.t) ? ` · ${clock(p.t)}` : ""}`
         : PICTURE_NAMES[p.shot] || p.shot;
       return el("li", { text: [name, size(p.bytes)].filter(Boolean).join(" · ") });
     });
@@ -456,7 +458,7 @@
   // The Fight tab: a line saying what the pictures are, then each picture full width with its time into the fight in a
   // corner; a click (or Enter) opens one full size, with a way back to all of them. Never on hover. The fight log under them.
   function fightPanel(body, picture, current) {
-    if (picture.logs || picture.fight.some((shot) => Number.isInteger(shot.of))) { simFightPanel(body, picture, current); return; }
+    if (picture.logs || picture.fight.some((shot) => Number.isInteger(shot.of) || Number.isInteger(shot.level))) { simFightPanel(body, picture, current); return; }
     const shots = picture.fight;
     const log = () => [picture.record ? proofRecordPanel(picture.id, picture.record) : null,
       picture.log ? fightLogPanel(picture.id, picture.log) : null];
@@ -490,38 +492,80 @@
     };
     strip();
   }
-  // A Holo-Battle Sim run's Fight tab: its pictures grouped by the run's fight ("Fight 1", "Fight 2"...), each with its
-  // time into that fight, and under each fight its log (figures and a download). A click opens a picture full size.
+  // A Holo-Battle Sim run's Fight tab, in the order of the run: every level with its time at the top (the API's simRoute;
+  // a boss level jumps to its fight), then each fight's pictures under its level and boss, with its log, and between
+  // them the picture of each level without a boss. A click opens a picture full size.
   function simFightPanel(body, picture, current) {
     const shots = picture.fight;
     const logs = picture.logs || [];
+    const route = picture.route;
+    const has = (value) => value !== null && value !== undefined && Number.isFinite(Number(value));
     const numbers = [...new Set([...shots.map((shot) => shot.of), ...logs.map((log) => log.fight)].filter(Number.isInteger))].sort((a, b) => a - b);
-    const groups = numbers.map((of) => ({ of, shots: shots.filter((shot) => shot.of === of), logs: logs.filter((log) => log.fight === of) }));
-    const loose = { of: null, shots: shots.filter((shot) => !Number.isInteger(shot.of)), logs: logs.filter((log) => !Number.isInteger(log.fight)) };
+    const groups = numbers.map((of) => {
+      const fight = route?.fights.find((item) => item.n === of) || null;
+      return { of, fight, level: fight?.level ?? null, name: fight?.name || `Fight ${of}`, shots: shots.filter((shot) => shot.of === of), logs: logs.filter((log) => log.fight === of) };
+    });
+    const loose = { of: null, level: null, name: "Fight not known", shots: shots.filter((shot) => !Number.isInteger(shot.of) && !Number.isInteger(shot.level)),
+      logs: logs.filter((log) => !Number.isInteger(log.fight)) };
     if (loose.shots.length || loose.logs.length) groups.push(loose);
-    const name = (group) => (group.of ? `Fight ${group.of}` : "Fight not known");
-    const alt = (group, i) => `${name(group)}, picture ${i + 1} of ${group.shots.length}`;
-    const note = shots.length ? "Moments of each fight of this run, grouped by fight, each with its time into that fight. The numbers are this player's own hits. Click a picture to open it full size." : "";
+    // the levels without a boss, those next to each other together
+    const plain = shots.filter((shot) => !Number.isInteger(shot.of) && Number.isInteger(shot.level)).sort((x, y) => x.level - y.level);
+    const ordered = [];
+    const known = groups.filter((group) => group.level !== null);
+    for (const shot of plain) {
+      const last = ordered.at(-1);
+      if (last && !known.some((group) => group.level > last.shots.at(-1).level && group.level <= shot.level)) last.shots.push(shot);
+      else ordered.push({ plain: true, level: shot.level, shots: [shot], logs: [] });
+    }
+    for (const group of ordered) {
+      const [from, to] = [group.shots[0].level, group.shots.at(-1).level];
+      group.name = from === to ? `Level ${from}` : `Levels ${from} to ${to}`;
+    }
+    ordered.push(...groups);
+    ordered.sort((x, y) => (x.level ?? Infinity) - (y.level ?? Infinity) || (x.of ?? 0) - (y.of ?? 0));
+    const title = (group) => (group.level !== null && !group.plain ? `Level ${group.level}, ${group.name}` : group.name);
+    const alt = (group, i) => (group.plain ? `Level ${group.shots[i].level}` : `${title(group)}, picture ${i + 1} of ${group.shots.length}`);
+    const note = shots.length ? "A boss's pictures were each taken right after a big hit, with the time into the fight. The numbers are this player's own hits. Click a picture to open it full size." : "";
     const load = (img, shot) => proofImage(picture.id, shot.shot)
       .then((url) => { if (current()) img.src = url; })
       .catch(() => { img.replaceWith(el("span", { class: "lb-empty", text: "This picture couldn't be loaded." })); });
     const strip = (focus = null) => {
       let focused = null;
-      const sections = groups.map((group) => {
+      const sections = ordered.map((group) => {
         const buttons = group.shots.map((shot, i) => {
           const img = el("img", { alt: alt(group, i) });
           load(img, shot);
+          const time = group.plain ? `Level ${shot.level}` : Number.isFinite(shot.t) ? clock(shot.t) : "";
           const button = el("button", { type: "button", class: "lb-fight-shot", title: "Open full size", onclick: () => single(group, i) },
-            img, Number.isFinite(shot.t) ? el("span", { class: "lb-fight-time", text: clock(shot.t) }) : null);
+            img, time ? el("span", { class: "lb-fight-time", text: time }) : null);
           if (focus && focus.group === group && focus.i === i) focused = button;
           return button;
         });
-        return el("section", { class: "lb-fight-group", "aria-label": name(group) },
-          el("h3", { class: "lb-fight-log-title lb-fight-group-title", text: name(group) }),
-          buttons.length ? el("div", { class: "lb-fight-strip" }, buttons) : null,
-          group.logs.map((log) => fightLogPanel(picture.id, log, { shot: `fightlog${log.n}`, title: `${name(group)} log` })));
+        const fight = group.fight;
+        const facts = fight ? [has(fight.s) ? `${clock(fight.s)} fight` : null, has(fight.damage) ? `${number(fight.damage)} damage` : null,
+          has(group.logs[0]?.stats?.dps) ? `${number(group.logs[0].stats.dps)} DPS` : null,
+          has(fight.breaks) ? `${number(fight.breaks)} ${fight.breaks === 1 ? "BREAK" : "BREAKs"}` : null].filter(Boolean) : [];
+        return el("section", { class: `lb-fight-group${group.plain ? " is-plain" : ""}`, "aria-label": title(group), tabindex: "-1",
+          ...(group.level !== null && !group.plain ? { "data-level": String(group.level) } : {}) },
+          el("h3", { class: "lb-sim-title" }, group.level !== null && !group.plain ? el("span", { class: "lb-sim-level", text: `Level ${group.level}` }) : null, group.name),
+          facts.length ? el("p", { class: "lb-sim-facts" }, facts.map((text) => el("span", { text }))) : null,
+          buttons.length ? el("div", { class: "lb-fight-strip is-sim" }, buttons) : null,
+          group.logs.map((log) => el("details", { class: "lb-sim-log" }, el("summary", { text: "Fight log" }),
+            fightLogPanel(picture.id, log, { shot: `fightlog${log.n}`, title: `${title(group)} log` }))));
       });
-      body.replaceChildren(el("div", { class: "lb-fight" }, note ? el("p", { class: "lb-fight-note", text: note }) : null, sections,
+      const jump = (level) => {
+        const to = sections.find((section) => section.dataset.level === String(level));
+        to?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        to?.focus({ preventScroll: true });
+      };
+      const levels = route ? el("ol", { class: "lb-sim-route", "aria-label": "The run's levels and the time spent on each" }, route.levels.map((level) => {
+        const boss = known.find((group) => group.level === level.n);
+        const inside = [el("b", { text: String(level.n) }), el("span", { text: has(level.s) ? clock(level.s) : "?" })];
+        return el("li", {}, boss ? el("button", { type: "button", class: "lb-sim-stop is-boss", title: boss.name,
+          "aria-label": `Level ${level.n}, ${boss.name}${has(level.s) ? `, ${clock(level.s)}` : ""}`, onclick: () => jump(level.n) }, inside)
+          : el("span", { class: "lb-sim-stop", ...(has(level.s) ? {} : { title: "aLogs didn't read this level's time" }) }, inside));
+      })) : null;
+      body.replaceChildren(el("div", { class: "lb-fight" }, levels, note ? el("p", { class: "lb-fight-note", text: note }) : null, sections,
         picture.record ? proofRecordPanel(picture.id, picture.record) : null, picture.log ? fightLogPanel(picture.id, picture.log) : null));
       focused?.focus();
     };

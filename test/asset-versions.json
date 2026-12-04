@@ -176,12 +176,12 @@
     "sha256": "b8be926fe679fc50616b7ba4e56232bb0c685cf4b9639212ba48ce19b7849761"
   },
   "proof-viewer.css": {
-    "tag": "0.2.10-hide",
-    "sha256": "ebfb97f75feb65cf397dd9fd660241ce3658e5f5cd247619c6f7ccbc76701380"
+    "tag": "0.2.11-sim-levels",
+    "sha256": "982fefc369b485b9462a776175d2470c7dcf62245bfbac00817e4a5ec257db7a"
   },
   "proof-viewer.js": {
-    "tag": "0.2.21-hide",
-    "sha256": "03b171b3bc259740108ab974ad409ec1fe145a8df3fe673f1bd51b836c372fa6"
+    "tag": "0.2.22-sim-levels",
+    "sha256": "26596f35b184f5b3417f99177079fffc2e77aa0efc090ca7a9899c43bd93aef7"
   },
   "run-checks.css": {
     "tag": "0.1.0",
