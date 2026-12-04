@@ -384,11 +384,15 @@ details.guide-toc summary {
 }
 
 /* Formula cards (formula-cards.js): line colours 1 to 4 are checked for colour-blind readers in both themes. */
-.formula-card {
+.formula-card,
+.skill-formula {
   --line-1: light-dark(#257de0, #338ced);
   --line-2: light-dark(#f47230, #e76624);
   --line-3: light-dark(#00b894, #00a888);
   --line-4: light-dark(#f2a600, #d28e05);
+}
+
+.formula-card {
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -550,4 +554,100 @@ details.guide-toc summary {
 .guide-section .formula-changed {
   border-left: 3px solid #f48972;
   padding-left: 10px;
+}
+
+.guide-section .formula-used {
+  color: var(--muted);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.skill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill-bar select,
+.skill-bar input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  padding: 0 10px;
+  color: inherit;
+  font: inherit;
+}
+
+.skill-bar option {
+  background: Canvas;
+  color: CanvasText;
+}
+
+.guide-section .skill-note {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.skill-formula {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+
+.skill-formula > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  cursor: pointer;
+}
+
+.skill-who {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.skill-reach {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.skill-reach.is-team {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.skill-short {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+
+.guide-section .skill-text {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.skill-lines {
+  margin: 6px 0 10px;
+  padding-left: 1.2em;
+}
+
+.skill-more {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+}
+
+.skill-more[hidden] {
+  display: none;
 }

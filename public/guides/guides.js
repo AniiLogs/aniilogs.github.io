@@ -42,6 +42,7 @@
   // Guides for developers only (Developer Mode): the API serves them to nobody else, so nothing of them is in this site's
   // files. Null for everyone else.
   const DEVELOPER_GUIDES = ["formulas"];
+  let developerFile = async () => null;                        // set once signed in with Developer Mode on
   async function loadDeveloperGuides() {
     let token = "";
     try {
@@ -51,14 +52,15 @@
     } catch { /* signed out */ }
     const api = String(config.apiUrl || config.shareApiUrl || "").replace(/\/+$/u, "");
     if (!token || !api) return [];
-    const loaded = await Promise.all(DEVELOPER_GUIDES.map(async (id) => {
+    developerFile = async (id) => {
       try {
         const response = await fetch(`${api}/dev-content/guides/${id}.json`, { credentials: "omit", headers: { authorization: `Bearer ${token}` } });
         return response.ok ? await response.json() : null;
       } catch {
         return null;
       }
-    }));
+    };
+    const loaded = await Promise.all(DEVELOPER_GUIDES.map(developerFile));
     return loaded.filter((guide) => guide?.id && guide.sections?.length);
   }
 
@@ -137,6 +139,11 @@
     lead.append(back);
     document.title = `${guide.title} · Aniimo Guides · AniiLogs`;
     body.replaceChildren(window.AniilogsGuidePage.render({ guide, aniilog }));
+    body.querySelectorAll("[data-load]").forEach(async (box) => {
+      const data = await developerFile(box.dataset.load);
+      if (data?.groups) box.replaceChildren(window.AniilogsFormulaCards.renderSkills(data));
+      else box.textContent = "Couldn't load this list. Reload the page to try again.";
+    });
   }
 
   async function start() {

@@ -147,6 +147,12 @@
     node.append(head);
     (section.paragraphs || []).forEach((text) => node.append(linkedEl("p", "", text)));
     if (section.table?.rows?.length) node.append(renderTable(section.table));
+    // a list the page loads by itself (/guides/guides.js)
+    if (section.data) {
+      const box = el("div", "skill-formulas");
+      box.dataset.load = section.data;
+      node.append(box);
+    }
     // formulas, each as a card with its graphs (/guides/formula-cards.js)
     if (section.formulas?.length && window.AniilogsFormulaCards) {
       section.formulas.forEach((card) => node.append(window.AniilogsFormulaCards.render(card, { renderTable, basisBadge })));
