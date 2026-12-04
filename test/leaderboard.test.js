@@ -5174,11 +5174,11 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   await env.DB.prepare("UPDATE leaderboard_submissions SET verify_state = 'confirmed' WHERE boss_id = '80000109'").run();
   const cleared = await points("season=1&fresh=1");
   assert.equal(cleared.fights, 2);
-  assert.deepEqual(cleared.standings.map((p) => [p.rank, p.player, p.points, p.avgParse, p.played]), [[1, "DevOne", cleared.maxPoints, 100, 2]]);
+  assert.deepEqual(cleared.standings.map((p) => [p.rank, p.player, p.points, p.avgParse, p.played]), [[1, "DevOne", 240, 100, 2]]);
   assert.deepEqual(cleared.standings[0].fights.map((f) => [f.boss.name, f.partySize, f.parse, f.points, f.avgDps]),
-    [["Omega Sherro", 2, 100, 120, 30000], ["Omega Infergon", 2, 100, 120, 99000]]);   // in the week's boss order
+    [["Omega Sherro", 2, 100, 120, 30000], ["Omega Infergon", 2, 100, 60, 99000]]);   // in the week's boss order; no kill on the second: half the points
   // their points with each Aniimo they used (a nickname is no Aniimo)
-  assert.deepEqual(cleared.standings[0].mains.map((m) => [m.name, m.points, m.played]), [["Emberpup", cleared.maxPoints, 2]]);   // Omega Infergon is that week's middle fight: double
+  assert.deepEqual(cleared.standings[0].mains.map((m) => [m.name, m.points, m.played]), [["Emberpup", 240, 2]]);   // Omega Infergon is that week's middle fight: double
   // a run staff hide (cheated) counts nowhere: on Omega Infergon DevOne's next best valid run (a1, 25000) takes a3's place
   const a3 = (await env.DB.prepare("SELECT submission_id AS id FROM leaderboard_submissions WHERE client_run_id = 'a3'").first()).id;
   const hide = (status) => call(env, `/api/leaderboard/submissions/${a3}`, { session: SESSIONS.dev, method: "PATCH", body: { status, reason: "cheated" } });
@@ -5196,22 +5196,6 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   const celestisPoints = await points("season=1&unlinked=1&aniimo=celestis");
   assert.deepEqual(celestisPoints.aniimo, { name: "Celestis", icon: "assets/celestis.png" });
   assert.deepEqual(celestisPoints.standings.map((p) => [p.player, p.avgParse, p.played]), [["Friend", 100, 2]]);
-  // ?role=break: BREAK per second in place of Avg DPS, its own ranking. Friend breaks more, so they lead it: on Omega
-  // Infergon 540000 / 180 s = 3000; a run given up on within a minute isn't scored
-  const setBreak = (id, mine, friend) => env.DB.prepare(`UPDATE leaderboard_submissions SET players_json =
-    json_set(players_json, '$[0].breakValue', ?, '$[1].breakValue', ?) WHERE client_run_id = ?`).bind(mine, friend, id).run();
-  await setBreak("a1", 180000, 540000);
-  const breakers = await points("season=1&unlinked=1&role=break");
-  assert.equal(breakers.role, "break");
-  assert.deepEqual(breakers.standings.map((p) => [p.rank, p.player, p.fights.length, p.fights[0].breakPerS]), [[1, "Friend", 1, 3000], [2, "DevOne", 1, 1000]]);
-  assert.deepEqual((await points("season=1&unlinked=1")).standings.map((p) => [p.player, p.roles.break.rank, p.roles.break.players, p.roles.support]), [["DevOne", 2, 2, undefined], ["Friend", 1, 2, undefined]]);
-  // ?role=support: only a player whose four Aniimo are all Support, Healer or Regen, by what their teammates dealt
-  await env.DB.prepare(`UPDATE leaderboard_submissions SET extra_json = json_set(extra_json, '$.lineup[1].team',
-    json('[{"aniimo":"Celestis"},{"aniimo":"Celestis"},{"aniimo":"Celestis"},{"aniimo":"Celestis"}]')) WHERE client_run_id = 'a1'`).run();
-  const supports = await points("season=1&unlinked=1&role=support");
-  assert.deepEqual(supports.standings.map((p) => [p.player, p.fights.length, p.fights[0].matesDps]), [["Friend", 1, 19000]]);
-  await env.DB.prepare("UPDATE leaderboard_submissions SET cleared = 0, clear_time_s = 18 WHERE client_run_id = 'a1'").run();
-  assert.deepEqual((await points("season=1&unlinked=1&role=break&fresh=1")).standings, []);
   // a team size with no runs, and a season with none: nobody
   assert.deepEqual((await points("season=1&party=4")).standings, []);
   assert.deepEqual((await points("season=0")).standings, []);

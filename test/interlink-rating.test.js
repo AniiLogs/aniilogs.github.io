@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fightPoints, seasonPoints } from "../src/interlink-rating.js";
+import { combinedPoints, fightPoints, seasonPoints } from "../src/interlink-rating.js";
 
 const run = (who, value, { cycle = "1", bossId = "b", slot = 0, bracket = 4, main = "Emberpup" } = {}) => ({ who, cycle, bossId, slot, bracket, value, main });
 
@@ -67,4 +67,21 @@ test("Per Aniimo: each Aniimo is its own field", () => {
 test("Lower wins for team Speed and Execution: the fastest kill gets 120", () => {
   const { players } = seasonPoints([run("t1", 60), run("t2", 120), run("t3", 90)], { higherWins: false });
   assert.deepEqual(players.map((p) => [p.who, p.points, p.avgParse]), [["t1", 120, 100], ["t3", 80, 50], ["t2", 60, 0]]);
+});
+
+test("one ranking for every role: a breaker and a support who did their work rank with the damage player, and a kill counts", () => {
+  const at = (who, killTimeS, measures) => ({ who, cycle: "1", bossId: "b", slot: 0, bracket: 4, killTimeS, measures });
+  const dps = (value) => ({ measure: "avgDps", value });
+  const brk = (value) => ({ measure: "breakPerS", value });
+  const mates = (value, scored) => ({ measure: "matesDps", value, scored });
+  const { players } = combinedPoints([
+    at("damage", 100, [dps(100000), brk(1000), mates(40000, false)]),
+    at("breaker", 100, [dps(20000), brk(9000), mates(120000, false)]),
+    at("support", 100, [dps(10000), brk(500), mates(130000, true)]),
+    at("slower", 200, [dps(100000), brk(1000), mates(40000, false)]),
+    at("no kill", null, [dps(100000), brk(1000), mates(40000, false)]),
+  ]);
+  const of = (who) => players.find((player) => player.who === who);
+  assert.deepEqual(["damage", "breaker", "support", "slower", "no kill"].map((who) => of(who).points), [120, 120, 120, 105, 60]);
+  assert.deepEqual(["damage", "breaker", "support"].map((who) => of(who).fights[0].run.measure), ["avgDps", "breakPerS", "matesDps"]);
 });

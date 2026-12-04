@@ -4,15 +4,18 @@
 //     Runs are only ever compared within one fight and bracket.
 //   - each player counts once there, with their best run.
 //   - Parse: the share of the others' bests you beat or tie, 0-100 (alone on a fight: 100).
-//   - points on a fight: max(100 x yours / the best, your Parse) + 20 x yours / the best,
-//     so the best run there gets 120. The middle fight counts double, as its stars do (MIDDLE_WEIGHT).
+//   - points on a fight (combinedPoints; the owner, 4 Dec: one ranking for every role, where good team play is a kill, the
+//     faster the better): half for the player's part, half for the team's kill, 120 at most.
+//       part: max(100 x yours / the best, your Parse) + 20 x yours / the best, halved (60), on whichever of the run's
+//         measures (damage, break, support) scores highest, so every role is judged on its own work.
+//       kill: 30 for killing the boss, and up to 30 for speed (the fastest kill there / yours). No kill: none.
+//     The middle fight counts double, as its stars do (MIDDLE_WEIGHT).
 //   - a player's season: their best entry on each fight (any bracket, unless one is asked), points added up (the
 //     ranking), Parses averaged over the fights they played (shown, never ranked by).
 //   - Per Aniimo: the same, but each Aniimo is its own field: a player's points with an
 //     Aniimo come from comparing their runs with that Aniimo against everyone else's with it.
 //   - teams (developer only until Aniimo has guilds): Speed and Execution points for the same players
 //     together; Speed from the kill time, Execution from the whole team's damage taken (Aniimo shows no deaths).
-//   - a run may be measured more than one way (measure): each is its own field, and the best entry counts.
 // Pure: no database. src/index.js gathers the runs and leaves out flagged runs and left-out fights.
 export const MIDDLE_WEIGHT = 2;
 export const BEST_POINTS = 120;
@@ -54,7 +57,7 @@ export function seasonPoints(runs, { higherWins = true, key = () => "" } = {}) {
     const value = Number(run.value);
     if (!run.who || !(value > 0)) continue;
     const fight = `${run.cycle}|${run.bossId}`;
-    const field = `${fight}|${run.bracket ?? 0}|${key(run)}|${run.measure ?? ""}`;
+    const field = `${fight}|${run.bracket ?? 0}|${key(run)}`;
     const id = `${run.who}\u0000${field}`;
     const held = best.get(id);
     if (!held || (higherWins ? value > held.value : value < held.value)) {
@@ -77,6 +80,11 @@ export function seasonPoints(runs, { higherWins = true, key = () => "" } = {}) {
     const held = perFight.get(entry.fight);
     if (!held || entry.points > held.points) perFight.set(entry.fight, entry);
   }
+  return standings(byPlayer, fights);
+}
+
+// Each player's entries, one a fight, added up and ranked
+function standings(byPlayer, fights) {
   const players = [...byPlayer.values()].map((perFight) => {
     const entries = [...perFight.values()];
     const weights = entries.map((entry) => weightOf(entry.slot));
@@ -92,4 +100,54 @@ export function seasonPoints(runs, { higherWins = true, key = () => "" } = {}) {
   }).sort((a, b) => b.points - a.points || b.avgParse - a.avgParse);
   const fightList = [...fights].map(([fight, slot]) => ({ fight, slot, weight: weightOf(slot) }));
   return { fights: fightList, maxPoints: fightList.reduce((sum, fight) => sum + fight.weight * BEST_POINTS, 0), players };
+}
+
+export const KILL_POINTS = 30;
+export const SPEED_POINTS = 30;
+
+// One ranking for every role. runs: { who, cycle, bossId, slot, bracket, killTimeS (null: no kill), measures: [{ measure,
+// value, scored }] }; scored false: the value only sets the mark the others are compared with. Same result as seasonPoints;
+// each entry's value is its best measure's, and its run carries which (measure).
+export function combinedPoints(runs, { key = () => "" } = {}) {
+  const bests = new Map();                                     // field + measure -> { top, of: who -> their best value }
+  const fastest = new Map();                                   // field -> the fastest kill
+  const fieldOf = (run) => `${run.cycle}|${run.bossId}|${run.bracket ?? 0}|${key(run)}`;
+  for (const run of runs) {
+    const field = fieldOf(run);
+    for (const { measure, value } of run.measures) {
+      if (!(value > 0)) continue;
+      const id = `${field}|${measure}`;
+      if (!bests.has(id)) bests.set(id, { top: 0, of: new Map() });
+      const held = bests.get(id);
+      held.top = Math.max(held.top, value);
+      held.of.set(run.who, Math.max(held.of.get(run.who) || 0, value));
+    }
+    if (run.killTimeS > 0) fastest.set(field, Math.min(fastest.get(field) ?? Infinity, run.killTimeS));
+  }
+  const fights = new Map();
+  const byPlayer = new Map();
+  for (const run of runs) {
+    const field = fieldOf(run);
+    let part = null;
+    for (const { measure, value, scored = true } of run.measures) {
+      if (!scored || !(value > 0)) continue;
+      const { top, of } = bests.get(`${field}|${measure}`);
+      let beaten = 0;
+      for (const [who, other] of of) if (who !== run.who && value >= other) beaten += 1;
+      const parse = of.size > 1 ? Math.floor((100 * beaten) / (of.size - 1)) : 100;
+      const points = fightPoints(value / top, parse);
+      if (!part || points > part.points) part = { measure, value, parse, points, players: of.size };
+    }
+    if (!run.who || !part) continue;
+    const kill = run.killTimeS > 0 ? KILL_POINTS + SPEED_POINTS * (fastest.get(field) / run.killTimeS) : 0;
+    const fight = `${run.cycle}|${run.bossId}`;
+    fights.set(fight, run.slot);
+    const id = `${run.who}\u0000${key(run)}`;
+    if (!byPlayer.has(id)) byPlayer.set(id, new Map());
+    const entry = { who: run.who, key: key(run), fight, slot: run.slot, bracket: run.bracket ?? null, value: part.value, parse: part.parse,
+      points: part.points / 2 + kill, players: part.players, run: { ...run, measure: part.measure } };
+    const held = byPlayer.get(id).get(fight);
+    if (!held || entry.points > held.points) byPlayer.get(id).set(fight, entry);
+  }
+  return standings(byPlayer, fights);
 }
