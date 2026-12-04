@@ -201,8 +201,8 @@
     return [
       ...list.shots.filter((shot) => !fights.includes(shot) && (!merged.includes(shot) || shot === merged[0]))
         .map((shot) => (shot === merged[0] ? { id, shot: "gizmos", label: "Gizmos", gizmos: merged } : { id, shot, label: label(shot) })),
-      ...(fights.length || list.fightLog || simLogs.length || list.record ? [{ id, shot: "fight",
-        label: fights.length || list.fightLog || simLogs.length || list.record?.pictures?.some((p) => /^fight\d+$/u.test(p?.shot)) ? "Fight" : "Proof file",
+      ...(list.clips?.length || fights.length || list.fightLog || simLogs.length || list.record ? [{ id, shot: "fight", clips: list.clips || [],
+        label: fights.length || list.fightLog || simLogs.length || list.record?.pictures?.some((p) => /^fight\d+$/u.test(p?.shot)) || list.clips?.length ? "Fight" : "Proof file",
         fight: fights.map((shot) => {
           const item = about.get(Number(shot.slice(5)));
           return { shot, t: Number.isFinite(item?.t) ? item.t : undefined, ...(Number.isInteger(item?.fight) ? { of: item.fight } : {}),
@@ -457,8 +457,23 @@
   }
   // The Fight tab: a line saying what the pictures are, then each picture full width with its time into the fight in a
   // corner; a click (or Enter) opens one full size, with a way back to all of them. Never on hover. The fight log under them.
+  // The clips of the run's fight (staff only), side by side over its pictures
+  function clipsPanel(picture, current) {
+    if (!picture.clips?.length) return null;
+    return el("div", { class: "lb-clips" }, picture.clips.map((clip) => {
+      const of = picture.route?.fights.find((fight) => clip.at >= fight.from - 4 && clip.at <= fight.from + (fight.s || 0) + 4);
+      const title = [`Clip ${clip.n}`, of ? [of.level ? `Level ${of.level}` : null, of.name].filter(Boolean).join(", ") : null,
+        Number.isFinite(clip.t) ? `${clock(clip.t)} in` : null].filter(Boolean).join(" · ");
+      const video = el("video", { controls: true, loop: true, playsinline: true, "aria-label": title });
+      video.muted = true;
+      proofImage(picture.id, `clip${clip.n}`).then((url) => { if (current()) video.src = url; })
+        .catch(() => { video.replaceWith(el("span", { class: "lb-empty", text: "This clip couldn't be loaded." })); });
+      return el("figure", { class: "lb-clip" }, video, el("figcaption", { text: title }));
+    }));
+  }
   function fightPanel(body, picture, current) {
-    if (picture.logs || picture.fight.some((shot) => Number.isInteger(shot.of) || Number.isInteger(shot.level))) { simFightPanel(body, picture, current); return; }
+    const clips = clipsPanel(picture, current);
+    if (picture.logs || picture.fight.some((shot) => Number.isInteger(shot.of) || Number.isInteger(shot.level))) { simFightPanel(body, picture, current, clips); return; }
     const shots = picture.fight;
     const log = () => [picture.record ? proofRecordPanel(picture.id, picture.record) : null,
       picture.log ? fightLogPanel(picture.id, picture.log) : null];
@@ -477,7 +492,7 @@
         return el("button", { type: "button", class: "lb-fight-shot", title: "Open full size", onclick: () => single(i) },
           img, Number.isFinite(shot.t) ? el("span", { class: "lb-fight-time", text: clock(shot.t) }) : null);
       });
-      body.replaceChildren(el("div", { class: "lb-fight" }, shots.length ? el("p", { class: "lb-fight-note", text: note }) : null,
+      body.replaceChildren(el("div", { class: "lb-fight" }, clips, shots.length ? el("p", { class: "lb-fight-note", text: note }) : null,
         shots.length ? el("div", { class: "lb-fight-strip" }, buttons) : null, log()));
       buttons[focus]?.focus();
     };
@@ -495,7 +510,7 @@
   // A Holo-Battle Sim run's Fight tab, in the order of the run: every level with its time at the top (the API's simRoute;
   // a boss level jumps to its fight), then each fight's pictures under its level and boss, with its log, and between
   // them the picture of each level without a boss. A click opens a picture full size.
-  function simFightPanel(body, picture, current) {
+  function simFightPanel(body, picture, current, clips = null) {
     const shots = picture.fight;
     const logs = picture.logs || [];
     const route = picture.route;
@@ -565,7 +580,7 @@
           "aria-label": `Level ${level.n}, ${boss.name}${has(level.s) ? `, ${clock(level.s)}` : ""}`, onclick: () => jump(level.n) }, inside)
           : el("span", { class: "lb-sim-stop", ...(has(level.s) ? {} : { title: "aLogs didn't read this level's time" }) }, inside));
       })) : null;
-      body.replaceChildren(el("div", { class: "lb-fight" }, levels, note ? el("p", { class: "lb-fight-note", text: note }) : null, sections,
+      body.replaceChildren(el("div", { class: "lb-fight" }, levels, clips, note ? el("p", { class: "lb-fight-note", text: note }) : null, sections,
         picture.record ? proofRecordPanel(picture.id, picture.record) : null, picture.log ? fightLogPanel(picture.id, picture.log) : null));
       focused?.focus();
     };

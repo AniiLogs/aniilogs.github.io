@@ -116,6 +116,11 @@
 .lb-fight-back { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
 .lb-fight-back:hover, .lb-fight-back:focus-visible { border-color: var(--accent); color: var(--accent); }
 .lb-fight > .lb-proof-image { margin: 0 auto; }
+/* the clips of the run's fight (staff only) */
+.lb-clips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 8px; padding: 2px 8px 10px; }
+.lb-clip { margin: 0; }
+.lb-clip video { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 10px; background: #000; }
+.lb-clip figcaption { margin-top: 3px; color: var(--ink-soft); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
 /* a Holo-Battle Sim run: its levels with their times, then the pictures and log of each fight under its level and boss */
 .lb-fight-group + .lb-fight-group { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 .lb-fight-group { scroll-margin-top: 8px; }

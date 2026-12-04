@@ -140,8 +140,8 @@
     "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.63-aniipoints",
-    "sha256": "1d20f2da8f6471b91f43169fb42d40489c4e8f54d82b47d696f390bde9504470"
+    "tag": "0.3.64-clips",
+    "sha256": "17434d2a62272beea1f836fd5b43026ad1e6baf5cddcc5e6575a876ac85c026e"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -176,12 +176,12 @@
     "sha256": "b8be926fe679fc50616b7ba4e56232bb0c685cf4b9639212ba48ce19b7849761"
   },
   "proof-viewer.css": {
-    "tag": "0.2.11-sim-levels",
-    "sha256": "982fefc369b485b9462a776175d2470c7dcf62245bfbac00817e4a5ec257db7a"
+    "tag": "0.2.12-clips",
+    "sha256": "e5498b757d6d861ee3c9c4d324828727905bbaed5169db8cb8faf482a75f8329"
   },
   "proof-viewer.js": {
-    "tag": "0.2.22-sim-levels",
-    "sha256": "26596f35b184f5b3417f99177079fffc2e77aa0efc090ca7a9899c43bd93aef7"
+    "tag": "0.2.23-clips",
+    "sha256": "641498d24a29d2bc1482b8fa962453fae0bda393e5e49fbc5a07179aa0bff0c0"
   },
   "run-checks.css": {
     "tag": "0.1.0",
