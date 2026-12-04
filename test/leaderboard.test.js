@@ -855,7 +855,7 @@ test("the fight log goes with the crops after 90 days; its figures stay", async 
   assert.ok(extra("best").proofFightLog);
 });
 
-test("a Holo-Battle Sim run's fights: up to 24 pictures and 6 logs with an update, grouped by fight, staff only, replaced or kept on a re-send", async () => {
+test("a Holo-Battle Sim run's fights: up to 40 pictures and 6 logs with an update, grouped by fight, staff only, replaced or kept on a re-send", async () => {
   const EVIDENCE = evidenceStore();
   const { env, sqlite } = await setup({ EVIDENCE, LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev });
   const token = await namedToken(env, SESSIONS.user);
@@ -879,22 +879,22 @@ test("a Holo-Battle Sim run's fights: up to 24 pictures and 6 logs with an updat
   const lists = async () => Promise.all([SESSIONS.user, SESSIONS.dev2, undefined].map(async (session) => (await call(env, `${base}?shot=list`, { session })).text()));
   const publicBefore = [await entries(), ...await lists()];
 
-  // the update: 25 pictures (the 25th is past the cap), three logs (the second isn't gzip), without the result screen
+  // the update: 41 pictures (the 41st is past the cap), three logs (the second isn't gzip), without the result screen
   const log1 = gzipped(fightCsv(40));
   const log1Bytes = new Uint8Array(await log1.arrayBuffer());
-  const shots = Array.from({ length: 25 }, (_, i) => ({ n: i + 1, t: i * 2.04, fight: Math.floor(i / 8) + 1 }));
+  const shots = Array.from({ length: 41 }, (_, i) => ({ n: i + 1, t: i * 2.04, fight: Math.floor(i / 8) + 1 }));
   shots[3] = { n: 4, t: 5 };                                   // no fight number: dropped
   shots[4] = { n: 5, t: 5, fight: 25 };                        // past 24: dropped
   shots[5] = { n: 6, t: 5, fight: 1.5 };                       // not whole: dropped
   const update = sim({ fightShots: shots, fightLogs: [{ n: 1, fight: 1, rows: 40 }, { n: 2, fight: 2, rows: 30 }, { n: 3, fight: 3, rows: 50 }, { n: 4, fight: 0 }],
     proofFightLogs: ["evidence/someone-else.gz"], fightStatsByLog: [{ n: 1, dps: 1 }], fightLogNotes: [{ n: 1, note: "x" }] });
-  assert.equal((await send(update, { pictures: 25, logs: [log1, new Blob([fightCsv(30)], { type: "application/gzip" }), gzipped(fightCsv(50))] })).status, 200);
-  assert.equal(keys(/-fight\d+\.jpg$/u).length, 24);
-  assert.deepEqual(stored().proofFight, Array.from({ length: 24 }, (_, i) => `evidence/${IDS.user}/${submissionId}-fight${i + 1}.jpg`));
+  assert.equal((await send(update, { pictures: 41, logs: [log1, new Blob([fightCsv(30)], { type: "application/gzip" }), gzipped(fightCsv(50))] })).status, 200);
+  assert.equal(keys(/-fight\d+\.jpg$/u).length, 40);
+  assert.deepEqual(stored().proofFight, Array.from({ length: 40 }, (_, i) => `evidence/${IDS.user}/${submissionId}-fight${i + 1}.jpg`));
   const savedShots = stored().fightShots;
-  assert.equal(savedShots.length, 21);
+  assert.equal(savedShots.length, 37);
   assert.deepEqual(savedShots.slice(0, 4), [{ n: 1, t: 0, fight: 1 }, { n: 2, t: 2, fight: 1 }, { n: 3, t: 4.1, fight: 1 }, { n: 7, t: 12.2, fight: 1 }]);
-  assert.deepEqual(savedShots.at(-1), { n: 24, t: 46.9, fight: 3 });
+  assert.deepEqual(savedShots.at(-1), { n: 40, t: 79.6, fight: 5 });
   const logKey = (n) => `evidence/${IDS.user}/${submissionId}-fightlog${n}.csv.gz`;
   assert.deepEqual(keys(/-fightlog/u), [logKey(1), logKey(3)]);
   assert.deepEqual(EVIDENCE.objects.get(logKey(1)).bytes, log1Bytes);             // kept as sent
@@ -913,7 +913,7 @@ test("a Holo-Battle Sim run's fights: up to 24 pictures and 6 logs with an updat
   const staffList = await call(env, `${base}?shot=list`, { session: SESSIONS.dev });
   assert.equal(staffList.headers.get("cache-control"), "private, no-store");
   const details = await staffList.json();
-  assert.deepEqual(details.shots.filter((s) => s.startsWith("fight")), Array.from({ length: 24 }, (_, i) => `fight${i + 1}`));
+  assert.deepEqual(details.shots.filter((s) => s.startsWith("fight")), Array.from({ length: 40 }, (_, i) => `fight${i + 1}`));
   assert.deepEqual(details.fightShots, savedShots);
   assert.equal(details.fightLog, undefined);
   assert.deepEqual(details.fightLogs.map(({ n, fight, note, download }) => [n, fight, note, download]), [[1, 1, undefined, undefined], [2, 2, "not gzip", false], [3, 3, undefined, undefined]]);
@@ -928,8 +928,8 @@ test("a Holo-Battle Sim run's fights: up to 24 pictures and 6 logs with an updat
   assert.equal(download.headers.get("cache-control"), "private, no-store");
   assert.deepEqual(new Uint8Array(await download.arrayBuffer()), log1Bytes);
   assert.equal((await call(env, `${base}?shot=fightlog2`, { session: SESSIONS.dev })).status, 404);
-  const missing = await (await call(env, `${base}?shot=fight30`, { session: SESSIONS.dev })).text();
-  for (const shot of ["fightlog1", "fightlog3", "fight24"]) {
+  const missing = await (await call(env, `${base}?shot=fight41`, { session: SESSIONS.dev })).text();
+  for (const shot of ["fightlog1", "fightlog3", "fight40"]) {
     for (const session of [SESSIONS.user, SESSIONS.dev2, undefined]) {
       const answer = await call(env, `${base}?shot=${shot}`, { session });
       assert.equal(answer.status, 404, shot);
@@ -937,13 +937,13 @@ test("a Holo-Battle Sim run's fights: up to 24 pictures and 6 logs with an updat
     }
     assert.equal((await call(env, `${base}?shot=${shot}`, { token })).status, 404);
   }
-  const picture = await call(env, `${base}?shot=fight24`, { session: SESSIONS.dev });
+  const picture = await call(env, `${base}?shot=fight40`, { session: SESSIONS.dev });
   assert.equal(picture.headers.get("cache-control"), "private, no-store");
-  assert.equal(new Uint8Array(await picture.arrayBuffer())[3], 123);
+  assert.equal(new Uint8Array(await picture.arrayBuffer())[3], 139);
 
   // a follow-up without pictures or logs keeps them all
   assert.equal((await send(sim())).status, 200);
-  assert.equal(keys(/-fight\d+\.jpg$/u).length, 24);
+  assert.equal(keys(/-fight\d+\.jpg$/u).length, 40);
   assert.deepEqual(stored().fightShots, savedShots);
   assert.deepEqual(stored().proofFightLogs, [logKey(1), logKey(3)]);
   assert.equal(stored().fightLogNotes.length, 1);
@@ -980,6 +980,17 @@ test("a Holo-Battle Sim run's fights: up to 24 pictures and 6 logs with an updat
   // deleting the run deletes its pictures and logs
   assert.equal((await call(env, `/api/leaderboard/submissions/${submissionId}`, { session: SESSIONS.dev, method: "DELETE" })).status, 200);
   assert.deepEqual(keys(/./u), []);
+  // the list's route: each fight's level and boss, from the run's own record (staff only)
+  assert.equal(details.simRoute, undefined);
+  const stages = { of: 3, visits: [{ enteredAt: 1795000000, fromStart: true, levels: [1, 2, 3].map((n) => ({ n, of: 3, t: 1795000000 + n * 60 })), areas: [],
+    fights: [{ t: 1795000170, s: 30, damage: 9, id: "2100120001", defeated: true, breaks: 1 }] }] };
+  const route = await (await send({ ...sim({ stages, fightShots: [{ n: 1, t: 3, fight: 1 }, { n: 2, t: 8, level: 1 }, { n: 3, t: 8, level: 41 }] }), clientRunId: "sim-route" },
+    { evidence: true, pictures: 3 })).json();
+  const listOf = async (session) => (await call(env, `/api/leaderboard/submissions/${route.submissionId}/evidence?shot=list`, { session })).json();
+  const routed = await listOf(SESSIONS.dev);
+  assert.deepEqual(routed.fightShots, [{ n: 1, t: 3, fight: 1 }, { n: 2, t: 8, level: 1 }]);
+  assert.deepEqual(routed.simRoute.fights.map(({ level, name }) => [level, name]), [[2, "Alpha Stellarys"]]);
+  assert.equal((await listOf(SESSIONS.user)).simRoute, undefined);
 });
 
 test("request size: only a Holo-Battle Sim run may be bigger than Interlink's limit", async () => {
