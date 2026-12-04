@@ -18,7 +18,7 @@
     {"id": 10900260, "name": "Nimbi Burst", "aniimo": ["Turbo"], "reach": "team", "checked": "files"},
     {"id": 11200270, "name": "Phantom Dance", "aniimo": ["Flutternym", "Gracewing"], "reach": "team", "checked": "files"},
     {"id": 10600251, "name": "Phantomfly", "aniimo": ["Gracewing"], "reach": "team", "checked": "other list"},
-    {"id": 10301300, "name": "Pudding Storm", "aniimo": ["Sugartini"], "reach": "team", "checked": "files"},
+    {"id": 10301300, "name": "Pudding Storm", "aniimo": ["Sugartini"], "reach": "team", "checked": "game"},
     {"id": 10600110, "name": "Purifying Dance", "aniimo": ["Flutternym", "Gracewing"], "reach": "team", "checked": "files"},
     {"id": 10600590, "name": "Rose Garden", "aniimo": ["Melloblum"], "reach": "team", "checked": "other list"},
     {"id": 10400150, "name": "Self-Destruction", "aniimo": ["Luminelle"], "reach": "team", "checked": "files"},
