@@ -927,6 +927,15 @@ details.guide-toc summary {
   font-size: 14px;
 }
 
+/* How a value in the skill's text grows with a stat, under the text */
+.guide-section .skill-grows {
+  margin-top: -4px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line, rgba(127, 127, 127, 0.35));
+  color: var(--muted);
+  font-size: 14px;
+}
+
 /* Two graphs side by side where there is room */
 .skill-graphs {
   grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
