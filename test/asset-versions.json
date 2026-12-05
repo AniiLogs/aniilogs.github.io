@@ -116,8 +116,8 @@
     "sha256": "97bff650a615477a161c3d917ffb8492d5b316ce3c6c688f748f260c5f369744"
   },
   "guides/guides.css": {
-    "tag": "0.8.0-proof",
-    "sha256": "ac8f0251d93f48308da332e84495e491244ad8ef7f6998d8d47e21ab57d6c23e"
+    "tag": "0.8.1-grows",
+    "sha256": "ac83c2d4226a9033267664563f584604c70a4c368ffd02f2581922f34715be67"
   },
   "guides/guides.js": {
     "tag": "0.7.0-proof",
@@ -136,8 +136,8 @@
     "sha256": "f1550a4b915c63bfa10ade504b649a594c7c138d3397bc8c7ebae9def73d5bad"
   },
   "guides/skill-list.js": {
-    "tag": "0.3.1-proof",
-    "sha256": "cd6add22e1c01985d436eda7d93e128bedb0ed54d013d60038d3ebcbbfed627c"
+    "tag": "0.3.2-grows",
+    "sha256": "259eae363e78ece7659ad2d389aa56bdd849e6388b46199818fe54e4f3e4777f"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",

@@ -155,6 +155,7 @@
     const about = el("div", "skill-about");
     about.append(el("h3", "", row.n));
     if (row.d) about.append(el("p", "", row.d));
+    (row.dn || []).forEach((note) => about.append(el("p", "skill-grows", note)));   // how each value in the text grows with a stat
     const facts = [row.cd && `${row.cd} s cooldown`, row.ep && `${row.ep} Energy`].filter(Boolean).join(" · ");
     if (facts) about.append(el("p", "skill-facts", facts));
     (row.far || []).forEach(([how, far]) => about.append(el("p", "skill-facts", FAR_TEXT[how](far))));
