@@ -4,6 +4,7 @@ import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
 import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
+import { supportShares } from "./support-share.js";
 import { EXCLUDED_FIGHTS } from "./interlink-excluded-fights.js";
 import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
 // A stored Interlink buff's name: the current name of the id the app matched, else the name it sent
@@ -7745,10 +7746,14 @@ function unlinkedOfRun(run, shown, members = new Set(), uids = new Set()) {
 async function interlinkMainRuns(env, list, { cycle = null, boss = null, party = null, server = null, unlinked = false } = {}) {
   const fold = (value) => String(value ?? "").trim().toLowerCase();
   const index = await aniimoIndexOf(env);
-  const species = new Map();                                   // folded name -> { name, icon } (the basic form's art first)
+  // folded name -> { name, icon, role, elements } (the basic form's art first). elements: every form's, as a lineup
+  // names the Aniimo but not its form
+  const species = new Map();
   for (const form of index?.forms || []) {
     const key = fold(form.name);
+    const elements = new Set([...(species.get(key)?.elements || []), ...(form.elements || []).map((element) => element.label)]);
     if (!species.has(key) || (form.basic && !species.get(key).basic)) species.set(key, { name: form.name, icon: form.icon, basic: form.basic, role: form.role });
+    species.get(key).elements = [...elements];
   }
   const binds = [];
   let where = `r.kind = 'interlink_run' AND r.status = 'visible' AND COALESCE(r.outcome, '') <> 'invalid'
@@ -7994,8 +7999,10 @@ const byWeekThenSlot = (a, b) => a.week.start - b.week.start || a.slot - b.slot;
 // average Parse and their points with each Aniimo they used. With ?aniimo=: that Aniimo's own field.
 // One ranking for every role (combinedPoints; the owner, 4 Dec): every run is compared on the damage it caused
 // (damageCaused: BREAK counts as the damage it let the team do).
-//   - a support whose boosts reach the others may score on the whole team's damage instead: Battle Data counts a boost
-//     as the boosted player's damage. That stays until enough runs carry the support skills' uses to work out their share. A support: all four of their Aniimo Support, Healer or Regen (the game's classes; a
+//   - the supports' share (the owner, 5 Dec; supportShareOf): a run whose sender's skill uses aLogs read gets the damage
+//     their team damage boosts added to the teammates', and the teammates give it up.
+//   - a run without skill uses (older aLogs): a support whose boosts reach the others may score on the whole team's damage
+//     instead, as Battle Data counts a boost as the boosted player's damage. A support: all four of their Aniimo Support, Healer or Regen (the game's classes; a
 //     damage player's team usually has three), or the result screen's Best Support title with a real count (the game shows
 //     each player one title, Best Support only when they earned no other; a count of 1 or 2 may be anyone).
 //     Most "whole team" boosts only reach the player's own Aniimo, so they're in their own DPS already; the ones that
@@ -8007,7 +8014,37 @@ const REACHING_BOOSTS = new Set(["leafy", "turbo", "eklue", "glameep", "rookey"]
 const SUPPORT_TITLE = "Most Support Provided";
 const SUPPORT_TITLE_MIN = 5;
 const ROLE_MIN_TIME_S = 60;                                    // a run given up on sooner is only its opening burst
-function roleMeasures(row, { species, seatOf, fold }) {
+// The supports' share of each run (src/support-share.js): runId -> the DPS its seat gains through its team damage boosts
+// or gives up to a teammate's, from every copy of the run that carries its sender's skill uses. Seats are told apart by
+// their card's Avg DPS, the same in every copy.
+function supportShareOf(rows, { extras, lineupOf, seatOf, species, fold }) {
+  const copiesOf = new Map();
+  for (const row of rows) {
+    const shared = extras.get(row.runId)?.sharedRun || row.runId;
+    if (!copiesOf.has(shared)) copiesOf.set(shared, []);
+    copiesOf.get(shared).push(row);
+  }
+  const shares = new Map();
+  for (const copies of copiesOf.values()) {
+    const uses = new Map();
+    for (const row of copies) {
+      const skills = extras.get(row.runId)?.skillUses?.skills;
+      const seat = seatOf(row);
+      if (Array.isArray(skills) && Number(seat?.avgDps) > 0) uses.set(Number(seat.avgDps), skills);
+    }
+    if (!uses.size) continue;
+    const seats = lineupOf(copies[0]).filter((seat) => Number(seat.avgDps) > 0).map((seat) => ({
+      key: Number(seat.avgDps), avgDps: Number(seat.avgDps), elements: species.get(fold(seat.aniimo))?.elements || [] }));
+    const delta = supportShares(seats, uses, copies.find((row) => Number(row.timeS) > 0)?.timeS);
+    for (const row of copies) {
+      const key = Number(seatOf(row)?.avgDps);
+      if (delta.has(key)) shares.set(row.runId, delta.get(key));
+    }
+  }
+  return shares;
+}
+
+function roleMeasures(row, { species, seatOf, fold, extras }, share = 0) {
   const time = Number(row.timeS);
   const worked = time > 0 && (Number.isFinite(row.killTimeS) || time >= ROLE_MIN_TIME_S);
   const perSecond = (value) => (worked ? Math.round(Number(value) / time) || 0 : 0);
@@ -8019,8 +8056,8 @@ function roleMeasures(row, { species, seatOf, fold }) {
   const titled = own.length === 1 && own[0].stat === SUPPORT_TITLE && Number(own[0].value) >= SUPPORT_TITLE_MIN;
   const support = titled || (classes.length === 4 && classes.every((one) => SUPPORT_CLASSES.has(one)));
   return [
-    { measure: "caused", value: damageCaused(Number(row.avgDps), row.breakValue, cards) },
-    { measure: "teamDps", value: worked ? Number(row.teamDps) : 0, scored: support && reaches },
+    { measure: "caused", value: Math.max(0, damageCaused(Number(row.avgDps), row.breakValue, cards) + share) },
+    { measure: "teamDps", value: worked ? Number(row.teamDps) : 0, scored: support && reaches && !extras?.get(row.runId)?.skillUses },
     { measure: "healPerS", value: perSecond(row.heal), scored: support && classes.includes("HEALER") },
   ];
 }
@@ -8044,8 +8081,9 @@ async function interlinkPointsBoard(request, env) {
     const shared = gathered.extras.get(run.row.runId)?.sharedRun || run.row.runId;
     if (!runsOf.has(run.who)) runsOf.set(run.who, new Set());
     runsOf.get(run.who).add(shared);
-    run.measures = roleMeasures(run.row, gathered);
   }
+  const shares = supportShareOf(runs.map((run) => run.row), gathered);
+  for (const run of runs) run.measures = roleMeasures(run.row, gathered, shares.get(run.row.runId) || 0);
   const overall = combinedPoints(runs);
   const perAniimo = combinedPoints(runs.filter((run) => run.main), { key: (run) => run.main });
   const iconOf = (name) => species.get(fold(name))?.icon || null;
