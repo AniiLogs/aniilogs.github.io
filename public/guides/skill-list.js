@@ -1,6 +1,6 @@
 // game-audit: n/a lists the skills of a guide; what they do comes with the guide
 // The searchable skill list of a guide (a section with "data", guides.js): cards under headings, in as many columns as fit.
-// Data: { groups: [{ id, title, note, rows }] }; a row: { n: name, w: [Aniimo], d: the game's text, h: heading, t: [tag],
+// Data: { groups: [{ id, title, note, rows }] }; a row: { n: name, y: what it is (Skill, Core Skill, Ultimate, Trait…), yb: y only by its name, w: [Aniimo], d: the game's text, h: heading, t: [tag],
 // e: element, p: icon, cd: cooldown, ep: Energy, far: [["hit" | "sent" | "least" | "place" | "attack", distance]], l: effects }; an effect: { v: value,
 // t: what, w: who gets it, s: seconds, r: area, c: when, u: the stat it grows with, m: how much of it gives the most,
 // a: all values, g: graphs }. Graphs are drawn by formula-cards.js.
@@ -10,6 +10,11 @@
   const CARD = 320;                                            // a card's narrowest width, and the gap between two
   const GAP = 10;
   const FEW_TAGS = 12;
+  // An entry's kind the game's files don't prove (y with yb): why it's only a guess from its name
+  const BY_NAME = {
+    "Trait": "Trait? Going by its name: the game's server applies traits, so its files don't say which effect belongs to which trait.",
+    "Holo-Battle Sim item": "Holo-Battle Sim item? Going by the name of the table that lists it: none of the game's scripts read that table.",
+  };
   const REACH = { "Full Team Support": "Teammates too", "Own Party Support": "Own Aniimo", "Server decides": "Server decides" };
   const FAR = { hit: "range", sent: "range", least: "range, or more", attack: "attack range", place: "placing range" };
   const FAR_TEXT = {
@@ -109,6 +114,7 @@
       head.append(icon);
     }
     const title = el("span", "skill-title");
+    if (row.y) title.append(el("span", `skill-kind is-${slug(row.y)}`, row.yb ? `${row.y}?` : row.y));
     title.append(el("strong", "", row.n));
     const who = [(row.w || []).join(", "), row.e].filter(Boolean).join(" · ");
     if (who) title.append(el("small", "", who));
@@ -156,11 +162,12 @@
     about.append(el("h3", "", row.n));
     if (row.d) about.append(el("p", "", row.d));
     (row.dn || []).forEach((note) => about.append(el("p", "skill-grows", note)));   // how each value in the text grows with a stat
+    if (row.yb) about.append(el("p", "skill-grows", BY_NAME[row.y] || `${row.y}: going by its name only.`));
     const facts = [row.cd && `${row.cd} s cooldown`, row.ep && `${row.ep} Energy`].filter(Boolean).join(" · ");
     if (facts) about.append(el("p", "skill-facts", facts));
     (row.far || []).forEach(([how, far]) => about.append(el("p", "skill-facts", FAR_TEXT[how](far))));
     const tags = el("div", "skill-tags");
-    for (const tag of [row.e, ...(row.t || [])].filter(Boolean)) {
+    for (const tag of [row.y, row.e, ...(row.t || [])].filter(Boolean)) {
       const chip = button("skill-tag", tag);
       chip.addEventListener("click", () => pickTag(tag));
       tags.append(chip);
@@ -218,7 +225,7 @@
       return codes.get(id);
     };
 
-    const tagsOf = (row) => (row.e ? [row.e, ...(row.t || [])] : row.t || []);
+    const tagsOf = (row) => [row.y, row.e, ...(row.t || [])].filter(Boolean);
     const words = () => search.value.toLowerCase().split(/\s+/u).filter(Boolean);
     const matches = (group) => {
       const wanted = words();

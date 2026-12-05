@@ -814,6 +814,24 @@ details.guide-toc summary {
   font-size: 13px;
 }
 
+/* What an entry is (Skill, Core Skill, Ultimate, Trait…), above its name. */
+.skill-kind {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.skill-kind.is-core-skill,
+.skill-kind.is-core-skill-upgraded {
+  color: var(--accent);
+}
+
+.skill-kind.is-ultimate {
+  color: #e8b84a;
+}
+
 /* Who a skill reaches, as a pill like the tag filters above the list. */
 .skill-reach {
   flex: none;
