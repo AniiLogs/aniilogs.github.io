@@ -1,0 +1,265 @@
+// game-audit: n/a lists the skills of a guide; what they do comes with the guide
+// The searchable skill list of a guide (a section with "data", guides.js): cards under headings, in as many columns as fit.
+// Data: { groups: [{ id, title, note, rows }] }; a row: { n: name, w: [Aniimo], d: the game's text, h: heading, t: [tag],
+// e: element, p: icon, cd: cooldown, ep: Energy, l: effects }; an effect: { v: value, t: what, w: who gets it, s: seconds,
+// c: when, u: the stat it grows with, a: all values, g: graphs }. Graphs are drawn by formula-cards.js.
+(() => {
+  "use strict";
+  const PAGE = 120;
+  const CARD = 320;                                            // a card's narrowest width, and the gap between two
+  const GAP = 10;
+  const FEW_TAGS = 12;
+  const REACH = { "Full Team Support": "Teammates too", "Own Party Support": "Own Aniimo" };
+  const DEF = 300;
+  const SHARES = { hp: ["Max HP", 30000], dmg: ["Damage dealt", 10000], loss: ["Missing HP", 30000], cur: ["Current HP", 30000], def: ["DEF", 1000] };
+
+  function el(tag, className = "", text = "") {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== "") node.textContent = text;
+    return node;
+  }
+  function button(className, text) {
+    const node = el("button", className, text);
+    node.type = "button";
+    return node;
+  }
+  const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+  const slug = (text) => text.toLowerCase().replace(/[^a-z]+/gu, "-");
+  const lasts = (effect) => (effect.s > 0 && effect.s < 900 ? `${effect.s.toLocaleString("en-US", { maximumFractionDigits: 1 })} s` : "");
+  const range = (to, steps = 24) => Array.from({ length: steps + 1 }, (_, i) => (to * i) / steps);
+
+  // Graphs: one for each kind of input, up to 4 lines each; boosts that only last for a time are bars instead.
+  function graphs(row) {
+    const found = new Map();
+    const bars = [];
+    const put = (key, x, xs, name, ys) => {
+      let n = 0;
+      while (found.get(`${key}${n}`)?.series.length >= 4) n += 1;
+      const data = found.get(`${key}${n}`) || { x, xs, series: [] };
+      if (data.series.some((line) => line.name === name)) return;
+      data.series.push({ name, ys });
+      found.set(`${key}${n}`, data);
+    };
+    for (const effect of row.l) {
+      const name = `${effect.v} ${effect.t}`.trim();
+      if (lasts(effect) && !bars.some((bar) => bar.name === name && bar.s === effect.s)) bars.push({ name, s: effect.s });
+      for (const g of effect.g || []) {
+        if (g.k === "hit") put("hit", `ATK, against ${DEF} DEF`, range(2000), g.n || name, range(2000).map((atk) => Math.max(atk - DEF, atk / 10) * g.m));
+        else if (g.k === "curve") put(`curve${g.x}${g.p}`, g.x, g.xs, name, g.ys);
+        else if (g.k === "share") {
+          const [x, to] = SHARES[g.s] || SHARES.hp;
+          put(`share${g.s}`, x, range(to), name, range(to).map((value) => value * g.m));
+        }
+      }
+    }
+    const out = [...found.values()].map((data) => window.AniilogsFormulaCards.chart(data, row.n));
+    if (bars.length) {
+      const longest = Math.max(...bars.map((bar) => bar.s));
+      const box = el("figure", "skill-bars");
+      box.append(el("figcaption", "", "How long it lasts"));
+      for (const bar of bars.sort((a, b) => b.s - a.s)) {
+        const line = el("div", "skill-bar-row");
+        const track = el("span", "skill-track");
+        const fill = el("i");
+        fill.style.width = `${(bar.s / longest) * 100}%`;
+        track.append(fill);
+        line.append(el("span", "", bar.name), el("strong", "", lasts(bar)), track);
+        box.append(line);
+      }
+      out.push(box);
+    }
+    return out;
+  }
+
+  function effectLine(effect, full) {
+    const line = el("li", `skill-effect is-${slug(effect.k)}`);
+    const text = el("span", "", effect.v ? effect.t : capital(effect.t));
+    const extra = full
+      ? [lasts(effect) && `for ${lasts(effect)}`, effect.u && `more with ${effect.u}`, effect.c, effect.a && `all hits: ${effect.a}`]
+      : [lasts(effect)];
+    const small = extra.filter(Boolean).join(" · ");
+    if (small) text.append(" ", el("small", "", small));
+    if (effect.v) line.append(el("strong", "", effect.v));
+    else line.classList.add("is-long");
+    line.append(text);
+    return line;
+  }
+
+  function card(row, iconUrl) {
+    const node = button("skill-card", "");
+    node.setAttribute("aria-expanded", "false");
+    if (row.e) node.dataset.element = row.e;
+    const head = el("span", "skill-head");
+    if (row.p && iconUrl(row.p)) {
+      const icon = el("img");
+      Object.assign(icon, { alt: "", loading: "lazy", decoding: "async", width: 40, height: 40, src: iconUrl(row.p) });
+      icon.addEventListener("error", () => icon.remove(), { once: true });
+      head.append(icon);
+    }
+    const title = el("span", "skill-title");
+    title.append(el("strong", "", row.n));
+    const who = [(row.w || []).join(", "), row.e].filter(Boolean).join(" · ");
+    if (who) title.append(el("small", "", who));
+    head.append(title);
+    const reach = (row.t || []).find((tag) => REACH[tag]);
+    if (reach) head.append(el("span", `skill-reach is-${slug(reach)}`, REACH[reach]));
+    const list = el("ul");
+    // the same effect on two kinds of target is one line here
+    const shown = row.l.filter((effect, i) => row.l.findIndex((one) => one.v === effect.v && one.t === effect.t) === i);
+    list.append(...shown.slice(0, 2).map((effect) => effectLine(effect, false)));
+    if (shown.length > 2) list.append(el("li", "skill-rest", `+ ${shown.length - 2} more`));
+    node.append(head, list);
+    return node;
+  }
+
+  function panel(row, pickTag) {
+    const node = el("section", "skill-panel");
+    node.setAttribute("aria-label", row.n);
+    const about = el("div", "skill-about");
+    about.append(el("h3", "", row.n));
+    if (row.d) about.append(el("p", "", row.d));
+    const facts = [row.cd && `${row.cd} s cooldown`, row.ep && `${row.ep} Energy`].filter(Boolean).join(" · ");
+    if (facts) about.append(el("p", "skill-facts", facts));
+    const tags = el("div", "skill-tags");
+    for (const tag of [row.e, ...(row.t || [])].filter(Boolean)) {
+      const chip = button("skill-tag", tag);
+      chip.addEventListener("click", () => pickTag(tag));
+      tags.append(chip);
+    }
+    about.append(tags);
+    const effects = el("div", "skill-effects");
+    for (const who of new Set(row.l.map((effect) => effect.w))) {
+      const list = el("ul");
+      list.append(...row.l.filter((effect) => effect.w === who).map((effect) => effectLine(effect, true)));
+      effects.append(el("h4", "", capital(who)), list);
+    }
+    const charts = el("div", "skill-graphs");
+    charts.append(...graphs(row));
+    node.append(about, effects, charts);
+    return node;
+  }
+
+  // data: above; iconUrl(path): the address of a game icon, or ""
+  function render(data, { iconUrl = () => "" } = {}) {
+    const box = el("div", "skill-list");
+    const tabs = el("div", "skill-tabs");
+    const search = el("input", "skill-search");
+    Object.assign(search, { type: "search", placeholder: "Search skills, Aniimo, effects or tags" });
+    search.setAttribute("aria-label", "Search skills, Aniimo, effects or tags");
+    const chips = el("div", "skill-tags");
+    const note = el("p", "skill-note");
+    const groups = el("div", "skill-groups");                 // a heading and a grid of cards each
+    const more = button("skill-more", "Show more");
+    const picked = new Set();
+    const text = new Map();
+    let current = data.groups[0];
+    let allTags = false;
+    let found = [];
+    let shown = 0;
+    let open = null;
+    let columns = 1;
+    let group = null;                                          // the one being filled
+
+    // As many columns as fit. A small group only takes the columns it needs, so the next one can stand beside it.
+    const fit = () => {
+      groups.style.setProperty("--columns", columns);
+      groups.querySelectorAll(".skill-group").forEach((group) => { group.style.gridColumn = `span ${Math.min(group.dataset.size, columns)}`; });
+    };
+    new ResizeObserver(([entry]) => {
+      const now = Math.max(1, Math.floor((entry.contentRect.width + GAP) / (CARD + GAP)));
+      if (now === columns) return;
+      columns = now;
+      close();
+      fit();
+    }).observe(groups);
+    const tagsOf = (row) => (row.e ? [row.e, ...(row.t || [])] : row.t || []);
+    const words = () => search.value.toLowerCase().split(/\s+/u).filter(Boolean);
+    const matches = (group) => {
+      const wanted = words();
+      return group.rows.filter((row) => {
+        if (!text.has(row)) text.set(row, [row.n, ...(row.w || []), ...tagsOf(row), row.d || "", ...row.l.map((effect) => `${effect.v} ${effect.t}`)].join(" ").toLowerCase());
+        return [...picked].every((tag) => tagsOf(row).includes(tag)) && wanted.every((word) => text.get(row).includes(word));
+      });
+    };
+    const close = () => {
+      open?.card.setAttribute("aria-expanded", "false");
+      open?.panel.remove();
+      open = null;
+    };
+    const pickTag = (tag) => {
+      if (!picked.delete(tag)) picked.add(tag);
+      draw();
+      box.scrollIntoView({ block: "nearest" });
+    };
+    const next = () => {
+      for (const row of found.slice(shown, shown + PAGE)) {
+        const before = found[shown - 1];
+        if (before?.h !== row.h) {
+          const heading = el("h3", "skill-heading", row.h);
+          const size = found.filter((one) => one.h === row.h).length;
+          heading.append(" ", el("small", "", String(size)));
+          group = el("section", "skill-group");
+          group.dataset.size = size;
+          group.append(heading);
+          groups.append(group);
+        }
+        const node = card(row, iconUrl);
+        node.addEventListener("click", () => {
+          const again = open?.card === node;
+          close();
+          if (again) return;
+          open = { card: node, panel: panel(row, pickTag) };
+          node.setAttribute("aria-expanded", "true");
+          // the grid puts it under the card's row, across the whole width
+          const home = node.parentElement;
+          (home.dataset.size <= columns ? home : node).after(open.panel);
+        });
+        group.append(node);
+        shown += 1;
+      }
+      more.hidden = shown >= found.length;
+      fit();
+    };
+    function draw() {
+      close();
+      const results = new Map(data.groups.map((group) => [group, matches(group)]));
+      tabs.replaceChildren(...data.groups.map((group) => {
+        const tab = button("skill-tab", group.title);
+        tab.append(" ", el("small", "", String(results.get(group).length)));
+        tab.setAttribute("aria-pressed", String(group === current));
+        tab.addEventListener("click", () => { current = group; draw(); });
+        return tab;
+      }));
+      found = results.get(current);
+      const count = new Map([...picked].map((tag) => [tag, 0]));
+      found.forEach((row) => new Set(tagsOf(row)).forEach((tag) => count.set(tag, (count.get(tag) || 0) + 1)));
+      const sorted = [...count].sort((a, b) => picked.has(b[0]) - picked.has(a[0]) || b[1] - a[1]);
+      chips.replaceChildren(...(allTags ? sorted : sorted.slice(0, Math.max(FEW_TAGS, picked.size))).map(([tag, n]) => {
+        const chip = button("skill-tag", tag);
+        chip.append(" ", el("small", "", String(n)));
+        chip.setAttribute("aria-pressed", String(picked.has(tag)));
+        chip.addEventListener("click", () => pickTag(tag));
+        return chip;
+      }));
+      if (sorted.length > FEW_TAGS) {
+        const all = button("skill-tag is-all", allTags ? "Fewer tags" : `All ${sorted.length} tags`);
+        all.addEventListener("click", () => { allTags = !allTags; draw(); });
+        chips.append(all);
+      }
+      note.textContent = found.length ? current.note : "Nothing here matches. The numbers on the tabs show where there are matches.";
+      groups.replaceChildren();
+      shown = 0;
+      next();
+    }
+    search.addEventListener("input", draw);
+    more.addEventListener("click", next);
+    draw();
+    const bar = el("div", "skill-find");
+    bar.append(tabs, search);
+    box.append(bar, chips, note, groups, more);
+    return box;
+  }
+
+  window.AniilogsSkillList = Object.freeze({ render });
+})();

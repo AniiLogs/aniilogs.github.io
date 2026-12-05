@@ -131,6 +131,7 @@
   }
 
   function renderGuide(guide, aniilog) {
+    root.classList.toggle("is-wide", Boolean(guide.parts));   // a guide in parts uses the whole window
     title.textContent = guide.title;
     if (guide.wip) title.append(" ", el("span", "guides-wip", "WIP"));
     lead.textContent = "";
@@ -141,7 +142,7 @@
     body.replaceChildren(window.AniilogsGuidePage.render({ guide, aniilog }));
     body.querySelectorAll("[data-load]").forEach(async (box) => {
       const data = await developerFile(box.dataset.load);
-      if (data?.groups) box.replaceChildren(window.AniilogsFormulaCards.renderSkills(data));
+      if (data?.groups) box.replaceChildren(window.AniilogsSkillList.render(data, { iconUrl: contentUrl }));
       else box.textContent = "Couldn't load this list. Reload the page to try again.";
     });
   }
@@ -162,6 +163,7 @@
       }
     }
     renderGuide(guide, null);
+    if (guide.dev) return;
     // Re-render with the Aniimo links once the Aniilog arrives, keeping the reader's place.
     const aniilog = await loadAniilog();
     if (!aniilog) return;
