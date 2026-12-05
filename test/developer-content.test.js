@@ -142,3 +142,23 @@ test("a map with no overlay records keeps its public dataset object; invalid ove
     assert.equal(helpers.validDeveloperOverlay(bad, "map"), false);
   }
 });
+
+test("the formula guide's public copy is served to anyone; its code and other guide files are not", async () => {
+  const { env, reads } = await fixture();
+  const objects = new Map([
+    ["releases/3535596/guides/formulas.json", '{"id":"formulas"}'],
+    ["releases/3535596/guides/skill-formulas.json", '{"groups":[]}'],
+    ["releases/3535596/guides/skill-code-support.json", '{"s":[]}'],
+    ["releases/3535596/dev/guides/skill-code-support.json", '{"s":[]}'],
+  ]);
+  env.CONTENT.get = async (key) => { reads.push(key); return objects.has(key) ? { body: objects.get(key) } : null; };
+  for (const name of ["formulas", "skill-formulas"]) {
+    const response = await worker.fetch(request(`/api/content/releases/3535596/guides/${name}.json`), env);
+    assert.equal(response.status, 200, name);
+  }
+  for (const path of ["guides/skill-code-support.json", "dev/guides/skill-code-support.json", "guides/other.json"]) {
+    const response = await worker.fetch(request(`/api/content/releases/3535596/${path}`), env);
+    assert.equal(response.status, 404, path);
+  }
+  assert.ok(!reads.some((key) => key.includes("skill-code")));
+});

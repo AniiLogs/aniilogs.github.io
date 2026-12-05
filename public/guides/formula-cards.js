@@ -131,11 +131,13 @@
     if (card.note) node.append(el("p", "guide-note", card.note));
     if (card.used?.length) node.append(el("p", "formula-used", `Used by ${card.used.join(" · ")}`));
     if (card.server) node.append(el("p", "formula-used", card.server));
-    const code = el("details", "formula-more");
-    const source = el("pre", "formula-code");
-    source.append(el("code", "", card.code || ""));
-    code.append(el("summary", "", "The game's code"), source);
-    node.append(code);
+    if (card.code) {                                           // Developer Mode only: the public guide has no code
+      const code = el("details", "formula-more");
+      const source = el("pre", "formula-code");
+      source.append(el("code", "", card.code));
+      code.append(el("summary", "", "The game's code"), source);
+      node.append(code);
+    }
     return node;
   }
 

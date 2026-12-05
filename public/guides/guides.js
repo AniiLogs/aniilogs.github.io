@@ -39,29 +39,38 @@
     }
   }
 
-  // Guides for developers only (Developer Mode): the API serves them to nobody else, so nothing of them is in this site's
-  // files. Null for everyone else.
-  const DEVELOPER_GUIDES = ["formulas"];
-  let developerFile = async () => null;                        // set once signed in with Developer Mode on
-  async function loadDeveloperGuides() {
+  // Guides whose data the API serves (too big for this site's files). Everyone gets the public copy; with Developer
+  // Mode on, the developers' copy: the same with the game's code (the API checks Developer Mode again).
+  const DATA_GUIDES = ["formulas"];
+  async function getJson(url, init) {
+    if (!url) return null;
+    try {
+      const response = await fetch(url, init);
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
+  }
+  const publicFile = (id) => getJson(contentUrl(`guides/${id}.json`));
+  let guideFile = publicFile;
+  let codeFile = null;                                          // Developer Mode only
+  async function loadDataGuides() {
     let token = "";
     try {
-      // only asked for with Developer Mode on (the API checks it again)
       const preferences = JSON.parse(window.localStorage.getItem("aniilogs:explorer:preferences:v1") || "{}");
       if (preferences.developerMode === true) token = String(window.localStorage.getItem("aniilogs:auth:session:v1") || "");
     } catch { /* signed out */ }
     const api = String(config.apiUrl || config.shareApiUrl || "").replace(/\/+$/u, "");
-    if (!token || !api) return [];
-    developerFile = async (id) => {
-      try {
-        const response = await fetch(`${api}/dev-content/guides/${id}.json`, { credentials: "omit", headers: { authorization: `Bearer ${token}` } });
-        return response.ok ? await response.json() : null;
-      } catch {
-        return null;
+    if (token && api) {
+      const developerFile = (id) => getJson(`${api}/dev-content/guides/${id}.json`, { credentials: "omit", headers: { authorization: `Bearer ${token}` } });
+      const first = await developerFile(DATA_GUIDES[0]);
+      if (first) {
+        guideFile = async (id) => (await developerFile(id)) || publicFile(id);
+        codeFile = developerFile;
       }
-    };
-    const loaded = await Promise.all(DEVELOPER_GUIDES.map(developerFile));
-    return loaded.filter((guide) => guide?.id && guide.sections?.length);
+    }
+    const loaded = await Promise.all(DATA_GUIDES.map(guideFile));
+    return loaded.filter((guide) => guide?.id && guide.sections?.length).map((guide) => ({ ...guide, dev: false, loaded: true }));
   }
 
   function guideHref(id) {
@@ -141,8 +150,8 @@
     document.title = `${guide.title} · Aniimo Guides · AniiLogs`;
     body.replaceChildren(window.AniilogsGuidePage.render({ guide, aniilog }));
     body.querySelectorAll("[data-load]").forEach(async (box) => {
-      const data = await developerFile(box.dataset.load);
-      if (data?.groups) box.replaceChildren(window.AniilogsSkillList.render(data, { iconUrl: contentUrl, loadCode: (id) => developerFile(`skill-code-${id}`) }));
+      const data = await guideFile(box.dataset.load);
+      if (data?.groups) box.replaceChildren(window.AniilogsSkillList.render(data, { iconUrl: contentUrl, loadCode: codeFile && ((id) => codeFile(`skill-code-${id}`)) }));
       else box.textContent = "Couldn't load this list. Reload the page to try again.";
     });
   }
@@ -153,17 +162,17 @@
     let guide = guides.find((item) => item.id === id);
     if (!guide || !window.AniilogsGuidePage) {
       renderList(guides);
-      const developers = await loadDeveloperGuides();
-      if (!developers.length) return;
-      guides.push(...developers);
-      guide = developers.find((item) => item.id === id);
+      const loaded = await loadDataGuides();
+      if (!loaded.length) return;
+      guides.push(...loaded);
+      guide = loaded.find((item) => item.id === id);
       if (!guide || !window.AniilogsGuidePage) {
         renderList(guides);
         return;
       }
     }
     renderGuide(guide, null);
-    if (guide.dev) return;
+    if (guide.loaded) return;                                  // its lists load once
     // Re-render with the Aniimo links once the Aniilog arrives, keeping the reader's place.
     const aniilog = await loadAniilog();
     if (!aniilog) return;
