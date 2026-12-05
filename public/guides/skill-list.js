@@ -1,7 +1,7 @@
 // game-audit: n/a lists the skills of a guide; what they do comes with the guide
 // The searchable skill list of a guide (a section with "data", guides.js): cards under headings, in as many columns as fit.
 // Data: { groups: [{ id, title, note, rows }] }; a row: { n: name, w: [Aniimo], d: the game's text, h: heading, t: [tag],
-// e: element, p: icon, cd: cooldown, ep: Energy, far: ["attack" | "place", distance], l: effects }; an effect: { v: value,
+// e: element, p: icon, cd: cooldown, ep: Energy, far: [["hit" | "sent" | "least" | "place" | "attack", distance]], l: effects }; an effect: { v: value,
 // t: what, w: who gets it, s: seconds, r: area, c: when, u: the stat it grows with, m: how much of it gives the most,
 // a: all values, g: graphs }. Graphs are drawn by formula-cards.js.
 (() => {
@@ -10,8 +10,15 @@
   const CARD = 320;                                            // a card's narrowest width, and the gap between two
   const GAP = 10;
   const FEW_TAGS = 12;
-  const REACH = { "Full Team Support": "Teammates too", "Own Party Support": "Own Aniimo" };
-  const FAR = { attack: "attack range", place: "placing range" };
+  const REACH = { "Full Team Support": "Teammates too", "Own Party Support": "Own Aniimo", "Server decides": "Server decides" };
+  const FAR = { hit: "range", sent: "range", least: "range, or more", attack: "attack range", place: "placing range" };
+  const FAR_TEXT = {
+    hit: (far) => `Reaches up to ${far} from the user`,
+    sent: (far) => `Reaches up to ${far} without a target; with one, it flies all the way to it`,
+    least: (far) => `Reaches at least ${far}; the rest depends on where things land in the fight`,
+    place: (far) => `Can be placed up to ${far} away`,
+    attack: (far) => `Attacks a locked target from ${far}; farther away, the Aniimo moves closer first`,
+  };
   const DEF = 300;
   const SHARES = { hp: ["Max HP", 30000], dmg: ["Damage dealt", 10000], loss: ["Missing HP", 30000], cur: ["Current HP", 30000], def: ["DEF", 1000] };
 
@@ -112,13 +119,37 @@
     // the same effect on two kinds of target is one line here
     const shown = row.l.filter((effect, i) => row.l.findIndex((one) => one.v === effect.v && one.t === effect.t) === i);
     list.append(...shown.slice(0, 2).map((effect) => effectLine(effect, false)));
-    if (row.far) list.append(effectLine({ v: row.far[1], t: FAR[row.far[0]], k: "range" }, false));
+    if (row.far) list.append(effectLine({ v: row.far[0][1], t: FAR[row.far[0][0]], k: "range" }, false));
     if (shown.length > 2) list.append(el("li", "skill-rest", `+ ${shown.length - 2} more`));
     node.append(head, list);
     return node;
   }
 
-  function panel(row, pickTag) {
+  // Proof: the game's own code and data behind each effect, from the skill down to the number. code: { s: [line], r: { id: [[effect, [line index]]] } }
+  function proof(row, loadCode) {
+    const node = el("details", "skill-proof");
+    node.append(el("summary", "", "Proof: the game's code"));
+    node.addEventListener("toggle", async () => {
+      if (!node.open || node.childElementCount > 1) return;
+      const wait = el("p", "skill-facts", "Loading");
+      node.append(wait);
+      const code = await loadCode();
+      if (!code?.r?.[row.i]) {
+        wait.textContent = "Couldn't load the code. Close this and open it again to retry.";
+        node.addEventListener("toggle", () => wait.remove(), { once: true });
+        return;
+      }
+      wait.remove();
+      for (const [label, lines] of code.r[row.i]) {
+        const source = el("pre", "formula-code");
+        source.append(el("code", "", lines.map((at) => code.s[at]).join("\n")));
+        node.append(el("h4", "", label), source);
+      }
+    });
+    return node;
+  }
+
+  function panel(row, pickTag, loadCode) {
     const node = el("section", "skill-panel");
     node.setAttribute("aria-label", row.n);
     const about = el("div", "skill-about");
@@ -126,11 +157,7 @@
     if (row.d) about.append(el("p", "", row.d));
     const facts = [row.cd && `${row.cd} s cooldown`, row.ep && `${row.ep} Energy`].filter(Boolean).join(" · ");
     if (facts) about.append(el("p", "skill-facts", facts));
-    if (row.far) {
-      about.append(el("p", "skill-facts", row.far[0] === "place"
-        ? `Can be placed up to ${row.far[1]} away`
-        : `Attacks from ${row.far[1]}; farther away, the Aniimo moves closer first`));
-    }
+    (row.far || []).forEach(([how, far]) => about.append(el("p", "skill-facts", FAR_TEXT[how](far))));
     const tags = el("div", "skill-tags");
     for (const tag of [row.e, ...(row.t || [])].filter(Boolean)) {
       const chip = button("skill-tag", tag);
@@ -146,12 +173,12 @@
     }
     const charts = el("div", "skill-graphs");
     charts.append(...graphs(row));
-    node.append(about, effects, charts);
+    node.append(about, effects, charts, proof(row, loadCode));
     return node;
   }
 
-  // data: above; iconUrl(path): the address of a game icon, or ""
-  function render(data, { iconUrl = () => "" } = {}) {
+  // data: above; iconUrl(path): the address of a game icon, or ""; loadCode(group id): the code of its skills, or null
+  function render(data, { iconUrl = () => "", loadCode = async () => null } = {}) {
     const box = el("div", "skill-list");
     const tabs = el("div", "skill-tabs");
     const search = el("input", "skill-search");
@@ -183,6 +210,12 @@
       close();
       fit();
     }).observe(groups);
+    const codes = new Map();
+    const codeOf = async (id) => {
+      if (!codes.get(id)) codes.set(id, await loadCode(id));
+      return codes.get(id);
+    };
+
     const tagsOf = (row) => (row.e ? [row.e, ...(row.t || [])] : row.t || []);
     const words = () => search.value.toLowerCase().split(/\s+/u).filter(Boolean);
     const matches = (group) => {
@@ -219,7 +252,7 @@
           const again = open?.card === node;
           close();
           if (again) return;
-          open = { card: node, panel: panel(row, pickTag) };
+          open = { card: node, panel: panel(row, pickTag, () => codeOf(current.id)) };
           node.setAttribute("aria-expanded", "true");
           // the grid puts it under the card's row, across the whole width
           const home = node.parentElement;

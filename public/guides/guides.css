@@ -902,6 +902,26 @@ details.guide-toc summary {
   display: block;
 }
 
+.skill-proof {
+  grid-column: 1 / -1;
+}
+
+.skill-proof summary {
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.skill-proof h4 {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+
+.skill-proof code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .guide-section .skill-facts {
   color: var(--muted);
   font-size: 14px;
