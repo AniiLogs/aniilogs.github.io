@@ -353,6 +353,8 @@ function publicReleaseContentKey(key) {
     || /^(?:private|source|shader|renderer|asset-package|qa)[-_.]/u.test(segment)
     || segment.startsWith("."))) return false;
 
+  // The formula guide's public copy, without the game's code (the developers' copy is under dev/, never served here)
+  if (segments[0] === "guides") return /^guides\/(?:formulas|skill-formulas)\.json$/u.test(segments.join("/"));
   if (segments[0] === "data") {
     const dataPath = segments.slice(1).join("/");
     return PUBLIC_RELEASE_DATA.has(dataPath)

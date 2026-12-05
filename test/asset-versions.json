@@ -112,16 +112,16 @@
     "sha256": "b20e8d828b09ab1ec41efecb54687caed3f215ac00576d6374d2e45e176c2fbd"
   },
   "guides/formula-cards.js": {
-    "tag": "0.4.0-range",
-    "sha256": "97bff650a615477a161c3d917ffb8492d5b316ce3c6c688f748f260c5f369744"
+    "tag": "0.4.1-public",
+    "sha256": "d7be17f9171731bd4ae3ede844bdf99fe05bc8e0a1d793cb26c09dd8aa65714c"
   },
   "guides/guides.css": {
     "tag": "0.8.2-reach-pills",
     "sha256": "6b3c7ff2bf85f480c29beaa5a4e60f550914a7047e0927953cc0b818fa808f88"
   },
   "guides/guides.js": {
-    "tag": "0.7.0-proof",
-    "sha256": "fc63b488e44a456600d5cc54a1cec9176d2e66e0d6abf0cde010d472654e7c49"
+    "tag": "0.8.0-public-formulas",
+    "sha256": "15d76d7e71002066b46e798fa60c0bd2f6f7415a1544dc99baad542e846f54dd"
   },
   "guides/interlink-guide.js": {
     "tag": "0.1.4-build4047363",
@@ -136,8 +136,8 @@
     "sha256": "f1550a4b915c63bfa10ade504b649a594c7c138d3397bc8c7ebae9def73d5bad"
   },
   "guides/skill-list.js": {
-    "tag": "0.3.3-panel-row",
-    "sha256": "06b53730ec82aa2a7bf1e09c45440516a2610d4c9e54caed335cf9b1f85d242a"
+    "tag": "0.3.4-public",
+    "sha256": "69bf39bce6310e1d882a88b35313abd9761041ef9cf11569b6514a5f26ff1b22"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",

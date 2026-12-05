@@ -174,12 +174,13 @@
     }
     const charts = el("div", "skill-graphs");
     charts.append(...graphs(row));
-    node.append(about, effects, charts, proof(row, loadCode));
+    node.append(about, effects, charts, ...(loadCode ? [proof(row, loadCode)] : []));
     return node;
   }
 
-  // data: above; iconUrl(path): the address of a game icon, or ""; loadCode(group id): the code of its skills, or null
-  function render(data, { iconUrl = () => "", loadCode = async () => null } = {}) {
+  // data: above; iconUrl(path): the address of a game icon, or ""; loadCode(group id): the code of its skills (Developer
+  // Mode only; without it, no Proof section)
+  function render(data, { iconUrl = () => "", loadCode = null } = {}) {
     const box = el("div", "skill-list");
     const tabs = el("div", "skill-tabs");
     const search = el("input", "skill-search");
@@ -253,7 +254,7 @@
           const again = open?.card === node;
           close();
           if (again) return;
-          open = { card: node, panel: panel(row, pickTag, () => codeOf(current.id)) };
+          open = { card: node, panel: panel(row, pickTag, loadCode && (() => codeOf(current.id))) };
           node.setAttribute("aria-expanded", "true");
           // the grid puts it under the card's row, across the whole width
           // A small group can sit beside groups that come before it on the page (the grid packs gaps), so the panel goes
