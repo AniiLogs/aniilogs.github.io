@@ -256,8 +256,16 @@
           open = { card: node, panel: panel(row, pickTag, () => codeOf(current.id)) };
           node.setAttribute("aria-expanded", "true");
           // the grid puts it under the card's row, across the whole width
+          // A small group can sit beside groups that come before it on the page (the grid packs gaps), so the panel goes
+          // to the row just under the group as it stands on screen, not after it in the page.
           const home = node.parentElement;
-          (home.dataset.size <= columns ? home : node).after(open.panel);
+          if (home.dataset.size <= columns) {
+            const tops = [...new Set([...groups.children].map((one) => one.offsetTop))].sort((a, b) => a - b);
+            open.panel.style.gridRow = String(tops.indexOf(home.offsetTop) + 2);
+            home.after(open.panel);
+          } else {
+            node.after(open.panel);
+          }
         });
         group.append(node);
         shown += 1;

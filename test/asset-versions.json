@@ -136,8 +136,8 @@
     "sha256": "f1550a4b915c63bfa10ade504b649a594c7c138d3397bc8c7ebae9def73d5bad"
   },
   "guides/skill-list.js": {
-    "tag": "0.3.2-grows",
-    "sha256": "259eae363e78ece7659ad2d389aa56bdd849e6388b46199818fe54e4f3e4777f"
+    "tag": "0.3.3-panel-row",
+    "sha256": "06b53730ec82aa2a7bf1e09c45440516a2610d4c9e54caed335cf9b1f85d242a"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",
