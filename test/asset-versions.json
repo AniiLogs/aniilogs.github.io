@@ -116,8 +116,8 @@
     "sha256": "97bff650a615477a161c3d917ffb8492d5b316ce3c6c688f748f260c5f369744"
   },
   "guides/guides.css": {
-    "tag": "0.8.1-grows",
-    "sha256": "ac83c2d4226a9033267664563f584604c70a4c368ffd02f2581922f34715be67"
+    "tag": "0.8.2-reach-pills",
+    "sha256": "6b3c7ff2bf85f480c29beaa5a4e60f550914a7047e0927953cc0b818fa808f88"
   },
   "guides/guides.js": {
     "tag": "0.7.0-proof",
