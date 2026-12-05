@@ -106,27 +106,37 @@
     return wrap;
   }
 
-  function renderContents(sections, compact) {
+  // parts: [[heading, [section id]]], for a guide whose contents are grouped (and which shows one section at a time).
+  function renderContents(sections, compact, parts) {
     const nav = el(compact ? "details" : "nav", "guide-toc");
     nav.id = compact ? "guide-contents" : "guide-contents-side";
     nav.tabIndex = -1;
-    if (compact) nav.open = true;
+    if (compact) nav.open = !parts;
     const title = el(compact ? "summary" : "h2", "guide-toc-title", "Contents");
-    const list = el("ol");
-    sections.forEach((section) => {
-      const item = el("li");
-      const link = el("a", "", section.title);
-      link.href = `#${SECTION_PREFIX}${section.id}`;
-      link.dataset.guideSection = section.id;
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        scrollToId(`${SECTION_PREFIX}${section.id}`, true);
+    const lists = (parts || [["", sections.map((section) => section.id)]]).map(([heading, ids]) => {
+      const list = el(parts ? "ul" : "ol");
+      if (heading) list.append(el("li", "guide-toc-part", heading));
+      ids.forEach((id) => {
+        const section = sections.find((one) => one.id === id);
+        if (section) list.append(contentsItem(section));
       });
-      item.append(link);
-      list.append(item);
+      return list;
     });
-    nav.append(title, list);
+    nav.append(title, ...lists);
     return nav;
+  }
+
+  function contentsItem(section) {
+    const item = el("li");
+    const link = el("a", "", section.title);
+    link.href = `#${SECTION_PREFIX}${section.id}`;
+    link.dataset.guideSection = section.id;
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      scrollToId(`${SECTION_PREFIX}${section.id}`, true);
+    });
+    item.append(link);
+    return item;
   }
 
   function renderSection(section) {
@@ -143,7 +153,8 @@
       scrollToId(node.id, false);
     });
     title.append(" ", anchor);
-    head.append(title, basisBadge(section.basis));
+    head.append(title);
+    if (section.basis) head.append(basisBadge(section.basis));
     node.append(head);
     (section.paragraphs || []).forEach((text) => node.append(linkedEl("p", "", text)));
     if (section.table?.rows?.length) node.append(renderTable(section.table));
@@ -155,7 +166,9 @@
     }
     // formulas, each as a card with its graphs (/guides/formula-cards.js)
     if (section.formulas?.length && window.AniilogsFormulaCards) {
-      section.formulas.forEach((card) => node.append(window.AniilogsFormulaCards.render(card, { renderTable, basisBadge })));
+      const cards = el("div", "formula-cards");
+      cards.append(...section.formulas.map((card) => window.AniilogsFormulaCards.render(card, { renderTable, basisBadge })));
+      node.append(cards);
     }
     // Open questions to test in the game, as a checklist.
     if (section.tests?.length) {
@@ -193,6 +206,25 @@
     root.querySelectorAll(".guide-section").forEach((section) => observer.observe(section));
   }
 
+  // One section at a time: the contents (or a link to a section) choose it.
+  function showOneSection(root, guide) {
+    const show = (id) => {
+      if (!guide.sections.some((section) => section.id === id)) return;
+      root.querySelectorAll(".guide-section").forEach((node) => { node.hidden = node.id !== `${SECTION_PREFIX}${id}`; });
+      root.querySelectorAll(".guide-toc a[data-guide-section]").forEach((link) => link.toggleAttribute("aria-current", link.dataset.guideSection === id));
+    };
+    // before the link's own click, which scrolls to the section
+    root.addEventListener("click", (event) => {
+      const link = event.target.closest("a[data-guide-section]");
+      if (!link) return;
+      show(link.dataset.guideSection);
+      const fold = link.closest("details.guide-toc");
+      if (fold) fold.open = false;
+    }, true);
+    show(guide.sections[0].id);
+    show(decodeURIComponent(window.location.hash).replace(`#${SECTION_PREFIX}`, ""));
+  }
+
   // render({ guide, aniilog }): the Aniilog data, when given, links every Aniimo the guide names to its page.
   function render({ guide = null, aniilog = null } = {}) {
     aniimoNames = readAniimoNames(aniilog);
@@ -203,12 +235,13 @@
     }
     const intro = el("p", "guide-intro", guide.intro || "");
     const layout = el("div", "guide-layout");
-    const contents = renderContents(guide.sections, false);
+    const contents = renderContents(guide.sections, false, guide.parts);
     const article = el("article", "guide-article");
-    article.append(intro, renderContents(guide.sections, true), ...guide.sections.map(renderSection));
+    article.append(intro, renderContents(guide.sections, true, guide.parts), ...guide.sections.map(renderSection));
     layout.append(contents, article);
     root.append(layout);
-    window.setTimeout(() => watchCurrentSection(root), 0);
+    if (guide.parts) showOneSection(root, guide);
+    else window.setTimeout(() => watchCurrentSection(root), 0);
     // A shared link to a section opens on it.
     const hash = decodeURIComponent(window.location.hash.replace(/^#/u, ""));
     if (hash.startsWith(SECTION_PREFIX)) window.setTimeout(() => scrollToId(hash, false), 60);

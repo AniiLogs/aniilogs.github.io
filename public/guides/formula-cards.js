@@ -2,7 +2,7 @@
 // The formula cards of a guide section (section.formulas, guide-page.js): a name, what it is for, the maths in plain
 // lines, its inputs, graphs, a table of examples, and the code to open. A card: { ids, name, use, math: [line], where:
 // [[name, value]], charts: [{ x, xs: [number], series: [{ name, ys: [number] }] }], table, note, basis, fixed, changed, used: [where the game
-// uses it], server: "why it has none", code }. renderSkills draws a searchable list of skills (skill rows below).
+// uses it], server: "why it has none", code }.
 (() => {
   "use strict";
   const SVG = "http://www.w3.org/2000/svg";
@@ -132,108 +132,5 @@
     return node;
   }
 
-  // Skills: { groups: [{ id, title, note, rows: [{ n: name, w: [Aniimo], d: the game's text, r: "team" | "party", l: lines }] }] };
-  // a line: [who, what, seconds, when, graph]
-  const range = (to, steps = 24) => Array.from({ length: steps + 1 }, (_, i) => (to * i) / steps);
-  const SHARES = { hp: ["Max HP", 30000], dmg: ["Damage dealt", 10000], loss: ["Missing HP", 30000], cur: ["Current HP", 30000], def: ["DEF", 1000] };
-  const DEF = 300;
-  function skillCharts(lines) {
-    const found = new Map();                                   // one graph for each kind of input, up to 4 lines each
-    const put = (key, x, xs, name, ys) => {
-      let n = 0;
-      while (found.get(`${key}${n}`)?.series.length >= 4) n += 1;
-      const data = found.get(`${key}${n}`) || { x, xs, series: [] };
-      if (data.series.some((line) => line.name === name)) return;
-      data.series.push({ name, ys });
-      found.set(`${key}${n}`, data);
-    };
-    const longest = Math.max(0, ...lines.filter((line) => line[4]?.k === "boost").map((line) => line[2]));
-    for (const [, what, seconds, when, g] of lines) {
-      if (!g) continue;
-      const name = when ? `${what} (${when})` : what;
-      if (g.k === "hit") {
-        const xs = range(2000);
-        put("hit", `ATK, against ${DEF} DEF`, xs, g.r ? `${name}, a power of 10` : name, xs.map((atk) => Math.max(atk - DEF, atk / 10) * g.m));
-      } else if (g.k === "boost" && seconds > 0) {
-        const xs = range(longest * 1.25, 80);
-        put(`boost${g.p}`, "Seconds since it was used", xs, name, xs.map((s) => (s <= seconds ? g.v : 0)));
-      } else if (g.k === "share") {
-        const [x, to] = SHARES[g.s] || SHARES.hp;
-        const xs = range(to);
-        put(`share${g.s}`, x, xs, name, xs.map((value) => value * g.m));
-      } else if (g.k === "curve") put(`curve${g.x}${g.p}`, g.x, g.xs, name, g.ys);
-    }
-    return [...found.values()];
-  }
-
-  const REACH = { team: "Teammates too", party: "Own Aniimo only" };
-  function skillRow(row) {
-    const node = el("details", "skill-formula");
-    const head = el("summary");
-    head.append(el("strong", "", row.n), el("span", "skill-who", (row.w || []).join(", ")));
-    if (row.r) head.append(el("span", `skill-reach is-${row.r}`, REACH[row.r]));
-    head.append(el("span", "skill-short", [...new Set(row.l.map((line) => line[1]))].slice(0, 2).join(" · ")));
-    node.append(head);
-    node.addEventListener("toggle", () => {
-      if (!node.open || node.childElementCount > 1) return;
-      if (row.d) node.append(el("p", "skill-text", row.d));
-      const list = el("ul", "skill-lines");
-      for (const [who, what, seconds, when] of row.l) {
-        const item = el("li");
-        item.append(el("strong", "", what), document.createTextNode([` to ${who}`, seconds > 0 ? `for ${number(seconds)} s` : "", when].filter(Boolean).join(", ")));
-        list.append(item);
-      }
-      node.append(list);
-      const charts = el("div", "formula-charts");
-      skillCharts(row.l).forEach((data) => charts.append(chart(data, row.n)));
-      if (charts.childElementCount) node.append(charts);
-    });
-    return node;
-  }
-
-  const SHOWN = 40;
-  function renderSkills(data) {
-    const box = el("div", "skill-list");
-    const bar = el("div", "skill-bar");
-    const pick = el("select");
-    pick.setAttribute("aria-label", "Kind");
-    data.groups.forEach((group) => {
-      const option = el("option", "", `${group.title} (${group.rows.length})`);
-      option.value = group.id;
-      pick.append(option);
-    });
-    const search = el("input");
-    Object.assign(search, { type: "search", placeholder: "Skill, Aniimo or effect" });
-    search.setAttribute("aria-label", "Search skills, Aniimo or effects");
-    bar.append(pick, search);
-    const note = el("p", "skill-note");
-    const rows = el("div");
-    const more = el("button", "skill-more", "Show more");
-    more.type = "button";
-    let found = [];
-    let shown = 0;
-    const next = () => {
-      rows.append(...found.slice(shown, shown + SHOWN).map(skillRow));
-      shown += SHOWN;
-      more.hidden = shown >= found.length;
-    };
-    const draw = () => {
-      const group = data.groups.find((one) => one.id === pick.value);
-      const words = search.value.toLowerCase().split(/\s+/u).filter(Boolean);
-      const text = (row) => `${row.n} ${(row.w || []).join(" ")} ${row.l.map((line) => line[1]).join(" ")}`.toLowerCase();
-      found = words.length ? group.rows.filter((row) => words.every((word) => text(row).includes(word))) : group.rows;
-      note.textContent = found.length ? group.note : "Nothing found here. Try another kind above.";
-      rows.replaceChildren();
-      shown = 0;
-      next();
-    };
-    pick.addEventListener("change", draw);
-    search.addEventListener("input", draw);
-    more.addEventListener("click", next);
-    draw();
-    box.append(bar, note, rows, more);
-    return box;
-  }
-
-  window.AniilogsFormulaCards = Object.freeze({ render, renderSkills });
+  window.AniilogsFormulaCards = Object.freeze({ render, chart });
 })();
