@@ -1,7 +1,8 @@
 // game-audit: n/a uploads the Sim art a developer exported from the game on their own PC; no game rules of its own
 // Uploads the Holo-Battle Sim board's art (made from the game's files by a developer's local export script) to the API:
-//   node tools/upload-sim-art.mjs <folder> [--only boss,backdrop,card,index] [--dry-run]
-// The folder holds boss/boss-<n>.webp, backdrop/bg-<n>.webp, card/<key>.webp, index/cards.json and trial-art.json (sent
+//   node tools/upload-sim-art.mjs <folder> [--only boss,backdrop,card,head,index] [--dry-run]
+// The folder holds boss/boss-<n>.webp, backdrop/bg-<n>.webp, card/<key>.webp, head/<key>.webp (each form's head icon),
+// index/cards.json and trial-art.json (sent
 // as index/trial-art). Needs an administrator's (or the owner's) AniiLogs desktop token (alb_...): the ALOGS_DEV_TOKEN
 // environment variable, or the first line of ~/.aniilogs/dev-token. The token is never printed. ALOGS_API picks another
 // API (default: live). The API keeps them under the content release it serves: upload again after a content release.
@@ -26,7 +27,7 @@ if (!token && !dryRun) {
   process.exit(1);
 }
 const files = [];
-for (const kind of ["boss", "backdrop", "card", "index"]) {
+for (const kind of ["boss", "backdrop", "card", "head", "index"]) {
   if (only && !only.has(kind) || !existsSync(join(folder, kind))) continue;
   for (const file of readdirSync(join(folder, kind)).sort()) {
     const match = file.match(/^([A-Za-z0-9_-]{1,40})\.(webp|json)$/u);

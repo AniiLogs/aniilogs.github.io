@@ -1914,9 +1914,10 @@ function publicSimSetup(setup) {
   const share = (value) => (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? value : undefined);
   const clean = JSON.parse(JSON.stringify({
     // name: the species (aLogs reads it from the card's art since 0.1.37, 14 Nov); nickname: the card's own text when the
-    // player renamed it
+    // player renamed it; form: the key of the card art that fits (aLogs 0.1.39 B8+; the game has one per form)
     team: list(setup.team, 5).map((member) => ({ name: text(member.name), nickname: text(member.nickname, 24),
-      level: whole(member.level, 999) || undefined, mvp: member.mvp === true || undefined }))
+      level: whole(member.level, 999) || undefined, mvp: member.mvp === true || undefined,
+      form: /^\d{5,9}$/u.test(String(member.form ?? "")) ? String(member.form) : undefined }))
       .filter((member) => member.name),
     mvpShares: { damage: share(shares.damage), taken: share(shares.taken), healing: share(shares.healing) },
     style: SIM_RULES.styles.includes(setup.style) ? setup.style : undefined,
@@ -9770,11 +9771,12 @@ async function putMapCardBase(request, env, mapId) {
 // script, never in a repository) and stored in R2 under the content release, like the map bases:
 //   boss/boss-<n>.webp      the difficulty screen's boss posters      backdrop/bg-<n>.webp   the trials' scenery
 //   card/<key>.webp         each Aniimo's card portrait (the Victory screen's art, for the top three's MVPs)
+//   head/<key>.webp         each form's head icon (the team column, by the card's form key)
 //   index/cards.json        Aniimo name -> card key       index/trial-art.json   season -> element -> each difficulty's
 //                           name, level, poster and backdrop (the game's rogue_difficulty_data)
 // PUT /api/admin/sim-art/<kind>/<name> (tools/upload-sim-art.mjs; the map bases' permission), GET /api/sim-art/...
-const SIM_ART_PUT_PATH = /^\/api\/admin\/sim-art\/(boss|backdrop|card|index)\/([A-Za-z0-9_-]{1,40})$/u;
-const SIM_ART_GET_PATH = /^\/api\/sim-art\/(boss|backdrop|card|index)\/([A-Za-z0-9_-]{1,40})\.(webp|json)$/u;
+const SIM_ART_PUT_PATH = /^\/api\/admin\/sim-art\/(boss|backdrop|card|head|index)\/([A-Za-z0-9_-]{1,40})$/u;
+const SIM_ART_GET_PATH = /^\/api\/sim-art\/(boss|backdrop|card|head|index)\/([A-Za-z0-9_-]{1,40})\.(webp|json)$/u;
 const SIM_ART_MAX_BYTES = 400 * 1024;
 const SIM_ART_INDEXES = new Set(["cards", "trial-art"]);
 const simArtKey = (kind, name) => `sim-art/${CONTENT_RELEASE}/${kind}/${name}.${kind === "index" ? "json" : "webp"}`;
@@ -9917,6 +9919,20 @@ const placementLinks = createPlacementLinks({
   copyGroupSql: COPY_GROUP, json, browserWriteAllowed, readJsonBody, siteOrigin: configuredPublicSiteOrigin,
   drawCard: (card, extra) => drawPlacementCard(card, { atlas: CARD_ATLAS, atlasBytes: CARD_ATLAS_BYTES, fonts: CARD_FONTS, extra }),
   packBlocks: (texts) => packBlocksFor(texts, CARD_FONTS),
+  // a Sim run's board as the boards page lists it (fastest Victory first, a row per player), read until the run is found
+  simBoard: async (env, run) => {
+    const params = new URLSearchParams({ kind: "sim_run", trial: String(run.trial), sort: "clear_time_s", order: "asc", limit: "200" });
+    if (run.cycle != null) params.set("cycle", String(run.cycle));
+    if (run.difficulty) params.set("difficulty", String(run.difficulty));
+    const entries = [];
+    for (let offset = 0; offset < 1000; offset += 200) {
+      params.set("offset", String(offset));
+      const page = await (await leaderboardEntries(new Request(`https://placement.invalid/api/leaderboard/entries?${params}`), env)).json();
+      entries.push(...(page.entries || []));
+      if (entries.some((entry) => entry.submissionId === run.id) || (page.entries || []).length < 200) break;
+    }
+    return { entries };
+  },
   // the run's players as its viewer lists them; null when the copy has no Party read (then the board row's players)
   runPlayers: async (env, submissionId) => {
     const row = await env.DB.prepare("SELECT extra_json AS extraJson, players_json AS playersJson FROM leaderboard_submissions WHERE submission_id = ?")

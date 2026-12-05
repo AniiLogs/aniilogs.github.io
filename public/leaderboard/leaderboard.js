@@ -472,6 +472,7 @@
   // team column uses the Aniilog's head icons (/api/aniimo/icons). Anything missing just isn't drawn.
   const simArt = { loaded: null, cards: {}, trials: {}, icons: {} };
   const simArtUrl = (kind, name) => `${API_URL}/sim-art/${kind}/${encodeURIComponent(name)}.webp`;
+  const SIM_FORM = /^\d{5,9}$/u;
   async function loadSimArt() {
     if (!simArt.loaded) {
       const grab = async (url) => { try { const r = await fetch(url); return r.ok ? r.json() : null; } catch { return null; } };
@@ -480,15 +481,41 @@
     }
     return simArt.loaded;
   }
-  const simSetupOf = (e) => e.extra?.setup || {};
+  // A run's setup, its team made whole from its Training Details party (aLogs 0.1.39+) when a Victory card wasn't read
+  // (5 Dec: an MVP card another Aniimo's art fitted as well, left out): the party's fighters missing from the team are
+  // added, marked fromParty. Card 0 is the MVP card, and a card that's read is marked MVP when it's card 0; so a team
+  // with no MVP whose one missing Aniimo is found is missing its MVP. What the run stored isn't changed.
+  const simSetups = new WeakMap();
+  function simFilled(setup) {
+    const team = Array.isArray(setup.team) ? setup.team : [];
+    const party = (setup.prep?.party || []).filter((member) => member?.name && !member.swap);
+    const left = team.map((member) => member.name);
+    const missing = party.filter((member) => { const at = left.indexOf(member.name); if (at < 0) return true; left.splice(at, 1); return false; });
+    if (!missing.length || team.length + missing.length > 4) return setup;
+    const mvp = missing.length === 1 && !team.some((member) => member.mvp);
+    const added = missing.map((member) => ({ name: member.name, fromParty: true, ...(mvp ? { mvp: true } : {}) }));
+    return { ...setup, team: mvp ? [...added, ...team] : [...team, ...added] };
+  }
+  const simSetupOf = (e) => {
+    const setup = e.extra?.setup;
+    if (!setup || typeof setup !== "object") return {};
+    if (!simSetups.has(setup)) simSetups.set(setup, simFilled(setup));
+    return simSetups.get(setup);
+  };
   const simMvp = (e) => (simSetupOf(e).team || []).find((t) => t.mvp) || null;
   // the Training Details screen's party (aLogs 0.1.39+): the one that didn't fight is the swap-in
   const simSwap = (e) => (simSetupOf(e).prep?.party || []).find((t) => t.swap) || null;
-  const simHead = (name, className = "sim-head") => {
+  // form: the key of the Victory card's art (aLogs 0.1.39 B8+), the form the Aniimo was in: its own head icon, the
+  // species' (base form) head when that one isn't stored
+  const simHead = (name, className = "sim-head", form = null) => {
     const box = el("span", { class: className, title: name || null });
     const icon = simArt.icons[name];
-    if (icon) box.append(el("img", { src: contentUrl(icon), alt: "", decoding: "async" }));
-    else box.append(el("span", { class: "lb-aniimo-letters", text: String(name || "?").slice(0, 2) }));
+    const base = () => (icon ? el("img", { src: contentUrl(icon), alt: "", decoding: "async" }) : el("span", { class: "lb-aniimo-letters", text: String(name || "?").slice(0, 2) }));
+    if (SIM_FORM.test(String(form || ""))) {
+      const img = el("img", { src: simArtUrl("head", form), alt: "", decoding: "async" });
+      img.addEventListener("error", () => img.replaceWith(base()), { once: true });
+      box.append(img);
+    } else box.append(base());
     return box;
   };
   const simCells = {
@@ -505,8 +532,8 @@
       const swap = simSwap(e);
       return el("span", { class: "sim-team" },
         ...team.map((t) => {
-          const head = simHead(t.name, t.mvp ? "sim-head is-mvp" : "sim-head");
-          head.title = `${t.name}${t.level ? ` · Lv ${t.level}` : ""}${t.mvp ? " · MVP" : ""}`;
+          const head = simHead(t.name, t.mvp ? "sim-head is-mvp" : "sim-head", t.form);
+          head.title = `${t.name}${t.level ? ` · Lv ${t.level}` : ""}${t.mvp ? " · MVP" : ""}${t.fromParty ? " · from the Training Details screen" : ""}`;
           return head;
         }),
         swap ? Object.assign(simHead(swap.name, "sim-head is-swap"), { title: `${swap.name} · the swap-in` })
@@ -577,7 +604,7 @@
       const podium = result.sort === "clear_time_s" && (!result.order || result.order === "asc") && result.offset === 0
         ? el("div", { class: "sim-podium" }, ...entries.slice(0, 3).map((e, i) => {
           const mvp = simMvp(e);
-          const card = mvp && simArt.cards[mvp.name];
+          const card = mvp && (SIM_FORM.test(String(mvp.form || "")) ? mvp.form : simArt.cards[mvp.name]);
           const gap = i && simCells.record ? `+${duration(e.clearTimeS - simCells.record)} behind the record` : "The record";
           return el("div", { class: `sim-card is-${["gold", "silver", "bronze"][i]}` },
             card ? el("span", { class: "sim-card-art", style: "background-image:url(\"" + simArtUrl("card", card) + "\")" }) : null,
@@ -669,7 +696,7 @@
         el("thead", {}, el("tr", {}, ["Player", "Highlight", "Avg DPS", "BREAK", "Damage taken", "Healing"].map((text) => el("th", { text })))),
         el("tbody", {}, rows)));
     }
-    const setup = simSetup(entry.extra?.setup);
+    const setup = simSetup(entry.extra?.setup ? simSetupOf(entry) : null);
     if (setup) parts.push(setup);
     const teams = partyPanel({ lineup: entry.extra?.lineup });         // each player's team (the buffs are below)
     if (teams) parts.push(teams);
@@ -728,6 +755,8 @@
           },
         }, entry.discordName ? shownName(entry.discordName, "discord") : null), ...nameMarks(entry),
         entry.hasEvidence ? proofButton(entry.submissionId) : null,
+        // a Sim row's place on its board (a row per player): its short link, as Interlink rows have (share.js)
+        state.kind === "sim_run" && !els.filters.elements.best.checked ? share?.button({ run: entry.submissionId, ladder: "simClear" }) || null : null,
         entry.profileId ? profileName("View profile", entry.profileId, { class: "lb-character" }) : null),
         ...columns.map((column) => (column.cell ? el("td", { class: column.className || null }, column.cell(entry))
           : el("td", { class: column.className || null, text: column.value(entry) }))),
