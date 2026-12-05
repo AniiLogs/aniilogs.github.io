@@ -1015,3 +1015,52 @@ test("storing a letter pack: administrators only, a strict name, a size cap, and
   assert.deepEqual((await stored.json()).letters, 2);
   assert.ok(env.EVIDENCE.objects.has("card-glyphs/v1/4e00.bin"));
 });
+// Holo-Battle Sim placements (ladder simClear): the run's board, a row per player, fastest first
+async function sendSim(env, who, id, clearTimeS, setup) {
+  const body = { kind: "sim_run", clientRunId: id, trial: "Lightning Training", difficulty: "Trial", clearTimeS, cleared: true, partySize: 1,
+    gameUid: who.gameUid, playedAt: 1794700000, extra: { setup } };
+  const form = new FormData();
+  form.set("submission", JSON.stringify(body));
+  form.set("evidence", new Blob([new Uint8Array([0xff, 0xd8, 0xff, 1])], { type: "image/jpeg" }), "result.jpg");
+  const response = await call(env, "/api/leaderboard/submissions", { token: who.token, method: "POST", form });
+  assert.ok(response.status === 201 || response.status === 200, `sent ${id}: ${response.status}`);
+}
+
+test("Sim placement links: a run's place on its board, its team made whole from the party, the card; a beaten run has none", async () => {
+  const { env, sqlite } = await setup();
+  const [a, b] = [await player(env, sqlite, "Aster"), await player(env, sqlite, "Briar")];
+  await sendSim(env, a, "sa", 363, { style: "Energy", team: [{ name: "Leafy", level: 70, mvp: true, form: "1001201" }, { name: "Hexxin", level: 70 }] });
+  // Briar's Victory screen lost its MVP card; the Training Details party names it
+  await sendSim(env, b, "sb", 401, { style: "Energy", team: [{ name: "Sugartini", level: 70 }, { name: "Tromber", level: 70 }, { name: "Glacy", level: 70 }],
+    prep: { party: [{ slot: 1, name: "Jabster" }, { slot: 2, name: "Sugartini" }, { slot: 3, name: "Tromber" }, { slot: 4, name: "Glacy" }, { slot: 5, name: null }] } });
+  // the form is kept as sent, only digits
+  const stored = JSON.parse(sqlite.prepare("SELECT extra_json AS e FROM leaderboard_submissions WHERE client_run_id = 'sa'").get().e);
+  assert.equal(stored.setup.team[0].form, "1001201");
+  const made = await createLink(env, { run: idOf(sqlite, "sb"), ladder: "simClear" });
+  assert.equal(made.status, 200);
+  const { code } = await made.json();
+  // the same placement, the same code
+  assert.equal((await (await createLink(env, { run: idOf(sqlite, "sb"), ladder: "simClear" })).json()).code, code);
+  const person = await call(env, `/${code}`, { ua: BROWSER_UA });
+  assert.equal(person.status, 302);
+  const to = new URL(person.headers.get("location"));
+  assert.equal(to.searchParams.get("mode"), "sim");
+  assert.equal(to.searchParams.get("trial"), "Lightning");
+  assert.equal(to.searchParams.get("run"), idOf(sqlite, "sb"));
+  const page = await (await call(env, `/${code}`, { ua: DISCORD_UA })).text();
+  assert.match(page, /#2 on Lightning Training - Trial/u);
+  assert.match(page, /cleared in 6:41 \(\+0:38 behind the record\)/u);
+  assert.match(page, /Team: Jabster \(MVP\), Sugartini, Tromber and Glacy\./u);
+  const image = page.match(/og:image" content="([^"]+)"/u)[1];
+  const png = await call(env, new URL(image).pathname + new URL(image).search);
+  assert.equal(png.status, 200);
+  assert.equal(png.headers.get("content-type"), "image/png");
+  // Briar beats it: the old run is no longer Briar's row, so its link is gone
+  await sendSim(env, b, "sb2", 350, { style: "Energy", team: [{ name: "Jabster", level: 70, mvp: true }] });
+  assert.equal((await call(env, `/${code}`, { ua: DISCORD_UA })).status, 404);
+  // a link already made keeps its code (as Interlink links do); a run never linked and not on the board gets none
+  await sendSim(env, a, "sa-slow", 500, { style: "Energy", team: [{ name: "Leafy", level: 70, mvp: true }] });
+  assert.equal((await createLink(env, { run: idOf(sqlite, "sa-slow"), ladder: "simClear" })).status, 404);
+  // an Interlink ladder for a Sim run: not on a board
+  assert.equal((await createLink(env, { run: idOf(sqlite, "sb2"), ladder: "score" })).status, 404);
+});

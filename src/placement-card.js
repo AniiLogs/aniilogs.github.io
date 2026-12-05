@@ -389,7 +389,7 @@ export async function drawPlacementCard(model, letters) {
   // top: brand and mode
   const brandWidth = p.text("Anii", PAD, 104, "title", COLORS.ink);
   p.text("Logs", PAD + brandWidth + 2, 104, "title", COLORS.mint);
-  const badges = [["HOLO-BATTLE INTERLINK", COLORS.soft]];
+  const badges = [[model.mode || "HOLO-BATTLE INTERLINK", COLORS.soft]];
   if (model.tag) badges.unshift([String(model.tag).toUpperCase(), COLORS.gold]);
   let right = W - PAD;
   for (const [label, rgb] of badges) {
@@ -411,7 +411,7 @@ export async function drawPlacementCard(model, letters) {
   const players = (model.players || []).slice(0, 4);
   const listTop = 372;
   p.fill(PAD, listTop - 22, 520, 2, COLORS.line);
-  p.text("AVG DPS", PAD, listTop + 12, "label", COLORS.soft, { spacing: 2 });
+  p.text(model.listLabel || "AVG DPS", PAD, listTop + 12, "label", COLORS.soft, { spacing: 2 });
   players.forEach((player, i) => {
     const y = listTop + 64 + i * 50;
     const top = i === 0 && player.dps;

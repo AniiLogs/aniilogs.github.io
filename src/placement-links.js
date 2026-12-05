@@ -1,5 +1,6 @@
 // game-audit: n/a share links to board placements; the figures come from the boards (src/index.js)
-// Short links to a placement on an Interlink boss board (migration 0037): https://aniilogs-api.pages.dev/<code>.
+// Short links to a placement on an Interlink boss board (migration 0037), or on a Holo-Battle Sim board (ladder
+// "simClear": a season's trial and difficulty, fastest Victory, a row per player): https://aniilogs-api.pages.dev/<code>.
 // - POST /api/links { run, ladder, player? } gives the placement's link, making it the first time (no sign-in; only a
 //   run on a board gets one, and the same placement always gets the same code).
 // - GET /<code>: a link-preview crawler (Discord, Reddit, X, iMessage...) gets a small page of Open Graph tags with the
@@ -32,7 +33,23 @@ export const PLACEMENT_LADDERS = Object.freeze({
   dps: { label: "Avg DPS", proof: "dps", one: true, key: "avgDps" },
   break: { label: "BREAK damage", proof: "break", one: true, key: "breakValue" },
   heal: { label: "Healing", proof: "heal", one: true, key: "heal" },
+  simClear: { label: "Fastest clear", proof: "sim", sim: true },
 });
+
+// A Sim run's team as the boards show it (public/leaderboard/leaderboard.js simFilled): what the Victory screen gave,
+// made whole from the Training Details party when a card wasn't read; the MVP first.
+export function simTeamOf(setup) {
+  const team = Array.isArray(setup?.team) ? setup.team.filter((member) => member?.name) : [];
+  const party = (setup?.prep?.party || []).filter((member) => member?.name && !member.swap);
+  const left = team.map((member) => member.name);
+  const missing = party.filter((member) => { const at = left.indexOf(member.name); if (at < 0) return true; left.splice(at, 1); return false; });
+  let whole = team;
+  if (missing.length && team.length + missing.length <= 4) {
+    const mvp = missing.length === 1 && !team.some((member) => member.mvp);
+    whole = [...team, ...missing.map((member) => ({ name: member.name, ...(mvp ? { mvp: true } : {}) }))];
+  }
+  return [...whole].sort((a, b) => (b.mvp ? 1 : 0) - (a.mvp ? 1 : 0));
+}
 
 // Solo / Duo / Trio: a run that had fewer than four real players, bots filling the rest (who is a bot: src/bots.js,
 // realPlayersOf). A full team gets none. It's information only: it never changes a place.
@@ -156,7 +173,7 @@ export const cardPngResponse = (body, immutable) => new Response(body, { status:
 } });
 
 export function createPlacementLinks({ boardData, copyGroupSql, json, browserWriteAllowed, readJsonBody, siteOrigin, drawCard, runPlayers = null,
-  packBlocks = null }) {
+  packBlocks = null, simBoard = null }) {
   const packs = new Map();                               // block -> { at, letters: Promise<Map | null> }
   function pack(env, block) {
     const kept = packs.get(block);
@@ -175,7 +192,7 @@ export function createPlacementLinks({ boardData, copyGroupSql, json, browserWri
   // the card with the packs its names use (their blocks in card.packs, so the stored picture changes once a pack
   // arrives), and those letters for drawing it
   async function withPacks(env, card) {
-    const blocks = packBlocks ? packBlocks(card.players.map((player) => player.name)) : [];
+    const blocks = packBlocks ? packBlocks([...card.players.map((player) => player.name), card.who].filter(Boolean)) : [];
     const extra = new Map(); const found = [];
     const loaded = await Promise.all(blocks.map((block) => pack(env, block)));   // read side by side
     for (const [i, block] of blocks.entries()) {
@@ -186,8 +203,16 @@ export function createPlacementLinks({ boardData, copyGroupSql, json, browserWri
     }
     return { card: found.length ? { ...card, packs: found } : card, extra };
   }
-  // the run a link was made for, and every copy of it (one Interlink run sent by each of its players)
-  async function runOf(env, submissionId) {
+  // the run a link was made for, and every copy of it (one Interlink run sent by each of its players); a Sim run (sim)
+  // is one player's and has no copies
+  async function runOf(env, submissionId, sim = false) {
+    if (sim) {
+      const run = await env.DB.prepare(
+        "SELECT submission_id AS id, kind, status, cycle, trial, difficulty FROM leaderboard_submissions WHERE submission_id = ?",
+      ).bind(submissionId).first();
+      if (!run || run.status !== "visible" || run.kind !== "sim_run" || !run.trial) return null;
+      return { ...run, copies: new Set([run.id]) };
+    }
     const run = await env.DB.prepare(
       `SELECT s.submission_id AS id, s.cycle, s.boss_id AS bossId, s.kind, s.status, ${copyGroupSql("s")} AS grp
        FROM leaderboard_submissions s WHERE s.submission_id = ?`,
@@ -204,8 +229,17 @@ export function createPlacementLinks({ boardData, copyGroupSql, json, browserWri
   async function placement(env, link) {
     const ladder = PLACEMENT_LADDERS[link.ladder];
     if (!ladder || !RUN_ID.test(String(link.submissionId))) return null;
-    const run = await runOf(env, link.submissionId);
+    const run = await runOf(env, link.submissionId, Boolean(ladder.sim));
     if (!run) return null;
+    if (ladder.sim) {
+      // the run's board (its season, trial and difficulty) as the boards list it; null when the run isn't its player's row
+      const board = simBoard ? await simBoard(env, run) : null;
+      const lead = board?.entries.find((entry) => entry.submissionId === run.id);
+      if (!lead) return null;
+      const index = board.entries.indexOf(lead);
+      return { ladder, ladderId: link.ladder, run, sim: true, lead, members: [lead], record: board.entries[0]?.clearTimeS ?? null,
+        place: lead.rank, offset: Math.max(0, Math.floor(index / FULL_ROWS) * FULL_ROWS), proofId: run.id };
+    }
     const params = new URLSearchParams({ cycle: String(run.cycle), boss: String(run.bossId), ladder: link.ladder });
     if (!ladder.one) params.set("rows", "teams");
     const data = await boardData(env, params);
@@ -234,8 +268,29 @@ export function createPlacementLinks({ boardData, copyGroupSql, json, browserWri
       place: lead.rank, offset: Math.max(0, Math.floor(index / FULL_ROWS) * FULL_ROWS), proofId };
   }
 
+  // A Sim placement's card and preview: the time, how far from the record, the board, the player and the team
+  function describeSim(found) {
+    const { lead, place, record } = found;
+    const figure = duration(lead.clearTimeS) || "–";
+    const gap = place === 1 || record == null || !(lead.clearTimeS > record) ? "The record" : `+${duration(lead.clearTimeS - record)} behind the record`;
+    const board = [lead.trialName || lead.trial, lead.difficulty].filter(Boolean).join(" - ") || "Holo-Battle Sim";
+    const season = lead.cycle != null ? `Season ${lead.cycle}` : null;
+    const who = nameOf(lead);
+    const setup = lead.extra?.setup || {};
+    const team = simTeamOf(setup).slice(0, 4);
+    const style = setup.style || setup.prep?.style || null;
+    const title = [`#${place} on ${board}`, season].filter(Boolean).join(" · ");
+    const teamText = team.length ? ` Team: ${listNames(team.map((member) => `${member.name}${member.mvp ? " (MVP)" : ""}`))}.` : "";
+    const description = `${who}: cleared in ${figure} (${gap.toLowerCase()}).${teamText}${style ? ` ${style} style.` : ""} Holo-Battle Sim${season ? `, ${season}` : ""}.`;
+    const card = { mode: "HOLO-BATTLE SIM", listLabel: "TEAM", place, ladder: found.ladder.label, figure, boss: board, slot: who, who, week: season,
+      stars: null, result: gap, extra: style ? `${style} style` : null, tag: null,
+      players: team.map((member) => ({ name: member.name, dps: member.mvp ? "MVP" : member.level ? `Lv ${member.level}` : null, mark: false })) };
+    return { title, description, card };
+  }
+
   // What the card and the preview say
   function describe(found) {
+    if (found.sim) return describeSim(found);
     const { ladder, ladderId, lead, members } = found;
     const realPlayers = members.map((entry) => entry.realPlayers).find(Boolean) || null;
     const tag = TEAM_TAGS[realPlayers] || null;
@@ -282,6 +337,16 @@ export function createPlacementLinks({ boardData, copyGroupSql, json, browserWri
   }
 
   function boardsUrl(env, found, code) {
+    if (found.sim) {
+      const params = new URLSearchParams({ mode: "sim", kind: "sim_run" });
+      if (found.run.cycle != null) params.set("cycle", String(found.run.cycle));
+      params.set("trial", String(found.run.trial));
+      if (found.run.difficulty) params.set("difficulty", String(found.run.difficulty));
+      if (found.offset) params.set("offset", String(found.offset));
+      params.set("run", found.proofId);
+      params.set("link", code);
+      return `${siteOrigin(env)}${BOARDS_PATH}?${params}`;
+    }
     const params = new URLSearchParams({ mode: "interlink", kind: "interlink_boss", week: String(found.run.cycle), boss: String(found.boss.id), ladder: found.ladderId });
     if (!found.ladder.one) params.set("rows", "teams");
     if (found.offset) params.set("offset", String(found.offset));
@@ -376,7 +441,7 @@ export function createPlacementLinks({ boardData, copyGroupSql, json, browserWri
     }
     const origin = linkOrigin(request, env);
     const answer = (code) => json({ code, url: `${origin}/lb/${code}` });
-    const run = await runOf(env, submissionId);
+    const run = await runOf(env, submissionId, Boolean(ladder.sim));
     if (!run) return json({ error: "This run isn't on a board." }, 404);
     const copies = [...run.copies].slice(0, 50);
     const existing = await env.DB.prepare(
