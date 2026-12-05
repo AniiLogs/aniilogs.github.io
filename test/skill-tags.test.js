@@ -54,8 +54,8 @@ test("support skills are tagged by who they reach, in the Aniilog's data and the
   const file = JSON.parse(await read("support-skills.json"));
   T.setSupport(file);
   const drift = { skill_id: "10600880", name: "Blooming Drift", combat: { types: ["Heal"] }, upgrade: { combat: { types: ["Heal"] } } };
-  const breath = { ultimate_id: "10900290", combat: { types: ["Enhance"] } };
-  const team = { id: 10900290, tags: ["Enhance"] };
+  const breath = { ultimate_id: "11200370", combat: { types: ["Enhance"] } };
+  const team = { id: 11200370, tags: ["Enhance"] };
   const other = { skill_id: "1", combat: { types: ["Melee"] } };
   T.addSupportTags([drift, breath, team, other]);
   T.addSupportTags([drift]);
