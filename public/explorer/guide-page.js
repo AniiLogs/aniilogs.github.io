@@ -115,7 +115,14 @@
     const title = el(compact ? "summary" : "h2", "guide-toc-title", "Contents");
     const lists = (parts || [["", sections.map((section) => section.id)]]).map(([heading, ids]) => {
       const list = el(parts ? "ul" : "ol");
-      if (heading) list.append(el("li", "guide-toc-part", heading));
+      if (heading) {
+        const all = el("button", "guide-toc-part", heading);   // shows the whole part (showOneSection)
+        all.type = "button";
+        all.dataset.guidePart = ids.join(" ");
+        const item = el("li");
+        item.append(all);
+        list.append(item);
+      }
       ids.forEach((id) => {
         const section = sections.find((one) => one.id === id);
         if (section) list.append(contentsItem(section));
@@ -206,18 +213,21 @@
     root.querySelectorAll(".guide-section").forEach((section) => observer.observe(section));
   }
 
-  // One section at a time: the contents (or a link to a section) choose it.
+  // One section at a time, or one whole part: the contents (or a link to a section) choose it.
   function showOneSection(root, guide) {
     const show = (id) => {
-      if (!guide.sections.some((section) => section.id === id)) return;
-      root.querySelectorAll(".guide-section").forEach((node) => { node.hidden = node.id !== `${SECTION_PREFIX}${id}`; });
-      root.querySelectorAll(".guide-toc a[data-guide-section]").forEach((link) => link.toggleAttribute("aria-current", link.dataset.guideSection === id));
+      const ids = id.split(" ");
+      if (!guide.sections.some((section) => section.id === ids[0])) return;
+      root.querySelectorAll(".guide-section").forEach((node) => { node.hidden = !ids.some((one) => node.id === `${SECTION_PREFIX}${one}`); });
+      root.querySelectorAll(".guide-toc [data-guide-section], .guide-toc [data-guide-part]")
+        .forEach((link) => link.toggleAttribute("aria-current", (link.dataset.guideSection || link.dataset.guidePart) === id));
     };
     // before the link's own click, which scrolls to the section
     root.addEventListener("click", (event) => {
-      const link = event.target.closest("a[data-guide-section]");
+      const link = event.target.closest("[data-guide-section], [data-guide-part]");
       if (!link) return;
-      show(link.dataset.guideSection);
+      show(link.dataset.guideSection || link.dataset.guidePart);
+      if (link.dataset.guidePart) scrollToId(`${SECTION_PREFIX}${link.dataset.guidePart.split(" ")[0]}`, true);
       const fold = link.closest("details.guide-toc");
       if (fold) fold.open = false;
     }, true);

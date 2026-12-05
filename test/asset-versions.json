@@ -64,8 +64,8 @@
     "sha256": "c833a776bb33a5b3a0879a8c66873a89f5183970502e574949bf0a729a8bb63b"
   },
   "explorer/guide-page.js": {
-    "tag": "0.6.0-layout",
-    "sha256": "84c1fe12b81a7fcb6618d90c7af053432c5528992e5425e27de331984bff6d9d"
+    "tag": "0.7.0-parts",
+    "sha256": "5b5ebd2de3001c61735236b2df37750a6b8c3f553d6924a612628960977a7324"
   },
   "explorer/held-item-picker.js": {
     "tag": "0.4.0-held-item-level",
@@ -112,16 +112,16 @@
     "sha256": "b20e8d828b09ab1ec41efecb54687caed3f215ac00576d6374d2e45e176c2fbd"
   },
   "guides/formula-cards.js": {
-    "tag": "0.3.0-layout",
-    "sha256": "47bfc77ccaf6146b6a7dd92204415f7b0e6db276eb57cab565332f93a3cbc7f9"
+    "tag": "0.4.0-range",
+    "sha256": "97bff650a615477a161c3d917ffb8492d5b316ce3c6c688f748f260c5f369744"
   },
   "guides/guides.css": {
-    "tag": "0.6.0-layout",
-    "sha256": "d760185f75c8fad997ab299f0709c3299d91023d5e4085f6cf3a808f1a1cb47a"
+    "tag": "0.8.0-proof",
+    "sha256": "ac8f0251d93f48308da332e84495e491244ad8ef7f6998d8d47e21ab57d6c23e"
   },
   "guides/guides.js": {
-    "tag": "0.6.0-layout",
-    "sha256": "249f594069cce8fe6ee8ee80f3478e41c801678e2723fc88a400f3f875fac476"
+    "tag": "0.7.0-proof",
+    "sha256": "fc63b488e44a456600d5cc54a1cec9176d2e66e0d6abf0cde010d472654e7c49"
   },
   "guides/interlink-guide.js": {
     "tag": "0.1.4-build4047363",
@@ -136,8 +136,8 @@
     "sha256": "f1550a4b915c63bfa10ade504b649a594c7c138d3397bc8c7ebae9def73d5bad"
   },
   "guides/skill-list.js": {
-    "tag": "0.1.0",
-    "sha256": "a2c500f7c811492cf66970a6560b1967de99fd09b05427fadd3db7d8262d02a1"
+    "tag": "0.3.1-proof",
+    "sha256": "cd6add22e1c01985d436eda7d93e128bedb0ed54d013d60038d3ebcbbfed627c"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",

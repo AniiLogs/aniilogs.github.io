@@ -142,7 +142,7 @@
     body.replaceChildren(window.AniilogsGuidePage.render({ guide, aniilog }));
     body.querySelectorAll("[data-load]").forEach(async (box) => {
       const data = await developerFile(box.dataset.load);
-      if (data?.groups) box.replaceChildren(window.AniilogsSkillList.render(data, { iconUrl: contentUrl }));
+      if (data?.groups) box.replaceChildren(window.AniilogsSkillList.render(data, { iconUrl: contentUrl, loadCode: (id) => developerFile(`skill-code-${id}`) }));
       else box.textContent = "Couldn't load this list. Reload the page to try again.";
     });
   }
