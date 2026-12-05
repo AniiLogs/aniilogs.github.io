@@ -1,7 +1,7 @@
 // game-audit: n/a draws a guide's formula cards; the formulas themselves come with the guide
 // The formula cards of a guide section (section.formulas, guide-page.js): a name, what it is for, the maths in plain
 // lines, its inputs, graphs, a table of examples, and the code to open. A card: { ids, name, use, math: [line], where:
-// [[name, value]], charts: [{ x, xs: [number], series: [{ name, ys: [number] }] }], table, note, basis, fixed, changed, used: [where the game
+// [[name, value]], charts: [{ x, xs: [number], series: [{ name, ys: [number] }], mark: { x, text } }], table, note, basis, fixed, changed, used: [where the game
 // uses it], server: "why it has none", code }.
 (() => {
   "use strict";
@@ -63,6 +63,13 @@
     data.series.forEach((line, i) => {
       plot.append(svg("path", { class: `formula-line is-${i + 1}`, d: line.ys.map((y, k) => `${k ? "L" : "M"}${px(data.xs[k]).toFixed(1)} ${py(y).toFixed(1)}`).join("") }));
     });
+    if (data.mark) {                                           // a point worth knowing, e.g. where a boost stops growing
+      const x = px(data.mark.x);
+      plot.append(svg("line", { class: "formula-mark", x1: x, x2: x, y1: PAD.top, y2: H - PAD.bottom }));
+      const label = svg("text", { class: "formula-mark-text", x: x - 6, y: high > 0 ? H - PAD.bottom - 8 : PAD.top + 18, "text-anchor": "end" });
+      label.textContent = data.mark.text;
+      plot.append(label);
+    }
     // the values at the pointer (or finger), and the line there
     const at = svg("line", { class: "formula-at", y1: PAD.top, y2: H - PAD.bottom, visibility: "hidden" });
     plot.append(at);

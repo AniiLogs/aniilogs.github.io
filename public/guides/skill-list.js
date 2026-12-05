@@ -1,8 +1,9 @@
 // game-audit: n/a lists the skills of a guide; what they do comes with the guide
 // The searchable skill list of a guide (a section with "data", guides.js): cards under headings, in as many columns as fit.
 // Data: { groups: [{ id, title, note, rows }] }; a row: { n: name, w: [Aniimo], d: the game's text, h: heading, t: [tag],
-// e: element, p: icon, cd: cooldown, ep: Energy, l: effects }; an effect: { v: value, t: what, w: who gets it, s: seconds,
-// c: when, u: the stat it grows with, a: all values, g: graphs }. Graphs are drawn by formula-cards.js.
+// e: element, p: icon, cd: cooldown, ep: Energy, far: ["attack" | "place", distance], l: effects }; an effect: { v: value,
+// t: what, w: who gets it, s: seconds, r: area, c: when, u: the stat it grows with, m: how much of it gives the most,
+// a: all values, g: graphs }. Graphs are drawn by formula-cards.js.
 (() => {
   "use strict";
   const PAGE = 120;
@@ -10,6 +11,7 @@
   const GAP = 10;
   const FEW_TAGS = 12;
   const REACH = { "Full Team Support": "Teammates too", "Own Party Support": "Own Aniimo" };
+  const FAR = { attack: "attack range", place: "placing range" };
   const DEF = 300;
   const SHARES = { hp: ["Max HP", 30000], dmg: ["Damage dealt", 10000], loss: ["Missing HP", 30000], cur: ["Current HP", 30000], def: ["DEF", 1000] };
 
@@ -33,10 +35,10 @@
   function graphs(row) {
     const found = new Map();
     const bars = [];
-    const put = (key, x, xs, name, ys) => {
+    const put = (key, x, xs, name, ys, full) => {
       let n = 0;
       while (found.get(`${key}${n}`)?.series.length >= 4) n += 1;
-      const data = found.get(`${key}${n}`) || { x, xs, series: [] };
+      const data = found.get(`${key}${n}`) || { x, xs, series: [], mark: full ? { x: full, text: `Full at ${full.toLocaleString("en-US")} ${x}` } : null };
       if (data.series.some((line) => line.name === name)) return;
       data.series.push({ name, ys });
       found.set(`${key}${n}`, data);
@@ -46,7 +48,7 @@
       if (lasts(effect) && !bars.some((bar) => bar.name === name && bar.s === effect.s)) bars.push({ name, s: effect.s });
       for (const g of effect.g || []) {
         if (g.k === "hit") put("hit", `ATK, against ${DEF} DEF`, range(2000), g.n || name, range(2000).map((atk) => Math.max(atk - DEF, atk / 10) * g.m));
-        else if (g.k === "curve") put(`curve${g.x}${g.p}`, g.x, g.xs, name, g.ys);
+        else if (g.k === "curve") put(`curve${g.x}${g.p}${g.full}-`, g.x, g.xs, name, g.ys, g.full);
         else if (g.k === "share") {
           const [x, to] = SHARES[g.s] || SHARES.hp;
           put(`share${g.s}`, x, range(to), name, range(to).map((value) => value * g.m));
@@ -72,13 +74,15 @@
     return out;
   }
 
+  const needs = (effect) => (effect.m ? `full at ${effect.m.toLocaleString("en-US")} ${effect.u}` : "");
+
   function effectLine(effect, full) {
     const line = el("li", `skill-effect is-${slug(effect.k)}`);
     const text = el("span", "", effect.v ? effect.t : capital(effect.t));
     const extra = full
-      ? [lasts(effect) && `for ${lasts(effect)}`, effect.u && `more with ${effect.u}`, effect.c, effect.a && `all hits: ${effect.a}`]
-      : [lasts(effect)];
-    const small = extra.filter(Boolean).join(" · ");
+      ? [lasts(effect) && `for ${lasts(effect)}`, effect.r, needs(effect) || (effect.u && `more with ${effect.u}`), effect.c, effect.a && `all hits: ${effect.a}`]
+      : [lasts(effect), effect.r, needs(effect)];
+    const small = extra.filter(Boolean).map((part) => (part.length < 30 ? part.replaceAll(" ", " ") : part)).join(" · ");
     if (small) text.append(" ", el("small", "", small));
     if (effect.v) line.append(el("strong", "", effect.v));
     else line.classList.add("is-long");
@@ -108,6 +112,7 @@
     // the same effect on two kinds of target is one line here
     const shown = row.l.filter((effect, i) => row.l.findIndex((one) => one.v === effect.v && one.t === effect.t) === i);
     list.append(...shown.slice(0, 2).map((effect) => effectLine(effect, false)));
+    if (row.far) list.append(effectLine({ v: row.far[1], t: FAR[row.far[0]], k: "range" }, false));
     if (shown.length > 2) list.append(el("li", "skill-rest", `+ ${shown.length - 2} more`));
     node.append(head, list);
     return node;
@@ -121,6 +126,11 @@
     if (row.d) about.append(el("p", "", row.d));
     const facts = [row.cd && `${row.cd} s cooldown`, row.ep && `${row.ep} Energy`].filter(Boolean).join(" · ");
     if (facts) about.append(el("p", "skill-facts", facts));
+    if (row.far) {
+      about.append(el("p", "skill-facts", row.far[0] === "place"
+        ? `Can be placed up to ${row.far[1]} away`
+        : `Attacks from ${row.far[1]}; farther away, the Aniimo moves closer first`));
+    }
     const tags = el("div", "skill-tags");
     for (const tag of [row.e, ...(row.t || [])].filter(Boolean)) {
       const chip = button("skill-tag", tag);

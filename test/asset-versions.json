@@ -64,8 +64,8 @@
     "sha256": "c833a776bb33a5b3a0879a8c66873a89f5183970502e574949bf0a729a8bb63b"
   },
   "explorer/guide-page.js": {
-    "tag": "0.6.0-layout",
-    "sha256": "84c1fe12b81a7fcb6618d90c7af053432c5528992e5425e27de331984bff6d9d"
+    "tag": "0.7.0-parts",
+    "sha256": "5b5ebd2de3001c61735236b2df37750a6b8c3f553d6924a612628960977a7324"
   },
   "explorer/held-item-picker.js": {
     "tag": "0.4.0-held-item-level",
@@ -112,12 +112,12 @@
     "sha256": "b20e8d828b09ab1ec41efecb54687caed3f215ac00576d6374d2e45e176c2fbd"
   },
   "guides/formula-cards.js": {
-    "tag": "0.3.0-layout",
-    "sha256": "47bfc77ccaf6146b6a7dd92204415f7b0e6db276eb57cab565332f93a3cbc7f9"
+    "tag": "0.4.0-range",
+    "sha256": "97bff650a615477a161c3d917ffb8492d5b316ce3c6c688f748f260c5f369744"
   },
   "guides/guides.css": {
-    "tag": "0.6.0-layout",
-    "sha256": "d760185f75c8fad997ab299f0709c3299d91023d5e4085f6cf3a808f1a1cb47a"
+    "tag": "0.7.0-range",
+    "sha256": "7f6c7a6de697fc3d5a079bdc809ff06078f504070ba3eca49cec8e1fb102f110"
   },
   "guides/guides.js": {
     "tag": "0.6.0-layout",
@@ -136,8 +136,8 @@
     "sha256": "f1550a4b915c63bfa10ade504b649a594c7c138d3397bc8c7ebae9def73d5bad"
   },
   "guides/skill-list.js": {
-    "tag": "0.1.0",
-    "sha256": "a2c500f7c811492cf66970a6560b1967de99fd09b05427fadd3db7d8262d02a1"
+    "tag": "0.2.0-range",
+    "sha256": "0f3b5863fe3b0ec52392a663a8de7dabe980ca2d6bd120dd3d9a85605b7271c7"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",

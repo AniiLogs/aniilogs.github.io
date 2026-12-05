@@ -493,6 +493,18 @@ details.guide-toc summary {
   stroke-width: 1;
 }
 
+.formula-mark {
+  stroke: var(--text);
+  stroke-dasharray: 3 4;
+  stroke-width: 1;
+}
+
+.formula-mark-text {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .formula-tick {
   fill: var(--muted);
   font-size: 12px;
@@ -607,14 +619,33 @@ details.guide-toc summary {
 .is-wide .guide-toc a {
   display: flex;
   align-items: center;
-  min-height: 32px;
+  min-height: 28px;
+  margin-left: 10px;
+  font-weight: 400;
 }
 
+/* The parts are the main choice here, the sections in them the smaller one. */
 .guide-toc-part {
-  padding: 6px 6px 2px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
+  width: 100%;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(var(--accent-rgb), 0.1);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  padding: 7px 10px;
+  text-align: left;
+}
+
+.guide-toc-part:hover,
+.guide-toc-part:focus-visible,
+.guide-toc-part[aria-current] {
+  background: rgba(var(--accent-rgb), 0.28);
+  color: var(--accent);
+  outline: none;
 }
 
 /* The skill list (skill-list.js) */
@@ -818,10 +849,6 @@ details.guide-toc summary {
 .skill-effect.is-long > *,
 .skill-rest {
   grid-column: 1 / -1;
-}
-
-.skill-card .skill-effect small {
-  white-space: nowrap;
 }
 
 .skill-effect strong {
