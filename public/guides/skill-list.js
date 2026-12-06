@@ -118,10 +118,27 @@
     top.append(el("span", "skill-line-what", effect.v ? effect.t : capital(effect.t)));
     if (lasts(effect)) top.append(el("span", "skill-line-time", lasts(effect)));
     const on = [...new Set(whos)].map((who, i) => (i ? (ON[who] || who).replace(/^On /u, "") : ON[who] || capital(who))).join(", ");
-    const below = [on, effect.r, needs(effect)].filter(Boolean).join(" · ");
     line.append(top);
-    if (below) line.append(el("small", "", below));
+    // its restriction (the owner, 5 Dec: Rose Garden's crit damage is only on Grass attacks) right after who, in its own
+    // colour, so a value never reads as more than it is
+    const only = restriction(effect.c);
+    const rest = [effect.r, needs(effect)].filter(Boolean).join(" · ");
+    if (on || only || rest) {
+      const small = el("small");
+      small.append(on);
+      if (only) small.append(on ? " · " : "", el("span", "skill-if", only));
+      if (rest) small.append(on || only ? " · " : "", rest);
+      line.append(small);
+    }
     return line;
+  }
+
+  // How a card says an effect's condition: as the game's code has it, or that it only sometimes applies
+  function restriction(c) {
+    if (!c) return "";
+    if (c === "some only in some cases") return "some hits only in some cases";
+    if (c === "in some cases" || c === "otherwise") return "only in some cases";
+    return c.replace(/ and otherwise$/u, "");
   }
 
   function card(row, iconUrl) {
