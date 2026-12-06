@@ -853,11 +853,6 @@ details.guide-toc summary {
   color: var(--accent);
 }
 
-.skill-reach.is-server-decides {
-  border-style: dashed;
-  color: var(--muted);
-}
-
 /* The values of a card line up; the column is as wide as the longest. */
 .skill-list ul {
   display: grid;
@@ -891,6 +886,69 @@ details.guide-toc summary {
 .skill-rest {
   color: var(--muted);
   font-size: 13px;
+}
+
+/* A card's effects: one block each, its edge teal when it helps Aniimo and red when it works on enemies. The first
+   line is the value, what it changes and how long; the second says who gets it, where and how it grows. */
+.skill-list ul.skill-lines {
+  display: grid;
+  grid-template-columns: none;
+  gap: 6px;
+}
+
+.skill-line {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  border-left: 3px solid var(--accent);
+  border-radius: 2px;
+  padding: 1px 0 1px 8px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.skill-line.is-foe {
+  border-left-color: #e0605a;
+}
+
+.skill-line-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.skill-line-top strong {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.skill-line-what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skill-line-time {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.skill-line small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skill-lines .skill-rest {
+  display: block;
+  padding-left: 11px;
 }
 
 .skill-panel {
