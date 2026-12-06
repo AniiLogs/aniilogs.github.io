@@ -55,7 +55,7 @@
     eggheist_match: [
       { label: "Loot", sort: "score", value: (e) => number(e.score) },
       { label: "Difficulty", sort: "difficulty", value: (e) => e.difficulty || "—" },
-      { label: "Outcome", sort: "cleared", value: (e) => (e.cleared === true ? "Escaped" : e.cleared === false ? "Failed" : "—") },
+      { label: "Outcome", sort: "cleared", value: (e) => (e.cleared === true ? "Extracted" : e.cleared === false ? "Failed" : "—") },
       { label: "Time", sort: "clear_time_s", value: (e) => duration(e.clearTimeS) },
       { label: "Total Defeats", info: "defeats", value: (e) => number(e.defeats) },
       { label: "Season", sort: "cycle", value: (e) => e.cycle || "—" },
@@ -393,7 +393,7 @@
     const sorts = board().sorts;
     if (!sorts.includes(state.sort)) { state.sort = sorts[0]; state.order = ""; }
     const clearedLabel = els.filters.querySelector("[data-cleared-label]");
-    if (clearedLabel) clearedLabel.textContent = state.kind === "eggheist_match" ? "Escapes only" : "Kills only";
+    if (clearedLabel) clearedLabel.textContent = state.kind === "eggheist_match" ? "Extractions only" : "Kills only";
     for (const label of els.filters.querySelectorAll("[data-field]")) {
       label.hidden = !board().fields.includes(label.dataset.field);
     }

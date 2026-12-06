@@ -148,8 +148,8 @@
     "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.70-forms-read",
-    "sha256": "15296482926d7598757f8e0507df55446776e57687e51b76419f0f3b84eeed92"
+    "tag": "0.3.71-extractions",
+    "sha256": "3da50bcc0cd259fc28f5203c573c3cdef8e918b3ba08c14200925100d08325d5"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -188,8 +188,8 @@
     "sha256": "e5498b757d6d861ee3c9c4d324828727905bbaed5169db8cb8faf482a75f8329"
   },
   "proof-viewer.js": {
-    "tag": "0.2.23-clips",
-    "sha256": "641498d24a29d2bc1482b8fa962453fae0bda393e5e49fbc5a07179aa0bff0c0"
+    "tag": "0.2.24-extractions",
+    "sha256": "c6daa38b6cd5eac6530fd3322e138a4a2a4774c78e4eade0b4d4f3551775452d"
   },
   "run-checks.css": {
     "tag": "0.1.0",
