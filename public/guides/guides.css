@@ -946,6 +946,12 @@ details.guide-toc summary {
   white-space: nowrap;
 }
 
+/* An effect's restriction (only on Grass attacks, against bosses...): its own colour, never cut off before it */
+.skill-line .skill-if {
+  color: #e8b84a;
+  font-weight: 600;
+}
+
 .skill-lines .skill-rest {
   display: block;
   padding-left: 11px;
