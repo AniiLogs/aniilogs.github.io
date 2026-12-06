@@ -5900,7 +5900,10 @@ export function cleanCharacterStats(raw) {
 // (unix seconds; unset or 0: never) a newly sent run is off the boards until its first clip is here
 // (extra.autoHidden "clip"). Runs stored before that are never touched.
 const CLIP_KINDS = Object.freeze(["interlink_run", "sim_run", "eggheist_match"]);
+// most: a run's clips (an Interlink fight one a minute, a Sim run's newest); an Egg Heist match has one a minute for up
+// to 20 minutes (the owner, 5 Dec: the Matches ladder; aLogs EGG_MAX_CLIPS)
 const CLIP = Object.freeze({ most: 6, bytes: 6 * 1024 * 1024, least: 20 * 1024, keepS: 7 * 86400 });
+const CLIP_MOST = Object.freeze({ eggheist_match: 20 });
 function clipsRequired(env, kind, now) {
   const from = Number(env.CLIPS_REQUIRED_FROM);
   return CLIP_KINDS.includes(kind) && Number.isFinite(from) && from > 0 && now >= from;
@@ -5931,7 +5934,7 @@ async function saveRunClip(request, env) {
   }
   const clientRunId = boundedText(sent?.clientRunId, 120, /^[A-Za-z0-9_.:-]+$/u);
   const n = sent?.n;
-  if (!clientRunId || !CLIP_KINDS.includes(sent.kind) || !Number.isInteger(n) || n < 1 || n > CLIP.most) return json({ error: "Which run and which clip?" }, 400);
+  if (!clientRunId || !CLIP_KINDS.includes(sent.kind) || !Number.isInteger(n) || n < 1 || n > (CLIP_MOST[sent.kind] || CLIP.most)) return json({ error: "Which run and which clip?" }, 400);
   if (!file || typeof file === "string" || file.type !== "video/mp4") return json({ error: "The clip must be an MP4." }, 400);
   if (file.size > CLIP.bytes) return json({ error: "The clip is too large." }, 413);
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -8798,7 +8801,7 @@ async function submissionEvidence(request, env, submissionId) {
   // and so is the proof file left when the whole screens and fight pictures went (extra.proofRecord, issue 129)
   const recordKey = typeof extra.proofRecord === "string" ? extra.proofRecord : null;
   // and so are the clips of its fight (run_clips)
-  const clipShot = /^clip([1-9])$/u.exec(shot || "");
+  const clipShot = /^clip([1-9]|1\d|20)$/u.exec(shot || "");
   const clips = row && (shot === "list" || clipShot) ? await runClips(env, submissionId) : [];
   const staffOnly = clips.length > 0 || fights.length > 0 || fightLogs.length > 0 || statsByLog.length > 0 || logNotes.length > 0 || Boolean(fightLog || logNote || recordKey);
   let viewer;
