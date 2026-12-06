@@ -1029,6 +1029,13 @@ test("the clips of a run's fight: staff only, gone with the run; from CLIPS_REQU
   assert.equal((await clip("before", 1, null)).status, 400);
   assert.equal((await clip("no-such-run")).status, 404);
   assert.equal((await call(env, "/api/leaderboard/submissions/clips", { method: "POST", form: new FormData() })).status, 401);
+  // an Egg Heist match has one a minute, up to 20; the 20th is watched like the first
+  const egg = (await (await call(env, "/api/leaderboard/submissions", { token, method: "POST",
+    body: { kind: "eggheist_match", clientRunId: "egg-long", cycle: "S1", score: 900000, clearTimeS: 1100, cleared: true, difficulty: "Normal", defeats: 2 } })).json()).submissionId;
+  assert.equal((await clip("egg-long", 20, mp4(), { kind: "eggheist_match" })).status, 200);
+  assert.equal((await clip("egg-long", 21, mp4(), { kind: "eggheist_match" })).status, 400);
+  const twentieth = await call(env, `/api/leaderboard/submissions/${egg}/evidence?shot=clip20`, { session: SESSIONS.dev });
+  assert.deepEqual([twentieth.status, twentieth.headers.get("content-type")], [200, "video/mp4"]);
 
   // from the date: a new run waits for its clip (a re-send changes nothing), then counts; the earlier ones are untouched
   env.CLIPS_REQUIRED_FROM = String(Math.floor(Date.now() / 1000) - 10);
