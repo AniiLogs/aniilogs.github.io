@@ -5951,7 +5951,8 @@ export function cleanCharacterStats(raw) {
 const CLIP_KINDS = Object.freeze(["interlink_run", "sim_run", "eggheist_match"]);
 // most: a run's clips (an Interlink fight one a minute, a Sim run's newest); an Egg Heist match has one a minute for up
 // to 20 minutes (the owner, 5 Dec: the Matches ladder; aLogs EGG_MAX_CLIPS)
-const CLIP = Object.freeze({ most: 6, bytes: 6 * 1024 * 1024, least: 20 * 1024, keepS: 7 * 86400 });
+// bytes: aLogs records 1080p at 20 a second, about 6 Mbit/s (8 MB for 10 s; at most 8 Mbit/s, 10 MB) since 5 Dec
+const CLIP = Object.freeze({ most: 6, bytes: 10 * 1024 * 1024, least: 20 * 1024, keepS: 7 * 86400 });
 const CLIP_MOST = Object.freeze({ eggheist_match: 20 });
 function clipsRequired(env, kind, now) {
   const from = Number(env.CLIPS_REQUIRED_FROM);
