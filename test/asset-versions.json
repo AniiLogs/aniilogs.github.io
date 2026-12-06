@@ -148,8 +148,8 @@
     "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.69-sim-forms-links",
-    "sha256": "28dd0ba7337c05bca32b7cfa8cb44bb8b9aae29436cd4b85bbde923518c965de"
+    "tag": "0.3.70-forms-read",
+    "sha256": "15296482926d7598757f8e0507df55446776e57687e51b76419f0f3b84eeed92"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

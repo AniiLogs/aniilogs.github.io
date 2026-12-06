@@ -46,7 +46,9 @@ export function simTeamOf(setup) {
   let whole = team;
   if (missing.length && team.length + missing.length <= 4) {
     const mvp = missing.length === 1 && !team.some((member) => member.mvp);
-    whole = [...team, ...missing.map((member) => ({ name: member.name, ...(mvp ? { mvp: true } : {}) }))];
+    const read = [...(setup?.formsRead || [])];
+    const formOf = (name) => { const at = read.findIndex((item) => item.name === name); return at < 0 ? undefined : read.splice(at, 1)[0].form; };
+    whole = [...team, ...missing.map((member) => ({ name: member.name, form: formOf(member.name), ...(mvp ? { mvp: true } : {}) }))];
   }
   return [...whole].sort((a, b) => (b.mvp ? 1 : 0) - (a.mvp ? 1 : 0));
 }

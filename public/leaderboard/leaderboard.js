@@ -493,7 +493,13 @@
     const missing = party.filter((member) => { const at = left.indexOf(member.name); if (at < 0) return true; left.splice(at, 1); return false; });
     if (!missing.length || team.length + missing.length > 4) return setup;
     const mvp = missing.length === 1 && !team.some((member) => member.mvp);
-    const added = missing.map((member) => ({ name: member.name, fromParty: true, ...(mvp ? { mvp: true } : {}) }));
+    // its form, when staff read it off the Victory picture (the API's formsRead)
+    const read = [...(setup.formsRead || [])];
+    const formOf = (name) => { const at = read.findIndex((item) => item.name === name); return at < 0 ? null : read.splice(at, 1)[0].form; };
+    const added = missing.map((member) => {
+      const form = formOf(member.name);
+      return { name: member.name, fromParty: true, ...(form ? { form } : {}), ...(mvp ? { mvp: true } : {}) };
+    });
     return { ...setup, team: mvp ? [...added, ...team] : [...team, ...added] };
   }
   const simSetupOf = (e) => {

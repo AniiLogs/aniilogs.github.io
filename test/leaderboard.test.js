@@ -5448,3 +5448,29 @@ test("menu scores count only for accounts the owner picks; only the owner can pi
   assert.deepEqual(await (await call(env, path, { session: SESSIONS.dev, method: "DELETE" })).json(), { trusted: false });
   assert.deepEqual([(await row()).score, (await row()).proofId], [25000, runId]);
 });
+
+test("Sim forms read off the Victory picture: staff only, real forms only, beside what the app sent, kept on a re-send", async () => {
+  const EVIDENCE = evidenceStore();
+  const { env, sqlite } = await setup({ EVIDENCE, LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev });
+  await EVIDENCE.put("sim-art/3535596/index/cards.json", JSON.stringify({ Jabster: "10403", Glacy: "10043", Leafy: "10011" }));
+  const token = await namedToken(env, SESSIONS.user);
+  const run = { kind: "sim_run", clientRunId: "old", trial: "Training of Fire", difficulty: "Hard", clearTimeS: 400, cleared: true, partySize: 1,
+    extra: { setup: { team: [{ name: "Glacy", level: 70 }, { name: "Leafy", level: 70, form: "1001101" }],
+      prep: { party: [{ slot: 1, name: "Jabster" }, { slot: 2, name: "Glacy" }, { slot: 3, name: "Leafy" }] } } } };
+  const id = (await (await call(env, "/api/leaderboard/submissions", { token, method: "POST", body: run })).json()).submissionId;
+  const post = (session, forms) => call(env, `/api/leaderboard/submissions/${id}/sim-forms`, { session, method: "POST", body: { forms } });
+  const good = [{ name: "Jabster", form: "1040303" }, { name: "Glacy", form: "1004303" }, { name: "Leafy", form: "1001102" }];
+  assert.equal((await post(SESSIONS.user, good)).status, 403);
+  assert.equal((await post(SESSIONS.dev, [{ name: "Glacy", form: "1040303" }])).status, 400);   // another Aniimo's
+  assert.equal((await post(SESSIONS.dev, [{ name: "Nobody", form: "10403" }])).status, 400);
+  assert.equal((await post(SESSIONS.dev, good)).status, 200);
+  const setupOf = async () => (await (await call(env, "/api/leaderboard/entries?kind=sim_run")).json()).entries[0].extra.setup;
+  const shown = await setupOf();
+  // Glacy gets the read form; Leafy keeps what the app sent; Jabster (no card read) is listed for the boards' party fill
+  assert.deepEqual(shown.team.map((m) => [m.name, m.form]), [["Glacy", "1004303"], ["Leafy", "1001101"]]);
+  assert.deepEqual(shown.formsRead, [{ name: "Jabster", form: "1040303" }, { name: "Leafy", form: "1001102" }]);
+  assert.equal(JSON.parse(sqlite.prepare("SELECT extra_json AS e FROM leaderboard_submissions WHERE submission_id = ?").get(id).e).setup.team[0].form, undefined);
+  // a re-send keeps the reading
+  await call(env, "/api/leaderboard/submissions", { token, method: "POST", body: run });
+  assert.deepEqual((await setupOf()).team[0].form, "1004303");
+});
