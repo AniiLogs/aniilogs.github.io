@@ -4144,6 +4144,15 @@ export function settledRun(input) {
       players[i].ai = false;
       if (sender.copy.gameUid) uids.set(i, String(sender.copy.gameUid));
     }
+    // the sender's own slot in their own copy: their UID, and their character's name over a misread of it (the read
+    // stays in slot.read), as every other copy gives them (5 Dec: a misread own name left the row without its seat)
+    const mine = work[c].self;
+    if (mine >= 0 && players[mine] && typeof players[mine] === "object" && !unsettled.has(at(c, mine))) {
+      if (work[c].copy.ownName) renamed.set(at(c, mine), work[c].copy.ownName);
+    }
+    // its UID, not confirmed (confirmed: another copy vouches for it), and only where no other copy gives that slot one
+    const ownUid = mine >= 0 && !uids.has(mine) && !unsettled.has(at(c, mine)) && work[c].copy.gameUid
+      && ![...uids.values()].includes(String(work[c].copy.gameUid)) ? String(work[c].copy.gameUid) : null;
     players.forEach((slot, i) => {
       if (!slot || typeof slot !== "object") return;
       const name = renamed.get(at(c, i));
@@ -4156,6 +4165,7 @@ export function settledRun(input) {
         delete slot.uid;
         delete slot.confirmed;
       }
+      if (i === mine && ownUid && (!slot.uid || String(slot.uid) === ownUid)) slot.uid = ownUid;
     });
     result.set(copies[c].id, players.map((slot, i) => {
       if (!slot || typeof slot !== "object") return slot;
@@ -7743,7 +7753,9 @@ function seatOf(row, run) {
   const skeleton = typeof row.player === "string" ? nameSkeleton(row.player) : "";
   const match = (row.uid ? one(cards.filter(({ card }) => card.uid && String(card.uid) === String(row.uid))) : null)
     || (name ? one(cards.filter(({ card }) => seatKey(card.name) === name)) : null)
-    || (skeleton ? one(cards.filter(({ card }) => typeof card.name === "string" && nameSkeleton(card.name) === skeleton)) : null);
+    || (skeleton ? one(cards.filter(({ card }) => typeof card.name === "string" && nameSkeleton(card.name) === skeleton)) : null)
+    // the run's own sender: the card their app marked as theirs, whatever name it read there (a misread own name)
+    || (row.uid && run.senderUid && String(row.uid) === String(run.senderUid) ? one(cards.filter(({ card }) => card.self === true)) : null);
   return match ? run.cardSeats?.[match.index] || null : null;
 }
 // A player's own figures as a run stored them (players_json: Avg DPS, BREAK, healing), found by UID, else by the one
@@ -7752,7 +7764,8 @@ function storedFigures(row, run) {
   const list = (run?.players || []).filter((player) => player && typeof player === "object");
   const byUid = row.uid ? list.filter((player) => player.uid === row.uid) : [];
   const byName = list.filter((player) => seatKey(player.name) && seatKey(player.name) === seatKey(row.player));
-  const match = byUid.length === 1 ? byUid[0] : byName.length === 1 ? byName[0] : null;
+  const own = row.uid && run?.senderUid && String(row.uid) === String(run.senderUid) ? list.filter((player) => player.self === true) : [];
+  const match = byUid.length === 1 ? byUid[0] : byName.length === 1 ? byName[0] : own.length === 1 ? own[0] : null;
   return match ? slotFigures(match) : {};
 }
 function slotFigures(slot) {
@@ -8295,7 +8308,7 @@ async function interlinkBoards(request, env, internal = false) {
       const chunk = proofRunIds.slice(i, i + 90);
       const { results } = await env.DB.prepare(
         `SELECT submission_id AS id, verify_state AS state, players_json AS playersJson, json_extract(extra_json, '$.lineup') AS lineupJson,
-           discord_id AS senderId FROM leaderboard_submissions WHERE submission_id IN (${chunk.map(() => "?").join(", ")})`,
+           discord_id AS senderId, game_uid AS senderUid FROM leaderboard_submissions WHERE submission_id IN (${chunk.map(() => "?").join(", ")})`,
       ).bind(...chunk).all();
       for (const result of results || []) {
         badges.set(result.id, runCheckBadge(result.state));
@@ -8303,7 +8316,7 @@ async function interlinkBoards(request, env, internal = false) {
         runBots.set(result.id, botsOf(result.playersJson, result.lineupJson));
         const players = parseJsonColumn(result.playersJson) || [];
         runSeats.set(result.id, { seats: lineupSeats(result.lineupJson), players, cardSeats: cardSeats(players, result.lineupJson),
-          lineup: parseJsonColumn(result.lineupJson), sender: result.senderId });
+          lineup: parseJsonColumn(result.lineupJson), sender: result.senderId, senderUid: result.senderUid });
       }
     }
   } catch (error) {

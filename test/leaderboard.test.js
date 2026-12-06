@@ -4046,7 +4046,7 @@ test("settledRun: every order of three copies gives the same answer, and its ans
   // what it settled: Ashby's misread in cc carries his card, so it is Ashby; each sender's slot is confirmed in the others
   const cc = first.get("cc");
   assert.deepEqual([cc[0].name, cc[0].uid, cc[0].confirmed, cc[0].read], ["Ashby", "900000000001", true, { name: "Ashbee" }]);
-  assert.deepEqual(first.get("aa").map((p) => p.uid ?? null), [null, "900000000002", "900000000003", null]);
+  assert.deepEqual(first.get("aa").map((p) => p.uid ?? null), ["900000000001", "900000000002", "900000000003", null]);   // its own slot too
   // Corwin's card is on no copy of his own: two copies agree on the name, so that slot is his
   assert.deepEqual([first.get("bb")[2].uid, first.get("bb")[2].confirmed], ["900000000003", true]);
   // Dorrit: two copies read Dorrit; Dorrat (one copy, no card, no Party screen) is settled by nothing
@@ -4065,9 +4065,19 @@ test("settledRun: an app that marked a team-mate's card as its sender's: the sen
   const first = settledRun(copies);
   const cc = first.get("cc");
   assert.deepEqual(cc.map((p) => [p.name, p.self ?? null, p.uid ?? null, Boolean(p.unsettled)]),
-    [["Ashby", null, "900000000001", false], ["Brenna", null, "900000000002", false], ["Corwin", true, null, false]]);
+    [["Ashby", null, "900000000001", false], ["Brenna", null, "900000000002", false], ["Corwin", true, "900000000003", false]]);
   for (const id of ["aa", "bb"]) assert.equal(first.get(id)[2].uid, "900000000003");
   assert.deepEqual(asObject(settledRun(feedBack(copies, first))), asObject(first));
+});
+
+test("settledRun: a sender's own slot in their own copy gets their UID (not confirmed) and their name over a misread", () => {
+  const out = settledRun([
+    copyOf("aa", "900000000001", "Ashby", [seat("Ashbyl2", { self: true }), seat("Brenna"), seat("Corwin")]),
+    copyOf("bb", "900000000002", "Brenna", [seat("Ashby"), seat("Brenna", { self: true }), seat("Corwin")]),
+  ]);
+  const own = out.get("aa")[0];
+  assert.deepEqual([own.name, own.uid, own.confirmed ?? null, own.read], ["Ashby", "900000000001", null, { name: "Ashbyl2" }]);
+  assert.deepEqual([out.get("bb")[0].uid, out.get("bb")[0].confirmed], ["900000000001", true]);
 });
 
 test("settledRun: two copies agree against a third; a sender's own name wins over what the others read", () => {
@@ -4098,7 +4108,7 @@ test("settledRun: one copy - a result name not on its full Party screen takes th
   // a copy without a Party screen, and one whose Party screen has fewer names than its result screen: as read
   for (const short of [null, [{ slot: 1, name: "DevOne", self: true }]]) {
     const players = [seat("DevOne", { self: true }), seat("Xq7"), seat("Zz9")];
-    assert.deepEqual(settledRun([copyOf("aa", "301000000001", "DevOne", players, { lineup: short })]).get("aa"), players);
+    assert.deepEqual(settledRun([copyOf("aa", "301000000001", "DevOne", players, { lineup: short })]).get("aa"), [{ ...players[0], uid: "301000000001" }, ...players.slice(1)]);
   }
 });
 
