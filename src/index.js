@@ -7672,7 +7672,7 @@ function eggHeistTrophies(seasons, loot, escape) {
     proof: { id: entry.submissionId, shot: "summary" },
   });
   match(loot?.[0], "eggheist-loot", "Best Egg Heist loot", "score", loot?.[0]?.score, null);
-  match(escape?.[0], "eggheist-escape", "Fastest Egg Heist escape", "time", escape?.[0]?.clearTimeS, "clear_time_s");
+  match(escape?.[0], "eggheist-escape", "Fastest Egg Heist extraction", "time", escape?.[0]?.clearTimeS, "clear_time_s");
   return trophies;
 }
 

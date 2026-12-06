@@ -96,7 +96,7 @@ test("the boards page is wider on a wide screen and starts right of the docked s
   assert.doesNotMatch(css, /site-sidebar\.is-docked/u);                   // the sidebar's place is site-sidebar.css's alone
   const page = read("leaderboard/index.html");
   assert.match(page, /leaderboard\.css\?v=0.3.39-sidebar/u);
-  assert.match(page, /leaderboard\.js\?v=0.3.70-forms-read/u);
+  assert.match(page, /leaderboard\.js\?v=0.3.71-extractions/u);
 });
 
 // the page's own teamSeats(), taken out of the page script and run as it is

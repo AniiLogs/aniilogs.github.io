@@ -153,7 +153,7 @@
   }
   // The line over the pictures: which fight the run is (the API's fight), so a picture is never shown without it.
   // Interlink: the boss, its level, the week, stars, score and time; Holo-Battle Sim: the training, its difficulty and
-  // time; Egg Heist: the difficulty or rank and its score, rank points or escape.
+  // time; Egg Heist: the difficulty or rank and its score, rank points or extraction.
   const FIGHT_MODES = Object.freeze({ interlink: "Interlink", sim: "Holo-Battle Sim", eggheist: "Egg Heist" });
   function fightLine(fight) {
     const chip = FIGHT_MODES[fight?.mode];
@@ -172,7 +172,7 @@
       if (has(fight.points)) facts.push(`${number(fight.points)} rank points`);
     } else {
       if (has(fight.score)) facts.push(`${number(fight.score)} pts`);
-      if (typeof fight.escaped === "boolean") facts.push(fight.escaped ? "Escaped" : "Failed");
+      if (typeof fight.escaped === "boolean") facts.push(fight.escaped ? "Extracted" : "Failed");
     }
     if (has(fight.time)) facts.push(seconds(fight.time));
     const title = fight.title || (fight.mode === "eggheist" ? (fight.kind === "eggheist_season" ? "Season rank" : "Match") : "");
