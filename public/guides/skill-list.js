@@ -204,6 +204,10 @@
     const facts = [row.cd && `${row.cd} s cooldown`, row.ep && `${row.ep} Energy`].filter(Boolean).join(" · ");
     if (facts) about.append(el("p", "skill-facts", facts));
     (row.far || []).forEach(([how, far]) => about.append(el("p", "skill-facts", FAR_TEXT[how](far))));
+    if (row.st?.length) {                                      // what two copies of its effects do (the game's own buff settings)
+      about.append(el("h4", "skill-stack-head", "Two copies"));
+      row.st.forEach((note) => about.append(el("p", "skill-grows", note)));
+    }
     const tags = el("div", "skill-tags");
     for (const tag of [row.y, row.e, ...(row.t || [])].filter(Boolean)) {
       const chip = button("skill-tag", tag);
@@ -268,7 +272,7 @@
     const matches = (group) => {
       const wanted = words();
       return group.rows.filter((row) => {
-        if (!text.has(row)) text.set(row, [row.n, ...(row.w || []), ...tagsOf(row), row.d || "", ...row.l.map((effect) => `${effect.v} ${effect.t}`)].join(" ").toLowerCase());
+        if (!text.has(row)) text.set(row, [row.n, ...(row.w || []), ...tagsOf(row), row.d || "", ...(row.st || []), ...row.l.map((effect) => `${effect.v} ${effect.t}`)].join(" ").toLowerCase());
         return [...picked].every((tag) => tagsOf(row).includes(tag)) && wanted.every((word) => text.get(row).includes(word));
       });
     };
