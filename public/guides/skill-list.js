@@ -15,7 +15,7 @@
     "Trait": "Trait? Going by its name: the game's server applies traits, so its files don't say which effect belongs to which trait.",
     "Holo-Battle Sim item": "Holo-Battle Sim item? Going by the name of the table that lists it: none of the game's scripts read that table.",
   };
-  const REACH = { "Full Team Support": "Teammates too", "Own Party Support": "Own Aniimo", "Server decides": "Server decides" };
+  const REACH = { "Full Team Support": "Teammates too", "Own Party Support": "Own Aniimo" };
   const FAR = { hit: "range", sent: "range", least: "range, or more", attack: "attack range", place: "placing range" };
   const FAR_TEXT = {
     hit: (far) => `Reaches up to ${far} from the user`,
@@ -102,6 +102,28 @@
     return line;
   }
 
+  // Who an effect reaches, said first on its card line, so a minus value reads as what it does to enemies
+  const ON = {
+    "itself": "On itself", "the player's own Aniimo": "On your own Aniimo", "Aniimo nearby, teammates' too": "On teammates too",
+    "enemies it reaches": "On enemies", "its target": "On its target", "every player's Aniimo": "On every player's Aniimo",
+    "the one who caused it": "On the one who caused it",
+  };
+  const foe = (who) => who === "enemies it reaches" || who === "the one who caused it";
+
+  // A card line: the value and what it changes, how long on the right; below it who gets it, where and how it grows
+  function cardLine(effect, whos) {
+    const line = el("li", `skill-line${whos.every(foe) ? " is-foe" : ""}`);
+    const top = el("span", "skill-line-top");
+    if (effect.v) top.append(el("strong", "", effect.v));
+    top.append(el("span", "skill-line-what", effect.v ? effect.t : capital(effect.t)));
+    if (lasts(effect)) top.append(el("span", "skill-line-time", lasts(effect)));
+    const on = [...new Set(whos)].map((who, i) => (i ? (ON[who] || who).replace(/^On /u, "") : ON[who] || capital(who))).join(", ");
+    const below = [on, effect.r, needs(effect)].filter(Boolean).join(" · ");
+    line.append(top);
+    if (below) line.append(el("small", "", below));
+    return line;
+  }
+
   function card(row, iconUrl) {
     const node = button("skill-card", "");
     node.setAttribute("aria-expanded", "false");
@@ -116,17 +138,18 @@
     const title = el("span", "skill-title");
     if (row.y) title.append(el("span", `skill-kind is-${slug(row.y)}`, row.yb ? `${row.y}?` : row.y));
     title.append(el("strong", "", row.n));
-    const who = [(row.w || []).join(", "), row.e].filter(Boolean).join(" · ");
+    const far = row.far && `${row.far[0][1]} ${FAR[row.far[0][0]]}`;
+    const who = [(row.w || []).join(", "), row.e, far].filter(Boolean).join(" · ");
     if (who) title.append(el("small", "", who));
     head.append(title);
     const reach = (row.t || []).find((tag) => REACH[tag]);
     if (reach) head.append(el("span", `skill-reach is-${slug(reach)}`, REACH[reach]));
-    const list = el("ul");
-    // the same effect on two kinds of target is one line here
-    const shown = row.l.filter((effect, i) => row.l.findIndex((one) => one.v === effect.v && one.t === effect.t) === i);
-    list.append(...shown.slice(0, 2).map((effect) => effectLine(effect, false)));
-    if (row.far) list.append(effectLine({ v: row.far[0][1], t: FAR[row.far[0][0]], k: "range" }, false));
-    if (shown.length > 2) list.append(el("li", "skill-rest", `+ ${shown.length - 2} more`));
+    const list = el("ul", "skill-lines");
+    // the same effect on two kinds of target is one line here, naming both
+    const same = (a, b) => a.v === b.v && a.t === b.t;
+    const shown = row.l.filter((effect, i) => row.l.findIndex((one) => same(one, effect)) === i);
+    list.append(...shown.slice(0, 2).map((effect) => cardLine(effect, row.l.filter((one) => same(one, effect)).map((one) => one.w))));
+    if (shown.length > 2) list.append(el("li", "skill-rest", `+ ${shown.length - 2} more ${shown.length - 2 === 1 ? "effect" : "effects"}, open the card for all`));
     node.append(head, list);
     return node;
   }
