@@ -1904,7 +1904,11 @@ function publicLineup(lineup) {
 // team (MVP marked) and the MVP's shares, the Training Style, core and Alpha Transformation, each gizmo series with
 // its count and the gizmos picked (or `picked` alone when the row's icons weren't matched), and the coins. Any part
 // can be missing; only text and numbers in range go out.
-function publicSimSetup(setup) {
+// read: extra.simForms, the forms staff read off the run's Victory picture (saveSimForms): each one goes to the first
+// Aniimo of that name with no form of its own (what aLogs sent wins); the ones left (an Aniimo whose card wasn't read,
+// shown from the Training Details party) are listed as formsRead.
+const SIM_FORM_KEY = /^\d{5,9}$/u;
+function publicSimSetup(setup, read = null) {
   if (!setup || typeof setup !== "object" || Array.isArray(setup)) return null;
   const text = (value, max = 40) => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined);
   const whole = (value, max) => (Number.isInteger(value) && value >= 0 && value <= max ? value : undefined);
@@ -1917,7 +1921,7 @@ function publicSimSetup(setup) {
     // player renamed it; form: the key of the card art that fits (aLogs 0.1.39 B8+; the game has one per form)
     team: list(setup.team, 5).map((member) => ({ name: text(member.name), nickname: text(member.nickname, 24),
       level: whole(member.level, 999) || undefined, mvp: member.mvp === true || undefined,
-      form: /^\d{5,9}$/u.test(String(member.form ?? "")) ? String(member.form) : undefined }))
+      form: SIM_FORM_KEY.test(String(member.form ?? "")) ? String(member.form) : undefined }))
       .filter((member) => member.name),
     mvpShares: { damage: share(shares.damage), taken: share(shares.taken), healing: share(shares.healing) },
     style: SIM_RULES.styles.includes(setup.style) ? setup.style : undefined,
@@ -1938,6 +1942,14 @@ function publicSimSetup(setup) {
     } : undefined,
   }));
   if (clean.prep && !clean.prep.mismatch?.length) delete clean.prep.mismatch;
+  const forms = Array.isArray(read?.forms) ? read.forms.filter((item) => typeof item?.name === "string" && SIM_FORM_KEY.test(String(item.form ?? ""))) : [];
+  const left = [];
+  for (const item of forms) {
+    const member = (clean.team || []).find((m) => m.name === item.name && !m.form);
+    if (member) member.form = String(item.form);
+    else left.push({ name: item.name, form: String(item.form) });
+  }
+  if (left.length) clean.formsRead = left;
   for (const [key, value] of Object.entries(clean)) {
     if ((Array.isArray(value) && !value.length) || (value && typeof value === "object" && !Object.keys(value).length)) delete clean[key];
   }
@@ -2265,6 +2277,39 @@ async function partyHeadSpecies(env) {
     })().catch(() => null).then((names) => { if (!names) partyHeadNames = null; return names; });
   }
   return partyHeadNames;
+}
+
+// POST /api/leaderboard/submissions/<id>/sim-forms { forms: [{ name, form }] }: the form of each Aniimo of a Sim run as
+// its stored Victory picture shows it, read by staff on their own PC with aLogs' card matcher (runs sent before aLogs
+// sent forms, 0.1.39 B8). Staff only (logs.read). A form must be one of that Aniimo's card arts (its species' key and two
+// more digits, the sim-art cards index). Stored beside what the app sent (extra.simForms), which it never changes, and
+// replaces an earlier reading; publicSimSetup shows it.
+async function saveSimForms(request, env, submissionId) {
+  const account = await leaderboardAccount(request, env);
+  if (!account) return json({ error: "Authentication required." }, 401);
+  if (!can(account, "logs.read")) return json({ error: "Access denied." }, 403);
+  if (!bearerToken(request) && !browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
+  let body;
+  try { body = (await readJsonBody(request, 4096)) || {}; } catch (error) { return json({ error: error.message }, error instanceof RangeError ? 413 : 400); }
+  if (!Array.isArray(body.forms) || !body.forms.length || body.forms.length > 5) return json({ error: "forms must be a list of 1 to 5." }, 400);
+  const index = env.EVIDENCE ? await env.EVIDENCE.get(simArtKey("index", "cards")) : null;
+  const cards = index ? JSON.parse(await new Response(index.body).text()) : null;
+  if (!cards) return json({ error: "The card index isn't available." }, 503);
+  const forms = [];
+  for (const item of body.forms) {
+    const name = String(item?.name ?? ""); const form = String(item?.form ?? "");
+    const base = Object.hasOwn(cards, name) ? String(cards[name]) : null;
+    if (!base || !SIM_FORM_KEY.test(form) || !(form === base || (form.length === base.length + 2 && form.startsWith(base)))) {
+      return json({ error: `${name || "?"}: not one of that Aniimo's forms.` }, 400);
+    }
+    forms.push({ name, form });
+  }
+  const row = await env.DB.prepare("SELECT kind FROM leaderboard_submissions WHERE submission_id = ?").bind(submissionId).first();
+  if (!row || row.kind !== "sim_run") return json({ error: "No Holo-Battle Sim run." }, 404);
+  const read = { v: 1, at: Math.floor(Date.now() / 1000), forms };
+  await env.DB.prepare(`UPDATE leaderboard_submissions SET extra_json = json_set(COALESCE(CASE WHEN json_valid(extra_json) THEN extra_json END, '{}'),
+    '$.simForms', json(?)) WHERE submission_id = ?`).bind(JSON.stringify(read), submissionId).run();
+  return json({ ok: true, stored: forms.length });
 }
 
 // POST /api/leaderboard/submissions/<id>/leads { cards: [{ card, name, score, margin }] }: a staff member's viewer
@@ -4776,14 +4821,18 @@ async function submitLeaderboardRecord(request, env) {
   // the leads staff read off the Party picture (saveRunLeads): the app can't set them; kept on a re-send without a
   // new Party picture, dropped with one (that picture hasn't been read)
   const storedLeads = !parsed.party && stored.leads && typeof stored.leads === "object" ? stored.leads : null;
+  // the forms staff read off the Victory picture (saveSimForms): the app can't set them; kept on a re-send
+  const storedSimForms = stored.simForms && typeof stored.simForms === "object" ? stored.simForms : null;
   if (record.extraJson || Object.keys(proofFull).length || proofParty || proofGizmos || proofFight?.length || proofFightLog || storedFightStats || fightLogNote
-    || proofFightLogs?.length || fightStatsByLog || fightLogNotes || proofRecord || storedLeads || stored.autoHidden === "clip") {
+    || proofFightLogs?.length || fightStatsByLog || fightLogNotes || proofRecord || storedLeads || storedSimForms || stored.autoHidden === "clip") {
     const extra = parseJsonColumn(record.extraJson) || {};
     delete extra.autoHidden;
     if (stored.autoHidden === "clip") extra.autoHidden = "clip";   // still waiting for its clip
     delete extra.proofRecord;
     delete extra.leads;
     if (storedLeads) extra.leads = storedLeads;
+    delete extra.simForms;
+    if (storedSimForms) extra.simForms = storedSimForms;
     delete extra.proofFull;
     delete extra.proofParty;
     delete extra.proofGizmos;
@@ -8556,9 +8605,9 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
         : parseJsonColumn(row.buffs_json),
       // the fight's pictures and log are staff only: none of their entries is shown here
       extra: (({ instanceId: _instance, proofFull, proofParty, proofGizmos, proofFight: _fight, fightShots: _fightShots, proofFightLog: _log, fightStats: _stats,
-        fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, sharedRun: _shared, lineup, setup, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
+        fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, sharedRun: _shared, lineup, setup, simForms, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
         ...(Array.isArray(proofGizmos) && proofGizmos.length ? { gizmoShots: proofGizmos.length } : {}),
-        ...(publicSimSetup(setup) ? { setup: publicSimSetup(setup) } : {}),
+        ...(publicSimSetup(setup, simForms) ? { setup: publicSimSetup(setup, simForms) } : {}),
         ...(proofParty ? { hasPartyScreen: true } : {}),
         ...(proofFull ? { hasFullScreens: Object.keys(proofFull) } : {}) }))(parseJsonColumn(row.extra_json) || {}),
       hasEvidence: Boolean(row.evidence_key),
@@ -9660,6 +9709,8 @@ async function api(request, env) {
   if (submissionMatch && submissionMatch[2] && request.method === "GET") return submissionEvidence(request, env, submissionMatch[1]);
   const leadsMatch = url.pathname.match(/^\/api\/leaderboard\/submissions\/([A-Za-z0-9_-]{8,40})\/leads$/u);
   if (leadsMatch && request.method === "POST") return saveRunLeads(request, env, leadsMatch[1]);
+  const simFormsMatch = url.pathname.match(/^\/api\/leaderboard\/submissions\/([A-Za-z0-9_-]{8,40})\/sim-forms$/u);
+  if (simFormsMatch && request.method === "POST") return saveSimForms(request, env, simFormsMatch[1]);
   if (url.pathname === "/api/admin/lead-reads" && request.method === "GET") return pendingLeadReads(request, env);
   if (url.pathname === "/api/leaderboard/characters" && request.method === "GET") return listCharacters(request, env);
   if (url.pathname === "/api/leaderboard/characters" && request.method === "POST") return linkCharacter(request, env);
