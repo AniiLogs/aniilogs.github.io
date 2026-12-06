@@ -134,11 +134,9 @@
   }
 
   // How a card says an effect's condition: as the game's code has it, or that it only sometimes applies
+  // the guide's data words every restriction from the game's code (never "in some cases"), so it is shown as it is
   function restriction(c) {
-    if (!c) return "";
-    if (c === "some only in some cases") return "some hits only in some cases";
-    if (c === "in some cases" || c === "otherwise") return "only in some cases";
-    return c.replace(/ and otherwise$/u, "");
+    return c || "";
   }
 
   function card(row, iconUrl) {
