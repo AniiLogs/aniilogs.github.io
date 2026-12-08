@@ -6286,7 +6286,7 @@ button.catalog-item-reference {
   gap: 0.65rem;
 }
 
-.catalog-held-item-effect-card header span {
+.catalog-held-item-effect-card header > span {
   padding: 0.18rem 0.45rem;
   border-radius: 999px;
   color: var(--highlight);
@@ -11502,6 +11502,26 @@ html[data-embed="app"] body > footer { display: none !important; }
 .availability-badge.is-unverified {
   background: #8b9099;
   color: #111317;
+}
+
+/* Beta items (Settings > Show beta items): the July playtest archive, e.g. runes and their slots. */
+.catalog-beta-badge {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f2a93b;
+  color: #2a1a00;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.catalog-beta-note {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
 }
 
 /* ---- Aniimo form page (afp): the same panels for every form. The page scrolls as one, each panel at its full

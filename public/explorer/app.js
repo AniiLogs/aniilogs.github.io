@@ -518,6 +518,8 @@ const DEFAULT_PREFERENCES = Object.freeze({
   showCollected: true,
   showCollectedVersion: 2,
   developerMode: false,
+  // Settings > Show beta items: the July playtest archive (runes, their slots and roll pools) in the Item-log.
+  showBetaItems: false,
   language: "en",
   theme: "default",
   mapSelectionPlacement: "floating",
@@ -1887,6 +1889,7 @@ function loadLocalTracking() {
       showCollected: showCollectedPreference(preferences),
       showCollectedVersion: 2,
       developerMode: Boolean(preferences?.developerMode),
+      showBetaItems: Boolean(preferences?.showBetaItems),
       language: window.AniipediaI18n.normalizeLocale(preferences?.language),
       theme: normalizeThemeId(preferences?.theme),
       mapSelectionPlacement: normalizedSelectionPlacementPreference(preferences),
@@ -2595,12 +2598,14 @@ function applyCloudProgress(progress, mergeLocal) {
   const preferredPreferences = merged.preferences;
   state.tracking = new Map(merged.tracking.map((entry) => [entry.id, entry]));
   state.completed = new Set(merged.completed);
+  const betaItemsWereShown = Boolean(state.preferences?.showBetaItems);
   state.preferences = {
     ...defaultPreferences(),
     showMagicAttack: Boolean(preferredPreferences.showMagicAttack),
     showCollected: showCollectedPreference(preferredPreferences),
     showCollectedVersion: 2,
     developerMode: Boolean(preferredPreferences.developerMode),
+    showBetaItems: Boolean(preferredPreferences.showBetaItems),
     language: window.AniipediaI18n.normalizeLocale(preferredPreferences.language),
     theme: normalizeThemeId(preferredPreferences.theme),
     mapSelectionPlacement: normalizedSelectionPlacementPreference(preferredPreferences),
@@ -2611,6 +2616,8 @@ function applyCloudProgress(progress, mergeLocal) {
   };
   // A synced Developer Mode (e.g. first sign-in on this device) must load or drop developer overlays too.
   applyDeveloperVisibility();
+  // A synced "Show beta items" changes what the open Item-log lists.
+  if (betaItemsWereShown !== state.preferences.showBetaItems) applyBetaItemsVisibility();
 }
 
 async function hydrateCloudProgress() {
@@ -3940,6 +3947,29 @@ function renderSettings() {
   languageCard.append(languageCopy, languageLabel, languageNote);
   settingsPanel.append(languageCard);
 
+  // Show beta items: the July playtest archive (runes) in the Item-log; off by default.
+  const betaCard = document.createElement("section");
+  betaCard.className = "settings-card settings-display-card settings-beta-items-card";
+  const betaToggle = document.createElement("label");
+  betaToggle.className = "settings-toggle";
+  const betaInput = document.createElement("input");
+  betaInput.type = "checkbox";
+  betaInput.checked = betaItemsShown();
+  betaInput.addEventListener("change", () => {
+    state.preferences.showBetaItems = betaInput.checked;
+    persistLocalTracking();
+    applyBetaItemsVisibility();
+  });
+  const betaCopy = document.createElement("span");
+  const betaTitle = document.createElement("strong");
+  betaTitle.textContent = "Show beta items";
+  const betaDetail = document.createElement("small");
+  betaDetail.textContent = "Items and systems from the July playtest that aren't in the live game, like runes";
+  betaCopy.append(betaTitle, betaDetail);
+  betaToggle.append(betaInput, betaCopy);
+  betaCard.append(betaToggle);
+  settingsPanel.append(betaCard);
+
   const selectionPlacementCard = document.createElement("section");
   selectionPlacementCard.className = "settings-card settings-selection-placement-card";
   const selectionPlacementCopy = document.createElement("div");
@@ -4408,10 +4438,84 @@ function allCatalogEntriesForView(view = state.sidebarView) {
       : entries;
   }
   if (view === "itemlog") {
-    const entries = Array.isArray(state.itemlogData?.entries) ? state.itemlogData.entries : [];
+    const entries = visibleItemlogEntries();
     return itemlogEntriesWithDeveloperOverlay(entries);
   }
   return [];
+}
+
+// Beta items: the July playtest archive (runes, their roll pools and the held items' rune slots). The live game has
+// none of it: runes left at launch (3509129) and held items unlock their advanced effects by held-item level.
+// itemlog_data.json keeps the archive under beta_items, shown only while Settings > Show beta items is on. Older data
+// kept the July runes among the entries, so those are told apart by their category and 554xxx ids too.
+const BETA_ITEMLOG_CATEGORIES = new Set(["Carried Item - Rune"]);
+const BETA_ITEM_LABEL = "Beta (July playtest)";
+
+function betaItemsShown() {
+  return Boolean(state.preferences?.showBetaItems);
+}
+
+function itemlogBetaArchive(data = state.itemlogData) {
+  const archive = data?.beta_items;
+  return archive && typeof archive === "object" ? archive : null;
+}
+
+function isBetaItemlogEntry(entry) {
+  return Boolean(entry?.beta)
+    || BETA_ITEMLOG_CATEGORIES.has(String(entry?.catalog_category || entry?.type || "").trim())
+    || /^554\d{3}$/u.test(String(entry?.item_id || ""));
+}
+
+let itemlogVisibleEntries = { data: null, shown: false, entries: [] };
+// The item log's public entries, with the beta archive added or every beta entry left out (one array per data and
+// setting, so the Developer overlay merge keeps its cache).
+function visibleItemlogEntries() {
+  const data = state.itemlogData;
+  const shown = betaItemsShown();
+  if (itemlogVisibleEntries.data !== data || itemlogVisibleEntries.shown !== shown) {
+    const entries = Array.isArray(data?.entries) ? data.entries : [];
+    const archived = Array.isArray(itemlogBetaArchive(data)?.entries) ? itemlogBetaArchive(data).entries : [];
+    itemlogVisibleEntries = {
+      data,
+      shown,
+      entries: shown ? [...entries, ...archived] : entries.filter((entry) => !isBetaItemlogEntry(entry)),
+    };
+  }
+  return itemlogVisibleEntries.entries;
+}
+
+// The rune slots a held item had in the July playtest (beta archive), or null.
+function betaRuneSocketLayout(entry) {
+  if (!betaItemsShown()) return null;
+  return itemlogBetaArchive()?.rune_socket_layouts?.[String(entry?.item_id || "")] || entry?.rune_socket_layout || null;
+}
+
+function betaRuneReference() {
+  return itemlogBetaArchive()?.rune_reference || state.itemlogData?.rune_reference || null;
+}
+
+function makeBetaItemBadge(text = BETA_ITEM_LABEL) {
+  const badge = document.createElement("span");
+  badge.className = "catalog-beta-badge";
+  badge.textContent = text;
+  return badge;
+}
+
+// Settings > Show beta items changed: leave a beta category or entry that is no longer listed, then redraw.
+function applyBetaItemsVisibility() {
+  if (!betaItemsShown()) {
+    const category = state.catalogCategory.itemlog || "all";
+    if (BETA_ITEMLOG_CATEGORIES.has(category) || ITEMLOG_CATEGORY_COLLECTIONS.some((collection) => collection.beta && collection.id === category)) {
+      state.catalogCategory.itemlog = "all";
+    }
+  }
+  if (state.sidebarView === "itemlog" && state.itemlogData) {
+    const visible = catalogEntriesForView("itemlog");
+    if (!visible.some((entry) => entry.id === state.catalogSelection.itemlog)) {
+      state.catalogSelection.itemlog = visible[0]?.id || "";
+    }
+    renderCatalogPreview();
+  }
 }
 
 function catalogLoadErrorForView(view = state.sidebarView) {
@@ -4432,7 +4536,10 @@ function catalogCategoryForEntry(entry, view = state.sidebarView) {
 function catalogCategoriesForView(view = state.sidebarView) {
   if (!isCatalogView(view)) return [];
   if (view === "itemlog" && Array.isArray(state.itemlogData?.categories)) {
-    return ["all", ...state.itemlogData.categories.map((category) => category?.id).filter(Boolean)];
+    const archived = betaItemsShown() && Array.isArray(itemlogBetaArchive()?.categories) ? itemlogBetaArchive().categories : [];
+    const ids = [...state.itemlogData.categories, ...archived].map((category) => category?.id).filter(Boolean)
+      .filter((id) => betaItemsShown() || !BETA_ITEMLOG_CATEGORIES.has(id));
+    return ["all", ...new Set(ids)];
   }
   const entries = allCatalogEntriesForView(view);
   const categories = [...new Set(entries.map((entry) => catalogCategoryForEntry(entry, view)))].sort(compareText);
@@ -4448,13 +4555,19 @@ function itemlogExpeditionSources(entry) {
   return Array.isArray(entry?.rv_expedition_sources) ? entry.rv_expedition_sources : [];
 }
 
+// beta: listed only while Settings > Show beta items is on.
 const ITEMLOG_CATEGORY_COLLECTIONS = [
   {
     id: "collection:carried-items-and-runes",
-    label: "Carried Items & Runes",
-    categories: ["Carried Item", "Carried Item - Rune"],
+    label: "Held Items & Runes",
+    categories: ["Held Item", "Carried Item", "Carried Item - Rune"],
+    beta: true,
   },
 ];
+
+function itemlogCategoryCollections() {
+  return ITEMLOG_CATEGORY_COLLECTIONS.filter((collection) => !collection.beta || betaItemsShown());
+}
 const ITEMLOG_SOURCE_METHOD_PREFIX = "method:";
 
 function itemlogObtainMethods(entry) {
@@ -4462,7 +4575,7 @@ function itemlogObtainMethods(entry) {
 }
 
 function itemlogCategoryCollection(category) {
-  return ITEMLOG_CATEGORY_COLLECTIONS.find((collection) => collection.id === category) || null;
+  return itemlogCategoryCollections().find((collection) => collection.id === category) || null;
 }
 
 function itemlogEntryMatchesCategory(entry, category) {
@@ -5382,6 +5495,7 @@ function createCatalogIndexRow(entry, selectedId, view, virtualIndex) {
   copy.append(name, meta);
   const availabilityBadge = view === "itemlog" ? developerAvailabilityBadge(entry.availability, entry.availability_note) : null;
   if (availabilityBadge) name.append(" ", availabilityBadge);
+  if (view === "itemlog" && isBetaItemlogEntry(entry)) name.append(" ", makeBetaItemBadge("Beta"));
   button.append(icon, copy);
   button.addEventListener("click", () => {
     // An Aniimo is its own page (one Back step); an item just changes the selection.
@@ -6013,11 +6127,11 @@ function renderCatalogCategoryToolbar(view) {
 
     const quickCategories = document.createElement("optgroup");
     quickCategories.label = "Quick collections";
-    ITEMLOG_CATEGORY_COLLECTIONS.forEach((collection) => {
-      appendCategoryOption(quickCategories, collection.id, collection.label);
+    itemlogCategoryCollections().forEach((collection) => {
+      appendCategoryOption(quickCategories, collection.id, collection.beta ? `${collection.label} · ${BETA_ITEM_LABEL}` : collection.label);
     });
     appendCategoryOption(quickCategories, "Carried Item", "Carried Items");
-    appendCategoryOption(quickCategories, "Carried Item - Rune", "Runes");
+    if (betaItemsShown()) appendCategoryOption(quickCategories, "Carried Item - Rune", `Runes · ${BETA_ITEM_LABEL}`);
     appendCategoryOption(quickCategories, "Holo-Battle Gizmo", "Holo-Battle Gizmos");
     if (quickCategories.children.length) select.append(quickCategories);
 
@@ -8933,7 +9047,7 @@ function renderItemLogAvailability(availability) {
 function itemlogEntryForItemId(itemId) {
   const normalized = String(itemId || "");
   if (!normalized) return null;
-  return (state.itemlogData?.entries || []).find((entry) => String(entry?.item_id || "") === normalized) || null;
+  return visibleItemlogEntries().find((entry) => String(entry?.item_id || "") === normalized) || null;
 }
 
 function openItemlogReference(itemId) {
@@ -9493,9 +9607,14 @@ function renderHeldItemDetails(details) {
       const title = document.createElement("strong");
       title.textContent = `Advanced effect · Tier ${formatNumber(tier.tier)}`;
       header.append(title);
-      if (tier.rune_energy_required) {
+      // The game unlocks advanced effects by the held item's level (core_carry_data.energyEffects[n][3]; no energy
+      // need since launch). Data before 8 Dec 2026 kept that level under the July name rune_energy_required.
+      const unlockLevel = Number(tier.unlock_level ?? tier.rune_energy_required) || 0;
+      if (unlockLevel) {
         const badge = document.createElement("span");
-        badge.textContent = `${formatNumber(tier.rune_energy_required)} Rune Energy`;
+        const badgeLabel = document.createElement("span");
+        badgeLabel.textContent = "Held item level";
+        badge.append(badgeLabel, ` ${formatNumber(unlockLevel)}`);
         header.append(badge);
       }
       const description = document.createElement("p");
@@ -9682,6 +9801,24 @@ function renderCarriedItemRuneLayout(layout, runeReference) {
   if (!layout || !Array.isArray(layout.slots) || !layout.slots.length) return null;
   const section = createCatalogSection("Rune slots");
   section.classList.add("catalog-rune-section");
+  // Beta archive: the July playtest's slots, and the Rune Energy its advanced effects needed then.
+  const betaNote = document.createElement("div");
+  betaNote.className = "catalog-beta-note";
+  betaNote.append(makeBetaItemBadge());
+  const julyEnergy = Array.isArray(layout.advanced_effect_energy)
+    ? layout.advanced_effect_energy.filter((tier) => Number(tier?.rune_energy_required) > 0)
+    : [];
+  if (julyEnergy.length) {
+    const energyFacts = document.createElement("dl");
+    energyFacts.className = "catalog-facts";
+    julyEnergy.forEach((tier) => appendCatalogFact(
+      energyFacts,
+      `Advanced effect · Tier ${formatNumber(tier.tier)}`,
+      `${formatNumber(tier.rune_energy_required)} Rune Energy`,
+    ));
+    betaNote.append(energyFacts);
+  }
+  section.append(betaNote);
 
   const intro = document.createElement("div");
   intro.className = "catalog-rune-layout-intro";
@@ -9921,6 +10058,7 @@ function renderItemLogCatalogRecord(entry) {
     : entry.name;
   const availabilityBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
   if (availabilityBadge) name.append(" ", availabilityBadge);
+  if (isBetaItemlogEntry(entry)) name.append(" ", makeBetaItemBadge());
   const subtitle = document.createElement("p");
   subtitle.className = "catalog-subtitle";
   // Inventory often repeats the category ("Home materials" / "Home Materials"); show it only when it adds something.
@@ -10021,6 +10159,9 @@ function renderItemLogCatalogRecord(entry) {
   if (rvProgression) record.append(rvProgression);
   const heldItemDetails = renderHeldItemDetails(entry.held_item_details);
   if (heldItemDetails) record.append(heldItemDetails);
+  // Beta archive (Settings > Show beta items): the July playtest rune slots, under the current unlock info.
+  const runeSocketLayout = renderCarriedItemRuneLayout(betaRuneSocketLayout(entry), betaRuneReference());
+  if (runeSocketLayout) record.append(runeSocketLayout);
   const requirements = renderItemLogRequirements(entry.requirements);
   if (requirements) record.append(requirements);
   const clientReferences = renderItemLogClientReferences(entry);
@@ -10035,12 +10176,7 @@ function renderItemLogCatalogRecord(entry) {
   if (obtainMethods) record.append(obtainMethods);
   const carriedEffects = renderCarriedItemEffects(entry.carried_effects);
   if (carriedEffects) record.append(carriedEffects);
-  const runeSocketLayout = renderCarriedItemRuneLayout(
-    entry.rune_socket_layout,
-    state.itemlogData?.rune_reference,
-  );
-  if (runeSocketLayout) record.append(runeSocketLayout);
-  const runeDetails = renderRuneDetails(entry.rune_details, state.itemlogData?.rune_reference);
+  const runeDetails = betaItemsShown() ? renderRuneDetails(entry.rune_details, betaRuneReference()) : null;
   if (runeDetails) record.append(runeDetails);
 
   const jumpLinks = renderItemlogJumpLinks(record);
@@ -10094,7 +10230,7 @@ function renderItemlogCategoryChips(allEntries) {
     && !biggest.some((chip) => chip.id === category.id));
   const chips = [
     { id: "all", label: "All", count: Number(countedEntries(allEntries)) || 0 },
-    ...ITEMLOG_CATEGORY_COLLECTIONS.map((collection) => ({
+    ...itemlogCategoryCollections().map((collection) => ({
       id: collection.id, label: collection.label, count: Number(itemlogCategoryCount(collection.id, allEntries)) || 0,
     })).filter((collection) => collection.count > 0),
     ...biggest,
