@@ -224,8 +224,8 @@
     "sha256": "213290b10fe4592ba0bfdb47ba94c57ab93f242c75975f882aa4fbc3a08e5d2e"
   },
   "theme-shell.js": {
-    "tag": "0.3.5-site-menu",
-    "sha256": "c41234e3246ca49681f22dc4c0cee9a5d7dba6992ba2d2293163b9f754463ad5"
+    "tag": "0.3.6-languages",
+    "sha256": "f276ef0491a4aebd5617c8798280fbb2f237b759e17d5d95e1fdbafabfc10638"
   },
   "updates/updates.css": {
     "tag": "0.2.1",
