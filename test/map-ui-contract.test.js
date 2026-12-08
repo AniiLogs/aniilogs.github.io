@@ -331,7 +331,7 @@ test("Team Builder mounts the skill and synergy builder from reviewed release da
   assert.match(teamBuilder, /\["types", "Type matchups"\]/u);
   assert.match(teamBuilder, /function formsWithTypes\(types\)/u);
   assert.doesNotMatch(teamBuilder, /2×|½×/u);
-  assert.match(explorerHtml, /styles\.css\?v=0.21.46-umbral-suffix/u);
+  assert.match(explorerHtml, /styles\.css\?v=0.21.47-beta-items/u);
   assert.match(teamBuilder, /matchups\.groups\(matchups\.row\(data\.elements, types, mode\)\)/u);
   // Recommended partners strip, Skills | Build | Stats member tabs; stats use duel.js's grownStat on the
   // Aniilog's stat_growth, and unreleased partners or items only come from the Developer Mode overlay.
@@ -548,7 +548,7 @@ test("the live UI loads only the package-pinned reviewed private content route",
   assert.match(explorerConfig, /contentAvailable: true/u);
   assert.match(explorerConfig, /const contentBaseUrl = isLocalPreview/u);
   assert.match(explorerConfig, /contentPackageVersion: 3535596/u);
-  assert.match(explorerConfig, /contentRevision = "20261126-build4047363-r99"/u);
+  assert.match(explorerConfig, /contentRevision = "20261208-build4047363-r100"/u);
   assert.match(explorerConfig, /aniilogs-api\.pages\.dev\/api\/content\/releases\/3535596/u);
   assert.match(explorerHtml, /id="contentUnavailable"[^>]*hidden/u);
   assert.doesNotMatch(explorerHtml, /src="https:\/\/aniilogs-api\.pages\.dev\/api\/content/u);
@@ -624,9 +624,30 @@ test("current-build Held Item effects and underline markup are rendered safely",
   assert.match(explorer, /function renderHeldItemDetails\(details\)/u);
   assert.match(explorer, /createCatalogSection\("Held Item stats & effects"\)/u);
   assert.match(explorer, /Advanced effect · Tier/u);
-  assert.match(explorer, /Rune Energy/u);
+  // Advanced effects unlock by the held item's level now (no Rune Energy since launch).
+  assert.match(explorer, /Number\(tier\.unlock_level \?\? tier\.rune_energy_required\)/u);
+  assert.match(explorer, /badgeLabel\.textContent = "Held item level"/u);
   assert.match(explorer, /document\.createElement\(match\[2\] === "b"/u);
   assert.match(explorerStyles, /\.catalog-held-item-effect-card/u);
+});
+
+test("beta items (the July playtest runes) are archived and shown only with Settings > Show beta items", () => {
+  assert.match(explorer, /showBetaItems: false,/u);
+  assert.match(explorer, /showBetaItems: Boolean\(preferences\?\.showBetaItems\)/u);
+  assert.match(explorer, /showBetaItems: Boolean\(preferredPreferences\.showBetaItems\)/u);
+  assert.match(explorer, /betaTitle\.textContent = "Show beta items"/u);
+  assert.match(explorer, /betaDetail\.textContent = "Items and systems from the July playtest that aren't in the live game, like runes"/u);
+  // Off: every beta entry (the archive, the July category, 554xxx ids) stays out of the list, counts and links.
+  assert.match(explorer, /entries: shown \? \[\.\.\.entries, \.\.\.archived\] : entries\.filter\(\(entry\) => !isBetaItemlogEntry\(entry\)\)/u);
+  assert.match(explorer, /const entries = visibleItemlogEntries\(\);\s*return itemlogEntriesWithDeveloperOverlay\(entries\);/u);
+  assert.match(explorer, /return visibleItemlogEntries\(\)\.find\(/u);
+  assert.match(explorer, /const BETA_ITEMLOG_CATEGORIES = new Set\(\["Carried Item - Rune"\]\);/u);
+  assert.match(explorer, /if \(betaItemsShown\(\)\) appendCategoryOption\(quickCategories, "Carried Item - Rune"/u);
+  // On: labelled, and held items show their July rune slots under the current unlock info.
+  assert.match(explorer, /const BETA_ITEM_LABEL = "Beta \(July playtest\)";/u);
+  assert.match(explorer, /if \(isBetaItemlogEntry\(entry\)\) name\.append\(" ", makeBetaItemBadge\(\)\);/u);
+  assert.match(explorer, /renderCarriedItemRuneLayout\(betaRuneSocketLayout\(entry\), betaRuneReference\(\)\)/u);
+  assert.match(explorerStyles, /\.catalog-beta-badge \{/u);
 });
 
 test("item filters retain useful quality and enriched-data facets", () => {

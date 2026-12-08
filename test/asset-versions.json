@@ -40,12 +40,12 @@
     "sha256": "cb5dff902e505e5de83d885edfdabcb1a2e5fc84adc24782479d9f897aa4da98"
   },
   "explorer/app-config.js": {
-    "tag": "20261126-build4047363-r99",
-    "sha256": "5303082422265966d336181165e54b41287de348f430cb674aa3ab8cc77517de"
+    "tag": "20261208-build4047363-r100",
+    "sha256": "f282d933726d1eb72edc5e4f38051689b5ab43fe9919864d65e00d4a57d1dea8"
   },
   "explorer/app.js": {
-    "tag": "0.20.67-support-json",
-    "sha256": "6e1851d84fa80f68f1ca4abab25c7cb3d87069d3dd1068a9c08c6f542eb22a47"
+    "tag": "0.20.68-beta-items",
+    "sha256": "d42dd6ba574e94272c4f7d90fc6e56b415c8fb5a45018297956f44379fd302f0"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced",
@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.6.2-lumin-amber-element-search",
-    "sha256": "63f4285ce8db5bbee0f54ade37004eb625772dee87043b367cd13ceced92f9ab"
+    "tag": "0.6.3-beta-items",
+    "sha256": "489f552885673a6eadcb76414c08406fcf67167372797f3cc79ffafbe891a6f2"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.4-unreleased-amber",
@@ -92,8 +92,8 @@
     "sha256": "fdb168a54e70988f42f6c658c8b84c203bbf854aa5cf50d0b3c035b2c42fcfbe"
   },
   "explorer/styles.css": {
-    "tag": "0.21.46-umbral-suffix",
-    "sha256": "b0ca6bae0717610baf4d8de8a5572854dc0c7dfe1f11ce9fdd8819107786f23f"
+    "tag": "0.21.47-beta-items",
+    "sha256": "3f44a7e29251facabcbf14ecc0e3e148fe8a2684c1bd995a349bff2a2a424952"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.17-support-tags",
