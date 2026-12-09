@@ -400,6 +400,9 @@ test("Formulas tab: testers answer and comment per check, see each other's answe
   assert.equal(tester.note, "Timer went back to 20.");
   assert.equal(tester.build, "4057889");
   assert.equal(tester.by, "tester name");
+  assert.match(tester.tester, /^[A-Za-z0-9_-]{12}$/u);
+  assert.notEqual(tester.tester, seen.answers.find((row) => row.mine).tester);
+  assert.ok(!JSON.stringify(seen).includes(IDS.tester));
 
   // answering again replaces; nothing older than `since` comes back
   assert.equal((await answer("tester", "stack-2114307", { answer: "", note: "" })).status, 200);

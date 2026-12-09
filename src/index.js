@@ -9482,12 +9482,18 @@ async function listFormulaChecks(request, env) {
       "SELECT check_id AS checkId, settled, note, updated_at AS at FROM formula_check_status WHERE updated_at >= ? ORDER BY updated_at",
     ).bind(since).all(),
   ]);
+  // `tester`: the same short key for the same tester on every check, so a window can replace a tester's earlier answer;
+  // not their Discord ID
+  const testerKeys = new Map();
+  for (const row of answers || []) {
+    if (!testerKeys.has(row.discordId)) testerKeys.set(row.discordId, (await sha256(`formula-check-tester:${row.discordId}`)).slice(0, 12));
+  }
   return json({
     now,
     manager: can(account, "beta.manage"),
     answers: (answers || []).map((row) => ({
       checkId: row.checkId, answer: row.answer, note: row.note, build: row.build || null, at: row.at,
-      by: String(row.name).slice(0, 80), mine: row.discordId === account.discordId,
+      tester: testerKeys.get(row.discordId), by: String(row.name).slice(0, 80), mine: row.discordId === account.discordId,
     })),
     status: (status || []).map((row) => ({ checkId: row.checkId, settled: row.settled === 1, note: row.note, at: row.at })),
   }, 200, { "cache-control": "no-store" });
