@@ -150,13 +150,15 @@ test("the formula guide's public copy is served to anyone; its code and other gu
     ["releases/3535596/guides/skill-formulas.json", '{"groups":[]}'],
     ["releases/3535596/guides/skill-code-support.json", '{"s":[]}'],
     ["releases/3535596/dev/guides/skill-code-support.json", '{"s":[]}'],
+    ["releases/3535596/guides/i18n/de-DE/guide-text.json", '{"locale":"de-DE","text":{}}'],
+    ["releases/3535596/guides/i18n/ja/guide-text.json", '{"locale":"ja","text":{}}'],
   ]);
   env.CONTENT.get = async (key) => { reads.push(key); return objects.has(key) ? { body: objects.get(key) } : null; };
-  for (const name of ["formulas", "skill-formulas"]) {
+  for (const name of ["formulas", "skill-formulas", "i18n/de-DE/guide-text", "i18n/ja/guide-text"]) {
     const response = await worker.fetch(request(`/api/content/releases/3535596/guides/${name}.json`), env);
     assert.equal(response.status, 200, name);
   }
-  for (const path of ["guides/skill-code-support.json", "dev/guides/skill-code-support.json", "guides/other.json"]) {
+  for (const path of ["guides/skill-code-support.json", "dev/guides/skill-code-support.json", "guides/other.json", "guides/i18n/de-DE/other.json", "guides/i18n/de-DE/x/guide-text.json"]) {
     const response = await worker.fetch(request(`/api/content/releases/3535596/${path}`), env);
     assert.equal(response.status, 404, path);
   }
