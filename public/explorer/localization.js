@@ -453,6 +453,11 @@
     return registeredDisplay.get(text) || payload?.display?.[text] || "";
   }
 
+  // the debug list: a half translated "A: B" or "Name (form)" lists the half that stayed English
+  function notePartial(piece, result) {
+    if (debug && piece === result && /\p{L}/u.test(piece)) missing.add(piece.trim());
+  }
+
   function translate(value, depth = 0) {
     const source = String(value ?? "");
     if (activeLocale === "en" || !source) return source;
@@ -490,13 +495,21 @@
       if (composite) {
         const left = translate(composite[1], depth + 1);
         const right = translate(composite[3], depth + 1);
-        if (left !== composite[1] || right !== composite[3]) return `${left}${composite[2]}${right}`;
+        if (left !== composite[1] || right !== composite[3]) {
+          notePartial(composite[1], left);
+          notePartial(composite[3], right);
+          return `${left}${composite[2]}${right}`;
+        }
       }
       const parenthetical = source.match(/^(.*?)\s\(([^()]+)\)$/u);
       if (parenthetical) {
         const name = translate(parenthetical[1], depth + 1);
         const form = translate(parenthetical[2], depth + 1);
-        if (name !== parenthetical[1] || form !== parenthetical[2]) return `${name} (${form})`;
+        if (name !== parenthetical[1] || form !== parenthetical[2]) {
+          notePartial(parenthetical[1], name);
+          notePartial(parenthetical[2], form);
+          return `${name} (${form})`;
+        }
       }
     }
     if (debug && depth === 0) missing.add(source);
