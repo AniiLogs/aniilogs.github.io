@@ -5,11 +5,16 @@
 //
 // Fonts (SIL Open Font License 1.1, https://openfontlicense.org): Noto Sans CJK (Copyright 2014-2021 Adobe,
 // https://github.com/notofonts/noto-cjk) and Noto Sans (Copyright 2022 The Noto Project Authors,
-// https://github.com/notofonts/latin-greek-cyrillic). The packs are pictures of their letters made under that licence;
+// https://github.com/notofonts/latin-greek-cyrillic), and for Thai (the link cards in Thai, src/link-language.js) Noto Sans
+// Thai (Copyright 2022 The Noto Project Authors, https://github.com/notofonts/thai). The packs are pictures of their letters made under that licence;
 // they are not sold, and the fonts themselves are neither kept in this repository nor sent anywhere.
 //
 //   node scripts/build-card-script-packs.mjs --cjk <NotoSansCJK-Bold.ttc> --sans <NotoSans-Bold.ttf> --out <folder>
-//        --chrome <chrome.exe> [--blocks 4e00,ac00]          draws the packs (a headless browser does the drawing)
+//        --chrome <chrome.exe> [--blocks 4e00,ac00] [--thai <NotoSansThai-Bold.ttf>]
+//                                                    draws the packs (a headless browser does the drawing); with --thai
+//                                                    the Thai block too (0e00). Each letter is drawn alone: Thai's vowel
+//                                                    and tone marks are zero-width letters placed over the one before,
+//                                                    without the font's stacking rules, so check a drawn Thai card first.
 //   node scripts/build-card-script-packs.mjs --check --out <folder>     reads every pack back and lists them
 //
 // Pack format (then deflated, raw): "ACP1", u8 format version (1), u8 pixel size, u16 letter count, then per letter
@@ -33,13 +38,14 @@ const out = resolve(String(args.out));
 if (out.toLowerCase().startsWith(repo.toLowerCase())) throw new Error("The packs are written outside the repository.");
 
 // the letters' size: the card draws names at 36 px; CJK is drawn a little smaller so it stands as tall as the capitals
-export const PACK_SIZES = Object.freeze({ cjk: 32, sans: 35 });
+export const PACK_SIZES = Object.freeze({ cjk: 32, sans: 35, thai: 33 });
 // which code points, and from which font (the first that has the letter)
 const RANGES = [
   [0x00a0, 0x02ff, ["sans", "cjk"]], [0x0370, 0x03ff, ["sans", "cjk"]], [0x0400, 0x052f, ["sans", "cjk"]],
   [0x1e00, 0x1eff, ["sans", "cjk"]], [0x1100, 0x11ff, ["cjk"]], [0x2000, 0x27bf, ["sans", "cjk"]],
   [0x2e80, 0x33ff, ["cjk"]], [0x3400, 0x4dbf, ["cjk"]], [0x4e00, 0x9fff, ["cjk"]], [0xa960, 0xa97f, ["cjk"]],
   [0xac00, 0xd7af, ["cjk"]], [0xf900, 0xfaff, ["cjk"]], [0xfe30, 0xfe4f, ["cjk"]], [0xff00, 0xffef, ["cjk"]],
+  [0x0e00, 0x0e7f, ["thai"]],
 ];
 
 export function readPack(bytes) {
@@ -147,13 +153,14 @@ function codePoints(buf) {
 }
 
 if (!args.cjk || !args.sans) throw new Error("--cjk <NotoSansCJK-Bold.ttc> and --sans <NotoSans-Bold.ttf> are required");
-const fonts = { cjk: faceOf(readFileSync(String(args.cjk)), "CJK SC"), sans: faceOf(readFileSync(String(args.sans)), "Noto Sans") };
-const has = { cjk: codePoints(fonts.cjk.font), sans: codePoints(fonts.sans.font) };
+const fonts = { cjk: faceOf(readFileSync(String(args.cjk)), "CJK SC"), sans: faceOf(readFileSync(String(args.sans)), "Noto Sans"),
+  ...(typeof args.thai === "string" ? { thai: faceOf(readFileSync(args.thai), "Noto Sans Thai") } : {}) };
+const has = Object.fromEntries(Object.entries(fonts).map(([name, face]) => [name, codePoints(face.font)]));
 const onlyBlocks = typeof args.blocks === "string" ? new Set(args.blocks.split(",").map((block) => parseInt(block, 16))) : null;
 const plan = new Map();                                  // block -> [[code point, font]]
 for (const [from, to, order] of RANGES) {
   for (let cp = from; cp <= to; cp += 1) {
-    const font = order.find((name) => has[name].has(cp));
+    const font = order.find((name) => has[name]?.has(cp));
     const block = cp & 0xff00;
     if (!font || (onlyBlocks && !onlyBlocks.has(block))) continue;
     if (!plan.has(block)) plan.set(block, []);
@@ -166,7 +173,7 @@ console.error(`faces: ${fonts.cjk.name} / ${fonts.sans.name}; ${plan.size} packs
 const PAGE = `<!doctype html><meta charset="utf-8"><canvas id="c" width="96" height="96"></canvas><script>
 (async () => {
   const sizes = ${JSON.stringify(PACK_SIZES)};
-  for (const name of ["cjk", "sans"]) { const face = new FontFace("pack-" + name, "url(/" + name + ".font)"); await face.load(); document.fonts.add(face); }
+  for (const name of ${JSON.stringify(Object.keys(fonts))}) { const face = new FontFace("pack-" + name, "url(/" + name + ".font)"); await face.load(); document.fonts.add(face); }
   const plan = await (await fetch("/plan")).json();
   const ctx = document.getElementById("c").getContext("2d", { willReadFrequently: true });
   const X = 24, Y = 66;
@@ -220,14 +227,15 @@ const done = new Promise((resolveDone, rejectDone) => {
       const text = Buffer.concat(body).toString("utf8");
       if (req.url === "/") { res.setHeader("content-type", "text/html"); return res.end(PAGE); }
       if (req.url === "/plan") return res.end(JSON.stringify([...plan].map(([block, list]) => [block, list])));
-      if (req.url === "/cjk.font") return res.end(fonts.cjk.font);
-      if (req.url === "/sans.font") return res.end(fonts.sans.font);
+      const fontMatch = /^\/([a-z]+)\.font$/u.exec(req.url);
+      if (fontMatch && fonts[fontMatch[1]]) return res.end(fonts[fontMatch[1]].font);
       const packMatch = /^\/pack\/(\d+)$/u.exec(req.url);
       if (packMatch) {
         const block = Number(packMatch[1]);
         const letters = JSON.parse(text);
         // each cell one hex digit: the coverage 0-15
-        const size = plan.get(block).some(([, font]) => font === "sans") ? PACK_SIZES.sans : PACK_SIZES.cjk;
+        const used = plan.get(block).map(([, font]) => font);
+        const size = used.includes("sans") ? PACK_SIZES.sans : used.includes("thai") ? PACK_SIZES.thai : PACK_SIZES.cjk;
         const bytes = pack(letters, size);
         const name = `${block.toString(16).padStart(4, "0")}.bin`;
         writeFileSync(join(out, name), bytes);
@@ -250,6 +258,6 @@ const done = new Promise((resolveDone, rejectDone) => {
 await done;
 try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch { /* the browser still holds it: the system cleans its temp folder */ }
 manifest.sort((a, b) => a.name.localeCompare(b.name));
-writeFileSync(join(out, "manifest.json"), JSON.stringify({ faces: [fonts.cjk.name, fonts.sans.name], sizes: PACK_SIZES, packs: manifest }, null, 1));
+writeFileSync(join(out, "manifest.json"), JSON.stringify({ faces: Object.values(fonts).map((face) => face.name), sizes: PACK_SIZES, packs: manifest }, null, 1));
 console.log(JSON.stringify({ status: "written", out, packs: manifest.length, letters: manifest.reduce((n, p) => n + p.letters, 0),
   bytes: manifest.reduce((n, p) => n + p.bytes, 0) }));

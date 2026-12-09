@@ -13990,8 +13990,11 @@ async function createPinLink(selection) {
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok || !PIN_LINK_CODE_PATTERN.test(body?.code || "")) throw new Error(window.AniipediaI18n?.serverMessage(body, `Map links returned ${response.status}`) || body?.error || `Map links returned ${response.status}`);
-  if (LINK_ORIGIN) return `${LINK_ORIGIN}/m/${body.code}`;
-  return /^https:\/\//u.test(String(body.url || "")) ? String(body.url) : `${API_URL.replace(/\/api$/u, "")}/m/${body.code}`;
+  // the sharer's language when it isn't English: the link's Discord card is in it (src/link-language.js)
+  const lang = window.AniipediaI18n?.locale;
+  const language = lang && lang !== "en" && /^[a-z]{2}(?:-[A-Z]{2})?$/u.test(lang) ? `?lang=${lang}` : "";
+  if (LINK_ORIGIN) return `${LINK_ORIGIN}/m/${body.code}${language}`;
+  return /^https:\/\//u.test(String(body.url || "")) ? `${String(body.url)}${language}` : `${API_URL.replace(/\/api$/u, "")}/m/${body.code}${language}`;
 }
 
 function sharedPinPayload(selection) {

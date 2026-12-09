@@ -105,16 +105,23 @@ export function findAniimo(index, asked) {
   return bySlug(key) || (index.aliases?.[key] ? byId(index.aliases[key]) : null);
 }
 
-// What the preview and the card say
-export function describeAniimo(form) {
-  const title = form.basic || !form.form ? form.name : `${form.name} · ${form.form}`;
-  const elements = form.elements.map((element) => element.label);
-  const facts = [elements.join(" / "), form.role, form.form, form.number ? `Aniilog ${form.number}` : null].filter(Boolean).join(" · ");
-  const size = [form.height ? `${form.height} m` : null, form.weight ? `${form.weight} kg` : null, form.world || null].filter(Boolean).join(" · ");
-  const description = [facts ? `${facts}.` : null, form.description || null].filter(Boolean).join(" ").slice(0, 300);
-  const card = { name: form.name, form: form.form, number: form.number, elements: form.elements, role: form.role,
-    facts: size ? [size] : [], description: form.description, art: form.icon || null, v: CARD_VERSION };
-  return { title, description, card };
+// What the preview and the card say. tr: the link's language (src/link-language.js): the game's own names and the
+// Aniilog's words in it, where the game has them; none: English, as before languages.
+export function describeAniimo(form, tr = null) {
+  const name = (text) => (tr && !tr.english ? tr.name(text) : text);
+  const local = { ...form, name: name(form.name), form: name(form.form), role: name(form.role), world: name(form.world),
+    description: name(form.description), elements: form.elements.map((element) => ({ ...element, label: name(element.label) })) };
+  const title = local.basic || !local.form ? local.name : `${local.name} · ${local.form}`;
+  const elements = local.elements.map((element) => element.label);
+  const aniilog = (number) => (tr && !tr.english ? tr.t("aniilog_number", { number }) : `Aniilog ${number}`);
+  const facts = [elements.join(" / "), local.role, local.form, form.number ? aniilog(form.number) : null].filter(Boolean).join(" · ");
+  const size = [form.height ? `${form.height} m` : null, form.weight ? `${form.weight} kg` : null, local.world || null].filter(Boolean).join(" · ");
+  const description = [facts ? (tr ? tr.t("sentence", { text: facts }) : `${facts}.`) : null, local.description || null].filter(Boolean).join(" ").slice(0, 300);
+  const card = { name: local.name, form: local.form, number: form.number, elements: local.elements, role: local.role,
+    facts: size ? [size] : [], description: local.description, art: form.icon || null, v: CARD_VERSION };
+  if (!tr || tr.english) return { title, description, card };
+  const digits = String(form.number || "").replace(/[^0-9]/gu, "");
+  return { title, description, card: { ...card, aniilog: tr.upper(digits ? aniilog(digits) : name("Aniilog")), lang: tr.lang } };
 }
 
 // The search page's text: everything escaped; other forms and evolutions link to their own /a/ pages
@@ -161,13 +168,29 @@ export function aniimoSitemap(index, linkBase) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
 
-export function createAniimoLinks({ json, siteOrigin, loadIndex, loadArt, drawCard, page, isCrawler, linkOrigin, pngResponse, escapeHtml, artUrl = () => null }) {
+// texts(env, lang): the link's words (src/link-language.js); cardLetters: the letter packs (src/placement-links.js)
+export function createAniimoLinks({ json, siteOrigin, loadIndex, loadArt, drawCard, page, isCrawler, linkOrigin, pngResponse, escapeHtml, artUrl = () => null,
+  texts, cardLetters = null }) {
   const site = (env) => siteOrigin(env) || "https://aniilogs.github.io";
   const cardHash = async (card) => {
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(card))));
     return [...digest.slice(0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   };
   const moved = (location) => new Response(null, { status: 302, headers: { location, "cache-control": "no-store", vary: "user-agent" } });
+  const textsOf = (request, env) => texts(env, new URL(request.url).searchParams.get("lang"));
+  // The card to draw: in the link's language when every letter of its words is there (the letter packs), else English
+  async function picture(env, form, tr) {
+    const { card } = describeAniimo(form, tr);
+    if (!tr.english && cardLetters) {
+      // each word by the letter set the card draws it in (src/placement-card.js drawAniimoCard; the name in the
+      // strictest of its title sizes)
+      const upper = (text) => (text ? String(text).toUpperCase() : null);
+      const local = await cardLetters(env, [], { title36: [card.name], body: [card.form],
+        label: [card.aniilog, upper(card.role), ...card.elements.map((element) => upper(element.label))], small: [...card.facts, card.description] });
+      if (local.complete) return { card, extra: local.extra, allFonts: true, lang: tr.lang };
+    }
+    return { card: describeAniimo(form).card, extra: null, allFonts: false, lang: "en" };
+  }
 
   async function open(request, env, asked) {
     const index = await loadIndex(env);
@@ -175,14 +198,17 @@ export function createAniimoLinks({ json, siteOrigin, loadIndex, loadArt, drawCa
     if (!form) return moved(`${site(env)}/explorer/?view=aniilog`);
     const target = `${site(env)}/explorer/?aniimo=${encodeURIComponent(form.id)}`;
     if (!isCrawler(request)) return moved(target);
-    const { title, description, card } = describeAniimo(form);
+    const tr = await textsOf(request, env);
+    const { title, description } = describeAniimo(form, tr);
+    const { card, lang } = await picture(env, form, tr);
     const hash = await cardHash(card);
-    const image = `${new URL(request.url).origin}/api/aniimo-cards/${form.slug}.png?v=${hash}`;
+    const image = `${new URL(request.url).origin}/api/aniimo-cards/${form.slug}.png?v=${hash}${lang !== "en" ? `&lang=${lang}` : ""}`;
     const linkBase = linkOrigin(request, env);
     const art = form.icon ? artUrl(request, env, form.icon) : null;
-    return page(200, { title, tabTitle: `${title} - Aniimo stats, skills and where to find it · AniiLogs`, description,
-      url: `${linkBase}/a/${form.slug}`, image, imageAlt: `${title}: ${description}`, indexable: true,
-      body: aniimoPageBody(form, index, { escapeHtml, linkBase, target, art }) });
+    // the search entry is the English page; a link in another language is a preview only (noindex)
+    return page(200, { title, tabTitle: `${tr.t("aniimo_tab", { title })} · AniiLogs`, description,
+      url: `${linkBase}/a/${form.slug}${tr.query ? `?${tr.query}` : ""}`, image, imageAlt: `${title}: ${description}`, indexable: tr.english,
+      lang: tr.htmlLang, body: aniimoPageBody(form, index, { escapeHtml, linkBase, target, art }) });
   }
 
   async function sitemap(request, env) {
@@ -197,7 +223,7 @@ export function createAniimoLinks({ json, siteOrigin, loadIndex, loadArt, drawCa
     const index = await loadIndex(env);
     const form = index?.forms?.find((item) => item.slug === slug);
     if (!form) return json({ error: "Not found" }, 404);
-    const { card } = describeAniimo(form);
+    const { card, extra, allFonts } = await picture(env, form, await textsOf(request, env));
     const hash = await cardHash(card);
     const key = `aniimo-cards/${index.release}/${form.slug}-${hash}.png`;
     const exact = new URL(request.url).searchParams.get("v") === hash;
@@ -205,7 +231,7 @@ export function createAniimoLinks({ json, siteOrigin, loadIndex, loadArt, drawCa
     const kept = store ? await store.get(key) : null;
     if (kept) return pngResponse(kept.body, exact);
     const art = card.art ? await loadArt(env, card.art) : null;
-    const png = await drawCard(card, art);
+    const png = await drawCard(card, art, extra, allFonts);
     // art that couldn't be read this time: the card is shown, not kept, so the next look tries the art again
     if (store && (!card.art || art)) {
       const put = store.put(key, png, { httpMetadata: { contentType: "image/png" } });

@@ -1,7 +1,8 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
 import { commentsApi, commentsPath } from "./comments.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
-import { decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
+import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
+import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
 import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
 import { supportShares } from "./support-share.js";
@@ -36,7 +37,7 @@ function interlinkWeekBuffs(cycleId, slot) {
   return Object.fromEntries(kinds.map(([kind, buff]) => [kind, { ...buff, ...(interlinkBuffText(buff.name) ? { desc: interlinkBuffText(buff.name) } : {}) }]));
 }
 import { botSql, botsOf, cardSeats, lineupBySeat, lineupSeats, nameSkeleton, NEAR_FLOOR, partyBySeat, realPlayersOf, seatKey, seatNameSimilarity, slotIsBot, withSeatCp } from "./bots.js";
-import { cardPngResponse, createPlacementLinks, escapeLinkHtml, GLYPH_PACK_BLOCK, glyphPackKey, isLinkCrawler, LB_BOARDS, LB_PATH, linkOriginOf, linkPage, PLACEMENT_CARD_PATH, PLACEMENT_CODE, PLACEMENT_PATH, readGlyphPack } from "./placement-links.js";
+import { cardPngResponse, createCardLetters, createPlacementLinks, escapeLinkHtml, GLYPH_PACK_BLOCK, glyphPackKey, isLinkCrawler, LB_BOARDS, LB_PATH, linkOriginOf, linkPage, PLACEMENT_CARD_PATH, PLACEMENT_CODE, PLACEMENT_PATH, readGlyphPack } from "./placement-links.js";
 import { ANIIMO_CARD_PATH, ANIIMO_INDEX_VERSION, ANIIMO_PATH, aniimoLinkIndex, createAniimoLinks } from "./aniimo-links.js";
 import { createMapLinks, MAP_LINK_API_PATH, MAP_LINK_PATH } from "./map-links.js";
 import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fightLogChecks, interlinkCheckLimits, interlinkDpsChecks, interlinkVerdict, limitPreview, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
@@ -9942,8 +9943,69 @@ function aniimoIndexOf(env) {
   }
   return aniimoIndex;
 }
+// Link cards in the reader's language (src/link-language.js): the cards' words from the site's own catalogues
+// (public/i18n/<language>/<area>.json, read through the Pages assets), the game's names from its text for the content
+// release (linkGameText). Both kept in the isolate.
+const linkCatalogues = new WeakMap();                    // assets binding -> Map("<language>/<area>" -> a promise)
+function linkCatalogue(env, language, area) {
+  if (!env.ASSETS || !Object.hasOwn(LINK_LANGUAGES, language) || !/^[a-z]+$/u.test(area)) return Promise.resolve(null);
+  if (!linkCatalogues.has(env.ASSETS)) linkCatalogues.set(env.ASSETS, new Map());
+  const kept = linkCatalogues.get(env.ASSETS);
+  const key = `${language}/${area}`;
+  if (!kept.has(key)) {
+    kept.set(key, (async () => {
+      const response = await env.ASSETS.fetch(new Request(`https://assets.invalid/i18n/${key}.json`));
+      const value = response.ok ? await response.json() : null;
+      return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+    })().catch((error) => { console.error("Could not read a link card catalogue", error); return null; })
+      .then((value) => { if (!value) kept.delete(key); return value; }));
+  }
+  return kept.get(key);
+}
+// The game's names for the link cards in one language: cut from the release's data/i18n/<language>.json (about 20 MB)
+// once a release and kept in R2 as a small index (gameTextIndex), so only the first card in a language after a new
+// release reads that file. Wanted: what the cards name (Aniimo, their forms, elements, roles and words; maps and
+// worlds; the names catalogue's English; the modes).
+const LINK_GAME_TEXT_VERSION = 1;
+const LINK_GAME_WORDS = Object.freeze(["Holo-Battle Interlink", "Holo-Battle Sim", "Aniilog", "Normal", "Hard", "Nightmare", "Chaos"]);
+const linkGameTexts = new WeakMap();                    // content binding -> Map(language -> a promise)
+function linkGameText(env, language) {
+  if (!env.CONTENT || language === "en" || !Object.hasOwn(LINK_LANGUAGES, language)) return Promise.resolve(null);
+  if (!linkGameTexts.has(env.CONTENT)) linkGameTexts.set(env.CONTENT, new Map());
+  const kept = linkGameTexts.get(env.CONTENT);
+  if (!kept.has(language)) {
+    const key = `link-index/game-text-v${LINK_GAME_TEXT_VERSION}-${CONTENT_RELEASE}-${language}.json`;
+    kept.set(language, (async () => {
+      const stored = env.EVIDENCE ? await env.EVIDENCE.get(key) : null;
+      if (stored) return JSON.parse(await new Response(stored.body).text());
+      const file = await releaseFile(env, `data/i18n/${language}.json`);
+      if (!file) return null;
+      const [index, maps, names] = await Promise.all([aniimoIndexOf(env), siteMaps(env), linkCatalogue(env, "en", "names")]);
+      const wanted = new Set([...LINK_GAME_WORDS, ...Object.values(names || {})]);
+      for (const form of index?.forms || []) {
+        for (const text of [form.name, form.form, form.role, form.world, form.description, ...form.elements.map((element) => element.label)]) if (text) wanted.add(text);
+      }
+      for (const map of maps?.values() || []) { wanted.add(map.label); if (map.world) wanted.add(map.world); }
+      const text = gameTextIndex(new Uint8Array(await file.arrayBuffer()), wanted);
+      if (env.EVIDENCE && Object.keys(text).length) {
+        const put = env.EVIDENCE.put(key, JSON.stringify(text), { httpMetadata: { contentType: "application/json" } });
+        if (env.waitUntil) env.waitUntil(put.catch((error) => console.error("Could not keep a link card text index", error)));
+        else await put;
+      }
+      return text;
+    })().catch((error) => { console.error("Could not read the game's text for link cards", error); return null; })
+      .then((text) => { if (!text) kept.delete(language); return text; }));
+  }
+  return kept.get(language);
+}
+const linkTexts = createLinkTexts({ loadCatalogue: linkCatalogue, loadGameText: linkGameText });
+// the cards' letter packs, shared by every kind of link card
+const cardLetters = createCardLetters({ blocksFor: (texts, font) => packBlocksFor(texts, CARD_FONTS, font),
+  outside: (texts, font) => lettersOutside(texts, CARD_FONTS, font), prepare: cardText });
+const cardLetterSet = (extra = null, allFonts = false) => ({ atlas: CARD_ATLAS, atlasBytes: CARD_ATLAS_BYTES, fonts: CARD_FONTS, extra, allFonts });
+
 const aniimoLinks = createAniimoLinks({
-  json, siteOrigin: configuredPublicSiteOrigin, loadIndex: aniimoIndexOf, page: linkPage, isCrawler: isLinkCrawler,
+  json, siteOrigin: configuredPublicSiteOrigin, loadIndex: aniimoIndexOf, page: linkPage, isCrawler: isLinkCrawler, texts: linkTexts, cardLetters,
   linkOrigin: linkOriginOf, pngResponse: cardPngResponse, escapeHtml: escapeLinkHtml,
   // the search page's picture: the release's own icon, from this host's content route
   artUrl: (request, env, icon) => `${new URL(request.url).origin}${CONTENT_PATH_PREFIX}${icon}`,
@@ -9956,7 +10018,7 @@ const aniimoLinks = createAniimoLinks({
       return null;
     }
   },
-  drawCard: (card, art) => drawAniimoCard(card, { atlas: CARD_ATLAS, atlasBytes: CARD_ATLAS_BYTES, fonts: CARD_FONTS }, art),
+  drawCard: (card, art, extra, allFonts) => drawAniimoCard(card, cardLetterSet(extra, allFonts), art),
 });
 
 // Map pin links (src/map-links.js): the site's maps (map_site_data.json: name, world, shape), kept in the isolate, and
@@ -9998,16 +10060,16 @@ async function mapCardBase(env, mapId, presenceOnly) {
 const mapLinks = createMapLinks({
   json, browserWriteAllowed, readJsonBody, validSelection: validShareSelection, siteOrigin: configuredPublicSiteOrigin,
   loadMaps: siteMaps, loadBase: mapCardBase, page: linkPage, isCrawler: isLinkCrawler, linkOrigin: linkOriginOf,
-  pngResponse: cardPngResponse, escapeHtml: escapeLinkHtml,
-  drawCard: (card, base) => drawMapCard(card, { atlas: CARD_ATLAS, atlasBytes: CARD_ATLAS_BYTES, fonts: CARD_FONTS }, base),
+  pngResponse: cardPngResponse, escapeHtml: escapeLinkHtml, texts: linkTexts, cardLetters,
+  drawCard: (card, base, extra, allFonts) => drawMapCard(card, cardLetterSet(extra, allFonts), base),
 });
 
 // Placement links (src/placement-links.js): the boards' own ranking, read as the boards page reads it
 const placementLinks = createPlacementLinks({
   boardData: (env, params) => interlinkBoards(new Request(`https://placement.invalid/api/leaderboard/interlink?${params}`), env, true),
   copyGroupSql: COPY_GROUP, json, browserWriteAllowed, readJsonBody, siteOrigin: configuredPublicSiteOrigin,
-  drawCard: (card, extra) => drawPlacementCard(card, { atlas: CARD_ATLAS, atlasBytes: CARD_ATLAS_BYTES, fonts: CARD_FONTS, extra }),
-  packBlocks: (texts) => packBlocksFor(texts, CARD_FONTS),
+  drawCard: (card, extra, allFonts) => drawPlacementCard(card, cardLetterSet(extra, allFonts)),
+  cardLetters, texts: linkTexts,
   // a Sim run's board as the boards page lists it (fastest Victory first, a row per player), read until the run is found
   simBoard: async (env, run) => {
     const params = new URLSearchParams({ kind: "sim_run", trial: String(run.trial), sort: "clear_time_s", order: "asc", limit: "200" });

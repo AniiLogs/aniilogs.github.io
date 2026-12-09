@@ -44,6 +44,12 @@
   }
 
   // the site's own link domain (app-config.js linkOrigin), which shows the card in Discord and has no "dev" in it
+  // The sharer's language when it isn't English (?lang=, the site's code): the link's Discord card is in it
+  // (src/link-language.js). A person who opens the link still sees the site in their own language.
+  const withLanguage = (url) => {
+    const lang = window.AniipediaI18n?.locale;
+    return lang && lang !== "en" && /^[a-z]{2}(?:-[A-Z]{2})?$/u.test(lang) ? `${url}${url.includes("?") ? "&" : "?"}lang=${lang}` : url;
+  };
   const linkBase = () => { try { return String(window.ANIILOGS_CONFIG?.linkOrigin || "").replace(/\/+$/u, ""); } catch { return ""; } };
 
   async function linkFor(target) {
@@ -98,7 +104,7 @@
       node.prepend(spinner);
       try { window.AlogsLoader?.create(spinner).loop(); } catch { /* the label still says it's working */ }
       try {
-        const url = await linkFor({ run, ladder, player: target.player, code });
+        const url = withLanguage(await linkFor({ run, ladder, player: target.player, code }));
         spinner.remove();
         if (await copy(url)) say("Link copied", "done");
         else say(url, "manual");                         // no clipboard here: the link itself, to copy by hand

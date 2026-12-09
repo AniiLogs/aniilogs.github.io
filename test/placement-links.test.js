@@ -1,7 +1,7 @@
 // Placement links (src/placement-links.js, migration 0037), the Solo / Duo / Trio label and the ?players= filter on
 // the Interlink boards, and the share card (src/placement-card.js). Every player here is made up.
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { deflateRawSync, inflateSync } from "node:zlib";
@@ -1063,4 +1063,91 @@ test("Sim placement links: a run's place on its board, its team made whole from 
   assert.equal((await createLink(env, { run: idOf(sqlite, "sa-slow"), ladder: "simClear" })).status, 404);
   // an Interlink ladder for a Sim run: not on a board
   assert.equal((await createLink(env, { run: idOf(sqlite, "sb2"), ladder: "score" })).status, 404);
+});
+
+// The site's own files as the Pages assets serve them (the link cards read their catalogues from there)
+const PUBLIC = resolve(import.meta.dirname, "..", "public");
+const publicAssets = { fetch: async (request) => {
+  const path = decodeURIComponent(new URL(request.url ?? request).pathname);
+  const file = resolve(PUBLIC, `.${path}`);
+  return file.startsWith(PUBLIC) && existsSync(file) && !path.endsWith("/") ? new Response(readFileSync(file)) : new Response("Not found", { status: 404 });
+} };
+const block = (from) => Array.from({ length: 256 }, (_, i) => from + i);
+// a game name in a language, as the site's names catalogue has it
+const catalogue = (language, area) => JSON.parse(readFileSync(resolve(PUBLIC, "i18n", language, `${area}.json`), "utf8"));
+const gameName = (language, english) => catalogue(language, "names")[Object.entries(catalogue("en", "names")).find(([, text]) => text === english)[0]];
+
+test("a link in another language: the preview, <html lang> and the card in it; English links as before; a script without letters draws the English card", async () => {
+  const { env, sqlite } = await board();
+  env.ASSETS = publicAssets;
+  const { code } = await (await createLink(env, { run: idOf(sqlite, "duo-c"), ladder: "score" })).json();
+  const page = async (query = "") => (await call(env, `/${code}${query}`, { ua: DISCORD_UA })).text();
+  const tag = (html, property) => html.match(new RegExp(`<meta (?:property|name)="${property}" content="([^"]*)">`, "u"))?.[1]?.replaceAll("&amp;", "&");
+  const english = await page();
+  assert.match(english, /<html lang="en">/u);
+  // an unknown language, or none: the English page, word for word
+  assert.equal(await page("?lang=xx-YY"), english);
+  assert.equal(await page("?lang=en"), english);
+
+  // German: the words from public/i18n/de-DE/cards.json, numbers and dates by German rules; the card's own letters
+  const german = await page("?lang=de-DE");
+  assert.match(german, /<html lang="de">/u);
+  const boss = gameName("de-DE", BOSS.name);                 // the boss in the game's German
+  assert.notEqual(boss, BOSS.name);
+  assert.ok(tag(german, "og:title").startsWith(`#2 in Punktzahl · ${boss} · Woche `));
+  assert.match(tag(german, "og:title"), / · Woche \d{1,2}\. \p{L}+\.? – \d{1,2}\. \p{L}+\.?$/u);
+  assert.equal(tag(german, "og:description"),
+    "Cobalt, Briar, Flora (KI) und Mario (KI): 25.000 mit 30 Sternen. Zu zweit: zwei Spieler und zwei Bots. Boss besiegt: 2:50. Team-DPS 60.000. Holokampf-Interlink, Boss Rechts.".replace("Rechts", catalogue("de-DE", "leaderboard")["leaderboard.right"]));
+  assert.equal(tag(german, "og:url"), `${API}/lb/${code}?lang=de-DE`);
+  assert.equal(tag(german, "og:image:alt"), `${tag(german, "og:title")}: ${tag(german, "og:description")}`);
+  assert.match(german, /<a href="[^"]+">Auf AniiLogs öffnen<\/a>/u);
+  const germanImage = new URL(tag(german, "og:image"));
+  assert.equal(germanImage.searchParams.get("lang"), "de-DE");
+  assert.notEqual(germanImage.searchParams.get("v"), new URL(tag(english, "og:image")).searchParams.get("v"));
+  const drawn = await call(env, germanImage.pathname + germanImage.search);
+  assert.equal(drawn.status, 200);
+  assert.match(drawn.headers.get("cache-control"), /immutable/u);
+  const germanPng = pngInfo(new Uint8Array(await drawn.arrayBuffer()));
+  const englishImage = new URL(tag(english, "og:image"));
+  const englishPng = pngInfo(new Uint8Array(await (await call(env, englishImage.pathname + englishImage.search)).arrayBuffer()));
+  assert.notDeepEqual(germanPng.pixels, englishPng.pixels);
+
+  // Russian: its letters come from the Cyrillic pack; without it the picture is the English card (the same address as
+  // the English link's), the preview's text still Russian
+  const russian = await page("?lang=ru-RU");
+  assert.match(russian, /<html lang="ru">/u);
+  assert.ok(tag(russian, "og:title").startsWith(`#2 в рейтинге «Очки» · ${gameName("ru-RU", BOSS.name)} · Неделя `));
+  assert.match(tag(russian, "og:description"), /^Cobalt, Briar, Flora \(ИИ\) и Mario \(ИИ\): 25\s000, звезд: 30\. Двое: два игрока и два бота\./u);
+  assert.equal(tag(russian, "og:image"), tag(english, "og:image"));
+  await env.EVIDENCE.put("card-glyphs/v1/0400.bin", madePack(block(0x0400)));
+  const realNow = Date.now;
+  Date.now = () => realNow() + 6 * 60 * 1000;                  // a pack found missing is asked again after 5 minutes
+  let withPack;
+  try { withPack = await page("?lang=ru-RU"); } finally { Date.now = realNow; }
+  const russianImage = new URL(tag(withPack, "og:image"));
+  assert.equal(russianImage.searchParams.get("lang"), "ru-RU");
+  assert.equal((await call(env, russianImage.pathname + russianImage.search)).status, 200);
+
+  // Thai: no Thai pack exists, so the picture is the English card; the text is Thai
+  const thai = await page("?lang=th");
+  assert.match(thai, /<html lang="th">/u);
+  assert.ok(tag(thai, "og:title").startsWith(`อันดับ 2 ในคะแนน · ${gameName("th-TH", BOSS.name)}`));
+  assert.equal(tag(thai, "og:image"), tag(english, "og:image"));
+
+  // a person is sent to the boards as before; a run that isn't there says so in the language
+  assert.equal((await call(env, `/${code}?lang=de-DE`, { ua: BROWSER_UA })).status, 302);
+  const gone = await (await call(env, "/zzzzz?lang=fr-FR", { ua: DISCORD_UA })).text();
+  assert.match(gone, /<html lang="fr">/u);
+  assert.match(gone, /<h1>Cette partie n’est pas disponible<\/h1>/u);
+});
+
+test("a card in another language draws its words with the packs' letters on every size; a missing letter would be a box", async () => {
+  const extra = new Map(block(0x0400).map((cp) => [cp, [20 * 16, 1, -24, 18, 24, 0, new Uint8Array(216).fill(0xff)]]));
+  const model = { place: 2, ladder: "Очки", figure: "25 000", boss: "Omega Tucking", slot: "Справа", week: "Неделя 18 нояб. – 25 нояб.", stars: 30,
+    result: "Босс побежден: 2:50", extra: "DPS команды 60 000", tag: "Двое", mode: "HOLO-BATTLE INTERLINK", listLabel: "СРЕДНИЙ DPS",
+    ranked: "рейтинг: Очки", aiLabel: "ИИ", lang: "ru-RU", players: [{ name: "Cobalt", dps: "26 000" }, { name: "Mario", dps: null, ai: true }] };
+  const withLetters = pngInfo(await drawPlacementCard(model, { ...LETTERS, extra, allFonts: true }));
+  const boxes = pngInfo(await drawPlacementCard(model, { ...LETTERS, extra: null, allFonts: true }));
+  assert.deepEqual([withLetters.width, withLetters.height], [CARD_WIDTH, CARD_HEIGHT]);
+  assert.notDeepEqual(withLetters.pixels, boxes.pixels);
 });

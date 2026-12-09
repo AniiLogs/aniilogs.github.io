@@ -44,8 +44,8 @@
     "sha256": "b60ff60eed5ec48fba8e9bf2ee1be27fd71e24ff6e55d51fb5a45a7bcabe9818"
   },
   "explorer/app.js": {
-    "tag": "0.20.68-beta-items-languages",
-    "sha256": "0544a260bf3dbf52f46f7cde667dac2a493d7e22c4781620167715f0f3962bcf"
+    "tag": "0.20.68-beta-items-languages-link-cards",
+    "sha256": "f1a1820753c6b1006149ebc9a9b87586b79101779f5274f8261f677759cc2ea2"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.1-languages",
-    "sha256": "76b0fb613955363721b7df58460d06959f53672b0163d0b094ce54234445c03b"
+    "tag": "0.7.2-link-cards",
+    "sha256": "91875ef48289019b8465810560b9604f2a69961748811e56a23d7528f2334544"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.4-unreleased-amber",
@@ -156,8 +156,8 @@
     "sha256": "0dcd09d9da6264b53de566d8e25102b043939457a72d1ff94b6d31422182f8c4"
   },
   "leaderboard/share.js": {
-    "tag": "0.2.0-lb-links",
-    "sha256": "32e871095eb04d94c6a864615ebe548ec4a7dd0a96f06ec17f9570fd68684ade"
+    "tag": "0.2.1-link-languages",
+    "sha256": "41cf487fcc648627f2aaaef7f684036f42e403676ebdf158caf9b11c47749ce2"
   },
   "more-tab.css": {
     "tag": "0.1.1-lit-open",
