@@ -361,7 +361,7 @@ function publicReleaseContentKey(key) {
   // The formula guide's public copy, without the game's code (the developers' copy is under dev/, never served here),
   // and its lines in the game's other languages (guides/i18n/<locale>/guide-text.json)
   if (segments[0] === "guides") {
-    return /^guides\/(?:(?:formulas|skill-formulas)\.json|i18n\/[a-z]{2}(?:-[a-z]{2})?\/guide-text\.json)$/u.test(segments.join("/"));
+    return /^guides\/(?:(?:formulas|skill-formulas|verification)\.json|i18n\/[a-z]{2}(?:-[a-z]{2})?\/guide-text\.json)$/u.test(segments.join("/"));
   }
   if (segments[0] === "data") {
     const dataPath = segments.slice(1).join("/");
@@ -953,7 +953,8 @@ function corsResponse(request, env, response) {
   }
   // the desktop app (its own origin) signs in and sends log reports from anywhere; both carry no browser cookie
   if (url.pathname.startsWith("/api/auth/app/") || url.pathname === "/api/logs/reports"
-    || url.pathname === "/api/logs/beta" || url.pathname === "/api/beta/tests" || url.pathname.startsWith("/api/beta/tests/")) {
+    || url.pathname === "/api/logs/beta" || url.pathname === "/api/beta/tests" || url.pathname.startsWith("/api/beta/tests/")
+    || url.pathname === "/api/beta/formula-checks" || url.pathname.startsWith("/api/beta/formula-checks/")) {
     const headers = new Headers(response.headers);
     headers.set("access-control-allow-origin", "*");
     headers.set("access-control-allow-headers", "authorization, content-type");
@@ -9453,6 +9454,95 @@ async function upsertBetaTests(request, env) {
   return json({ added, updated, ...(skipped.length ? { skipped } : {}) });
 }
 
+// The Beta Menu's Formulas tab: the formula guide's "Needs verification" cards, tested in the game by many testers at
+// once. The list is the guide's public guides/verification.json; this keeps each tester's answer and comment per check,
+// and the owner's word that a check is settled. The tab asks every few seconds for what changed since it last looked
+// (?since=), so everyone sees each other's answers and what's left almost as they happen.
+const FORMULA_ANSWER = /^[a-z0-9-]{0,32}$/u;
+const FORMULA_NOTE_MAX = 2000;
+
+async function listFormulaChecks(request, env) {
+  if (!env.DB) return json({ error: "The checks are unavailable." }, 503);
+  const account = await betaAccount(request, env);
+  if (!account) return json({ error: "Beta access required." }, 403);
+  const url = new URL(request.url);
+  const since = Math.max(0, Math.floor(Number(url.searchParams.get("since")) || 0));
+  const now = Math.floor(Date.now() / 1000);
+  // answers written in the same second as `now` come again next time, so none is missed between two asks
+  const [{ results: answers }, { results: status }] = await Promise.all([
+    env.DB.prepare(
+      `SELECT a.check_id AS checkId, a.discord_id AS discordId, a.answer, a.note, a.build, a.updated_at AS at,
+              COALESCE(p.display_name, u.discord_global_name, u.discord_username, 'Tester') AS name
+       FROM formula_check_answers a
+       LEFT JOIN profiles p ON p.discord_id = a.discord_id
+       LEFT JOIN users u ON u.discord_id = a.discord_id
+       WHERE a.updated_at >= ? ORDER BY a.updated_at`,
+    ).bind(since).all(),
+    env.DB.prepare(
+      "SELECT check_id AS checkId, settled, note, updated_at AS at FROM formula_check_status WHERE updated_at >= ? ORDER BY updated_at",
+    ).bind(since).all(),
+  ]);
+  return json({
+    now,
+    manager: can(account, "beta.manage"),
+    answers: (answers || []).map((row) => ({
+      checkId: row.checkId, answer: row.answer, note: row.note, build: row.build || null, at: row.at,
+      by: String(row.name).slice(0, 80), mine: row.discordId === account.discordId,
+    })),
+    status: (status || []).map((row) => ({ checkId: row.checkId, settled: row.settled === 1, note: row.note, at: row.at })),
+  }, 200, { "cache-control": "no-store" });
+}
+
+// A tester's answer and comment for one check; sending both empty clears it.
+async function answerFormulaCheck(request, env, checkId) {
+  if (!bearerToken(request) && !browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
+  if (!env.DB) return json({ error: "The checks are unavailable." }, 503);
+  const account = await betaAccount(request, env);
+  if (!account) return json({ error: "Beta access required." }, 403);
+  let body;
+  try {
+    body = await readJsonBody(request, 8192);
+  } catch (error) {
+    return json({ error: error.message }, 400);
+  }
+  const answer = typeof body?.answer === "string" ? body.answer.trim() : "";
+  if (!FORMULA_ANSWER.test(answer)) return json({ error: "answer must be a short id." }, 400);
+  if (body?.note != null && typeof body.note !== "string") return json({ error: "note must be text." }, 400);
+  const note = betaText(body?.note, FORMULA_NOTE_MAX + 1);
+  if (note.length > FORMULA_NOTE_MAX) return json({ error: `The comment is longer than ${FORMULA_NOTE_MAX} characters.` }, 400);
+  const build = /^[0-9]{6,9}$/u.test(String(body?.build || "")) ? String(body.build) : null;
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare(
+    `INSERT INTO formula_check_answers (check_id, discord_id, answer, note, build, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT (check_id, discord_id) DO UPDATE SET answer = excluded.answer, note = excluded.note, build = excluded.build,
+       updated_at = excluded.updated_at`,
+  ).bind(checkId, account.discordId, answer, note, build, now).run();
+  return json({ ok: true, checkId, answer, note, at: now });
+}
+
+// The owner settles a check (or opens it again), with an optional note on what decided it.
+async function settleFormulaCheck(request, env, checkId) {
+  if (!bearerToken(request) && !browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
+  if (!env.DB) return json({ error: "The checks are unavailable." }, 503);
+  const account = await betaAccount(request, env);
+  if (!can(account, "beta.manage")) return json({ error: "Beta management access required." }, 403);
+  let body;
+  try {
+    body = await readJsonBody(request, 4096);
+  } catch (error) {
+    return json({ error: error.message }, 400);
+  }
+  if (typeof body?.settled !== "boolean") return json({ error: "settled must be true or false." }, 400);
+  const note = betaText(body?.note, FORMULA_NOTE_MAX);
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare(
+    `INSERT INTO formula_check_status (check_id, settled, note, by_discord_id, updated_at) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (check_id) DO UPDATE SET settled = excluded.settled, note = excluded.note, by_discord_id = excluded.by_discord_id,
+       updated_at = excluded.updated_at`,
+  ).bind(checkId, body.settled ? 1 : 0, note, account.discordId, now).run();
+  return json({ ok: true, checkId, settled: body.settled, at: now });
+}
+
 async function retireBetaTest(request, env, testId) {
   if (!bearerToken(request) && !browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
   const account = await betaAccount(request, env);
@@ -9781,6 +9871,11 @@ async function api(request, env) {
   if (url.pathname === "/api/beta/tests" && request.method === "POST") return upsertBetaTests(request, env);
   const betaRetireMatch = url.pathname.match(/^\/api\/beta\/tests\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})\/retire$/u);
   if (betaRetireMatch && request.method === "POST") return retireBetaTest(request, env, betaRetireMatch[1]);
+  if (url.pathname === "/api/beta/formula-checks" && request.method === "GET") return listFormulaChecks(request, env);
+  const formulaCheckMatch = url.pathname.match(/^\/api\/beta\/formula-checks\/([A-Za-z0-9][A-Za-z0-9._:-]{0,95})(\/settle)?$/u);
+  if (formulaCheckMatch && request.method === "POST") {
+    return formulaCheckMatch[2] ? settleFormulaCheck(request, env, formulaCheckMatch[1]) : answerFormulaCheck(request, env, formulaCheckMatch[1]);
+  }
   if (url.pathname === "/api/admin/log-reports" && request.method === "GET") return listLogReports(request, env);
   if (url.pathname === "/api/admin/run-checks" && request.method === "GET") return listRunChecks(request, env);
   if (url.pathname === "/api/admin/run-checks/drain" && request.method === "POST") return drainRunChecksNow(request, env);

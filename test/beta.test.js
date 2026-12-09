@@ -376,3 +376,43 @@ test("each read of the list deletes a bounded number of old retired tests; a fai
   assert.deepEqual(list.items.map((item) => item.id), ["meter-hp", "send-logs"]);
   assert.deepEqual(await publish(missing.env, missing.tokens, SEED), { added: 0, updated: 2 });
 });
+
+test("Formulas tab: testers answer and comment per check, see each other's answers since they last looked; only the owner settles", async () => {
+  const { env, tokens } = await setup();
+  const list = async (who, since = 0) => (await app(env, tokens[who], `/api/beta/formula-checks?since=${since}`)).json();
+  const answer = (who, id, body) => app(env, tokens[who], `/api/beta/formula-checks/${id}`, { method: "POST", body });
+
+  assert.equal((await app(env, tokens.player, "/api/beta/formula-checks")).status, 403);
+  assert.equal((await answer("player", "stack-2114307", { answer: "yes" })).status, 403);
+
+  const first = await list("tester");
+  assert.deepEqual(first.answers, []);
+  assert.equal(first.manager, false);
+  assert.equal((await answer("tester", "stack-2114307", { answer: "Yes!" })).status, 400);
+  assert.equal((await answer("tester", "stack-2114307", { answer: "yes", note: "x".repeat(2001) })).status, 400);
+  assert.equal((await answer("tester", "stack-2114307", { answer: "yes", note: "Timer went back to 20.", build: "4057889" })).status, 200);
+  assert.equal((await answer("owner", "stack-2114307", { answer: "no", note: "" })).status, 200);
+
+  const seen = await list("owner");
+  assert.equal(seen.manager, true);
+  assert.deepEqual(seen.answers.map((row) => [row.checkId, row.answer, row.mine]).sort(), [["stack-2114307", "no", true], ["stack-2114307", "yes", false]]);
+  const tester = seen.answers.find((row) => !row.mine);
+  assert.equal(tester.note, "Timer went back to 20.");
+  assert.equal(tester.build, "4057889");
+  assert.equal(tester.by, "tester name");
+
+  // answering again replaces; nothing older than `since` comes back
+  assert.equal((await answer("tester", "stack-2114307", { answer: "", note: "" })).status, 200);
+  const later = await list("owner", seen.now);
+  assert.ok(later.answers.every((row) => row.at >= seen.now));
+  assert.deepEqual(later.answers.find((row) => !row.mine), { ...tester, answer: "", note: "", build: null, at: later.answers.find((row) => !row.mine).at });
+
+  // settling: the owner only
+  const settle = (who, body) => app(env, tokens[who], "/api/beta/formula-checks/stack-2114307/settle", { method: "POST", body });
+  assert.equal((await settle("tester", { settled: true })).status, 403);
+  assert.equal((await settle("owner", { settled: "yes" })).status, 400);
+  assert.equal((await settle("owner", { settled: true, note: "A second copy restarts the timer." })).status, 200);
+  const status = (await list("tester")).status;
+  assert.deepEqual(status.map(({ checkId, settled, note }) => ({ checkId, settled, note })),
+    [{ checkId: "stack-2114307", settled: true, note: "A second copy restarts the timer." }]);
+});
