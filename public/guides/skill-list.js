@@ -221,8 +221,13 @@
     about.append(el("h3", "", tr(row.n)));
     // the game's own text in the language, with its notes, when the game has it
     const local = row.d && own(group, row);
-    if (row.d) about.append(el("p", "", local?.d || row.d));
-    (local ? local.dn || [] : (row.dn || []).map(tr)).forEach((note) => about.append(el("p", "skill-grows", note)));   // how each value in the text grows with a stat
+    // the game's own text in the language is shown as it is: the page's word lookup stays out of it
+    const asIs = (node) => {
+      if (local) node.dataset.i18nSkip = "";
+      return node;
+    };
+    if (row.d) about.append(asIs(el("p", "", local?.d || row.d)));
+    (local ? local.dn || [] : (row.dn || []).map(tr)).forEach((note) => about.append(asIs(el("p", "skill-grows", note))));   // how each value in the text grows with a stat
     if (row.yb) about.append(el("p", "skill-grows", BY_NAME[row.y] || `${row.y}: going by its name only.`));
     const facts = [row.cd && `${row.cd} s cooldown`, row.ep && `${row.ep} Energy`].filter(Boolean).join(" · ");
     if (facts) about.append(el("p", "skill-facts", facts));
