@@ -458,5 +458,12 @@
  "home.items": "Gegenstände:",
  "home.homeland": "Heimstatt:",
  "home.settings": "Einstellungen:",
- "home.a_little_about_your_aniimo_adventure": "Ein wenig über dein Aniimo-Abenteuer…"
+ "home.a_little_about_your_aniimo_adventure": "Ein wenig über dein Aniimo-Abenteuer…",
+ "home.best_egg_heist_loot": "Beste Beute im Eierraub",
+ "home.best_egg_heist_season": "Beste Eierraub-Saison",
+ "home.fastest_egg_heist_extraction": "Schnellste Eierraub-Extraktion",
+ "home.counted_player": "Spieler",
+ "home.counted_players": "Spielern",
+ "home.counted_team": "Team",
+ "home.counted_teams": "Teams"
 }

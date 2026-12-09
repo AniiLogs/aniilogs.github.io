@@ -53,7 +53,7 @@
  "common.value_value2_online_who_keep_their": "{value}{value2} 位線上玩家未將個人檔案列入這些清單。",
  "common.no_public_profiles_online_right_now": "目前沒有公開個人檔案的玩家在線上。",
  "common.no_public_profiles_yet": "還沒有公開的個人檔案。",
- "common.value_joined_this_week": "本週有 {value} 人加入。",
+ "common.value_joined_this_week": "本週有 {n} 名玩家加入。",
  "common.onlinecount_online": "{onlineCount} 人線上",
  "common.joined_joined_this_week": "本週 {joined} 人加入",
  "common.alogs_loader_art_returned_status": "aLogs 載入圖示回傳了 {status}",
@@ -358,5 +358,7 @@
  "common.website_theme": "網站主題",
  "common.stage_value": "第 {value} 階段",
  "common.level_value": "等級 {value}",
- "common.about_size_mb": "約 {size} MB"
+ "common.about_size_mb": "約 {size} MB",
+ "common.run_checks": "對局審核",
+ "common.span_run_checks_span_b": "<span>對局審核</span><b></b>"
 }

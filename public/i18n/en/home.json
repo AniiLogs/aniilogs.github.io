@@ -458,5 +458,12 @@
  "home.items": "Items:",
  "home.homeland": "Homeland:",
  "home.settings": "Settings:",
- "home.a_little_about_your_aniimo_adventure": "A little about your Aniimo adventure…"
+ "home.a_little_about_your_aniimo_adventure": "A little about your Aniimo adventure…",
+ "home.best_egg_heist_loot": "Best Egg Heist loot",
+ "home.best_egg_heist_season": "Best Egg Heist season",
+ "home.fastest_egg_heist_extraction": "Fastest Egg Heist extraction",
+ "home.counted_player": "player",
+ "home.counted_players": "players",
+ "home.counted_team": "team",
+ "home.counted_teams": "teams"
 }

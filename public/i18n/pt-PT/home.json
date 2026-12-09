@@ -458,5 +458,12 @@
  "home.items": "Itens:",
  "home.homeland": "Terra Natal:",
  "home.settings": "Definições:",
- "home.a_little_about_your_aniimo_adventure": "Um pouco sobre a sua aventura em Aniimo…"
+ "home.a_little_about_your_aniimo_adventure": "Um pouco sobre a sua aventura em Aniimo…",
+ "home.best_egg_heist_loot": "Melhor saque no Roubo dos Ovos",
+ "home.best_egg_heist_season": "Melhor temporada no Roubo dos Ovos",
+ "home.fastest_egg_heist_extraction": "Extração mais rápida no Roubo dos Ovos",
+ "home.counted_player": "jogador",
+ "home.counted_players": "jogadores",
+ "home.counted_team": "equipa",
+ "home.counted_teams": "equipas"
 }

@@ -53,7 +53,7 @@
  "common.value_value2_online_who_keep_their": "{value}{value2} online yang tidak menampilkan profilnya di daftar ini.",
  "common.no_public_profiles_online_right_now": "Tidak ada profil publik yang online saat ini.",
  "common.no_public_profiles_yet": "Belum ada profil publik.",
- "common.value_joined_this_week": "{value} bergabung minggu ini.",
+ "common.value_joined_this_week": "{n} pemain bergabung minggu ini.",
  "common.onlinecount_online": "{onlineCount} online",
  "common.joined_joined_this_week": "{joined} bergabung minggu ini",
  "common.alogs_loader_art_returned_status": "Gambar pemuat aLogs mengembalikan {status}",
@@ -358,5 +358,7 @@
  "common.website_theme": "Tema situs",
  "common.stage_value": "Tahap {value}",
  "common.level_value": "Level {value}",
- "common.about_size_mb": "sekitar {size} MB"
+ "common.about_size_mb": "sekitar {size} MB",
+ "common.run_checks": "Periksa run",
+ "common.span_run_checks_span_b": "<span>Periksa run</span><b></b>"
 }

@@ -404,5 +404,9 @@
  "team.star_up_stage_2": "升星 {stage}",
  "team.quality_quality_2": "品質 {quality}",
  "team.personality_personality": "性格 {personality}",
- "team.potential_potential": "潛力 {potential}"
+ "team.potential_potential": "潛力 {potential}",
+ "team.from_the_aniimo_on_your_team_their_skills": "來自你隊伍中的伊莫：它們的技能、終結技、特性與推薦攜帶物。增益作用於你的伊莫；減益作用於對手，同時也會削弱它對你的攻擊。每項都取其列出的最高等級。",
+ "team.from_the_games_own_scripts_hp_damage": "來自遊戲自身的腳本：HP 傷害公式 3001（ATK − DEF，至少為 ATK 的 10%，× 威力 ÷ 10），BREAK 傷害公式 3023，暴擊與元素來自戰鬥程式碼。代入的 ATK 取決於攻擊者的定位，如遊戲的定位特性提示所述：DPS 使用 ATK；BREAK 使用公式 3512，ATK + 0.42 × (BREAK − ATK 的一半)，BREAK 最多計到 ATK 的 2.2×；支援、REGEN 與治療使用公式 3513，7 × 等級（最高 Lv 60）+ 0.3 × ATK，當其高於 ATK 時（「當其高於」這一點是根據提示推斷的，並非從遊戲中讀取）。兩種元素相乘（1.6 × 1.6 = 2.56×）。勾選 PvP 後，對陣使用預期的 PvP 數值（×1.44 與 ×0.69；兩種元素時為 ×2.3 與 ×0.43），並且不計裝備提供的 50 點剋制強化與抵抗強化：遊戲檔案中有一個僅限對決的效果可以做到這一點，但目前沒有任何模式使用它，因此尚未在遊戲中確認。同元素攻擊 +10%。BREAK 傷害為公式 3023：BREAK 屬性 × 威力 ÷ 10 × 技能的 BREAK 倍率，並且可以暴擊。擊破所需命中次數是用對手的 BREAK 條除以它，尚未在遊戲中驗證。韌性（獨立的硬直量表）見每次攻擊的計算過程。物理技能打 P.DEF，魔法技能打 M.DEF，均使用該定位的 ATK。屬性為基礎屬性，不含性格、攜帶物與其他加成。EP 不受限制，傷害以外的增益、特性與技能效果未計入。",
+ "team.name_rarity_up_to_lv_quality_2": "{name}（{rarity}，最高 Lv {quality}）",
+ "team.takes_more_from_more_takes_less": "受到{more}的傷害較多。受到{less}的傷害較少。"
 }

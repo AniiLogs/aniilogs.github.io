@@ -53,7 +53,7 @@
  "common.value_value2_online_who_keep_their": "{value}{value2} online que mantêm o perfil fora destas listas.",
  "common.no_public_profiles_online_right_now": "Nenhum perfil público online neste momento.",
  "common.no_public_profiles_yet": "Ainda não há perfis públicos.",
- "common.value_joined_this_week": "{value} chegaram esta semana.",
+ "common.value_joined_this_week": "{n, plural, one {# jogador juntou-se} other {# jogadores juntaram-se}} esta semana.",
  "common.onlinecount_online": "{onlineCount} online",
  "common.joined_joined_this_week": "{joined} chegaram esta semana",
  "common.alogs_loader_art_returned_status": "A imagem de carregamento do aLogs devolveu {status}",
@@ -358,5 +358,7 @@
  "common.website_theme": "Tema do site",
  "common.stage_value": "Fase {value}",
  "common.level_value": "Nível {value}",
- "common.about_size_mb": "cerca de {size} MB"
+ "common.about_size_mb": "cerca de {size} MB",
+ "common.run_checks": "Verificar resultados",
+ "common.span_run_checks_span_b": "<span>Verificar resultados</span><b></b>"
 }

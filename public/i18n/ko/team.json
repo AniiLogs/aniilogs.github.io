@@ -404,5 +404,9 @@
  "team.star_up_stage_2": "승급 {stage}",
  "team.quality_quality_2": "품질 {quality}",
  "team.personality_personality": "성격 {personality}",
- "team.potential_potential": "잠재력 {potential}"
+ "team.potential_potential": "잠재력 {potential}",
+ "team.from_the_aniimo_on_your_team_their_skills": "팀의 애니모에서 가져옴: 스킬, 궁극기, 특성, 추천 장착 아이템. 버프는 내 애니모에, 디버프는 상대에게 적용되며 상대가 나를 때리는 피해도 약해집니다. 각각 목록에서 가장 높은 레벨을 사용합니다.",
+ "team.from_the_games_own_scripts_hp_damage": "게임 자체 스크립트 기준: HP 피해는 공식 3001(ATK − DEF, 최소 ATK의 10%, × 위력 ÷ 10), BREAK 피해는 공식 3023, 치명타와 속성은 전투 코드를 따릅니다. 적용되는 ATK는 공격자의 역할에 따라 달라지며, 게임의 역할 특성 툴팁과 같습니다. DPS는 ATK를 사용합니다. BREAK는 공식 3512, ATK + 0.42 × (BREAK − ATK의 절반)을 사용하며 BREAK는 ATK의 2.2배까지만 계산합니다. 서포트, REGEN, 힐은 공식 3513, 7 × 레벨(Lv 60까지) + 0.3 × ATK를 사용하며 이 값이 ATK보다 클 때 적용됩니다('클 때'라는 부분은 툴팁에서 추정한 것이며 게임에서 읽은 값이 아닙니다). 두 속성은 곱해집니다(1.6 × 1.6 = 2.56×). PvP를 체크하면 상성은 예상 PvP 값(×1.44와 ×0.69, 두 속성이면 ×2.3과 ×0.43)을 쓰고, 장비의 상성 강화와 저항 강화 50포인트는 제외합니다. 게임 파일에 이를 적용하는 대결 전용 효과가 있지만 아직 이를 쓰는 모드가 없어 실제 플레이에서는 확인되지 않았습니다. 같은 속성 공격은 +10%. BREAK 피해는 공식 3023: BREAK 능력치 × 위력 ÷ 10 × 스킬의 BREAK 배율이며 치명타도 날 수 있습니다. BREAK까지 필요한 타수는 상대의 BREAK 게이지를 이 값으로 나눈 것으로, 게임에서 아직 확인하지 않았습니다. 강인도(별도의 경직 게이지)는 각 공격의 계산 과정에 들어 있습니다. 물리 스킬은 P.DEF, 마법 스킬은 M.DEF를 공격하며 둘 다 역할의 ATK를 씁니다. 능력치는 성격, 장착 아이템, 기타 보너스가 적용되기 전의 기본값입니다. EP는 제한이 없고, 피해 외의 버프, 특성, 스킬 효과는 포함되지 않습니다.",
+ "team.name_rarity_up_to_lv_quality_2": "{name} ({rarity}, 최대 Lv {quality})",
+ "team.takes_more_from_more_takes_less": "{more}에서 더 많은 피해를 받습니다. {less}에서 더 적은 피해를 받습니다."
 }

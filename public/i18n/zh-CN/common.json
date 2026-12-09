@@ -53,7 +53,7 @@
  "common.value_value2_online_who_keep_their": "{value}{value2} 位在线玩家未在这些列表中显示个人主页。",
  "common.no_public_profiles_online_right_now": "当前没有在线的公开个人主页。",
  "common.no_public_profiles_yet": "暂无公开的个人主页。",
- "common.value_joined_this_week": "本周有 {value} 人加入。",
+ "common.value_joined_this_week": "本周有 {n} 名玩家加入。",
  "common.onlinecount_online": "{onlineCount} 人在线",
  "common.joined_joined_this_week": "本周 {joined} 人加入",
  "common.alogs_loader_art_returned_status": "aLogs 加载图返回了 {status}",
@@ -358,5 +358,7 @@
  "common.website_theme": "网站主题",
  "common.stage_value": "第 {value} 阶段",
  "common.level_value": "等级 {value}",
- "common.about_size_mb": "约 {size} MB"
+ "common.about_size_mb": "约 {size} MB",
+ "common.run_checks": "对局审核",
+ "common.span_run_checks_span_b": "<span>对局审核</span><b></b>"
 }

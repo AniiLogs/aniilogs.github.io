@@ -53,7 +53,7 @@
  "common.value_value2_online_who_keep_their": "{value}{value2}명이 온라인이지만 프로필을 이 목록에 표시하지 않습니다.",
  "common.no_public_profiles_online_right_now": "지금 온라인인 공개 프로필이 없습니다.",
  "common.no_public_profiles_yet": "아직 공개 프로필이 없습니다.",
- "common.value_joined_this_week": "이번 주에 {value}명이 가입했습니다.",
+ "common.value_joined_this_week": "이번 주에 {n}명이 가입했습니다.",
  "common.onlinecount_online": "{onlineCount}명 온라인",
  "common.joined_joined_this_week": "이번 주 가입 {joined}명",
  "common.alogs_loader_art_returned_status": "aLogs 로더 이미지 응답: {status}",
@@ -358,5 +358,7 @@
  "common.website_theme": "웹사이트 테마",
  "common.stage_value": "{value}단계",
  "common.level_value": "레벨 {value}",
- "common.about_size_mb": "약 {size}MB"
+ "common.about_size_mb": "약 {size}MB",
+ "common.run_checks": "런 검수",
+ "common.span_run_checks_span_b": "<span>런 검수</span><b></b>"
 }

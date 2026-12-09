@@ -53,7 +53,7 @@
  "common.value_value2_online_who_keep_their": "{value}{value2} в сети, но скрывают свой профиль из этих списков.",
  "common.no_public_profiles_online_right_now": "Сейчас в сети нет публичных профилей.",
  "common.no_public_profiles_yet": "Публичных профилей пока нет.",
- "common.value_joined_this_week": "За неделю присоединились: {value}.",
+ "common.value_joined_this_week": "За неделю присоединились: {n, plural, one {# игрок} few {# игрока} many {# игроков} other {# игрока}}.",
  "common.onlinecount_online": "В сети: {onlineCount}",
  "common.joined_joined_this_week": "За неделю: {joined}",
  "common.alogs_loader_art_returned_status": "Изображение загрузки aLogs вернуло {status}",
@@ -358,5 +358,7 @@
  "common.website_theme": "Тема сайта",
  "common.stage_value": "Этап {value}",
  "common.level_value": "Уровень {value}",
- "common.about_size_mb": "около {size} MB"
+ "common.about_size_mb": "около {size} MB",
+ "common.run_checks": "Проверка забегов",
+ "common.span_run_checks_span_b": "<span>Проверка забегов</span><b></b>"
 }
