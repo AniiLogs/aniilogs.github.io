@@ -39,6 +39,11 @@
     return node;
   }
   const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+  // The guide's lines in the visitor's language (guides.js, guide-text.json): { text: { English: line }, rows: { "group/id": { d, dn } } }.
+  // The data stays English (tags, who and kinds are also its keys); only what is shown goes through tr().
+  let TEXT = null;
+  const tr = (value) => (value && TEXT?.text?.[value]) || value;
+  const own = (group, row) => TEXT?.rows?.[`${group}/${row.i}`] || null;
   const slug = (text) => text.toLowerCase().replace(/[^a-z]+/gu, "-");
   const lasts = (effect) => (effect.s > 0 && effect.s < 900 ? `${effect.s.toLocaleString(window.AniipediaI18n?.intlLocale, { maximumFractionDigits: 1 })} s` : "");
   const range = (to, steps = 24) => Array.from({ length: steps + 1 }, (_, i) => (to * i) / steps);
@@ -50,16 +55,16 @@
     const put = (key, x, xs, name, ys, full) => {
       let n = 0;
       while (found.get(`${key}${n}`)?.series.length >= 4) n += 1;
-      const data = found.get(`${key}${n}`) || { x, xs, series: [], mark: full ? { x: full, text: `Full at ${full.toLocaleString(window.AniipediaI18n?.intlLocale)} ${x}` } : null };
+      const data = found.get(`${key}${n}`) || { x: tr(x), xs, series: [], mark: full ? { x: full, text: `Full at ${full.toLocaleString(window.AniipediaI18n?.intlLocale)} ${tr(x)}` } : null };
       if (data.series.some((line) => line.name === name)) return;
       data.series.push({ name, ys });
       found.set(`${key}${n}`, data);
     };
     for (const effect of row.l) {
-      const name = `${effect.v} ${effect.t}`.trim();
+      const name = `${tr(effect.v)} ${tr(effect.t)}`.trim();
       if (lasts(effect) && !bars.some((bar) => bar.name === name && bar.s === effect.s)) bars.push({ name, s: effect.s });
       for (const g of effect.g || []) {
-        if (g.k === "hit") put("hit", `ATK, against ${DEF} DEF`, range(2000), g.n || name, range(2000).map((atk) => Math.max(atk - DEF, atk / 10) * g.m));
+        if (g.k === "hit") put("hit", `ATK, against ${DEF} DEF`, range(2000), tr(g.n) || name, range(2000).map((atk) => Math.max(atk - DEF, atk / 10) * g.m));
         else if (g.k === "curve") put(`curve${g.x}${g.p}${g.full}-`, g.x, g.xs, name, g.ys, g.full);
         else if (g.k === "share") {
           const [x, to] = SHARES[g.s] || SHARES.hp;
@@ -67,7 +72,7 @@
         }
       }
     }
-    const out = [...found.values()].map((data) => window.AniilogsFormulaCards.chart(data, row.n));
+    const out = [...found.values()].map((data) => window.AniilogsFormulaCards.chart(data, tr(row.n)));
     if (bars.length) {
       const longest = Math.max(...bars.map((bar) => bar.s));
       const box = el("figure", "skill-bars");
@@ -86,17 +91,17 @@
     return out;
   }
 
-  const needs = (effect) => (effect.m ? `full at ${effect.m.toLocaleString(window.AniipediaI18n?.intlLocale)} ${effect.u}` : "");
+  const needs = (effect) => (effect.m ? `full at ${effect.m.toLocaleString(window.AniipediaI18n?.intlLocale)} ${tr(effect.u)}` : "");
 
   function effectLine(effect, full) {
     const line = el("li", `skill-effect is-${slug(effect.k)}`);
-    const text = el("span", "", effect.v ? effect.t : capital(effect.t));
+    const text = el("span", "", effect.v ? tr(effect.t) : capital(tr(effect.t)));
     const extra = full
-      ? [lasts(effect) && `for ${lasts(effect)}`, effect.r, needs(effect) || (effect.u && `more with ${effect.u}`), effect.c, effect.a && `all hits: ${effect.a}`]
-      : [lasts(effect), effect.r, needs(effect)];
+      ? [lasts(effect) && `for ${lasts(effect)}`, tr(effect.r), needs(effect) || (effect.u && `more with ${tr(effect.u)}`), tr(effect.c), effect.a && `all hits: ${tr(effect.a)}`]
+      : [lasts(effect), tr(effect.r), needs(effect)];
     const small = extra.filter(Boolean).map((part) => (part.length < 30 ? part.replaceAll(" ", " ") : part)).join(" · ");
     if (small) text.append(" ", el("small", "", small));
-    if (effect.v) line.append(el("strong", "", effect.v));
+    if (effect.v) line.append(el("strong", "", tr(effect.v)));
     else line.classList.add("is-long");
     line.append(text);
     return line;
@@ -114,15 +119,15 @@
   function cardLine(effect, whos) {
     const line = el("li", `skill-line${whos.every(foe) ? " is-foe" : ""}`);
     const top = el("span", "skill-line-top");
-    if (effect.v) top.append(el("strong", "", effect.v));
-    top.append(el("span", "skill-line-what", effect.v ? effect.t : capital(effect.t)));
+    if (effect.v) top.append(el("strong", "", tr(effect.v)));
+    top.append(el("span", "skill-line-what", effect.v ? tr(effect.t) : capital(tr(effect.t))));
     if (lasts(effect)) top.append(el("span", "skill-line-time", lasts(effect)));
-    const on = [...new Set(whos)].map((who, i) => (i ? (ON[who] || who).replace(/^On /u, "") : ON[who] || capital(who))).join(", ");
+    const on = [...new Set(whos)].map((who, i) => (i ? (ON[who] || tr(who)).replace(/^On /u, "") : ON[who] || capital(tr(who)))).join(", ");
     line.append(top);
     // its restriction (the owner, 5 Dec: Rose Garden's crit damage is only on Grass attacks) right after who, in its own
     // colour, so a value never reads as more than it is
     const only = restriction(effect.c);
-    const rest = [effect.r, needs(effect)].filter(Boolean).join(" · ");
+    const rest = [tr(effect.r), needs(effect)].filter(Boolean).join(" · ");
     if (on || only || rest) {
       const small = el("small");
       small.append(on);
@@ -136,7 +141,7 @@
   // How a card says an effect's condition: as the game's code has it, or that it only sometimes applies
   // the guide's data words every restriction from the game's code (never "in some cases"), so it is shown as it is
   function restriction(c) {
-    return c || "";
+    return tr(c) || "";
   }
 
   function card(row, iconUrl) {
@@ -151,10 +156,10 @@
       head.append(icon);
     }
     const title = el("span", "skill-title");
-    if (row.y) title.append(el("span", `skill-kind is-${slug(row.y)}`, row.yb ? `${row.y}?` : row.y));
-    title.append(el("strong", "", row.n));
-    const far = row.far && `${row.far[0][1]} ${FAR[row.far[0][0]]}`;
-    const who = [(row.w || []).join(", "), row.e, far].filter(Boolean).join(" · ");
+    if (row.y) title.append(el("span", `skill-kind is-${slug(row.y)}`, row.yb ? `${tr(row.y)}?` : tr(row.y)));
+    title.append(el("strong", "", tr(row.n)));
+    const far = row.far && `${tr(row.far[0][1])} ${FAR[row.far[0][0]]}`;
+    const who = [(row.w || []).map(tr).join(", "), tr(row.e), far].filter(Boolean).join(" · ");
     if (who) title.append(el("small", "", who));
     head.append(title);
     const reach = (row.t || []).find((tag) => REACH[tag]);
@@ -193,24 +198,26 @@
     return node;
   }
 
-  function panel(row, pickTag, loadCode) {
+  function panel(row, pickTag, loadCode, group) {
     const node = el("section", "skill-panel");
-    node.setAttribute("aria-label", row.n);
+    node.setAttribute("aria-label", tr(row.n));
     const about = el("div", "skill-about");
-    about.append(el("h3", "", row.n));
-    if (row.d) about.append(el("p", "", row.d));
-    (row.dn || []).forEach((note) => about.append(el("p", "skill-grows", note)));   // how each value in the text grows with a stat
+    about.append(el("h3", "", tr(row.n)));
+    // the game's own text in the language, with its notes, when the game has it
+    const local = row.d && own(group, row);
+    if (row.d) about.append(el("p", "", local?.d || row.d));
+    (local ? local.dn || [] : (row.dn || []).map(tr)).forEach((note) => about.append(el("p", "skill-grows", note)));   // how each value in the text grows with a stat
     if (row.yb) about.append(el("p", "skill-grows", BY_NAME[row.y] || `${row.y}: going by its name only.`));
     const facts = [row.cd && `${row.cd} s cooldown`, row.ep && `${row.ep} Energy`].filter(Boolean).join(" · ");
     if (facts) about.append(el("p", "skill-facts", facts));
-    (row.far || []).forEach(([how, far]) => about.append(el("p", "skill-facts", FAR_TEXT[how](far))));
+    (row.far || []).forEach(([how, far]) => about.append(el("p", "skill-facts", FAR_TEXT[how](tr(far)))));
     if (row.st?.length) {                                      // what two copies of its effects do (the game's own buff settings)
       about.append(el("h4", "skill-stack-head", "Two copies"));
-      row.st.forEach((note) => about.append(el("p", "skill-grows", note)));
+      row.st.forEach((note) => about.append(el("p", "skill-grows", tr(note))));
     }
     const tags = el("div", "skill-tags");
     for (const tag of [row.y, row.e, ...(row.t || [])].filter(Boolean)) {
-      const chip = button("skill-tag", tag);
+      const chip = button("skill-tag", tr(tag));
       chip.addEventListener("click", () => pickTag(tag));
       tags.append(chip);
     }
@@ -219,7 +226,7 @@
     for (const who of new Set(row.l.map((effect) => effect.w))) {
       const list = el("ul");
       list.append(...row.l.filter((effect) => effect.w === who).map((effect) => effectLine(effect, true)));
-      effects.append(el("h4", "", capital(who)), list);
+      effects.append(el("h4", "", capital(tr(who))), list);
     }
     const charts = el("div", "skill-graphs");
     charts.append(...graphs(row));
@@ -229,7 +236,8 @@
 
   // data: above; iconUrl(path): the address of a game icon, or ""; loadCode(group id): the code of its skills (Developer
   // Mode only; without it, no Proof section)
-  function render(data, { iconUrl = () => "", loadCode = null } = {}) {
+  function render(data, { iconUrl = () => "", loadCode = null, guideText = null } = {}) {
+    TEXT = guideText;
     const box = el("div", "skill-list");
     const tabs = el("div", "skill-tabs");
     const search = el("input", "skill-search");
@@ -272,7 +280,12 @@
     const matches = (group) => {
       const wanted = words();
       return group.rows.filter((row) => {
-        if (!text.has(row)) text.set(row, [row.n, ...(row.w || []), ...tagsOf(row), row.d || "", ...(row.st || []), ...row.l.map((effect) => `${effect.v} ${effect.t}`)].join(" ").toLowerCase());
+        if (!text.has(row)) {
+          const words = [row.n, ...(row.w || []), ...tagsOf(row), row.d || "", ...(row.st || []), ...row.l.map((effect) => `${effect.v} ${effect.t}`)];
+          // in another language: what is shown too, so a search in that language finds it
+          if (TEXT) words.push(...words.map(tr), own(group.id, row)?.d || "");
+          text.set(row, words.join(" ").toLowerCase());
+        }
         return [...picked].every((tag) => tagsOf(row).includes(tag)) && wanted.every((word) => text.get(row).includes(word));
       });
     };
@@ -290,7 +303,7 @@
       for (const row of found.slice(shown, shown + PAGE)) {
         const before = found[shown - 1];
         if (before?.h !== row.h) {
-          const heading = el("h3", "skill-heading", row.h);
+          const heading = el("h3", "skill-heading", tr(row.h));
           const size = found.filter((one) => one.h === row.h).length;
           heading.append(" ", el("small", "", String(size)));
           group = el("section", "skill-group");
@@ -303,7 +316,7 @@
           const again = open?.card === node;
           close();
           if (again) return;
-          open = { card: node, panel: panel(row, pickTag, loadCode && (() => codeOf(current.id))) };
+          open = { card: node, panel: panel(row, pickTag, loadCode && (() => codeOf(current.id)), current.id) };
           node.setAttribute("aria-expanded", "true");
           // the grid puts it under the card's row, across the whole width
           // A small group can sit beside groups that come before it on the page (the grid packs gaps), so the panel goes
@@ -327,7 +340,7 @@
       close();
       const results = new Map(data.groups.map((group) => [group, matches(group)]));
       tabs.replaceChildren(...data.groups.map((group) => {
-        const tab = button("skill-tab", group.title);
+        const tab = button("skill-tab", tr(group.title));
         tab.append(" ", el("small", "", String(results.get(group).length)));
         tab.setAttribute("aria-pressed", String(group === current));
         tab.addEventListener("click", () => { current = group; draw(); });
@@ -338,7 +351,7 @@
       found.forEach((row) => new Set(tagsOf(row)).forEach((tag) => count.set(tag, (count.get(tag) || 0) + 1)));
       const sorted = [...count].sort((a, b) => picked.has(b[0]) - picked.has(a[0]) || b[1] - a[1]);
       chips.replaceChildren(...(allTags ? sorted : sorted.slice(0, Math.max(FEW_TAGS, picked.size))).map(([tag, n]) => {
-        const chip = button("skill-tag", tag);
+        const chip = button("skill-tag", tr(tag));
         chip.append(" ", el("small", "", String(n)));
         chip.setAttribute("aria-pressed", String(picked.has(tag)));
         chip.addEventListener("click", () => pickTag(tag));
@@ -349,7 +362,7 @@
         all.addEventListener("click", () => { allTags = !allTags; draw(); });
         chips.append(all);
       }
-      note.textContent = found.length ? current.note : "Nothing here matches. The numbers on the tabs show where there are matches.";
+      note.textContent = found.length ? tr(current.note) : "Nothing here matches. The numbers on the tabs show where there are matches.";
       groups.replaceChildren();
       shown = 0;
       next();
