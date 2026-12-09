@@ -53,7 +53,7 @@
  "common.value_value2_online_who_keep_their": "{value}{value2}人が、この一覧にプロフィールを表示しない設定でオンラインです。",
  "common.no_public_profiles_online_right_now": "現在オンラインの公開プロフィールはありません。",
  "common.no_public_profiles_yet": "公開プロフィールはまだありません。",
- "common.value_joined_this_week": "今週{value}人が参加しました。",
+ "common.value_joined_this_week": "今週{n}人が参加しました。",
  "common.onlinecount_online": "{onlineCount}人がオンライン",
  "common.joined_joined_this_week": "今週{joined}人が参加",
  "common.alogs_loader_art_returned_status": "aLogsのローダー画像がステータス{status}を返しました",
@@ -358,5 +358,7 @@
  "common.website_theme": "ウェブサイトテーマ",
  "common.stage_value": "段階{value}",
  "common.level_value": "レベル{value}",
- "common.about_size_mb": "約{size} MB"
+ "common.about_size_mb": "約{size} MB",
+ "common.run_checks": "ランチェック",
+ "common.span_run_checks_span_b": "<span>ランチェック</span><b></b>"
 }

@@ -18,7 +18,7 @@
   const AUTO_START = document.currentScript?.dataset.autoStart === "true";
   const SCRIPT = document.currentScript;
   // written by `node scripts/i18n.mjs --write` from the catalogues' contents: a change gets a new URL
-  const CATALOGUE_VERSION = "f4a902a15b28";
+  const CATALOGUE_VERSION = "4b7055a04712";
 
   const ASSET_VERSION = String(window.ANIILOGS_CONFIG?.contentRevision || "20260915-build3509129-eggs-traits-video-r3");
   const CONTENT_BASE_URL = String(window.ANIILOGS_CONFIG?.contentBaseUrl || ".").replace(/\/+$/u, "");
@@ -53,7 +53,7 @@
 
   // attributes people read: tooltips, placeholders, screen-reader labels, picture text, and the ones the CSS shows
   // with content: attr(...)
-  const ATTRIBUTES = ["placeholder", "title", "aria-label", "alt", "data-label", "data-tip", "data-unavailable-message"];
+  const ATTRIBUTES = ["placeholder", "title", "aria-label", "alt", "data-label", "data-tip", "data-unavailable-message", "label"];
   // inline elements a block of text may hold and still be translated as one sentence
   const INLINE = new Set(["A", "ABBR", "B", "BDI", "BR", "CITE", "CODE", "DFN", "EM", "I", "KBD", "MARK", "Q", "S",
     "SAMP", "SMALL", "SPAN", "STRONG", "SUB", "SUP", "TIME", "U", "VAR", "WBR"]);
@@ -262,10 +262,12 @@
     });
     // a template needs words of its own, tags aside ("{a} · {b}" or "{a} <a>#</a>" would match anything)
     if (!names.length || literal.replace(/<[^>]*>/gu, "").replace(/[^\p{L}]/gu, "").length < 2) return null;
-    // texts are matched with their spaces collapsed (matchTemplates)
+    // texts are matched with their spaces collapsed (matchTemplates); a weak template ("{a} of {b}", "{a} to {b}": a
+    // short word between open values, which a sentence could fit by chance) only fits a short text
     const literals = pieces.filter((piece, index) => index % 2 === 0).map((piece) => piece.replace(/\s+/gu, " ")).filter(Boolean);
     return {
-      id, names, literals, regex: new RegExp(`^${pattern}$`, "u"),
+      id, names, literals, weak: !pieces[0] && !pieces.at(-1) && literal.replace(/<[^>]*>/gu, "").replace(/[^\p{L}]/gu, "").length < 4,
+      regex: new RegExp(`^${pattern}$`, "u"),
       prefix: pieces[0].replace(/\s+/gu, " "), suffix: pieces.at(-1).replace(/\s+/gu, " "),
     };
   }
@@ -285,8 +287,10 @@
     return true;
   }
 
+  // a template is keyed by its first (or last) two characters, or the one it has ("+{time}", "{value}.")
   function addTemplate(matcher) {
     if (!matcher) return;
+    matcher.weight = matcher.literals.join("").length;
     if (matcher.prefix.length) {
       const key = matcher.prefix.slice(0, 2);
       if (!templates.prefix.has(key)) templates.prefix.set(key, []);
@@ -398,18 +402,27 @@
     return localized.get(id) ?? english.get(id);
   }
 
+  // a value with a bracket left open ("Cloak (Epic, up" of "... up to Lv 10)") was cut in the wrong place
+  function unbalanced(value) {
+    return (value.match(/[([{（]/gu) || []).length !== (value.match(/[)\]}）]/gu) || []).length;
+  }
+
   function matchTemplates(source, depth) {
     const text = source.replace(/\s+/gu, " ");
+    // the one with the most words of its own first ("{n} current Aniimo forms on this map" before "{label} map")
     const candidates = [
       ...(templates.prefix.get(text.slice(0, 2)) || []),
+      ...(templates.prefix.get(text.slice(0, 1)) || []),
       ...(templates.suffix.get(text.slice(-2)) || []),
+      ...(templates.suffix.get(text.slice(-1)) || []),
       ...templates.loose,
-    ];
+    ].sort((a, b) => b.weight - a.weight);
     for (const matcher of candidates) {
       if (!fits(matcher, text)) continue;
       const match = text.match(matcher.regex);
       // a value holding " · " is two texts put together ("3 online · 4 joined this week"): split them instead
       if (!match || match.slice(1).some((value) => / [·•] /u.test(value))) continue;
+      if (matcher.weak && (text.length > 80 || match.slice(1).some(unbalanced))) continue;
       const message = localized.get(matcher.id);
       if (message == null) continue;
       const values = {};
@@ -486,9 +499,25 @@
     }
     // a separator or bracket before the words ("· last week", "(main)")
     const lead = source.match(/^([·•|–—\-(]\s*)(.+?)(\)?)$/u);
+    // the closing bracket is only cut off when the text opened with one ("· Updated May 2 (3 d ago)" keeps its own)
+    if (lead && lead[3] && !lead[1].startsWith("(")) { lead[2] += lead[3]; lead[3] = ""; }
     if (lead && depth < 3) {
       const inner = translate(lead[2], depth + 1);
       if (inner !== lead[2]) return `${lead[1]}${inner}${lead[3]}`;
+    }
+    // an item with its count ("1,000x Credits", "25× Glimmer", "Morph Orb x1")
+    const counted = source.match(/^(\d[\d,.]*\s?[×x]\s)(.+)$/u) || source.match(/^(.+?)(\s[×x]\s?\d[\d,.]*)$/u);
+    if (counted && depth < 3) {
+      const leading = /^\d/u.test(counted[1]);
+      const name = leading ? counted[2] : counted[1];
+      const inner = translate(name, depth + 1);
+      if (inner !== name) return leading ? `${counted[1]}${inner}` : `${inner}${counted[2]}`;
+    }
+    // a sort arrow after the words ("Battle time ▲")
+    const arrow = source.match(/^(.+?)(\s+[▲▼↑↓]+)$/u);
+    if (arrow && depth < 3) {
+      const inner = translate(arrow[1], depth + 1);
+      if (inner !== arrow[1]) return `${inner}${arrow[2]}`;
     }
     if (depth < 3) {
       const composite = source.match(/^(.+?)(:\s+|\s[·•|/–—+-]\s)(.+)$/u);
@@ -510,6 +539,12 @@
           notePartial(parenthetical[2], form);
           return `${name} (${form})`;
         }
+      }
+      // a list of names ("Water, Earth"): only when every name is known
+      if (source.includes(", ") && !/[;:()]|\.(?:\s|$)/u.test(source)) {
+        const parts = source.split(", ");
+        const names = parts.map((part) => translate(part, depth + 1));
+        if (names.every((name, index) => name !== parts[index])) return names.join(/^(ja|zh)/u.test(activeLocale) ? "、" : ", ");
       }
     }
     if (debug && depth === 0) missing.add(source);
@@ -607,7 +642,15 @@
       const pluralValues = Object.fromEntries(matcher.names.map((name, index) => [name, match[index + 1]]));
       return done(applyRich(element, render(message, values, pluralValues)));
     }
-    if (debug) missing.add(key);
+    // the debug list: the block's own texts are looked up one by one next; it is listed only when one of them stays
+    // in English (a block whose parts all translate isn't a gap)
+    if (debug) {
+      queueMicrotask(() => {
+        const texts = [...element.childNodes, ...[...element.children].flatMap((child) => [...child.childNodes])]
+          .filter((node) => node.nodeType === Node.TEXT_NODE && /\p{L}{2}/u.test(node.nodeValue) && !own.has(node));
+        if (texts.some((node) => translate(node.nodeValue.trim()) === node.nodeValue.trim())) missing.add(key);
+      });
+    }
     return false;
   }
 

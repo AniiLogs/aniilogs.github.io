@@ -16480,6 +16480,11 @@ function headerCatalogCount(key, fallback) {
   return Number.isFinite(value) && value >= 0 ? Math.round(value) : fallback;
 }
 
+// each part its own text node, so the page language finds it (one long " - " list would not be looked up whole)
+function setMapMetaParts(parts) {
+  els.mapMeta.replaceChildren(...parts.flatMap((part, index) => (index ? [" - ", part] : [part])));
+}
+
 function updateMapMeta() {
   const map = currentMap();
   if (state.bootstrap?.data_quality?.provisional) {
@@ -16501,7 +16506,7 @@ function updateMapMeta() {
     ].filter(Boolean);
     if (state.loadingMapId === map.id) parts.push("Loading map");
     if (state.mapLoadError) parts.push("Map data unavailable");
-    els.mapMeta.textContent = parts.join(" - ");
+    setMapMetaParts(parts);
     return;
   }
   const counts = map.counts || state.data.counts || {};
@@ -16517,7 +16522,7 @@ function updateMapMeta() {
   ];
   if (state.loadingMapId === map.id) parts.push("Loading markers");
   if (state.mapLoadError) parts.push("Marker data unavailable");
-  els.mapMeta.textContent = parts.join(" - ");
+  setMapMetaParts(parts);
 }
 
 function scheduleMapDataLoad(mapId, token) {

@@ -404,5 +404,9 @@
  "team.star_up_stage_2": "升星 {stage}",
  "team.quality_quality_2": "品质 {quality}",
  "team.personality_personality": "性格 {personality}",
- "team.potential_potential": "潜力 {potential}"
+ "team.potential_potential": "潜力 {potential}",
+ "team.from_the_aniimo_on_your_team_their_skills": "来自你队伍中的伊莫：它们的技能、终结技、特性和推荐携带物。增益作用于你的伊莫；减益作用于对手，同时也会削弱它对你的攻击。每项都取其列出的最高等级。",
+ "team.from_the_games_own_scripts_hp_damage": "来自游戏自身的脚本：HP 伤害公式 3001（ATK − DEF，至少为 ATK 的 10%，× 威力 ÷ 10），BREAK 伤害公式 3023，暴击和元素来自战斗代码。代入的 ATK 取决于攻击者的定位，如游戏的定位特性提示所述：DPS 使用 ATK；BREAK 使用公式 3512，ATK + 0.42 × (BREAK − ATK 的一半)，BREAK 最多计到 ATK 的 2.2×；支援、REGEN 和治疗使用公式 3513，7 × 等级（最高 Lv 60）+ 0.3 × ATK，当其高于 ATK 时（“当其高于”这一点是根据提示推断的，并非从游戏中读取）。两种元素相乘（1.6 × 1.6 = 2.56×）。勾选 PvP 后，对阵使用预期的 PvP 数值（×1.44 和 ×0.69；两种元素时为 ×2.3 和 ×0.43），并且不计装备提供的 50 点克制强化和抵抗强化：游戏文件中有一个仅限对决的效果可以做到这一点，但目前没有任何模式使用它，因此尚未在游戏中确认。同元素攻击 +10%。BREAK 伤害为公式 3023：BREAK 属性 × 威力 ÷ 10 × 技能的 BREAK 倍率，并且可以暴击。击破所需命中是用对手的 BREAK 条除以它，尚未在游戏中验证。韧性（独立的硬直槽）见每次攻击的计算过程。物理技能打 P.DEF，魔法技能打 M.DEF，均使用该定位的 ATK。属性为基础属性，不含性格、携带物和其他加成。EP 不受限制，伤害以外的增益、特性和技能效果未计入。",
+ "team.name_rarity_up_to_lv_quality_2": "{name}（{rarity}，最高 Lv {quality}）",
+ "team.takes_more_from_more_takes_less": "受到{more}的伤害更多。受到{less}的伤害更少。"
 }

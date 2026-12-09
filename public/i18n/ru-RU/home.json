@@ -458,5 +458,12 @@
  "home.items": "Предметы:",
  "home.homeland": "«Родина»:",
  "home.settings": "Настройки:",
- "home.a_little_about_your_aniimo_adventure": "Немного о вашем приключении в Aniimo…"
+ "home.a_little_about_your_aniimo_adventure": "Немного о вашем приключении в Aniimo…",
+ "home.best_egg_heist_loot": "Лучшая добыча в «Краже яиц»",
+ "home.best_egg_heist_season": "Лучший сезон в «Краже яиц»",
+ "home.fastest_egg_heist_extraction": "Самая быстрая эвакуация в «Краже яиц»",
+ "home.counted_player": "игрока",
+ "home.counted_players": "игроков",
+ "home.counted_team": "команды",
+ "home.counted_teams": "команд"
 }

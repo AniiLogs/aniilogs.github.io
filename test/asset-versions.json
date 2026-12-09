@@ -44,8 +44,8 @@
     "sha256": "b60ff60eed5ec48fba8e9bf2ee1be27fd71e24ff6e55d51fb5a45a7bcabe9818"
   },
   "explorer/app.js": {
-    "tag": "0.20.69-area-names",
-    "sha256": "0b1409a17b527cb930a508e0974e326bdcbf07dfe7da1b987fb791dfd3ee0b32"
+    "tag": "0.20.70-map-meta",
+    "sha256": "cd370371e7ba5060531da1bf1cde6b0d8440303500e5b013b240198319119458"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.4-debug-halves",
-    "sha256": "babb41b84d18d16fad2407c94691e7b7e7d6943ce8fe1489dad304787e8b9788"
+    "tag": "0.7.5-gaps",
+    "sha256": "185967f63009f6536e101a75c28bb1cbace5acb7843c1b5bfe869216042be5a7"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.4-unreleased-amber",

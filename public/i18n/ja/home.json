@@ -458,5 +458,12 @@
  "home.items": "アイテム：",
  "home.homeland": "ホーム：",
  "home.settings": "設定：",
- "home.a_little_about_your_aniimo_adventure": "あなたのアニモの冒険について少しだけ…"
+ "home.a_little_about_your_aniimo_adventure": "あなたのアニモの冒険について少しだけ…",
+ "home.best_egg_heist_loot": "タマゴ争奪のベストドロップ",
+ "home.best_egg_heist_season": "タマゴ争奪のベストシーズン",
+ "home.fastest_egg_heist_extraction": "タマゴ争奪の最速脱出",
+ "home.counted_player": "人",
+ "home.counted_players": "人",
+ "home.counted_team": "チーム",
+ "home.counted_teams": "チーム"
 }

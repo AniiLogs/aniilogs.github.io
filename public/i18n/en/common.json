@@ -53,7 +53,7 @@
  "common.value_value2_online_who_keep_their": "{value}{value2} online who keep their profile out of these lists.",
  "common.no_public_profiles_online_right_now": "No public profiles online right now.",
  "common.no_public_profiles_yet": "No public profiles yet.",
- "common.value_joined_this_week": "{value} joined this week.",
+ "common.value_joined_this_week": "{n, plural, one {# player} other {# players}} joined this week.",
  "common.onlinecount_online": "{onlineCount} online",
  "common.joined_joined_this_week": "{joined} joined this week",
  "common.alogs_loader_art_returned_status": "aLogs loader art returned {status}",
@@ -358,5 +358,7 @@
  "common.website_theme": "Website theme",
  "common.stage_value": "Stage {value}",
  "common.level_value": "Level {value}",
- "common.about_size_mb": "about {size} MB"
+ "common.about_size_mb": "about {size} MB",
+ "common.run_checks": "Run checks",
+ "common.span_run_checks_span_b": "<span>Run checks</span><b></b>"
 }

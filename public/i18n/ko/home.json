@@ -458,5 +458,12 @@
  "home.items": "아이템:",
  "home.homeland": "홈:",
  "home.settings": "설정:",
- "home.a_little_about_your_aniimo_adventure": "나의 애니모 모험 이야기를 조금…"
+ "home.a_little_about_your_aniimo_adventure": "나의 애니모 모험 이야기를 조금…",
+ "home.best_egg_heist_loot": "알 쟁탈 최고 전리품",
+ "home.best_egg_heist_season": "알 쟁탈 최고 시즌",
+ "home.fastest_egg_heist_extraction": "알 쟁탈 최단 탈출",
+ "home.counted_player": "명",
+ "home.counted_players": "명",
+ "home.counted_team": "팀",
+ "home.counted_teams": "팀"
 }

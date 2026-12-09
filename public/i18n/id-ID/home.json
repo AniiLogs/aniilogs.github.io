@@ -458,5 +458,12 @@
  "home.items": "Item:",
  "home.homeland": "Rumah:",
  "home.settings": "Pengaturan:",
- "home.a_little_about_your_aniimo_adventure": "Sedikit tentang petualangan Aniimo-mu…"
+ "home.a_little_about_your_aniimo_adventure": "Sedikit tentang petualangan Aniimo-mu…",
+ "home.best_egg_heist_loot": "Jarahan Curi Telur terbaik",
+ "home.best_egg_heist_season": "Musim Curi Telur terbaik",
+ "home.fastest_egg_heist_extraction": "Ekstraksi Curi Telur tercepat",
+ "home.counted_player": "pemain",
+ "home.counted_players": "pemain",
+ "home.counted_team": "tim",
+ "home.counted_teams": "tim"
 }
