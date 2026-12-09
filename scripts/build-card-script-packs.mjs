@@ -249,7 +249,8 @@ function thaiPack(font, size) {
   const short = {}; let spare = 0xe0;                    // 0e e0-ff: no letters there
   for (const [gid, low] of [...lowOf]) {
     if (marks.has(gid) || font.yMin(gid) >= 0) continue;
-    const alt = [...(subs.get(gid) || [])].find((g) => font.yMin(g) >= -font.unitsPerEm * 0.02 && font.advance(g) === font.advance(gid));
+    // (it may be a little narrower: it is a letter of its own, with its own advance)
+    const alt = [...(subs.get(gid) || [])].find((g) => font.yMin(g) >= -font.unitsPerEm * 0.02 && font.advance(g) > font.advance(gid) * 0.8);
     if (alt === undefined || lowOf.has(alt) || spare > 0xff) continue;
     lowOf.set(alt, spare); short[low] = spare; spare += 1;
   }
