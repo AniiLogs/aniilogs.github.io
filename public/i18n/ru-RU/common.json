@@ -333,6 +333,7 @@
  "common.an_unofficial_independent_community_project_not": "Неофициальный независимый проект сообщества. Не связан с Aniimo или ее разработчиками.",
  "common.map_aniilog_item_log_checklists_team": "<a>Карта</a> <a>Анилог</a> <a>Журнал предметов</a> <a>Список</a> <a>Сборщик команды</a> <a>Гайды</a> <a>Таблицы лидеров</a> <a>Приложение-компаньон</a> <a>Профили</a>",
  "common.notifications_0": "<span>Уведомления</span><b>0</b>",
+ "common.notifications_none": "<span>Уведомления</span><b></b>",
  "common.aniilogs_an_unofficial_independent_community_project": "<a>AniiLogs <span>✦</span></a> <span>Неофициальный независимый проект сообщества. Не связан с Aniimo или ее разработчиками.</span> <span><a>Конфиденциальность</a><a>GitHub</a></span>",
  "common.main_navigation": "Основная навигация",
  "common.display_language_english": "Язык интерфейса: английский",

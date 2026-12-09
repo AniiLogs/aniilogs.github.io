@@ -333,6 +333,7 @@
  "common.an_unofficial_independent_community_project_not": "Ein inoffizielles, unabhängiges Community-Projekt. Nicht mit Aniimo oder seinen Entwicklern verbunden.",
  "common.map_aniilog_item_log_checklists_team": "<a>Karte</a> <a>Aniilog</a> <a>Gegenstandslog</a> <a>Checkliste</a> <a>Teamplaner</a> <a>Guides</a> <a>Bestenlisten</a> <a>Companion-App</a> <a>Profile</a>",
  "common.notifications_0": "<span>Benachrichtigungen</span><b>0</b>",
+ "common.notifications_none": "<span>Benachrichtigungen</span><b></b>",
  "common.aniilogs_an_unofficial_independent_community_project": "<a>AniiLogs <span>✦</span></a> <span>Ein inoffizielles, unabhängiges Community-Projekt. Nicht mit Aniimo oder seinen Entwicklern verbunden.</span> <span><a>Datenschutz</a><a>GitHub</a></span>",
  "common.main_navigation": "Hauptnavigation",
  "common.display_language_english": "Anzeigesprache: Deutsch",

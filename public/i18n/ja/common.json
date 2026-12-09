@@ -333,6 +333,7 @@
  "common.an_unofficial_independent_community_project_not": "非公式の独立したコミュニティプロジェクトです。Aniimoおよびその開発元とは関係ありません。",
  "common.map_aniilog_item_log_checklists_team": "<a>マップ</a> <a>アニモノート</a> <a>アイテムログ</a> <a>チェックリスト</a> <a>チームビルダー</a> <a>ガイド</a> <a>リーダーボード</a> <a>コンパニオンアプリ</a> <a>プロフィール</a>",
  "common.notifications_0": "<span>お知らせ</span><b>0</b>",
+ "common.notifications_none": "<span>お知らせ</span><b></b>",
  "common.aniilogs_an_unofficial_independent_community_project": "<a>AniiLogs <span>✦</span></a> <span>非公式の独立したコミュニティプロジェクトです。Aniimoおよびその開発元とは関係ありません。</span> <span><a>プライバシー</a><a>GitHub</a></span>",
  "common.main_navigation": "メインナビゲーション",
  "common.display_language_english": "表示言語：日本語",

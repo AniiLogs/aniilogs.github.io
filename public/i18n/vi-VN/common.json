@@ -333,6 +333,7 @@
  "common.an_unofficial_independent_community_project_not": "Dự án cộng đồng không chính thức, độc lập. Không liên kết với Aniimo hay nhà phát triển của trò chơi.",
  "common.map_aniilog_item_log_checklists_team": "<a>Bản đồ</a> <a>Toàn Thư Aniimo</a> <a>Nhật ký vật phẩm</a> <a>Danh sách kiểm tra</a> <a>Xây dựng đội</a> <a>Hướng dẫn</a> <a>Bảng xếp hạng</a> <a>Ứng dụng đồng hành</a> <a>Hồ sơ</a>",
  "common.notifications_0": "<span>Thông báo</span><b>0</b>",
+ "common.notifications_none": "<span>Thông báo</span><b></b>",
  "common.aniilogs_an_unofficial_independent_community_project": "<a>AniiLogs <span>✦</span></a> <span>Dự án cộng đồng không chính thức, độc lập. Không liên kết với Aniimo hay nhà phát triển của trò chơi.</span> <span><a>Quyền riêng tư</a><a>GitHub</a></span>",
  "common.main_navigation": "Điều hướng chính",
  "common.display_language_english": "Ngôn ngữ hiển thị: Tiếng Việt",
