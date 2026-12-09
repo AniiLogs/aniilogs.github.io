@@ -148,13 +148,14 @@ test("the formula guide's public copy is served to anyone; its code and other gu
   const objects = new Map([
     ["releases/3535596/guides/formulas.json", '{"id":"formulas"}'],
     ["releases/3535596/guides/skill-formulas.json", '{"groups":[]}'],
+    ["releases/3535596/guides/verification.json", '{"checks":[]}'],
     ["releases/3535596/guides/skill-code-support.json", '{"s":[]}'],
     ["releases/3535596/dev/guides/skill-code-support.json", '{"s":[]}'],
     ["releases/3535596/guides/i18n/de-DE/guide-text.json", '{"locale":"de-DE","text":{}}'],
     ["releases/3535596/guides/i18n/ja/guide-text.json", '{"locale":"ja","text":{}}'],
   ]);
   env.CONTENT.get = async (key) => { reads.push(key); return objects.has(key) ? { body: objects.get(key) } : null; };
-  for (const name of ["formulas", "skill-formulas", "i18n/de-DE/guide-text", "i18n/ja/guide-text"]) {
+  for (const name of ["formulas", "skill-formulas", "verification", "i18n/de-DE/guide-text", "i18n/ja/guide-text"]) {
     const response = await worker.fetch(request(`/api/content/releases/3535596/guides/${name}.json`), env);
     assert.equal(response.status, 200, name);
   }
