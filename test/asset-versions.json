@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.2-update-pages",
-    "sha256": "e5b22a0c0b3c6f9b7db0f6160a33fecaf4ab3953e44cf6160ad6607ab9eebf1b"
+    "tag": "0.7.3-guide-languages",
+    "sha256": "173eba581f951ad71ea298656ca359f0f322397b6549d26183cf6a6d2090549c"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.4-unreleased-amber",
