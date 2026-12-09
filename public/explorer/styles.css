@@ -15955,3 +15955,19 @@ body.aniilog-model-mode .catalog-mobile-sticky-aniilog .afp-forms {
     display: none;
   }
 }
+
+/* Between phone and wide screens the menu used to run under the language, settings and sign-in buttons (about 1024 px,
+   longer languages): the side columns keep their size, the menu gets the rest, a little tighter and without the brand's
+   name, and scrolls sideways (wheel or Tab) if a language still doesn't fit. */
+@media (min-width: 821px) {
+  .app-topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .app-topbar nav { justify-content: safe center; overflow-x: auto; scrollbar-width: none; }
+  .app-topbar-actions { flex: none; }
+}
+@media (min-width: 821px) and (max-width: 1279px) {
+  .app-topbar { gap: 10px; }
+  .app-topbar nav { gap: 2px; }
+  .app-topbar nav a { padding-inline: 7px; }
+  .app-topbar-actions { gap: 6px; }
+  .app-topbar-brand-name { display: none; }
+}

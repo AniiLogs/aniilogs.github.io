@@ -44,8 +44,8 @@
     "sha256": "b60ff60eed5ec48fba8e9bf2ee1be27fd71e24ff6e55d51fb5a45a7bcabe9818"
   },
   "explorer/app.js": {
-    "tag": "0.20.68-beta-items-languages",
-    "sha256": "0544a260bf3dbf52f46f7cde667dac2a493d7e22c4781620167715f0f3962bcf"
+    "tag": "0.20.69-area-names",
+    "sha256": "0b1409a17b527cb930a508e0974e326bdcbf07dfe7da1b987fb791dfd3ee0b32"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.2-guide-phrases",
-    "sha256": "0c030444e5c8c17c70ba4062dd3e20f72738441d481b6b0db70181bad582bec5"
+    "tag": "0.7.2-update-pages",
+    "sha256": "e5b22a0c0b3c6f9b7db0f6160a33fecaf4ab3953e44cf6160ad6607ab9eebf1b"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.4-unreleased-amber",
@@ -92,8 +92,8 @@
     "sha256": "fdb168a54e70988f42f6c658c8b84c203bbf854aa5cf50d0b3c035b2c42fcfbe"
   },
   "explorer/styles.css": {
-    "tag": "0.21.47-beta-items",
-    "sha256": "3f44a7e29251facabcbf14ecc0e3e148fe8a2684c1bd995a349bff2a2a424952"
+    "tag": "0.21.48-topbar-fits",
+    "sha256": "47b209255a542a25049aadf5e0ea402efbecd8227584618bbbd3dafbb81d9d49"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.17-support-tags-languages",
@@ -200,8 +200,8 @@
     "sha256": "d952043601fcbf827fad0cf31e92c0b5be39e45c33afbf223e99775a04bc2004"
   },
   "site-chrome.css": {
-    "tag": "0.1.6-site-menu",
-    "sha256": "9ffd7487fbc21a3b2c6176ff05aeb7f26d184dd18a73b9cb0d9c91643062549e"
+    "tag": "0.1.7-topbar-fits",
+    "sha256": "6199ea38472b5760c6f89827303719441dcca9dcc0aaa8a9318aed9e6adabd5c"
   },
   "site-chrome.js": {
     "tag": "0.1.1-more-tab",

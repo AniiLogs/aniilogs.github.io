@@ -333,6 +333,7 @@
  "common.an_unofficial_independent_community_project_not": "비공식 독립 커뮤니티 프로젝트입니다. Aniimo 및 개발사와 관련이 없습니다.",
  "common.map_aniilog_item_log_checklists_team": "<a>지도</a> <a>연구 수첩</a> <a>아이템 도감</a> <a>체크리스트</a> <a>팀 빌더</a> <a>가이드</a> <a>리더보드</a> <a>컴패니언 앱</a> <a>프로필</a>",
  "common.notifications_0": "<span>알림</span><b>0</b>",
+ "common.notifications_none": "<span>알림</span><b></b>",
  "common.aniilogs_an_unofficial_independent_community_project": "<a>AniiLogs <span>✦</span></a> <span>비공식 독립 커뮤니티 프로젝트입니다. Aniimo 및 개발사와 관련이 없습니다.</span> <span><a>개인정보</a><a>GitHub</a></span>",
  "common.main_navigation": "주 메뉴",
  "common.display_language_english": "표시 언어: 영어",
