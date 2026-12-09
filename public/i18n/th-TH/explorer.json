@@ -1904,5 +1904,8 @@
  "explorer.expand_name_forms": "ขยายร่างของ {name}",
  "explorer.collapse_name_forms": "พับเก็บร่างของ {name}",
  "explorer.field_boss_rewards": "รางวัลบอสภาคสนาม",
- "explorer.reach_level_level": "ไปถึงเลเวล {level}"
+ "explorer.reach_level_level": "ไปถึงเลเวล {level}",
+ "explorer.current_regions": "ภูมิภาคปัจจุบัน",
+ "explorer.evolution_material": "วัตถุดิบสําหรับวิวัฒนาการ",
+ "explorer.rarity_prismatic": "สีรุ้ง"
 }

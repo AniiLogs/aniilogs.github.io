@@ -1904,5 +1904,8 @@
  "explorer.expand_name_forms": "Expandir formas de {name}",
  "explorer.collapse_name_forms": "Cerrar formas de {name}",
  "explorer.field_boss_rewards": "Recompensas de jefes de campo",
- "explorer.reach_level_level": "Alcanza el nivel {level}."
+ "explorer.reach_level_level": "Alcanza el nivel {level}.",
+ "explorer.current_regions": "Regiones actuales",
+ "explorer.evolution_material": "Material de evolución",
+ "explorer.rarity_prismatic": "Prismático"
 }

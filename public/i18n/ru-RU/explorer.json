@@ -1904,5 +1904,8 @@
  "explorer.expand_name_forms": "Развернуть: формы {name}",
  "explorer.collapse_name_forms": "Свернуть: формы {name}",
  "explorer.field_boss_rewards": "Награды полевых боссов",
- "explorer.reach_level_level": "Достигните уровня {level}."
+ "explorer.reach_level_level": "Достигните уровня {level}.",
+ "explorer.current_regions": "Текущие регионы",
+ "explorer.evolution_material": "Материал эволюции",
+ "explorer.rarity_prismatic": "Призматический"
 }

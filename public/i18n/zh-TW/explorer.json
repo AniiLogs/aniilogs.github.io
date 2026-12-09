@@ -1904,5 +1904,8 @@
  "explorer.expand_name_forms": "展開{name}的形態",
  "explorer.collapse_name_forms": "收起{name}的形態",
  "explorer.field_boss_rewards": "野外 BOSS 獎勵",
- "explorer.reach_level_level": "達到{level}級。"
+ "explorer.reach_level_level": "達到{level}級。",
+ "explorer.current_regions": "目前地區",
+ "explorer.evolution_material": "進化材料",
+ "explorer.rarity_prismatic": "琉璃"
 }

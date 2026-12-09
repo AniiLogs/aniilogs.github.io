@@ -1904,5 +1904,8 @@
  "explorer.expand_name_forms": "Perluas wujud {name}",
  "explorer.collapse_name_forms": "Ciutkan wujud {name}",
  "explorer.field_boss_rewards": "Hadiah Bos Lapangan",
- "explorer.reach_level_level": "Capai level {level}."
+ "explorer.reach_level_level": "Capai level {level}.",
+ "explorer.current_regions": "Wilayah saat ini",
+ "explorer.evolution_material": "Bahan Evolusi",
+ "explorer.rarity_prismatic": "Prismatik"
 }

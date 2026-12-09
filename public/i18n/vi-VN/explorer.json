@@ -1904,5 +1904,8 @@
  "explorer.expand_name_forms": "Mở rộng dạng của {name}",
  "explorer.collapse_name_forms": "Thu gọn dạng của {name}",
  "explorer.field_boss_rewards": "Phần thưởng Boss dã ngoại",
- "explorer.reach_level_level": "Đạt cấp {level}."
+ "explorer.reach_level_level": "Đạt cấp {level}.",
+ "explorer.current_regions": "Khu vực hiện tại",
+ "explorer.evolution_material": "Nguyên Liệu Tiến Hóa",
+ "explorer.rarity_prismatic": "Thần Diệu"
 }

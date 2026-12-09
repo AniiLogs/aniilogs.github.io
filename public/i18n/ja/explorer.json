@@ -1904,5 +1904,8 @@
  "explorer.expand_name_forms": "{name}のフォームを展開",
  "explorer.collapse_name_forms": "{name}のフォームを折りたたむ",
  "explorer.field_boss_rewards": "フィールドBOSSの報酬",
- "explorer.reach_level_level": "レベル{level}に到達する。"
+ "explorer.reach_level_level": "レベル{level}に到達する。",
+ "explorer.current_regions": "現在の地域",
+ "explorer.evolution_material": "進化素材",
+ "explorer.rarity_prismatic": "レインボーレア"
 }

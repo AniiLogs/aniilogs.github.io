@@ -1904,5 +1904,8 @@
  "explorer.expand_name_forms": "{name} 폼 펼치기",
  "explorer.collapse_name_forms": "{name} 폼 접기",
  "explorer.field_boss_rewards": "필드 보스 보상",
- "explorer.reach_level_level": "레벨 {level} 달성."
+ "explorer.reach_level_level": "레벨 {level} 달성.",
+ "explorer.current_regions": "현재 지역",
+ "explorer.evolution_material": "진화 재료",
+ "explorer.rarity_prismatic": "프리즘"
 }

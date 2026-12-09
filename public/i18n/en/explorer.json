@@ -1904,5 +1904,8 @@
  "explorer.expand_name_forms": "Expand {name} forms",
  "explorer.collapse_name_forms": "Collapse {name} forms",
  "explorer.field_boss_rewards": "Field Boss Rewards",
- "explorer.reach_level_level": "Reach level {level}."
+ "explorer.reach_level_level": "Reach level {level}.",
+ "explorer.current_regions": "Current regions",
+ "explorer.evolution_material": "Evolution Material",
+ "explorer.rarity_prismatic": "Prismatic"
 }

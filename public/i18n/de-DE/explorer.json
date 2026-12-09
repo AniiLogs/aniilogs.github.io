@@ -1904,5 +1904,8 @@
  "explorer.expand_name_forms": "Formen von {name} ausklappen",
  "explorer.collapse_name_forms": "Formen von {name} einklappen",
  "explorer.field_boss_rewards": "Feldboss-Belohnungen",
- "explorer.reach_level_level": "Erreiche Level {level}."
+ "explorer.reach_level_level": "Erreiche Level {level}.",
+ "explorer.current_regions": "Aktuelle Regionen",
+ "explorer.evolution_material": "Evolutionsmaterial",
+ "explorer.rarity_prismatic": "Prismatisch"
 }
