@@ -40,8 +40,8 @@
     "sha256": "1c6ee2469992e70bfdd60e42093f1eadc012386964ca54ef33e472a8c6175fae"
   },
   "explorer/app-config.js": {
-    "tag": "20261208-build4047363-r100",
-    "sha256": "f282d933726d1eb72edc5e4f38051689b5ab43fe9919864d65e00d4a57d1dea8"
+    "tag": "20261208-build4047363-r101",
+    "sha256": "b60ff60eed5ec48fba8e9bf2ee1be27fd71e24ff6e55d51fb5a45a7bcabe9818"
   },
   "explorer/app.js": {
     "tag": "0.20.68-beta-items-languages",
