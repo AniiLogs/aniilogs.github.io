@@ -961,7 +961,7 @@ function corsResponse(request, env, response) {
     const headers = new Headers(response.headers);
     headers.set("access-control-allow-origin", "*");
     headers.set("access-control-allow-headers", "authorization, content-type");
-    headers.set("access-control-allow-methods", "GET, POST, DELETE, OPTIONS");
+    headers.set("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
     headers.set("access-control-max-age", "600");
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
@@ -6137,11 +6137,22 @@ async function saveCharacterPresence(request, env) {
 }
 
 // Settings the website and the aLogs app share, kept with the account so changing one changes both: "Show my online
-// status" (also in Edit profile) and the theme (a preset id, or "custom" with its colours). Signed in either way: the
-// site's session or the app's desktop token. GET -> { showPresence, theme }; POST sends any of them. Turning the
+// status" (also in Edit profile), the theme (a preset id, or "custom" with its colours) and the display language (in
+// preferences_json, as the theme: no column of its own). Signed in either way: the site's session or the app's
+// desktop token. GET -> { showPresence, theme, nameShown, language }; POST (or PUT) sends any of them. Turning the
 // online status off also drops what was kept.
 const THEME_ID = /^[a-z0-9-]{1,24}$/u;
 const THEME_COLOUR = /^#[0-9a-f]{6}$/iu;
+// The display language: one of the game's 13, as public/explorer/localization.js codes them (aLogs' docs/languages.md)
+const ACCOUNT_LANGUAGES = Object.freeze(["en", "de-DE", "es-ES", "fr-FR", "id-ID", "zh-CN", "zh-TW", "ja", "ko", "pt-PT", "ru-RU", "th-TH", "vi-VN"]);
+function languageOf(prefs) {
+  try {
+    const language = JSON.parse(prefs || "{}").language;
+    return ACCOUNT_LANGUAGES.includes(language) ? language : null;
+  } catch {
+    return null;
+  }
+}
 
 export function cleanTheme(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw) || !THEME_ID.test(String(raw.id || ""))) return null;
@@ -6158,7 +6169,7 @@ export function cleanTheme(raw) {
 async function accountPreferences(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!account) return json({ error: "Authentication required." }, 401);
-  if (request.method === "POST") {
+  if (request.method === "POST" || request.method === "PUT") {
     if (!bearerToken(request) && !browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
     let body;
     try {
@@ -6170,6 +6181,9 @@ async function accountPreferences(request, env) {
     if (body.nameShown !== undefined && !NAME_CHOICES.includes(body.nameShown)) return json({ error: "nameShown must be game or discord." }, 400);
     const theme = body.theme === undefined ? undefined : cleanTheme(body.theme);
     if (theme === null) return json({ error: "theme must be { id, custom? } with #rrggbb colours." }, 400);
+    if (body.language !== undefined && !ACCOUNT_LANGUAGES.includes(body.language)) {
+      return json({ error: `language must be one of ${ACCOUNT_LANGUAGES.join(", ")}.` }, 400);
+    }
     const now = Math.floor(Date.now() / 1000);
     if (typeof body.showPresence === "boolean") {
       await env.DB.prepare("UPDATE profiles SET show_presence = ?, updated_at = ? WHERE discord_id = ?")
@@ -6183,12 +6197,16 @@ async function accountPreferences(request, env) {
         .bind(JSON.stringify(theme), now, account.discordId).run();
     }
     if (body.nameShown !== undefined) await saveNameShown(env, account.discordId, body.nameShown);
+    if (body.language !== undefined) {
+      await env.DB.prepare("UPDATE profiles SET preferences_json = json_set(COALESCE(preferences_json, '{}'), '$.language', ?), updated_at = ? WHERE discord_id = ?")
+        .bind(body.language, now, account.discordId).run();
+    }
   }
   const row = await env.DB.prepare("SELECT show_presence AS showPresence, preferences_json AS prefs FROM profiles WHERE discord_id = ?")
     .bind(account.discordId).first();
   let theme = null;
   try { theme = cleanTheme(JSON.parse(row?.prefs || "{}").theme); } catch { theme = null; }
-  return json({ showPresence: Number(row?.showPresence ?? 1) === 1, theme, nameShown: nameShownOf(row?.prefs) });
+  return json({ showPresence: Number(row?.showPresence ?? 1) === 1, theme, nameShown: nameShownOf(row?.prefs), language: languageOf(row?.prefs) });
 }
 
 // The profile's presence: "online" if any of its characters is, else "afk", else "offline" (the game or aLogs isn't
@@ -9731,7 +9749,7 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/characters/disputes" && request.method === "POST") return disputeCharacter(request, env);
   if (url.pathname === "/api/leaderboard/characters/stats" && request.method === "POST") return saveCharacterStats(request, env);
   if (url.pathname === "/api/leaderboard/characters/presence" && request.method === "POST") return saveCharacterPresence(request, env);
-  if (url.pathname === "/api/account/preferences" && (request.method === "GET" || request.method === "POST")) return accountPreferences(request, env);
+  if (url.pathname === "/api/account/preferences" && ["GET", "POST", "PUT"].includes(request.method)) return accountPreferences(request, env);
   if (url.pathname === "/api/admin/character-disputes" && request.method === "GET") return listCharacterDisputes(request, env);
   const transferMatch = url.pathname.match(/^\/api\/admin\/character-disputes\/(\d{1,12})\/transfer$/u);
   if (transferMatch && request.method === "GET") return transferPreview(request, env, transferMatch[1]);

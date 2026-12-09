@@ -197,7 +197,7 @@ test("the site and the app share Show my online status and the theme, through th
     ? await app(env, token, "/api/account/preferences", body)
     : await worker.fetch(new Request("https://api.aniilogs.example/api/account/preferences", {
       headers: { authorization: `Bearer ${token}`, origin: "http://tauri.localhost" } }), env)).json());
-  assert.deepEqual(await prefs(), { showPresence: true, theme: null, nameShown: "game" });   // defaults
+  assert.deepEqual(await prefs(), { showPresence: true, theme: null, nameShown: "game", language: null });   // defaults
   sqlite.prepare("UPDATE game_characters SET verified_at = 1, presence_state = 'online', presence_at = ? WHERE game_uid = ?")
     .run(Math.floor(Date.now() / 1000), "302000105986");
   assert.equal((await prefs({ showPresence: false })).showPresence, false);        // from the app
@@ -218,6 +218,29 @@ test("the site and the app share Show my online status and the theme, through th
   assert.equal((await app(env, token, "/api/account/preferences", { showPresence: "no" })).status, 400);
   const response = await app(env, token, "/api/account/preferences", { theme: { id: "meadow" } });
   assert.equal(response.headers.get("access-control-allow-origin"), "*");          // the app's own origin may call it
+});
+
+test("the display language follows the account: set on the site, read and changed by the app", async () => {
+  const { env } = await setup();
+  const token = await appToken(env, SESSIONS.owner);
+  const fromApp = async () => (await worker.fetch(new Request("https://api.aniilogs.example/api/account/preferences", {
+    headers: { authorization: `Bearer ${token}`, origin: "http://tauri.localhost" } }), env)).json();
+  assert.equal((await fromApp()).language, null);                                  // nothing picked yet
+  const picked = await site(env, "/api/account/preferences", { session: SESSIONS.owner, method: "POST", body: { language: "de-DE" } });
+  assert.equal(picked.status, 200);
+  assert.equal((await fromApp()).language, "de-DE");                               // the app sees the site's choice
+  assert.equal((await (await app(env, token, "/api/account/preferences", { language: "ja" })).json()).language, "ja");
+  const onSite = await (await site(env, "/api/account/preferences", { session: SESSIONS.owner })).json();
+  assert.equal(onSite.language, "ja");                                             // and the site the app's
+  assert.equal(onSite.nameShown, "game");                                          // the language left the rest alone
+  for (const language of ["de", "xx-XX", "", 3, null]) {
+    assert.equal((await app(env, token, "/api/account/preferences", { language })).status, 400, String(language));
+  }
+  assert.equal((await fromApp()).language, "ja");
+  const put = await worker.fetch(new Request("https://api.aniilogs.example/api/account/preferences", {
+    method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "application/json", origin: "http://tauri.localhost" },
+    body: JSON.stringify({ language: "ko" }) }), env);
+  assert.equal((await put.json()).language, "ko");                                 // PUT does the same as POST
 });
 
 test("the Profiles page's directory: public profiles only by name, private players online only counted", async () => {

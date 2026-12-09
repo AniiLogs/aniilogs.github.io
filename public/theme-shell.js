@@ -16,6 +16,23 @@
   } catch {
     // no session storage: only the first page knows it is embedded
   }
+  // The app's language (&lang=, aLogs' docs/languages.md): the site in the app shows itself in it. Written where the
+  // site keeps its language (the explorer preferences) before localization.js reads it; the app's own view only.
+  const LANGUAGES = ["en", "de-DE", "es-ES", "fr-FR", "id-ID", "zh-CN", "zh-TW", "ja", "ko", "pt-PT", "ru-RU", "th-TH", "vi-VN"];
+  const LANGUAGE_KEY = "aniilogs:explorer:preferences:v1";
+  const storedLanguage = () => {
+    try { return JSON.parse(window.localStorage.getItem(LANGUAGE_KEY) || "{}").language || null; } catch { return null; }
+  };
+  const storeLanguage = (language) => {
+    try {
+      const preferences = JSON.parse(window.localStorage.getItem(LANGUAGE_KEY) || "{}");
+      window.localStorage.setItem(LANGUAGE_KEY, JSON.stringify({ ...preferences, language }));
+    } catch {
+      // no storage: the page stays in its language
+    }
+  };
+  const embedLanguage = pageParams.get("lang");
+  if (embedded && LANGUAGES.includes(embedLanguage) && storedLanguage() !== embedLanguage) storeLanguage(embedLanguage);
   if (embedded) {
     document.documentElement.dataset.embed = "app";
     // "Open in browser": the page as it is now, without the app's own parameters (the app opens target="_blank"
@@ -282,7 +299,8 @@
     try {
       const response = await fetch(`${account.base}/account/preferences`, { headers: account.headers });
       if (!response.ok) return;
-      const { theme } = await response.json();
+      const { theme, language } = await response.json();
+      syncLanguage(language);
       const current = readPreferences();
       if (!theme) { share(String(current.theme || "default"), current.customTheme); return; }   // first time: this one
       if (theme.id !== "custom" && !Object.hasOwn(PRESETS, theme.id)) return;
@@ -292,6 +310,36 @@
     } catch {
       // offline: this browser's theme stays
     }
+  }
+
+  // Signed in, the display language follows the account too, shared with the aLogs app (aLogs' docs/languages.md):
+  // a language picked here is sent (localization.js says so with "aniilogs:languagechange"), and a page that opens
+  // takes the account's, reloading once into it. Nothing on the account yet: this browser's pick, if it made one.
+  function shareLanguage(language) {
+    const account = accountApi();
+    if (!account || embedded || !LANGUAGES.includes(language)) return;
+    // keepalive: the page reloads into the new language right after
+    fetch(`${account.base}/account/preferences`, {
+      method: "POST", keepalive: true, headers: { ...account.headers, "content-type": "application/json" }, body: JSON.stringify({ language }),
+    }).catch(() => { /* offline: shared the next time it changes */ });
+  }
+  window.addEventListener("aniilogs:languagechange", (event) => shareLanguage(event.detail?.locale));
+  function syncLanguage(language) {
+    const mine = storedLanguage();
+    if (!LANGUAGES.includes(language)) {
+      if (LANGUAGES.includes(mine)) shareLanguage(mine);
+      return;
+    }
+    if (language === mine) return;
+    storeLanguage(language);
+    try {
+      // one reload per language, so a storage that won't keep it can't loop
+      if (window.sessionStorage.getItem("aniilogs:language-reload") === language) return;
+      window.sessionStorage.setItem("aniilogs:language-reload", language);
+    } catch {
+      return;
+    }
+    window.location.reload();
   }
 
   function bindShell() {
