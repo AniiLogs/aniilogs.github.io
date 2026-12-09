@@ -7,6 +7,7 @@ import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints 
 import { supportShares } from "./support-share.js";
 import { EXCLUDED_FIGHTS } from "./interlink-excluded-fights.js";
 import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
+import { withMessageCode } from "./messages.js";
 // A stored Interlink buff's name: the current name of the id the app matched, else the name it sent
 function interlinkBuffName(buff) {
   const id = buff?.id === undefined || buff?.id === null ? "" : String(buff.id);
@@ -318,11 +319,13 @@ function reusedBriefly(response, url) {
   return response;
 }
 
+// An error ({ error: "English" }) goes out with its stable code (src/messages.js), so the site and the app can show it in
+// the reader's language; the English stays for older clients.
 function json(body, status = 200, headers = {}) {
   const responseHeaders = securityHeaders(new Headers(headers));
   responseHeaders.set("content-type", "application/json; charset=utf-8");
   responseHeaders.set("cache-control", "no-store");
-  return new Response(JSON.stringify(body), { status, headers: responseHeaders });
+  return new Response(JSON.stringify(withMessageCode(body)), { status, headers: responseHeaders });
 }
 
 function redirect(location, cookies = []) {

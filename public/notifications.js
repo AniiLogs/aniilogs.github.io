@@ -44,12 +44,13 @@
   function age(ms) {
     const seconds = Math.max(0, (Date.now() - ms) / 1000);
     if (seconds < 60) return "just now";
-    const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"} ago`;
-    if (seconds < 3600) return plural(Math.floor(seconds / 60), "minute");
-    if (seconds < 86400) return plural(Math.floor(seconds / 3600), "hour");
-    if (seconds < 2 * 86400) return "Yesterday";
-    if (seconds < 7 * 86400) return `${Math.floor(seconds / 86400)} days ago`;
-    return new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    // in the site's language (localization.js): "12 minutes ago", "yesterday", "3 days ago" the language's way
+    const relative = new Intl.RelativeTimeFormat(window.AniipediaI18n?.intlLocale, { numeric: "auto" });
+    const ago = (n, unit) => { const text = relative.format(-n, unit); return text.charAt(0).toLocaleUpperCase() + text.slice(1); };
+    if (seconds < 3600) return ago(Math.floor(seconds / 60), "minute");
+    if (seconds < 86400) return ago(Math.floor(seconds / 3600), "hour");
+    if (seconds < 7 * 86400) return ago(Math.floor(seconds / 86400), "day");
+    return new Date(ms).toLocaleDateString(window.AniipediaI18n?.intlLocale, { year: "numeric", month: "short", day: "numeric" });
   }
   const runLink = (runId) => `/leaderboard/?run=${encodeURIComponent(runId)}&tab=comments`;
 

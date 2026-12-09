@@ -79,7 +79,7 @@
 
   // The end of an event guide as the visitor's local month and day.
   function endDate(guide) {
-    return new Date(guide.ends).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return new Date(guide.ends).toLocaleDateString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric" });
   }
 
   function group(heading, line, cards) {

@@ -13,7 +13,7 @@ test("every page with the account menu loads notifications.js and its styles onc
   for (const page of PAGES) {
     const html = read(page);
     assert.match(html, /data-account-menu/u, page);
-    assert.equal(html.match(/<script [^>]*src="\/notifications\.js\?v=0\.1\.0"/gu)?.length, 1, page);
+    assert.equal(html.match(/<script [^>]*src="\/notifications\.js\?v=0\.1\.0-languages"/gu)?.length, 1, page);
     assert.equal(html.match(/href="\/notifications\.css\?v=0\.1\.0"/gu)?.length, 1, page);
   }
   // the pages with the run viewer load its Comments tab and the site's loader
@@ -33,7 +33,7 @@ test("comments and notification text are set as text, never as HTML; loading use
     assert.match(source, /AlogsLoader\?\.create\(/u, file);
   }
   const comments = read("comments.js");
-  assert.match(comments, /el\("p", \{ class: "cm-text", text: comment\.text \}\)/u);
+  assert.match(comments, /el\("p", \{ class: "cm-text", "data-i18n-skip": "", text: comment\.text \}\)/u);
   assert.match(comments, /"Sign in to comment"/u);
   assert.match(read("comments.css"), /\.cm-text \{[^}]*white-space: pre-wrap/u);
 });
@@ -58,7 +58,7 @@ test("a run link opens the viewer on the tab it names; the Comments tab can be p
 test("run checks for staff: on every page with the account menu, text only, the aLogs loader, the server decides who sees it", () => {
   for (const page of PAGES) {
     const html = read(page);
-    assert.equal(html.match(/<script [^>]*src="\/run-checks\.js\?v=0\.1\.0"/gu)?.length, 1, page);
+    assert.equal(html.match(/<script [^>]*src="\/run-checks\.js\?v=0\.1\.0-languages"/gu)?.length, 1, page);
     assert.equal(html.match(/href="\/run-checks\.css\?v=0\.1\.0"/gu)?.length, 1, page);
   }
   const source = read("run-checks.js");

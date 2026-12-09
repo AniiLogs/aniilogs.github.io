@@ -32,7 +32,7 @@
     for (const child of children.flat()) if (child !== null && child !== undefined && child !== false) node.append(child);
     return node;
   }
-  const number = (value) => (value === null || value === undefined ? "—" : Number(value).toLocaleString("en-US"));
+  const number = (value) => (value === null || value === undefined ? "—" : Number(value).toLocaleString(window.AniipediaI18n?.intlLocale));
   const clock = (seconds) => (seconds == null ? null : `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`);
   function age(seconds) {
     const ago = Math.max(0, Date.now() / 1000 - seconds);
@@ -40,7 +40,7 @@
     if (ago < 86400) return `${Math.floor(ago / 3600)} h ago`;
     if (ago < 2 * 86400) return "yesterday";
     if (ago < 7 * 86400) return `${Math.floor(ago / 86400)} days ago`;
-    return new Date(seconds * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    return new Date(seconds * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { year: "numeric", month: "short", day: "numeric" });
   }
 
   // ---------------------------------------------------------------- the menu entry and its number

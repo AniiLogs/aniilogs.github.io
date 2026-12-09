@@ -187,7 +187,7 @@
     text(ctx, "LEVEL", left + 20, 502, { size: 13, weight: 700, color: COLORS.muted });
     text(ctx, String(spec.level ?? "–"), left + 20, 552, { size: 44, weight: 700 });
     text(ctx, "CP", left + 150, 502, { size: 13, weight: 700, color: COLORS.muted });
-    text(ctx, Number.isFinite(spec.cp) ? spec.cp.toLocaleString("en-US") : "–", left + 150, 552, { size: 44, weight: 700, color: COLORS.gold });
+    text(ctx, Number.isFinite(spec.cp) ? spec.cp.toLocaleString(window.AniipediaI18n?.intlLocale) : "–", left + 150, 552, { size: 44, weight: 700, color: COLORS.gold });
     const tags = [spec.personality ? `Personality ${spec.personality}` : "", spec.perfect ? "Perfect" : ""].filter(Boolean).join(" · ");
     if (tags) text(ctx, tags, left + 20, 576, { size: 15, color: COLORS.muted, max: 340 });
 
@@ -201,7 +201,7 @@
       const y = 70 + Math.floor(index / 3) * 86;
       panel(ctx, x, y, cellW, 76);
       text(ctx, row.stat, x + 16, y + 26, { size: 14, weight: 700, color: COLORS.muted });
-      text(ctx, row.value === null || row.value === undefined ? "–" : Number(row.value).toLocaleString("en-US"), x + 16, y + 62, { size: 30, weight: 700 });
+      text(ctx, row.value === null || row.value === undefined ? "–" : Number(row.value).toLocaleString(window.AniipediaI18n?.intlLocale), x + 16, y + 62, { size: 30, weight: 700 });
       if (row.potential) text(ctx, `Potential ${row.potential}`, x + cellW - 14, y + 26, { size: 13, color: COLORS.accent, align: "right" });
     });
 

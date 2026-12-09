@@ -785,7 +785,7 @@
     const result = scalingStats && window.AniilogsDamage?.scalingNote?.(note, scalingStats);
     if (!result) return "";
     const shown = result.value.toFixed(Math.max(result.decimals, result.percent ? 1 : 2));
-    return ` At this build's ${Math.round(result.statValue).toLocaleString("en-US")} ${result.stat}: ${shown}${result.percent ? "%" : ""}.`;
+    return ` At this build's ${Math.round(result.statValue).toLocaleString(window.AniipediaI18n?.intlLocale)} ${result.stat}: ${shown}${result.percent ? "%" : ""}.`;
   }
 
   function renderBuffLine(link, fallbackName = "Unnamed effect") {
@@ -809,7 +809,7 @@
         const scaled = attribute.scaling && scalingStats && window.AniilogsDamage?.scaledValue
           ? window.AniilogsDamage.scaledValue(attribute.scaling, scalingStats, attribute.scaling.bases?.length || 1) : null;
         const atStat = Number.isFinite(scaled)
-          ? `${formatValues(attribute.key, [scaled])} at this build's ${Math.round(scalingStats[attribute.scaling.stat]).toLocaleString("en-US")} ${attribute.scaling.stat}` : "";
+          ? `${formatValues(attribute.key, [scaled])} at this build's ${Math.round(scalingStats[attribute.scaling.stat]).toLocaleString(window.AniipediaI18n?.intlLocale)} ${attribute.scaling.stat}` : "";
         const value = [formatValues(attribute.key, attribute.values), atStat, attribute.formula].filter(Boolean).join(" · ");
         // A row that only applies in a state ("While holding 3 Movements") says so beside its label.
         const dd = el("dd", "", `${value}${attribute.per_stack ? " per stack" : ""}`);
@@ -2148,16 +2148,16 @@
       const line = el("tr");
       const total = totals.total[stat];
       const base = totals.base[stat];
-      const bonus = el("td", "team-card-total", total === null ? "–" : total.toLocaleString());
+      const bonus = el("td", "team-card-total", total === null ? "–" : total.toLocaleString(window.AniipediaI18n?.intlLocale));
       const sources = totals.bonus?.[stat]?.sources || [];
       if (sources.length) bonus.title = sources.map((row) => `${row.source}: ${row.key} ${row.value}`).join("\n");
-      line.append(el("th", "", stat), el("td", "", String(species[stat] ?? "–")), el("td", "", base === null ? "–" : base.toLocaleString()), bonus);
+      line.append(el("th", "", stat), el("td", "", String(species[stat] ?? "–")), el("td", "", base === null ? "–" : base.toLocaleString(window.AniipediaI18n?.intlLocale)), bonus);
       table.tBodies[0].append(line);
     });
     box.append(table);
     if (Number.isFinite(totals.cp)) {
       const cp = el("p", "team-card-cp");
-      cp.append(el("strong", "", "CP "), totals.cp.toLocaleString());
+      cp.append(el("strong", "", "CP "), totals.cp.toLocaleString(window.AniipediaI18n?.intlLocale));
       box.append(cp);
     }
     box.append(el("p", "team-data-note", "Card total = (base + Star-Up flat stats) × (1 + potential, personality, Star-Up, held-item and Form Research percentages) + flat bonuses, as the game adds them up, rounded up. The held item counts at the level you pick (up to Rare 5, Epic 10, Legendary 15). Not included: held-item talents, which are rolled on each item."));
@@ -2209,7 +2209,7 @@
     entry.stats.filter((row) => row.label !== "Magic Attack").forEach((row) => {
       const value = grownStat(growth, row.label, Number(row.value), level, potential);
       const line = el("tr");
-      line.append(el("th", "", row.label), el("td", "", String(row.value)), el("td", "", value === null ? "–" : value.toLocaleString()));
+      line.append(el("th", "", row.label), el("td", "", String(row.value)), el("td", "", value === null ? "–" : value.toLocaleString(window.AniipediaI18n?.intlLocale)));
       table.tBodies[0].append(line);
     });
     section.append(table, el("p", "team-data-note", "Exact base stats from the game’s own formulas (formula_data.lua 3003 HP, 3004 Attack, 3007 Defense and Magic Defense, 3008 EP Regen, 3018 Break) and the potential bonus in pet_attr_convert_data. Not included: allocated attribute points, held items, personality traits and other bonuses."));
