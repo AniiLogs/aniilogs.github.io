@@ -197,7 +197,10 @@ test("the site and the app share Show my online status and the theme, through th
     ? await app(env, token, "/api/account/preferences", body)
     : await worker.fetch(new Request("https://api.aniilogs.example/api/account/preferences", {
       headers: { authorization: `Bearer ${token}`, origin: "http://tauri.localhost" } }), env)).json());
-  assert.deepEqual(await prefs(), { showPresence: true, theme: null, nameShown: "game", language: null });   // defaults
+  const defaults = await prefs();
+  assert.deepEqual({ ...defaults, visibility: undefined, publicParts: undefined },
+    { showPresence: true, theme: null, nameShown: "game", language: null, visibility: undefined, publicParts: undefined });   // defaults
+  assert.ok(["public", "private"].includes(defaults.visibility));
   sqlite.prepare("UPDATE game_characters SET verified_at = 1, presence_state = 'online', presence_at = ? WHERE game_uid = ?")
     .run(Math.floor(Date.now() / 1000), "302000105986");
   assert.equal((await prefs({ showPresence: false })).showPresence, false);        // from the app
@@ -218,6 +221,40 @@ test("the site and the app share Show my online status and the theme, through th
   assert.equal((await app(env, token, "/api/account/preferences", { showPresence: "no" })).status, 400);
   const response = await app(env, token, "/api/account/preferences", { theme: { id: "meadow" } });
   assert.equal(response.headers.get("access-control-allow-origin"), "*");          // the app's own origin may call it
+});
+
+test("the app sets who can see the profile (General Settings › Account), the same setting as Edit profile", async () => {
+  const { env } = await setup();
+  const token = await appToken(env, SESSIONS.owner);
+  const fromApp = async () => (await worker.fetch(new Request("https://api.aniilogs.example/api/account/preferences", {
+    headers: { authorization: `Bearer ${token}`, origin: "http://tauri.localhost" } }), env)).json();
+  const set = async (body) => app(env, token, "/api/account/preferences", body);
+  const onSite = async () => (await (await site(env, "/api/profile", { session: SESSIONS.owner })).json()).profile;
+
+  assert.equal((await set({ visibility: "private" })).status, 200);
+  assert.equal((await fromApp()).visibility, "private");
+  assert.equal((await onSite()).visibility, "private");                            // the site's Edit profile sees it
+  assert.equal((await onSite()).publicId, null);
+
+  const custom = await (await set({ visibility: "custom", publicParts: ["standings", "photos", "history"] })).json();
+  assert.equal(custom.visibility, "custom");
+  assert.deepEqual(custom.publicParts, ["standings", "photos"]);                  // My runs keeps its own switch
+  const site1 = await onSite();
+  assert.equal(site1.visibility, "custom");
+  assert.ok(site1.publicId);                                                       // public enough to get a link
+  assert.equal(site1.runsPublic, false);
+
+  await site(env, "/api/profile", { session: SESSIONS.owner, method: "PATCH", body: { displayName: "owner name", visibility: "public" } });
+  const back = await fromApp();
+  assert.equal(back.visibility, "public");                                         // changed on the site: the app sees it
+  assert.equal((await set({ visibility: "private" })).status, 200);
+  await set({ visibility: "public" });
+  assert.equal((await onSite()).publicId, site1.publicId);                         // the link stays the same
+  assert.equal((await fromApp()).showPresence, true);                              // the rest left alone
+
+  for (const body of [{ visibility: "hidden" }, { visibility: "custom", publicParts: "standings" }, { visibility: "custom", publicParts: ["everything"] }]) {
+    assert.equal((await set(body)).status, 400, JSON.stringify(body));
+  }
 });
 
 test("the display language follows the account: set on the site, read and changed by the app", async () => {
