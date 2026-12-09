@@ -333,6 +333,7 @@
  "common.an_unofficial_independent_community_project_not": "โปรเจกต์ชุมชนอิสระที่ไม่เป็นทางการ ไม่มีส่วนเกี่ยวข้องกับ Aniimo หรือผู้พัฒนา",
  "common.map_aniilog_item_log_checklists_team": "<a>แผนที่</a> <a>แอนีล็อก</a> <a>บันทึกไอเทม</a> <a>รายการตรวจสอบ</a> <a>จัดทีม</a> <a>ไกด์</a> <a>กระดานจัดอันดับ</a> <a>แอปคู่หู</a> <a>โปรไฟล์</a>",
  "common.notifications_0": "<span>การแจ้งเตือน</span><b>0</b>",
+ "common.notifications_none": "<span>การแจ้งเตือน</span><b></b>",
  "common.aniilogs_an_unofficial_independent_community_project": "<a>AniiLogs <span>✦</span></a> <span>โปรเจกต์ชุมชนอิสระที่ไม่เป็นทางการ ไม่มีส่วนเกี่ยวข้องกับ Aniimo หรือผู้พัฒนา</span> <span><a>ความเป็นส่วนตัว</a><a>GitHub</a></span>",
  "common.main_navigation": "การนำทางหลัก",
  "common.display_language_english": "ภาษาที่แสดง: ภาษาไทย",

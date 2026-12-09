@@ -333,6 +333,7 @@
  "common.an_unofficial_independent_community_project_not": "Proyek komunitas tidak resmi dan independen. Tidak berafiliasi dengan Aniimo atau pengembangnya.",
  "common.map_aniilog_item_log_checklists_team": "<a>Peta</a> <a>Aniilog</a> <a>Catatan item</a> <a>Daftar periksa</a> <a>Penyusun tim</a> <a>Panduan</a> <a>Papan Peringkat</a> <a>Aplikasi Pendamping</a> <a>Profil</a>",
  "common.notifications_0": "<span>Notifikasi</span><b>0</b>",
+ "common.notifications_none": "<span>Notifikasi</span><b></b>",
  "common.aniilogs_an_unofficial_independent_community_project": "<a>AniiLogs <span>✦</span></a> <span>Proyek komunitas tidak resmi dan independen. Tidak berafiliasi dengan Aniimo atau pengembangnya.</span> <span><a>Privasi</a><a>GitHub</a></span>",
  "common.main_navigation": "Navigasi utama",
  "common.display_language_english": "Bahasa tampilan: Inggris",

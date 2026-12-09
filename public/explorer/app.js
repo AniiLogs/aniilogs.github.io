@@ -4841,7 +4841,9 @@ function aniilogNumberLabel(entry, withArea = (state.aniilogArea || "all") === "
   const number = entry?.aniilog_number || DEVELOPER_AVAILABILITY[entry?.availability] || "Special";
   if (!withArea || !entry?.aniilog_number) return number;
   const area = aniilogArea(entry);
-  return area.id === "seasonal" ? `Seasonal Keepsakes ${number}` : `${area.label} ${number}`;
+  // the area's name in the site's language: "Breezy Plains #005" as a whole matches nothing in the catalogues
+  const label = area.id === "seasonal" ? "Seasonal Keepsakes" : area.label;
+  return `${window.AniipediaI18n?.translate(label) || label} ${number}`;
 }
 
 function compareAniilogEntries(left, right) {
