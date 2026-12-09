@@ -69,8 +69,36 @@
         codeFile = developerFile;
       }
     }
-    const loaded = await Promise.all(DATA_GUIDES.map(guideFile));
-    return loaded.filter((guide) => guide?.id && guide.sections?.length).map((guide) => ({ ...guide, dev: false, loaded: true }));
+    const [loaded, text] = await Promise.all([Promise.all(DATA_GUIDES.map(guideFile)), guideText()]);
+    return loaded.filter((guide) => guide?.id && guide.sections?.length).map((guide) => ({ ...localGuide(guide, text), dev: false, loaded: true }));
+  }
+
+  // The formula guide in the visitor's language (one of the game's 13): its lines come from the catalogue the guide's
+  // generator translates once, its names and skill texts from the game's own text (guides/i18n/<locale>/guide-text.json:
+  // { text: { English line: the line }, rows: { "group/id": { d, dn } } }). A line it doesn't have stays English.
+  let guideTextLoad = null;
+  function guideText() {
+    const locale = window.AniipediaI18n?.locale;
+    if (!locale || locale === "en") return Promise.resolve(null);
+    guideTextLoad ||= getJson(contentUrl(`guides/i18n/${encodeURIComponent(locale)}/guide-text.json`))
+      .then((data) => (data?.locale === locale && data.text ? data : null));
+    return guideTextLoad;
+  }
+  // A guide's text in the language; ids, the game's code and the graphs' numbers stay as they are.
+  const KEEP = new Set(["id", "ids", "code", "xs", "ys", "data", "basis", "fixed"]);
+  function localGuide(guide, text) {
+    if (!text) return guide;
+    const line = (value) => text.text[value] ?? value;
+    const walk = (value, key) => {
+      if (KEEP.has(key)) return value;
+      if (typeof value === "string") return line(value);
+      if (Array.isArray(value)) return value.map((item) => walk(item, key));
+      if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, walk(v, k)]));
+      return value;
+    };
+    const out = walk({ ...guide, parts: undefined }, "");
+    if (guide.parts) out.parts = guide.parts.map(([heading, ids]) => [line(heading), ids]);
+    return out;
   }
 
   function guideHref(id) {
@@ -150,8 +178,9 @@
     document.title = `${guide.title} · Aniimo Guides · AniiLogs`;
     body.replaceChildren(window.AniilogsGuidePage.render({ guide, aniilog }));
     body.querySelectorAll("[data-load]").forEach(async (box) => {
-      const data = await guideFile(box.dataset.load);
-      if (data?.groups) box.replaceChildren(window.AniilogsSkillList.render(data, { iconUrl: contentUrl, loadCode: codeFile && ((id) => codeFile(`skill-code-${id}`)) }));
+      // the site's own phrases in the language too (skill-list.js words some of them itself)
+      const [data, text] = await Promise.all([guideFile(box.dataset.load), guideText(), window.AniipediaI18n?.ready]);
+      if (data?.groups) box.replaceChildren(window.AniilogsSkillList.render(data, { iconUrl: contentUrl, loadCode: codeFile && ((id) => codeFile(`skill-code-${id}`)), guideText: text }));
       else box.textContent = "Couldn't load this list. Reload the page to try again.";
     });
   }

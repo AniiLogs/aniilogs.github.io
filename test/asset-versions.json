@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.2-update-pages",
-    "sha256": "e5b22a0c0b3c6f9b7db0f6160a33fecaf4ab3953e44cf6160ad6607ab9eebf1b"
+    "tag": "0.7.3-guide-languages",
+    "sha256": "173eba581f951ad71ea298656ca359f0f322397b6549d26183cf6a6d2090549c"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.4-unreleased-amber",
@@ -120,8 +120,8 @@
     "sha256": "af1c55b94af1e72210badb54e8f78b83cf7db8b4496766544c621f8e2715d7ab"
   },
   "guides/guides.js": {
-    "tag": "0.8.0-public-formulas-languages",
-    "sha256": "d4c88c6e43764fb808b894f533b8de5529983580028cbf90b7c69b49092fab4b"
+    "tag": "0.8.2-guide-phrases",
+    "sha256": "0a2f52517d4f2a6ce652be6006052c28f8efc9189f78c152e2e8436d7fac1a9b"
   },
   "guides/interlink-guide.js": {
     "tag": "0.1.4-build4047363",
@@ -136,8 +136,8 @@
     "sha256": "7249f1947428b0e788e374e2d171d008e62e5496030f91f331adc5979f8c3fa0"
   },
   "guides/skill-list.js": {
-    "tag": "0.3.9-stacking-languages",
-    "sha256": "4999dfdee48cfb3f258796550e973b7344c43a2d4fcb65a01f6c6b0f3973ede9"
+    "tag": "0.4.3-guide-phrases",
+    "sha256": "4fd9c1891f329275a14bec20122fbcaad36e8837f41b4b4a141ea02d4e4aad69"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",
