@@ -404,5 +404,9 @@
  "team.star_up_stage_2": "Star-Up {stage}",
  "team.quality_quality_2": "quality {quality}",
  "team.personality_personality": "Personality {personality}",
- "team.potential_potential": "Potential {potential}"
+ "team.potential_potential": "Potential {potential}",
+ "team.from_the_aniimo_on_your_team_their_skills": "From the Aniimo on your team: their skills, Ultimates, traits and recommended held items. Buffs go on your Aniimo; debuffs go on the opponent, where they also weaken its hits on you. Each uses its strongest listed level.",
+ "team.from_the_games_own_scripts_hp_damage": "From the game's own scripts: HP damage formula 3001 (ATK − DEF, at least 10% of ATK, × Might ÷ 10), BREAK damage formula 3023, crits and elements from the combat code. The ATK that goes in depends on the attacker's role, as the game's role-trait tooltips say: DPS uses ATK; BREAK uses formula 3512, ATK + 0.42 × (BREAK − half of ATK), with BREAK counted up to 2.2× ATK; Support, REGEN and Heal use formula 3513, 7 × level (up to Lv 60) + 0.3 × ATK, when that is more than ATK (the “when more” part is inferred from the tooltip, not read from the game). Two elements multiply (1.6 × 1.6 = 2.56×). With PvP ticked, matchups use the expected PvP values (×1.44 and ×0.69; ×2.3 and ×0.43 with two elements) and 50 points of Counter Boost and Resistance Boost from gear are left out: the game files hold a duel-only effect that does this, but no mode uses it yet, so it isn't confirmed in play. Same-element attacks get +10%. BREAK dmg is formula 3023: BREAK stat × Might ÷ 10 × the skill’s BREAK rate, and it can crit. Hits to BREAK divides the opponent’s BREAK bar by it and isn’t checked in the game yet. Toughness (a separate stagger gauge) is in each attack’s working. Physical skills hit P.DEF and magic skills M.DEF, both with the role's ATK. Stats are base stats, before personality, held items and other bonuses. EP isn't limited, and buffs, traits and skill effects beyond damage aren't included.",
+ "team.name_rarity_up_to_lv_quality_2": "{name} ({rarity}, up to Lv {quality})",
+ "team.takes_more_from_more_takes_less": "Takes more from {more}. Takes less from {less}."
 }

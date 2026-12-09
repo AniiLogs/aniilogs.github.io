@@ -458,5 +458,12 @@
  "home.items": "Objets :",
  "home.homeland": "Foyer :",
  "home.settings": "Paramètres :",
- "home.a_little_about_your_aniimo_adventure": "Quelques mots sur votre aventure dans Aniimo…"
+ "home.a_little_about_your_aniimo_adventure": "Quelques mots sur votre aventure dans Aniimo…",
+ "home.best_egg_heist_loot": "Meilleur butin de la Chasse aux œufs",
+ "home.best_egg_heist_season": "Meilleure saison de la Chasse aux œufs",
+ "home.fastest_egg_heist_extraction": "Extraction la plus rapide de la Chasse aux œufs",
+ "home.counted_player": "joueur",
+ "home.counted_players": "joueurs",
+ "home.counted_team": "équipe",
+ "home.counted_teams": "équipes"
 }

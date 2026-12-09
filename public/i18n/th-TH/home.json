@@ -458,5 +458,12 @@
  "home.items": "ไอเทม:",
  "home.homeland": "ดินแดนบ้านเกิด:",
  "home.settings": "การตั้งค่า:",
- "home.a_little_about_your_aniimo_adventure": "เล่าเรื่องการผจญภัยใน Aniimo ของคุณสักนิด…"
+ "home.a_little_about_your_aniimo_adventure": "เล่าเรื่องการผจญภัยใน Aniimo ของคุณสักนิด…",
+ "home.best_egg_heist_loot": "ของรางวัลขโมยไข่ที่ดีที่สุด",
+ "home.best_egg_heist_season": "ซีซันขโมยไข่ที่ดีที่สุด",
+ "home.fastest_egg_heist_extraction": "อพยพขโมยไข่เร็วที่สุด",
+ "home.counted_player": "คน",
+ "home.counted_players": "คน",
+ "home.counted_team": "ทีม",
+ "home.counted_teams": "ทีม"
 }

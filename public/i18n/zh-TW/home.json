@@ -458,5 +458,12 @@
  "home.items": "道具：",
  "home.homeland": "家園：",
  "home.settings": "設定：",
- "home.a_little_about_your_aniimo_adventure": "聊聊你的伊莫冒險…"
+ "home.a_little_about_your_aniimo_adventure": "聊聊你的伊莫冒險…",
+ "home.best_egg_heist_loot": "最佳搶蛋戰利品",
+ "home.best_egg_heist_season": "最佳搶蛋賽季",
+ "home.fastest_egg_heist_extraction": "最快搶蛋撤離",
+ "home.counted_player": "名玩家",
+ "home.counted_players": "名玩家",
+ "home.counted_team": "支隊伍",
+ "home.counted_teams": "支隊伍"
 }

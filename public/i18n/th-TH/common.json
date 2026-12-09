@@ -53,7 +53,7 @@
  "common.value_value2_online_who_keep_their": "{value}{value2} คนออนไลน์อยู่โดยไม่แสดงโปรไฟล์ในรายการเหล่านี้",
  "common.no_public_profiles_online_right_now": "ตอนนี้ไม่มีโปรไฟล์สาธารณะที่ออนไลน์อยู่",
  "common.no_public_profiles_yet": "ยังไม่มีโปรไฟล์สาธารณะ",
- "common.value_joined_this_week": "{value} คนเข้าร่วมในสัปดาห์นี้",
+ "common.value_joined_this_week": "ผู้เล่น {n} คนเข้าร่วมสัปดาห์นี้",
  "common.onlinecount_online": "ออนไลน์ {onlineCount} คน",
  "common.joined_joined_this_week": "เข้าร่วมสัปดาห์นี้ {joined} คน",
  "common.alogs_loader_art_returned_status": "ภาพโหลดของ aLogs ตอบกลับ {status}",
@@ -358,5 +358,7 @@
  "common.website_theme": "ธีมเว็บไซต์",
  "common.stage_value": "ขั้น {value}",
  "common.level_value": "เลเวล {value}",
- "common.about_size_mb": "ประมาณ {size} MB"
+ "common.about_size_mb": "ประมาณ {size} MB",
+ "common.run_checks": "ตรวจสอบรอบ",
+ "common.span_run_checks_span_b": "<span>ตรวจสอบรอบ</span><b></b>"
 }
