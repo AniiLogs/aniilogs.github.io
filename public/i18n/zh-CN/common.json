@@ -333,6 +333,7 @@
  "common.an_unofficial_independent_community_project_not": "非官方的独立社区项目。与 Aniimo 及其开发者无关。",
  "common.map_aniilog_item_log_checklists_team": "<a>地图</a> <a>研究手册</a> <a>道具图鉴</a> <a>清单</a> <a>队伍构建器</a> <a>攻略</a> <a>排行榜</a> <a>伴侣应用</a> <a>个人主页</a>",
  "common.notifications_0": "<span>通知</span><b>0</b>",
+ "common.notifications_none": "<span>通知</span><b></b>",
  "common.aniilogs_an_unofficial_independent_community_project": "<a>AniiLogs <span>✦</span></a> <span>非官方的独立社区项目。与 Aniimo 及其开发者无关。</span> <span><a>隐私</a><a>GitHub</a></span>",
  "common.main_navigation": "主导航",
  "common.display_language_english": "显示语言：简体中文",
