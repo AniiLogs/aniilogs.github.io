@@ -220,7 +220,7 @@ async function loadPrivateProfile(fallbackName = "") {
 
 // ---------------------------------------------------------------- profile overview
 // The owner's records gathered in one place: board standing from the desktop app and collection progress from the map.
-const numberFormat = new Intl.NumberFormat("en");
+const numberFormat = new Intl.NumberFormat(window.AniipediaI18n?.intlLocale || "en");
 
 function element(tag, className = "", text = "") {
   const node = document.createElement(tag);
@@ -378,7 +378,7 @@ async function fillInterlinkBossRuns(holder, week, boss, publicId) {
     const list = element("ul", "interlink-runs");
     for (const run of runs) {
       const item = element("li", run.submissionId === boss.runId ? "is-best" : "");
-      const when = run.playedAt ? new Date(run.playedAt * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+      const when = run.playedAt ? new Date(run.playedAt * 1000).toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
       const text = element("span", "interlink-run-text");
       text.append(element("small", "", when), element("span", "", runResult(run)));
       const chips = element("span", "history-chips");
@@ -471,7 +471,7 @@ async function renderRating({ publicId = null } = {}) {
   if (request !== ratingRequest || !data) return;
   const entry = (data.standings || []).find((row) => (publicId ? row.profileId === publicId : row.own));
   if (!entry) return;
-  const one = (value) => (Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const one = (value) => (Number(value) || 0).toLocaleString(window.AniipediaI18n?.intlLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const tier = (parse) => (Number.isFinite(parse) ? RATING_PARSE_TIERS.find(([floor]) => parse >= floor)[1] : "none");
   const badge = (parse, title) => {
     const node = element("span", `profile-rating-parse is-${tier(parse)}`, Number.isFinite(parse) ? String(parse) : "–");
@@ -602,7 +602,7 @@ function renderGameStats(stats) {
   list.hidden = !items.length;
   title.hidden = !items.length;
   title.textContent = "In game";
-  if (items.length && stats.seenAt) list.title = `From the game's Profile screen, ${new Date(stats.seenAt * 1000).toLocaleDateString()}`;
+  if (items.length && stats.seenAt) list.title = `From the game's Profile screen, ${new Date(stats.seenAt * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale)}`;
 }
 
 function renderEggHeist(boards) {
@@ -786,7 +786,7 @@ async function saveTrophyChoice() {
       body: JSON.stringify({ hidden: [...trophyCard.draft] }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok || !Array.isArray(payload.hidden)) throw new Error(payload.error || `HTTP ${response.status}`);
+    if (!response.ok || !Array.isArray(payload.hidden)) throw new Error(window.AniipediaI18n?.serverMessage(payload, `HTTP ${response.status}`) || payload.error || `HTTP ${response.status}`);
     trophyCard.hidden = new Set(payload.hidden);
     trophyCard.editing = false;
     trophyCard.draft = null;
@@ -888,7 +888,7 @@ function renderPhotos(photos, publicView = false) {
     link.append(img);
     void photoImage(photo, publicView).then((src) => { if (src) { img.src = src; link.href = src; } else figure.remove(); });
     const caption = element("figcaption");
-    const when = photo.takenAt ? new Date(photo.takenAt * 1000).toLocaleDateString([], { dateStyle: "medium" }) : "";
+    const when = photo.takenAt ? new Date(photo.takenAt * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { dateStyle: "medium" }) : "";
     caption.append(element("span", "profile-photo-when", [when, photo.character].filter(Boolean).join(" · ")));
     figure.append(link, caption);
     grid.append(figure);
@@ -1141,7 +1141,7 @@ profileEditor.addEventListener("submit", async (event) => {
       body: JSON.stringify({ displayName, bio, ...visibility, ...(profileNameShownRow.hidden ? {} : { nameShown: profileNameShown.value }) }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok || !payload.profile) throw new Error(payload.error || `HTTP ${response.status}`);
+    if (!response.ok || !payload.profile) throw new Error(window.AniipediaI18n?.serverMessage(payload, `HTTP ${response.status}`) || payload.error || `HTTP ${response.status}`);
     profileDisplayName.value = payload.profile.displayName;
     profileBio.value = payload.profile.bio || "";
     accountButton.textContent = payload.profile.displayName;
@@ -1488,7 +1488,7 @@ arrangeBar.querySelector("[data-arrange-save]").addEventListener("click", async 
       body: JSON.stringify(window.AniiProfileCards.layoutOf(draftCards, siteCards)),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok || !payload.layout) throw new Error(payload.error || `HTTP ${response.status}`);
+    if (!response.ok || !payload.layout) throw new Error(window.AniipediaI18n?.serverMessage(payload, `HTTP ${response.status}`) || payload.error || `HTTP ${response.status}`);
     draftCards = null;
     setArranging(false);
     applyCardLayout(payload.layout);
@@ -1536,7 +1536,7 @@ const historyLink = (on) => {
   if (on) next.set("history", "1"); else next.delete("history");
   return `/?${next}`;
 };
-const shortDate = (seconds) => new Date(seconds * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const shortDate = (seconds) => new Date(seconds * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric" });
 const weekLabel = (week) => (week?.start ? `Week of ${shortDate(week.start)}` : "");
 
 function historyTitle(run) {
@@ -1729,7 +1729,7 @@ function historyRow(run, { open = false } = {}) {
   const summary = element("summary");
   const title = element("span", "history-title");
   title.append(element("strong", "", historyTitle(run)));
-  const when = [weekLabel(run.week), run.playedAt ? new Date(run.playedAt * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""].filter(Boolean).join(" · ");
+  const when = [weekLabel(run.week), run.playedAt ? new Date(run.playedAt * 1000).toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""].filter(Boolean).join(" · ");
   title.append(element("small", "", when));
   const numbers = element("span", "history-numbers", historyNumbers(run));
   const chips = element("span", "history-chips");
@@ -1913,7 +1913,7 @@ function myRunRow(run) {
   cell("Fight", fight);
   const played = run.playedAt ? new Date(run.playedAt * 1000) : null;
   const time = element("time", "myruns-played", played
-    ? played.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—");
+    ? played.toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—");
   if (played) time.dateTime = played.toISOString();
   cell("Played", time);
   const result = element("span", "myruns-result");

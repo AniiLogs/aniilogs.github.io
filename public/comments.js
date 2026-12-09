@@ -19,7 +19,11 @@
     return fetch(`${API_URL}${path}`, { ...options, credentials: "omit", headers });
   }
   async function errorText(response, fallback) {
-    try { return (await response.json()).error || fallback; } catch { return fallback; }
+    // the API's message for its code in the site's language (localization.js), else its English
+    try {
+      const body = await response.json();
+      return window.AniipediaI18n?.serverMessage(body, fallback) || body.error || fallback;
+    } catch { return fallback; }
   }
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
@@ -38,12 +42,13 @@
   function age(ms) {
     const seconds = Math.max(0, (Date.now() - ms) / 1000);
     if (seconds < 60) return "just now";
-    const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"} ago`;
-    if (seconds < 3600) return plural(Math.floor(seconds / 60), "minute");
-    if (seconds < 86400) return plural(Math.floor(seconds / 3600), "hour");
-    if (seconds < 2 * 86400) return "Yesterday";
-    if (seconds < 7 * 86400) return `${Math.floor(seconds / 86400)} days ago`;
-    return new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    // in the site's language (localization.js): "12 minutes ago", "yesterday", "3 days ago" the language's way
+    const relative = new Intl.RelativeTimeFormat(window.AniipediaI18n?.intlLocale, { numeric: "auto" });
+    const ago = (n, unit) => { const text = relative.format(-n, unit); return text.charAt(0).toLocaleUpperCase() + text.slice(1); };
+    if (seconds < 3600) return ago(Math.floor(seconds / 60), "minute");
+    if (seconds < 86400) return ago(Math.floor(seconds / 3600), "hour");
+    if (seconds < 7 * 86400) return ago(Math.floor(seconds / 86400), "day");
+    return new Date(ms).toLocaleDateString(window.AniipediaI18n?.intlLocale, { year: "numeric", month: "short", day: "numeric" });
   }
   function loader(text) {
     const art = el("span", { class: "cm-loader-art", "aria-hidden": "true" });
@@ -151,13 +156,13 @@
       const head = el("div", { class: "cm-head" }, authorName(comment.author),
         comment.own ? el("span", { class: "cm-you", text: "you" }) : null,
         comment.onRun ? el("span", { class: "cm-tag", text: "on this run" }) : null,
-        el("time", { class: "cm-age", datetime: new Date(comment.at).toISOString(), title: new Date(comment.at).toLocaleString(), text: age(comment.at) }),
+        el("time", { class: "cm-age", datetime: new Date(comment.at).toISOString(), title: new Date(comment.at).toLocaleString(window.AniipediaI18n?.intlLocale), text: age(comment.at) }),
         viewer.staff && comment.reports ? el("span", { class: "cm-tag is-reported", text: `Reported ${comment.reports}×` }) : null,
         viewer.staff && comment.authorBanned ? el("span", { class: "cm-tag is-reported", text: "Can't comment" }) : null,
         el("span", { class: "cm-actions" }, actions));
       return el("article", { class: `cm-comment${comment.own ? " is-own" : ""}${comment.hidden ? " is-hidden" : ""}` }, head,
         comment.hidden ? el("p", { class: "cm-hidden-note", text: "Hidden by staff. Only staff see this comment." }) : null,
-        el("p", { class: "cm-text", text: comment.text }),
+        el("p", { class: "cm-text", "data-i18n-skip": "", text: comment.text }),
         state.reporting === comment.id ? reportForm(comment) : null);
     }
 

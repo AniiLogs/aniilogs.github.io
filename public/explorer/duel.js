@@ -101,7 +101,7 @@
   }
 
   function whole(value) {
-    return Number.isFinite(value) ? Math.round(value).toLocaleString() : "–";
+    return Number.isFinite(value) ? Math.round(value).toLocaleString(window.AniipediaI18n?.intlLocale) : "–";
   }
 
   // --- Stats ----------------------------------------------------------------------------------------

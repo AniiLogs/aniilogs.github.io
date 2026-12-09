@@ -865,7 +865,7 @@ test("release content fails closed until an audited snapshot is explicitly enabl
     },
   });
   assert.equal(response.status, 404);
-  assert.deepEqual(await response.json(), { error: "Release content is unavailable pending review." });
+  assert.deepEqual(await response.json(), { error: "Release content is unavailable pending review.", code: "release_content_is_unavailable_pending_review" });
   assert.equal(reads, 0);
 });
 

@@ -40,7 +40,7 @@
   }
   const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
   const slug = (text) => text.toLowerCase().replace(/[^a-z]+/gu, "-");
-  const lasts = (effect) => (effect.s > 0 && effect.s < 900 ? `${effect.s.toLocaleString("en-US", { maximumFractionDigits: 1 })} s` : "");
+  const lasts = (effect) => (effect.s > 0 && effect.s < 900 ? `${effect.s.toLocaleString(window.AniipediaI18n?.intlLocale, { maximumFractionDigits: 1 })} s` : "");
   const range = (to, steps = 24) => Array.from({ length: steps + 1 }, (_, i) => (to * i) / steps);
 
   // Graphs: one for each kind of input, up to 4 lines each; boosts that only last for a time are bars instead.
@@ -50,7 +50,7 @@
     const put = (key, x, xs, name, ys, full) => {
       let n = 0;
       while (found.get(`${key}${n}`)?.series.length >= 4) n += 1;
-      const data = found.get(`${key}${n}`) || { x, xs, series: [], mark: full ? { x: full, text: `Full at ${full.toLocaleString("en-US")} ${x}` } : null };
+      const data = found.get(`${key}${n}`) || { x, xs, series: [], mark: full ? { x: full, text: `Full at ${full.toLocaleString(window.AniipediaI18n?.intlLocale)} ${x}` } : null };
       if (data.series.some((line) => line.name === name)) return;
       data.series.push({ name, ys });
       found.set(`${key}${n}`, data);
@@ -86,7 +86,7 @@
     return out;
   }
 
-  const needs = (effect) => (effect.m ? `full at ${effect.m.toLocaleString("en-US")} ${effect.u}` : "");
+  const needs = (effect) => (effect.m ? `full at ${effect.m.toLocaleString(window.AniipediaI18n?.intlLocale)} ${effect.u}` : "");
 
   function effectLine(effect, full) {
     const line = el("li", `skill-effect is-${slug(effect.k)}`);

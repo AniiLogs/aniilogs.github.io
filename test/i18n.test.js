@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { areas, catalogue, LANGUAGES, pluralProblems, problems, shape } from "../scripts/i18n.mjs";
+import { MESSAGES, messageCode, withMessageCode } from "../src/messages.js";
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("the site's catalogues: every English id in all 13 languages, with the same placeholders and tags", () => {
+  assert.deepEqual(problems(), []);
+});
+
+test("placeholders, plural forms and tags are compared the way the pages use them", () => {
+  assert.deepEqual(shape("{n, plural, one {# run} other {# runs}} on {boss}").names, ["boss", "n"]);
+  assert.deepEqual(shape("{n} 次 · {boss}").names, ["boss", "n"]);
+  assert.deepEqual(shape("Text <a href=\"/x\">link</a> <strong>now</strong>").tags, ["a", "strong"]);
+  assert.deepEqual(pluralProblems("{n, plural, one {# run}}"), ['plural n has no "other" form']);
+  assert.deepEqual(pluralProblems("{n, plural, one {# пробег} few {# пробега} many {# пробегов} other {# пробега}}"), []);
+});
+
+test("every page loads the one translation system with its areas; English needs no download", () => {
+  for (const page of ["index.html", "privacy.html", "404.html", "leaderboard/index.html", "guides/index.html", "companion/index.html",
+    "updates/3934365/index.html", "updates/3973445/index.html", "updates/3989635/index.html", "updates/4047363/index.html"]) {
+    assert.match(read(`public/${page}`), /<script src="\/explorer\/localization\.js\?v=[^"]+" data-auto-start="true"[^>]*defer><\/script>/u, page);
+  }
+  assert.match(read("public/explorer/index.html"), /localization\.js\?v=[^"]+" data-i18n-areas="[^"]*explorer[^"]*" data-game-text="true"/u);
+  const engine = read("public/explorer/localization.js");
+  assert.match(engine, /if \(activeLocale !== "en"\) \{\n\s+tasks\.push\(loadAreas/u);
+  assert.match(engine, /\$\{CATALOGUE_BASE\}\$\{locale\}\/\$\{area\}\.json\?v=\$\{CATALOGUE_VERSION\}/u);
+  assert.ok(areas().includes("common") && areas().includes("api") && areas().includes("names"));
+  assert.equal(LANGUAGES.length, 13);
+});
+
+test("names, comments and what people type are never translated", () => {
+  const engine = read("public/explorer/localization.js");
+  assert.match(engine, /closest\("script, style, textarea, \[data-i18n-skip\], \[contenteditable=\\"true\\"\]"\)/u);
+  assert.match(read("public/site-sidebar.js"), /dataset\.i18nSkip = ""/u);
+  assert.match(read("public/comments.js"), /"data-i18n-skip": ""/u);
+});
+
+test("dates and numbers follow the site's language", () => {
+  for (const file of ["public/leaderboard/leaderboard.js", "public/app.js", "public/comments.js", "public/notifications.js"]) {
+    const source = read(file);
+    assert.doesNotMatch(source, /toLocale(?:Date|Time)?String\((?:undefined|\[\])?[,)]/u, file);
+    assert.doesNotMatch(source, /toLocaleString\("en-US"/u, file);
+  }
+  assert.match(read("public/comments.js"), /new Intl\.RelativeTimeFormat\(window\.AniipediaI18n\?\.intlLocale/u);
+});
+
+test("API errors carry a stable code (and values) next to the English; every code a person sees is in the catalogue", () => {
+  assert.deepEqual(withMessageCode({ error: "Sign in first." }), { error: "Sign in first.", code: "sign_in_first" });
+  assert.deepEqual(withMessageCode({ error: "A comment can be at most 500 characters." }),
+    { error: "A comment can be at most 500 characters.", code: "a_comment_can_be_at_most_max_characters", params: { max: "500" } });
+  assert.deepEqual(withMessageCode({ ok: true, code: "abcde" }), { ok: true, code: "abcde" });
+  assert.equal(withMessageCode({ error: "Something nobody wrote down." }).code, undefined);
+  assert.equal(messageCode("Not a message"), null);
+  const codes = Object.keys(MESSAGES);
+  assert.equal(new Set(Object.values(MESSAGES)).size, codes.length, "one code per message");
+  for (const code of codes) assert.match(code, /^[a-z0-9_]+$/u);
+  const english = catalogue("en", "api");
+  for (const [id, text] of Object.entries(english)) {
+    const code = id.slice("api.".length);
+    assert.equal(MESSAGES[code], text, `${id} is the API's own English`);
+  }
+  assert.match(read("src/index.js"), /JSON\.stringify\(withMessageCode\(body\)\)/u);
+});

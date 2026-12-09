@@ -201,7 +201,7 @@
     return `${value}${suffix}`;
   }
   function number(value) {
-    return value === null || value === undefined ? "—" : Number(value).toLocaleString();
+    return value === null || value === undefined ? "—" : Number(value).toLocaleString(window.AniipediaI18n?.intlLocale);
   }
   function duration(seconds) {
     if (seconds === null || seconds === undefined) return "—";
@@ -212,7 +212,7 @@
     return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${secs}` : `${minutes}:${secs}`;
   }
   function date(unix) {
-    return unix ? new Date(unix * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—";
+    return unix ? new Date(unix * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { year: "numeric", month: "short", day: "numeric" }) : "—";
   }
   function board() {
     return BOARDS[state.mode].find((item) => item.kind === state.kind) || BOARDS[state.mode][0];
@@ -795,7 +795,7 @@
   function updatedIcon(unix) {
     if (!unix) return el("span", { class: "lb-row-when" });
     const at = new Date(unix * 1000);
-    const tip = `Submitted ${at.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} (${agoText(unix)})`;
+    const tip = `Submitted ${at.toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} (${agoText(unix)})`;
     const button = el("button", { type: "button", class: "lb-row-when", title: tip, "aria-label": tip, "data-tip": tip,
       onclick: (event) => {
         event.stopPropagation();
@@ -877,7 +877,7 @@
     return time == null ? ending : `${ending}: ${duration(time)}`;
   }
   function shortDate(unix) {
-    return new Date(unix * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return new Date(unix * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric" });
   }
   // A two-boss fight (weeks 4003-4005's center: the second boss comes when the first dies, in the same run) is named by
   // both bosses: "Alpha Blazen + Omega Tucking", on its tab "Blazen + Tucking".
@@ -918,7 +918,7 @@
   }
   function updatedLine(unix) {
     if (!unix) return el("p", { class: "lb-updated" }, el("i", { "aria-hidden": "true" }), "No runs sent yet");
-    const when = new Date(unix * 1000).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+    const when = new Date(unix * 1000).toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
     return el("p", { class: "lb-updated", title: "When the newest run on these boards reached AniiLogs" },
       el("i", { "aria-hidden": "true" }), `Updated ${when} (${agoText(unix)})`);
   }
@@ -926,8 +926,8 @@
   function playerUpdated(unix, label = "Updated ") {
     if (!unix) return null;
     const at = new Date(unix * 1000);
-    return el("time", { class: "lb-when", datetime: at.toISOString(), title: `New best sent ${at.toLocaleString()} (${agoText(unix)})`,
-      text: `${label}${at.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` });
+    return el("time", { class: "lb-when", datetime: at.toISOString(), title: `New best sent ${at.toLocaleString(window.AniipediaI18n?.intlLocale)} (${agoText(unix)})`,
+      text: `${label}${at.toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` });
   }
   // How a board row's run ended, with its proof pictures beside it: [Solo / Duo / Trio tag, text, pictures, link]. The
   // link (share.js) is the row's place on this ladder: a one-player ladder's is the player's own row.
@@ -1164,7 +1164,10 @@
     const head = el("div", { class: "lb-rows-head", "aria-hidden": "true" }, el("span", { text: "#" }), el("span", { text: teams ? "Team" : "Player" }),
       el("span", { text: ladder.label.replace(/ \(one player\)$/u, "") }));
     const count = teams ? boss.teams : boss.total;
-    const noun = boss.teams === undefined ? "" : ` ${teams ? "team" : "player"}${count === 1 ? "" : "s"}`;
+    // whole phrases, so each language words them its own way (localization.js)
+    const plural = count === 1 ? "" : "s";
+    const viewAll = boss.teams === undefined ? `View all ${number(count)} →`
+      : teams ? `View all ${number(count)} team${plural} →` : `View all ${number(count)} player${plural} →`;
     return el("article", { class: `lb-boss ${SLOT_CLASSES[boss.slotIndex] || ""}`, "data-board-id": boss.id, "data-week": cycleId,
       "data-shown": String(boss.slotIndex == null || boss.slotIndex === state.slot),
       "data-teams": hasTeams(boss, ladder) && boss.total ? "" : null },      // the page's Show switch applies (nothing to switch on an empty board)
@@ -1173,7 +1176,7 @@
     rows.length ? head : null,
     rows.length ? el("ol", { class: "lb-rows" }, rows)
       : el("p", { class: "lb-empty", text: state.players ? "No runs of this party size on this board." : ladder.id === "score" ? "No runs on this boss yet." : `No ${ladder.label.replace(/ \(one player\)$/u, "").toLowerCase()} on this boss yet.` }),
-    boss.total ? el("button", { type: "button", class: "lb-more", text: `View all ${number(count)}${noun} →`,
+    boss.total ? el("button", { type: "button", class: "lb-more", text: viewAll,
       onclick: () => {
         state.push = true;
         state.returnWeek = state.week; state.week = cycleId;     // back from "View all" returns to this page
@@ -1576,7 +1579,7 @@
   // Teams board (Speed and Execution) all draw from here.
   const PARSE_TIERS = Object.freeze([[100, "gold"], [99, "pink"], [95, "orange"], [75, "purple"], [50, "blue"], [25, "green"], [0, "grey"]]);
   const parseTier = (parse) => (Number.isFinite(parse) ? PARSE_TIERS.find(([floor]) => parse >= floor)[1] : "none");
-  const points1 = (value) => (Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const points1 = (value) => (Number(value) || 0).toLocaleString(window.AniipediaI18n?.intlLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const parseBadge = (parse, title = null) => el("span", { class: `lb-parse is-${parseTier(parse)}`, title, text: Number.isFinite(parse) ? String(parse) : "–" });
   // Game score or Points, on the Season Ladder
   function ladderViewSwitch() {

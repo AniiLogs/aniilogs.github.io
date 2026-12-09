@@ -149,7 +149,11 @@
     let editor = null;
     // A click elsewhere in the list while editing saves the edit (as clicking away does) instead of picking.
     const endEdit = () => { if (editing && editor) editor.blur(); };
-    const selectedText = () => select.selectedOptions[0]?.textContent || "";
+    // the box shows the choice in the site's language (an option's text may still be the English: localization.js)
+    const selectedText = () => {
+      const text = select.selectedOptions[0]?.textContent || "";
+      return window.AniipediaI18n?.translate(text) ?? text;
+    };
     const showClear = () => { clear.hidden = !input.value || input.disabled; };
     const showSelected = () => { input.value = select.value ? selectedText() : ""; showClear(); };
 
@@ -356,6 +360,8 @@
       }
     });
     showSelected();
+    // the site's language arrived after the box was filled (localization.js): show the choice in it
+    window.addEventListener("aniilogs:i18nready", () => { if (list.hidden && document.activeElement !== input) showSelected(); });
     // refresh(): re-read the select after its options or value changed in code (the "change" event isn't
     // fired for those), so the list and the box match it again.
     function refresh() {

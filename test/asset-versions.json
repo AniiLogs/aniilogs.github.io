@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.14-menu-trust",
-    "sha256": "c65e42df495df7830425f5d2b6262423dcaf5904eb4ac270ed7c62cae9e27904"
+    "tag": "0.14.14-menu-trust-languages",
+    "sha256": "81ebb5807bb488f1c76fc313ea8250edd6e217295be028c9a7d640489c3caf0a"
   },
   "buff-info.css": {
     "tag": "0.1.0",
@@ -24,8 +24,8 @@
     "sha256": "0bfd57622a6b8df8733c64a786e3d408d1c6b2feeac9d51bb45fef60abe3bf93"
   },
   "comments.js": {
-    "tag": "0.1.0",
-    "sha256": "31a5d889cceef60d23d7579f8def6f349c9d0af9bd4b784975ba911da2f43ae1"
+    "tag": "0.1.0-languages",
+    "sha256": "4eaaf9a251add923f5dbde4a643ed3da0be4172026936e7bd0ca25be9ef97227"
   },
   "companion/companion.css": {
     "tag": "0.2.0-alogs",
@@ -36,20 +36,20 @@
     "sha256": "cf07f6e933765890982eddbf705c52303c516866ecbe4422b0a5bd0f3018e5a2"
   },
   "explorer/aniimo-picker.js": {
-    "tag": "0.1.5-row-rename",
-    "sha256": "cb5dff902e505e5de83d885edfdabcb1a2e5fc84adc24782479d9f897aa4da98"
+    "tag": "0.1.5-row-rename-languages",
+    "sha256": "1c6ee2469992e70bfdd60e42093f1eadc012386964ca54ef33e472a8c6175fae"
   },
   "explorer/app-config.js": {
     "tag": "20261208-build4047363-r100",
     "sha256": "f282d933726d1eb72edc5e4f38051689b5ab43fe9919864d65e00d4a57d1dea8"
   },
   "explorer/app.js": {
-    "tag": "0.20.68-beta-items",
-    "sha256": "d42dd6ba574e94272c4f7d90fc6e56b415c8fb5a45018297956f44379fd302f0"
+    "tag": "0.20.68-beta-items-languages",
+    "sha256": "0544a260bf3dbf52f46f7cde667dac2a493d7e22c4781620167715f0f3962bcf"
   },
   "explorer/build-card.js": {
-    "tag": "0.2.7-enhanced",
-    "sha256": "129ea567b7df5334f89b410604b6da44a83c79a069f62c54eed6445a84e90c55"
+    "tag": "0.2.7-enhanced-languages",
+    "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.16-support-json",
@@ -60,8 +60,8 @@
     "sha256": "163809a062ffc47a0b3f4939572153f5e95dc640a590170c60a2970b762aac1a"
   },
   "explorer/duel.js": {
-    "tag": "0.6.12-build4047363",
-    "sha256": "c833a776bb33a5b3a0879a8c66873a89f5183970502e574949bf0a729a8bb63b"
+    "tag": "0.6.12-build4047363-languages",
+    "sha256": "5a2640f423b170ad1bf593d78a0facfe5db50d444abb60365c52321ba955db2d"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.0-parts",
@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.6.3-beta-items",
-    "sha256": "489f552885673a6eadcb76414c08406fcf67167372797f3cc79ffafbe891a6f2"
+    "tag": "0.7.1-languages",
+    "sha256": "76b0fb613955363721b7df58460d06959f53672b0163d0b094ce54234445c03b"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.4-unreleased-amber",
@@ -96,8 +96,8 @@
     "sha256": "3f44a7e29251facabcbf14ecc0e3e148fe8a2684c1bd995a349bff2a2a424952"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.17-support-tags",
-    "sha256": "a1f0989c514fe05134319a7f26b0ad0e91723108bfface5b9701cd1086443655"
+    "tag": "0.9.17-support-tags-languages",
+    "sha256": "34840ddf8158497fce045d43c82f29be26bf3aa31ae382175c62c3df3411e1bc"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.1-build4047363",
@@ -112,16 +112,16 @@
     "sha256": "b20e8d828b09ab1ec41efecb54687caed3f215ac00576d6374d2e45e176c2fbd"
   },
   "guides/formula-cards.js": {
-    "tag": "0.4.1-public",
-    "sha256": "d7be17f9171731bd4ae3ede844bdf99fe05bc8e0a1d793cb26c09dd8aa65714c"
+    "tag": "0.4.1-public-languages",
+    "sha256": "a2161cefd62033378a1694983cf5cabc0096c5b017dca7f7a205fcd1c758ec8a"
   },
   "guides/guides.css": {
     "tag": "0.8.6-full-text",
     "sha256": "af1c55b94af1e72210badb54e8f78b83cf7db8b4496766544c621f8e2715d7ab"
   },
   "guides/guides.js": {
-    "tag": "0.8.0-public-formulas",
-    "sha256": "15d76d7e71002066b46e798fa60c0bd2f6f7415a1544dc99baad542e846f54dd"
+    "tag": "0.8.0-public-formulas-languages",
+    "sha256": "d4c88c6e43764fb808b894f533b8de5529983580028cbf90b7c69b49092fab4b"
   },
   "guides/interlink-guide.js": {
     "tag": "0.1.4-build4047363",
@@ -136,8 +136,8 @@
     "sha256": "7249f1947428b0e788e374e2d171d008e62e5496030f91f331adc5979f8c3fa0"
   },
   "guides/skill-list.js": {
-    "tag": "0.3.9-stacking",
-    "sha256": "fd216f932a2f7fa3124366a0a505b9f1b7ada59f7b3b12734183e4507809fbcf"
+    "tag": "0.3.9-stacking-languages",
+    "sha256": "4999dfdee48cfb3f258796550e973b7344c43a2d4fcb65a01f6c6b0f3973ede9"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",
@@ -148,8 +148,8 @@
     "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.71-extractions",
-    "sha256": "3da50bcc0cd259fc28f5203c573c3cdef8e918b3ba08c14200925100d08325d5"
+    "tag": "0.3.71-extractions-languages",
+    "sha256": "e94e8afe13041b95f9bb0f93cdb4555d7c0ba0462ccca578ed0d9af11865402c"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -172,8 +172,8 @@
     "sha256": "ad2b9b3bcbaaebc4a173e23bc86e86c9176afb53602d12ad65e027d3a20d33b9"
   },
   "notifications.js": {
-    "tag": "0.1.0",
-    "sha256": "e5be881db247caa69b6bd58a1ac9918a098a039add7e531fb9a0c0d12dbb0efb"
+    "tag": "0.1.0-languages",
+    "sha256": "03583b51e47f6cf6c5552cdb2929df5aee65fb88884aa28db3cf2c2ac5ffc338"
   },
   "party-portraits.js": {
     "tag": "0.1.3-store-leads",
@@ -188,16 +188,16 @@
     "sha256": "e5498b757d6d861ee3c9c4d324828727905bbaed5169db8cb8faf482a75f8329"
   },
   "proof-viewer.js": {
-    "tag": "0.2.24-extractions",
-    "sha256": "c6daa38b6cd5eac6530fd3322e138a4a2a4774c78e4eade0b4d4f3551775452d"
+    "tag": "0.2.24-extractions-languages",
+    "sha256": "b19698cfcbf25f7e35a41b3fb9e3d2e6ca5c9d83c01753fbce3e731c68251ffa"
   },
   "run-checks.css": {
     "tag": "0.1.0",
     "sha256": "1ae5f2c7ba14b03c9d2f76e5e66d9f035e69e5ea31d471c341cfe5021387095d"
   },
   "run-checks.js": {
-    "tag": "0.1.0",
-    "sha256": "9f0b14c54c9dd8171187bc1863b7b1ea0487ffaa1c875c337a6f78fbf9bac668"
+    "tag": "0.1.0-languages",
+    "sha256": "d952043601fcbf827fad0cf31e92c0b5be39e45c33afbf223e99775a04bc2004"
   },
   "site-chrome.css": {
     "tag": "0.1.6-site-menu",
@@ -212,16 +212,16 @@
     "sha256": "d901a62a660260ac3fe801588ff0f89468cf8169855b931e903b4dc8f80c8352"
   },
   "site-sidebar.js": {
-    "tag": "0.1.1",
-    "sha256": "9eb052024ed9e8355f5fbf3927f7e90a89433e944001a79f336e54354cd88177"
+    "tag": "0.1.1-languages",
+    "sha256": "dd7127a719d56d771dcfe2f2589e6cf381c91f98dfbf74a39c2a66dd43be4272"
   },
   "styles.css": {
     "tag": "0.17.10-footer",
     "sha256": "73972108175ad2d3f57b691a4c3ef3db187d3c07ab9b72fc3cff83b743cbf52c"
   },
   "table-sort.js": {
-    "tag": "0.1.0",
-    "sha256": "213290b10fe4592ba0bfdb47ba94c57ab93f242c75975f882aa4fbc3a08e5d2e"
+    "tag": "0.1.0-languages",
+    "sha256": "f7006073e2577ba2179ee6f9fc0d3c1b513926cc0ed3eb1949adb42e79cb5135"
   },
   "theme-shell.js": {
     "tag": "0.3.6-languages",

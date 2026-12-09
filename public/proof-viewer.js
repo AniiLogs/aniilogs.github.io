@@ -32,7 +32,7 @@
     return node;
   }
   function number(value) {
-    return value === null || value === undefined ? "—" : Number(value).toLocaleString();
+    return value === null || value === undefined ? "—" : Number(value).toLocaleString(window.AniipediaI18n?.intlLocale);
   }
   // The run check's badge (shadow mode: nothing is held either way). Verified: copies of the run agree, or its pictures
   // do; Pending: its check hasn't run yet. A run that waits for staff shows nothing.
@@ -158,8 +158,8 @@
   function fightLine(fight) {
     const chip = FIGHT_MODES[fight?.mode];
     if (!chip) return null;
-    const day = (unix) => new Date(unix * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    const seconds = (value) => `${Number(value).toLocaleString(undefined, { maximumFractionDigits: 1 })} s`;
+    const day = (unix) => new Date(unix * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric" });
+    const seconds = (value) => `${Number(value).toLocaleString(window.AniipediaI18n?.intlLocale, { maximumFractionDigits: 1 })} s`;
     const has = (value) => value !== undefined && value !== null;
     const facts = [];
     if (fight.mode === "interlink") {
@@ -358,7 +358,7 @@
   function proofRecordPanel(id, record) {
     const has = (value) => value !== null && value !== undefined && Number.isFinite(Number(value));
     const size = (bytes) => (has(bytes) ? `${number(Math.max(1, Math.round(bytes / 1024)))} KB` : "");
-    const when = has(record.keptAt) ? new Date(record.keptAt * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+    const when = has(record.keptAt) ? new Date(record.keptAt * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { day: "numeric", month: "short", year: "numeric" }) : "";
     const why = record.why === "replaced by a better run" ? "when a better run replaced them" : "after 7 days";
     const pictures = (record.pictures || []).filter((p) => p && typeof p.shot === "string").map((p) => {
       const fight = /^fight(\d+)$/u.exec(p.shot);

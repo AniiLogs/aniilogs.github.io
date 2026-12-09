@@ -150,7 +150,7 @@ test("a note is never a record: no board row, count, My runs or public answer; a
   assert.equal(mine.includes("inst-9"), false);
   const unknown = await call(env, "/api/leaderboard/submissions", { token: p.Ansel.token, method: "POST", body: { kind: "interlink_nonsense", clientRunId: "x" } });
   assert.equal(unknown.status, 400);
-  assert.deepEqual(await unknown.json(), { error: "Unknown submission kind." });
+  assert.deepEqual(await unknown.json(), { error: "Unknown submission kind.", code: "unknown_submission_kind" });
   // a note needs its instance
   assert.equal((await note(env, p.Ansel, {})).status, 400);
   assert.equal((await note(env, p.Ansel, { instanceId: "inst-9", slot: 7 })).status, 400);
@@ -167,7 +167,7 @@ test("staff link a seat by hand (the name check, force) and undo it; a non-staff
   // permissions: a player gets what the other admin routes answer
   const denied = await seat({ submissionId: id, seat: 2, profileId: p.Ansel.profileId }, p.Ansel.session);
   assert.equal(denied.status, 403);
-  assert.deepEqual(await denied.json(), { error: "Access denied." });
+  assert.deepEqual(await denied.json(), { error: "Access denied.", code: "access_denied" });
   assert.equal((await call(env, "/api/admin/run-checks/staff", { session: p.Ansel.session })).status, 403);
   // the name check: seat 3 is Quill's card, not one of Ansel's characters
   assert.equal((await seat({ submissionId: id, seat: 3, profileId: p.Ansel.profileId })).status, 409);

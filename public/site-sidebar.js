@@ -39,9 +39,12 @@
     if (nameSource === "discord") {
       name.classList.add("is-discord");
       name.title = "Their Discord name";
-      name.append(discordMark(), element("span", "sr-only", "Discord: "), element("span", "player-name-text", String(text || "")));
+      const shown = element("span", "player-name-text", String(text || ""));
+      shown.dataset.i18nSkip = "";            // a name is never translated (localization.js)
+      name.append(discordMark(), element("span", "sr-only", "Discord: "), shown);
       return name;
     }
+    name.dataset.i18nSkip = "";
     name.append(document.createTextNode(String(text || "")));
     return name;
   }
@@ -149,7 +152,7 @@
         const anchor = link(row);
         if (row.joinedAt) {
           anchor.append(element("small", "site-player-when",
-            new Date(row.joinedAt * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })));
+            new Date(row.joinedAt * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric" })));
         }
         return anchor;
       }), "No public profiles yet."));

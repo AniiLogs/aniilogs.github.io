@@ -23,7 +23,7 @@
   }
   function number(value) {
     const size = Math.abs(value);
-    return value.toLocaleString("en-US", { maximumFractionDigits: size >= 100 ? 0 : size >= 10 ? 1 : size >= 1 ? 2 : 3 });
+    return value.toLocaleString(window.AniipediaI18n?.intlLocale, { maximumFractionDigits: size >= 100 ? 0 : size >= 10 ? 1 : size >= 1 ? 2 : 3 });
   }
 
   // Round steps that cover low..high with about four lines

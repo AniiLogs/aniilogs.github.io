@@ -877,7 +877,7 @@ function parseSharedPinSelection(value) {
 }
 
 function formatNumber(value, digits = 1) {
-  return Number(value).toLocaleString(undefined, {
+  return Number(value).toLocaleString(window.AniipediaI18n?.intlLocale, {
     maximumFractionDigits: digits,
   });
 }
@@ -917,7 +917,7 @@ function formatRespawnDuration(seconds) {
 function formatLocalReadyTime(timestamp) {
   const readyAt = new Date(timestamp);
   if (Number.isNaN(readyAt.getTime())) return "Unknown";
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(window.AniipediaI18n?.intlLocale, {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -2899,7 +2899,7 @@ function renderTracking() {
       const remaining = Math.max(0, readyAt - now);
       card.classList.toggle("is-ready", remaining === 0);
       statusLabel.textContent = `${respawnEvidenceLabel(entry)}: ready at ${formatLocalReadyTime(readyAt)}`;
-      statusLabel.title = `${respawnEvidenceTitle(entry)} ${readyDate.toLocaleString()}`;
+      statusLabel.title = `${respawnEvidenceTitle(entry)} ${readyDate.toLocaleString(window.AniipediaI18n?.intlLocale)}`;
       countdown.textContent = remaining ? `Respawns in ${formatCountdown(remaining / 1000)}` : "Ready now";
     } else if (entry.respawn_seconds) {
       statusLabel.textContent = `${respawnEvidenceLabel(entry)} respawn: ${entry.respawn_label || formatRespawnDuration(entry.respawn_seconds)}`;
@@ -3679,7 +3679,7 @@ async function transferPanel(item, dispute, status, reload) {
   try {
     const response = await apiFetch(`/admin/character-disputes/${dispute.id}/transfer`);
     counts = await response.json();
-    if (!response.ok) throw new Error(counts.error || `HTTP ${response.status}`);
+    if (!response.ok) throw new Error(window.AniipediaI18n?.serverMessage(counts, `HTTP ${response.status}`) || counts.error || `HTTP ${response.status}`);
   } catch (error) {
     panel.textContent = `Couldn't count what would move: ${error.message}`;
     return;
@@ -3712,7 +3712,7 @@ async function transferPanel(item, dispute, status, reload) {
     const reply = await result.json().catch(() => ({}));
     status.textContent = result.ok
       ? `Moved to ${counts.to}: ${plural(reply.transferred?.runs ?? 0, "run")}, ${plural(reply.transferred?.characters ?? 0, "character")}. They prove each character again from the game menu.`
-      : `Could not transfer: ${reply.error || `HTTP ${result.status}`}`;
+      : `Could not transfer: ${window.AniipediaI18n?.serverMessage(reply, `HTTP ${result.status}`) || reply.error || `HTTP ${result.status}`}`;
     void reload();
   });
   row.append(Object.assign(document.createElement("span"), { textContent: "Type TRANSFER:" }), input, go, cancel);
@@ -3721,7 +3721,7 @@ async function transferPanel(item, dispute, status, reload) {
 }
 
 function settingsDate(unix) {
-  return unix ? new Date(unix * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "never";
+  return unix ? new Date(unix * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { year: "numeric", month: "short", day: "numeric" }) : "never";
 }
 
 function renderDesktopSettings(container) {
@@ -4177,7 +4177,7 @@ function renderGitHubChangelog(commits) {
     const time = document.createElement("time");
     if (date && !Number.isNaN(date.getTime())) {
       time.dateTime = date.toISOString();
-      time.textContent = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+      time.textContent = new Intl.DateTimeFormat(window.AniipediaI18n?.intlLocale, { dateStyle: "medium" }).format(date);
     }
     header.append(link, time);
     const metadata = document.createElement("p");
@@ -7945,7 +7945,7 @@ function afpRefreshScalingNotes(entry) {
     const result = stats && read ? read(line, stats) : null;
     if (!result) { node.textContent = line; return; }
     const shown = result.value.toFixed(Math.max(result.decimals, result.percent ? 1 : 2));
-    node.textContent = `${line} At your ${Math.round(result.statValue).toLocaleString("en-US")} ${result.stat} (Stats › Growth): ${shown}${result.percent ? "%" : ""}.`;
+    node.textContent = `${line} At your ${Math.round(result.statValue).toLocaleString(window.AniipediaI18n?.intlLocale)} ${result.stat} (Stats › Growth): ${shown}${result.percent ? "%" : ""}.`;
   });
 }
 
@@ -9068,7 +9068,7 @@ function renderItemlogReference(item, className = "catalog-item-reference") {
   const linkedEntry = itemlogEntryForItemId(item?.item_id);
   const amountLabel = document.createElement("span");
   amountLabel.className = "catalog-item-reference-amount";
-  amountLabel.textContent = `${amount.toLocaleString()}x`;
+  amountLabel.textContent = `${amount.toLocaleString(window.AniipediaI18n?.intlLocale)}x`;
   const nameLabel = document.createElement("span");
   nameLabel.className = "catalog-item-reference-name";
   nameLabel.textContent = item?.name || "Unknown item";
@@ -9160,7 +9160,7 @@ function renderItemLogShopListings(shopListings) {
     heading.textContent = listing?.shop || "Item Shop";
     const output = document.createElement("p");
     const quantity = Math.max(1, Number(listing?.item_quantity) || 1);
-    output.textContent = `Receives ${quantity.toLocaleString()} item${quantity === 1 ? "" : "s"}`;
+    output.textContent = `Receives ${quantity.toLocaleString(window.AniipediaI18n?.intlLocale)} item${quantity === 1 ? "" : "s"}`;
     const costs = document.createElement("div");
     costs.className = "catalog-item-reference-grid catalog-item-reference-grid--costs";
     (listing?.costs || []).filter(Boolean).forEach((cost) => costs.append(renderItemlogReference(cost)));
@@ -11943,7 +11943,8 @@ function renderChecklistAniimoTable(visibleEntries, allEntries) {
         const input = document.createElement("input");
         input.type = "checkbox";
         input.checked = state.completed.has(completionState.id);
-        input.setAttribute("aria-label", `${completionState.label} ${entry.name} ${entry.form_label || ""}`.trim());
+        // parts set apart with " · ", so each is put in the site's language on its own (localization.js)
+        input.setAttribute("aria-label", [completionState.label, entry.name, entry.form_label].filter(Boolean).join(" · "));
         input.addEventListener("change", () => {
           updateChecklistCompletion(entry, completionState, input.checked);
         });
@@ -13988,7 +13989,7 @@ async function createPinLink(selection) {
     body: JSON.stringify({ version: SHARED_PINS_VERSION, selection: sharedPinPayload(selection), ...sharedPinPoints() }),
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok || !PIN_LINK_CODE_PATTERN.test(body?.code || "")) throw new Error(body?.error || `Map links returned ${response.status}`);
+  if (!response.ok || !PIN_LINK_CODE_PATTERN.test(body?.code || "")) throw new Error(window.AniipediaI18n?.serverMessage(body, `Map links returned ${response.status}`) || body?.error || `Map links returned ${response.status}`);
   if (LINK_ORIGIN) return `${LINK_ORIGIN}/m/${body.code}`;
   return /^https:\/\//u.test(String(body.url || "")) ? String(body.url) : `${API_URL.replace(/\/api$/u, "")}/m/${body.code}`;
 }
