@@ -12,21 +12,94 @@ const MARKS = Object.freeze({ "́": "acute", "̀": "grave", "̂": "circumflex", 
 function ownGlyph(font, char) {
   return font.glyphs[char] || (font.glyphs[char.toUpperCase()] && !font.glyphs[char.toLowerCase()] ? font.glyphs[char.toUpperCase()] : null);
 }
-// The script packs a text needs on the names' size (fonts: the card's letter sets): the block (first code point, 4 hex
-// digits) of each letter the card can't draw itself, letter or letter-and-accents
-export function packBlocksFor(texts, fonts) {
-  const font = fonts.body;
-  const blocks = new Set();
+// On a card in another language the labels' capitals (digits, A-Z, "-" and "·" only) borrow the rest of ASCII
+// ("." in "DURCHSCHN. DPS", "(" ...) from the small size
+const BORROWS = Object.freeze({ label: "small" });
+const borrowed = (fonts, fontName, char) => (BORROWS[fontName] && char.codePointAt(0) < 0x7f ? ownGlyph(fonts[BORROWS[fontName]], char) : null);
+// zero-width spaces and joiners (the game's Thai names hold U+200B where a line may break): nothing to draw
+const INVISIBLE = /^[​-‍⁠﻿]$/u;
+// The letters of some texts a letter set (fonts[fontName]; default the names' size) can't draw itself, letter or
+// letter-and-accents: their code points
+export function lettersOutside(texts, fonts, fontName = "body") {
+  const font = fonts[fontName];
+  const outside = new Set();
   for (const text of texts) {
     for (const whole of String(text ?? "").normalize("NFC")) {
       if (ownGlyph(font, whole)) continue;
       const [base, ...marks] = [...whole.normalize("NFD")];
-      if (marks.length && ownGlyph(font, base) && marks.every((mark) => MARKS[mark])) continue;
-      const cp = whole.codePointAt(0);
-      if (cp > 0x7e && cp <= 0xffff) blocks.add((cp & 0xff00).toString(16).padStart(4, "0"));
+      const upper = /[A-Z]/u.test(base) ? "u" : "l";
+      if (marks.length && ownGlyph(font, base) && marks.every((mark) => MARKS[mark] && font.glyphs[`${MARKS[mark]}.${upper}`])) continue;
+      // (a card in another language draws any space as a space, and borrows the labels' missing ASCII; the names'
+      // size keeps its rule: a no-break space comes from the Latin pack, as before languages)
+      if (fontName !== "body" && (/^\s$/u.test(whole) || INVISIBLE.test(whole) || borrowed(fonts, fontName, whole))) continue;
+      outside.add(whole.codePointAt(0));
     }
   }
+  return outside;
+}
+// The script packs those letters are in: the block (first code point, 4 hex digits) of each
+export function packBlocksFor(texts, fonts, fontName = "body") {
+  const blocks = new Set();
+  for (const cp of lettersOutside(texts, fonts, fontName)) {
+    if (cp > 0x7e && cp <= 0xffff) blocks.add((cp & 0xff00).toString(16).padStart(4, "0"));
+  }
   return [...blocks].sort();
+}
+// A pack's letter (drawn for the names' size) at another size: each pixel the mean of 3x3 points read between the
+// pack's pixels. Kept per isolate.
+const scaledLetters = new Map();
+function scaledGlyph(cp, glyph, scale) {
+  const key = `${cp}@${scale}`;
+  const kept = scaledLetters.get(key);
+  if (kept && kept.source === glyph) return kept.glyph;
+  const [advance, left, top, width, height, offset, bits] = glyph;
+  const w = width ? Math.max(1, Math.round(width * scale)) : 0; const h = height ? Math.max(1, Math.round(height * scale)) : 0;
+  const level = (x, y) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return 0;
+    const i = y * width + x; const byte = bits[offset + (i >> 1)];
+    return i & 1 ? byte & 15 : byte >> 4;
+  };
+  const sample = (u, v) => {
+    const x0 = Math.floor(u); const y0 = Math.floor(v); const fx = u - x0; const fy = v - y0;
+    return (level(x0, y0) * (1 - fx) + level(x0 + 1, y0) * fx) * (1 - fy) + (level(x0, y0 + 1) * (1 - fx) + level(x0 + 1, y0 + 1) * fx) * fy;
+  };
+  const out = new Uint8Array(Math.ceil((w * h) / 2));
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      let sum = 0;
+      for (let j = 0; j < 3; j += 1) for (let k = 0; k < 3; k += 1) sum += sample((x + (k + 0.5) / 3) / scale - 0.5, (y + (j + 0.5) / 3) / scale - 0.5);
+      const value = Math.min(15, Math.round(sum / 9));
+      const i = y * w + x;
+      out[i >> 1] |= i & 1 ? value : value << 4;
+    }
+  }
+  const made = [Math.round(advance * scale), Math.round(left * scale), Math.round(top * scale), w, h, 0, out];
+  if (scaledLetters.size > 4000) scaledLetters.clear();
+  scaledLetters.set(key, { source: glyph, glyph: made });
+  return made;
+}
+// Where a mark from a pack with placing rules goes (its origin; x, and y from the baseline): on the mark before it in
+// its cluster when the font has a mark-on-mark anchor for both (a tone over an upper vowel), else on its letter by the
+// letter's anchor (further left on a tall letter), else after the letter, as the font draws it alone.
+function anchorOffset(mark, target, type, scale) {
+  for (const [kind, cls, mx, my] of mark.place.mark) {
+    if (mark.place.kinds[kind] !== type) continue;
+    const anchors = target.place?.base.find(([k]) => k === kind)?.[1];
+    const at = anchors?.[cls];
+    if (at) return [((at[0] - mx) / 16) * scale, ((at[1] - my) / 16) * scale];
+  }
+  return null;
+}
+function placeMark(item, cluster, pen) {
+  if (!cluster) return [pen, 0];
+  for (let k = cluster.marks.length - 1; k >= 0; k -= 1) {
+    const before = cluster.marks[k];
+    const off = anchorOffset(item, before.item, "m", item.scale);
+    if (off) return [before.ox + Math.round(off[0]), before.oy + Math.round(off[1])];
+  }
+  const off = anchorOffset(item, cluster.item, "b", item.scale);
+  if (off) return [cluster.ox + Math.round(off[0]), cluster.oy + Math.round(off[1])];
+  return [cluster.ox + Math.round(cluster.advance), 0];
 }
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
@@ -135,14 +208,34 @@ class Picture {
   }
   // letters: the card's own drawing of a letter; else that letter with its accents drawn over it (NFD); else, on the
   // names' size, a letter from the script packs (this.extra, src/placement-links.js); else the letter without accents
-  // it has no drawing of; else an empty box
+  // it has no drawing of; else an empty box. A card in another language (this.allFonts) takes the packs' letters on
+  // every size, scaled from the names'.
+  // A pack's letters with placing rules (Thai, src/placement-links.js readGlyphPack): a mark has no width and sits
+  // where the font's anchors put it (placeMark, in text()); a letter with a tail takes its tail-less shape over a below
+  // mark; SARA AM is NIKHAHIT, moved before the tone marks, and SARA AA.
   glyphs(text, fontName) {
     const font = CARD_FONTS[fontName];
-    const extra = fontName === "body" ? this.extra : null;
+    const extra = fontName === "body" || this.allFonts ? this.extra : null;
+    const scale = fontName === "body" ? 1 : font.size / CARD_FONTS.body.size;
     const out = [];
-    for (const whole of String(text).normalize("NFC")) {
-      const own = ownGlyph(font, whole);
+    let chars = [...String(text).normalize("NFC")];
+    if (extra && chars.some((ch) => extra.get(ch.codePointAt(0))?.[7]?.split)) {
+      const split = [];
+      for (const ch of chars) {
+        const rule = extra.get(ch.codePointAt(0))?.[7]?.split;
+        if (!rule) { split.push(ch); continue; }
+        let at = split.length;
+        while (at > 0 && rule.before.has(split[at - 1].codePointAt(0))) at -= 1;
+        split.splice(at, 0, String.fromCodePoint(rule.to[0]));
+        for (const cp of rule.to.slice(1)) split.push(String.fromCodePoint(cp));
+      }
+      chars = split;
+    }
+    for (const whole of chars) {
+      const own = ownGlyph(font, whole) || (this.allFonts ? borrowed(CARD_FONTS, fontName, whole) : null);
       if (own) { out.push({ char: whole, glyph: own }); continue; }
+      if (this.allFonts && /^\s$/u.test(whole) && font.glyphs[" "]) { out.push({ char: " ", glyph: font.glyphs[" "] }); continue; }
+      if (this.allFonts && fontName !== "body" && INVISIBLE.test(whole)) continue;
       const [base, ...marks] = [...whole.normalize("NFD")];
       const accents = (all) => {
         const item = { char: base, glyph: ownGlyph(font, base) };
@@ -153,12 +246,30 @@ class Picture {
           else if (all) return;
         }
       };
-      if (marks.length && ownGlyph(font, base) && marks.every((mark) => MARKS[mark])) { accents(true); continue; }
+      const upper = /[A-Z]/u.test(base) ? "u" : "l";
+      if (marks.length && ownGlyph(font, base) && marks.every((mark) => MARKS[mark] && font.glyphs[`${MARKS[mark]}.${upper}`])) {
+        accents(true); continue;
+      }
       const packed = extra?.get(whole.codePointAt(0));
-      if (packed) { out.push({ char: whole, glyph: packed, packed: true }); continue; }
+      if (packed) {
+        const place = packed[7];
+        out.push({ char: whole, glyph: Math.abs(scale - 1) < 0.01 ? packed : scaledGlyph(whole.codePointAt(0), packed, scale), packed: true,
+          ...(place ? { place, scale, attached: place.mark.length > 0 && packed[0] === 0 } : {}) });
+        continue;
+      }
       if (marks.length && ownGlyph(font, base)) { accents(false); continue; }   // the accents it has, the letter
       if (/^\p{M}+$/u.test(whole)) continue;             // a lone accent: left out
       out.push({ char: whole, glyph: null, missing: true });
+    }
+    // a letter with a tail, then a below mark in its cluster: its tail-less shape
+    for (let i = 0; i < out.length; i += 1) {
+      const short = out[i].place?.short;
+      if (!short || out[i].attached) continue;
+      let k = i + 1; let below = false;
+      while (k < out.length && out[k].attached) { if (out[k].place.below) below = true; k += 1; }
+      const shape = below ? extra?.get(short) : null;
+      // (its own anchors: the below mark no longer goes under a tail)
+      if (shape) out[i] = { ...out[i], glyph: Math.abs(scale - 1) < 0.01 ? shape : scaledGlyph(short, shape, scale), place: shape[7] || out[i].place };
     }
     return out;
   }
@@ -166,7 +277,7 @@ class Picture {
     const font = CARD_FONTS[fontName];
     let width = 0;
     for (const item of this.glyphs(text, fontName)) {
-      if (item.over) continue;
+      if (item.over || item.attached) continue;
       width += (item.glyph ? item.glyph[0] / 16 : font.size * 0.62) + spacing;
     }
     return Math.max(0, width - spacing);
@@ -183,6 +294,7 @@ class Picture {
     let pen = align === "right" ? x - width : align === "center" ? x - width / 2 : x;
     const c = this.color(rgb);
     const letters = this.letters;
+    let cluster = null;                                  // the letter marks sit on and the marks on it so far
     for (const item of this.glyphs(shown, fontName)) {
       if (item.missing) {                              // a letter the card has no drawing of: an empty box
         const w = font.size * 0.5; const h = font.capHeight; const t = Math.max(1, Math.round(font.size / 18));
@@ -194,17 +306,25 @@ class Picture {
       }
       const [advance, left, top, width, height, offset, bits] = item.glyph;
       if (item.packed) {                                 // a script pack's letter: 4-bit coverage, two pixels a byte
-        const ox = Math.round(pen);
+        let ox = Math.round(pen); let oy = 0;
+        if (item.attached) {
+          [ox, oy] = placeMark(item, cluster, ox);
+          cluster?.marks.push({ item, ox, oy });
+        } else {
+          cluster = { item, ox, oy: 0, advance: advance / 16, marks: [] };
+        }
+        this.trace?.push({ char: item.char, x: ox - x, y: oy, advance: item.attached ? 0 : advance / 16 });
         for (let row = 0; row < height; row += 1) {
           for (let col = 0; col < width; col += 1) {
             const i = row * width + col; const byte = bits[offset + (i >> 1)];
             const level = i & 1 ? byte & 15 : byte >> 4;
-            if (level) this.put(ox + left + col, y + top + row, c, level);
+            if (level) this.put(ox + left + col, y + oy + top + row, c, level);
           }
         }
-        pen += advance / 16 + spacing;
+        if (!item.attached) pen += advance / 16 + spacing;
         continue;
       }
+      cluster = null;
       // an accent sits over the middle of the letter before it
       const ox = item.over ? Math.round(item.over.x + item.over.advance / 2) : Math.round(pen);
       // each row's spans: a solid one is one fill, an edge's pixels are blended one by one
@@ -381,9 +501,18 @@ export function cardTitleFont(measure, room) {
   return CARD_TITLE_FONTS.find((name) => measure(name) <= room) || CARD_TITLE_FONTS.at(-1);
 }
 
+// Where a text's pack letters go on a card (for the tests): [{ char, x (from the text's start), y (from the baseline), advance }]
+export async function cardTextLayout(text, fontName, letters) {
+  const p = new Picture(CARD_WIDTH, 200, await atlas(letters));
+  p.extra = letters.extra || null; p.allFonts = Boolean(letters.allFonts); p.trace = [];
+  p.text(text, 0, 100, fontName, COLORS.ink);
+  return p.trace;
+}
+
 export async function drawPlacementCard(model, letters) {
   const p = background(await atlas(letters));
   p.extra = letters.extra || null;                       // letters from the script packs: code point -> glyph
+  p.allFonts = Boolean(letters.allFonts);
   const W = CARD_WIDTH;
   const PAD = 64;
   // top: brand and mode
@@ -406,7 +535,7 @@ export async function drawPlacementCard(model, letters) {
   const titleFont = cardTitleFont((name) => p.measure(title, name), W - PAD - textLeft);
   p.text(title, textLeft, 214, titleFont, COLORS.ink, { max: W - PAD - textLeft });
   p.text([model.slot, model.week].filter(Boolean).join(" · "), textLeft, 260, "small", COLORS.soft, { max: W - PAD - textLeft });
-  p.text(`ranked by ${model.ladder}`, textLeft, 296, "small", COLORS.soft, { max: W - PAD - textLeft });
+  p.text(model.ranked || `ranked by ${model.ladder}`, textLeft, 296, "small", COLORS.soft, { max: W - PAD - textLeft });
   // the players and their Avg DPS
   const players = (model.players || []).slice(0, 4);
   const listTop = 372;
@@ -417,12 +546,13 @@ export async function drawPlacementCard(model, letters) {
     const top = i === 0 && player.dps;
     if (player.mark) p.round(PAD - 18, y - 30, 6, 34, 3, COLORS.mint);
     // a bot: a small "AI" pill after its name (the name gives way to it when long)
-    const pill = player.ai ? p.measure("AI", "label", 2) + 22 : 0;
+    const ai = model.aiLabel || "AI";
+    const pill = player.ai ? p.measure(ai, "label", 2) + 22 : 0;
     const nameWidth = p.text(player.name, PAD, y, "body", player.ai ? COLORS.soft : COLORS.ink, { max: 360 - (pill ? pill + 12 : 0) });
     if (pill) {
       const x = PAD + Math.min(nameWidth, 360 - pill - 12) + 12;
       p.pill(x, y - 29, pill, 32, COLORS.soft, COLORS.paper, 2);
-      p.text("AI", x + pill / 2, y - 6, "label", COLORS.soft, { align: "center", spacing: 2 });
+      p.text(ai, x + pill / 2, y - 6, "label", COLORS.soft, { align: "center", spacing: 2 });
     }
     p.text(player.dps || "–", PAD + 520, y, "body", top ? COLORS.gold : player.dps ? COLORS.ink : COLORS.soft, { align: "right" });
   });
@@ -620,16 +750,32 @@ function placeIndexed(p, art, x, y, scale = 1) {
 // The card's letters lack a few marks game text uses: long dashes, curly quotes and the ellipsis become their plain kin
 export const cardText = (value) => String(value ?? "").replace(/[—―]/gu, "–").replace(/[‘’ʼ]/gu, "'").replace(/[“”]/gu, '"')
   .replace(/…/gu, "...").replace(/\s+/gu, " ").trim();
-// words laid out in lines at most `width` wide; the last line ends "..." when there was more
+// words laid out in lines at most `width` wide; the last line ends "..." when there was more. Thai, Chinese and Japanese
+// write words without spaces: theirs are found by Intl.Segmenter (a space stays with the word after it) and lines join
+// them without one.
+const UNSPACED = /[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/u;
 function wrapLines(p, text, font, width, lines) {
-  const words = cardText(text).split(" ").filter(Boolean);
+  const plain = cardText(text);
+  const unspaced = UNSPACED.test(plain) && typeof Intl.Segmenter === "function";
+  let words;
+  if (unspaced) {
+    words = [];
+    let space = "";
+    for (const { segment } of new Intl.Segmenter(undefined, { granularity: "word" }).segment(plain)) {
+      if (!segment.trim()) { space = " "; continue; }
+      words.push(`${words.length ? space : ""}${segment}`); space = "";
+    }
+  } else {
+    words = plain.split(" ").filter(Boolean);
+  }
+  const join = (left, right) => (unspaced ? `${left}${right}` : `${left} ${right}`);
   const out = [];
   let line = "";
   for (let i = 0; i < words.length; i += 1) {
-    const next = line ? `${line} ${words[i]}` : words[i];
+    const next = line ? join(line, words[i]) : words[i].trimStart();
     if (p.measure(next, font) <= width || !line) { line = next; continue; }
-    out.push(line); line = words[i];
-    if (out.length === lines) { line = ""; out[lines - 1] = `${out[lines - 1]} ${words.slice(i).join(" ")}`; break; }
+    out.push(line); line = words[i].trimStart();
+    if (out.length === lines) { line = ""; out[lines - 1] = words.slice(i).reduce(join, out[lines - 1]); break; }
   }
   if (line) out.push(line);
   return out.slice(0, lines);
@@ -660,10 +806,11 @@ function topPill(p, label, right, rgb) {
 export async function drawAniimoCard(model, letters, art = null) {
   const p = background(await atlas(letters));
   p.extra = letters.extra || null;
+  p.allFonts = Boolean(letters.allFonts);
   const W = CARD_WIDTH; const PAD = 64;
   brand(p);
   const number = String(model.number || "").replace(/[^0-9]/gu, "");
-  topPill(p, number ? `ANIILOG ${number}` : "ANIILOG", W - PAD, COLORS.soft);
+  topPill(p, model.aniilog || (number ? `ANIILOG ${number}` : "ANIILOG"), W - PAD, COLORS.soft);
   // the art, in a panel
   const box = { x: PAD, y: 150, size: 416 };
   p.round(box.x, box.y, box.size, box.size, 32, COLORS.line);
@@ -723,6 +870,7 @@ export const MAP_BASE_SCALE = 2;
 export async function drawMapCard(model, letters, base = null) {
   const p = background(await atlas(letters));
   p.extra = letters.extra || null;
+  p.allFonts = Boolean(letters.allFonts);
   const PAD = 64; const BOX = MAP_CARD_BOX;
   brand(p);
   // the map, or a plate in its shape
@@ -772,9 +920,11 @@ export async function drawMapCard(model, letters, base = null) {
   // the count, the map's name and where it is
   const room = BOX.x - PAD - 40;
   const count = Math.max(0, Math.floor(Number(model.count) || 0));
-  p.text(count.toLocaleString("en-US"), PAD - 4, 292, "figure", COLORS.gold, { max: room });
-  p.text(count === 1 ? "PIN ON" : "PINS ON", PAD, 336, "label", COLORS.soft, { spacing: 2 });
-  const mapName = cardText(model.map || "the AniiLogs map");
+  // words: a card in another language brings its own ({ count, pinsOn, kinds, map, interactive }); else the English
+  const words = model.words || null;
+  p.text(words?.count || count.toLocaleString("en-US"), PAD - 4, 292, "figure", COLORS.gold, { max: room });
+  p.text(words?.pinsOn || (count === 1 ? "PIN ON" : "PINS ON"), PAD, 336, "label", COLORS.soft, { spacing: 2 });
+  const mapName = cardText(model.map || words?.map || "the AniiLogs map");
   // the largest title size that shows the whole name on two lines; else three lines at the smallest, cut if need be
   const fits = (name, lines) => wrapLines(p, mapName, name, room, lines).every((line) => p.measure(line, name) <= room);
   const font = CARD_TITLE_FONTS.find((name) => fits(name, 2)) || "title36";
@@ -784,8 +934,9 @@ export async function drawMapCard(model, letters, base = null) {
     p.text(line, PAD, y, font, COLORS.ink, { max: room });
     y += lineHeight;
   }
-  const detail = [model.world ? cardText(model.world) : null, model.kinds > 1 ? `${model.kinds} kinds of pin` : null].filter(Boolean).join(" · ");
+  const kinds = model.kinds > 1 ? words?.kinds || `${model.kinds} kinds of pin` : null;
+  const detail = [model.world ? cardText(model.world) : null, kinds].filter(Boolean).join(" · ");
   if (detail) p.text(detail, PAD, Math.max(y + 8, 520), "small", COLORS.soft, { max: room });
-  p.text("Interactive map", PAD, 566, "small", COLORS.mint, { max: room });
+  p.text(words?.interactive || "Interactive map", PAD, 566, "small", COLORS.mint, { max: room });
   return p.png();
 }

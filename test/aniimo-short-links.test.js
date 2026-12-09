@@ -334,3 +334,61 @@ test("an Aniilog entry has one row of buttons: View Model, one Hide/Show Artwork
   const html = readFileSync(new URL("../public/explorer/index.html", import.meta.url), "utf8");
   assert.match(html, /aniimo-link\.js\?v=0\.1\.2/u);
 });
+
+test("an Aniimo link in another language: the game's own words in the preview, <html lang>, no search entry; the card in it once its letters are there", async () => {
+  const PUBLIC = new URL("../public/", import.meta.url);
+  const gameText = (locale, display) => Buffer.from(JSON.stringify({ schema_version: 1, locale, texts: {}, display, templates: {} }));
+  const { env, objects } = setup();
+  env.ASSETS = { fetch: async (request) => {
+    try { return new Response(readFileSync(new URL(`.${new URL(request.url).pathname}`, PUBLIC))); } catch { return new Response("Not found", { status: 404 }); }
+  } };
+  const files = {
+    [`releases/${RELEASE}/data/i18n/ja.json`]: gameText("ja", { Testpup: "テストパップ", "Basic Form": "基本形態", Fire: "火", DPS: "アタッカー", Idyll: "イディル", "A made-up Aniimo for the tests.": "テスト用の架空のアニモ。" }),
+    [`releases/${RELEASE}/data/i18n/fr-FR.json`]: gameText("fr-FR", { "Basic Form": "Forme de base", Fire: "Feu", Idyll: "Idylle", "A made-up Aniimo for the tests.": "Un Aniimo inventé pour les tests." }),
+  };
+  const content = env.CONTENT;
+  env.CONTENT = { ...content, async get(key) {
+    return files[key] ? { body: new Uint8Array(files[key]), size: files[key].length, writeHttpMetadata: (headers) => headers.set("content-type", "application/json") } : content.get(key);
+  } };
+  const english = await (await call(env, "/a/testpup", { ua: DISCORD_UA })).text();
+  const japanese = await (await call(env, "/a/testpup?lang=ja", { ua: DISCORD_UA })).text();
+  assert.match(japanese, /<html lang="ja">/u);
+  assert.equal(meta(japanese, "og:title"), "テストパップ");
+  assert.equal(meta(japanese, "og:description"), "火 · アタッカー · 基本形態 · アニモノート #900。 テスト用の架空のアニモ。");
+  assert.equal(meta(japanese, "og:url"), "https://aniilogs.app/a/testpup?lang=ja");
+  assert.match(japanese, /<title>テストパップ - アニモのステータス・スキル・生息地 · AniiLogs<\/title>/u);
+  // the search entry stays the English page: a link in another language is a preview only
+  assert.match(japanese, /<meta name="robots" content="noindex">/u);
+  assert.doesNotMatch(japanese, /rel="canonical"/u);
+  assert.match(english, /rel="canonical"/u);
+  // no Japanese letters in R2 here: the picture is the English card
+  assert.equal(meta(japanese, "og:image"), meta(english, "og:image"));
+
+  // French: the Aniilog's words in French; "ANIIMOPÉDIA 900" needs the É of the Latin pack
+  const french = async () => (await call(env, "/a/testpup?lang=fr-FR", { ua: DISCORD_UA })).text();
+  const before = await french();
+  assert.equal(meta(before, "og:title"), "Testpup");
+  assert.equal(meta(before, "og:description"), "Feu · DPS · Forme de base · Aniimopédia #900. Un Aniimo inventé pour les tests.");
+  assert.equal(meta(before, "og:image"), meta(english, "og:image"));
+  const head = Buffer.alloc(8 + 256 * 12);
+  head.write("ACP1", 0, "latin1"); head[4] = 1; head[5] = 35; head.writeUInt16LE(256, 6);
+  for (let i = 0; i < 256; i += 1) {
+    const at = 8 + i * 12;
+    head[at] = i; head.writeUInt16LE(20 * 16, at + 2); head.writeInt8(1, at + 4); head.writeInt8(-24, at + 5);
+    head[at + 6] = 18; head[at + 7] = 24; head.writeUInt32LE(i * 216, at + 8);
+  }
+  const { deflateRawSync } = await import("node:zlib");
+  objects.set("card-glyphs/v1/0000.bin", { bytes: new Uint8Array(deflateRawSync(Buffer.concat([head, Buffer.alloc(256 * 216, 0xff)]))) });
+  const realNow = Date.now;
+  Date.now = () => realNow() + 6 * 60 * 1000;
+  let after;
+  try { after = await french(); } finally { Date.now = realNow; }
+  const image = new URL(meta(after, "og:image").replaceAll("&amp;", "&"));
+  assert.equal(image.searchParams.get("lang"), "fr-FR");
+  const card = await call(env, image.pathname + image.search);
+  assert.equal(card.status, 200);
+  assert.equal((await decodePng(new Uint8Array(await card.arrayBuffer()))).width, 1200);
+  // English as before: the same words, the same card
+  assert.equal(meta(english, "og:title"), "Testpup");
+  assert.match(meta(english, "og:description"), /^Fire · DPS · Basic Form · Aniilog #900\. A made-up Aniimo for the tests\.$/u);
+});

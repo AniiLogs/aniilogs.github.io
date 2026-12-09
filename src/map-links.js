@@ -45,8 +45,9 @@ export function pinPoints(value) {
 const hex = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
   .map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
+// texts(env, lang): the link's words (src/link-language.js); cardLetters: the letter packs (src/placement-links.js)
 export function createMapLinks({ json, browserWriteAllowed, readJsonBody, validSelection, siteOrigin, loadMaps, loadBase, drawCard, page,
-  isCrawler, linkOrigin, pngResponse, escapeHtml }) {
+  isCrawler, linkOrigin, pngResponse, escapeHtml, texts, cardLetters = null }) {
   const site = (env) => siteOrigin(env) || "https://aniilogs.github.io";
   const moved = (location) => new Response(null, { status: 302, headers: { location, "cache-control": "no-store", vary: "user-agent" } });
 
@@ -125,17 +126,37 @@ export function createMapLinks({ json, browserWriteAllowed, readJsonBody, validS
     return json({ code: link.code, selection: link.selection });
   }
 
-  // What the preview and the card say
-  function describe(link, map) {
+  // What the preview and the card say, in the link's language (tr); a card in another language carries its own words
+  function describe(link, map, tr) {
     const count = Math.max(Number(link.count) || 0, link.points.length / 2);
-    const name = map?.label || "the AniiLogs map";
+    const name = map?.label ? tr.name(map.label) : tr.t("the_map");
+    const worldName = map?.world ? tr.name(map.world) : "";
+    const world = worldName && worldName !== name ? worldName : "";
     const kinds = link.selection.g.length;
-    const title = `${count.toLocaleString("en-US")} ${count === 1 ? "pin" : "pins"} on ${name}`;
-    const description = `${count.toLocaleString("en-US")} ${count === 1 ? "pin" : "pins"}${kinds > 1 ? ` of ${kinds} kinds` : ""} on ${name}`
-      + `${map?.world && map.world !== name ? `, ${map.world}` : ""}. Open them on the AniiLogs interactive map.`;
-    const card = { count, map: name, world: map?.world && map.world !== name ? map.world : "", kinds, aspect: map?.aspect || 0, points: link.points, v: CARD_VERSION };
-    return { title, description, card };
+    const title = tr.t("pins_on", { n: count, map: name });
+    const pins = tr.t(kinds > 1 ? "pins_kinds_on" : "pins_on", { n: count, kinds, map: name });
+    const description = `${tr.t("sentence", { text: world ? `${pins}, ${world}` : pins })} ${tr.t("open_on_map")}`;
+    const card = { count, map: name, world, kinds, aspect: map?.aspect || 0, points: link.points, v: CARD_VERSION };
+    if (tr.english) return { title, description, card };
+    const words = { count: tr.number(count).replace(/[\u00a0\u202f]/gu, " "), pinsOn: tr.upper(tr.t("pins_on_label", { n: count })),
+      kinds: tr.t("kinds_of_pin", { kinds }), interactive: tr.t("interactive_map") };
+    return { title, description, card: { ...card, words, lang: tr.lang } };
   }
+  // The card to draw: in the link's language when every letter of its words is there (the letter packs), else English
+  async function picture(env, link, map, tr) {
+    const { card } = describe(link, map, tr);
+    if (!tr.english && cardLetters) {
+      // each word by the letter set the card draws it in (src/placement-card.js drawMapCard; the map's name in the
+      // strictest of its title sizes)
+      const local = await cardLetters(env, [], { figure: [card.words.count], label: [card.words.pinsOn], title36: [card.map],
+        small: [card.world, card.words.kinds, card.words.interactive] });
+      if (local.complete) return { card, extra: local.extra, allFonts: true, lang: tr.lang };
+    }
+    return { card: tr.english ? card : describe(link, map, await texts(env, "en")).card, extra: null, allFonts: false, lang: "en" };
+  }
+  const textsOf = (request, env) => texts(env, new URL(request.url).searchParams.get("lang"));
+  // the cards' own words in the page's text: only what could start markup is escaped
+  const words = (value) => String(value ?? "").replace(/[&<>]/gu, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
   const cardHash = async (card, base) => (await hex(JSON.stringify({ ...card, base: Boolean(base) }))).slice(0, 16);
 
   async function open(request, env, asked) {
@@ -147,27 +168,31 @@ export function createMapLinks({ json, browserWriteAllowed, readJsonBody, validS
       const pins = pinsParam(link.selection);
       return moved(`${site(env)}/explorer/?${pins.length <= LONG_LINK_LIMIT ? `pins=${pins}` : `pinlink=${code}`}`);
     }
+    const tr = await textsOf(request, env);
     if (!link) {
-      return page(404, { title: "This pin link isn't available · AniiLogs", description: "These pins aren't on the AniiLogs map.",
-        body: `<h1>This pin link isn't available</h1>\n<p><a href="${escapeHtml(`${site(env)}/explorer/`)}">Open the map</a></p>` });
+      return page(404, { title: `${tr.t("pins_unavailable")} · AniiLogs`, description: tr.t("pins_not_on_map"), lang: tr.htmlLang,
+        body: `<h1>${words(tr.t("pins_unavailable"))}</h1>\n<p><a href="${escapeHtml(`${site(env)}/explorer/`)}">${words(tr.t("open_the_map"))}</a></p>` });
     }
     const maps = await loadMaps(env);
-    const { title, description, card } = describe(link, maps?.get(link.mapId));
+    const map = maps?.get(link.mapId);
+    const { title, description } = describe(link, map, tr);
+    const { card, lang } = await picture(env, link, map, tr);
     const base = await loadBase(env, link.mapId, true);
     const hash = await cardHash(card, base);
     const target = `${site(env)}/explorer/?pinlink=${code}`;
-    return page(200, { title, tabTitle: `${title} · AniiLogs`, description, url: `${linkOrigin(request, env)}/m/${code}`,
-      image: `${new URL(request.url).origin}/api/map-links/${code}.png?v=${hash}`, imageAlt: `${title}: ${description}`,
-      body: `<h1>${escapeHtml(title)}</h1>\n<p>${escapeHtml(description)}</p>\n<p><a href="${escapeHtml(target)}">Open them on the map</a></p>` });
+    return page(200, { title, tabTitle: `${title} · AniiLogs`, description, url: `${linkOrigin(request, env)}/m/${code}${tr.query ? `?${tr.query}` : ""}`,
+      image: `${new URL(request.url).origin}/api/map-links/${code}.png?v=${hash}${lang !== "en" ? `&lang=${lang}` : ""}`, imageAlt: `${title}: ${description}`,
+      lang: tr.htmlLang,
+      body: `<h1>${escapeHtml(title)}</h1>\n<p>${escapeHtml(description)}</p>\n<p><a href="${escapeHtml(target)}">${words(tr.t("open_them"))}</a></p>` });
   }
 
   // The card: kept in R2 under the code and a hash of everything it shows (with or without the map's picture), so it
-  // is drawn once, and again once the map's picture is there
+  // is drawn once, and again once the map's picture is there; ?lang= draws it in that language
   async function cardImage(request, env, code) {
     const link = await linkOf(env, code);
     if (!link) return json({ error: "Not found" }, 404);
     const maps = await loadMaps(env);
-    const { card } = describe(link, maps?.get(link.mapId));
+    const { card, extra, allFonts } = await picture(env, link, maps?.get(link.mapId), await textsOf(request, env));
     const base = await loadBase(env, link.mapId, false);
     const hash = await cardHash(card, base);
     const key = `map-cards/${code}-${hash}.png`;
@@ -175,7 +200,7 @@ export function createMapLinks({ json, browserWriteAllowed, readJsonBody, validS
     const store = env.EVIDENCE || null;
     const kept = store ? await store.get(key) : null;
     if (kept) return pngResponse(kept.body, exact);
-    const png = await drawCard(card, base);
+    const png = await drawCard(card, base, extra, allFonts);
     if (store) {
       const put = store.put(key, png, { httpMetadata: { contentType: "image/png" } });
       if (env.waitUntil) env.waitUntil(put.catch((error) => console.error("Could not keep a map card", error)));

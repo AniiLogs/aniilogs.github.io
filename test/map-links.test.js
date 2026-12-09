@@ -1,12 +1,12 @@
 // Map pin links: https://aniilogs.app/m/<code> (src/map-links.js, migration 0039), their cards (src/placement-card.js
 // drawMapCard) and the map's Share button (public/explorer/app.js). The maps and pins here are made up.
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import vm from "node:vm";
-import { crc32, deflateSync } from "node:zlib";
+import { crc32, deflateRawSync, deflateSync } from "node:zlib";
 
 import worker from "../src/index.js";
 import { canonicalSelection, LONG_LINK_LIMIT, MAP_LINK_LIMITS, MAX_PINS_PARAM, pinPoints, pinsParam } from "../src/map-links.js";
@@ -262,7 +262,7 @@ test("the map card draws with and without the map's picture, any number of pins,
 test("the map's Share button makes the short link, copies it on aniilogs.app, and falls back to the long ?pins= link", () => {
   const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8");
   assert.match(app, /fetch\(`\$\{API_URL\}\/map-links`, \{\s+method: "POST",/u);
-  assert.match(app, /if \(LINK_ORIGIN\) return `\$\{LINK_ORIGIN\}\/m\/\$\{body\.code\}`;/u);
+  assert.match(app, /if \(LINK_ORIGIN\) return `\$\{LINK_ORIGIN\}\/m\/\$\{body\.code\}\$\{language\}`;/u);
   assert.match(app, /if \(!link\) link = longSharedPinUrl\(selection\);/u);
   assert.match(app, /url\.searchParams\.set\(SHARED_PINS_PARAM, value\);/u);
   assert.match(app, /const PIN_LINK_PARAM = "pinlink";/u);
@@ -271,4 +271,78 @@ test("the map's Share button makes the short link, copies it on aniilogs.app, an
   assert.match(app, /const REQUESTED_SHARED_PIN_SELECTION = parseSharedPinSelection\(INITIAL_URL_PARAMS\.get\(SHARED_PINS_PARAM\)\);/u);
   assert.match(app, /apiFetch\(`\/v1\/shares\/\$\{REQUESTED_SHORT_SHARE_ID\}`/u);
   assert.doesNotMatch(app, /3-hour link copied/u);
+});
+
+// a letter pack (scripts/build-card-script-packs.mjs) with every letter of a block as a plain square
+function squarePack(from) {
+  const head = Buffer.alloc(8 + 256 * 12);
+  head.write("ACP1", 0, "latin1"); head[4] = 1; head[5] = 35; head.writeUInt16LE(256, 6);
+  for (let i = 0; i < 256; i += 1) {
+    const at = 8 + i * 12;
+    head[at] = (from + i) & 0xff; head.writeUInt16LE(20 * 16, at + 2); head.writeInt8(1, at + 4); head.writeInt8(-24, at + 5);
+    head[at + 6] = 18; head[at + 7] = 24; head.writeUInt32LE(i * 216, at + 8);
+  }
+  return deflateRawSync(Buffer.concat([head, Buffer.alloc(256 * 216, 0xff)]));
+}
+const PUBLIC = resolve(import.meta.dirname, "..", "public");
+const publicAssets = { fetch: async (request) => {
+  const file = resolve(PUBLIC, `.${decodeURIComponent(new URL(request.url ?? request).pathname)}`);
+  return file.startsWith(PUBLIC) && existsSync(file) ? new Response(readFileSync(file)) : new Response("Not found", { status: 404 });
+} };
+
+test("a pin link in another language: the preview in it with the game's map names, <html lang>; the card in it once its letters are there", async () => {
+  const { env, objects } = setup();
+  env.ASSETS = publicAssets;
+  // the game's French for the release (data/i18n/fr-FR.json, laid out as the content release has it)
+  const gameText = { schema_version: 1, locale: "fr-FR", texts: { 1: "x" }, display: { "Test Meadow": "Prairie d’essai", Idyll: "Idylle" }, templates: { "{value} x": "{value} y" } };
+  const content = env.CONTENT;
+  env.CONTENT = { ...content, async get(key) {
+    if (key === `releases/${RELEASE}/data/i18n/fr-FR.json`) { const bytes = Buffer.from(JSON.stringify(gameText)); return { body: new Uint8Array(bytes), size: bytes.length, writeHttpMetadata: (headers) => headers.set("content-type", "application/json") }; }
+    return content.get(key);
+  } };
+  const { code } = await (await create(env)).json();
+  const english = await (await call(env, `/m/${code}`, { ua: DISCORD_UA })).text();
+  const html = await (await call(env, `/m/${code}?lang=fr-FR`, { ua: DISCORD_UA })).text();
+  assert.match(html, /<html lang="fr">/u);
+  assert.equal(meta(html, "og:title"), "3 repères sur Prairie d’essai");
+  assert.equal(meta(html, "og:description"), "3 repères de 2 sortes sur Prairie d’essai, Idylle. Ouvrez-les sur la carte interactive d’AniiLogs.");
+  assert.equal(meta(html, "og:url"), `https://aniilogs.app/m/${code}?lang=fr-FR`);
+  assert.equal(meta(html, "og:image:alt"), `${meta(html, "og:title")}: ${meta(html, "og:description")}`);
+  // the game's text is cut once a release and kept in R2: only what the cards name
+  const kept = JSON.parse(Buffer.from(objects.get(`link-index/game-text-v1-${RELEASE}-fr-FR.json`)).toString("utf8"));
+  assert.deepEqual(kept, { "Test Meadow": "Prairie d’essai", Idyll: "Idylle" });
+  // "REPÈRES SUR": the labels' capitals have no È, so without its pack the picture is the English card
+  assert.equal(meta(html, "og:image"), meta(english, "og:image"));
+  objects.set("card-glyphs/v1/0000.bin", new Uint8Array(squarePack(0x0000)));
+  const realNow = Date.now;
+  Date.now = () => realNow() + 6 * 60 * 1000;
+  let later;
+  try { later = await (await call(env, `/m/${code}?lang=fr-FR`, { ua: DISCORD_UA })).text(); } finally { Date.now = realNow; }
+  const image = new URL(meta(later, "og:image").replaceAll("&amp;", "&"));
+  assert.equal(image.searchParams.get("lang"), "fr-FR");
+  const card = await call(env, `${image.pathname}${image.search}`);
+  assert.equal(card.status, 200);
+  assert.match(card.headers.get("cache-control"), /immutable/u);
+  assert.equal((await decodePng(new Uint8Array(await card.arrayBuffer()))).width, 1200);
+  // a link that isn't there, in the language; a person still goes to the map
+  const gone = await (await call(env, "/m/zzzzz?lang=fr-FR", { ua: DISCORD_UA })).text();
+  assert.match(gone, /<h1>Ce lien de repères n’est pas disponible<\/h1>/u);
+  assert.equal((await call(env, `/m/${code}?lang=fr-FR`)).status, 302);
+});
+
+test("the map's Share button adds the sharer's language to the short link when it isn't English", () => {
+  const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8");
+  const source = app.slice(app.indexOf("async function createPinLink("), app.indexOf("function sharedPinPayload("));
+  const make = async (locale) => {
+    const context = { window: { AniipediaI18n: { locale } }, API_URL: "https://api.example/api", LINK_ORIGIN: "https://aniilogs.app",
+      SHARED_PINS_VERSION: 1, PIN_LINK_CODE_PATTERN: /^[a-z0-9]{5}$/u, sharedPinPayload: () => ({}), sharedPinPoints: () => ({}),
+      fetch: async () => new Response(JSON.stringify({ code: "abcde", url: "https://aniilogs.app/m/abcde" }), { status: 201 }) };
+    vm.runInNewContext(`${source}\nthis.make = createPinLink;`, context);
+    return context.make({ mapId: "m", groups: [] });
+  };
+  return Promise.all([make("en"), make("ja"), make(undefined)]).then(([en, ja, none]) => {
+    assert.equal(en, "https://aniilogs.app/m/abcde");
+    assert.equal(ja, "https://aniilogs.app/m/abcde?lang=ja");
+    assert.equal(none, "https://aniilogs.app/m/abcde");
+  });
 });
