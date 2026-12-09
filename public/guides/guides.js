@@ -178,7 +178,8 @@
     document.title = `${guide.title} · Aniimo Guides · AniiLogs`;
     body.replaceChildren(window.AniilogsGuidePage.render({ guide, aniilog }));
     body.querySelectorAll("[data-load]").forEach(async (box) => {
-      const [data, text] = await Promise.all([guideFile(box.dataset.load), guideText()]);
+      // the site's own phrases in the language too (skill-list.js words some of them itself)
+      const [data, text] = await Promise.all([guideFile(box.dataset.load), guideText(), window.AniipediaI18n?.ready]);
       if (data?.groups) box.replaceChildren(window.AniilogsSkillList.render(data, { iconUrl: contentUrl, loadCode: codeFile && ((id) => codeFile(`skill-code-${id}`)), guideText: text }));
       else box.textContent = "Couldn't load this list. Reload the page to try again.";
     });

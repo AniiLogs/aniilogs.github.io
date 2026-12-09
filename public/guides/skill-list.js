@@ -16,7 +16,8 @@
     "Holo-Battle Sim item": "Holo-Battle Sim item? Going by the name of the table that lists it: none of the game's scripts read that table.",
   };
   const REACH = { "Full Team Support": "Teammates too", "Own Party Support": "Own Aniimo" };
-  const FAR = { hit: "range", sent: "range", least: "range, or more", attack: "attack range", place: "placing range" };
+  // whole phrases, so each language words them in one piece (public/i18n/<language>/guides.json)
+  const FAR = { hit: "{far} range", sent: "{far} range", least: "{far} range, or more", attack: "{far} attack range", place: "{far} placing range" };
   const FAR_TEXT = {
     hit: (far) => `Reaches up to ${far} from the user`,
     sent: (far) => `Reaches up to ${far} without a target; with one, it flies all the way to it`,
@@ -43,7 +44,16 @@
   // The data stays English (tags, who and kinds are also its keys); only what is shown goes through tr().
   let TEXT = null;
   const tr = (value) => (value && TEXT?.text?.[value]) || value;
+  // a line the language file lacks stays whole English: the page's word-by-word lookup would leave it half translated
+  const whole = (node, value) => {
+    if (TEXT && value && !TEXT.text?.[value]) node.dataset.i18nSkip = "";
+    return node;
+  };
   const own = (group, row) => TEXT?.rows?.[`${group}/${row.i}`] || null;
+  // a sentence with values, in the language (localization.js format: its catalogue entry by this English)
+  const say = (english, values) => (window.AniipediaI18n?.format
+    ? window.AniipediaI18n.format(english, values)
+    : english.replace(/\{(\w+)\}/gu, (_, name) => values[name]));
   const slug = (text) => text.toLowerCase().replace(/[^a-z]+/gu, "-");
   const lasts = (effect) => (effect.s > 0 && effect.s < 900 ? `${effect.s.toLocaleString(window.AniipediaI18n?.intlLocale, { maximumFractionDigits: 1 })} s` : "");
   const range = (to, steps = 24) => Array.from({ length: steps + 1 }, (_, i) => (to * i) / steps);
@@ -55,7 +65,7 @@
     const put = (key, x, xs, name, ys, full) => {
       let n = 0;
       while (found.get(`${key}${n}`)?.series.length >= 4) n += 1;
-      const data = found.get(`${key}${n}`) || { x: tr(x), xs, series: [], mark: full ? { x: full, text: `Full at ${full.toLocaleString(window.AniipediaI18n?.intlLocale)} ${tr(x)}` } : null };
+      const data = found.get(`${key}${n}`) || { x: tr(x), xs, series: [], mark: full ? { x: full, text: say("Full at {value} {x}", { value: full.toLocaleString(window.AniipediaI18n?.intlLocale), x: tr(x) }) } : null };
       if (data.series.some((line) => line.name === name)) return;
       data.series.push({ name, ys });
       found.set(`${key}${n}`, data);
@@ -91,13 +101,13 @@
     return out;
   }
 
-  const needs = (effect) => (effect.m ? `full at ${effect.m.toLocaleString(window.AniipediaI18n?.intlLocale)} ${tr(effect.u)}` : "");
+  const needs = (effect) => (effect.m ? say("full at {value} {u}", { value: effect.m.toLocaleString(window.AniipediaI18n?.intlLocale), u: tr(effect.u) }) : "");
 
   function effectLine(effect, full) {
     const line = el("li", `skill-effect is-${slug(effect.k)}`);
-    const text = el("span", "", effect.v ? tr(effect.t) : capital(tr(effect.t)));
+    const text = whole(el("span", "", effect.v ? tr(effect.t) : capital(tr(effect.t))), effect.t);
     const extra = full
-      ? [lasts(effect) && `for ${lasts(effect)}`, tr(effect.r), needs(effect) || (effect.u && `more with ${tr(effect.u)}`), tr(effect.c), effect.a && `all hits: ${tr(effect.a)}`]
+      ? [lasts(effect) && say("for {seconds} s", { seconds: lasts(effect).replace(/ s$/u, "") }), tr(effect.r), needs(effect) || (effect.u && say("more with {u}", { u: tr(effect.u) })), tr(effect.c), effect.a && say("all hits: {a}", { a: tr(effect.a) })]
       : [lasts(effect), tr(effect.r), needs(effect)];
     const small = extra.filter(Boolean).map((part) => (part.length < 30 ? part.replaceAll(" ", " ") : part)).join(" · ");
     if (small) text.append(" ", el("small", "", small));
@@ -120,9 +130,13 @@
     const line = el("li", `skill-line${whos.every(foe) ? " is-foe" : ""}`);
     const top = el("span", "skill-line-top");
     if (effect.v) top.append(el("strong", "", tr(effect.v)));
-    top.append(el("span", "skill-line-what", effect.v ? tr(effect.t) : capital(tr(effect.t))));
+    top.append(whole(el("span", "skill-line-what", effect.v ? tr(effect.t) : capital(tr(effect.t))), effect.t));
     if (lasts(effect)) top.append(el("span", "skill-line-time", lasts(effect)));
-    const on = [...new Set(whos)].map((who, i) => (i ? (ON[who] || tr(who)).replace(/^On /u, "") : ON[who] || capital(tr(who)))).join(", ");
+    // English drops the repeated "On"; another language keeps each phrase whole, as its catalogue words it
+    const english = (window.AniipediaI18n?.locale || "en") === "en";
+    const phrase = (text) => window.AniipediaI18n?.translate?.(text) || text;
+    const on = [...new Set(whos)].map((who, i) => (!ON[who] ? (i ? tr(who) : capital(tr(who)))
+      : i && english ? ON[who].replace(/^On /u, "") : phrase(ON[who]))).join(", ");
     line.append(top);
     // its restriction (the owner, 5 Dec: Rose Garden's crit damage is only on Grass attacks) right after who, in its own
     // colour, so a value never reads as more than it is
@@ -131,7 +145,7 @@
     if (on || only || rest) {
       const small = el("small");
       small.append(on);
-      if (only) small.append(on ? " · " : "", el("span", "skill-if", only));
+      if (only) small.append(on ? " · " : "", whole(el("span", "skill-if", only), effect.c));
       if (rest) small.append(on || only ? " · " : "", rest);
       line.append(small);
     }
@@ -158,7 +172,7 @@
     const title = el("span", "skill-title");
     if (row.y) title.append(el("span", `skill-kind is-${slug(row.y)}`, row.yb ? `${tr(row.y)}?` : tr(row.y)));
     title.append(el("strong", "", tr(row.n)));
-    const far = row.far && `${tr(row.far[0][1])} ${FAR[row.far[0][0]]}`;
+    const far = row.far && say(FAR[row.far[0][0]], { far: tr(row.far[0][1]) });
     const who = [(row.w || []).map(tr).join(", "), tr(row.e), far].filter(Boolean).join(" · ");
     if (who) title.append(el("small", "", who));
     head.append(title);
@@ -169,7 +183,9 @@
     const same = (a, b) => a.v === b.v && a.t === b.t;
     const shown = row.l.filter((effect, i) => row.l.findIndex((one) => same(one, effect)) === i);
     list.append(...shown.slice(0, 2).map((effect) => cardLine(effect, row.l.filter((one) => same(one, effect)).map((one) => one.w))));
-    if (shown.length > 2) list.append(el("li", "skill-rest", `+ ${shown.length - 2} more ${shown.length - 2 === 1 ? "effect" : "effects"}, open the card for all`));
+    if (shown.length > 2) {
+      list.append(el("li", "skill-rest", say("{n, plural, one {+ # more effect, open the card for all} other {+ # more effects, open the card for all}}", { n: shown.length - 2 })));
+    }
     node.append(head, list);
     return node;
   }
@@ -213,7 +229,7 @@
     (row.far || []).forEach(([how, far]) => about.append(el("p", "skill-facts", FAR_TEXT[how](tr(far)))));
     if (row.st?.length) {                                      // what two copies of its effects do (the game's own buff settings)
       about.append(el("h4", "skill-stack-head", "Two copies"));
-      row.st.forEach((note) => about.append(el("p", "skill-grows", tr(note))));
+      row.st.forEach((note) => about.append(whole(el("p", "skill-grows", tr(note)), note)));
     }
     const tags = el("div", "skill-tags");
     for (const tag of [row.y, row.e, ...(row.t || [])].filter(Boolean)) {
