@@ -13,7 +13,8 @@ import { botSql, botsOf, cardSeats, LINEUP_MIN_MATCHES, lineupBelongs, lineupByS
 import { interlinkCheckLimits, interlinkDpsChecks } from "../src/run-checks.js";
 const interlinkCheckLimitsOf = (value) => interlinkCheckLimits({ INTERLINK_CHECK_LIMITS: JSON.stringify(value) });
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "../src/card-glyphs.js";
-import { CARD_HEIGHT, CARD_TITLE_FONTS, CARD_WIDTH, cardTitleFont, drawPlacementCard, packBlocksFor } from "../src/placement-card.js";
+import { CARD_HEIGHT, CARD_TITLE_FONTS, CARD_WIDTH, cardTextLayout, cardTitleFont, drawPlacementCard, packBlocksFor } from "../src/placement-card.js";
+import { readGlyphPack } from "../src/placement-links.js";
 
 const LETTERS = { atlas: CARD_ATLAS, atlasBytes: CARD_ATLAS_BYTES, fonts: CARD_FONTS };
 
@@ -942,6 +943,31 @@ test("the bot rule in every answer: the viewer, the card's text, the boards' cre
 });
 // A made-up letter pack in the build's format (scripts/build-card-script-packs.mjs): each letter a solid block, so
 // the test can tell it was drawn
+// A made-up Thai pack (scripts/build-card-script-packs.mjs) with placing rules: every Thai letter a box (marks with no
+// width), anchors like a real font's: a tall letter's (ป) further left, a mark-on-mark anchor that lifts a tone mark over
+// an upper vowel, ญ's below anchor under its tail and its tail-less shape (0e e0), SARA AM split.
+const THAI_MARKS = new Set([0x31, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e]);
+function thaiPack({ rules = true } = {}) {
+  const lows = [...Array.from({ length: 0x5b }, (_, i) => i + 1), 0xe0];
+  const head = Buffer.alloc(8 + lows.length * 12);
+  head.write("ACP1", 0, "latin1"); head[4] = 1; head[5] = 36; head.writeUInt16LE(lows.length, 6);
+  lows.forEach((low, i) => {
+    const at = 8 + i * 12; const mark = THAI_MARKS.has(low);
+    head[at] = low; head.writeUInt16LE(mark ? 0 : 20 * 16, at + 2); head.writeInt8(mark ? -12 : 1, at + 4); head.writeInt8(mark ? -26 : -18, at + 5);
+    head[at + 6] = 8; head[at + 7] = 8; head.writeUInt32LE(0, at + 8);
+  });
+  const parts = [head, Buffer.alloc(32, 0xff)];
+  if (rules) {
+    const json = Buffer.from(JSON.stringify({ unit: 16, kinds: [
+      { t: "b", m: { 0x34: [0, -53, 0], 0x48: [0, -34, 0], 0x4d: [0, -53, 0], 0x38: [1, -33, 0] },
+        b: { 0x01: [[296, 0], [296, 0]], 0x1b: [[187, 0], [187, 0]], 0x0d: [[441, 0], [441, 106]], 0xe0: [[441, 0], [441, 0]] } },
+      { t: "m", m: { 0x48: [0, -34, 0] }, b: { 0x34: [[-29, -129]], 0x4d: [[-29, -129]] } },
+    ], below: [0x38], short: { 0x0d: 0xe0 }, split: { 0x33: { to: [0x4d, 0x32], before: [0x48, 0x49, 0x4a, 0x4b] } } }));
+    const end = Buffer.alloc(8); end.writeUInt32LE(json.length, 0); end.write("ANC1", 4, "latin1");
+    parts.push(json, end);
+  }
+  return deflateRawSync(Buffer.concat(parts));
+}
 function madePack(codePoints) {
   const head = Buffer.alloc(8 + codePoints.length * 12);
   head.write("ACP1", 0, "latin1"); head[4] = 1; head[5] = 32; head.writeUInt16LE(codePoints.length, 6);
@@ -1128,17 +1154,46 @@ test("a link in another language: the preview, <html lang> and the card in it; E
   assert.equal(russianImage.searchParams.get("lang"), "ru-RU");
   assert.equal((await call(env, russianImage.pathname + russianImage.search)).status, 200);
 
-  // Thai: no Thai pack exists, so the picture is the English card; the text is Thai
+  // Thai: no Thai pack yet, so the picture is the English card; the text is Thai. With the pack the picture is Thai.
   const thai = await page("?lang=th");
   assert.match(thai, /<html lang="th">/u);
   assert.ok(tag(thai, "og:title").startsWith(`อันดับ 2 ในคะแนน · ${gameName("th-TH", BOSS.name)}`));
   assert.equal(tag(thai, "og:image"), tag(english, "og:image"));
+  await env.EVIDENCE.put("card-glyphs/v1/0e00.bin", thaiPack());
+  Date.now = () => realNow() + 12 * 60 * 1000;
+  let thaiWithPack;
+  try { thaiWithPack = await page("?lang=th"); } finally { Date.now = realNow; }
+  const thaiImage = new URL(tag(thaiWithPack, "og:image"));
+  assert.equal(thaiImage.searchParams.get("lang"), "th-TH");
+  assert.equal((await call(env, thaiImage.pathname + thaiImage.search)).status, 200);
 
   // a person is sent to the boards as before; a run that isn't there says so in the language
   assert.equal((await call(env, `/${code}?lang=de-DE`, { ua: BROWSER_UA })).status, 302);
   const gone = await (await call(env, "/zzzzz?lang=fr-FR", { ua: DISCORD_UA })).text();
   assert.match(gone, /<html lang="fr">/u);
   assert.match(gone, /<h1>Cette partie n’est pas disponible<\/h1>/u);
+});
+
+test("Thai marks sit where the font's anchors put them: no width, on mark-on-mark anchors higher, left on a tall letter, SARA AM split", async () => {
+  const extra = await readGlyphPack("0e00", new Uint8Array(thaiPack()));
+  const letters = { ...LETTERS, extra, allFonts: true };
+  const at = async (text) => (await cardTextLayout(text, "body", letters)).map(({ char, x, y, advance }) => [char.codePointAt(0).toString(16), x, y, advance]);
+  // ก then SARA I: the vowel has no width and sits at ก's anchor (296 - -53)/16 px from ก's start
+  assert.deepEqual(await at("กิ"), [["e01", 0, 0, 20], ["e34", 22, 0, 0]]);
+  // MAI EK alone on ก, and over SARA I: 8 px higher, on the vowel's own anchor
+  assert.deepEqual(await at("ก่"), [["e01", 0, 0, 20], ["e48", 21, 0, 0]]);
+  assert.deepEqual(await at("กิ่"), [["e01", 0, 0, 20], ["e34", 22, 0, 0], ["e48", 22, -8, 0]]);
+  // on ป (a tall letter) the anchor is further left
+  assert.deepEqual(await at("ป่"), [["e1b", 0, 0, 20], ["e48", 14, 0, 0]]);
+  // ญ with a below vowel: its tail-less shape, whose anchor keeps the vowel up; without one ญ keeps its tail
+  assert.deepEqual(await at("ญุ"), [["e0d", 0, 0, 20], ["e38", 30, 0, 0]]);
+  const ny = extra.get(0x0e0d);
+  assert.equal(ny[7].short, 0x0ee0);
+  // SARA AM: NIKHAHIT moved before the tone mark (the tone stacks on it), then SARA AA
+  assert.deepEqual(await at("ก่ำ"), [["e01", 0, 0, 20], ["e4d", 22, 0, 0], ["e48", 22, -8, 0], ["e32", 20, 0, 20]]);
+  // a pack without rules draws as before: each letter after the one before
+  const plain = await readGlyphPack("0e00", new Uint8Array(thaiPack({ rules: false })));
+  assert.equal(plain.get(0x0e34)[7], undefined);
 });
 
 test("a card in another language draws its words with the packs' letters on every size; a missing letter would be a box", async () => {

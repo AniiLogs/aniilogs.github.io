@@ -120,7 +120,10 @@ export function cardPlayers({ ladder, lead, members, lineup }, tr = null) {
 // (yet) is asked again after 5 minutes; until then its letters are boxes, as before packs existed.
 export const GLYPH_PACK_BLOCK = /^[0-9a-f]{2}00$/u;
 export const glyphPackKey = (block) => `card-glyphs/v1/${block}.bin`;
-// a pack's letters: code point -> [advance in 1/16 px, left, top, width, height, byte offset, pictures]; null if it isn't one
+// a pack's letters: code point -> [advance in 1/16 px, left, top, width, height, byte offset, pictures, placing?]; null if
+// it isn't one. A pack with placing rules (Thai: scripts/build-card-script-packs.mjs) gives its letters an 8th item:
+// { kinds: ["b" | "m"], mark: [[kind, class, x, y]] (as a mark), base: [[kind, anchors]] (as a letter or mark marks sit
+// on), below, short: the code point of its shape over a below mark, split: { to: [code points], before: Set } }
 export async function readGlyphPack(block, bytes) {
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
   const data = new Uint8Array(await new Response(stream).arrayBuffer());
@@ -137,6 +140,26 @@ export async function readGlyphPack(block, bytes) {
     const width = data[at + 6]; const height = data[at + 7]; const offset = view.getUint32(at + 8, true);
     if (offset + Math.ceil((width * height) / 2) > pictures.length) return null;
     letters.set(base + data[at], [view.getUint16(at + 2, true), view.getInt8(at + 4), view.getInt8(at + 5), width, height, offset, pictures]);
+  }
+  const tail = data.length >= 8 && String.fromCharCode(...data.subarray(data.length - 4)) === "ANC1" ? view.getUint32(data.length - 8, true) : -1;
+  if (tail >= 0 && tail <= data.length - 8 - start) {
+    const rules = JSON.parse(new TextDecoder().decode(data.subarray(data.length - 8 - tail, data.length - 8)));
+    const kinds = (rules.kinds || []).map((kind) => kind.t);
+    const info = (low) => {
+      const glyph = letters.get(base + Number(low));
+      if (!glyph) return null;
+      return glyph[7] || (glyph[7] = { kinds, mark: [], base: [], below: false, short: null, split: null });
+    };
+    (rules.kinds || []).forEach((kind, i) => {
+      for (const [low, [cls, x, y]] of Object.entries(kind.m || {})) info(low)?.mark.push([i, cls, x, y]);
+      for (const [low, anchors] of Object.entries(kind.b || {})) info(low)?.base.push([i, anchors]);
+    });
+    for (const low of rules.below || []) { const item = info(low); if (item) item.below = true; }
+    for (const [low, to] of Object.entries(rules.short || {})) { const item = info(low); if (item && letters.has(base + to)) item.short = base + to; }
+    for (const [low, { to, before }] of Object.entries(rules.split || {})) {
+      const item = info(low);
+      if (item && to.every((l) => letters.has(base + l))) item.split = { to: to.map((l) => base + l), before: new Set(before.map((l) => base + l)) };
+    }
   }
   return letters;
 }

@@ -12,9 +12,14 @@
 //   node scripts/build-card-script-packs.mjs --cjk <NotoSansCJK-Bold.ttc> --sans <NotoSans-Bold.ttf> --out <folder>
 //        --chrome <chrome.exe> [--blocks 4e00,ac00] [--thai <NotoSansThai-Bold.ttf>]
 //                                                    draws the packs (a headless browser does the drawing); with --thai
-//                                                    the Thai block too (0e00). Each letter is drawn alone: Thai's vowel
-//                                                    and tone marks are zero-width letters placed over the one before,
-//                                                    without the font's stacking rules, so check a drawn Thai card first.
+//                                                    the Thai block too (0e00)
+//   node scripts/build-card-script-packs.mjs --thai <NotoSansThai-Bold.ttf> --out <folder>     only the Thai pack
+//
+// Thai (0e00) is drawn here, from the font's outlines (scripts/card-font-tables.mjs), not by the browser: its vowel and
+// tone marks sit on the letter before them where the font's own GPOS anchors put them (mark-to-base: a tall letter's
+// anchor is further left; mark-to-mark: a tone mark over an upper vowel stands higher), and a letter's tail-less shape
+// (GSUB: ญ, ฐ over a below vowel) is a letter of the pack too. Those rules travel in the pack (below) and the card
+// follows them (src/placement-card.js); SARA AM (ำ) is drawn as NIKHAHIT, moved before the tone marks, and SARA AA.
 //   node scripts/build-card-script-packs.mjs --check --out <folder>     reads every pack back and lists them
 //
 // Pack format (then deflated, raw): "ACP1", u8 format version (1), u8 pixel size, u16 letter count, then per letter
@@ -22,6 +27,11 @@
 // negative), u8 width, u8 height, u32 byte offset in the pictures; then the pictures, 4-bit coverage, two pixels a
 // byte (high nibble first), each letter from a byte boundary. Stored as card-glyphs/v1/<block>.bin, block = the first
 // code point in 4 hex digits (e.g. 4e00). Fonts and pages are read as data only; nothing in the font folders is run.
+// A pack with placing rules (Thai) ends with them: JSON, its length (u32), "ANC1". { unit: 16 (positions in 1/16 px,
+// y down), kinds: [{ t: "b" (mark on a letter) | "m" (mark on a mark), m: { low: [class, x, y] } (the marks' anchors),
+// b: { low: [[x, y] | 0 per class] } (the letters' or marks' anchors) }] in the font's order, below: [low] (the marks
+// under a letter), short: { low: low } (a letter's shape over a below mark), split: { low: { to: [low], before: [low] } }
+// (a letter drawn as two, the first moved before those marks) }. Older readers ignore it.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -29,6 +39,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
+import { rasterize, readFont } from "./card-font-tables.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((list, arg, i, all) => (arg.startsWith("--")
   ? [...list, [arg.slice(2), all[i + 1] && !all[i + 1].startsWith("--") ? all[i + 1] : true]] : list), []));
@@ -58,7 +69,9 @@ export function readPack(bytes) {
     letters.push({ low: data[at], advance: data.readUInt16LE(at + 2), left: data.readInt8(at + 4), top: data.readInt8(at + 5),
       width: data[at + 6], height: data[at + 7], offset: data.readUInt32LE(at + 8) });
   }
-  return { size: data[5], letters, pictures: data.length - (8 + count * 12) };
+  const tail = data.length >= 8 && data.toString("latin1", data.length - 4) === "ANC1" ? data.readUInt32LE(data.length - 8) : -1;
+  const rules = tail >= 0 ? JSON.parse(data.toString("utf8", data.length - 8 - tail, data.length - 8)) : null;
+  return { size: data[5], letters, pictures: data.length - (8 + count * 12) - (tail >= 0 ? tail + 8 : 0), rules };
 }
 
 if (args.check) {
@@ -152,9 +165,10 @@ function codePoints(buf) {
   return found;
 }
 
-if (!args.cjk || !args.sans) throw new Error("--cjk <NotoSansCJK-Bold.ttc> and --sans <NotoSans-Bold.ttf> are required");
-const fonts = { cjk: faceOf(readFileSync(String(args.cjk)), "CJK SC"), sans: faceOf(readFileSync(String(args.sans)), "Noto Sans"),
-  ...(typeof args.thai === "string" ? { thai: faceOf(readFileSync(args.thai), "Noto Sans Thai") } : {}) };
+const thaiOnly = typeof args.thai === "string" && !args.cjk && !args.sans;
+if (!thaiOnly && (!args.cjk || !args.sans)) throw new Error("--cjk <NotoSansCJK-Bold.ttc> and --sans <NotoSans-Bold.ttf> are required (or only --thai)");
+const fonts = { ...(thaiOnly ? {} : { cjk: faceOf(readFileSync(String(args.cjk)), "CJK SC"), sans: faceOf(readFileSync(String(args.sans)), "Noto Sans") }),
+  ...(typeof args.thai === "string" ? { thai: faceOf(readFileSync(args.thai), "Thai") } : {}) };
 const has = Object.fromEntries(Object.entries(fonts).map(([name, face]) => [name, codePoints(face.font)]));
 const onlyBlocks = typeof args.blocks === "string" ? new Set(args.blocks.split(",").map((block) => parseInt(block, 16))) : null;
 const plan = new Map();                                  // block -> [[code point, font]]
@@ -167,7 +181,9 @@ for (const [from, to, order] of RANGES) {
     plan.get(block).push([cp, font]);
   }
 }
-console.error(`faces: ${fonts.cjk.name} / ${fonts.sans.name}; ${plan.size} packs, ${[...plan.values()].reduce((n, list) => n + list.length, 0)} letters`);
+const thaiPlan = plan.get(0x0e00)?.every(([, font]) => font === "thai") ? plan.get(0x0e00) : null;
+if (thaiPlan) plan.delete(0x0e00);                       // drawn here, below, not by the browser
+console.error(`faces: ${Object.values(fonts).map((face) => face.name).join(" / ")}; ${thaiPlan ? "Thai + " : ""}${plan.size} packs, ${[...plan.values()].reduce((n, list) => n + list.length, 0)} letters`);
 
 // ---------------------------------------------------------------- drawing, in a headless browser
 const PAGE = `<!doctype html><meta charset="utf-8"><canvas id="c" width="96" height="96"></canvas><script>
@@ -199,7 +215,7 @@ const PAGE = `<!doctype html><meta charset="utf-8"><canvas id="c" width="96" hei
 })().catch((e) => fetch("/fail", { method: "POST", body: String(e && e.stack || e) }));
 </script>`;
 
-function pack(letters, size) {
+function pack(letters, size, rules = null) {
   const head = Buffer.alloc(8 + letters.length * 12);
   head.write("ACP1", 0, "latin1"); head[4] = 1; head[5] = size; head.writeUInt16LE(letters.length, 6);
   const pictures = []; let offset = 0;
@@ -211,11 +227,64 @@ function pack(letters, size) {
     for (let k = 0; k < width * height; k += 1) bytes[k >> 1] |= k & 1 ? parseInt(cells[k], 16) : parseInt(cells[k], 16) << 4;
     pictures.push(bytes); offset += bytes.length;
   });
-  return deflateRawSync(Buffer.concat([head, ...pictures]), { level: 9 });
+  const tail = [];
+  if (rules) {
+    const json = Buffer.from(JSON.stringify(rules), "utf8"); const end = Buffer.alloc(8);
+    end.writeUInt32LE(json.length, 0); end.write("ANC1", 4, "latin1");
+    tail.push(json, end);
+  }
+  return deflateRawSync(Buffer.concat([head, ...pictures, ...tail]), { level: 9 });
+}
+
+// ---------------------------------------------------------------- Thai, from the font itself
+// The Thai letters at PACK_SIZES.thai and the rules that place their marks: everything from the font's own tables.
+function thaiPack(font, size) {
+  const scale = size / font.unitsPerEm; const px = (v) => Math.round(v * scale * 16);
+  const lowOf = new Map();                               // glyph -> low byte in the pack
+  for (const [cp, gid] of font.cmap) if (cp >= 0x0e01 && cp <= 0x0e7f && !lowOf.has(gid)) lowOf.set(gid, cp & 0xff);
+  const kinds = font.markAnchors("thai");
+  const marks = new Set(kinds.flatMap((kind) => [...kind.marks.keys()]).filter((gid) => lowOf.has(gid) && font.advance(gid) === 0));
+  // a letter with a tail under the line whose other shape (GSUB) has none: that shape, for a below mark
+  const subs = font.singleSubstitutions("thai");
+  const short = {}; let spare = 0xe0;                    // 0e e0-ff: no letters there
+  for (const [gid, low] of [...lowOf]) {
+    if (marks.has(gid) || font.yMin(gid) >= 0) continue;
+    const alt = [...(subs.get(gid) || [])].find((g) => font.yMin(g) >= -font.unitsPerEm * 0.02 && font.advance(g) === font.advance(gid));
+    if (alt === undefined || lowOf.has(alt) || spare > 0xff) continue;
+    lowOf.set(alt, spare); short[low] = spare; spare += 1;
+  }
+  const letters = [...lowOf].sort((a, b) => a[1] - b[1]).map(([gid, low]) => {
+    const r = rasterize(font.contours(gid), scale);
+    if (r.width > 255 || r.height > 255 || r.left < -128 || r.top < -128) throw new Error(`glyph ${gid} is too big for a pack`);
+    return [0x0e00 + low, Math.round(font.advance(gid) * scale * 16), r.left, r.top, r.width, r.height, [...r.cells].map((v) => v.toString(16)).join("")];
+  });
+  const pairs = (map, value) => Object.fromEntries([...map].filter(([gid]) => lowOf.has(gid)).map(([gid, v]) => [lowOf.get(gid), value(v)]));
+  const rules = {
+    unit: 16,
+    kinds: kinds.map((kind) => ({ t: kind.type === "base" ? "b" : "m", m: pairs(kind.marks, ([cls, x, y]) => [cls, px(x), -px(y)]),
+      b: pairs(kind.bases, (list) => list.map((a) => (a ? [px(a[0]), -px(a[1])] : 0))) }))
+      .filter((kind) => Object.keys(kind.m).length && Object.keys(kind.b).length),
+    below: [...marks].filter((gid) => font.yMin(gid) < 0).map((gid) => lowOf.get(gid)).sort((a, b) => a - b),
+    short,
+    // SARA AM: NIKHAHIT, moved before the tone marks, then SARA AA (as the shapers do)
+    split: font.cmap.has(0x0e33) && font.cmap.has(0x0e4d) && font.cmap.has(0x0e32) ? { 0x33: { to: [0x4d, 0x32], before: [0x48, 0x49, 0x4a, 0x4b] } } : {},
+  };
+  return { letters, rules };
 }
 
 mkdirSync(out, { recursive: true });
 const manifest = [];
+function writePack(block, bytes, letters) {
+  const name = `${block.toString(16).padStart(4, "0")}.bin`;
+  writeFileSync(join(out, name), bytes);
+  manifest.push({ name, letters, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
+}
+if (thaiPlan) {
+  const { letters, rules } = thaiPack(readFont(fonts.thai.font), PACK_SIZES.thai);
+  writePack(0x0e00, pack(letters, PACK_SIZES.thai, rules), letters.length);
+  console.error(`Thai: ${letters.length} letters, ${rules.kinds.length} anchor sets, ${Object.keys(rules.short).length} tail-less shapes`);
+}
+if (plan.size) {
 const chrome = String(args.chrome && args.chrome !== true ? args.chrome : process.env.CHROME_PATH || "");
 if (!chrome) throw new Error("--chrome <path to a Chrome or Edge executable> (or CHROME_PATH) is required: it draws the letters");
 const profile = join(tmpdir(), `card-packs-${process.pid}`);
@@ -236,10 +305,7 @@ const done = new Promise((resolveDone, rejectDone) => {
         // each cell one hex digit: the coverage 0-15
         const used = plan.get(block).map(([, font]) => font);
         const size = used.includes("sans") ? PACK_SIZES.sans : used.includes("thai") ? PACK_SIZES.thai : PACK_SIZES.cjk;
-        const bytes = pack(letters, size);
-        const name = `${block.toString(16).padStart(4, "0")}.bin`;
-        writeFileSync(join(out, name), bytes);
-        manifest.push({ name, letters: letters.length, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
+        writePack(block, pack(letters, size), letters.length);
         process.stderr.write(".");
         return res.end("ok");
       }
@@ -257,6 +323,7 @@ const done = new Promise((resolveDone, rejectDone) => {
 });
 await done;
 try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch { /* the browser still holds it: the system cleans its temp folder */ }
+}
 manifest.sort((a, b) => a.name.localeCompare(b.name));
 writeFileSync(join(out, "manifest.json"), JSON.stringify({ faces: Object.values(fonts).map((face) => face.name), sizes: PACK_SIZES, packs: manifest }, null, 1));
 console.log(JSON.stringify({ status: "written", out, packs: manifest.length, letters: manifest.reduce((n, p) => n + p.letters, 0),
