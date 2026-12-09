@@ -6197,7 +6197,9 @@ async function accountPreferences(request, env) {
     } catch (error) {
       return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
     }
-    if (body.showPresence !== undefined && typeof body.showPresence !== "boolean") return json({ error: "showPresence must be true or false." }, 400);
+    for (const key of ["showPresence", "runsPublic", "findableByName", "listedInSearch"]) {
+      if (body[key] !== undefined && typeof body[key] !== "boolean") return json({ error: `${key} must be true or false.` }, 400);
+    }
     if (body.nameShown !== undefined && !NAME_CHOICES.includes(body.nameShown)) return json({ error: "nameShown must be game or discord." }, 400);
     if (body.visibility !== undefined && !["public", "private", "custom"].includes(body.visibility)) {
       return json({ error: "visibility must be public, private or custom." }, 400);
@@ -6224,19 +6226,32 @@ async function accountPreferences(request, env) {
     }
     if (body.nameShown !== undefined) await saveNameShown(env, account.discordId, body.nameShown);
     if (body.visibility !== undefined) await saveVisibility(env, account.discordId, body.visibility, body.publicParts, now);
+    // Edit profile's other switches: My runs public, found by the display name, listed in search engines
+    if (typeof body.runsPublic === "boolean") {
+      await env.DB.prepare("UPDATE profiles SET preferences_json = json_set(COALESCE(preferences_json, '{}'), '$.runsPublic', json(?)), updated_at = ? WHERE discord_id = ?")
+        .bind(body.runsPublic ? "true" : "false", now, account.discordId).run();
+    }
+    if (typeof body.findableByName === "boolean") {
+      await env.DB.prepare("UPDATE profiles SET findable_by_name = ?, updated_at = ? WHERE discord_id = ?").bind(body.findableByName ? 1 : 0, now, account.discordId).run();
+    }
+    if (typeof body.listedInSearch === "boolean") {
+      await env.DB.prepare("UPDATE profiles SET listed_in_search = ?, updated_at = ? WHERE discord_id = ?").bind(body.listedInSearch ? 1 : 0, now, account.discordId).run();
+    }
     if (body.language !== undefined) {
       await env.DB.prepare("UPDATE profiles SET preferences_json = json_set(COALESCE(preferences_json, '{}'), '$.language', ?), updated_at = ? WHERE discord_id = ?")
         .bind(body.language, now, account.discordId).run();
     }
   }
-  const row = await env.DB.prepare("SELECT show_presence AS showPresence, is_public AS isPublic, preferences_json AS prefs FROM profiles WHERE discord_id = ?")
+  const row = await env.DB.prepare(`SELECT show_presence AS showPresence, is_public AS isPublic, findable_by_name AS findableByName,
+    listed_in_search AS listedInSearch, preferences_json AS prefs FROM profiles WHERE discord_id = ?`)
     .bind(account.discordId).first();
   let theme = null;
   try { theme = cleanTheme(JSON.parse(row?.prefs || "{}").theme); } catch { theme = null; }
-  // who can see the profile; Custom's parts without My runs, which keeps its own switch (Edit profile)
-  const { mode, parts } = profileVisibility(row?.isPublic, row?.prefs);
+  // who can see the profile; Custom's parts without My runs, which keeps its own switch (runsPublic)
+  const { mode, parts, runsPublic } = profileVisibility(row?.isPublic, row?.prefs);
   return json({ showPresence: Number(row?.showPresence ?? 1) === 1, theme, nameShown: nameShownOf(row?.prefs), language: languageOf(row?.prefs),
-    visibility: mode, publicParts: parts.filter((part) => part !== "history") });
+    visibility: mode, publicParts: parts.filter((part) => part !== "history"), runsPublic: Boolean(runsPublic),
+    findableByName: Number(row?.findableByName || 0) === 1, listedInSearch: Number(row?.listedInSearch ?? 1) === 1 });
 }
 
 // The profile's presence: "online" if any of its characters is, else "afk", else "offline" (the game or aLogs isn't

@@ -199,7 +199,8 @@ test("the site and the app share Show my online status and the theme, through th
       headers: { authorization: `Bearer ${token}`, origin: "http://tauri.localhost" } }), env)).json());
   const defaults = await prefs();
   assert.deepEqual({ ...defaults, visibility: undefined, publicParts: undefined },
-    { showPresence: true, theme: null, nameShown: "game", language: null, visibility: undefined, publicParts: undefined });   // defaults
+    { showPresence: true, theme: null, nameShown: "game", language: null, visibility: undefined, publicParts: undefined,
+      runsPublic: false, findableByName: false, listedInSearch: true });   // defaults
   assert.ok(["public", "private"].includes(defaults.visibility));
   sqlite.prepare("UPDATE game_characters SET verified_at = 1, presence_state = 'online', presence_at = ? WHERE game_uid = ?")
     .run(Math.floor(Date.now() / 1000), "302000105986");
@@ -252,7 +253,18 @@ test("the app sets who can see the profile (General Settings › Account), the s
   assert.equal((await onSite()).publicId, site1.publicId);                         // the link stays the same
   assert.equal((await fromApp()).showPresence, true);                              // the rest left alone
 
-  for (const body of [{ visibility: "hidden" }, { visibility: "custom", publicParts: "standings" }, { visibility: "custom", publicParts: ["everything"] }]) {
+  // Edit profile's other switches, both ways: My runs, found by display name, search engines, Show me by
+  const switches = await (await set({ runsPublic: true, findableByName: true, listedInSearch: false, nameShown: "discord" })).json();
+  assert.deepEqual([switches.runsPublic, switches.findableByName, switches.listedInSearch, switches.nameShown], [true, true, false, "discord"]);
+  const site2 = await onSite();
+  assert.deepEqual([site2.runsPublic, site2.findableByName, site2.listedInSearch, site2.nameShown], [true, true, false, "discord"]);
+  await site(env, "/api/profile", { session: SESSIONS.owner, method: "PATCH",
+    body: { displayName: "owner name", runsPublic: false, findableByName: false, listedInSearch: true, nameShown: "game" } });
+  const app2 = await fromApp();
+  assert.deepEqual([app2.runsPublic, app2.findableByName, app2.listedInSearch, app2.nameShown], [false, false, true, "game"]);
+
+  for (const body of [{ visibility: "hidden" }, { visibility: "custom", publicParts: "standings" }, { visibility: "custom", publicParts: ["everything"] },
+    { runsPublic: "yes" }, { findableByName: 1 }, { listedInSearch: null }]) {
     assert.equal((await set(body)).status, 400, JSON.stringify(body));
   }
 });
