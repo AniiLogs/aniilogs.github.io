@@ -382,9 +382,11 @@
     }
     damage = Math.max(damage, 0);
 
-    // Crit (exact, CombatActionTool 1098-1137): rate from both sides; x(1 + crit damage), capped at 3x.
+    // Crit (exact, CombatActionTool 1098-1137): rate from both sides; x(1 + crit damage), capped at 4x (formulas
+    // 3001/3023/3067 since build 4157649; 3x before). The CP modifiers 3001/3023 gained in that build are set by the
+    // server (formulas 3530/3531), so they are not modelled here.
     const rate = Math.max(0, (attacker.critRate ?? 0.1) + (atk.crit_rate || 0) - (def.crit_rate || 0));
-    const multiplier = Math.min(3, Math.max(1, 1 + (attacker.critDamage ?? 0.5) + (atk.crit_damage || 0) - (def.crit_damage || 0)));
+    const multiplier = Math.min(4, Math.max(1, 1 + (attacker.critDamage ?? 0.5) + (atk.crit_damage || 0) - (def.crit_damage || 0)));
     const chance = Math.min(1, rate);
 
     // BREAK damage (formula 3023, exact): (BREAK - target's BREAK DEF) x hit share x Might / 10 x bpRate
