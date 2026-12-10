@@ -47,9 +47,9 @@ test("elemental damage at or below 0 ignores the hit; mixed matchups are neutral
   assert.equal(D.elementMatchup(ELEMENTS, 5, [6], 0.25).factor, 1.6 * 1.25);
 });
 
-test("crit is capped at 3x", () => {
+test("crit is capped at 4x (build 4157649 on)", () => {
   const result = D.hit({ ...attacker, critDamage: 5 }, defender, fireSkill, context);
-  assert.equal(result.critMultiplier, 3);
+  assert.equal(result.critMultiplier, 4);
 });
 
 test("the Try-Hard Guide has its sections and form-scoped notes", () => {
