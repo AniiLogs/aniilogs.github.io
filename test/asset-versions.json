@@ -44,8 +44,8 @@
     "sha256": "b60ff60eed5ec48fba8e9bf2ee1be27fd71e24ff6e55d51fb5a45a7bcabe9818"
   },
   "explorer/app.js": {
-    "tag": "0.20.71-link-cards",
-    "sha256": "d6ecb00bb9dff26be4bb6d30890b1134d113c34e867590954cb0ef5b1a656489"
+    "tag": "0.20.72-season2-map",
+    "sha256": "771e3ebf10fb8e7849dca8ec723ff40f299b9610b6fca4a12b520d2becbe90c2"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -76,8 +76,8 @@
     "sha256": "dc65f90b46cb22c0bb279fe67b8eaf09dabbea066219e0c683fed6672ea6a3eb"
   },
   "explorer/lumin-routes.js": {
-    "tag": "0.5.4-unreleased-amber",
-    "sha256": "1d6d99ef8db606129e1b6e32856ff5be2e6c9e8d8ff351889c0df0a9ed1580b3"
+    "tag": "0.5.5-season2",
+    "sha256": "9001ef6835f202193ed8d531570738548c7528a9733d0c04d421bb76090a2791"
   },
   "explorer/potential-editor.js": {
     "tag": "0.1.8-held-item-level",

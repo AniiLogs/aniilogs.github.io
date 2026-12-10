@@ -11511,9 +11511,12 @@ function checklistEntryMatches(entry) {
 const LUMIN_COMPLETION_MARKER_TYPES = new Set(["lumin_amber", "lumin_marking", "teleport_sanctum", "quest_lumen_seed", "lumin_event"]);
 const LUMIN_CHECKLIST_ENTRY_KINDS = new Set(["lumin_amber", "lumin_sanctum", "lumin_morphling"]);
 
-// A Breezy Plains Sanctum (a map teleport) gives one Lumin Amber on its first clear (lumin-routes.js, ANIILOGS_SANCTUM_LUMIN).
+// A Sanctum (a map teleport) gives Lumin Amber on its first clear (lumin-routes.js, ANIILOGS_SANCTUM_LUMIN): every
+// Breezy Plains one, and elsewhere the ones that list names (Whisperwake's Memories of the Shoals, Season 2).
+const LUMIN_SANCTUM_PIN_KEYS = new Set((window.ANIILOGS_SANCTUM_LUMIN || []).map((entry) => `${entry.scene_id}:${entry.coordinate_key}`));
 function isLuminSanctumSpawn(spawn) {
-  return spawn?.marker_type === "teleport" && spawn?.teleport_type === "sanctum" && String(spawn?.scene_id) === "3000";
+  return spawn?.marker_type === "teleport" && spawn?.teleport_type === "sanctum"
+    && (String(spawn?.scene_id) === "3000" || LUMIN_SANCTUM_PIN_KEYS.has(`${spawn?.scene_id}:${spawn?.coordinate_key}`));
 }
 
 // A Breezy Plains Morphling's Memory (a map "misc" mark) gives one Lumin Amber on its first clear (ANIILOGS_MORPHLING_LUMIN).
