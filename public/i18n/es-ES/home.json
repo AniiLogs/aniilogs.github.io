@@ -465,5 +465,20 @@
  "home.counted_player": "jugador",
  "home.counted_players": "jugadores",
  "home.counted_team": "equipo",
- "home.counted_teams": "equipos"
+ "home.counted_teams": "equipos",
+ "home.what_this_covers_season_2_the": "<strong>Qué incluye:</strong> la Temporada 2, la actualización del 10 de diciembre. Los dos avisos oficiales, comprobados con los archivos del juego, más lo que los archivos muestran más allá de ellos.",
+ "home.new_aniimo_17_new_aniimo_and": "<strong>Nuevos Aniimo:</strong> 17 Aniimo nuevos y 69 formas nuevas. Tempestra (Legendario) ya está en el Aniirregistro y llega al juego el 18 de diciembre.",
+ "home.whisperwake_isles_sunset_shoals_tidehaze_isle": "<strong>Islas Susurromarea:</strong> Bajíos del Ocaso, Isla Bruma Mareal, Costa Ventisca y Confines helados (Nv. 61–66), con 205 cofres, 66 Lumin, Stashix alfa, Jartillary alfa y Stromp omega.",
+ "home.skills_crits_now_count_up_to": "<strong>Habilidades:</strong> los críticos ahora cuentan hasta ×4 (antes ×3). Tormenta de espada eléctrica potenciada de Fulmintis tiene 38 de Poder (antes 35), Todo o nada (Coinwisp, Pouchwisp) 24 (antes 20), y Corte de ala de fuego de Ekrim ahora es una habilidad de Fuego. 18 habilidades nuevas en Aniimo anteriores.",
+ "home.held_items_oceans_call_waveguard_shield": "<strong>Objetos transportados:</strong> Llamada del océano, Escudo guardaolas y Anillo de la marea creciente.",
+ "home.items_866_new_items_the_prismana": "<strong>Objetos:</strong> 866 objetos nuevos, el Sello de prismana, un nuevo efecto de Aniicubo ultra, 12 pestañas de tienda nuevas y 49 cambios de nombre.",
+ "home.official_fixes_5_of_the_10": "<strong>Correcciones oficiales:</strong> 5 de las 10 correcciones de habilidades de las notas no muestran ningún cambio en los archivos del juego (están en el servidor). Las de Hoptail, Ekrim, Jeburst y Fulmintis sí.",
+ "home.text_8_541_english_texts_reworded": "<strong>Texto:</strong> 8541 textos en inglés reescritos. «Pinecone Bomb», de Squarrel, ahora se llama «Fruit Shot» en inglés (Disparo de fruta); Lilipole y Scrubbit perdieron el rasgo Servicio atento.",
+ "home.aniilog_330_entries_were_261_with": "<strong>Aniirregistro:</strong> 330 entradas (antes 261) con las habilidades, la investigación, los vídeos y las ubicaciones de los nuevos Aniimo.",
+ "home.item_log_5_920_items_were": "<strong>Registro de objetos:</strong> 5920 objetos (antes 5054), cada objeto nuevo con su procedencia.",
+ "home.map_checklists_and_lumin_the_new": "<strong>Mapa, Listas de control y Lumin:</strong> la nueva imagen y las nuevas zonas de Susurromarea, 6068 marcadores (antes 3354), 1802 entradas de listas de control y rutas para 13 de los 15 nuevos rompecabezas lúminos.",
+ "home.team_builder_the_new_aniimo_and": "<strong>Creador de equipos:</strong> los nuevos Aniimo y Objetos transportados, golpes por uso en todas las habilidades y críticos de hasta ×4 en las cifras de daño.",
+ "home.guides_the_formula_guide_rebuilt_on": "<strong>Guías:</strong> la guía de fórmulas reconstruida con esta versión, con tres tarjetas nuevas.",
+ "home.game_update_season_2_echoes_of": "Actualización del juego: Temporada 2, Ecos del mar cantor: Parte I (versión 4157649)",
+ "home.whisperwake_isles_four_new_areas": "Islas Susurromarea: cuatro zonas nuevas"
 }

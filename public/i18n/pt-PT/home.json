@@ -465,5 +465,20 @@
  "home.counted_player": "jogador",
  "home.counted_players": "jogadores",
  "home.counted_team": "equipa",
- "home.counted_teams": "equipas"
+ "home.counted_teams": "equipas",
+ "home.what_this_covers_season_2_the": "<strong>O que abrange:</strong> a Temporada 2, a atualização de 10 de dezembro. Os dois avisos oficiais, verificados com os ficheiros do jogo, e ainda o que os ficheiros mostram para além deles.",
+ "home.new_aniimo_17_new_aniimo_and": "<strong>Novos Aniimo:</strong> 17 novos Aniimo e 69 novas formas. Caraestra (Lendário) já está no Aniilog e chega ao jogo a 18 de dezembro.",
+ "home.whisperwake_isles_sunset_shoals_tidehaze_isle": "<strong>Ilhas Sussurrantes:</strong> Baixios do Entardecer, Ilha da Bruma Marinha, Costa do Ventogelo e Confins Gelados (Nv. 61–66), com 205 baús, 66 Lúmin, Batiguejo Alfa, Guerrivás Alfa e Caravap Ômega.",
+ "home.skills_crits_now_count_up_to": "<strong>Habilidades:</strong> os críticos contam agora até ×4 (antes ×3). A Tempestade de Lâminas Relâmpago reforçada do Fulminte tem 38 de Poder (antes 35), Tudo ou Nada (Famoeda, Bolsifada) 24 (antes 20), e o Corte da Asa Flamejante do Morceco é agora uma habilidade de Fogo. 18 novas habilidades em Aniimo mais antigos.",
+ "home.held_items_oceans_call_waveguard_shield": "<strong>Itens Transportados:</strong> Chamado do Oceano, Escudo das Ondas e Anel do Surto das Marés.",
+ "home.items_866_new_items_the_prismana": "<strong>Itens:</strong> 866 novos itens, o Selo de prismana, um novo efeito da Aniicápsula Ultra, 12 novos separadores de loja e 49 mudanças de nome.",
+ "home.official_fixes_5_of_the_10": "<strong>Correções oficiais:</strong> 5 das 10 correções de habilidades das notas não mostram nenhuma alteração nos ficheiros do jogo (estão no servidor). As do Caudarraio, do Morceco, da Fluiasa e do Fulminte mostram.",
+ "home.text_8_541_english_texts_reworded": "<strong>Texto:</strong> 8.541 textos em inglês reformulados. O nome inglês da habilidade «Pinecone Bomb» da Socauda passa a ser «Fruit Shot» (Disparo de Fruta); o Girinílio e o Folhasapo perderam a característica Serviço Atencioso.",
+ "home.aniilog_330_entries_were_261_with": "<strong>Aniilog:</strong> 330 entradas (antes 261) com as habilidades, a pesquisa, os vídeos e as localizações dos novos Aniimo.",
+ "home.item_log_5_920_items_were": "<strong>Registo de itens:</strong> 5.920 itens (antes 5.054), todos os novos itens com a sua origem.",
+ "home.map_checklists_and_lumin_the_new": "<strong>Mapa, Listas de verificação e Lúmin:</strong> a nova imagem e as novas áreas das Ilhas Sussurrantes, 6.068 marcadores (antes 3.354), 1.802 entradas nas listas de verificação, e rotas para 13 dos 15 novos quebra-cabeças de Lúmin.",
+ "home.team_builder_the_new_aniimo_and": "<strong>Criador de equipa:</strong> os novos Aniimo e Itens Transportados, golpes por lançamento em todas as habilidades, e críticos até ×4 nos números de dano.",
+ "home.guides_the_formula_guide_rebuilt_on": "<strong>Guias:</strong> o guia de fórmulas refeito com esta versão, com três novos cartões.",
+ "home.game_update_season_2_echoes_of": "Atualização do jogo: Temporada 2, Ecos do Mar Cantante Parte I (versão 4157649)",
+ "home.whisperwake_isles_four_new_areas": "Ilhas Sussurrantes: quatro novas áreas"
 }

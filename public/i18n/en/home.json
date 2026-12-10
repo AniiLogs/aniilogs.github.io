@@ -465,5 +465,20 @@
  "home.counted_player": "player",
  "home.counted_players": "players",
  "home.counted_team": "team",
- "home.counted_teams": "teams"
+ "home.counted_teams": "teams",
+ "home.what_this_covers_season_2_the": "<strong>What this covers:</strong> Season 2, the December 10 update. The two official notices, checked against the game's files, plus what the files show beyond them.",
+ "home.new_aniimo_17_new_aniimo_and": "<strong>New Aniimo:</strong> 17 new Aniimo and 69 new forms. Tempestra (Legendary) is in the Aniilog already and arrives in the game on December 18.",
+ "home.whisperwake_isles_sunset_shoals_tidehaze_isle": "<strong>Whisperwake Isles:</strong> Sunset Shoals, Tidehaze Isle, Icewind Coast and Frostbound Reaches (Lv. 61–66), with 205 chests, 66 Lumin, Alpha Stashix, Alpha Jartillary and Omega Stromp.",
+ "home.skills_crits_now_count_up_to": "<strong>Skills:</strong> crits now count up to ×4 (was ×3). Fulmintis' enhanced Lightning Blade Storm has 38 Might (was 35), Showhand (Coinwisp, Pouchwisp) 24 (was 20), and Ekrim's Flamewing Slash is a Fire skill now. 18 new skills on older Aniimo.",
+ "home.held_items_oceans_call_waveguard_shield": "<strong>Held Items:</strong> Ocean's Call, Waveguard Shield and Ring of Tidal Surge.",
+ "home.items_866_new_items_the_prismana": "<strong>Items:</strong> 866 new items, the Prismana Mark, a new Aniipod Ultra effect, 12 new shop tabs and 49 renames.",
+ "home.official_fixes_5_of_the_10": "<strong>Official fixes:</strong> 5 of the 10 skill fixes in the notes show no change in the game's files (they are on the server). Hoptail's, Ekrim's, Jeburst's and Fulmintis' do.",
+ "home.text_8_541_english_texts_reworded": "<strong>Text:</strong> 8,541 English texts reworded. Squarrel's Pinecone Bomb is now Fruit Shot; Lilipole and Scrubbit lost the trait Thoughtful Service.",
+ "home.aniilog_330_entries_were_261_with": "<strong>Aniilog:</strong> 330 entries (were 261) with the new Aniimo's skills, research, videos and locations.",
+ "home.item_log_5_920_items_were": "<strong>Item-log:</strong> 5,920 items (were 5,054), every new item with where it comes from.",
+ "home.map_checklists_and_lumin_the_new": "<strong>Map, Checklists and Lumin:</strong> the new Whisperwake picture and areas, 6,068 pins (were 3,354), 1,802 checklist entries, and routes for 13 of the 15 new Lumin puzzles.",
+ "home.team_builder_the_new_aniimo_and": "<strong>Team Builder:</strong> the new Aniimo and Held Items, hits per cast on every skill, and crits up to ×4 in the damage numbers.",
+ "home.guides_the_formula_guide_rebuilt_on": "<strong>Guides:</strong> the formula guide rebuilt on this build, with three new cards.",
+ "home.game_update_season_2_echoes_of": "Game update: Season 2, Echoes of the Singing Sea Part I (build 4157649)",
+ "home.whisperwake_isles_four_new_areas": "Whisperwake Isles: four new areas"
 }

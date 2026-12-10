@@ -360,5 +360,6 @@
  "common.level_value": "Cấp {value}",
  "common.about_size_mb": "khoảng {size} MB",
  "common.run_checks": "Kiểm tra lượt chơi",
- "common.span_run_checks_span_b": "<span>Kiểm tra lượt chơi</span><b></b>"
+ "common.span_run_checks_span_b": "<span>Kiểm tra lượt chơi</span><b></b>",
+ "common.december_10_2026": "10 tháng 12, 2026"
 }

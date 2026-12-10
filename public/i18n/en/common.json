@@ -360,5 +360,6 @@
  "common.level_value": "Level {value}",
  "common.about_size_mb": "about {size} MB",
  "common.run_checks": "Run checks",
- "common.span_run_checks_span_b": "<span>Run checks</span><b></b>"
+ "common.span_run_checks_span_b": "<span>Run checks</span><b></b>",
+ "common.december_10_2026": "December 10, 2026"
 }

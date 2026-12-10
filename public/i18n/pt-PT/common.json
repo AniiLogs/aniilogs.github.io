@@ -360,5 +360,6 @@
  "common.level_value": "Nível {value}",
  "common.about_size_mb": "cerca de {size} MB",
  "common.run_checks": "Verificar resultados",
- "common.span_run_checks_span_b": "<span>Verificar resultados</span><b></b>"
+ "common.span_run_checks_span_b": "<span>Verificar resultados</span><b></b>",
+ "common.december_10_2026": "10 de dezembro de 2026"
 }
