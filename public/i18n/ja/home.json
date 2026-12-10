@@ -471,14 +471,14 @@
  "home.whisperwake_isles_sunset_shoals_tidehaze_isle": "<strong>シオサイ群島：</strong>黄昏の海原、霧潮の孤島、氷風海岸、凍てつく霜境（Lv.61～66）。宝箱205個、キラメキ66個、カイゾクガニ・アルファ、ツボット・アルファ、ヒゴマガメ・オメガ。",
  "home.skills_crits_now_count_up_to": "<strong>スキル：</strong>会心の倍率が最大×4に（以前は×3）。デンキカマキリの強化版の電刃乱舞は威力38（以前は35）、一か八か（カネカムリ、ゼニマクラ）は24（以前は20）、カイトウバットの炎翼スラッシュは火元素のスキルになりました。以前からいるアニモに新スキル18個。",
  "home.held_items_oceans_call_waveguard_shield": "<strong>携帯アイテム：</strong>潮騒の旋律、波守りの盾、満ち潮の指輪。",
- "home.items_866_new_items_the_prismana": "<strong>アイテム：</strong>新アイテム866個、虹色の印、チャンピオンポッドの新しい効果、新しいショップタブ12個、名称変更49件。",
- "home.official_fixes_5_of_the_10": "<strong>公式の修正：</strong>公式ノートにあるスキル修正10件のうち5件は、ゲームのファイルに変更が見られません（サーバー側の修正です）。ジャンプミンク、カイトウバット、プテロン、デンキカマキリの修正は、ファイルに変更が見られます。",
- "home.text_8_541_english_texts_reworded": "<strong>テキスト：</strong>英語テキスト8,541件が変更。パンチリスのスキルの英語名が「Pinecone Bomb」から「Fruit Shot」（フルーツボム）に。ハスタマジャクシとフロガエルは特性「至れり尽くせり」を失いました。",
  "home.aniilog_330_entries_were_261_with": "<strong>アニモノート：</strong>330項目（以前は261）。新アニモのスキル、研究、動画、生息地を掲載。",
- "home.item_log_5_920_items_were": "<strong>アイテムログ：</strong>5,920アイテム（以前は5,054）。すべての新アイテムに入手方法を掲載。",
  "home.map_checklists_and_lumin_the_new": "<strong>マップ、チェックリスト、キラメキ：</strong>シオサイ群島の新しい画像とエリア、ピン6,068個（以前は3,354個）、チェックリスト1,802項目、新しいキラメキのパズル15個のうち13個のルート。",
- "home.team_builder_the_new_aniimo_and": "<strong>チームビルダー：</strong>新しいアニモと携帯アイテム、すべてのスキルに1回の使用あたりのヒット数、ダメージ値に最大×4の会心。",
  "home.guides_the_formula_guide_rebuilt_on": "<strong>ガイド：</strong>計算式ガイドをこのビルドで作り直し、新しいカードを3枚追加。",
  "home.game_update_season_2_echoes_of": "ゲームアップデート：シーズン2 鳴海での音拾い 上編（ビルド 4157649）",
- "home.whisperwake_isles_four_new_areas": "シオサイ群島：新エリア4つ"
+ "home.whisperwake_isles_four_new_areas": "シオサイ群島：新エリア4つ",
+ "home.items_866_new_items_the_prismana_2": "<strong>アイテム：</strong>新アイテム866個、虹色の印、チャンピオンポッドの新しいテキスト、新しいショップタブ15個、アイテムログで名称が変わったアイテム49個。",
+ "home.text_8_241_english_texts_reworded": "<strong>テキスト：</strong>英語テキスト8,241件が変更（ほかに、目に見えない記号が加わっただけのものが300件）。パンチリスのスキルの英語名が「Pinecone Bomb」から「Fruit Shot」（フルーツボム）に。ハスタマジャクシとフロガエルは特性「至れり尽くせり」を失いました。",
+ "home.item_log_5_920_items_were_2": "<strong>アイテムログ：</strong>5,920アイテム（以前は5,054）。新アイテムにはそれぞれ入手方法、または「経路のみ」「入手方法なし」の表示があります。",
+ "home.team_builder_the_new_aniimo_and_2": "<strong>チームビルダー：</strong>新しいアニモと携帯アイテム、スキルの効果ごとの1回の使用あたりのヒット数、ダメージ値に最大×4の会心。",
+ "home.official_fixes_2_of_the_10": "<strong>公式の修正：</strong>公式ノートにあるスキル修正10件のうち2件（ガチャダコとマボロシアゲハの修正）は、ゲームのファイルに変更が見られません（サーバー側かプログラムのコードでの修正です）。ジャンプミンク、カイトウバット、プテロン、デンキカマキリ、ウドー、シャンデリアクラゲ、イリサリスの修正は、ファイルに変更が見られます。ステラメイジの携帯アイテムも同様です。"
 }

@@ -471,14 +471,14 @@
  "home.whisperwake_isles_sunset_shoals_tidehaze_isle": "<strong>Quần Đảo Sóng Biển Thì Thầm:</strong> Bãi Cạn Hoàng Hôn, Đảo Sương Triều, Bờ Biển Gió Băng và Cõi Sương Lạnh Buốt (Cấp 61–66), với 205 rương, 66 Nguyên Quang, Stashix Ưu Tú, Jartillary Ưu Tú và Stromp Thủ Lĩnh.",
  "home.skills_crits_now_count_up_to": "<strong>Kỹ năng:</strong> bạo kích nay được tính tối đa ×4 (trước là ×3). Lôi Đao Bão Tố cường hóa của Fulmintis có 38 Uy Lực (trước là 35), Tất Tay (Coinwisp, Pouchwisp) có 24 (trước là 20), và Hỏa Diệm Dực Trảm của Ekrim nay là kỹ năng hệ Hỏa. 18 kỹ năng mới trên các Aniimo cũ.",
  "home.held_items_oceans_call_waveguard_shield": "<strong>Hành Trang:</strong> Thủy Triều Biển Cả, Khiên Ngự Sóng và Nhẫn Triều Dâng.",
- "home.items_866_new_items_the_prismana": "<strong>Vật phẩm:</strong> 866 vật phẩm mới, Ấn Prismana, một hiệu ứng mới của Aniipod Siêu Cấp, 12 tab cửa hàng mới và 49 lần đổi tên.",
- "home.official_fixes_5_of_the_10": "<strong>Bản sửa chính thức:</strong> 5 trong 10 bản sửa kỹ năng trong thông báo không cho thấy thay đổi nào trong tệp của game (chúng nằm trên máy chủ). Các bản sửa của Hoptail, Ekrim, Jeburst và Fulmintis thì có.",
- "home.text_8_541_english_texts_reworded": "<strong>Văn bản:</strong> 8,541 văn bản tiếng Anh được viết lại. Tên tiếng Anh của kỹ năng “Pinecone Bomb” của Squarrel nay là “Fruit Shot” (Đạn Quả); Lilipole và Scrubbit mất Đặc Tính Phục Vụ Chu Đáo.",
  "home.aniilog_330_entries_were_261_with": "<strong>Toàn Thư Aniimo:</strong> 330 mục (trước là 261) cùng kỹ năng, nghiên cứu, video và vị trí của các Aniimo mới.",
- "home.item_log_5_920_items_were": "<strong>Nhật ký vật phẩm:</strong> 5,920 vật phẩm (trước là 5,054), mọi vật phẩm mới đều kèm nguồn nhận.",
  "home.map_checklists_and_lumin_the_new": "<strong>Bản đồ, Danh sách kiểm tra và Nguyên Quang:</strong> hình bản đồ và các khu vực mới của Quần Đảo Sóng Biển Thì Thầm, 6,068 ghim (trước là 3,354), 1,802 mục danh sách kiểm tra, và lộ trình cho 13 trong 15 câu đố Nguyên Quang mới.",
- "home.team_builder_the_new_aniimo_and": "<strong>Xây dựng đội:</strong> các Aniimo và Hành Trang mới, số đòn mỗi lần thi triển trên mọi kỹ năng, và bạo kích tối đa ×4 trong số liệu sát thương.",
  "home.guides_the_formula_guide_rebuilt_on": "<strong>Hướng dẫn:</strong> hướng dẫn công thức được dựng lại trên bản dựng này, với ba thẻ mới.",
  "home.game_update_season_2_echoes_of": "Cập nhật game: Mùa 2, Vọng Âm Biển Hát Phần 1 (bản dựng 4157649)",
- "home.whisperwake_isles_four_new_areas": "Quần Đảo Sóng Biển Thì Thầm: bốn khu vực mới"
+ "home.whisperwake_isles_four_new_areas": "Quần Đảo Sóng Biển Thì Thầm: bốn khu vực mới",
+ "home.items_866_new_items_the_prismana_2": "<strong>Vật phẩm:</strong> 866 vật phẩm mới, Ấn Prismana, nội dung mới cho Aniipod Siêu Cấp, 15 tab cửa hàng mới và 49 vật phẩm được đổi tên trong Nhật ký vật phẩm.",
+ "home.text_8_241_english_texts_reworded": "<strong>Văn bản:</strong> 8,241 văn bản tiếng Anh được viết lại (và thêm 300 văn bản chỉ có thêm các dấu vô hình). Tên tiếng Anh của kỹ năng “Pinecone Bomb” của Squarrel nay là “Fruit Shot” (Đạn Quả); Lilipole và Scrubbit mất Đặc Tính Phục Vụ Chu Đáo.",
+ "home.item_log_5_920_items_were_2": "<strong>Nhật ký vật phẩm:</strong> 5,920 vật phẩm (trước là 5,054); mỗi vật phẩm mới hiển thị nguồn nhận của nó, hoặc được đánh dấu là chỉ có cách nhận hoặc chưa có nguồn nhận.",
+ "home.team_builder_the_new_aniimo_and_2": "<strong>Xây dựng đội:</strong> các Aniimo và Hành Trang mới, số đòn mỗi lần thi triển trên các hiệu ứng của kỹ năng, và bạo kích tối đa ×4 trong số liệu sát thương.",
+ "home.official_fixes_2_of_the_10": "<strong>Bản sửa chính thức:</strong> 2 trong 10 bản sửa kỹ năng trong thông báo (của Gachapus và Gracewing) không cho thấy thay đổi nào trong tệp của game (chúng diễn ra trên máy chủ hoặc trong mã chương trình). Các bản sửa của Hoptail, Ekrim, Jeburst, Fulmintis, Tuckin, Luminelle và Irisalis thì có, và Hành Trang của Stellarys cũng vậy."
 }

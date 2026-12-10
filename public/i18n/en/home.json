@@ -471,14 +471,14 @@
  "home.whisperwake_isles_sunset_shoals_tidehaze_isle": "<strong>Whisperwake Isles:</strong> Sunset Shoals, Tidehaze Isle, Icewind Coast and Frostbound Reaches (Lv. 61–66), with 205 chests, 66 Lumin, Alpha Stashix, Alpha Jartillary and Omega Stromp.",
  "home.skills_crits_now_count_up_to": "<strong>Skills:</strong> crits now count up to ×4 (was ×3). Fulmintis' enhanced Lightning Blade Storm has 38 Might (was 35), Showhand (Coinwisp, Pouchwisp) 24 (was 20), and Ekrim's Flamewing Slash is a Fire skill now. 18 new skills on older Aniimo.",
  "home.held_items_oceans_call_waveguard_shield": "<strong>Held Items:</strong> Ocean's Call, Waveguard Shield and Ring of Tidal Surge.",
- "home.items_866_new_items_the_prismana": "<strong>Items:</strong> 866 new items, the Prismana Mark, a new Aniipod Ultra effect, 12 new shop tabs and 49 renames.",
- "home.official_fixes_5_of_the_10": "<strong>Official fixes:</strong> 5 of the 10 skill fixes in the notes show no change in the game's files (they are on the server). Hoptail's, Ekrim's, Jeburst's and Fulmintis' do.",
- "home.text_8_541_english_texts_reworded": "<strong>Text:</strong> 8,541 English texts reworded. Squarrel's Pinecone Bomb is now Fruit Shot; Lilipole and Scrubbit lost the trait Thoughtful Service.",
  "home.aniilog_330_entries_were_261_with": "<strong>Aniilog:</strong> 330 entries (were 261) with the new Aniimo's skills, research, videos and locations.",
- "home.item_log_5_920_items_were": "<strong>Item-log:</strong> 5,920 items (were 5,054), every new item with where it comes from.",
  "home.map_checklists_and_lumin_the_new": "<strong>Map, Checklists and Lumin:</strong> the new Whisperwake picture and areas, 6,068 pins (were 3,354), 1,802 checklist entries, and routes for 13 of the 15 new Lumin puzzles.",
- "home.team_builder_the_new_aniimo_and": "<strong>Team Builder:</strong> the new Aniimo and Held Items, hits per cast on every skill, and crits up to ×4 in the damage numbers.",
  "home.guides_the_formula_guide_rebuilt_on": "<strong>Guides:</strong> the formula guide rebuilt on this build, with three new cards.",
  "home.game_update_season_2_echoes_of": "Game update: Season 2, Echoes of the Singing Sea Part I (build 4157649)",
- "home.whisperwake_isles_four_new_areas": "Whisperwake Isles: four new areas"
+ "home.whisperwake_isles_four_new_areas": "Whisperwake Isles: four new areas",
+ "home.items_866_new_items_the_prismana_2": "<strong>Items:</strong> 866 new items, the Prismana Mark, new text for the Aniipod Ultra, 15 new shop tabs and 49 renamed items in the Item-log.",
+ "home.text_8_241_english_texts_reworded": "<strong>Text:</strong> 8,241 English texts reworded (and 300 more that only gained invisible marks). Squarrel's Pinecone Bomb is now Fruit Shot; Lilipole and Scrubbit lost the trait Thoughtful Service.",
+ "home.item_log_5_920_items_were_2": "<strong>Item-log:</strong> 5,920 items (were 5,054); each new item shows where it comes from, or is marked route only or no source yet.",
+ "home.team_builder_the_new_aniimo_and_2": "<strong>Team Builder:</strong> the new Aniimo and Held Items, hits per cast on the skills' effects, and crits up to ×4 in the damage numbers.",
+ "home.official_fixes_2_of_the_10": "<strong>Official fixes:</strong> 2 of the 10 skill fixes in the notes (Gachapus' and Gracewing's) show no change in the game's files (they happen on the server or in the program code). Hoptail's, Ekrim's, Jeburst's, Fulmintis', Tuckin's, Luminelle's and Irisalis' do, and so does Stellarys' Held Item."
 }

@@ -471,14 +471,14 @@
  "home.whisperwake_isles_sunset_shoals_tidehaze_isle": "<strong>潮音群岛：</strong>夕阳海原、潮岚之屿、冰风海岸和凛寒霜境（Lv. 61–66），包含 205 个宝箱、66 个辉光、蛮斗蟹头目、魔陶偶头目和獠焰甲首领。",
  "home.skills_crits_now_count_up_to": "<strong>技能：</strong>暴击现在最高按 ×4 计算（原为 ×3）。电刺螳螂的强化版电刃乱舞威力为 38（原为 35），孤注一掷（钱灵灵、钱兜兜）为 24（原为 20），怪盗蝠的火焰翼斩现为火元素技能。旧伊莫新增 18 个技能。",
  "home.held_items_oceans_call_waveguard_shield": "<strong>携带物：</strong>海之潮音、御浪之盾和盈潮海戒。",
- "home.items_866_new_items_the_prismana": "<strong>道具：</strong>866 个新道具、虹光之印、冠军立方的新效果、12 个新商店分页和 49 项改名。",
- "home.official_fixes_5_of_the_10": "<strong>官方修复：</strong>公告中的 10 项技能修复里，有 5 项在游戏文件中没有变化（它们在服务器端）。蹦蹦貂、怪盗蝠、飞流翼和电刺螳螂的修复则在文件中有体现。",
- "home.text_8_541_english_texts_reworded": "<strong>文本：</strong>改写 8,541 条英文文本。击拳尾的技能英文名由“Pinecone Bomb”改为“Fruit Shot”（果实弹）；莲子蝌蚪和澡叶蛙失去了特性周到服务。",
  "home.aniilog_330_entries_were_261_with": "<strong>研究手册：</strong>330 个条目（原为 261 个），包含新伊莫的技能、研究、视频和分布地点。",
- "home.item_log_5_920_items_were": "<strong>道具图鉴：</strong>5,920 个道具（原为 5,054 个），每个新道具都附有来源。",
  "home.map_checklists_and_lumin_the_new": "<strong>地图、清单和辉光：</strong>新的潮音群岛地图图片和区域、6,068 个标记（原为 3,354 个）、1,802 个清单条目，以及 15 个新辉光谜题中 13 个的路线。",
- "home.team_builder_the_new_aniimo_and": "<strong>队伍构建器：</strong>新伊莫和新携带物、每个技能每次释放的命中次数，以及伤害数值中最高 ×4 的暴击。",
  "home.guides_the_formula_guide_rebuilt_on": "<strong>攻略：</strong>公式攻略已根据此版本重建，新增三张卡片。",
  "home.game_update_season_2_echoes_of": "游戏更新：S2赛季，鸣海拾音·上篇（版本 4157649）",
- "home.whisperwake_isles_four_new_areas": "潮音群岛：四个新区域"
+ "home.whisperwake_isles_four_new_areas": "潮音群岛：四个新区域",
+ "home.items_866_new_items_the_prismana_2": "<strong>道具：</strong>866 个新道具、虹光之印、冠军立方的新文本、15 个新商店分页，以及道具图鉴中 49 个改名的道具。",
+ "home.text_8_241_english_texts_reworded": "<strong>文本：</strong>改写 8,241 条英文文本（另有 300 条只是多了不可见符号）。击拳尾的技能英文名由“Pinecone Bomb”改为“Fruit Shot”（果实弹）；莲子蝌蚪和澡叶蛙失去了特性周到服务。",
+ "home.item_log_5_920_items_were_2": "<strong>道具图鉴：</strong>5,920 个道具（原为 5,054 个）；每个新道具都会显示来源，或标注为仅有途径或尚无来源。",
+ "home.team_builder_the_new_aniimo_and_2": "<strong>队伍构建器：</strong>新伊莫和新携带物、技能效果上每次释放的命中次数，以及伤害数值中最高 ×4 的暴击。",
+ "home.official_fixes_2_of_the_10": "<strong>官方修复：</strong>公告中的 10 项技能修复里，有 2 项（扭蛋章鱼和幻翼蝶的）在游戏文件中没有变化（它们在服务器端或程序代码中完成）。蹦蹦貂、怪盗蝠、飞流翼、电刺螳螂、埋埋、吊灯水母和彩虹鸢尾的修复则在文件中有体现，星魔师的携带物也是如此。"
 }
