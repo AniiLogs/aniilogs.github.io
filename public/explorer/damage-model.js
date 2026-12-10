@@ -141,6 +141,8 @@
     const potential = Object.fromEntries(STATS.map((stat) => [stat, { own: ownPotential(stat), star_up: 0, held_items: 0, other: 0 }]));
     const conditional = [];
     const modifiers = {};
+    const wearerRole = roleOf(entry.role)?.key || null;
+    const activeOnce = new Set();
     // Where an attribute lands: a stat part, a stat's extra potential, or a combat modifier.
     const add = (key, value, source, kind = "other") => {
       if (!Number.isFinite(value)) return;
@@ -180,6 +182,24 @@
           if (attribute.potential_over) conditional.push({ attribute, source });
           else add(attribute.key, attribute.value, source, "held_items");
         })));
+      // conditional_attributes (build 4157649 on): standing stats the game gates by who gets them. Counted here:
+      // on "self" when the wearer's role (pet_data.functionId) is listed (Ring of Tidal Surge 5000310 / 5000311:
+      // Support or REGEN), and on "active Aniimo" (5000312), since this sheet is the Aniimo while it is out; that
+      // one doesn't stack, so a second copy adds nothing. Rows with a trigger (a condition or per_stack) are not
+      // standing stats and stay out.
+      const gated = [...(item.core_buffs || []), ...item.tiers.filter((tier) => levelNumber >= tier.level && !tier.need_energy)
+        .flatMap((tier) => tier.buffs)];
+      gated.forEach((buffRow) => (buffRow.conditional_attributes || []).forEach((attribute) => {
+        if (attribute.condition || attribute.per_stack) return;
+        if (attribute.on === "self" && !(attribute.roles || []).includes(wearerRole)) return;
+        if (attribute.on !== "self" && attribute.on !== "active Aniimo") return;
+        if (attribute.on === "active Aniimo") {
+          const once = `${attribute.buff || buffRow.id}:${attribute.key}`;
+          if (activeOnce.has(once)) return;
+          activeOnce.add(once);
+        }
+        add(attribute.key, attribute.value, source, "held_items");
+      }));
     });
     // Form Research: options.formResearch lists the researched form ids (PetAttributeCalcUtils.getFormCollectEntryAttributeMap).
     (options.formResearch || []).forEach((researched) => {
