@@ -40,8 +40,8 @@
     "sha256": "1c6ee2469992e70bfdd60e42093f1eadc012386964ca54ef33e472a8c6175fae"
   },
   "explorer/app-config.js": {
-    "tag": "20261208-build4047363-r101",
-    "sha256": "b60ff60eed5ec48fba8e9bf2ee1be27fd71e24ff6e55d51fb5a45a7bcabe9818"
+    "tag": "20261210-build4157649-r102",
+    "sha256": "603a37a21c3b7a67afd2dd6f0d3648c44bb93ed973bcec13e57b57f72a965644"
   },
   "explorer/app.js": {
     "tag": "0.20.72-season2-map",
@@ -52,16 +52,16 @@
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/damage-guide.js": {
-    "tag": "0.1.16-support-json",
-    "sha256": "a4116f91230fa3bae494f4cf4036da8bcb1ddb87703e18595d54870ee9c8d40e"
+    "tag": "0.1.17-build4157649",
+    "sha256": "903630746dd50b1ad6c0d4e168a80cccb738afa4f7037e174a9cb2104d25f508"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.14-build4047363",
-    "sha256": "163809a062ffc47a0b3f4939572153f5e95dc640a590170c60a2970b762aac1a"
+    "tag": "0.1.15-build4157649",
+    "sha256": "bab89d9a150433acb897d12cb990b976a3339397433bb8493c82177974526e7e"
   },
   "explorer/duel.js": {
-    "tag": "0.6.12-build4047363-languages",
-    "sha256": "5a2640f423b170ad1bf593d78a0facfe5db50d444abb60365c52321ba955db2d"
+    "tag": "0.6.13-build4157649",
+    "sha256": "af25396d1dac10f1066c54e9ba5a0329b2f088107d76c08e4846f49720fa021a"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.0-parts",
@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.7-link-cards",
-    "sha256": "dc65f90b46cb22c0bb279fe67b8eaf09dabbea066219e0c683fed6672ea6a3eb"
+    "tag": "0.7.8-season2",
+    "sha256": "33e42c41521190b99921963858478ba7ab7e9cad1b94ea9bfef3794b717e82be"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.5-season2",
@@ -92,8 +92,8 @@
     "sha256": "fdb168a54e70988f42f6c658c8b84c203bbf854aa5cf50d0b3c035b2c42fcfbe"
   },
   "explorer/styles.css": {
-    "tag": "0.21.48-topbar-fits",
-    "sha256": "47b209255a542a25049aadf5e0ea402efbecd8227584618bbbd3dafbb81d9d49"
+    "tag": "0.21.49-aniilog-panels",
+    "sha256": "5acb3f9accb4d1bc2c53cc1ebc54a6e7fc588dfe87095e416976f06a1e546f56"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.17-support-tags-languages",

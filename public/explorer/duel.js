@@ -11,7 +11,7 @@
   const STORAGE_KEY = "aniilogs:duel:v1";
   const RULES = Object.freeze({
     critRate: 0.1, // property_data[pet_data.propId].crit_rate_v: 10% for every current form (PetAttributeCalcUtils)
-    critDamage: 0.5, // crit_dmg_v: a crit deals 1 + 0.5 = 1.5x, capped at 3x
+    critDamage: 0.5, // crit_dmg_v: a crit deals 1 + 0.5 = 1.5x, capped at 4x (3x before build 4157649)
     critCap: 3,
     sameElement: 0.1, // ability_setting_global_const_data.sameElementDamageAddRatio
     minimumShare: 0.1, // damage is at least 10% of ATK before skill power, however high DEF is

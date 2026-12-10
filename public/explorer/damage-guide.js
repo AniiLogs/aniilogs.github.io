@@ -102,7 +102,7 @@
         "Every Aniimo starts with 10% Crit Rate and +50% Crit Damage.",
         "Crit Rate adds up from all sources, including bonuses for basic attacks, skills or Ultimates, minus the target's crit resistance, including its resistance to that type of attack. At 100% or more every hit crits.",
         "The crit is rolled for each hit on its own, so a 3-hit skill can crit on some hits and not others.",
-        "A crit multiplies the hit by 1 + Crit Damage, capped at ×3 in total. Crit Damage adds up and subtracts the same way as Crit Rate.",
+        "A crit multiplies the hit by 1 + Crit Damage, capped at ×4 in total. Crit Damage adds up and subtracts the same way as Crit Rate.",
         "Crit Rate over 100% is normally wasted. A few skills turn the part over 100% into extra Crit Damage, at their own rate.",
         "A few Crit Rate and Crit Damage bonuses only count while the target is in BREAK (matched by name).",
       ],
@@ -113,7 +113,7 @@
       basis: "exact",
       paragraphs: [
         "The BREAK bar over a target is its BREAK points. Every hit takes BREAK damage off it, and at zero the target is in BREAK. Pets stay in BREAK for 6s.",
-        "BREAK damage uses your BREAK stat: (your BREAK − the target's BREAK defence) × the hit's share × the skill's Might ÷ 10. Some skills add their own BREAK multiplier; most don't. It can crit like normal damage (up to ×3). A countering element raises it (×1.6, and Counter Boost on top), but a bad element matchup never lowers it. Elemental Boost, minus the target's resistance to that element, counts as it does for a hit's damage. Damage Amp, Final Damage and the same-element bonus don't affect it. BREAK Efficiency and \"BREAK damage taken\" on the target do.",
+        "BREAK damage uses your BREAK stat: (your BREAK − the target's BREAK defence) × the hit's share × the skill's Might ÷ 10. Some skills add their own BREAK multiplier; most don't. It can crit like normal damage (up to ×4). A countering element raises it (×1.6, and Counter Boost on top), but a bad element matchup never lowers it. Elemental Boost, minus the target's resistance to that element, counts as it does for a hit's damage. Damage Amp, Final Damage and the same-element bonus don't affect it. BREAK Efficiency and \"BREAK damage taken\" on the target do.",
         "A pet's BREAK bar grows with its level: about 27,900 at Lv 50 and 52,800 at Lv 70 (formula 3110). Pets have no BREAK defence of their own. So against a pet, hits to BREAK ≈ its BREAK bar ÷ your BREAK damage per hit.",
         "Example: a Lv 50 Flameruff with 20 BREAK potential has BREAK 209. Fire Kick (Might 72) deals about 209 × 7.2 ≈ 1,500 BREAK damage, so about 19 Fire Kicks to BREAK a Lv 50 pet without any BREAK Efficiency.",
         "Toughness is a different, smaller gauge (60 for pets; 10, 30, 50, 120 or unbreakable for other targets). It drains by each skill's own toughness power (a separate value per skill), not your BREAK stat. Casting raises it and super armour blocks it, so it reads as the stagger / interrupt gauge rather than BREAK (inferred).",
