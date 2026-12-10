@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261210-build4157649-r102" defer></script>
-    <script src="/explorer/localization.js?v=0.7.10-season2-notes" data-auto-start="true" data-i18n-areas="updates update-4157649" defer></script>
+    <script src="/explorer/localization.js?v=0.7.11-season2-recheck" data-auto-start="true" data-i18n-areas="updates update-4157649" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
@@ -126,10 +126,10 @@
 <p class="upd-meta"><span>Game build 4157649 (v1.2.4157649)</span><time datetime="2026-12-10">December 10, 2026</time></p>
 </header>
 <figure class="upd-art"><img data-content-src="assets/maps/whisperwake-isles-4157649-preview.webp" alt="" decoding="async"><figcaption>The Whisperwake Isles, with the four new areas</figcaption></figure>
-<nav class="upd-toc" aria-label="On this page"><a href="#hotfix">Hotfix, December 10</a><a href="#new">New content</a><a href="#balance">Balance</a><a href="#official">Official fixes, checked</a><a href="#world">World</a><a href="#items">Items</a><a href="#text">Renames and text</a><a href="#removed">Removed</a><a href="#same">Unchanged</a><a href="#site">On the site</a></nav>
+<nav class="upd-toc" aria-label="On this page"><a href="#new">New content</a><a href="#balance">Balance</a><a href="#official">Official fixes, checked</a><a href="#world">World</a><a href="#items">Items</a><a href="#text">Renames and text</a><a href="#removed">Removed</a><a href="#same">Unchanged</a><a href="#site">On the site</a></nav>
 <div class="upd-card upd-summary"><h3>At a glance</h3><ul>
 <li>This page covers Season 2, <strong>Echoes of the Singing Sea, Part I</strong> (December 10): the game’s two official notices, checked against the game’s files (build 4057889 to 4157649), plus everything the files show that the notices don’t.</li>
-<li><strong>New Aniimo:</strong> 17 new Aniimo and 69 new forms in the Aniilog. <strong>Tempestra</strong> (Legendary) is already in the Aniilog and on this site; it arrives in the game on December 18.</li>
+<li><strong>New Aniimo:</strong> 17 new Aniimo and 69 new forms in the Aniilog. <strong>Tempestra</strong> (Legendary) is already in the Aniilog and on this site; the notice opens its event on December 18, the day its capture event’s second stage starts in the files.</li>
 <li><strong>Whisperwake Isles:</strong> four new areas (Sunset Shoals, Tidehaze Isle, Icewind Coast, Frostbound Reaches, Lv. 61–66), 205 chests, 66 Lumin, two Alpha Aniimo and one Omega.</li>
 <li><strong>Balance:</strong> crits now count up to ×4 (was ×3). Fulmintis’ enhanced Lightning Blade Storm: Might 35 → 38. Showhand (Coinwisp, Pouchwisp): Might 20 → 24. Ekrim’s Flamewing Slash is now a Fire skill. Only the Fulmintis change is in the official notes.</li>
 <li><strong>Held Items:</strong> Ocean’s Call, Waveguard Shield and Ring of Tidal Surge. Finisher Bell’s text now says 50 (was 30%); its data was 50% before too.</li>
@@ -140,14 +140,7 @@
 <section class="upd-part" id="game" aria-labelledby="game-title">
 <h2 id="game-title">In the game</h2>
 <p class="upd-small">Sources: the official <a href="https://aniimo.com/newslist/detail/100386">December 10 update notice</a> and its <a href="https://aniimo.com/newslist/detail/100398">known issues and fixes</a>, set against the game’s own files. Everything is matched by the game’s IDs, never by name. Where the notices and the files disagree, we go by the files, and say what still needs checking in the game. “New” means players can reach it from this update on, even where its files were in the game before.</p>
-<p class="upd-confirm"><strong>Corrected on December 10</strong> after every claim on this page was checked again against the game’s files. We had said that Hydro Roll, Sandstorm Spin, Rolling Ball, Ice Sphere, Blooming Drift, Energy Orb and Cannon Mode “can now be left with a jump”: that was wrong; nothing about jumping changed. Also wrong were Minespine’s “fifth hit value” (nothing changed), the owner of a changed buff we gave to Luminelle’s Self-Destruction, “no change” for Tuckin’s Master Tactician fix, the description of Hoptail’s fix, and several counts and dates under World. We also add what the first version missed: Royalby’s trait and Ultimate, and trait changes on Puffby and Buffby, Saws and Whirlbite, and Helgon’s family.</p>
-<div class="upd-card" id="hotfix"><h3>Hotfix, December 10</h3>
-<p>On December 10 at 11:02 UTC, Steam updated the game again (a download of about 27 MB). It replaced only program files: the game’s compiled code (GameAssembly.dll and Aniimo.exe), the Unity engine (UnityPlayer.dll) and the anti-cheat (NEP2.dll and the FPX files). The game’s scripts and data tables were not touched: they are byte for byte the build 4157649 this page was checked against, and the game’s own patcher downloaded nothing.</p>
-<p>So nothing on this page changed with the hotfix. Anything that plays differently since then comes from the program code or from the game’s servers, which the files we read don’t show. What we can only see by playing is marked as seen in game.</p>
-<ul>
-<li><strong>Seen in game:</strong> rolling skills (Hydro Roll, Rolling Ball and the others) still can’t be left by jumping. That is what the files say too; the first version of this page was wrong.</li>
-<li><strong>Reported, not yet checked:</strong> Royalby’s Home skills may play differently. In the files, its Prismana Form has Leisure Lv. 4 (was Artisanship Lv. 4) and its Basic Form has no Home skill; its trait Queen’s Protection and its Ultimate also changed (see <a href="#balance">Balance</a>).</li>
-</ul></div>
+<p class="upd-confirm"><strong>Corrected on December 10</strong> after every claim on this page was checked again against the game’s files. We had said that Hydro Roll, Sandstorm Spin, Rolling Ball, Ice Sphere, Blooming Drift, Energy Orb and Cannon Mode “can now be left with a jump”: that was wrong; nothing about jumping changed. Also wrong were Minespine’s “fifth hit value” (nothing changed), the owner of a changed buff we gave to Luminelle’s Self-Destruction, “no change” for Tuckin’s Master Tactician fix, the description of Hoptail’s fix, and several counts and dates. We also add what the first version missed: Royalby’s trait and Ultimate, and trait changes on Puffby and Buffby, Saws and Whirlbite, and Helgon’s family.</p>
 <div class="upd-card" id="new"><h3>New content</h3>
 <h4>New Aniimo: 17 Aniimo, 69 forms</h4>
 <p>The notice says “69 new Aniimo”. The files hold 69 new Aniilog forms: <strong>17 new Aniimo</strong> (Malangel, Malevsera, Cheekie, Wavwal, Tempecho, Tempelody, Jarley, Jargoyle, Jartillary, Stroop, Streap, Stromp, Tressix, Stashix, Frostwingel, Conchkid and Tempestra) and 33 new forms of Aniimo you already know. The Aniilog goes from 261 to 330 entries; nothing was removed.</p>
@@ -170,7 +163,7 @@
 </tbody></table></div>
 <ul>
 <li><strong>Tempestra</strong> (Legendary, Prismana Form, S2 Keepsakes): in the game’s Aniilog tables now, so it shows on the site. The notice opens its event, Legendary Journey: Echoes of the Singing Sea, on <strong>December 18</strong>, 10:00 server time, until March 4, 2027.</li>
-<li><strong>Frostwingel</strong> and its Prismana Form: this season’s Companion Handbook (until January 20, 2027). Frostwingel also evolves from Malangel at Lv. 62 with a Freeze Stone and a Frostwingel Soul, the reward of the paid Companion Handbook’s level 10. <strong>Conchkid</strong> evolves from Cheekie at Lv. 62 with a Freeze Stone and Conchkid’s Soul, the reward for collecting 15 Starfrost eggs; the Starfrost · Shining Conchkid Egg (Starfrost Shop, 750 Starfrost Flowers) also hatches one. <strong>Prismana Malevsera</strong>: the Season Achievement’s Aniimo (the notice).</li>
+<li><strong>Frostwingel</strong> and its Prismana Form: this season’s Companion Handbook (until January 20, 2027, by the notice; the files hold its EXP boost until then). Frostwingel also evolves from Malangel at Lv. 62 with a Freeze Stone and a Frostwingel Soul, the reward of the paid Companion Handbook’s level 10. <strong>Conchkid</strong> evolves from Cheekie at Lv. 62 with a Freeze Stone and Conchkid’s Soul, the reward for collecting 15 Starfrost eggs; the Starfrost · Shining Conchkid Egg (Starfrost Shop, 750 Starfrost Flowers) also hatches one. <strong>Prismana Malevsera</strong>: the Season Achievement’s Aniimo (the notice).</li>
 <li><strong>Regional Prismana:</strong> four new Prismana spawn points in the files, one per new area: Squashel (Sunset Shoals), Eklue (Tidehaze Isle), Wavwal (Icewind Coast) and Streap (Frostbound Reaches). The notice names the same four.</li>
 <li><strong>Seasonal Prismana</strong> (Scrubbit, Jartillary, Stashix, Stromp): with Vein Abundance, one a week from December 14, at the Blooms of the two areas the notice names; the files hold the same weeks and places. See <a href="#world">World</a>.</li>
 <li><strong>New form names</strong> from the game: Grotto, Coastal, Reefspire, Seacliff, Coraldune, Valley and Springwater. A “Regal” form type is in the table; no Aniimo uses it yet.</li>
@@ -241,7 +234,7 @@
 <li><strong>Alpha and Omega Challenges:</strong> Alpha Stashix (Sunset Shoals), Alpha Jartillary (Tidehaze Isle) and Omega Stromp (Frostbound Reaches), with 188 + 45 reward rows.</li>
 <li><strong>Pathfinder Challenge:</strong> 14 new opponents: 12 Pathfinders on Whisperwake and 2 Elite (Squashel Queen, Captain of the Direfin Warband), plus 9 “Starfrost Invitation” duels.</li>
 <li><strong>Instruments:</strong> a new item category of the game’s own, 13 items; no source for them in the files yet.</li>
-<li><strong>Companion Handbook</strong> rewards until January 20, 2027, and the Starfrost Waltz draw.</li>
+<li><strong>Companion Handbook</strong> rewards (until January 20, 2027, by the notice), and the Starfrost Waltz draw (December 17 to January 8).</li>
 <li>From the notice, not checked in the files: three Whisperwake main story chapters (A Joyful Gathering Place, An Ethereal Ode, A Light atop the Icy Summit), the Journey Quest To the Future - Part I, two Elite Training chapters, Holo-Battle Sim’s Fire, Electric and Ice stages and the Assault style, Holo-Battle Interlink’s new Alphas, Legendary Journey: A Legendary Reunion and Field Research: Investigate the Anomaly.</li>
 </ul>
 <p class="upd-confirm"><strong>Needs verification:</strong> whether Egg Emperor’s second reward set is Season 2’s; the element of Waveguard Shield’s Ice Spike in play.</p></div>
@@ -278,6 +271,7 @@
 <tr><td data-label="Aniimo"><strong>Puffby</strong> / <strong>Buffby</strong> (Basic Forms)</td><td data-label="What">Home skill</td><td data-label="Before">—</td><td data-label="Now"><span class="upd-new">Leisure Lv. 1 / Lv. 3</span> added</td><td data-label="In the official notes?">Not mentioned</td></tr>
 </tbody></table></div>
 <p class="upd-small">Also on the sheets of older Aniimo: the recommended partners changed on 48 forms (Puffby and Buffby now recommend Royalby, Royalby recommends Buffby, and so on); the Prismana Forms of Fulmintis and Hypnyto lost their “where it appears” hints; and ten base forms with new forms can now use a Morph Orb to change form. The weights that draw an Aniimo’s total Innate Potential at evaluation stage 2 changed: a total of 60 went from 5.8% to 10.5%, and 56 from 10.2% to 22.0%. Which catches use that stage is not confirmed.</p>
+<p class="upd-small">Buffs of the game modes changed too: in Holo-Battle Interlink, Breaking Force gained two values (30% and 50%) and the blueprints of Charged Impact and four other Interlink buffs changed; the buff items of the Item-log’s Buff category now stack once (one of them up to three times, with new texts), and one was removed; and three buffs that Operation: Egg Heist monsters get at higher difficulties changed their numbers. What these do in play is not confirmed.</p>
 <h4>The damage formula</h4>
 <ul>
 <li><strong>Crit cap ×4.</strong> Formulas 3001 (damage), 3023 (BREAK damage) and 3067 now let a crit multiply by up to 4; the cap was 3. The official notes don’t mention it.</li>
@@ -305,7 +299,7 @@
 <tr><td data-label="Skill"><strong>Mighty Boulder Toss, Bee-Powered Tackle, Majestic Stance</strong></td><td data-label="Aniimo">Buffby</td><td data-label="What changed in its blueprint">the hit now skips targets that cannot be locked on</td></tr>
 <tr><td data-label="Skill"><strong>Frogs Love Baths</strong></td><td data-label="Aniimo">Lilipole, Scrubbit</td><td data-label="What changed in its blueprint">two of its timers shared one name; the second now has its own</td></tr>
 </tbody></table></div></details>
-<p class="upd-small"><strong>Not a change to jumping.</strong> 39 skill timelines, among them Hydro Roll, Sandstorm Spin, Rolling Ball, Ice Sphere, Blooming Drift, Energy Orb, Cannon Mode and Wind Bomb Rush, gained a flag named hasExitJump. In the game’s code it only moves the moment the game tells the server that a skill step has ended, when one step hands over to the next. The roll’s own jump is the same in both builds. An earlier version of this page said these skills “can now be left with a jump”: that was wrong.</p>
+<p class="upd-small"><strong>Hydro Roll, Sandstorm Spin, Rolling Ball, Ice Sphere, Blooming Drift, Energy Orb, Cannon Mode and Wind Bomb Rush</strong> are among 39 skill steps that gained a flag named hasExitJump. In the game’s code, the hand-over from one step of the skill to the next no longer tells the server the skill stopped first: before, the game sent “this step stopped” and then “go to the next step”; now it sends only “go to the next step”, and sends “stopped” after the step’s exit actions when there is no next step. For every skill, the “stopped” message now also carries the step and the moment it stopped. What this changes in play is not confirmed: the server’s side isn’t in the files. The official notes don’t mention these skills.</p>
 <p class="upd-confirm"><strong>Needs verification:</strong> Ekrim’s Tail Sting (what type 1 changes in play), what Super Armor’s three new tags (19, 29, 32) stand for, what the isUnSummonKeep flag does, and what the changes to the traits of Royalby, Puffby and Buffby, Saws and Whirlbite, and Helgon’s family do in play. Buffs and traits run on the game’s servers, so the client’s code doesn’t show how they are used.</p></div>
 <div class="upd-card" id="official"><h3>The official fixes, checked</h3>
 <p class="upd-small">Each skill or item line of the official notes, and what the game’s client files show for the same IDs. “No change in the files” means the fix is on the server, or in a part of the game we can’t read; it doesn’t mean the fix is missing.</p>
@@ -334,8 +328,8 @@
 <div class="upd-card" id="world"><h3>World: the Whisperwake Isles</h3>
 <p>Four new areas, with the same names in the notice and the files.</p>
 <div class="upd-table-wrap"><table class="upd-table"><thead><tr><th scope="col">Area</th><th scope="col">Level</th><th scope="col">Aniimo spawns</th><th scope="col">Chests</th><th scope="col">Lumin Ambers</th><th scope="col">Also there</th></tr></thead><tbody>
-<tr><td data-label="Area"><strong>Sunset Shoals</strong></td><td data-label="Level">61–64</td><td data-label="Aniimo spawns">602</td><td data-label="Chests">57</td><td data-label="Lumin Ambers">20</td><td data-label="Also there">RV Park, the Vein Rift “Vein Crevice”, the Sanctum “Memories of the Shoals”, Alpha Stashix, 7 Incredible Eggs</td></tr>
-<tr><td data-label="Area"><strong>Tidehaze Isle</strong></td><td data-label="Level">61–64</td><td data-label="Aniimo spawns">685</td><td data-label="Chests">56</td><td data-label="Lumin Ambers">19</td><td data-label="Also there">A village, Alpha Jartillary, 7 Pathfinder Challenges, 3 Incredible Eggs</td></tr>
+<tr><td data-label="Area"><strong>Sunset Shoals</strong></td><td data-label="Level">61–64</td><td data-label="Aniimo spawns">602</td><td data-label="Chests">57</td><td data-label="Lumin Ambers">20</td><td data-label="Also there">RV Park, the Vein Rift “Vein Crevice”, the Sanctum “Memories of the Shoals”, Alpha Stashix, 5 Pathfinder Challenges, the Elite Squashel Queen, 7 Incredible Eggs, an Alpha Egg</td></tr>
+<tr><td data-label="Area"><strong>Tidehaze Isle</strong></td><td data-label="Level">61–64</td><td data-label="Aniimo spawns">685</td><td data-label="Chests">56</td><td data-label="Lumin Ambers">19</td><td data-label="Also there">A village, Alpha Jartillary, 7 Pathfinder Challenges, the Elite Captain of the Direfin Warband, 3 Incredible Eggs, an Alpha Egg</td></tr>
 <tr><td data-label="Area"><strong>Icewind Coast</strong></td><td data-label="Level">64–66</td><td data-label="Aniimo spawns">303</td><td data-label="Chests">25</td><td data-label="Lumin Ambers">9</td><td data-label="Also there">2 Incredible Eggs, an Alpha Egg</td></tr>
 <tr><td data-label="Area"><strong>Frostbound Reaches</strong></td><td data-label="Level">64–66</td><td data-label="Aniimo spawns">360</td><td data-label="Chests">64</td><td data-label="Lumin Ambers">13</td><td data-label="Also there">Omega Stromp, 2 Incredible Eggs</td></tr>
 </tbody></table></div>
@@ -344,6 +338,7 @@
 <li><strong>Chests:</strong> Whisperwake 197 → 402: 57, 56, 25 and 64 in the new areas, 2 at Cloudreach Falls, and 1 that the files give no area (it stands in Sunset Shoals). Breezy Plains 768 → 767 (one chest removed from the game), and 12 chests around Lumenfly Valley lost their quest lock.</li>
 <li><strong>Travel:</strong> 10 Bloom Branches (Sunset Shoals, Windrest Harbor, Cloudrift Crater; Ruinreef Lighthouse, Tidechant Cliff, Warskiff Harbor; Icebound Port, Rimetide Corridor; Emberstone Cavern, Steamfall Cliffs) and 4 Blooms, one per area.</li>
 <li><strong>Eggs:</strong> 14 Incredible Eggs and 3 Alpha Eggs in the new areas.</li>
+<li><strong>Also on the map:</strong> 58 new Bonfires (53 of them in Frostbound Reaches) and 7 new Prismana spawn marks.</li>
 <li><strong>Things to search:</strong> 281 pots, shells, stumps and hiding spots (81 Shells, 55 Hollow Stumps, 47 Ornate and 33 Simple Clay Pots, 65 Wild Hiding Spots; what they give isn’t in the client files), and four new collect items: Lavender Sachet (12 places), Ginseng Powder (16), Dried Ginseng (22) and Herbal Ginseng Aroma (8).</li>
 <li><strong>Ecology Activities:</strong> 14 new (13 Idyll Ecological Investigations and 1 Idyll Field Notes), and 12 “Help the Aniimo”.</li>
 <li><strong>Aniimo:</strong> 53 forms have spawn rows on the Whisperwake map for the first time, with 2,000 new rows: 68 of them for the Vein Abundance weeks, 22 for “Catch Abnormal Aniimo”, 4 Alphas and 5 quest characters.</li>
@@ -1187,7 +1182,7 @@
 </ul>
 <p class="upd-confirm"><strong>Needs verification:</strong> the 34 new items whose picture isn’t in the installed game files yet. (The Starfrost Waltz draw, December 17 to January 8, draws from its own pool at 0.25% and a shared pool otherwise.)</p></div>
 <div class="upd-card" id="text"><h3>Renames and text</h3>
-<p>21,693 new English texts, 8,541 reworded and 234 removed. 300 of the reworded ones only gained invisible spacing marks; most of the rest are dialogue, quests and interface lines. Below are the changes to skills, traits, buffs, Held Items and items that players see.</p>
+<p>21,693 new English texts, 8,541 reworded and 234 removed. 300 of the reworded ones only gained invisible spacing marks. Of the rest, 2,398 are dialogue, 970 interface lines, 1,166 item texts, 495 skill, buff, trait and stat texts and 504 on objects in the world; 1,041 are used by no table we read. Below are the changes to skills, traits, buffs, Held Items and items that players see.</p>
 <h4>Skills, traits and buffs</h4>
 <ul>
 <li><span class="upd-old">Pinecone Bomb</span> → <span class="upd-new">Fruit Shot</span> (skill of Squarrel and Squashel). Its mark, the buff <span class="upd-old">Pine Cone</span>, is now <span class="upd-new">Fruit</span>.</li>
@@ -1303,7 +1298,7 @@ Punch Rush: Continuously throws punches forward, dealing damage equal to 60 Migh
 </ul></div>
 <div class="upd-card"><h3>Item-log <a class="upd-link" href="/explorer/?view=itemlog">Open →</a></h3><ul>
 <li><strong>5,920 items</strong> (were 5,054). The “New in game build” filter shows the 866 new ones, each marked sourced, route only or no source.</li>
-<li>Every kind of source was read again from the new build: shops, chests, quests, events, recipes, Egg Heist, Alpha and Omega Challenges, Pathfinder Challenges, RV upgrades, Aniilog research and the new Home season rewards.</li>
+<li>Sources of every kind come from the new build’s tables: shops, chests, quests, events, recipes, Egg Heist, Alpha and Omega Challenges, Pathfinder Challenges, RV upgrades, Aniilog research and the new Home season rewards.</li>
 <li>Held Item details for the 9 new Held Items and the 10 changed ones; RV unlock levels on 135 new furniture items.</li>
 <li>49 renames, 284 descriptions and 84 use texts follow the game. 561 new icons; 88 older items show the game’s new icon. 34 new items have no picture yet.</li>
 <li>New item names and texts in the other 12 languages, taken from the game.</li>
@@ -1311,6 +1306,7 @@ Punch Rush: Continuously throws punches forward, dealing damage equal to 60 Migh
 <div class="upd-card"><h3>Map <a class="upd-link" href="/explorer/">Open →</a></h3><ul>
 <li><strong>Whisperwake Isles:</strong> a new picture with every island, the four new areas with their levels, and 6,068 pins (were 3,354): 1,996 Aniimo spawns, 205 chests, 61 Lumin Ambers, 281 pots, shells, stumps and hiding spots, eggs, Blooms, bosses and Pathfinder Challenges.</li>
 <li>Vein Abundance’s Aniimo and teleports leave the map once their last week is over: Eko’s after December 14, the other four spots on January 18 (they come back in the Prismana Carnival week). Their pins date each week a day early; the game starts each week at 04:00 server time on December 11, 14, 21 and 28 and January 4.</li>
+<li><strong>Breezy Plains:</strong> 10,388 → 10,539 pins, with the Vein Abundance spots of the five weeks and one chest the game removed.</li>
 <li>Not yet: the new “Abnormal” weekly marks, and the underground layers of the new areas.</li>
 </ul></div>
 <div class="upd-card"><h3>Checklists <a class="upd-link" href="/explorer/?view=checklist">Open →</a></h3><ul>
@@ -1324,6 +1320,7 @@ Punch Rush: Continuously throws punches forward, dealing damage equal to 60 Migh
 <div class="upd-card"><h3>Team Builder <a class="upd-link" href="/explorer/?view=team">Open →</a></h3><ul>
 <li><strong>330 forms</strong> (were 261), 90 new skills, 442 buffs (were 374) and 93 Held Items (were 84), with their icons.</li>
 <li><strong>Hits per cast:</strong> each effect now shows how many times one cast lands it, counted from the game’s blueprints: “3 hits”, “up to 5 hits”, or “per trigger / tick / check”. 652 of 1,059 effect rows changed, for example Crossfire 2 → 9 and Comet Aureus 24 → 6. 13 rows couldn’t be counted and show nothing.</li>
+<li>Thornblade’s <strong>Thorny Impact</strong> no longer shows an “HP Loss Multiplier 0.6” row: in the game that step only ran for the Egg Heist guard Umbral Thornblade, and the build before this one removed it.</li>
 <li>Lunara’s and Fennelun’s <strong>Lumin Bolts</strong> now has its effects: three missiles of 33% each, each adding a Fox Mark (Light resistance −5%, up to 3).</li>
 <li>Thunder Rush Claw’s cooldown corrected to 12 s.</li>
 </ul></div>

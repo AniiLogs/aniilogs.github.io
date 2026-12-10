@@ -471,14 +471,14 @@
  "home.whisperwake_isles_sunset_shoals_tidehaze_isle": "<strong>潮音群島：</strong>夕陽海原、潮嵐之嶼、冰風海岸與凜寒霜境（Lv. 61–66），包含 205 個寶箱、66 個輝光、頭目級蠻鬥蟹、頭目級魔陶傀與獠焰甲首領。",
  "home.skills_crits_now_count_up_to": "<strong>技能：</strong>暴擊倍率現在最高可達 ×4（原為 ×3）。電刺螂的強化版電刃亂舞威力為 38（原為 35），孤注一擲（錢靈靈、錢兜兜）為 24（原為 20），怪盜蝠的火焰翼斬現在是火元素技能。舊伊莫新增 18 個技能。",
  "home.held_items_oceans_call_waveguard_shield": "<strong>攜帶物：</strong>海之潮音、御浪之盾與盈潮海戒。",
- "home.items_866_new_items_the_prismana": "<strong>道具：</strong>866 個新道具、虹彩之印、終極立方的新效果、12 個新商店分頁與 49 項改名。",
- "home.official_fixes_5_of_the_10": "<strong>官方修正：</strong>公告中的 10 項技能修正裡，有 5 項在遊戲檔案中沒有任何變更（它們在伺服器端）。蹦蹦貂、怪盜蝠、飛流翼與電刺螂的修正則有對應的變更。",
- "home.text_8_541_english_texts_reworded": "<strong>文字：</strong>改寫 8,541 條英文文字。火拳尾的技能英文名稱由「Pinecone Bomb」改為「Fruit Shot」（果實彈）；蓮子蝌蚪與澡葉蛙失去了特性周到服務。",
  "home.aniilog_330_entries_were_261_with": "<strong>研究手冊：</strong>330 個項目（原為 261 個），包含新伊莫的技能、研究、影片與地點。",
- "home.item_log_5_920_items_were": "<strong>物品日誌：</strong>5,920 個道具（原為 5,054 個），所有新道具都附上來源。",
  "home.map_checklists_and_lumin_the_new": "<strong>地圖、檢查清單與輝光：</strong>新的潮音群島地圖圖片與區域、6,068 個標記（原為 3,354 個）、1,802 個檢查清單項目，以及 15 個新輝光謎題中 13 個的路線。",
- "home.team_builder_the_new_aniimo_and": "<strong>隊伍建立器：</strong>新伊莫與新攜帶物、每個技能每次施放的命中次數，以及傷害數字中最高 ×4 的暴擊。",
  "home.guides_the_formula_guide_rebuilt_on": "<strong>攻略：</strong>公式攻略已依此版本重建，並新增三張卡片。",
  "home.game_update_season_2_echoes_of": "遊戲更新：S2賽季 鳴海拾音 上篇（版本 4157649）",
- "home.whisperwake_isles_four_new_areas": "潮音群島：四個新區域"
+ "home.whisperwake_isles_four_new_areas": "潮音群島：四個新區域",
+ "home.items_866_new_items_the_prismana_2": "<strong>道具：</strong>866 個新道具、虹彩之印、終極立方的新文字、15 個新商店分頁，以及物品日誌中 49 個改名的道具。",
+ "home.official_fixes_4_of_the_10": "<strong>官方修正：</strong>公告中的 10 項技能修正裡，有 4 項在遊戲檔案中沒有任何變更（它們在伺服器端或程式碼中進行）。蹦蹦貂、怪盜蝠、飛流翼、電刺螂與埋埋草的修正則有對應的變更。",
+ "home.text_8_241_english_texts_reworded": "<strong>文字：</strong>改寫 8,241 條英文文字（另有 300 條只是多了看不見的符號）。火拳尾的技能英文名稱由「Pinecone Bomb」改為「Fruit Shot」（果實彈）；蓮子蝌蚪與澡葉蛙失去了特性周到服務。",
+ "home.item_log_5_920_items_were_2": "<strong>物品日誌：</strong>5,920 個道具（原為 5,054 個）；每個新道具都會顯示來源，或標示為僅有途徑或尚無來源。",
+ "home.team_builder_the_new_aniimo_and_2": "<strong>隊伍建立器：</strong>新伊莫與新攜帶物、技能效果上每次施放的命中次數，以及傷害數字中最高 ×4 的暴擊。"
 }

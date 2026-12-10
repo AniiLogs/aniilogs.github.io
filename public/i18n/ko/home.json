@@ -471,14 +471,14 @@
  "home.whisperwake_isles_sunset_shoals_tidehaze_isle": "<strong>웨이브 군도:</strong> 석양 해저 평원, 타이드베일 섬, 얼음바람 해안, 서릿발의 땅(Lv. 61~66), 보물 상자 205개, 광휘 66개, 캡틴크랩 엘리트, 클레이리온 엘리트, 캐러블레이즈 보스.",
  "home.skills_crits_now_count_up_to": "<strong>스킬:</strong> 치명타가 이제 최대 ×4까지 적용됩니다(이전 ×3). 볼트맨티스의 강화 볼트 댄스는 위력 38(이전 35), 올인(코인블링, 코인포켓)은 24(이전 20)이며, 팬텀배트의 화염 날개 베기는 이제 불 원소 스킬입니다. 기존 애니모에 새 스킬 18개.",
  "home.held_items_oceans_call_waveguard_shield": "<strong>장착 아이템:</strong> 바다의 파도 소리, 파도 지배의 방패, 넘실대는 바다의 반지.",
- "home.items_866_new_items_the_prismana": "<strong>아이템:</strong> 새 아이템 866개, 천휘의 인장, 챔피언 애니팟의 새 효과, 새 상점 탭 12개, 이름 변경 49건.",
- "home.official_fixes_5_of_the_10": "<strong>공식 수정 사항:</strong> 공지의 스킬 수정 10건 중 5건은 게임 파일에 변경이 없습니다(서버에서 처리됩니다). 스파클밍, 팬텀배트, 서지윙, 볼트맨티스의 수정은 파일에서 확인됩니다.",
- "home.text_8_541_english_texts_reworded": "<strong>텍스트:</strong> 영어 텍스트 8,541개의 문구 수정. 펀치테일의 스킬 영문명이 “Pinecone Bomb”에서 “Fruit Shot”(열매탄)으로 바뀌었습니다. 연꽃챙이와 스크러그는 특성 세심한 서비스를 잃었습니다.",
  "home.aniilog_330_entries_were_261_with": "<strong>연구 수첩:</strong> 항목 330개(이전 261개), 새 애니모의 스킬, 연구, 영상, 위치 포함.",
- "home.item_log_5_920_items_were": "<strong>아이템 도감:</strong> 아이템 5,920개(이전 5,054개), 모든 새 아이템에 획득처 표시.",
  "home.map_checklists_and_lumin_the_new": "<strong>지도, 체크리스트, 광휘:</strong> 웨이브 군도의 새 지도 이미지와 지역, 핀 6,068개(이전 3,354개), 체크리스트 항목 1,802개, 새 광휘 퍼즐 15개 중 13개의 경로.",
- "home.team_builder_the_new_aniimo_and": "<strong>팀 빌더:</strong> 새 애니모와 장착 아이템, 모든 스킬의 시전당 타격 수, 피해 수치에 치명타 최대 ×4 반영.",
  "home.guides_the_formula_guide_rebuilt_on": "<strong>가이드:</strong> 공식 가이드를 이번 빌드로 다시 만들었고, 새 카드 3개가 추가되었습니다.",
  "home.game_update_season_2_echoes_of": "게임 업데이트: S2 시즌 푸른 바다의 메아리 상편 (빌드 4157649)",
- "home.whisperwake_isles_four_new_areas": "웨이브 군도: 새 지역 4곳"
+ "home.whisperwake_isles_four_new_areas": "웨이브 군도: 새 지역 4곳",
+ "home.items_866_new_items_the_prismana_2": "<strong>아이템:</strong> 새 아이템 866개, 천휘의 인장, 챔피언 애니팟의 새 설명, 새 상점 탭 15개, 아이템 도감에서 이름이 바뀐 아이템 49개.",
+ "home.official_fixes_4_of_the_10": "<strong>공식 수정 사항:</strong> 공지의 스킬 수정 10건 중 4건은 게임 파일에 변경이 없습니다(서버나 프로그램 코드에서 처리됩니다). 스파클밍, 팬텀배트, 서지윙, 볼트맨티스, 굴파미의 수정은 파일에서 확인됩니다.",
+ "home.text_8_241_english_texts_reworded": "<strong>텍스트:</strong> 영어 텍스트 8,241개의 문구 수정(그 밖에 보이지 않는 기호만 추가된 300개). 펀치테일의 스킬 영문명이 “Pinecone Bomb”에서 “Fruit Shot”(열매탄)으로 바뀌었습니다. 연꽃챙이와 스크러그는 특성 세심한 서비스를 잃었습니다.",
+ "home.item_log_5_920_items_were_2": "<strong>아이템 도감:</strong> 아이템 5,920개(이전 5,054개). 새 아이템마다 획득처를 표시하거나, 획득 경로만 있음 또는 아직 획득처 없음으로 표시합니다.",
+ "home.team_builder_the_new_aniimo_and_2": "<strong>팀 빌더:</strong> 새 애니모와 장착 아이템, 스킬 효과별 시전당 타격 수, 피해 수치에 치명타 최대 ×4 반영."
 }
