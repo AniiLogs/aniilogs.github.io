@@ -92,8 +92,8 @@
     "sha256": "fdb168a54e70988f42f6c658c8b84c203bbf854aa5cf50d0b3c035b2c42fcfbe"
   },
   "explorer/styles.css": {
-    "tag": "0.21.48-topbar-fits",
-    "sha256": "47b209255a542a25049aadf5e0ea402efbecd8227584618bbbd3dafbb81d9d49"
+    "tag": "0.21.49-aniilog-panels",
+    "sha256": "5acb3f9accb4d1bc2c53cc1ebc54a6e7fc588dfe87095e416976f06a1e546f56"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.17-support-tags-languages",

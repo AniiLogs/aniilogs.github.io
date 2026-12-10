@@ -12102,7 +12102,10 @@ html[data-embed="app"] body > footer { display: none !important; }
 @container (min-width: 1700px) {
   .afp {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.22fr);
-    grid-template-areas: "stats skills kit" "profile skills tabs";
+    /* Each column stacks on its own: Profile right under Stats, the tabs right under Ultimate / Trait (one shared row
+       left a gap under the shorter of Stats and Ultimate / Trait). */
+    grid-template-areas: "stats skills kit" "profile skills kit" "profile skills tabs" "profile skills .";
+    grid-template-rows: auto auto auto 1fr;
     align-items: start;
   }
 
@@ -12114,11 +12117,13 @@ html[data-embed="app"] body > footer { display: none !important; }
 }
 
 /* Desktop (1366x768 up to 1080p and 1440p with the sidebar): two columns, Stats and Profile beside Skills, then
-   Ultimate / Trait beside the Evolution tabs. Each panel keeps its own height. */
+   Ultimate / Trait under them; the Evolution tabs under Skills. Each column stacks on its own (a shared row left
+   a gap under Skills). */
 @container (min-width: 900px) and (max-width: 1699.98px) {
   .afp {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-    grid-template-areas: "stats skills" "profile skills" "kit tabs";
+    grid-template-areas: "stats skills" "profile skills" "profile tabs" "kit tabs" "kit .";
+    grid-template-rows: auto auto auto auto 1fr;
     align-items: start;
   }
 
@@ -13596,7 +13601,7 @@ html[data-embed="app"] #topbarLogoutButton {
 }
 
 .catalog-panel.is-aniilog-form .afp-panel {
-  background: rgba(var(--panel-rgb), 0.55);
+  background: rgba(var(--panel-rgb), 0.82);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
