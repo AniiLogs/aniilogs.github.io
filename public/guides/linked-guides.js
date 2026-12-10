@@ -66,6 +66,18 @@
       summary: "Jaguaraun's event: when it runs, each Fantasia Survey quest with its reward, how Friends' catches count in Companion Mode, and what the Thundercharge Cluster and Fantasia Marks are for.",
       ends: "2026-12-17T07:59:59Z",
     }),
+    guide({
+      id: "events",
+      title: "Aniimo Event Calendar",
+      url: "https://sargeeva.github.io/aniimo-guides/events/",
+      summary: "Every timed Aniimo event with start and end times converted to your local time, for your game server.",
+    }),
+    guide({
+      id: "starfrost-festival",
+      title: "Starfrost Festival",
+      url: "https://sargeeva.github.io/aniimo-guides/starfrost-festival/",
+      summary: "Aniimo's Starfrost Festival: Starfrost Gifts, Starfrost Flowers and the Starfrost Shop, Celebration Points, Starfrost Invitation, and the Starfrost Ode Home Season, with every date in your local time.",
+    }),
   ]);
 
   // True once `now` (ms, as Date.now()) is past the guide's end; a guide without `ends` is never archived.

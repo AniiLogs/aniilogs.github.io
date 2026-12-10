@@ -128,8 +128,8 @@
     "sha256": "9053de9f984cda9eaa756b55e80bf037e0baaf640e4ddc95b9948e9b9f8e41ac"
   },
   "guides/linked-guides.js": {
-    "tag": "0.2.0-resonance-fantasia",
-    "sha256": "68d7083a9b671a5621e47e4e0972d229ef8162960bdea6fbbefa3e239f21b1c2"
+    "tag": "0.2.1-resonance-fantasia",
+    "sha256": "4ec08945f882ac25f4a0f2fc9f3b5373f194450f0fb96bfd682d8b4d5c7dcee7"
   },
   "guides/rating-guide.js": {
     "tag": "0.2.9-support-share",
