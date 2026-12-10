@@ -477,8 +477,8 @@
  "home.game_update_season_2_echoes_of": "Spielupdate: Saison 2, Echos des Singenden Meers Teil I (Build 4157649)",
  "home.whisperwake_isles_four_new_areas": "Inseln des Flüsterns: vier neue Gebiete",
  "home.items_866_new_items_the_prismana_2": "<strong>Gegenstände:</strong> 866 neue Gegenstände, das Prismana-Siegel, neuer Text für Ultra-Aniipod, 15 neue Laden-Tabs und 49 umbenannte Gegenstände im Gegenstandslog.",
- "home.official_fixes_4_of_the_10": "<strong>Offizielle Korrekturen:</strong> 4 der 10 Fähigkeitskorrekturen in den Patchnotes zeigen keine Änderung in den Spieldateien (sie geschehen auf dem Server oder im Programmcode). Die von Schweifhops, Fledergrim, Aquaflu, Elektris und Grabon schon.",
  "home.text_8_241_english_texts_reworded": "<strong>Text:</strong> 8.241 englische Texte umformuliert (und 300 weitere, die nur unsichtbare Zeichen bekommen haben). „Pinecone Bomb“ von Zankhörnchen heißt im Englischen jetzt „Fruit Shot“ (Fruchtgeschoss); Lilipol und Schrubbit haben das Talent Aufmerksamer Service verloren.",
  "home.item_log_5_920_items_were_2": "<strong>Gegenstandslog:</strong> 5.920 Gegenstände (vorher 5.054); jeder neue Gegenstand zeigt seine Herkunft oder ist als „nur Weg“ oder noch „ohne Quelle“ markiert.",
- "home.team_builder_the_new_aniimo_and_2": "<strong>Teamplaner:</strong> die neuen Aniimo und Getragenen Gegenstände, Treffer pro Einsatz bei den Effekten der Fähigkeiten und Krits bis ×4 in den Schadenszahlen."
+ "home.team_builder_the_new_aniimo_and_2": "<strong>Teamplaner:</strong> die neuen Aniimo und Getragenen Gegenstände, Treffer pro Einsatz bei den Effekten der Fähigkeiten und Krits bis ×4 in den Schadenszahlen.",
+ "home.official_fixes_2_of_the_10": "<strong>Offizielle Korrekturen:</strong> 2 der 10 Fähigkeitskorrekturen in den Patchnotes (die von Gachapus und Flimmerflügel) zeigen keine Änderung in den Spieldateien (sie geschehen auf dem Server oder im Programmcode). Die von Schweifhops, Fledergrim, Aquaflu, Elektris, Grabon, Lumeni und Irisalis schon, ebenso der Getragene Gegenstand von Zauberi."
 }

@@ -477,8 +477,8 @@
  "home.game_update_season_2_echoes_of": "遊戲更新：S2賽季 鳴海拾音 上篇（版本 4157649）",
  "home.whisperwake_isles_four_new_areas": "潮音群島：四個新區域",
  "home.items_866_new_items_the_prismana_2": "<strong>道具：</strong>866 個新道具、虹彩之印、終極立方的新文字、15 個新商店分頁，以及物品日誌中 49 個改名的道具。",
- "home.official_fixes_4_of_the_10": "<strong>官方修正：</strong>公告中的 10 項技能修正裡，有 4 項在遊戲檔案中沒有任何變更（它們在伺服器端或程式碼中進行）。蹦蹦貂、怪盜蝠、飛流翼、電刺螂與埋埋草的修正則有對應的變更。",
  "home.text_8_241_english_texts_reworded": "<strong>文字：</strong>改寫 8,241 條英文文字（另有 300 條只是多了看不見的符號）。火拳尾的技能英文名稱由「Pinecone Bomb」改為「Fruit Shot」（果實彈）；蓮子蝌蚪與澡葉蛙失去了特性周到服務。",
  "home.item_log_5_920_items_were_2": "<strong>物品日誌：</strong>5,920 個道具（原為 5,054 個）；每個新道具都會顯示來源，或標示為僅有途徑或尚無來源。",
- "home.team_builder_the_new_aniimo_and_2": "<strong>隊伍建立器：</strong>新伊莫與新攜帶物、技能效果上每次施放的命中次數，以及傷害數字中最高 ×4 的暴擊。"
+ "home.team_builder_the_new_aniimo_and_2": "<strong>隊伍建立器：</strong>新伊莫與新攜帶物、技能效果上每次施放的命中次數，以及傷害數字中最高 ×4 的暴擊。",
+ "home.official_fixes_2_of_the_10": "<strong>官方修正：</strong>公告中的 10 項技能修正裡，有 2 項（扭蛋章魚與幻翼蝶的）在遊戲檔案中沒有任何變更（它們在伺服器端或程式碼中進行）。蹦蹦貂、怪盜蝠、飛流翼、電刺螂、埋埋草、吊燈水母與虹尾鳶的修正則有對應的變更，星法師的攜帶物也是如此。"
 }

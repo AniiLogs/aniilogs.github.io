@@ -477,8 +477,8 @@
  "home.game_update_season_2_echoes_of": "Pembaruan game: Musim 2, Gema Laut Bernyanyi Bagian I (build 4157649)",
  "home.whisperwake_isles_four_new_areas": "Kepulauan Whisperwake: empat area baru",
  "home.items_866_new_items_the_prismana_2": "<strong>Item:</strong> 866 item baru, Segel Prismana, teks baru untuk Aniipod Ultra, 15 tab toko baru, dan 49 item yang diganti namanya di Catatan item.",
- "home.official_fixes_4_of_the_10": "<strong>Perbaikan resmi:</strong> 4 dari 10 perbaikan skill di catatan resmi tidak menunjukkan perubahan di file game (perbaikannya terjadi di server atau di kode program). Perbaikan untuk Hoptail, Ekrim, Jeburst, Fulmintis, dan Tuckin terlihat di file.",
  "home.text_8_241_english_texts_reworded": "<strong>Teks:</strong> 8.241 teks bahasa Inggris diubah susunan katanya (dan 300 lagi yang hanya mendapat tanda tak terlihat). Nama bahasa Inggris skill “Pinecone Bomb” milik Squarrel kini menjadi “Fruit Shot” (Bom Buah); Lilipole dan Scrubbit kehilangan sifat Layanan Penuh Perhatian.",
  "home.item_log_5_920_items_were_2": "<strong>Catatan item:</strong> 5.920 item (sebelumnya 5.054); setiap item baru menampilkan asalnya, atau ditandai hanya rute atau belum punya sumber.",
- "home.team_builder_the_new_aniimo_and_2": "<strong>Penyusun tim:</strong> Aniimo dan Item Bawaan baru, hit per penggunaan pada efek skill, dan crit hingga ×4 di angka damage."
+ "home.team_builder_the_new_aniimo_and_2": "<strong>Penyusun tim:</strong> Aniimo dan Item Bawaan baru, hit per penggunaan pada efek skill, dan crit hingga ×4 di angka damage.",
+ "home.official_fixes_2_of_the_10": "<strong>Perbaikan resmi:</strong> 2 dari 10 perbaikan skill di catatan resmi (milik Gachapus dan Gracewing) tidak menunjukkan perubahan di file game (perbaikannya terjadi di server atau di kode program). Perbaikan untuk Hoptail, Ekrim, Jeburst, Fulmintis, Tuckin, Luminelle, dan Irisalis terlihat di file, begitu juga perbaikan Item Bawaan milik Stellarys."
 }

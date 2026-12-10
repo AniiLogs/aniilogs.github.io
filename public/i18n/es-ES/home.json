@@ -477,8 +477,8 @@
  "home.game_update_season_2_echoes_of": "Actualización del juego: Temporada 2, Ecos del mar cantor: Parte I (versión 4157649)",
  "home.whisperwake_isles_four_new_areas": "Islas Susurromarea: cuatro zonas nuevas",
  "home.items_866_new_items_the_prismana_2": "<strong>Objetos:</strong> 866 objetos nuevos, el Sello de prismana, texto nuevo para el Aniicubo ultra, 15 pestañas de tienda nuevas y 49 objetos renombrados en el Registro de objetos.",
- "home.official_fixes_4_of_the_10": "<strong>Correcciones oficiales:</strong> 4 de las 10 correcciones de habilidades de las notas no muestran ningún cambio en los archivos del juego (se aplican en el servidor o en el código del programa). Las de Hoptail, Ekrim, Jeburst, Fulmintis y Tuckin sí.",
  "home.text_8_241_english_texts_reworded": "<strong>Texto:</strong> 8241 textos en inglés reescritos (y 300 más que solo ganaron marcas invisibles). «Pinecone Bomb», de Squarrel, ahora se llama «Fruit Shot» en inglés (Disparo de fruta); Lilipole y Scrubbit perdieron el rasgo Servicio atento.",
  "home.item_log_5_920_items_were_2": "<strong>Registro de objetos:</strong> 5920 objetos (antes 5054); cada objeto nuevo muestra su procedencia o está marcado como solo vía o aún sin fuente.",
- "home.team_builder_the_new_aniimo_and_2": "<strong>Creador de equipos:</strong> los nuevos Aniimo y Objetos transportados, golpes por uso en los efectos de las habilidades y críticos de hasta ×4 en las cifras de daño."
+ "home.team_builder_the_new_aniimo_and_2": "<strong>Creador de equipos:</strong> los nuevos Aniimo y Objetos transportados, golpes por uso en los efectos de las habilidades y críticos de hasta ×4 en las cifras de daño.",
+ "home.official_fixes_2_of_the_10": "<strong>Correcciones oficiales:</strong> 2 de las 10 correcciones de habilidades de las notas (las de Gachapus y Gracewing) no muestran ningún cambio en los archivos del juego (se aplican en el servidor o en el código del programa). Las de Hoptail, Ekrim, Jeburst, Fulmintis, Tuckin, Luminelle e Irisalis sí, y también el Objeto transportado de Stellarys."
 }
