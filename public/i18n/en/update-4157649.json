@@ -523,5 +523,6 @@
  "update-4157649.sources_of_every_kind_come_from": "Sources of every kind come from the new build’s tables: shops, chests, quests, events, recipes, Egg Heist, Alpha and Omega Challenges, Pathfinder Challenges, RV upgrades, Aniilog research and the new Home season rewards.",
  "update-4157649.vein_abundances_aniimo_and_teleports_leave": "Vein Abundance’s Aniimo and teleports leave the map once their last week is over: Eko’s after December 14, the other four spots on January 18 (they come back in the Prismana Carnival week). Their pins date each week a day early; the game starts each week at 04:00 server time on December 11, 14, 21 and 28 and January 4.",
  "update-4157649.your_ticks_are_kept_every_older_2": "Your ticks are kept: every older entry keeps its ID, except one Nimbus Fields chest that the game removed.",
- "update-4157649.the_skill_list_has_2_199_2": "The skill list has 2,199 rows (were 1,967): 576 player skills, 216 traits, 673 items and buffs, and 734 enemies and other versions. The 17 new Aniimo are in it, and every player skill has its picture."
+ "update-4157649.the_skill_list_has_2_199_2": "The skill list has 2,199 rows (were 1,967): 576 player skills, 216 traits, 673 items and buffs, and 734 enemies and other versions. The 17 new Aniimo are in it, and every player skill has its picture.",
+ "update-4157649.leisure_lv_4_added_artisanship_lv_4_kept": "<span>Leisure Lv. 4</span> added, Artisanship Lv. 4 kept (seen in game; the game files list only Leisure)"
 }
