@@ -533,5 +533,5 @@
  "update-4157649.stashix": "Stashix",
  "update-4157649.conchkid": "Conchkid",
  "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>Pendiente de verificar:</strong> Aguijonazo de Ekrim (qué cambia el tipo 1 al jugar), qué representan las tres nuevas etiquetas de Superarmadura (19, 29, 32) y qué hacen al jugar los cambios en los rasgos de Royalby, Puffby y Buffby, Saws y Whirlbite, y la familia de Helgon. Las ventajas y los rasgos se ejecutan en los servidores del juego, así que el código del cliente no muestra cómo se usan.",
- "update-4157649.everything_here_is_read_from_the": "Todo lo que hay aquí se lee de los archivos del juego tal como se descargan. Los servidores del juego pueden cambiar datos al iniciar sesión (hotfixes), y esos cambios no están en los archivos; donde hemos visto una diferencia en el juego, la fila lo indica."
+ "update-4157649.everything_here_is_read_from_the_2": "Todo lo que hay aquí se lee de los archivos del juego de la versión 4157649. Donde el juego muestra hoy algo distinto, la fila lo indica (visto en el juego)."
 }
