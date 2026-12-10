@@ -640,6 +640,21 @@
     return String(Math.round(Number(value) * 10000) / 10000);
   }
 
+  // Hits one cast lands (count, Team Builder data from build 4157649), worded by count_basis: exact, max (at most),
+  // per_trigger / per_tick / per_check (each time that happens), not_counted (nothing shown).
+  function countText(operation) {
+    const count = operation.count;
+    if (count == null) return "";
+    switch (operation.count_basis) {
+      case "max": return count > 1 ? `up to ${count} hits` : "";
+      case "per_trigger": return `${count} per trigger`;
+      case "per_tick": return `${count} per tick`;
+      case "per_check": return `${count} per check`;
+      case "not_counted": return "";
+      default: return count > 1 ? `${count} hits` : "";
+    }
+  }
+
   function formatValues(key, values) {
     const unique = [...new Set(values || [])];
     if (!unique.length) return "";
@@ -843,8 +858,10 @@
         row.append(
           el("strong", "", operation.label),
           el("span", "", ` → ${WHO_LABELS[operation.on] || operation.on}`),
-          el("small", "", [value, operation.count > 1 ? `${operation.count} hits/ticks` : ""].filter(Boolean).join(" · ")),
+          el("small", "", [value, countText(operation)].filter(Boolean).join(" · ")),
         );
+        // How the count is reached (count_note, from the game's blueprints), on hover.
+        if (operation.count_note) row.lastElementChild.title = operation.count_note;
         if (operation.requires?.length) row.append(el("span", "team-condition", conditionText(operation.requires)));
         operations.append(row);
       });
@@ -968,7 +985,8 @@
       const where = `${operation.label} → ${WHO_LABELS[operation.on] || operation.on}${when(operation.requires)}`;
       if (!before) change(where, "not in the normal version", opValue(operation));
       else if (opValue(before) !== opValue(operation) || before.count !== operation.count) {
-        change(where, `${opValue(before)} (${before.count}×)`, `${opValue(operation)} (${operation.count}×)`);
+        const times = (row) => (row.count == null ? "" : ` (${row.count}×)`);
+        change(where, `${opValue(before)}${times(before)}`, `${opValue(operation)}${times(operation)}`);
       }
     });
     baseOps.forEach((operation, key) => {
