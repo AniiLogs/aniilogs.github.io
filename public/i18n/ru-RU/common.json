@@ -360,5 +360,6 @@
  "common.level_value": "Уровень {value}",
  "common.about_size_mb": "около {size} MB",
  "common.run_checks": "Проверка забегов",
- "common.span_run_checks_span_b": "<span>Проверка забегов</span><b></b>"
+ "common.span_run_checks_span_b": "<span>Проверка забегов</span><b></b>",
+ "common.december_10_2026": "10 декабря 2026 г."
 }

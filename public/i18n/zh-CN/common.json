@@ -360,5 +360,6 @@
  "common.level_value": "等级 {value}",
  "common.about_size_mb": "约 {size} MB",
  "common.run_checks": "对局审核",
- "common.span_run_checks_span_b": "<span>对局审核</span><b></b>"
+ "common.span_run_checks_span_b": "<span>对局审核</span><b></b>",
+ "common.december_10_2026": "2026年12月10日"
 }

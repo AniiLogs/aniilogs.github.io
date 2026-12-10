@@ -360,5 +360,6 @@
  "common.level_value": "레벨 {value}",
  "common.about_size_mb": "약 {size}MB",
  "common.run_checks": "런 검수",
- "common.span_run_checks_span_b": "<span>런 검수</span><b></b>"
+ "common.span_run_checks_span_b": "<span>런 검수</span><b></b>",
+ "common.december_10_2026": "2026년 12월 10일"
 }

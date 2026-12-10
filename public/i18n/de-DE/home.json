@@ -465,5 +465,20 @@
  "home.counted_player": "Spieler",
  "home.counted_players": "Spielern",
  "home.counted_team": "Team",
- "home.counted_teams": "Teams"
+ "home.counted_teams": "Teams",
+ "home.what_this_covers_season_2_the": "<strong>Worum es geht:</strong> Saison 2, das Update vom 10. Dezember. Die zwei offiziellen Ankündigungen, abgeglichen mit den Spieldateien, plus was die Dateien darüber hinaus zeigen.",
+ "home.new_aniimo_17_new_aniimo_and": "<strong>Neue Aniimo:</strong> 17 neue Aniimo und 69 neue Formen. Tempestra (Legendär) ist schon im Aniilog und kommt am 18. Dezember ins Spiel.",
+ "home.whisperwake_isles_sunset_shoals_tidehaze_isle": "<strong>Inseln des Flüsterns:</strong> Abendflutsaum, Gezeitenhauchinsel, Eiswindküste und Bitterfrostreich (Lv. 61–66), mit 205 Truhen, 66 Lumin, Alpha-Gebnix, Alpha-Krugtillerie und Omega-Strampf.",
+ "home.skills_crits_now_count_up_to": "<strong>Fähigkeiten:</strong> Krits zählen jetzt bis ×4 (vorher ×3). Verstärkter Blitzklingensturm von Elektris hat 38 Stärke (vorher 35), Alles auf eine Karte (Münzirrwisch, Beutelirrwisch) 24 (vorher 20), und Flammenflügel-Schlitzer von Fledergrim ist jetzt eine Feuer-Fähigkeit. 18 neue Fähigkeiten für ältere Aniimo.",
+ "home.held_items_oceans_call_waveguard_shield": "<strong>Getragene Gegenstände:</strong> Ruf des Meeres, Wellenwacht-Schild und Gezeitenring.",
+ "home.items_866_new_items_the_prismana": "<strong>Gegenstände:</strong> 866 neue Gegenstände, das Prismana-Siegel, ein neuer Effekt für Ultra-Aniipod, 12 neue Laden-Tabs und 49 Umbenennungen.",
+ "home.official_fixes_5_of_the_10": "<strong>Offizielle Korrekturen:</strong> 5 der 10 Fähigkeitskorrekturen in den Patchnotes zeigen keine Änderung in den Spieldateien (sie liegen auf dem Server). Die von Schweifhops, Fledergrim, Aquaflu und Elektris schon.",
+ "home.text_8_541_english_texts_reworded": "<strong>Text:</strong> 8.541 englische Texte umformuliert. „Pinecone Bomb“ von Zankhörnchen heißt im Englischen jetzt „Fruit Shot“ (Fruchtgeschoss); Lilipol und Schrubbit haben das Talent Aufmerksamer Service verloren.",
+ "home.aniilog_330_entries_were_261_with": "<strong>Aniilog:</strong> 330 Einträge (vorher 261) mit Fähigkeiten, Forschung, Videos und Fundorten der neuen Aniimo.",
+ "home.item_log_5_920_items_were": "<strong>Gegenstandslog:</strong> 5.920 Gegenstände (vorher 5.054), jeder neue Gegenstand mit seiner Herkunft.",
+ "home.map_checklists_and_lumin_the_new": "<strong>Karte, Checkliste und Lumin:</strong> das neue Bild und die neuen Gebiete der Inseln des Flüsterns, 6.068 Pins (vorher 3.354), 1.802 Checklisten-Einträge und Routen für 13 der 15 neuen Lumin-Rätsel.",
+ "home.team_builder_the_new_aniimo_and": "<strong>Teamplaner:</strong> die neuen Aniimo und Getragenen Gegenstände, Treffer pro Einsatz bei jeder Fähigkeit und Krits bis ×4 in den Schadenszahlen.",
+ "home.guides_the_formula_guide_rebuilt_on": "<strong>Guides:</strong> der Formel-Guide, auf diesem Build neu erstellt, mit drei neuen Karten.",
+ "home.game_update_season_2_echoes_of": "Spielupdate: Saison 2, Echos des Singenden Meers Teil I (Build 4157649)",
+ "home.whisperwake_isles_four_new_areas": "Inseln des Flüsterns: vier neue Gebiete"
 }

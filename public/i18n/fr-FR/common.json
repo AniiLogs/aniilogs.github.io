@@ -360,5 +360,6 @@
  "common.level_value": "Niveau {value}",
  "common.about_size_mb": "environ {size} MB",
  "common.run_checks": "Vérifier les parties",
- "common.span_run_checks_span_b": "<span>Vérifier les parties</span><b></b>"
+ "common.span_run_checks_span_b": "<span>Vérifier les parties</span><b></b>",
+ "common.december_10_2026": "10 décembre 2026"
 }
