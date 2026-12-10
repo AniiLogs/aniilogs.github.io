@@ -413,6 +413,30 @@ async function approvedTurntableFrame(key, env) {
     && Number(frameNumber) < frames.frameCount;
 }
 
+// aLogs' plug-ins made outside it (aLogs issue 340): the owner's signed list of approved plug-ins and each approved
+// download, read-only from the content bucket's plugins/ keys. aLogs checks the list's signature and each download's
+// sha256 itself; this only serves the files. Uploads are by hand (wrangler r2 object put), never through the API.
+const PLUGIN_FILES_PREFIX = "/api/plugins/";
+const PLUGIN_FILE_NAME = /^(?:approved\.json(?:\.sig)?|[a-z0-9-]{1,32}\/[a-z0-9-]{1,32}-\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\.zip)$/u;
+
+async function getPluginFile(request, env) {
+  if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "Method not allowed" }, 405);
+  const name = new URL(request.url).pathname.slice(PLUGIN_FILES_PREFIX.length);
+  if (!PLUGIN_FILE_NAME.test(name)) return json({ error: "Not found" }, 404);
+  if (!env.CONTENT) return json({ error: "Content storage is unavailable." }, 503);
+  const key = `plugins/${name}`;
+  const object = request.method === "HEAD" ? await env.CONTENT.head(key) : await env.CONTENT.get(key);
+  if (!object) return json({ error: "Not found" }, 404);
+  const headers = securityHeaders(new Headers());
+  headers.set("content-type", name.endsWith(".zip") ? "application/zip"
+    : name.endsWith(".sig") ? "text/plain; charset=utf-8" : "application/json; charset=utf-8");
+  if (object.httpEtag) headers.set("etag", object.httpEtag);
+  if (Number.isFinite(object.size)) headers.set("content-length", String(object.size));
+  // a download's name carries its version, so it never changes; the list does, and aLogs looks every few hours
+  headers.set("cache-control", name.endsWith(".zip") ? "public, max-age=31536000, immutable" : "public, max-age=300");
+  return new Response(request.method === "HEAD" ? null : object.body, { status: 200, headers });
+}
+
 async function getReleaseContent(request, env) {
   if (String(env.CONTENT_RELEASE_ENABLED || "").toLowerCase() !== "true") {
     return json({ error: "Release content is unavailable pending review." }, 404);
@@ -9774,6 +9798,7 @@ async function api(request, env) {
   if (url.pathname.startsWith(CONTENT_PATH_PREFIX) && (request.method === "GET" || request.method === "HEAD")) {
     return getReleaseContent(request, env);
   }
+  if (url.pathname.startsWith(PLUGIN_FILES_PREFIX)) return getPluginFile(request, env);
   if (url.pathname.startsWith(DEV_CONTENT_PREFIX) && request.method === "GET") {
     return getDeveloperContent(request, env);
   }
