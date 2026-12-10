@@ -532,5 +532,6 @@
  "update-4157649.jargoyle": "Jargoyle",
  "update-4157649.stashix": "Stashix",
  "update-4157649.conchkid": "Conchkid",
- "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>Cần xác minh:</strong> Chích Đuôi của Ekrim (loại 1 thay đổi gì khi chơi), ba thẻ mới (19, 29, 32) của Giáp Trụ Siêu Cường có ý nghĩa gì, và các thay đổi ở Đặc Tính của Royalby, Puffby và Buffby, Saws và Whirlbite, và họ Helgon có tác dụng gì khi chơi. Bùa lợi và Đặc Tính chạy trên máy chủ của game, nên mã của client không cho thấy chúng được dùng ra sao."
+ "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>Cần xác minh:</strong> Chích Đuôi của Ekrim (loại 1 thay đổi gì khi chơi), ba thẻ mới (19, 29, 32) của Giáp Trụ Siêu Cường có ý nghĩa gì, và các thay đổi ở Đặc Tính của Royalby, Puffby và Buffby, Saws và Whirlbite, và họ Helgon có tác dụng gì khi chơi. Bùa lợi và Đặc Tính chạy trên máy chủ của game, nên mã của client không cho thấy chúng được dùng ra sao.",
+ "update-4157649.everything_here_is_read_from_the": "Mọi thứ ở đây đều được đọc từ tệp game như khi tải về. Máy chủ của game có thể thay đổi dữ liệu khi bạn đăng nhập (hotfix), và những thay đổi đó không có trong tệp; chỗ nào chúng tôi thấy khác biệt trong game, dòng đó sẽ ghi rõ."
 }

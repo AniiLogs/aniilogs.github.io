@@ -532,5 +532,6 @@
  "update-4157649.jargoyle": "Jargoyle",
  "update-4157649.stashix": "Stashix",
  "update-4157649.conchkid": "Conchkid",
- "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>Needs verification:</strong> Ekrim’s Tail Sting (what type 1 changes in play), what Super Armor’s three new tags (19, 29, 32) stand for, and what the changes to the traits of Royalby, Puffby and Buffby, Saws and Whirlbite, and Helgon’s family do in play. Buffs and traits run on the game’s servers, so the client’s code doesn’t show how they are used."
+ "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>Needs verification:</strong> Ekrim’s Tail Sting (what type 1 changes in play), what Super Armor’s three new tags (19, 29, 32) stand for, and what the changes to the traits of Royalby, Puffby and Buffby, Saws and Whirlbite, and Helgon’s family do in play. Buffs and traits run on the game’s servers, so the client’s code doesn’t show how they are used.",
+ "update-4157649.everything_here_is_read_from_the": "Everything here is read from the game files as downloaded. The game’s servers can change data when you log in (hotfixes), and those changes aren’t in the files; where we’ve seen a difference in game, the row says so."
 }

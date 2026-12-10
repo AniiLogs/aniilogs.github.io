@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.13-recall-kept",
-    "sha256": "9f1bf7a8784ec44dd8292ed897198c854ebb96cdee50e7298f0a74b6d377da93"
+    "tag": "0.7.14-server-hotfix-line",
+    "sha256": "9dfd27428806bc9134c1675d7df8b21005cc8241dd79c6d276349604f6bd7460"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.5-season2",

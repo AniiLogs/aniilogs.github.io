@@ -532,5 +532,6 @@
  "update-4157649.jargoyle": "Krugant",
  "update-4157649.stashix": "Gebnix",
  "update-4157649.conchkid": "Muschelor",
- "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>Muss noch geprüft werden:</strong> Schweifstich von Fledergrim (was Typ 1 im Spiel ändert), wofür die drei neuen Tags (19, 29, 32) von Superrüstung stehen und was die Änderungen an den Talenten von Honira, Schwirrer und Brummer, Sägisch und Wirbelbiss sowie der Familie von Drachelm im Spiel bewirken. Buffs und Talente laufen auf den Servern des Spiels, daher zeigt der Code des Clients nicht, wie sie genutzt werden."
+ "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>Muss noch geprüft werden:</strong> Schweifstich von Fledergrim (was Typ 1 im Spiel ändert), wofür die drei neuen Tags (19, 29, 32) von Superrüstung stehen und was die Änderungen an den Talenten von Honira, Schwirrer und Brummer, Sägisch und Wirbelbiss sowie der Familie von Drachelm im Spiel bewirken. Buffs und Talente laufen auf den Servern des Spiels, daher zeigt der Code des Clients nicht, wie sie genutzt werden.",
+ "update-4157649.everything_here_is_read_from_the": "Alles hier ist aus den Spieldateien gelesen, so wie sie heruntergeladen werden. Die Server des Spiels können beim Einloggen Daten ändern (Hotfixes), und diese Änderungen stehen nicht in den Dateien; wo wir im Spiel einen Unterschied gesehen haben, steht das in der Zeile."
 }

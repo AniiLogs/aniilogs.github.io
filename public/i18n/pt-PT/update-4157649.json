@@ -532,5 +532,6 @@
  "update-4157649.jargoyle": "Vasijar",
  "update-4157649.stashix": "Batiguejo",
  "update-4157649.conchkid": "Trompemorsa",
- "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>Precisa de verificação:</strong> a Ferroada de Cauda do Morceco (o que o tipo 1 muda em jogo), o que representam as três novas etiquetas da Superarmadura (19, 29, 32), e o que fazem em jogo as alterações às características do Realbóin, de Zangóin e Bracibóin, de Serratana e Tubarilhão, e da família de Elmedon. Os efeitos e as características correm nos servidores do jogo, por isso o código do cliente não mostra como são usados."
+ "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>Precisa de verificação:</strong> a Ferroada de Cauda do Morceco (o que o tipo 1 muda em jogo), o que representam as três novas etiquetas da Superarmadura (19, 29, 32), e o que fazem em jogo as alterações às características do Realbóin, de Zangóin e Bracibóin, de Serratana e Tubarilhão, e da família de Elmedon. Os efeitos e as características correm nos servidores do jogo, por isso o código do cliente não mostra como são usados.",
+ "update-4157649.everything_here_is_read_from_the": "Tudo o que está aqui é lido dos ficheiros do jogo tal como são descarregados. Os servidores do jogo podem alterar dados ao iniciar sessão (hotfixes), e essas alterações não estão nos ficheiros; onde vimos uma diferença no jogo, a linha indica-o."
 }

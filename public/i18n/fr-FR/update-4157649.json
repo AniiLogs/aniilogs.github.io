@@ -532,5 +532,6 @@
  "update-4157649.jargoyle": "Jarrgantua",
  "update-4157649.stashix": "Pincemagot",
  "update-4157649.conchkid": "Conquorne",
- "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>À vérifier :</strong> Dard de la queue d’Eklepto (ce que le type 1 change en jeu), ce que représentent les trois nouvelles étiquettes de Super armure (19, 29, 32), et ce que font en jeu les changements des traits de Royabeye, de Titabeye et Grosabeye, de Sciéleron et Morsquale, et de la famille de Cuiragon. Les bonus et les traits s’exécutent sur les serveurs du jeu ; le code du client ne montre donc pas comment ils sont utilisés."
+ "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>À vérifier :</strong> Dard de la queue d’Eklepto (ce que le type 1 change en jeu), ce que représentent les trois nouvelles étiquettes de Super armure (19, 29, 32), et ce que font en jeu les changements des traits de Royabeye, de Titabeye et Grosabeye, de Sciéleron et Morsquale, et de la famille de Cuiragon. Les bonus et les traits s’exécutent sur les serveurs du jeu ; le code du client ne montre donc pas comment ils sont utilisés.",
+ "update-4157649.everything_here_is_read_from_the": "Tout ce qui figure ici est lu dans les fichiers du jeu tels qu’ils sont téléchargés. Les serveurs du jeu peuvent modifier des données à la connexion (hotfixes), et ces changements ne sont pas dans les fichiers ; là où nous avons vu une différence en jeu, la ligne le précise."
 }

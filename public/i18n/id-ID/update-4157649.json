@@ -532,5 +532,6 @@
  "update-4157649.jargoyle": "Jargantua",
  "update-4157649.stashix": "Stashix",
  "update-4157649.conchkid": "Conchkid",
- "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>Perlu verifikasi:</strong> Sengatan Ekor milik Ekrim (apa yang diubah tipe 1 saat bermain), apa arti tiga tag baru Armor Super (19, 29, 32), dan apa dampak perubahan pada sifat Royalby, Puffby dan Buffby, Saws dan Whirlbite, serta keluarga Helgon saat bermain. Buff dan sifat berjalan di server game, jadi kode klien tidak menunjukkan cara keduanya dipakai."
+ "update-4157649.needs_verification_ekrims_tail_sting_what_3": "<strong>Perlu verifikasi:</strong> Sengatan Ekor milik Ekrim (apa yang diubah tipe 1 saat bermain), apa arti tiga tag baru Armor Super (19, 29, 32), dan apa dampak perubahan pada sifat Royalby, Puffby dan Buffby, Saws dan Whirlbite, serta keluarga Helgon saat bermain. Buff dan sifat berjalan di server game, jadi kode klien tidak menunjukkan cara keduanya dipakai.",
+ "update-4157649.everything_here_is_read_from_the": "Semua yang ada di sini dibaca dari file game sebagaimana diunduh. Server game dapat mengubah data saat kamu login (hotfix), dan perubahan itu tidak ada di file; jika kami melihat perbedaan di dalam game, barisnya menyebutkan hal itu."
 }
