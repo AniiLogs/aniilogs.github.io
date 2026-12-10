@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.12-royalby-home",
-    "sha256": "02f14d4c8c968cefee5eab2b556338ad6ea578172950e4262efc047f9006c8f2"
+    "tag": "0.7.13-recall-kept",
+    "sha256": "9f1bf7a8784ec44dd8292ed897198c854ebb96cdee50e7298f0a74b6d377da93"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.5-season2",
