@@ -153,6 +153,32 @@ window.ANIILOGS_LUMIN_ROUTES = Object.freeze({
   "CURRENT_N974_15_1012_99": {"kind":"collection","points":[[-1048.62,979.52],[-1043.14,981.29],[-1013.79,999.63],[-996.19,993.64],[-1030.74,994.88],[-979.75,1004.25],[-974.15,1012.99]],"count":5},
   "CURRENT_N984_65_378_71": {"kind":"marking","points":[[1063.35,-1669.29],[1063.35,-1669.29]]},
   "CURRENT_N993_49_608_71": {"kind":"runaway","points":[[-993.67,608.43],[-993.67,608.43],[-989.87,606.94],[-986.12,606.28],[-975.4,605.81],[-965.79,593.51],[-952.29,587.63],[-933.1,584.54],[-917.86,582.92],[-917.68,583.19]],"seconds":40},
+  "CURRENT_1064_94_N703_74": {"kind":"marking","points":[[3113.2,-2753.86],[3112.94,-2751.74]]},
+  "CURRENT_1065_20_N705_86": {"kind":"marking","points":[[3113.2,-2753.86],[3112.94,-2751.74]]},
+  "CURRENT_393_04_12_40": {"kind":"marking","points":[[2441.04,-2035.6],[2441.42,-2035.43]]},
+  "CURRENT_393_42_12_57": {"kind":"marking","points":[[2441.04,-2035.6],[2441.42,-2035.43]]},
+  "CURRENT_658_45_N152_50": {"kind":"marking","points":[[2706.45,-2200.5],[2707.69,-2200.06]]},
+  "CURRENT_659_69_N152_06": {"kind":"marking","points":[[2706.45,-2200.5],[2707.69,-2200.06]]},
+  "CURRENT_665_73_40_62": {"kind":"marking","points":[[2715.03,-2005.97],[2713.73,-2007.38]]},
+  "CURRENT_667_03_42_03": {"kind":"marking","points":[[2715.03,-2005.97],[2713.73,-2007.38]]},
+  "CURRENT_692_12_N107_02": {"kind":"collection","points":[[2739.32,-2155.28],[2733.64,-2167.1],[2726.36,-2162.38],[2724.93,-2151.74],[2731.07,-2140.05],[2742.86,-2137.95],[2753.17,-2141.79],[2757.55,-2154.91],[2753.48,-2167.36],[2740.68,-2176.26],[2753.51,-2191.04]],"count":9,"seconds":40},
+  "CURRENT_699_93_N190_32": {"kind":"marking","points":[[2747.93,-2238.32],[2748.67,-2239.04]]},
+  "CURRENT_700_67_N191_04": {"kind":"marking","points":[[2747.93,-2238.32],[2748.67,-2239.04]]},
+  "CURRENT_702_60_181_42": {"kind":"collection","points":[[2750.82,-1867.93],[2756.31,-1863.97],[2756.31,-1863.97],[2762.64,-1863.97],[2774.74,-1861.95],[2793.36,-1860.81],[2814.39,-1856.22],[2833.05,-1849.17],[2838.85,-1842.75],[2844.57,-1840.12],[2854.86,-1841.02]],"count":9,"seconds":100},
+  "CURRENT_705_51_N143_04": {"kind":"collection","points":[[2739.32,-2155.28],[2733.64,-2167.1],[2726.36,-2162.38],[2724.93,-2151.74],[2731.07,-2140.05],[2742.86,-2137.95],[2753.17,-2141.79],[2757.55,-2154.91],[2753.48,-2167.36],[2740.68,-2176.26],[2753.51,-2191.04]],"count":9,"seconds":40},
+  "CURRENT_735_06_N128_49": {"kind":"runaway","points":[[2782.66,-2176.84],[2782.88,-2176.4],[2792.9,-2169.59],[2817.85,-2178.55],[2843.06,-2202.09],[2860.9,-2210.43],[2861.43,-2212.76]],"seconds":25},
+  "CURRENT_806_86_206_98": {"kind":"collection","points":[[2750.82,-1867.93],[2756.31,-1863.97],[2756.31,-1863.97],[2762.64,-1863.97],[2774.74,-1861.95],[2793.36,-1860.81],[2814.39,-1856.22],[2833.05,-1849.17],[2838.85,-1842.75],[2844.57,-1840.12],[2854.86,-1841.02]],"count":9,"seconds":100},
+  "CURRENT_813_43_N164_76": {"kind":"runaway","points":[[2782.66,-2176.84],[2782.88,-2176.4],[2792.9,-2169.59],[2817.85,-2178.55],[2843.06,-2202.09],[2860.9,-2210.43],[2861.43,-2212.76]],"seconds":25},
+  "CURRENT_869_76_N299_45": {"kind":"marking","points":[[2917.93,-2345.95],[2917.76,-2347.45]]},
+  "CURRENT_869_93_N297_95": {"kind":"marking","points":[[2917.93,-2345.95],[2917.76,-2347.45]]},
+  "CURRENT_901_14_N528_54": {"kind":"collection","points":[[2949.24,-2576.67],[2949.73,-2580.17],[2955.21,-2583.64],[2960.77,-2590.22],[2966.57,-2599.22],[2982.45,-2606.88],[2995.86,-2609.26],[3007.19,-2611.55],[3015.87,-2610.95],[3025.63,-2601.73],[3031.17,-2592.45],[3011.81,-2572.1],[3013.17,-2577.12],[3014.12,-2566.88],[3015.65,-2562.7],[3013.62,-2541.15],[3004.14,-2538.55],[2980.5,-2541.54]],"count":16,"seconds":50},
+  "CURRENT_932_50_N493_54": {"kind":"collection","points":[[2949.24,-2576.67],[2949.73,-2580.17],[2955.21,-2583.64],[2960.77,-2590.22],[2966.57,-2599.22],[2982.45,-2606.88],[2995.86,-2609.26],[3007.19,-2611.55],[3015.87,-2610.95],[3025.63,-2601.73],[3031.17,-2592.45],[3011.81,-2572.1],[3013.17,-2577.12],[3014.12,-2566.88],[3015.65,-2562.7],[3013.62,-2541.15],[3004.14,-2538.55],[2980.5,-2541.54]],"count":16,"seconds":50},
+  "CURRENT_N186_87_N1674_58": {"kind":"collection","points":[[1861.29,-3722.66],[1871.97,-3738.95],[1881.46,-3752.35],[1894.07,-3762.31],[1900.78,-3771.6],[1911.35,-3778.26],[1924.41,-3776.07],[1945.46,-3776.17],[1966.46,-3765.35]],"count":7,"seconds":31},
+  "CURRENT_N215_22_N1191_77": {"kind":"marking","points":[[1832.78,-3239.77],[1831.4,-3241.21]]},
+  "CURRENT_N216_60_N1193_21": {"kind":"marking","points":[[1832.78,-3239.77],[1831.4,-3241.21]]},
+  "CURRENT_N81_54_N1717_35": {"kind":"collection","points":[[1861.29,-3722.66],[1871.97,-3738.95],[1881.46,-3752.35],[1894.07,-3762.31],[1900.78,-3771.6],[1911.35,-3778.26],[1924.41,-3776.07],[1945.46,-3776.17],[1966.46,-3765.35]],"count":7,"seconds":31},
+  "CURRENT_N85_93_N1717_33": {"kind":"marking","points":[[1960.65,-3767.74],[1962.07,-3765.33]]},
+  "CURRENT_N87_35_N1719_74": {"kind":"marking","points":[[1960.65,-3767.74],[1962.07,-3765.33]]},
 });
 
 // A Lumin puzzle's pin and its Amber's pin are one find: marking either collected marks the other (app.js,
@@ -308,6 +334,8 @@ window.ANIILOGS_LUMIN_LINKS = Object.freeze({
   // Themed Puzzle "Blessed Wisptis" (sandbox 81288860, Berylline Vale) spawns this Amber itself: one find (game build 3857679)
   "amber:lumin_marking:country-of-time:3000:CURRENT_N774_11_1328_83:collected": ["amber:overworld:country-of-time:3000:CURRENT_N771_79_1323_74:collected"],
   "amber:overworld:country-of-time:3000:CURRENT_N771_79_1323_74:collected": ["amber:lumin_marking:country-of-time:3000:CURRENT_N774_11_1328_83:collected"],
+  "amber:lumin_marking:whisperwake-isles:3003:CURRENT_667_03_42_03:collected": ["amber:overworld:whisperwake-isles:3003:CURRENT_665_73_40_62:collected"],
+  "amber:overworld:whisperwake-isles:3003:CURRENT_665_73_40_62:collected": ["amber:lumin_marking:whisperwake-isles:3003:CURRENT_667_03_42_03:collected"],
 });
 
 // Themed Puzzle pins (UI_Icon_MarkPoint_ThemeDecryption) that give no Lumin Amber: finishing them opens wind paths,
@@ -343,11 +371,19 @@ window.ANIILOGS_LUMIN_NO_AMBER = Object.freeze([
 // Covers every Lumin source (Ambers and their puzzle pins, Sanctums, Morphling's Memory, bosses) and is regenerated
 // after each patch by a local game-data audit (kept out of git); rows learned in play are kept as overrides there.
 window.ANIILOGS_LUMIN_GATES = Object.freeze({
+  "CURRENT_1182_70_N461_64": [["hidden", "Appears once the puzzle next to it is finished"]],
   "CURRENT_150_09_736_82": [["tide", "High tide, 06:00–20:00 (in-game clock)"]],
   "CURRENT_166_68_961_52": [["time", "Daytime 06:00–20:00 (in-game clock)"], ["weather", "Sunny or Thunder"]],
   "CURRENT_29_82_216_66": [["time", "Night 20:00–06:00 (in-game clock)"]],
   "CURRENT_372_55_1052_84": [["quest", "Quest step: See how Rosetower Woods has transformed."]],
   "CURRENT_54_79_207_90": [["time", "Night 20:00–06:00 (in-game clock)"]],
+  "CURRENT_642_01_N64_43": [["time", "Night 20:00–06:00 (in-game clock)"]],
+  "CURRENT_658_08_91_10": [["hidden", "Appears once the puzzle next to it is finished"]],
+  "CURRENT_699_53_N178_10": [["time", "Night 20:00–06:00 (in-game clock)"]],
+  "CURRENT_702_60_181_42": [["time", "Night 20:00–06:00 (in-game clock)"]],
+  "CURRENT_806_86_206_98": [["time", "Night 20:00–06:00 (in-game clock)"]],
+  "CURRENT_832_21_N559_00": [["time", "Night 20:00–06:00 (in-game clock)"]],
+  "CURRENT_953_40_N512_95": [["quest", "Part of a quest"], ["time", "Night 20:00–06:00 (in-game clock)"]],
   "CURRENT_N101_16_683_34": [["tide", "Low tide, Night 20:00–06:00 (in-game clock)"]],
   "CURRENT_N1137_61_659_13": [["time", "Day 08:00–17:00 (in-game clock)"]],
   "CURRENT_N117_74_693_78": [["time", "Daytime 06:00–20:00 (in-game clock)"], ["quest", "Quest step: Go to the Sea of Flowers"]],
@@ -380,12 +416,14 @@ window.ANIILOGS_LUMIN_GATES = Object.freeze({
   "CURRENT_N883_86_390_47": [["quest", "Part of the Sugarfish Princess storyline (Sugartini's castle)"]],
   "CURRENT_N88_54_661_89": [["time", "Dusk + Night 17:00–06:00 (in-game clock)"]],
   "MAPCOORDINATE_-0156_1635": [["hidden", "Appears after you finish the event next to it"]],
+  "MAPCOORDINATE_-0167_-1393": [["quest", "Quest step: Enter the temple."]],
   "MAPCOORDINATE_-0687_1330": [["time", "Night 20:00–06:00 (in-game clock)"]],
-  "MAPCOORDINATE_-0868_0358": [["quest", "Quest step: Ask Thesseo what’s going on here."], ["quest", "Quest step: Ask the Princess why she’s angry."]],
+  "MAPCOORDINATE_-0868_0358": [["quest", "Quest step: Ask the Princess why she’s angry."], ["quest", "Quest step: Ask Thesseo what’s going on here."]],
   "MAPCOORDINATE_-0918_-0511": [["quest", "Quest step: Head to the top of the falls."]],
   "MAPCOORDINATE_-0920_1233": [["quest", "Quest step: A talking Hummin?"]],
   "MAPCOORDINATE_-1009_0764": [["quest", "Quest step: Defeat the Turbo."]],
   "MAPCOORDINATE_-1340_1965": [["quest", "Part of a quest"]],
+  "MAPCOORDINATE_0918_-0707": [["quest", "Quest step: Respond to BINI #9's alarm."], ["time", "Night 20:00–06:00 (in-game clock)"]],
 });
 
 // Breezy Plains Lumin Ambers: [kind, how to make it appear], by the pin's coordinate_key (app.js, luminMapMetadata;
@@ -584,7 +622,8 @@ window.ANIILOGS_BLESSED_ROUTES = Object.freeze({
 
 // Breezy Plains' Sanctums each give one Lumin Amber on their first clear (owner, from play, 4 Nov). They are map
 // teleports (teleport_type "sanctum"); app.js makes them Lumin finds you can tick and lists them on the checklist's
-// Sanctums tab. Whisperwake has none.
+// Sanctums tab. Whisperwake's (Season 2: Memories of the Shoals, Sunset Shoals) gives one too: the game's files pay
+// its Lumin from the Sanctum's own level (level_data), like Breezy Plains'.
 window.ANIILOGS_SANCTUM_LUMIN = Object.freeze([
   {"id":"amber:sanctum:country-of-time:3000:CURRENT_276_36_1778_05","category":"ambers","kind":"lumin_sanctum","name":"Sanctum: Courageous Wit","source_type":"sanctum","source_label":"Sanctum","map_label":"Breezy Plains","map_id":"country-of-time","scene_id":"3000","coordinate_key":"CURRENT_276_36_1778_05","x":276.36,"y":1778.05,"large_area_id":"21400","area_name":"Zephyrus Landbridge","icon":"assets/map-runtime-3528012/UI_Icon_MarkPoint_Temple.png","reward_amount":1,"counts_toward_total":true,"completion_states":[{"id":"amber:sanctum:country-of-time:3000:CURRENT_276_36_1778_05:collected","label":"Collected","quantity":1,"legacy_completion_ids":["pin:country-of-time:current-poi-10305:CURRENT_276_36_1778_05:collected"]}],"sort_key":["Breezy Plains","lumin_sanctum","CURRENT_276_36_1778_05"]},
   {"id":"amber:sanctum:country-of-time:3000:CURRENT_560_85_1555_74","category":"ambers","kind":"lumin_sanctum","name":"Sanctum: Shattering Stone","source_type":"sanctum","source_label":"Sanctum","map_label":"Breezy Plains","map_id":"country-of-time","scene_id":"3000","coordinate_key":"CURRENT_560_85_1555_74","x":560.85,"y":1555.74,"large_area_id":"21400","area_name":"Zephyrus Landbridge","icon":"assets/map-runtime-3528012/UI_Icon_MarkPoint_Temple.png","reward_amount":1,"counts_toward_total":true,"completion_states":[{"id":"amber:sanctum:country-of-time:3000:CURRENT_560_85_1555_74:collected","label":"Collected","quantity":1,"legacy_completion_ids":["pin:country-of-time:current-poi-10305:CURRENT_560_85_1555_74:collected"]}],"sort_key":["Breezy Plains","lumin_sanctum","CURRENT_560_85_1555_74"]},
@@ -603,6 +642,7 @@ window.ANIILOGS_SANCTUM_LUMIN = Object.freeze([
   {"id":"amber:sanctum:country-of-time:3000:CURRENT_N874_39_1664_25","category":"ambers","kind":"lumin_sanctum","name":"Sanctum: Lightning Gale","source_type":"sanctum","source_label":"Sanctum","map_label":"Breezy Plains","map_id":"country-of-time","scene_id":"3000","coordinate_key":"CURRENT_N874_39_1664_25","x":-874.39,"y":1664.25,"large_area_id":"20900","area_name":"Berylline Vale","icon":"assets/map-runtime-3528012/UI_Icon_MarkPoint_Temple.png","reward_amount":1,"counts_toward_total":true,"completion_states":[{"id":"amber:sanctum:country-of-time:3000:CURRENT_N874_39_1664_25:collected","label":"Collected","quantity":1,"legacy_completion_ids":["pin:country-of-time:current-poi-10305:CURRENT_N874_39_1664_25:collected"]}],"sort_key":["Breezy Plains","lumin_sanctum","CURRENT_N874_39_1664_25"]},
   {"id":"amber:sanctum:country-of-time:3000:CURRENT_N886_24_902_28","category":"ambers","kind":"lumin_sanctum","name":"Sanctum: Through Flame and Thorn","source_type":"sanctum","source_label":"Sanctum","map_label":"Breezy Plains","map_id":"country-of-time","scene_id":"3000","coordinate_key":"CURRENT_N886_24_902_28","x":-886.24,"y":902.28,"large_area_id":"20300","area_name":"Mistwoods","icon":"assets/map-runtime-3528012/UI_Icon_MarkPoint_Temple.png","reward_amount":1,"counts_toward_total":true,"completion_states":[{"id":"amber:sanctum:country-of-time:3000:CURRENT_N886_24_902_28:collected","label":"Collected","quantity":1,"legacy_completion_ids":["pin:country-of-time:current-poi-10305:CURRENT_N886_24_902_28:collected"]}],"sort_key":["Breezy Plains","lumin_sanctum","CURRENT_N886_24_902_28"]},
   {"id":"amber:sanctum:country-of-time:3000:CURRENT_N922_46_1222_26","category":"ambers","kind":"lumin_sanctum","name":"Sanctum: Twisted Roots","source_type":"sanctum","source_label":"Sanctum","map_label":"Breezy Plains","map_id":"country-of-time","scene_id":"3000","coordinate_key":"CURRENT_N922_46_1222_26","x":-922.46,"y":1222.26,"large_area_id":"20300","area_name":"Mistwoods","icon":"assets/map-runtime-3528012/UI_Icon_MarkPoint_Temple.png","reward_amount":1,"counts_toward_total":true,"completion_states":[{"id":"amber:sanctum:country-of-time:3000:CURRENT_N922_46_1222_26:collected","label":"Collected","quantity":1,"legacy_completion_ids":["pin:country-of-time:current-poi-10305:CURRENT_N922_46_1222_26:collected"]}],"sort_key":["Breezy Plains","lumin_sanctum","CURRENT_N922_46_1222_26"]},
+  {"id":"amber:sanctum:whisperwake-isles:3003:CURRENT_658_08_91_10","category":"ambers","kind":"lumin_sanctum","name":"Sanctum: Memories of the Shoals","source_type":"sanctum","source_label":"Sanctum","map_label":"Whisperwake Isles","map_id":"whisperwake-isles","scene_id":"3003","coordinate_key":"CURRENT_658_08_91_10","x":2706.08,"y":-1956.9,"large_area_id":"22100","area_name":"Sunset Shoals","icon":"assets/map-runtime-3528012/UI_Icon_MarkPoint_Temple.png","reward_amount":1,"counts_toward_total":true,"completion_states":[{"id":"amber:sanctum:whisperwake-isles:3003:CURRENT_658_08_91_10:collected","label":"Collected","quantity":1,"legacy_completion_ids":["pin:whisperwake-isles:current-poi-10305:CURRENT_658_08_91_10:collected"]}],"sort_key":["Whisperwake Isles","lumin_sanctum","CURRENT_658_08_91_10"]},
 ]);
 
 // Breezy Plains' 5 Morphling's Memory levels (Fentuft, Pomegg, Nimbi, Bulbly, Susuta) each pay the Sanctum reward, one

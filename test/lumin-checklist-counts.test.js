@@ -26,13 +26,17 @@ test("Themed Puzzles without an Amber are listed and left out of the checklist",
 });
 
 test("Breezy Plains Sanctums are Lumin finds on the checklist, and the region's Lumin stop at 200", () => {
-  const sanctums = window.ANIILOGS_SANCTUM_LUMIN;
+  const sanctums = window.ANIILOGS_SANCTUM_LUMIN.filter((entry) => entry.map_id === "country-of-time");
   assert.equal(sanctums.length, 17);
   for (const entry of sanctums) {
     assert.equal(entry.kind, "lumin_sanctum");
     assert.equal(entry.completion_states[0].quantity, 1);
     assert.match(entry.completion_states[0].legacy_completion_ids[0], /^pin:country-of-time:current-poi-10305:CURRENT_/u);
   }
+  // Season 2 (game build 4157649): Whisperwake's one Sanctum, Memories of the Shoals, pays a Lumin Amber too.
+  const whisperwake = window.ANIILOGS_SANCTUM_LUMIN.filter((entry) => entry.map_id === "whisperwake-isles");
+  assert.deepEqual(Array.from(whisperwake, (entry) => entry.id), ["amber:sanctum:whisperwake-isles:3003:CURRENT_658_08_91_10"]);
+  assert.match(app, /LUMIN_SANCTUM_PIN_KEYS\.has\(`\$\{spawn\?\.scene_id\}:\$\{spawn\?\.coordinate_key\}`\)/u);
   assert.match(app, /function isLuminSanctumSpawn\(spawn\)/u);
   assert.match(app, /const LUMIN_REGION_CAPS = Object\.freeze\(\{ "country-of-time": 200 \}\);/u);
   assert.match(app, /\.\.\.\(window\.ANIILOGS_SANCTUM_LUMIN \|\| \[\]\),/u);
