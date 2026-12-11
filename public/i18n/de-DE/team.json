@@ -66,6 +66,7 @@
  "team.normal_case_without_that_special_state": "Normalfall (ohne diesen besonderen Zustand).",
  "team.at_this_build_s_value_stat": "Bei {value} {stat} dieses Builds: {shown}{value2}.",
  "team.unnamed_effect": "Unbenannter Effekt",
+ "team.or_instead": "oder stattdessen:",
  "team.stacks_stacks": "{stacks} Stapel",
  "team.up_to_max_layer_stacks": "Bis zu {max_layer} Stapel",
  "team.value_at_this_build_s_value2": "{value} bei {value2} {stat} dieses Builds",

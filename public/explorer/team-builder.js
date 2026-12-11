@@ -837,6 +837,20 @@
     return item;
   }
 
+  // Two buffs the game adds one instead of the other: the two branches of a check that isn't a buff ("instead_of" in
+  // the data, e.g. Rookey's third Guardbreak Smash press stuns with 10072 in its defence stance, else with 2102712).
+  const isAlternative = (a, b) => (a.instead_of || []).includes(b.id) || (b.instead_of || []).includes(a.id);
+  // The buff links in their order, each one's alternatives grouped with it (where the first of them stands).
+  function alternativeGroups(links) {
+    const groups = [];
+    links.forEach((link) => {
+      const group = groups.find((members) => members.some((member) => isAlternative(member, link)));
+      if (group) group.push(link);
+      else groups.push([link]);
+    });
+    return groups;
+  }
+
   function renderMechanics(skill) {
     const mechanics = skill.mechanics;
     const section = el("div", "team-skill-mechanics");
@@ -870,7 +884,10 @@
     const shown = mechanics.buffs.filter((link) => !isInternal(link.id));
     if (shown.length) {
       const buffs = el("ul", "team-buff-list");
-      shown.forEach((link) => buffs.append(renderBuffLine(link)));
+      alternativeGroups(shown).forEach((group) => group.forEach((link, index) => {
+        if (index) buffs.append(el("li", "team-buff-or", "or, instead:"));
+        buffs.append(renderBuffLine(link));
+      }));
       section.append(buffs);
     }
     const internal = mechanics.buffs.length - shown.length;

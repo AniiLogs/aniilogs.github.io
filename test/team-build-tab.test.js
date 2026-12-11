@@ -113,3 +113,18 @@ test("Generate Team Card sits next to Copy team link; on phones the floating but
   assert.match(app, /item\("Back to team", icons\.top/u);
   assert.match(app, /const contents = Boolean\(input\) && !input\.matches\("input"\);/u);
 });
+
+test("Buffs a skill adds one instead of the other (instead_of) sit together with \"or, instead:\" between them, in every language", () => {
+  const source = team.match(/  const isAlternative = [^\n]+\n[^]*?\n  function alternativeGroups\(links\) \{\r?\n[^]*?\n  \}\r?\n/u)?.[0];
+  assert.ok(source, "isAlternative and alternativeGroups are in team-builder.js");
+  const alternativeGroups = new Function(`${source}; return alternativeGroups;`)();
+  // Rookey's third Guardbreak Smash press: Stun 10072 in its defence stance, else Stunned 2102712; another buff between them.
+  const links = [{ id: 10072, on: "enemy", instead_of: [2102712] }, { id: 777, on: "self" }, { id: 2102712, on: "enemy", instead_of: [10072] }];
+  assert.deepEqual(alternativeGroups(links).map((group) => group.map((link) => link.id)), [[10072, 2102712], [777]]);
+  assert.deepEqual(alternativeGroups([{ id: 1, on: "self" }, { id: 2, on: "self" }]).map((group) => group.length), [1, 1]);
+  assert.match(team, /if \(index\) buffs\.append\(el\("li", "team-buff-or", "or, instead:"\)\);/u);
+  for (const language of ["en", "de-DE", "es-ES", "fr-FR", "id-ID", "zh-CN", "zh-TW", "ja", "ko", "pt-PT", "ru-RU", "th-TH", "vi-VN"]) {
+    const texts = JSON.parse(readFileSync(new URL(`../public/i18n/${language}/team.json`, import.meta.url), "utf8"));
+    assert.ok(texts["team.or_instead"], `${language} has team.or_instead`);
+  }
+});

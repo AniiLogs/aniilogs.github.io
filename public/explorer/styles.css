@@ -1217,6 +1217,14 @@ ul.team-skill-operations .team-skill-operation {
   padding: 6px 8px;
 }
 
+/* Between two buffs a skill adds one instead of the other ("or, instead:"). */
+.team-buff-or {
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+}
+
 .team-buff-title {
   display: flex;
   flex-wrap: wrap;

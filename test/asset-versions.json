@@ -40,8 +40,8 @@
     "sha256": "1c6ee2469992e70bfdd60e42093f1eadc012386964ca54ef33e472a8c6175fae"
   },
   "explorer/app-config.js": {
-    "tag": "20261210-build4157649-r103",
-    "sha256": "a10e5c0b8ae58865f80075c3c5fb4085e8c503699b4666d5841061e1091e6080"
+    "tag": "20261210-build4157649-r104",
+    "sha256": "f95a0544d9cb3a8969ad476bc4b0ced8c636cb96f8402c51d05277e9f9adff8c"
   },
   "explorer/app.js": {
     "tag": "0.20.75-itemlog-amounts",
@@ -72,12 +72,12 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.22-ultimate-cost",
-    "sha256": "225a750d01e41ab34c815a1011e0a385674abe07746ab089682b6a35001a1aeb"
+    "tag": "0.7.23-s2-data",
+    "sha256": "e1e89782418e6e04a43a2f572e41b1d6944e9d4fc59b701c5e29a21d1a1ba261"
   },
   "explorer/lumin-routes.js": {
-    "tag": "0.5.5-season2",
-    "sha256": "9001ef6835f202193ed8d531570738548c7528a9733d0c04d421bb76090a2791"
+    "tag": "0.5.6-s2-names",
+    "sha256": "4d53f76a32f6292ffaa16606d6020d2798e523c2f7297c379075c6a372bc2989"
   },
   "explorer/potential-editor.js": {
     "tag": "0.1.8-held-item-level",
@@ -92,12 +92,12 @@
     "sha256": "fdb168a54e70988f42f6c658c8b84c203bbf854aa5cf50d0b3c035b2c42fcfbe"
   },
   "explorer/styles.css": {
-    "tag": "0.21.49-aniilog-panels",
-    "sha256": "5acb3f9accb4d1bc2c53cc1ebc54a6e7fc588dfe87095e416976f06a1e546f56"
+    "tag": "0.21.50-instead-of",
+    "sha256": "4252525f4804494525abb14d56be473cf7c1b088abd64c9f1690f3b840f4f4e7"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.18-hits-per-cast",
-    "sha256": "69ec8945dc92a75282b42325a4d250cf6906118a4cd2ca5c597d0c611203ab4b"
+    "tag": "0.9.19-instead-of",
+    "sha256": "6838450590721f4445c928a4685f5cf201801192f14d4d39df28f14d83f0cf36"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.1-build4047363",

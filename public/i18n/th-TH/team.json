@@ -66,6 +66,7 @@
  "team.normal_case_without_that_special_state": "กรณีปกติ (ไม่มีสถานะพิเศษนั้น)",
  "team.at_this_build_s_value_stat": "ที่ {stat} {value} ของบิลด์นี้: {shown}{value2}",
  "team.unnamed_effect": "เอฟเฟกต์ไม่มีชื่อ",
+ "team.or_instead": "หรือแทนที่ด้วย:",
  "team.stacks_stacks": "{stacks} สแต็ก",
  "team.up_to_max_layer_stacks": "สูงสุด {max_layer} สแต็ก",
  "team.value_at_this_build_s_value2": "{value} ที่ {stat} {value2} ของบิลด์นี้",
