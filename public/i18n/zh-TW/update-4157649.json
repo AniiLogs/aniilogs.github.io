@@ -403,12 +403,10 @@
  "update-4157649.also_on_the_map_58_new": "<strong>地圖上還有：</strong>58 個新的復甦點（其中 53 個在凜寒霜境）與 7 個新的虹彩伊莫出現標記。",
  "update-4157649.ecology_activities_14_new_13_idyll": "<strong>生態活動：</strong>新增 14 個（13 個艾德爾生態調查與 1 個 Idyll Field Notes，後者的遊戲中文名稱同樣是艾德爾生態調查），另有 12 個「幫幫伊莫」。",
  "update-4157649.sources_by_kind_source_rows_added": "<strong>依類型區分的來源</strong>（新舊道具上新增的來源資料列）：活動 758、商店 433、搶蛋 380、家園訂單 246、道具包 205、頭目挑戰 188、寶箱 187、任務 155、連結者挑戰 128、家園賽季 115、製作 88、放生伊莫 69、特訓 46、首領挑戰 45、採集 39、商店禮包 35、Silken Splendor 28、家園手冊 25、Lightweave（衣影織光）24、家園收穫 21、露營車升級 18、研究手冊調研 16、蛋冊 7、地宮 3。",
- "update-4157649.arena_ticket_no_longer_shown_among": "<strong>競技船票：</strong>不再顯示於全像協戰、全像訓練與 Solo Race 排行榜第 1–2 名的獎勵中（獎勵本身從未包含它）。搶蛋段位獎勵現在改給混沌船票而非競技船票，搶蛋商店中的競技船票也已下架。",
  "update-4157649.charstone_and_starfrost_crystal_moved_to_2": "<strong>焦巖</strong>與<strong>星霜晶華</strong>移到了家園材料背包；焦巖可分解為 20 家園幣；<strong>焦岩鐵</strong>也移到了那裡，可分解為 40 家園幣。品質：<strong>陶晶結構件</strong>與<strong>仿木骨架</strong>紫色 → 金色，<strong>金縷辰紗</strong>紫色 → 琉璃。",
  "update-4157649.celestial_glow_new_contents_greenhorn_wrap": "<strong>晴宇琉光</strong>：內容物更新。<strong>菜鳥卷</strong>與<strong>戰意昂揚</strong>現在可以當作禮包開啟（菜鳥卷的內容物不變）。",
  "update-4157649.needs_verification_the_34_new_items": "<strong>需要驗證：</strong>34 個圖片尚未出現在已安裝遊戲檔案中的新道具。（星霜奇緣抽取，12月17日至 1月8日，以 0.25% 的機率從其專屬獎池抽取，其餘情況從共用獎池抽取。）",
  "update-4157649.24_shop_listings_21_shop_rows": "<strong>24 個商店上架項目</strong>（21 列商店資料與 3 個家園目錄項目），其中包括 S1賽季的搶蛋晶片與機體，以及初級耐性晶片唯一的商店上架（它仍可從搶蛋中帶出）。",
- "update-4157649.arena_ticket_from_the_shown_ranks": "三個排行榜所顯示的第 1–2 名獎勵、搶蛋段位獎勵（現為混沌船票）以及搶蛋商店中的<strong>競技船票</strong>。",
  "update-4157649.skills_ability_param_data_216_rows_2": "<strong>技能：</strong>ability_param_data +216 列、7 列變更；ability_calc_value_data +275、2 列變更；buff_calc_value_data +157、6 列變更；timeline_calc_value_data +13、1 列變更；pet_skill_data +21、18 列變更；buff_config_data +268、22 列變更、1 列刪除；pet_trait_data +17。",
  "update-4157649.items_866_new_items_in_the_2": "<strong>道具：</strong>物品日誌中有 866 個新道具；47 個新的家園物件（鋪面、磚牆）不在物品日誌中（它們的道具資料列原本就已在遊戲中）。",
  "update-4157649.new_reward_tables_the_starwish_vote_2": "<strong>新的獎勵資料表：</strong>星願票選與星霜煥彩；歡樂日常與通行證循環獎勵有新的資料列。",
@@ -535,5 +533,7 @@
  "update-4157649.confirmed_no_skill_is_named_jet_2": "<span>已確認</span>。沒有任何技能叫「Jet Flight」；飛流擊空施加的增益（騰流衝擊只會檢查此增益）現在會增加 999 點臨時韌性。",
  "update-4157649.level_10_exists_from_epic_level_3": "10 級效果從紫色開始才有，15 級效果僅限金色。盈潮海戒 10 級的英文文字寫作「gains2 points」：此處照遊戲原文抄錄。來源：御浪之盾在頭目級魔陶傀的獎勵中（通關獎勵中有 1 個紫色版本，另依挑戰等級給予藍色、紫色或金色版本），盈潮海戒在頭目級蠻鬥蟹的獎勵中；兩者的藍色與紫色版本都加入了潮音群島的寶箱；金色版本在新的「金色攜帶物自選」箱子中，此箱子屬於每位玩家限購一次的「強化寶箱」禮包（980 輝晶，附帶一個萬象源晶與 5 個星之晶粹）。金色的海之潮音攜帶物在檔案中沒有來源；鳴海螺專屬的海之潮音（另一個道具）在兌換分頁以 30 個鳴海之音販售。",
  "update-4157649.held_items_oceans_call_waveguard_shield_2": "<strong>攜帶物：</strong>海之潮音、御浪之盾與盈潮海戒。終焉鈴鐺的新英文文字顯示為「50」，少了 % 符號，這是遊戲中的筆誤（舊文字寫的是 30%；中文文字有 %）；其效果是對生命值低於 30% 的目標的最終傷害 +50%，與S2賽季之前相同。",
- "update-4157649.thunderstorm_thundercloud_surge_a_was_added_2": "雷暴、雷雲激盪：英文文字加上了「%」；數值相同。先遣哨笛與終焉鈴鐺的英文文字少了「%」（遊戲現在改由資料填入數字）：終焉鈴鐺的新英文文字顯示為「50」，少了 % 符號，這是遊戲中的筆誤；其效果是對生命值低於 30% 的目標的最終傷害 +50%，與S2賽季之前相同。果實彈的強化技能與 Pinecone → Fruit 的用詞一併變更；沒有任何數值變動。"
+ "update-4157649.thunderstorm_thundercloud_surge_a_was_added_2": "雷暴、雷雲激盪：英文文字加上了「%」；數值相同。先遣哨笛與終焉鈴鐺的英文文字少了「%」（遊戲現在改由資料填入數字）：終焉鈴鐺的新英文文字顯示為「50」，少了 % 符號，這是遊戲中的筆誤；其效果是對生命值低於 30% 的目標的最終傷害 +50%，與S2賽季之前相同。果實彈的強化技能與 Pinecone → Fruit 的用詞一併變更；沒有任何數值變動。",
+ "update-4157649.arena_ticket_no_longer_shown_among_2": "<strong>競技船票：</strong>不再顯示於全像協戰、全像訓練與 Solo Race 排行榜第 1–2 名的獎勵中（獎勵本身從未包含它）。搶蛋的階級獎勵（每個段位的各階）現在改給混沌船票而非競技船票，搶蛋商店中的競技船票也已下架。",
+ "update-4157649.arena_ticket_from_the_shown_ranks_2": "三個排行榜所顯示的第 1–2 名獎勵、搶蛋的階級獎勵（每個段位的各階；現為混沌船票）以及搶蛋商店中的<strong>競技船票</strong>。"
 }
