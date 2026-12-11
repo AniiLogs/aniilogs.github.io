@@ -480,5 +480,15 @@
  "home.text_8_241_english_texts_reworded": "<strong>Văn bản:</strong> 8,241 văn bản tiếng Anh được viết lại (và thêm 300 văn bản chỉ có thêm các dấu vô hình). Tên tiếng Anh của kỹ năng “Pinecone Bomb” của Squarrel nay là “Fruit Shot” (Đạn Quả); Lilipole và Scrubbit mất Đặc Tính Phục Vụ Chu Đáo.",
  "home.item_log_5_920_items_were_2": "<strong>Nhật ký vật phẩm:</strong> 5,920 vật phẩm (trước là 5,054); mỗi vật phẩm mới hiển thị nguồn nhận của nó, hoặc được đánh dấu là chỉ có cách nhận hoặc chưa có nguồn nhận.",
  "home.team_builder_the_new_aniimo_and_2": "<strong>Xây dựng đội:</strong> các Aniimo và Hành Trang mới, số đòn mỗi lần thi triển trên các hiệu ứng của kỹ năng, và bạo kích tối đa ×4 trong số liệu sát thương.",
- "home.official_fixes_2_of_the_10": "<strong>Bản sửa chính thức:</strong> 2 trong 10 bản sửa kỹ năng trong thông báo (của Gachapus và Gracewing) không cho thấy thay đổi nào trong tệp của game (chúng diễn ra trên máy chủ hoặc trong mã chương trình). Các bản sửa của Hoptail, Ekrim, Jeburst, Fulmintis, Tuckin, Luminelle và Irisalis thì có, và Hành Trang của Stellarys cũng vậy."
+ "home.official_fixes_2_of_the_10": "<strong>Bản sửa chính thức:</strong> 2 trong 10 bản sửa kỹ năng trong thông báo (của Gachapus và Gracewing) không cho thấy thay đổi nào trong tệp của game (chúng diễn ra trên máy chủ hoặc trong mã chương trình). Các bản sửa của Hoptail, Ekrim, Jeburst, Fulmintis, Tuckin, Luminelle và Irisalis thì có, và Hành Trang của Stellarys cũng vậy.",
+ "home.skills_frostwingels_chilling_light_has_30": "<strong>Kỹ năng:</strong> Hàn Lưu Quang Kích của Cánh Băng có 30 Uy Lực (trước là 10). Kỹ Nghệ Cấp 4 của Royalby Prismana đã trở lại trong tệp game, bên cạnh Giải Trí Cấp 4.",
+ "home.operation_egg_heist_the_sanctum_guard": "<strong>Chiến Dịch Trộm Trứng:</strong> lính canh Thánh Địa mà bạn làm đứng yên bằng cách nhìn nó nay chỉ đuổi theo Người Dẫn Đường còn đứng vững, và dấu truy đuổi của nó kết thúc khi nó ở xa 30 m. Trong Mùa 2, phần thưởng hạng cho Nốt Nhạc thay cho Tinh Chất ở 8 bậc.",
+ "home.field_research_breezy_plains_gives_6": "<strong>Ủy Thác Khảo Sát:</strong> Bình Nguyên Gió Hôn cho 6 Cánh Hoa Irisalis và Quần Đảo Sóng Biển Thì Thầm cho 6 Vọng Âm Biển Cả; nhiệm vụ thứ tư của Quần Đảo Sóng Biển Thì Thầm nay lấy từ 22 lượt bắt Aniimo Bất Thường.",
+ "home.also_omega_stromps_chest_can_be": "<strong>Ngoài ra:</strong> rương của Stromp Thủ Lĩnh nhận được 3 lần mỗi tuần, Sự Kiện Nhà Sáng Tạo kéo dài đến ngày 20 tháng 1, sáu phụ kiện nay là Sử Thi, và 614 văn bản tiếng Anh được viết lại (phần lớn chỉ trong các bản dịch).",
+ "home.our_season_2_notes_everything_we": "<strong>Ghi chú Mùa 2 của chúng tôi:</strong> mọi điều chúng tôi viết sai vào ngày 10 tháng 12, kèm những gì tệp game ghi cho từng điều: các nhận định về nhảy, Minespine, Royalby, các bản sửa chính thức (2 trên 10 không có thay đổi, không phải 5), Vé Hỗn Mang, các mốc ngày Tinh Sương, lỗi chính tả của Chuông Kết Liễu và nhiều con số.",
+ "home.still_correct_the_season_2_notes": "<strong>Vẫn đúng:</strong> ghi chú Mùa 2 như hiện tại, giữ trên cùng trang và được cập nhật cho bản dựng này.",
+ "home.game_update_build_4168523_with_the": "Cập nhật game: bản dựng 4168523, kèm ghi chú Mùa 2 đã đính chính",
+ "home.december_11_2026": "11 tháng 12 năm 2026",
+ "home.today": "Hôm nay",
+ "home.corrected": "Đã đính chính"
 }

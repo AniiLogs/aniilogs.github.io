@@ -18,7 +18,7 @@
   const AUTO_START = document.currentScript?.dataset.autoStart === "true";
   const SCRIPT = document.currentScript;
   // written by `node scripts/i18n.mjs --write` from the catalogues' contents: a change gets a new URL
-  const CATALOGUE_VERSION = "9079fdf68c99";
+  const CATALOGUE_VERSION = "db06ebdfb380";
 
   const ASSET_VERSION = String(window.ANIILOGS_CONFIG?.contentRevision || "20260915-build3509129-eggs-traits-video-r3");
   const CONTENT_BASE_URL = String(window.ANIILOGS_CONFIG?.contentBaseUrl || ".").replace(/\/+$/u, "");

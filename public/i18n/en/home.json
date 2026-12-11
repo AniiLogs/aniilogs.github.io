@@ -480,5 +480,15 @@
  "home.text_8_241_english_texts_reworded": "<strong>Text:</strong> 8,241 English texts reworded (and 300 more that only gained invisible marks). Squarrel's Pinecone Bomb is now Fruit Shot; Lilipole and Scrubbit lost the trait Thoughtful Service.",
  "home.item_log_5_920_items_were_2": "<strong>Item-log:</strong> 5,920 items (were 5,054); each new item shows where it comes from, or is marked route only or no source yet.",
  "home.team_builder_the_new_aniimo_and_2": "<strong>Team Builder:</strong> the new Aniimo and Held Items, hits per cast on the skills' effects, and crits up to ×4 in the damage numbers.",
- "home.official_fixes_2_of_the_10": "<strong>Official fixes:</strong> 2 of the 10 skill fixes in the notes (Gachapus' and Gracewing's) show no change in the game's files (they happen on the server or in the program code). Hoptail's, Ekrim's, Jeburst's, Fulmintis', Tuckin's, Luminelle's and Irisalis' do, and so does Stellarys' Held Item."
+ "home.official_fixes_2_of_the_10": "<strong>Official fixes:</strong> 2 of the 10 skill fixes in the notes (Gachapus' and Gracewing's) show no change in the game's files (they happen on the server or in the program code). Hoptail's, Ekrim's, Jeburst's, Fulmintis', Tuckin's, Luminelle's and Irisalis' do, and so does Stellarys' Held Item.",
+ "home.skills_frostwingels_chilling_light_has_30": "<strong>Skills:</strong> Frostwingel's Chilling Light has 30 Might (was 10). Prismana Royalby's Artisanship Lv. 4 is back in the game files, next to Leisure Lv. 4.",
+ "home.operation_egg_heist_the_sanctum_guard": "<strong>Operation: Egg Heist:</strong> the Sanctum guard you freeze by watching it now only chases a standing Pathfinder, and its pursuit mark ends when it is 30 m away. In Season 2, rank rewards give Musical Notes instead of Essences at 8 tiers.",
+ "home.field_research_breezy_plains_gives_6": "<strong>Field Research:</strong> Breezy Plains gives 6 Irisalis Petals and the Whisperwake Isles 6 Echoes of the Sea; the Whisperwake Isles' fourth task now comes from 22 Abnormal Aniimo catches.",
+ "home.also_omega_stromps_chest_can_be": "<strong>Also:</strong> Omega Stromp's chest can be claimed 3 times a week, the Creator Event runs until January 20, six accessories are now Epic, and 614 English texts were reworded (most only in the translations).",
+ "home.our_season_2_notes_everything_we": "<strong>Our Season 2 notes:</strong> everything we got wrong on December 10, each with what the game files say: the jump claims, Minespine, Royalby, the official fixes (2 of 10 show no change, not 5), the Chaos Ticket, the Starfrost dates, Finisher Bell's typo and many counts.",
+ "home.still_correct_the_season_2_notes": "<strong>Still correct:</strong> the Season 2 notes as they stand now, kept on the same page and updated for this build.",
+ "home.game_update_build_4168523_with_the": "Game update: build 4168523, with the Season 2 notes corrected",
+ "home.december_11_2026": "December 11, 2026",
+ "home.today": "Today",
+ "home.corrected": "Corrected"
 }

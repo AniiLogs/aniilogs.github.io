@@ -20,7 +20,7 @@ test("placeholders, plural forms and tags are compared the way the pages use the
 
 test("every page loads the one translation system with its areas; English needs no download", () => {
   for (const page of ["index.html", "privacy.html", "404.html", "leaderboard/index.html", "guides/index.html", "companion/index.html",
-    "updates/3934365/index.html", "updates/3973445/index.html", "updates/3989635/index.html", "updates/4047363/index.html", "updates/4157649/index.html"]) {
+    "updates/3934365/index.html", "updates/3973445/index.html", "updates/3989635/index.html", "updates/4047363/index.html", "updates/4157649/index.html", "updates/4168523/index.html"]) {
     assert.match(read(`public/${page}`), /<script src="\/explorer\/localization\.js\?v=[^"]+" data-auto-start="true"[^>]*defer><\/script>/u, page);
   }
   assert.match(read("public/explorer/index.html"), /localization\.js\?v=[^"]+" data-i18n-areas="[^"]*explorer[^"]*" data-game-text="true"/u);
