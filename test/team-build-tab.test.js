@@ -115,7 +115,7 @@ test("Generate Team Card sits next to Copy team link; on phones the floating but
 });
 
 test("Buffs a skill adds one instead of the other (instead_of) sit together with \"or, instead:\" between them, in every language", () => {
-  const source = team.match(/  const isAlternative = [^\n]+\n[^]*?\n  function alternativeGroups\(links\) \{\n[^]*?\n  \}\n/u)?.[0];
+  const source = team.match(/  const isAlternative = [^\n]+\n[^]*?\n  function alternativeGroups\(links\) \{\r?\n[^]*?\n  \}\r?\n/u)?.[0];
   assert.ok(source, "isAlternative and alternativeGroups are in team-builder.js");
   const alternativeGroups = new Function(`${source}; return alternativeGroups;`)();
   // Rookey's third Guardbreak Smash press: Stun 10072 in its defence stance, else Stunned 2102712; another buff between them.
