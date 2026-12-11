@@ -480,5 +480,15 @@
  "home.text_8_241_english_texts_reworded": "<strong>Teks:</strong> 8.241 teks bahasa Inggris diubah susunan katanya (dan 300 lagi yang hanya mendapat tanda tak terlihat). Nama bahasa Inggris skill “Pinecone Bomb” milik Squarrel kini menjadi “Fruit Shot” (Bom Buah); Lilipole dan Scrubbit kehilangan sifat Layanan Penuh Perhatian.",
  "home.item_log_5_920_items_were_2": "<strong>Catatan item:</strong> 5.920 item (sebelumnya 5.054); setiap item baru menampilkan asalnya, atau ditandai hanya rute atau belum punya sumber.",
  "home.team_builder_the_new_aniimo_and_2": "<strong>Penyusun tim:</strong> Aniimo dan Item Bawaan baru, hit per penggunaan pada efek skill, dan crit hingga ×4 di angka damage.",
- "home.official_fixes_2_of_the_10": "<strong>Perbaikan resmi:</strong> 2 dari 10 perbaikan skill di catatan resmi (milik Gachapus dan Gracewing) tidak menunjukkan perubahan di file game (perbaikannya terjadi di server atau di kode program). Perbaikan untuk Hoptail, Ekrim, Jeburst, Fulmintis, Tuckin, Luminelle, dan Irisalis terlihat di file, begitu juga perbaikan Item Bawaan milik Stellarys."
+ "home.official_fixes_2_of_the_10": "<strong>Perbaikan resmi:</strong> 2 dari 10 perbaikan skill di catatan resmi (milik Gachapus dan Gracewing) tidak menunjukkan perubahan di file game (perbaikannya terjadi di server atau di kode program). Perbaikan untuk Hoptail, Ekrim, Jeburst, Fulmintis, Tuckin, Luminelle, dan Irisalis terlihat di file, begitu juga perbaikan Item Bawaan milik Stellarys.",
+ "home.skills_frostwingels_chilling_light_has_30": "<strong>Skill:</strong> Serangan Cahaya Dingin milik Frostwingel punya Might 30 (sebelumnya 10). Pertukangan Lv. 4 milik Royalby Prismana kembali ada di file game, di samping Bersantai Lv. 4.",
+ "home.operation_egg_heist_the_sanctum_guard": "<strong>Operasi: Curi Telur:</strong> penjaga Suaka yang kamu bekukan dengan menatapnya kini hanya mengejar Pathfinder yang masih berdiri, dan tanda pengejarannya berakhir saat ia berada 30 m jauhnya. Di Musim 2, hadiah peringkat memberi Not sebagai ganti Esens di 8 tingkat.",
+ "home.field_research_breezy_plains_gives_6": "<strong>Permintaan Ekspedisi:</strong> Dataran Berangin memberi 6 Kelopak Irisalis dan Kepulauan Whisperwake 6 Gema Laut; tugas keempat Kepulauan Whisperwake kini diambil dari 22 tangkapan Aniimo Abnormal.",
+ "home.also_omega_stromps_chest_can_be": "<strong>Juga:</strong> peti Stromp Omega bisa diklaim 3 kali seminggu, Event Kreator berlangsung hingga 20 Januari, enam aksesori kini Epik, dan 614 teks bahasa Inggris diubah susunan katanya (sebagian besar hanya di terjemahannya).",
+ "home.our_season_2_notes_everything_we": "<strong>Catatan Musim 2 kami:</strong> semua yang salah pada 10 Desember, masing-masing dengan apa yang tertulis di file game: klaim soal lompatan, Minespine, Royalby, perbaikan resmi (2 dari 10 tidak menunjukkan perubahan, bukan 5), Tiket Kekacauan, tanggal Embun Bintang, salah ketik Lonceng Penutup, dan banyak hitungan.",
+ "home.still_correct_the_season_2_notes": "<strong>Masih benar:</strong> catatan Musim 2 seperti sekarang, tetap di halaman yang sama dan diperbarui untuk build ini.",
+ "home.game_update_build_4168523_with_the": "Pembaruan game: build 4168523, dengan catatan Musim 2 yang dikoreksi",
+ "home.december_11_2026": "11 Desember 2026",
+ "home.today": "Hari ini",
+ "home.corrected": "Dikoreksi"
 }

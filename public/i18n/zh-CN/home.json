@@ -480,5 +480,15 @@
  "home.text_8_241_english_texts_reworded": "<strong>文本：</strong>改写 8,241 条英文文本（另有 300 条只是多了不可见符号）。击拳尾的技能英文名由“Pinecone Bomb”改为“Fruit Shot”（果实弹）；莲子蝌蚪和澡叶蛙失去了特性周到服务。",
  "home.item_log_5_920_items_were_2": "<strong>道具图鉴：</strong>5,920 个道具（原为 5,054 个）；每个新道具都会显示来源，或标注为仅有途径或尚无来源。",
  "home.team_builder_the_new_aniimo_and_2": "<strong>队伍构建器：</strong>新伊莫和新携带物、技能效果上每次释放的命中次数，以及伤害数值中最高 ×4 的暴击。",
- "home.official_fixes_2_of_the_10": "<strong>官方修复：</strong>公告中的 10 项技能修复里，有 2 项（扭蛋章鱼和幻翼蝶的）在游戏文件中没有变化（它们在服务器端或程序代码中完成）。蹦蹦貂、怪盗蝠、飞流翼、电刺螳螂、埋埋、吊灯水母和彩虹鸢尾的修复则在文件中有体现，星魔师的携带物也是如此。"
+ "home.official_fixes_2_of_the_10": "<strong>官方修复：</strong>公告中的 10 项技能修复里，有 2 项（扭蛋章鱼和幻翼蝶的）在游戏文件中没有变化（它们在服务器端或程序代码中完成）。蹦蹦貂、怪盗蝠、飞流翼、电刺螳螂、埋埋、吊灯水母和彩虹鸢尾的修复则在文件中有体现，星魔师的携带物也是如此。",
+ "home.skills_frostwingels_chilling_light_has_30": "<strong>技能：</strong>冰海翼的寒流光袭威力为 30（原为 10）。虹光蜜冠蜂的手工 Lv. 4 重新出现在游戏文件中，与游玩 Lv. 4 并列。",
+ "home.operation_egg_heist_the_sanctum_guard": "<strong>抢蛋大作战：</strong>被你注视时会静止不动的地宫守卫现在只会追击未倒下的联结者，其追击标记会在它距离 30 米时结束。S2赛季中，段位奖励在 8 个阶给予乐符，而不是精华。",
+ "home.field_research_breezy_plains_gives_6": "<strong>科考委托：</strong>风吻平原给予 6 个虹鸢之瓣，潮音群岛给予 6 个鸣海之音；潮音群岛的第四个任务现在从 22 个捕捉异常伊莫的任务中抽取。",
+ "home.also_omega_stromps_chest_can_be": "<strong>另外：</strong>獠焰甲首领的宝箱每周可领取 3 次，创作者活动持续至1月20日，六件饰品现为紫色品质，614 条英文文本被改写（大多只是翻译有变）。",
+ "home.our_season_2_notes_everything_we": "<strong>我们的S2赛季更新说明：</strong>我们在12月10日出错的所有内容，每一条都附有游戏文件中的实际情况：关于跳跃的说法、簇晶脊龙、蜜冠蜂、官方修复（10 项中有 2 项没有变化，而非 5 项）、混沌船票、星霜相关日期、终焉铃铛的笔误以及许多数量。",
+ "home.still_correct_the_season_2_notes": "<strong>仍然正确：</strong>S2赛季更新说明的现行内容，保留在同一页面上，并已针对本版本更新。",
+ "home.game_update_build_4168523_with_the": "游戏更新：版本 4168523，附更正后的S2赛季更新说明",
+ "home.december_11_2026": "2026年12月11日",
+ "home.today": "今日",
+ "home.corrected": "更正"
 }
