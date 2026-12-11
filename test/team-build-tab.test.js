@@ -128,3 +128,24 @@ test("Buffs a skill adds one instead of the other (instead_of) sit together with
     assert.ok(texts["team.or_instead"], `${language} has team.or_instead`);
   }
 });
+
+test("A skill's line names its cost the way the game's skill panel does: an Ultimate's sp_cost is its \"Ultimate Cost\", every other skill's is EP", () => {
+  const source = team.match(/  function skillMeta\(skill\) \{\r?\n[^]*?\r?\n  \}\r?\n/u)?.[0];
+  assert.ok(source, "skillMeta is in team-builder.js");
+  // a stand-in for the page's el(): each element keeps its text and what is appended to it
+  const el = (tag, className = "", text = "") => {
+    const node = { tag, text, children: [] };
+    node.append = (...items) => node.children.push(...items);
+    return node;
+  };
+  const skillMeta = new Function("el", "formatNumber", `${source}; return skillMeta;`)(el, String);
+  const texts = (line) => line.children.map((child) => (typeof child === "string" ? child : `<${child.tag}>${child.text}`)).join("");
+  const ultimate = skillMeta({ might: 166, ep_cost: 0, sp_cost: 100, cooldown: 8, tags: ["Pound"] });
+  assert.equal(texts(ultimate), "<span>Might 166 · <span>Ultimate Cost 100 · <span>Cooldown 8s · <span>Pound");
+  const skill = skillMeta({ might: 45, ep_cost: 15, cooldown: 1, tags: [] });
+  assert.equal(texts(skill), "<span>Might 45 · <span>EP 15 · <span>Cooldown 1s");
+  // "Ultimate Cost" is written exactly as the Aniilog's text, so explorer.ultimate_cost translates it in every language
+  const english = JSON.parse(readFileSync(new URL("../public/i18n/en/explorer.json", import.meta.url), "utf8"));
+  assert.equal(english["explorer.ultimate_cost"], "Ultimate Cost");
+  assert.match(team, /\["Ultimate Cost", "sp_cost"\]/u);
+});

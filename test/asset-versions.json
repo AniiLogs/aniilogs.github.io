@@ -96,8 +96,8 @@
     "sha256": "4252525f4804494525abb14d56be473cf7c1b088abd64c9f1690f3b840f4f4e7"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.19-instead-of",
-    "sha256": "6838450590721f4445c928a4685f5cf201801192f14d4d39df28f14d83f0cf36"
+    "tag": "0.9.20-ultimate-cost",
+    "sha256": "4f4ed794ad01180249c70163315ecec9a9bf55bcf7c185eabe45e74f33b77cc5"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.1-build4047363",

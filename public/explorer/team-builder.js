@@ -908,6 +908,27 @@
     return Object.keys(data?.forms || {}).find((id) => data.forms[id] === form) || null;
   }
 
+  // A skill's numbers on one line, as the game's skill panel names them (UISkillUtils.setRenderNewPetSkillAttrsList):
+  // Might; the cost (an Ultimate's is its "Ultimate Cost", the data's sp_cost; any other skill's is EP); the cooldown;
+  // then the tags. Each part is its own text, so each is translated on its own ("Ultimate Cost" is the Aniilog's text).
+  function skillMeta(skill) {
+    const parts = [
+      skill.might !== null && skill.might !== undefined ? [`Might ${skill.might}`] : null,
+      skill.sp_cost !== null && skill.sp_cost !== undefined ? ["Ultimate Cost", ` ${formatNumber(skill.sp_cost)}`]
+        : Number(skill.ep_cost) > 0 ? [`EP ${skill.ep_cost}`] : null,
+      Number(skill.cooldown) > 0 ? [`Cooldown ${formatNumber(skill.cooldown)}s`] : null,
+      ...(skill.tags || []).map((tag) => [tag]),
+    ].filter(Boolean);
+    if (!parts.length) return null;
+    const line = el("small");
+    parts.forEach(([text, value], index) => {
+      if (index) line.append(" · ");
+      line.append(el("span", "", text));
+      if (value) line.append(value);
+    });
+    return line;
+  }
+
   function renderSkillCard(skill, slotLabel, formId) {
     const card = el("article", "team-skill-summary");
     if (skill.icon) card.append(icon(skill.icon, "team-skill-icon"));
@@ -917,13 +938,8 @@
     copy.append(top);
     const note = guideNote("skill", skill.id, formId);
     if (note) copy.append(note);
-    const meta = [
-      skill.might !== null ? `Might ${skill.might}` : "",
-      Number(skill.ep_cost) > 0 ? `EP ${skill.ep_cost}` : "",
-      Number(skill.cooldown) > 0 ? `Cooldown ${formatNumber(skill.cooldown)}s` : "",
-      ...(skill.tags || []),
-    ].filter(Boolean).join(" · ");
-    if (meta) copy.append(el("small", "", meta));
+    const meta = skillMeta(skill);
+    if (meta) copy.append(meta);
     if (skill.core) copy.append(el("small", "team-skill-behavior", "Core skill"));
     if (skill.unlock_forms?.length) {
       const forms = skill.unlock_forms.map((formId) => formLabel(entryForForm(formId), data.forms[formId])).join(", ");
@@ -956,7 +972,7 @@
       row.append(el("strong", "", label), el("span", "team-upgrade-from", String(from)), el("span", "", " → "), el("span", "team-upgrade-to", String(to)));
       changes.append(row);
     };
-    [["Might", "might"], ["EP cost", "ep_cost"], ["Cooldown", "cooldown", "s"]].forEach(([label, key, unit = ""]) => {
+    [["Might", "might"], ["EP cost", "ep_cost"], ["Ultimate Cost", "sp_cost"], ["Cooldown", "cooldown", "s"]].forEach(([label, key, unit = ""]) => {
       if (base[key] !== upgrade[key]) change(label, `${formatNumber(base[key] ?? 0)}${unit}`, `${formatNumber(upgrade[key] ?? 0)}${unit}`);
     });
     const tagsBefore = (base.tags || []).join(", ");
@@ -1838,13 +1854,8 @@
     const top = el("div", "team-skill-top");
     top.append(el("strong", "", skill.name), pill(slotLabel));
     copy.append(top);
-    const meta = [
-      skill.might !== null && skill.might !== undefined ? `Might ${skill.might}` : "",
-      Number(skill.ep_cost) > 0 ? `EP ${skill.ep_cost}` : "",
-      Number(skill.cooldown) > 0 ? `Cooldown ${formatNumber(skill.cooldown)}s` : "",
-      ...(skill.tags || []),
-    ].filter(Boolean).join(" · ");
-    if (meta) copy.append(el("small", "", meta));
+    const meta = skillMeta(skill);
+    if (meta) copy.append(meta);
     card.append(copy);
     return card;
   }
