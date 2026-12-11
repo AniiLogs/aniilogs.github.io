@@ -397,6 +397,7 @@
  "team.on_on": "На: {on}",
  "team.might_might": "Мощь {might}",
  "team.ep_ep_cost": "ОЭ {ep_cost}",
+ "team.break_break_percent": "СОКР {break_percent}%",
  "team.on_source": "На: {source}",
  "team.stat_stat": "Параметр {stat}",
  "team.quality_quality": "Качество {quality}",

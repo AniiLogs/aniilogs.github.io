@@ -908,17 +908,30 @@
     return Object.keys(data?.forms || {}).find((id) => data.forms[id] === form) || null;
   }
 
-  // A skill's numbers on one line, as the game's skill panel names them (UISkillUtils.setRenderNewPetSkillAttrsList):
-  // Might; the cost (an Ultimate's is its "Ultimate Cost", the data's sp_cost; any other skill's is EP); the cooldown;
-  // then the tags. Each part is its own text, so each is translated on its own ("Ultimate Cost" is the Aniilog's text).
+  // A skill's numbers on one line, the way the game's skill panel shows them (UISkillUtils.setRenderNewPetSkillAttrsList):
+  // Might, the cost, BREAK and the cooldown, then the tags. The data carries the panel's own values:
+  // - might_text / cost_text / cooldown_text: the number through the row's format ("45/45/50"), shown instead of it;
+  // - sp_cost: an Ultimate's cost, its "Ultimate Cost" (the Aniilog's text); any other skill's is EP;
+  // - break_percent: the panel's BREAK (0 when the skill has no Might);
+  // - attack_type: which numbers the panel shows: none when it is null, cost and cooldown only when it is 0, all four
+  //   otherwise. A file from before these fields shows Might, EP and cooldown as before.
+  // Each part is its own text, so each is translated on its own.
   function skillMeta(skill) {
-    const parts = [
-      skill.might !== null && skill.might !== undefined ? [`Might ${skill.might}`] : null,
-      skill.sp_cost !== null && skill.sp_cost !== undefined ? ["Ultimate Cost", ` ${formatNumber(skill.sp_cost)}`]
-        : Number(skill.ep_cost) > 0 ? [`EP ${skill.ep_cost}`] : null,
-      Number(skill.cooldown) > 0 ? [`Cooldown ${formatNumber(skill.cooldown)}s`] : null,
-      ...(skill.tags || []).map((tag) => [tag]),
-    ].filter(Boolean);
+    const has = (value) => value !== null && value !== undefined;
+    const rows = skill.attack_type === null ? "none" : skill.attack_type === 0 ? "cost" : "all";
+    const parts = [];
+    if (rows === "all" && has(skill.might)) parts.push([`Might ${has(skill.might_text) ? skill.might_text : skill.might}`]);
+    if (rows !== "none") {
+      if (has(skill.sp_cost)) parts.push(["Ultimate Cost", ` ${has(skill.cost_text) ? skill.cost_text : formatNumber(skill.sp_cost)}`]);
+      else if (has(skill.cost_text)) parts.push([`EP ${skill.cost_text}`]);
+      else if (Number(skill.ep_cost) > 0) parts.push([`EP ${skill.ep_cost}`]);
+    }
+    if (rows === "all" && Number.isFinite(skill.break_percent)) parts.push([`BREAK ${skill.break_percent}%`]);
+    if (rows !== "none") {
+      if (has(skill.cooldown_text)) parts.push([`Cooldown ${skill.cooldown_text}`]);
+      else if (Number(skill.cooldown) > 0) parts.push([`Cooldown ${formatNumber(skill.cooldown)}s`]);
+    }
+    (skill.tags || []).forEach((tag) => parts.push([tag]));
     if (!parts.length) return null;
     const line = el("small");
     parts.forEach(([text, value], index) => {

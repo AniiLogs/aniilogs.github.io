@@ -397,6 +397,7 @@
  "team.on_on": "대상: {on}",
  "team.might_might": "위력 {might}",
  "team.ep_ep_cost": "에너지 {ep_cost}",
+ "team.break_break_percent": "BREAK {break_percent}%",
  "team.on_source": "대상: {source}",
  "team.stat_stat": "능력치 {stat}",
  "team.quality_quality": "품질 {quality}",

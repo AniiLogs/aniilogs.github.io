@@ -397,6 +397,7 @@
  "team.on_on": "En {on}",
  "team.might_might": "Poder {might}",
  "team.ep_ep_cost": "PE {ep_cost}",
+ "team.break_break_percent": "QUIEBRE {break_percent} %",
  "team.on_source": "En {source}",
  "team.stat_stat": "Atributo {stat}",
  "team.quality_quality": "Calidad {quality}",

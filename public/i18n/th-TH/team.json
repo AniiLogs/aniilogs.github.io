@@ -397,6 +397,7 @@
  "team.on_on": "บน {on}",
  "team.might_might": "พลังอำนาจ {might}",
  "team.ep_ep_cost": "EP {ep_cost}",
+ "team.break_break_percent": "ทำลาย {break_percent}%",
  "team.on_source": "บน {source}",
  "team.stat_stat": "ค่าสถานะ {stat}",
  "team.quality_quality": "คุณภาพ {quality}",

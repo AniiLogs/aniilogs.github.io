@@ -397,6 +397,7 @@
  "team.on_on": "Sur {on}",
  "team.might_might": "Puissance {might}",
  "team.ep_ep_cost": "PE {ep_cost}",
+ "team.break_break_percent": "RUPTURE {break_percent} %",
  "team.on_source": "Sur {source}",
  "team.stat_stat": "Statistique {stat}",
  "team.quality_quality": "Qualité {quality}",

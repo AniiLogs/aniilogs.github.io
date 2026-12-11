@@ -397,6 +397,7 @@
  "team.on_on": "作用於{on}",
  "team.might_might": "威力 {might}",
  "team.ep_ep_cost": "能耗 {ep_cost}",
+ "team.break_break_percent": "擊破 {break_percent}%",
  "team.on_source": "作用於{source}",
  "team.stat_stat": "屬性 {stat}",
  "team.quality_quality": "品質 {quality}",
