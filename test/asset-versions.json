@@ -60,8 +60,8 @@
     "sha256": "bab89d9a150433acb897d12cb990b976a3339397433bb8493c82177974526e7e"
   },
   "explorer/duel.js": {
-    "tag": "0.6.13-build4157649",
-    "sha256": "af25396d1dac10f1066c54e9ba5a0329b2f088107d76c08e4846f49720fa021a"
+    "tag": "0.6.14-build4157649",
+    "sha256": "94b85f4a3eb0e88af6f5dbe5a47589823053e54db768712e5503e8c77872b9df"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.0-parts",
