@@ -96,8 +96,8 @@
     "sha256": "4252525f4804494525abb14d56be473cf7c1b088abd64c9f1690f3b840f4f4e7"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.23-game-panel",
-    "sha256": "0c12e5185b3fae6fde3388edd2c1b5265c8f0835db1a0d53ed70ff5d16ca3c5e"
+    "tag": "0.9.24-panel-units",
+    "sha256": "f849be615aa34190b0945b7a928b057af4c2e75ef5751fe90fb98533e1c3436f"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.1-build4047363",

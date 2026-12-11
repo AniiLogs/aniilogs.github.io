@@ -924,31 +924,40 @@
   }
   const valueWithUnit = (value, unit) => gameText("team.panel_value_unit", `${value} ${unit}`, { value, unit });
 
-  // A skill's numbers on one line, the way the game's skill panel shows them (UISkillUtils.setRenderNewPetSkillAttrsList):
-  // Might, the cost, BREAK and the cooldown, in the game's words, then the tags. The data carries the panel's own values:
+  // A skill's numbers the way the game's skill panel shows them (UISkillUtils.setRenderNewPetSkillAttrsList): Might, the
+  // cost, BREAK and the cooldown, each a { key, label, value } in the page's language. The data carries the panel's values:
   // - might_text / cost_text / cooldown_text: the number through the row's format ("45/45/50"), shown instead of it;
   // - sp_cost: an Ultimate's cost, its "Ultimate Cost"; any other skill's is its EP cost;
-  // - break_percent: the panel's BREAK (0 when the skill has no Might);
+  // - break_percent: the panel's BREAK (0 when the skill has no Might), joined to "%" the game's way;
+  // - a cooldown without a format: joined to the language's seconds word the game's way (valueWithUnit);
   // - attack_type: which numbers the panel shows: none when it is null, cost and cooldown only when it is 0, all four
   //   otherwise. A file from before these fields shows Might, EP and cooldown.
-  // The numbers are written in the page's language here (data-i18n-skip); the tags are translated as usual.
-  function skillMeta(skill) {
+  function panelNumbers(skill) {
     const has = (value) => value !== null && value !== undefined;
     const rows = skill.attack_type === null ? "none" : skill.attack_type === 0 ? "cost" : "all";
-    const parts = [];
-    const stat = (id, english, value) => parts.push({ text: `${gameText(id, english)} ${value}`, own: true });
-    if (rows === "all" && has(skill.might)) stat("team.panel_might", "Might", has(skill.might_text) ? gameUnits(skill.might_text) : skill.might);
+    const out = [];
+    const row = (key, id, english, value) => out.push({ key, label: gameText(id, english), value: String(value) });
+    if (rows === "all" && has(skill.might)) row("might", "team.panel_might", "Might", has(skill.might_text) ? gameUnits(skill.might_text) : skill.might);
     if (rows !== "none") {
-      if (has(skill.sp_cost)) stat("explorer.ultimate_cost", "Ultimate Cost", has(skill.cost_text) ? gameUnits(skill.cost_text) : formatNumber(skill.sp_cost));
-      else if (has(skill.cost_text)) stat("team.panel_ep_cost", "EP Cost", gameUnits(skill.cost_text));
-      else if (Number(skill.ep_cost) > 0) stat("team.panel_ep_cost", "EP Cost", formatNumber(skill.ep_cost));
+      if (has(skill.sp_cost)) row("cost", "explorer.ultimate_cost", "Ultimate Cost", has(skill.cost_text) ? gameUnits(skill.cost_text) : formatNumber(skill.sp_cost));
+      else if (has(skill.cost_text)) row("cost", "team.panel_ep_cost", "EP Cost", gameUnits(skill.cost_text));
+      else if (Number(skill.ep_cost) > 0) row("cost", "team.panel_ep_cost", "EP Cost", formatNumber(skill.ep_cost));
     }
-    if (rows === "all" && Number.isFinite(skill.break_percent)) stat("team.panel_break", "Break", valueWithUnit(skill.break_percent, "%"));
+    if (rows === "all" && Number.isFinite(skill.break_percent)) row("break", "team.panel_break", "Break", valueWithUnit(skill.break_percent, "%"));
     if (rows !== "none") {
-      if (has(skill.cooldown_text)) stat("team.panel_cd", "Cooldown", gameUnits(skill.cooldown_text));
-      else if (Number(skill.cooldown) > 0) stat("team.panel_cd", "Cooldown", valueWithUnit(formatNumber(skill.cooldown), gameText(...GAME_UNITS.SECOND)));
+      if (has(skill.cooldown_text)) row("cd", "team.panel_cd", "Cooldown", gameUnits(skill.cooldown_text));
+      else if (Number(skill.cooldown) > 0) row("cd", "team.panel_cd", "Cooldown", valueWithUnit(formatNumber(skill.cooldown), gameText(...GAME_UNITS.SECOND)));
     }
-    (skill.tags || []).forEach((tag) => parts.push({ text: tag, own: false }));
+    return out;
+  }
+
+  // A skill's numbers on one line, then its tags. The numbers are written in the page's language here
+  // (data-i18n-skip); the tags are translated as usual.
+  function skillMeta(skill) {
+    const parts = [
+      ...panelNumbers(skill).map(({ label, value }) => ({ text: `${label} ${value}`, own: true })),
+      ...(skill.tags || []).map((tag) => ({ text: tag, own: false })),
+    ];
     if (!parts.length) return null;
     const line = el("small");
     parts.forEach(({ text, own }, index) => {
@@ -1002,9 +1011,15 @@
       const row = el("li");
       row.append(el("strong", "", label), el("span", "team-upgrade-from", String(from)), el("span", "", " → "), el("span", "team-upgrade-to", String(to)));
       changes.append(row);
+      return row;
     };
-    [["Might", "might"], ["EP cost", "ep_cost"], ["Ultimate Cost", "sp_cost"], ["Cooldown", "cooldown", "s"]].forEach(([label, key, unit = ""]) => {
-      if (base[key] !== upgrade[key]) change(label, `${formatNumber(base[key] ?? 0)}${unit}`, `${formatNumber(upgrade[key] ?? 0)}${unit}`);
+    // the panel's numbers that differ, as the panel shows them (already in the page's language: data-i18n-skip)
+    const before = new Map(panelNumbers(base).map((row) => [row.key, row]));
+    const after = new Map(panelNumbers(upgrade).map((row) => [row.key, row]));
+    new Set([...before.keys(), ...after.keys()]).forEach((key) => {
+      const from = before.get(key);
+      const to = after.get(key);
+      if (from?.value !== to?.value) change((to || from).label, from ? from.value : "–", to ? to.value : "–").dataset.i18nSkip = "";
     });
     const tagsBefore = (base.tags || []).join(", ");
     const tagsAfter = (upgrade.tags || []).join(", ");

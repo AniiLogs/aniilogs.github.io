@@ -131,8 +131,9 @@ test("Buffs a skill adds one instead of the other (instead_of) sit together with
 
 test("A skill's line shows what the game's skill panel shows, in its words and its spacing: formats, Ultimate Cost, Break, and no Might or Break for attack_type 0", () => {
   const source = team.match(/  function gameText\(id, english, values\) \{\r?\n[^]*?\r?\n  const valueWithUnit = [^\n]+\n/u)?.[0];
+  const numbers = team.match(/  function panelNumbers\(skill\) \{\r?\n[^]*?\r?\n  \}\r?\n/u)?.[0];
   const meta = team.match(/  function skillMeta\(skill\) \{\r?\n[^]*?\r?\n  \}\r?\n/u)?.[0];
-  assert.ok(source && meta, "gameText, gameUnits, valueWithUnit and skillMeta are in team-builder.js");
+  assert.ok(source && numbers && meta, "gameText, gameUnits, valueWithUnit, panelNumbers and skillMeta are in team-builder.js");
   // a stand-in for the page's el(): each element keeps its text, its data attributes and what is appended to it
   const el = (tag, className = "", text = "") => {
     const node = { tag, text, children: [], dataset: {} };
@@ -140,7 +141,7 @@ test("A skill's line shows what the game's skill panel shows, in its words and i
     return node;
   };
   const window = {};
-  const skillMeta = new Function("el", "formatNumber", "window", `${source}${meta}; return skillMeta;`)(el, String, window);
+  const skillMeta = new Function("el", "formatNumber", "window", `${source}${numbers}${meta}; return skillMeta;`)(el, String, window);
   const texts = (line) => line && line.children.map((child) => (typeof child === "string" ? child : `<${child.tag}${"i18nSkip" in child.dataset ? " skip" : ""}>${child.text}`)).join("");
   // English (no catalogue): the game's English words, "100 %" and "8 s" with a space, no space inside a format ("18/s")
   assert.equal(texts(skillMeta({ might: 166, ep_cost: 0, sp_cost: 100, break_percent: 100, cooldown: 8, attack_type: 1, tags: ["Pound"] })),
@@ -159,7 +160,21 @@ test("A skill's line shows what the game's skill panel shows, in its words and i
   window.AniipediaI18n = { t: (id, values = {}) => (zh[id] ? zh[id].replace(/\{(\w+)\}/gu, (_, name) => values[name]) : id) };
   assert.equal(texts(skillMeta({ might: 18, might_text: "18/{SECOND}", ep_cost: 0, sp_cost: 100, break_percent: 150, cooldown: 8, attack_type: 1 })),
     "<span skip>威力 18/秒 · <span skip>消耗终结值 100 · <span skip>击破 150% · <span skip>冷却 8秒");
+  // Thai: a zero-width space between a number and its unit; Russian: its seconds word keeps its leading space (" сек.")
+  window.AniipediaI18n = { t: (id, values = {}) => ({ "team.panel_value_unit": "{value}\u200b{unit}", "team.unit_second": "วิ." })[id]?.replace(/\{(\w+)\}/gu, (_, name) => values[name]) ?? id };
+  assert.equal(texts(skillMeta({ might: 30, ep_cost: 10, break_percent: 100, cooldown: 0.3, attack_type: 1 })),
+    "<span skip>Might 30 · <span skip>EP Cost 10 · <span skip>Break 100\u200b% · <span skip>Cooldown 0.3\u200bวิ.");
+  const ru = JSON.parse(readFileSync(new URL("../public/i18n/ru-RU/team.json", import.meta.url), "utf8"));
+  assert.equal(ru["team.unit_second"], " сек.");
+  window.AniipediaI18n = { t: (id, values = {}) => (ru[id] ? ru[id].replace(/\{(\w+)\}/gu, (_, name) => values[name]) : id) };
+  assert.equal(texts(skillMeta({ might: 30, ep_cost: 10, break_percent: 100, cooldown: 0.3, attack_type: 1 })),
+    `<span skip>${ru["team.panel_might"]} 30 · <span skip>${ru["team.panel_ep_cost"]} 10 · <span skip>${ru["team.panel_break"]} 100 % · <span skip>${ru["team.panel_cd"]} 0.3  сек.`);
   delete window.AniipediaI18n;
+  // English: "0.3 s"
+  assert.equal(texts(skillMeta({ cooldown: 0.3, attack_type: 0 })), "<span skip>Cooldown 0.3 s");
+  // the Enhanced version's changes use the same numbers (panelNumbers), not a "${n}s" of their own
+  assert.match(team, /const before = new Map\(panelNumbers\(base\)/u);
+  assert.doesNotMatch(team, /\["Cooldown", "cooldown", "s"\]/u);
   // every language has the game's words and its value-unit rule
   for (const language of ["en", "de-DE", "es-ES", "fr-FR", "id-ID", "zh-CN", "zh-TW", "ja", "ko", "pt-PT", "ru-RU", "th-TH", "vi-VN"]) {
     const catalogue = JSON.parse(readFileSync(new URL(`../public/i18n/${language}/team.json`, import.meta.url), "utf8"));
@@ -168,5 +183,4 @@ test("A skill's line shows what the game's skill panel shows, in its words and i
   }
   const english = JSON.parse(readFileSync(new URL("../public/i18n/en/explorer.json", import.meta.url), "utf8"));
   assert.equal(english["explorer.ultimate_cost"], "Ultimate Cost");
-  assert.match(team, /\["Ultimate Cost", "sp_cost"\]/u);
 });
