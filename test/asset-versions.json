@@ -40,8 +40,8 @@
     "sha256": "1c6ee2469992e70bfdd60e42093f1eadc012386964ca54ef33e472a8c6175fae"
   },
   "explorer/app-config.js": {
-    "tag": "20261210-build4157649-r102",
-    "sha256": "603a37a21c3b7a67afd2dd6f0d3648c44bb93ed973bcec13e57b57f72a965644"
+    "tag": "20261210-build4157649-r103",
+    "sha256": "a10e5c0b8ae58865f80075c3c5fb4085e8c503699b4666d5841061e1091e6080"
   },
   "explorer/app.js": {
     "tag": "0.20.73-vein-weeks",
