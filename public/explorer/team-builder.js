@@ -908,49 +908,54 @@
     return Object.keys(data?.forms || {}).find((id) => data.forms[id] === form) || null;
   }
 
-  // The game's unit words inside a formatted value: pg.getGameString("SECOND") and ("PETSKILL_POWER_UNIT") in the page's
-  // language. Their words are the game's own (gamestring_config_data's text in each language: team.unit_second,
-  // team.unit_segment); the English is the game's English, for an English page or before the catalogues are in.
+  // The game's own words for its skill panel, in the page's language: the labels (team.panel_*, and the Aniilog's
+  // explorer.ultimate_cost, which is the game's PETSKILL_SP_CONT_TIP) and the unit words (team.unit_*), all
+  // gamestring_config_data's text in each of the game's languages. A value and its unit are joined the game's way
+  // (ClientTextUtils.concatByLanguage, ClientConst.CONCAT_SEPARATOR_BY_LANGUAGE): a space in en, ko, vi, ru, de, fr,
+  // es, pt and id, a zero-width space in th, nothing in zh and ja (team.panel_value_unit). English when no catalogue is in.
+  function gameText(id, english, values) {
+    const text = window.AniipediaI18n?.t?.(id, values);
+    return text && text !== id ? text : english;
+  }
+  // a unit inside a formatted value ("18/{SECOND}") takes no space, as in the game's format strings
   const GAME_UNITS = Object.freeze({ SECOND: ["team.unit_second", "s"], PETSKILL_POWER_UNIT: ["team.unit_segment", "Segment"] });
   function gameUnits(text) {
-    return String(text).replace(/\{(SECOND|PETSKILL_POWER_UNIT)\}/gu, (_, key) => {
-      const [id, english] = GAME_UNITS[key];
-      const word = window.AniipediaI18n?.t?.(id);
-      return word && word !== id ? word : english;
-    });
+    return String(text).replace(/\{(SECOND|PETSKILL_POWER_UNIT)\}/gu, (_, key) => gameText(...GAME_UNITS[key]));
   }
+  const valueWithUnit = (value, unit) => gameText("team.panel_value_unit", `${value} ${unit}`, { value, unit });
 
   // A skill's numbers on one line, the way the game's skill panel shows them (UISkillUtils.setRenderNewPetSkillAttrsList):
-  // Might, the cost, BREAK and the cooldown, then the tags. The data carries the panel's own values:
+  // Might, the cost, BREAK and the cooldown, in the game's words, then the tags. The data carries the panel's own values:
   // - might_text / cost_text / cooldown_text: the number through the row's format ("45/45/50"), shown instead of it;
-  // - sp_cost: an Ultimate's cost, its "Ultimate Cost" (the Aniilog's text); any other skill's is EP;
+  // - sp_cost: an Ultimate's cost, its "Ultimate Cost"; any other skill's is its EP cost;
   // - break_percent: the panel's BREAK (0 when the skill has no Might);
   // - attack_type: which numbers the panel shows: none when it is null, cost and cooldown only when it is 0, all four
-  //   otherwise. A file from before these fields shows Might, EP and cooldown as before.
-  // Each part is its own text, so each is translated on its own.
-  // The game's unit words in a formatted value come as markers ("18/{SECOND}") and are filled by gameUnits.
+  //   otherwise. A file from before these fields shows Might, EP and cooldown.
+  // The numbers are written in the page's language here (data-i18n-skip); the tags are translated as usual.
   function skillMeta(skill) {
     const has = (value) => value !== null && value !== undefined;
     const rows = skill.attack_type === null ? "none" : skill.attack_type === 0 ? "cost" : "all";
     const parts = [];
-    if (rows === "all" && has(skill.might)) parts.push([`Might ${has(skill.might_text) ? gameUnits(skill.might_text) : skill.might}`]);
+    const stat = (id, english, value) => parts.push({ text: `${gameText(id, english)} ${value}`, own: true });
+    if (rows === "all" && has(skill.might)) stat("team.panel_might", "Might", has(skill.might_text) ? gameUnits(skill.might_text) : skill.might);
     if (rows !== "none") {
-      if (has(skill.sp_cost)) parts.push(["Ultimate Cost", ` ${has(skill.cost_text) ? gameUnits(skill.cost_text) : formatNumber(skill.sp_cost)}`]);
-      else if (has(skill.cost_text)) parts.push([`EP ${gameUnits(skill.cost_text)}`]);
-      else if (Number(skill.ep_cost) > 0) parts.push([`EP ${skill.ep_cost}`]);
+      if (has(skill.sp_cost)) stat("explorer.ultimate_cost", "Ultimate Cost", has(skill.cost_text) ? gameUnits(skill.cost_text) : formatNumber(skill.sp_cost));
+      else if (has(skill.cost_text)) stat("team.panel_ep_cost", "EP Cost", gameUnits(skill.cost_text));
+      else if (Number(skill.ep_cost) > 0) stat("team.panel_ep_cost", "EP Cost", formatNumber(skill.ep_cost));
     }
-    if (rows === "all" && Number.isFinite(skill.break_percent)) parts.push([`BREAK ${skill.break_percent}%`]);
+    if (rows === "all" && Number.isFinite(skill.break_percent)) stat("team.panel_break", "Break", valueWithUnit(skill.break_percent, "%"));
     if (rows !== "none") {
-      if (has(skill.cooldown_text)) parts.push([`Cooldown ${gameUnits(skill.cooldown_text)}`]);
-      else if (Number(skill.cooldown) > 0) parts.push([`Cooldown ${formatNumber(skill.cooldown)}s`]);
+      if (has(skill.cooldown_text)) stat("team.panel_cd", "Cooldown", gameUnits(skill.cooldown_text));
+      else if (Number(skill.cooldown) > 0) stat("team.panel_cd", "Cooldown", valueWithUnit(formatNumber(skill.cooldown), gameText(...GAME_UNITS.SECOND)));
     }
-    (skill.tags || []).forEach((tag) => parts.push([tag]));
+    (skill.tags || []).forEach((tag) => parts.push({ text: tag, own: false }));
     if (!parts.length) return null;
     const line = el("small");
-    parts.forEach(([text, value], index) => {
+    parts.forEach(({ text, own }, index) => {
       if (index) line.append(" · ");
-      line.append(el("span", "", text));
-      if (value) line.append(value);
+      const part = el("span", "", text);
+      if (own) part.dataset.i18nSkip = "";
+      line.append(part);
     });
     return line;
   }
