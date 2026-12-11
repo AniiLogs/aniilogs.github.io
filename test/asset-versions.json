@@ -44,8 +44,8 @@
     "sha256": "0c8ebed53b91cf10b9f3c0c672b8b3538be4d989dcb8708ef3fdbfc285638599"
   },
   "explorer/app.js": {
-    "tag": "0.20.75-itemlog-amounts",
-    "sha256": "55c14c1840df674f1399d94b1996fcc05bdb32b107d6768243131331991b3b6c"
+    "tag": "0.20.76-bloom-search",
+    "sha256": "3309ec54731177c3e86e2273b1a30cb4177dadb18081573432da5179f6e94d9d"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",

@@ -13893,6 +13893,8 @@ function spawnSearchText(spawn) {
     spawn.coordinate_key,
     spawn.id_in_type,
     spawn.pet_prototype_id,
+    // a Bloom's families (release data): "Sherro" finds the Blooms whose families include it
+    spawn.bloom_species,
     spawn.x,
     spawn.y,
   ]);
