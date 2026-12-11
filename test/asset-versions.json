@@ -72,12 +72,12 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.21-minespine",
-    "sha256": "003997203935f54eff4673887c9b9ee4887cebc7ea6e52eef7550c943461a7e0"
+    "tag": "0.7.22-sanctum-names",
+    "sha256": "23ece293e823a3165b644d97a94f28fca4db9efdaa7b0898f9601fd01f7a0e9f"
   },
   "explorer/lumin-routes.js": {
-    "tag": "0.5.5-season2",
-    "sha256": "9001ef6835f202193ed8d531570738548c7528a9733d0c04d421bb76090a2791"
+    "tag": "0.5.6-shadow-link",
+    "sha256": "4d53f76a32f6292ffaa16606d6020d2798e523c2f7297c379075c6a372bc2989"
   },
   "explorer/potential-editor.js": {
     "tag": "0.1.8-held-item-level",
