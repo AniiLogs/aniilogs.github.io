@@ -40,12 +40,12 @@
     "sha256": "1c6ee2469992e70bfdd60e42093f1eadc012386964ca54ef33e472a8c6175fae"
   },
   "explorer/app-config.js": {
-    "tag": "20261210-build4157649-r105",
-    "sha256": "0c8ebed53b91cf10b9f3c0c672b8b3538be4d989dcb8708ef3fdbfc285638599"
+    "tag": "20261211-build4168523-r106",
+    "sha256": "8b8a3143cb1dd1107580138d90402fa04c0b73b553e80ef9a5b17e60c231c5a3"
   },
   "explorer/app.js": {
-    "tag": "0.20.75-itemlog-amounts",
-    "sha256": "55c14c1840df674f1399d94b1996fcc05bdb32b107d6768243131331991b3b6c"
+    "tag": "0.20.76-bloom-search",
+    "sha256": "3309ec54731177c3e86e2273b1a30cb4177dadb18081573432da5179f6e94d9d"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.23-s2-data",
-    "sha256": "e1e89782418e6e04a43a2f572e41b1d6944e9d4fc59b701c5e29a21d1a1ba261"
+    "tag": "0.7.26-game-panel",
+    "sha256": "8675cbb6c30691d51d2de3d0de5d05cf3e56b5d6cf094f969de8f35e96eb160c"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.6-s2-names",
@@ -96,8 +96,8 @@
     "sha256": "4252525f4804494525abb14d56be473cf7c1b088abd64c9f1690f3b840f4f4e7"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.19-instead-of",
-    "sha256": "6838450590721f4445c928a4685f5cf201801192f14d4d39df28f14d83f0cf36"
+    "tag": "0.9.24-panel-units",
+    "sha256": "f849be615aa34190b0945b7a928b057af4c2e75ef5751fe90fb98533e1c3436f"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.1-build4047363",
