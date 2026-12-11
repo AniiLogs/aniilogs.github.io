@@ -398,6 +398,8 @@
  "team.might_might": "Might {might}",
  "team.ep_ep_cost": "EP {ep_cost}",
  "team.break_break_percent": "BREAK {break_percent}%",
+ "team.unit_second": "d",
+ "team.unit_segment": "Segmen",
  "team.on_source": "Pada {source}",
  "team.stat_stat": "Stat {stat}",
  "team.quality_quality": "Kualitas {quality}",

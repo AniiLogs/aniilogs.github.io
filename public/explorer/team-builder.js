@@ -908,6 +908,18 @@
     return Object.keys(data?.forms || {}).find((id) => data.forms[id] === form) || null;
   }
 
+  // The game's unit words inside a formatted value: pg.getGameString("SECOND") and ("PETSKILL_POWER_UNIT") in the page's
+  // language. Their words are the game's own (gamestring_config_data's text in each language: team.unit_second,
+  // team.unit_segment); the English is the game's English, for an English page or before the catalogues are in.
+  const GAME_UNITS = Object.freeze({ SECOND: ["team.unit_second", "s"], PETSKILL_POWER_UNIT: ["team.unit_segment", "Segment"] });
+  function gameUnits(text) {
+    return String(text).replace(/\{(SECOND|PETSKILL_POWER_UNIT)\}/gu, (_, key) => {
+      const [id, english] = GAME_UNITS[key];
+      const word = window.AniipediaI18n?.t?.(id);
+      return word && word !== id ? word : english;
+    });
+  }
+
   // A skill's numbers on one line, the way the game's skill panel shows them (UISkillUtils.setRenderNewPetSkillAttrsList):
   // Might, the cost, BREAK and the cooldown, then the tags. The data carries the panel's own values:
   // - might_text / cost_text / cooldown_text: the number through the row's format ("45/45/50"), shown instead of it;
@@ -916,19 +928,20 @@
   // - attack_type: which numbers the panel shows: none when it is null, cost and cooldown only when it is 0, all four
   //   otherwise. A file from before these fields shows Might, EP and cooldown as before.
   // Each part is its own text, so each is translated on its own.
+  // The game's unit words in a formatted value come as markers ("18/{SECOND}") and are filled by gameUnits.
   function skillMeta(skill) {
     const has = (value) => value !== null && value !== undefined;
     const rows = skill.attack_type === null ? "none" : skill.attack_type === 0 ? "cost" : "all";
     const parts = [];
-    if (rows === "all" && has(skill.might)) parts.push([`Might ${has(skill.might_text) ? skill.might_text : skill.might}`]);
+    if (rows === "all" && has(skill.might)) parts.push([`Might ${has(skill.might_text) ? gameUnits(skill.might_text) : skill.might}`]);
     if (rows !== "none") {
-      if (has(skill.sp_cost)) parts.push(["Ultimate Cost", ` ${has(skill.cost_text) ? skill.cost_text : formatNumber(skill.sp_cost)}`]);
-      else if (has(skill.cost_text)) parts.push([`EP ${skill.cost_text}`]);
+      if (has(skill.sp_cost)) parts.push(["Ultimate Cost", ` ${has(skill.cost_text) ? gameUnits(skill.cost_text) : formatNumber(skill.sp_cost)}`]);
+      else if (has(skill.cost_text)) parts.push([`EP ${gameUnits(skill.cost_text)}`]);
       else if (Number(skill.ep_cost) > 0) parts.push([`EP ${skill.ep_cost}`]);
     }
     if (rows === "all" && Number.isFinite(skill.break_percent)) parts.push([`BREAK ${skill.break_percent}%`]);
     if (rows !== "none") {
-      if (has(skill.cooldown_text)) parts.push([`Cooldown ${skill.cooldown_text}`]);
+      if (has(skill.cooldown_text)) parts.push([`Cooldown ${gameUnits(skill.cooldown_text)}`]);
       else if (Number(skill.cooldown) > 0) parts.push([`Cooldown ${formatNumber(skill.cooldown)}s`]);
     }
     (skill.tags || []).forEach((tag) => parts.push([tag]));
@@ -2839,6 +2852,9 @@
     renderSidebar();
     renderPanel();
   }
+
+  // the unit words above come from the language's catalogue: draw again once it is in
+  window.addEventListener("aniilogs:i18nready", () => render());
 
   async function show(options) {
     host = options;

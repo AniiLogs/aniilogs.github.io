@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.24-skill-panel",
-    "sha256": "465e96ccb0fe4f4ce1ac38b47b77b5458717dc614493fa56f9074b89ab316aa2"
+    "tag": "0.7.25-game-units",
+    "sha256": "48f856d6f60c96a681b5c847277a500ca6aaf23a5518509a948b7225a1dfe26a"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.6-s2-names",
@@ -96,8 +96,8 @@
     "sha256": "4252525f4804494525abb14d56be473cf7c1b088abd64c9f1690f3b840f4f4e7"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.21-skill-panel",
-    "sha256": "9529584e6fd14df97c79044be5d3c59094933ac4398b3283cbf3c4b161067526"
+    "tag": "0.9.22-game-units",
+    "sha256": "3b76bba7783ea573ce6645fb966798a855cc03d0d9886995689385e672f39aec"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.1-build4047363",

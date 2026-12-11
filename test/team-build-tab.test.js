@@ -131,14 +131,16 @@ test("Buffs a skill adds one instead of the other (instead_of) sit together with
 
 test("A skill's line shows what the game's skill panel shows: formatted Might and cost, Ultimate Cost, BREAK, and no Might or BREAK for attack_type 0", () => {
   const source = team.match(/  function skillMeta\(skill\) \{\r?\n[^]*?\r?\n  \}\r?\n/u)?.[0];
-  assert.ok(source, "skillMeta is in team-builder.js");
+  const units = team.match(/  const GAME_UNITS = [^\n]+\n  function gameUnits\(text\) \{\r?\n[^]*?\r?\n  \}\r?\n/u)?.[0];
+  assert.ok(source && units, "skillMeta and gameUnits are in team-builder.js");
   // a stand-in for the page's el(): each element keeps its text and what is appended to it
   const el = (tag, className = "", text = "") => {
     const node = { tag, text, children: [] };
     node.append = (...items) => node.children.push(...items);
     return node;
   };
-  const skillMeta = new Function("el", "formatNumber", `${source}; return skillMeta;`)(el, String);
+  const window = {};
+  const skillMeta = new Function("el", "formatNumber", "window", `${units}${source}; return skillMeta;`)(el, String, window);
   const texts = (line) => line && line.children.map((child) => (typeof child === "string" ? child : `<${child.tag}>${child.text}`)).join("");
   // an Ultimate: its cost is "Ultimate Cost" (sp_cost), then the panel's BREAK
   assert.equal(texts(skillMeta({ might: 166, ep_cost: 0, sp_cost: 100, break_percent: 100, cooldown: 8, attack_type: 1, tags: ["Pound"] })),
@@ -146,6 +148,13 @@ test("A skill's line shows what the game's skill panel shows: formatted Might an
   // a row with formats: the panel's strings instead of the numbers
   assert.equal(texts(skillMeta({ might: 45, might_text: "45/45/50", ep_cost: 15, cost_text: "15/15/15", break_percent: 100, cooldown: 1, attack_type: 1 })),
     "<span>Might 45/45/50 · <span>EP 15/15/15 · <span>BREAK 100% · <span>Cooldown 1s");
+  // the game's unit words: English on an English page, the language's (team.unit_second / team.unit_segment) otherwise
+  assert.equal(texts(skillMeta({ might: 18, might_text: "18/{SECOND}", ep_cost: 10, cost_text: "10/{PETSKILL_POWER_UNIT}", attack_type: 2 })),
+    "<span>Might 18/s · <span>EP 10/Segment");
+  window.AniipediaI18n = { t: (id) => ({ "team.unit_second": "秒", "team.unit_segment": "段" })[id] ?? id };
+  assert.equal(texts(skillMeta({ might: 18, might_text: "18/{SECOND}", ep_cost: 10, cost_text: "10/{PETSKILL_POWER_UNIT}", attack_type: 2 })),
+    "<span>Might 18/秒 · <span>EP 10/段");
+  delete window.AniipediaI18n;
   // attack_type 0: cost and cooldown only, as in the game
   assert.equal(texts(skillMeta({ might: 55, ep_cost: 20, break_percent: 150, cooldown: 1, attack_type: 0, tags: [] })), "<span>EP 20 · <span>Cooldown 1s");
   // attack_type null: no numbers at all
@@ -159,6 +168,7 @@ test("A skill's line shows what the game's skill panel shows: formatted Might an
   for (const language of ["en", "de-DE", "es-ES", "fr-FR", "id-ID", "zh-CN", "zh-TW", "ja", "ko", "pt-PT", "ru-RU", "th-TH", "vi-VN"]) {
     const texts = JSON.parse(readFileSync(new URL(`../public/i18n/${language}/team.json`, import.meta.url), "utf8"));
     assert.match(texts["team.break_break_percent"], /\{break_percent\}/u, `${language} has team.break_break_percent`);
+    assert.ok(texts["team.unit_second"] && texts["team.unit_segment"], `${language} has the game's unit words`);
   }
   assert.match(team, /\["Ultimate Cost", "sp_cost"\]/u);
 });
