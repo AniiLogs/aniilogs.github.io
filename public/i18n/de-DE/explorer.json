@@ -431,6 +431,7 @@
  "explorer.reward_reward": "Belohnung: {reward}",
  "explorer.unlock_by_obtaining_value": "Freischalten durch Erhalt von {value}",
  "explorer.ep_cost_consume": "EP-Kosten {consume}",
+ "explorer.ultimate_cost": "Ult.-Kosten",
  "explorer.known_locations": "Bekannte Fundorte",
  "explorer.no_overworld_location_is_currently_confirmed": "Für diese Form ist derzeit kein Fundort in der Oberwelt bestätigt.",
  "explorer.areanames": "· {areaNames, plural, one {# Habitat} other {# Habitate}}",

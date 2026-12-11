@@ -431,6 +431,7 @@
  "explorer.reward_reward": "奖励：{reward}",
  "explorer.unlock_by_obtaining_value": "获得{value}后解锁",
  "explorer.ep_cost_consume": "耗能 {consume}",
+ "explorer.ultimate_cost": "消耗终结值",
  "explorer.known_locations": "已知位置",
  "explorer.no_overworld_location_is_currently_confirmed": "此形态目前没有已确认的大世界位置。",
  "explorer.areanames": "· {areaNames} 个栖息地",

@@ -431,6 +431,7 @@
  "explorer.reward_reward": "Hadiah: {reward}",
  "explorer.unlock_by_obtaining_value": "Buka dengan mendapatkan {value}",
  "explorer.ep_cost_consume": "Biaya EP {consume}",
+ "explorer.ultimate_cost": "Biaya Ultimate",
  "explorer.known_locations": "Lokasi yang diketahui",
  "explorer.no_overworld_location_is_currently_confirmed": "Belum ada lokasi dunia luar yang terkonfirmasi untuk bentuk ini.",
  "explorer.areanames": "· {areaNames} habitat",
