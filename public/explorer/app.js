@@ -4901,6 +4901,7 @@ function catalogAbilitySearchTerms(abilities) {
       catalogElementLabel(combat.element),
       combat.might,
       combat.ep_cost,
+      combat.sp_cost,
       combat.break_power,
       combat.cooldown,
     ];
@@ -6677,6 +6678,8 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         facts.className = "catalog-ability-facts";
         appendCatalogAbilityFact(facts, "Might", combat.might);
         appendCatalogAbilityFact(facts, "EP Cost", combat.ep_cost);
+        // Ultimates cost Ultimate energy: the game's skill panel shows spCost as "Ultimate Cost" (UISkillUtils)
+        appendCatalogAbilityFact(facts, "Ultimate Cost", combat.sp_cost);
         appendCatalogAbilityFact(facts, "BREAK", Number(combat.break_power) * 100, "%");
         appendCatalogAbilityFact(facts, "Cooldown", combat.cooldown, "s", "cooldown");
         if (facts.childElementCount) copy.append(facts);
@@ -6715,6 +6718,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           const factChanges = [
             ["Might", "might", ""],
             ["EP Cost", "ep_cost", ""],
+            ["Ultimate Cost", "sp_cost", ""],
             ["BREAK", "break_power", "%"],
             ["Cooldown", "cooldown", "s"],
           ].filter(([, key]) => Number.isFinite(Number(baseCombat[key]))
@@ -8305,7 +8309,7 @@ function renderAfpSkills(entry) {
     copy.append(heading, tags);
     const numbers = document.createElement("span");
     numbers.className = "afp-skill-numbers";
-    [["Might", combat.might, ""], ["EP", combat.ep_cost, ""], ["BREAK", Number.isFinite(Number(combat.break_power)) ? Number(combat.break_power) * 100 : null, "%"], ["CD", combat.cooldown, "s"]]
+    [["Might", combat.might, ""], Number.isFinite(Number(combat.sp_cost)) && combat.sp_cost !== null ? ["Ultimate Cost", combat.sp_cost, ""] : ["EP", combat.ep_cost, ""], ["BREAK", Number.isFinite(Number(combat.break_power)) ? Number(combat.break_power) * 100 : null, "%"], ["CD", combat.cooldown, "s"]]
       .forEach(([label, value, suffix]) => {
         const cell = document.createElement("span");
         const number = document.createElement("b");

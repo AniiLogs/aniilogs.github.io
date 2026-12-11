@@ -431,6 +431,7 @@
  "explorer.reward_reward": "รางวัล: {reward}",
  "explorer.unlock_by_obtaining_value": "ปลดล็อกโดยการได้รับ {value}",
  "explorer.ep_cost_consume": "ค่าใช้ EP {consume}",
+ "explorer.ultimate_cost": "ค่า​อัลติเมท​ที่​ใช้",
  "explorer.known_locations": "ตำแหน่งที่ทราบ",
  "explorer.no_overworld_location_is_currently_confirmed": "ยังไม่มีตำแหน่งในโลกกว้างที่ยืนยันแล้วสำหรับรูปแบบนี้",
  "explorer.areanames": "· ถิ่นที่อยู่ {areaNames} แห่ง",

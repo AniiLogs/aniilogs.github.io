@@ -431,6 +431,7 @@
  "explorer.reward_reward": "Reward: {reward}",
  "explorer.unlock_by_obtaining_value": "Unlock by obtaining {value}",
  "explorer.ep_cost_consume": "EP Cost {consume}",
+ "explorer.ultimate_cost": "Ultimate Cost",
  "explorer.known_locations": "Known locations",
  "explorer.no_overworld_location_is_currently_confirmed": "No overworld location is currently confirmed for this form.",
  "explorer.areanames": "· {areaNames, plural, one {# habitat} other {# habitats}}",

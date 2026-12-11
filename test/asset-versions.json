@@ -44,8 +44,8 @@
     "sha256": "a10e5c0b8ae58865f80075c3c5fb4085e8c503699b4666d5841061e1091e6080"
   },
   "explorer/app.js": {
-    "tag": "0.20.73-vein-weeks",
-    "sha256": "3061c31a32304ada5ef60dde9ca80cbbdb406c6c9e3a0fe8bdba447bfd295dd1"
+    "tag": "0.20.74-ultimate-cost",
+    "sha256": "2f28004679a6d60ce460a5e467d2e28af4280c14ebb6bedf4142d1e9f9571315"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.21-minespine",
-    "sha256": "003997203935f54eff4673887c9b9ee4887cebc7ea6e52eef7550c943461a7e0"
+    "tag": "0.7.22-ultimate-cost",
+    "sha256": "225a750d01e41ab34c815a1011e0a385674abe07746ab089682b6a35001a1aeb"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.5-season2",

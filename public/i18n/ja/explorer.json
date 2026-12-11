@@ -431,6 +431,7 @@
  "explorer.reward_reward": "報酬：{reward}",
  "explorer.unlock_by_obtaining_value": "{value}を入手すると解放",
  "explorer.ep_cost_consume": "エナジー消費 {consume}",
+ "explorer.ultimate_cost": "ウルトラ値",
  "explorer.known_locations": "既知の場所",
  "explorer.no_overworld_location_is_currently_confirmed": "このフォームの確認済みのフィールド出現地点は現在ありません。",
  "explorer.areanames": "· 生息地{areaNames}か所",

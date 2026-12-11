@@ -431,6 +431,7 @@
  "explorer.reward_reward": "Награда: {reward}",
  "explorer.unlock_by_obtaining_value": "Открывается при получении: {value}",
  "explorer.ep_cost_consume": "Затраты ОЭ: {consume}",
+ "explorer.ultimate_cost": "Расход очков супернавыка",
  "explorer.known_locations": "Известные места",
  "explorer.no_overworld_location_is_currently_confirmed": "Для этой формы пока нет подтвержденного места в открытом мире.",
  "explorer.areanames": "· {areaNames, plural, one {# среда обитания} few {# среды обитания} many {# сред обитания} other {# среды обитания}}",
