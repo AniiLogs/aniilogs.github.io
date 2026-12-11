@@ -656,7 +656,7 @@ function trophyValue(trophy) {
 function trophyContext(trophy) {
   const context = trophy.context || {};
   const week = context.week?.start ? `Week of ${shortDate(context.week.start)}` : context.week?.cycle ? `Week ${context.week.cycle}` : "";
-  const season = context.season ? `Season ${context.season}` : "";
+  const season = context.seasonLabel || (context.season ? `Season ${context.season}` : "");
   const points = trophy.points != null ? `${numberFormat.format(trophy.points)} rank points` : trophy.mode === "eggheist" && trophy.stars != null ? `${numberFormat.format(trophy.stars)} eggs` : "";
   const played = trophy.playedAt && !week ? shortDate(trophy.playedAt) : "";
   return [context.boss?.name, week, context.difficulty, season, points, played].filter(Boolean).join(" · ");
@@ -1846,7 +1846,7 @@ function runModeLabel(run) {
 }
 function runFightWhen(run) {
   if (run.mode === "interlink") return weekLabel(run.week) || (run.cycle ? `Week ${run.cycle}` : "");
-  return run.cycle ? `Season ${run.cycle}` : "";
+  return run.seasonLabel || (run.cycle ? `Season ${run.cycle}` : "");
 }
 function runResult(run) {
   if (run.kind === "interlink_best") {

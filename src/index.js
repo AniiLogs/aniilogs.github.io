@@ -2554,6 +2554,7 @@ async function battleHistory(env, discordId, params, { owner }) {
         kind: row.kind,
         mode: row.mode,
         cycle: row.cycle,
+        seasonLabel: row.kind === "sim_run" ? simSeasonLabel(row.cycle) : undefined,
         week: row.cycle ? weekDates(row.cycle) : null,
         boss: row.boss_id ? { id: row.boss_id, name: row.boss_name, level: row.boss_level, ...pairField(weekList, row.boss_id, row.cycle) } : null,
         score: row.score,
@@ -3259,17 +3260,23 @@ const LEADERBOARD_SORTS = Object.freeze({
 // "Trial of Fire", Elemental Crucible). Season 2: Earth, Lightning or Dark at Easy to Trial ("Earth Training - Trial");
 // the game's own leaderboard ranks Trial only. A run is stored by season (cycle), element (trial) and difficulty: one
 // board each. The facets send these rules to the page; a game update that adds a season only needs one added here.
-const simSeason = (season, start, end, elements, stages) => Object.freeze({
-  season, start: Date.parse(start) / 1000, end: Date.parse(end) / 1000, elements: Object.freeze(elements),
+// season: the rotation number in the game tables (rogue_season_data index + 1), which runs are stored under (cycle);
+// label: the game season it belongs to. The game numbers Sim rotations on their own: game Season 1 had rotations 1
+// and 2 (shown as its two splits, like Interlink), game Season 2 began with rotation 3 on 10 Dec 2026.
+const simSeason = (season, label, start, end, elements, stages) => Object.freeze({
+  season, label, start: Date.parse(start) / 1000, end: Date.parse(end) / 1000, elements: Object.freeze(elements),
   difficulties: Object.freeze(stages.flatMap((stage) => stage.difficulties)),     // easiest to hardest
   stages: Object.freeze(stages.map((stage) => Object.freeze({ ...stage, difficulties: Object.freeze(stage.difficulties) }))),
 });
 const SIM_RULES = Object.freeze({
   seasons: Object.freeze([
-    simSeason(2, "2026-10-29T02:00:00Z", "2026-12-09T03:59:59Z", ["Earth", "Lightning", "Dark"], [
+    simSeason(3, "Season 2", "2026-12-10T02:00:00Z", "2027-01-20T23:59:59Z", ["Fire", "Lightning", "Ice"], [
       { id: "training", label: "Training", name: "{element} Training", difficulties: ["Easy", "Normal", "Hard", "Challenge", "Trial"] },
     ]),
-    simSeason(1, "2026-07-31T00:00:00Z", "2026-10-28T23:59:59Z", ["Grass", "Water", "Fire"], [
+    simSeason(2, "Season 1 · Split 2", "2026-10-29T02:00:00Z", "2026-12-09T23:59:59Z", ["Earth", "Lightning", "Dark"], [
+      { id: "training", label: "Training", name: "{element} Training", difficulties: ["Easy", "Normal", "Hard", "Challenge", "Trial"] },
+    ]),
+    simSeason(1, "Season 1 · Split 1", "2026-07-31T20:00:00Z", "2026-10-28T23:59:59Z", ["Grass", "Water", "Fire"], [
       { id: "basic", label: "Basic Training", name: "Training of {element}", difficulties: ["Easy", "Normal", "Hard"] },
       { id: "crucible", label: "Elemental Crucible", name: "Crucible of {element}", alias: "Trial of {element}", difficulties: ["Challenge"] },
     ]),
@@ -3292,6 +3299,10 @@ function simSeasonOf(element, playedAt = null, cycle = null) {
   const seasons = SIM_RULES.seasons.filter((season) => !element || season.elements.includes(element));
   return seasons.find((season) => playedAt && season.start <= playedAt && playedAt <= season.end)
     || seasons.find((season) => playedAt && season.start <= playedAt) || seasons.at(-1) || null;
+}
+// the game season a stored rotation (cycle) belongs to, for pages: "Season 2", "Season 1 · Split 2"
+function simSeasonLabel(cycle) {
+  return SIM_RULES.seasons.find((season) => String(season.season) === String(cycle ?? ""))?.label || null;
 }
 function simDifficulty(difficulty) {
   return SIM_RULES.aliases[difficulty] || difficulty;
@@ -6829,8 +6840,10 @@ async function storeRunOutcome(env, submissionId) {
 const OUTCOMES_FILLED = new WeakSet();
 async function fillRunOutcomes(env, max = 500) {
   if (!env.DB || OUTCOMES_FILLED.has(env.DB)) return null;
-  const onlyIn = SIM_RULES.seasons.flatMap((season) => season.elements
-    .filter((element) => SIM_RULES.seasons.filter((item) => item.elements.includes(element)).length === 1)
+  // only rotations 1 and 2 ran before the season was kept with each run, so an element counts as unique among those
+  const early = SIM_RULES.seasons.filter((season) => season.season <= 2);
+  const onlyIn = early.flatMap((season) => season.elements
+    .filter((element) => early.filter((item) => item.elements.includes(element)).length === 1)
     .map((element) => [element, String(season.season)]));
   await env.DB.prepare(`UPDATE leaderboard_submissions SET cycle = CASE trial ${onlyIn.map(() => "WHEN ? THEN ?").join(" ")} END
     WHERE kind = 'sim_run' AND cycle IS NULL AND trial IN (${onlyIn.map(() => "?").join(", ")})`)
@@ -7719,7 +7732,7 @@ function simTrophies(entries) {
     .map(({ entry }) => ({
       id: `sim-${entry.cycle}-${entry.trial}`.toLowerCase(), mode: "sim", label: `Fastest ${entry.trialName || entry.trial}`, unit: "time",
       value: entry.clearTimeS,
-      context: { trial: entry.trial, trialName: entry.trialName || entry.trial, difficulty: entry.difficulty || null, season: entry.cycle },
+      context: { trial: entry.trial, trialName: entry.trialName || entry.trial, difficulty: entry.difficulty || null, season: entry.cycle, seasonLabel: simSeasonLabel(entry.cycle) },
       character: entry.character || null,
       submissionId: entry.submissionId,
       placement: { position: entry.position, players: entry.players },
