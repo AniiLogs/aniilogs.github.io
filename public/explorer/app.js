@@ -16332,8 +16332,17 @@ function mapEventHasEnded(record, now = Date.now()) {
   const endsAt = Date.parse(typeof record?.event_ends_at === "string" ? record.event_ends_at : "");
   return Number.isFinite(endsAt) && endsAt <= now;
 }
+// A pin of an event that runs in set weeks (Vein Abundance: one week, and again in the Prismana Carnival week) also
+// carries `event_windows`, [{starts_at, ends_at}] (ISO, UTC: from the first server's start to the last server's end).
+// It shows only inside one of them: not before its week, not between two of its weeks. No readable window: no effect.
+function mapEventIsOutsideWindows(record, now = Date.now()) {
+  const windows = (Array.isArray(record?.event_windows) ? record.event_windows : [])
+    .map((window) => [Date.parse(String(window?.starts_at ?? "")), Date.parse(String(window?.ends_at ?? ""))])
+    .filter(([startsAt, endsAt]) => Number.isFinite(startsAt) && Number.isFinite(endsAt));
+  return windows.length > 0 && !windows.some(([startsAt, endsAt]) => startsAt <= now && now < endsAt);
+}
 function withoutEndedMapEvents(records, now = Date.now()) {
-  return records.filter((record) => !mapEventHasEnded(record, now));
+  return records.filter((record) => !mapEventHasEnded(record, now) && !mapEventIsOutsideWindows(record, now));
 }
 
 function useMapDatasetNow(mapId, dataset) {
