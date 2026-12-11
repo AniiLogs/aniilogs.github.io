@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261211-build4168523-r106" defer></script>
-    <script src="/explorer/localization.js?v=0.7.27-notes-check" data-auto-start="true" data-i18n-areas="updates update-4168523 update-4157649" defer></script>
+    <script src="/explorer/localization.js?v=0.7.28-notes-recheck" data-auto-start="true" data-i18n-areas="updates update-4168523 update-4157649" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
@@ -174,7 +174,7 @@
 <li><strong>Events:</strong> the Creator Event now runs until January 20, 2027 (23:59 UTC+0 on Aniimo-Europe, 19:59 UTC-4 on Aniimo-Americas, January 21, 07:59 UTC+8 on Aniimo-Apac); under build 4157649 it had ended on December 9. Legendary Journey: Echoes of the Singing Sea and A Legendary Reunion moved to the first tab of the Events screen.</li>
 <li><strong>Lightweave, Starfrost Waltz:</strong> the Starfrost Bow and seven other Starfrost accessories are now linked to the Starfrost Waltz draw in the files (the draw opens on December 17). What this changes in the wardrobe is not confirmed. The female Starfrost Waltz set no longer lists the Golden Fairytale hairstyle among its contents; the set’s outfit still names it, and it is still a separate reward of the draw (its Milestone Reward at 120 draws).</li>
 <li><strong>Monthly Pass:</strong> its daily-reward pop-up used to appear only on Astra, in your Home and Camp and on the world maps. The game now holds it back only in Operation: Egg Heist, so it can appear in more places.</li>
-<li><strong>Welcome Giftbox:</strong> its two purchase entries in the shop were labelled “Domestic” and “global”; both now say “Welcome Giftbox”, in the original Chinese too. In English the pack itself is now called “Welcome Gift Box”.</li>
+<li><strong>Welcome Giftbox:</strong> the store’s payment description of its two purchase entries said “Domestic” and “global”; both now say “Welcome Giftbox”, in the original Chinese too. In English the pack itself is now called “Welcome Gift Box”.</li>
 <li><strong>Home:</strong> Quick Formula: Pearl now depends on the facility’s temperature, like Pearl. A Starfrost Ode home order asked for a Cedarwood Incense no recipe makes; it now asks for the one you can craft.</li>
 </ul>
 </div>
@@ -217,7 +217,7 @@
 <li><strong>Aniipod Ultra and the Starfrost Shop:</strong> we said the Aniipod Ultra is now sold in the Starfrost Shop. The shop opens with the Starfrost Wishes event on December 18 (300 Starfrost Flowers, up to 5), and so do most of that event’s tabs; some unlock later: Starfrost Invitation, Guess That Aniimo and the event’s Egg Heist tab on December 24, and Starfrost Greeting on January 1.</li>
 <li><strong>Conchkid:</strong> we listed how to get it as unknown. The game files say Cheekie evolves into it with Conchkid’s Soul (a Starfrost Gifts reward for 15 Starfrost eggs), and the Starfrost · Shining Conchkid Egg hatches one.</li>
 <li><strong>Egg Heist ranks:</strong> we said the rank rewards gained a second set. The game files of build 4157649 say only Egg Emperor has one (build 4168523 adds a Season 2 set to 8 tiers of the other ranks), and the six ranks above Rookie Egg Hunter each gained a one-time unique reward. We also said the equipment core attributes and the three chip categories aren’t in the client files; they are.</li>
-<li><strong>Egg Heist rank reset:</strong> we listed it under “from the notice, not in the client files we read”. It is in the client files: each rank gained a season-reset value.</li>
+<li><strong>Egg Heist rank reset:</strong> we listed it under “from the notice, not in the client files we read”. The client files do carry a related field: each rank tier gained a value named seasonReset (ranks 1–3: 1, ranks 4–5: 2, ranks 6–7: 3), which no client script reads.</li>
 <li><strong>Chaos Ticket:</strong> we said Egg Heist’s rank rewards now give a Chaos Ticket instead of an Arena Ticket. The game shows it in the Milestone Rewards (each rank’s tiers), not in the Rank Rewards.</li>
 <li><strong>Home and shops:</strong> we said 87 new Home recipes, 135 furniture items that unlock at RV Lv. 10–25, 433 new shop listings on 363 items, 25 removed and 12 new shop tabs. The game files say 85 recipes (87 results), 134 RV levels plus one Power Module level, 479 listings on 409 items, 24 removed and 15 tabs; and only two of the Exchange tab’s three listings are paid in Echoes of the Sea.</li>
 <li><strong>Pathfinder Challenge:</strong> we said 15 new opponents, 13 of them Pathfinders. The game files say 14, with 12 Pathfinders.</li>
@@ -759,7 +759,7 @@
 <li><strong>Frosted Crimson Hat</strong> (Epic) ×2 items: no source in the game’s files yet</li>
 <li><strong>Sugarfrost Bells</strong> (named Frosted Sugar Snowbell until build 4168523) (Epic): Item pack: Starfrost Waltz · 1x</li>
 <li><strong>Wings of the Icy Sea</strong> (named Frostsea Chillwing until build 4168523) (Epic): Shop - Pack: Season Keepsakes (until 2027-03-03) · 1x</li>
-<li><strong>Frostsea Seraph</strong> (named Ice Sea Malangel until build 4168523) (Epic) ×2 items: Item pack: Frostsea Seraph · 1x</li>
+<li><strong>Frostsea Seraph</strong> (Epic) ×2 items: Item pack: Frostsea Seraph · 1x (the pack was named Ice Sea Malangel until build 4168523)</li>
 <li><strong>Frostshadow Silk</strong> (Epic) ×2 items: the game names a route; no reward table holds it</li>
 <li><strong>Frosty Crystals</strong> (Legendary): Item pack: Winter Ode · 1x</li>
 <li><strong>Frosty Dream</strong> (Legendary): Item pack: Starfrost Waltz · 1x</li>
@@ -782,7 +782,7 @@
 <li><strong>Sea Breeze Baseball Cap</strong> (named Navy Blue Baseball Cap until build 4168523) (Rare) ×2 items: Item pack: Sea Breeze Baseball Cap Bundle · 1x</li>
 <li><strong>Sea Breeze Baseball Cap Bundle</strong> (named Navy Blue Baseball Cap Bundle until build 4168523) (Rare): no source in the game’s files yet</li>
 <li><strong>Ocean Resonance</strong> (Epic) ×2 items: the game names a route; no reward table holds it</li>
-<li><strong>Pawfect Surprise Box</strong> (named Cute Paw Gift Box until build 4168523) (Epic) ×2 items: Item pack: Pawfect Surprise Box · 1x</li>
+<li><strong>Pawfect Surprise Box</strong> (Epic) ×2 items: Item pack: Pawfect Surprise Box · 1x (the pack was named Cute Paw Gift Box until build 4168523)</li>
 <li><strong>Signature Style</strong> (named Personal Style until build 4168523) (Epic): no source in the game’s files yet</li>
 <li><strong>Pilgrim</strong> (Epic): no source in the game’s files yet</li>
 <li><strong>Popcorn Bazooka</strong> (Epic): Event: Companion Handbook (until 2027-01-20): tier 2 limited item · 1x</li>
@@ -796,7 +796,7 @@
 <li><strong>Sneaky Sack Mask</strong> (Epic) ×2 items: no source in the game’s files yet</li>
 <li><strong>Snowbound in Starlight</strong> (Legendary): Shop: Lightweave · Appearance</li>
 <li><strong>Snowfall Shimmer</strong> (Legendary) ×2 items: Item pack: Winter Ode · 1x</li>
-<li><strong>Snowsweet Candy Cane</strong> (named Sweet Snow Candy Cane until build 4168523) (Epic) ×2 items: Item pack: Snowsweet Candy Cane · 1x</li>
+<li><strong>Snowsweet Candy Cane</strong> (Epic) ×2 items: Item pack: Snowsweet Candy Cane · 1x (the pack was named Sweet Snow Candy Cane until build 4168523)</li>
 <li><strong>Yuletide Wreath</strong> (named Snowy Night Serenade until build 4168523) (Epic): no source in the game’s files yet</li>
 <li><strong>Sprout Hair Clip</strong> (Epic since build 4168523; was Rare) ×2 items: Item pack: Sprout Hair Clip Bundle · 1x</li>
 <li><strong>Sprout Hair Clip Bundle</strong> (Epic since build 4168523; was Rare): Shop: Curio Corner Shop (random stock)</li>
@@ -831,11 +831,11 @@
 <li><strong>Glass’s Hat Bundle</strong> (named Trendy Bucket Hat Pack until build 4168523) (Epic since build 4168523; was Rare): no source in the game’s files yet</li>
 <li><strong>Unyielding</strong> (Epic): no source in the game’s files yet</li>
 <li><strong>Voice of Echoes</strong> (Epic): no source in the game’s files yet</li>
-<li><strong>Warm Winter Fleece Hat</strong> (named Warm Winter Wool Hat until build 4168523) (Epic) ×2 items: Item pack: Warm Winter Fleece Hat · 1x</li>
-<li><strong>Warm Winter Fuzzies</strong> (named Warm Winter Fuzzy Fun until build 4168523) (Epic) ×2 items: Item pack: Warm Winter Fuzzies · 1x</li>
+<li><strong>Warm Winter Fleece Hat</strong> (Epic) ×2 items: Item pack: Warm Winter Fleece Hat · 1x (the pack was named Warm Winter Wool Hat until build 4168523)</li>
+<li><strong>Warm Winter Fuzzies</strong> (Epic) ×2 items: Item pack: Warm Winter Fuzzies · 1x (the pack was named Warm Winter Fuzzy Fun until build 4168523)</li>
 <li><strong>Warm Winter Fuzzies</strong> (named Warm Winter Fuzzy Fun until build 4168523) (Epic): Event: Starfrost Celebration (2026-12-18 to 2027-01-20) · 1x</li>
 <li><strong>Warm Winter Stockings</strong> (named Warm Winter Knit Socks until build 4168523) (Epic): Event: Starfrost Celebration (2026-12-18 to 2027-01-20) · 1x</li>
-<li><strong>Warm Winter Stockings</strong> (named Warm Winter Knit Socks until build 4168523) (Epic) ×4 items: Item pack: Warm Winter Stockings · 1x</li>
+<li><strong>Warm Winter Stockings</strong> (Epic) ×4 items: Item pack: Warm Winter Stockings · 1x (the pack was named Warm Winter Knit Socks until build 4168523)</li>
 <li><strong>Warm Winter Fleece Hat</strong> (named Warm Winter Wool Hat until build 4168523) (Epic): Shop: Starfrost Shop (from 2026-12-18)</li>
 <li><strong>Wave Conqueror</strong> (Epic): no source in the game’s files yet</li>
 <li><strong>Wave Rider Egg</strong> (named Wave-Chaser’s Egg until build 4168523) (Legendary): Item pack: Display Case Giftbox VII · 1x</li>
