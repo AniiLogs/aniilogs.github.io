@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.14-menu-trust-languages",
-    "sha256": "81ebb5807bb488f1c76fc313ea8250edd6e217295be028c9a7d640489c3caf0a"
+    "tag": "0.14.15-sim-season-2",
+    "sha256": "1925199aa360d3915f5d9921acc519b5a01cfe0602ad1342e963ab9795e0ec8f"
   },
   "buff-info.css": {
     "tag": "0.1.0",
@@ -148,8 +148,8 @@
     "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.71-extractions-languages",
-    "sha256": "e94e8afe13041b95f9bb0f93cdb4555d7c0ba0462ccca578ed0d9af11865402c"
+    "tag": "0.3.72-sim-season-2",
+    "sha256": "3e952b5dd8bd27c068da85de40d3fe8aaf270db13e69559f0a3f7e53ec2cac4b"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

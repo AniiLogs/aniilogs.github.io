@@ -439,7 +439,7 @@
       || seasons.find((item) => item.elements.includes(pendingElement)));
     const stage = season && (season.stages.find((item) => item.difficulties.includes(pendingLevel)) || season.stages[0]);
     const chosen = season ? `${season.season}|${stage.id}|${pendingElement}` : f.trial.value;
-    f.trial.replaceChildren(...seasons.flatMap((item) => item.stages.map((stage) => el("optgroup", { label: `Season ${item.season} · ${stage.label}` },
+    f.trial.replaceChildren(...seasons.flatMap((item) => item.stages.map((stage) => el("optgroup", { label: `${item.label || `Season ${item.season}`} · ${stage.label}` },
       item.elements.map((element) => el("option", { value: `${item.season}|${stage.id}|${element}`,
         text: `${stage.name.replace("{element}", element)}${stage.alias ? ` (${stage.alias.replace("{element}", element)})` : ""}` }))))));
     f.trial.value = [...f.trial.options].some((option) => option.value === chosen) ? chosen : f.trial.options[0].value;
@@ -601,7 +601,7 @@
       const banner = el("div", { class: `sim-banner is-${element.toLowerCase()}`,
         style: art?.backdrop ? "--sim-bg:url(\"" + simArtUrl("backdrop", art.backdrop) + "\")" : null },
         art?.poster ? el("img", { class: "sim-boss", src: simArtUrl("boss", art.poster), alt: "", decoding: "async" }) : null,
-        el("div", { class: "sim-kicker", text: [`Season ${seasonId}`, stage?.label, difficulty ? `${difficulty}${art?.level ? ` · Lv ${art.level}` : ""}` : "Any difficulty"].filter(Boolean).join(" · ") }),
+        el("div", { class: "sim-kicker", text: [(state.facets?.simRules?.seasons || []).find((item) => String(item.season) === String(seasonId))?.label || `Season ${seasonId}`, stage?.label, difficulty ? `${difficulty}${art?.level ? ` · Lv ${art.level}` : ""}` : "Any difficulty"].filter(Boolean).join(" · ") }),
         el("div", { class: "sim-title", text: stage ? stage.name.replace("{element}", element) : element }),
         el("div", { class: "sim-stats" }, stat(times.length ? duration(times[0]) : "—", "Record"),
           stat(times.length ? duration(times[(times.length - 1) >> 1]) : "—", "Median clear"),
