@@ -12,7 +12,7 @@
   const RULES = Object.freeze({
     critRate: 0.1, // property_data[pet_data.propId].crit_rate_v: 10% for every current form (PetAttributeCalcUtils)
     critDamage: 0.5, // crit_dmg_v: a crit deals 1 + 0.5 = 1.5x, capped at 4x (3x before build 4157649)
-    critCap: 3,
+    critCap: 4, // formulas 3001, 3023 and 3067: math.min(4, criticalDamageRatio) since build 4157649 (math.min(3, ...) before)
     sameElement: 0.1, // ability_setting_global_const_data.sameElementDamageAddRatio
     minimumShare: 0.1, // damage is at least 10% of ATK before skill power, however high DEF is
     pvpFactor: 0.15, // formula 3001 pvpFactor when isPvp
