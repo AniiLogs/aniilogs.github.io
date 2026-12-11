@@ -9070,24 +9070,30 @@ function openItemlogReference(itemId) {
 }
 
 function renderItemlogReference(item, className = "catalog-item-reference") {
-  const amount = Math.max(1, Number(item?.amount) || 1);
+  // The amount shows only when the data has one: a pack row the game stores with amount 0, or none, shows the name alone.
+  const amount = Number(item?.amount);
   const linkedEntry = itemlogEntryForItemId(item?.item_id);
-  const amountLabel = document.createElement("span");
-  amountLabel.className = "catalog-item-reference-amount";
-  amountLabel.textContent = `${amount.toLocaleString(window.AniipediaI18n?.intlLocale)}x`;
+  const labels = [];
+  if (amount > 0) {
+    const amountLabel = document.createElement("span");
+    amountLabel.className = "catalog-item-reference-amount";
+    amountLabel.textContent = `${amount.toLocaleString(window.AniipediaI18n?.intlLocale)}x`;
+    labels.push(amountLabel);
+  }
   const nameLabel = document.createElement("span");
   nameLabel.className = "catalog-item-reference-name";
   nameLabel.textContent = item?.name || "Unknown item";
+  labels.push(nameLabel);
   if (!linkedEntry) {
     const text = document.createElement("span");
     text.className = className;
-    text.append(amountLabel, nameLabel);
+    text.append(...labels);
     return text;
   }
   const button = document.createElement("button");
   button.type = "button";
   button.className = `${className} is-linked`;
-  button.append(amountLabel, nameLabel);
+  button.append(...labels);
   button.title = `Open ${linkedEntry.name} in the Item-log`;
   button.addEventListener("click", () => openItemlogReference(item.item_id));
   return button;

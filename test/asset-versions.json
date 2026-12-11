@@ -44,8 +44,8 @@
     "sha256": "a10e5c0b8ae58865f80075c3c5fb4085e8c503699b4666d5841061e1091e6080"
   },
   "explorer/app.js": {
-    "tag": "0.20.74-ultimate-cost",
-    "sha256": "2f28004679a6d60ce460a5e467d2e28af4280c14ebb6bedf4142d1e9f9571315"
+    "tag": "0.20.75-itemlog-amounts",
+    "sha256": "55c14c1840df674f1399d94b1996fcc05bdb32b107d6768243131331991b3b6c"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
