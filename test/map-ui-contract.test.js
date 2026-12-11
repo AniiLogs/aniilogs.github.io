@@ -548,7 +548,7 @@ test("the live UI loads only the package-pinned reviewed private content route",
   assert.match(explorerConfig, /contentAvailable: true/u);
   assert.match(explorerConfig, /const contentBaseUrl = isLocalPreview/u);
   assert.match(explorerConfig, /contentPackageVersion: 3535596/u);
-  assert.match(explorerConfig, /contentRevision = "20261210-build4157649-r105"/u);
+  assert.match(explorerConfig, /contentRevision = "20261211-build4168523-r106"/u);
   assert.match(explorerConfig, /aniilogs-api\.pages\.dev\/api\/content\/releases\/3535596/u);
   assert.match(explorerHtml, /id="contentUnavailable"[^>]*hidden/u);
   assert.doesNotMatch(explorerHtml, /src="https:\/\/aniilogs-api\.pages\.dev\/api\/content/u);
@@ -730,7 +730,7 @@ test("the shown game build is separate from the R2 release id", async () => {
   // The R2 release and the live viewer's approved package stay on 3535596.
   assert.match(config, /contentPackageVersion: 3535596,/u);
   assert.match(config, /releases\/3535596"/u);
-  assert.match(config, /gameBuild: 4157649,/u);
+  assert.match(config, /gameBuild: 4168523,/u);
   assert.match(explorer, /const GAME_BUILD = String\(SITE_CONFIG\.gameBuild \|\| CONTENT_PACKAGE_VERSION \|\| ""\)\.trim\(\);/u);
   assert.match(explorer, /\? `Game build \$\{GAME_BUILD\}`/u);
   assert.match(explorer, /sourcePackage !== CONTENT_PACKAGE_VERSION/u);
