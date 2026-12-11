@@ -285,10 +285,10 @@ test("Holo-Battle Sim boards: the game's 12 stages, each difficulty ranking Vict
   assert.deepEqual(facets.trials.map((t) => t.season), ["1", "1", "1"]);
   // the rules the page builds its pickers from, newest season first. Season 1: 3 elements x (Easy, Normal, Hard) +
   // Challenge = 12 boards; Season 2: 3 elements x Easy to Trial = 15
-  const [second, first] = facets.simRules.seasons;
+  const [, second, first] = facets.simRules.seasons;                            // rotation 3 (game Season 2) first
   assert.deepEqual([first.season, first.elements, first.difficulties], [1, ["Grass", "Water", "Fire"], ["Easy", "Normal", "Hard", "Challenge"]]);
   assert.deepEqual([second.season, second.elements, second.difficulties], [2, ["Earth", "Lightning", "Dark"], ["Easy", "Normal", "Hard", "Challenge", "Trial"]]);
-  assert.deepEqual(facets.simRules.seasons.map((season) => season.elements.length * season.difficulties.length), [15, 12]);
+  assert.deepEqual(facets.simRules.seasons.map((season) => season.elements.length * season.difficulties.length), [15, 15, 12]);
   assert.equal(facets.simRules.confirmed, true);
   assert.equal((await (await call(env, "/api/leaderboard/facets?mode=interlink")).json()).simRules, undefined);
 });
@@ -315,6 +315,21 @@ test("Holo-Battle Sim Season 2: Earth, Lightning and Dark Training up to Trial, 
   const facets = await (await call(env, "/api/leaderboard/facets?mode=sim")).json();
   assert.deepEqual(facets.trials.map((t) => [t.season, t.name, t.difficulty, t.group]),
     [["2", "Earth Training", "Trial", "Training"], ["2", "Lightning Training", "Hard", "Training"], ["1", "Training of Water", "Normal", "Basic Training"]]);
+});
+
+test("Holo-Battle Sim rotation 3 is game Season 2: Fire, Lightning and Ice Training on new boards, Season 1 kept", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const send = async (session, body) => call(env, "/api/leaderboard/submissions", { token: await namedToken(env, session), method: "POST", body });
+  const run = (id, trial, difficulty, time, playedAt) => ({ kind: "sim_run", clientRunId: id, trial, difficulty, clearTimeS: time, cleared: true, partySize: 1, playedAt });
+  // rogue_season_data[2]: 10 Dec 2026 02:00 UTC to 20 Jan 2027; Fire and Lightning come back from earlier rotations
+  assert.equal((await send(SESSIONS.dev, run("f3", "Fire Training", "Challenge", 500, 1796900000))).status, 201);
+  assert.equal((await send(SESSIONS.dev, run("i3", "Ice Training", "Trial", 700, 1796900000))).status, 201);
+  assert.equal((await send(SESSIONS.dev, run("f1", "Training of Fire", "Hard", 400, 1790000000))).status, 201);
+  assert.equal((await send(SESSIONS.dev, run("l2", "Lightning Training", "Trial", 600, 1795000000))).status, 201);
+  const stored = sqlite.prepare("SELECT client_run_id AS id, cycle, trial FROM leaderboard_submissions WHERE kind = 'sim_run' ORDER BY client_run_id").all();
+  assert.deepEqual(stored.map((row) => [row.id, row.cycle, row.trial]), [["f1", "1", "Fire"], ["f3", "3", "Fire"], ["i3", "3", "Ice"], ["l2", "2", "Lightning"]]);
+  const facets = await (await call(env, "/api/leaderboard/facets?mode=sim")).json();
+  assert.deepEqual(facets.simRules.seasons.map((s) => [s.season, s.label]), [[3, "Season 2"], [2, "Season 1 · Split 2"], [1, "Season 1 · Split 1"]]);
 });
 
 test("Holo-Battle Sim setup (aLogs B5): team with the MVP, Training Style, transformation and gizmos on the boards, a board per style", async () => {
