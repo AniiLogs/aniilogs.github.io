@@ -2483,6 +2483,25 @@ test("Interlink Season Ladder: splits, combined score, total stars, best week", 
   assert.ok(whole.updatedAt > 0);
 });
 
+test("Interlink Season 2 begins with week 5000: its own season with Split 1, not Season 1's third split", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const a = await namedToken(env, SESSIONS.dev);
+  const bosses = [{ id: "80000098", name: "Alpha Scorchhowl" }, { id: "80000112", name: "Alpha Glameep" }, { id: "80000096", name: "Alpha Minespine" }];
+  const start = 1796868000;                                            // 10 Dec 2026, the game's Season 2 update
+  await call(env, "/api/leaderboard/interlink/cycles", { token: a, method: "POST", body: { cycles: [
+    { id: "4005", season: 4, start: start - 8 * 86400, end: start - 3 * 86400, bosses },
+    { id: "5000", season: 5, start, end: start + 4 * 86400, bosses },
+  ] } });
+  const week = await (await call(env, "/api/leaderboard/interlink?cycle=5000")).json();
+  assert.equal(week.cycle.season, 2);                                   // uploaded as season 5, filed under Season 2
+  const season2 = week.seasons.find((s) => s.season === 2);
+  assert.equal(season2.label, "Season 2");
+  assert.deepEqual(season2.splits.map((s) => [s.id, s.label]), [[5, "Split 1"]]);
+  const season1 = week.seasons.find((s) => s.season === 1);
+  assert.ok(!season1.splits.some((s) => s.id === 5));                  // no "Season 1 · Split 3"
+  assert.equal((await (await call(env, "/api/leaderboard/interlink?cycle=4005")).json()).cycle.season, 1);
+});
+
 // ---------------------------------------------------------------- Battle History
 const historyOf = async (env, path, session) => (await call(env, path, { session })).json();
 const sendRun = (env, token, body, screens = []) => {

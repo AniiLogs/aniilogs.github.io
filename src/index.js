@@ -6724,6 +6724,7 @@ function withProfiles(players, profiles, lineup = null) {
 //   week's id). The season number the weeks upload carries isn't consistent (week 1002 said season 1, 3000-3002
 //   season 3, 3003-3005 and 4000+ season 1), so the site doesn't use it. Season 1 began with week 3000: Split 1 is
 //   3000-3005, Split 2 started at the 4000 reset. Earlier weeks (test and launch weeks) are "Before Season 1".
+//   Season 2 began with week 5000 (10 Dec 2026, the game's Season 2 update, build 4157649).
 const INTERLINK_RULES = Object.freeze({
   slots: Object.freeze(["Left", "Center", "Right"]),
   slotsConfirmed: true,
@@ -6738,6 +6739,7 @@ const INTERLINK_RULES = Object.freeze({
   seasons: Object.freeze([
     Object.freeze({ season: 0, fromCycle: 0, label: "Before Season 1" }),
     Object.freeze({ season: 1, fromCycle: 3000, label: "Season 1" }),
+    Object.freeze({ season: 2, fromCycle: 5000, label: "Season 2" }),
   ]),
 });
 
