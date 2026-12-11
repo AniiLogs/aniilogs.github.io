@@ -40,12 +40,12 @@
     "sha256": "1c6ee2469992e70bfdd60e42093f1eadc012386964ca54ef33e472a8c6175fae"
   },
   "explorer/app-config.js": {
-    "tag": "20261210-build4157649-r102",
-    "sha256": "603a37a21c3b7a67afd2dd6f0d3648c44bb93ed973bcec13e57b57f72a965644"
+    "tag": "20261210-build4157649-r103",
+    "sha256": "a10e5c0b8ae58865f80075c3c5fb4085e8c503699b4666d5841061e1091e6080"
   },
   "explorer/app.js": {
-    "tag": "0.20.72-season2-map",
-    "sha256": "771e3ebf10fb8e7849dca8ec723ff40f299b9610b6fca4a12b520d2becbe90c2"
+    "tag": "0.20.73-vein-weeks",
+    "sha256": "3061c31a32304ada5ef60dde9ca80cbbdb406c6c9e3a0fe8bdba447bfd295dd1"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
