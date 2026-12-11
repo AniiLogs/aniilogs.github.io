@@ -431,6 +431,7 @@
  "explorer.reward_reward": "獎勵：{reward}",
  "explorer.unlock_by_obtaining_value": "取得{value}後解鎖",
  "explorer.ep_cost_consume": "能耗 {consume}",
+ "explorer.ultimate_cost": "消耗終結值",
  "explorer.known_locations": "已知地點",
  "explorer.no_overworld_location_is_currently_confirmed": "目前沒有已確認的此型態野外地點。",
  "explorer.areanames": "· {areaNames} 個棲息地",

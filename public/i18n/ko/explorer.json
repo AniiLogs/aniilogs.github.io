@@ -431,6 +431,7 @@
  "explorer.reward_reward": "보상: {reward}",
  "explorer.unlock_by_obtaining_value": "{value} 획득 시 해금",
  "explorer.ep_cost_consume": "에너지 소모 {consume}",
+ "explorer.ultimate_cost": "SP 소모",
  "explorer.known_locations": "알려진 위치",
  "explorer.no_overworld_location_is_currently_confirmed": "이 형태의 필드 위치는 아직 확인되지 않았습니다.",
  "explorer.areanames": "· 서식 지역 {areaNames}개",

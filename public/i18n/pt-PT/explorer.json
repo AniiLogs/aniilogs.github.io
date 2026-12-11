@@ -431,6 +431,7 @@
  "explorer.reward_reward": "Recompensa: {reward}",
  "explorer.unlock_by_obtaining_value": "Desbloqueia ao obter {value}",
  "explorer.ep_cost_consume": "Custo de PE {consume}",
+ "explorer.ultimate_cost": "Custo supremo",
  "explorer.known_locations": "Locais conhecidos",
  "explorer.no_overworld_location_is_currently_confirmed": "Ainda não há nenhum local no mundo aberto confirmado para esta forma.",
  "explorer.areanames": "· {areaNames, plural, one {# habitat} other {# habitats}}",

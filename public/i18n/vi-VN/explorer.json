@@ -431,6 +431,7 @@
  "explorer.reward_reward": "Phần thưởng: {reward}",
  "explorer.unlock_by_obtaining_value": "Mở khóa khi có được {value}",
  "explorer.ep_cost_consume": "EP Tiêu Hao {consume}",
+ "explorer.ultimate_cost": "Tiêu Hao Tuyệt Kỹ",
  "explorer.known_locations": "Vị trí đã biết",
  "explorer.no_overworld_location_is_currently_confirmed": "Hiện chưa xác nhận vị trí nào ngoài thế giới mở cho hình thái này.",
  "explorer.areanames": "· {areaNames} khu vực sinh sống",

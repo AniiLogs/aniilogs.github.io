@@ -4901,6 +4901,7 @@ function catalogAbilitySearchTerms(abilities) {
       catalogElementLabel(combat.element),
       combat.might,
       combat.ep_cost,
+      combat.sp_cost,
       combat.break_power,
       combat.cooldown,
     ];
@@ -6677,6 +6678,8 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         facts.className = "catalog-ability-facts";
         appendCatalogAbilityFact(facts, "Might", combat.might);
         appendCatalogAbilityFact(facts, "EP Cost", combat.ep_cost);
+        // Ultimates cost Ultimate energy: the game's skill panel shows spCost as "Ultimate Cost" (UISkillUtils)
+        appendCatalogAbilityFact(facts, "Ultimate Cost", combat.sp_cost);
         appendCatalogAbilityFact(facts, "BREAK", Number(combat.break_power) * 100, "%");
         appendCatalogAbilityFact(facts, "Cooldown", combat.cooldown, "s", "cooldown");
         if (facts.childElementCount) copy.append(facts);
@@ -6715,6 +6718,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           const factChanges = [
             ["Might", "might", ""],
             ["EP Cost", "ep_cost", ""],
+            ["Ultimate Cost", "sp_cost", ""],
             ["BREAK", "break_power", "%"],
             ["Cooldown", "cooldown", "s"],
           ].filter(([, key]) => Number.isFinite(Number(baseCombat[key]))
@@ -8305,7 +8309,7 @@ function renderAfpSkills(entry) {
     copy.append(heading, tags);
     const numbers = document.createElement("span");
     numbers.className = "afp-skill-numbers";
-    [["Might", combat.might, ""], ["EP", combat.ep_cost, ""], ["BREAK", Number.isFinite(Number(combat.break_power)) ? Number(combat.break_power) * 100 : null, "%"], ["CD", combat.cooldown, "s"]]
+    [["Might", combat.might, ""], Number.isFinite(Number(combat.sp_cost)) && combat.sp_cost !== null ? ["Ultimate Cost", combat.sp_cost, ""] : ["EP", combat.ep_cost, ""], ["BREAK", Number.isFinite(Number(combat.break_power)) ? Number(combat.break_power) * 100 : null, "%"], ["CD", combat.cooldown, "s"]]
       .forEach(([label, value, suffix]) => {
         const cell = document.createElement("span");
         const number = document.createElement("b");
@@ -9066,24 +9070,30 @@ function openItemlogReference(itemId) {
 }
 
 function renderItemlogReference(item, className = "catalog-item-reference") {
-  const amount = Math.max(1, Number(item?.amount) || 1);
+  // The amount shows only when the data has one: a pack row the game stores with amount 0, or none, shows the name alone.
+  const amount = Number(item?.amount);
   const linkedEntry = itemlogEntryForItemId(item?.item_id);
-  const amountLabel = document.createElement("span");
-  amountLabel.className = "catalog-item-reference-amount";
-  amountLabel.textContent = `${amount.toLocaleString(window.AniipediaI18n?.intlLocale)}x`;
+  const labels = [];
+  if (amount > 0) {
+    const amountLabel = document.createElement("span");
+    amountLabel.className = "catalog-item-reference-amount";
+    amountLabel.textContent = `${amount.toLocaleString(window.AniipediaI18n?.intlLocale)}x`;
+    labels.push(amountLabel);
+  }
   const nameLabel = document.createElement("span");
   nameLabel.className = "catalog-item-reference-name";
   nameLabel.textContent = item?.name || "Unknown item";
+  labels.push(nameLabel);
   if (!linkedEntry) {
     const text = document.createElement("span");
     text.className = className;
-    text.append(amountLabel, nameLabel);
+    text.append(...labels);
     return text;
   }
   const button = document.createElement("button");
   button.type = "button";
   button.className = `${className} is-linked`;
-  button.append(amountLabel, nameLabel);
+  button.append(...labels);
   button.title = `Open ${linkedEntry.name} in the Item-log`;
   button.addEventListener("click", () => openItemlogReference(item.item_id));
   return button;
