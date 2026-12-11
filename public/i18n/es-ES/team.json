@@ -66,6 +66,7 @@
  "team.normal_case_without_that_special_state": "Caso normal (sin ese estado especial).",
  "team.at_this_build_s_value_stat": "Con {stat} de {value} de esta configuración: {shown}{value2}.",
  "team.unnamed_effect": "Efecto sin nombre",
+ "team.or_instead": "o, en su lugar:",
  "team.stacks_stacks": "{stacks} acumulaciones",
  "team.up_to_max_layer_stacks": "Hasta {max_layer} acumulaciones",
  "team.value_at_this_build_s_value2": "{value} con {stat} de {value2} de esta configuración",

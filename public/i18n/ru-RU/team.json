@@ -66,6 +66,7 @@
  "team.normal_case_without_that_special_state": "Обычный случай (без этого особого состояния).",
  "team.at_this_build_s_value_stat": "При {value} {stat} этой сборки: {shown}{value2}.",
  "team.unnamed_effect": "Безымянный эффект",
+ "team.or_instead": "или вместо этого:",
  "team.stacks_stacks": "Стаков: {stacks}",
  "team.up_to_max_layer_stacks": "До {max_layer} стаков",
  "team.value_at_this_build_s_value2": "{value} при {value2} {stat} этой сборки",

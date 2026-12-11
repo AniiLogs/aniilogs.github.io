@@ -66,6 +66,7 @@
  "team.normal_case_without_that_special_state": "一般情况（没有该特殊状态时）。",
  "team.at_this_build_s_value_stat": "按此配置的 {value} {stat}：{shown}{value2}。",
  "team.unnamed_effect": "未命名效果",
+ "team.or_instead": "或者改为：",
  "team.stacks_stacks": "{stacks} 层",
  "team.up_to_max_layer_stacks": "最多 {max_layer} 层",
  "team.value_at_this_build_s_value2": "按此配置的{value2} {stat}为 {value}",

@@ -66,6 +66,7 @@
  "team.normal_case_without_that_special_state": "Normal case (without that special state).",
  "team.at_this_build_s_value_stat": "At this build's {value} {stat}: {shown}{value2}.",
  "team.unnamed_effect": "Unnamed effect",
+ "team.or_instead": "or, instead:",
  "team.stacks_stacks": "{stacks} stacks",
  "team.up_to_max_layer_stacks": "Up to {max_layer} stacks",
  "team.value_at_this_build_s_value2": "{value} at this build's {value2} {stat}",

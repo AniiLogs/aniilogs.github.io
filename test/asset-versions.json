@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.21-minespine",
-    "sha256": "003997203935f54eff4673887c9b9ee4887cebc7ea6e52eef7550c943461a7e0"
+    "tag": "0.7.22-instead-of",
+    "sha256": "435381494f07a684893fa3d3661916c4e08a30145d824418c2f118397c642ae0"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.5-season2",
@@ -92,12 +92,12 @@
     "sha256": "fdb168a54e70988f42f6c658c8b84c203bbf854aa5cf50d0b3c035b2c42fcfbe"
   },
   "explorer/styles.css": {
-    "tag": "0.21.49-aniilog-panels",
-    "sha256": "5acb3f9accb4d1bc2c53cc1ebc54a6e7fc588dfe87095e416976f06a1e546f56"
+    "tag": "0.21.50-instead-of",
+    "sha256": "4252525f4804494525abb14d56be473cf7c1b088abd64c9f1690f3b840f4f4e7"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.18-hits-per-cast",
-    "sha256": "69ec8945dc92a75282b42325a4d250cf6906118a4cd2ca5c597d0c611203ab4b"
+    "tag": "0.9.19-instead-of",
+    "sha256": "6838450590721f4445c928a4685f5cf201801192f14d4d39df28f14d83f0cf36"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.1-build4047363",

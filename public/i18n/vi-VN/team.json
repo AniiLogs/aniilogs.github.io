@@ -66,6 +66,7 @@
  "team.normal_case_without_that_special_state": "Trường hợp thường (không có trạng thái đặc biệt đó).",
  "team.at_this_build_s_value_stat": "Với {stat} {value} của lối xây dựng này: {shown}{value2}.",
  "team.unnamed_effect": "Hiệu ứng không tên",
+ "team.or_instead": "hoặc thay vào đó:",
  "team.stacks_stacks": "{stacks} tầng",
  "team.up_to_max_layer_stacks": "Tối đa {max_layer} tầng",
  "team.value_at_this_build_s_value2": "{value} với {stat} {value2} của lối xây dựng này",

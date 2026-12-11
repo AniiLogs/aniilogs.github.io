@@ -66,6 +66,7 @@
  "team.normal_case_without_that_special_state": "Kasus normal (tanpa status khusus itu).",
  "team.at_this_build_s_value_stat": "Pada {stat} {value} build ini: {shown}{value2}.",
  "team.unnamed_effect": "Efek tanpa nama",
+ "team.or_instead": "atau, sebagai gantinya:",
  "team.stacks_stacks": "{stacks} tumpukan",
  "team.up_to_max_layer_stacks": "Hingga {max_layer} tumpukan",
  "team.value_at_this_build_s_value2": "{value} pada {stat} {value2} build ini",

@@ -66,6 +66,7 @@
  "team.normal_case_without_that_special_state": "通常時（その特殊な状態なし）。",
  "team.at_this_build_s_value_stat": "このビルドの{value} {stat}では：{shown}{value2}。",
  "team.unnamed_effect": "名前のない効果",
+ "team.or_instead": "または代わりに：",
  "team.stacks_stacks": "{stacks}スタック",
  "team.up_to_max_layer_stacks": "最大{max_layer}スタック",
  "team.value_at_this_build_s_value2": "このビルドの{value2} {stat}で{value}",
