@@ -58,14 +58,29 @@ test("in the aLogs app the site hides its theme picker and sign-in, and offers O
   assert.match(themeShell, /link\.target = "_blank";/u);
 });
 
+test("View Model outfits: Irisalis and Tempestra pick their look per slot; Tempestra's slots carry the game's names", async () => {
+  const source = await readFile(new URL("../public/explorer/view-model-outfits.js", import.meta.url), "utf8");
+  const window = {};
+  new Function("window", source)(window);
+  const forms = window.ANIILOGS_VIEW_MODEL_OUTFITS.forms;
+  assert.deepEqual(Object.keys(forms).sort(), ["1021300", "1064400"]);
+  const tempestra = forms["1064400"];
+  assert.deepEqual(["colour", "wings", "headwear", "body"].map((slot) => tempestra[slot].length), [17, 6, 6, 6]);
+  assert.deepEqual(["colour", "wings", "headwear", "body"].map((slot) => tempestra[slot][0][0]), [1101, 1201, 1301, 1401]);
+  assert.deepEqual(tempestra.labels, { colour: "Colour", wings: "Shell", headwear: "Equipment", body: "Body" });
+  assert.equal(tempestra.sparkling, "Tidal Melody");
+  assert.match(explorer, /const labelText = modelOutfits\.labels\?\.\[slot\] \|\| fallback;/u);
+});
+
 test("View Model: every released form has its Sparkling looks; Umbral is its own form; the top bar leads back", async () => {
   const source = await readFile(new URL("../public/explorer/view-model-catalog.js", import.meta.url), "utf8");
   const window = {};
   new Function("window", source)(window);
   const forms = window.ANIILOGS_VIEW_MODEL_CATALOG.forms;
   const sizes = Object.values(forms).map((list) => list.length);
-  assert.equal(sizes.reduce((a, b) => a + b, 0), 6777);
+  assert.equal(sizes.reduce((a, b) => a + b, 0), 6778);
   assert.deepEqual(forms["1021300"], [["common", "Default"]]);
+  assert.deepEqual(forms["1064400"], [["common", "Default"]]);
   assert.equal(forms["6999301"].length, 14);
   assert.equal(sizes.filter((n) => n === 28).length, 224);
   const umbral = forms["1001100"];

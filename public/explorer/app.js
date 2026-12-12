@@ -10860,7 +10860,9 @@ function renderCatalogPreview(options = {}) {
             if (value !== "custom" && set) pick(Object.fromEntries(VIEW_MODEL_OUTFIT_SLOTS.map((slot, i) => [slot, set[1][i]])));
           },
         }), "outfit-set");
-        for (const [slot, labelText] of [["colour", "Colour"], ["wings", "Wings"], ["headwear", "Headwear"], ["body", "Body"]]) {
+        // A form may name its slots as the game does (Tempestra: Shell, Equipment).
+        for (const [slot, fallback] of [["colour", "Colour"], ["wings", "Wings"], ["headwear", "Headwear"], ["body", "Body"]]) {
+          const labelText = modelOutfits.labels?.[slot] || fallback;
           addModelMenu(labelText, createArtworkSelect({
             label: `Choose the 3D model's ${labelText.toLowerCase()}`,
             value: String(outfit[slot]),
