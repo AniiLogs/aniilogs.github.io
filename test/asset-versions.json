@@ -44,8 +44,8 @@
     "sha256": "8b8a3143cb1dd1107580138d90402fa04c0b73b553e80ef9a5b17e60c231c5a3"
   },
   "explorer/app.js": {
-    "tag": "0.20.76-bloom-search",
-    "sha256": "3309ec54731177c3e86e2273b1a30cb4177dadb18081573432da5179f6e94d9d"
+    "tag": "0.20.77-tempestra-outfits",
+    "sha256": "7c459f62c8be7da169a6cc6179e0c17a8e457dc7b4d6d5f9b9f620309fa78370"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -104,12 +104,12 @@
     "sha256": "e23ab948bb9b12198bbfc0dd625bcbda85e11c9c6c310d2ff5a0c0e080a80f58"
   },
   "explorer/view-model-catalog.js": {
-    "tag": "0.3.0-build4047363",
-    "sha256": "f963cdd0c5ab64fb3882a09501fc75c95e0ce961886863b664516b86c102f6e5"
+    "tag": "0.3.1-tempestra",
+    "sha256": "75665323eab230cb93621eff0e89d9ef51023be90b25435224d4776d2ded00fa"
   },
   "explorer/view-model-outfits.js": {
-    "tag": "0.1.0-build4047363",
-    "sha256": "b20e8d828b09ab1ec41efecb54687caed3f215ac00576d6374d2e45e176c2fbd"
+    "tag": "0.2.0-tempestra",
+    "sha256": "b0fabf3901d24cde4c170f3b36e80aa0a8aa7c83e6bb3783949ec8f030e9b660"
   },
   "guides/formula-cards.js": {
     "tag": "0.4.1-public-languages",
