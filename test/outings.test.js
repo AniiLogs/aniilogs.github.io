@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
 import worker from "../src/index.js";
-import { checkRecord, contentHash, identify, maskedNcc, prepareReference, REFERENCE_KEY } from "../src/outings.js";
+import { checkRecord, contentHash, identify, maskedNcc, prepareReference, REFERENCE_KEY, SAME_TRIP_SECONDS, shapeOf } from "../src/outings.js";
 
 const API = "https://api.aniilogs.example";
 const N = 16 * 16;
@@ -182,4 +182,27 @@ test("without a reference the outing is kept unnamed; only staff may list, see p
 test("the same screen hashes the same whatever the text's spacing", async () => {
   const spaced = { ...RECORD, place: "RV Park:  Test Meadow" };
   assert.equal(await contentHash(spaced), await contentHash(RECORD));
+});
+
+test("the same trip read a little differently (a count, a fingerprint, the trip's time) is kept once within minutes", async () => {
+  const { env, sqlite } = setup();
+  const first = await (await send(env)).json();
+  const misread = structuredClone(RECORD);
+  misread.rows[0].cards[0].count = null;
+  misread.rows[0].cards[0].art = misread.rows[0].cards[0].art.replace(/^../u, "00");
+  misread.trip = `${String(RECORD.trip).split(":")[0]}: 2Oh Om`;
+  assert.equal(shapeOf(misread), shapeOf(RECORD));
+  assert.notEqual(await contentHash(misread), await contentHash(RECORD));
+  const again = await (await send(env, misread)).json();
+  assert.deepEqual([again.duplicate, again.id], [true, first.id]);
+  // from another network it is someone else's trip
+  assert.notEqual((await (await send(env, misread, { ip: "198.51.100.4" })).json()).duplicate, true);
+  // another card colour is another trip
+  const other = structuredClone(RECORD);
+  other.rows[0].cards[0].colour = "orange";
+  assert.notEqual((await (await send(env, other)).json()).duplicate, true);
+  // later than SAME_TRIP_SECONDS, the same shape (but not the same screen) counts again
+  sqlite.prepare("UPDATE outing_records SET created_at = created_at - ?").run(SAME_TRIP_SECONDS + 1);
+  assert.notEqual((await (await send(env, misread)).json()).duplicate, true);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM outing_records").get().n, 4);
 });
