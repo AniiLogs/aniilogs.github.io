@@ -771,7 +771,7 @@ export function administratorAccountAllowed(discordId, env) {
 // Developer and above get the same Developer Mode access; a tester gets none of it. Managing roles is checked by
 // permission name: whoever grants developers grants testers too.
 const ROLE_PERMISSIONS = Object.freeze({
-  owner: Object.freeze(["roles.grant.developer", "roles.grant.administrator", "logs.read", "logs.clear", "beta.manage", "accounts.transfer", "runs.delete", "menu.trust"]),
+  owner: Object.freeze(["roles.grant.developer", "roles.grant.administrator", "logs.read", "logs.clear", "beta.manage", "accounts.transfer", "runs.delete", "menu.trust", "runs.pentest"]),
   administrator: Object.freeze(["roles.grant.developer", "logs.read", "accounts.transfer"]),
   developer: Object.freeze([]),
   tester: Object.freeze([]),
@@ -4976,6 +4976,9 @@ async function submitLeaderboardRecord(request, env) {
     record.playersJson, record.buffsJson, record.extraJson, evidenceKey, record.clientVersion,
     played.playedAt, now, now, record.server, battleKey, record.difficulty, record.defeats, record.trial, played.sentPlayedAt,
   ).run();
+  // a new run from a pen tester: hidden for good, before the checks below (a re-send keeps it: moderation_json)
+  const penTestHidden = existing ? false : await hidePenTest(env, submissionId, account.discordId, now)
+    .catch((error) => { console.error("Hiding a pen-test run failed", error); return false; });
   // a new run whose Party screen shows another party: hidden (a re-send keeps what staff decided)
   const otherPartyHidden = existing ? false : await hideOtherParty(env, submissionId, account.discordId, record)
     .catch((error) => { console.error("Party check failed", error); return false; });
@@ -5018,7 +5021,7 @@ async function submitLeaderboardRecord(request, env) {
   else await pruning;
   // a run held back or hidden has no standing to tell; a failure here never fails the send (the record is stored)
   let standing = null;
-  if (!otherPartyHidden && !checkHeld && !moderatorHidden && (existing?.status ?? "visible") === "visible") {
+  if (!penTestHidden && !otherPartyHidden && !checkHeld && !moderatorHidden && (existing?.status ?? "visible") === "visible") {
     try {
       standing = await submissionStanding(env, account.discordId, submissionId, record, weeks);
     } catch (error) {
@@ -5355,7 +5358,9 @@ export function simRunHeld(flags) {
 // with the same flags as before changes nothing (whatever staff decided since stands), and a rejected run stays
 // rejected. One whose flags changed is judged again: held, listed, or cleared (and shown again if only a check hid it).
 const HELD_BY_CHECK = "UPDATE leaderboard_submissions SET status = 'hidden', extra_json = json_set(COALESCE(extra_json, '{}'), '$.autoHidden', 'check') WHERE submission_id = ?";
-const FREED_BY_CHECK = "UPDATE leaderboard_submissions SET status = 'visible', extra_json = json_remove(COALESCE(extra_json, '{}'), '$.autoHidden') WHERE submission_id = ?";
+// (a pen-test run stays hidden whatever the checks find)
+const FREED_BY_CHECK = `UPDATE leaderboard_submissions SET status = 'visible', extra_json = json_remove(COALESCE(extra_json, '{}'), '$.autoHidden')
+  WHERE submission_id = ? AND COALESCE(json_extract(moderation_json, '$.reason'), '') <> 'pentest'`;
 async function checkSimRun(env, submissionId) {
   const row = await env.DB.prepare(
     `SELECT kind, status, cleared, clear_time_s AS clearTimeS, difficulty, extra_json AS extraJson, verify_state AS verifyState,
@@ -5660,7 +5665,8 @@ async function listRunChecks(request, env) {
     `SELECT submission_id AS submissionId, kind, cycle, boss_id AS bossId, boss_name AS bossName, score, stars, clear_time_s AS clearTimeS,
        trial, difficulty, status, players_json AS playersJson, verify_state AS state, verify_json AS verifyJson, verify_at AS checkedAt, created_at AS sentAt,
        ${RUN_PLAYER_NAME} AS player
-     FROM leaderboard_submissions s WHERE verify_state = ? ORDER BY verify_at DESC LIMIT 100`,
+     FROM leaderboard_submissions s WHERE verify_state = ?${can(account, "runs.pentest") ? "" : ` AND ${NOT_PENTEST("s.moderation_json")}`}
+     ORDER BY verify_at DESC LIMIT 100`,
   ).bind(state).all();
   const list = await interlinkCycles(env);
   return json({
@@ -5688,14 +5694,16 @@ const STAFF_LISTED = `((s.verify_state = 'mismatch' AND json_extract(s.verify_js
 async function staffRunChecks(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!can(account, "logs.read")) return json({ error: "Access denied." }, 403);
-  const counted = await env.DB.prepare(`SELECT COUNT(*) AS n FROM leaderboard_submissions s WHERE ${STAFF_LISTED}`).first();
+  // pen-test runs: listed for the owner only
+  const listed = can(account, "runs.pentest") ? STAFF_LISTED : `${STAFF_LISTED} AND ${NOT_PENTEST("s.moderation_json")}`;
+  const counted = await env.DB.prepare(`SELECT COUNT(*) AS n FROM leaderboard_submissions s WHERE ${listed}`).first();
   const count = Number(counted?.n || 0);
   if (new URL(request.url).searchParams.get("count") === "1") return json({ count });
   const { results } = await env.DB.prepare(
     `SELECT submission_id AS submissionId, kind, mode, cycle, boss_id AS bossId, boss_name AS bossName, score, stars, clear_time_s AS clearTimeS, cleared,
        trial, difficulty, defeats, team_dps AS teamDps, rank_name AS rankName, status, client_version AS version,
        players_json AS playersJson, verify_state AS state, verify_json AS verifyJson, created_at AS sentAt, ${RUN_PLAYER_NAME} AS player
-     FROM leaderboard_submissions s WHERE ${STAFF_LISTED} ORDER BY created_at DESC LIMIT 100`,
+     FROM leaderboard_submissions s WHERE ${listed} ORDER BY created_at DESC LIMIT 100`,
   ).all();
   const list = await interlinkCycles(env);
   return json({
@@ -8575,7 +8583,10 @@ async function leaderboardEntries(request, env) {
   if (!leaderboardAllowed(account, env)) return gatedResponse(account);
   const params = new URL(request.url).searchParams;
   const moderator = Boolean(account?.developerModeAvailable);
-  const { where, binds, kind } = leaderboardFilters(params, { includeHidden: moderator && params.get("hidden") === "1" });
+  const includeHidden = moderator && params.get("hidden") === "1";
+  const { where, binds, kind } = leaderboardFilters(params, { includeHidden });
+  // pen-test runs: on the owner's "Show hidden" only
+  if (includeHidden && !can(account, "runs.pentest")) where.push(NOT_PENTEST("s.moderation_json"));
   if (params.get("mine") === "1" && account) {
     where.push("s.who = ?");
     binds.push(account.discordId);
@@ -8732,7 +8743,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
       check: runCheckBadge(row.verify_state),
       status: row.status,
       // why staff hid it: for staff only
-      ...(account?.developerModeAvailable && row.status === "hidden" && hiddenReason(row.moderation_json) ? { hiddenReason: hiddenReason(row.moderation_json) } : {}),
+      ...(account?.developerModeAvailable && row.status === "hidden" && hiddenReason(row.moderation_json, account) ? { hiddenReason: hiddenReason(row.moderation_json, account) } : {}),
       playedAt: row.played_at,
       submittedAt: row.created_at,
     })),
@@ -8827,19 +8838,24 @@ async function moderateSubmission(request, env, submissionId) {
   if (body.status !== "visible" && body.status !== "hidden") return json({ error: "status must be visible or hidden." }, 400);
   const reason = body.reason === undefined ? "invalid" : body.reason;
   if (body.status === "hidden" && !HIDE_REASONS.has(reason)) return json({ error: "reason must be cheated or invalid." }, 400);
+  // a pen-test run is the owner's alone to show (nobody else sees it)
+  const target = await env.DB.prepare("SELECT moderation_json AS moderation FROM leaderboard_submissions WHERE submission_id = ?").bind(submissionId).first();
+  if (!target || (isPenTest(target.moderation) && !can(account, "runs.pentest"))) return json({ error: "Submission not found." }, 404);
   const ids = await runCopyIds(env, submissionId);
   if (!ids.length) return json({ error: "Submission not found." }, 404);
   const now = Math.floor(Date.now() / 1000);
   const marks = ids.map(() => "?").join(", ");
+  // a pen tester's copy of the run keeps its own reason when staff act on a teammate's copy
   if (body.status === "hidden") {
     const moderation = JSON.stringify({ reason, at: now, by: account.discordId });
-    await env.DB.prepare(`UPDATE leaderboard_submissions SET status = 'hidden', moderation_json = ?, updated_at = ? WHERE submission_id IN (${marks})`)
-      .bind(moderation, now, ...ids).run();
+    await env.DB.prepare(`UPDATE leaderboard_submissions SET status = 'hidden', moderation_json = ?, updated_at = ?
+      WHERE submission_id IN (${marks}) AND (submission_id = ? OR ${NOT_PENTEST("moderation_json")})`)
+      .bind(moderation, now, ...ids, submissionId).run();
   } else {
     // the asked run is shown whatever hid it (as before); its copies only when staff hid them
     await env.DB.prepare(
       `UPDATE leaderboard_submissions SET status = 'visible', moderation_json = NULL, updated_at = ?
-       WHERE submission_id IN (${marks}) AND (submission_id = ? OR moderation_json IS NOT NULL)`,
+       WHERE submission_id IN (${marks}) AND (submission_id = ? OR (moderation_json IS NOT NULL AND ${NOT_PENTEST("moderation_json")}))`,
     ).bind(now, ...ids, submissionId).run();
   }
   return json({ ok: true, submissionId, status: body.status, ...(body.status === "hidden" ? { reason } : {}), copies: ids.length });
@@ -8851,17 +8867,60 @@ async function inheritModeration(env, submissionId) {
   const marks = ids.map(() => "?").join(", ");
   const hidden = await env.DB.prepare(
     `SELECT moderation_json AS moderation FROM leaderboard_submissions
-     WHERE submission_id IN (${marks}) AND submission_id <> ? AND status = 'hidden' AND moderation_json IS NOT NULL LIMIT 1`,
+     WHERE submission_id IN (${marks}) AND submission_id <> ? AND status = 'hidden' AND moderation_json IS NOT NULL
+       AND ${NOT_PENTEST("moderation_json")} LIMIT 1`,
   ).bind(...ids, submissionId).first();
   if (!hidden) return false;
   await env.DB.prepare("UPDATE leaderboard_submissions SET status = 'hidden', moderation_json = ? WHERE submission_id = ? AND moderation_json IS NULL")
     .bind(hidden.moderation, submissionId).run();
   return true;
 }
-// The reason staff gave, for staff (a run's sender sees only that a moderator hid it).
-function hiddenReason(moderationJson) {
+// The reason staff gave, for staff (a run's sender sees only that a moderator hid it); "pen test" for the owner alone.
+function hiddenReason(moderationJson, account = null) {
   const reason = parseJsonColumn(moderationJson)?.reason;
+  if (reason === PENTEST) return can(account, "runs.pentest") ? "pen test" : null;
   return HIDE_REASONS.has(reason) ? reason : null;
+}
+
+// Pen-test runs (pen_testers, migration 0045; the owner, 13 Dec): someone the owner marks on their profile sends
+// spoofed or suspicious runs on purpose. Each run they send from then on is hidden as it arrives, with the reason
+// "pentest" in moderation_json (which a re-send never touches), so it is on no board, ladder, points total or notice.
+// Only their own copy: a teammate's copy of the run stays the teammate's. Only the owner (runs.pentest) sees these runs:
+// the boards' "Show hidden", the staff lists and the proof viewer leave them out for everyone else. Runs sent before the
+// mark, or after it is taken off, are untouched.
+const PENTEST = "pentest";
+function NOT_PENTEST(column) {
+  return `COALESCE(json_extract(${column}, '$.reason'), '') <> '${PENTEST}'`;
+}
+function isPenTest(moderationJson) {
+  return parseJsonColumn(moderationJson)?.reason === PENTEST;
+}
+async function hidePenTest(env, submissionId, discordId, now) {
+  const tester = await env.DB.prepare("SELECT 1 AS yes FROM pen_testers WHERE discord_id = ?").bind(discordId).first();
+  if (!tester) return false;
+  await env.DB.prepare("UPDATE leaderboard_submissions SET status = 'hidden', moderation_json = ? WHERE submission_id = ?")
+    .bind(JSON.stringify({ reason: PENTEST, at: now }), submissionId).run();
+  return true;
+}
+// GET /api/admin/pen-tester/<profile id> answers { penTester }, PUT marks the profile's account, DELETE takes the mark
+// off (the owner only, from the player's profile).
+async function penTesterMark(request, env, publicId) {
+  if (request.method !== "GET" && !browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
+  const account = await currentAccount(request, env);
+  if (!can(account, "runs.pentest")) return json({ error: "Only the owner marks pen testers." }, 403);
+  const resolved = await resolveProfileId(env, publicId);
+  const profile = resolved?.publicId
+    ? await env.DB.prepare("SELECT discord_id AS discordId FROM profiles WHERE public_id = ?").bind(resolved.publicId).first() : null;
+  if (!profile) return json({ error: "Profile not found." }, 404);
+  if (request.method === "PUT") {
+    await env.DB.prepare("INSERT OR IGNORE INTO pen_testers (discord_id, added_at) VALUES (?, ?)").bind(profile.discordId, Math.floor(Date.now() / 1000)).run();
+  } else if (request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM pen_testers WHERE discord_id = ?").bind(profile.discordId).run();
+  }
+  const row = await env.DB.prepare("SELECT added_at AS since FROM pen_testers WHERE discord_id = ?").bind(profile.discordId).first();
+  const answer = json({ penTester: Boolean(row), ...(row ? { since: Number(row.since) } : {}) });
+  answer.headers.set("cache-control", "private, no-store");
+  return answer;
 }
 
 // Whose menu scores count (menu_trusted, MENU_COUNTS): the owner alone picks them, from a player's profile (the owner,
@@ -8993,7 +9052,9 @@ async function submissionEvidence(request, env, submissionId) {
   if (!visible) {
     const account = await viewerAccount();
     if (!account) return json({ error: "Authentication required." }, 401);
-    if (row.discordId !== account.discordId && !account.developerModeAvailable) {
+    // a pen-test run: its sender and the owner only
+    const staffMay = account.developerModeAvailable && (!isPenTest(row.moderationJson) || can(account, "runs.pentest"));
+    if (row.discordId !== account.discordId && !staffMay) {
       return json({ error: "This entry is hidden: its proof is visible to its submitter and developers only." }, 403);
     }
   }
@@ -9067,8 +9128,9 @@ async function submissionEvidence(request, env, submissionId) {
     const route = staff && row.kind === "sim_run" ? simRoute(extra.stages, SIM_BOSS_NAMES) : null;
     const simLogList = [...simLogs.values()].sort((a, b) => a.n - b.n);
     // a hidden run (only its sender and staff get this far): said so, and to staff why (the viewer's Unhide)
-    const hiddenBy = visible ? null : { hidden: true, ...((await viewerAccount())?.developerModeAvailable && hiddenReason(row.moderationJson)
-      ? { hiddenReason: hiddenReason(row.moderationJson) } : {}) };
+    const viewer = visible ? null : await viewerAccount();
+    const hiddenBy = visible ? null : { hidden: true, ...(viewer?.developerModeAvailable && hiddenReason(row.moderationJson, viewer)
+      ? { hiddenReason: hiddenReason(row.moderationJson, viewer) } : {}) };
     const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(run?.id ? { runProof: run.id } : {}), ...(hiddenBy || {}),
       ...(fight ? { fight } : {}), ...(lineup?.length ? { lineup } : {}), ...(teamDps ? { teamDps } : {}), ...(buffs.length ? { buffs } : {}), ...(breaks.length ? { breaks } : {}),
       ...(times ? { fightShots: times } : {}), ...(log ? { fightLog: log } : {}), ...(simLogList.length ? { fightLogs: simLogList } : {}),
@@ -9867,6 +9929,8 @@ async function api(request, env) {
   if (url.pathname === "/api/sitemap/aniimo.xml" && request.method === "GET") return aniimoLinks.sitemap(request, env);
   const menuTrustMatch = url.pathname.match(/^\/api\/admin\/menu-trust\/([A-Za-z0-9]{8,24}|\d{1,24})$/u);
   if (menuTrustMatch && ["GET", "PUT", "DELETE"].includes(request.method)) return menuTrust(request, env, menuTrustMatch[1]);
+  const penTesterMatch = url.pathname.match(/^\/api\/admin\/pen-tester\/([A-Za-z0-9]{8,24}|\d{1,24})$/u);
+  if (penTesterMatch && ["GET", "PUT", "DELETE"].includes(request.method)) return penTesterMark(request, env, penTesterMatch[1]);
   const publicProfileMatch = url.pathname.match(/^\/api\/profiles\/([A-Za-z0-9]{8,24}|\d{1,24})$/u);
   if (publicProfileMatch && request.method === "GET") return publicProfile(request, env, publicProfileMatch[1]);
   if (url.pathname === "/api/account" && request.method === "DELETE") return deleteOwnAccount(request, env);
