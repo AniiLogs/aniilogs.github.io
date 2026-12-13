@@ -140,6 +140,7 @@ function showSignedOut(message = "") {
 function showSignedIn(account) {
   viewerPermissions = Array.isArray(account.permissions) ? account.permissions : [];
   if (PUBLIC_PROFILE_ID) void menuTrustSwitch(PUBLIC_PROFILE_ID);
+  if (PUBLIC_PROFILE_ID) void penTesterSwitch(PUBLIC_PROFILE_ID);
   for (const link of loginLinks) link.hidden = true;
   const name = account.displayName || account.globalName || account.username;
   accountMenu.hidden = false;
@@ -1006,6 +1007,33 @@ async function menuTrustSwitch(publicId) {
   label.title = "Only you see this. Menu scores have no proof behind them, so they count only for players you pick.";
   label.append(box, " Count this player's menu scores");
   profileOverview.querySelector("[data-overview-bio]").after(label);
+}
+
+// The owner's other switch on a profile (the owner, 13 Dec): a pen tester's runs from now on count nowhere, and only
+// the owner sees them (the boards' Show hidden). Turning it off counts the runs sent after that again; nobody else sees it.
+let penTesterFor = null;
+async function penTesterSwitch(publicId) {
+  if (!viewerPermissions.includes("runs.pentest") || penTesterFor === publicId) return;
+  penTesterFor = publicId;
+  const response = await apiFetch(`/admin/pen-tester/${encodeURIComponent(publicId)}`).catch(() => null);
+  if (!response?.ok) { penTesterFor = null; return; }
+  const { penTester } = await response.json();
+  profileOverview.querySelector(".profile-pen-tester")?.remove();
+  const box = element("input", "");
+  box.type = "checkbox";
+  box.checked = Boolean(penTester);
+  box.addEventListener("change", async () => {
+    box.disabled = true;
+    const sent = await apiFetch(`/admin/pen-tester/${encodeURIComponent(publicId)}`, { method: box.checked ? "PUT" : "DELETE" }).catch(() => null);
+    const after = sent?.ok ? (await sent.json()).penTester : !box.checked;
+    box.checked = Boolean(after);
+    box.disabled = false;
+    if (!sent?.ok) window.alert("Could not change the pen-tester mark.");
+  });
+  const label = element("label", "profile-pen-tester");
+  label.title = "Only you see this. Runs this player sends while it's on are hidden as they arrive: on no board, ladder or points total. You still see them on the boards with Show hidden. Runs sent before stay as they are.";
+  label.append(box, " Pen tester: hide their new runs from the boards");
+  (profileOverview.querySelector(".profile-menu-trust") || profileOverview.querySelector("[data-overview-bio]")).after(label);
 }
 
 async function loadProfileOverview(publicId = "") {

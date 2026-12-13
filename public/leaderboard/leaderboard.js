@@ -713,7 +713,8 @@
     const facts = [];
     if (entry.meterDps !== null && entry.meterDps !== undefined) facts.push(`Meter DPS ${number(entry.meterDps)}`);
     if (entry.meterDamage) facts.push(`meter damage ${number(entry.meterDamage)}`);
-    if (entry.status === "hidden") facts.push(entry.extra?.autoHidden === "party" ? "hidden: its Party screen shows another party"
+    if (entry.status === "hidden") facts.push(entry.hiddenReason === "pen test" ? "pen-test run: counts nowhere, only you see it"
+      : entry.extra?.autoHidden === "party" ? "hidden: its Party screen shows another party"
       : entry.extra?.autoHidden === "check" ? "hidden: held for review by the run checks"
       : entry.extra?.autoHidden === "clip" ? "not counted yet: waiting for the clip of its fight, which aLogs sends"
       : `hidden by a moderator${entry.hiddenReason ? `: ${entry.hiddenReason}` : ""}`);
