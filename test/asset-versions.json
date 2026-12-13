@@ -104,8 +104,8 @@
     "sha256": "e23ab948bb9b12198bbfc0dd625bcbda85e11c9c6c310d2ff5a0c0e080a80f58"
   },
   "explorer/view-model-catalog.js": {
-    "tag": "0.3.1-tempestra",
-    "sha256": "75665323eab230cb93621eff0e89d9ef51023be90b25435224d4776d2ded00fa"
+    "tag": "0.3.2-new-forms-1-2",
+    "sha256": "80300f3a5bbc1d9d7210872bcf5bfd5239d8d2170fe93de442b60d80e4a914e3"
   },
   "explorer/view-model-outfits.js": {
     "tag": "0.2.0-tempestra",

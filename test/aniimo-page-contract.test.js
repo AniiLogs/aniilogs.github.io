@@ -78,11 +78,14 @@ test("View Model: every released form has its Sparkling looks; Umbral is its own
   new Function("window", source)(window);
   const forms = window.ANIILOGS_VIEW_MODEL_CATALOG.forms;
   const sizes = Object.values(forms).map((list) => list.length);
-  assert.equal(sizes.reduce((a, b) => a + b, 0), 6778);
+  assert.equal(sizes.reduce((a, b) => a + b, 0), 8570);
   assert.deepEqual(forms["1021300"], [["common", "Default"]]);
   assert.deepEqual(forms["1064400"], [["common", "Default"]]);
   assert.equal(forms["6999301"].length, 14);
-  assert.equal(sizes.filter((n) => n === 28).length, 224);
+  assert.equal(sizes.filter((n) => n === 28).length, 284);
+  // game 1.2's new forms (2026-12-13): Wavwal has its Umbral looks, a Prismana form has none
+  assert.equal(forms["1046300"].length, 28);
+  assert.equal(forms["1068303"].length, 14);
   const umbral = forms["1001100"];
   assert.deepEqual(umbral.slice(13, 16), [["style-12", "Shadow Sparkling"], ["common-umbral", "Umbral"], ["style-00-umbral", "Umbral · Sparkling Prototype"]]);
   // the form's own menu holds the looks without -umbral, the Umbral form only those, opening on common-umbral
