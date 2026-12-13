@@ -5519,7 +5519,7 @@ test("Sim forms read off the Victory picture: staff only, real forms only, besid
   assert.deepEqual((await setupOf()).team[0].form, "1004303");
 });
 
-test("a pen tester's new runs count nowhere and only the owner sees them; runs before the mark stay", async () => {
+test("a held account's new runs count nowhere and only the owner sees them; runs before the hold stay", async () => {
   const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev });
   const token = await desktopToken(env, SESSIONS.user);
   const jpeg = () => { const data = new Uint8Array(2048); data.set([0xff, 0xd8, 0xff, 0xe0]); return new Blob([data], { type: "image/jpeg" }); };
@@ -5537,18 +5537,18 @@ test("a pen tester's new runs count nowhere and only the owner sees them; runs b
   const row = (id) => sqlite.prepare("SELECT status, moderation_json AS moderation FROM leaderboard_submissions WHERE submission_id = ?").get(id);
   const before = await send("before", 20000);
   const profile = await (await call(env, "/api/profile", { session: SESSIONS.user, method: "PATCH", body: { displayName: "MinMax", isPublic: true } })).json();
-  const path = `/api/admin/pen-tester/${profile.profile.publicId}`;
+  const path = `/api/admin/held-account/${profile.profile.publicId}`;
   // only the owner: a developer, the player themself and a visitor are turned away
   for (const session of [SESSIONS.dev2, SESSIONS.user, undefined]) {
     assert.equal((await call(env, path, { session, method: "PUT" })).status, 403);
   }
-  assert.deepEqual(await (await call(env, path, { session: SESSIONS.dev })).json(), { penTester: false });
-  assert.equal((await (await call(env, path, { session: SESSIONS.dev, method: "PUT" })).json()).penTester, true);
+  assert.deepEqual(await (await call(env, path, { session: SESSIONS.dev })).json(), { held: false });
+  assert.equal((await (await call(env, path, { session: SESSIONS.dev, method: "PUT" })).json()).held, true);
   // the owner's permission, which the profile page's switch looks for
-  assert.ok((await (await call(env, "/api/auth/me", { session: SESSIONS.dev })).json()).account.permissions.includes("runs.pentest"));
+  assert.ok((await (await call(env, "/api/auth/me", { session: SESSIONS.dev })).json()).account.permissions.includes("runs.hold"));
   const after = await send("after", 30000);
   assert.equal(row(after).status, "hidden");
-  assert.equal(JSON.parse(row(after).moderation).reason, "pentest");
+  assert.equal(JSON.parse(row(after).moderation).reason, "held");
   assert.deepEqual([row(before).status, row(before).moderation], ["visible", null]);   // from the mark on only
   // a re-send keeps it hidden; one of a run from before stays counted
   await send("after", 31000);
@@ -5565,15 +5565,15 @@ test("a pen tester's new runs count nowhere and only the owner sees them; runs b
   assert.deepEqual(ids(await entries(undefined, false)), [before]);
   assert.deepEqual(ids(await entries(SESSIONS.dev2, true)), [before]);                  // a developer's Show hidden: not there
   const owners = await entries(SESSIONS.dev, true);                                     // the owner's: there, tagged
-  assert.ok(owners.some(([id, why]) => id === after && why === "pen test"), JSON.stringify(owners));
+  assert.ok(owners.some(([id, why]) => id === after && why === "held"), JSON.stringify(owners));
   // its pictures: the sender and the owner, not a developer
   assert.equal((await call(env, `/api/leaderboard/submissions/${after}/evidence?shot=list`, { session: SESSIONS.dev2 })).status, 403);
-  assert.equal((await (await call(env, `/api/leaderboard/submissions/${after}/evidence?shot=list`, { session: SESSIONS.dev })).json()).hiddenReason, "pen test");
+  assert.equal((await (await call(env, `/api/leaderboard/submissions/${after}/evidence?shot=list`, { session: SESSIONS.dev })).json()).hiddenReason, "held");
   assert.equal((await call(env, `/api/leaderboard/submissions/${after}/evidence?shot=list`, { token })).status, 200);
   // a developer can't show it again; the owner can
   assert.equal((await call(env, `/api/leaderboard/submissions/${after}`, { session: SESSIONS.dev2, method: "PATCH", body: { status: "visible" } })).status, 404);
   // the mark off: the next new run counts again
-  assert.deepEqual(await (await call(env, path, { session: SESSIONS.dev, method: "DELETE" })).json(), { penTester: false });
+  assert.deepEqual(await (await call(env, path, { session: SESSIONS.dev, method: "DELETE" })).json(), { held: false });
   const later = await send("later", 25000);
   assert.deepEqual([row(later).status, row(later).moderation], ["visible", null]);
   assert.equal(row(after).status, "hidden");

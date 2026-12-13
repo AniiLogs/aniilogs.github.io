@@ -50,14 +50,14 @@ function iconPng(size = 48) {
 
 const SKILL = (element, color) => ({ combat: { element, element_color: color } });
 const ENTRIES = [
-  { form_id: "9000100", name: "Testpup", form_key: "basic", form_label: "Basic Form", aniilog_number: "#900", elements: [{ name: "Fire", level: 1 }],
+  { form_id: "9000100", name: "Samplepup", form_key: "basic", form_label: "Basic Form", aniilog_number: "#900", elements: [{ name: "Fire", level: 1 }],
     role: "DPS", surface_label: "Idyll", profile: { height_m: 0.9, weight_kg: 12 }, description: "A made-up Aniimo for the tests.",
-    icon: "assets/icons/testpup.png", skills: [SKILL("Fire", "#e03d3d")] },
-  { form_id: "9000101", name: "Testpup", form_key: "highland", form_label: "Highland Form", aniilog_number: "#900",
+    icon: "assets/icons/samplepup.png", skills: [SKILL("Fire", "#e03d3d")] },
+  { form_id: "9000101", name: "Samplepup", form_key: "highland", form_label: "Highland Form", aniilog_number: "#900",
     elements: [{ name: "Fire", level: 1 }, { name: "Rock", level: 1 }], role: "DPS", surface_label: "Idyll", profile: {}, description: "Lives up high.",
     icon: "assets/icons/missing.png", skills: [SKILL("Rock", "#b8a278")] },
   // a second form that would be named the same: the later form id gets its id after the name
-  { form_id: "9000102", name: "Testpup", form_key: "upland", form_label: "Highland Form", aniilog_number: "#900", elements: [], role: "BREAK", skills: [] },
+  { form_id: "9000102", name: "Samplepup", form_key: "upland", form_label: "Highland Form", aniilog_number: "#900", elements: [], role: "BREAK", skills: [] },
   // a name with no basic form: its only form's slug, and the bare name finds it too
   { form_id: "9000300", name: "Lunafox", form_key: "temporary-evolution", form_label: "Temporary evolution", aniilog_number: "",
     elements: [{ name: "Holy", level: 1 }], role: "DPS", icon: "https://example.invalid/lunafox.png", skills: [] },
@@ -65,7 +65,7 @@ const ENTRIES = [
   { form_id: "9000500", name: "Quote \"<b>\" Mon", form_key: "basic", form_label: "Basic Form", aniilog_number: "#905", elements: [], role: "HEALER",
     description: "Says <script>alert(1)</script> & more.", skills: [] },
 ];
-// what the search page shows: the basic Testpup's stats, skills, traits, home abilities, places, evolution, research
+// what the search page shows: the basic Samplepup's stats, skills, traits, home abilities, places, evolution, research
 Object.assign(ENTRIES[0], {
   stats: [{ label: "HP", value: 67 }, { label: "Attack", value: 90 }],
   skills: [{ ...SKILL("Fire", "#e03d3d"), name: "Test Bolt", group: "Skill", description: "Throws a made-up <bolt>." }],
@@ -75,13 +75,13 @@ Object.assign(ENTRIES[0], {
   explore_ability: { name: "Hustle" },
   locations: [{ map_label: "Test Plains", areas: ["North Field", "South Field"] }],
   evolution: { from: [], to: [{ id: "aniimo:9000400" }] },
-  aniilog_research: [{ name: "Test Research", objective: "Take a photo of Testpup." }],
+  aniilog_research: [{ name: "Test Research", objective: "Take a photo of Samplepup." }],
 });
 const DATA = { entries: ENTRIES, element_labels: { Fire: "Fire", Rock: "Earth", Holy: "Light" } };
 
 function setup({ data = DATA, icon = iconPng(), env: extra = {} } = {}) {
   const content = new Map([[`releases/${RELEASE}/data/aniilog_data.json`, Buffer.from(JSON.stringify(data))],
-    [`releases/${RELEASE}/assets/icons/testpup.png`, icon]]);
+    [`releases/${RELEASE}/assets/icons/samplepup.png`, icon]]);
   const reads = [];
   const object = (bytes, type) => ({ body: new Uint8Array(bytes), size: bytes.length, httpEtag: "\"t\"", writeHttpMetadata: (headers) => headers.set("content-type", type) });
   const CONTENT = {
@@ -107,7 +107,7 @@ test("slugs: the name in lower case, a form adds its name, a taken slug its form
   assert.equal(slugPart("  Mr. & Mrs.  "), "mr-and-mrs");
   const { slugs, aliases } = aniimoSlugs(ENTRIES);
   assert.deepEqual(Object.fromEntries(slugs), {
-    9000100: "testpup", 9000101: "testpup-highland", 9000102: "testpup-highland-9000102",
+    9000100: "samplepup", 9000101: "samplepup-highland", 9000102: "samplepup-highland-9000102",
     9000300: "lunafox-temporary-evolution", 9000400: "eclair-mon", 9000500: "quote-b-mon",
   });
   assert.deepEqual(Object.fromEntries(aliases), { lunafox: "9000300" });
@@ -121,7 +121,7 @@ test("aniimo-link.js makes the same slugs as the API (public/aniimo-link.js shor
   const window = { location: { pathname: "/explorer/" } };
   const document = { head: { append() {} }, createElement: () => ({}), getElementById: () => null };
   vm.runInNewContext(readFileSync(new URL("../public/aniimo-link.js", import.meta.url), "utf8"), { window, document, encodeURIComponent });
-  const mixed = [...ENTRIES, { form_id: "9000600", name: "Testpup", form_key: "night", form_label: "Nighttime Form" }, { form_id: "x", name: "Bad" }];
+  const mixed = [...ENTRIES, { form_id: "9000600", name: "Samplepup", form_key: "night", form_label: "Nighttime Form" }, { form_id: "x", name: "Bad" }];
   assert.deepEqual(Object.fromEntries(window.AniilogsAniimoLink.shortSlugs(mixed)), Object.fromEntries(aniimoSlugs(mixed).slugs));
 });
 
@@ -131,43 +131,43 @@ test("the index: facts from the release, its own art only, element colours from 
   const pup = index.forms.find((form) => form.id === "9000101");
   assert.deepEqual(pup.elements, [{ label: "Fire", color: "#e03d3d" }, { label: "Earth", color: "#b8a278" }]);
   assert.equal(index.forms.find((form) => form.id === "9000300").icon, "");
-  assert.equal(findAniimo(index, "TestPup%20Highland").id, "9000101");
-  assert.equal(findAniimo(index, "9000102").slug, "testpup-highland-9000102");
+  assert.equal(findAniimo(index, "SamplePup%20Highland").id, "9000101");
+  assert.equal(findAniimo(index, "9000102").slug, "samplepup-highland-9000102");
   assert.equal(findAniimo(index, "lunafox").id, "9000300");
   assert.equal(findAniimo(index, "nobody"), null);
   assert.equal(findAniimo(index, ""), null);
   const { title, description, card } = describeAniimo(index.forms[0]);
-  assert.equal(title, "Testpup");
+  assert.equal(title, "Samplepup");
   assert.equal(description, "Fire · DPS · Basic Form · Aniilog #900. A made-up Aniimo for the tests.");
   assert.deepEqual(card.facts, ["0.9 m · 12 kg · Idyll"]);
-  assert.equal(describeAniimo(pup).title, "Testpup · Highland Form");
+  assert.equal(describeAniimo(pup).title, "Samplepup · Highland Form");
 });
 
 test("a person is sent to the form's Aniilog page; any spelling, a form id or a bare name finds it; anything else the Aniilog", async () => {
   const { env } = setup();
   const to = async (path) => { const response = await call(env, path); assert.equal(response.status, 302, path); return response.headers.get("location"); };
-  assert.equal(await to("/a/testpup"), `${ORIGIN}/explorer/?aniimo=9000100`);
-  assert.equal(await to("/a/TestPup/"), `${ORIGIN}/explorer/?aniimo=9000100`);
-  assert.equal(await to("/a/testpup-highland"), `${ORIGIN}/explorer/?aniimo=9000101`);
+  assert.equal(await to("/a/samplepup"), `${ORIGIN}/explorer/?aniimo=9000100`);
+  assert.equal(await to("/a/SamplePup/"), `${ORIGIN}/explorer/?aniimo=9000100`);
+  assert.equal(await to("/a/samplepup-highland"), `${ORIGIN}/explorer/?aniimo=9000101`);
   assert.equal(await to("/A/9000102"), `${ORIGIN}/explorer/?aniimo=9000102`);
   assert.equal(await to("/a/lunafox"), `${ORIGIN}/explorer/?aniimo=9000300`);
   assert.equal(await to("/a/%C3%A9clair%20mon"), `${ORIGIN}/explorer/?aniimo=9000400`);
   assert.equal(await to("/a/nobody"), `${ORIGIN}/explorer/?view=aniilog`);
   assert.equal(await to("/a"), `${ORIGIN}/explorer/?view=aniilog`);
-  assert.equal((await call(env, "/a/testpup", { method: "POST" })).status, 404);
+  assert.equal((await call(env, "/a/samplepup", { method: "POST" })).status, 404);
   // a crawler asking for an unknown Aniimo is sent on too
   assert.equal((await call(env, "/a/nobody", { ua: DISCORD_UA })).status, 302);
 });
 
 test("a crawler gets the preview: the name, short facts, the link on aniilogs.app and the card; everything escaped", async () => {
   const { env } = setup();
-  const response = await call(env, "/a/testpup-highland", { ua: DISCORD_UA });
+  const response = await call(env, "/a/samplepup-highland", { ua: DISCORD_UA });
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.equal(meta(html, "og:title"), "Testpup · Highland Form");
+  assert.equal(meta(html, "og:title"), "Samplepup · Highland Form");
   assert.equal(meta(html, "og:description"), "Fire / Earth · DPS · Highland Form · Aniilog #900. Lives up high.");
-  assert.equal(meta(html, "og:url"), "https://aniilogs.app/a/testpup-highland");
-  assert.match(meta(html, "og:image"), /^https:\/\/api\.aniilogs\.example\/api\/aniimo-cards\/testpup-highland\.png\?v=[0-9a-f]{16}$/u);
+  assert.equal(meta(html, "og:url"), "https://aniilogs.app/a/samplepup-highland");
+  assert.match(meta(html, "og:image"), /^https:\/\/api\.aniilogs\.example\/api\/aniimo-cards\/samplepup-highland\.png\?v=[0-9a-f]{16}$/u);
   assert.equal(meta(html, "twitter:card"), "summary_large_image");
   assert.doesNotMatch(meta(html, "og:url"), /dev/u);         // the game's chat hides "dev"
   const odd = await (await call(env, "/a/quote-b-mon", { ua: DISCORD_UA })).text();
@@ -179,18 +179,18 @@ test("search engines get the Aniimo's page: indexed, canonical on aniilogs.app, 
   const { env } = setup();
   const google = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
   const bing = "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)";
-  for (const ua of [google, bing, DISCORD_UA]) assert.equal((await call(env, "/a/testpup", { ua })).status, 200, ua);
-  const html = await (await call(env, "/a/testpup", { ua: google })).text();
+  for (const ua of [google, bing, DISCORD_UA]) assert.equal((await call(env, "/a/samplepup", { ua })).status, 200, ua);
+  const html = await (await call(env, "/a/samplepup", { ua: google })).text();
   assert.doesNotMatch(html, /noindex/u);
-  assert.match(html, /<link rel="canonical" href="https:\/\/aniilogs\.app\/a\/testpup">/u);
-  assert.match(html, /<title>Testpup - Aniimo stats, skills and where to find it · AniiLogs<\/title>/u);
-  assert.match(html, /<img src="https:\/\/api\.aniilogs\.example\/api\/content\/releases\/3535596\/assets\/icons\/testpup\.png"/u);
-  for (const words of ["<h1>Testpup</h1>", "<th>Attack</th><td>90</td>", "<strong>Test Bolt (Skill, Fire)</strong> - Throws a made-up &lt;bolt&gt;.",
+  assert.match(html, /<link rel="canonical" href="https:\/\/aniilogs\.app\/a\/samplepup">/u);
+  assert.match(html, /<title>Samplepup - Aniimo stats, skills and where to find it · AniiLogs<\/title>/u);
+  assert.match(html, /<img src="https:\/\/api\.aniilogs\.example\/api\/content\/releases\/3535596\/assets\/icons\/samplepup\.png"/u);
+  for (const words of ["<h1>Samplepup</h1>", "<th>Attack</th><td>90</td>", "<strong>Test Bolt (Skill, Fire)</strong> - Throws a made-up &lt;bolt&gt;.",
     "<strong>Test Star (Ultimate)</strong>", "<strong>Test Trait</strong> - Made up too.", "<strong>Hauling</strong>", "Exploration: Hustle",
-    "<strong>Test Plains</strong> - North Field, South Field", "<strong>Test Research</strong> - Take a photo of Testpup.",
+    "<strong>Test Plains</strong> - North Field, South Field", "<strong>Test Research</strong> - Take a photo of Samplepup.",
     "<h2>Evolves into</h2>", `<a href="https://aniilogs.app/a/eclair-mon">Éclair Mon</a>`,
-    `<a href="https://aniilogs.app/a/testpup-highland">Testpup (Highland Form)</a>`,
-    `<a href="${ORIGIN}/explorer/?aniimo=9000100">Open Testpup in the 3D Aniilog</a>`]) assert.ok(html.includes(words), words);
+    `<a href="https://aniilogs.app/a/samplepup-highland">Samplepup (Highland Form)</a>`,
+    `<a href="${ORIGIN}/explorer/?aniimo=9000100">Open Samplepup in the 3D Aniilog</a>`]) assert.ok(html.includes(words), words);
   assert.doesNotMatch(html, /Evolves from/u);                     // no section without anything in it
   // the other short links' pages (/lb/, /m/) stay out of search results
   const other = await linkPage(200, { title: "A run", url: "https://aniilogs.app/lb/abcde", body: "" }).text();
@@ -205,7 +205,7 @@ test("the Aniimo sitemap lists every form's /a/ page on aniilogs.app, and robots
   assert.match(response.headers.get("content-type"), /^application\/xml/u);
   const locs = [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1]);
   assert.equal(locs.length, ENTRIES.length);
-  assert.ok(locs.includes("https://aniilogs.app/a/testpup-highland"));
+  assert.ok(locs.includes("https://aniilogs.app/a/samplepup-highland"));
   assert.ok(locs.every((loc) => /^https:\/\/aniilogs\.app\/a\/[a-z0-9-]+$/u.test(loc)));
   assert.equal((await call(setup({ env: { CONTENT_RELEASE_ENABLED: "false" } }).env, "/api/sitemap/aniimo.xml")).status, 503);
   assert.match(readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8"), /^Sitemap: https:\/\/aniilogs\.app\/api\/sitemap\/aniimo\.xml\r?$/mu);
@@ -213,18 +213,18 @@ test("the Aniimo sitemap lists every form's /a/ page on aniilogs.app, and robots
 
 test("the index is made from the release once and kept in R2; the next isolate reads only the small copy", async () => {
   const { env, reads, objects } = setup();
-  await call(env, "/a/testpup");
+  await call(env, "/a/samplepup");
   const key = `link-index/aniimo-v2-${RELEASE}.json`;
   assert.ok(objects.has(key));
   assert.equal(JSON.parse(Buffer.from(objects.get(key).bytes).toString()).forms.length, ENTRIES.length);
   const before = reads.filter((read) => read.endsWith("aniilog_data.json")).length;
-  await call(env, "/a/testpup-highland");
+  await call(env, "/a/samplepup-highland");
   assert.equal(reads.filter((read) => read.endsWith("aniilog_data.json")).length, before);
 });
 
 test("the card: a 1200x630 PNG with the release's art, drawn once a look and kept; art that can't be read is not kept", async () => {
   const { env, objects } = setup();
-  const html = await (await call(env, "/a/testpup", { ua: DISCORD_UA })).text();
+  const html = await (await call(env, "/a/samplepup", { ua: DISCORD_UA })).text();
   const image = new URL(meta(html, "og:image"));
   const first = await call(env, `${image.pathname}${image.search}`);
   assert.equal(first.status, 200);
@@ -233,21 +233,21 @@ test("the card: a 1200x630 PNG with the release's art, drawn once a look and kep
   const png = new Uint8Array(await first.arrayBuffer());
   const picture = await decodePng(png);
   assert.equal(picture.width, 1200); assert.equal(picture.height, 630);
-  const kept = [...objects.keys()].filter((key) => key.startsWith(`aniimo-cards/${RELEASE}/testpup-`));
+  const kept = [...objects.keys()].filter((key) => key.startsWith(`aniimo-cards/${RELEASE}/samplepup-`));
   assert.equal(kept.length, 1);
   const again = new Uint8Array(await (await call(env, `${image.pathname}${image.search}`)).arrayBuffer());
   assert.deepEqual(again, png);
   // the Highland form's art isn't in the release: drawn with the letter, served briefly, not kept
-  const highland = await call(env, "/api/aniimo-cards/testpup-highland.png");
+  const highland = await call(env, "/api/aniimo-cards/samplepup-highland.png");
   assert.equal(highland.status, 200);
   assert.doesNotMatch(highland.headers.get("cache-control"), /immutable/u);
-  assert.equal([...objects.keys()].filter((key) => key.includes("/testpup-highland-")).length, 0);
+  assert.equal([...objects.keys()].filter((key) => key.includes("/samplepup-highland-")).length, 0);
   assert.equal((await call(env, "/api/aniimo-cards/nobody.png")).status, 404);
 });
 
 test("no release (content switched off): people still reach the Aniilog", async () => {
   const { env } = setup({ env: { CONTENT_RELEASE_ENABLED: "false" } });
-  const response = await call(env, "/a/testpup");
+  const response = await call(env, "/a/samplepup");
   assert.equal(response.status, 302);
   assert.equal(response.headers.get("location"), `${ORIGIN}/explorer/?view=aniilog`);
 });
@@ -256,7 +256,7 @@ test("card drawing: every model shape draws; text marks the letters lack are swa
   assert.equal(cardText("Astra — Map’s “edge”…"), "Astra – Map's \"edge\"...");
   const art = await decodePng(iconPng(64));
   for (const model of [
-    { name: "Testpup", form: "Basic Form", number: "#900", elements: [{ label: "Fire", color: "#e03d3d" }], role: "DPS", facts: ["1 m"], description: "Short." },
+    { name: "Samplepup", form: "Basic Form", number: "#900", elements: [{ label: "Fire", color: "#e03d3d" }], role: "DPS", facts: ["1 m"], description: "Short." },
     { name: "A very long made-up Aniimo name that cannot fit", form: "", number: "", elements: [], role: "", facts: [], description: "word ".repeat(200) },
     { name: "Ünïcode Name", elements: [{ label: "Dark", color: "not a colour" }, { label: "Light", color: "#000000" }, { label: "Wind" }] },
   ]) {
@@ -343,19 +343,19 @@ test("an Aniimo link in another language: the game's own words in the preview, <
     try { return new Response(readFileSync(new URL(`.${new URL(request.url).pathname}`, PUBLIC))); } catch { return new Response("Not found", { status: 404 }); }
   } };
   const files = {
-    [`releases/${RELEASE}/data/i18n/ja.json`]: gameText("ja", { Testpup: "テストパップ", "Basic Form": "基本形態", Fire: "火", DPS: "アタッカー", Idyll: "イディル", "A made-up Aniimo for the tests.": "テスト用の架空のアニモ。" }),
+    [`releases/${RELEASE}/data/i18n/ja.json`]: gameText("ja", { Samplepup: "テストパップ", "Basic Form": "基本形態", Fire: "火", DPS: "アタッカー", Idyll: "イディル", "A made-up Aniimo for the tests.": "テスト用の架空のアニモ。" }),
     [`releases/${RELEASE}/data/i18n/fr-FR.json`]: gameText("fr-FR", { "Basic Form": "Forme de base", Fire: "Feu", Idyll: "Idylle", "A made-up Aniimo for the tests.": "Un Aniimo inventé pour les tests." }),
   };
   const content = env.CONTENT;
   env.CONTENT = { ...content, async get(key) {
     return files[key] ? { body: new Uint8Array(files[key]), size: files[key].length, writeHttpMetadata: (headers) => headers.set("content-type", "application/json") } : content.get(key);
   } };
-  const english = await (await call(env, "/a/testpup", { ua: DISCORD_UA })).text();
-  const japanese = await (await call(env, "/a/testpup?lang=ja", { ua: DISCORD_UA })).text();
+  const english = await (await call(env, "/a/samplepup", { ua: DISCORD_UA })).text();
+  const japanese = await (await call(env, "/a/samplepup?lang=ja", { ua: DISCORD_UA })).text();
   assert.match(japanese, /<html lang="ja">/u);
   assert.equal(meta(japanese, "og:title"), "テストパップ");
   assert.equal(meta(japanese, "og:description"), "火 · アタッカー · 基本形態 · アニモノート #900。 テスト用の架空のアニモ。");
-  assert.equal(meta(japanese, "og:url"), "https://aniilogs.app/a/testpup?lang=ja");
+  assert.equal(meta(japanese, "og:url"), "https://aniilogs.app/a/samplepup?lang=ja");
   assert.match(japanese, /<title>テストパップ - アニモのステータス・スキル・生息地 · AniiLogs<\/title>/u);
   // the search entry stays the English page: a link in another language is a preview only
   assert.match(japanese, /<meta name="robots" content="noindex">/u);
@@ -365,9 +365,9 @@ test("an Aniimo link in another language: the game's own words in the preview, <
   assert.equal(meta(japanese, "og:image"), meta(english, "og:image"));
 
   // French: the Aniilog's words in French; "ANIIMOPÉDIA 900" needs the É of the Latin pack
-  const french = async () => (await call(env, "/a/testpup?lang=fr-FR", { ua: DISCORD_UA })).text();
+  const french = async () => (await call(env, "/a/samplepup?lang=fr-FR", { ua: DISCORD_UA })).text();
   const before = await french();
-  assert.equal(meta(before, "og:title"), "Testpup");
+  assert.equal(meta(before, "og:title"), "Samplepup");
   assert.equal(meta(before, "og:description"), "Feu · DPS · Forme de base · Aniimopédia #900. Un Aniimo inventé pour les tests.");
   assert.equal(meta(before, "og:image"), meta(english, "og:image"));
   const head = Buffer.alloc(8 + 256 * 12);
@@ -389,6 +389,6 @@ test("an Aniimo link in another language: the game's own words in the preview, <
   assert.equal(card.status, 200);
   assert.equal((await decodePng(new Uint8Array(await card.arrayBuffer()))).width, 1200);
   // English as before: the same words, the same card
-  assert.equal(meta(english, "og:title"), "Testpup");
+  assert.equal(meta(english, "og:title"), "Samplepup");
   assert.match(meta(english, "og:description"), /^Fire · DPS · Basic Form · Aniilog #900\. A made-up Aniimo for the tests\.$/u);
 });

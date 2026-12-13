@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.16-pen-test",
-    "sha256": "8f3bc0440c36123ad66c838d7c0938b99f27293ddc4b0dae8f2421a09fb7cdef"
+    "tag": "0.14.17-held",
+    "sha256": "7bb9db924731c9688fcf66fe3553f0314fa0a5b30c296fba62ad38dcbcac17cf"
   },
   "buff-info.css": {
     "tag": "0.1.0",
@@ -148,8 +148,8 @@
     "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.73-pen-test",
-    "sha256": "9b9142bbe7e6cd51f68b4474c4f068157517dda7d6c14344c490e0bf69b2896d"
+    "tag": "0.3.74-held",
+    "sha256": "743632a69b6026a7ef4d48fedcd152add78e987841386f4c8e0a1d1eee77e741"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
