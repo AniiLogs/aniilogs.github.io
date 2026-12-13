@@ -40,6 +40,7 @@ import { botSql, botsOf, cardSeats, lineupBySeat, lineupSeats, nameSkeleton, NEA
 import { cardPngResponse, createCardLetters, createPlacementLinks, escapeLinkHtml, GLYPH_PACK_BLOCK, glyphPackKey, isLinkCrawler, LB_BOARDS, LB_PATH, linkOriginOf, linkPage, PLACEMENT_CARD_PATH, PLACEMENT_CODE, PLACEMENT_PATH, readGlyphPack } from "./placement-links.js";
 import { ANIIMO_CARD_PATH, ANIIMO_INDEX_VERSION, ANIIMO_PATH, aniimoLinkIndex, createAniimoLinks } from "./aniimo-links.js";
 import { createMapLinks, MAP_LINK_API_PATH, MAP_LINK_PATH } from "./map-links.js";
+import { createOutings, OUTINGS_PICTURE_PATH } from "./outings.js";
 import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fightLogChecks, interlinkCheckLimits, interlinkDpsChecks, interlinkVerdict, limitPreview, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
 import { fightStats, parseFightCsv } from "./fight-log.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
@@ -9895,6 +9896,11 @@ async function api(request, env) {
   const aniimoCard = url.pathname.match(ANIIMO_CARD_PATH);
   if (aniimoCard && (request.method === "GET" || request.method === "HEAD")) return aniimoLinks.cardImage(request, env, aniimoCard[1]);
   if (url.pathname === "/api/map-links" && request.method === "POST") return mapLinks.create(request, env);
+  if (url.pathname === "/api/outings" && request.method === "POST") return outings.submit(request, env);
+  if (url.pathname === "/api/admin/outings" && request.method === "GET") return outings.list(request, env);
+  if (url.pathname === "/api/admin/outings/identify" && request.method === "POST") return outings.renameAll(request, env);
+  const outingPicture = request.method === "GET" ? url.pathname.match(OUTINGS_PICTURE_PATH) : null;
+  if (outingPicture) return outings.picture(request, env, outingPicture[1]);
   const mapLinkMatch = url.pathname.match(MAP_LINK_API_PATH);
   if (mapLinkMatch && (request.method === "GET" || request.method === "HEAD")) {
     return mapLinkMatch[2] ? mapLinks.cardImage(request, env, mapLinkMatch[1]) : mapLinks.read(request, env, mapLinkMatch[1]);
@@ -10244,6 +10250,9 @@ const mapLinks = createMapLinks({
   pngResponse: cardPngResponse, escapeHtml: escapeLinkHtml, texts: linkTexts, cardLetters,
   drawCard: (card, base, extra, allFonts) => drawMapCard(card, cardLetterSet(extra, allFonts), base),
 });
+
+// Aniimo Outings (src/outings.js): the aLogs plug-in's Trip Rewards screens, kept for drop charts
+const outings = createOutings({ json, leaderboardAccount, can, sha256, randomToken });
 
 // Placement links (src/placement-links.js): the boards' own ranking, read as the boards page reads it
 const placementLinks = createPlacementLinks({
