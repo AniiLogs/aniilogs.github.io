@@ -19,6 +19,7 @@
 
 export const OUTING_LIMITS = Object.freeze({ perNetworkHour: 40, recordBytes: 64 * 1024, pictureBytes: 2 * 1024 * 1024, rows: 8, cards: 8 });
 export const DUPLICATE_SECONDS = 6 * 3600;
+export const SAME_TRIP_SECONDS = 10 * 60;
 export const REFERENCE_KEY = "outings/reference.json";
 export const MATCH = Object.freeze({ item: 0.6, aniimo: 0.6 });
 const PICTURE_PATH = /^\/api\/admin\/outings\/([A-Za-z0-9_-]{16})\/picture$/u;
@@ -154,6 +155,15 @@ export function checkRecord(value) {
   return null;
 }
 
+// What stays the same when one Trip Rewards screen is read twice, a count or a fingerprint aside: the place, the trip's
+// name (its time is where OCR slips) and every row's card colours. Two real trips from one network with the same place,
+// trip and every card's colour within minutes are very unlikely.
+export function shapeOf(record) {
+  const trip = String(record?.trip || "").split(":")[0];
+  const rows = (record?.rows || []).map((row) => (row?.cards || []).map((card) => String(card?.colour || "?")).join(","));
+  return [letters(record?.place), letters(trip), ...rows].join("|");
+}
+
 // What makes two sends the same screen: the words and every card's colour, count and art.
 export async function contentHash(record) {
   const parts = [letters(record.place), letters(record.trip)];
@@ -223,6 +233,12 @@ export function createOutings({ json, leaderboardAccount, can, sha256, randomTok
               (SELECT id FROM outing_records WHERE ip_hash = ? AND content_hash = ? AND created_at > ? LIMIT 1) AS same`,
     ).bind(ipHash, now - 3600, ipHash, hash, now - DUPLICATE_SECONDS).first();
     if (seen?.same) return json({ ok: true, id: seen.same, duplicate: true });
+    const shape = shapeOf(record);
+    const recent = await env.DB.prepare(
+      "SELECT id, record_json FROM outing_records WHERE ip_hash = ? AND created_at > ? ORDER BY created_at DESC LIMIT 20",
+    ).bind(ipHash, now - SAME_TRIP_SECONDS).all();
+    const sameTrip = (recent?.results || []).find((row) => { try { return shapeOf(JSON.parse(row.record_json)) === shape; } catch { return false; } });
+    if (sameTrip) return json({ ok: true, id: sameTrip.id, duplicate: true });
     if (Number(seen?.hour) >= OUTING_LIMITS.perNetworkHour) return json({ error: "Too many outings in the last hour. Try again later." }, 429);
 
     const id = randomToken(12);
