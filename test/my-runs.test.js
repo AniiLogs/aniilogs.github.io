@@ -17,7 +17,7 @@ test("My runs: one proof viewer, shared by the leaderboards and the profile, loa
     assert.ok(shared > 0 && shared < page.indexOf(`<script src="${script}`), script);
     assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=/u);
   }
-  assert.match(viewer, /window\.AniilogsProof = Object\.freeze\(\{ open: openProof, button: proofButton, checkBadge, partyPanel, allowDelete, allowModerate, readLeads \}\)/u);
+  assert.match(viewer, /window\.AniilogsProof = Object\.freeze\(\{ open: openProof, button: proofButton, checkBadge, partyPanel, allowDelete, allowModerate, readLeads, totalDamage \}\)/u);
   // the viewer opens on a click only, never when the pointer passes over the icon; its check badge sits after the tabs
   assert.doesNotMatch(viewer, /pointerenter|HOVER_OPEN_MS|hoverTimer/u);
   assert.match(viewerStyles, /\.lb-proof-tabs \.lb-check \{[^}]*margin-left: 2px;/u);
@@ -27,9 +27,9 @@ test("My runs: one proof viewer, shared by the leaderboards and the profile, loa
   // which fight the run is, over the pictures, from the API's fight; every page loads this version of the viewer
   assert.match(viewer, /const fight = fightLine\(details\.fight \|\| run\?\.fight\);/u);
   for (const page of [home, boards]) {
-    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.12-clips">/u);
+    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.13-total-damage">/u);
     // its Comments tab (comments.js) loads just before it
-    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.0-languages" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.24-extractions-languages" defer><\/script>/u);
+    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.0-languages" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.25-total-damage" defer><\/script>/u);
   }
   // the leaderboards use it rather than a copy of their own
   assert.doesNotMatch(leaderboard, /async function openProof/u);
@@ -128,15 +128,21 @@ test("the viewer sends a Party picture's reading to be stored only when signed i
   assert.match(viewer, /\/leaderboard\/submissions\/\$\{encodeURIComponent\(runId\)\}\/leads`/u);
   assert.match(viewer, /if \(response\?\.status === 401 \|\| response\?\.status === 403\) leadsRefused = true;/u);
   assert.match(viewer, /apiFetch\(`\/admin\/lead-reads\?limit=/u);
-  assert.match(viewer, /allowDelete, allowModerate, readLeads \}\);/u);
+  assert.match(viewer, /allowDelete, allowModerate, readLeads, totalDamage \}\);/u);
 });
 
 test("Battle Data: everyone's Total Damage, the result screen's own number when it showed it, else an estimate marked ≈", () => {
-  // the helper as the page runs it
-  const start = app.indexOf('const RESULT_TOTAL_DAMAGE = "Total Damage Dealt";');
-  const end = app.indexOf("function historyParty(run) {");
+  // one rule, the run viewer's (proof-viewer.js totalDamage), as the page runs it; app.js uses it by window.AniilogsProof
+  const start = viewer.indexOf('  const RESULT_TOTAL_DAMAGE = "Total Damage Dealt";');
+  const end = viewer.indexOf("  // The run check's badge");
   assert.ok(start > 0 && end > start);
-  const battleTotalDamage = new Function(`${app.slice(start, end)}; return battleTotalDamage;`)();
+  const totalDamage = new Function(`${viewer.slice(start, end)}; return totalDamage;`)();
+  const battleTotalDamage = (player, run) => {
+    const damage = totalDamage(player, run.clearTimeS);
+    return damage && { value: damage.value, exact: damage.exact };
+  };
+  assert.match(app, /const battleTotalDamage = \(player, run\) => window\.AniilogsProof\?\.totalDamage\(player, run\?\.clearTimeS\) \?\? null;/u);
+  assert.doesNotMatch(app, /RESULT_TOTAL_DAMAGE/u);
   const run = { clearTimeS: 95 };
   // the card's highlight is Total Damage Dealt: the game's number, exact (not Avg DPS x time)
   assert.deepEqual(battleTotalDamage({ name: "MinMax", stat: "Total Damage Dealt", value: 2457849, avgDps: 25913 }, run), { value: 2457849, exact: true });
@@ -154,7 +160,14 @@ test("Battle Data: everyone's Total Damage, the result screen's own number when 
   assert.match(app, /number\(player\.avgDps, "Avg DPS"\), total\(\), number\(player\.breakValue, "BREAK"\)/u);
   assert.match(app, /cell\.dataset\.label = "Total Damage";/u);
   assert.match(app, /\$\{damage\.exact \? "" : "≈ "\}\$\{numberFormat\.format\(damage\.value\)\}/u);
-  assert.match(app, /"Estimated: the player's Avg DPS x the fight's time\. The result screen didn't show this player's Total Damage Dealt"/u);
+  assert.match(viewer, /estimate: "Estimated: the player's Avg DPS x the fight's time\. The result screen didn't show this player's Total Damage Dealt"/u);
+  assert.equal(totalDamage({ avgDps: 10 }, 3).tip, "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt");
+  // the run viewer's table (Battle Data tab, the leaderboards' and the profile's): a Total Damage column after Avg DPS,
+  // from the fight's time; labelled for the phone's blocks
+  assert.match(viewer, /\["Player", "Main Aniimo", "With", \.\.\.\(dps \? \["Avg DPS", "Total Damage"\] : \[\]\)\]/u);
+  assert.match(viewer, /cell\("Total Damage", damage/u);
+  assert.match(viewer, /\(totalDamage\(p, details\.fight\?\.time\)\)/u);
+  assert.match(viewerStyles, /\.lb-party-grid\.has-dps \{ grid-template-columns: [^}]*minmax\(6\.5rem, auto\) minmax\(7rem, auto\); \}/u);
   // the runs list's Party cell too, beside DPS, the same figure and mark
   assert.match(app, /\["DPS", player\.avgDps\], \["Total Damage", damage\?\.value, damage\], \["BREAK", player\.breakValue\]/u);
   assert.match(app, /document\.createTextNode\(` \$\{estimate \? "≈ " : ""\}\$\{numberFormat\.format\(value\)\}`\)/u);

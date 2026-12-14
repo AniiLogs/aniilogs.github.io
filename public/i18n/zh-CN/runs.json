@@ -171,5 +171,8 @@
  "runs.fight_of": "第 {of} 场战斗",
  "runs.level_from": "第 {from} 关",
  "runs.coordinated_offensive": "协同攻势",
- "runs.joint_defense": "联合防卫"
+ "runs.joint_defense": "联合防卫",
+ "runs.total_damage": "总伤害",
+ "runs.the_result_screen_s_total_damage_dealt": "结算界面上该玩家的“造成总伤害”：游戏本身的数值",
+ "runs.estimated_the_player_s_avg_dps_x": "估算值：该玩家的平均 DPS × 战斗时间。结算界面没有显示该玩家的“造成总伤害”"
 }

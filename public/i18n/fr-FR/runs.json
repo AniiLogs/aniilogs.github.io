@@ -171,5 +171,8 @@
  "runs.fight_of": "Combat {of}",
  "runs.level_from": "Niveau {from}",
  "runs.coordinated_offensive": "Offensive coordonnée",
- "runs.joint_defense": "Défense conjointe"
+ "runs.joint_defense": "Défense conjointe",
+ "runs.total_damage": "Dégâts totaux",
+ "runs.the_result_screen_s_total_damage_dealt": "Le Total de dégâts infligés de ce joueur sur l’écran de résultats : le chiffre du jeu lui-même",
+ "runs.estimated_the_player_s_avg_dps_x": "Estimé : le DPS moyen du joueur x la durée du combat. L’écran de résultats n’a pas affiché le Total de dégâts infligés de ce joueur"
 }

@@ -1684,24 +1684,10 @@ function historyLineup(run) {
   panel.append(facts);
   return panel;
 }
-// Battle Data's Total Damage (the owner, 14 Dec: everyone's, in the run's details). Each player's card on the result
-// screen shows one highlight, which aLogs sends as that player's stat and value: when it's "Total Damage Dealt" the
-// game's own number, exact. Anyone else: their Avg DPS x the fight's time, marked as an estimate (within 1% of the
-// game's on 132 of 133 checked results; fast clears read up to ~0.9% high, the screen shows whole seconds). Nothing
-// when the Avg DPS or the time wasn't read.
-const RESULT_TOTAL_DAMAGE = "Total Damage Dealt";
-function battleTotalDamage(player, run) {
-  const shown = Number(player?.value);
-  if (player?.stat === RESULT_TOTAL_DAMAGE && Number.isFinite(shown) && shown > 0) return { value: shown, exact: true };
-  if (player?.avgDps == null || run?.clearTimeS == null) return null;
-  const dps = Number(player.avgDps);
-  const time = Number(run.clearTimeS);
-  if (!Number.isFinite(dps) || dps < 0 || !Number.isFinite(time) || time <= 0) return null;
-  return { value: Math.round(dps * time), exact: false };
-}
-// how a Total Damage figure was found, on hover (the run's details and the runs list)
-const totalDamageTip = (damage) => (damage.exact ? "The result screen's Total Damage Dealt for this player: the game's own number"
-  : "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt");
+// Battle Data's Total Damage (the owner, 14 Dec: everyone's, in the run's details and the runs list): the result
+// screen's Total Damage Dealt, exact, else "≈" Avg DPS x the fight's time. The rule lives in one place, the run
+// viewer's (proof-viewer.js totalDamage, loaded before this script): { value, exact, tip }, or null.
+const battleTotalDamage = (player, run) => window.AniilogsProof?.totalDamage(player, run?.clearTimeS) ?? null;
 function historyParty(run) {
   let players = (run.players || []).filter((player) => player && (player.name || player.avgDps != null));
   // no Battle Data read: the party from the Party screen (names only)
@@ -1737,7 +1723,7 @@ function historyParty(run) {
       const cell = element("td", `history-number history-total${damage && !damage.exact ? " is-estimate" : ""}`,
         !damage ? "–" : `${damage.exact ? "" : "≈ "}${numberFormat.format(damage.value)}`);
       cell.dataset.label = "Total Damage";
-      if (damage) cell.title = totalDamageTip(damage);
+      if (damage) cell.title = damage.tip;
       return cell;
     };
     row.append(element("td", "history-slot", `${index + 1}P`), who);
@@ -1937,7 +1923,7 @@ function runPartyCell(run) {
         const estimate = Boolean(total && !total.exact);
         const stat = element("span", estimate ? "is-estimate" : "");
         stat.append(element("small", "", label), document.createTextNode(` ${estimate ? "≈ " : ""}${numberFormat.format(value)}`));
-        if (total) stat.title = totalDamageTip(total);
+        if (total) stat.title = total.tip;
         stats.append(stat);
       }
       item.append(stats);

@@ -5,7 +5,7 @@ import { gzipSync } from "node:zlib";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
-import worker, { clientVersionRank, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
+import worker, { cardTotalDamage, clientVersionRank, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
 
 const ORIGIN = "https://aniilogs.github.io";
 const IDS = { dev: "111111111111111111", dev2: "333333333333333333", user: "222222222222222222" };
@@ -3517,6 +3517,24 @@ test("the proof viewer's Avg DPS: a Battle Data card goes on a player's row only
   assert.deepEqual(dps([slot(0, undefined), slot(1, "Player 2")], [card("Player 2", 0)]), [null, null]);
   assert.deepEqual(dps([slot(0, "Player 1")], null), [null]);
   assert.equal(lineupDps(null, []), null);
+});
+
+test("the proof viewer's Total Damage: a card's Total Damage Dealt highlight goes with its player, only that highlight", () => {
+  const slot = (n, name, extra = {}) => ({ slot: n, name, ...extra });
+  const card = (name, avgDps, extra = {}) => ({ name, avgDps, breakValue: 1, damageTaken: 1, heal: 0, ...extra });
+  const lineup = lineupDps([slot(0, "Roggy", { self: true }), slot(1, "Yuri"), slot(2, "Vand")],
+    [card("Roggy", 83935, { self: true, stat: "Total Damage Dealt", value: 15109145 }), card("Yuri", 55551, { stat: "Most Healing", value: 25522 }), card("Vand", 14639)]);
+  assert.deepEqual(lineup.map(({ avgDps, stat, value }) => ({ avgDps, stat, value })), [
+    { avgDps: 83935, stat: "Total Damage Dealt", value: 15109145 },   // the game's own: the viewer shows it as it is
+    { avgDps: 55551, stat: undefined, value: undefined },              // another highlight isn't sent: the viewer estimates
+    { avgDps: 14639, stat: undefined, value: undefined },
+  ]);
+  // a card that isn't surely the player's gives them nothing (a name on two cards)
+  assert.equal(lineupDps([slot(0, "Ann")], [card("Ann", 1, { stat: "Total Damage Dealt", value: 9 }), card("Ann", 2)])[0].value, undefined);
+  // no number, a misread label, or nothing: nothing
+  assert.deepEqual(cardTotalDamage({ stat: "Total Damage Dealt", value: null }), {});
+  assert.deepEqual(cardTotalDamage({ stat: "Dealt the Last Strike", value: 5 }), {});
+  assert.deepEqual(cardTotalDamage(undefined), {});
 });
 
 test("a shared run's lineup: a copy that names someone twice is named again from the copies, the rest as before", () => {

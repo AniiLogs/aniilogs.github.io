@@ -171,5 +171,8 @@
  "runs.fight_of": "Trận {of}",
  "runs.level_from": "Cấp {from}",
  "runs.coordinated_offensive": "Tấn Công Phối Hợp",
- "runs.joint_defense": "Liên Hợp Phòng Thủ"
+ "runs.joint_defense": "Liên Hợp Phòng Thủ",
+ "runs.total_damage": "Tổng sát thương",
+ "runs.the_result_screen_s_total_damage_dealt": "Tổng Sát Thương Gây Ra của người chơi này trên màn hình kết quả: con số của chính trò chơi",
+ "runs.estimated_the_player_s_avg_dps_x": "Ước tính: DPS TB của người chơi x thời gian trận. Màn hình kết quả không hiển thị Tổng Sát Thương Gây Ra của người chơi này"
 }

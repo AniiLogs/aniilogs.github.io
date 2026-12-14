@@ -171,5 +171,8 @@
  "runs.fight_of": "戦闘{of}",
  "runs.level_from": "レベル{from}",
  "runs.coordinated_offensive": "連携攻勢",
- "runs.joint_defense": "共同防衛"
+ "runs.joint_defense": "共同防衛",
+ "runs.total_damage": "合計ダメージ",
+ "runs.the_result_screen_s_total_damage_dealt": "リザルト画面に表示されたこのプレイヤーの与ダメージ合計：ゲーム自体の数値",
+ "runs.estimated_the_player_s_avg_dps_x": "推定値：プレイヤーの平均DPS × 戦闘時間。リザルト画面にこのプレイヤーの与ダメージ合計は表示されませんでした"
 }

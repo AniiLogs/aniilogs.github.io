@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.19-runs-total",
-    "sha256": "fb1699e700805052acf0b84c00915c7c5ad7fb0dda2fd2384e3b0b34802aa73e"
+    "tag": "0.14.20-viewer-total",
+    "sha256": "565b6f94d82f2d9d7a8dce7e3069b56fbd98afa5f3c87b8ff86e6d25c4600d4b"
   },
   "buff-info.css": {
     "tag": "0.1.0",
@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.29-total-damage",
-    "sha256": "e3e62755b2ad5e42e4ddf4e834299998bcb0fa69eb0832246396c11ff879e30f"
+    "tag": "0.7.30-viewer-total",
+    "sha256": "44bd88931951ff0461cdd357af7f903eac8b45d481471ba60e7e5b4e44d1a438"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.6-s2-names",
@@ -184,12 +184,12 @@
     "sha256": "b8be926fe679fc50616b7ba4e56232bb0c685cf4b9639212ba48ce19b7849761"
   },
   "proof-viewer.css": {
-    "tag": "0.2.12-clips",
-    "sha256": "e5498b757d6d861ee3c9c4d324828727905bbaed5169db8cb8faf482a75f8329"
+    "tag": "0.2.13-total-damage",
+    "sha256": "630f404686670febb253a7f235b84cbb0dd9e0bf25b74d6eca9ee46a26cf5c33"
   },
   "proof-viewer.js": {
-    "tag": "0.2.24-extractions-languages",
-    "sha256": "b19698cfcbf25f7e35a41b3fb9e3d2e6ca5c9d83c01753fbce3e731c68251ffa"
+    "tag": "0.2.25-total-damage",
+    "sha256": "64fad3f56811c3f7c0dafab1c5d02d0713f283a50b52981b37e0dec6d78784d0"
   },
   "run-checks.css": {
     "tag": "0.1.0",

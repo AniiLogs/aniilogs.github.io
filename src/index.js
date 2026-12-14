@@ -2162,6 +2162,13 @@ export function mergedLineup(own, copies) {
 // card, or the card's name on another slot); any other
 // slot takes the one card whose name reads the same (nameSkeleton) when no other slot or card has that name. Everything
 // else is null: the viewer says Not captured.
+// The run viewer's Total Damage (proof-viewer.js totalDamage): a card's result-screen highlight when it is the game's
+// own "Total Damage Dealt", sent with the player it is surely theirs (wherever the Avg DPS goes); anyone else's is
+// worked out in the viewer from their Avg DPS and the fight's time.
+const RESULT_TOTAL_DAMAGE = "Total Damage Dealt";
+export function cardTotalDamage(card) {
+  return card?.stat === RESULT_TOTAL_DAMAGE && Number.isInteger(card.value) && card.value > 0 ? { stat: card.stat, value: card.value } : {};
+}
 export function lineupDps(lineup, players) {
   if (!Array.isArray(lineup)) return lineup;
   const cards = (Array.isArray(players) ? players : []).filter((card) => card && typeof card === "object");
@@ -2189,7 +2196,7 @@ export function lineupDps(lineup, players) {
     if (card && !(sender && card === selfCards[0]) && ![...found.values()].includes(card)) found.set(entry, card);
   }
   const dps = (card) => (Number.isInteger(card?.avgDps) && card.avgDps > 0 ? card.avgDps : null);
-  return lineup.map((entry) => (entry ? { ...entry, avgDps: dps(found.get(entry)) } : entry));
+  return lineup.map((entry) => (entry ? { ...entry, avgDps: dps(found.get(entry)), ...cardTotalDamage(found.get(entry)) } : entry));
 }
 // A player on the run's Battle Data cards whom no Party-screen slot matched (the Party read missed them: 21 Nov, a
 // four-player run whose Party picture gave three slots) is listed after the slots with what the card says: the name,
@@ -2214,7 +2221,7 @@ export function lineupWithCards(lineup, players) {
     if (!key(card.name) && !bot && dpsOf(card) === null) continue;      // nothing to show
     if (dpsOf(card) !== null && taken.has(dpsOf(card))) continue;                     // its card is already on a slot
     const named = typeof card.name === "string" && card.name.trim() && !card.unsettled;
-    out.push({ ...(named ? { name: String(card.name).slice(0, 40) } : { unnamed: true }), ai: bot, avgDps: dpsOf(card), fromBattleData: true });
+    out.push({ ...(named ? { name: String(card.name).slice(0, 40) } : { unnamed: true }), ai: bot, avgDps: dpsOf(card), ...cardTotalDamage(card), fromBattleData: true });
     made.set(out[out.length - 1], card);
     count += 1;
   }
@@ -2253,7 +2260,7 @@ function seatedLineup(merged, players, withDps = false) {
   if (bySeat) {
     if (!withDps) return bySeat;
     const dps = (card) => (Number.isInteger(card?.avgDps) && card.avgDps > 0 ? card.avgDps : null);
-    return bySeat.map((entry, index) => ({ ...entry, avgDps: dps(players[index]) }));
+    return bySeat.map((entry, index) => ({ ...entry, avgDps: dps(players[index]), ...cardTotalDamage(players[index]) }));
   }
   return withDps ? lineupWithCards(lineupDps(merged, players), players) : lineupSlots(merged, players);
 }
