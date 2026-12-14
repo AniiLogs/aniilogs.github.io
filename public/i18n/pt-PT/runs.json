@@ -46,7 +46,7 @@
  "runs.with": "Com",
  "runs.the_player_s_own_name_for": "O nome que o jogador deu a este Aniimo",
  "runs.damage_the_player_s_share_of": "Dano %: a parte do jogador no dano da equipa (o seu DPS médio / o da equipa)",
- "runs.damage_value": "· Dano {value}%",
+ "runs.damage_value": "· DMG ({value}%)",
  "runs.not_captured": "Não capturado",
  "runs.no_battle_data_card_for_this": "Nenhum cartão de Dados de batalha deste jogador veio com a partida",
  "runs.season_rank": "Ranque da temporada",

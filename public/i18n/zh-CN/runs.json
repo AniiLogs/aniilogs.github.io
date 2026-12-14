@@ -46,7 +46,7 @@
  "runs.with": "阵容",
  "runs.the_player_s_own_name_for": "玩家为这只伊莫起的名字",
  "runs.damage_the_player_s_share_of": "伤害 %：该玩家在队伍总伤害中的占比（其平均 DPS / 队伍的平均 DPS）",
- "runs.damage_value": "· 伤害 {value}%",
+ "runs.damage_value": "· 伤害 ({value}%)",
  "runs.not_captured": "未记录",
  "runs.no_battle_data_card_for_this": "此对局未附带该玩家的战斗数据卡片",
  "runs.season_rank": "赛季段位",

@@ -46,7 +46,7 @@
  "runs.with": "С",
  "runs.the_player_s_own_name_for": "Имя, которое игрок дал этому анимо",
  "runs.damage_the_player_s_share_of": "Урон %: доля игрока в уроне команды (его средний DPS / DPS команды)",
- "runs.damage_value": "· Урон {value}%",
+ "runs.damage_value": "· Урон ({value}%)",
  "runs.not_captured": "Не записано",
  "runs.no_battle_data_card_for_this": "Карточка «О бое» этого игрока не пришла с забегом",
  "runs.season_rank": "Ранг сезона",

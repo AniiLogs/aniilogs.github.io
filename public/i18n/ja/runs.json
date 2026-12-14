@@ -46,7 +46,7 @@
  "runs.with": "構成",
  "runs.the_player_s_own_name_for": "プレイヤーがこのアニモに付けた名前",
  "runs.damage_the_player_s_share_of": "ダメージ%：チームのダメージに占めるプレイヤーの割合（本人の平均DPS ÷ チームの平均DPS）",
- "runs.damage_value": "· ダメージ {value}%",
+ "runs.damage_value": "· ダメージ ({value}%)",
  "runs.not_captured": "未取得",
  "runs.no_battle_data_card_for_this": "このプレイヤーの戦闘データカードはプレイに含まれていませんでした",
  "runs.season_rank": "シーズンランク",

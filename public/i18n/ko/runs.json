@@ -46,7 +46,7 @@
  "runs.with": "구성",
  "runs.the_player_s_own_name_for": "플레이어가 이 애니모에 붙인 이름",
  "runs.damage_the_player_s_share_of": "피해 %: 팀 피해 중 이 플레이어의 비율 (플레이어 평균 DPS / 팀 평균 DPS)",
- "runs.damage_value": "· 피해 {value}%",
+ "runs.damage_value": "· 피해 ({value}%)",
  "runs.not_captured": "기록 안 됨",
  "runs.no_battle_data_card_for_this": "이 플레이에는 이 플레이어의 전투 데이터 카드가 없습니다",
  "runs.season_rank": "시즌 랭킹",
