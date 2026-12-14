@@ -34,6 +34,25 @@
   function number(value) {
     return value === null || value === undefined ? "—" : Number(value).toLocaleString(window.AniipediaI18n?.intlLocale);
   }
+  // A player's Total Damage, one rule for every page (this viewer, and a profile's Battle Data and runs list, app.js, by
+  // window.AniilogsProof.totalDamage; the owner, 14 Dec). Each player's card on the result screen shows one highlight,
+  // which aLogs sends as its stat and value: when it is "Total Damage Dealt", the game's own number, exact. Anyone
+  // else: their Avg DPS x the fight's time (timeS), an estimate, shown with "≈" (within 1% of the game's on 132 of 133
+  // checked results; fast clears read up to ~0.9% high, the screen shows whole seconds). null without both.
+  const RESULT_TOTAL_DAMAGE = "Total Damage Dealt";
+  const TOTAL_DAMAGE_TIPS = Object.freeze({
+    exact: "The result screen's Total Damage Dealt for this player: the game's own number",
+    estimate: "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt",
+  });
+  function totalDamage(player, timeS) {
+    const shown = Number(player?.value);
+    if (player?.stat === RESULT_TOTAL_DAMAGE && Number.isFinite(shown) && shown > 0) return { value: shown, exact: true, tip: TOTAL_DAMAGE_TIPS.exact };
+    if (player?.avgDps == null || timeS == null) return null;
+    const dps = Number(player.avgDps);
+    const time = Number(timeS);
+    if (!Number.isFinite(dps) || dps < 0 || !Number.isFinite(time) || time <= 0) return null;
+    return { value: Math.round(dps * time), exact: false, tip: TOTAL_DAMAGE_TIPS.estimate };
+  }
   // The run check's badge (shadow mode: nothing is held either way). Verified: copies of the run agree, or its pictures
   // do; Pending: its check hasn't run yet. A run that waits for staff shows nothing.
   const CHECK_BADGES = Object.freeze({
@@ -132,7 +151,7 @@
     return el("div", { class: "lb-proof-party" },
       players.length ? el("div", { class: `lb-party-grid${dps ? " has-dps" : ""}`, role: "table", "aria-label": "What each player went in with" },
         el("div", { class: "lb-party-row lb-party-head", role: "row" },
-          ["Player", "Main Aniimo", "With", ...(dps ? ["Avg DPS"] : [])].map((text) => el("span", { role: "columnheader", text }))),
+          ["Player", "Main Aniimo", "With", ...(dps ? ["Avg DPS", "Total Damage"] : [])].map((text) => el("span", { role: "columnheader", text }))),
         players.map((p) => {
           const team = (p.team || []).filter((m) => m.aniimo && m.aniimo !== p.aniimo).map(aniimo);
           const level = facts(p);
@@ -147,7 +166,11 @@
             dps ? cell("Avg DPS", Number.isFinite(p.avgDps) && p.avgDps > 0 ? el("span", { class: "lb-party-dps" }, number(p.avgDps),
               teamDps && p.avgDps <= teamDps * 1.005 ? el("small", { class: "lb-party-share", title: "Damage %: the player's share of the team's damage (their Avg DPS / the team's)",
                 text: ` · Damage ${(Math.min(1, p.avgDps / teamDps) * 100).toFixed(1)}%` }) : null)
-              : el("span", { class: "lb-party-none", text: "Not captured", title: "No Battle Data card for this player came with the run" })) : null);
+              : el("span", { class: "lb-party-none", text: "Not captured", title: "No Battle Data card for this player came with the run" })) : null,
+            // the game's Total Damage Dealt, or "≈" their Avg DPS x the fight's time (totalDamage)
+            dps ? ((damage) => cell("Total Damage", damage
+              ? el("span", { class: `lb-party-dps lb-party-total${damage.exact ? "" : " is-estimate"}`, title: damage.tip, text: `${damage.exact ? "" : "≈ "}${number(damage.value)}` })
+              : el("span", { class: "lb-party-none", text: "—" })))(totalDamage(p, details.fight?.time)) : null);
         })) : null,
       summary.length ? el("p", { class: "lb-party-summary" }, summary) : null);
   }
@@ -840,5 +863,5 @@
     const start = options?.shot ? pictures.findIndex((picture) => picture.id === submissionId && picture.shot === options.shot) : -1;
     await show(Math.max(0, start));
   }
-  window.AniilogsProof = Object.freeze({ open: openProof, button: proofButton, checkBadge, partyPanel, allowDelete, allowModerate, readLeads });
+  window.AniilogsProof = Object.freeze({ open: openProof, button: proofButton, checkBadge, partyPanel, allowDelete, allowModerate, readLeads, totalDamage });
 })();

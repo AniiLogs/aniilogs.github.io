@@ -171,5 +171,8 @@
  "runs.fight_of": "Бой {of}",
  "runs.level_from": "Уровень {from}",
  "runs.coordinated_offensive": "Координированное наступление",
- "runs.joint_defense": "Совместная оборона"
+ "runs.joint_defense": "Совместная оборона",
+ "runs.total_damage": "Общий урон",
+ "runs.the_result_screen_s_total_damage_dealt": "«Общий нанесенный урон» этого игрока на экране результатов: число самой игры",
+ "runs.estimated_the_player_s_avg_dps_x": "Оценка: средний DPS игрока x время боя. Экран результатов не показал «Общий нанесенный урон» этого игрока"
 }

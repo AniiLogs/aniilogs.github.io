@@ -171,5 +171,8 @@
  "runs.fight_of": "Pertarungan {of}",
  "runs.level_from": "Level {from}",
  "runs.coordinated_offensive": "Serangan Terkoordinasi",
- "runs.joint_defense": "Pertahanan Bersama"
+ "runs.joint_defense": "Pertahanan Bersama",
+ "runs.total_damage": "Total Damage",
+ "runs.the_result_screen_s_total_damage_dealt": "Total Damage yang Diberikan pemain ini di layar hasil: angka dari game itu sendiri",
+ "runs.estimated_the_player_s_avg_dps_x": "Perkiraan: DPS Rata-rata pemain x waktu pertarungan. Layar hasil tidak menampilkan Total Damage yang Diberikan pemain ini"
 }

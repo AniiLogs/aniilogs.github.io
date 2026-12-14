@@ -171,5 +171,8 @@
  "runs.fight_of": "Fight {of}",
  "runs.level_from": "Level {from}",
  "runs.coordinated_offensive": "Coordinated Offensive",
- "runs.joint_defense": "Joint Defense"
+ "runs.joint_defense": "Joint Defense",
+ "runs.total_damage": "Total Damage",
+ "runs.the_result_screen_s_total_damage_dealt": "The result screen's Total Damage Dealt for this player: the game's own number",
+ "runs.estimated_the_player_s_avg_dps_x": "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt"
 }

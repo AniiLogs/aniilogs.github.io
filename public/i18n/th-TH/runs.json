@@ -171,5 +171,8 @@
  "runs.fight_of": "การต่อสู้ {of}",
  "runs.level_from": "ด่าน {from}",
  "runs.coordinated_offensive": "การรุกแบบประสานงาน",
- "runs.joint_defense": "ป้องกันร่วมกัน"
+ "runs.joint_defense": "ป้องกันร่วมกัน",
+ "runs.total_damage": "ดาเมจรวม",
+ "runs.the_result_screen_s_total_damage_dealt": "“ดาเมจที่สร้างได้ทั้งหมด” ของผู้เล่นนี้ในหน้าจอผลลัพธ์: ตัวเลขจากเกมเอง",
+ "runs.estimated_the_player_s_avg_dps_x": "ค่าประมาณ: DPS เฉลี่ยของผู้เล่น x เวลาการต่อสู้ หน้าจอผลลัพธ์ไม่ได้แสดง “ดาเมจที่สร้างได้ทั้งหมด” ของผู้เล่นนี้"
 }
