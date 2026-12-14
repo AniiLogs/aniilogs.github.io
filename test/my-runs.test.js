@@ -27,7 +27,7 @@ test("My runs: one proof viewer, shared by the leaderboards and the profile, loa
   // which fight the run is, over the pictures, from the API's fight; every page loads this version of the viewer
   assert.match(viewer, /const fight = fightLine\(details\.fight \|\| run\?\.fight\);/u);
   for (const page of [home, boards]) {
-    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.14-share-shade">/u);
+    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.15-share-darker">/u);
     // its Comments tab (comments.js) loads just before it
     assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.0-languages" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.27-share-shade" defer><\/script>/u);
   }
@@ -171,7 +171,9 @@ test("Battle Data: everyone's Total Damage, the result screen's own number when 
   assert.match(viewer, /text: ` \(\$\{\(Math\.min\(1, p\.avgDps \/ teamDps\) \* 100\)\.toFixed\(1\)\}%\)` \}/u);
   assert.match(viewer, /"aria-label": "Damage %: the player's share of the team's damage \(their Avg DPS \/ the team's\)"/u);
   assert.doesNotMatch(viewer, /` · (Damage|DMG) /u);
-  assert.match(viewerStyles, /\.lb-party-share \{ margin-left: 0\.25em; color: var\(--ink-soft\); font-weight: 400; \}/u);
+  // darker than the soft ink on the dark themes; the soft ink itself on a light one (readable either way)
+  assert.match(viewerStyles, /\.lb-party-share \{ margin-left: 0\.25em; color: color-mix\(in srgb, var\(--ink-soft\) 78%, rgb\(var\(--panel-rgb\)\)\); font-weight: 400; \}/u);
+  assert.match(viewerStyles, /:root\[data-color-mode="light"\] \.lb-party-share \{ color: var\(--ink-soft\); \}/u);
   assert.equal(JSON.parse(read("public/i18n/en/runs.json"))["runs.damage_value"], undefined);
   assert.match(viewer, /\(totalDamage\(p, details\.fight\?\.time\)\)/u);
   assert.match(viewerStyles, /\.lb-party-grid\.has-dps \{ grid-template-columns: [^}]*minmax\(6\.5rem, auto\) minmax\(7rem, auto\); \}/u);
