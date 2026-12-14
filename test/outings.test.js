@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
 import worker from "../src/index.js";
-import { checkRecord, contentHash, identify, maskedNcc, prepareReference, REFERENCE_KEY, SAME_TRIP_SECONDS, shapeOf } from "../src/outings.js";
+import { checkRecord, contentHash, identify, maskedNcc, prepareReference, REFERENCE_KEY, SAME_TRIP_SECONDS, savedCheck, shapeOf } from "../src/outings.js";
 
 const API = "https://api.aniilogs.example";
 const N = 16 * 16;
@@ -205,4 +205,30 @@ test("the same trip read a little differently (a count, a fingerprint, the trip'
   sqlite.prepare("UPDATE outing_records SET created_at = created_at - ?").run(SAME_TRIP_SECONDS + 1);
   assert.notEqual((await (await send(env, misread)).json()).duplicate, true);
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM outing_records").get().n, 4);
+});
+test("the game's own numbers check each named item's total; a changed item the screen didn't name is listed", async () => {
+  const rows = [
+    { cards: [{ item: { id: 9001 }, count: 5 }, { item: { id: 9002 }, count: 3 }] },
+    { cards: [{ item: { id: 9001 }, count: 4 }, { item: null, count: 2 }, { item: { id: 9003 }, count: null }] },
+  ];
+  const check = savedCheck({ items: { 9001: 9, 9002: 2, 9003: 1, 9004: 6 }, changed: [9001, 9004], before: true }, rows);
+  assert.deepEqual(check.items, [
+    { id: 9001, read: 9, game: 9, agree: true },
+    { id: 9002, read: 3, game: 2, agree: false },
+    { id: 9003, read: null, game: 1, agree: false },
+  ]);
+  assert.deepEqual([check.agree, check.differ, check.unread, check.watched], [1, 1, [9004], true]);
+  assert.equal(savedCheck(undefined, rows), null);
+
+  assert.match(checkRecord({ ...RECORD, game_saved: { items: { abc: 1 } } }), /game_saved/u);
+  assert.match(checkRecord({ ...RECORD, game_saved: { items: { 1: 1.5 } } }), /game_saved/u);
+  assert.equal(checkRecord({ ...RECORD, game_saved: { items: { 9001: 5 }, changed: [9001], before: true } }), null);
+
+  const { env, sqlite } = setup();
+  {
+    const body = await (await send(env, { ...RECORD, game_saved: { items: { 9001: 5, 9201: 1, 9002: 4 }, changed: [9001], before: true } })).json();
+    const named = JSON.parse(sqlite.prepare("SELECT named_json FROM outing_records WHERE id = ?").get(body.id).named_json);
+    assert.equal(named.saved.changed.length, 1);
+    assert.equal(named.saved.items.length, 0, "without a reference nothing is named, so nothing is checked");
+  }
 });
