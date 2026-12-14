@@ -46,7 +46,6 @@
  "runs.with": "With",
  "runs.the_player_s_own_name_for": "The player's own name for this Aniimo",
  "runs.damage_the_player_s_share_of": "Damage %: the player's share of the team's damage (their Avg DPS / the team's)",
- "runs.damage_value": "· Damage {value}%",
  "runs.not_captured": "Not captured",
  "runs.no_battle_data_card_for_this": "No Battle Data card for this player came with the run",
  "runs.season_rank": "Season rank",

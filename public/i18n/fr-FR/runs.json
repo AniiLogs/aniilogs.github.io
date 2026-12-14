@@ -46,7 +46,6 @@
  "runs.with": "Avec",
  "runs.the_player_s_own_name_for": "Le nom que le joueur a donné à cet Aniimo",
  "runs.damage_the_player_s_share_of": "Dégâts % : la part du joueur dans les dégâts de l’équipe (son DPS moyen / celui de l’équipe)",
- "runs.damage_value": "· Dégâts {value} %",
  "runs.not_captured": "Non capturé",
  "runs.no_battle_data_card_for_this": "Aucune carte Données de combat de ce joueur n’accompagnait la partie",
  "runs.season_rank": "Rang de saison",

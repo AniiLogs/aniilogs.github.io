@@ -46,7 +46,6 @@
  "runs.with": "使用",
  "runs.the_player_s_own_name_for": "玩家為這隻伊莫取的名字",
  "runs.damage_the_player_s_share_of": "傷害 %：玩家佔隊伍傷害的比例（其平均 DPS / 隊伍的平均 DPS）",
- "runs.damage_value": "· 傷害 {value}%",
  "runs.not_captured": "未擷取",
  "runs.no_battle_data_card_for_this": "此對局未附上這位玩家的戰鬥資訊卡",
  "runs.season_rank": "賽季段位",

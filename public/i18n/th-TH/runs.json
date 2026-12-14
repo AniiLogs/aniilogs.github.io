@@ -46,7 +46,6 @@
  "runs.with": "ด้วย",
  "runs.the_player_s_own_name_for": "ชื่อที่ผู้เล่นตั้งให้แอนีโมตัวนี้",
  "runs.damage_the_player_s_share_of": "ดาเมจ %: สัดส่วนดาเมจของผู้เล่นในดาเมจของทีม (DPS เฉลี่ยของผู้เล่น / ของทีม)",
- "runs.damage_value": "· ดาเมจ {value}%",
  "runs.not_captured": "ไม่ได้บันทึก",
  "runs.no_battle_data_card_for_this": "ไม่มีการ์ดข้อมูลการต่อสู้ของผู้เล่นคนนี้มากับรอบนี้",
  "runs.season_rank": "แรงก์ซีซัน",
