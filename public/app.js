@@ -1699,6 +1699,9 @@ function battleTotalDamage(player, run) {
   if (!Number.isFinite(dps) || dps < 0 || !Number.isFinite(time) || time <= 0) return null;
   return { value: Math.round(dps * time), exact: false };
 }
+// how a Total Damage figure was found, on hover (the run's details and the runs list)
+const totalDamageTip = (damage) => (damage.exact ? "The result screen's Total Damage Dealt for this player: the game's own number"
+  : "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt");
 function historyParty(run) {
   let players = (run.players || []).filter((player) => player && (player.name || player.avgDps != null));
   // no Battle Data read: the party from the Party screen (names only)
@@ -1734,8 +1737,7 @@ function historyParty(run) {
       const cell = element("td", `history-number history-total${damage && !damage.exact ? " is-estimate" : ""}`,
         !damage ? "–" : `${damage.exact ? "" : "≈ "}${numberFormat.format(damage.value)}`);
       cell.dataset.label = "Total Damage";
-      if (damage) cell.title = damage.exact ? "The result screen's Total Damage Dealt for this player: the game's own number"
-        : "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt";
+      if (damage) cell.title = totalDamageTip(damage);
       return cell;
     };
     row.append(element("td", "history-slot", `${index + 1}P`), who);
@@ -1925,13 +1927,17 @@ function runPartyCell(run) {
     if (player.ai) who.append(element("span", "history-chip is-ai", "AI"));
     if (player.self && run.credited) who.append(element("span", "history-chip is-self", "captured it"));
     item.append(who);
-    const figures = [["DPS", player.avgDps], ["BREAK", player.breakValue], ["Taken", player.damageTaken], ["Heal", player.heal]]
+    // Total Damage beside DPS, as in the run's Battle Data: the game's own, or "≈" an estimate (battleTotalDamage)
+    const damage = run.kind === "eggheist_match" ? null : battleTotalDamage(player, run);
+    const figures = [["DPS", player.avgDps], ["Total Damage", damage?.value, damage], ["BREAK", player.breakValue], ["Taken", player.damageTaken], ["Heal", player.heal]]
       .filter(([, value]) => value != null);
     if (figures.length) {
       const stats = element("span", "myruns-stats");
-      for (const [label, value] of figures) {
-        const stat = element("span");
-        stat.append(element("small", "", label), document.createTextNode(` ${numberFormat.format(value)}`));
+      for (const [label, value, total] of figures) {
+        const estimate = Boolean(total && !total.exact);
+        const stat = element("span", estimate ? "is-estimate" : "");
+        stat.append(element("small", "", label), document.createTextNode(` ${estimate ? "≈ " : ""}${numberFormat.format(value)}`));
+        if (total) stat.title = totalDamageTip(total);
         stats.append(stat);
       }
       item.append(stats);

@@ -82,7 +82,7 @@ test("My runs: search, mode filter, 20/30/50 per page (remembered), numbered pag
   // your own profile, or a visitor on a profile whose runs are public (the server decides; the same list)
   assert.match(app, /historyPath = publicId \? `\/profiles\/\$\{encodeURIComponent\(publicId\)\}\/history` : "\/profile\/history";/u);
   // each teammate's Battle Data figures, and the proof viewer's button with the menu picture
-  assert.match(app, /\["DPS", player\.avgDps\], \["BREAK", player\.breakValue\], \["Taken", player\.damageTaken\], \["Heal", player\.heal\]/u);
+  assert.match(app, /\["DPS", player\.avgDps\], \["Total Damage", damage\?\.value, damage\], \["BREAK", player\.breakValue\], \["Taken", player\.damageTaken\], \["Heal", player\.heal\]/u);
   assert.match(app, /window\.AniilogsProof\.button\(run\.submissionId, run\.check, run\.menuProofId \|\| null\)/u);
   // a stale answer never replaces a newer search's
   assert.match(app, /if \(request !== myRuns\.request\) return;/u);
@@ -155,6 +155,9 @@ test("Battle Data: everyone's Total Damage, the result screen's own number when 
   assert.match(app, /cell\.dataset\.label = "Total Damage";/u);
   assert.match(app, /\$\{damage\.exact \? "" : "≈ "\}\$\{numberFormat\.format\(damage\.value\)\}/u);
   assert.match(app, /"Estimated: the player's Avg DPS x the fight's time\. The result screen didn't show this player's Total Damage Dealt"/u);
+  // the runs list's Party cell too, beside DPS, the same figure and mark
+  assert.match(app, /\["DPS", player\.avgDps\], \["Total Damage", damage\?\.value, damage\], \["BREAK", player\.breakValue\]/u);
+  assert.match(app, /document\.createTextNode\(` \$\{estimate \? "≈ " : ""\}\$\{numberFormat\.format\(value\)\}`\)/u);
   // five figures on a narrow card: three a line
   assert.match(read("public/styles.css"), /\.history-party tr \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/u);
   // in every language

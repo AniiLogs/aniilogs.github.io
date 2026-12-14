@@ -752,6 +752,7 @@ body.profile-history-view .profile-arrange-bar { display: none !important; }
 .myruns-who .history-chip { margin-left: 0.35rem; }
 .myruns-stats { display: flex; flex-wrap: wrap; gap: 0.1rem 0.7rem; color: var(--ink); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 .myruns-stats > span { white-space: nowrap; }
+.myruns-stats > span.is-estimate { cursor: help; }
 .myruns-stats small { color: var(--ink-soft); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
 .myruns-table .lb-proof.myruns-proof { display: inline-flex; width: auto; height: auto; gap: 0.35rem; margin: 0; padding: 0.3rem 0.65rem;
   border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font: inherit; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
