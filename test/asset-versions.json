@@ -44,8 +44,8 @@
     "sha256": "8b8a3143cb1dd1107580138d90402fa04c0b73b553e80ef9a5b17e60c231c5a3"
   },
   "explorer/app.js": {
-    "tag": "0.20.77-tempestra-outfits",
-    "sha256": "7c459f62c8be7da169a6cc6179e0c17a8e457dc7b4d6d5f9b9f620309fa78370"
+    "tag": "0.20.78-aniilog-number-sort",
+    "sha256": "4f62203ca877d277e390b3804cfaf4f6b5a455068a1a151f21e825889a26e98e"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
