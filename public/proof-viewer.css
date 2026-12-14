@@ -38,6 +38,8 @@
 .lb-party-team, .lb-party-none, .lb-party-summary { color: var(--ink-soft); }
 .lb-party-none { font-style: italic; font-size: 0.92em; }
 .lb-party-dps { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+/* the player's share of the team's damage beside their Avg DPS: "(53.8%)", a quieter shade */
+.lb-party-share { margin-left: 0.25em; color: var(--ink-soft); font-weight: 400; }
 /* team DPS and buffs side by side, apart by a gap (a "·" between them started the second line once it wrapped) */
 .lb-party-summary { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
 .lb-party-sum-label { color: var(--ink); font-weight: 650; }

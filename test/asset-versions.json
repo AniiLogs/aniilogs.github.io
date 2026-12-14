@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.31-dmg-share",
-    "sha256": "7ec9b6f5d30233a20695c5e9831698e75d826fba59c2a82845d43fbed4f9c60c"
+    "tag": "0.7.32-share-shade",
+    "sha256": "d010dd7e1c8d621a1eea026108b0fbf1403fb0cb4a872fc39911bd3f5c6acfe0"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.6-s2-names",
@@ -184,12 +184,12 @@
     "sha256": "b8be926fe679fc50616b7ba4e56232bb0c685cf4b9639212ba48ce19b7849761"
   },
   "proof-viewer.css": {
-    "tag": "0.2.13-total-damage",
-    "sha256": "630f404686670febb253a7f235b84cbb0dd9e0bf25b74d6eca9ee46a26cf5c33"
+    "tag": "0.2.14-share-shade",
+    "sha256": "668a947569e95c6d31635918cb5cc06401963661a2a1e2427ad1a350be852a17"
   },
   "proof-viewer.js": {
-    "tag": "0.2.26-dmg-share",
-    "sha256": "fbd863db6fa9578dc16177efde7f95c160e190a92a22bbfdbc590be7121bcf39"
+    "tag": "0.2.27-share-shade",
+    "sha256": "b46b732389bea9f01cfadf698898a423b78e1bd52c7ba554f84defb727ee58ed"
   },
   "run-checks.css": {
     "tag": "0.1.0",

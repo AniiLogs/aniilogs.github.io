@@ -27,9 +27,9 @@ test("My runs: one proof viewer, shared by the leaderboards and the profile, loa
   // which fight the run is, over the pictures, from the API's fight; every page loads this version of the viewer
   assert.match(viewer, /const fight = fightLine\(details\.fight \|\| run\?\.fight\);/u);
   for (const page of [home, boards]) {
-    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.13-total-damage">/u);
+    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.14-share-shade">/u);
     // its Comments tab (comments.js) loads just before it
-    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.0-languages" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.26-dmg-share" defer><\/script>/u);
+    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.0-languages" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.27-share-shade" defer><\/script>/u);
   }
   // the leaderboards use it rather than a copy of their own
   assert.doesNotMatch(leaderboard, /async function openProof/u);
@@ -166,10 +166,13 @@ test("Battle Data: everyone's Total Damage, the result screen's own number when 
   // from the fight's time; labelled for the phone's blocks
   assert.match(viewer, /\["Player", "Main Aniimo", "With", \.\.\.\(dps \? \["Avg DPS", "Total Damage"\] : \[\]\)\]/u);
   assert.match(viewer, /cell\("Total Damage", damage/u);
-  // the player's share beside their Avg DPS, short (the owner, 14 Dec): "83,935 · DMG (53.8%)"
-  assert.match(viewer, /text: ` · DMG \(\$\{\(Math\.min\(1, p\.avgDps \/ teamDps\) \* 100\)\.toFixed\(1\)\}%\)` \}/u);
-  assert.doesNotMatch(viewer, /` · Damage \$\{/u);
-  assert.equal(JSON.parse(read("public/i18n/en/runs.json"))["runs.damage_value"], "· DMG ({value}%)");
+  // the player's share beside their Avg DPS, no label, a quieter shade (the owner, 14 Dec): "83,935 (53.8%)", explained on
+  // hover and to screen readers
+  assert.match(viewer, /text: ` \(\$\{\(Math\.min\(1, p\.avgDps \/ teamDps\) \* 100\)\.toFixed\(1\)\}%\)` \}/u);
+  assert.match(viewer, /"aria-label": "Damage %: the player's share of the team's damage \(their Avg DPS \/ the team's\)"/u);
+  assert.doesNotMatch(viewer, /` · (Damage|DMG) /u);
+  assert.match(viewerStyles, /\.lb-party-share \{ margin-left: 0\.25em; color: var\(--ink-soft\); font-weight: 400; \}/u);
+  assert.equal(JSON.parse(read("public/i18n/en/runs.json"))["runs.damage_value"], undefined);
   assert.match(viewer, /\(totalDamage\(p, details\.fight\?\.time\)\)/u);
   assert.match(viewerStyles, /\.lb-party-grid\.has-dps \{ grid-template-columns: [^}]*minmax\(6\.5rem, auto\) minmax\(7rem, auto\); \}/u);
   // the runs list's Party cell too, beside DPS, the same figure and mark
