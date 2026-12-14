@@ -214,12 +214,41 @@ test("the Aniimo sitemap lists every form's /a/ page on aniilogs.app, and robots
 test("the index is made from the release once and kept in R2; the next isolate reads only the small copy", async () => {
   const { env, reads, objects } = setup();
   await call(env, "/a/samplepup");
-  const key = `link-index/aniimo-v2-${RELEASE}.json`;
+  const key = `link-index/aniimo-v2-${RELEASE}-t.json`;                 // keyed by the data file's etag ("t" here)
   assert.ok(objects.has(key));
   assert.equal(JSON.parse(Buffer.from(objects.get(key).bytes).toString()).forms.length, ENTRIES.length);
   const before = reads.filter((read) => read.endsWith("aniilog_data.json")).length;
   await call(env, "/a/samplepup-highland");
   assert.equal(reads.filter((read) => read.endsWith("aniilog_data.json")).length, before);
+});
+
+test("/api/aniimo/icons: each Aniimo's basic form's icon by name, and every form's own by its Aniilog id", async () => {
+  const { env } = setup();
+  const body = await (await call(env, "/api/aniimo/icons")).json();
+  assert.deepEqual(body.icons, { Samplepup: "assets/icons/samplepup.png" });
+  assert.deepEqual(body.forms, { 9000100: "assets/icons/samplepup.png", 9000101: "assets/icons/missing.png" });
+});
+
+test("new Aniilog data under the same release (a game update's Aniimo) makes a new index within minutes", async () => {
+  const { env, objects } = setup();
+  const opens = async (slug) => (await call(env, `/a/${slug}`)).headers.get("location");
+  assert.match(await opens("samplepup"), /aniimo=9000100$/u);
+  assert.match(await opens("newpup"), /view=aniilog$/u);                  // not known yet: the Aniilog
+  // the data file is replaced in R2: a new etag, one more Aniimo
+  const content = env.CONTENT;
+  const data = Buffer.from(JSON.stringify({ ...DATA, entries: [...ENTRIES, { ...ENTRIES[0], form_id: "1099100", name: "Newpup", icon: "" }] }));
+  const object = (bytes) => ({ body: new Uint8Array(bytes), size: bytes.length, etag: "u2", httpEtag: "\"u2\"", writeHttpMetadata: (headers) => headers.set("content-type", "application/json") });
+  env.CONTENT = { ...content,
+    async get(key) { return key.endsWith("/data/aniilog_data.json") ? object(data) : content.get(key); },
+    async head(key) { return key.endsWith("/data/aniilog_data.json") ? object(data) : content.head(key); } };
+  const realNow = Date.now;
+  Date.now = () => realNow() + 6 * 60 * 1000;
+  try {
+    // a fresh isolate's storage binding sees it at once; this one after its 5 minutes
+    assert.match(await opens("newpup"), /aniimo=1099100$/u);
+  } finally { Date.now = realNow; }
+  assert.ok(objects.has(`link-index/aniimo-v2-${RELEASE}-u2.json`));
+  assert.ok(objects.has(`link-index/aniimo-v2-${RELEASE}-t.json`));
 });
 
 test("the card: a 1200x630 PNG with the release's art, drawn once a look and kept; art that can't be read is not kept", async () => {
