@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
 import worker from "../src/index.js";
-import { checkRecord, contentHash, identify, maskedNcc, prepareReference, REFERENCE_KEY, SAME_TRIP_SECONDS, savedCheck, shapeOf } from "../src/outings.js";
+import { checkRecord, checkWord, contentHash, FEED_CSV_COLUMNS, identify, maskedNcc, prepareReference, REFERENCE_KEY, SAME_TRIP_SECONDS, savedCheck, shapeOf } from "../src/outings.js";
 
 const API = "https://api.aniilogs.example";
 const N = 16 * 16;
@@ -231,4 +231,54 @@ test("the game's own numbers check each named item's total; a changed item the s
     assert.equal(named.saved.changed.length, 1);
     assert.equal(named.saved.items.length, 0, "without a reference nothing is named, so nothing is checked");
   }
+});
+test("the public feed: no sign-in, oldest first, pages by n, no pictures, ids or network, open to any site", async () => {
+  const { env, objects } = setup();
+  objects.set(REFERENCE_KEY, new TextEncoder().encode(JSON.stringify(RAW)));
+  const sent = [];
+  for (const [i, ip] of ["203.0.113.1", "203.0.113.2", "203.0.113.3"].entries()) {
+    const record = structuredClone(RECORD);
+    record.rows[0].cards[0].count = 5 + i; // three different screens
+    if (i === 2) record.game_saved = { items: { 9001: 7, 9201: 1, 9002: 3 }, changed: [9001], before: true };
+    sent.push(await (await send(env, record, { ip })).json());
+  }
+  const get = (path) => worker.fetch(new Request(`${API}${path}`), env);
+
+  const first = await get("/api/outings.json?limit=2");
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get("access-control-allow-origin"), "*");
+  assert.match(first.headers.get("cache-control"), /s-maxage=300/u);
+  const page = await first.json();
+  assert.equal(page.outings.length, 2);
+  assert.deepEqual(page.outings.map((o) => o.n), [1, 2]);
+  assert.equal(page.next, 2);
+  const text = JSON.stringify(page);
+  for (const hidden of [sent[0].id, sent[1].id, "picture", "ip_hash", "203.0.113", "portrait", "art"]) {
+    assert.ok(!text.includes(hidden), `the feed leaves out ${hidden}`);
+  }
+  assert.equal(page.outings[0].place.name, "RV Park: Test Meadow");
+  assert.equal(page.outings[0].rows[0].cards[0].item.id, 9001);
+  assert.equal(page.outings[0].check, "unchecked");
+
+  const rest = await (await get(`/api/outings.json?after=${page.next}&limit=2`)).json();
+  assert.deepEqual([rest.outings.map((o) => o.n), rest.next], [[3], null]);
+  assert.equal(rest.outings[0].check, "agree");
+  assert.equal((await (await get("/api/outings.json?since=99999999999")).json()).outings.length, 0);
+
+  const csv = await get("/api/outings.csv");
+  assert.equal(csv.status, 200);
+  assert.match(csv.headers.get("content-type"), /text\/csv/u);
+  assert.equal(csv.headers.get("access-control-allow-origin"), "*");
+  const lines = (await csv.text()).trim().split("\n");
+  assert.equal(lines[0], FEED_CSV_COLUMNS.join(","));
+  assert.equal(lines.length, 1 + 3 * 3, "one line per reward card");
+  assert.ok(!lines.join("\n").includes(sent[0].id));
+});
+
+test("the check word: agree, mismatch, partial, unchecked", () => {
+  assert.equal(checkWord(null), "unchecked");
+  assert.equal(checkWord({ items: [{}, {}], agree: 2, differ: 0, unread: [] }), "agree");
+  assert.equal(checkWord({ items: [{}, {}], agree: 1, differ: 1, unread: [] }), "mismatch");
+  assert.equal(checkWord({ items: [{}], agree: 1, differ: 0, unread: [9004] }), "mismatch");
+  assert.equal(checkWord({ items: [{}, {}], agree: 1, differ: 0, unread: [] }), "partial");
 });

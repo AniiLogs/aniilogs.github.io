@@ -346,5 +346,97 @@ export function createOutings({ json, leaderboardAccount, can, sha256, randomTok
     return json({ ok: true, outings: results.length, reference: ref.build });
   }
 
-  return { submit, list, picture, renameAll };
+  // The public feed (GET /api/outings.json and /api/outings.csv, docs/outings-feed.md): every outing for charts, with no
+  // sign-in. No picture, record id, network hash or anything else about the sender: only what was read and named.
+  // Oldest first by `n` (the outing's number here); page with ?after=<the last n> (the answer's `next`), and narrow with
+  // ?since=<unix seconds>. Answers are kept at the edge for FEED_CACHE_SECONDS, so anyone may poll it.
+  async function feed(request, env, format) {
+    if (!env.DB) return json({ error: "Outings are unavailable." }, 503);
+    const url = new URL(request.url);
+    const whole = (name) => { const v = Number(url.searchParams.get(name)); return Number.isInteger(v) && v >= 0 ? v : null; };
+    const after = whole("after") ?? 0;
+    const since = whole("since") ?? 0;
+    const limit = Math.min(Math.max(whole("limit") || FEED_LIMIT.default, 1), FEED_LIMIT.most);
+    // the answer for these values only (other query words don't make another copy)
+    const canonical = new URL(url.origin + url.pathname);
+    canonical.searchParams.set("after", String(after));
+    canonical.searchParams.set("since", String(since));
+    canonical.searchParams.set("limit", String(limit));
+    const cache = globalThis.caches?.default;
+    const key = new Request(canonical.toString(), { method: "GET" });
+    if (cache) {
+      const hit = await cache.match(key);
+      if (hit) return hit;
+    }
+    const { results } = await env.DB.prepare(
+      `SELECT rowid AS n, created_at AS createdAt, plugin_version AS plugin, reference_build AS reference, named_json AS namedJson,
+         record_json AS recordJson FROM outing_records WHERE rowid > ? AND created_at >= ? ORDER BY rowid LIMIT ?`,
+    ).bind(after, since, limit).all();
+    const outings = results.map((row) => publicOuting(row));
+    const next = outings.length === limit ? outings[outings.length - 1].n : null;
+    let response;
+    if (format === "csv") {
+      response = new Response(feedCsv(outings), { headers: { "content-type": "text/csv; charset=utf-8" } });
+    } else {
+      response = new Response(JSON.stringify({ outings, next, limit, cached_seconds: FEED_CACHE_SECONDS }), { headers: { "content-type": "application/json; charset=utf-8" } });
+    }
+    response.headers.set("cache-control", `public, max-age=60, s-maxage=${FEED_CACHE_SECONDS}`);
+    response.headers.set("access-control-allow-origin", "*");
+    response.headers.set("x-content-type-options", "nosniff");
+    if (next !== null) response.headers.set("x-next-after", String(next));
+    if (cache) await cache.put(key, response.clone());
+    return response;
+  }
+
+  return { submit, list, picture, renameAll, feed };
+}
+
+export const FEED_CACHE_SECONDS = 300;
+export const FEED_LIMIT = Object.freeze({ default: 500, most: 2000 });
+
+// What the game's own numbers (record.game_saved, savedCheck) say about an outing, in one word: "agree" (every named
+// reward's total matched), "mismatch" (one differed, or the game changed a reward the screen didn't name), "partial"
+// (some couldn't be compared: a count or a name wasn't read) or "unchecked" (no numbers came with it).
+export function checkWord(saved) {
+  if (!saved) return "unchecked";
+  if (saved.differ > 0 || (saved.unread || []).length > 0) return "mismatch";
+  if (saved.items.length && saved.agree === saved.items.length) return "agree";
+  return "partial";
+}
+
+// One stored outing as the public feed gives it.
+export function publicOuting(row) {
+  const named = JSON.parse(row.namedJson || "{}");
+  const record = JSON.parse(row.recordJson || "{}");
+  return {
+    n: row.n,
+    time: row.createdAt,
+    plugin: row.plugin || null,
+    reference: row.reference || null,
+    place: named.place || null,
+    trip: named.trip || null,
+    read: { place: typeof record.place === "string" ? record.place : null, trip: typeof record.trip === "string" ? record.trip : null },
+    rows: (named.rows || []).map((r) => ({
+      aniimo: r.aniimo ? { key: r.aniimo.key, name: r.aniimo.name, score: r.aniimo.score } : null,
+      badges: r.badges ?? null,
+      cards: (r.cards || []).map((c) => ({ item: c.item || null, alike: c.alike || [], count: c.count ?? null, colour: c.colour ?? null, quality: c.quality ?? null, score: c.score ?? null })),
+    })),
+    check: checkWord(named.saved),
+  };
+}
+
+export const FEED_CSV_COLUMNS = Object.freeze(["outing", "time_utc", "place_id", "place", "trip_id", "trip", "aniimo_row", "aniimo", "badges", "card", "item_id", "item", "count", "colour", "quality", "score", "check"]);
+
+// The feed as CSV: one line per reward card.
+export function feedCsv(outings) {
+  const cell = (value) => (value === null || value === undefined ? "" : /[",\n]/u.test(String(value)) ? `"${String(value).replace(/"/gu, "\"\"")}"` : String(value));
+  const lines = [FEED_CSV_COLUMNS.join(",")];
+  for (const o of outings) {
+    const when = new Date(o.time * 1000).toISOString();
+    o.rows.forEach((row, r) => row.cards.forEach((card, c) => {
+      lines.push([o.n, when, o.place?.id, o.place?.name ?? o.read.place, o.trip?.id, o.trip?.name ?? o.read.trip, r + 1, row.aniimo?.name, row.badges,
+        c + 1, card.item?.id, card.item?.name, card.count, card.colour, card.quality, card.score, o.check].map(cell).join(","));
+    }));
+  }
+  return `${lines.join("\n")}\n`;
 }
