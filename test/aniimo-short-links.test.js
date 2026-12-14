@@ -222,6 +222,13 @@ test("the index is made from the release once and kept in R2; the next isolate r
   assert.equal(reads.filter((read) => read.endsWith("aniilog_data.json")).length, before);
 });
 
+test("/api/aniimo/icons: each Aniimo's basic form's icon by name, and every form's own by its Aniilog id", async () => {
+  const { env } = setup();
+  const body = await (await call(env, "/api/aniimo/icons")).json();
+  assert.deepEqual(body.icons, { Samplepup: "assets/icons/samplepup.png" });
+  assert.deepEqual(body.forms, { 9000100: "assets/icons/samplepup.png", 9000101: "assets/icons/missing.png" });
+});
+
 test("new Aniilog data under the same release (a game update's Aniimo) makes a new index within minutes", async () => {
   const { env, objects } = setup();
   const opens = async (slug) => (await call(env, `/a/${slug}`)).headers.get("location");

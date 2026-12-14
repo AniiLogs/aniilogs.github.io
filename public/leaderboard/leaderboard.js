@@ -469,15 +469,18 @@
   // The owner, 2 Dec. The art comes from the game's files, exported on a developer's PC and stored by the API
   // (/api/sim-art/..., src/index.js): each difficulty's boss poster and backdrop (index/trial-art: the game's own table of
   // difficulty names, levels and posters), and each Aniimo's card portrait (index/cards) for the top three's MVPs. The
-  // team column uses the Aniilog's head icons (/api/aniimo/icons). Anything missing just isn't drawn.
-  const simArt = { loaded: null, cards: {}, trials: {}, icons: {} };
+  // team column uses the Aniilog's head icons (/api/aniimo/icons: by name, and each form's by its Aniilog id). Anything
+  // missing just isn't drawn.
+  const simArt = { loaded: null, cards: {}, trials: {}, icons: {}, forms: {} };
   const simArtUrl = (kind, name) => `${API_URL}/sim-art/${kind}/${encodeURIComponent(name)}.webp`;
   const SIM_FORM = /^\d{5,9}$/u;
   async function loadSimArt() {
     if (!simArt.loaded) {
       const grab = async (url) => { try { const r = await fetch(url); return r.ok ? r.json() : null; } catch { return null; } };
       simArt.loaded = Promise.all([grab(`${API_URL}/sim-art/index/cards.json`), grab(`${API_URL}/sim-art/index/trial-art.json`), grab(`${API_URL}/aniimo/icons`)])
-        .then(([cards, trials, icons]) => { simArt.cards = cards || {}; simArt.trials = trials || {}; simArt.icons = icons?.icons || {}; });
+        .then(([cards, trials, icons]) => {
+          simArt.cards = cards || {}; simArt.trials = trials || {}; simArt.icons = icons?.icons || {}; simArt.forms = icons?.forms || {};
+        });
     }
     return simArt.loaded;
   }
@@ -511,15 +514,23 @@
   const simMvp = (e) => (simSetupOf(e).team || []).find((t) => t.mvp) || null;
   // the Training Details screen's party (aLogs 0.1.39+): the one that didn't fight is the swap-in
   const simSwap = (e) => (simSetupOf(e).prep?.party || []).find((t) => t.swap) || null;
-  // form: the key of the Victory card's art (aLogs 0.1.39 B8+), the form the Aniimo was in: its own head icon, the
-  // species' (base form) head when that one isn't stored
+  // form: the key of the Victory card's art (aLogs 0.1.39 B8+), the form the Aniimo was in: its own Sim head icon; when
+  // that isn't stored (a new Aniimo before anyone exports the Sim art), the form's own Aniilog icon (a card key is the
+  // game's prototype id: 10673 is the Aniilog's 1067300, 1067301 is itself); then the species' (base form) head
+  const simFormIcon = (form) => { const key = String(form); return simArt.forms[key.length === 5 ? `${key}00` : key] || null; };
   const simHead = (name, className = "sim-head", form = null) => {
     const box = el("span", { class: className, title: name || null });
     const icon = simArt.icons[name];
     const base = () => (icon ? el("img", { src: contentUrl(icon), alt: "", decoding: "async" }) : el("span", { class: "lb-aniimo-letters", text: String(name || "?").slice(0, 2) }));
     if (SIM_FORM.test(String(form || ""))) {
       const img = el("img", { src: simArtUrl("head", form), alt: "", decoding: "async" });
-      img.addEventListener("error", () => img.replaceWith(base()), { once: true });
+      img.addEventListener("error", () => {
+        const own = simFormIcon(form);
+        if (!own) { img.replaceWith(base()); return; }
+        const ownImg = el("img", { src: contentUrl(own), alt: "", decoding: "async" });
+        ownImg.addEventListener("error", () => ownImg.replaceWith(base()), { once: true });
+        img.replaceWith(ownImg);
+      }, { once: true });
       box.append(img);
     } else box.append(base());
     return box;

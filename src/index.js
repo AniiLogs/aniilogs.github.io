@@ -1576,26 +1576,19 @@ async function updateOwnProfile(request, env) {
 // Everything the owner's profile gathers: linked characters, leaderboard standing and collection progress.
 // Profiles are private, so this is only ever the signed-in owner's own overview.
 
-// Parsed once per content bucket binding for the life of the isolate.
+// Parsed once per content bucket binding and version of the file (new data under the same release: parsed again).
 const checklistCache = new WeakMap();
 
 // The release checklist gives the totals and Lumen amounts; without it the overview still counts flags.
 async function releaseChecklist(env) {
   if (String(env.CONTENT_RELEASE_ENABLED || "").toLowerCase() !== "true" || !env.CONTENT) return null;
-  if (checklistCache.has(env.CONTENT)) return checklistCache.get(env.CONTENT);
-  try {
+  return keptForFileVersion(checklistCache, env, "data/checklist_data.json", async () => {
     const key = `releases/${CONTENT_RELEASE}/data/checklist_data.json`;
     const object = await env.CONTENT.get(key)
       || await materializeReleaseData(key, env)
       || await env.CONTENT.get(`releases/${ASSET_FALLBACK_RELEASE}/data/checklist_data.json`);
-    if (!object) return null;
-    const checklist = await new Response(object.body).json();
-    checklistCache.set(env.CONTENT, checklist);
-    return checklist;
-  } catch (error) {
-    console.error("Could not read the release checklist", error);
-    return null;
-  }
+    return object ? new Response(object.body).json() : null;
+  });
 }
 
 function completionQuantity(state) {
@@ -10156,13 +10149,17 @@ async function getSimArt(request, env, kind, name, ext) {
   return new Response(request.method === "HEAD" ? null : object.body, { headers });
 }
 // Every Aniimo's head icon by name (the Aniilog's, the basic form's first), for boards that only have names
+// icons: each Aniimo's (its basic form's) head icon by name; forms: each form's by its Aniilog id (1067301), so a board
+// can draw a form the Sim art doesn't have yet (a new Aniimo before anyone exports it) with its own icon.
 async function aniimoIcons(env) {
   const index = await aniimoIndexOf(env);
   const icons = {};
+  const forms = {};
   for (const form of index?.forms || []) {
     if (form.name && form.icon && (!icons[form.name] || form.basic)) icons[form.name] = form.icon;
+    if (form.id && form.icon) forms[form.id] = form.icon;
   }
-  return json({ icons });
+  return json({ icons, forms });
 }
 
 // A file of the content release, as its public route serves it (with the older release's files behind it)
@@ -10193,6 +10190,19 @@ async function releaseFileTag(env, relative) {
   }
   tags.set(relative, { at: Date.now(), tag });
   return tag;
+}
+// What an isolate makes from a content file (make: a promise of it, null when it couldn't), kept while the file's
+// version stays the same: cache maps the content binding to { tag, value }.
+async function keptForFileVersion(cache, env, relative, make) {
+  const tag = await releaseFileTag(env, relative);
+  const held = cache.get(env.CONTENT);
+  if (held && held.tag === tag) return held.value;
+  const next = { tag };
+  next.value = Promise.resolve().then(make)
+    .catch((error) => { console.error(`Could not read ${relative}`, error); return null; })
+    .then((value) => { if (value == null && cache.get(env.CONTENT) === next) cache.delete(env.CONTENT); return value; });
+  cache.set(env.CONTENT, next);
+  return next.value;
 }
 
 // Aniimo links (src/aniimo-links.js). Their index is made from aniilog_data.json once a version of that file and kept
@@ -10310,23 +10320,17 @@ const aniimoLinks = createAniimoLinks({
 
 // Map pin links (src/map-links.js): the site's maps (map_site_data.json: name, world, shape), kept in the isolate, and
 // each map's card picture from R2 (putMapCardBase)
-const siteMapLists = new WeakMap();                      // content binding -> the maps (a promise), per isolate
-function siteMaps(env) {
-  if (!env.CONTENT) return Promise.resolve(null);
-  let siteMapList = siteMapLists.get(env.CONTENT);
-  if (!siteMapList) {
-    siteMapList = (async () => {
-      const data = await (await releaseFile(env, "data/map_site_data.json"))?.json();
-      if (!Array.isArray(data?.maps)) return null;
-      return new Map(data.maps.filter((map) => typeof map?.id === "string").map((map) => [map.id, {
-        label: String(map.label || map.id).slice(0, 120), world: String(map.world_label || "").slice(0, 60),
-        aspect: Number(map.width) > 0 && Number(map.height) > 0 ? Number(map.width) / Number(map.height) : 0,
-      }]));
-    })().catch((error) => { console.error("Could not read the site's maps", error); return null; })
-      .then((maps) => { if (!maps) siteMapLists.delete(env.CONTENT); return maps; });
-    siteMapLists.set(env.CONTENT, siteMapList);
-  }
-  return siteMapList;
+const siteMapLists = new WeakMap();                      // content binding -> { tag, value: the maps }, per isolate
+async function siteMaps(env) {
+  if (!env.CONTENT) return null;
+  return keptForFileVersion(siteMapLists, env, "data/map_site_data.json", async () => {
+    const data = await (await releaseFile(env, "data/map_site_data.json"))?.json();
+    if (!Array.isArray(data?.maps)) return null;
+    return new Map(data.maps.filter((map) => typeof map?.id === "string").map((map) => [map.id, {
+      label: String(map.label || map.id).slice(0, 120), world: String(map.world_label || "").slice(0, 60),
+      aspect: Number(map.width) > 0 && Number(map.height) > 0 ? Number(map.width) / Number(map.height) : 0,
+    }]));
+  });
 }
 const mapBaseSets = new WeakMap();                       // storage binding -> Map(map id -> decoded picture), per isolate
 const mapBasesOf = (env) => {
