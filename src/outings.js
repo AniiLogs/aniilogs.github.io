@@ -15,7 +15,8 @@
 //
 // record (from the plug-in's src/record.rs):
 //   { v: 1, plugin, screen: [w, h], ocr, title, place, trip, size: 16,
-//     rows: [{ portrait: hex(16x16 RGB), badges, counts_text, cards: [{ count, colour, rgb, art: hex(16x16 RGB) }] }] }
+//     rows: [{ portrait: hex(16x16 RGB), badges, counts_text, cards: [{ count, colour, rgb, art: hex(16x16 RGB) }] }],
+//     game_saved?: { items: { <item id>: <the game's number> }, changed: [item id], before } }  (0.1.2+, see savedCheck)
 
 export const OUTING_LIMITS = Object.freeze({ perNetworkHour: 40, recordBytes: 64 * 1024, pictureBytes: 2 * 1024 * 1024, rows: 8, cards: 8 });
 export const DUPLICATE_SECONDS = 6 * 3600;
@@ -132,6 +133,34 @@ export function identify(record, reference) {
     place: place ? { id: place.id, name: place.name } : null,
     trip: trip ? { id: trip.id, name: trip.name, seconds: trip.seconds } : null,
     rows,
+    saved: savedCheck(record.game_saved, rows),
+  };
+}
+
+// The game's own numbers for this trip (record.game_saved, from aLogs' copy of the game's saved data, plug-in 0.1.2+):
+// each outing reward's total from the last trip that brought it, and which changed while the screen was up. Each named
+// item's total on the screen (all rows) is checked against it; a changed item nobody on the screen was named as is one
+// the read missed or misnamed. null when the plug-in sent none.
+export function savedCheck(saved, rows) {
+  if (!saved || typeof saved !== "object" || !saved.items || typeof saved.items !== "object") return null;
+  const totals = new Map();
+  for (const row of rows) for (const card of row.cards) {
+    if (!card.item) continue;
+    const total = totals.get(card.item.id);
+    totals.set(card.item.id, card.count === null || total === null ? null : (total || 0) + card.count);
+  }
+  const items = [...totals].map(([id, read]) => {
+    const game = Number.isInteger(saved.items[String(id)]) ? saved.items[String(id)] : null;
+    return { id, read, game, agree: read !== null && game !== null && read === game };
+  });
+  const changed = Array.isArray(saved.changed) ? saved.changed.filter(Number.isInteger) : [];
+  return {
+    items,
+    agree: items.filter((item) => item.agree).length,
+    differ: items.filter((item) => item.read !== null && item.game !== null && !item.agree).length,
+    changed,
+    unread: changed.filter((id) => !totals.has(id)),
+    watched: saved.before === true,
   };
 }
 
@@ -148,6 +177,13 @@ export function checkRecord(value) {
       if (!fromHex(card?.art, size * size * 3)) return "A card fingerprint is missing.";
       if (card.count !== null && !(Number.isInteger(card.count) && card.count >= 0 && card.count < 100000)) return "A card count is out of range.";
     }
+  }
+  if (value.game_saved !== undefined && value.game_saved !== null) {
+    const saved = value.game_saved;
+    if (typeof saved !== "object" || !saved.items || typeof saved.items !== "object" || Array.isArray(saved.items)) return "game_saved is not the game's numbers.";
+    const entries = Object.entries(saved.items);
+    if (entries.length > 2000 || entries.some(([id, n]) => !/^\d{1,12}$/u.test(id) || !Number.isInteger(n) || n < 0 || n > 1e9)) return "game_saved is not the game's numbers.";
+    if (saved.changed !== undefined && (!Array.isArray(saved.changed) || saved.changed.length > 2000 || saved.changed.some((id) => !Number.isInteger(id)))) return "game_saved is not the game's numbers.";
   }
   for (const key of ["title", "place", "trip", "plugin"]) {
     if (value[key] !== undefined && value[key] !== null && (typeof value[key] !== "string" || value[key].length > 200)) return `${key} is not a short text.`;
