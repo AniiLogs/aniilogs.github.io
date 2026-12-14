@@ -1684,6 +1684,21 @@ function historyLineup(run) {
   panel.append(facts);
   return panel;
 }
+// Battle Data's Total Damage (the owner, 14 Dec: everyone's, in the run's details). Each player's card on the result
+// screen shows one highlight, which aLogs sends as that player's stat and value: when it's "Total Damage Dealt" the
+// game's own number, exact. Anyone else: their Avg DPS x the fight's time, marked as an estimate (within 1% of the
+// game's on 132 of 133 checked results; fast clears read up to ~0.9% high, the screen shows whole seconds). Nothing
+// when the Avg DPS or the time wasn't read.
+const RESULT_TOTAL_DAMAGE = "Total Damage Dealt";
+function battleTotalDamage(player, run) {
+  const shown = Number(player?.value);
+  if (player?.stat === RESULT_TOTAL_DAMAGE && Number.isFinite(shown) && shown > 0) return { value: shown, exact: true };
+  if (player?.avgDps == null || run?.clearTimeS == null) return null;
+  const dps = Number(player.avgDps);
+  const time = Number(run.clearTimeS);
+  if (!Number.isFinite(dps) || dps < 0 || !Number.isFinite(time) || time <= 0) return null;
+  return { value: Math.round(dps * time), exact: false };
+}
 function historyParty(run) {
   let players = (run.players || []).filter((player) => player && (player.name || player.avgDps != null));
   // no Battle Data read: the party from the Party screen (names only)
@@ -1693,7 +1708,7 @@ function historyParty(run) {
   const head = element("tr");
   // Egg Heist has no Battle Data: its end screen shows no player's figures, so its run lists only who played
   const figures = run.kind !== "eggheist_match";
-  for (const label of ["", "Player", ...(figures ? ["Avg DPS", "BREAK", "Damage Taken", "Healing"] : [])]) head.append(element("th", "", label));
+  for (const label of ["", "Player", ...(figures ? ["Avg DPS", "Total Damage", "BREAK", "Damage Taken", "Healing"] : [])]) head.append(element("th", "", label));
   const thead = element("thead");
   thead.append(head);
   const body = element("tbody");
@@ -1713,8 +1728,18 @@ function historyParty(run) {
       cell.dataset.label = label;
       return cell;
     };
+    // the game's Total Damage Dealt as it is; an estimate with "≈" and how it's worked out
+    const total = () => {
+      const damage = battleTotalDamage(player, run);
+      const cell = element("td", `history-number history-total${damage && !damage.exact ? " is-estimate" : ""}`,
+        !damage ? "–" : `${damage.exact ? "" : "≈ "}${numberFormat.format(damage.value)}`);
+      cell.dataset.label = "Total Damage";
+      if (damage) cell.title = damage.exact ? "The result screen's Total Damage Dealt for this player: the game's own number"
+        : "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt";
+      return cell;
+    };
     row.append(element("td", "history-slot", `${index + 1}P`), who);
-    if (figures) row.append(number(player.avgDps, "Avg DPS"), number(player.breakValue, "BREAK"), number(player.damageTaken, "Taken"), number(player.heal, "Healing"));
+    if (figures) row.append(number(player.avgDps, "Avg DPS"), total(), number(player.breakValue, "BREAK"), number(player.damageTaken, "Taken"), number(player.heal, "Healing"));
     body.append(row);
   });
   table.append(thead, body);
