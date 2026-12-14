@@ -130,3 +130,36 @@ test("the viewer sends a Party picture's reading to be stored only when signed i
   assert.match(viewer, /apiFetch\(`\/admin\/lead-reads\?limit=/u);
   assert.match(viewer, /allowDelete, allowModerate, readLeads \}\);/u);
 });
+
+test("Battle Data: everyone's Total Damage, the result screen's own number when it showed it, else an estimate marked ≈", () => {
+  // the helper as the page runs it
+  const start = app.indexOf('const RESULT_TOTAL_DAMAGE = "Total Damage Dealt";');
+  const end = app.indexOf("function historyParty(run) {");
+  assert.ok(start > 0 && end > start);
+  const battleTotalDamage = new Function(`${app.slice(start, end)}; return battleTotalDamage;`)();
+  const run = { clearTimeS: 95 };
+  // the card's highlight is Total Damage Dealt: the game's number, exact (not Avg DPS x time)
+  assert.deepEqual(battleTotalDamage({ name: "MinMax", stat: "Total Damage Dealt", value: 2457849, avgDps: 25913 }, run), { value: 2457849, exact: true });
+  // another highlight, or none: Avg DPS x the fight's time, an estimate
+  assert.deepEqual(battleTotalDamage({ name: "Alpha", stat: "Total BREAK Damage", value: 99999, avgDps: 12000 }, run), { value: 1140000, exact: false });
+  assert.deepEqual(battleTotalDamage({ name: "Beta", avgDps: 0 }, run), { value: 0, exact: false });
+  // no Avg DPS or no time read: no figure
+  assert.equal(battleTotalDamage({ name: "Gamma", avgDps: null }, run), null);
+  assert.equal(battleTotalDamage({ name: "Delta", avgDps: 5000 }, { clearTimeS: null }), null);
+  assert.equal(battleTotalDamage({ name: "Delta", avgDps: 5000 }, { clearTimeS: 0 }), null);
+  // a Total Damage Dealt highlight with no number read falls back to the estimate
+  assert.deepEqual(battleTotalDamage({ stat: "Total Damage Dealt", value: null, avgDps: 100 }, run), { value: 9500, exact: false });
+  // the column, after Avg DPS, labelled for the phone's cards; the estimate carries "≈" and says how it's worked out
+  assert.match(app, /\["Avg DPS", "Total Damage", "BREAK", "Damage Taken", "Healing"\]/u);
+  assert.match(app, /number\(player\.avgDps, "Avg DPS"\), total\(\), number\(player\.breakValue, "BREAK"\)/u);
+  assert.match(app, /cell\.dataset\.label = "Total Damage";/u);
+  assert.match(app, /\$\{damage\.exact \? "" : "≈ "\}\$\{numberFormat\.format\(damage\.value\)\}/u);
+  assert.match(app, /"Estimated: the player's Avg DPS x the fight's time\. The result screen didn't show this player's Total Damage Dealt"/u);
+  // five figures on a narrow card: three a line
+  assert.match(read("public/styles.css"), /\.history-party tr \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/u);
+  // in every language
+  for (const language of ["en", "de-DE", "es-ES", "fr-FR", "id-ID", "ja", "ko", "pt-PT", "ru-RU", "th-TH", "vi-VN", "zh-CN", "zh-TW"]) {
+    const texts = JSON.parse(read(`public/i18n/${language}/home.json`));
+    for (const id of ["home.total_damage", "home.the_result_screen_s_total_damage_dealt", "home.estimated_the_player_s_avg_dps_x"]) assert.ok(texts[id], `${language} ${id}`);
+  }
+});
