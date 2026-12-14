@@ -640,7 +640,8 @@ const state = {
     itemlog: "",
   },
   catalogSort: {
-    aniilog: "uid",
+    // The game's Aniilog lists by Aniilog number (PetResearchUtils._orderPetInfoRet), so the site does too.
+    aniilog: "aniilog-number",
   },
   catalogIndexScroll: {
     aniilog: 0,
@@ -4775,11 +4776,14 @@ function aniilogElementSearch(query) {
 
 // The default: by UID, the game's form id (1001100, 1001200, ...), low to high.
 const ANIILOG_UID_SORT_OPTION = Object.freeze({ id: "uid", label: "UID (low to high)" });
+// The default: the species' Aniilog number (pet_research_content_data of the base form, `number`), then the form,
+// as the game's own Aniilog list orders it (PetResearchUtils._orderPetInfoRet).
+const ANIILOG_NUMBER_SORT_OPTION = Object.freeze({ id: "aniilog-number", label: "Aniilog number" });
 
 function aniilogSortOptions() {
   return [
+    ANIILOG_NUMBER_SORT_OPTION,
     ANIILOG_UID_SORT_OPTION,
-    { id: "aniilog-number", label: "Aniilog number" },
     {
       ...ANIILOG_BASE_STAT_TOTAL_OPTION,
       label: `${ANIILOG_BASE_STAT_TOTAL_OPTION.label} (high to low)`,
@@ -4793,8 +4797,8 @@ function aniilogSortOptions() {
 }
 
 function aniilogSortOption() {
-  const activeId = state.catalogSort.aniilog || ANIILOG_UID_SORT_OPTION.id;
-  return aniilogSortOptions().find((option) => option.id === activeId) || ANIILOG_UID_SORT_OPTION;
+  const activeId = state.catalogSort.aniilog || ANIILOG_NUMBER_SORT_OPTION.id;
+  return aniilogSortOptions().find((option) => option.id === activeId) || ANIILOG_NUMBER_SORT_OPTION;
 }
 
 function aniilogStatValue(entry, sourceLabel) {
@@ -4812,8 +4816,9 @@ function aniilogSortValue(entry, sort) {
 // (with the legendary starters), then Whisperwake Isles, then the Collection.
 const ANIILOG_SURFACE_RANK = { whisperwake: 1, collection: 2, unreleased: 3, unverified: 4 };
 
-// Each research area keeps its own Aniilog (Emberpup is Breezy Plains #001, Reefish is Whisperwake Isles
-// #001); Seasonal Keepsakes are numbered per season (S1, S2, …). The legendary starters are in Breezy Plains.
+// Since game 1.2 every species has one running Aniilog number across the regions (Emberpup is Breezy Plains #001,
+// Reefish is Whisperwake Isles #083); Seasonal Keepsakes are numbered per season (S1, S2, …). The legendary starters
+// are in Breezy Plains.
 const ANIILOG_AREA_LABELS = Object.freeze({ idyll: "Breezy Plains", special: "Breezy Plains", whisperwake: "Whisperwake Isles" });
 
 function aniilogArea(entry) {
@@ -4864,7 +4869,7 @@ function compareAniilogEntries(left, right) {
 function sortAniilogEntries(entries) {
   const sort = aniilogSortOption();
   const sorted = [...entries];
-  if (sort.id === "aniilog-number") return sorted.sort(compareAniilogEntries);
+  if (sort.id === ANIILOG_NUMBER_SORT_OPTION.id) return sorted.sort(compareAniilogEntries);
   if (sort.id === ANIILOG_UID_SORT_OPTION.id) {
     // An entry without a numeric form id goes last, in Aniilog order.
     const uid = (entry) => (/^\d+$/u.test(String(entry?.form_id ?? "")) ? Number(entry.form_id) : Infinity);
