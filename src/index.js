@@ -9964,6 +9964,8 @@ async function api(request, env) {
   if (aniimoCard && (request.method === "GET" || request.method === "HEAD")) return aniimoLinks.cardImage(request, env, aniimoCard[1]);
   if (url.pathname === "/api/map-links" && request.method === "POST") return mapLinks.create(request, env);
   if (url.pathname === "/api/outings" && request.method === "POST") return outings.submit(request, env);
+  if (url.pathname === "/api/outings.json" && request.method === "GET") return outings.feed(request, env, "json");
+  if (url.pathname === "/api/outings.csv" && request.method === "GET") return outings.feed(request, env, "csv");
   if (url.pathname === "/api/admin/outings" && request.method === "GET") return outings.list(request, env);
   if (url.pathname === "/api/admin/outings/identify" && request.method === "POST") return outings.renameAll(request, env);
   const outingPicture = request.method === "GET" ? url.pathname.match(OUTINGS_PICTURE_PATH) : null;
