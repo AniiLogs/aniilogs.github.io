@@ -10171,15 +10171,42 @@ async function releaseFile(env, relative) {
   return response.ok ? response : null;
 }
 
-// Aniimo links (src/aniimo-links.js). Their index is made from aniilog_data.json once a release and kept in R2, so
-// only the first look after a new release reads that 3 MB file; the isolate keeps it after that.
-const ANIIMO_INDEX_KEY = `link-index/aniimo-v${ANIIMO_INDEX_VERSION}-${CONTENT_RELEASE}.json`;
-const aniimoIndexes = new WeakMap();                     // content binding -> the index (a promise), per isolate
-function aniimoIndexOf(env) {
-  if (!env.CONTENT) return Promise.resolve(null);
-  let aniimoIndex = aniimoIndexes.get(env.CONTENT);
-  if (!aniimoIndex) {
-    aniimoIndex = (async () => {
+// A content file's version: its R2 etag (the release's copy, else the older release's behind it), "" when storage can't
+// say. The indexes kept from those files are keyed by it, so new data uploaded under the same content release (a game
+// update's Aniimo, 13 Dec 2026: the Season 2 Aniimo were on no per-Aniimo board) makes new ones. Asked at most every
+// 5 minutes an isolate.
+const RELEASE_FILE_RECHECK_MS = 5 * 60 * 1000;
+const releaseFileTags = new WeakMap();                   // content binding -> Map(relative path -> { at, tag })
+async function releaseFileTag(env, relative) {
+  if (typeof env.CONTENT?.head !== "function") return "";
+  if (!releaseFileTags.has(env.CONTENT)) releaseFileTags.set(env.CONTENT, new Map());
+  const tags = releaseFileTags.get(env.CONTENT);
+  const held = tags.get(relative);
+  if (held && Date.now() - held.at < RELEASE_FILE_RECHECK_MS) return held.tag;
+  let tag = held?.tag ?? "";
+  try {
+    const object = await env.CONTENT.head(`releases/${CONTENT_RELEASE}/${relative}`)
+      || await env.CONTENT.head(`releases/${ASSET_FALLBACK_RELEASE}/${relative}`);
+    tag = String(object?.etag || object?.httpEtag || "").replace(/[^A-Za-z0-9-]/gu, "").slice(0, 48);
+  } catch (error) {
+    console.error("Could not read a content file's version", error);
+  }
+  tags.set(relative, { at: Date.now(), tag });
+  return tag;
+}
+
+// Aniimo links (src/aniimo-links.js). Their index is made from aniilog_data.json once a version of that file and kept
+// in R2, so only the first look after new data reads that 3 MB file; the isolate keeps it after that.
+const aniimoIndexKey = (tag) => `link-index/aniimo-v${ANIIMO_INDEX_VERSION}-${CONTENT_RELEASE}${tag ? `-${tag}` : ""}.json`;
+const aniimoIndexes = new WeakMap();                     // content binding -> { tag, index: a promise }, per isolate
+async function aniimoIndexOf(env) {
+  if (!env.CONTENT) return null;
+  const tag = await releaseFileTag(env, "data/aniilog_data.json");
+  let held = aniimoIndexes.get(env.CONTENT);
+  if (!held || held.tag !== tag) {
+    const ANIIMO_INDEX_KEY = aniimoIndexKey(tag);
+    held = { tag };
+    held.index = (async () => {
       const kept = env.EVIDENCE ? await env.EVIDENCE.get(ANIIMO_INDEX_KEY) : null;
       if (kept) return JSON.parse(await new Response(kept.body).text());
       const data = await (await releaseFile(env, "data/aniilog_data.json"))?.json();
@@ -10192,10 +10219,10 @@ function aniimoIndexOf(env) {
       }
       return index;
     })().catch((error) => { console.error("Could not read the Aniimo link index", error); return null; })
-      .then((index) => { if (!index?.forms?.length) aniimoIndexes.delete(env.CONTENT); return index; });
-    aniimoIndexes.set(env.CONTENT, aniimoIndex);
+      .then((index) => { if (!index?.forms?.length && aniimoIndexes.get(env.CONTENT) === held) aniimoIndexes.delete(env.CONTENT); return index; });
+    aniimoIndexes.set(env.CONTENT, held);
   }
-  return aniimoIndex;
+  return held.index;
 }
 // Link cards in the reader's language (src/link-language.js): the cards' words from the site's own catalogues
 // (public/i18n/<language>/<area>.json, read through the Pages assets), the game's names from its text for the content
@@ -10222,14 +10249,19 @@ function linkCatalogue(env, language, area) {
 // worlds; the names catalogue's English; the modes).
 const LINK_GAME_TEXT_VERSION = 1;
 const LINK_GAME_WORDS = Object.freeze(["Holo-Battle Interlink", "Holo-Battle Sim", "Aniilog", "Normal", "Hard", "Nightmare", "Chaos"]);
-const linkGameTexts = new WeakMap();                    // content binding -> Map(language -> a promise)
-function linkGameText(env, language) {
-  if (!env.CONTENT || language === "en" || !Object.hasOwn(LINK_LANGUAGES, language)) return Promise.resolve(null);
+// Kept per version of the language's text and of the Aniilog data (whose names it cuts out): new either, a new cut.
+const linkGameTexts = new WeakMap();                    // content binding -> Map(language -> { tag, text: a promise })
+async function linkGameText(env, language) {
+  if (!env.CONTENT || language === "en" || !Object.hasOwn(LINK_LANGUAGES, language)) return null;
   if (!linkGameTexts.has(env.CONTENT)) linkGameTexts.set(env.CONTENT, new Map());
   const kept = linkGameTexts.get(env.CONTENT);
-  if (!kept.has(language)) {
-    const key = `link-index/game-text-v${LINK_GAME_TEXT_VERSION}-${CONTENT_RELEASE}-${language}.json`;
-    kept.set(language, (async () => {
+  const tags = (await Promise.all([releaseFileTag(env, `data/i18n/${language}.json`), releaseFileTag(env, "data/aniilog_data.json")]))
+    .filter(Boolean);
+  const tag = tags.join("-");
+  if (kept.get(language)?.tag !== tag) {
+    const key = `link-index/game-text-v${LINK_GAME_TEXT_VERSION}-${CONTENT_RELEASE}-${language}${tag ? `-${tag}` : ""}.json`;
+    const held = { tag };
+    held.text = (async () => {
       const stored = env.EVIDENCE ? await env.EVIDENCE.get(key) : null;
       if (stored) return JSON.parse(await new Response(stored.body).text());
       const file = await releaseFile(env, `data/i18n/${language}.json`);
@@ -10248,9 +10280,10 @@ function linkGameText(env, language) {
       }
       return text;
     })().catch((error) => { console.error("Could not read the game's text for link cards", error); return null; })
-      .then((text) => { if (!text) kept.delete(language); return text; }));
+      .then((text) => { if (!text && kept.get(language) === held) kept.delete(language); return text; });
+    kept.set(language, held);
   }
-  return kept.get(language);
+  return kept.get(language).text;
 }
 const linkTexts = createLinkTexts({ loadCatalogue: linkCatalogue, loadGameText: linkGameText });
 // the cards' letter packs, shared by every kind of link card
