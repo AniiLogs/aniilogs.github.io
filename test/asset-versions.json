@@ -40,8 +40,8 @@
     "sha256": "1c6ee2469992e70bfdd60e42093f1eadc012386964ca54ef33e472a8c6175fae"
   },
   "explorer/app-config.js": {
-    "tag": "20261216-build4192295-r107",
-    "sha256": "8e5b0a931f979b37c5a091234bfa394905a77349a993c930c72a252be4b7177d"
+    "tag": "20261216-build4192295-r108",
+    "sha256": "b85e0ced500371c3fda70ca9e511e4070a68e730c6d80420c3939956e5f51848"
   },
   "explorer/app.js": {
     "tag": "0.20.78-aniilog-number-sort",
