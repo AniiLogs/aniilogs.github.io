@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="What Aniimo’s December 16 update (game build 4192295) and the December 12 update (build 4175311) changed, read from the game files by the game’s IDs and set beside the official fix lists.">
+    <meta name="theme-color" content="#f5eecb">
+    <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
+    <script src="/carry-in.js?v=0.1.0"></script>
+    <script src="/theme-shell.js?v=0.3.6-languages"></script>
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="/icons/alogs-icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <title>Game update: build 4192295 (December 16) · AniiLogs</title>
+    <link rel="canonical" href="https://aniilogs.app/updates/4192295/">
+    <meta property="og:site_name" content="AniiLogs">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Game update: build 4192295 (December 16) · AniiLogs">
+    <meta property="og:description" content="What Aniimo’s December 16 update (game build 4192295) and the December 12 update (build 4175311) changed, read from the game files by the game’s IDs and set beside the official fix lists.">
+    <meta property="og:url" content="https://aniilogs.app/updates/4192295/">
+    <meta property="og:image" content="https://aniilogs.app/icons/og-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="/styles.css?v=0.17.12-runs-total">
+    <link rel="stylesheet" href="/updates/updates.css?v=0.2.1">
+    <link rel="stylesheet" href="/site-chrome.css?v=0.1.7-topbar-fits">
+    <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
+    <link rel="stylesheet" href="/notifications.css?v=0.1.0">
+    <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
+    <script src="/explorer/app-config.js?v=20261211-build4168523-r106" defer></script>
+    <script src="/explorer/localization.js?v=0.7.33-sightings" data-auto-start="true" data-i18n-areas="updates" defer></script>
+    <script src="/more-tab.js?v=0.1.0" defer></script>
+    <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
+    <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
+    <script src="/notifications.js?v=0.1.0-languages" defer></script>
+    <script src="/run-checks.js?v=0.1.0-languages" defer></script>
+    <script src="/aniimo-link.js?v=0.1.2" defer></script>
+    <script src="/updates/updates.js?v=0.1.0" defer></script>
+  </head>
+  <body class="site-chrome-page">
+    <div class="sky-speckles" aria-hidden="true"></div>
+    <header class="app-topbar" data-chrome-page="home" data-chrome-account>
+      <a class="app-topbar-brand" href="/" aria-label="AniiLogs home">
+        <img class="app-topbar-brand-mark" src="/icons/alogs-icon-96.png" alt="" width="43" height="43">
+        <span class="app-topbar-brand-name">Anii<span>Logs</span></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="/explorer/" data-chrome-link="map">Map</a>
+        <a href="/explorer/?view=aniilog" data-chrome-link="aniilog">Aniilog</a>
+        <a href="/explorer/?view=itemlog" data-chrome-link="itemlog">Item-log</a>
+        <a href="/explorer/?view=checklist" data-chrome-link="checklist">Checklists</a>
+        <a href="/explorer/?view=team" data-chrome-link="team">Team Builder</a>
+        <a href="/guides/" data-chrome-link="guides">Guides</a>
+        <a href="/leaderboard/" data-chrome-link="leaderboards">Leaderboards</a>
+        <a href="/companion/" data-chrome-link="companion">Companion App</a>
+        <a href="/?view=profile" data-chrome-link="profiles">Profiles</a>
+      </nav>
+      <div class="app-topbar-actions">
+        <select class="language-picker" data-site-language-select aria-label="Display language: English" title="Display language: English">
+          <option value="en">🇺🇸</option>
+          <option value="de-DE">🇩🇪</option>
+          <option value="es-ES">🇪🇸</option>
+          <option value="fr-FR">🇫🇷</option>
+          <option value="id-ID">🇮🇩</option>
+          <option value="ja">🇯🇵</option>
+          <option value="ko">🇰🇷</option>
+          <option value="pt-PT">🇵🇹</option>
+          <option value="ru-RU">🇷🇺</option>
+          <option value="th-TH">🇹🇭</option>
+          <option value="vi-VN">🇻🇳</option>
+          <option value="zh-CN">🇨🇳</option>
+          <option value="zh-TW">🇹🇼</option>
+        </select>
+        <details class="account-menu site-menu" data-site-menu data-settings-shortcut>
+          <summary class="settings-gear-button" aria-label="Settings and theme" title="Settings">
+          <svg class="settings-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
+            <span class="settings-gear-label">Settings</span>
+          </summary>
+          <div class="account-menu-popover">
+            <label class="menu-theme-picker">
+              <span>Theme</span>
+              <select class="theme-picker" data-site-theme-select aria-label="Website theme">
+                <option value="default">Night</option>
+                <option value="meadow">Meadow</option>
+                <option value="emberpup">Emberpup</option>
+                <option value="pawney">Pawney</option>
+              </select>
+            </label>
+            <a href="/explorer/?settings=1">All settings</a>
+          </div>
+        </details>
+        <a class="account-menu-trigger account-sign-in" href="/api/auth/discord/start" data-login data-account-sign-in aria-label="Sign in with Discord">
+          <svg class="discord-icon" data-discord-icon aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="M19.54 5.34A17.3 17.3 0 0 0 15.22 4l-.53 1.08a15.8 15.8 0 0 0-5.38 0L8.78 4a17.5 17.5 0 0 0-4.33 1.35C1.72 9.39.98 13.33 1.35 17.2a17.6 17.6 0 0 0 5.3 2.68l1.29-1.76a11 11 0 0 1-2.03-.98l.5-.38a12.4 12.4 0 0 0 11.18 0l.5.38c-.65.39-1.33.72-2.03.98l1.29 1.76a17.5 17.5 0 0 0 5.3-2.68c.44-4.48-.75-8.38-3.11-11.86ZM8.52 14.82c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.84 2.14-1.9 2.14Zm6.96 0c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.83 2.14-1.9 2.14Z"/></svg>
+          <span>Sign in</span>
+        </a>
+        <details class="account-menu" data-account-menu hidden>
+          <summary class="account-menu-trigger" aria-label="Discord sign in and account menu">
+            <svg class="discord-icon" data-discord-icon aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="M19.54 5.34A17.3 17.3 0 0 0 15.22 4l-.53 1.08a15.8 15.8 0 0 0-5.38 0L8.78 4a17.5 17.5 0 0 0-4.33 1.35C1.72 9.39.98 13.33 1.35 17.2a17.6 17.6 0 0 0 5.3 2.68l1.29-1.76a11 11 0 0 1-2.03-.98l.5-.38a12.4 12.4 0 0 0 11.18 0l.5.38c-.65.39-1.33.72-2.03.98l1.29 1.76a17.5 17.5 0 0 0 5.3-2.68c.44-4.48-.75-8.38-3.11-11.86ZM8.52 14.82c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.84 2.14-1.9 2.14Zm6.96 0c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.83 2.14-1.9 2.14Z"/></svg>
+            <span data-account hidden></span>
+            <span class="account-menu-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="account-menu-popover">
+            <label class="menu-theme-picker">
+              <span>Theme</span>
+              <select class="theme-picker" data-site-theme-select aria-label="Website theme">
+                <option value="default">Night</option>
+                <option value="meadow">Meadow</option>
+                <option value="emberpup">Emberpup</option>
+                <option value="pawney">Pawney</option>
+              </select>
+            </label>
+            <a href="/?view=profile" data-profile-link hidden>My Profile</a>
+            <a href="https://discord.gg/uMMbabh6k2" target="_blank" rel="noopener noreferrer">Join the Discord</a>
+            <a href="/explorer/?settings=1">Settings</a>
+            <button type="button" data-logout hidden>Log out</button>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main class="upd-main">
+      <a class="upd-back" href="/#patch-notes-title">← All updates</a>
+<header class="upd-head">
+<h1>Game update: build 4192295 (December 16)</h1>
+<p class="upd-meta"><span>Game build 4192295 (v1.2.4192295), with build 4175311 of December 12</span><time datetime="2026-12-16">December 16, 2026</time></p>
+</header>
+<nav class="upd-toc" aria-label="On this page"><a href="#today">Today’s changes</a><a href="#text">Text</a><a href="#dec12">December 12</a><a href="#official">Official fixes, checked</a><a href="#site">On the site</a></nav>
+<div class="upd-card upd-summary"><h3>At a glance</h3><ul>
+<li><strong>Today (build 4192295):</strong> Frostwingel and Malevsera got smaller collision bodies, Tempestra’s Cue the Waves no longer homes in, the “To the Future” quests in Sunset Shoals got their new clue, the Companion Handbook’s seasonal tasks unlock in order, two Held Item pools stop giving Legendary items by mistake, and 6,533 English texts were reworded.</li>
+<li><strong>December 12 (build 4175311):</strong> the four Ocean Resonance Collectibles sell for much more, a new Choose Your Extras Giftbox and a Limited-Time Appearance Discount Voucher, a captured Frostwingel looks bigger, and a Super Resolution setting for phones.</li>
+<li><strong>Official fixes:</strong> the December 14 and 15 lists, each set beside what the files show.</li>
+</ul></div>
+<section class="upd-part" id="today" aria-labelledby="today-title">
+<h2 id="today-title">Today: build 4192295</h2>
+<p class="upd-small">A Steam update on December 16. There is no official notice for this build yet: everything here is read from the game files of builds 4175311 and 4192295, by the game’s IDs.</p>
+<div class="upd-card" id="today-aniimo"><h3>Aniimo and skills</h3>
+<div class="upd-table-wrap"><table class="upd-table"><thead><tr><th scope="col">Aniimo</th><th scope="col">What</th><th scope="col">Before</th><th scope="col">Now</th></tr></thead><tbody>
+<tr><td data-label="Aniimo"><strong>Frostwingel</strong> (both forms)</td><td data-label="What">Collision body: height, radius</td><td data-label="Before"><span class="upd-old">2 m, 1 m</span></td><td data-label="Now"><span class="upd-new">1.8 m, 0.4 m</span> (body size 0.45). Also its wild, story and NPC versions</td></tr>
+<tr><td data-label="Aniimo"><strong>Malevsera</strong> (all three forms)</td><td data-label="What">Collision body: height, radius</td><td data-label="Before"><span class="upd-old">1.7 m, 0.8 m</span></td><td data-label="Now"><span class="upd-new">1.5 m, 0.35 m</span> (body size 0.4). Also Smirking, Alpha, Slumbering and Umbral Malevsera (Egg Heist) and its NPC versions</td></tr>
+<tr><td data-label="Aniimo"><strong>Tempestra</strong></td><td data-label="What">Cue the Waves: its second projectile</td><td data-label="Before">Homing (turned toward the target)</td><td data-label="Now"><span class="upd-new">Flies free</span>, without homing; the skill’s blueprint and both projectiles’ hit steps were rebuilt around it. Its damage numbers are not in the client files, so whether they changed is not confirmed</td></tr>
+<tr><td data-label="Aniimo"><strong>Pathfinder</strong></td><td data-label="What">Plushie Pummel (Pathfinder skill)</td><td data-label="Before">Reads values 6581 and 6582</td><td data-label="Now">Reads values <span class="upd-new">6559 and 6560</span>, in all four of its blueprints. What those values are is not in the client files, so what this changes is not confirmed</td></tr>
+</tbody></table></div>
+<p class="upd-small">The Frostwingel and Malevsera change is the one the official list of December 14 describes (“to prevent unexpected behavior on certain terrain”). Tempestra’s is the December 15 fix for its projectile floating in midair in Operation: Egg Heist; the files change it everywhere Tempestra uses the skill.</p>
+</div>
+<div class="upd-card" id="today-items"><h3>Items, rewards and events</h3>
+<ul>
+<li><strong>Held Items, Vanguard’s Whistle and Finisher Bell:</strong> two Held Item reward pools (drop groups 200203 and 200204) listed the Legendary versions among their Rare and Epic items. They now give the Rare versions.</li>
+<li><strong>Companion Handbook:</strong> 12 tiered Season 2 tasks (Nurture the ecosystem at a Branch, Tide Song Stamps, Prismana Collection, Season Achievement) pointed to the wrong earlier task. Each tier now unlocks after the tier before it, which fits the December 14 fix for this week’s Seasonal Quests.</li>
+<li><strong>Starfrost Bow:</strong> the Lightweave Fragment shop’s Appearance tab sold the Aniimo-accessory version; it now sells the Character Accessory version.</li>
+<li><strong>Capture events:</strong> the Irisalis and Tempestra capture events got their “Make Irisalis your Ally!” and “Make Tempestra your Ally!” buttons.</li>
+<li><strong>Icons:</strong> two Hero’s Watch items now use the icon of the other Hero’s Watch, and the Premium Selection Gift Box’s mistyped icon name is fixed.</li>
+<li><strong>Limited-Time Appearance Discount Voucher:</strong> it now counts its lifetime from December 10, 04:00.</li>
+<li><strong>Choose Your Extras Giftbox:</strong> its description is now in English (it was in Chinese).</li>
+<li><strong>Attack Amplifier and Protective Unit:</strong> four levels of each point to their own effect entries (each pointed to the one 4 below). What this changes in play is not confirmed.</li>
+</ul>
+</div>
+<div class="upd-card" id="today-world"><h3>World and quests</h3>
+<ul>
+<li><strong>Sunset Shoals, “To the Future”:</strong> a new spot at the Petrified Coral with its own map mark, dialogue and three triggers, and new “Go to the Petrified Coral” and “Go to Cloudrift Crater” guides. This is the December 15 change: after “To the Future - The Present” you can find the clue “A Fossil Beneath the Vein Coral”, which leads to “To the Future - The End”. New text in the area: “Spacetime energy fluctuations detected nearby. The Vein Coral’s Rewind ability…”.</li>
+<li><strong>Whisperwake Isles:</strong> 22 placed objects and 24 spawn points changed (sandbox groups, fade, six moved or turned), three new objects, one teleport corridor added to an area (the December 15 fix for overlapping teleport zones), and three map marks moved a few centimetres.</li>
+<li><strong>Operation: Egg Heist:</strong> four objects on the Egg Heist map moved 1.7 m.</li>
+<li><strong>Glynsera:</strong> its Home visitor now uses another NPC entry (11013304).</li>
+<li><strong>Character accessories:</strong> 21 accessory models (back, ear, head and misc) were sorted into the wardrobe’s accessory groups for every body type. None of them is a new item in this build.</li>
+</ul>
+</div>
+</section>
+<section class="upd-part" id="text" aria-labelledby="text-title">
+<h2 id="text-title">Text: a new English translation pass</h2>
+<div class="upd-card" id="text-pass"><h3>6,533 English texts reworded, 24 added</h3>
+<p>Most of the game’s English text was gone over again. Before this build, 3,944 English texts carried hidden line-break marks after their punctuation; now 59 do. Of the 6,552 changed texts, 19 only lost those marks; the other 6,533 are reworded. About half are used by a data table (the rest is story dialogue and menus):</p>
+<ul>
+<li><strong>Traits (15 renamed):</strong> Raging Fire is now <strong>Blaze</strong> (Squarrel and Squashel), Electric Engine is Power Engine, Prankster is Mischievous, Sweet Dreams is Sweet Dream, Ambush Feedback is Ambush Reward, REGEN Master is REGEN Expert, Fluid Dynamics is Fluid Mechanics, Frost Condensation is Ice Vapor Condensation, Bloom Cluster Overflow is Bloom Cluster Overgrowth, Unable to Move is Immobilized, and four more.</li>
+<li><strong>Items (288 names):</strong> mostly furniture sets and items that aren’t out. 28 of them are on our Item-log, for example Farming King is Master Farmer, the check-in gift packs are “Sol 2 Login Gift Pack” to “Seven-Sol Sign-In Gift Pack”, Research Notes (1–5) are Cave Research Notes, Lycus’s Diary is Lycus’s Journal and the Parent-Child and Challenge Match outfits got longer names.</li>
+<li><strong>Also reworded:</strong> 704 game messages, 240 furniture names, 173 monster and NPC names, 157 world-object names (“Miscellaneous” is now “Clutter (weeds)”, “Clutter (copper ore)” and so on), 137 event task descriptions, 71 internal skill names, 59 stat names and 41 buff names.</li>
+<li><strong>Uneven in places:</strong> the new names don’t always agree with each other (“Cave Research Notes (4)” next to “(V)”, “Sign-In”, “Login” and “Check-In” gift packs), and one stat name now says Physical where it said Magical. Treat the new English with care until the next pass.</li>
+<li><strong>New texts:</strong> Super Resolution and its setting text, Choose Your Extras Giftbox, Premium Selection Gift Box, the Limited-Time Appearance Discount Voucher (spend 680 Lumin Crystals, 300 off), the Petrified Coral and Cloudrift Crater guides, “Make Irisalis / Tempestra your Ally!”, and “BINI #9”.</li>
+</ul>
+</div>
+</section>
+<section class="upd-part" id="dec12" aria-labelledby="dec12-title">
+<h2 id="dec12-title">December 12: build 4175311</h2>
+<p class="upd-small">A smaller Steam update on December 12 that had no note here yet. Read from the files of builds 4168523 and 4175311.</p>
+<div class="upd-card" id="dec12-items"><h3>Items and shop</h3>
+<div class="upd-table-wrap"><table class="upd-table"><thead><tr><th scope="col">Collectible</th><th scope="col">Sells for (Eggshell Coins)</th><th scope="col">Before</th><th scope="col">Now</th></tr></thead><tbody>
+<tr><td data-label="Collectible"><strong>Ocean Resonance</strong></td><td data-label="Sells for (Eggshell Coins)">Sell and resolve value</td><td data-label="Before"><span class="upd-old">1,500,000</span></td><td data-label="Now"><span class="upd-new">5,000,000</span></td></tr>
+<tr><td data-label="Collectible"><strong>Collector’s Edition: Ocean Resonance - Tide</strong></td><td data-label="Sells for (Eggshell Coins)">Sell and resolve value</td><td data-label="Before"><span class="upd-old">3,200,000</span></td><td data-label="Now"><span class="upd-new">10,000,000</span></td></tr>
+<tr><td data-label="Collectible"><strong>Collector’s Edition: Ocean Resonance - Haze</strong></td><td data-label="Sells for (Eggshell Coins)">Sell and resolve value</td><td data-label="Before"><span class="upd-old">3,200,000</span></td><td data-label="Now"><span class="upd-new">7,777,777</span></td></tr>
+<tr><td data-label="Collectible"><strong>Collector’s Edition: Ocean Resonance - Shine</strong></td><td data-label="Sells for (Eggshell Coins)">Sell and resolve value</td><td data-label="Before"><span class="upd-old">3,200,000</span></td><td data-label="Now"><span class="upd-new">7,777,777</span></td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Choose Your Extras Giftbox (new):</strong> a store pack you unlock one tile at a time, on sale from December 13 to January 20, 2027, one per player. It holds the Premium Selection Gift Box (choose 300 Glimmer, 5 Vein Essence, 500 Voxel Coins or 3 Radiant Shuttles) and a Limited-Time Appearance Discount Voucher (spend 680 Lumin Crystals, 300 off). The older select-a-tile pack got its prices (60 and 120 Lumin Crystals a tile).</li>
+<li><strong>Super Resolution (new setting):</strong> “Enable Super Resolution on supported devices”, for Android, iOS and HarmonyOS only; not on PC, Mac or PS5.</li>
+</ul>
+</div>
+<div class="upd-card" id="dec12-aniimo"><h3>Aniimo and world</h3>
+<ul>
+<li><strong>Frostwingel:</strong> a captured Frostwingel is shown bigger: ×1.32 and ×1.44 for its two forms (both were ×1.2).</li>
+<li><strong>Seasonal Aniimo:</strong> badge icons for Seasons 3 to 6 were added, ready for later seasons.</li>
+<li><strong>Whisperwake Isles:</strong> 14 NPCs moved from loading tier 2 to tier 0 (what the tiers mean is not confirmed); six objects and 14 spawn points changed.</li>
+<li><strong>Astra:</strong> nine spawn points’ map marks now start hidden, also when you are near, and the spawns no longer fade in.</li>
+<li><strong>Text:</strong> 183 English texts reworded.</li>
+</ul>
+</div>
+</section>
+<section class="upd-part" id="official" aria-labelledby="official-title">
+<h2 id="official-title">The official fixes, checked</h2>
+<div class="upd-card" id="official-list"><h3>December 14 and 15 (Known Issues &amp; Fixes)</h3>
+<ul>
+<li><strong>Frostwingel and Malevsera collision (Dec 14):</strong> in the files, see the table above.</li>
+<li><strong>This week’s Seasonal Quests in the Companion Handbook (Dec 14):</strong> the 12 task links fixed today.</li>
+<li><strong>Tempestra’s projectile in Egg Heist (Dec 15):</strong> in the files, Cue the Waves no longer homes.</li>
+<li><strong>Overlapping teleport zones on the far side of Fortified Island (Dec 15):</strong> in the files, one teleport corridor added in the Whisperwake Isles.</li>
+<li><strong>“To the Future” and the Vein Coral (Dec 15):</strong> in the files, the Petrified Coral spot, its triggers and text.</li>
+<li><strong>Not in the client files (server side or art):</strong> the Egg Heist controller fix at the load limit, the Pathfinder Challenge map marker, the frozen chests in Frostbound Reaches, the hot spring ecosystem in Companion Mode, the Prismana Eggs’ hatching model (art files changed, not readable here) and the Abnormal Aniimo buffs.</li>
+</ul>
+</div>
+</section>
+<section class="upd-part" id="site" aria-labelledby="site-title">
+<h2 id="site-title">On the site</h2>
+<div class="upd-card"><h3>Aniilog and Item-log</h3><ul>
+<li>Not yet: they still show the old names from before this build (Raging Fire, and the 28 Item-log names above). They follow in a data update.</li>
+</ul></div>
+</section>
+    </main>
+
+    <footer>
+      <a class="footer-brand" href="/">AniiLogs <span>✦</span></a>
+      <span>An unofficial, independent community project. Not affiliated with Aniimo or its developers.</span>
+      <span class="footer-links"><a href="/privacy.html">Privacy</a><a href="https://github.com/AniiLogs/aniilogs.github.io">GitHub</a></span>
+    </footer>
+  </body>
+</html>
