@@ -3157,6 +3157,7 @@ async function deleteOwnAccount(request, env) {
     env.DB.prepare("DELETE FROM leaderboard_submissions WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM game_characters WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM interlink_presence WHERE discord_id = ?").bind(discordId),
+    env.DB.prepare("DELETE FROM player_sightings WHERE seen_by = ?").bind(discordId),
     env.DB.prepare("DELETE FROM profile_photos WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM map_shares WHERE creator_discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM progress_snapshots WHERE discord_id = ?").bind(discordId),
@@ -3806,7 +3807,7 @@ async function runCopies(env, submissionId) {
       sharedRun: typeof extra.sharedRun === "string" ? extra.sharedRun : null,
       // for the "I was in this run" notes (presenceNotesFor): the fight's instance, week and boss
       instanceId: typeof extra.instanceId === "string" && extra.instanceId ? extra.instanceId : null, cycle: row.cycle ?? null, bossId: row.bossId ?? null,
-      copy: { id: row.id, gameUid: row.gameUid || null, ownName: (row.gameUid && named.get(String(row.gameUid))) || null, version: row.version,
+      copy: { id: row.id, discordId: row.discordId || null, gameUid: row.gameUid || null, ownName: (row.gameUid && named.get(String(row.gameUid))) || null, version: row.version,
         at: row.at, players: parseJsonColumn(row.playersJson) || [], lineup: Array.isArray(extra.lineup) ? extra.lineup : null },
     };
   });
@@ -3844,11 +3845,13 @@ async function corroborateRun(env, submissionId, { dryRun = false } = {}) {
     // the "I was in this run" notes of the fight's players who have no copy, on top of the copies' own answer
     const notesOf = await presenceNotesFor(env, group);
     const companions = await companionNotes(env, group);
+    const sightings = await sightingNotes(env, group);
     const copyUids = new Set(group.map((entry) => entry.copy.gameUid).filter(Boolean).map(String));
     for (const entry of group) {
       const players = settled.get(entry.copy.id);
       const given = notesOf ? notesOf(entry) : [];
-      const notes = [...given, ...companions.filter((one) => !given.some((note) => note.gameUid === one.gameUid))];
+      const notes = [...given];
+      for (const one of [...companions, ...sightings]) if (!notes.some((note) => note.gameUid === one.gameUid)) notes.push(one);
       if (notes.length || (players || []).some((slot) => slot?.noted === true)) {
         settled.set(entry.copy.id, presencePlayers(players, notes, { copyUids, lineup: entry.copy.lineup }));
       }
@@ -4375,6 +4378,100 @@ async function companionNotes(env, group) {
   const rows = results || [];
   return rows.filter((row) => rows.filter((other) => other.name === row.name).length === 1)
     .map((row) => ({ gameUid: String(row.gameUid), name: row.name, names: [row.name], slot: null, forced: false, addedBy: null }));
+}
+// A seat no copy and no note links can also get the UID one of the run's own senders saw with that name on the game's
+// Profile screen (player card > Profile; the app sends it to /api/leaderboard/characters/sightings), within
+// COMPANION_WINDOW_S of the run. Matched by the name's skeleton (look-alikes folded), then seat by seat by presenceCard.
+// A name seen with two UIDs links nothing, nor does a UID that is a proven character whose names don't include the one
+// seen (a misread UID). Same answer shape as companionNotes'; worked out again on every pass, never stored on the run.
+async function sightingNotes(env, group) {
+  const accounts = [...new Set(group.map((entry) => entry.copy.discordId).filter(Boolean).map(String))].slice(0, 8);
+  const senders = new Set(group.map((entry) => entry.copy.gameUid).filter(Boolean).map(String));
+  const skeletons = [...new Set(group.flatMap((entry) => entry.copy.players.filter(openSeat).map((slot) => nameSkeleton(slot.name))))].slice(0, 16);
+  if (!accounts.length || !skeletons.length) return [];
+  const times = group.map((entry) => Number(entry.copy.at) || 0);
+  const marks = (list) => list.map(() => "?").join(", ");
+  let results;
+  try {
+    ({ results } = await env.DB.prepare(
+      `SELECT DISTINCT s.game_uid AS gameUid, s.character_name AS name, s.skeleton FROM player_sightings s
+       WHERE s.seen_by IN (${marks(accounts)}) AND s.skeleton IN (${marks(skeletons)}) AND s.first_seen_at <= ? AND s.last_seen_at >= ?
+         AND NOT EXISTS (SELECT 1 FROM game_characters gc WHERE gc.game_uid = s.game_uid AND gc.verified_at IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM character_names cn WHERE cn.game_uid = s.game_uid AND cn.skeleton = s.skeleton))
+       ORDER BY s.game_uid, s.character_name`,
+    ).bind(...accounts, ...skeletons, Math.max(...times) + COMPANION_WINDOW_S, Math.min(...times) - COMPANION_WINDOW_S).all());
+  } catch (error) {
+    if (/no such table/iu.test(String(error?.message || error))) return [];
+    throw error;
+  }
+  const rows = (results || []).filter((row) => !senders.has(String(row.gameUid)));
+  const uidsOf = (skeleton) => new Set(rows.filter((row) => row.skeleton === skeleton).map((row) => String(row.gameUid)));
+  const taken = new Set();
+  return rows.filter((row) => uidsOf(row.skeleton).size === 1 && !taken.has(String(row.gameUid)) && taken.add(String(row.gameUid)))
+    .map((row) => ({ gameUid: String(row.gameUid), name: row.name, names: [row.name], slot: null, forced: false, addedBy: null }));
+}
+// A sighting from the app: POST /api/leaderboard/characters/sightings with { sightings: [{ gameUid, name, seenAt }] }
+// (at most SIGHTINGS_PER_REQUEST; seenAt in unix seconds, within the last SIGHTING_MAX_AGE_S). Only with the desktop
+// token. The account's own characters are skipped. Kept per (UID, name, account who saw it); then the account's runs of
+// the last COMPANION_WINDOW_S with an open seat of that name are settled again. The answer says how many were kept,
+// never anything about the players.
+const SIGHTINGS_PER_REQUEST = 10;
+const SIGHTING_MAX_AGE_S = 30 * 86400;
+const SIGHTING_RUNS = 6;
+async function saveSightings(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!account || !leaderboardAllowed(account, env)) return gatedResponse(account);
+  if (!account.viaToken) return json({ error: "Sightings are sent by the desktop app from the game's Profile screen." }, 403);
+  let body;
+  try {
+    body = await readJsonBody(request, 4096);
+  } catch (error) {
+    return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
+  }
+  const list = Array.isArray(body?.sightings) ? body.sightings : null;
+  if (!list || !list.length || list.length > SIGHTINGS_PER_REQUEST) {
+    return json({ error: `Send 1 to ${SIGHTINGS_PER_REQUEST} sightings: { gameUid, name, seenAt }.` }, 400);
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const clean = [];
+  for (const one of list) {
+    const gameUid = boundedText(one?.gameUid, 20, /^\d{6,20}$/u);
+    const name = boundedText(one?.name, 40);
+    const seenAt = boundedInteger(one?.seenAt, now - SIGHTING_MAX_AGE_S, now + 300);
+    if (!gameUid || !name || seenAt == null) return json({ error: "Each sighting needs a numeric gameUid, a name and seenAt (unix seconds, the last 30 days)." }, 400);
+    clean.push({ gameUid, name, seenAt: Math.min(seenAt, now) });
+  }
+  const { results: own } = await env.DB.prepare("SELECT game_uid AS gameUid FROM game_characters WHERE discord_id = ?").bind(account.discordId).all();
+  const mine = new Set((own || []).map((row) => String(row.gameUid)));
+  const kept = clean.filter((one) => !mine.has(one.gameUid));
+  if (kept.length) {
+    await env.DB.batch(kept.map((one) => env.DB.prepare(
+      `INSERT INTO player_sightings (game_uid, character_name, skeleton, seen_by, source, first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, 'profile', ?, ?)
+       ON CONFLICT(game_uid, character_name, seen_by) DO UPDATE SET first_seen_at = MIN(first_seen_at, excluded.first_seen_at),
+         last_seen_at = MAX(last_seen_at, excluded.last_seen_at)`,
+    ).bind(one.gameUid, one.name, nameSkeleton(one.name), account.discordId, one.seenAt, one.seenAt)));
+    await settleSightings(env, account.discordId, kept, now).catch((error) => console.error("Settling runs after a sighting failed", error));
+  }
+  return json({ ok: true, kept: kept.length });
+}
+// The account's recent runs with an open seat whose name is one just seen: settled again (corroborateRun picks the
+// sighting up through sightingNotes). Newest first, SIGHTING_RUNS at most per request.
+async function settleSightings(env, discordId, sightings, now) {
+  const skeletons = [...new Set(sightings.map((one) => nameSkeleton(one.name)))];
+  const { results } = await env.DB.prepare(
+    `SELECT s.submission_id AS id FROM leaderboard_submissions s
+     WHERE s.kind = 'interlink_run' AND s.discord_id = ? AND s.created_at >= ?
+       AND EXISTS (SELECT 1 FROM json_each(s.players_json) pl WHERE json_extract(pl.value, '$.skel') IN (${skeletons.map(() => "?").join(", ")})
+         AND json_extract(pl.value, '$.uid') IS NULL AND COALESCE(json_extract(pl.value, '$.self'), 0) = 0
+         AND COALESCE(json_extract(pl.value, '$.unsettled'), 0) = 0)
+     ORDER BY s.created_at DESC LIMIT ?`,
+  ).bind(discordId, Math.min(...sightings.map((one) => one.seenAt)) - COMPANION_WINDOW_S, ...skeletons, SIGHTING_RUNS).all();
+  const done = new Set();
+  for (const { id } of results || []) {
+    if (done.has(id)) continue;
+    const { members = [] } = await corroborateRun(env, id);
+    for (const member of [id, ...members]) done.add(member);
+  }
 }
 // ... and the party's earlier runs, sent before that player's aLogs was on: settled again once this run's copies confirm
 // them together.
@@ -10004,6 +10101,7 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/characters/disputes" && request.method === "POST") return disputeCharacter(request, env);
   if (url.pathname === "/api/leaderboard/characters/stats" && request.method === "POST") return saveCharacterStats(request, env);
   if (url.pathname === "/api/leaderboard/characters/presence" && request.method === "POST") return saveCharacterPresence(request, env);
+  if (url.pathname === "/api/leaderboard/characters/sightings" && request.method === "POST") return saveSightings(request, env);
   if (url.pathname === "/api/account/preferences" && ["GET", "POST", "PUT"].includes(request.method)) return accountPreferences(request, env);
   if (url.pathname === "/api/admin/character-disputes" && request.method === "GET") return listCharacterDisputes(request, env);
   const transferMatch = url.pathname.match(/^\/api\/admin\/character-disputes\/(\d{1,12})\/transfer$/u);

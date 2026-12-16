@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.32-share-shade",
-    "sha256": "d010dd7e1c8d621a1eea026108b0fbf1403fb0cb4a872fc39911bd3f5c6acfe0"
+    "tag": "0.7.33-sightings",
+    "sha256": "78b672f67c53fdaaf80ad541cab8628fefd05fdccd2ad7af095e2f78d1fef5e1"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.6-s2-names",

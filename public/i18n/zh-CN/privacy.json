@@ -60,5 +60,6 @@
  "privacy.report_a_problem_in_the_alogs": "aLogs 应用中的<strong>报告问题</strong>会发送应用的日志（已移除登录数据、Windows 用户名和电脑名称、令牌和电子邮件地址）、你的游戏 UID、应用版本、时间、可选的备注，以及你添加的最多 5 张截图。无需账号。报告仅 AniiLogs 开发者可读，用于修复问题。问题修复后，日志和截图会被删除，最长保留 30 天；包含备注和开发者备注的简短记录会保留。为防止滥用，会保存你 IP 地址的加盐哈希值用于统计报告，绝不保存地址本身。",
  "privacy.while_signed_in_choose_delete_account": "登录后，选择<strong>删除账号</strong>并输入<strong>DELETE</strong>。这将永久移除你的账号身份、个人主页及其设置、云端进度、会话、待处理的登录交接、有效的地图分享、排行榜条目及其截图、已关联的角色及其等级、状态和收集数据，以及你上传的照片、你在对局下的评论和你的通知设置。问题报告不与账号绑定；它们会按上文所述删除。仅存于浏览器的进度会保留在该设备上，直到你在 AniiLogs 设置中重置浏览器数据。",
  "privacy.the_public_source_is_available_on_2": "公开源代码可在 <a>GitHub</a> 上获取。",
- "privacy.aniilogs_unofficial_and_independent_not_affiliated": "<a>AniiLogs <span>✦</span></a> <span>非官方且独立。与 Aniimo 及其开发者无关。</span> <span><a>地图</a><a>GitHub</a></span>"
+ "privacy.aniilogs_unofficial_and_independent_not_affiliated": "<a>AniiLogs <span>✦</span></a> <span>非官方且独立。与 Aniimo 及其开发者无关。</span> <span><a>地图</a><a>GitHub</a></span>",
+ "privacy.when_you_open_another_players_profile": "当你在 aLogs 运行并已关联的情况下，在 Aniimo 中打开其他玩家的个人资料时，应用会发送该资料显示的名字和 UID（不发送其他内容）。它们只用于记录归属：在你发送的记录中，若你在该局前后 7 天内看到过这个名字和这个 UID，队友的位置就会得到该 UID，这样当对方关联角色时，这些记录已经属于他们。这些信息从不列出、展示或发送给任何人，并会随你的账号一起删除。"
 }
