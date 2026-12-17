@@ -1908,5 +1908,7 @@
  "explorer.reach_level_level": "레벨 {level} 달성.",
  "explorer.current_regions": "현재 지역",
  "explorer.evolution_material": "진화 재료",
- "explorer.rarity_prismatic": "프리즘"
+ "explorer.rarity_prismatic": "프리즘",
+ "explorer.copy_link": "링크 복사",
+ "explorer.copy_a_link_that_opens_this_3d_model": "이 3D 모델을 지금 상태 그대로 여는 링크 복사"
 }

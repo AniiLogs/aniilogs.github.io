@@ -1908,5 +1908,7 @@
  "explorer.reach_level_level": "ไปถึงเลเวล {level}",
  "explorer.current_regions": "ภูมิภาคปัจจุบัน",
  "explorer.evolution_material": "วัตถุดิบสําหรับวิวัฒนาการ",
- "explorer.rarity_prismatic": "สีรุ้ง"
+ "explorer.rarity_prismatic": "สีรุ้ง",
+ "explorer.copy_link": "คัดลอกลิงก์",
+ "explorer.copy_a_link_that_opens_this_3d_model": "คัดลอกลิงก์ที่เปิดโมเดล 3D นี้ตามที่เห็นอยู่ตอนนี้"
 }

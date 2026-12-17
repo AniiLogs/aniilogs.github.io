@@ -8888,6 +8888,7 @@ select option:hover {
 .catalog-showcase-button,
 .catalog-model-button,
 .catalog-model-exit-button,
+.catalog-model-copy-link-button,
 .catalog-hide-artwork-button,
 .catalog-showcase-variant-select {
   border: 1px solid var(--accent-2);
@@ -9284,11 +9285,21 @@ body.aniilog-model-mode .catalog-aniilog-record.is-model-view > .catalog-model-v
 /* The way back from View Model: the top bar's first item, just right of the Aniimo list, then the Aniimo's name
    (which otherwise floats over the bar); only while the model is shown. On phones the menus take the bar's second row. */
 .catalog-model-exit-button,
+.catalog-model-copy-link-button,
 .catalog-model-title {
   display: none;
 }
 
 body.aniilog-model-mode .catalog-heading > .catalog-model-exit-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* Copy link, beside the way back: the address that opens this model as it is now. */
+body.aniilog-model-mode .catalog-heading > .catalog-model-copy-link-button {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -9315,7 +9326,8 @@ body.aniilog-model-mode .catalog-panel .catalog-aniilog-record.is-showcase.is-mo
 }
 
 @media (max-width: 760px) {
-  body.aniilog-model-mode .catalog-heading > .catalog-model-exit-button {
+  body.aniilog-model-mode .catalog-heading > .catalog-model-exit-button,
+  body.aniilog-model-mode .catalog-heading > .catalog-model-copy-link-button {
     min-height: 34px;
     padding: 0 0.75rem;
     font-size: 0.78rem;

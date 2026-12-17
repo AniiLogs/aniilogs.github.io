@@ -1908,5 +1908,7 @@
  "explorer.reach_level_level": "Atteins le niveau {level}.",
  "explorer.current_regions": "Régions actuelles",
  "explorer.evolution_material": "Matériau d'évolution",
- "explorer.rarity_prismatic": "Prismatique"
+ "explorer.rarity_prismatic": "Prismatique",
+ "explorer.copy_link": "Copier le lien",
+ "explorer.copy_a_link_that_opens_this_3d_model": "Copier un lien qui ouvre ce modèle 3D tel qu’il est maintenant"
 }

@@ -1908,5 +1908,7 @@
  "explorer.reach_level_level": "レベル{level}に到達する。",
  "explorer.current_regions": "現在の地域",
  "explorer.evolution_material": "進化素材",
- "explorer.rarity_prismatic": "レインボーレア"
+ "explorer.rarity_prismatic": "レインボーレア",
+ "explorer.copy_link": "リンクをコピー",
+ "explorer.copy_a_link_that_opens_this_3d_model": "この3Dモデルを今の状態で開くリンクをコピー"
 }
