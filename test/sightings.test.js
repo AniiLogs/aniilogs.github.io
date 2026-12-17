@@ -94,9 +94,11 @@ test("a teammate seen on a Profile by the run's sender: their seat gets the UID,
   assert.equal(seatOf(stored(sqlite, "before"), STRANGER), 3);                        // the earlier run, settled again
   await send(env, p.Briar, "after", { cards: CARDS, instanceId: "inst-2", score: 20000, at: 900 });
   assert.equal(seatOf(stored(sqlite, "after"), STRANGER), 3);
-  // internal only: the boards and the run never show the UID
-  const board = await (await call(env, `/api/leaderboard/interlink?cycle=3005&boss=${BOSS.id}&ladder=score&rows=teams&unlinked=1`)).text();
-  assert.equal(board.includes(STRANGER), false);
+  // shown (owner, 17 Dec): the board gives the unclaimed teammate's row the UID, which claims nothing; who saw it never
+  const board = await (await call(env, `/api/leaderboard/interlink?cycle=3005&boss=${BOSS.id}&ladder=score&rows=teams&unlinked=1`)).json();
+  const rowsOf = (answer) => JSON.stringify(answer);
+  assert.equal(rowsOf(board).includes(`"seenUid":"${STRANGER}"`), true);
+  assert.equal(rowsOf(board).includes(`"uid":"${STRANGER}"`), false);
   // once Delph links that character, the runs are theirs
   const delph = await player(env, sqlite, "Delph");
   sqlite.prepare("UPDATE game_characters SET game_uid = ? WHERE game_uid = ?").run(STRANGER, delph.gameUid);

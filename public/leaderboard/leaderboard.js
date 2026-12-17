@@ -150,13 +150,17 @@
   }
   // a board row's name: its Discord name when its player picked that, else the character's
   function rowName(entry, props = {}) {
-    return entry.discordName ? profileName(entry.discordName, entry.profileId, props, entry.uid, entry.player)
-      : profileName(entry.player, entry.profileId, props, entry.uid);
+    const uid = entry.uid || entry.seenUid || null;
+    return entry.discordName ? profileName(entry.discordName, entry.profileId, props, uid, entry.player)
+      : profileName(entry.player, entry.profileId, props, uid);
   }
   // A claimed player's badge: a filled blue seal with a white tick, after the name. It differs from the run's green
   // check (proof-viewer.js) in shape as well as colour: this one is about who the player is, that one about the run.
   const CLAIMED_TEXT = "Claimed: this run is tied to this player's own UID.";
   const UNCLAIMED_TEXT = "From a teammate's run. Not claimed: no UID was recorded for this player with the run.";
+  // an unclaimed teammate whose UID a run recorded (a copy, a note, their player card seen by a teammate)
+  const SEEN_UID_TEXT = "From a teammate's run. Not claimed yet: a UID was recorded with the run, but this player hasn't linked it in aLogs.";
+  const unclaimedText = (entry) => (entry.seenUid ? SEEN_UID_TEXT : UNCLAIMED_TEXT);
   const SEAL = Array.from({ length: 24 }, (_, i) => {          // a 12-point scalloped seal, rounded by its own stroke
     const angle = (i * Math.PI) / 12 - Math.PI / 2;
     const radius = i % 2 ? 9.6 : 11;
@@ -184,7 +188,7 @@
   // copy's pictures), which never wrap away from it. An unclaimed player's line is marked is-unclaimed.
   function nameLine(entry, ...extra) {
     return el("span", { class: ["lb-who-name", entry.unclaimed ? "is-unclaimed" : "", entry.own ? "is-own-name" : ""].filter(Boolean).join(" "),
-      title: entry.unclaimed ? UNCLAIMED_TEXT : null },
+      title: entry.unclaimed ? unclaimedText(entry) : null },
       fullTitle(rowName(entry, { class: "lb-name" })), ...nameMarks(entry), ...extra);
   }
   // a name that may be cut with "…" keeps all of it on hover: the shown name first in its title
@@ -702,7 +706,7 @@
     const parts = [];
     if (entry.players?.length) {
       const rows = entry.players.map((player) => el("tr", {},
-        el("td", {}, profileName(player.name || "—", player.profileId), player.ai ? el("span", { class: "lb-ai", text: "AI" }) : null,
+        el("td", {}, profileName(player.name || "—", player.profileId, {}, player.ai ? null : player.uid || null), player.ai ? el("span", { class: "lb-ai", text: "AI" }) : null,
           player.lookalike ? el("span", { class: "lb-mark lb-lookalike", title: "This name looks like a claimed player's name. Only the UID tells players apart.", text: "≈" }) : null),
         el("td", { text: player.stat ? `${player.stat}: ${number(player.value)}` : "—" }),
         el("td", { text: number(player.avgDps) }),
@@ -763,9 +767,9 @@
       const open = state.expanded.has(entry.submissionId);
       const cells = [
         el("td", { class: "lb-rank", text: String(entry.rank) }),
-        el("td", { class: entry.unclaimed ? "lb-player is-unclaimed" : "lb-player", title: entry.unclaimed ? UNCLAIMED_TEXT : null }, el("button", {
+        el("td", { class: entry.unclaimed ? "lb-player is-unclaimed" : "lb-player", title: entry.unclaimed ? unclaimedText(entry) : null }, el("button", {
           type: "button", class: "lb-expand", "aria-expanded": String(open), text: entry.discordName ? null : entry.player || "—",
-          title: [entry.discordName ? `Discord name · character ${entry.player}` : "", entry.uid ? `UID ${entry.uid}` : ""].filter(Boolean).join(" · ") || null,
+          title: [entry.discordName ? `Discord name · character ${entry.player}` : "", entry.uid || entry.seenUid ? `UID ${entry.uid || entry.seenUid}` : ""].filter(Boolean).join(" · ") || null,
           onclick: () => {
             if (state.expanded.has(entry.submissionId)) state.expanded.delete(entry.submissionId);
             else state.expanded.add(entry.submissionId);
@@ -1098,7 +1102,7 @@
       const other = item.entry;
       const place = ordinal(other.rank);
       const name = other.discordName ? profileName(other.discordName, other.profileId, { class: "lb-name" }, null, other.player)
-        : profileName(other.player || "Pathfinder", other.profileId, { class: "lb-name" });
+        : profileName(other.player || "Pathfinder", other.profileId, { class: "lb-name" }, other.seenUid || null);
       return el("span", { class: "lb-who-name lb-also-line", title: `Ranked ${place} with another run.` }, mark, fullTitle(name),
         el("span", { class: "lb-also-place", text: `(${place})` }));
     }

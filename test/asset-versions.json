@@ -152,8 +152,8 @@
     "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.75-sim-form-icons",
-    "sha256": "36bd414aecead3a13cfe950e9dab32419f54d39ef58e7b7014938cffe6150c09"
+    "tag": "0.3.76-card-uids",
+    "sha256": "9ce8745961cab89ef741a3cba9576796bf5388c2dccefc4c15578e0f843cfc30"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

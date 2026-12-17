@@ -6707,7 +6707,8 @@ function parseJsonColumn(value) {
 const CREDITED_RUNS = `(
   SELECT c.*, c.discord_id AS who, NULL AS teammate, NULL AS teammate_uid,
     (SELECT json_extract(me.value, '$.avgDps') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_dps, (SELECT json_extract(me.value, '$.breakValue') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_break,
-    (SELECT json_extract(me.value, '$.damageTaken') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_taken, (SELECT json_extract(me.value, '$.heal') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_heal
+    (SELECT json_extract(me.value, '$.damageTaken') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_taken, (SELECT json_extract(me.value, '$.heal') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_heal,
+    NULL AS seen_uid
   FROM leaderboard_submissions c WHERE ${ON_BOARDS("c")}
   UNION ALL
   SELECT * FROM (
@@ -6721,7 +6722,10 @@ const CREDITED_RUNS = `(
        WHERE gc3.game_uid = json_extract(pl.value, '$.uid')
          AND (gc3.verified_at IS NOT NULL OR json_extract(pl.value, '$.confirmed') = 1)) AS teammate_uid,
       json_extract(pl.value, '$.avgDps') AS p_dps, json_extract(pl.value, '$.breakValue') AS p_break,
-      json_extract(pl.value, '$.damageTaken') AS p_taken, json_extract(pl.value, '$.heal') AS p_heal
+      json_extract(pl.value, '$.damageTaken') AS p_taken, json_extract(pl.value, '$.heal') AS p_heal,
+      -- the UID the run's evidence put on the seat (a copy, a note, a player card seen: confirmed), shown on the boards
+      -- even when that player has no aLogs account (owner, 17 Dec); it never claims the row (who stays the name)
+      CASE WHEN json_extract(pl.value, '$.confirmed') = 1 THEN CAST(json_extract(pl.value, '$.uid') AS TEXT) END AS seen_uid
     FROM leaderboard_submissions c, json_each(c.players_json) pl
     WHERE c.kind = 'interlink_run' AND ${ON_BOARDS("c")} AND NOT ${botSql("pl", "c")}
       AND COALESCE(json_extract(pl.value, '$.self'), 0) = 0 AND json_extract(pl.value, '$.name') IS NOT NULL
@@ -6808,6 +6812,8 @@ function withProfiles(players, profiles, lineup = null) {
     const { skel: _skeleton, uid: _uid, confirmed: _confirmed, read: _read, unsettled: _unsettled, noted: _noted, cp: _cp, ...shown } = player;
     const ai = slotIsBot(player, lineup);
     if (!player.name || ai) return { ...shown, ai };
+    // a UID the run's evidence put on the seat (confirmed) is public (owner, 17 Dec); an unconfirmed read stays hidden
+    if (player.confirmed === true && player.uid && /^\d{6,20}$/u.test(String(player.uid))) shown.uid = String(player.uid);
     const publicId = profiles.get(String(player.name).toLowerCase());
     const identity = profiles.identities ? profiles.identities(player.name) : { lookalike: false };
     return { ...shown, ai, ...(publicId ? { profileId: publicId } : {}), ...(identity.lookalike ? { lookalike: true } : {}) };
@@ -7474,6 +7480,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
             AND gc.character_name IS NOT NULL),
          (SELECT game_uid FROM game_characters gc WHERE gc.discord_id = s.who AND gc.character_name IS NOT NULL
           ORDER BY gc.last_seen_at DESC LIMIT 1)) END AS uid,
+       CASE WHEN s.who LIKE 'name:%' THEN s.seen_uid END AS seenUid,   -- an unclaimed teammate's UID from the run
        (SELECT CASE WHEN p.is_public = 1 THEN p.public_id END FROM profiles p WHERE p.discord_id = s.who) AS profileId,
        ${discordNameSql("s.who")} AS discordName,
        s.created_at AS firstAt, COALESCE(s.played_at, s.created_at) AS playedAt,
@@ -7563,6 +7570,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
     row.unclaimed = String(row.discordId).startsWith("name:");
     row.lookalike = row.unclaimed && identities(row.player).lookalike;
     if (!row.discordName) delete row.discordName;          // only for players who picked their Discord name
+    if (!row.seenUid) delete row.seenUid;
   }
   // A week the game data lists only counts its own three bosses: a misread boss name (the battle prep screen's name
   // sits over the boss art) can't add a fourth board or count a score twice.
@@ -8470,7 +8478,7 @@ async function interlinkBoards(request, env, internal = false) {
     for (const row of await interlinkBests(env, cycles, list, server, unlinked)) {
       const player = players.get(row.discordId) || { discordId: row.discordId, player: row.player || "Pathfinder",
         ...(row.discordName ? { discordName: row.discordName } : {}),
-        profileId: row.profileId || null, uid: row.uid || null, unclaimed: row.unclaimed, lookalike: row.lookalike || false,
+        profileId: row.profileId || null, uid: row.uid || null, ...(row.seenUid ? { seenUid: row.seenUid } : {}), unclaimed: row.unclaimed, lookalike: row.lookalike || false,
         total: 0, stars: 0, weeks: new Set(), weekTotals: new Map(), bosses: 0, firstAt: row.firstAt, updatedAt: row.firstAt };
       player.total += Number(row.score) || 0; player.stars += Number(row.stars) || 0;
       player.weeks.add(row.cycle); player.bosses += 1;
@@ -8603,7 +8611,7 @@ async function interlinkBoards(request, env, internal = false) {
         also.set(lead.team, alsoRows.map((row) => {
           const seat = seatOf(row, run);
           return { player: row.player || "Pathfinder", rank: row.rank, profileId: row.profileId || null,
-            ...(row.discordName ? { discordName: row.discordName } : {}), ...(seat ? { seat } : {}), ...storedFigures(row, run) };
+            ...(row.seenUid ? { seenUid: row.seenUid } : {}), ...(row.discordName ? { discordName: row.discordName } : {}), ...(seat ? { seat } : {}), ...storedFigures(row, run) };
         }));
         if (byTeams && !unlinked) {
           const shown = [...ranked.filter((row) => row.team === lead.team), ...alsoRows];
@@ -8654,7 +8662,7 @@ async function interlinkBoards(request, env, internal = false) {
   for (const row of rows) {
     const player = totals.get(row.discordId) || { discordId: row.discordId, player: row.player || "Pathfinder",
       ...(row.discordName ? { discordName: row.discordName } : {}),
-      profileId: row.profileId || null, uid: row.uid || null, unclaimed: row.unclaimed, lookalike: row.lookalike || false,
+      profileId: row.profileId || null, uid: row.uid || null, ...(row.seenUid ? { seenUid: row.seenUid } : {}), unclaimed: row.unclaimed, lookalike: row.lookalike || false,
       total: 0, stars: 0, scores: {}, bossStars: {}, firstAt: row.firstAt, updatedAt: row.firstAt };
     player.total += Number(row.score) || 0; player.stars += Number(row.stars) || 0; player.scores[row.bossId] = row.score;
     player.bossStars[row.bossId] = row.stars;
@@ -8795,6 +8803,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
       uid: (row.teammate ? row.teammate_uid : (row.characterName ? row.game_uid : row.anyUid)) || null,
       teammate: Boolean(row.teammate),
       unclaimed: String(row.who).startsWith("name:"),
+      ...(String(row.who).startsWith("name:") && row.seen_uid ? { seenUid: String(row.seen_uid) } : {}),
       lookalike: String(row.who).startsWith("name:") && teammates(row.teammate).lookalike,
       own: Boolean(account && row.who === account.discordId),
       kind: row.kind,

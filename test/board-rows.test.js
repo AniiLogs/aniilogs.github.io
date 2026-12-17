@@ -52,10 +52,13 @@ test("a claimed player gets the blue badge after the name; an unclaimed one no p
   assert.match(boards, /el\("span", \{ class: "lb-claimed", role: "img", title: CLAIMED_TEXT, "aria-label": CLAIMED_TEXT \}\)/u);
   assert.match(boards, /entry\.unclaimed \? null : claimedBadge\(\),\s*entry\.own \? el\("span", \{ class: "lb-you", text: "you" \}\) : null,/u);
   assert.doesNotMatch(boards, /text: "unclaimed"/u);                         // the old grey pill is gone
-  assert.match(boards, /class: \["lb-who-name", entry\.unclaimed \? "is-unclaimed" : "", entry\.own \? "is-own-name" : ""\]\.filter\(Boolean\)\.join\(" "\),\s*title: entry\.unclaimed \? UNCLAIMED_TEXT : null/u);
+  assert.match(boards, /class: \["lb-who-name", entry\.unclaimed \? "is-unclaimed" : "", entry\.own \? "is-own-name" : ""\]\.filter\(Boolean\)\.join\(" "\),\s*title: entry\.unclaimed \? unclaimedText\(entry\) : null/u);
   assert.match(boards, /const UNCLAIMED_TEXT = "From a teammate's run\. Not claimed: no UID was recorded for this player with the run\.";/u);
   // the tables use the same marks: the claimed badge and the softer unclaimed name there too
-  assert.match(boards, /class: entry\.unclaimed \? "lb-player is-unclaimed" : "lb-player", title: entry\.unclaimed \? UNCLAIMED_TEXT : null/u);
+  assert.match(boards, /class: entry\.unclaimed \? "lb-player is-unclaimed" : "lb-player", title: entry\.unclaimed \? unclaimedText\(entry\) : null/u);
+  // an unclaimed teammate with a UID from the run (a player card seen by a teammate): the UID on hover, still not claimed
+  assert.match(boards, /const unclaimedText = \(entry\) => \(entry\.seenUid \? SEEN_UID_TEXT : UNCLAIMED_TEXT\);/u);
+  assert.match(boards, /const uid = entry\.uid \|\| entry\.seenUid \|\| null;/u);
   assert.match(css, /\.lb-claimed \{[^}]*color: #2b7de9;/u);
   assert.match(css, /\.is-unclaimed \.lb-name, \.lb-player\.is-unclaimed \.lb-expand \{ color: color-mix\(in srgb, var\(--text\) 62%, transparent\);/u);
   // one line per player, its marks never wrapping away; only the name is cut
@@ -96,7 +99,7 @@ test("the boards page is wider on a wide screen and starts right of the docked s
   assert.doesNotMatch(css, /site-sidebar\.is-docked/u);                   // the sidebar's place is site-sidebar.css's alone
   const page = read("leaderboard/index.html");
   assert.match(page, /leaderboard\.css\?v=0.3.39-sidebar/u);
-  assert.match(page, /leaderboard\.js\?v=0.3.75-sim-form-icons/u);
+  assert.match(page, /leaderboard\.js\?v=0.3.76-card-uids/u);
 });
 
 // the page's own teamSeats(), taken out of the page script and run as it is
