@@ -1908,5 +1908,7 @@
  "explorer.reach_level_level": "Đạt cấp {level}.",
  "explorer.current_regions": "Khu vực hiện tại",
  "explorer.evolution_material": "Nguyên Liệu Tiến Hóa",
- "explorer.rarity_prismatic": "Thần Diệu"
+ "explorer.rarity_prismatic": "Thần Diệu",
+ "explorer.copy_link": "Sao chép liên kết",
+ "explorer.copy_a_link_that_opens_this_3d_model": "Sao chép liên kết mở mô hình 3D này đúng như hiện tại"
 }

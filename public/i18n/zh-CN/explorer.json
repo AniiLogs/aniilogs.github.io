@@ -1908,5 +1908,7 @@
  "explorer.reach_level_level": "达到{level}级。",
  "explorer.current_regions": "当前地区",
  "explorer.evolution_material": "进化材料",
- "explorer.rarity_prismatic": "琉璃"
+ "explorer.rarity_prismatic": "琉璃",
+ "explorer.copy_link": "复制链接",
+ "explorer.copy_a_link_that_opens_this_3d_model": "复制一个按当前样子打开此 3D 模型的链接"
 }

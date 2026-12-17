@@ -328,6 +328,11 @@ const REQUESTED_ANIIMO_GENDER = REQUESTED_ANIIMO_FORM_ID
   ? INITIAL_URL_PARAMS.get("gender")
   : "";
 const REQUESTED_ANIIMO_ARTWORK = INITIAL_URL_PARAMS.get("artwork") === "1";
+// A View Model link (?aniimo=<id>&model=1&look=...&gender=...&motion=..., view-model-link.js) opens the 3D model on load.
+const VIEW_MODEL_LINK = window.AniilogsViewModelLink ?? null;
+const REQUESTED_VIEW_MODEL = REQUESTED_ANIIMO_FORM_ID && REQUESTED_WORKSPACE_VIEW === "aniilog" && VIEW_MODEL_LINK
+  ? VIEW_MODEL_LINK.parse(INITIAL_URL_PARAMS)
+  : null;
 const REQUESTED_SHARED_PIN_SELECTION = parseSharedPinSelection(INITIAL_URL_PARAMS.get(SHARED_PINS_PARAM));
 const REQUESTED_SHORT_SHARE_ID = SHORT_SHARE_CODE_PATTERN.test(INITIAL_URL_PARAMS.get(SHORT_SHARE_PARAM) || "")
   ? INITIAL_URL_PARAMS.get(SHORT_SHARE_PARAM)
@@ -672,8 +677,8 @@ const state = {
   aniilogSkillSelection: {},
   aniilogGrowth: { level: 70, potentials: {}, heldItem: null, starUp: null },
   aniilogSeason: "all",
-  aniilogShowcaseMode: REQUESTED_ANIIMO_ARTWORK && REQUESTED_WORKSPACE_VIEW === "aniilog",
-  aniilogModelMode: false,
+  aniilogShowcaseMode: REQUESTED_ANIIMO_ARTWORK && REQUESTED_WORKSPACE_VIEW === "aniilog" && !REQUESTED_VIEW_MODEL?.open,
+  aniilogModelMode: Boolean(REQUESTED_VIEW_MODEL?.open),
   aniilogModelAppearance: {},
   aniilogModelOutfit: {},
   // View Model: forms shown as their Umbral form (form_id -> true). Umbral is a form, not a rarity.
@@ -726,6 +731,7 @@ const state = {
   cloudSyncTimer: 0,
   preferences: defaultPreferences(),
 };
+applyViewModelRequest(REQUESTED_ANIIMO_FORM_ID, REQUESTED_VIEW_MODEL);
 
 const els = {
   appShell: document.querySelector("#appShell"),
@@ -10928,6 +10934,16 @@ function renderCatalogPreview(options = {}) {
       modelTitle.className = "catalog-model-title";
       modelTitle.textContent = selected.name || "";
       heading?.prepend(modelExit, modelTitle);
+      // Copy link: this page opening straight into the model as it is now (not for a Developer Mode model).
+      if (VIEW_MODEL_LINK && !devViewModel(selected)) {
+        const modelCopy = document.createElement("button");
+        modelCopy.type = "button";
+        modelCopy.className = "catalog-model-copy-link-button";
+        modelCopy.textContent = "Copy link";
+        modelCopy.title = "Copy a link that opens this 3D model as it is now";
+        modelCopy.addEventListener("click", () => copyViewModelLink(modelCopy));
+        modelExit.after(modelCopy);
+      }
     }
     setAniilogShowcaseMode(state.aniilogShowcaseMode);
     setAniilogModelMode(state.aniilogModelMode);
@@ -11186,6 +11202,9 @@ function attachViewModel(record, entry, appearances) {
       showProgress(message);
     } else if (message.type === "options") {
       els.catalogPanel.querySelector(".catalog-model-controls")?.updateViewerOptions?.(message);
+      // The address (and a copied link) follows the gender and animation the viewer says it shows.
+      host.shown = { gender: String(message.gender ?? ""), motion: String(message.motion ?? "") };
+      syncViewModelAddress();
       // The gender and animation picked earlier carry over to the next model when it has them: once per
       // model, on its first options (a motion change sends options again, first with the motion reset).
       if (!carryPending) return;
@@ -11196,9 +11215,12 @@ function attachViewModel(record, entry, appearances) {
       if (wantMotion && wantMotion !== message.motion && (message.motions || []).some((m) => m.value === wantMotion)) host.control({ motion: wantMotion });
     }
   };
+  host.entry = entry;
+  host.shown = null;
   host.start = ({ keepRetry = false } = {}) => {
     if (frame || !record.isConnected) return;
     if (!keepRetry) devRetried = false;
+    host.shown = null;
     carryPending = true;
     const appearance = viewModelAppearanceFor(entry, appearances);
     // The stage 4 viewer (released looks only, no sign-in); it picks desktop or phone lighting itself.
@@ -11236,12 +11258,73 @@ function attachViewModel(record, entry, appearances) {
     window.removeEventListener("message", onMessage);
     frame?.remove();
     frame = null;
+    host.shown = null;
     delete host.dataset.state;
     setStatus("");
   };
   host.control = (change) => {
     if (frame?.contentWindow) frame.contentWindow.postMessage({ source: "aniilogs-site", type: "control", ...change }, VIEW_MODEL_ORIGIN);
   };
+}
+
+// ---- View Model links (view-model-link.js): ?aniimo=<id>&model=1&look=...&gender=...&motion=...
+// A link's settings, put where the View Model menus keep theirs (the model reads them as it loads).
+function applyViewModelRequest(formId, request) {
+  const id = String(formId || "");
+  if (!id || !request?.open || !VIEW_MODEL_LINK) return;
+  if (request.look) {
+    const outfit = VIEW_MODEL_LINK.outfit(request.look);
+    if (outfit) state.aniilogModelOutfit[id] = outfit;
+    else {
+      // "common" on a form with outfits is its default outfit.
+      if (request.look === "common") delete state.aniilogModelOutfit[id];
+      state.aniilogModelAppearance[id] = request.look;
+      state.aniilogModelUmbral[id] = VIEW_MODEL_LINK.isUmbral(request.look);
+    }
+  }
+  if (request.gender) state.aniilogModelGender = request.gender;
+  if (request.motion) state.aniilogModelMotion = request.motion;
+}
+
+// What the shown model is: its look as the site asked for it, and the gender and animation the viewer reports
+// (until it has reported them, the ones picked or asked for).
+function viewModelLinkSettings(viewer) {
+  return {
+    look: viewModelAppearanceFor(viewer.entry),
+    gender: viewer.shown?.gender ?? state.aniilogModelGender,
+    motion: viewer.shown?.motion ?? state.aniilogModelMotion,
+  };
+}
+
+// The address matches what's shown (replaceState: opening, closing or changing the model isn't a new page).
+function syncViewModelAddress() {
+  if (!VIEW_MODEL_LINK || state.sidebarView !== "aniilog") return;
+  const viewer = els.catalogPanel.querySelector(".catalog-model-viewer");
+  const open = state.aniilogModelMode && viewer?.entry && !devViewModel(viewer.entry);
+  const url = VIEW_MODEL_LINK.apply(new URL(window.location.href), open ? { open: true, ...viewModelLinkSettings(viewer) } : { open: false });
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+}
+
+async function copyViewModelLink(button) {
+  const viewer = els.catalogPanel.querySelector(".catalog-model-viewer");
+  if (!viewer?.entry) return;
+  // On the site's own domain (linkOrigin), like the site's other share links; this page's origin without one.
+  const origin = String(SITE_CONFIG.linkOrigin || window.location.origin).replace(/\/+$/u, "");
+  const link = VIEW_MODEL_LINK.build(origin, viewer.entry.form_id, viewModelLinkSettings(viewer));
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link);
+  } catch {
+    window.prompt("Copy this link:", link);
+    return;
+  }
+  button.textContent = "Link copied";
+  button.dataset.state = "copied";
+  window.clearTimeout(button.resetTimer);
+  button.resetTimer = window.setTimeout(() => {
+    button.textContent = "Copy link";
+    delete button.dataset.state;
+  }, 2000);
 }
 
 function setAniilogModelMode(enabled) {
@@ -11272,6 +11355,7 @@ function setAniilogModelMode(enabled) {
   if (on) els.catalogPanel.querySelector(".catalog-artwork-controls:not(.catalog-model-controls)")?.classList.remove("is-visible");
   document.querySelector(".catalog-mobile-sticky-identity")?.classList.toggle("is-showcase", on || showcase);
   if (record && on) record.setAttribute("aria-label", "Aniimo 3D model");
+  syncViewModelAddress();
   applyArtworkHidden();
   // The form header is hidden in View Model and shown again on exit: the phones' pinned copy of it follows.
   scheduleMobileCatalogStickyIdentity();
@@ -12559,6 +12643,7 @@ function showWorkspaceView(view, { replace = false } = {}) {
   // The Aniimo and the Team Builder tab belong to their own sections, which put them back as they render.
   url.searchParams.delete("aniimo");
   url.searchParams.delete("tab");
+  VIEW_MODEL_LINK?.apply(url, { open: false });
   if (replace) window.history.replaceState({ workspaceView: view }, "", url);
   else pushAddress(url, { workspaceView: view });
   setSidebarView(view);
@@ -12652,7 +12737,16 @@ function applyAddressFromHistory(event) {
   const key = String(params.get("aniimo") || "").trim();
   const requested = params.get("view") || (key ? "aniilog" : "map");
   const view = ENABLED_WORKSPACE_VIEWS.has(requested) ? requested : "map";
-  if (view === "aniilog" && key) selectAniimoFromAddress(key);
+  if (view === "aniilog" && key) {
+    selectAniimoFromAddress(key);
+    // The 3D model as that address had it: open (with its look, gender, animation) or closed.
+    const request = VIEW_MODEL_LINK?.parse(params);
+    if (request) {
+      applyViewModelRequest(aniimoFormIdFromKey(key), request);
+      state.aniilogModelMode = request.open;
+      if (request.open) state.aniilogShowcaseMode = false;
+    }
+  }
   if (view === "team") window.AniilogsTeamBuilder?.applyAddress?.();
   setSidebarView(view);
   restoreScrollPosition(event?.state?.scroll || null);
@@ -13384,6 +13478,7 @@ async function openSelectedMarkerCatalogEntry() {
   const url = new URL(window.location.href);
   url.searchParams.set("view", view);
   url.searchParams.delete("aniimo");
+  VIEW_MODEL_LINK?.apply(url, { open: false });
   pushAddress(url, { workspaceView: view });
   setSidebarView(view);
   window.requestAnimationFrame(() => {

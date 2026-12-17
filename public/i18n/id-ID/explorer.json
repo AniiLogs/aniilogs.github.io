@@ -1908,5 +1908,7 @@
  "explorer.reach_level_level": "Capai level {level}.",
  "explorer.current_regions": "Wilayah saat ini",
  "explorer.evolution_material": "Bahan Evolusi",
- "explorer.rarity_prismatic": "Prismatik"
+ "explorer.rarity_prismatic": "Prismatik",
+ "explorer.copy_link": "Salin tautan",
+ "explorer.copy_a_link_that_opens_this_3d_model": "Salin tautan yang membuka model 3D ini seperti sekarang"
 }
