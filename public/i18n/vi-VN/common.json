@@ -361,5 +361,7 @@
  "common.about_size_mb": "khoảng {size} MB",
  "common.run_checks": "Kiểm tra lượt chơi",
  "common.span_run_checks_span_b": "<span>Kiểm tra lượt chơi</span><b></b>",
- "common.december_10_2026": "10 tháng 12, 2026"
+ "common.december_10_2026": "10 tháng 12, 2026",
+ "common.search_several_tip": "Đặt ; giữa các từ để tìm nhiều thứ cùng lúc",
+ "common.search_several_hint": "Nhiều mục cùng lúc: a; b"
 }

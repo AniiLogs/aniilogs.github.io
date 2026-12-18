@@ -1284,7 +1284,7 @@ if (PROFILE_VIEW) {
   input.addEventListener("input", () => {
     clearTimeout(timer);
     const q = input.value.trim();
-    if (q.length < 2) { close(); return; }
+    if (!window.AniilogsSearch.parts(q).some((part) => part.length >= 2)) { close(); return; }
     timer = setTimeout(async () => {
       asked = q;
       try {
@@ -2014,10 +2014,10 @@ function renderMyRunsPager(page, pages) {
 }
 // while a search waits for the server, the rows already shown are narrowed at once
 function narrowShownRuns(text) {
-  const words = text.toLowerCase().split(/\s+/u).filter(Boolean);
+  const searches = window.AniilogsSearch.parts(text.toLowerCase()).map((part) => part.split(/\s+/u).filter(Boolean));
   for (const row of historyFull.querySelectorAll("[data-myruns-rows] tr")) {
     const haystack = row.textContent.toLowerCase();
-    row.hidden = words.some((word) => !haystack.includes(word));
+    row.hidden = !window.AniilogsSearch.any(searches, (words) => words.every((word) => haystack.includes(word)));
   }
 }
 async function loadMyRuns() {
@@ -2028,7 +2028,7 @@ async function loadMyRuns() {
     sort: myRuns.sort, order: myRuns.order });
   for (const select of historyFull.querySelectorAll("[data-history-filter]")) if (select.value) params.set(select.dataset.historyFilter, select.value);
   const search = historyFull.querySelector("[data-history-search]").value.trim();
-  if (search) params.set("q", search);
+  if (window.AniilogsSearch.parts(search).length) params.set("q", search);
   if (myRuns.scope) {
     params.set("split", myRuns.scope.split);
     if (myRuns.scope.best) params.set("best", "1");
@@ -2051,7 +2051,7 @@ async function loadMyRuns() {
     summary.textContent = total
       ? `${numberFormat.format(first)}–${numberFormat.format(first + page.runs.length - 1)} of ${numberFormat.format(total)} run${total === 1 ? "" : "s"}` : "";
     historyFull.querySelector(".myruns-wrap").hidden = !page.runs.length;
-    const filtered = search || ["mode", "boss", "cycle", "split"].some((name) => params.has(name));
+    const filtered = ["q", "mode", "boss", "cycle", "split"].some((name) => params.has(name));
     status.textContent = page.runs.length ? "" : filtered ? "No runs match." : "No runs captured yet. aLogs adds every run it sees here.";
     renderMyRunsPager(current, pages);
     if (window.location.hash.startsWith("#run-")) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "center" });

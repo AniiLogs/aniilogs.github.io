@@ -591,7 +591,7 @@ const state = {
   undergroundLayerVisible: false,
   undergroundForegroundPlans: new Map(),
   activeLayer: "items",
-  search: "",
+  search: [],
   scale: 1,
   panX: 0,
   panY: 0,
@@ -625,7 +625,7 @@ const state = {
   checklistCategory: "aniimo",
   luminChecklistTab: "ambers",
   chestChecklistTab: "basic",
-  checklistSearch: "",
+  checklistSearch: [],
   checklistMissingSparkling: false,
   itemlogData: null,
   itemlogLoadError: "",
@@ -1477,7 +1477,7 @@ function applyAniilogLocate(entry, finalAttempt = false) {
   mapItems.filter((item) => item.is_aniimo).forEach((item) => state.enabled.delete(item.item_id));
   matches.forEach((item) => state.enabled.add(item.item_id));
   state.activeLayer = "aniimo";
-  state.search = "";
+  state.search = [];
   els.searchInput.value = "";
   renderItems();
   refreshVisibility();
@@ -1539,7 +1539,7 @@ function applyItemlogLocate(entry, finalAttempt = false) {
     .forEach((candidate) => setItemSelection(candidate.item_id, false));
   setItemSelection(item.item_id, true);
   state.activeLayer = target.layer_id || item.layer_id || "items";
-  state.search = "";
+  state.search = [];
   els.searchInput.value = "";
   renderItems();
   refreshVisibility();
@@ -1600,7 +1600,7 @@ function applyBossLocate(boss, finalAttempt = false) {
   });
   state.enabled.add(item.item_id);
   state.activeLayer = "aniimo";
-  state.search = "";
+  state.search = [];
   els.searchInput.value = "";
   renderItems();
   refreshVisibility();
@@ -3379,13 +3379,13 @@ function renderDeveloperAccountRows(container) {
     container.append(error, retry);
     return;
   }
-  const query = state.developerAccountSearch.trim().toLocaleLowerCase();
+  const searches = AniilogsSearch.parts(state.developerAccountSearch.toLocaleLowerCase());
   const matches = state.developerAccounts.filter((account) => (state.developerRoleFilter === "all" || account.role === state.developerRoleFilter)
-    && (!query || [account.discordGlobalName, account.discordUsername, account.discordId].some((value) => value.toLocaleLowerCase().includes(query))));
+    && AniilogsSearch.any(searches, (search) => [account.discordGlobalName, account.discordUsername, account.discordId].some((value) => value.toLocaleLowerCase().includes(search))));
   if (!matches.length) {
     const empty = document.createElement("p");
     empty.className = "settings-language-note";
-    empty.textContent = query || state.developerRoleFilter !== "all"
+    empty.textContent = searches.length || state.developerRoleFilter !== "all"
       ? "No signed-in accounts match." : "No Discord accounts have signed in yet.";
     container.append(empty);
     return;
@@ -4749,16 +4749,18 @@ function catalogEntriesForView(view = state.sidebarView) {
       : entries.filter((entry) => category === "all" || catalogCategoryForEntry(entry, view) === category);
     if (view === "itemlog") entries = entries.filter(itemlogEntryMatchesFilters);
   }
-  const query = catalogSearchForView(view).trim().toLowerCase();
-  // Searching just an element name ("fire") lists every Aniimo of that element, not only text mentions of it.
-  const elementQuery = view === "aniilog" && query ? aniilogElementSearch(query) : "";
-  if (elementQuery) {
-    entries = entries.filter((entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === elementQuery));
-  } else if (query) {
+  const searches = AniilogsSearch.parts(catalogSearchForView(view).toLowerCase()).map((query) => {
+    // Searching just an element name ("fire") lists every Aniimo of that element, not only text mentions of it.
+    const elementQuery = view === "aniilog" ? aniilogElementSearch(query) : "";
+    if (elementQuery) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === elementQuery);
     const terms = query.split(/\s+/).filter(Boolean);
+    return (entry, text) => terms.every((term) => text().includes(term));
+  });
+  if (searches.length) {
     entries = entries.filter((entry) => {
-      const text = catalogEntrySearchText(entry);
-      return terms.every((term) => text.includes(term));
+      let searchable = null;
+      const text = () => (searchable ??= catalogEntrySearchText(entry));
+      return searches.some((matches) => matches(entry, text));
     });
   }
   if (view === "aniilog") return sortAniilogEntries(entries);
@@ -10477,7 +10479,7 @@ function renderCatalogSidebar(view, title, allEntries, entries, selectedId, stat
 
   if (entries.length) {
     const hasAniilogSearch = Boolean(
-      view === "aniilog" && String(state.catalogSearch?.aniilog || "").trim()
+      view === "aniilog" && AniilogsSearch.parts(state.catalogSearch?.aniilog).length
     );
     const shouldGroupAniilog = view === "aniilog"
       && !hasAniilogSearch
@@ -11592,8 +11594,8 @@ function totalChecklistCompletions() {
 }
 
 function checklistEntryMatches(entry) {
-  if (!state.checklistSearch) return true;
-  return searchText([
+  if (!state.checklistSearch.length) return true;
+  return searchHits(searchText([
     entry?.id,
     entry?.name,
     entry?.form_label,
@@ -11606,7 +11608,7 @@ function checklistEntryMatches(entry) {
     entry?.classification,
     entry?.detail,
     entry?.completion_states?.filter(checklistStateCounts).map((completionState) => completionState?.label),
-  ]).includes(state.checklistSearch);
+  ]), state.checklistSearch);
 }
 
 const LUMIN_COMPLETION_MARKER_TYPES = new Set(["lumin_amber", "lumin_marking", "teleport_sanctum", "quest_lumen_seed", "lumin_event"]);
@@ -12341,7 +12343,7 @@ function renderChecklist() {
     empty.className = "checklist-empty";
     empty.textContent = missingSparklingOnly
       ? "Every form here has a Sparkling checked"
-      : state.checklistSearch ? "No matching checklist entries" : "No checklist entries available";
+      : state.checklistSearch.length ? "No matching checklist entries" : "No checklist entries available";
     fragment.append(empty);
   }
   els.checklistList.append(fragment);
@@ -13845,8 +13847,13 @@ function updateCoordinateReadout(event) {
   els.coordinateReadout.textContent = `X ${formatCoordinate(map.x)}, Y ${formatCoordinate(map.y)}`;
 }
 
+// What is typed in the map's or the checklist's search, as its parts ("wind; fire": multi-search.js)
 function normalizedSearch(value) {
-  return value.trim().toLowerCase();
+  return AniilogsSearch.parts(value.toLowerCase());
+}
+
+function searchHits(text, searches) {
+  return AniilogsSearch.any(searches, (search) => text.includes(search));
 }
 
 function searchText(parts) {
@@ -13907,9 +13914,9 @@ function itemPassesFilters(item) {
 
 function itemMatches(item) {
   if (!itemPassesFilters(item)) return false;
-  if (!state.search) return true;
-  return item.search_text.includes(state.search)
-    || activeMapSpawnEntries(item.item_id).some(({ spawn }) => spawn.search_text.includes(state.search));
+  if (!state.search.length) return true;
+  return searchHits(item.search_text, state.search)
+    || activeMapSpawnEntries(item.item_id).some(({ spawn }) => searchHits(spawn.search_text, state.search));
 }
 
 function itemSearchText(item) {
@@ -14015,8 +14022,8 @@ function spawnMatches(spawn) {
   if (state.disabledSpawnIds.has(spawnSelectionId(spawn))) return false;
   const item = state.data.itemsById.get(spawn.item_id);
   if (!itemPassesFilters(item)) return false;
-  if (!state.search) return true;
-  return item.search_text.includes(state.search) || spawn.search_text.includes(state.search);
+  if (!state.search.length) return true;
+  return searchHits(item.search_text, state.search) || searchHits(spawn.search_text, state.search);
 }
 
 function clearLocatedSpawn() {
@@ -14378,12 +14385,12 @@ function visibleSpawnEntries() {
     const directSearchText = item.item_id.startsWith("misc:document_pickups:")
       ? item.direct_search_text
       : item.search_text;
-    const itemMatchesSearch = !state.search || directSearchText.includes(state.search);
+    const itemMatchesSearch = searchHits(directSearchText, state.search);
     itemSpawns.forEach((entry) => {
       if (
         !state.disabledSpawnIds.has(spawnSelectionId(entry.spawn))
         && (state.preferences.showCollected || !spawnCollected(entry.spawn))
-        && (!state.search || itemMatchesSearch || entry.spawn.search_text.includes(state.search))
+        && (itemMatchesSearch || searchHits(entry.spawn.search_text, state.search))
       ) {
         entries.push(entry);
       }
@@ -15354,10 +15361,10 @@ function refreshGroupedItemControls() {
       && !state.disabledSpawnIds.has(spawnSelectionId(spawn));
     row.classList.toggle("enabled", Boolean(selected));
     row.setAttribute("aria-pressed", String(Boolean(selected)));
-    if (spawn && state.search) {
+    if (spawn && state.search.length) {
       const item = state.data.itemsById.get(spawn.item_id);
-      const parentMatches = item?.direct_search_text.includes(state.search);
-      row.hidden = !parentMatches && !spawn.search_text.includes(state.search);
+      const parentMatches = item && searchHits(item.direct_search_text, state.search);
+      row.hidden = !parentMatches && !searchHits(spawn.search_text, state.search);
     } else {
       row.hidden = false;
     }
@@ -15383,8 +15390,8 @@ function refreshGroupedItemControls() {
     parent.classList.toggle("partially-enabled", partial);
     parent.setAttribute("aria-pressed", partial ? "mixed" : String(full));
     count.textContent = partial ? `${selected}/${total}` : total;
-    const matches = !state.search
-      || searchText([label]).includes(state.search)
+    const matches = !state.search.length
+      || searchHits(searchText([label]), state.search)
       || items.some((item) => itemMatches(item));
     group.hidden = !matches;
   });
@@ -15416,7 +15423,7 @@ function refreshVisibility() {
     const tab = els.layerTabs.querySelector(`[data-layer-id="${section.dataset.layerId}"]`);
     section.hidden = section.dataset.layerId !== state.activeLayer;
     if (tab) {
-      tab.hidden = Boolean(state.search) && visibleRows === 0;
+      tab.hidden = state.search.length > 0 && visibleRows === 0;
       tab.setAttribute("aria-selected", String(section.dataset.layerId === state.activeLayer));
       tab.tabIndex = section.dataset.layerId === state.activeLayer ? 0 : -1;
     }

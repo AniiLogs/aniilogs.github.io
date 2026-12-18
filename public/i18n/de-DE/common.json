@@ -361,5 +361,7 @@
  "common.about_size_mb": "etwa {size} MB",
  "common.run_checks": "Durchlauf-Prüfungen",
  "common.span_run_checks_span_b": "<span>Durchlauf-Prüfungen</span><b></b>",
- "common.december_10_2026": "10. Dezember 2026"
+ "common.december_10_2026": "10. Dezember 2026",
+ "common.search_several_tip": "Mit ; zwischen den Wörtern suchst du nach mehreren Dingen gleichzeitig",
+ "common.search_several_hint": "Mehrere zugleich: a; b"
 }

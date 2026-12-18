@@ -9,6 +9,7 @@ import { supportShares } from "./support-share.js";
 import { EXCLUDED_FIGHTS } from "./interlink-excluded-fights.js";
 import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
 import { withMessageCode } from "./messages.js";
+import { searchParts } from "./multi-search.js";
 // A stored Interlink buff's name: the current name of the id the app matched, else the name it sent
 function interlinkBuffName(buff) {
   const id = buff?.id === undefined || buff?.id === null ? "" : String(buff.id);
@@ -1794,9 +1795,23 @@ async function ownProfileOverview(request, env) {
 // identity (id, username, avatar). Private or unknown ids are a plain 404.
 // Finds public profiles by a character name (part of it) or a game UID (all of it, or its start), and by the display
 // name of owners who opted in to that. Only profiles their owners made public, and only what a public profile shows.
+// Several at once ("ann; ben"): what each finds, taken in turns so one common name can't crowd out the others; a
+// player found by two of them is listed once, with the characters both found.
+const PROFILE_RESULTS = 10;
 async function searchProfiles(request, env) {
-  const q = String(new URL(request.url).searchParams.get("q") || "").trim();
-  if (q.length < 2 || q.length > 40) return json({ results: [] });
+  const searches = [...new Set(searchParts(new URL(request.url).searchParams.get("q")))].filter((q) => q.length >= 2 && q.length <= 40);
+  const lists = await Promise.all(searches.map((q) => findProfiles(env, q)));
+  const found = new Map();
+  for (let at = 0; at < PROFILE_RESULTS; at += 1) {
+    for (const entry of lists.map((list) => list[at]).filter(Boolean)) {
+      const known = found.get(entry.publicId);
+      if (!known) found.set(entry.publicId, entry);
+      else known.characters.push(...entry.characters.filter((character) => !known.characters.some((one) => one.gameUid === character.gameUid)));
+    }
+  }
+  return json({ results: [...found.values()].slice(0, searches.length > 1 ? 2 * PROFILE_RESULTS : PROFILE_RESULTS) });
+}
+async function findProfiles(env, q) {
   const byUid = /^\d{4,24}$/u.test(q);
   const like = `%${q.toLowerCase().replace(/[\\%_]/gu, (c) => `\\${c}`)}%`;
   const { results } = await env.DB.prepare(
@@ -1829,7 +1844,7 @@ async function searchProfiles(request, env) {
     if (!byName.has(row.publicId)) entry.characters.push({ name: row.name, gameUid: row.gameUid });
     seen.set(row.publicId, entry);
   }
-  return json({ results: [...seen.values()].slice(0, 10) });
+  return [...seen.values()].slice(0, PROFILE_RESULTS);
 }
 
 // The name a public profile goes by: its display name when its owner lets players find them by it, else its main
@@ -1892,15 +1907,22 @@ const HISTORY_PAGE_SIZES = Object.freeze([20, 30, 50]);
 // My runs' search box (the owner's own view only): every word has to match something about the run - the boss, the
 // trial or rank, a teammate's name (Battle Data or the Party screen), a lead Aniimo (as sent, or as the Party picture
 // showed it: extra.leads), the mode, or the day it was played (in the viewer's time zone, ?tz= minutes east of UTC:
-// "2026-11-03", "Nov", "November 3"). Never a UID.
+// "2026-11-03", "Nov", "November 3"). Never a UID. "boss; name" finds the runs that match either search; the words of
+// all of them together are capped, which keeps the query well inside D1's limits (100 values, 100 KB).
+const HISTORY_SEARCH_WORDS = 18;
 const HISTORY_MODE_WORDS = Object.freeze({ interlink: "holo-battle interlink", sim: "holo-battle sim simulation trial training", eggheist: "egg heist eggheist" });
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // A two-boss fight is found by either boss: its runs are stored under the first one's name (list: the weeks).
 function historySearch(params, binds, list = []) {
   const pairs = (list || []).flatMap((week) => (week.bosses || []).filter((boss) => boss.second?.name && /^\d{1,12}$/u.test(String(boss.id))
     && interlinkPairOf(list, boss.id)).map((boss) => ({ id: String(boss.id), second: String(boss.second.name).toLowerCase() })));
-  const words = String(params.get("q") || "").slice(0, 80).toLowerCase().split(/\s+/u).filter(Boolean).slice(0, 6).map((word) => word.slice(0, 40));
-  if (!words.length) return [];
+  let left = HISTORY_SEARCH_WORDS;
+  const searches = searchParts(params.get("q")).map((part) => {
+    const words = part.slice(0, 80).toLowerCase().split(/\s+/u).filter(Boolean).slice(0, Math.min(6, left)).map((word) => word.slice(0, 40));
+    left -= words.length;
+    return words;
+  }).filter((words) => words.length);
+  if (!searches.length) return [];
   const tz = Number.parseInt(params.get("tz") || "0", 10);
   const shift = Number.isInteger(tz) && Math.abs(tz) <= 14 * 60 ? tz * 60 : 0;
   const local = `at + ${shift}, 'unixepoch'`;
@@ -1909,7 +1931,7 @@ function historySearch(params, binds, list = []) {
   const like = (n) => `LIKE ?${n} ESCAPE '\\'`;
   const names = (column, path, n, field = "name") => `EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(${column}) THEN ${column} END, '${path}') item
     WHERE json_extract(item.value, '$.${field}') ${like(n)})`;
-  return words.map((word) => {
+  const matches = (word) => {
     const n = binds.push(`%${word.replace(/[\\%_]/gu, (c) => `\\${c}`)}%`);
     const modes = Object.entries(HISTORY_MODE_WORDS).filter(([, text]) => text.includes(word)).map(([mode]) => `'${mode}'`);
     const paired = [...new Set(pairs.filter((pair) => pair.second.includes(word)).map((pair) => `'${pair.id}'`))];
@@ -1917,7 +1939,8 @@ function historySearch(params, binds, list = []) {
       OR ${names("players_json", "$", n)} OR ${names("extra_json", "$.lineup", n)}
       OR ${names("extra_json", "$.lineup", n, "aniimo")} OR ${names("extra_json", "$.leads.cards", n)}
       OR (${day}) ${like(n)}${modes.length ? ` OR mode IN (${modes.join(", ")})` : ""}${"menu best".includes(word) ? " OR kind = 'interlink_best'" : ""})`;
-  });
+  };
+  return [`(${searches.map((words) => `(${words.map(matches).join(" AND ")})`).join(" OR ")})`];
 }
 // aLogs' Party-screen lineup (extra.lineup) as the site passes it on: for every player, slot, name, AI, and when read
 // their lead Aniimo, its level, CP and team comp; self marks the player who sent the run.
@@ -6794,11 +6817,13 @@ function leaderboardFilters(params, { includeHidden = false } = {}) {
       binds.push(value);
     }
   }
-  const player = String(params.get("player") || "").trim().slice(0, 40);
-  if (player) {
-    where.push(`(gc.character_name LIKE ? ESCAPE '\\' OR s.players_json LIKE ? ESCAPE '\\')`);
-    const like = `%${player.replace(/[\\%_]/gu, (character) => `\\${character}`)}%`;
-    binds.push(like, like);
+  const players = searchParts(params.get("player")).map((player) => player.slice(0, 40));
+  if (players.length) {
+    where.push(`(${players.map(() => "gc.character_name LIKE ? ESCAPE '\\' OR s.players_json LIKE ? ESCAPE '\\'").join(" OR ")})`);
+    for (const player of players) {
+      const like = `%${player.replace(/[\\%_]/gu, (character) => `\\${character}`)}%`;
+      binds.push(like, like);
+    }
   }
   const buff = String(params.get("buff") || "").trim().slice(0, 80);
   if (buff) {

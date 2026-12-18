@@ -361,5 +361,7 @@
  "common.about_size_mb": "约 {size} MB",
  "common.run_checks": "对局审核",
  "common.span_run_checks_span_b": "<span>对局审核</span><b></b>",
- "common.december_10_2026": "2026年12月10日"
+ "common.december_10_2026": "2026年12月10日",
+ "common.search_several_tip": "用 ; 隔开词语，可同时搜索多项",
+ "common.search_several_hint": "同时搜索多项：a; b"
 }

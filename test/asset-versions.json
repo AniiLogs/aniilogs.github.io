@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.21-hidden-pictures",
-    "sha256": "6279cbcd52d39771662c252ebcefb0760f2d625315f78edc4ac9ac1224555235"
+    "tag": "0.14.22-multi-search",
+    "sha256": "d58ddb0dd69122c822459c1d6d4ea40dad9805adf8f2c9d228544450bf8cc534"
   },
   "buff-info.css": {
     "tag": "0.1.0",
@@ -36,16 +36,16 @@
     "sha256": "cf07f6e933765890982eddbf705c52303c516866ecbe4422b0a5bd0f3018e5a2"
   },
   "explorer/aniimo-picker.js": {
-    "tag": "0.1.5-row-rename-languages",
-    "sha256": "1c6ee2469992e70bfdd60e42093f1eadc012386964ca54ef33e472a8c6175fae"
+    "tag": "0.1.6-multi-search",
+    "sha256": "c0fadd8a106cef3ae7131246df3a3ef260a37685c77496b20d14e137fd54ebc1"
   },
   "explorer/app-config.js": {
     "tag": "20261216-build4192295-r108",
     "sha256": "b85e0ced500371c3fda70ca9e511e4070a68e730c6d80420c3939956e5f51848"
   },
   "explorer/app.js": {
-    "tag": "0.20.80-sim-import",
-    "sha256": "ae655126c5e51a5d546cdd6123bab5f100c703a1b7794800734a71c4304a7fac"
+    "tag": "0.20.81-multi-search",
+    "sha256": "ff17d4fcfdcec7b1ebd9a5188399d79964251c47f787b3ad01e8b1b30aa62f43"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.36-review-votes",
-    "sha256": "ea8b242b6cb6c6296473a149b0022e96220de7a86423b4b9f8155a03df0a3ca9"
+    "tag": "0.7.37-multi-search",
+    "sha256": "1fccec638f560d34908887b7750dc4eb734c99f0516135bc5fcc2a538bf1cc49"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.6-s2-names",
@@ -140,8 +140,8 @@
     "sha256": "7249f1947428b0e788e374e2d171d008e62e5496030f91f331adc5979f8c3fa0"
   },
   "guides/skill-list.js": {
-    "tag": "0.4.3-guide-phrases",
-    "sha256": "4fd9c1891f329275a14bec20122fbcaad36e8837f41b4b4a141ea02d4e4aad69"
+    "tag": "0.4.4-multi-search",
+    "sha256": "e264f96c8e90e8ad8b0562a4d6d166ca712d092359531e8f469d2c6d5d5d23ed"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",
@@ -170,6 +170,10 @@
   "more-tab.js": {
     "tag": "0.1.0",
     "sha256": "3e8b360ad4f46662551d01d042ecb5ad9d10a622d0d283bc8b8780570da41f71"
+  },
+  "multi-search.js": {
+    "tag": "0.1.0",
+    "sha256": "eec5b4cbd7915aa70f23b5d83e88af1067fa1115b78e9b766039a9a240ebc927"
   },
   "notifications.css": {
     "tag": "0.1.0",
