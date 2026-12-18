@@ -2544,6 +2544,8 @@ async function battleHistory(env, discordId, params, { owner }) {
   }
   // the other copies of shared runs (sent by teammates), for the players their apps read
   const copiesOf = await sharedCopies(env, rows.map((row) => parseJsonColumn(row.extra_json)?.sharedRun));
+  // every name in the lineups with the UID it is known by (lineupUids)
+  const withUids = await lineupUids(env, rows.map((row) => publicLineup(parseJsonColumn(row.extra_json)?.lineup) || []));
   const last = rows.at(-1);
   return {
     runs: rows.map((row) => {
@@ -2570,7 +2572,7 @@ async function battleHistory(env, discordId, params, { owner }) {
         trialName: row.trial ? simStageName(row.trial, row.difficulty, row.cycle) : null,
         rank: row.rank_tier == null ? null : { tier: row.rank_tier, subtier: row.rank_subtier, name: row.rank_name },
         players: withProfiles(parseJsonColumn(row.players_json), profiles, extra.lineup) || [],
-        lineup: lineupWithLeads(seatedLineup(mergedLineup(publicLineup(extra.lineup), copies), parseJsonColumn(row.players_json)), extra.leads),
+        lineup: withUids(lineupWithLeads(seatedLineup(mergedLineup(publicLineup(extra.lineup), copies), parseJsonColumn(row.players_json)), extra.leads)),
         // the buffs the party went in with (the leader picks them on the Party screen)
         buffs: shownBuffs(row.kind, row.submission_id, row.buffs_json, extra.sharedRun, copiesOf).slice(0, 12).map((buff) => ({ name: interlinkBuffName(buff), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}) })),
         newBests: Array.isArray(extra.newBests) ? extra.newBests.slice(0, 8) : null,
@@ -4409,6 +4411,34 @@ async function sightingNotes(env, group) {
   const taken = new Set();
   return rows.filter((row) => uidsOf(row.skeleton).size === 1 && !taken.has(String(row.gameUid)) && taken.add(String(row.gameUid)))
     .map((row) => ({ gameUid: String(row.gameUid), name: row.name, names: [row.name], slot: null, forced: false, addedBy: null }));
+}
+// The UID each name in these lineups is known by (owner, 17 Dec: "just apply UIDs to names"): a player card an aLogs user
+// saw (player_sightings) or a name a player proved in their own game menu (character_names, verified), the exact name,
+// case ignored. A name known with two UIDs gets none. Answers a function lineup -> the lineup with `uid` on its names;
+// the sender's own slot and bots keep theirs off (the row already says who sent it).
+async function lineupUids(env, lineups) {
+  const names = [...new Set(lineups.flat().filter((item) => item && typeof item.name === "string" && item.name && item.self !== true && !item.ai)
+    .map((item) => item.name.toLowerCase()))].slice(0, 90);
+  const uids = new Map();
+  if (names.length) {
+    const marks = names.map(() => "?").join(", ");
+    for (const sql of [
+      `SELECT DISTINCT lower(character_name) AS name, game_uid AS gameUid FROM player_sightings WHERE lower(character_name) IN (${marks})`,
+      `SELECT DISTINCT lower(character_name) AS name, game_uid AS gameUid FROM character_names WHERE verified = 1 AND lower(character_name) IN (${marks})`,
+    ]) {
+      try {
+        const { results } = await env.DB.prepare(sql).bind(...names).all();
+        for (const row of results || []) (uids.get(row.name) || uids.set(row.name, new Set()).get(row.name)).add(String(row.gameUid));
+      } catch (error) {
+        if (!/no such table/iu.test(String(error?.message || error))) throw error;
+      }
+    }
+  }
+  const one = (name) => { const set = uids.get(String(name).toLowerCase()); return set?.size === 1 ? [...set][0] : null; };
+  return (lineup) => (Array.isArray(lineup) ? lineup.map((item) => {
+    const uid = item && typeof item.name === "string" && item.name && item.self !== true && !item.ai ? one(item.name) : null;
+    return uid && /^\d{6,20}$/u.test(uid) ? { ...item, uid } : item;
+  }) : lineup);
 }
 // A sighting from the app: POST /api/leaderboard/characters/sightings with { sightings: [{ gameUid, name, seenAt }] }
 // (at most SIGHTINGS_PER_REQUEST; seenAt in unix seconds, within the last SIGHTING_MAX_AGE_S). Only with the desktop
@@ -8778,8 +8808,11 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
   // a shared run's lineup from every copy of it (mergedLineup), as the history and the proof viewer show it
   const copiesOf = await sharedCopies(env, (results || []).map((row) => parseJsonColumn(row.extra_json)?.sharedRun));
   // each lead as the run's Party picture showed it, when staff stored that reading (extra.leads)
-  const lineupOf = (row, lineup) => lineupWithLeads(seatedLineup(mergedLineup(publicLineup(lineup), (copiesOf.get(parseJsonColumn(row.extra_json)?.sharedRun) || [])
+  const lineupBase = (row, lineup) => lineupWithLeads(seatedLineup(mergedLineup(publicLineup(lineup), (copiesOf.get(parseJsonColumn(row.extra_json)?.sharedRun) || [])
     .filter((copy) => copy.id !== row.submission_id).map((copy) => copy.lineup)), parseJsonColumn(row.players_json)), parseJsonColumn(row.extra_json)?.leads);
+  // every name in the lineups with the UID it is known by (lineupUids)
+  const withUids = await lineupUids(env, (results || []).map((row) => publicLineup(parseJsonColumn(row.extra_json)?.lineup) || []));
+  const lineupOf = (row, lineup) => withUids(lineupBase(row, lineup));
   const teammates = await nameIdentities(env, (results || []).filter((row) => row.teammate).map((row) => row.teammate));
   const weeks = kind === "interlink_run" || kind === "interlink_best" ? await interlinkCycles(env) : [];
   return json({

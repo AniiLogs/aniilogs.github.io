@@ -156,7 +156,8 @@
           const team = (p.team || []).filter((m) => m.aniimo && m.aniimo !== p.aniimo).map(aniimo);
           const level = facts(p);
           return el("div", { class: "lb-party-row", role: "row" },
-            cell("Player", el("span", { class: "lb-party-name", text: p.name || (p.unnamed ? "Player" : "—") }), p.ai ? el("span", { class: "lb-ai", text: "AI" }) : null),
+            // the UID the name is known by (a player card seen in the game, or the player's own proof): on hover or a hold
+            cell("Player", el("span", { class: "lb-party-name", text: p.name || (p.unnamed ? "Player" : "—"), title: p.uid ? `UID ${p.uid}` : null }), p.ai ? el("span", { class: "lb-ai", text: "AI" }) : null),
             cell("Main Aniimo", p.aniimo ? el("span", { class: "lb-party-lead" }, el("span", { class: "lb-party-lead-name", text: p.aniimo }),
               p.nickname ? el("span", { class: "lb-party-lead-nick", text: nick(p), title: "The player's own name for this Aniimo" }) : null,
               level ? el("span", { class: "lb-party-lead-facts", text: level }) : null) : el("span", { class: "lb-party-none", text: "—" })),
