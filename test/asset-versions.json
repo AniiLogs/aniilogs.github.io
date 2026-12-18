@@ -44,8 +44,8 @@
     "sha256": "b85e0ced500371c3fda70ca9e511e4070a68e730c6d80420c3939956e5f51848"
   },
   "explorer/app.js": {
-    "tag": "0.20.79-model-link",
-    "sha256": "30cec78b9b0ddeae603d82083f8b50da29717a34330cc1799eb265c2805d081f"
+    "tag": "0.20.80-sim-import",
+    "sha256": "ae655126c5e51a5d546cdd6123bab5f100c703a1b7794800734a71c4304a7fac"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -92,12 +92,12 @@
     "sha256": "fdb168a54e70988f42f6c658c8b84c203bbf854aa5cf50d0b3c035b2c42fcfbe"
   },
   "explorer/styles.css": {
-    "tag": "0.21.51-model-link",
-    "sha256": "bd65c18cc604edff1ef0aad4949feb352b9b39fb612005f0f09a52dc36175648"
+    "tag": "0.21.52-sim-import",
+    "sha256": "9585d8f369b8ba8fc4f9c51f23d0a68814bcb309d3a9aaa29466e3b6c6221876"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.24-panel-units",
-    "sha256": "f849be615aa34190b0945b7a928b057af4c2e75ef5751fe90fb98533e1c3436f"
+    "tag": "0.9.25-sim-import",
+    "sha256": "d374bfc4ff82daf21914147515141d91f48f995732d2566d9ed5189ee02256c7"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.1-build4047363",
