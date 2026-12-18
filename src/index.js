@@ -7408,9 +7408,18 @@ function interlinkBossName(list, bossId, name, cycleId = null) {
   return pair ? `${name} + ${pair.name}` : name ?? null;
 }
 
-function currentInterlinkCycle(list, now = Math.floor(Date.now() / 1000)) {
+// The week the site calls current: the one running, and once it has closed (Monday 08:00 UTC) the next one the game
+// data already lists, so its bosses show before it opens on Wednesday 20:00 UTC (the owner, 17 Dec). Without a next
+// week known, the last one that started. ahead: false keeps the last one that started (a season's standings stay on
+// the season just played until its next week opens).
+export function currentInterlinkCycle(list, now = Math.floor(Date.now() / 1000), { ahead = true } = {}) {
   const started = list.filter((cycle) => cycle.start <= now);
-  return started.length ? started[started.length - 1] : list[list.length - 1];
+  const last = started.at(-1);
+  if (ahead && last && now > last.end) {
+    const next = list.filter((cycle) => cycle.start > now).sort((a, b) => a.start - b.start)[0];
+    if (next) return next;
+  }
+  return last || list[list.length - 1];
 }
 
 // Developer accounts' desktop apps send the schedule they read from the game data after a patch.
@@ -7659,7 +7668,7 @@ function publicCycle(cycle) {
 // One player's standing in an Interlink season (score, stars, weeks played, rank among everyone), for profiles.
 async function interlinkSeasonStanding(env, discordId, season = null) {
   const list = await interlinkCycles(env);
-  if (season == null) season = currentInterlinkCycle(list).season;
+  if (season == null) season = currentInterlinkCycle(list, undefined, { ahead: false }).season;   // a season ends with its last week played
   const cycles = list.filter((cycle) => cycle.season === season).map((cycle) => cycle.id);
   const totals = new Map();
   for (const row of await interlinkBests(env, cycles, list)) {
@@ -7726,7 +7735,7 @@ async function interlinkProfileParts(env, discordId, pre = null) {
     };
   };
   const current = partOf(currentWeek.id);
-  const weeks = current ? current.cycles.filter((cycle) => cycle.start <= now).sort((a, b) => b.start - a.start).map((cycle) => {
+  const weeks = current ? current.cycles.filter((cycle) => cycle.start <= now || cycle.id === currentWeek.id).sort((a, b) => b.start - a.start).map((cycle) => {
     const bests = mine.filter((row) => row.cycle === cycle.id);
     const slot = (bossId) => (cycle.bosses || []).findIndex((boss) => String(boss.id) === String(bossId));
     return {
@@ -8287,7 +8296,7 @@ async function interlinkScoredRuns(env, list, { season, split = null, party = nu
 function interlinkSeasonFilters(params, list) {
   const seasons = interlinkSeasons(list);
   const asked = params.get("season");
-  const season = asked !== null && seasons.some((one) => String(one.season) === asked) ? Number(asked) : currentInterlinkCycle(list)?.season ?? null;
+  const season = asked !== null && seasons.some((one) => String(one.season) === asked) ? Number(asked) : currentInterlinkCycle(list, undefined, { ahead: false })?.season ?? null;
   const splitParam = params.get("split");
   const split = /^\d{1,6}$/u.test(splitParam || "") ? Number(splitParam) : null;
   const party = /^[1-4]$/u.test(params.get("party") || "") ? Number(params.get("party")) : null;
