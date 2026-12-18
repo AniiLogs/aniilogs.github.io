@@ -4772,7 +4772,7 @@ function catalogEntriesForView(view = state.sidebarView) {
 
 // The element a search names on its own, matched against the element names and their display labels.
 function aniilogElementSearch(query) {
-  const wanted = query.replace(/s+/gu, " ").trim();
+  const wanted = query.replace(/\s+/gu, " ").trim();
   for (const entry of state.aniilogData?.entries || []) {
     for (const element of entry?.elements || []) {
       const names = [element?.name, catalogElementLabel(element)].map((name) => String(name || "").toLowerCase());
