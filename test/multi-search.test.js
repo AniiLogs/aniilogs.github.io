@@ -53,6 +53,21 @@ test("the Aniilog lists what matches any search, once each; one search works as 
   assert.equal(find(";"), "ABCD");
 });
 
+test("an element's name alone, as the game or the site writes it, is that element's search", () => {
+  const meta = explorer.match(/^const CATALOG_ELEMENT_META = [^]*?^\}\);/mu)[0];
+  // the game's names for its nine elements, with what the site shows for each
+  const labels = { Fire: "Fire", Grass: "Grass", Water: "Water", Rock: "Earth", Electric: "Lightning", Ice: "Ice", Wind: "Wind", Dark: "Dark", Holy: "Light" };
+  const context = { state: { aniilogData: { element_labels: labels, entries: [] } } };
+  const functions = ["catalogElementMeta", "catalogElementLabel", "aniilogElementSearch"].map(functionOf).join("\n");
+  vm.runInNewContext(`${meta}\n${functions}\nthis.known = Object.entries(CATALOG_ELEMENT_META);`, context);
+  // and every other name in the site's own table
+  const names = [...Object.keys(labels).map((name) => [name, name.toLowerCase()]), ...[...context.known].map(([name, { slug }]) => [name, slug])];
+  context.state.aniilogData.entries = names.map(([name]) => ({ elements: [{ name }] }));
+  for (const [name, slug] of names) assert.equal(context.aniilogElementSearch(name.toLowerCase()), slug, name);
+  for (const [name, label] of Object.entries(labels)) assert.equal(context.aniilogElementSearch(label.toLowerCase()), name.toLowerCase(), label);
+  assert.equal(context.aniilogElementSearch("gras"), "");
+});
+
 test("every search box of the site splits what is typed", async () => {
   // the pages load the helper before the scripts that use it
   for (const [page, user] of [["index.html", "/app.js?v="], ["leaderboard/index.html", "/leaderboard/leaderboard.js?v="], ["guides/index.html", "/guides/skill-list.js?v="], ["explorer/index.html", "./app.js?v="]]) {

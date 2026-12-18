@@ -44,8 +44,8 @@
     "sha256": "b85e0ced500371c3fda70ca9e511e4070a68e730c6d80420c3939956e5f51848"
   },
   "explorer/app.js": {
-    "tag": "0.20.81-multi-search",
-    "sha256": "ff17d4fcfdcec7b1ebd9a5188399d79964251c47f787b3ad01e8b1b30aa62f43"
+    "tag": "0.20.82-grass-search",
+    "sha256": "4eddae5291c6aa88b04b012d31e3faa42ea197c652322cda40df6c20a4267999"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
