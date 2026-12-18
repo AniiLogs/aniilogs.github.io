@@ -3,7 +3,8 @@
 // "change" event, so the code that built the select keeps working unchanged.
 // Each option can carry extra words in data-search (element names, Aniilog number); every word typed
 // has to appear somewhere in the option's text, its group or those extra words ("fulm", "lightning"), and a
-// "#45" word matches the number 45 (also written #045). Matches are highlighted in the list.
+// "#45" word matches the number 45 (also written #045). Matches are highlighted in the list. "wind; fire" lists what
+// matches either one (/multi-search.js).
 // An option can also carry named keywords in data-keywords, a JSON list of [kind, name] pairs (the Team
 // Builder's skills, traits and the effects they apply): typed words match those names too, and the matching
 // ones are shown under the option ("Skill · Star Glide") so it's clear why it's in the list.
@@ -210,8 +211,14 @@
     }
 
     function render(query) {
-      const words = fold(query).split(/\s+/u).filter(Boolean);
-      shown = entries.filter((entry) => words.every((word) => matches(entry, word)));
+      const searches = window.AniilogsSearch.parts(fold(query)).map((part) => part.split(/\s+/u).filter(Boolean));
+      // each entry listed -> the words it matched, for the marks and the hints: those of the searches it answers
+      const matched = new Map();
+      for (const entry of entries) {
+        const hits = searches.filter((words) => words.every((word) => matches(entry, word)));
+        if (hits.length || !searches.length) matched.set(entry, hits.flat());
+      }
+      shown = [...matched.keys()];
       list.textContent = "";
       let group = null;
       shown.forEach((entry, index) => {
@@ -228,6 +235,7 @@
         item.className = "aniimo-picker-option";
         item.setAttribute("role", "option");
         item.setAttribute("aria-selected", String(entry.option.selected && entry.option.value === select.value));
+        const words = matched.get(entry);
         const hint = keywordHints(entry, words);
         if (hint) {
           const name = document.createElement("span");

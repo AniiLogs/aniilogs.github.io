@@ -297,9 +297,10 @@
     };
 
     const tagsOf = (row) => [row.y, row.e, ...(row.t || [])].filter(Boolean);
-    const words = () => search.value.toLowerCase().split(/\s+/u).filter(Boolean);
+    // the words of each search typed ("wind; fire": /multi-search.js)
+    const searches = () => window.AniilogsSearch.parts(search.value.toLowerCase()).map((part) => part.split(/\s+/u).filter(Boolean));
     const matches = (group) => {
-      const wanted = words();
+      const wanted = searches();
       return group.rows.filter((row) => {
         if (!text.has(row)) {
           const words = [row.n, ...(row.w || []), ...tagsOf(row), row.d || "", ...(row.st || []), ...row.l.map((effect) => `${effect.v} ${effect.t}`)];
@@ -307,7 +308,7 @@
           if (TEXT) words.push(...words.map(tr), own(group.id, row)?.d || "");
           text.set(row, words.join(" ").toLowerCase());
         }
-        return [...picked].every((tag) => tagsOf(row).includes(tag)) && wanted.every((word) => text.get(row).includes(word));
+        return [...picked].every((tag) => tagsOf(row).includes(tag)) && window.AniilogsSearch.any(wanted, (words) => words.every((word) => text.get(row).includes(word)));
       });
     };
     const close = () => {

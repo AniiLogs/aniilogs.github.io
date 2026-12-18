@@ -361,5 +361,7 @@
  "common.about_size_mb": "sekitar {size} MB",
  "common.run_checks": "Periksa run",
  "common.span_run_checks_span_b": "<span>Periksa run</span><b></b>",
- "common.december_10_2026": "10 Desember 2026"
+ "common.december_10_2026": "10 Desember 2026",
+ "common.search_several_tip": "Beri ; di antara kata untuk mencari beberapa hal sekaligus",
+ "common.search_several_hint": "Beberapa sekaligus: a; b"
 }

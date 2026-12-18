@@ -230,6 +230,11 @@ test("entries rank best per player, sort by any board, and filter by the data", 
   assert.equal((await get("kind=interlink_run&party=1")).total, 1);
   assert.equal((await get("kind=interlink_run&player=MinMax")).total, 2);
   assert.equal((await get("kind=interlink_run&player=%25")).total, 0);
+  // several at once, as the search box sends them
+  assert.equal((await get("kind=interlink_run&best=0&player=Solo%3B%20nobody")).total, 1);
+  assert.equal((await get("kind=interlink_run&best=0&player=Solo%3B%20MinMax")).total, 4);
+  assert.equal((await get("kind=interlink_run&best=0&player=%3B")).total, 4);          // only separators: no search
+  assert.equal((await get("kind=interlink_run&best=0&player=%25%3B_")).total, 0);
   assert.equal((await get("kind=interlink_run&sort=score; DROP TABLE users")).sort, "score");
 
   const facets = await (await call(env, "/api/leaderboard/facets?mode=interlink", { session: SESSIONS.dev })).json();
@@ -2371,6 +2376,12 @@ test("profile search finds public profiles by character name or UID, and never p
   assert.deepEqual(await find("%"), []);                          // wildcards are plain text
   assert.deepEqual(await find("_"), []);
   assert.deepEqual(await find("d"), []);                          // too short
+  // several at once: each player once, with the characters any of them found
+  await save(SESSIONS.user, { displayName: "Private Person", isPublic: true });
+  assert.deepEqual((await find("devo; usero")).map((r) => r.characters[0].name), ["DevOne", "UserOne"]);
+  assert.deepEqual((await find("devo; 3010000000")).map((r) => r.characters.length), [1, 1]);
+  assert.deepEqual((await find("d; usero;")).map((r) => r.characters[0].name), ["UserOne"]);
+  assert.deepEqual(await find("nobody；%"), []);
 });
 
 test("the profiles sitemap lists public profiles until their owner turns search listing off", async () => {
@@ -2630,6 +2641,15 @@ test("My runs: numbered pages of 20, 30 or 50 with the total, and search as you 
   assert.equal((await mine("page=1&q=301000000003")).total, 0);
   assert.equal((await mine("page=1&q=%25")).total, 0);
   assert.equal((await mine("page=1&q=_")).total, 0);
+  // several at once: runs that match any of them, each once; within one, every word still has to match
+  const several = async (q) => (await mine(`page=1&q=${encodeURIComponent(q)}`)).total;
+  assert.equal(await several("sherro; lineupfriend"), 12);
+  assert.equal(await several("sherro；omega sherro;"), 11);
+  assert.equal(await several("omega kirab; nobody"), 1);
+  assert.equal(await several("%; _"), 0);
+  assert.equal(await several(";"), 56);
+  assert.equal((await mine(`page=1&mode=sim&q=${encodeURIComponent("sherro; lineupfriend")}`)).total, 1);   // the filters hold for all of them
+  assert.equal(await several(Array.from({ length: 9 }, (_, i) => Array.from({ length: 9 }, (_, n) => `zz${i}${n}`).join(" ")).join(";")), 0);
   // filters still apply alongside
   assert.equal((await mine("page=1&mode=sim&q=sherro")).total, 0);
 
