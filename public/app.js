@@ -1763,6 +1763,18 @@ function historyProof(run) {
   }
   return box;
 }
+async function loadHiddenPicture(picture) {
+  try {
+    const response = await apiFetch(picture.dataset.src.slice(API_URL.length));
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const url = URL.createObjectURL(await response.blob());
+    const link = picture.closest("a");
+    if (link) link.href = url;                         // its own address would answer "sign in" in a new tab
+    picture.src = url;
+  } catch {
+    picture.dispatchEvent(new Event("error"));
+  }
+}
 function historyRow(run, { open = false } = {}) {
   const item = element("li", "history-run");
   item.id = `run-${run.submissionId}`;
@@ -1790,7 +1802,9 @@ function historyRow(run, { open = false } = {}) {
     details.append(body);
     for (const picture of body.querySelectorAll("img[data-src]")) {
       picture.addEventListener("error", () => picture.closest("a")?.replaceWith(element("p", "history-empty", "This picture couldn't be loaded.")), { once: true });
-      picture.src = picture.dataset.src;
+      // a hidden run's pictures are its sender's and staff's only: asked for with the sign-in, which an img can't send
+      if (run.hidden) loadHiddenPicture(picture);
+      else picture.src = picture.dataset.src;
     }
   });
   details.open = open;

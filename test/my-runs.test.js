@@ -188,3 +188,20 @@ test("Battle Data: everyone's Total Damage, the result screen's own number when 
     for (const id of ["home.total_damage", "home.the_result_screen_s_total_damage_dealt", "home.estimated_the_player_s_avg_dps_x"]) assert.ok(texts[id], `${language} ${id}`);
   }
 });
+
+test("Battle History: a hidden run's pictures are fetched with the sign-in, so its owner sees them", async () => {
+  const code = app.slice(app.indexOf("async function loadHiddenPicture("), app.indexOf("function historyRow("));
+  assert.match(app, /if \(run\.hidden\) loadHiddenPicture\(picture\);\n\s+else picture\.src = picture\.dataset\.src;/u);
+  const run = async (ok) => {
+    const asked = [];
+    const link = {};
+    const events = [];
+    const picture = { dataset: { src: "https://api.example/api/leaderboard/submissions/x/evidence?shot=gizmo1" }, closest: () => link, dispatchEvent: (event) => events.push(event.type) };
+    const load = new Function("API_URL", "apiFetch", "URL", `${code}; return loadHiddenPicture;`)(
+      "https://api.example/api", async (path) => { asked.push(path); return { ok, status: 403, blob: async () => ({}) }; }, { createObjectURL: () => "blob:1" });
+    await load(picture);
+    return { asked, src: picture.src, href: link.href, events };
+  };
+  assert.deepEqual(await run(true), { asked: ["/leaderboard/submissions/x/evidence?shot=gizmo1"], src: "blob:1", href: "blob:1", events: [] });
+  assert.deepEqual((await run(false)).events, ["error"]);
+});

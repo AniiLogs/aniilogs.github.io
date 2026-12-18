@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.20-viewer-total",
-    "sha256": "565b6f94d82f2d9d7a8dce7e3069b56fbd98afa5f3c87b8ff86e6d25c4600d4b"
+    "tag": "0.14.21-hidden-pictures",
+    "sha256": "6279cbcd52d39771662c252ebcefb0760f2d625315f78edc4ac9ac1224555235"
   },
   "buff-info.css": {
     "tag": "0.1.0",
