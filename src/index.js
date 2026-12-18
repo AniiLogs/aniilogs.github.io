@@ -3160,6 +3160,7 @@ async function deleteOwnAccount(request, env) {
     env.DB.prepare("DELETE FROM game_characters WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM interlink_presence WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM player_sightings WHERE seen_by = ?").bind(discordId),
+    env.DB.prepare("DELETE FROM sim_teams WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM profile_photos WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM map_shares WHERE creator_discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM progress_snapshots WHERE discord_id = ?").bind(discordId),
@@ -4412,6 +4413,67 @@ async function sightingNotes(env, group) {
   return rows.filter((row) => uidsOf(row.skeleton).size === 1 && !taken.has(String(row.gameUid)) && taken.add(String(row.gameUid)))
     .map((row) => ({ gameUid: String(row.gameUid), name: row.name, names: [row.name], slot: null, forced: false, addedBy: null }));
 }
+// The player's own Holo-Battle Sim teams as species (aLogs issue 427, migration 0047): POST
+// /api/leaderboard/characters/sim-teams with { gameUid, teams: [{ levelId, trial, level, aniimo: [species | null] }] }
+// from the desktop app (token only), for one of the account's own characters. The list replaces what that character
+// had. GET (signed in) gives the account's teams back for the Team Builder's "Import from game"; nobody else reads them.
+const SIM_TEAMS_MAX = 60;
+const SIM_TEAM_SLOTS = 5;
+async function saveSimTeams(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!account || !leaderboardAllowed(account, env)) return gatedResponse(account);
+  if (!account.viaToken) return json({ error: "Sim teams are sent by the desktop app." }, 403);
+  let body;
+  try {
+    body = await readJsonBody(request, 32768);
+  } catch (error) {
+    return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
+  }
+  const gameUid = boundedText(body?.gameUid, 20, /^\d{6,20}$/u);
+  const list = Array.isArray(body?.teams) ? body.teams : null;
+  if (!gameUid || !list || list.length > SIM_TEAMS_MAX) {
+    return json({ error: `Send a numeric gameUid and 0 to ${SIM_TEAMS_MAX} teams: { levelId, trial, level, aniimo }.` }, 400);
+  }
+  const own = await env.DB.prepare("SELECT 1 AS yes FROM game_characters WHERE discord_id = ? AND game_uid = ?").bind(account.discordId, gameUid).first();
+  if (!own) return json({ error: "That character isn't linked to this account." }, 404);
+  const clean = new Map();
+  for (const one of list) {
+    const levelId = boundedInteger(one?.levelId, 1, 99999999);
+    const slots = Array.isArray(one?.aniimo) && one.aniimo.length <= SIM_TEAM_SLOTS ? one.aniimo : null;
+    // each slot a species name (1-40 characters) or null for an Aniimo the app hasn't learned yet
+    const aniimo = slots ? slots.map((name) => (name == null ? null : boundedText(name, 40) || false)) : null;
+    if (levelId == null || !aniimo || aniimo.includes(false)) {
+      return json({ error: `Each team needs a levelId and aniimo: up to ${SIM_TEAM_SLOTS} names (or null).` }, 400);
+    }
+    if (!aniimo.some(Boolean)) continue;
+    clean.set(levelId, { levelId, trial: boundedText(one?.trial, 60) || null, level: boundedInteger(one?.level, 1, 999) ?? null, aniimo });
+  }
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM sim_teams WHERE discord_id = ? AND game_uid = ?").bind(account.discordId, gameUid),
+    ...[...clean.values()].map((team) => env.DB.prepare(
+      "INSERT INTO sim_teams (discord_id, game_uid, level_id, trial, level, team_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).bind(account.discordId, gameUid, team.levelId, team.trial, team.level, JSON.stringify(team.aniimo), now)),
+  ]);
+  return json({ ok: true, kept: clean.size });
+}
+async function ownSimTeams(request, env) {
+  const account = await currentAccount(request, env);
+  if (!account) return json({ error: "Authentication required." }, 401);
+  let results = [];
+  try {
+    ({ results } = await env.DB.prepare(
+      `SELECT t.game_uid AS gameUid, gc.character_name AS name, t.level_id AS levelId, t.trial, t.level, t.team_json AS team, t.updated_at AS updatedAt
+       -- only characters still linked to this account (an unlinked or moved character's teams aren't listed)
+       FROM sim_teams t JOIN game_characters gc ON gc.game_uid = t.game_uid AND gc.discord_id = t.discord_id
+       WHERE t.discord_id = ? ORDER BY t.game_uid, t.level DESC, t.level_id`,
+    ).bind(account.discordId).all());
+  } catch (error) {
+    if (!/no such table/iu.test(String(error?.message || error))) throw error;
+  }
+  return json({ teams: (results || []).map(({ team, ...row }) => ({ ...row, gameUid: String(row.gameUid), aniimo: parseJsonColumn(team) || [] })) });
+}
+
 // The UID each name in these lineups is known by (owner, 17 Dec: "just apply UIDs to names"): a player card an aLogs user
 // saw (player_sightings) or a name a player proved in their own game menu (character_names, verified), the exact name,
 // case ignored. A name known with two UIDs gets none. Answers a function lineup -> the lineup with `uid` on its names;
@@ -10153,6 +10215,8 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/characters/stats" && request.method === "POST") return saveCharacterStats(request, env);
   if (url.pathname === "/api/leaderboard/characters/presence" && request.method === "POST") return saveCharacterPresence(request, env);
   if (url.pathname === "/api/leaderboard/characters/sightings" && request.method === "POST") return saveSightings(request, env);
+  if (url.pathname === "/api/leaderboard/characters/sim-teams" && request.method === "POST") return saveSimTeams(request, env);
+  if (url.pathname === "/api/leaderboard/characters/sim-teams" && request.method === "GET") return ownSimTeams(request, env);
   if (url.pathname === "/api/account/preferences" && ["GET", "POST", "PUT"].includes(request.method)) return accountPreferences(request, env);
   if (url.pathname === "/api/admin/character-disputes" && request.method === "GET") return listCharacterDisputes(request, env);
   const transferMatch = url.pathname.match(/^\/api\/admin\/character-disputes\/(\d{1,12})\/transfer$/u);

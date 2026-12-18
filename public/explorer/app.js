@@ -12591,6 +12591,13 @@ function renderTeamBuilder() {
     contentUrl,
     dataUrl: TEAM_BUILDER_DATA_URL,
     pushAddress,
+    // "Import from game": the signed-in player's own Holo-Battle Sim teams, sent by aLogs as species
+    signedIn: () => Boolean(state.cloudSyncAuthenticated && authSessionToken()),
+    simTeams: async () => {
+      const response = await apiFetch("/leaderboard/characters/sim-teams");
+      if (!response.ok) throw new Error(response.status === 401 ? "Sign in to import your teams from the game." : "Couldn't get your teams from the game right now.");
+      return (await response.json()).teams || [];
+    },
   });
 }
 

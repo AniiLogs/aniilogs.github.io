@@ -477,6 +477,79 @@
     render();
   }
 
+  // --- Import from game: the player's own Holo-Battle Sim teams, sent by aLogs as species (aLogs issue 427) --------
+  // null: not asked yet; []: asked, none. Each { gameUid, name, levelId, trial, level, aniimo: [species | null] }.
+  let gameTeams = null;
+
+  async function loadGameTeams() {
+    status = "Getting your Holo-Battle Sim teams from aLogs…";
+    render();
+    try {
+      gameTeams = await host.simTeams();
+      status = gameTeams.length ? "Pick a Holo-Battle Sim level: its team opens as a new saved team."
+        : "No Holo-Battle Sim teams from aLogs yet. With aLogs running and sending on, open a level's Training Details in the game.";
+    } catch (error) {
+      gameTeams = null;
+      status = error instanceof Error ? error.message : String(error);
+    }
+    render();
+  }
+
+  // The form a species name from aLogs is: "Name" is its first form in Aniilog order (the base form), "Name · Form"
+  // or "Name (Form)" that form. Case ignored; "" when the Team Builder has no such Aniimo.
+  function formIdForSpecies(species) {
+    const text = String(species || "").trim().toLocaleLowerCase();
+    if (!text) return "";
+    const parts = text.match(/^(.+?)\s*(?:·\s*(.+)|\((.+)\))$/u);
+    const base = (parts ? parts[1] : text).trim();
+    const label = (parts ? parts[2] || parts[3] : "").trim();
+    const rows = aniimoOptions().filter((option) => option.value).map((option) => {
+      const entry = entryForForm(option.value);
+      return { formId: option.value, name: String(entry?.name || data.forms[option.value]?.name || "").toLocaleLowerCase(),
+        label: String(entry?.form_label || "").toLocaleLowerCase() };
+    });
+    const named = rows.filter((row) => row.name === base);
+    if (label) return named.find((row) => row.label === label)?.formId || "";
+    return (named.find((row) => !row.label) || named[0] || rows.find((row) => row.name === text))?.formId || "";
+  }
+
+  function importGameTeam(team) {
+    runAction(() => {
+      const members = Array.from({ length: MEMBER_SLOTS }, defaultMember);
+      const missing = [];
+      (team.aniimo || []).slice(0, MEMBER_SLOTS).forEach((species, index) => {
+        const formId = species ? formIdForSpecies(species) : "";
+        if (species && !formId) missing.push(species);
+        members[index] = { ...defaultMember(), formId };
+      });
+      const name = `${team.trial || "Holo-Battle Sim"}${team.level ? ` Lv. ${team.level}` : ""}`;
+      const loadout = createLoadout(name, { ...defaultModel(), mode: "holosim", members });
+      model.members.forEach(validateMember);
+      persist();
+      const unknown = (team.aniimo || []).filter((species) => !species).length;
+      status = [`Imported ${loadout.name} from the game.`,
+        unknown ? `${unknown} slot${unknown === 1 ? "" : "s"} left empty: aLogs hasn't seen ${unknown === 1 ? "that Aniimo" : "those Aniimo"} on a Training Details screen yet.` : "",
+        missing.length ? `Not in the Team Builder: ${missing.join(", ")}.` : ""].filter(Boolean).join(" ");
+      gameTeams = null;
+    });
+  }
+
+  // Under the saved-team actions once the teams are in: one button per Sim level, its trial and level and its Aniimo.
+  function renderGameTeams() {
+    if (!gameTeams?.length) return null;
+    const list = el("div", "team-game-teams");
+    list.setAttribute("role", "list");
+    const characters = new Set(gameTeams.map((team) => team.gameUid));
+    gameTeams.forEach((team) => {
+      const title = `${team.trial || `Sim level ${team.levelId}`}${team.level ? ` Lv. ${team.level}` : ""}${characters.size > 1 && team.name ? ` (${team.name})` : ""}`;
+      const pick = button("", "team-game-team", () => importGameTeam(team));
+      pick.setAttribute("role", "listitem");
+      pick.append(el("strong", "", title), el("small", "", (team.aniimo || []).map((species) => species || "?").join(", ")));
+      list.append(pick);
+    });
+    return list;
+  }
+
   // --- Data -----------------------------------------------------------------------------------
 
   function entryForForm(formId) {
@@ -1453,7 +1526,11 @@
       button("Export", "team-loadout-action", exportLoadout),
       button("Delete", "team-loadout-action", deleteLoadout),
     );
+    // signed in: the player's own Holo-Battle Sim teams as aLogs sent them
+    if (host.signedIn?.() && host.simTeams) actions.append(button("Import from game", "team-loadout-action", loadGameTeams));
     section.append(field, fileInput, actions);
+    const picks = renderGameTeams();
+    if (picks) section.append(picks);
     return section;
   }
 
