@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.35-review-post",
-    "sha256": "f5f85bcee42546de3edccff6127230928cc278219cb0948bc0cda82ddb8c8226"
+    "tag": "0.7.36-review-votes",
+    "sha256": "ea8b242b6cb6c6296473a149b0022e96220de7a86423b4b9f8155a03df0a3ca9"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.6-s2-names",

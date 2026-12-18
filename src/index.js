@@ -43,7 +43,7 @@ import { createMapLinks, MAP_LINK_API_PATH, MAP_LINK_PATH } from "./map-links.js
 import { createOutings, OUTINGS_PICTURE_PATH } from "./outings.js";
 import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fightLogChecks, interlinkCheckLimits, interlinkDpsChecks, interlinkVerdict, limitPreview, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
 import { fightStats, parseFightCsv } from "./fight-log.js";
-import { postRunForReview } from "./review-post.js";
+import { reviewInteraction, syncReviews } from "./review-post.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
 import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
@@ -5187,12 +5187,8 @@ async function submitLeaderboardRecord(request, env) {
   }
   // a copy of a run staff hid is hidden too
   const moderatorHidden = await inheritModeration(env, submissionId).catch((error) => { console.error("Hiding a hidden run's copy failed", error); return false; });
-  // newly held by its checks: posted for review, once (a re-send of a hidden run isn't, nor a held account's run)
-  if (checkHeld && !heldHidden && !moderatorHidden && (existing?.status ?? "visible") === "visible") {
-    const posting = postHeldRun(env, submissionId).catch((error) => console.error("Posting a held run for review failed", error));
-    if (env.waitUntil) env.waitUntil(posting);
-    else await posting;
-  }
+  // runs its checks hold get a review thread on Discord, settled ones lose theirs
+  if (record.kind === "sim_run") await reviewsInLine(env);
   // the review-only checks (Egg Heist's figures, a result read off the screen, Interlink Avg DPS): listed for staff,
   // nothing else changes
   await reviewOnlyCheck(env, submissionId, record, existing).catch((error) => { console.error("Review-only checks failed", error); });
@@ -5557,16 +5553,25 @@ const HELD_BY_CHECK = "UPDATE leaderboard_submissions SET status = 'hidden', ext
 // (a held run stays hidden whatever the checks find)
 const FREED_BY_CHECK = `UPDATE leaderboard_submissions SET status = 'visible', extra_json = json_remove(COALESCE(extra_json, '{}'), '$.autoHidden')
   WHERE submission_id = ? AND COALESCE(json_extract(moderation_json, '$.reason'), 'cheated') IN ('cheated', 'invalid')`;
-async function postHeldRun(env, submissionId) {
-  if (!env.REVIEW_DISCORD_WEBHOOK) return false;
-  const row = await env.DB.prepare(
-    `SELECT trial, difficulty, clear_time_s AS clearTimeS, played_at AS playedAt, evidence_key AS evidenceKey, extra_json AS extraJson,
-       verify_json AS verifyJson, ${RUN_PLAYER_NAME} AS player FROM leaderboard_submissions s WHERE submission_id = ?`,
-  ).bind(submissionId).first();
-  if (!row) return false;
-  const gizmos = (parseJsonColumn(row.extraJson) || {}).proofGizmos;
-  const rules = ((parseJsonColumn(row.verifyJson) || {}).rules?.flags || []).map((flag) => flag.rule);
-  return postRunForReview(env, { ...row, rules }, [row.evidenceKey, ...(Array.isArray(gizmos) ? gizmos : [])]);
+async function reviewsInLine(env) {
+  const syncing = syncReviews(env, RUN_PLAYER_NAME).catch((error) => console.error("Review threads failed", error));
+  if (env.waitUntil) env.waitUntil(syncing);
+  else await syncing;
+}
+// The community's decision on a held Sim run (src/review-post.js), recorded and applied as a staff one (reviewRunCheck);
+// one staff decided meanwhile stands.
+async function decideByVotes(env, submissionId, decision, votes) {
+  const row = await env.DB.prepare("SELECT verify_json AS verifyJson FROM leaderboard_submissions WHERE submission_id = ? AND kind = 'sim_run' AND verify_state = 'mismatch'")
+    .bind(submissionId).first();
+  const check = parseJsonColumn(row?.verifyJson);
+  if (!check?.rules?.sim || check.review) return false;
+  check.review = { by: "votes", ...votes, decision, at: Math.floor(Date.now() / 1000) };
+  if (decision === "rejected") check.held = true;
+  const settled = await env.DB.prepare("UPDATE leaderboard_submissions SET verify_state = ?, verify_json = ? WHERE submission_id = ? AND verify_state = 'mismatch'")
+    .bind(decision, JSON.stringify(check), submissionId).run();
+  if (!Number(settled.meta?.changes)) return false;
+  await env.DB.prepare(decision === "confirmed" ? FREED_BY_CHECK : HELD_BY_CHECK).bind(submissionId).run();
+  return true;
 }
 async function checkSimRun(env, submissionId) {
   const row = await env.DB.prepare(
@@ -5966,7 +5971,10 @@ async function reviewRunCheck(request, env, submissionId) {
   if (check.rules?.sim && body.decision === "rejected") check.held = true;
   await env.DB.prepare("UPDATE leaderboard_submissions SET verify_state = ?, verify_json = ? WHERE submission_id = ?")
     .bind(body.decision, JSON.stringify(check), submissionId).run();
-  if (check.rules?.sim) await env.DB.prepare(body.decision === "confirmed" ? FREED_BY_CHECK : HELD_BY_CHECK).bind(submissionId).run();
+  if (check.rules?.sim) {
+    await env.DB.prepare(body.decision === "confirmed" ? FREED_BY_CHECK : HELD_BY_CHECK).bind(submissionId).run();
+    await reviewsInLine(env);
+  }
   return json({ ok: true, submissionId, state: body.decision });
 }
 
@@ -10266,6 +10274,9 @@ async function api(request, env) {
     return formulaCheckMatch[2] ? settleFormulaCheck(request, env, formulaCheckMatch[1]) : answerFormulaCheck(request, env, formulaCheckMatch[1]);
   }
   if (url.pathname === "/api/admin/log-reports" && request.method === "GET") return listLogReports(request, env);
+  if (url.pathname === "/api/discord/interactions" && request.method === "POST") {
+    return reviewInteraction(request, env, { decide: (id, decision, votes) => decideByVotes(env, id, decision, votes), sync: () => syncReviews(env, RUN_PLAYER_NAME) });
+  }
   if (url.pathname === "/api/admin/run-checks" && request.method === "GET") return listRunChecks(request, env);
   if (url.pathname === "/api/admin/run-checks/drain" && request.method === "POST") return drainRunChecksNow(request, env);
   if (url.pathname === "/api/admin/run-checks/staff" && request.method === "GET") return staffRunChecks(request, env);

@@ -5597,26 +5597,114 @@ test("a held account's new runs count nowhere and only the owner sees them; runs
   assert.equal(row(after).status, "hidden");
 });
 
-test("a Holo-Battle Sim run held by its checks is posted to Discord for review, once; runs on the boards never", async () => {
-  const EVIDENCE = evidenceStore();
-  const { env } = await setup({ EVIDENCE, LEADERBOARD_PUBLIC: "true", SIM_CHECK_LIMITS: JSON.stringify(TEST_SIM_LIMITS),
-    REVIEW_DISCORD_WEBHOOK: `https://discord.com/api/webhooks/123456789012345678/${"a".repeat(68)}` });
-  const token = await namedToken(env, SESSIONS.user);
-  const sim = (id, time) => ({ kind: "sim_run", clientRunId: id, trial: "Lightning Training", difficulty: "Trial", clearTimeS: time, cleared: true, partySize: 1, playedAt: 1794700000 });
+// a Discord that keeps what the site makes in it, and signs clicks as Discord does
+async function fakeDiscord(more = {}) {
+  const keys = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+  const hex = (bytes) => Buffer.from(bytes).toString("hex");
+  const threads = new Map();
   const realFetch = globalThis.fetch;
-  const posts = [];
-  globalThis.fetch = async (url, init) => { posts.push(JSON.parse(init.body.get("payload_json")).embeds[0]); return new Response(null, { status: posts.length > 1 ? 500 : 200 }); };
+  const state = { threads, made: 0, down: false, env: { REVIEW_FORUM: "1583529939108364409", REVIEW_VOTES: "2", DISCORD_BOT_TOKEN: "bot-token",
+    DISCORD_PUBLIC_KEY: hex(await crypto.subtle.exportKey("raw", keys.publicKey)), ...more } };
+  globalThis.fetch = async (url, init = {}) => {
+    const { pathname, hostname } = new URL(url);
+    assert.equal(hostname, "discord.com");
+    assert.equal(init.headers.authorization, "Bot bot-token");
+    if (state.down) return new Response("{}", { status: 500 });
+    if (init.method === "GET") return Response.json({ flags: 16, available_tags: [{ id: "1", moderated: true }, { id: "2", moderated: false }] });
+    if (init.method === "POST") {
+      const id = String(1583600000000000000n + BigInt(state.made += 1));
+      threads.set(id, { ...JSON.parse(init.body.get("payload_json")), files: [...init.body.entries()].filter(([name]) => name.startsWith("files[")).map(([, file]) => file.name) });
+      return Response.json({ id }, { status: 201 });
+    }
+    return threads.delete(pathname.split("/").at(-1)) ? new Response(null, { status: 204 }) : Response.json({}, { status: 404 });
+  };
+  state.restore = () => { globalThis.fetch = realFetch; };
+  state.send = async (env, body, { forged = false } = {}) => {
+    const text = JSON.stringify(body);
+    const at = "1797600000";
+    const signature = hex(await crypto.subtle.sign({ name: "Ed25519" }, keys.privateKey, new TextEncoder().encode(at + text + (forged ? "x" : ""))));
+    return worker.fetch(new Request("https://api.aniilogs.example/api/discord/interactions", { method: "POST", body: text,
+      headers: { "content-type": "application/json", "x-signature-ed25519": signature, "x-signature-timestamp": at } }), env);
+  };
+  state.click = async (env, threadId, submissionId, vote, voter) => (await state.send(env, { type: 3, channel_id: threadId, data: { custom_id: `review:${vote}:${submissionId}` },
+    member: { user: { id: voter } } })).json();
+  return state;
+}
+const VOTERS = ["200000000000000001", "200000000000000002", "200000000000000003", "200000000000000004"];
+const simOf = (id, time) => ({ kind: "sim_run", clientRunId: id, trial: "Lightning Training", difficulty: "Trial", clearTimeS: time, cleared: true, partySize: 1, playedAt: 1794700000 });
+
+test("a held Holo-Battle Sim run gets a Discord thread; votes settle it and the thread is deleted", async () => {
+  const discord = await fakeDiscord();
   try {
-    assert.equal((await sendRun(env, token, sim("fine", 626))).status, 201);
-    assert.equal(posts.length, 0);
-    assert.equal((await (await sendRun(env, token, sim("fast", 40))).json()).hidden, "check");
-    assert.deepEqual(posts[0].fields.slice(0, 3).map((field) => field.value), ["UserOne", "Lightning Training · Trial", "0:40"]);
-    await sendRun(env, token, sim("fast", 40));      // sent again: not posted again
-    assert.equal(posts.length, 1);
-    // Discord down: the send still stores the run
-    assert.equal((await sendRun(env, token, sim("fast2", 41))).status, 201);
-    assert.equal(posts.length, 2);
+    const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", SIM_CHECK_LIMITS: JSON.stringify(TEST_SIM_LIMITS), ...discord.env });
+    const token = await namedToken(env, SESSIONS.user);
+    const stored = (id) => ({ ...sqlite.prepare("SELECT status, verify_state AS state FROM leaderboard_submissions WHERE client_run_id = ?").get(id) });
+    await sendRun(env, token, simOf("fine", 626));
+    assert.equal(discord.threads.size, 0);
+    const fast = (await (await sendRun(env, token, simOf("fast", 40))).json()).submissionId;
+    await sendRun(env, token, simOf("fast", 40));      // sent again: one thread
+    assert.equal(discord.made, 1);
+    const [thread, post] = [...discord.threads][0];
+    assert.equal(post.name, "Lightning Training · Trial · 0:40 · UserOne");
+    assert.deepEqual(post.applied_tags, ["2"]);
+    // Discord's own check of the address, and a click nobody signed
+    assert.deepEqual(await (await discord.send(env, { type: 1 })).json(), { type: 1 });
+    assert.equal((await discord.send(env, { type: 1 }, { forged: true })).status, 401);
+    // the sender can't vote; a brand-new Discord account can't; a vote changed counts once
+    assert.match((await discord.click(env, thread, fast, "up", IDS.user)).data.content, /own run|too new/u);
+    assert.match((await discord.click(env, thread, fast, "up", String(BigInt(Date.now() - 1420070400000) << 22n))).data.content, /too new/u);
+    assert.match((await discord.click(env, "1583600000000000999", fast, "up", VOTERS[0])).data.content, /settled/u);
+    await discord.click(env, thread, fast, "down", VOTERS[0]);
+    const changed = await discord.click(env, thread, fast, "up", VOTERS[0]);
+    assert.deepEqual(changed.data.components[0].components.map((button) => button.label), ["Approve (1)", "Reject (0)"]);
+    assert.deepEqual(stored("fast"), { status: "hidden", state: "mismatch" });
+    // two ahead: on the boards, the thread and the votes gone
+    assert.match((await discord.click(env, thread, fast, "up", VOTERS[1])).data.content, /Approved/u);
+    assert.deepEqual(stored("fast"), { status: "visible", state: "confirmed" });
+    assert.equal(discord.threads.size, 0);
+    assert.equal(sqlite.prepare("SELECT (SELECT COUNT(*) FROM review_threads) + (SELECT COUNT(*) FROM review_votes) AS n").get().n, 0);
+    assert.match((await discord.click(env, thread, fast, "down", VOTERS[2])).data.content, /settled/u);
+    // voted down: stays off, and sending it again changes nothing
+    const other = (await (await sendRun(env, token, simOf("fast2", 41))).json()).submissionId;
+    const second = [...discord.threads.keys()][0];
+    for (const voter of VOTERS.slice(0, 2)) await discord.click(env, second, other, "down", voter);
+    assert.deepEqual(stored("fast2"), { status: "hidden", state: "rejected" });
+    await sendRun(env, token, simOf("fast2", 41));
+    assert.equal(discord.threads.size, 0);
+    assert.equal(discord.made, 2);
   } finally {
-    globalThis.fetch = realFetch;
+    discord.restore();
+  }
+});
+
+test("review threads: never for held accounts; staff settling a run closes its thread; Discord down is tried again later", async () => {
+  const discord = await fakeDiscord();
+  try {
+    const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev, SIM_CHECK_LIMITS: JSON.stringify(TEST_SIM_LIMITS), ...discord.env });
+    const token = await namedToken(env, SESSIONS.user);
+    const tester = await namedToken(env, SESSIONS.dev2);
+    sqlite.prepare("INSERT INTO held_accounts (discord_id, added_at) VALUES (?, 1)").run(IDS.dev2);
+    await sendRun(env, tester, simOf("spoof", 40));
+    assert.equal(discord.made, 0);
+    // Discord down: the send still stores the run, and the next send posts it
+    discord.down = true;
+    const sent = await sendRun(env, token, simOf("fast", 40));
+    assert.equal(sent.status, 201);
+    const { submissionId } = await sent.json();
+    assert.equal(discord.threads.size, 0);
+    discord.down = false;
+    await sendRun(env, token, simOf("fine", 626));
+    assert.equal(discord.threads.size, 1);
+    // staff settle it on the site
+    assert.equal((await call(env, `/api/admin/run-checks/${submissionId}`, { session: SESSIONS.dev, method: "POST", body: { decision: "rejected" } })).status, 200);
+    assert.equal(discord.threads.size, 0);
+    // an account put on the list later: its open thread goes
+    await sendRun(env, token, simOf("fast3", 42));
+    assert.equal(discord.threads.size, 1);
+    sqlite.prepare("INSERT INTO held_accounts (discord_id, added_at) VALUES (?, 1)").run(IDS.user);
+    await sendRun(env, tester, simOf("spoof2", 43));
+    assert.equal(discord.threads.size, 0);
+  } finally {
+    discord.restore();
   }
 });
