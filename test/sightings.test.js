@@ -146,3 +146,23 @@ test("the request: desktop token only, own characters skipped, bad entries refus
   assert.equal((await call(env, "/api/account", { session: p.Briar.session, method: "DELETE", body: { confirmation: "DELETE" } })).status, 200);
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM player_sightings").get().n, 0);
 });
+
+test("a name in a run's Party lineup shows the UID it is known by, Egg Heist included; a name with two UIDs none", async () => {
+  const { env, sqlite, p } = await team();
+  await sight(env, p.Briar, [{ gameUid: STRANGER, name: "Delph", seenAt: now() }]);
+  await sight(env, p.Ansel, [{ gameUid: "303000999002", name: "Twin", seenAt: now() }]);
+  await sight(env, p.Corin, [{ gameUid: "303000999003", name: "Twin", seenAt: now() }]);
+  const lineup = [{ slot: 0, name: "Briar", self: true }, { slot: 1, name: "delph" }, { slot: 2, name: "Twin" }, { slot: 3, name: "Ansel" }];
+  const sent = await call(env, "/api/leaderboard/submissions", { token: p.Briar.token, method: "POST", body: {
+    kind: "eggheist_match", clientRunId: "egg-1", cycle: "S2", score: 20000, clearTimeS: 224, cleared: true, difficulty: "Normal", defeats: 1,
+    gameUid: p.Briar.gameUid, playedAt: now(), extra: { lineup } } });
+  assert.equal(sent.status, 201, await sent.clone().text());
+  const [entry] = (await (await call(env, "/api/leaderboard/entries?kind=eggheist_match")).json()).entries;
+  const uids = Object.fromEntries(entry.extra.lineup.map((item) => [item.name, item.uid ?? null]));
+  assert.equal(uids.delph, STRANGER);                 // the card Briar saw, case ignored
+  assert.equal(uids.Twin, null);                      // seen with two UIDs: neither
+  assert.equal(uids.Briar, null);                     // the sender's own slot: the row already says who sent it
+  sqlite.prepare("UPDATE character_names SET verified = 1 WHERE game_uid = ?").run(p.Ansel.gameUid);
+  const [again] = (await (await call(env, "/api/leaderboard/entries?kind=eggheist_match")).json()).entries;
+  assert.equal(again.extra.lineup.find((item) => item.name === "Ansel").uid, p.Ansel.gameUid);   // a name its player proved
+});

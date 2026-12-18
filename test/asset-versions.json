@@ -192,8 +192,8 @@
     "sha256": "77a6dfa072cb6ce62ef6910833356e2cff5f30d7e89cef016e823e81ca89721e"
   },
   "proof-viewer.js": {
-    "tag": "0.2.27-share-shade",
-    "sha256": "b46b732389bea9f01cfadf698898a423b78e1bd52c7ba554f84defb727ee58ed"
+    "tag": "0.2.28-name-uids",
+    "sha256": "09f57b10b15bf266e82eab335ac3c87cd8ddc3c91f8b71c5b178e9022108b932"
   },
   "run-checks.css": {
     "tag": "0.1.0",
