@@ -43,6 +43,7 @@ import { createMapLinks, MAP_LINK_API_PATH, MAP_LINK_PATH } from "./map-links.js
 import { createOutings, OUTINGS_PICTURE_PATH } from "./outings.js";
 import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fightLogChecks, interlinkCheckLimits, interlinkDpsChecks, interlinkVerdict, limitPreview, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
 import { fightStats, parseFightCsv } from "./fight-log.js";
+import { postRunForReview } from "./review-post.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
 import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
@@ -5186,6 +5187,12 @@ async function submitLeaderboardRecord(request, env) {
   }
   // a copy of a run staff hid is hidden too
   const moderatorHidden = await inheritModeration(env, submissionId).catch((error) => { console.error("Hiding a hidden run's copy failed", error); return false; });
+  // newly held by its checks: posted for review, once (a re-send of a hidden run isn't, nor a held account's run)
+  if (checkHeld && !heldHidden && !moderatorHidden && (existing?.status ?? "visible") === "visible") {
+    const posting = postHeldRun(env, submissionId).catch((error) => console.error("Posting a held run for review failed", error));
+    if (env.waitUntil) env.waitUntil(posting);
+    else await posting;
+  }
   // the review-only checks (Egg Heist's figures, a result read off the screen, Interlink Avg DPS): listed for staff,
   // nothing else changes
   await reviewOnlyCheck(env, submissionId, record, existing).catch((error) => { console.error("Review-only checks failed", error); });
@@ -5550,6 +5557,17 @@ const HELD_BY_CHECK = "UPDATE leaderboard_submissions SET status = 'hidden', ext
 // (a held run stays hidden whatever the checks find)
 const FREED_BY_CHECK = `UPDATE leaderboard_submissions SET status = 'visible', extra_json = json_remove(COALESCE(extra_json, '{}'), '$.autoHidden')
   WHERE submission_id = ? AND COALESCE(json_extract(moderation_json, '$.reason'), 'cheated') IN ('cheated', 'invalid')`;
+async function postHeldRun(env, submissionId) {
+  if (!env.REVIEW_DISCORD_WEBHOOK) return false;
+  const row = await env.DB.prepare(
+    `SELECT trial, difficulty, clear_time_s AS clearTimeS, played_at AS playedAt, evidence_key AS evidenceKey, extra_json AS extraJson,
+       verify_json AS verifyJson, ${RUN_PLAYER_NAME} AS player FROM leaderboard_submissions s WHERE submission_id = ?`,
+  ).bind(submissionId).first();
+  if (!row) return false;
+  const gizmos = (parseJsonColumn(row.extraJson) || {}).proofGizmos;
+  const rules = ((parseJsonColumn(row.verifyJson) || {}).rules?.flags || []).map((flag) => flag.rule);
+  return postRunForReview(env, { ...row, rules }, [row.evidenceKey, ...(Array.isArray(gizmos) ? gizmos : [])]);
+}
 async function checkSimRun(env, submissionId) {
   const row = await env.DB.prepare(
     `SELECT kind, status, cleared, clear_time_s AS clearTimeS, difficulty, extra_json AS extraJson, verify_state AS verifyState,

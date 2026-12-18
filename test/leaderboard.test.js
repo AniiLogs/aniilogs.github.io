@@ -5596,3 +5596,27 @@ test("a held account's new runs count nowhere and only the owner sees them; runs
   assert.deepEqual([row(later).status, row(later).moderation], ["visible", null]);
   assert.equal(row(after).status, "hidden");
 });
+
+test("a Holo-Battle Sim run held by its checks is posted to Discord for review, once; runs on the boards never", async () => {
+  const EVIDENCE = evidenceStore();
+  const { env } = await setup({ EVIDENCE, LEADERBOARD_PUBLIC: "true", SIM_CHECK_LIMITS: JSON.stringify(TEST_SIM_LIMITS),
+    REVIEW_DISCORD_WEBHOOK: `https://discord.com/api/webhooks/123456789012345678/${"a".repeat(68)}` });
+  const token = await namedToken(env, SESSIONS.user);
+  const sim = (id, time) => ({ kind: "sim_run", clientRunId: id, trial: "Lightning Training", difficulty: "Trial", clearTimeS: time, cleared: true, partySize: 1, playedAt: 1794700000 });
+  const realFetch = globalThis.fetch;
+  const posts = [];
+  globalThis.fetch = async (url, init) => { posts.push(JSON.parse(init.body.get("payload_json")).embeds[0]); return new Response(null, { status: posts.length > 1 ? 500 : 200 }); };
+  try {
+    assert.equal((await sendRun(env, token, sim("fine", 626))).status, 201);
+    assert.equal(posts.length, 0);
+    assert.equal((await (await sendRun(env, token, sim("fast", 40))).json()).hidden, "check");
+    assert.deepEqual(posts[0].fields.slice(0, 3).map((field) => field.value), ["UserOne", "Lightning Training · Trial", "0:40"]);
+    await sendRun(env, token, sim("fast", 40));      // sent again: not posted again
+    assert.equal(posts.length, 1);
+    // Discord down: the send still stores the run
+    assert.equal((await sendRun(env, token, sim("fast2", 41))).status, 201);
+    assert.equal(posts.length, 2);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
