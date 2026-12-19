@@ -5293,6 +5293,28 @@ test("a profile's Holo-Battle Sim and Egg Heist places are the boards' own (issu
   assert.deepEqual(simBoard.map((row) => row.clearTimeS), [300, 450]);
 });
 
+test("Per Aniimo board: a run with no Party read counts by the mains read off its Battle Data cards, which the app can't set", async () => {
+  const index = { forms: [{ id: "1001100", name: "Emberpup", basic: true, icon: "" }, { id: "1002100", name: "Celestis", basic: true, icon: "" }, { id: "1003100", name: "Chirpi", basic: true, icon: "" }] };
+  const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
+  const token = await namedToken(env, SESSIONS.dev);
+  const mains = (...names) => ({ v: 1, at: 1, cards: names.map((name, card) => ({ card, name })) });
+  const players = [{ name: "Friend", avgDps: 21000 }, { name: "DevOne", self: true, avgDps: 25000 }, { name: "Mario", ai: true, avgDps: 3000 }];
+  const body = run("cards", { players, partySize: 2, extra: { instanceId: "i-1", mains: mains("Chirpi", "Chirpi", "Chirpi") } });
+  const board = async (q) => (await call(env, `/api/leaderboard/interlink/aniimo?${q}`)).json();
+  assert.equal((await sendRun(env, token, body)).status, 201);
+  assert.deepEqual((await board("unlinked=1")).mains, []);                                       // the app's own is dropped
+  sqlite.prepare("UPDATE leaderboard_submissions SET extra_json = json_set(extra_json, '$.mains', json(?))").run(JSON.stringify(mains("Celestis", "Emberpup", "Chirpi")));
+  const ember = await board("aniimo=Emberpup");
+  assert.deepEqual(ember.entries.map((e) => [e.player, e.avgDps]), [["DevOne", 25000]]);
+  assert.deepEqual(ember.entries[0].team.map((seat) => [seat.name, seat.ai, seat.main]), [["Friend", false, "Celestis"], ["DevOne", false, "Emberpup"], [null, true, "Chirpi"]]);
+  assert.deepEqual((await board("unlinked=1")).mains.map((m) => m.name).sort(), ["Celestis", "Emberpup"]);   // a bot's is nobody's
+  await sendRun(env, token, body);                                                                // sent again: kept, the app's still dropped
+  assert.equal((await board("aniimo=Emberpup")).entries.length, 1);
+  const entries = JSON.stringify(await (await call(env, "/api/leaderboard/entries?kind=interlink_run&best=0")).json());
+  assert.equal(entries.includes("\"mains\""), false);
+});
+
 test("Per Aniimo board: each player's best Avg DPS with that main, the week's buffs on that boss, the comp", async () => {
   // the Aniimo names come from the content release's link index (aniimoIndexOf): a fake one, kept as R2 keeps it
   const index = { forms: [
