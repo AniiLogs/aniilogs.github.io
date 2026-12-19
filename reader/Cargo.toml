@@ -1,0 +1,21 @@
+[package]
+name = "aniilogs-reader"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT"
+description = "Reads the game's pictures players send with a run: each player's main, a Sim run's alpha (docs/picture-reader.md)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+alogs-pil = { git = "https://github.com/AniiLogs/aLogs", tag = "v0.1.40" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

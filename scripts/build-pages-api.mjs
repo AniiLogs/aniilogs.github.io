@@ -40,7 +40,9 @@ const routes = await siteRoutes(publicRoot);
 await rm(outputRoot, { recursive: true, force: true });
 await mkdir(outputRoot, { recursive: true });
 await cp(publicRoot, outputRoot, { recursive: true });
-await writeFile(resolve(outputRoot, "_worker.js"), source, "utf8");
+// the picture reader's WebAssembly: the one import left, which the deploy bundles with the worker (a path outside the
+// output folder, so the site doesn't serve it as a file)
+await writeFile(resolve(outputRoot, "_worker.js"), `import PICTURE_READER_MODULE from "../src/picture-reader.wasm";\n${source}`, "utf8");
 await writeFile(resolve(outputRoot, "_routes.json"), `${JSON.stringify(routes, null, 2)}\n`, "utf8");
 console.log(JSON.stringify({
   status: "built", output: outputRoot, inlined: modules, workerBytes: Buffer.byteLength(source),
