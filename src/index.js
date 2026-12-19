@@ -5245,6 +5245,7 @@ async function submitLeaderboardRecord(request, env) {
   }
   // a new run waits for its clip, which the app sends next (its standing above is the one it has then)
   if (!existing) await holdForClip(env, submissionId, record.kind, now).catch((error) => console.error("Holding a run for its clip failed", error));
+  const link = await sentRunLink(request, env, submissionId);
   return json({
     ok: true,
     submissionId,
@@ -5253,7 +5254,26 @@ async function submitLeaderboardRecord(request, env) {
     battleEvidenceStored: Boolean(parsed.battle && env.EVIDENCE),
     ...(otherPartyHidden ? { hidden: "party" } : checkHeld ? { hidden: "check" } : {}),
     ...(standing ? { standing } : {}),
+    ...link,
   }, existing ? 200 : 201);
+}
+
+// The run's link in a send's answer, for an app that copies it for its player (?link=1; any other send pays nothing for
+// it): { link } once the run opens for other people; { linkAfterClip: true } for one that only waits for its first
+// clip, whose own answer then has the link; else nothing. A failure here never fails the send.
+async function sentRunLink(request, env, submissionId) {
+  if (new URL(request.url).searchParams.get("link") !== "1") return {};
+  try {
+    const link = await placementLinks.runLink(request, env, submissionId);
+    if (link) return { link };
+    const waits = await env.DB.prepare(
+      "SELECT 1 AS waits FROM leaderboard_submissions WHERE submission_id = ? AND status = 'hidden' AND moderation_json IS NULL AND json_extract(extra_json, '$.autoHidden') = 'clip'",
+    ).bind(submissionId).first();
+    return waits ? { linkAfterClip: true } : {};
+  } catch (error) {
+    console.error("Could not give the run's link", error);
+    return {};
+  }
 }
 
 // What a send did to its sender's place on the board it belongs to (the answer's `standing`), once it is stored and
@@ -6314,7 +6334,7 @@ async function saveRunClip(request, env) {
   // a run waiting for its clip counts from here (one staff or a check hid stays hidden)
   await env.DB.prepare(`UPDATE leaderboard_submissions SET status = 'visible', extra_json = json_remove(extra_json, '$.autoHidden')
     WHERE submission_id = ? AND status = 'hidden' AND moderation_json IS NULL AND json_extract(extra_json, '$.autoHidden') = 'clip'`).bind(row.id).run();
-  return json({ ok: true, submissionId: row.id });
+  return json({ ok: true, submissionId: row.id, ...(await sentRunLink(request, env, row.id)) });
 }
 async function runClips(env, submissionId) {
   try {

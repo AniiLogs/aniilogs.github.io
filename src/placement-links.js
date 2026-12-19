@@ -22,6 +22,9 @@ export const LB_BOARDS = Object.freeze({ "": "/leaderboard/", home: "/leaderboar
 export const PLACEMENT_CARD_PATH = /^\/api\/links\/([23456789abcdefghjkmnpqrstuvwxyz]{5})\.png$/u;
 const RUN_ID = /^[A-Za-z0-9_-]{8,40}$/u;
 const BOARDS_PATH = "/leaderboard/";
+// The runs that have a link of their own (runLink): the board's mode, and the ladder a short link is made for
+const RUN_LINKS = Object.freeze({ interlink_run: { mode: "interlink", ladder: "score" }, sim_run: { mode: "sim", ladder: "simClear" },
+  eggheist_match: { mode: "eggheist", ladder: null } });
 const FULL_ROWS = 25;                                    // a "View all" page (public/leaderboard/leaderboard.js)
 
 // The ladders, as the boards name them; proof: which of a row's figures (and its run) the ladder ranks
@@ -536,18 +539,27 @@ export function createPlacementLinks({ boardData, copyGroupSql, json, browserWri
     if (!ladder || !RUN_ID.test(submissionId) || (ladder.one && !player)) {
       return json({ error: "Send run (a board run's id), ladder and, on a one-player ladder, player." }, 400);
     }
-    const origin = linkOrigin(request, env);
-    const answer = (code) => json({ code, url: `${origin}/lb/${code}` });
     const run = await runOf(env, submissionId, Boolean(ladder.sim));
     if (!run) return json({ error: "This run isn't on a board." }, 404);
+    const code = await keptCode(env, run, ladderId, player)
+      || (await placement(env, { submissionId, ladder: ladderId, player }) ? await makeCode(env, submissionId, ladderId, player) : "");
+    if (code === "") return json({ error: "This run isn't on a board." }, 404);
+    if (!code) return json({ error: "Links are unavailable right now." }, 503);
+    return json({ code, url: `${linkOrigin(request, env)}/lb/${code}` });
+  }
+
+  // the code a placement already has (asked for through any copy of the run)
+  async function keptCode(env, run, ladderId, player) {
     const copies = [...run.copies].slice(0, 50);
     const existing = await env.DB.prepare(
       `SELECT code FROM placement_links WHERE ladder = ? AND player = ? AND submission_id IN (${copies.map(() => "?").join(", ")})
        ORDER BY created_at ASC, code ASC LIMIT 1`,
     ).bind(ladderId, player, ...copies).first();
-    if (existing) return answer(existing.code);
-    const found = await placement(env, { submissionId, ladder: ladderId, player });
-    if (!found) return json({ error: "This run isn't on a board." }, 404);
+    return existing?.code || null;
+  }
+
+  // a new code for a placement that has none (the caller looked); null when it can't be stored
+  async function makeCode(env, submissionId, ladderId, player) {
     const now = Math.floor(Date.now() / 1000);
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const code = newCode();
@@ -556,15 +568,35 @@ export function createPlacementLinks({ boardData, copyGroupSql, json, browserWri
           .bind(code, submissionId, ladderId, player, now).run();
       } catch (error) {
         console.error("Could not store a placement link", error);
-        return json({ error: "Links are unavailable right now." }, 503);
+        return null;
       }
       // ours, or the one a call at the same moment made for this placement; none: the code was taken, try another
       const stored = await env.DB.prepare("SELECT code FROM placement_links WHERE submission_id = ? AND ladder = ? AND player = ?")
         .bind(submissionId, ladderId, player).first();
-      if (stored) return answer(stored.code);
+      if (stored) return stored.code;
     }
-    return json({ error: "Links are unavailable right now." }, 503);
+    return null;
   }
 
-  return { create, open, cardImage };
+  // The link to one run, for its sender's app (the send's answer, ?link=1): its place's short link while it is the run
+  // a board shows (Score for Interlink, Fastest clear for a Holo-Battle Sim run), else the boards with the run open,
+  // /leaderboard/?run=<id>. Null while the run isn't there for other people (hidden, held, waiting for its clip), and
+  // for records that aren't runs.
+  async function runLink(request, env, submissionId) {
+    const row = await env.DB.prepare("SELECT kind, status FROM leaderboard_submissions WHERE submission_id = ?").bind(submissionId).first();
+    if (!row || row.status !== "visible" || !Object.hasOwn(RUN_LINKS, row.kind)) return null;
+    const { mode, ladder } = RUN_LINKS[row.kind];
+    if (ladder) {
+      try {
+        const found = await placement(env, { submissionId, ladder, player: "" });
+        const code = found && (await keptCode(env, found.run, ladder, "") || await makeCode(env, submissionId, ladder, ""));
+        if (code) return `${linkOrigin(request, env)}/lb/${code}`;
+      } catch (error) {
+        console.error("A run's short link failed; its own link is given", error);
+      }
+    }
+    return `${siteOrigin(env) || linkOrigin(request, env)}${BOARDS_PATH}?${new URLSearchParams({ mode, run: submissionId })}`;
+  }
+
+  return { create, open, cardImage, runLink };
 }

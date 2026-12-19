@@ -1206,3 +1206,77 @@ test("a card in another language draws its words with the packs' letters on ever
   assert.deepEqual([withLetters.width, withLetters.height], [CARD_WIDTH, CARD_HEIGHT]);
   assert.notDeepEqual(withLetters.pixels, boxes.pixels);
 });
+
+// ?link=1 on a send (aLogs' "Copy the link to my run"): the run's link in the answer, once the run opens for others
+test("a send's answer has the run's link when the app asks: the short link on a board, its own link off it, none while hidden", async () => {
+  const { env, sqlite } = await setup();
+  const [a, b] = [await player(env, sqlite, "Aster"), await player(env, sqlite, "Briar")];
+  const solo = (name) => [[name, false, 30000], ["Flora", true], ["Mario", true], ["Tammy", true]]
+    .map(([player_, ai = false, avgDps]) => ({ name: player_, ai, ...(player_ === name ? { self: true } : {}), ...(avgDps ? { avgDps } : {}) }));
+  const sent = async (who, body, query = "?link=1", picture = true) => {
+    const form = new FormData();
+    form.set("submission", JSON.stringify({ gameUid: who.gameUid, ...body }));
+    if (picture) form.set("evidence", new Blob([new Uint8Array([0xff, 0xd8, 0xff, 1])], { type: "image/jpeg" }), "result.jpg");
+    const response = await call(env, `/api/leaderboard/submissions${query}`, { token: who.token, method: "POST", form });
+    assert.ok(response.status === 201 || response.status === 200, `${body.clientRunId}: ${response.status}`);
+    return response.json();
+  };
+  const interlinkRun = (who, id, score, at = 0) => ({ kind: "interlink_run", clientRunId: id, cycle: "3005", boss: BOSS, score, stars: 30, clearTimeS: 170, cleared: true,
+    teamDps: 60000, playedAt: 1792700000 + at, players: solo(who.name) });
+  const simRun = (id, clearTimeS) => ({ kind: "sim_run", clientRunId: id, trial: "Lightning Training", difficulty: "Trial", clearTimeS, cleared: true, partySize: 1, playedAt: 1794700000 });
+  const egg = { kind: "eggheist_match", clientRunId: "e1", cycle: "S1", score: 900000, clearTimeS: 1100, cleared: true, difficulty: "Normal", defeats: 2 };
+
+  // an app that doesn't ask: the answer it always had, and no link is made
+  const plain = await sent(a, interlinkRun(a, "i1", 20000), "");
+  assert.equal("link" in plain || "linkAfterClip" in plain, false);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM placement_links").get().n, 0);
+
+  // on the board: the short link the board's own button gives, the same on a re-send
+  const first = await sent(a, interlinkRun(a, "i1", 20000));
+  assert.match(first.link, new RegExp(`^${API}/lb/[23456789abcdefghjkmnpqrstuvwxyz]{5}$`, "u"));
+  assert.equal((await (await createLink(env, { run: first.submissionId, ladder: "score" })).json()).url, first.link);
+  assert.equal((await sent(a, interlinkRun(a, "i1", 20000))).link, first.link);
+  assert.equal((await call(env, first.link.slice(API.length), { ua: BROWSER_UA })).status, 302);
+  // a run that isn't the player's best is on no board: its own link, and that run opens for anyone
+  const lower = await sent(a, interlinkRun(a, "i2", 9000, 600));
+  assert.equal(lower.link, `${ORIGIN}/leaderboard/?mode=interlink&run=${lower.submissionId}`);
+  assert.equal((await call(env, `/api/leaderboard/submissions/${lower.submissionId}/evidence?shot=list`)).status, 200);
+  // the first run's short link is kept after a better one takes its place, but doesn't open any more: its own link
+  await sent(a, interlinkRun(a, "i3", 30000, 1200));
+  assert.equal((await sent(a, interlinkRun(a, "i1", 20000))).link, `${ORIGIN}/leaderboard/?mode=interlink&run=${first.submissionId}`);
+
+  // a best sent without its picture has no place to link to (the boards' button has none either): its own link
+  const bare = await sent(b, interlinkRun(b, "i5", 40000, 2400), "?link=1", false);
+  assert.equal(bare.link, `${ORIGIN}/leaderboard/?mode=interlink&run=${bare.submissionId}`);
+
+  assert.match((await sent(b, simRun("s1", 400))).link, /\/lb\/[a-z2-9]{5}$/u);
+  const slower = await sent(b, simRun("s2", 500));
+  assert.equal(slower.link, `${ORIGIN}/leaderboard/?mode=sim&run=${slower.submissionId}`);
+  const match = await sent(b, egg);
+  assert.equal(match.link, `${ORIGIN}/leaderboard/?mode=eggheist&run=${match.submissionId}`);
+  // an Egg Heist rank isn't a run
+  assert.equal("link" in await sent(b, { kind: "eggheist_season", clientRunId: "r1", cycle: "S1", score: 100, rank: { tier: 2, subtier: 1, name: "Silver I" } }), false);
+
+  // hidden, and any run of a held account: no link, and nothing says one is coming
+  sqlite.prepare("UPDATE leaderboard_submissions SET status = 'hidden' WHERE client_run_id = 's2'").run();
+  const hidden = await sent(b, simRun("s2", 500));
+  assert.equal("link" in hidden || "linkAfterClip" in hidden, false);
+  sqlite.prepare("INSERT INTO held_accounts (discord_id, added_at) VALUES (?, 1)").run(a.discordId);
+  const held = await sent(a, interlinkRun(a, "i4", 31000, 1800));
+  assert.equal("link" in held || "linkAfterClip" in held, false);
+
+  // a run that waits for its clip: the clip's answer has the link
+  env.CLIPS_REQUIRED_FROM = "1";
+  const waits = await sent(b, simRun("s3", 390));
+  assert.deepEqual([waits.link, waits.linkAfterClip], [undefined, true]);
+  const clip = async (id, query) => {
+    const bytes = new Uint8Array(30000); bytes.set([..."ftyp"].map((c) => c.charCodeAt(0)), 4);
+    const form = new FormData();
+    form.set("submission", JSON.stringify({ kind: "sim_run", clientRunId: id, n: 1, of: 1, at: 1796800000, t: 12 }));
+    form.set("clip", new Blob([bytes], { type: "video/mp4" }), "clip.mp4");
+    return (await call(env, `/api/leaderboard/submissions/clips${query}`, { token: b.token, method: "POST", form })).json();
+  };
+  assert.match((await clip("s3", "?link=1")).link, /\/lb\/[a-z2-9]{5}$/u);
+  assert.deepEqual(await clip("s3", ""), { ok: true, submissionId: waits.submissionId });
+  assert.equal("link" in await clip("s2", "?link=1"), false);
+});
