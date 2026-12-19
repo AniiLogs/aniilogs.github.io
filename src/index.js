@@ -6268,7 +6268,7 @@ async function readWaitingPictures(env, max) {
          AND COALESCE(json_extract(extra_json, '$.mains.v'), 0) < ?3)
        OR (kind = 'sim_run' AND COALESCE(json_extract(extra_json, '$.proofFull.evidence'), evidence_key) IS NOT NULL
          AND COALESCE(json_extract(extra_json, '$.alphaRead.v'), 0) < ?1)
-     ORDER BY kind = 'interlink_run' AND (length(players_json) - length(replace(players_json, '"avgDps"', ''))) / 8 < json_array_length(players_json) DESC,
+     ORDER BY kind = 'interlink_run' AND EXISTS (SELECT 1 FROM json_each(players_json) WHERE json_extract(value, '$.avgDps') IS NULL) DESC,
        created_at DESC LIMIT ?2`,
   ).bind(PICTURE_READER_VERSION, Math.max(0, max), MAINS_READER_VERSION).all();
   let read = 0;
