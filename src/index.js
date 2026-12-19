@@ -2288,6 +2288,22 @@ function seatedLineup(merged, players, withDps = false) {
   }
   return withDps ? lineupWithCards(lineupDps(merged, players), players) : lineupSlots(merged, players);
 }
+// A run with no Party read on any copy: its players by their Battle Data cards, each with the main their card's portrait
+// shows (extra.mains, server-only: { v, at, cards: [{ card: the card's place in players_json, name: the species }] }, read
+// off the run's own Battle Data picture; the app can't set it). The portrait is the player's main: checked on 270 cards of
+// runs whose Party screen was read (19 Dec). Null without such a reading.
+export function lineupFromMains(players, mains) {
+  const cards = Array.isArray(mains?.cards) ? mains.cards : [];
+  if (!cards.length || !Array.isArray(players) || !players.length || players.length > 4) return null;
+  const seats = cardSeats(players, null);
+  return players.map((card, index) => {
+    if (!card || typeof card !== "object") return null;
+    const read = cards.find((item) => item?.card === index);
+    return { slot: (seats[index] || index + 1) - 1, ...(typeof card.name === "string" && card.name && !card.unsettled ? { name: card.name } : { unnamed: true }),
+      ai: slotIsBot(card, null), ...(card.self === true ? { self: true } : {}), ...(typeof read?.name === "string" ? { aniimo: read.name } : {}),
+      avgDps: Number.isInteger(card.avgDps) && card.avgDps > 0 ? card.avgDps : null, ...cardTotalDamage(card) };
+  }).filter(Boolean);
+}
 // The run's players as the run viewer lists them (and the placement card): the Party screen's lineup filled in from every
 // copy (mergedLineup), then seatedLineup (by seat on a four-card run; else each with their Avg DPS (lineupDps), and
 // players only the Battle Data cards had (lineupWithCards)). extra: the copy's parsed extra_json; playersJson its
@@ -2297,6 +2313,7 @@ async function runLineup(env, submissionId, extra, playersJson, { leads = true, 
   const players = parseJsonColumn(playersJson);
   const lineup = seatedLineup(mergedLineup(publicLineup(extra?.lineup), copies.filter((copy) => copy.id !== submissionId).map((copy) => copy.lineup)),
     players, true);
+  if (!Array.isArray(lineup)) return lineupFromMains(players, extra?.mains);
   return leads ? lineupWithLeads(lineup, extra?.leads) : lineup;
 }
 
@@ -5148,16 +5165,21 @@ async function submitLeaderboardRecord(request, env) {
   // the leads staff read off the Party picture (saveRunLeads): the app can't set them; kept on a re-send without a
   // new Party picture, dropped with one (that picture hasn't been read)
   const storedLeads = !parsed.party && stored.leads && typeof stored.leads === "object" ? stored.leads : null;
+  // the mains read off the Battle Data picture (lineupFromMains): the app can't set them; kept on a re-send without a new
+  // Battle Data picture
+  const storedMains = !parsed.battle && stored.mains && typeof stored.mains === "object" ? stored.mains : null;
   // the forms staff read off the Victory picture (saveSimForms): the app can't set them; kept on a re-send
   const storedSimForms = stored.simForms && typeof stored.simForms === "object" ? stored.simForms : null;
   if (record.extraJson || Object.keys(proofFull).length || proofParty || proofGizmos || proofFight?.length || proofFightLog || storedFightStats || fightLogNote
-    || proofFightLogs?.length || fightStatsByLog || fightLogNotes || proofRecord || storedLeads || storedSimForms || stored.autoHidden === "clip") {
+    || proofFightLogs?.length || fightStatsByLog || fightLogNotes || proofRecord || storedLeads || storedMains || storedSimForms || stored.autoHidden === "clip") {
     const extra = parseJsonColumn(record.extraJson) || {};
     delete extra.autoHidden;
     if (stored.autoHidden === "clip") extra.autoHidden = "clip";   // still waiting for its clip
     delete extra.proofRecord;
     delete extra.leads;
     if (storedLeads) extra.leads = storedLeads;
+    delete extra.mains;
+    if (storedMains) extra.mains = storedMains;
     delete extra.simForms;
     if (storedSimForms) extra.simForms = storedSimForms;
     delete extra.proofFull;
@@ -8366,7 +8388,8 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
     if (!lineups.has(row.runId)) {
       const extra = extras.get(row.runId);
       const copies = (copiesOf.get(extra.sharedRun) || []).filter((copy) => copy.id !== row.runId).map((copy) => copy.lineup);
-      const lineup = lineupWithLeads(seatedLineup(mergedLineup(publicLineup(extra.lineup), copies), parseJsonColumn(row.playersJson), true), extra.leads);
+      const lineup = lineupWithLeads(seatedLineup(mergedLineup(publicLineup(extra.lineup), copies), parseJsonColumn(row.playersJson), true), extra.leads)
+        ?? lineupFromMains(parseJsonColumn(row.playersJson), extra.mains);
       lineups.set(row.runId, Array.isArray(lineup) ? lineup.filter((seat) => seat && typeof seat === "object") : []);
     }
     return lineups.get(row.runId);
@@ -9140,7 +9163,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
         : parseJsonColumn(row.buffs_json),
       // the fight's pictures and log are staff only: none of their entries is shown here
       extra: (({ instanceId: _instance, proofFull, proofParty, proofGizmos, proofFight: _fight, fightShots: _fightShots, proofFightLog: _log, fightStats: _stats,
-        fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, sharedRun: _shared, lineup, setup, simForms, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
+        fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, mains: _mains, sharedRun: _shared, lineup, setup, simForms, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
         ...(Array.isArray(proofGizmos) && proofGizmos.length ? { gizmoShots: proofGizmos.length } : {}),
         ...(publicSimSetup(setup, simForms) ? { setup: publicSimSetup(setup, simForms) } : {}),
         ...(proofParty ? { hasPartyScreen: true } : {}),
