@@ -4195,6 +4195,38 @@ test("settledRun: a copy with its names on the wrong cards takes them from the c
   assert.deepEqual(settledRun(named).get("aa").map((slot) => slot.name), right);
 });
 
+test("settledRun: a copy that missed a card's number takes the seats of the copy that has them all, not the other way round", () => {
+  const names = ["Mina", "Panda", "Abel", "Arno"];
+  const short = [copyCard(0), copyCard(2), copyCard(3), {}];                    // card 2's number missed: the later ones moved up
+  const copies = [copyOf("aa", "900000000004", "Arno", names.map((name, i) => seat(name, { ...short[i], ...(name === "Arno" ? { self: true } : {}) }))),
+    copyOf("bb", "900000000001", "Mina", names.map((name, i) => seat(name, { ...copyCard(i), ...(i ? {} : { self: true }) })))];
+  const out = settledRun(copies);
+  for (const id of ["aa", "bb"]) {
+    assert.deepEqual(out.get(id).map((slot) => [slot.name, slot.avgDps]), names.map((name, i) => [name, copyCard(i).avgDps]), id);
+  }
+  assert.deepEqual(asObject(settledRun(feedBack(copies, out))), asObject(out));
+});
+
+test("settledRun: someone left before the end: the portraits say whose the cards are, in every copy", () => {
+  const party = [["Mina", "Cedar"], ["Panda", "Alder"], ["Abel", "Birch"], ["Arno", "Elm"]].map(([name, aniimo], slot) => ({ slot, name, aniimo }));
+  const mains = { of: 3, cards: ["Cedar", "Birch", "Elm"].map((name, card) => ({ card, name })) };           // Panda left
+  const all = (self) => party.map(({ name }, i) => seat(name, { ...(i < 3 ? copyCard(i) : {}), ...(name === self ? { self: true } : {}) }));
+  const copies = [copyOf("aa", "900000000001", "Mina", all("Mina").slice(0, 3), { lineup: party }),            // its picture isn't read
+    copyOf("bb", "900000000003", "Abel", all("Abel"), { lineup: party, mains }), copyOf("cc", "900000000004", "Arno", all("Arno"), { lineup: party, mains })];
+  const out = settledRun(copies);
+  const dps = [0, 1, 2].map((i) => copyCard(i).avgDps);
+  assert.deepEqual(out.get("aa").map((slot) => [slot.name, slot.avgDps, slot.self === true]), [["Mina", dps[0], true], ["Abel", dps[1], false], ["Arno", dps[2], false]]);
+  for (const id of ["bb", "cc"]) {
+    assert.deepEqual(out.get(id).map((slot) => [slot.name, slot.avgDps ?? null]), [["Mina", dps[0]], ["Panda", null], ["Abel", dps[1]], ["Arno", dps[2]]], id);
+  }
+  assert.deepEqual(asObject(settledRun(feedBack(copies, out))), asObject(out));
+  // alone, and portraits that fit two ways: nothing moves
+  assert.deepEqual(settledRun([copies[1]]).get("bb").map((slot) => slot.avgDps ?? null), [dps[0], null, dps[1], dps[2]]);
+  const twins = party.map((entry) => ({ ...entry, aniimo: entry.slot ? "Birch" : "Cedar" }));
+  const unsure = { of: 3, cards: ["Cedar", "Birch", "Birch"].map((name, card) => ({ card, name })) };
+  assert.deepEqual(settledRun([{ ...copies[1], lineup: twins, mains: unsure }]).get("bb").map((slot) => slot.avgDps ?? null), [dps[0], dps[1], dps[2], null]);
+});
+
 test("settledRun: every order of three copies gives the same answer, and its answer fed back in gives it again", () => {
   const copies = threeCopies();
   const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];

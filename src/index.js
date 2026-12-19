@@ -47,7 +47,7 @@ import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fight
 import { fightStats, parseFightCsv } from "./fight-log.js";
 import { WAITING, reviewInteraction, syncReviews } from "./review-post.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
-import { gizmosWithRow, headNames, mergedGizmos, packArts, PICTURE_READER_VERSION, pictureReader, unpackArts } from "./picture-reader.js";
+import { gizmosWithRow, headNames, mergedGizmos, MAINS_READER_VERSION, packArts, PICTURE_READER_VERSION, pictureReader, unpackArts } from "./picture-reader.js";
 import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
 const SESSION_COOKIE = "__Host-aniilogs_session";
@@ -2295,12 +2295,20 @@ function seatedLineup(merged, players, withDps = false) {
   }
   return withDps ? lineupWithCards(lineupDps(merged, players), players) : lineupSlots(merged, players);
 }
+// The mains read off a Battle Data picture, each with its player's place in players_json (card). A picture with fewer cards
+// than the run has players (mains.of; someone left before the end) has card k for the k-th player with numbers.
+function mainCards(players, mains) {
+  const cards = Array.isArray(mains?.cards) ? mains.cards : [];
+  if (!Number.isInteger(mains?.of) || !Array.isArray(players) || mains.of >= players.length) return cards;
+  const numbered = players.flatMap((slot, i) => (hasCard(slot) ? [i] : []));
+  return numbered.length === mains.of ? cards.map((item) => ({ ...item, card: numbered[item.card] })) : [];
+}
 // A run with no Party read on any copy: its players by their Battle Data cards, each with the main their card's portrait
 // shows (extra.mains, server-only: { v, at, cards: [{ card: the card's place in players_json, name: the species }] }, read
 // off the run's own Battle Data picture; the app can't set it). The portrait is the player's main: checked on 270 cards of
 // runs whose Party screen was read (19 Dec). Null without such a reading.
 export function lineupFromMains(players, mains) {
-  const cards = Array.isArray(mains?.cards) ? mains.cards : [];
+  const cards = mainCards(players, mains);
   if (!cards.length || !Array.isArray(players) || !players.length || players.length > 4) return null;
   const seats = cardSeats(players, null);
   return players.map((card, index) => {
@@ -2315,7 +2323,7 @@ export function lineupFromMains(players, mains) {
 // main that card shows. A seat whose main was another's (the app paired a name with the wrong card) takes that Aniimo's
 // own level, CP and team when one other seat has them, else goes without.
 export function lineupWithMains(lineup, players, mains) {
-  const cards = Array.isArray(mains?.cards) ? mains.cards : [];
+  const cards = mainCards(players, mains);
   if (!Array.isArray(lineup) || !cards.length || !Array.isArray(players)) return lineup;
   const fold = (value) => String(value ?? "").trim().toLowerCase();
   return lineup.map((seat) => {
@@ -3917,6 +3925,13 @@ async function runCopies(env, submissionId) {
     ).bind(...uids).all();
     for (const row of characters || []) if (row.name) named.set(String(row.gameUid), row.name);
   }
+  // the names on the cards and Party screens that are a linked character's: they win a tie between two reads (settledRun)
+  const read = new Set((rows || []).flatMap((row) => [...(parseJsonColumn(row.playersJson) || []).flatMap((slot) => [slot?.name, slot?.read?.name]),
+    ...((parseJsonColumn(row.extraJson) || {}).lineup || []).map((entry) => entry?.name)]).filter((name) => typeof name === "string" && name));
+  const { results: linkedNames } = read.size > 1 && (rows || []).length > 1 ? await env.DB.prepare(
+    "SELECT DISTINCT character_name AS name FROM game_characters WHERE character_name IN (SELECT value FROM json_each(?))",
+  ).bind(JSON.stringify([...read])).all() : { results: [] };
+  const known = (linkedNames || []).map((one) => one.name);
   return (rows || []).map((row) => {
     const extra = parseJsonColumn(row.extraJson) || {};
     return {
@@ -3925,7 +3940,7 @@ async function runCopies(env, submissionId) {
       // for the "I was in this run" notes (presenceNotesFor): the fight's instance, week and boss
       instanceId: typeof extra.instanceId === "string" && extra.instanceId ? extra.instanceId : null, cycle: row.cycle ?? null, bossId: row.bossId ?? null,
       copy: { id: row.id, discordId: row.discordId || null, gameUid: row.gameUid || null, ownName: (row.gameUid && named.get(String(row.gameUid))) || null, version: row.version,
-        at: row.at, players: parseJsonColumn(row.playersJson) || [], lineup: Array.isArray(extra.lineup) ? extra.lineup : null, mains: extra.mains || null },
+        at: row.at, players: parseJsonColumn(row.playersJson) || [], lineup: Array.isArray(extra.lineup) ? extra.lineup : null, mains: extra.mains || null, known },
     };
   });
 }
@@ -4020,12 +4035,13 @@ function stableJson(value) {
 // One run from all its copies: who sat in which slot of each copy and what they're called. No database, no clock: the
 // answer depends only on the set of copies (sorted by id here), and its own answer fed back in gives the same answer.
 // copies: [{ id, gameUid, ownName (the sender's linked character's name), version (client_version), at (created_at),
-// players (players_json as stored, marks included), lineup (extra.lineup), mains (extra.mains, the site's reading) }]. Returns a Map id -> players (new lists).
+// players (players_json as stored, marks included), lineup (extra.lineup), mains (extra.mains, the site's reading), known (the names read that are a linked character's) }]. Returns a Map id -> players (new lists).
 //
 // The server keeps what the app read: a slot it renames (or turns from AI into a player) keeps the app's value in
 // slot.read, so every pass votes on the apps' reads, never on its own earlier answers. Slots stored before that have no
 // read: their values are the reads.
 //
+// 000. Numbers on the wrong players (cardsOnTheirPlayers): a copy that missed a card, or a run someone left before the end.
 // 00. A copy whose names sit on the wrong cards: two or more of its cards show another main than the Party screen has for the
 //    name on them, while another copy of the same cards has every name where the pictures say. It takes that copy's names
 //    (and its sender's mark goes with their name). With no such copy nothing moves: a wrong Party read looks the same.
@@ -4044,6 +4060,79 @@ function stableJson(value) {
 //    keeps its read and is marked unsettled (on no board), rather than credit a misread name.
 // 5. A sender's slot in every other copy gets their name, UID and confirmed; a UID this pass gives to another slot of
 //    the copy is taken off the old one. A UID the app itself sent with a team-mate (the game showed it) is left alone.
+// Before the names: each Battle Data card's numbers on the player they belong to. Changes work's players in place; what it
+// gives back is right already, so a second pass changes nothing.
+// a. A copy whose app missed a card's number: the numbers after it moved up a seat and the last player has none (2 Nov:
+//    five runs of one old build). Another copy with a number on every seat, the same ones in the same order, has the seats.
+// b. Someone left before the end: Battle Data has fewer cards than the Party screen had players, and the app counted the
+//    cards from the first seat on (4 Dec: every copy of the run gave one player's numbers to another). The portraits say
+//    whose card each is, when they fit the Party screen's seats in one way only; every copy with the same cards follows.
+function cardsOnTheirPlayers(work) {
+  const skelOf = (name) => (typeof name === "string" && name ? nameSkeleton(name) : null);
+  const fold = (value) => String(value ?? "").trim().toLowerCase();
+  // a card by the two numbers every read of it has (an old build put the missed card's other values on its neighbour)
+  const keyOf = (slot) => (hasCard(slot) ? `${slot.avgDps}|${slot.breakValue}` : null);
+  const numbers = (slot) => Object.fromEntries(BATTLE_DATA_FIELDS.filter((field) => slot && Object.hasOwn(slot, field)).map((field) => [field, slot[field]]));
+  const put = (slot, values) => { for (const field of BATTLE_DATA_FIELDS) delete slot[field]; Object.assign(slot, values); };
+  const whole = (players) => players.every((slot) => slot && typeof slot === "object");
+  // a
+  const before = work.map(({ players }) => players.map(keyOf));
+  work.forEach(({ players }, c) => {
+    const own = before[c].filter(Boolean);
+    if (own.length < 2 || own.length === players.length || new Set(own).size !== own.length || !whole(players)) return;
+    const other = work.findIndex((_, o) => o !== c && before[o].length === players.length && before[o].every(Boolean)
+      && new Set(before[o]).size === before[o].length && before[o].filter((key) => own.includes(key)).join() === own.join());
+    if (other < 0) return;
+    const values = work[other].players.map(numbers);
+    players.forEach((slot, i) => put(slot, values[i]));
+  });
+  // b
+  const told = new Map();                       // the cards' numbers in order -> whose they are: [{ name, ai }]
+  for (const { copy, players } of work) {
+    const own = players.map(keyOf).filter(Boolean);
+    const party = (Array.isArray(copy.lineup) ? copy.lineup : []).filter((entry) => entry && Number.isInteger(entry.slot)).sort((a, b) => a.slot - b.slot);
+    const mains = copy.mains;
+    const of = Number.isInteger(mains?.of) ? mains.of : players.length;
+    if (own.length < 2 || own.length !== of || of >= party.length || party.length > 4 || party.some((entry) => !entry.name || !entry.aniimo)) continue;
+    const names = Array.from({ length: of }, (_, card) => (Array.isArray(mains?.cards) ? mains.cards : []).find((item) => item?.card === card)?.name);
+    if (names.some((name) => !name)) continue;
+    const ways = [];
+    const walk = (card, from, seats) => {
+      if (card === of) { ways.push(seats); return; }
+      for (let i = from; i < party.length; i += 1) if (fold(party[i].aniimo) === fold(names[card])) walk(card + 1, i + 1, [...seats, i]);
+    };
+    walk(0, 0, []);
+    if (ways.length === 1 && !told.has(own.join())) told.set(own.join(), { party, seats: ways[0] });
+  }
+  for (const { copy, players } of work) {
+    if (!told.size || !whole(players)) continue;
+    const numbered = players.filter((slot) => keyOf(slot));
+    const found = told.get(numbered.map(keyOf).join());
+    if (!found) continue;
+    const { party, seats } = found;
+    if (players.length === party.length) {
+      // every player is listed, in the Party screen's order: the numbers move
+      if (players.some((slot, i) => slot.name && skelOf(slot.name) !== skelOf(party[i].name) && party.some((entry, j) => j !== i && skelOf(entry.name) === skelOf(slot.name)))) continue;
+      const values = numbered.map(numbers);
+      players.forEach((slot, i) => put(slot, seats.includes(i) ? values[seats.indexOf(i)] : {}));
+    } else if (players.length === seats.length) {
+      // only the cards are listed: the names move
+      const ownSkel = skelOf(copy.ownName);
+      const names = seats.map((seat) => party[seat]);
+      const mine = names.flatMap((entry, i) => (ownSkel ? skelOf(entry.name) === ownSkel : entry.self === true) ? [i] : []);
+      const marked = players.some((slot) => slot.self === true);
+      if (marked && mine.length !== 1) continue;
+      players.forEach((slot, i) => {
+        if (skelOf(slot.name) !== skelOf(names[i].name)) {
+          Object.assign(slot, { name: names[i].name, skel: nameSkeleton(names[i].name), ai: names[i].ai === true });
+          delete slot.uid;
+          delete slot.confirmed;
+        }
+        if (marked) { if (i === mine[0]) slot.self = true; else delete slot.self; }
+      });
+    }
+  }
+}
 export function settledRun(input) {
   const copies = [...(Array.isArray(input) ? input : [])].sort((a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
   const skelOf = (name) => (typeof name === "string" && name ? nameSkeleton(name) : null);
@@ -4065,20 +4154,26 @@ export function settledRun(input) {
       delete out.unsettled;
       return out;
     });
+    return { copy, players };
+  });
+  // what the app read, kept for slot.read
+  const sent = work.map(({ players }) => players.map((slot) => (slot && typeof slot === "object" ? { name: slot.name ?? null, ai: slot.ai ?? null, self: slot.self ?? null } : null)));
+  cardsOnTheirPlayers(work);
+  work.forEach((one, c) => {
+    const { copy, players } = one;
     const raw = players.map((slot) => (slot && typeof slot === "object" ? { name: slot.name ?? null, ai: slot.ai ?? null, self: slot.self ?? null } : null));
     const ownSkel = skelOf(copy.ownName);
     let self = players.findIndex((slot) => slot?.self === true);
     if (self < 0 && ownSkel) self = players.findIndex((slot) => slot && skelOf(slot.name) === ownSkel);
     const names = new Set([ownSkel, self >= 0 ? skelOf(raw[self].name) : null].filter(Boolean));
     const name = copy.ownName || (self >= 0 ? raw[self].name : null) || null;
-    return { copy, players, raw, self, names, name };
+    work[c] = { copy, players, raw, self, names, name };
   });
   const cardKeys = work.map(({ players }) => players.map((slot) => (hasBattleData(slot) ? BATTLE_DATA_FIELDS.map((field) => slot[field]).join("|") : null)));
-  // 00. names on the wrong cards, put right by a copy that agrees with the pictures. sent: what the app read, kept for slot.read
-  const sent = work.map(({ raw }) => raw.map((slot) => (slot ? { ...slot } : slot)));
+  // 00. names on the wrong cards, put right by a copy that agrees with the pictures
   const againstPictures = work.map(({ copy, raw }) => {
     const told = { right: 0, wrong: 0 };
-    for (const { card, name } of Array.isArray(copy.mains?.cards) ? copy.mains.cards : []) {
+    for (const { card, name } of mainCards(raw, copy.mains)) {
       const seats = (Array.isArray(copy.lineup) ? copy.lineup : []).filter((entry) => entry?.aniimo && raw[card]?.name && skelOf(entry.name) === skelOf(raw[card].name));
       if (seats.length === 1) told[String(seats[0].aniimo).toLowerCase() === String(name).toLowerCase() ? "right" : "wrong"] += 1;
     }
@@ -4255,13 +4350,15 @@ export function settledRun(input) {
     const most = Math.max(...counts.values());
     return reads.filter(({ name }) => counts.get(name) === most).sort((a, b) => better(a.c, b.c))[0].name;
   };
-  // the most voted lookalike-folded name of some reads (ties: the newest build's copy first)
+  const known = new Set(copies.flatMap((copy) => copy.known || []).map((name) => nameSkeleton(name)));
+  // the most voted lookalike-folded name of some reads (ties: a linked character's, then the newest build's copy first)
   const topSkel = (reads) => {
     const counts = new Map();
     for (const { name } of reads) counts.set(nameSkeleton(name), (counts.get(nameSkeleton(name)) || 0) + 1);
     const most = Math.max(...counts.values());
     const tied = new Set([...counts].filter(([, n]) => n === most).map(([skel]) => skel));
-    const first = reads.filter(({ name }) => tied.has(nameSkeleton(name))).sort((a, b) => better(a.c, b.c))[0];
+    const real = new Set([...tied].filter((skel) => known.has(skel)));                 // a tie: the name a linked character has
+    const first = reads.filter(({ name }) => (real.size ? real : tied).has(nameSkeleton(name))).sort((a, b) => better(a.c, b.c))[0];
     return { skel: nameSkeleton(first.name), most, unique: tied.size === 1 };
   };
 
@@ -5000,6 +5097,10 @@ async function adminRunCardName(request, env) {
 const BATTLE_DATA_FIELDS = Object.freeze(["avgDps", "breakValue", "damageTaken", "heal"]);
 function hasBattleData(player) {
   return Boolean(player) && BATTLE_DATA_FIELDS.every((field) => Number.isFinite(player[field])) && player.avgDps > 0;
+}
+// A player with a Battle Data card: its Avg DPS at least (another value of it may be unread).
+function hasCard(player) {
+  return Number.isFinite(player?.avgDps) && player.avgDps > 0;
 }
 function sameBattleData(a, b) {
   return hasBattleData(a) && hasBattleData(b) && BATTLE_DATA_FIELDS.every((field) => a[field] === b[field]);
@@ -6085,6 +6186,15 @@ async function pictureArts(env) {
 // alpha off its Victory screen, which says the style it ended with (extra.alphaRead, setup.transform and setup.style), and its
 // gizmos (readRunGizmos). Both
 // keep the reader's version (v), so a run is read once by each. A picture that's gone leaves what was read before.
+// The mains on a Battle Data picture. It has a card for every player, or, when someone left before the end, only for those
+// with numbers: the cards sit elsewhere then, so the count that reads is the right one.
+function mainsOnCards(reader, bytes, players) {
+  const all = reader.mains(bytes, players.length);
+  const numbered = players.filter(hasCard).length;
+  if (!all || numbered < 2 || numbered >= players.length || all.some((read) => read.name)) return all;
+  const fewer = reader.mains(bytes, numbered);
+  return fewer && fewer.every((read) => read.name) ? fewer : all;
+}
 async function readRunPictures(env, submissionId) {
   const row = await env.DB.prepare("SELECT kind, players_json AS playersJson, extra_json AS extraJson, evidence_key AS evidenceKey FROM leaderboard_submissions WHERE submission_id = ?")
     .bind(submissionId).first();
@@ -6104,10 +6214,12 @@ async function readRunPictures(env, submissionId) {
   const write = (set, ...binds) => env.DB.prepare(`UPDATE leaderboard_submissions SET extra_json = ${set} WHERE submission_id = ? AND ${where} = ?`)
     .bind(...binds, submissionId, key).run();
   if (!sim) {
-    const found = bytes ? reader.mains(bytes, players.length) : null;
+    const found = bytes ? mainsOnCards(reader, bytes, players) : null;
     const cards = found ? found.flatMap((read, card) => (read.name ? [{ card, name: read.name }] : [])) : extra.mains?.cards || [];
-    await write("json_set(extra_json, '$.mains', json(?))", JSON.stringify({ v: PICTURE_READER_VERSION, at, cards }));
-    if (extra.sharedRun) await corroborateRun(env, submissionId);       // the pictures can tell which copy has its names right
+    const of = found ? found.length : extra.mains?.of ?? players.length;
+    await write("json_set(extra_json, '$.mains', json(?))", JSON.stringify({ v: MAINS_READER_VERSION, at, of, cards }));
+    // the pictures can tell which copy has its names right, and whose cards they are when someone left
+    if (extra.sharedRun || (Array.isArray(extra.lineup) && of < extra.lineup.length)) await corroborateRun(env, submissionId);
     return true;
   }
   const found = bytes ? reader.alpha(bytes) : null;
@@ -6147,17 +6259,18 @@ async function readRunGizmos(env, reader, extra, victory) {
   const gizmos = row ? gizmosWithRow(row, sent) : null;
   return gizmos && JSON.stringify(gizmos) !== JSON.stringify(sent) ? { gizmos, sent, found: { from: "row" } } : null;
 }
-// The newest runs whose pictures this version hasn't read, max of them: after each send, so stored runs follow by themselves.
+// The newest runs whose pictures this version hasn't read (those with a player without numbers first), max of them: after each send, so stored runs follow by themselves.
 async function readWaitingPictures(env, max) {
   if (!pictureModule(env) || !env.EVIDENCE?.list) return 0;
   const { results } = await env.DB.prepare(
     `SELECT submission_id AS id FROM leaderboard_submissions
      WHERE (kind = 'interlink_run' AND json_extract(extra_json, '$.proofFull.battle') IS NOT NULL AND json_array_length(COALESCE(players_json, '[]')) BETWEEN 1 AND 4
-         AND COALESCE(json_extract(extra_json, '$.mains.v'), 0) < ?1)
+         AND COALESCE(json_extract(extra_json, '$.mains.v'), 0) < ?3)
        OR (kind = 'sim_run' AND COALESCE(json_extract(extra_json, '$.proofFull.evidence'), evidence_key) IS NOT NULL
          AND COALESCE(json_extract(extra_json, '$.alphaRead.v'), 0) < ?1)
-     ORDER BY created_at DESC LIMIT ?2`,
-  ).bind(PICTURE_READER_VERSION, Math.max(0, max)).all();
+     ORDER BY kind = 'interlink_run' AND (length(players_json) - length(replace(players_json, '"avgDps"', ''))) / 8 < json_array_length(players_json) DESC,
+       created_at DESC LIMIT ?2`,
+  ).bind(PICTURE_READER_VERSION, Math.max(0, max), MAINS_READER_VERSION).all();
   let read = 0;
   for (const { id } of results || []) if (await readRunPictures(env, id)) read += 1;
   return read;
