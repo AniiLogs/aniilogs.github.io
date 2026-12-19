@@ -46,6 +46,7 @@ import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fight
 import { fightStats, parseFightCsv } from "./fight-log.js";
 import { WAITING, reviewInteraction, syncReviews } from "./review-post.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
+import { headNames, packArts, PICTURE_READER_VERSION, pictureReader, unpackArts } from "./picture-reader.js";
 import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
 const SESSION_COOKIE = "__Host-aniilogs_session";
@@ -2304,6 +2305,24 @@ export function lineupFromMains(players, mains) {
       avgDps: Number.isInteger(card.avgDps) && card.avgDps > 0 ? card.avgDps : null, ...cardTotalDamage(card) };
   }).filter(Boolean);
 }
+// A lineup whose mains the run's own Battle Data picture puts right: each seat found on one card by its Avg DPS takes the
+// main that card shows. A seat whose main was another's (the app paired a name with the wrong card) takes that Aniimo's
+// own level, CP and team when one other seat has them, else goes without.
+export function lineupWithMains(lineup, players, mains) {
+  const cards = Array.isArray(mains?.cards) ? mains.cards : [];
+  if (!Array.isArray(lineup) || !cards.length || !Array.isArray(players)) return lineup;
+  const fold = (value) => String(value ?? "").trim().toLowerCase();
+  return lineup.map((seat) => {
+    if (!seat || seat.avgDps == null) return seat;
+    const on = players.flatMap((card, index) => (card?.avgDps === seat.avgDps ? [index] : []));
+    const read = on.length === 1 ? cards.find((item) => item?.card === on[0])?.name : null;
+    if (!read || fold(read) === fold(seat.aniimo)) return seat;
+    const { aniimoLevel: _level, cp: _cp, team: _team, nickname: _nickname, ...own } = seat;
+    const theirs = lineup.filter((other) => other && other !== seat && fold(other.aniimo) === fold(read));
+    const from = theirs.length === 1 ? Object.fromEntries(["aniimoLevel", "cp", "team"].filter((key) => theirs[0][key] !== undefined).map((key) => [key, theirs[0][key]])) : {};
+    return { ...own, aniimo: read, ...from };
+  });
+}
 // The run's players as the run viewer lists them (and the placement card): the Party screen's lineup filled in from every
 // copy (mergedLineup), then seatedLineup (by seat on a four-card run; else each with their Avg DPS (lineupDps), and
 // players only the Battle Data cards had (lineupWithCards)). extra: the copy's parsed extra_json; playersJson its
@@ -2314,7 +2333,7 @@ async function runLineup(env, submissionId, extra, playersJson, { leads = true, 
   const lineup = seatedLineup(mergedLineup(publicLineup(extra?.lineup), copies.filter((copy) => copy.id !== submissionId).map((copy) => copy.lineup)),
     players, true);
   if (!Array.isArray(lineup)) return lineupFromMains(players, extra?.mains);
-  return leads ? lineupWithLeads(lineup, extra?.leads) : lineup;
+  return leads ? lineupWithMains(lineupWithLeads(lineup, extra?.leads), players, extra?.mains) : lineup;
 }
 
 // Each player's lead Aniimo as the run's Party picture shows it (issue 130). The site can't decode pictures, so the
@@ -5178,6 +5197,7 @@ async function submitLeaderboardRecord(request, env) {
     delete extra.proofRecord;
     delete extra.leads;
     if (storedLeads) extra.leads = storedLeads;
+    delete extra.alphaRead;
     delete extra.mains;
     if (storedMains) extra.mains = storedMains;
     delete extra.simForms;
@@ -5300,6 +5320,8 @@ async function submitLeaderboardRecord(request, env) {
     if (env.waitUntil) env.waitUntil(checking);
     else await checking;
   }
+  // this run's pictures first (the newest), then a few still waiting
+  if (env.waitUntil && pictureModule(env)) env.waitUntil(readWaitingPictures(env, 4).catch((error) => console.error("Reading a run's pictures failed", error)));
   const pruning = pruneProofs(env, 4).catch((error) => console.error("Picture retention failed", error))
     .then(() => dropClips(env, "created_at < ? ORDER BY created_at LIMIT 12", now - CLIP.keepS)).catch((error) => console.error("Clip retention failed", error));
   if (env.waitUntil) env.waitUntil(pruning);
@@ -5947,6 +5969,126 @@ async function drainRunChecksNow(request, env) {
   const read = await drainRunChecks(env, max);
   const left = await env.DB.prepare("SELECT COUNT(*) AS queued FROM leaderboard_submissions WHERE json_extract(verify_json, '$.queued') = 1").first();
   return json({ read, queued: Number(left?.queued || 0), readingsLeftToday: Math.max(0, await aiReadingsLeft(env)) });
+}
+
+// ---- the picture reader (src/picture-reader.js, docs/picture-reader.md): what a run's own pictures show, read here with
+// the game's art, so a misread by any version of the app is put right for every run
+// The module: imported by the deployed worker (scripts/build-pages-api.mjs), given by the tests (env.PICTURE_READER).
+const pictureModule = (env) => (typeof PICTURE_READER_MODULE === "undefined" ? env.PICTURE_READER || null : PICTURE_READER_MODULE);
+const pictureReaders = new WeakMap();                    // the storage binding -> the reader's promise, with the art in it
+function sharedPictureReader(env) {
+  const module = pictureModule(env);
+  if (!module || !env.EVIDENCE?.list) return Promise.resolve(null);
+  if (!pictureReaders.has(env.EVIDENCE)) {
+    const made = pictureArts(env).then((arts) => (arts.length ? pictureReader(module, arts) : null))
+      .catch((error) => { console.error("The picture reader couldn't start", error); return null; })
+      .then((reader) => { if (!reader) pictureReaders.delete(env.EVIDENCE); return reader; });
+    pictureReaders.set(env.EVIDENCE, made);
+  }
+  return pictureReaders.get(env.EVIDENCE);
+}
+// The game's art, from the Sim boards' (sim-art/...): every head named by the Aniilog's data, and each style's alpha. Put in
+// one file the first time and whenever any of it, or the Aniilog's data, changes (its key), so a new Aniimo needs no step here.
+async function pictureArts(env) {
+  const base = `sim-art/${CONTENT_RELEASE}/`;
+  const heads = [];
+  let cursor;
+  do {
+    const page = await env.EVIDENCE.list({ prefix: `${base}head/`, cursor });
+    heads.push(...page.objects);
+    cursor = page.truncated ? page.cursor : null;
+  } while (cursor);
+  if (!heads.length) return [];
+  const tag = await releaseFileTag(env, "data/aniilog_data.json");
+  const version = (await sha256([PICTURE_READER_VERSION, tag, ...heads.map((item) => `${item.key} ${item.etag}`).sort()].join("\n"))).replace(/[^A-Za-z0-9]/gu, "").slice(0, 24);
+  const key = `picture-reader/${CONTENT_RELEASE}/${version}.bin`;
+  const kept = await env.EVIDENCE.get(key);
+  if (kept) return unpackArts(new Uint8Array(await kept.arrayBuffer()));
+  const nameOf = headNames((await aniimoIndexOf(env))?.forms);
+  const index = await env.EVIDENCE.get(simArtKey("index", "cards"));
+  const cards = index ? await index.json() : {};
+  // a head of no Aniimo the site knows (one the game hasn't released) is left out
+  const wanted = [
+    ...heads.map((item) => ({ kind: "head", name: nameOf(item.key.slice(base.length + 5).replace(/\.webp$/u, "")), key: item.key })),
+    ...Object.keys(SIM_RULES.alphas).map((name) => ({ kind: "alpha", name, key: cards[name] ? simArtKey("card", cards[name]) : null })),
+  ].filter((item) => item.name && item.key).sort((a, b) => (a.key < b.key ? -1 : 1));
+  const arts = [];
+  for (let i = 0; i < wanted.length; i += 6) {
+    const some = await Promise.all(wanted.slice(i, i + 6).map(async (item) => {
+      const object = await env.EVIDENCE.get(item.key);
+      return object ? { kind: item.kind, name: item.name, bytes: new Uint8Array(await object.arrayBuffer()) } : null;
+    }));
+    arts.push(...some.filter(Boolean));
+  }
+  if (arts.some((art) => art.kind === "head")) await env.EVIDENCE.put(key, packArts(arts), { httpMetadata: { contentType: "application/octet-stream" } });
+  return arts;
+}
+// Reads one run's pictures: an Interlink run's mains off its whole Battle Data screen (extra.mains), a Holo-Battle Sim run's
+// alpha off its Victory screen, which says the style it ended with (extra.alphaRead, setup.transform and setup.style). Both
+// keep the reader's version (v), so a run is read once by each. A picture that's gone leaves what was read before.
+async function readRunPictures(env, submissionId) {
+  const row = await env.DB.prepare("SELECT kind, players_json AS playersJson, extra_json AS extraJson, evidence_key AS evidenceKey FROM leaderboard_submissions WHERE submission_id = ?")
+    .bind(submissionId).first();
+  if (!row) return false;
+  const extra = parseJsonColumn(row.extraJson) || {};
+  const sim = row.kind === "sim_run";
+  const players = parseJsonColumn(row.playersJson) || [];
+  const key = sim ? extra.proofFull?.evidence || row.evidenceKey : extra.proofFull?.battle;
+  if (!key || (!sim && (!players.length || players.length > 4))) return false;
+  const reader = await sharedPictureReader(env);
+  if (!reader) return false;
+  const object = await env.EVIDENCE.get(key);
+  const bytes = object ? new Uint8Array(await object.arrayBuffer()) : null;
+  const at = Math.floor(Date.now() / 1000);
+  // written only while the run still has the picture that was read (a re-send may have brought another)
+  const where = sim ? "COALESCE(json_extract(extra_json, '$.proofFull.evidence'), evidence_key)" : "json_extract(extra_json, '$.proofFull.battle')";
+  const write = (set, ...binds) => env.DB.prepare(`UPDATE leaderboard_submissions SET extra_json = ${set} WHERE submission_id = ? AND ${where} = ?`)
+    .bind(...binds, submissionId, key).run();
+  if (!sim) {
+    const found = bytes ? reader.mains(bytes, players.length) : null;
+    const cards = found ? found.flatMap((read, card) => (read.name ? [{ card, name: read.name }] : [])) : extra.mains?.cards || [];
+    await write("json_set(extra_json, '$.mains', json(?))", JSON.stringify({ v: PICTURE_READER_VERSION, at, cards }));
+    return true;
+  }
+  const found = bytes ? reader.alpha(bytes) : null;
+  const read = JSON.stringify({ v: PICTURE_READER_VERSION, at, name: found ? found.name : undefined });
+  if (!found || !extra.setup || typeof extra.setup !== "object") await write("json_set(COALESCE(extra_json, '{}'), '$.alphaRead', json(?))", read);
+  else if (!found.name) await write("json_remove(json_set(extra_json, '$.alphaRead', json(?)), '$.setup.style', '$.setup.transform')", read);
+  else await write("json_set(extra_json, '$.alphaRead', json(?), '$.setup.style', ?, '$.setup.transform', ?)", read, SIM_RULES.alphas[found.name], found.name);
+  return true;
+}
+// The newest runs whose pictures this version hasn't read, max of them: after each send, so stored runs follow by themselves.
+async function readWaitingPictures(env, max) {
+  if (!pictureModule(env) || !env.EVIDENCE?.list) return 0;
+  const { results } = await env.DB.prepare(
+    `SELECT submission_id AS id FROM leaderboard_submissions
+     WHERE (kind = 'interlink_run' AND json_extract(extra_json, '$.proofFull.battle') IS NOT NULL AND json_array_length(COALESCE(players_json, '[]')) BETWEEN 1 AND 4
+         AND COALESCE(json_extract(extra_json, '$.mains.v'), 0) < ?1)
+       OR (kind = 'sim_run' AND COALESCE(json_extract(extra_json, '$.proofFull.evidence'), evidence_key) IS NOT NULL
+         AND COALESCE(json_extract(extra_json, '$.alphaRead.v'), 0) < ?1)
+     ORDER BY created_at DESC LIMIT ?2`,
+  ).bind(PICTURE_READER_VERSION, Math.max(0, max)).all();
+  let read = 0;
+  for (const { id } of results || []) if (await readRunPictures(env, id)) read += 1;
+  return read;
+}
+// The first request of each new worker instance reads a few too, so the stored runs catch up after a deploy with a new
+// version without anyone sending one.
+let waitingPicturesRead = false;
+function readPicturesAfterDeploy(env) {
+  if (waitingPicturesRead || !env.waitUntil || !env.DB || !pictureModule(env)) return;
+  waitingPicturesRead = true;
+  env.waitUntil(readWaitingPictures(env, 8).catch((error) => console.error("Reading the stored runs' pictures failed", error)));
+}
+// POST /api/admin/pictures/read {max} (administrators and the owner): reads up to max (default 10, at most 20) waiting runs
+// now. -> { read }
+async function readPicturesNow(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!can(account, "logs.read")) return json({ error: "Access denied." }, 403);
+  if (!bearerToken(request) && !browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
+  let body = {};
+  try { body = (await readJsonBody(request, 256)) || {}; } catch { /* the default */ }
+  return json({ read: await readWaitingPictures(env, Math.min(20, Math.max(1, Number.parseInt(body.max ?? "10", 10) || 10))) });
 }
 
 // The public badge for a run's check: "verified" when copies of the run agreed, the second reading agreed or staff
@@ -8388,8 +8530,9 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
     if (!lineups.has(row.runId)) {
       const extra = extras.get(row.runId);
       const copies = (copiesOf.get(extra.sharedRun) || []).filter((copy) => copy.id !== row.runId).map((copy) => copy.lineup);
-      const lineup = lineupWithLeads(seatedLineup(mergedLineup(publicLineup(extra.lineup), copies), parseJsonColumn(row.playersJson), true), extra.leads)
-        ?? lineupFromMains(parseJsonColumn(row.playersJson), extra.mains);
+      const players = parseJsonColumn(row.playersJson);
+      const lineup = lineupWithMains(lineupWithLeads(seatedLineup(mergedLineup(publicLineup(extra.lineup), copies), players, true), extra.leads), players, extra.mains)
+        ?? lineupFromMains(players, extra.mains);
       lineups.set(row.runId, Array.isArray(lineup) ? lineup.filter((seat) => seat && typeof seat === "object") : []);
     }
     return lineups.get(row.runId);
@@ -9163,7 +9306,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
         : parseJsonColumn(row.buffs_json),
       // the fight's pictures and log are staff only: none of their entries is shown here
       extra: (({ instanceId: _instance, proofFull, proofParty, proofGizmos, proofFight: _fight, fightShots: _fightShots, proofFightLog: _log, fightStats: _stats,
-        fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, mains: _mains, sharedRun: _shared, lineup, setup, simForms, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
+        fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, mains: _mains, alphaRead: _alphaRead, sharedRun: _shared, lineup, setup, simForms, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
         ...(Array.isArray(proofGizmos) && proofGizmos.length ? { gizmoShots: proofGizmos.length } : {}),
         ...(publicSimSetup(setup, simForms) ? { setup: publicSimSetup(setup, simForms) } : {}),
         ...(proofParty ? { hasPartyScreen: true } : {}),
@@ -10473,6 +10616,7 @@ async function api(request, env) {
       isOwner: (id) => ownerAccountAllowed(id, env) });
   }
   if (url.pathname === "/api/admin/run-checks" && request.method === "GET") return listRunChecks(request, env);
+  if (url.pathname === "/api/admin/pictures/read" && request.method === "POST") return readPicturesNow(request, env);
   if (url.pathname === "/api/admin/run-checks/drain" && request.method === "POST") return drainRunChecksNow(request, env);
   if (url.pathname === "/api/admin/run-checks/staff" && request.method === "GET") return staffRunChecks(request, env);
   if (url.pathname === "/api/admin/run-checks/recheck" && request.method === "POST") return recheckRunChecks(request, env);
@@ -10869,6 +11013,7 @@ export default {
   fetch(request, env, ctx) {
     const scoped = ctx?.waitUntil ? Object.assign(Object.create(env), { waitUntil: (promise) => ctx.waitUntil(promise) }) : env;
     recheckAfterDeploy(scoped);
+    readPicturesAfterDeploy(scoped);
     return handleRequest(request, scoped).catch((error) => {
       console.error("AniiLogs request failed", error);
       return json({ error: "Service temporarily unavailable" }, 503);

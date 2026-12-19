@@ -1,0 +1,3 @@
+[build]
+target = "wasm32-unknown-unknown"
+target-dir = "../node_modules/.cache/reader"   # out of the repository checks' way
