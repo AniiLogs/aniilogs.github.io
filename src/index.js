@@ -4077,6 +4077,7 @@ export function settledRun(input) {
       && cardKeys[o].length === cardKeys[c].length && cardKeys[c].every((key) => cardKeys[o].includes(key)) && other.raw.every((slot) => slot?.name));
     if (sure < 0 || !whole(cardKeys[c])) return;
     const names = cardKeys[c].map((key) => work[sure].raw[cardKeys[sure].indexOf(key)]);
+    if (names.every((slot, i) => skelOf(slot.name) === skelOf(one.raw[i]?.name))) return;     // the Party read is what differs
     const ownSkel = skelOf(one.copy.ownName);
     const mine = ownSkel ? names.flatMap((slot, i) => (skelOf(slot.name) === ownSkel ? [i] : [])) : [];
     if (one.self >= 0 && mine.length !== 1) return;

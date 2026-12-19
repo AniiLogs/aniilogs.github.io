@@ -4151,6 +4151,25 @@ function threeCopies() {
   ];
 }
 
+test("settledRun: a copy with its names on the wrong cards takes them from the copy the pictures agree with; a wrong Party read moves nothing", () => {
+  const party = [["Panda", "Alder"], ["Abel", "Birch"], ["Mina", "Cedar"], ["Arno", "Cedar"]].map(([name, aniimo], slot) => ({ slot, name, aniimo }));
+  const mains = { cards: ["Cedar", "Alder", "Birch", "Cedar"].map((name, card) => ({ card, name })) };
+  const cards = (names, self) => names.map((name, i) => seat(name, { ...copyCard(i), ...(name === self ? { self: true } : {}) }));
+  const right = ["Mina", "Panda", "Abel", "Arno"];
+  const copies = [copyOf("aa", "900000000001", "Abel", cards(["Panda", "Abel", "Mina", "Arno"], "Abel"), { lineup: party, mains }),
+    copyOf("bb", "900000000002", "Mina", cards(right, "Mina"), { lineup: party, mains })];
+  const out = settledRun(copies);
+  for (const id of ["aa", "bb"]) {
+    assert.deepEqual(out.get(id).map((slot) => [slot.name, slot.uid ?? null]), [["Mina", "900000000002"], ["Panda", null], ["Abel", "900000000001"], ["Arno", null]], id);
+  }
+  assert.deepEqual(out.get("aa").map((slot) => slot.self === true), [false, false, true, false]);
+  assert.deepEqual(asObject(settledRun(feedBack(copies, out))), asObject(out));          // what the app read is kept: again gives the same
+  // only the Party read has two seats swapped: the names stay
+  const swapped = party.map((entry) => ({ ...entry, name: { Mina: "Panda", Panda: "Mina" }[entry.name] || entry.name }));
+  const named = [copyOf("aa", "900000000001", "Abel", cards(right, "Abel"), { lineup: swapped, mains }), copies[1]];
+  assert.deepEqual(settledRun(named).get("aa").map((slot) => slot.name), right);
+});
+
 test("settledRun: every order of three copies gives the same answer, and its answer fed back in gives it again", () => {
   const copies = threeCopies();
   const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
