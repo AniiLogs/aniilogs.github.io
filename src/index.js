@@ -5370,8 +5370,8 @@ async function submitLeaderboardRecord(request, env) {
     if (env.waitUntil) env.waitUntil(checking);
     else await checking;
   }
-  // this run's pictures first (the newest), then a few still waiting
-  if (env.waitUntil && pictureModule(env)) env.waitUntil(readWaitingPictures(env, 4).catch((error) => console.error("Reading a run's pictures failed", error)));
+  // this run's pictures (the newest one waiting)
+  if (env.waitUntil && pictureModule(env)) env.waitUntil(readWaitingPictures(env, 1).catch((error) => console.error("Reading a run's pictures failed", error)));
   const pruning = pruneProofs(env, 4).catch((error) => console.error("Picture retention failed", error))
     .then(() => dropClips(env, "created_at < ? ORDER BY created_at LIMIT 12", now - CLIP.keepS)).catch((error) => console.error("Clip retention failed", error));
   if (env.waitUntil) env.waitUntil(pruning);
@@ -6161,13 +6161,16 @@ async function readWaitingPictures(env, max) {
   for (const { id } of results || []) if (await readRunPictures(env, id)) read += 1;
   return read;
 }
-// The first request of each new worker instance reads a few too, so the stored runs catch up after a deploy with a new
-// version without anyone sending one.
-let waitingPicturesRead = false;
+// Stored runs catch up by themselves after a deploy with a new version. Reading a picture keeps its worker instance busy for a
+// good part of a second, and every page it is serving waits (19 Dec: 8 runs at an instance's first request made profiles take 2 to
+// 5 s): so one run at a time, some seconds after the request that set it off, and at most one a minute an instance.
+const CATCH_UP = Object.freeze({ afterMs: 6000, everyMs: 60000 });
+let caughtUpAt = 0;
 function readPicturesAfterDeploy(env) {
-  if (waitingPicturesRead || !env.waitUntil || !env.DB || !pictureModule(env)) return;
-  waitingPicturesRead = true;
-  env.waitUntil(readWaitingPictures(env, 8).catch((error) => console.error("Reading the stored runs' pictures failed", error)));
+  if (Date.now() - caughtUpAt < CATCH_UP.everyMs || !env.waitUntil || !env.DB || !pictureModule(env)) return;
+  caughtUpAt = Date.now();
+  env.waitUntil(new Promise((resolve) => { setTimeout(resolve, CATCH_UP.afterMs); }).then(() => readWaitingPictures(env, 1))
+    .catch((error) => console.error("Reading the stored runs' pictures failed", error)));
 }
 // POST /api/admin/pictures/read {max} (administrators and the owner): reads up to max (default 10, at most 20) waiting runs
 // now. -> { read }

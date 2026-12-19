@@ -12,8 +12,8 @@ what the picture shows, so one fix here puts every run right, old and new, whate
 
 - **The matching** is `reader/` (Rust), compiled to `src/picture-reader.wasm`. `src/picture-reader.js` runs it, and
   `readRunPictures` in `src/index.js` stores the answers.
-- **When:** after each run is sent, that run and a few still waiting; and a few on each new worker
-  instance, so stored runs catch up after a deploy. Staff can read more at once:
+- **When:** after each run is sent, that run; and one stored run a minute while the site is used, some seconds after a page,
+  so they catch up after a deploy without slowing pages (reading keeps its worker busy). Staff can read more at once:
   `POST /api/admin/pictures/read { "max": 10 }`.
 - **Again:** raise `PICTURE_READER_VERSION` when the matching changes, or something new is read; every stored run whose
   picture is still there is then read again.
