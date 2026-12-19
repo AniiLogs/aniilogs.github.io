@@ -2239,12 +2239,12 @@ test("Interlink from week 4000: a clear is 20 stars, and a two-boss middle fight
   // week 4000: 15 stars and under the clock is no longer a clear - it was quit before it could count (invalid: on no
   // board, only in the player's history); 20 is
   assert.equal((await send(SESSIONS.dev, run("c1", { cycle: "4000", boss: boss("80000110"), stars: 15, score: 15000, clearTimeS: 120, cleared: true }))).status, 201);
-  assert.equal((await send(SESSIONS.user, run("c2", { cycle: "4000", boss: boss("80000110"), stars: 20, score: 21000, clearTimeS: 150, cleared: true }))).status, 201);
+  assert.equal((await send(SESSIONS.user, run("c2", { cycle: "4000", boss: boss("80000110"), stars: 20, score: 25600, clearTimeS: 150, cleared: true }))).status, 201);
   const week = await (await call(env, "/api/leaderboard/interlink?cycle=4000")).json();
   assert.deepEqual(week.bosses[0].entries.map((e) => [e.stars, e.clearTimeS]), [[20, 150]]);
   // the center boss is a kill only at its full 40 stars: 26 stars under the clock was quit (invalid)
   assert.equal((await send(SESSIONS.dev, run("k1", { cycle: "4000", boss: boss("80000111"), stars: 26, score: 26000, clearTimeS: 95, cleared: true }))).status, 201);
-  assert.equal((await send(SESSIONS.user, run("k2", { cycle: "4000", boss: boss("80000111"), stars: 40, score: 44000, clearTimeS: 170, cleared: true }))).status, 201);
+  assert.equal((await send(SESSIONS.user, run("k2", { cycle: "4000", boss: boss("80000111"), stars: 40, score: 54000, clearTimeS: 170, cleared: true }))).status, 201);
   const center = (await (await call(env, "/api/leaderboard/interlink?cycle=4000")).json());
   assert.deepEqual(center.bosses[1].entries.map((e) => [e.stars, e.clearTimeS]), [[40, 170]]);
   assert.deepEqual(center.rules.clearStars, [20, 40, 20]);
@@ -2272,8 +2272,8 @@ test("Interlink from week 4000: a clear is 20 stars, and a two-boss middle fight
   assert.deepEqual(rules("cap2").flags, []);                                         // 25 stars under the game's own cap of 25
   assert.ok(rules("cap1").misread.some((flag) => flag.rule === "cleared needs full stars" && flag.expected === 25));
   // a cap that agrees with the rules, or none, or a silly one: judged by the rules, nothing about the cap
-  assert.equal((await send(SESSIONS.dev, run("cap3", { cycle: "4005", boss: boss("80000112"), stars: 20, score: 21000, clearTimeS: 90, cleared: true, extra: { starCap: 20 } }))).status, 201);
-  assert.equal((await send(SESSIONS.user, run("cap4", { cycle: "4005", boss: boss("80000112"), stars: 20, score: 21000, clearTimeS: 95, cleared: true, extra: { starCap: 5000 } }))).status, 201);
+  assert.equal((await send(SESSIONS.dev, run("cap3", { cycle: "4005", boss: boss("80000112"), stars: 20, score: 26000, clearTimeS: 90, cleared: true, extra: { starCap: 20 } }))).status, 201);
+  assert.equal((await send(SESSIONS.user, run("cap4", { cycle: "4005", boss: boss("80000112"), stars: 20, score: 26000, clearTimeS: 95, cleared: true, extra: { starCap: 5000 } }))).status, 201);
   assert.deepEqual([...checked("cap3"), ...checked("cap4")], []);
   const right = (await (await call(env, "/api/leaderboard/interlink?cycle=4005")).json()).bosses[2];
   assert.deepEqual(right.entries.map((e) => [e.stars, e.clearTimeS]), [[20, 90], [20, 95]]);
@@ -2449,19 +2449,19 @@ test("Interlink Per Boss boards: slots, star caps, ladders, paging, one boss, an
   const start = 1793239200;
   assert.equal((await call(env, "/api/leaderboard/interlink/cycles", { token: a, method: "POST", body: { cycles: [{ id: "4000", season: 1, start, end: start + 4 * 86400, bosses }] } })).status, 200);
   const glameep = { id: "80000112", name: "Alpha Glameep", level: 60 };
-  // dev: 34,000 and 40 stars cleared in 1:40; user: 36,000, 39 stars, timed out (more score, fewer stars)
-  await send(a, run("g1", { cycle: "4000", boss: glameep, score: 34000, stars: 40, clearTimeS: 100, cleared: true, teamDps: 50000, playedAt: start + 100 }));
-  await send(b, run("g2", { cycle: "4000", boss: glameep, score: 36000, stars: 39, clearTimeS: 180, cleared: false, teamDps: 61000, playedAt: start + 200 }));
+  // dev: 54,000 and 40 stars cleared in 1:40; user: 56,000, 39 stars, timed out (more score, fewer stars)
+  await send(a, run("g1", { cycle: "4000", boss: glameep, score: 54000, stars: 40, clearTimeS: 100, cleared: true, teamDps: 50000, playedAt: start + 100 }));
+  await send(b, run("g2", { cycle: "4000", boss: glameep, score: 56000, stars: 39, clearTimeS: 180, cleared: false, teamDps: 61000, playedAt: start + 200 }));
   // 20 stars on the center boss used to count as a clear; under 20 / 40 / 20 it doesn't
-  await send(a, run("g3", { cycle: "4000", boss: { id: "80000098", name: "Alpha Scorchhowl", level: 60 }, score: 15000, stars: 20, clearTimeS: 120, cleared: true, playedAt: start + 300 }));
+  await send(a, run("g3", { cycle: "4000", boss: { id: "80000098", name: "Alpha Scorchhowl", level: 60 }, score: 26000, stars: 20, clearTimeS: 120, cleared: true, playedAt: start + 300 }));
 
   const week = await (await call(env, "/api/leaderboard/interlink?cycle=4000&ladder=score&limit=10")).json();
   assert.deepEqual(week.bosses.map((x) => [x.slot, x.name, x.starCap]), [["Left", "Alpha Scorchhowl", 20], ["Center", "Alpha Glameep", 40], ["Right", "Alpha Minespine", 20]]);
   assert.deepEqual(week.rules.starCaps, [20, 40, 20]);
   assert.equal(week.rules.slotsConfirmed, true);
   assert.equal(week.ladder, "score");
-  // ranked by score: the timed-out 36,000 beats the cleared 34,000
-  assert.deepEqual(week.bosses[1].entries.map((e) => [e.rank, e.score, e.clearTimeS]), [[1, 36000, null], [2, 34000, 100]]);
+  // ranked by score: the timed-out 56,000 beats the cleared 54,000
+  assert.deepEqual(week.bosses[1].entries.map((e) => [e.rank, e.score, e.clearTimeS]), [[1, 56000, null], [2, 54000, 100]]);
   assert.equal(week.bosses[1].total, 2);
   // the left boss at its full 20 stars is a clear
   assert.equal(week.bosses[0].entries[0].clearTimeS, 120);
@@ -2482,11 +2482,11 @@ test("Interlink Per Boss boards: slots, star caps, ladders, paging, one boss, an
   // one boss, paged
   const page = await (await call(env, "/api/leaderboard/interlink?cycle=4000&boss=80000112&ladder=score&limit=1&offset=1")).json();
   assert.deepEqual(page.bosses.map((x) => x.id), ["80000112"]);
-  assert.deepEqual(page.bosses[0].entries.map((e) => [e.rank, e.score]), [[2, 34000]]);
+  assert.deepEqual(page.bosses[0].entries.map((e) => [e.rank, e.score]), [[2, 54000]]);
   assert.equal(page.bosses[0].total, 2);
   // an unknown ladder falls back to the old order (most stars first)
   const old = await (await call(env, "/api/leaderboard/interlink?cycle=4000&ladder=nope")).json();
-  assert.deepEqual(old.bosses[1].entries.map((e) => e.score), [34000, 36000]);
+  assert.deepEqual(old.bosses[1].entries.map((e) => e.score), [54000, 56000]);
 });
 
 test("Interlink Season Ladder: splits, combined score, total stars, best week", async () => {
@@ -3272,6 +3272,31 @@ test("aLogs B2's Party screen as sent: the lead with level and CP, teammates by 
   assert.deepEqual(listed.buffs, [{ name: "Joint Defense", level: 3 }, { name: "Coordinated Offensive", level: 2 }, { name: "Spark Offering or Ember Offering" }]);
 });
 
+test("the fastest clear board lists kills only: an early exit stays on the other boards and in its players' fights", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const a = await namedToken(env, SESSIONS.dev);
+  const b = await namedToken(env, SESSIONS.user);
+  const bosses = [{ id: "80000098", name: "Left" }, { id: "80000112", name: "Center" }, { id: "80000096", name: "Right" }];
+  const start = 1793239200;
+  await call(env, "/api/leaderboard/interlink/cycles", { token: a, method: "POST", body: { cycles: [{ id: "4000", season: 1, start, end: start + 4 * 86400, bosses }] } });
+  const center = { cycle: "4000", boss: { id: "80000112", name: "Center", level: 60 }, stars: 40, cleared: true };
+  await sendRun(env, a, run("left-early", { ...center, score: 40986, clearTimeS: 105, extra: { endedByLeader: true } }));
+  await sendRun(env, a, run("kill", { ...center, score: 62732, clearTimeS: 137 }));
+  // the app missed the game's notice, but no kill scores under 50,000 on the center boss (25,000 on a side)
+  await sendRun(env, b, run("missed-notice", { ...center, score: 41188, clearTimeS: 101 }));
+  const board = async (ladder) => (await (await call(env, `/api/leaderboard/interlink?cycle=4000&ladder=${ladder}`)).json()).bosses[1].entries.map((e) => [e.player, e.score, e.outcome, e.runTimeS]);
+  assert.deepEqual(await board("clear"), [["DevOne", 62732, "cleared", 137]]);                        // DevOne's kill, not their faster early exit
+  assert.deepEqual(await board("score"), [["DevOne", 62732, "cleared", 137], ["UserOne", 41188, "ended-early", 101]]);
+  const sorted = (await (await call(env, "/api/leaderboard/entries?kind=interlink_run&sort=clear_time_s&cycle=4000&best=0")).json()).entries;
+  assert.deepEqual(sorted.map((e) => e.score), [62732]);
+  const fights = (await historyOf(env, "/api/profile/history", SESSIONS.dev)).runs;
+  assert.deepEqual(fights.map((r) => [r.score, r.outcome, r.clearTimeS]).sort(), [[40986, "ended-early", 105], [62732, "cleared", 137]]);
+  // one stored as a kill before this rule reads as what it was
+  sqlite.prepare("UPDATE leaderboard_submissions SET outcome = 'cleared' WHERE score = 41188").run();
+  assert.deepEqual(await board("clear"), [["DevOne", 62732, "cleared", 137]]);
+  assert.deepEqual((await board("score"))[1], ["UserOne", 41188, "ended-early", 101]);
+});
+
 test("a boss board row says how its run ended, with the battle clock: Timed Out, Early Exit, Boss Killed", async () => {
   const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
   const token = await namedToken(env, SESSIONS.dev);
@@ -3283,7 +3308,7 @@ test("a boss board row says how its run ended, with the battle clock: Timed Out,
   await sendRun(env, token, run("timeout", { ...infergon, stars: 12, score: 12500, clearTimeS: 180, cleared: false }));
   assert.deepEqual(await row(), ["time-up", 180, null]);                  // no kill time, but the clock ran 3:00
   await sendRun(env, token, run("leader-ended", { ...infergon, stars: 15, score: 16000, clearTimeS: 120, cleared: true, extra: { endedByLeader: true } }));
-  assert.deepEqual(await row(), ["ended-early", 120, 120]);
+  assert.deepEqual(await row(), ["ended-early", 120, null]);
   await sendRun(env, token, run("kill", { ...infergon, stars: 15, score: 18000, clearTimeS: 140, cleared: true }));
   assert.deepEqual(await row(), ["cleared", 140, 140]);
 });

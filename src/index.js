@@ -7373,12 +7373,21 @@ function runStarRule(cycleId, slot, sentCap) {
   return { cap: sentCap, clear: everyStar ? sentCap : ruleClear, ruleCap };
 }
 
+// Whether a run's score is a kill's: from week 4000 a kill always gives 25,000 or more (the middle fight 50,000), and no
+// run the leader ended has come near it (20,000 to 21,000, the middle 40,000 to 45,000; every run up to 19 Dec 2026). Null
+// when it can't be told.
+const INTERLINK_KILL_SCORE = 25000;
+function killedByScore(cycleId, slot, score) {
+  if (!(Number(cycleId) >= 4000) || !(slot >= 0) || score == null) return null;
+  return Number(score) >= INTERLINK_KILL_SCORE * (slot === 1 ? 2 : 1);
+}
 // How an Interlink run ended. The game lets the leader end a run early only once the team has every star; otherwise
 // it's a kill (more score) or the clock running out. So:
 // - "cleared": every star for its slot that week (or the cap aLogs read), under the clock - a kill (every star at
 //   the clock's end is "time-up": a team at full stars keeps hitting for score until time runs out);
 // - "ended-early": every star, and the leader ended it (aLogs read the game's "The team leader has ended the
-//   challenge." notice: extra.endedByLeader) - valid, it counts like a clear;
+//   challenge." notice: extra.endedByLeader; or the score is below any kill's: killedByScore) - valid, but the boss wasn't
+//   killed, so it's on no fastest clear board (the owner, 19 Dec);
 // - "time-up": the clock ran out without every star (the run's own clock: runTimeLimit);
 // - "invalid": under the clock without every star - someone quit before the run could count. It stays in the
 //   player's own history and off every board.
@@ -7390,7 +7399,8 @@ function interlinkOutcome(row, weeks) {
   const { clear } = runStarRule(row.cycle, slot, sentStarCap(row.extra_json));
   const underClock = Number(row.clear_time_s) < runTimeLimit(row.extra_json, row.clear_time_s, row.cycle);
   if ((Number(row.stars) || 0) >= clear) {
-    return (parseJsonColumn(row.extra_json) || {}).endedByLeader === true ? "ended-early" : underClock ? "cleared" : "time-up";
+    const left = (parseJsonColumn(row.extra_json) || {}).endedByLeader === true || (underClock && killedByScore(row.cycle, slot, row.score) === false);
+    return left ? "ended-early" : underClock ? "cleared" : "time-up";
   }
   return underClock ? "invalid" : "time-up";
 }
@@ -7416,7 +7426,7 @@ function MENU_COUNTS(alias, who = "discord_id") {
 }
 async function storeRunOutcome(env, submissionId) {
   const row = await env.DB.prepare(
-    "SELECT kind, cycle, boss_id, stars, cleared, clear_time_s, extra_json FROM leaderboard_submissions WHERE submission_id = ?",
+    "SELECT kind, cycle, boss_id, stars, score, cleared, clear_time_s, extra_json FROM leaderboard_submissions WHERE submission_id = ?",
   ).bind(submissionId).first();
   if (!row || row.kind !== "interlink_run") return;
   await env.DB.prepare("UPDATE leaderboard_submissions SET outcome = ? WHERE submission_id = ?")
@@ -7438,7 +7448,7 @@ async function fillRunOutcomes(env, max = 500) {
     WHERE kind = 'sim_run' AND cycle IS NULL AND trial IN (${onlyIn.map(() => "?").join(", ")})`)
     .bind(...onlyIn.flat(), ...onlyIn.map(([element]) => element)).run();
   const { results } = await env.DB.prepare(
-    `SELECT submission_id, kind, cycle, boss_id, stars, cleared, clear_time_s, extra_json FROM leaderboard_submissions
+    `SELECT submission_id, kind, cycle, boss_id, stars, score, cleared, clear_time_s, extra_json FROM leaderboard_submissions
      WHERE kind = 'interlink_run' AND outcome IS NULL AND clear_time_s IS NOT NULL LIMIT ?`,
   ).bind(max + 1).all();
   const rows = (results || []).slice(0, max);
@@ -7943,8 +7953,11 @@ async function uploadInterlinkCycles(request, env) {
 function clearedSql(kind, list = []) {
   if (kind !== "interlink_run") return "COALESCE(s.cleared, 1) = 1";
   const bySlot = [];
+  const middles = [];                                        // where a kill's score is double (killedByScore)
   for (const cycle of list) {
     const clear = interlinkStarRule(cycle.id).clear;
+    const middle = String(cycle.bosses[1]?.id);
+    if (Number(cycle.id) >= 4000 && /^\d+$/u.test(String(cycle.id)) && /^\d+$/u.test(middle)) middles.push(`(s.cycle = '${cycle.id}' AND s.boss_id = '${middle}')`);
     cycle.bosses.forEach((boss, slot) => {
       if (clear[slot] !== Math.min(...clear) && /^\d+$/u.test(String(cycle.id)) && /^\d+$/u.test(String(boss.id))) {
         bySlot.push(`WHEN s.cycle = '${cycle.id}' AND s.boss_id = '${boss.id}' THEN ${clear[slot]}`);
@@ -7961,7 +7974,8 @@ function clearedSql(kind, list = []) {
   }).filter(Boolean);
   const byWeek = [...INTERLINK_RULES.starCaps].reverse()
     .map((rule) => `WHEN CAST(s.cycle AS INTEGER) >= ${rule.fromCycle} THEN ${Math.min(...rule.clear)}`);
-  return `(COALESCE(s.cleared, 1) = 1 AND COALESCE(s.stars, 0) >= CASE ${[...bySent, ...bySlot, ...byWeek].join(" ")} ELSE ${Math.min(...INTERLINK_RULES.starCaps[0].clear)} END)`;
+  return `(COALESCE(s.cleared, 1) = 1 AND COALESCE(s.outcome, '') <> 'ended-early' AND COALESCE(s.stars, 0) >= CASE ${[...bySent, ...bySlot, ...byWeek].join(" ")} ELSE ${Math.min(...INTERLINK_RULES.starCaps[0].clear)} END
+    AND (s.score IS NULL OR CAST(s.cycle AS INTEGER) < 4000 OR s.score >= ${middles.length ? `CASE WHEN ${middles.join(" OR ")} THEN ${2 * INTERLINK_KILL_SCORE} ELSE ${INTERLINK_KILL_SCORE} END` : INTERLINK_KILL_SCORE}))`;
 }
 
 // Each player's one best run per (week, boss) - most stars, then highest score, then the first to get there - and
@@ -8036,7 +8050,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
     const week = interlinkCycle(list, run.cycle);
     const slot = week ? week.bosses.findIndex((boss) => boss.id === String(run.bossId)) : -1;
     const rule = runStarRule(run.cycle, slot, Number.isInteger(run.sentCap) && run.sentCap >= 10 && run.sentCap <= 100 ? run.sentCap : null).clear;
-    const cleared = run.cleared === 1 && (!rule || (Number(run.stars) || 0) >= rule);
+    const cleared = run.cleared === 1 && (!rule || (Number(run.stars) || 0) >= rule) && run.outcome !== "ended-early" && killedByScore(run.cycle, slot, run.score) !== false;
     if (run.kind === "interlink_run") {
       const mine = `${run.who}|${run.runGroup}`;
       copiesOf.set(mine, [...(copiesOf.get(mine) || []), boardRun(run, cleared)]);
@@ -8120,6 +8134,9 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
     const slot = cycle ? cycle.bosses.findIndex((boss) => boss.id === String(row.bossId)) : -1;
     const clear = slot >= 0 ? runStarRule(row.cycle, slot, Number.isInteger(row.sentCap) && row.sentCap >= 10 && row.sentCap <= 100 ? row.sentCap : null).clear : null;
     if (clear && (Number(row.stars) || 0) < clear) row.clearTimeS = null;
+    // the leader ended it: no clear (a run stored as a kill under any kill's score too)
+    if (row.kind === "interlink_run" && row.outcome === "cleared" && killedByScore(row.cycle, slot, row.score) === false) row.outcome = "ended-early";
+    if (row.outcome === "ended-early") row.clearTimeS = null;
     // stored before full stars at the clock's end counted as time-up (2 Nov): read as it is now
     if (row.outcome === "cleared" && row.runTimeS != null && row.runTimeS >= timeLimitOf(row.sentLimit, row.runTimeS, row.cycle)) row.outcome = "time-up";
     delete row.sentCap; delete row.sentLimit;
