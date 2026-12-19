@@ -7,7 +7,7 @@ import test from "node:test";
 import { crc32, deflateSync } from "node:zlib";
 
 import worker, { lineupWithMains } from "../src/index.js";
-import { gizmoArts, gizmoList, gizmosWithRow, headNames, mergedGizmos, packArts, pictureReader, PICTURE_READER_VERSION, unpackArts } from "../src/picture-reader.js";
+import { gizmoArts, gizmoList, gizmosWithRow, headNames, mergedGizmos, packArts, pictureReader, MAINS_READER_VERSION, PICTURE_READER_VERSION, unpackArts } from "../src/picture-reader.js";
 
 const MODULE = new WebAssembly.Module(readFileSync(resolve(import.meta.dirname, "..", "src", "picture-reader.wasm")));
 
@@ -225,7 +225,7 @@ test("stored runs are read by the site: mains and a Sim run's style, once a vers
   const readNow = async () => (await (await worker.fetch(new Request("https://api.example/api/admin/pictures/read", { method: "POST", body: "{}",
     headers: { authorization: `Bearer ${session}`, origin: "https://aniilogs.app", "content-type": "application/json" } }), env)).json()).read;
   assert.equal(await readNow(), 4);
-  assert.deepEqual([extraOf("inter").mains.v, extraOf("inter").mains.cards], [PICTURE_READER_VERSION, [{ card: 0, name: "Cedar" }, { card: 1, name: "Birch" }]]);
+  assert.deepEqual([extraOf("inter").mains.v, extraOf("inter").mains.cards], [MAINS_READER_VERSION, [{ card: 0, name: "Cedar" }, { card: 1, name: "Birch" }]]);
   assert.deepEqual(extraOf("gone").mains.cards, [{ card: 0, name: "Elm" }]);                     // its picture is gone: kept
   assert.deepEqual(extraOf("sim").setup, { style: "Valor", core: "Energizing Bracer", transform: "Scorchhowl" });
   assert.deepEqual(extraOf("none").setup, {});                                                  // no alpha: no style

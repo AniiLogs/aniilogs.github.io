@@ -6,6 +6,8 @@
 // What reads with which version of the reader: a run read by an older one is read again. Raise it when the matching, or
 // what is read, changes.
 export const PICTURE_READER_VERSION = 3;
+// The same for the mains on an Interlink run's Battle Data picture.
+export const MAINS_READER_VERSION = 4;
 
 // One reader: the WebAssembly module with the game's art in it. arts: [{ kind: "head" | "alpha", name, bytes }]; names
 // repeat (an Aniimo has a head for each form). With the gizmos' file (gizmoArts) among them, kind "gizmos": its names are
