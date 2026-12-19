@@ -5697,6 +5697,42 @@ test("a held Holo-Battle Sim run gets a Discord thread; votes settle it and the 
   }
 });
 
+test("looser limits: the first request after the deploy puts the held runs they let through on the boards and deletes their threads", async () => {
+  const discord = await fakeDiscord();
+  try {
+    const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev, SIM_CHECK_LIMITS: JSON.stringify(TEST_SIM_LIMITS), ...discord.env });
+    const token = await namedToken(env, SESSIONS.user);
+    const tester = await namedToken(env, SESSIONS.dev2);
+    const stored = (id) => ({ ...sqlite.prepare("SELECT status, verify_state AS state, json_extract(verify_json, '$.levels.verdict') AS levels, json_extract(extra_json, '$.autoHidden') AS why FROM leaderboard_submissions WHERE client_run_id = ?").get(id) });
+    const visit = async (limits) => {
+      const later = [];
+      env.SIM_CHECK_LIMITS = limits && JSON.stringify(limits);
+      await worker.fetch(new Request("https://api.aniilogs.example/api/nothing-here"), env, { waitUntil: (promise) => later.push(promise) });
+      await Promise.all(later);
+    };
+    const ids = {};
+    for (const [id, time] of [["passes", 45], ["still", 30], ["refused", 46], ["hidden", 47]]) ids[id] = (await (await sendRun(env, token, simOf(id, time))).json()).submissionId;
+    await sendRun(env, tester, simOf("spoof", 45));
+    assert.equal((await call(env, `/api/admin/run-checks/${ids.refused}`, { session: SESSIONS.dev, method: "POST", body: { decision: "rejected" } })).status, 200);
+    sqlite.prepare("UPDATE leaderboard_submissions SET moderation_json = '{\"reason\":\"cheated\"}' WHERE submission_id = ?").run(ids.hidden);
+    sqlite.prepare("INSERT INTO held_accounts (discord_id, added_at) VALUES (?, 1)").run(IDS.dev2);
+    const before = Object.fromEntries(["still", "refused", "hidden", "spoof"].map((id) => [id, stored(id)]));
+    const { levels } = stored("passes");
+    assert.ok(levels);
+    // no limits: nothing is freed
+    await visit(undefined);
+    assert.equal(stored("passes").status, "hidden");
+    await visit({ ...TEST_SIM_LIMITS, minTimeS: { ...TEST_SIM_LIMITS.minTimeS, Trial: 44 } });
+    assert.deepEqual(stored("passes"), { status: "visible", state: null, levels, why: null });
+    // one still under the limit waits on with its thread; a refused run, one staff hid and a held account's stay off
+    for (const [id, was] of Object.entries(before)) assert.deepEqual(stored(id), was, id);
+    assert.deepEqual(sqlite.prepare("SELECT submission_id AS id FROM review_threads").all().map((row) => row.id), [ids.still]);
+    assert.equal(discord.threads.size, 1);
+  } finally {
+    discord.restore();
+  }
+});
+
 test("review threads: never for held accounts; staff settling a run closes its thread; Discord down is tried again later", async () => {
   const discord = await fakeDiscord();
   try {

@@ -44,7 +44,7 @@ import { createMapLinks, MAP_LINK_API_PATH, MAP_LINK_PATH } from "./map-links.js
 import { createOutings, OUTINGS_PICTURE_PATH } from "./outings.js";
 import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fightLogChecks, interlinkCheckLimits, interlinkDpsChecks, interlinkVerdict, limitPreview, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
 import { fightStats, parseFightCsv } from "./fight-log.js";
-import { reviewInteraction, syncReviews } from "./review-post.js";
+import { WAITING, reviewInteraction, syncReviews } from "./review-post.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
 import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
@@ -5616,6 +5616,32 @@ async function decideByVotes(env, submissionId, decision, votes) {
   await env.DB.prepare(decision === "confirmed" ? FREED_BY_CHECK : HELD_BY_CHECK).bind(submissionId).run();
   return true;
 }
+// The limits can change while runs wait for a decision: each held run is judged again by today's limits, and one they no
+// longer flag goes on the boards (its Discord thread goes with syncReviews). Never a run staff or the votes decided, one
+// staff hid, or a held account's; nothing without limits.
+async function recheckHeldSimRuns(env) {
+  if (!simCheckLimits(env)) return;
+  const { results } = await env.DB.prepare(`SELECT s.submission_id AS id, s.verify_json AS verifyJson FROM leaderboard_submissions s
+    WHERE ${WAITING} AND json_extract(s.extra_json, '$.autoHidden') = 'check' ORDER BY s.created_at DESC LIMIT 50`).all();
+  for (const run of results || []) {
+    await checkSimRun(env, run.id);
+    // checkSimRun writes the check anew: what else is kept in it stays
+    const { levels, reviewOnly } = parseJsonColumn(run.verifyJson) || {};
+    const kept = JSON.stringify({ ...(levels ? { levels } : {}), ...(reviewOnly ? { reviewOnly } : {}) });
+    if (kept === "{}") continue;
+    await env.DB.prepare("UPDATE leaderboard_submissions SET verify_json = json_patch(COALESCE(CASE WHEN json_valid(verify_json) THEN verify_json END, '{}'), json(?)) WHERE submission_id = ?")
+      .bind(kept, run.id).run();
+  }
+}
+// New limits arrive with a deploy, and a deploy starts new instances: the first request each one answers looks at the
+// held runs again and brings the Discord threads in line, after its answer is sent.
+let heldRunsCheckedWith = null;
+function recheckAfterDeploy(env) {
+  const limits = env.SIM_CHECK_LIMITS || "";
+  if (!limits || !env.waitUntil || heldRunsCheckedWith === limits) return;
+  heldRunsCheckedWith = limits;
+  env.waitUntil(recheckHeldSimRuns(env).then(() => syncReviews(env, RUN_PLAYER_NAME)).catch((error) => console.error("Checking the held runs again failed", error)));
+}
 async function checkSimRun(env, submissionId) {
   const row = await env.DB.prepare(
     `SELECT kind, status, cleared, clear_time_s AS clearTimeS, difficulty, extra_json AS extraJson, verify_state AS verifyState,
@@ -10718,6 +10744,7 @@ async function handleRequest(request, env) {
 export default {
   fetch(request, env, ctx) {
     const scoped = ctx?.waitUntil ? Object.assign(Object.create(env), { waitUntil: (promise) => ctx.waitUntil(promise) }) : env;
+    recheckAfterDeploy(scoped);
     return handleRequest(request, scoped).catch((error) => {
       console.error("AniiLogs request failed", error);
       return json({ error: "Service temporarily unavailable" }, 503);
