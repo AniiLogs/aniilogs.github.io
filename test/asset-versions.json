@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.37-multi-search",
-    "sha256": "1fccec638f560d34908887b7750dc4eb734c99f0516135bc5fcc2a538bf1cc49"
+    "tag": "0.7.38-sim-assault",
+    "sha256": "c0a911d8c39befe93f2d562703dc2dfae4a256762b707a66bf144da5a4081ce4"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.6-s2-names",
@@ -148,12 +148,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.39-sidebar",
-    "sha256": "c7ab2ea3f043bf4f2424c5a842e91bc16cbbbfd2572c5303fbd6c5562d168ddd"
+    "tag": "0.3.77-sim-alpha",
+    "sha256": "2cd187a5b6e19a1a9b60aafb963c9b8d53d21538fb0ac32378716794d75e6552"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.76-card-uids",
-    "sha256": "9ce8745961cab89ef741a3cba9576796bf5388c2dccefc4c15578e0f843cfc30"
+    "tag": "0.3.77-sim-alpha",
+    "sha256": "8e17a738773869c01f3de4394ca1e5463166fbb3e4639cf29e8ed11fc6f1e04d"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
