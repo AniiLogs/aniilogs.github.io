@@ -3911,7 +3911,7 @@ async function runCopies(env, submissionId) {
       // for the "I was in this run" notes (presenceNotesFor): the fight's instance, week and boss
       instanceId: typeof extra.instanceId === "string" && extra.instanceId ? extra.instanceId : null, cycle: row.cycle ?? null, bossId: row.bossId ?? null,
       copy: { id: row.id, discordId: row.discordId || null, gameUid: row.gameUid || null, ownName: (row.gameUid && named.get(String(row.gameUid))) || null, version: row.version,
-        at: row.at, players: parseJsonColumn(row.playersJson) || [], lineup: Array.isArray(extra.lineup) ? extra.lineup : null },
+        at: row.at, players: parseJsonColumn(row.playersJson) || [], lineup: Array.isArray(extra.lineup) ? extra.lineup : null, mains: extra.mains || null },
     };
   });
 }
@@ -4006,12 +4006,15 @@ function stableJson(value) {
 // One run from all its copies: who sat in which slot of each copy and what they're called. No database, no clock: the
 // answer depends only on the set of copies (sorted by id here), and its own answer fed back in gives the same answer.
 // copies: [{ id, gameUid, ownName (the sender's linked character's name), version (client_version), at (created_at),
-// players (players_json as stored, marks included), lineup (extra.lineup) }]. Returns a Map id -> players (new lists).
+// players (players_json as stored, marks included), lineup (extra.lineup), mains (extra.mains, the site's reading) }]. Returns a Map id -> players (new lists).
 //
 // The server keeps what the app read: a slot it renames (or turns from AI into a player) keeps the app's value in
 // slot.read, so every pass votes on the apps' reads, never on its own earlier answers. Slots stored before that have no
 // read: their values are the reads.
 //
+// 00. A copy whose names sit on the wrong cards: two or more of its cards show another main than the Party screen has for the
+//    name on them, while another copy of the same cards has every name where the pictures say. It takes that copy's names
+//    (and its sender's mark goes with their name). With no such copy nothing moves: a wrong Party read looks the same.
 // 0. An app that marked a team-mate's card as its sender's: the mark moves to the card the other copies name them on.
 //    One that marked no card at all: the sender's is the one real player's card with their character's exact name.
 // 1. Card seats: slots of different copies with the same Battle Data card are one player (a card two slots of one copy
@@ -4056,9 +4059,39 @@ export function settledRun(input) {
     const name = copy.ownName || (self >= 0 ? raw[self].name : null) || null;
     return { copy, players, raw, self, names, name };
   });
+  const cardKeys = work.map(({ players }) => players.map((slot) => (hasBattleData(slot) ? BATTLE_DATA_FIELDS.map((field) => slot[field]).join("|") : null)));
+  // 00. names on the wrong cards, put right by a copy that agrees with the pictures. sent: what the app read, kept for slot.read
+  const sent = work.map(({ raw }) => raw.map((slot) => (slot ? { ...slot } : slot)));
+  const againstPictures = work.map(({ copy, raw }) => {
+    const told = { right: 0, wrong: 0 };
+    for (const { card, name } of Array.isArray(copy.mains?.cards) ? copy.mains.cards : []) {
+      const seats = (Array.isArray(copy.lineup) ? copy.lineup : []).filter((entry) => entry?.aniimo && raw[card]?.name && skelOf(entry.name) === skelOf(raw[card].name));
+      if (seats.length === 1) told[String(seats[0].aniimo).toLowerCase() === String(name).toLowerCase() ? "right" : "wrong"] += 1;
+    }
+    return told;
+  });
+  work.forEach((one, c) => {
+    if (againstPictures[c].wrong < 2) return;
+    const whole = (keys) => keys.length >= 2 && keys.every(Boolean) && new Set(keys).size === keys.length;
+    const sure = work.findIndex((other, o) => o !== c && againstPictures[o].wrong === 0 && againstPictures[o].right >= 2 && whole(cardKeys[o])
+      && cardKeys[o].length === cardKeys[c].length && cardKeys[c].every((key) => cardKeys[o].includes(key)) && other.raw.every((slot) => slot?.name));
+    if (sure < 0 || !whole(cardKeys[c])) return;
+    const names = cardKeys[c].map((key) => work[sure].raw[cardKeys[sure].indexOf(key)]);
+    const ownSkel = skelOf(one.copy.ownName);
+    const mine = ownSkel ? names.flatMap((slot, i) => (skelOf(slot.name) === ownSkel ? [i] : [])) : [];
+    if (one.self >= 0 && mine.length !== 1) return;
+    names.forEach((slot, i) => {
+      const self = one.self >= 0 ? (i === mine[0] ? true : null) : one.raw[i].self;
+      Object.assign(one.raw[i], { name: slot.name, ai: slot.ai, self });
+      Object.assign(one.players[i], { name: slot.name, skel: nameSkeleton(slot.name), ai: slot.ai, self });
+      delete one.players[i].uid;
+      delete one.players[i].confirmed;
+    });
+    if (one.self >= 0) one.self = mine[0];
+    one.names = new Set([ownSkel, one.self >= 0 ? skelOf(one.raw[one.self].name) : null].filter(Boolean));
+  });
   // 0. an app that marked a team-mate's card as its sender's own: the card it marked carries another name, and the other
   // copies read the sender's character name on one other card of this copy (never on the marked one)
-  const cardKeys = work.map(({ players }) => players.map((slot) => (hasBattleData(slot) ? BATTLE_DATA_FIELDS.map((field) => slot[field]).join("|") : null)));
   const ownSeats = work.map(({ copy, raw, self }, o) => {
     const ownSkel = skelOf(copy.ownName);
     if (self < 0 || !ownSkel || raw[self].self !== true || skelOf(raw[self].name) === ownSkel) return -1;
@@ -4339,9 +4372,10 @@ export function settledRun(input) {
     result.set(copies[c].id, players.map((slot, i) => {
       if (!slot || typeof slot !== "object") return slot;
       const read = {};
-      if ((slot.name ?? null) !== raw[i].name) read.name = raw[i].name;
-      if ((slot.ai ?? null) !== raw[i].ai) read.ai = raw[i].ai;
-      if ((slot.self ?? null) !== raw[i].self) read.self = raw[i].self;
+      const was = sent[c][i];
+      if ((slot.name ?? null) !== was.name) read.name = was.name;
+      if ((slot.ai ?? null) !== was.ai) read.ai = was.ai;
+      if ((slot.self ?? null) !== was.self) read.self = was.self;
       const marked = unsettled.has(at(c, i)) && !slot.uid;      // a slot with a UID is that player, whatever its name
       return { ...slot, ...(Object.keys(read).length ? { read } : {}), ...(marked ? { unsettled: true } : {}) };
     }));
@@ -6048,6 +6082,7 @@ async function readRunPictures(env, submissionId) {
     const found = bytes ? reader.mains(bytes, players.length) : null;
     const cards = found ? found.flatMap((read, card) => (read.name ? [{ card, name: read.name }] : [])) : extra.mains?.cards || [];
     await write("json_set(extra_json, '$.mains', json(?))", JSON.stringify({ v: PICTURE_READER_VERSION, at, cards }));
+    if (extra.sharedRun) await corroborateRun(env, submissionId);       // the pictures can tell which copy has its names right
     return true;
   }
   const found = bytes ? reader.alpha(bytes) : null;
