@@ -5636,6 +5636,12 @@ async function fakeDiscord(more = {}) {
       threads.set(id, { ...JSON.parse(init.body.get("payload_json")), files: [...init.body.entries()].filter(([name]) => name.startsWith("files[")).map(([, file]) => file.name) });
       return Response.json({ id }, { status: 201 });
     }
+    if (init.method === "PATCH") {
+      const [, thread, message] = /^\/api\/v10\/channels\/(\d+)\/messages\/(\d+)$/u.exec(pathname);
+      assert.equal(thread, message);
+      threads.get(thread).message.components = JSON.parse(init.body).components;
+      return Response.json({});
+    }
     return threads.delete(pathname.split("/").at(-1)) ? new Response(null, { status: 204 }) : Response.json({}, { status: 404 });
   };
   state.restore = () => { globalThis.fetch = realFetch; };
@@ -5728,6 +5734,43 @@ test("looser limits: the first request after the deploy puts the held runs they 
     for (const [id, was] of Object.entries(before)) assert.deepEqual(stored(id), was, id);
     assert.deepEqual(sqlite.prepare("SELECT submission_id AS id FROM review_threads").all().map((row) => row.id), [ids.still]);
     assert.equal(discord.threads.size, 1);
+  } finally {
+    discord.restore();
+  }
+});
+
+test("the owner's click on a review thread also gets buttons only they see, which settle the run without the votes", async () => {
+  const discord = await fakeDiscord();
+  try {
+    const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev, SIM_CHECK_LIMITS: JSON.stringify(TEST_SIM_LIMITS), ...discord.env });
+    const token = await namedToken(env, SESSIONS.user);
+    const stored = (id) => ({ ...sqlite.prepare("SELECT status, verify_state AS state, json_extract(verify_json, '$.review.by') AS by FROM leaderboard_submissions WHERE client_run_id = ?").get(id) });
+    const labels = (reply) => reply.data.components?.[0]?.components.map((button) => button.label);
+    const open = async (id, time, from = token) => { const { submissionId } = await (await sendRun(env, from, simOf(id, time))).json(); return [[...discord.threads.keys()].at(-1), submissionId]; };
+    const [thread, id] = await open("fast", 40);
+    // anyone else: the usual answer, and the owner's buttons refused even when asked for by name
+    assert.deepEqual(labels(await discord.click(env, thread, id, "up", VOTERS[0])), ["Approve (1)", "Reject (0)"]);
+    for (const what of ["approve", "reject"]) assert.match((await discord.click(env, thread, id, what, VOTERS[0])).data.content, /isn't known/u);
+    assert.deepEqual(stored("fast"), { status: "hidden", state: "mismatch", by: null });
+    // the owner: the vote counts, on the post too, and the private reply has the two buttons
+    const reply = await discord.click(env, thread, id, "down", IDS.dev);
+    assert.deepEqual([reply.type, reply.data.flags, labels(reply)], [4, 64, ["Approve now", "Reject now"]]);
+    assert.deepEqual(discord.threads.get(thread).message.components[0].components.map((button) => button.label), ["Approve (1)", "Reject (1)"]);
+    assert.match((await discord.click(env, thread, id, "approve", IDS.dev)).data.content, /Approved/u);
+    assert.deepEqual(stored("fast"), { status: "visible", state: "confirmed", by: IDS.dev });
+    assert.equal(discord.threads.size, 0);
+    assert.match((await discord.click(env, thread, id, "reject", IDS.dev)).data.content, /settled/u);
+    assert.equal(stored("fast").status, "visible");
+    // rejected outright; and the owner's own run: no vote, but they can settle it
+    const [second, other] = await open("fast2", 41);
+    assert.match((await discord.click(env, second, other, "reject", IDS.dev)).data.content, /Rejected/u);
+    assert.deepEqual(stored("fast2"), { status: "hidden", state: "rejected", by: IDS.dev });
+    const [third, own] = await open("own", 42, await namedToken(env, SESSIONS.dev));
+    assert.deepEqual(labels(await discord.click(env, third, own, "up", IDS.dev)), ["Approve now", "Reject now"]);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM review_votes").get().n, 0);
+    assert.match((await discord.click(env, third, own, "approve", IDS.dev)).data.content, /Approved/u);
+    assert.equal(stored("own").status, "visible");
+    assert.equal(discord.threads.size, 0);
   } finally {
     discord.restore();
   }

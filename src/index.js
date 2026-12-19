@@ -5601,14 +5601,14 @@ async function reviewsInLine(env) {
   if (env.waitUntil) env.waitUntil(syncing);
   else await syncing;
 }
-// The community's decision on a held Sim run (src/review-post.js), recorded and applied as a staff one (reviewRunCheck);
-// one staff decided meanwhile stands.
-async function decideByVotes(env, submissionId, decision, votes) {
+// A decision made on Discord on a held Sim run (src/review-post.js: the votes', or the owner's), recorded and applied as
+// one made on the site (reviewRunCheck); one made there meanwhile stands. record: { by: "votes", up, down } or { by: ID }.
+async function decideOnDiscord(env, submissionId, decision, record) {
   const row = await env.DB.prepare("SELECT verify_json AS verifyJson FROM leaderboard_submissions WHERE submission_id = ? AND kind = 'sim_run' AND verify_state = 'mismatch'")
     .bind(submissionId).first();
   const check = parseJsonColumn(row?.verifyJson);
   if (!check?.rules?.sim || check.review) return false;
-  check.review = { by: "votes", ...votes, decision, at: Math.floor(Date.now() / 1000) };
+  check.review = { ...record, decision, at: Math.floor(Date.now() / 1000) };
   if (decision === "rejected") check.held = true;
   const settled = await env.DB.prepare("UPDATE leaderboard_submissions SET verify_state = ?, verify_json = ? WHERE submission_id = ? AND verify_state = 'mismatch'")
     .bind(decision, JSON.stringify(check), submissionId).run();
@@ -10346,7 +10346,8 @@ async function api(request, env) {
   }
   if (url.pathname === "/api/admin/log-reports" && request.method === "GET") return listLogReports(request, env);
   if (url.pathname === "/api/discord/interactions" && request.method === "POST") {
-    return reviewInteraction(request, env, { decide: (id, decision, votes) => decideByVotes(env, id, decision, votes), sync: () => syncReviews(env, RUN_PLAYER_NAME) });
+    return reviewInteraction(request, env, { decide: (id, decision, record) => decideOnDiscord(env, id, decision, record), sync: () => syncReviews(env, RUN_PLAYER_NAME),
+      isOwner: (id) => ownerAccountAllowed(id, env) });
   }
   if (url.pathname === "/api/admin/run-checks" && request.method === "GET") return listRunChecks(request, env);
   if (url.pathname === "/api/admin/run-checks/drain" && request.method === "POST") return drainRunChecksNow(request, env);

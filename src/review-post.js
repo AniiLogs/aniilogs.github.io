@@ -54,6 +54,12 @@ export function voteButtons(submissionId, { up = 0, down = 0 } = {}) {
   return [{ type: 1, components: [button("up", 3, `Approve (${up})`), button("down", 4, `Reject (${down})`)] }];
 }
 
+// The owner's own buttons, in a reply only they see: they settle the run at once, whatever the votes.
+export function ownerButtons(submissionId) {
+  const button = (what, style, label) => ({ type: 2, style, label, custom_id: `review:${what}:${submissionId}` });
+  return [{ type: 1, components: [button("approve", 3, "Approve now"), button("reject", 4, "Reject now")] }];
+}
+
 export function reviewMessage(run, votes) {
   const why = [...new Set((run.rules || []).map((rule) => REASONS[rule]).filter(Boolean))].join(", ");
   return {
@@ -165,8 +171,10 @@ const answer = (value, status = 200) => new Response(JSON.stringify(value), { st
 const whisper = (content) => answer({ type: 4, data: { content, flags: 64, allowed_mentions: { parse: [] } } });   // seen by the one who clicked only
 
 // POST /api/discord/interactions: a click on Approve or Reject, signed by Discord (anything else is refused).
-// decide(submissionId, decision, votes) -> true when it settled the run; sync() brings the forum in line after.
-export async function reviewInteraction(request, env, { decide, sync }) {
+// decide(submissionId, decision, record) -> true when it settled the run (record: who did, kept with the decision);
+// sync() brings the forum in line after. isOwner(discordId): a click of theirs is also answered, for their eyes only,
+// with buttons that settle the run without the votes.
+export async function reviewInteraction(request, env, { decide, sync, isOwner = () => false }) {
   const config = reviewConfig(env);
   if (!config) return answer({ error: "Not found" }, 404);
   if (Number(request.headers.get("content-length") || 0) > 65536) return answer({ error: "Too large." }, 413);
@@ -174,14 +182,28 @@ export async function reviewInteraction(request, env, { decide, sync }) {
   if (!(await fromDiscord(config, request, body).catch(() => false))) return answer({ error: "Bad signature." }, 401);
   const sent = parse(body);
   if (sent?.type === 1) return answer({ type: 1 });   // Discord checking the address
-  const click = /^review:(up|down):([A-Za-z0-9_-]{8,40})$/u.exec(sent?.type === 3 ? String(sent.data?.custom_id) : "");
+  const click = /^review:(up|down|approve|reject):([A-Za-z0-9_-]{8,40})$/u.exec(sent?.type === 3 ? String(sent.data?.custom_id) : "");
   const voter = String(sent?.member?.user?.id || "");
   if (!click || !ID.test(voter)) return whisper("That button isn't known here.");
   const [, vote, submissionId] = click;
   const run = await env.DB.prepare(`SELECT s.discord_id AS sender FROM leaderboard_submissions s JOIN review_threads t ON t.submission_id = s.submission_id
     WHERE s.submission_id = ? AND t.thread_id = ? AND ${WAITING}`).bind(submissionId, String(sent.channel_id || "")).first();
   if (!run) return whisper("This run is settled already.");
-  if (run.sender === voter) return whisper("You can't vote on your own run.");
+  const settle = async (decision, record) => {
+    const settled = await decide(submissionId, decision, record);
+    const closing = sync().catch((error) => console.error("Closing a review thread failed", error));
+    if (env.waitUntil) env.waitUntil(closing);
+    else await closing;
+    const content = !settled ? "This run is settled already." : decision === "confirmed" ? "Approved: it's on the leaderboards." : "Rejected: it stays off the leaderboards.";
+    return answer({ type: 7, data: { components: [], content } });
+  };
+  const owner = isOwner(voter);
+  if (vote === "approve" || vote === "reject") {
+    // (the buttons are only ever shown to the owner; checked again all the same)
+    return owner ? settle(vote === "approve" ? "confirmed" : "rejected", { by: voter }) : whisper("That button isn't known here.");
+  }
+  const ownerPanel = (content) => answer({ type: 4, data: { content, flags: 64, allowed_mentions: { parse: [] }, components: ownerButtons(submissionId) } });
+  if (run.sender === voter) return owner ? ownerPanel("It's your own run, so your vote doesn't count. Settle it now?") : whisper("You can't vote on your own run.");
   if (Date.now() - (Number(BigInt(voter) >> 22n) + DISCORD_EPOCH_MS) < VOTER_AGE_S * 1000) return whisper("Your Discord account is too new to vote here.");
   await env.DB.prepare(`INSERT INTO review_votes (submission_id, voter_id, vote, at) VALUES (?, ?, ?, ?)
     ON CONFLICT(submission_id, voter_id) DO UPDATE SET vote = excluded.vote, at = excluded.at`)
@@ -189,11 +211,17 @@ export async function reviewInteraction(request, env, { decide, sync }) {
   const count = await env.DB.prepare("SELECT COALESCE(SUM(vote = 1), 0) AS up, COALESCE(SUM(vote = -1), 0) AS down FROM review_votes WHERE submission_id = ?").bind(submissionId).first();
   const votes = { up: Number(count.up), down: Number(count.down) };
   if (Math.abs(votes.up - votes.down) >= config.votes) {
-    await decide(submissionId, votes.up > votes.down ? "confirmed" : "rejected", votes);
-    const closing = sync().catch((error) => console.error("Closing a review thread failed", error));
-    if (env.waitUntil) env.waitUntil(closing);
-    else await closing;
-    return answer({ type: 7, data: { components: [], content: votes.up > votes.down ? "Approved: it's on the leaderboards." : "Rejected: it stays off the leaderboards." } });
+    return settle(votes.up > votes.down ? "confirmed" : "rejected", { by: "votes", ...votes });
+  }
+  if (owner) {
+    // the answer goes to the private reply, so the post's counts are brought up to date beside it (its first message
+    // has the thread's ID)
+    const thread = String(sent.channel_id);
+    const counting = discord(config, "PATCH", `/channels/${thread}/messages/${thread}`, { components: voteButtons(submissionId, votes) })
+      .then((done) => { if (!done.ok) console.error(`Discord answered ${done.status} updating a review thread's votes`); }, (error) => console.error("Updating a review thread's votes failed", error));
+    if (env.waitUntil) env.waitUntil(counting);
+    else await counting;
+    return ownerPanel(`Your vote is counted (${vote === "up" ? "Approve" : "Reject"}). As the owner you can also settle it now, without the other votes:`);
   }
   return answer({ type: 7, data: { components: voteButtons(submissionId, votes) } });
 }
