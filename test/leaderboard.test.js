@@ -1609,7 +1609,7 @@ test("a menu best ranks nowhere (no proof behind it): the board shows the run al
   assert.equal(details.runProof, tieId);
 });
 
-test("a one-player ladder ranks a player's own best of that figure, from whichever run; the score board's row stays one run", async () => {
+test("every ladder ranks a player's own best of its figure, and the row is that one run: never one run's figure beside another's ending", async () => {
   const { env } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true" });
   const token = await desktopToken(env, SESSIONS.dev);
   const jpeg = (mark) => { const data = new Uint8Array(2048); data.set([0xff, 0xd8, 0xff, mark]); return new Blob([data], { type: "image/jpeg" }); };
@@ -1634,10 +1634,13 @@ test("a one-player ladder ranks a player's own best of that figure, from whichev
   const dps = await entry("&ladder=dps");
   assert.equal(dps.avgDps, 108785);                          // not the best score run's
   assert.equal(dps.proofIds.dps, dpsRun);
-  assert.equal(dps.proofIds.score, best);
+  assert.equal(dps.proofIds.score, dpsRun);                  // and the whole row is that run
+  assert.deepEqual([dps.score, dps.breakValue], [20000, 400]);
+  assert.equal(plain.proofIds.dps, best);
   const brk = await entry("&ladder=break");
   assert.equal(brk.breakValue, 900);
-  assert.equal(brk.proofIds.break, undefined);               // that run has no picture: never another run's
+  assert.deepEqual(brk.proofIds, {});                        // that run has no picture: never another run's
+  assert.deepEqual([brk.score, brk.avgDps], [21000, 90000]);
   assert.equal("ownBests" in dps, false);
   // the rest, each from its own run
   const fast = await send("own-d", 19000, 100, 100, true, { clearTimeS: 90, cleared: true, teamDps: 777777, stars: 20 });
@@ -1650,6 +1653,14 @@ test("a one-player ladder ranks a player's own best of that figure, from whichev
   const score = await entry("&ladder=score");
   assert.equal(score.score, 35000);                          // the highest score, though with fewer stars
   assert.equal(score.proofIds.score, low);
+  assert.deepEqual([score.stars, score.avgDps, score.clearTimeS], [15, 100, null]);
+  // a timed-out run with the best Avg DPS, beside a kill in another run: the row says it timed out
+  const timedOut = await send("own-f", 29000, 200000, 300, true, { clearTimeS: 180, cleared: false });
+  const late = await entry("&ladder=dps");
+  assert.deepEqual([late.avgDps, late.outcome, late.runTimeS, late.clearTimeS, late.breakValue, late.proofIds.dps], [200000, "time-up", 180, null, 300, timedOut]);
+  // the week's total stays the player's best scores, whatever ladder the boards are ranked by
+  const total = async (query) => (await (await call(env, `/api/leaderboard/interlink?cycle=3005${query}`)).json()).week[0].total;
+  assert.deepEqual([await total("&ladder=dps"), await total("&ladder=score")], [30000, 35000]);
   assert.equal((await entry("")).score, 30000);              // no ladder asked: most stars, then score
 });
 

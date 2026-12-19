@@ -7453,18 +7453,33 @@ const INTERLINK_LADDERS = Object.freeze({
 
 // Every ladder ranks each player's own best of its figure that week on that boss, whichever run it came from, with that run's
 // pictures as its proof (the owner, 8 Nov: a best run's Avg DPS of 78k stood for a 108k run; all ladders, not only one player's
-// figures). Most stars then score still picks the row a board shows when it isn't ranked by a figure, and the week's totals.
+// figures). The whole row is then that run: its score, stars, time, ending and every other figure, never beside another
+// run's (the owner, 19 Dec: a timed-out run's Avg DPS stood beside another run's "Boss Killed: 2:44" and BREAK). Most
+// stars then score still picks the row a board shows when it isn't ranked by a figure, and the week's totals.
 const OWN_BEST_LADDERS = Object.freeze(["score", "clear", "teamDps", "dps", "break", "heal"]);
+// A run's own columns as a board row carries them (interlinkBests' names). cleared: it counts as a clear there.
+function boardRun(run, cleared) {
+  // full stars at the clock's end is time-up, as everywhere on the boards
+  const timeUp = run.outcome === "cleared" && run.clear != null && run.clear >= timeLimitOf(run.sentLimit, run.clear, run.cycle);
+  return { kind: run.kind, runId: run.runId, hasProof: Boolean(run.hasProof), score: run.score, stars: run.stars,
+    clearTimeS: cleared ? run.clear : null, runTimeS: run.clear, outcome: timeUp ? "time-up" : run.outcome,
+    teamDps: run.teamDps, avgDps: run.dps, breakValue: run.break, damageTaken: run.taken, heal: run.heal,
+    runGroup: run.runGroup, runFirst: run.runFirst, firstAt: run.firstAt, playedAt: run.playedAt };
+}
 function withOwnBest(row, ladderId) {
   const best = OWN_BEST_LADDERS.includes(ladderId) && row.ownBests?.[ladderId];
   if (!best) return row;
   const { key, ascending } = INTERLINK_LADDERS[ladderId];
   const now = row[key] == null ? null : Number(row[key]);
-  if (now !== null && (ascending ? best.value >= now : best.value <= now)) return row;
-  // figureGroup / figureFirst: the run the ranked figure came from (runGroup stays the row's own run)
-  const copy = { ...row, [key]: best.value, figureRuns: { ...row.figureRuns, [ladderId]: best.hasProof ? best.runId : null },
-    figureGroup: best.group, figureFirst: best.first };
-  if (ladderId === "score") delete copy.menuProofId;      // that row's menu best is of another score
+  // a menu best's row has a score of its own beside a run's figures: ranked by one of those, it shows that run instead
+  const ownRun = row.kind !== "interlink_best" || ladderId === "score";
+  if (ownRun && now !== null && (ascending ? best.value >= now : best.value <= now)) return row;
+  // a menu best has only its score: the row's run stays behind it (figureGroup / figureFirst: where the score came from)
+  const copy = best.run ? { ...row, ...best.run }
+    : { ...row, [key]: best.value, figureRuns: { ...row.figureRuns, [ladderId]: best.hasProof ? best.runId : null },
+      figureGroup: best.group, figureFirst: best.first };
+  if (best.run) delete copy.figureRuns;                   // every figure is that run's
+  delete copy.menuProofId;                                // that row's menu best is of another score
   Object.defineProperty(copy, "ownBests", { value: row.ownBests, enumerable: false });
   return copy;
 }
@@ -7653,7 +7668,8 @@ function clearedSql(kind, list = []) {
 
 // Each player's one best run per (week, boss) - most stars, then highest score, then the first to get there - and
 // everything on their row (score, clear, DPS, BREAK, damage, healing, team DPS) is that run's, its pictures the proof
-// for all of it (the owner, 2 Nov: a row is one run, not each figure's best from a different run). With each
+// for all of it (the owner, 2 Nov: a row is one run, not each figure's best from a different run; on a ladder the row
+// is the run with their best of its figure, withOwnBest). With each
 // player's in-game name and public profile id (if public).
 // bossId (with one week): only that boss's board, its rows as they'd be among the whole week's.
 async function interlinkBests(env, cycles, list, server = null, unlinked = false, bossId = null) {
@@ -7698,6 +7714,8 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
   const figures = await env.DB.prepare(
     `SELECT r.who, r.cycle, r.boss_id AS bossId, r.submission_id AS runId, r.kind, ${RUN_SCORE("r")} AS score, r.stars, r.cleared,
        r.clear_time_s AS clear, r.team_dps AS teamDps, r.p_dps AS dps, r.p_break AS "break", r.p_heal AS heal,
+       r.p_taken AS taken, r.outcome, json_extract(r.extra_json, '$.timeLimitS') AS sentLimit, r.created_at AS firstAt,
+       COALESCE(r.played_at, r.created_at) AS playedAt,
        json_extract(r.extra_json, '$.starCap') AS sentCap,
        (r.evidence_key IS NOT NULL OR r.battle_evidence_key IS NOT NULL) AS hasProof,
        ${COPY_GROUP("r")} AS runGroup, r.run_first AS runFirst,
@@ -7727,13 +7745,29 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
       if (run[ladderId] == null || !Number.isFinite(value)) continue;
       const best = own[ladderId];
       if (!best || (INTERLINK_LADDERS[ladderId].ascending ? value < best.value : value > best.value)) {
-        own[ladderId] = { value, runId: run.runId, hasProof: Boolean(run.hasProof), group: run.runGroup, first: run.runFirst };
+        own[ladderId] = { value, runId: run.runId, hasProof: Boolean(run.hasProof), group: run.runGroup, first: run.runFirst,
+          run: run.kind === "interlink_run" ? boardRun(run, cleared) : null, memberUid: run.memberUid };
       }
     }
     ownBests.set(key, own);
   }
+  // a run by another of the account's characters than the row's shows that character
+  const others = [];
   for (const row of results || []) {
-    Object.defineProperty(row, "ownBests", { value: ownBests.get(`${row.discordId}|${row.cycle}|${row.bossId}`) || {}, enumerable: false });
+    const own = ownBests.get(`${row.discordId}|${row.cycle}|${row.bossId}`) || {};
+    Object.defineProperty(row, "ownBests", { value: own, enumerable: false });
+    for (const best of Object.values(own)) {
+      if (best.run && best.memberUid && row.uid && String(best.memberUid) !== String(row.uid)) others.push({ who: row.discordId, best });
+    }
+  }
+  if (others.length) {
+    const named = new Map((await allIn(env, [...new Set(others.map(({ best }) => String(best.memberUid)))], (ids) =>
+      `SELECT discord_id AS who, game_uid AS uid, character_name AS name FROM game_characters
+       WHERE character_name IS NOT NULL AND game_uid IN (${ids})`)).map((row) => [`${row.who}|${row.uid}`, row.name]));
+    for (const { who, best } of others) {
+      const name = named.get(`${who}|${best.memberUid}`);
+      if (name) Object.assign(best.run, { player: name, uid: String(best.memberUid) });
+    }
   }
   // A best sent from the game's menu that matches a run's score goes onto that run: the run keeps the row, and its
   // pictures open with the menu's (menuProofId). Only a menu best higher than every run (or with no run at all) has
@@ -8857,12 +8891,13 @@ async function interlinkBoards(request, env, internal = false) {
     };
   });
   const totals = new Map();
-  for (const row of rows) {
+  for (const [index, row] of bests.entries()) {               // the week's own bests, never another ladder's runs
+    const score = asked === "score" ? rows[index].score : row.score;
     const player = totals.get(row.discordId) || { discordId: row.discordId, player: row.player || "Pathfinder",
       ...(row.discordName ? { discordName: row.discordName } : {}),
       profileId: row.profileId || null, uid: row.uid || null, ...(row.seenUid ? { seenUid: row.seenUid } : {}), unclaimed: row.unclaimed, lookalike: row.lookalike || false,
       total: 0, stars: 0, scores: {}, bossStars: {}, firstAt: row.firstAt, updatedAt: row.firstAt };
-    player.total += Number(row.score) || 0; player.stars += Number(row.stars) || 0; player.scores[row.bossId] = row.score;
+    player.total += Number(score) || 0; player.stars += Number(row.stars) || 0; player.scores[row.bossId] = score;
     player.bossStars[row.bossId] = row.stars;
     player.firstAt = Math.min(player.firstAt, row.firstAt);
     player.updatedAt = Math.max(player.updatedAt, row.firstAt);
