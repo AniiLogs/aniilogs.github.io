@@ -217,12 +217,46 @@ test("no aLogs running: credited once a later run confirms them with the same pa
   assert.equal(seatOf(stored(sqlite, "early"), p.Ansel.gameUid), 1);
   const history = await (await call(env, "/api/profile/history", { session: p.Ansel.session })).json();
   assert.equal(history.runs.length, 2);
+  // 8 days after the last run together: still theirs (a week off missed a whole week's runs)
+  for (const id of ["later", "later-2"]) backdate(sqlite, id, 8 * 86400);
   // a run after that, Ansel's aLogs off again: at once
   await send(env, p.Briar, "after", { cards: CARDS, instanceId: "inst-3", score: 21000, at: 1800 });
   assert.equal(seatOf(stored(sqlite, "after"), p.Ansel.gameUid), 1);
 });
 
-test("no aLogs running: not without a verified character, after more than 7 days, or with another party", async () => {
+// ---- a copy sent without its sender's UID, or without its sender's card marked
+test("a copy sent without its UID: the account's proven character with that name on one card, so the copies join and the party is credited", async () => {
+  const { env, sqlite, p } = await team();
+  for (const who of Object.values(p)) verify(sqlite, who);
+  const own = (id) => sqlite.prepare("SELECT game_uid AS uid, json_extract(extra_json, '$.sharedRun') AS shared FROM leaderboard_submissions WHERE client_run_id = ?").get(id);
+  await send(env, { ...p.Briar, gameUid: undefined, name: "" }, "bare", { cards: CARDS });        // no UID, no card marked
+  assert.equal(own("bare").uid, p.Briar.gameUid);
+  const mine = stored(sqlite, "bare")[0];
+  assert.deepEqual([mine.self, mine.uid, mine.avgDps], [true, p.Briar.gameUid, 9000]);
+  await send(env, p.Ansel, "ansel", { cards: CARDS });
+  assert.ok(own("bare").shared && own("bare").shared === own("ansel").shared);
+  assert.equal(seatOf(stored(sqlite, "bare"), p.Ansel.gameUid), 1);
+  assert.equal(seatOf(stored(sqlite, "ansel"), p.Briar.gameUid), 0);
+});
+
+test("a copy sent without its UID stays without one: no proven character, another name's look-alike, or two that fit", async () => {
+  const { env, sqlite, p } = await team();
+  const uid = (id) => sqlite.prepare("SELECT game_uid AS uid FROM leaderboard_submissions WHERE client_run_id = ?").get(id).uid;
+  const bare = { ...p.Briar, gameUid: undefined, name: "" };
+  sqlite.prepare("UPDATE game_characters SET verified_at = NULL").run();
+  await send(env, bare, "unproven", { cards: CARDS });
+  assert.equal(uid("unproven"), null);
+  verify(sqlite, p.Briar);
+  await send(env, bare, "not-there", { cards: [["Elwyn", 9000], ["Ansel", 8000]], instanceId: "inst-2", score: 20000 });
+  assert.equal(uid("not-there"), null);
+  await send(env, bare, "twice", { cards: [["Briar", 9000], ["Briar", 8000]], instanceId: "inst-3", score: 21000 });
+  assert.equal(uid("twice"), null);
+  sqlite.prepare("UPDATE game_characters SET discord_id = (SELECT discord_id FROM game_characters WHERE game_uid = ?), verified_at = 1 WHERE game_uid = ?").run(p.Briar.gameUid, p.Ansel.gameUid);
+  await send(env, bare, "both", { cards: CARDS, instanceId: "inst-4", score: 22000 });
+  assert.equal(uid("both"), null);
+});
+
+test("no aLogs running: not without a verified character, after more than 30 days, or with another party", async () => {
   const { env, sqlite, p } = await team();
   const next = { cards: CARDS, instanceId: "inst-2", score: 20000, at: 900 };
   await send(env, p.Briar, "later", next);
@@ -233,7 +267,7 @@ test("no aLogs running: not without a verified character, after more than 7 days
   verify(sqlite, p.Ansel);
   await send(env, p.Corin, "other-party", { cards: CARDS, instanceId: "inst-4", score: 22000, at: 2700 });
   assert.equal(seatOf(stored(sqlite, "other-party"), p.Ansel.gameUid), -1);
-  for (const id of ["later", "later-2"]) backdate(sqlite, id, 8 * 86400);
+  for (const id of ["later", "later-2"]) backdate(sqlite, id, 31 * 86400);
   await send(env, p.Briar, "too-late", { cards: CARDS, instanceId: "inst-5", score: 23000, at: 3600 });
   assert.equal(seatOf(stored(sqlite, "too-late"), p.Ansel.gameUid), -1);
 });
