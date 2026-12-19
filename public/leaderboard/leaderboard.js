@@ -562,7 +562,7 @@
         setup.core ? el("span", { class: "sim-core", title: "Core", text: setup.core }) : null);
     },
     style(e) {
-      const style = simSetupOf(e).style || simSetupOf(e).prep?.style;
+      const style = simSetupOf(e).style;     // the alpha's, never the one picked at the start (prep.style)
       return el("span", { class: `sim-style${style ? ` is-${style.toLowerCase()}` : ""}`, text: style || "—" });
     },
     gizmos(e) {

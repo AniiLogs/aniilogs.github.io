@@ -358,7 +358,7 @@ export function createPlacementLinks({ boardData, copyGroupSql, json, browserWri
     const who = nameOf(lead);
     const setup = lead.extra?.setup || {};
     const team = simTeamOf(setup).slice(0, 4);
-    const style = tr.name(setup.style || setup.prep?.style || null);
+    const style = tr.name(setup.style || null);
     const title = [tr.t("place_on", { place, ladder: board }), season].filter(Boolean).join(" · ");
     const teamText = team.length ? ` ${tr.t("sim_team", { names: tr.list(team.map((member) => (member.mvp ? tr.t("name_mvp", { name: member.name }) : member.name))) })}` : "";
     // English says the gap in lower case ("the record"); other languages as written

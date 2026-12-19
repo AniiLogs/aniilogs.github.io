@@ -98,8 +98,8 @@ test("the boards page is wider on a wide screen and starts right of the docked s
   assert.match(css, /@media \(min-width: 1644px\) \{\s*:root \{ --lb-page-start: calc\(\(100vw - 1180px\) \/ 2\); --lb-page-width: min\(1560px, 100vw - var\(--lb-page-start\) - 32px\); \}\s*\.lb-main \{ margin-left: var\(--lb-page-start\); margin-right: auto; \}/u);
   assert.doesNotMatch(css, /site-sidebar\.is-docked/u);                   // the sidebar's place is site-sidebar.css's alone
   const page = read("leaderboard/index.html");
-  assert.match(page, /leaderboard\.css\?v=0.3.39-sidebar/u);
-  assert.match(page, /leaderboard\.js\?v=0.3.76-card-uids/u);
+  assert.match(page, /leaderboard\.css\?v=0.3.77-sim-alpha/u);
+  assert.match(page, /leaderboard\.js\?v=0.3.77-sim-alpha/u);
 });
 
 // the page's own teamSeats(), taken out of the page script and run as it is

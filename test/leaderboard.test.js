@@ -337,13 +337,29 @@ test("Holo-Battle Sim rotation 3 is game Season 2: Fire, Lightning and Ice Train
   assert.deepEqual(facets.simRules.seasons.map((s) => [s.season, s.label]), [[3, "Season 2"], [2, "Season 1 · Split 2"], [1, "Season 1 · Split 1"]]);
 });
 
+test("a Sim run's style is its alpha's: never the first Core's (aLogs before RC38), never the one picked at the start", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const token = await namedToken(env, SESSIONS.dev);
+  const styleOf = async (id, clientVersion, sim) => {
+    const body = { kind: "sim_run", clientRunId: id, trial: "Ice Training", difficulty: "Trial", clearTimeS: 600, cleared: true, partySize: 1, playedAt: 1797500000, clientVersion, extra: { setup: sim } };
+    assert.ok([200, 201].includes((await call(env, "/api/leaderboard/submissions", { token, method: "POST", body })).status));
+    const { entries } = await (await call(env, "/api/leaderboard/entries?kind=sim_run&best=0&limit=50&cycle=3")).json();
+    return entries.map((e) => e.extra.setup.style);
+  };
+  const setupOf = (style, transform, core = "Energizing Bracer") => ({ style, core, ...(transform ? { transform } : {}), prep: { style: "Valor", party: [] } });
+  assert.deepEqual(await styleOf("core", "aLogs-0.1.40+rc.37", setupOf("Energy", "Scorchhowl")), ["Valor"]);       // the alpha wins over the Core
+  assert.deepEqual(await styleOf("core", "aLogs-0.1.39+rc.17", setupOf("Energy", null)), [undefined]);              // no alpha read: not the Core's
+  assert.deepEqual(await styleOf("core", "aLogs-0.1.40+rc.38", setupOf("Assault", "Jeburst")), ["Assault"]);        // a Season 2 style
+  assert.deepEqual(await styleOf("core", "aLogs-0.1.40+rc.38", setupOf(undefined, null)), [undefined]);             // no alpha: none, not the picked one
+});
+
 test("Holo-Battle Sim setup (aLogs B5): team with the MVP, Training Style, transformation and gizmos on the boards, a board per style", async () => {
   const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
   const send = async (session, body) => call(env, "/api/leaderboard/submissions", { token: await namedToken(env, session), method: "POST", body });
   const setupOf = (style) => ({
     team: [{ name: "Scorchhowl", level: 73, mvp: true, nickname: "Blaze" }, { name: "Somniwing", level: 70, nickname: "y".repeat(30) }, { name: "<b>x</b>".repeat(20), level: -4 }, { level: 9 }],
     mvpShares: { damage: 61.5, taken: 30, healing: 500 },
-    style, core: "Fervor Mask", transform: "Scorchhowl", coins: 8550, secret: "dropped",
+    style, core: "Fervor Mask", transform: style === "Valor" ? "Scorchhowl" : "Irisal", coins: 8550, secret: "dropped",
     gizmos: [{ series: "Energy", count: 6, picked: [{ name: "Blessing of Protection", rarity: "Uncommon" }, { rarity: "Rare" }] }, { series: "Valor", count: 2 }],
   });
   const run = (id, style, time, extraSetup = setupOf(style)) => ({ kind: "sim_run", clientRunId: id, trial: "Earth Training", difficulty: "Trial",
@@ -370,7 +386,7 @@ test("Holo-Battle Sim setup (aLogs B5): team with the MVP, Training Style, trans
   assert.deepEqual((await styled("sort=player")).map((e) => e.player), ["DevOne", "DevTwo", "UserOne"]);
   assert.equal((await styled("sort=party_size")).length, 3);
   const facets = await (await call(env, "/api/leaderboard/facets?mode=sim")).json();
-  assert.deepEqual(facets.simRules.styles, ["Energy", "Surge", "Defense", "Vitality", "Ironclad", "Valor", "Wealth"]);
+  assert.deepEqual(facets.simRules.styles, ["Energy", "Surge", "Defense", "Vitality", "Ironclad", "Valor", "Wealth", "Assault"]);
   assert.deepEqual(facets.styles.map((row) => [row.value, row.count]).sort(), [["Energy", 1], ["Valor", 1]]);
   // the Training Details screen (aLogs 0.1.39+): its trial, level, difficulty, style and five slots pass on, the swap-in
   // marked; junk is dropped and an empty mismatch left out

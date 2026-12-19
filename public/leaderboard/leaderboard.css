@@ -700,6 +700,7 @@ span.lb-parse { display: inline-block; text-align: center; cursor: default; }
 .sim-style.is-defense, .sim-style.is-ironclad { border-color: #6f86b8; background: rgba(111, 134, 184, 0.15); color: #a9bdf0; }
 .sim-style.is-vitality { border-color: #4f9e6a; background: rgba(79, 158, 106, 0.15); color: #8fe0aa; }
 .sim-style.is-valor { border-color: #b34b6b; background: rgba(179, 75, 107, 0.15); color: #ff8fb0; }
+.sim-style.is-assault { border-color: #b3483d; background: rgba(179, 72, 61, 0.15); color: #ff8d80; }
 .sim-style.is-wealth { border-color: #b39a3d; background: rgba(179, 154, 61, 0.15); color: #f0d77a; }
 .sim-gizmos { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 19rem; }
 .sim-gizmos span { padding: 0.05rem 0.45rem; border-radius: 6px; background: color-mix(in srgb, var(--muted) 12%, transparent); font-size: 0.72rem; }

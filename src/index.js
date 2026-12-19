@@ -3312,9 +3312,25 @@ const SIM_RULES = Object.freeze({
   ]),
   aliases: Object.freeze({ Common: "Normal" }),                                     // Season 1's English Normal
   // the Training Styles, the tabs of the game's own Holo-Battle Sim leaderboard (rank_base_data 30001-30003)
-  styles: Object.freeze(["Energy", "Surge", "Defense", "Vitality", "Ironclad", "Valor", "Wealth"]),
+  styles: Object.freeze(["Energy", "Surge", "Defense", "Vitality", "Ironclad", "Valor", "Wealth", "Assault"]),     // Assault: Season 2
+  // each style's Alpha Transformation (the game's rogue_transform_data, by the gizmo series' id): the alpha on the Victory
+  // screen says which style the run ended with, whatever was picked at the start
+  alphas: Object.freeze({ Irisal: "Energy", Blazen: "Surge", Tubster: "Defense", Leafy: "Vitality", Helgon: "Ironclad", Scorchhowl: "Valor",
+    Stellarys: "Wealth", Jeburst: "Assault" }),
   confirmed: true,
 });
+// A Sim run's style is its alpha's. aLogs before 0.1.40 (RC38) named it from the first Core instead, which can be of any
+// style: from those only the alpha counts, and without one the run has no style.
+const SIM_STYLE_FROM_ALPHA = "0.1.40+rc.38";
+function settledSimStyle(setup, clientVersion) {
+  if (!setup || typeof setup !== "object" || Array.isArray(setup)) return setup;
+  const alpha = Object.hasOwn(SIM_RULES.alphas, String(setup.transform)) ? SIM_RULES.alphas[setup.transform] : null;
+  if (alpha) return { ...setup, style: alpha };
+  const rank = clientVersionRank(clientVersion);
+  if (rank < 0 || rank >= clientVersionRank(SIM_STYLE_FROM_ALPHA) || !setup.style) return setup;
+  const { style: _style, ...rest } = setup;
+  return rest;
+}
 // "Training of Water", "Trial of Fire", "Crucible of Fire", "Earth Training" or just "Fire": the element, or null
 function simElement(trial) {
   const match = String(trial || "").trim().match(/^(?:(?:Training|Trial|Crucible) of )?([A-Za-z]+)(?: Training)?$/iu);
@@ -3603,6 +3619,7 @@ export function leaderboardSubmission(value) {
     const { stages, ...rest } = value.extra;
     if (encoder.encode(JSON.stringify(sim ? rest : value.extra)).byteLength > 8192) return { error: "extra is too large." };
     const simStages = sim && stages !== undefined ? sanitizeStages(stages) : null;
+    if (sim && rest.setup) rest.setup = settledSimStyle(rest.setup, record.clientVersion);
     extraJson = JSON.stringify(sim ? { ...rest, ...(simStages ? { stages: simStages } : {}) } : value.extra);
   }
   record.playersJson = cleanPlayers.length ? JSON.stringify(cleanPlayers) : null;
