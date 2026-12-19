@@ -7,7 +7,7 @@ import test from "node:test";
 import { crc32, deflateSync } from "node:zlib";
 
 import worker, { lineupWithMains } from "../src/index.js";
-import { headNames, packArts, pictureReader, PICTURE_READER_VERSION, unpackArts } from "../src/picture-reader.js";
+import { gizmoArts, gizmoList, gizmosWithRow, headNames, mergedGizmos, packArts, pictureReader, PICTURE_READER_VERSION, unpackArts } from "../src/picture-reader.js";
 
 const MODULE = new WebAssembly.Module(readFileSync(resolve(import.meta.dirname, "..", "src", "picture-reader.wasm")));
 
@@ -76,6 +76,92 @@ test("the alpha off a Victory screen, and none when the frame is empty", async (
   const reader = await pictureReader(MODULE, ARTS);
   for (const [i, name] of ALPHAS.entries()) assert.equal(reader.alpha(victory(ALPHA_SEEDS[i])).name, name);
   assert.equal(reader.alpha(victory(null)).name, null);
+});
+
+// a made-up font: every letter a block pattern of its own, in a 16-wide grid
+function madeUpFont(text) {
+  const letters = [...new Set([...text])].filter((c) => c !== " ");
+  const atlas = blank(512, 512, [0, 0, 0, 255]);
+  const lines = ["26 26 -10 2 512"];
+  letters.forEach((c, i) => {
+    const [x, top] = [8 + (i % 16) * 30, 8 + Math.floor(i / 16) * 34];
+    const code = c.codePointAt(0) * 2654435761;
+    for (let gy = 0; gy < 5; gy += 1) for (let gx = 0; gx < 3; gx += 1) {
+      if (!(gx === 0 || ((code >>> (gy * 3 + gx)) & 1))) continue;
+      for (let py = 0; py < 4; py += 1) for (let px = 0; px < 5; px += 1) atlas.data.set([255, 255, 255], ((top + gy * 4 + py) * 512 + x + gx * 5 + px) * 4);
+    }
+    lines.push([c.codePointAt(0), x, 512 - top - 20, 15, 20, 1, 20, 18].join(" "));
+  });
+  lines.push("32 0 0 0 0 0 0 10");
+  // a line of text at a size, as the reader draws it
+  const write = (onto, line, left, top, size, ink = [250, 250, 250]) => {
+    const s = size / 26;
+    let pen = left;
+    for (const c of line) {
+      const i = letters.indexOf(c);
+      if (i < 0) { pen += 10 * s; continue; }
+      const [x, y] = [8 + (i % 16) * 30, 8 + Math.floor(i / 16) * 34];
+      for (let py = 0; py < 20 * s; py += 1) for (let px = 0; px < 15 * s; px += 1) {
+        if (atlas.data[((y + Math.floor(py / s)) * 512 + x + Math.floor(px / s)) * 4]) onto.data.set(ink, ((top + py) * onto.w + Math.round(pen + s) + px) * 4);
+      }
+      pen += 18 * s;
+    }
+  };
+  return { png: png(atlas), metrics: new TextEncoder().encode(lines.join("\n")), write };
+}
+const STYLE_NAMES = ["Energy", "Surge", "Defense", "Vitality", "Ironclad", "Valor", "Wealth", "Assault"];
+const GIZMOS = [["Quick Spark", 0, "Normal", 1], ["Fervor Mask", 5, "Core", 1], ["Fervor Mask α", 5, "Core", 2], ["Fervor Mask: Final", 5, "Core", 3], ["Long Haul Plan", 6, "Uncommon", 1], ["Dull Field", 2, "Normal", 1]]
+  .map(([name, style, rarity, counts]) => ({ name, style, rarity, counts }));
+const KNOWN = { styles: STYLE_NAMES, gizmos: GIZMOS };
+
+test("a run's Gizmo list: its lines by name, a Core's level from its name, the counts beside the styles, either layout", async () => {
+  const shown = [[0, 1, "Quick Spark"], [0, 2, "Schneller Funke"], [1, 1, "Fervor Mask"], [2, 1, "Fervor Mask a"], [3, 1, "Fervor Mask - Final"], [4, 1, "Long Haul Plan"], [5, 1, "Dull Field"]];
+  const font = madeUpFont(shown.map((item) => item[2]).join("") + "0123456789");
+  const file = gizmoArts(font.png, font.metrics, new TextEncoder().encode(JSON.stringify({ ...KNOWN, shown })), []);
+  const reader = await pictureReader(MODULE, [{ kind: "gizmos", name: "", bytes: file }]);
+  const page = (names, counts, up = 0) => {
+    const screen = blank(1920, 1080, [70, 72, 110, 255]);
+    names.forEach((name, i) => font.write(screen, name, 594, 150 + i * 160, 31.4));
+    counts.forEach((count, i) => font.write(screen, String(count), 240, 273 - up + i * 84, 19));
+    return png(screen);
+  };
+  async function* pictures(...list) { yield* list; }
+  const counts = [1, 0, 1, 0, 0, 2, 1, 0];
+  const list = await reader.gizmos(pictures(page(["Fervor Mask a", "Long Haul Plan", "Quick Spark"], counts), page(["Long Haul Plan", "Quick Spark", "Dull Field"], counts)));
+  assert.deepEqual(list.styles.map((row) => [row.series, row.count, row.picked.map((item) => item.name).join(), row.complete]),
+    [["Energy", 1, "Quick Spark", true], ["Defense", 1, "Dull Field", true], ["Valor", 2, "Fervor Mask α", true], ["Wealth", 1, "Long Haul Plan", true]]);
+  assert.deepEqual([list.read, list.missing], [5, 0]);
+  const final = await reader.gizmos(pictures(page(["Fervor Mask - Final"], [0, 0, 0, 0, 0, 3, 0, 0], 22)));
+  assert.deepEqual(final.styles, [{ series: "Valor", count: 3, picked: [{ name: "Fervor Mask: Final", rarity: "Core" }], complete: true }]);
+  assert.equal(await reader.gizmos(pictures(new Uint8Array([1]))), null);
+  assert.equal(await (await pictureReader(MODULE, ARTS)).gizmos(pictures(page([], counts))), null);   // no file of names: the app's stand
+});
+
+test("Cores count by their level; a Core read at two levels is the higher one", () => {
+  const list = gizmoList(KNOWN, [[1, 0], [2, 0, 5]], [1, 0, 1, 0, 0, 3, 0, 0]);
+  assert.deepEqual(list.styles.find((row) => row.series === "Valor"), { series: "Valor", count: 3, picked: [{ name: "Fervor Mask α", rarity: "Core" }], complete: false });
+  assert.deepEqual([list.read, list.missing], [4, 1]);
+  assert.equal(gizmoList(KNOWN, [[1]], null), null);
+});
+
+test("the site's gizmos and the app's: whichever adds up, else both, never over the count; a gizmo only the app knows stays", () => {
+  const row = (series, count, names, complete = false) => ({ series, count, picked: names.map((name) => ({ name })), complete });
+  const names = (rows) => rows.map((item) => item.picked.map((pick) => pick.name).join("+"));
+  const site = { styles: [row("Energy", 3, ["A"]), row("Surge", 3, ["C"]), row("Valor", 2, ["D α"], true), row("Wealth", 1, ["E"], true), row("Assault", 4, ["F"])] };
+  const app = [row("Energy", 3, ["A", "B α"]), row("Surge", 3, ["X"]), row("Valor", 2, ["D"]), row("Wealth", 1, ["Misread", "E"]), row("Assault", 4, ["F", "Brand New: Final"])];
+  const merged = mergedGizmos(site, app);
+  assert.deepEqual(names(merged), ["A+B α", "C+X", "D α", "E", "F+Brand New: Final"]);
+  assert.deepEqual(merged.map((item) => item.complete), [true, false, true, true, true]);
+  assert.deepEqual(names(mergedGizmos({ styles: [row("Energy", 1, ["A"], true), row("Surge", 1, [])] }, [row("Surge", 9, ["A", "B"])])), ["A", ""]);
+  assert.deepEqual(names(mergedGizmos(site, null)), ["A", "C", "D α", "E", "F"]);
+});
+
+test("the Victory screen's row only fills what the app left out", () => {
+  const row = [{ series: "Energy", count: null }, { series: "Valor", count: 4 }];
+  assert.deepEqual(gizmosWithRow(row, [{ count: 10 }, { count: 4 }]), [{ series: "Energy", count: 10 }, { series: "Valor", count: 4 }]);
+  assert.deepEqual(gizmosWithRow(row, [{ count: 10 }, { count: 5 }]), [{ count: 10 }, { count: 5 }]);              // another row: left alone
+  assert.deepEqual(gizmosWithRow(row, [{ series: "Valor", count: null }, { series: "Assault", count: 1 }]), [{ series: "Valor", count: 4 }, { series: "Assault", count: 1 }]);
+  assert.deepEqual([gizmosWithRow(row, null), gizmosWithRow(null, [{ series: "Valor", count: 1 }])], [row, [{ series: "Valor", count: 1 }]]);
 });
 
 test("the compiled reader carries no folder of the PC that built it", () => {

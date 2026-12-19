@@ -2,6 +2,8 @@
 //! WebAssembly and run by the site's worker (src/picture-reader.js; docs/picture-reader.md). The same matching aLogs does
 //! (crates/alogs-reader, icons.rs), on the pictures a run was sent with.
 
+pub mod gizmos;
+
 use alogs_pil::ops::darker;
 use alogs_pil::{Filter, Image, Mode};
 use std::collections::HashMap;
@@ -24,6 +26,9 @@ pub struct Found {
 pub struct Reader {
     heads: Vec<Art>,
     alphas: Vec<Art>,
+    atlas: Option<Image>,
+    font: Option<gizmos::Font>,
+    gizmos: gizmos::Gizmos,
     /// Each head as it shows at its usual size and place: every card is compared with all of them first.
     usual: Vec<Option<Cut>>,
 }
@@ -272,7 +277,7 @@ impl Reader {
 // ---- what the worker calls: one reader, one buffer
 static mut READER: Option<Reader> = None;
 static mut INPUT: Vec<u8> = Vec::new();
-static mut OUTPUT: [f64; 16] = [0.0; 16];
+static mut OUTPUT: [f64; 64] = [0.0; 64];
 
 #[allow(static_mut_refs)]
 fn reader() -> &'static mut Reader {
@@ -311,10 +316,19 @@ fn answer(found: &[Option<Found>], sure: (f64, f64)) -> i32 {
     }
     found.len() as i32
 }
-/// The input as an art: kind 0 a head, 1 an alpha. 1 when it was read.
+/// The input as an art: kind 0 a head, 1 an alpha, 2 the font's letters (then `set_font`), 3 a gizmo
+/// style's icon. 1 when it was read.
 #[unsafe(no_mangle)]
 pub extern "C" fn add_art(kind: i32, what: u32) -> i32 {
-    let ok = if kind == 0 { reader().add_head(what, input()) } else { reader().add_alpha(what, input()) };
+    let ok = match kind {
+        0 => reader().add_head(what, input()),
+        1 => reader().add_alpha(what, input()),
+        3 => art(input()).is_some_and(|icon| reader().gizmos.add_style(what, &icon)),
+        _ => {
+            reader().atlas = art(input());
+            reader().atlas.is_some()
+        }
+    };
     ok as i32
 }
 /// The input as a Battle Data screen with `cards` cards. How many answers, -1 when it isn't a picture.
@@ -328,4 +342,51 @@ pub extern "C" fn read_mains(cards: i32) -> i32 {
 pub extern "C" fn read_alpha() -> i32 {
     let Some(im) = picture(input()) else { return -1 };
     answer(&[reader().alpha(&im)], ALPHA_SURE)
+}
+/// The input as the font's numbers (gizmos::Font::new), for the letters given before.
+#[unsafe(no_mangle)]
+pub extern "C" fn set_font() -> i32 {
+    let reader = reader();
+    let (Ok(metrics), Some(atlas)) = (std::str::from_utf8(input()), reader.atlas.take()) else { return 0 };
+    reader.font = gizmos::Font::new(metrics, atlas);
+    reader.font.is_some() as i32
+}
+/// The input as a gizmo's name in the languages given (a bit each). 1 when the font can draw it.
+#[unsafe(no_mangle)]
+pub extern "C" fn add_gizmo(what: u32, languages: u32) -> i32 {
+    let reader = reader();
+    let (Ok(name), Some(font)) = (std::str::from_utf8(input()), &reader.font) else { return 0 };
+    reader.gizmos.add_name(font, what, languages, name) as i32
+}
+/// The input as a Victory screen: its row of styles. How many; each its style and count (-1: not sure) in the output.
+#[unsafe(no_mangle)]
+pub extern "C" fn read_row() -> i32 {
+    let Some(im) = picture(input()) else { return -1 };
+    let row = reader().gizmos.row(&im);
+    #[allow(static_mut_refs)]
+    // SAFETY: as above
+    let out = unsafe { &mut OUTPUT };
+    for (i, (style, count)) in row.iter().enumerate() {
+        out[i * 2] = f64::from(*style);
+        out[i * 2 + 1] = count.map_or(-1.0, |n| n as f64);
+    }
+    row.len() as i32
+}
+/// The input as one picture of a run's Gizmo list. How many lines were read: their gizmos from the output's start; with
+/// `counts`, the styles' counts (-1: not sure) from its 40th. -1 when it isn't a picture.
+#[unsafe(no_mangle)]
+pub extern "C" fn read_gizmos(first: i32, counts: i32) -> i32 {
+    let Some(im) = picture(input()) else { return -1 };
+    let view = reader().gizmos.view(&im, first != 0, counts != 0);
+    #[allow(static_mut_refs)]
+    // SAFETY: as above
+    let out = unsafe { &mut OUTPUT };
+    let rows: Vec<u32> = view.rows.iter().flatten().map(|row| row.0).take(40).collect();
+    for (i, what) in rows.iter().enumerate() {
+        out[i] = f64::from(*what);
+    }
+    for i in 0..8 {
+        out[40 + i] = view.counts.get(i).copied().flatten().map_or(-1.0, |n| n as f64);
+    }
+    rows.len() as i32
 }
