@@ -1,4 +1,5 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
+import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
@@ -2504,7 +2505,7 @@ async function battleHistory(env, discordId, params, { owner }) {
   const uids = ((await env.DB.prepare("SELECT game_uid AS uid FROM game_characters WHERE discord_id = ?").bind(discordId).all()).results || [])
     .map((row) => String(row.uid)).filter((uid) => /^\d{4,24}$/u.test(uid)).slice(0, 10);
   // a visitor sees what the public boards show: never a hidden run, nor an invalid one (quit: on no board)
-  const own = `SELECT ${HISTORY_COLUMNS}, 0 AS credited FROM leaderboard_submissions c
+  const own = `SELECT ${KEPT} ${HISTORY_COLUMNS}, 0 AS credited FROM leaderboard_submissions c
     WHERE c.discord_id = ?1 AND c.kind <> 'interlink_week' AND ${MENU_COUNTS("c")}${owner ? "" : " AND c.status = 'visible' AND COALESCE(c.outcome, '') <> 'invalid'"}`;
   // a teammate's copy: only through a UID of this account's that's proven (or confirmed in that party), and not a
   // run this player also sent themselves (same game instance)
@@ -7198,7 +7199,7 @@ function parseJsonColumn(value) {
 // menu); a name alone never claims anything - names can be bought, given up and imitated - so without a UID the row
 // stays under the name ("name:<name>") for good. The sender's own slot is marked self by the app and isn't counted twice.
 // kinds: SQL strings, only runs of those kinds (the same rows a filter on s.kind would leave, without working out the rest)
-const creditedRuns = (kinds = null) => `(
+const creditedRuns = (kinds = null) => `( ${KEPT}
   SELECT c.*, c.discord_id AS who, NULL AS teammate, NULL AS teammate_uid,
     (SELECT json_extract(me.value, '$.avgDps') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_dps, (SELECT json_extract(me.value, '$.breakValue') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_break,
     (SELECT json_extract(me.value, '$.damageTaken') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_taken, (SELECT json_extract(me.value, '$.heal') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_heal,
@@ -7456,7 +7457,7 @@ async function storeRunOutcome(env, submissionId) {
 // their season the same way, from their element.
 const OUTCOMES_FILLED = new WeakSet();
 async function fillRunOutcomes(env, max = 500) {
-  if (!env.DB || OUTCOMES_FILLED.has(env.DB)) return null;
+  if (!env.DB || OUTCOMES_FILLED.has(env.DB.raw || env.DB)) return null;
   // only rotations 1 and 2 ran before the season was kept with each run, so an element counts as unique among those
   const early = SIM_RULES.seasons.filter((season) => season.season <= 2);
   const onlyIn = early.flatMap((season) => season.elements
@@ -7480,7 +7481,7 @@ async function fillRunOutcomes(env, max = 500) {
     }));
   }
   const left = Math.max(0, (results || []).length - rows.length);
-  if (!left) OUTCOMES_FILLED.add(env.DB);
+  if (!left) OUTCOMES_FILLED.add(env.DB.raw || env.DB);
   return { updated: rows.length, counts, left };
 }
 // POST /api/admin/run-outcomes {max}: the same fill on demand (not needed: reads do it)
@@ -7491,7 +7492,7 @@ async function backfillRunOutcomes(request, env) {
   let body = {};
   try { body = await readJsonBody(request, 256); } catch { /* the default */ }
   const max = Math.min(2000, Math.max(1, Number.parseInt(body?.max ?? "500", 10) || 500));
-  OUTCOMES_FILLED.delete(env.DB);
+  OUTCOMES_FILLED.delete(env.DB.raw || env.DB);
   const filled = await fillRunOutcomes(env, max);
   const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM leaderboard_submissions WHERE kind = 'interlink_run' AND outcome IS NULL AND clear_time_s IS NOT NULL").first();
   return json({ updated: filled.updated, counts: filled.counts, left: Number(left?.n || 0) });
@@ -11110,7 +11111,7 @@ async function handleRequest(request, env) {
   }
   const placement = lb ? [url.pathname, lbName] : url.pathname.match(PLACEMENT_PATH);
   if (url.pathname.startsWith("/api/") || placement) {
-    try { await fillRunOutcomes(env); } catch (error) { if (env.DB) OUTCOMES_FILLED.add(env.DB); console.error("Run outcomes need migration 0033", error); }
+    try { await fillRunOutcomes(env); } catch (error) { if (env.DB) OUTCOMES_FILLED.add(env.DB.raw || env.DB); console.error("Run outcomes need migration 0033", error); }
     // a short link at the root: https://aniilogs-api.pages.dev/<code> (_routes.json leaves no site file at such a path)
     if (placement) return request.method === "GET" || request.method === "HEAD" ? placementLinks.open(request, env, placement[1]) : json({ error: "Not found" }, 404);
     return corsResponse(request, env, await api(request, env));
@@ -11123,7 +11124,8 @@ async function handleRequest(request, env) {
 
 export default {
   fetch(request, env, ctx) {
-    const scoped = ctx?.waitUntil ? Object.assign(Object.create(env), { waitUntil: (promise) => ctx.waitUntil(promise) }) : env;
+    const scoped = withReadCache(ctx?.waitUntil ? Object.assign(Object.create(env), { waitUntil: (promise) => ctx.waitUntil(promise) }) : env,
+      { keep: request.method === "GET" || request.method === "HEAD" });
     recheckAfterDeploy(scoped);
     readPicturesAfterDeploy(scoped);
     return handleRequest(request, scoped).catch((error) => {
