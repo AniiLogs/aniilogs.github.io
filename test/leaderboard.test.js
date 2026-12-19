@@ -3681,6 +3681,23 @@ test("team rows: two copies with different score reads: every player takes the h
   assert.equal(boss.teams, 1);
 });
 
+test("team rows: a copy sent without Battle Data shows its figures from a team-mate's copy of the same run, on every ladder", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const devToken = await namedToken(env, SESSIONS.dev);
+  const userToken = await namedToken(env, SESSIONS.user);
+  const lineup = (self) => ["UserOne", "DevOne"].map((name, slot) => ({ slot, name, ai: false, ...(name === self ? { self: true } : {}) }));
+  const figures = { UserOne: { avgDps: 9000, breakValue: 70, heal: 5, damageTaken: 8 }, DevOne: { avgDps: 4000, breakValue: 60, heal: 4, damageTaken: 7 } };
+  const party = (self, full) => ["UserOne", "DevOne"].map((name) => ({ name, ai: false, self: name === self, ...(full ? figures[name] : {}) }));
+  const at = Math.floor(Date.now() / 1000) - 60;
+  await sendRun(env, userToken, run("u-bare", { gameUid: "301000000003", score: 34324, stars: 34, cleared: true, clearTimeS: 100, playedAt: at, players: party("UserOne", false), extra: { lineup: lineup("UserOne") } }));
+  await sendRun(env, devToken, run("d-full", { gameUid: "301000000001", score: 34324, stars: 34, cleared: true, clearTimeS: 100, playedAt: at + 20, players: party("DevOne", true), extra: { lineup: lineup("DevOne") } }));
+  for (const ladder of ["score", "clear", "dps", "heal"]) {
+    const boss = (await (await call(env, `/api/leaderboard/interlink?cycle=3005&ladder=${ladder}`)).json()).bosses.find((x) => x.id === "80000107");
+    assert.deepEqual(boss.entries.map((e) => [e.player, e.avgDps, e.breakValue, e.heal, e.damageTaken]).sort(),
+      [["DevOne", 4000, 60, 4, 7], ["UserOne", 9000, 70, 5, 8]], ladder);
+  }
+});
+
 test("team rows: a one-player ladder (Avg DPS) is never pooled", async () => {
   const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
   const a = await namedToken(env, SESSIONS.dev);

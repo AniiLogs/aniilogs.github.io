@@ -7466,6 +7466,17 @@ function boardRun(run, cleared) {
     teamDps: run.teamDps, avgDps: run.dps, breakValue: run.break, damageTaken: run.taken, heal: run.heal,
     runGroup: run.runGroup, runFirst: run.runFirst, firstAt: run.firstAt, playedAt: run.playedAt };
 }
+// A run's figures its picked copy doesn't have (sent without Battle Data), from the other copies of that same run, each
+// with its own copy's pictures as its proof (figureRuns).
+function fillFromCopies(row, copies = []) {
+  for (const [metric, figure] of [["teamDps", "teamDps"], ["dps", "avgDps"], ["break", "breakValue"], ["taken", "damageTaken"], ["heal", "heal"]]) {
+    if (row[figure] != null) continue;
+    const copy = copies.find((run) => run[figure] != null);
+    if (!copy) continue;
+    row[figure] = copy[figure];
+    row.figureRuns = { ...row.figureRuns, [metric]: copy.hasProof ? copy.runId : null };
+  }
+}
 function withOwnBest(row, ladderId) {
   const best = OWN_BEST_LADDERS.includes(ladderId) && row.ownBests?.[ladderId];
   if (!best) return row;
@@ -7475,10 +7486,9 @@ function withOwnBest(row, ladderId) {
   const ownRun = row.kind !== "interlink_best" || ladderId === "score";
   if (ownRun && now !== null && (ascending ? best.value >= now : best.value <= now)) return row;
   // a menu best has only its score: the row's run stays behind it (figureGroup / figureFirst: where the score came from)
-  const copy = best.run ? { ...row, ...best.run }
+  const copy = best.run ? { ...row, figureRuns: {}, ...best.run }
     : { ...row, [key]: best.value, figureRuns: { ...row.figureRuns, [ladderId]: best.hasProof ? best.runId : null },
       figureGroup: best.group, figureFirst: best.first };
-  if (best.run) delete copy.figureRuns;                   // every figure is that run's
   delete copy.menuProofId;                                // that row's menu best is of another score
   Object.defineProperty(copy, "ownBests", { value: row.ownBests, enumerable: false });
   return copy;
@@ -7725,6 +7735,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
        AND r.cycle IN (${cycles.map(() => "?").join(", ")})${server ? " AND r.server = ?" : ""} AND ${onBoards(unlinked, "r")}
      ORDER BY r.run_first ASC, ${OWN_COPY_FIRST("r")}, r.created_at ASC, r.submission_id ASC`,
   ).bind(...narrow, ...cycles, ...(server ? [server] : [])).all();
+  const copiesOf = new Map();         // "<who>|<runGroup>" -> the copies of that run crediting them (fillFromCopies)
   const members = new Map();          // who was on each run: runGroup -> Set of who
   const memberUids = new Map();       // and the UIDs those credits came with: runGroup -> Set of game UIDs
   for (const run of figures.results || []) {
@@ -7738,6 +7749,10 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
     const slot = week ? week.bosses.findIndex((boss) => boss.id === String(run.bossId)) : -1;
     const rule = runStarRule(run.cycle, slot, Number.isInteger(run.sentCap) && run.sentCap >= 10 && run.sentCap <= 100 ? run.sentCap : null).clear;
     const cleared = run.cleared === 1 && (!rule || (Number(run.stars) || 0) >= rule);
+    if (run.kind === "interlink_run") {
+      const mine = `${run.who}|${run.runGroup}`;
+      copiesOf.set(mine, [...(copiesOf.get(mine) || []), boardRun(run, cleared)]);
+    }
     for (const ladderId of OWN_BEST_LADDERS) {
       if (ladderId !== "score" && run.kind !== "interlink_run") continue;   // a menu best has only its score
       if (ladderId === "clear" && !cleared) continue;
@@ -7756,7 +7771,9 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
   for (const row of results || []) {
     const own = ownBests.get(`${row.discordId}|${row.cycle}|${row.bossId}`) || {};
     Object.defineProperty(row, "ownBests", { value: own, enumerable: false });
+    if (row.kind === "interlink_run") fillFromCopies(row, copiesOf.get(`${row.discordId}|${row.runGroup}`));
     for (const best of Object.values(own)) {
+      if (best.run) fillFromCopies(best.run, copiesOf.get(`${row.discordId}|${best.group}`));
       if (best.run && best.memberUid && row.uid && String(best.memberUid) !== String(row.uid)) others.push({ who: row.discordId, best });
     }
   }
