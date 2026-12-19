@@ -4058,7 +4058,7 @@ function stableJson(value) {
 //    (and its sender's mark goes with their name). With no such copy nothing moves: a wrong Party read looks the same.
 // 0. An app that marked a team-mate's card as its sender's: the mark moves to the card the other copies name them on.
 //    One that marked no card at all: the sender's is the one real player's card with their character's exact name; with
-//    no such card, the one card left when every other is someone else's, by a name that is known (known, met, a sender's).
+//    no such card, the one another copy has their name on; else the one card left when every other is someone else's, by a name that is known (known, met, a sender's).
 // 1. Card seats: slots of different copies with the same Battle Data card are one player (a card two slots of one copy
 //    share, or that one copy alone has, says nothing).
 // 2. A card seat holding a copy's own (self) slot is that sender's - unless two senders' own slots share it (the card is
@@ -4079,6 +4079,8 @@ function stableJson(value) {
 // b. Someone left before the end: Battle Data has fewer cards than the Party screen had players, and the app counted the
 //    cards from the first seat on (4 Dec: every copy of the run gave one player's numbers to another). The portraits say
 //    whose card each is, when they fit the Party screen's seats in one way only; every copy with the same cards follows.
+// c. A copy without any Battle Data: each player takes their numbers from another copy whose result screen says the same
+//    of every one of them, in the same order; the cards then say who they are.
 function cardsOnTheirPlayers(work) {
   const skelOf = (name) => (typeof name === "string" && name ? nameSkeleton(name) : null);
   const fold = (value) => String(value ?? "").trim().toLowerCase();
@@ -4097,6 +4099,18 @@ function cardsOnTheirPlayers(work) {
     if (other < 0) return;
     const values = work[other].players.map(numbers);
     players.forEach((slot, i) => put(slot, values[i]));
+  });
+  // c
+  const result = (slot) => (slot?.stat && Number.isFinite(slot.value) ? `${slot.stat}|${slot.value}` : null);
+  work.forEach(({ players }, c) => {
+    const own = players.map(result);
+    if (before[c].some(Boolean) || own.length < 2 || !own.every(Boolean) || new Set(own).size !== own.length || !whole(players)) return;
+    for (let o = 0; o < work.length; o += 1) {
+      const theirs = work[o].players.map(result);
+      if (o === c || !before[o].some(Boolean) || theirs.filter((one) => own.includes(one)).join() !== own.join()) continue;
+      players.forEach((slot, i) => { const from = work[o].players[theirs.indexOf(own[i])]; if (hasCard(from)) put(slot, numbers(from)); });
+      return;
+    }
   });
   // b
   const told = new Map();                       // the cards' numbers in order -> whose they are: [{ name, ai }]
@@ -4181,6 +4195,13 @@ export function settledRun(input) {
     const ownSkel = skelOf(copy.ownName);
     let self = players.findIndex((slot) => slot?.self === true);
     if (self < 0 && ownSkel) self = players.findIndex((slot) => slot && skelOf(slot.name) === ownSkel);
+    if (self < 0 && ownSkel) {                    // the card the other copies have their name on
+      const on = new Set(work.flatMap((other, o) => (o === c ? [] : other.players.flatMap((slot) => {
+        const i = hasCard(slot) && skelOf(slot.name) === ownSkel ? players.findIndex((one) => hasBattleData(one) && sameBattleData(one, slot)) : -1;
+        return i >= 0 ? [i] : [];
+      }))));
+      if (on.size === 1) self = [...on][0];
+    }
     if (self < 0 && ownSkel && players.length === 4) {
       const left = players.flatMap((slot, i) => (slot && (slot.ai === true || others.has(skelOf(slot.name))) ? [] : [i]));
       if (left.length === 1) self = left[0];
@@ -6306,7 +6327,7 @@ async function readWaitingPictures(env, max) {
 // 5 s): so one run at a time, some seconds after the request that set it off, and at most one a minute an instance.
 const CATCH_UP = Object.freeze({ afterMs: 6000, everyMs: 60000 });
 // The naming rules' version (settledRun): raise it when they change, and every stored run is settled again, once.
-const RUN_RULES_VERSION = 1;
+const RUN_RULES_VERSION = 2;
 // The next stored runs to settle with these rules, max of them; how many were. Requests overlap: each takes its own part.
 export async function settleStoredRuns(env, max) {
   const state = await env.DB.prepare("SELECT version, after_id AS afterId FROM run_rules WHERE id = 1").first();
