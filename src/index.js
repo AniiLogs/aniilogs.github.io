@@ -2046,8 +2046,13 @@ const OWN_COPY_FIRST = (alias) => `(${alias}.discord_id = ${alias}.who) DESC, ${
 // tiebreak, so a player's own copy can win over a teammate's copy of the same run without passing an earlier run)
 // oneBoard: only one Interlink week and boss (binds: cycle, boss id): every copy of a run is on its run's week and boss
 // (runCopies), so run_first is the same and far fewer rows are read
-const CREDITED_COPIES = (oneBoard = false) => `(SELECT cc.*, MIN(cc.created_at) OVER (PARTITION BY ${COPY_GROUP("cc")}) AS run_first
-  FROM ${CREDITED_RUNS} cc${oneBoard ? " WHERE cc.cycle = ? AND cc.boss_id = ?" : ""})`;
+const CREDITED_COPIES = (oneBoard = false, kinds = null) => (oneBoard
+  ? `(SELECT cc.*, MIN(cc.created_at) OVER (PARTITION BY ${COPY_GROUP("cc")}) AS run_first
+  FROM ${creditedRuns(kinds)} cc WHERE cc.cycle = ? AND cc.boss_id = ?)`
+  // every board: the first arrivals on their own (every credited row's copy is in them), not a sort of all the runs' wide rows
+  : `(SELECT cc.*, arrived.run_first FROM ${creditedRuns(kinds)} cc
+  JOIN (SELECT ${COPY_GROUP("c")} AS run_group, MIN(c.created_at) AS run_first FROM leaderboard_submissions c
+    WHERE ${ON_BOARDS("c")}${kinds ? ` AND c.kind IN (${kinds})` : ""} GROUP BY run_group) arrived ON arrived.run_group = ${COPY_GROUP("cc")})`);
 // The other copies of these shared runs, each run's newest build first: sharedRun -> [{ id, discordId, lineup, buffs }]
 async function sharedCopies(env, sharedIds) {
   const ids = [...new Set(sharedIds.filter((id) => typeof id === "string"))];
@@ -2493,9 +2498,7 @@ export function historyOrder(params) {
 const HISTORY_COLUMNS = `c.submission_id, c.discord_id, c.kind, c.mode, c.cycle, c.boss_id, c.boss_name, c.boss_level, c.score, c.stars,
   c.clear_time_s, c.cleared, c.floors, c.team_dps, c.party_size, c.difficulty, c.trial, c.rank_tier, c.rank_subtier, c.rank_name,
   c.players_json, c.buffs_json, c.extra_json, c.evidence_key, c.battle_evidence_key, c.proof_pruned_at, c.verify_state, c.status, c.played_at,
-  c.created_at, COALESCE(c.played_at, c.created_at) AS at,
-  (SELECT COUNT(*) FROM leaderboard_submissions o WHERE json_extract(c.extra_json, '$.sharedRun') IS NOT NULL
-     AND json_extract(o.extra_json, '$.sharedRun') = json_extract(c.extra_json, '$.sharedRun')) AS captures`;
+  c.created_at, COALESCE(c.played_at, c.created_at) AS at`;
 
 async function battleHistory(env, discordId, params, { owner }) {
   const uids = ((await env.DB.prepare("SELECT game_uid AS uid FROM game_characters WHERE discord_id = ?").bind(discordId).all()).results || [])
@@ -2511,19 +2514,15 @@ async function battleHistory(env, discordId, params, { owner }) {
       AND EXISTS (SELECT 1 FROM json_each(c.players_json) pl JOIN game_characters gc ON gc.game_uid = json_extract(pl.value, '$.uid')
         WHERE gc.discord_id = ?1 AND NOT ${botSql("pl", "c")}
           AND (gc.verified_at IS NOT NULL OR json_extract(pl.value, '$.confirmed') = 1))
-      AND NOT EXISTS (SELECT 1 FROM leaderboard_submissions mine WHERE mine.discord_id = ?1 AND mine.kind = 'interlink_run'
-        AND ((json_extract(mine.extra_json, '$.instanceId') IS NOT NULL
-          AND json_extract(mine.extra_json, '$.instanceId') = json_extract(c.extra_json, '$.instanceId'))
-         OR (json_extract(mine.extra_json, '$.sharedRun') IS NOT NULL
-          AND json_extract(mine.extra_json, '$.sharedRun') = json_extract(c.extra_json, '$.sharedRun'))))
+      AND ${["instanceId", "sharedRun"].map((key) => `(json_extract(c.extra_json, '$.${key}') IS NULL OR json_extract(c.extra_json, '$.${key}') NOT IN (
+        SELECT json_extract(mine.extra_json, '$.${key}') FROM leaderboard_submissions mine WHERE mine.discord_id = ?1 AND mine.kind = 'interlink_run'
+          AND json_extract(mine.extra_json, '$.${key}') IS NOT NULL))`).join(" AND ")}
       -- one teammate's copy of a shared run is enough: the newest build's, then the first sent
-      AND NOT EXISTS (SELECT 1 FROM leaderboard_submissions twin WHERE twin.kind = 'interlink_run' AND twin.status = 'visible'
-        AND twin.discord_id <> ?1 AND json_extract(c.extra_json, '$.sharedRun') IS NOT NULL
-        AND json_extract(twin.extra_json, '$.sharedRun') = json_extract(c.extra_json, '$.sharedRun')
-        AND (${clientVersionSql("twin.client_version")} > ${clientVersionSql("c.client_version")}
-          OR (${clientVersionSql("twin.client_version")} = ${clientVersionSql("c.client_version")}
-            AND (twin.created_at < c.created_at OR (twin.created_at = c.created_at AND twin.submission_id < c.submission_id))))
-        AND (${uids.map((uid) => `instr(twin.players_json, '"${uid}"') > 0`).join(" OR ")}))` : null;
+      AND c.submission_id IN (SELECT submission_id FROM (SELECT twin.submission_id, ROW_NUMBER() OVER (
+          PARTITION BY COALESCE(json_extract(twin.extra_json, '$.sharedRun'), twin.submission_id)
+          ORDER BY ${clientVersionSql("twin.client_version")} DESC, twin.created_at ASC, twin.submission_id ASC) AS pick
+        FROM leaderboard_submissions twin WHERE twin.kind = 'interlink_run' AND twin.status = 'visible' AND twin.discord_id <> ?1
+          AND (${uids.map((uid) => `instr(twin.players_json, '"${uid}"') > 0`).join(" OR ")})) WHERE pick = 1)` : null;
   const all = `SELECT * FROM (${own}${credited ? ` UNION ALL ${credited}` : ""})`;
   const where = [];
   const binds = [discordId];
@@ -2550,6 +2549,13 @@ async function battleHistory(env, discordId, params, { owner }) {
   if (/^[A-Za-z0-9_-]{1,40}$/u.test(boss)) where.push(`boss_id = ?${binds.push(boss)}`);
   const cycle = String(params.get("cycle") || "");
   if (/^[A-Za-z0-9_.-]{1,24}$/u.test(cycle)) where.push(`cycle = ?${binds.push(cycle)}`);
+  // what this player's record has, in one search: the filter menus, and the total when nothing is filtered
+  let tally = null;
+  const tallied = async () => {
+    tally ||= ((await env.DB.prepare(`SELECT mode, kind, boss_id AS bossId, boss_name AS bossName, cycle, COUNT(*) AS count FROM (${all})
+      GROUP BY mode, kind, boss_id, boss_name, cycle`).bind(discordId).all()).results || []);
+    return tally;
+  };
   const filtered = `${all}${where.length ? ` WHERE ${where.join(" AND ")}` : ""}`;
   // the page after "<at>.<submissionId>" (newest first)
   const before = String(params.get("before") || "").match(/^(\d{1,12})\.([A-Za-z0-9_-]{8,40})$/u);
@@ -2564,9 +2570,11 @@ async function battleHistory(env, discordId, params, { owner }) {
   const pageBinds = [...binds];
   // My runs' column headers (numbered pages only; the profile card and "before" stay newest first)
   const { sort, order, sql: orderSql } = historyOrder(numbered ? params : null);
+  const wantsMenus = !before && (!numbered || pageNumber === 1);
   const [{ results }, counted] = await Promise.all([
     env.DB.prepare(`${page} ORDER BY ${orderSql} LIMIT ${limit + 1}${numbered ? ` OFFSET ${(pageNumber - 1) * limit}` : ""}`).bind(...binds).all(),
-    numbered ? env.DB.prepare(`SELECT COUNT(*) AS total FROM (${filtered})`).bind(...pageBinds).first() : null,
+    !numbered ? null : !where.length && wantsMenus ? tallied().then((list) => ({ total: list.reduce((sum, item) => sum + item.count, 0) }))
+      : env.DB.prepare(`SELECT COUNT(*) AS total FROM (${filtered})`).bind(...pageBinds).first(),
   ]);
   const rows = (results || []).slice(0, limit);
   // My runs: a run whose stars and score a menu best of the same boss and week matches opens with the menu's picture
@@ -2588,19 +2596,24 @@ async function battleHistory(env, discordId, params, { owner }) {
   const weekDates = (id) => { const week = interlinkCycle(weekList, id); return week ? { start: week.start, end: week.end } : {}; };
   // the filter menus (first page only): what this player's record has
   let filters;
-  if (!before && (!numbered || pageNumber === 1)) {
-    const facet = async (sql) => (await env.DB.prepare(sql).bind(discordId).all()).results || [];
-    const [modes, bosses, weeks] = await Promise.all([
-      facet(`SELECT mode AS value, COUNT(*) AS count FROM (${all}) GROUP BY mode ORDER BY count DESC`),
-      facet(`SELECT boss_id AS id, MAX(boss_name) AS name, COUNT(*) AS count FROM (${all}) WHERE boss_id IS NOT NULL GROUP BY boss_id ORDER BY name`),
-      facet(`SELECT cycle AS value, COUNT(*) AS count FROM (${all}) WHERE cycle IS NOT NULL AND mode = 'interlink' GROUP BY cycle ORDER BY CAST(cycle AS INTEGER) DESC`),
-    ]);
+  if (wantsMenus) {
+    const list = await tallied();
+    const text = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+    const groups = (items, key) => {
+      const found = new Map();
+      for (const item of items) found.set(key(item), [...(found.get(key(item)) || []), item]);
+      return [...found].map(([value, of]) => ({ value, of, count: of.reduce((sum, item) => sum + item.count, 0) }));
+    };
+    const modes = groups(list, (item) => item.mode).sort((x, y) => y.count - x.count || text(x.value, y.value)).map(({ value, count }) => ({ value, count }));
+    const bosses = groups(list.filter((item) => item.bossId != null), (item) => item.bossId)
+      .map(({ value, of, count }) => ({ id: value, name: of.map((item) => item.bossName).filter((name) => name != null).sort(text).at(-1) ?? null, count }))
+      .sort((x, y) => text(x.name ?? "", y.name ?? "") || text(x.id, y.id));
+    const weeks = groups(list.filter((item) => item.cycle != null && item.mode === "interlink"), (item) => item.cycle)
+      .map(({ value, count }) => ({ value, count })).sort((x, y) => (Number.parseInt(y.value, 10) || 0) - (Number.parseInt(x.value, 10) || 0) || text(x.value, y.value));
     filters = { modes, bosses: bosses.map((row) => ({ ...row, name: interlinkBossName(weekList, row.id, row.name) })),
       weeks: weeks.map((row) => ({ ...row, ...weekDates(row.value) })) };
-    {
-      const [menus] = await facet(`SELECT COUNT(*) AS count FROM (${all}) WHERE kind = 'interlink_best'`);
-      if (menus?.count) filters.modes.push({ value: "menu", count: menus.count });
-    }
+    const menus = list.filter((item) => item.kind === "interlink_best").reduce((sum, item) => sum + item.count, 0);
+    if (menus) filters.modes.push({ value: "menu", count: menus });
   }
   // the other copies of shared runs (sent by teammates), for the players their apps read
   const copiesOf = await sharedCopies(env, rows.map((row) => parseJsonColumn(row.extra_json)?.sharedRun));
@@ -2641,7 +2654,7 @@ async function battleHistory(env, discordId, params, { owner }) {
         hasFullScreens: Object.keys(extra.proofFull || {}),
         hasPartyScreen: Boolean(extra.proofParty),
         gizmoShots: Array.isArray(extra.proofGizmos) ? extra.proofGizmos.length : 0,
-        captures: Math.max(1, Number(row.captures) || 0),     // how many players' apps captured this run
+        captures: Math.max(1, (copiesOf.get(extra.sharedRun) || []).length),     // how many players' apps captured this run
         proofPrunedAt: row.proof_pruned_at || null,
         check: runCheckBadge(row.verify_state),
         ...(row.kind === "interlink_run" && menuOf.get(`${row.cycle}|${row.boss_id}|${row.stars}|${row.score}`)
@@ -7181,12 +7194,13 @@ function parseJsonColumn(value) {
 // belongs to an account only through the teammate's UID recorded with the run (proven by that player in their own game
 // menu); a name alone never claims anything - names can be bought, given up and imitated - so without a UID the row
 // stays under the name ("name:<name>") for good. The sender's own slot is marked self by the app and isn't counted twice.
-const CREDITED_RUNS = `(
+// kinds: SQL strings, only runs of those kinds (the same rows a filter on s.kind would leave, without working out the rest)
+const creditedRuns = (kinds = null) => `(
   SELECT c.*, c.discord_id AS who, NULL AS teammate, NULL AS teammate_uid,
     (SELECT json_extract(me.value, '$.avgDps') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_dps, (SELECT json_extract(me.value, '$.breakValue') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_break,
     (SELECT json_extract(me.value, '$.damageTaken') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_taken, (SELECT json_extract(me.value, '$.heal') FROM json_each(c.players_json) me WHERE json_extract(me.value, '$.self') = 1) AS p_heal,
     NULL AS seen_uid
-  FROM leaderboard_submissions c WHERE ${ON_BOARDS("c")}
+  FROM leaderboard_submissions c WHERE ${ON_BOARDS("c")}${kinds ? ` AND c.kind IN (${kinds})` : ""}
   UNION ALL
   SELECT * FROM (
     SELECT c.*, COALESCE(
@@ -7204,7 +7218,7 @@ const CREDITED_RUNS = `(
       -- even when that player has no aLogs account (owner, 17 Dec); it never claims the row (who stays the name)
       CASE WHEN json_extract(pl.value, '$.confirmed') = 1 THEN CAST(json_extract(pl.value, '$.uid') AS TEXT) END AS seen_uid
     FROM leaderboard_submissions c, json_each(c.players_json) pl
-    WHERE c.kind = 'interlink_run' AND ${ON_BOARDS("c")} AND NOT ${botSql("pl", "c")}
+    WHERE c.kind = 'interlink_run' AND ${ON_BOARDS("c")}${kinds ? ` AND c.kind IN (${kinds})` : ""} AND NOT ${botSql("pl", "c")}
       AND COALESCE(json_extract(pl.value, '$.self'), 0) = 0 AND json_extract(pl.value, '$.name') IS NOT NULL
       -- a name no copy of the run agrees on and no Party screen shows (settledRun): on no board, Show unlinked included
       AND COALESCE(json_extract(pl.value, '$.unsettled'), 0) = 0
@@ -7214,6 +7228,7 @@ const CREDITED_RUNS = `(
         COLLATE NOCASE
   ) WHERE who <> discord_id
 )`;
+const CREDITED_RUNS = creditedRuns();
 
 
 // The boards only list players with a name: a teammate's name from the run, or a character the sender's account linked.
@@ -8014,7 +8029,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
      FROM (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY r.who, r.cycle, r.boss_id
              ORDER BY COALESCE(r.stars, -1) DESC, COALESCE(r.run_score, -1) DESC,
                CASE WHEN r.kind = 'interlink_run' THEN 0 ELSE 1 END, r.run_first ASC, ${OWN_COPY_FIRST("r")}, r.created_at ASC) AS pick
-           FROM (SELECT c.*, ${RUN_SCORE("c")} AS run_score FROM ${CREDITED_COPIES(oneBoard)} c) r
+           FROM (SELECT c.*, ${RUN_SCORE("c")} AS run_score FROM ${CREDITED_COPIES(oneBoard, "'interlink_run', 'interlink_best'")} c) r
            WHERE r.status = 'visible' AND r.kind IN (${kinds})${proofOnly ? " AND r.evidence_key IS NOT NULL AND COALESCE(r.outcome, '') <> 'invalid'" : ""} AND (r.run_score IS NOT NULL OR r.stars IS NOT NULL)
              AND r.boss_id IS NOT NULL AND r.cycle IN (${cycles.map(() => "?").join(", ")})${server ? " AND r.server = ?" : ""}
              AND ${onBoards(unlinked, "r")}) s
@@ -8032,7 +8047,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
        (r.evidence_key IS NOT NULL OR r.battle_evidence_key IS NOT NULL) AS hasProof,
        ${COPY_GROUP("r")} AS runGroup, r.run_first AS runFirst,
        COALESCE(r.teammate_uid, CASE WHEN r.teammate IS NULL THEN r.game_uid END) AS memberUid
-     FROM ${CREDITED_COPIES(oneBoard)} r
+     FROM ${CREDITED_COPIES(oneBoard, "'interlink_run', 'interlink_best'")} r
      WHERE r.status = 'visible' AND r.kind IN ('interlink_run', 'interlink_best') AND COALESCE(r.outcome, '') <> 'invalid' AND r.boss_id IS NOT NULL
        AND r.cycle IN (${cycles.map(() => "?").join(", ")})${server ? " AND r.server = ?" : ""} AND ${onBoards(unlinked, "r")}
      ORDER BY r.run_first ASC, ${OWN_COPY_FIRST("r")}, r.created_at ASC, r.submission_id ASC`,
@@ -8181,12 +8196,13 @@ function publicCycle(cycle) {
 }
 
 // One player's standing in an Interlink season (score, stars, weeks played, rank among everyone), for profiles.
-async function interlinkSeasonStanding(env, discordId, season = null) {
-  const list = await interlinkCycles(env);
+// pre: { list, rows } already read (interlinkBests over every week: a season's are those of its weeks)
+async function interlinkSeasonStanding(env, discordId, season = null, pre = null) {
+  const list = pre?.list || await interlinkCycles(env);
   if (season == null) season = currentInterlinkCycle(list, undefined, { ahead: false }).season;   // a season ends with its last week played
   const cycles = list.filter((cycle) => cycle.season === season).map((cycle) => cycle.id);
   const totals = new Map();
-  for (const row of await interlinkBests(env, cycles, list)) {
+  for (const row of pre?.rows ? pre.rows.filter((item) => cycles.includes(item.cycle)) : await interlinkBests(env, cycles, list)) {
     const player = totals.get(row.discordId) || { total: 0, stars: 0, weeks: new Set(), firstAt: row.firstAt };
     player.total += Number(row.score) || 0; player.stars += Number(row.stars) || 0; player.weeks.add(row.cycle);
     player.firstAt = Math.min(player.firstAt, row.firstAt);
@@ -8500,7 +8516,7 @@ async function profileBoards(env, discordId) {
       return mine ? { ...named, position: mine.rank, players: board.at(-1)?.team ?? 0, counts: "teams" } : named;
     });
   }
-  leaderboards.interlinkSeason = await interlinkSeasonStanding(env, discordId);
+  leaderboards.interlinkSeason = list.length ? await interlinkSeasonStanding(env, discordId, null, { list, rows }) : await interlinkSeasonStanding(env, discordId);
   leaderboards.interlinkParts = await interlinkProfileParts(env, discordId, { list, rows });
   let trophies = [];
   try {
@@ -9322,7 +9338,7 @@ function boardRowsSql(kind, sortKey, order, filters, { bestPerPlayer = true, cyc
       CASE WHEN p.is_public = 1 THEN p.public_id END AS profileId,
       ${discordNameSql("s.who")} AS discordName,
       ROW_NUMBER() OVER (PARTITION BY ${partition} ORDER BY ${pickBy("s.")}, s.run_first ASC, ${OWN_COPY_FIRST("s")}, s.created_at ASC) AS playerRank
-    FROM ${CREDITED_COPIES()} s
+    FROM ${CREDITED_COPIES(false, /^[a-z_]+$/u.test(kind) ? `'${kind}'` : null)} s
     JOIN users u ON u.discord_id = s.discord_id
     LEFT JOIN profiles p ON p.discord_id = s.who
     LEFT JOIN game_characters gc ON gc.game_uid = s.game_uid AND gc.discord_id = s.discord_id AND s.teammate IS NULL
