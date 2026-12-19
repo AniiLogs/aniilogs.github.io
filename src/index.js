@@ -3928,10 +3928,20 @@ async function runCopies(env, submissionId) {
   // the names on the cards and Party screens that are a linked character's: they win a tie between two reads (settledRun)
   const read = new Set((rows || []).flatMap((row) => [...(parseJsonColumn(row.playersJson) || []).flatMap((slot) => [slot?.name, slot?.read?.name]),
     ...((parseJsonColumn(row.extraJson) || {}).lineup || []).map((entry) => entry?.name)]).filter((name) => typeof name === "string" && name));
-  const { results: linkedNames } = read.size > 1 && (rows || []).length > 1 ? await env.DB.prepare(
+  const { results: linkedNames } = read.size > 1 ? await env.DB.prepare(
     "SELECT DISTINCT character_name AS name FROM game_characters WHERE character_name IN (SELECT value FROM json_each(?))",
   ).bind(JSON.stringify([...read])).all() : { results: [] };
   const known = (linkedNames || []).map((one) => one.name);
+  // and those on the cards of three or more other runs these senders sent: people they play with
+  const senders = [...new Set((rows || []).map((row) => row.discordId).filter(Boolean))];
+  const { results: metNames } = read.size > 1 && senders.length ? await env.DB.prepare(
+    `SELECT json_extract(slot.value, '$.name') AS name, COUNT(DISTINCT COALESCE(json_extract(run.extra_json, '$.sharedRun'), run.submission_id)) AS runs
+     FROM leaderboard_submissions AS run, json_each(run.players_json) AS slot
+     WHERE run.kind = 'interlink_run' AND run.discord_id IN (SELECT value FROM json_each(?1)) AND run.submission_id NOT IN (SELECT value FROM json_each(?2))
+       AND json_extract(slot.value, '$.name') IN (SELECT value FROM json_each(?3)) AND json_extract(slot.value, '$.unsettled') IS NULL
+     GROUP BY 1 HAVING runs >= 3`,
+  ).bind(JSON.stringify(senders), JSON.stringify((rows || []).map((row) => row.id)), JSON.stringify([...read])).all() : { results: [] };
+  const met = (metNames || []).map((one) => [one.name, Number(one.runs)]);
   return (rows || []).map((row) => {
     const extra = parseJsonColumn(row.extraJson) || {};
     return {
@@ -3940,7 +3950,7 @@ async function runCopies(env, submissionId) {
       // for the "I was in this run" notes (presenceNotesFor): the fight's instance, week and boss
       instanceId: typeof extra.instanceId === "string" && extra.instanceId ? extra.instanceId : null, cycle: row.cycle ?? null, bossId: row.bossId ?? null,
       copy: { id: row.id, discordId: row.discordId || null, gameUid: row.gameUid || null, ownName: (row.gameUid && named.get(String(row.gameUid))) || null, version: row.version,
-        at: row.at, players: parseJsonColumn(row.playersJson) || [], lineup: Array.isArray(extra.lineup) ? extra.lineup : null, mains: extra.mains || null, known },
+        at: row.at, players: parseJsonColumn(row.playersJson) || [], lineup: Array.isArray(extra.lineup) ? extra.lineup : null, mains: extra.mains || null, known, met },
     };
   });
 }
@@ -4035,7 +4045,8 @@ function stableJson(value) {
 // One run from all its copies: who sat in which slot of each copy and what they're called. No database, no clock: the
 // answer depends only on the set of copies (sorted by id here), and its own answer fed back in gives the same answer.
 // copies: [{ id, gameUid, ownName (the sender's linked character's name), version (client_version), at (created_at),
-// players (players_json as stored, marks included), lineup (extra.lineup), mains (extra.mains, the site's reading), known (the names read that are a linked character's) }]. Returns a Map id -> players (new lists).
+// players (players_json as stored, marks included), lineup (extra.lineup), mains (extra.mains, the site's reading),
+// known (the names read that are a linked character's), met ([name, runs]: the names read that are on three or more other runs of these senders) }]. Returns a Map id -> players (new lists).
 //
 // The server keeps what the app read: a slot it renames (or turns from AI into a player) keeps the app's value in
 // slot.read, so every pass votes on the apps' reads, never on its own earlier answers. Slots stored before that have no
@@ -4046,7 +4057,8 @@ function stableJson(value) {
 //    name on them, while another copy of the same cards has every name where the pictures say. It takes that copy's names
 //    (and its sender's mark goes with their name). With no such copy nothing moves: a wrong Party read looks the same.
 // 0. An app that marked a team-mate's card as its sender's: the mark moves to the card the other copies name them on.
-//    One that marked no card at all: the sender's is the one real player's card with their character's exact name.
+//    One that marked no card at all: the sender's is the one real player's card with their character's exact name; with
+//    no such card, the one card left when every other is someone else's, by a name that is known (known, met, a sender's).
 // 1. Card seats: slots of different copies with the same Battle Data card are one player (a card two slots of one copy
 //    share, or that one copy alone has, says nothing).
 // 2. A card seat holding a copy's own (self) slot is that sender's - unless two senders' own slots share it (the card is
@@ -4159,12 +4171,20 @@ export function settledRun(input) {
   // what the app read, kept for slot.read
   const sent = work.map(({ players }) => players.map((slot) => (slot && typeof slot === "object" ? { name: slot.name ?? null, ai: slot.ai ?? null, self: slot.self ?? null } : null)));
   cardsOnTheirPlayers(work);
+  const known = new Set(copies.flatMap((copy) => copy.known || []).map((name) => nameSkeleton(name)));
+  const met = new Map();                          // skeleton -> how many other runs of the senders have it
+  for (const [name, runs] of copies.flatMap((copy) => copy.met || [])) met.set(nameSkeleton(name), Math.max(runs, met.get(nameSkeleton(name)) || 0));
+  const others = new Set([...known, ...met.keys(), ...copies.map((copy) => skelOf(copy.ownName)).filter(Boolean)]);
   work.forEach((one, c) => {
     const { copy, players } = one;
     const raw = players.map((slot) => (slot && typeof slot === "object" ? { name: slot.name ?? null, ai: slot.ai ?? null, self: slot.self ?? null } : null));
     const ownSkel = skelOf(copy.ownName);
     let self = players.findIndex((slot) => slot?.self === true);
     if (self < 0 && ownSkel) self = players.findIndex((slot) => slot && skelOf(slot.name) === ownSkel);
+    if (self < 0 && ownSkel && players.length === 4) {
+      const left = players.flatMap((slot, i) => (slot && (slot.ai === true || others.has(skelOf(slot.name))) ? [] : [i]));
+      if (left.length === 1) self = left[0];
+    }
     const names = new Set([ownSkel, self >= 0 ? skelOf(raw[self].name) : null].filter(Boolean));
     const name = copy.ownName || (self >= 0 ? raw[self].name : null) || null;
     work[c] = { copy, players, raw, self, names, name };
@@ -4350,14 +4370,20 @@ export function settledRun(input) {
     const most = Math.max(...counts.values());
     return reads.filter(({ name }) => counts.get(name) === most).sort((a, b) => better(a.c, b.c))[0].name;
   };
-  const known = new Set(copies.flatMap((copy) => copy.known || []).map((name) => nameSkeleton(name)));
-  // the most voted lookalike-folded name of some reads (ties: a linked character's, then the newest build's copy first)
+  // the most voted lookalike-folded name of some reads (ties: a linked character's, then the one more of the senders'
+  // other runs have, then the newest build's copy first)
   const topSkel = (reads) => {
     const counts = new Map();
     for (const { name } of reads) counts.set(nameSkeleton(name), (counts.get(nameSkeleton(name)) || 0) + 1);
     const most = Math.max(...counts.values());
     const tied = new Set([...counts].filter(([, n]) => n === most).map(([skel]) => skel));
-    const real = new Set([...tied].filter((skel) => known.has(skel)));                 // a tie: the name a linked character has
+    let real = new Set([...tied].filter((skel) => known.has(skel)));
+    if (!real.size) {
+      // not a name another card of these copies has: that's a neighbour's, read twice
+      const free = [...tied].filter((skel) => met.has(skel) && !reads.some(({ c, i }) => work[c].raw.some((slot, j) => j !== i && skelOf(slot?.name) === skel)));
+      const runs = Math.max(0, ...free.map((skel) => met.get(skel)));
+      real = new Set(free.filter((skel) => met.get(skel) === runs));
+    }
     const first = reads.filter(({ name }) => (real.size ? real : tied).has(nameSkeleton(name))).sort((a, b) => better(a.c, b.c))[0];
     return { skel: nameSkeleton(first.name), most, unique: tied.size === 1 };
   };
@@ -6279,12 +6305,32 @@ async function readWaitingPictures(env, max) {
 // good part of a second, and every page it is serving waits (19 Dec: 8 runs at an instance's first request made profiles take 2 to
 // 5 s): so one run at a time, some seconds after the request that set it off, and at most one a minute an instance.
 const CATCH_UP = Object.freeze({ afterMs: 6000, everyMs: 60000 });
+// The naming rules' version (settledRun): raise it when they change, and every stored run is settled again, once.
+const RUN_RULES_VERSION = 1;
+// The next stored runs to settle with these rules, max of them; how many were. Requests overlap: each takes its own part.
+export async function settleStoredRuns(env, max) {
+  const state = await env.DB.prepare("SELECT version, after_id AS afterId FROM run_rules WHERE id = 1").first();
+  if (!state) return 0;
+  const after = Number(state.version) === RUN_RULES_VERSION ? state.afterId : "";
+  const { results } = await env.DB.prepare(
+    "SELECT submission_id AS id FROM leaderboard_submissions WHERE kind = 'interlink_run' AND submission_id > ? ORDER BY submission_id LIMIT ?",
+  ).bind(after, max).all();
+  if (!results?.length) return 0;
+  const taken = await env.DB.prepare("UPDATE run_rules SET version = ?, after_id = ? WHERE id = 1 AND version = ? AND after_id = ?")
+    .bind(RUN_RULES_VERSION, results[results.length - 1].id, state.version, state.afterId).run();
+  if (!Number(taken?.meta?.changes)) return 0;
+  for (const { id } of results) {
+    try { await corroborateRun(env, id); } catch (error) { console.error("Settling a stored run again failed", error); }
+  }
+  return results.length;
+}
 let caughtUpAt = 0;
 function readPicturesAfterDeploy(env) {
   if (Date.now() - caughtUpAt < CATCH_UP.everyMs || !env.waitUntil || !env.DB || !pictureModule(env)) return;
   caughtUpAt = Date.now();
   env.waitUntil(new Promise((resolve) => { setTimeout(resolve, CATCH_UP.afterMs); }).then(() => readWaitingPictures(env, 1))
-    .catch((error) => console.error("Reading the stored runs' pictures failed", error)));
+    .catch((error) => console.error("Reading the stored runs' pictures failed", error))
+    .then(() => settleStoredRuns(env, 12)).catch((error) => console.error("Settling the stored runs failed", error)));
 }
 // POST /api/admin/pictures/read {max} (administrators and the owner): reads up to max (default 10, at most 20) waiting runs
 // now. -> { read }

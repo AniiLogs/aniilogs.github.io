@@ -4227,6 +4227,27 @@ test("settledRun: someone left before the end: the portraits say whose the cards
   assert.deepEqual(settledRun([{ ...copies[1], lineup: twins, mains: unsure }]).get("bb").map((slot) => slot.avgDps ?? null), [dps[0], dps[1], dps[2], null]);
 });
 
+test("settledRun: two reads of one name tie: the one the senders' other runs have wins, never a neighbour's", () => {
+  const cards = (third, self) => ["Ashby", "Brenna", third].map((name, i) => seat(name, { ...copyCard(i), ...(name === self ? { self: true } : {}) }));
+  const party = (third) => ["Ashby", "Brenna", third].map((name, slot) => ({ slot, name }));
+  const pair = (met, third = "Corwin") => [copyOf("aa", "900000000001", "Ashby", cards(third, "Ashby"), { lineup: party(third), met }),
+    copyOf("bb", "900000000002", "Brenna", cards("Qqx", "Brenna"), { lineup: party("Qqx"), met, version: "aLogs-9.9.9" })];
+  const third = (copies) => ["aa", "bb"].map((id) => settledRun(copies).get(id)[2].name);
+  assert.deepEqual(third(pair([])), ["Qqx", "Qqx"]);
+  assert.deepEqual(third(pair([["Corwin", 5]])), ["Corwin", "Corwin"]);
+  const twice = pair([["Dorrit", 5]], "Dorrit").map((copy) => ({ ...copy, players: [...copy.players, seat("Dorrit", copyCard(3))] }));
+  assert.deepEqual(third(twice), ["Qqx", "Qqx"]);
+});
+
+test("settledRun: a sender whose own card no name shows has the one card left when the others are known players'", () => {
+  const run = (fourth, met) => [copyOf("aa", "900000000001", "Ashby", [seat("Brenna", copyCard(0)), seat("Corwin", copyCard(1)), seat("Mario", { ...copyCard(2), ai: true }), seat(fourth, copyCard(3))], { known: ["Brenna"], met })];
+  const copies = run("Qq", [["Corwin", 4]]);
+  const out = settledRun(copies);
+  assert.deepEqual(out.get("aa").map((slot) => [slot.name, slot.uid ?? null]), [["Brenna", null], ["Corwin", null], ["Mario", null], ["Ashby", "900000000001"]]);
+  assert.deepEqual(asObject(settledRun(feedBack(copies, out))), asObject(out));
+  assert.deepEqual(settledRun(run("Qq", [])).get("aa").map((slot) => slot.uid ?? null), [null, null, null, null]);       // two cards left: nobody's
+});
+
 test("settledRun: every order of three copies gives the same answer, and its answer fed back in gives it again", () => {
   const copies = threeCopies();
   const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];

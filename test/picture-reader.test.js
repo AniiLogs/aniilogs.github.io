@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { crc32, deflateSync } from "node:zlib";
 
-import worker, { lineupWithMains } from "../src/index.js";
+import worker, { settleStoredRuns, lineupWithMains } from "../src/index.js";
 import { gizmoArts, gizmoList, gizmosWithRow, headNames, mergedGizmos, packArts, pictureReader, MAINS_READER_VERSION, PICTURE_READER_VERSION, unpackArts } from "../src/picture-reader.js";
 
 const MODULE = new WebAssembly.Module(readFileSync(resolve(import.meta.dirname, "..", "src", "picture-reader.wasm")));
@@ -230,5 +230,7 @@ test("stored runs are read by the site: mains and a Sim run's style, once a vers
   assert.deepEqual(extraOf("sim").setup, { style: "Valor", core: "Energizing Bracer", transform: "Scorchhowl" });
   assert.deepEqual(extraOf("none").setup, {});                                                  // no alpha: no style
   assert.equal(await readNow(), 0);
+  // the naming rules: every stored Interlink run once, a part at a time
+  assert.deepEqual([await settleStoredRuns(env, 1), await settleStoredRuns(env, 5), await settleStoredRuns(env, 5)], [1, 1, 0]);
   assert.equal([...files.keys()].filter((key) => key.startsWith("picture-reader/")).length, 1);   // the art in one file
 });
