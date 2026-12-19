@@ -3784,6 +3784,29 @@ function sameRunCopy(me, other) {
   return (other.score === me.score && other.stars === me.stars && other.clearTimeS === me.clearTimeS)
     || sameParty((parseJsonColumn(me.extraJson) || {}).lineup, (parseJsonColumn(other.extraJson) || {}).lineup);
 }
+// A run sent without its sender's UID (the app hadn't read it yet, as after the game's 10 Dec update) joins no other
+// copy and credits nobody. The account that sent it says whose it is: its one proven character whose exact name is on
+// exactly one real player's card of the run (and on the run's server, when both are known). Two that fit: left alone.
+async function fillSenderUid(env, submissionId, { dryRun = false } = {}) {
+  const run = await env.DB.prepare(
+    "SELECT discord_id AS discordId, kind, game_uid AS gameUid, server, players_json AS playersJson FROM leaderboard_submissions WHERE submission_id = ?",
+  ).bind(submissionId).first();
+  if (!run || run.kind !== "interlink_run" || run.gameUid) return null;
+  const cards = (parseJsonColumn(run.playersJson) || []).filter((slot) => slot && typeof slot === "object" && slot.ai !== true && typeof slot.name === "string" && slot.name);
+  if (!cards.length) return null;
+  const { results } = await env.DB.prepare(
+    `SELECT game_uid AS gameUid, character_name AS name, CASE WHEN json_valid(stats_json) THEN json_extract(stats_json, '$.server') END AS server
+     FROM game_characters WHERE discord_id = ? AND verified_at IS NOT NULL AND character_name IS NOT NULL`,
+  ).bind(run.discordId).all();
+  const fits = (results || []).filter((one) => (!run.server || !one.server || one.server === run.server)
+    && cards.filter((slot) => nameSkeleton(slot.name) === nameSkeleton(one.name)).length === 1 && cards.some((slot) => slot.name === one.name));
+  if (fits.length !== 1) return null;
+  if (!dryRun) {
+    await env.DB.prepare("UPDATE leaderboard_submissions SET game_uid = ? WHERE submission_id = ? AND game_uid IS NULL")
+      .bind(String(fits[0].gameUid), submissionId).run();
+  }
+  return String(fits[0].gameUid);
+}
 // The copies of the run this submission is in: it, the nearby copies that are the same run, and every row already
 // linked to one of them (extra.sharedRun). Null when the submission isn't an Interlink run with a score.
 async function runCopies(env, submissionId) {
@@ -3860,7 +3883,8 @@ function settledChanges(before, after) {
 // whatever order the copies arrive in. Returns counts only (no names); with dryRun nothing is written and the counts say
 // what would change. members: the copies' submission ids (for the administrators' walk over stored runs).
 async function corroborateRun(env, submissionId, { dryRun = false } = {}) {
-  const summary = { copies: 0, changed: 0, linked: 0, renamed: 0, confirmed: 0, uidsRemoved: 0, unsettled: 0, settled: 0 };
+  const summary = { copies: 0, changed: 0, linked: 0, renamed: 0, confirmed: 0, uidsRemoved: 0, unsettled: 0, settled: 0, senders: 0 };
+  if (await fillSenderUid(env, submissionId, { dryRun })) summary.senders = 1;
   const changed = new Set();
   let members = [];
   for (let pass = 1; pass <= CORROBORATE_PASSES; pass += 1) {
@@ -3936,6 +3960,7 @@ function stableJson(value) {
 // read: their values are the reads.
 //
 // 0. An app that marked a team-mate's card as its sender's: the mark moves to the card the other copies name them on.
+//    One that marked no card at all: the sender's is the one real player's card with their character's exact name.
 // 1. Card seats: slots of different copies with the same Battle Data card are one player (a card two slots of one copy
 //    share, or that one copy alone has, says nothing).
 // 2. A card seat holding a copy's own (self) slot is that sender's - unless two senders' own slots share it (the card is
@@ -4220,6 +4245,11 @@ export function settledRun(input) {
   const result = new Map();
   out.forEach((players, c) => {
     const { raw } = work[c];
+    const ownName = work[c].copy.ownName;
+    if (ownName && !raw.some((slot) => slot?.self === true)) {       // no card marked as the sender's (rule 0)
+      const alike = raw.flatMap((slot, i) => (slot?.name && skelOf(slot.name) === skelOf(ownName) ? [i] : []));
+      if (alike.length === 1 && alike[0] === work[c].self && raw[alike[0]].name === ownName && raw[alike[0]].ai !== true) players[alike[0]].self = true;
+    }
     const uids = new Map();      // slot index -> the sender's UID this pass gives it
     for (const seat of seats) {
       if (seat.owner == null || seat.owner === c || !seat.slots.has(c)) continue;
@@ -4383,7 +4413,8 @@ async function presenceNotesFor(env, group) {
 // this holds: the seat carries their verified character's exact name (one account only), and their own aLogs sent another
 // run within COMPANION_WINDOW_S whose party had one of this run's senders, confirmed by that sender's own copy. A name
 // alone still claims nothing. Same answer shape as presenceNotesFor's notes; worked out again on every pass, never stored.
-const COMPANION_WINDOW_S = 7 * 86400;
+// 30 days (the owner, 19 Dec): at 7, a player back after a week with aLogs off missed a whole week's runs by an hour.
+const COMPANION_WINDOW_S = 30 * 86400;
 const COMPANION_RUNS = 4;             // earlier runs settled again per new run (the rest follow with the next ones)
 const openSeat = (slot) => Boolean(slot && typeof slot === "object" && slot.self !== true && (!slot.uid || slot.noted === true)
   && slot.unsettled !== true && typeof slot.name === "string" && slot.name.trim());
@@ -7202,7 +7233,7 @@ async function settleRunNames(request, env) {
      ORDER BY created_at, submission_id LIMIT ?`,
   ).bind(after ? 1 : null, after ? Number(after[1]) : 0, after ? Number(after[1]) : 0, after ? after[2] : "", max + 1).all();
   const rows = (results || []).slice(0, max);
-  const totals = { copies: 0, changed: 0, linked: 0, renamed: 0, confirmed: 0, uidsRemoved: 0, unsettled: 0, settled: 0 };
+  const totals = { copies: 0, changed: 0, linked: 0, renamed: 0, confirmed: 0, uidsRemoved: 0, unsettled: 0, settled: 0, senders: 0 };
   const done = new Set();
   let groups = 0;
   for (const row of rows) {

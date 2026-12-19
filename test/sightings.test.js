@@ -106,16 +106,16 @@ test("a teammate seen on a Profile by the run's sender: their seat gets the UID,
   assert.equal(history.runs.length, 2);
 });
 
-test("not from someone outside the run, not after 7 days, not when the name was seen with two UIDs", async () => {
+test("not from someone outside the run, not after 30 days, not when the name was seen with two UIDs", async () => {
   const { env, sqlite, p } = await team();
   await send(env, p.Briar, "run", { cards: CARDS });
   assert.equal((await sight(env, p.Corin, [{ gameUid: STRANGER, name: "Delph", seenAt: now() }])).status, 200);
   assert.equal(seatOf(stored(sqlite, "run"), STRANGER), -1);                          // Corin sent no copy of this run
   sqlite.prepare("DELETE FROM player_sightings").run();
   await sight(env, p.Briar, [{ gameUid: STRANGER, name: "Delph", seenAt: now() }]);
-  sqlite.prepare("UPDATE player_sightings SET first_seen_at = first_seen_at + 8 * 86400, last_seen_at = last_seen_at + 8 * 86400").run();
+  sqlite.prepare("UPDATE player_sightings SET first_seen_at = first_seen_at + 31 * 86400, last_seen_at = last_seen_at + 31 * 86400").run();
   await send(env, p.Briar, "run-2", { cards: CARDS, instanceId: "inst-2", score: 20000, at: 900 });
-  assert.equal(seatOf(stored(sqlite, "run-2"), STRANGER), -1);                        // seen over 7 days from the run
+  assert.equal(seatOf(stored(sqlite, "run-2"), STRANGER), -1);                        // seen over 30 days from the run
   sqlite.prepare("DELETE FROM player_sightings").run();
   await sight(env, p.Briar, [{ gameUid: STRANGER, name: "Delph", seenAt: now() }, { gameUid: "303000999002", name: "Delph", seenAt: now() }]);
   await send(env, p.Briar, "run-3", { cards: CARDS, instanceId: "inst-3", score: 21000, at: 1800 });
