@@ -1,4 +1,4 @@
-// game-audit: n/a the game's art, font and gizmo names are read from storage (made from build 4175311's files); the α and Final rules of a
+// game-audit: n/a the game's art, font and gizmo names are read from storage (made from build 4192295's files); the α and Final rules of a
 // Core's name are rogue_buff_level_info's levels 2 and 3
 // The site's picture reader (docs/picture-reader.md): what a run's own pictures show, read on the server with the game's
 // art, whatever the app that sent them made of them. The matching is reader/ (Rust, as src/picture-reader.wasm).
