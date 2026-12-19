@@ -4227,6 +4227,20 @@ test("settledRun: someone left before the end: the portraits say whose the cards
   assert.deepEqual(settledRun([{ ...copies[1], lineup: twins, mains: unsure }]).get("bb").map((slot) => slot.avgDps ?? null), [dps[0], dps[1], dps[2], null]);
 });
 
+test("settledRun: a copy without Battle Data takes its players from the copy whose result screen says the same", () => {
+  const results = [["Total Damage Dealt", 900], ["Best Strike Damage", 70], ["Most Healing", null], ["Targets Defeated", 2]].map(([stat, value]) => ({ stat, value }));
+  const full = copyOf("bb", "900000000002", "Dorrit", ["Ashby", "Brenna", "Dorrit", "Corwin"].map((name, i) => seat(name, { ...copyCard(i), ...results[i], ...(name === "Dorrit" ? { self: true } : {}) })),
+    { lineup: ["Ashby", "Brenna", "Dorrit", "Corwin"].map((name, slot) => ({ slot, name })) });
+  const bare = (values) => copyOf("aa", "900000000001", "Ashby", ["Ashq", "Brq", "Coq"].map((name, i) => seat(name, values[i])), { known: ["Brenna", "Corwin"] });
+  const copies = [bare([results[0], results[1], results[3]]), full];
+  const out = settledRun(copies);
+  assert.deepEqual(out.get("aa").map((slot) => [slot.name, slot.uid ?? null, slot.avgDps ?? null]),
+    [["Ashby", "900000000001", copyCard(0).avgDps], ["Brenna", null, copyCard(1).avgDps], ["Corwin", null, copyCard(3).avgDps]]);
+  assert.deepEqual(asObject(settledRun(feedBack(copies, out))), asObject(out));
+  // another result: not the same players
+  assert.equal(settledRun([bare([results[0], { stat: "Best Strike Damage", value: 71 }, results[3]]), full]).get("aa")[1].avgDps, undefined);
+});
+
 test("settledRun: two reads of one name tie: the one the senders' other runs have wins, never a neighbour's", () => {
   const cards = (third, self) => ["Ashby", "Brenna", third].map((name, i) => seat(name, { ...copyCard(i), ...(name === self ? { self: true } : {}) }));
   const party = (third) => ["Ashby", "Brenna", third].map((name, slot) => ({ slot, name }));
