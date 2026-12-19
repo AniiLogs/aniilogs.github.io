@@ -46,7 +46,7 @@ import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fight
 import { fightStats, parseFightCsv } from "./fight-log.js";
 import { WAITING, reviewInteraction, syncReviews } from "./review-post.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
-import { headNames, packArts, PICTURE_READER_VERSION, pictureReader, unpackArts } from "./picture-reader.js";
+import { gizmosWithRow, headNames, mergedGizmos, packArts, PICTURE_READER_VERSION, pictureReader, unpackArts } from "./picture-reader.js";
 import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
 const SESSION_COOKIE = "__Host-aniilogs_session";
@@ -3263,9 +3263,9 @@ const MAX_SUBMISSION_BYTES = 64 * 1024;
 // ("gizmo1"...), at most MAX_GIZMO_SHOTS of them. An Interlink run can also send pictures of the fight itself ("fight1"
 // ... "fight12", each right after the biggest hit of a part of the fight): for staff only, never public (the owner).
 const MAX_EVIDENCE_BYTES = 1536 * 1024;
-const MAX_GIZMO_SHOTS = 12;
+const MAX_GIZMO_SHOTS = 24;                                    // aLogs sends up to 20: a long list takes more than 12
 const MAX_FIGHT_SHOTS = 12;
-const EVIDENCE_PARTS = 5 + MAX_GIZMO_SHOTS + MAX_FIGHT_SHOTS;
+const EVIDENCE_PARTS = 5 + 12 + MAX_FIGHT_SHOTS;            // for the size limits: the Gizmo views are far under a part's most
 // A Holo-Battle Sim run's update can bring pictures and a log of every fight of the run (staff only, as Interlink's):
 // "fight1" ... "fight40" (extra.fightShots [{ n, t, fight }]: fight = the fight's 1-based number in the run; or, for a
 // picture of a level without a boss fight, [{ n, t, level }]) and
@@ -5233,6 +5233,8 @@ async function submitLeaderboardRecord(request, env) {
     delete extra.leads;
     if (storedLeads) extra.leads = storedLeads;
     delete extra.alphaRead;
+    delete extra.gizmosRead;
+    delete extra.gizmosSent;
     delete extra.mains;
     if (storedMains) extra.mains = storedMains;
     delete extra.simForms;
@@ -6015,12 +6017,19 @@ function sharedPictureReader(env) {
   const module = pictureModule(env);
   if (!module || !env.EVIDENCE?.list) return Promise.resolve(null);
   if (!pictureReaders.has(env.EVIDENCE)) {
-    const made = pictureArts(env).then((arts) => (arts.length ? pictureReader(module, arts) : null))
+    const made = Promise.all([pictureArts(env), gizmoFile(env)]).then(([arts, gizmos]) => (arts.length ? pictureReader(module, [...arts, ...gizmos]) : null))
       .catch((error) => { console.error("The picture reader couldn't start", error); return null; })
       .then((reader) => { if (!reader) pictureReaders.delete(env.EVIDENCE); return reader; });
     pictureReaders.set(env.EVIDENCE, made);
   }
   return pictureReaders.get(env.EVIDENCE);
+}
+// The gizmos' names, the font they're drawn in and the styles' icons (gizmoArts): made from the game's files after each game
+// update and uploaded by the maintainer. Without it gizmos stay as the app read them.
+const GIZMO_FILE = "picture-reader/gizmos.bin";
+async function gizmoFile(env) {
+  const object = await env.EVIDENCE.get(GIZMO_FILE);
+  return object ? [{ kind: "gizmos", name: "", bytes: new Uint8Array(await object.arrayBuffer()) }] : [];
 }
 // The game's art, from the Sim boards' (sim-art/...): every head named by the Aniilog's data, and each style's alpha. Put in
 // one file the first time and whenever any of it, or the Aniilog's data, changes (its key), so a new Aniimo needs no step here.
@@ -6059,7 +6068,8 @@ async function pictureArts(env) {
   return arts;
 }
 // Reads one run's pictures: an Interlink run's mains off its whole Battle Data screen (extra.mains), a Holo-Battle Sim run's
-// alpha off its Victory screen, which says the style it ended with (extra.alphaRead, setup.transform and setup.style). Both
+// alpha off its Victory screen, which says the style it ended with (extra.alphaRead, setup.transform and setup.style), and its
+// gizmos (readRunGizmos). Both
 // keep the reader's version (v), so a run is read once by each. A picture that's gone leaves what was read before.
 async function readRunPictures(env, submissionId) {
   const row = await env.DB.prepare("SELECT kind, players_json AS playersJson, extra_json AS extraJson, evidence_key AS evidenceKey FROM leaderboard_submissions WHERE submission_id = ?")
@@ -6091,7 +6101,37 @@ async function readRunPictures(env, submissionId) {
   if (!found || !extra.setup || typeof extra.setup !== "object") await write("json_set(COALESCE(extra_json, '{}'), '$.alphaRead', json(?))", read);
   else if (!found.name) await write("json_remove(json_set(extra_json, '$.alphaRead', json(?)), '$.setup.style', '$.setup.transform')", read);
   else await write("json_set(extra_json, '$.alphaRead', json(?), '$.setup.style', ?, '$.setup.transform', ?)", read, SIM_RULES.alphas[found.name], found.name);
+  if (extra.setup && typeof extra.setup === "object") {
+    const gizmos = await readRunGizmos(env, reader, extra, bytes);
+    if (gizmos) {
+      await write("json_set(extra_json, '$.gizmosRead', json(?), '$.gizmosSent', json(?), '$.setup.gizmos', json(?))",
+        JSON.stringify({ v: PICTURE_READER_VERSION, at, ...gizmos.found }), JSON.stringify(gizmos.sent), JSON.stringify(gizmos.gizmos));
+    }
+  }
   return true;
+}
+// A Sim run's gizmos: off the pictures of its Gizmo list, with the app's reading where they end early (mergedGizmos); without
+// such pictures, the Victory screen's row fills what the app left out (gizmosWithRow). What the app sent is kept
+// (extra.gizmosSent), so a later reading starts from it again. found.missing: how many the counts say are still unnamed - with
+// every picture there, a gizmo the names don't have yet. Null when nothing changes.
+async function readRunGizmos(env, reader, extra, victory) {
+  const sent = extra.gizmosSent !== undefined ? extra.gizmosSent : extra.setup.gizmos ?? null;
+  const keys = Array.isArray(extra.proofGizmos) ? extra.proofGizmos : [];
+  const pictures = async function* () {
+    for (const key of keys) {
+      const object = await env.EVIDENCE.get(key);
+      if (object) yield new Uint8Array(await object.arrayBuffer());
+    }
+  };
+  const list = keys.length ? await reader.gizmos(pictures()) : null;
+  if (list) {
+    const gizmos = mergedGizmos(list, sent);
+    const missing = gizmos.reduce((sum, row) => sum + (row.complete ? 0 : Math.max(0, (row.count ?? 0) - row.picked.reduce((n, { name }) => n + (/: Final$/u.test(name) ? 3 : / α$/u.test(name) ? 2 : 1), 0))), 0);
+    return { gizmos, sent, found: { from: "list", pictures: keys.length, missing } };
+  }
+  const row = victory ? reader.row(victory) : null;
+  const gizmos = row ? gizmosWithRow(row, sent) : null;
+  return gizmos && JSON.stringify(gizmos) !== JSON.stringify(sent) ? { gizmos, sent, found: { from: "row" } } : null;
 }
 // The newest runs whose pictures this version hasn't read, max of them: after each send, so stored runs follow by themselves.
 async function readWaitingPictures(env, max) {
@@ -9342,7 +9382,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
         : parseJsonColumn(row.buffs_json),
       // the fight's pictures and log are staff only: none of their entries is shown here
       extra: (({ instanceId: _instance, proofFull, proofParty, proofGizmos, proofFight: _fight, fightShots: _fightShots, proofFightLog: _log, fightStats: _stats,
-        fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, mains: _mains, alphaRead: _alphaRead, sharedRun: _shared, lineup, setup, simForms, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
+        fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, mains: _mains, alphaRead: _alphaRead, gizmosRead: _gizmosRead, gizmosSent: _gizmosSent, sharedRun: _shared, lineup, setup, simForms, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
         ...(Array.isArray(proofGizmos) && proofGizmos.length ? { gizmoShots: proofGizmos.length } : {}),
         ...(publicSimSetup(setup, simForms) ? { setup: publicSimSetup(setup, simForms) } : {}),
         ...(proofParty ? { hasPartyScreen: true } : {}),
