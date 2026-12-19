@@ -25,7 +25,7 @@ const REASONS = Object.freeze({
 });
 
 // a run still waiting (the alias s), and one that may be shown to everyone
-const WAITING = `s.kind = 'sim_run' AND s.status = 'hidden' AND s.moderation_json IS NULL AND s.verify_state = 'mismatch'
+export const WAITING = `s.kind = 'sim_run' AND s.status = 'hidden' AND s.moderation_json IS NULL AND s.verify_state = 'mismatch'
   AND json_valid(s.verify_json) AND json_extract(s.verify_json, '$.held') = 1 AND json_extract(s.verify_json, '$.review') IS NULL
   AND NOT EXISTS (SELECT 1 FROM held_accounts h WHERE h.discord_id = s.discord_id)`;
 
