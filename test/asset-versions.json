@@ -40,12 +40,12 @@
     "sha256": "c0fadd8a106cef3ae7131246df3a3ef260a37685c77496b20d14e137fd54ebc1"
   },
   "explorer/app-config.js": {
-    "tag": "20261216-build4192295-r108",
-    "sha256": "b85e0ced500371c3fda70ca9e511e4070a68e730c6d80420c3939956e5f51848"
+    "tag": "20261221-build4192295-r109",
+    "sha256": "1315c49b1399aa8c468d140656b147a56a787d8ee6c95692cbdd5162f775f72e"
   },
   "explorer/app.js": {
-    "tag": "0.20.82-grass-search",
-    "sha256": "4eddae5291c6aa88b04b012d31e3faa42ea197c652322cda40df6c20a4267999"
+    "tag": "0.20.83-map-dig-spots",
+    "sha256": "c72cb13fb04bc18eba52c587c15bcf93ab3e92e652c7cc5ca953c3c349dbc0d9"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
