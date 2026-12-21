@@ -11138,6 +11138,84 @@ const VIEW_MODEL_STAGES = [
   ["Rendering first frames", 100],
 ];
 
+// One View Model frame for the whole visit (released models; Developer Mode keeps a frame per model). The page re-renders
+// on every Aniimo, look or outfit change, which used to throw the frame away and start the viewer cold each time
+// (~8 s: most of it is the browser compiling the model's shaders). The dock lives outside the re-rendered panel:
+// a new model is a {type: "show"} message to the open viewer, which keeps what it already compiled and downloaded.
+// While no model is shown it is paused (opacity 0, no frames drawn). On desktop it starts loading an Aniimo's model
+// once its page has been open a moment, so View Model shows it at once.
+const VIEW_MODEL_PRELOAD_MS = 1500;
+const viewModelDock = { el: null, frame: null, ready: false, choice: "", state: "", host: null, switched: false, preloadTimer: 0 };
+
+function viewModelSend(message) {
+  viewModelDock.frame?.contentWindow?.postMessage({ source: "aniilogs-site", ...message }, VIEW_MODEL_ORIGIN);
+}
+
+function viewModelDockMessage(event) {
+  const dock = viewModelDock;
+  const message = event.data;
+  if (!dock.frame || event.origin !== VIEW_MODEL_ORIGIN || event.source !== dock.frame.contentWindow || message?.source !== "aniilogs-viewer") return;
+  if (message.type === "state") {
+    if (message.state === "ready") {
+      dock.ready = true;
+      if (!dock.host) viewModelSend({ type: "pause" });
+      return;
+    }
+    // a look the open viewer can't switch to: it keeps the old one and says so; start it fresh in a new frame once
+    if (message.state === "failed" && dock.switched && message.choice === dock.choice) {
+      dock.switched = false;
+      viewModelDockLoad(dock.choice);
+      return;
+    }
+    if (message.choice && message.choice !== dock.choice) return;   // (a look switched away from)
+    dock.state = message.state;
+  } else if (message.choice && message.choice !== dock.choice) return;
+  // (the menus the shown look offers: kept for a page that attaches after a preload)
+  if (message.type === "options") dock.options = message;
+  dock.host?.onViewerMessage(message);
+}
+
+function viewModelDockLoad(choice) {
+  const dock = viewModelDock;
+  if (!dock.el) {
+    dock.el = document.createElement("div");
+    dock.el.className = "catalog-model-dock";
+    document.body.prepend(dock.el);
+    window.addEventListener("message", viewModelDockMessage);
+  }
+  dock.frame?.remove();
+  const url = new URL(`${VIEW_MODEL_ORIGIN}${VIEW_MODEL_PATH}`);
+  url.searchParams.set("choice", choice);
+  url.searchParams.set("embed", "1");
+  const frame = document.createElement("iframe");
+  frame.className = "catalog-model-frame";
+  frame.title = "Aniimo 3D model";
+  frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+  frame.setAttribute("allow", "webgpu");
+  frame.setAttribute("referrerpolicy", "no-referrer");
+  frame.src = url.href;
+  dock.el.append(frame);
+  Object.assign(dock, { frame, ready: false, choice, state: "loading", switched: false, options: null });
+}
+
+// The dock shows `choice`: the look already there, a switch inside the open viewer, or a new frame (none yet, or the
+// viewer has not said "ready").
+function viewModelDockShow(choice) {
+  const dock = viewModelDock;
+  if (dock.frame && dock.choice === choice) return;
+  if (dock.frame && dock.ready) {
+    Object.assign(dock, { choice, state: "loading", switched: true, options: null });
+    viewModelSend({ type: "show", choice });
+    return;
+  }
+  viewModelDockLoad(choice);
+}
+
+// Desktop only (a model is ~20-40 MB; phones load it on View Model), and not when the visitor asked to save data.
+function viewModelPreloadAllowed() {
+  return window.matchMedia?.("(pointer: fine) and (min-width: 900px)")?.matches && !navigator.connection?.saveData;
+}
+
 function attachViewModel(record, entry, appearances) {
   if (!record || !appearances.length) return;
   const formId = String(entry.form_id ?? "");
@@ -11183,9 +11261,8 @@ function attachViewModel(record, entry, appearances) {
     const mb = Number(message.bytes) > 0 ? ` · ${(Number(message.bytes) / 1048576).toFixed(1)} MB` : "";
     loadingText.textContent = `${message.stage || "Loading model"} ${Math.round(pct)}%${mb}`;
   };
-  const onMessage = (event) => {
-    const message = event.data;
-    if (!frame || event.origin !== VIEW_MODEL_ORIGIN || event.source !== frame.contentWindow || message?.source !== "aniilogs-viewer") return;
+  // the viewer's messages: from the dock (released models, viewModelDockMessage) or this host's own Developer Mode frame
+  const onViewerMessage = (message) => {
     if (message.type === "state") {
       // The viewer says "ready" once, before its first model; the page is already showing the loader then.
       if (message.state === "ready") return;
@@ -11198,7 +11275,10 @@ function attachViewModel(record, entry, appearances) {
         return;
       }
       if (message.state === "loading" && host.dataset.state !== "loading") resetLoading();
+      // "poster": the viewer shows the look's exact first frame as a still while the live model gets ready (it takes
+      // over in place); the loader comes down now instead of at "shown"
       host.dataset.state = message.state;
+      if (!devModel && viewModelDock.el) viewModelDock.el.dataset.state = message.state;
       // still: a browser without WebGPU gets the model's picture instead of the 3D view; that is not a failure.
       setStatus(message.state === "failed" ? "This model could not be loaded right now."
         : message.state === "shown" && message.still ? "A still picture: the 3D view needs a browser with WebGPU (recent Chrome, Edge, or Safari)." : "");
@@ -11219,6 +11299,12 @@ function attachViewModel(record, entry, appearances) {
       if (wantMotion && wantMotion !== message.motion && (message.motions || []).some((m) => m.value === wantMotion)) host.control({ motion: wantMotion });
     }
   };
+  const onMessage = (event) => {
+    const message = event.data;
+    if (!frame || event.origin !== VIEW_MODEL_ORIGIN || event.source !== frame.contentWindow || message?.source !== "aniilogs-viewer") return;
+    onViewerMessage(message);
+  };
+  host.onViewerMessage = onViewerMessage;
   host.entry = entry;
   host.shown = null;
   host.start = ({ keepRetry = false } = {}) => {
@@ -11227,6 +11313,22 @@ function attachViewModel(record, entry, appearances) {
     host.shown = null;
     carryPending = true;
     const appearance = viewModelAppearanceFor(entry, appearances);
+    if (!devModel) {
+      // released models: the dock's one frame (see viewModelDock)
+      const dock = viewModelDock;
+      clearTimeout(dock.preloadTimer);
+      dock.host = host;
+      frame = true;   // (started: stop() undoes it)
+      viewModelDockShow(`${formId}:${appearance}`);
+      dock.el.dataset.on = "1";
+      viewModelSend({ type: "resume" });
+      const now = dock.state === "poster" || dock.state === "shown" ? dock.state : "loading";
+      resetLoading();
+      host.dataset.state = now;
+      dock.el.dataset.state = now;
+      if (dock.options) onViewerMessage(dock.options);
+      return;
+    }
     // The stage 4 viewer (released looks only, no sign-in); it picks desktop or phone lighting itself.
     const url = new URL(`${VIEW_MODEL_ORIGIN}${VIEW_MODEL_PATH}`);
     url.searchParams.set("choice", `${formId}:${appearance}`);
@@ -11259,6 +11361,19 @@ function attachViewModel(record, entry, appearances) {
       });
   };
   host.stop = () => {
+    if (!devModel) {
+      // the dock's frame stays open (paused) for the next View Model
+      if (viewModelDock.host === host) {
+        viewModelDock.host = null;
+        if (viewModelDock.el) delete viewModelDock.el.dataset.on;
+        viewModelSend({ type: "pause" });
+      }
+      frame = null;
+      host.shown = null;
+      delete host.dataset.state;
+      setStatus("");
+      return;
+    }
     window.removeEventListener("message", onMessage);
     frame?.remove();
     frame = null;
@@ -11267,8 +11382,19 @@ function attachViewModel(record, entry, appearances) {
     setStatus("");
   };
   host.control = (change) => {
+    if (!devModel) { if (viewModelDock.host === host) viewModelSend({ type: "control", ...change }); return; }
     if (frame?.contentWindow) frame.contentWindow.postMessage({ source: "aniilogs-site", type: "control", ...change }, VIEW_MODEL_ORIGIN);
   };
+  // Desktop: this Aniimo's model starts loading in the hidden dock once its page has been open a moment (not while
+  // another model is on screen: that one keeps the dock)
+  if (!devModel && !state.aniilogModelMode && viewModelPreloadAllowed()) {
+    clearTimeout(viewModelDock.preloadTimer);
+    viewModelDock.preloadTimer = setTimeout(() => {
+      if (!record.isConnected || viewModelDock.host || state.aniilogModelMode) return;
+      viewModelDockShow(`${formId}:${viewModelAppearanceFor(entry, appearances)}`);
+      if (viewModelDock.ready) viewModelSend({ type: "pause" });
+    }, VIEW_MODEL_PRELOAD_MS);
+  }
 }
 
 // ---- View Model links (view-model-link.js): ?aniimo=<id>&model=1&look=...&gender=...&motion=...

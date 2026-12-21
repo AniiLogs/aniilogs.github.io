@@ -9291,6 +9291,48 @@ body.aniilog-model-mode .catalog-aniilog-record.is-model-view > .catalog-model-v
   opacity: 0;
 }
 
+/* The released models' one frame for the whole visit (app.js viewModelDock): behind the page, full size, at opacity 0
+   and click-through (never display:none: a hidden frame stops loading and drawing) until a View Model is open and the
+   viewer shows at least its first-frame picture ("poster"). The View Model host above it then only carries the loader,
+   so it lets pointer events through to the frame. */
+.catalog-model-dock {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.aniilog-model-mode .catalog-model-dock[data-on="1"]:not([data-state="loading"]) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+body.aniilog-model-mode .catalog-aniilog-record.is-model-view > .catalog-model-viewer {
+  pointer-events: none;
+}
+
+/* The dock sits behind the page, so in View Model the page's containers down to the record let the pointer through
+   (drag to turn the model, wheel to zoom); everything else inside them stays clickable as before. */
+body.aniilog-model-mode main.app-shell,
+body.aniilog-model-mode main.app-shell > .map-panel,
+body.aniilog-model-mode .map-panel > .catalog-panel,
+body.aniilog-model-mode .catalog-panel > .catalog-aniilog-record.is-model-view {
+  pointer-events: none;
+}
+
+body.aniilog-model-mode main.app-shell > :not(.map-panel),
+body.aniilog-model-mode main.app-shell > .map-panel > :not(.catalog-panel),
+body.aniilog-model-mode .map-panel > .catalog-panel > :not(.catalog-aniilog-record),
+body.aniilog-model-mode .catalog-panel > .catalog-aniilog-record.is-model-view > :not(.catalog-model-viewer) {
+  pointer-events: auto;
+}
+
+.catalog-model-viewer > .catalog-model-frame,
+.catalog-model-viewer > .catalog-model-status {
+  pointer-events: auto;
+}
+
 /* The way back from View Model: the top bar's first item, just right of the Aniimo list, then the Aniimo's name
    (which otherwise floats over the bar); only while the model is shown. On phones the menus take the bar's second row. */
 .catalog-model-exit-button,
