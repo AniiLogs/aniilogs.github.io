@@ -11672,6 +11672,10 @@ function spawnCompletionId(spawn) {
   if (luminId || !spawn) return luminId;
   if (spawn.marker_type === "aniimo_spawn") return "";
   if (respawnSecondsForSpawn(spawn, state.data?.itemsById?.get(spawn.item_id))) return "";
+  // A floor's copy of a surface pin (a chest in Blazing Rock Cavern...) names the surface pin's id, so a mark set on
+  // either one, or in the checklist, is the same mark.
+  const explicitCompletionId = String(spawn.completion_id || "").trim();
+  if (explicitCompletionId) return explicitCompletionId;
   const mapId = String(spawn.map_id || "").trim();
   const itemId = String(spawn.item_id || "").trim();
   const coordinateKey = String(spawn.coordinate_key || "").trim();
@@ -15624,6 +15628,8 @@ function pinClassName(spawn) {
     spawn.marker_type === "alpha_egg" ? "pin-alpha-egg" : "",
     spawn.marker_type === "aniimo_spawn" ? "pin-aniimo-spawn" : "",
     spawn.marker_type === "aniimo_spawn" && spawn.aniimo_id ? "pin-specific-aniimo" : "",
+    // Alpha/Omega first-clear rewards show the boss Aniimo's portrait (release data), framed like the boss pin.
+    spawn.marker_type === "field_boss_lumin_reward" && /(?:PlayerHead|PetHead)_/u.test(spawn.icon || "") ? "pin-specific-aniimo" : "",
     spawn.layer_id === "teleports" ? "pin-teleport" : "",
     spawn.layer_id === "ambers" ? "pin-amber" : "",
     CHEST_TIER_COLORS[spawn.chest_tier] ? `pin-chest pin-chest-${spawn.chest_tier}` : "",
