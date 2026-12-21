@@ -59,3 +59,26 @@ test("Morphling's Memory sits in the Lumin section with an Amber badge, and ever
   assert.match(app, /const LUMIN_BADGE_PIN_KEYS = new Set\(\["CURRENT_N774_11_1328_83"\]\);/u);
   assert.match(app, /luminCompletionIdForSpawn\(spawn\) === completionId \|\| spawnCompletionId\(spawn\) === completionId/u);
 });
+
+test("Lumin links the map data carries (map_site_data.json lumin_links) join lumin-routes.js's, both ways", () => {
+  assert.match(app, /const loaded = await response\.json\(\);\s*addLuminLinks\(loaded\.lumin_links\);/u);
+  const source = app.match(/function addLuminLinks\(links\) \{[\s\S]*?\n\}/u)[0];
+  const context = {
+    LUMIN_LINKS: { "amber:event:a:collected": ["amber:overworld:b:collected"] },
+    LUMIN_LINK_PARTNERS: new Map(),
+    luminLeftOutCache: null,
+  };
+  vm.runInNewContext(`${source}; this.addLuminLinks = addLuminLinks;`, context);
+  context.addLuminLinks({
+    "amber:event:c:collected": ["amber:overworld:d:collected"],
+    "amber:event:a:collected": ["amber:overworld:b:collected", 7],
+    bad: "not a list",
+  });
+  context.addLuminLinks(undefined);
+  assert.deepEqual([...context.LUMIN_LINKS["amber:event:c:collected"]], ["amber:overworld:d:collected"]);
+  assert.deepEqual([...context.LUMIN_LINKS["amber:overworld:d:collected"]], ["amber:event:c:collected"]);
+  assert.deepEqual([...context.LUMIN_LINKS["amber:event:a:collected"]], ["amber:overworld:b:collected"]);
+  assert.equal(context.LUMIN_LINKS.bad, undefined);
+  assert.deepEqual([...context.LUMIN_LINK_PARTNERS.get("amber:overworld:d:collected")], ["amber:event:c:collected"]);
+  assert.equal(context.luminLeftOutCache?.constructor?.name, "WeakMap");
+});
