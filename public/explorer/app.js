@@ -1303,7 +1303,9 @@ function renderAreaBorders() {
 // Runaway Amber's flight, to the Amber; for a Lumin Marking, from the marking to where its Amber appears (the spot to
 // look at it from). Drawn while its pin (or its Amber's) is selected, in the same map-world layer as the area borders.
 const LUMIN_ROUTES = { ...(window.ANIILOGS_BLESSED_ROUTES || {}), ...(window.ANIILOGS_LUMIN_ROUTES || {}) };
-const LUMIN_LINKS = window.ANIILOGS_LUMIN_LINKS || {};
+// The links of lumin-routes.js, then those the map data carries (map_site_data.json's lumin_links: puzzle id -> its
+// Amber ids, added by addLuminLinks when the data loads), so a game update's new pairs need no code change.
+const LUMIN_LINKS = Object.fromEntries(Object.entries(window.ANIILOGS_LUMIN_LINKS || {}).map(([id, linked]) => [id, [...linked]]));
 const LUMIN_GATES = window.ANIILOGS_LUMIN_GATES || {};
 const LUMIN_GATE_LABELS = Object.freeze({
   time: "Time of day",
@@ -11446,7 +11448,7 @@ function scheduleMobileCatalogStickyIdentity() {
 // (LUMIN_NO_AMBER), and an Amber linked to a puzzle entry that is itself on the checklist (the puzzle stands for both).
 const LUMIN_NO_AMBER = new Set(window.ANIILOGS_LUMIN_NO_AMBER || []);
 const LUMIN_SANCTUM_ENTRIES = [...(window.ANIILOGS_SANCTUM_LUMIN || []), ...(window.ANIILOGS_MORPHLING_LUMIN || [])];
-const luminLeftOutCache = new WeakMap();
+let luminLeftOutCache = new WeakMap();
 function luminChecklistLeftOut(entries) {
   if (luminLeftOutCache.has(entries)) return luminLeftOutCache.get(entries);
   const ids = new Set(entries.map((entry) => entry?.completion_states?.[0]?.id).filter(Boolean));
@@ -14423,6 +14425,23 @@ const LUMIN_LINK_PARTNERS = (() => {
   Object.entries(LUMIN_LINKS).forEach(([id, linked]) => linked.forEach((other) => { add(id, other); add(other, id); }));
   return partners;
 })();
+
+// Links the map data carries (map_site_data.json's lumin_links, written by the map update with each game build: a
+// Lumin puzzle and the Amber in its own game sandbox), added both ways to LUMIN_LINKS and LUMIN_LINK_PARTNERS.
+function addLuminLinks(links) {
+  if (!links || typeof links !== "object") return;
+  const link = (a, b) => {
+    if (!LUMIN_LINKS[a]) LUMIN_LINKS[a] = [];
+    if (!LUMIN_LINKS[a].includes(b)) LUMIN_LINKS[a].push(b);
+    if (!LUMIN_LINK_PARTNERS.has(a)) LUMIN_LINK_PARTNERS.set(a, new Set());
+    LUMIN_LINK_PARTNERS.get(a).add(b);
+  };
+  Object.entries(links).forEach(([id, linked]) => {
+    if (typeof id !== "string" || !Array.isArray(linked)) return;
+    linked.filter((other) => typeof other === "string" && other && other !== id).forEach((other) => { link(id, other); link(other, id); });
+  });
+  luminLeftOutCache = new WeakMap();
+}
 const isFoldableLuminAmberId = (id) => id.startsWith("amber:overworld:") && LUMIN_LINK_PARTNERS.has(id);
 
 function foldLinkedLuminAmbers(entries) {
@@ -17400,6 +17419,7 @@ async function init() {
     throw new Error(`Could not load ${DATA_URL}`);
   }
   const loaded = await response.json();
+  addLuminLinks(loaded.lumin_links);
   if (
     (Array.isArray(loaded.items) && loaded.items.length > 0)
     || (Array.isArray(loaded.spawns) && loaded.spawns.length > 0)

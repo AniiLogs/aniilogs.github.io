@@ -44,8 +44,8 @@
     "sha256": "1315c49b1399aa8c468d140656b147a56a787d8ee6c95692cbdd5162f775f72e"
   },
   "explorer/app.js": {
-    "tag": "0.20.83-map-dig-spots",
-    "sha256": "c72cb13fb04bc18eba52c587c15bcf93ab3e92e652c7cc5ca953c3c349dbc0d9"
+    "tag": "0.20.84-lumin-data-links",
+    "sha256": "8ecc6eecf257e507a6cf74cbbbcf75a854618e4b6f82c743b65caf0d93006008"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
