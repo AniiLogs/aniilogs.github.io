@@ -76,8 +76,8 @@
     "sha256": "c0a911d8c39befe93f2d562703dc2dfae4a256762b707a66bf144da5a4081ce4"
   },
   "explorer/lumin-routes.js": {
-    "tag": "0.5.6-s2-names",
-    "sha256": "4d53f76a32f6292ffaa16606d6020d2798e523c2f7297c379075c6a372bc2989"
+    "tag": "0.5.7-sandbox-links",
+    "sha256": "8f24b67d5b3ee966f81055317a9a228905762a47a65c03dec3ad4c1b6c33767d"
   },
   "explorer/potential-editor.js": {
     "tag": "0.1.8-held-item-level",
