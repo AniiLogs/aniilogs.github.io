@@ -1879,6 +1879,24 @@ test("boss boards show each player's one best run, its Battle Data and its pictu
   assert.deepEqual((await all("p_break")).map((e) => [e.player, e.breakValue, e.submissionId]), [["DevOne", 280000, high]]);
 });
 
+test("two characters of one account each keep their own season standing and week's best", async () => {
+  const { env } = await setup();
+  const token = await namedToken(env, SESSIONS.dev);
+  const send = async (gameUid, score) => call(env, "/api/leaderboard/submissions", { token, method: "POST", body: {
+    kind: "eggheist_season", clientRunId: "eggheist-S1", cycle: "S1", gameUid, rank: { tier: 3, subtier: 2, name: "Pro Egg Snatcher III" }, score } });
+  const stored = async () => (await env.DB.prepare(
+    "SELECT game_uid AS uid, score FROM leaderboard_submissions WHERE kind = 'eggheist_season' ORDER BY game_uid").all()).results.map((row) => [row.uid, row.score]);
+  assert.equal((await send("100000000001", 1300)).status, 201);
+  assert.equal((await send("100000000002", 1200)).status, 201);             // the other character: its own row
+  assert.equal((await send("100000000001", 1310)).status, 200);
+  assert.equal((await send("100000000002", 1250)).status, 200);
+  assert.deepEqual(await stored(), [["100000000001", 1310], ["100000000002", 1250]]);
+  // the plain name's row holds the other character (as stored before this): this one gets a row of its own again
+  await env.DB.prepare("DELETE FROM leaderboard_submissions WHERE game_uid = '100000000001'").run();
+  assert.equal((await send("100000000001", 1320)).status, 201);
+  assert.deepEqual(await stored(), [["100000000001", 1320], ["100000000002", 1250]]);
+});
+
 test("Egg Heist season standings rank by tier, then Emperor stars, then rank points", async () => {
   const { env } = await setup();
   const devToken = await namedToken(env, SESSIONS.dev);
