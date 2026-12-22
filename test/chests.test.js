@@ -32,8 +32,9 @@ test("chest marks are filled blue, purple, gold or red by tier; outlined white, 
 
 test("a chest checklist row says what it pays, can Locate its pin, and ticks the pin with it", () => {
   assert.match(app, /entry\?\.kind === "treasure_chest" && entry\.rewards/u);
-  assert.match(app, /\(isLuminChecklistEntry\(entry\) \|\| entry\?\.kind === "treasure_chest"\) && entry\?\.map_id/u);
-  assert.match(app, /if \(isLuminChecklistEntry\(entry\) \|\| entry\?\.kind === "treasure_chest"\) \{\r?\n    refreshLuminCompletionViews\(\);/u);
+  assert.match(app, /return isLuminChecklistEntry\(entry\) \|\| entry\?\.kind === "treasure_chest" \|\| entry\?\.kind === "journal_page";/u);
+  assert.match(app, /if \(isMapPinChecklistEntry\(entry\) && entry\?\.map_id/u);
+  assert.match(app, /if \(isMapPinChecklistEntry\(entry\)\) \{\r?\n    refreshLuminCompletionViews\(\);/u);
 });
 
 test("the Chests checklist has its own tabs like Lumin's: Basic, Exquisite, Magnificent, Ancient", () => {

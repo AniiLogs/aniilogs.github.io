@@ -625,6 +625,7 @@ const state = {
   checklistCategory: "aniimo",
   luminChecklistTab: "ambers",
   chestChecklistTab: "basic",
+  journalChecklistTab: "writings",
   checklistSearch: [],
   checklistMissingSparkling: false,
   itemlogData: null,
@@ -11667,11 +11668,24 @@ function chestChecklistEntries(tabId = state.chestChecklistTab) {
   ));
 }
 
+// The Journey Journal's checklist tabs: its three parts, as the game's own journal has them.
+const JOURNAL_CHECKLIST_TABS = Object.freeze([
+  { id: "writings", label: "Writings" },
+  { id: "landscapes", label: "Landscapes" },
+  { id: "curio", label: "Curio" },
+]);
+
+function journalChecklistEntries(tabId = state.journalChecklistTab) {
+  const tab = JOURNAL_CHECKLIST_TABS.find((candidate) => candidate.id === tabId) || JOURNAL_CHECKLIST_TABS[0];
+  return checklistEntriesForCategory("journal").filter((entry) => entry?.journal_part === tab.id);
+}
+
 // A checklist category with its own row of tabs under the main ones: its tabs, which state field holds the open
 // one, and the entries a tab lists.
 const CHECKLIST_SUB_TABS = Object.freeze({
   ambers: { tabs: LUMIN_CHECKLIST_TABS, stateKey: "luminChecklistTab", entries: luminChecklistEntries, label: "Lumin checklist sources" },
   chests: { tabs: CHEST_CHECKLIST_TABS, stateKey: "chestChecklistTab", entries: chestChecklistEntries, label: "Chest tiers" },
+  journal: { tabs: JOURNAL_CHECKLIST_TABS, stateKey: "journalChecklistTab", entries: journalChecklistEntries, label: "Journal parts" },
 });
 
 function checklistEntriesForActiveTab() {
@@ -11798,6 +11812,12 @@ function isLuminCompletionSpawn(spawn) {
 
 function isLuminChecklistEntry(entry) {
   return LUMIN_CHECKLIST_ENTRY_KINDS.has(entry?.kind);
+}
+
+// A checklist row that is a map pin (a Lumin's, a chest's, a Journey Journal page's): it can be located, and its tick
+// is the pin's.
+function isMapPinChecklistEntry(entry) {
+  return isLuminChecklistEntry(entry) || entry?.kind === "treasure_chest" || entry?.kind === "journal_page";
 }
 
 function luminSourceTypeForSpawn(spawn) {
@@ -11983,8 +12003,8 @@ function updateChecklistCompletion(entry, completionState, checked) {
     setCompletion(sparklingId, true);
   }
   persistLocalTracking();
-  // (map pins ticked here too: a Lumin's or a chest's)
-  if (isLuminChecklistEntry(entry) || entry?.kind === "treasure_chest") {
+  // (map pins ticked here too)
+  if (isMapPinChecklistEntry(entry)) {
     refreshLuminCompletionViews();
   } else {
     renderChecklist();
@@ -11999,6 +12019,10 @@ const CHECKLIST_FIRST_REGION_ID = "300001";
 function checklistMetaText(entry) {
   if (entry?.kind === "treasure_chest") {
     return [entry.map_label, entry.area_name, entry.coordinate_key].filter(Boolean).join(" - ");
+  }
+  // (parts set apart with " · ", so each is put in the site's language on its own)
+  if (entry?.kind === "journal_page") {
+    return [entry.source_label, entry.map_label, entry.area_name].filter(Boolean).join(" · ");
   }
   if (entry?.kind === "aniimo_form") {
     const region = String(entry.aniilog_number || "").startsWith("#")
@@ -12083,6 +12107,14 @@ function renderChecklistRow(entry) {
     rewards.title = rewards.textContent;
     content.append(rewards);
   }
+  // A Journey Journal page a quest gives: the quest's step at the pin.
+  if (entry?.kind === "journal_page" && entry.quest_name) {
+    const quest = document.createElement("small");
+    quest.className = "checklist-chest-rewards";
+    quest.textContent = entry.quest_name;
+    quest.title = quest.textContent;
+    content.append(quest);
+  }
   row.append(content);
 
   const states = document.createElement("div");
@@ -12102,7 +12134,7 @@ function renderChecklistRow(entry) {
     control.append(input, label);
     states.append(control);
   });
-  if ((isLuminChecklistEntry(entry) || entry?.kind === "treasure_chest") && entry?.map_id
+  if (isMapPinChecklistEntry(entry) && entry?.map_id
     && luminCompletionIdForChecklistEntry(entry)) {
     const locate = document.createElement("button");
     locate.type = "button";

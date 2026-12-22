@@ -1910,5 +1910,12 @@
  "explorer.evolution_material": "Материал эволюции",
  "explorer.rarity_prismatic": "Призматический",
  "explorer.copy_link": "Копировать ссылку",
- "explorer.copy_a_link_that_opens_this_3d_model": "Скопировать ссылку, которая откроет эту 3D-модель в текущем виде"
+ "explorer.copy_a_link_that_opens_this_3d_model": "Скопировать ссылку, которая откроет эту 3D-модель в текущем виде",
+ "explorer.journey_journal": "Дневник путешествий",
+ "explorer.writings": "Записи",
+ "explorer.landscapes": "Пейзажи",
+ "explorer.curio": "Любопытная вещица",
+ "explorer.journal_parts": "Разделы дневника",
+ "explorer.in_a_chest": "В сундуке",
+ "explorer.from_a_quest": "За задание"
 }

@@ -1910,5 +1910,12 @@
  "explorer.evolution_material": "Evolution Material",
  "explorer.rarity_prismatic": "Prismatic",
  "explorer.copy_link": "Copy link",
- "explorer.copy_a_link_that_opens_this_3d_model": "Copy a link that opens this 3D model as it is now"
+ "explorer.copy_a_link_that_opens_this_3d_model": "Copy a link that opens this 3D model as it is now",
+ "explorer.journey_journal": "Journey Journal",
+ "explorer.writings": "Writings",
+ "explorer.landscapes": "Landscapes",
+ "explorer.curio": "Curio",
+ "explorer.journal_parts": "Journal parts",
+ "explorer.in_a_chest": "In a chest",
+ "explorer.from_a_quest": "From a quest"
 }

@@ -1910,5 +1910,12 @@
  "explorer.evolution_material": "進化材料",
  "explorer.rarity_prismatic": "琉璃",
  "explorer.copy_link": "複製連結",
- "explorer.copy_a_link_that_opens_this_3d_model": "複製一個按目前樣子開啟此 3D 模型的連結"
+ "explorer.copy_a_link_that_opens_this_3d_model": "複製一個按目前樣子開啟此 3D 模型的連結",
+ "explorer.journey_journal": "旅途札記",
+ "explorer.writings": "書文",
+ "explorer.landscapes": "繪景",
+ "explorer.curio": "奇物",
+ "explorer.journal_parts": "札記分類",
+ "explorer.in_a_chest": "在寶箱中",
+ "explorer.from_a_quest": "來自任務"
 }

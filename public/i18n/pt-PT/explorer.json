@@ -1910,5 +1910,12 @@
  "explorer.evolution_material": "Material de Evolução",
  "explorer.rarity_prismatic": "Prismático",
  "explorer.copy_link": "Copiar ligação",
- "explorer.copy_a_link_that_opens_this_3d_model": "Copiar uma ligação que abre este modelo 3D tal como está agora"
+ "explorer.copy_a_link_that_opens_this_3d_model": "Copiar uma ligação que abre este modelo 3D tal como está agora",
+ "explorer.journey_journal": "Diário da Jornada",
+ "explorer.writings": "Escritos",
+ "explorer.landscapes": "Paisagens",
+ "explorer.curio": "Curiosidade",
+ "explorer.journal_parts": "Partes do diário",
+ "explorer.in_a_chest": "Num baú",
+ "explorer.from_a_quest": "De uma missão"
 }
