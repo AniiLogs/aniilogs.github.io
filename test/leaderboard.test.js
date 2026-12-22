@@ -1461,6 +1461,46 @@ test("characters are linked from the app only; proof takes over an unproven link
   assert.equal((await call(env, `/api/admin/character-disputes/${disputeId}`, { session: SESSIONS.dev, method: "PATCH", body: { action: "grant" } })).status, 409);
 });
 
+test("a game account's records go with it to the account that holds it", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const parent = await desktopToken(env, SESSIONS.user);
+  const child = await desktopToken(env, SESSIONS.dev2);
+  const [theirs, childs, other] = ["302000888881", "302000888882", "302000888883"];
+  const link = (token, gameUid, proven) => call(env, "/api/leaderboard/characters", proven ? { token, method: "POST", form: proofForm({ gameUid, name: `N${gameUid.slice(-1)}` }) }
+    : { token, method: "POST", body: { gameUid, name: `N${gameUid.slice(-1)}` } });
+  const send = async (token, body) => assert.ok((await call(env, "/api/leaderboard/submissions", { token, method: "POST", body })).status < 300);
+  const season = (gameUid, score) => ({ kind: "eggheist_season", clientRunId: "eggheist-S1", cycle: "S1", gameUid, rank: { tier: 3, subtier: 2, name: "Pro Egg Snatcher III" }, score });
+  const held = (id) => sqlite.prepare("SELECT client_run_id AS r, game_uid AS u FROM leaderboard_submissions WHERE discord_id = ? ORDER BY r").all(id).map((row) => `${row.r} ${row.u.slice(-1)}`);
+
+  // the child's game account was played with the parent's sign-in
+  await link(parent, theirs, true); await link(parent, childs, false);
+  await send(parent, run("a", { gameUid: theirs })); await send(parent, run("b", { gameUid: childs }));
+  await send(parent, season(childs, 1200));
+  // the child has another game account, with its own standing of the same season
+  await link(child, other, true); await send(child, season(other, 900));
+
+  // a link without proof takes nothing; the proof takes the game account and all of its records, and nothing else
+  assert.equal((await link(child, childs, false)).status, 409);
+  assert.deepEqual(held(IDS.dev2), ["eggheist-S1 3"]);
+  assert.equal((await link(child, childs, true)).status, 201);
+  assert.deepEqual(held(IDS.dev2), ["b 2", "eggheist-S1 3", `eggheist-S1:${childs} 2`]);
+  assert.deepEqual(held(IDS.user), ["a 1"]);
+  // the next standing updates the one that moved
+  await send(child, season(childs, 1250));
+  assert.deepEqual(sqlite.prepare("SELECT score FROM leaderboard_submissions WHERE game_uid = ?  AND kind = 'eggheist_season'").all(childs).map((row) => row.score), [1250]);
+
+  // staff set the holder: the same
+  assert.equal((await call(env, `/api/admin/characters/${childs}`, { session: SESSIONS.dev, method: "PUT", body: { discordId: IDS.user } })).status, 200);
+  assert.deepEqual(held(IDS.dev2), ["eggheist-S1 3"]);
+
+  // unlinked, then only sent to by somebody: not theirs until they prove it
+  assert.equal((await call(env, `/api/leaderboard/characters/${childs}`, { token: parent, method: "DELETE" })).status, 200);
+  assert.equal((await link(child, childs, false)).status, 201);
+  assert.deepEqual(held(IDS.dev2), ["eggheist-S1 3"]);
+  assert.equal((await link(child, childs, true)).status, 200);
+  assert.equal(held(IDS.dev2).length, 3);
+});
+
 test("transfer everything: an administrator moves a whole account to a dispute's claimant and forces a reclaim", async () => {
   const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev });
   const old = await desktopToken(env, SESSIONS.user);       // the player's second Discord account, aLogs signed in with it
