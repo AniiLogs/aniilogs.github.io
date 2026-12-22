@@ -44,8 +44,8 @@
     "sha256": "1315c49b1399aa8c468d140656b147a56a787d8ee6c95692cbdd5162f775f72e"
   },
   "explorer/app.js": {
-    "tag": "0.20.84-lumin-data-links",
-    "sha256": "8ecc6eecf257e507a6cf74cbbbcf75a854618e4b6f82c743b65caf0d93006008"
+    "tag": "0.20.85-view-model-instant",
+    "sha256": "90c411d2ea6d5210b69acb0f0f5f4df83de61fbbecbc650d35c2088f48a4f34a"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -92,8 +92,8 @@
     "sha256": "fdb168a54e70988f42f6c658c8b84c203bbf854aa5cf50d0b3c035b2c42fcfbe"
   },
   "explorer/styles.css": {
-    "tag": "0.21.52-sim-import",
-    "sha256": "9585d8f369b8ba8fc4f9c51f23d0a68814bcb309d3a9aaa29466e3b6c6221876"
+    "tag": "0.21.53-view-model-instant",
+    "sha256": "c1d309c9628e3eed3f9e99d795f8fbc467ca578284c32d8461da75a88bc79c99"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.25-sim-import",
