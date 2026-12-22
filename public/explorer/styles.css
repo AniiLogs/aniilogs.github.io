@@ -9308,6 +9308,23 @@ body.aniilog-model-mode .catalog-model-dock[data-on="1"]:not([data-state="loadin
   pointer-events: auto;
 }
 
+/* "poster": only a picture is up while the live model still gets ready, so it is dimmed and the loader stays, small, at
+   the bottom with its percentage, until the model moves ("shown"). */
+body.aniilog-model-mode .catalog-model-dock[data-on="1"][data-state="poster"] {
+  opacity: 0.5;
+}
+
+.catalog-model-viewer[data-state="poster"] .catalog-model-loading {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); /* above the phone tab bar */
+}
+
+.catalog-model-viewer[data-state="poster"] .catalog-model-loader {
+  width: 3.5rem;
+}
+
 body.aniilog-model-mode .catalog-aniilog-record.is-model-view > .catalog-model-viewer {
   pointer-events: none;
 }
