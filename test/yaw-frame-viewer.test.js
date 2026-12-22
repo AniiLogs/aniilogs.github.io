@@ -48,11 +48,51 @@ test("normal Aniilog video preview remains visible while unopened frame output s
 
 test("desktop artwork rotation stays centered beside the visible Aniimo index", () => {
   assert.match(styles, /@media \(min-width: 821px\) and \(pointer: fine\) \{\s*body\.aniilog-artwork-mode \.app-shell:not\(\.is-sidebar-collapsed\) .catalog-aniimo-turntable \{\s*\/\*[^*]*\*\/\s*left: clamp\(280px, 21vw, 360px\);\s*right: 0;\s*width: auto;/u);
-  // View Model too: the list's width (zoomed with the panel on big screens), never a fixed 360px or 100vw
-  assert.match(styles, /\.catalog-aniilog-record\.is-model-view > \.catalog-model-viewer \{\s*\/\*[^*]*\*\/\s*left: clamp\(280px, 21vw, 360px\);\s*right: 0;\s*width: auto;/u);
   assert.doesNotMatch(styles, /100vw - 360px/u);
   // the Show sidebar tab sits above the map/Aniilog panel (z-index 200), so a collapsed list can always come back
   assert.match(styles, /\.app-shell\.is-sidebar-collapsed \.sidebar-restore-button:not\(\[hidden\]\) \{\s*display: inline-grid;\s*z-index: 221;/u);
+});
+
+test("a 3D model stands right of the list, below the top bar with its menus and above the phone tabs", () => {
+  // the frame and the page's own host share one measured box; the host's panel is zoomed on big screens
+  assert.match(styles, /\.catalog-model-dock \{\s*position: fixed;\s*inset: var\(--model-top, 0px\) 0 var\(--model-bottom, 0px\) var\(--model-left, 0px\);/u);
+  assert.match(styles, /\.is-model-view > \.catalog-model-viewer \{\s*position: fixed;\s*\/\*[^*]*\*\/\s*inset: calc\(var\(--model-top, 0px\) \/ var\(--ui-scale, 1\)\) 0 calc\(var\(--model-bottom, 0px\) \/ var\(--ui-scale, 1\)\) calc\(var\(--model-left, 0px\) \/ var\(--ui-scale, 1\)\);/u);
+
+  const source = explorer.slice(explorer.indexOf("const viewModelPlace = "), explorer.indexOf("function viewModelSend("));
+  let scale = "1", outfits = false;
+  const set = {}, state = { aniilogModelMode: false }, bar = { offsetHeight: 60, querySelector: () => (outfits ? {} : null) };
+  const place = new Function("document", "els", "state", "getComputedStyle", "window", `${source}; return placeViewModel;`)(
+    { documentElement: { style: { setProperty: (name, value) => { set[name] = value; } } }, getElementById: () => ({ offsetHeight: 57 }) },
+    { mapPanel: { getBoundingClientRect: () => ({ left: 336 }) }, catalogPanel: { querySelector: () => bar } },
+    state, () => ({ getPropertyValue: () => scale }), {});
+  // loaded ahead, no bar on the page yet: a usual bar's height
+  place();
+  assert.deepEqual(set, { "--model-left": "336px", "--model-bottom": "57px", "--model-top": "80px" });
+  // a form with the outfit menus: a taller bar
+  state.aniilogModelMode = outfits = true;
+  bar.offsetHeight = 127;
+  place();
+  assert.equal(set["--model-top"], "127px");
+  // on a big screen the bar's panel is zoomed
+  scale = "1.3";
+  outfits = false;
+  bar.offsetHeight = 79;
+  place();
+  assert.equal(set["--model-top"], "103px");
+  // back on the page, the next model loaded ahead takes the height the last bar of its kind had
+  state.aniilogModelMode = false;
+  scale = "1";
+  bar.offsetHeight = 60;
+  place();
+  assert.equal(set["--model-top"], "79px");
+  outfits = true;
+  place();
+  assert.equal(set["--model-top"], "127px");
+
+  // measured once the bar has its menus, and before the model starts at that size
+  const mode = explorer.slice(explorer.indexOf("function setAniilogModelMode(enabled) {"), explorer.indexOf("function removeMobileCatalogStickyIdentity() {"));
+  const [menus, measured, started] = ['modelControls?.classList.toggle("is-visible", on);', "watchViewModelPlace(on);", "viewer?.start();"].map((text) => mode.indexOf(text));
+  assert.ok(menus > 0 && menus < measured && measured < started);
 });
 
 test("only package-matched, approved transparent frame outputs reach the viewer", () => {

@@ -10749,6 +10749,9 @@ function renderCatalogPreview(options = {}) {
         if (disabled) return;
         const next = menu.hidden;
         menu.hidden = !next;
+        // a menu near the window's right edge opens its list towards the left
+        menu.classList.remove("opens-left");
+        if (next && menu.getBoundingClientRect().right > window.innerWidth) menu.classList.add("opens-left");
         wrapper.setAttribute("aria-expanded", String(next));
       });
       wrapper.append(button, menu);
@@ -11147,6 +11150,36 @@ const VIEW_MODEL_STAGES = [
 const VIEW_MODEL_PRELOAD_MS = 1500;
 const viewModelDock = { el: null, frame: null, ready: false, choice: "", state: "", host: null, switched: false, preloadTimer: 0 };
 
+// The part of the page an open model is seen in: right of the list, below the top bar (its menus take more rows on some
+// forms and in small windows), above the phone tabs. The dock and the page's own host both take it from these variables
+// (styles.css). A model loaded ahead has no bar to measure yet: it takes the height the last one had, a form with the
+// outfit menus that of the last such form.
+const viewModelPlace = { bars: [80, 80], watch: null };
+
+function placeViewModel() {
+  const root = document.documentElement;
+  const set = (name, px) => root.style.setProperty(name, `${Math.max(0, Math.round(px))}px`);
+  set("--model-left", els.mapPanel.getBoundingClientRect().left);
+  set("--model-bottom", document.getElementById("bottomTabs")?.offsetHeight || 0);
+  const bar = els.catalogPanel.querySelector(".catalog-heading");
+  const kind = bar?.querySelector(".has-outfit-menus") ? 1 : 0;
+  if (state.aniilogModelMode && bar?.offsetHeight) viewModelPlace.bars[kind] = bar.offsetHeight;
+  // (the bar's panel is zoomed on big screens; offsetHeight is without the zoom in every browser)
+  set("--model-top", viewModelPlace.bars[kind] * (Number(getComputedStyle(root).getPropertyValue("--ui-scale")) || 1));
+}
+
+// While a model is open: the bar wraps, the list folds away, the window turns.
+function watchViewModelPlace(on) {
+  viewModelPlace.watch?.disconnect();
+  if (!on) return;
+  placeViewModel();
+  if (!("ResizeObserver" in window)) return;
+  viewModelPlace.watch ||= new ResizeObserver(() => { if (state.aniilogModelMode) placeViewModel(); });
+  for (const node of [els.mapPanel, els.catalogPanel.querySelector(".catalog-heading"), document.getElementById("bottomTabs")]) {
+    if (node) viewModelPlace.watch.observe(node);
+  }
+}
+
 function viewModelSend(message) {
   viewModelDock.frame?.contentWindow?.postMessage({ source: "aniilogs-site", ...message }, VIEW_MODEL_ORIGIN);
 }
@@ -11391,6 +11424,7 @@ function attachViewModel(record, entry, appearances) {
     clearTimeout(viewModelDock.preloadTimer);
     viewModelDock.preloadTimer = setTimeout(() => {
       if (!record.isConnected || viewModelDock.host || state.aniilogModelMode) return;
+      placeViewModel();
       viewModelDockShow(`${formId}:${viewModelAppearanceFor(entry, appearances)}`);
       if (viewModelDock.ready) viewModelSend({ type: "pause" });
     }, VIEW_MODEL_PRELOAD_MS);
@@ -11469,9 +11503,6 @@ function setAniilogModelMode(enabled) {
   record?.classList.toggle("is-showcase", on || showcase);
   record?.classList.toggle("is-model-view", on);
   els.catalogPanel.classList.toggle("is-aniilog-showcase", on || showcase);
-  const viewer = record?.querySelector(".catalog-model-viewer");
-  if (on) viewer?.start();
-  else viewer?.stop();
   const modelButton = els.catalogPanel.querySelector(".catalog-model-button");
   if (modelButton) {
     modelButton.textContent = on ? "Back to Aniilog UI" : "View Model";
@@ -11483,6 +11514,11 @@ function setAniilogModelMode(enabled) {
     select.hidden = !on;
   });
   if (on) els.catalogPanel.querySelector(".catalog-artwork-controls:not(.catalog-model-controls)")?.classList.remove("is-visible");
+  // (after the bar has its menus: the model starts at the size of the space they leave)
+  watchViewModelPlace(on);
+  const viewer = record?.querySelector(".catalog-model-viewer");
+  if (on) viewer?.start();
+  else viewer?.stop();
   document.querySelector(".catalog-mobile-sticky-identity")?.classList.toggle("is-showcase", on || showcase);
   if (record && on) record.setAttribute("aria-label", "Aniimo 3D model");
   syncViewModelAddress();

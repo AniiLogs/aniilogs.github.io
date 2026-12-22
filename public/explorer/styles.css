@@ -8971,6 +8971,11 @@ select option:hover {
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
 }
 
+.catalog-artwork-select .catalog-artwork-select-menu.opens-left {
+  right: 0;
+  left: auto;
+}
+
 .catalog-artwork-select-menu[hidden] {
   display: none;
 }
@@ -9203,11 +9208,10 @@ select option:hover {
 
 body.aniilog-model-mode .catalog-aniilog-record.is-model-view > .catalog-model-viewer {
   position: fixed;
-  inset: 0;
+  /* .catalog-model-dock's box (this panel is zoomed on big screens, and its px with it) */
+  inset: calc(var(--model-top, 0px) / var(--ui-scale, 1)) 0 calc(var(--model-bottom, 0px) / var(--ui-scale, 1)) calc(var(--model-left, 0px) / var(--ui-scale, 1));
   z-index: 0;
   display: block;
-  width: 100%;
-  height: 100%;
 }
 
 .catalog-aniilog-record.is-model-view .catalog-aniimo-turntable,
@@ -9291,13 +9295,15 @@ body.aniilog-model-mode .catalog-aniilog-record.is-model-view > .catalog-model-v
   opacity: 0;
 }
 
-/* The released models' one frame for the whole visit (app.js viewModelDock): behind the page, full size, at opacity 0
-   and click-through (never display:none: a hidden frame stops loading and drawing) until a View Model is open and the
-   viewer shows at least its first-frame picture ("poster"). The View Model host above it then only carries the loader,
-   so it lets pointer events through to the frame. */
+/* The released models' one frame for the whole visit (app.js viewModelDock): behind the page, in the part of it the model
+   is seen in - right of the list, below the top bar with its menus, above the phone tabs (placeViewModel in app.js
+   measures it; over the whole page, the bar covered the model's head) - at opacity 0 and click-through (never
+   display:none: a hidden frame stops loading and drawing) until a View Model is open and the viewer shows at least its
+   first-frame picture ("poster"). The View Model host above it then only carries the loader, so it lets pointer events
+   through to the frame. */
 .catalog-model-dock {
   position: fixed;
-  inset: 0;
+  inset: var(--model-top, 0px) 0 var(--model-bottom, 0px) var(--model-left, 0px);
   z-index: 0;
   opacity: 0;
   pointer-events: none;
@@ -9318,7 +9324,7 @@ body.aniilog-model-mode .catalog-model-dock[data-on="1"][data-state="poster"] {
   display: flex;
   justify-content: flex-end;
   gap: 0.4rem;
-  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); /* above the phone tab bar */
+  padding-bottom: 1rem;
 }
 
 .catalog-model-viewer[data-state="poster"] .catalog-model-loader {
@@ -9429,10 +9435,18 @@ body.aniilog-model-mode .catalog-model-controls .catalog-artwork-select-button {
   white-space: nowrap;
 }
 
-/* A form picked per slot (Irisalis: Form, Set, four slots and Sparkling) has too many menus
-   for one row: they wrap, and on phones sit four to a row. */
-body.aniilog-model-mode .catalog-heading .catalog-model-controls.has-outfit-menus.is-visible {
+/* A form picked per slot (Irisalis: Form, Set, four slots and Sparkling) has too many menus for
+   a row beside the buttons at full width: they get narrower, and a row of their own where that
+   is not enough. On phones they sit four to a row. */
+body.aniilog-model-mode .catalog-heading:has(> .catalog-model-controls.has-outfit-menus.is-visible) {
   flex-wrap: wrap;
+}
+
+body.aniilog-model-mode .catalog-heading .catalog-model-controls.has-outfit-menus.is-visible {
+  display: grid;
+  flex: 1 1 62rem;
+  grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
+  gap: 0.45rem 0.5rem;
 }
 
 /* On phones every model menu sits side by side in a single row (the artwork
@@ -9461,6 +9475,7 @@ body.aniilog-model-mode .catalog-heading .catalog-model-controls.has-outfit-menu
   body.aniilog-model-mode .catalog-heading .catalog-model-controls.has-outfit-menus.is-visible {
     grid-auto-flow: row;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem;
   }
 
   /* each list opens towards the middle of the screen and stays on it */
@@ -9481,12 +9496,40 @@ body.aniilog-model-mode .catalog-heading .catalog-model-controls.has-outfit-menu
   }
 }
 
-@media (min-width: 821px) and (pointer: fine) {
-  body.aniilog-model-mode .app-shell:not(.is-sidebar-collapsed) .catalog-aniilog-record.is-model-view > .catalog-model-viewer {
-    /* the list's own width (this panel is zoomed on big screens, so px and vw here scale with it; right: 0 does not) */
-    left: clamp(280px, 21vw, 360px);
-    right: 0;
-    width: auto;
+/* A phone held sideways has little height: the model gets the page's whole width (Back to Aniilog UI brings the list
+   back) and its menus one low row. */
+@media (max-height: 540px) and (pointer: coarse) {
+  body.aniilog-model-mode #sidebar,
+  body.aniilog-model-mode #sidebarRestoreButton,
+  body.aniilog-model-mode .sidebar-collapse-button {
+    display: none !important;
+  }
+
+  body.aniilog-model-mode .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.aniilog-model-mode .catalog-heading > .catalog-model-exit-button,
+  body.aniilog-model-mode .catalog-heading > .catalog-model-copy-link-button {
+    padding-block: 0.25rem;
+    font-size: 0.78rem;
+  }
+
+  body.aniilog-model-mode .catalog-heading .catalog-model-controls.has-outfit-menus.is-visible {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  body.aniilog-model-mode .catalog-model-controls.has-outfit-menus .catalog-artwork-menu {
+    gap: 0.1rem;
+    font-size: 0.6rem;
+  }
+
+  body.aniilog-model-mode .catalog-model-controls.has-outfit-menus .catalog-artwork-select-button {
+    min-height: 1.85rem;
+    padding: 0.25rem 1.2rem 0.25rem 0.55rem;
+    font-size: 0.72rem;
   }
 }
 
@@ -9613,7 +9656,15 @@ body.aniilog-artwork-mode .catalog-heading {
 
 /* the bar is the artwork's, not the page's: the Aniimo list on the left stays above it, whole */
 @media (min-width: 821px) and (pointer: fine) {
-  body.aniilog-artwork-mode .app-shell:not(.is-sidebar-collapsed) .catalog-heading { left: calc(var(--ui-scale, 1) * clamp(280px, 21vw, 360px)); }
+  /* (this panel is zoomed on big screens, and px and vw with it) */
+  body.aniilog-artwork-mode .app-shell:not(.is-sidebar-collapsed) .catalog-heading { left: clamp(280px, 21vw, 360px); }
+}
+
+/* the model's bar starts where the list ends on tablets too, and at the edge where no list shows (placeViewModel) */
+body.aniilog-model-mode .app-shell .catalog-panel > .catalog-heading {
+  left: calc(var(--model-left, 0px) / var(--ui-scale, 1));
+  width: auto;
+  max-width: none;
 }
 
 body.aniilog-artwork-mode .catalog-heading h1,
