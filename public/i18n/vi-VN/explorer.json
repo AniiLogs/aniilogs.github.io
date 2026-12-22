@@ -1910,5 +1910,12 @@
  "explorer.evolution_material": "Nguyên Liệu Tiến Hóa",
  "explorer.rarity_prismatic": "Thần Diệu",
  "explorer.copy_link": "Sao chép liên kết",
- "explorer.copy_a_link_that_opens_this_3d_model": "Sao chép liên kết mở mô hình 3D này đúng như hiện tại"
+ "explorer.copy_a_link_that_opens_this_3d_model": "Sao chép liên kết mở mô hình 3D này đúng như hiện tại",
+ "explorer.journey_journal": "Nhật Ký Hành Trình",
+ "explorer.writings": "Bài Viết",
+ "explorer.landscapes": "Phong Cảnh",
+ "explorer.curio": "Bảo Vật",
+ "explorer.journal_parts": "Các phần của nhật ký",
+ "explorer.in_a_chest": "Trong rương",
+ "explorer.from_a_quest": "Từ nhiệm vụ"
 }

@@ -1910,5 +1910,12 @@
  "explorer.evolution_material": "Evolutionsmaterial",
  "explorer.rarity_prismatic": "Prismatisch",
  "explorer.copy_link": "Link kopieren",
- "explorer.copy_a_link_that_opens_this_3d_model": "Einen Link kopieren, der dieses 3D-Modell so öffnet, wie es gerade ist"
+ "explorer.copy_a_link_that_opens_this_3d_model": "Einen Link kopieren, der dieses 3D-Modell so öffnet, wie es gerade ist",
+ "explorer.journey_journal": "Reisetagebuch",
+ "explorer.writings": "Schriften",
+ "explorer.landscapes": "Landschaften",
+ "explorer.curio": "Kuriosität",
+ "explorer.journal_parts": "Teile des Reisetagebuchs",
+ "explorer.in_a_chest": "In einer Truhe",
+ "explorer.from_a_quest": "Aus einer Quest"
 }

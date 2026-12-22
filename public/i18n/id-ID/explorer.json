@@ -1910,5 +1910,12 @@
  "explorer.evolution_material": "Bahan Evolusi",
  "explorer.rarity_prismatic": "Prismatik",
  "explorer.copy_link": "Salin tautan",
- "explorer.copy_a_link_that_opens_this_3d_model": "Salin tautan yang membuka model 3D ini seperti sekarang"
+ "explorer.copy_a_link_that_opens_this_3d_model": "Salin tautan yang membuka model 3D ini seperti sekarang",
+ "explorer.journey_journal": "Jurnal Perjalanan",
+ "explorer.writings": "Tulisan",
+ "explorer.landscapes": "Lanskap",
+ "explorer.curio": "Barang Antik",
+ "explorer.journal_parts": "Bagian jurnal",
+ "explorer.in_a_chest": "Di dalam peti",
+ "explorer.from_a_quest": "Dari misi"
 }

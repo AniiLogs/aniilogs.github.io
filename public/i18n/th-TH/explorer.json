@@ -1910,5 +1910,12 @@
  "explorer.evolution_material": "วัตถุดิบสําหรับวิวัฒนาการ",
  "explorer.rarity_prismatic": "สีรุ้ง",
  "explorer.copy_link": "คัดลอกลิงก์",
- "explorer.copy_a_link_that_opens_this_3d_model": "คัดลอกลิงก์ที่เปิดโมเดล 3D นี้ตามที่เห็นอยู่ตอนนี้"
+ "explorer.copy_a_link_that_opens_this_3d_model": "คัดลอกลิงก์ที่เปิดโมเดล 3D นี้ตามที่เห็นอยู่ตอนนี้",
+ "explorer.journey_journal": "บันทึกการเดินทาง",
+ "explorer.writings": "งานเขียน",
+ "explorer.landscapes": "ทิวทัศน์",
+ "explorer.curio": "ของโบราณ",
+ "explorer.journal_parts": "หมวดของบันทึก",
+ "explorer.in_a_chest": "ในหีบสมบัติ",
+ "explorer.from_a_quest": "จากเควสต์"
 }

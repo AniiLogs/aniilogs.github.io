@@ -44,8 +44,8 @@
     "sha256": "1315c49b1399aa8c468d140656b147a56a787d8ee6c95692cbdd5162f775f72e"
   },
   "explorer/app.js": {
-    "tag": "0.20.86-view-model-own-space",
-    "sha256": "dd6ed0694d1b1038813798037e144f826898b7724b35885b908600b4f46c717c"
+    "tag": "0.20.87-journal-checklist",
+    "sha256": "fbb3b99fbb1969f258555e35ece87f307dec1f6d1222cedb44722439c93a862a"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.38-sim-assault",
-    "sha256": "c0a911d8c39befe93f2d562703dc2dfae4a256762b707a66bf144da5a4081ce4"
+    "tag": "0.7.39-journal-checklist",
+    "sha256": "d601fc654492f89251bff6e512e9c023e6fadf71db959c6f2735651b1093c714"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",

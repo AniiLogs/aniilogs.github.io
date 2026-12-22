@@ -1910,5 +1910,12 @@
  "explorer.evolution_material": "진화 재료",
  "explorer.rarity_prismatic": "프리즘",
  "explorer.copy_link": "링크 복사",
- "explorer.copy_a_link_that_opens_this_3d_model": "이 3D 모델을 지금 상태 그대로 여는 링크 복사"
+ "explorer.copy_a_link_that_opens_this_3d_model": "이 3D 모델을 지금 상태 그대로 여는 링크 복사",
+ "explorer.journey_journal": "여정 기록",
+ "explorer.writings": "문헌",
+ "explorer.landscapes": "풍경",
+ "explorer.curio": "비보",
+ "explorer.journal_parts": "여정 기록 분류",
+ "explorer.in_a_chest": "상자 안",
+ "explorer.from_a_quest": "퀘스트에서 획득"
 }

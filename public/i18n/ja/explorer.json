@@ -1910,5 +1910,12 @@
  "explorer.evolution_material": "進化素材",
  "explorer.rarity_prismatic": "レインボーレア",
  "explorer.copy_link": "リンクをコピー",
- "explorer.copy_a_link_that_opens_this_3d_model": "この3Dモデルを今の状態で開くリンクをコピー"
+ "explorer.copy_a_link_that_opens_this_3d_model": "この3Dモデルを今の状態で開くリンクをコピー",
+ "explorer.journey_journal": "旅路メモ",
+ "explorer.writings": "書物",
+ "explorer.landscapes": "絵画",
+ "explorer.curio": "珍品",
+ "explorer.journal_parts": "旅路メモの分類",
+ "explorer.in_a_chest": "宝箱の中",
+ "explorer.from_a_quest": "クエストで入手"
 }
