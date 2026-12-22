@@ -3239,6 +3239,7 @@ async function deleteOwnAccount(request, env) {
     env.DB.prepare("DELETE FROM auth_handoffs WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM leaderboard_tokens WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM leaderboard_submissions WHERE discord_id = ?").bind(discordId),
+    env.DB.prepare("UPDATE leaderboard_submissions SET sent_by = NULL WHERE sent_by = ?").bind(discordId),
     env.DB.prepare("DELETE FROM game_characters WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM interlink_presence WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM player_sightings WHERE seen_by = ?").bind(discordId),
@@ -4947,11 +4948,12 @@ async function submitPresenceNote(env, account, body) {
       note.bossName = listed.name;
     }
   }
-  const owner = await env.DB.prepare("SELECT discord_id AS discordId FROM game_characters WHERE game_uid = ? LIMIT 1").bind(note.gameUid).first();
-  if (owner && owner.discordId !== account.discordId) return json({ error: "This character is linked to another account." }, 409);
+  // like a run, the note is the UID's: it goes to the account that holds it; one already there stays as it is
+  const holder = await uidHolder(env, note.gameUid) || account.discordId;
   const now = Math.floor(Date.now() / 1000);
   const existing = await env.DB.prepare("SELECT 1 AS found FROM interlink_presence WHERE discord_id = ? AND instance_id = ?")
-    .bind(account.discordId, note.instanceId).first();
+    .bind(holder, note.instanceId).first();
+  if (existing && holder !== account.discordId) return json({ ok: true });
   if (!existing) {                                            // the records' daily limit, notes and records together
     const limit = Math.max(1, Number.parseInt(env.DAILY_RUN_LIMIT || "300", 10) || 300);
     const since = Math.floor(Date.now() / 86400000) * 86400;
@@ -4967,7 +4969,7 @@ async function submitPresenceNote(env, account, body) {
        server = excluded.server, cycle = excluded.cycle, boss_id = excluded.boss_id, boss_name = excluded.boss_name, boss_level = excluded.boss_level,
        played_at = excluded.played_at, client_version = excluded.client_version, slot = excluded.slot, name = excluded.name,
        extra_json = excluded.extra_json, added_by = NULL, forced = 0, updated_at = excluded.updated_at`,
-  ).bind(account.discordId, note.instanceId, note.gameUid, note.clientRunId, note.server, note.cycle, note.bossId, note.bossName, note.bossLevel,
+  ).bind(holder, note.instanceId, note.gameUid, note.clientRunId, note.server, note.cycle, note.bossId, note.bossName, note.bossLevel,
     note.playedAt, note.clientVersion, note.slot, note.name, game ? JSON.stringify({ game }).slice(0, 4000) : null, now, now).run();
   await settleNoteCopies(env, note.instanceId, note.cycle, note.bossId).catch((error) => { console.error("Applying a presence note failed", error); });
   return json({ ok: true }, 201);
@@ -5241,6 +5243,13 @@ async function characterRunId(env, discordId, record) {
   return plain?.uid && plain.uid !== record.gameUid ? own : record.clientRunId;
 }
 
+// The AniiLogs account that holds a game account (UID); null when nobody has linked it.
+async function uidHolder(env, gameUid) {
+  if (!gameUid) return null;
+  const row = await env.DB.prepare("SELECT discord_id AS discordId FROM game_characters WHERE game_uid = ? LIMIT 1").bind(gameUid).first();
+  return row ? String(row.discordId) : null;
+}
+
 async function submitLeaderboardRecord(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!account || !leaderboardAllowed(account, env)) return gatedResponse(account);
@@ -5271,28 +5280,35 @@ async function submitLeaderboardRecord(request, env) {
       record.bossName = boss.name;
     }
   }
-  if (record.gameUid) {
-    const owner = await env.DB.prepare(
-      "SELECT discord_id AS discordId FROM game_characters WHERE game_uid = ? LIMIT 1",
-    ).bind(record.gameUid).first();
-    if (owner && owner.discordId !== account.discordId) {
-      return json({ error: "This character is linked to another account." }, 409);
-    }
+  // A record belongs to the game account (UID) it was played on: it goes to the account that holds the UID, whoever is
+  // signed in to aLogs on that PC (the owner, 22 Dec). sent_by keeps who sent it, when that is somebody else.
+  const sender = account.discordId;
+  const holder = await uidHolder(env, record.gameUid) || sender;
+  const sentBy = holder === sender ? null : sender;
+  // menu scores only count from the accounts the owner picked: not by sending one for a picked account's UID
+  if (sentBy && record.kind === "interlink_best"
+    && !await env.DB.prepare("SELECT 1 AS yes FROM menu_trusted WHERE discord_id = ?").bind(sender).first()) {
+    return json({ error: "Menu scores don't count for this account." }, 409);
   }
-  record.clientRunId = await characterRunId(env, account.discordId, record);
+  record.clientRunId = await characterRunId(env, holder, record);
 
   const now = Math.floor(Date.now() / 1000);
   const existing = await env.DB.prepare(
     `SELECT submission_id AS submissionId, evidence_key AS evidenceKey, battle_evidence_key AS battleKey, extra_json AS extraJson, created_at AS createdAt,
-       score, updated_at AS updatedAt, status FROM leaderboard_submissions
+       score, updated_at AS updatedAt, status, sent_by AS sentBy FROM leaderboard_submissions
      WHERE discord_id = ? AND kind = ? AND client_run_id = ? LIMIT 1`,
-  ).bind(account.discordId, record.kind, record.clientRunId).first();
+  ).bind(holder, record.kind, record.clientRunId).first();
+  // somebody else's sign-in never changes a run its holder (or a third account) sent; a season's or week's one record
+  // moves on whoever sends it
+  if (sentBy && existing && existing.sentBy !== sentBy && !ONE_PER_CHARACTER.has(record.kind)) {
+    return json({ error: "This run was already sent by another account." }, 409);
+  }
   // at most DAILY_RUN_LIMIT (default 300) new records an account a UTC day: far above real play (a run is 3 minutes),
   // so only a broken or abusive sender meets it. Re-sends of a record already stored don't count.
   if (!existing) {
     const limit = Math.max(1, Number.parseInt(env.DAILY_RUN_LIMIT || "300", 10) || 300);
-    const today = await env.DB.prepare("SELECT COUNT(*) AS sent FROM leaderboard_submissions WHERE discord_id = ? AND created_at >= ?")
-      .bind(account.discordId, Math.floor(Date.now() / 86400000) * 86400).first();
+    const today = await env.DB.prepare("SELECT COUNT(*) AS sent FROM leaderboard_submissions WHERE ((discord_id = ?1 AND sent_by IS NULL) OR sent_by = ?1) AND created_at >= ?2")
+      .bind(sender, Math.floor(Date.now() / 86400000) * 86400).first();
     if (Number(today?.sent || 0) >= limit) return json({ error: `At most ${limit} records a day; try again after 00:00 UTC.` }, 429);
   }
   const submissionId = existing?.submissionId || randomToken(12);
@@ -5303,14 +5319,14 @@ async function submitLeaderboardRecord(request, env) {
   const proofFull = { ...((parseJsonColumn(existing?.extraJson) || {}).proofFull || {}) };   // kept when a re-send has none
   for (const [name, part, suffix] of [["evidence", parsed.evidenceFull, "full"], ["battle", parsed.battleFull, "battle-full"]]) {
     if (!part || !env.EVIDENCE) continue;
-    const key = `evidence/${account.discordId}/${submissionId}-${suffix}.${EVIDENCE_TYPES[part.type]}`;
+    const key = `evidence/${holder}/${submissionId}-${suffix}.${EVIDENCE_TYPES[part.type]}`;
     await env.EVIDENCE.put(key, part.stream(), { httpMetadata: { contentType: part.type } });
     proofFull[name] = key;
   }
   // the Party screen (server-only extra.proofParty): a re-send with a newer one replaces it
   let proofParty = (parseJsonColumn(existing?.extraJson) || {}).proofParty || null;
   if (parsed.party && env.EVIDENCE) {
-    proofParty = `evidence/${account.discordId}/${submissionId}-party.${EVIDENCE_TYPES[parsed.party.type]}`;
+    proofParty = `evidence/${holder}/${submissionId}-party.${EVIDENCE_TYPES[parsed.party.type]}`;
     await env.EVIDENCE.put(proofParty, parsed.party.stream(), { httpMetadata: { contentType: parsed.party.type } });
   }
   // Holo-Battle Sim's Gizmo screen, a view per part of the list (server-only extra.proofGizmos): a re-send with views
@@ -5319,7 +5335,7 @@ async function submitLeaderboardRecord(request, env) {
   if (parsed.gizmos?.length && env.EVIDENCE) {
     const views = [];
     for (const [i, part] of parsed.gizmos.entries()) {
-      const key = `evidence/${account.discordId}/${submissionId}-gizmo${i + 1}.${EVIDENCE_TYPES[part.type]}`;
+      const key = `evidence/${holder}/${submissionId}-gizmo${i + 1}.${EVIDENCE_TYPES[part.type]}`;
       await env.EVIDENCE.put(key, part.stream(), { httpMetadata: { contentType: part.type } });
       views.push(key);
     }
@@ -5338,7 +5354,7 @@ async function submitLeaderboardRecord(request, env) {
   if (fightsSent) {
     const views = [];
     for (const [i, part] of parsed.fights.entries()) {
-      const key = `evidence/${account.discordId}/${submissionId}-fight${i + 1}.${EVIDENCE_TYPES[part.type]}`;
+      const key = `evidence/${holder}/${submissionId}-fight${i + 1}.${EVIDENCE_TYPES[part.type]}`;
       await env.EVIDENCE.put(key, part.stream(), { httpMetadata: { contentType: part.type } });
       views.push(key);
     }
@@ -5354,7 +5370,7 @@ async function submitLeaderboardRecord(request, env) {
   if (parsed.fightLog && env.EVIDENCE) {
     const log = await readFightLog(parsed.fightLog).catch(() => ({ note: "unreadable" }));
     if (log.stats) {
-      proofFightLog = `evidence/${account.discordId}/${submissionId}-fightlog.csv.gz`;
+      proofFightLog = `evidence/${holder}/${submissionId}-fightlog.csv.gz`;
       await env.EVIDENCE.put(proofFightLog, log.bytes, { httpMetadata: { contentType: "application/gzip" } });
       storedFightStats = log.stats;
       fightLogNote = null;
@@ -5382,7 +5398,7 @@ async function submitLeaderboardRecord(request, env) {
     if (kept.length) {
       const keys = [];
       for (const log of kept) {
-        const key = `evidence/${account.discordId}/${submissionId}-fightlog${log.n}.csv.gz`;
+        const key = `evidence/${holder}/${submissionId}-fightlog${log.n}.csv.gz`;
         await env.EVIDENCE.put(key, log.bytes, { httpMetadata: { contentType: "application/gzip" } });
         keys.push(key);
       }
@@ -5449,18 +5465,18 @@ async function submitLeaderboardRecord(request, env) {
     record.extraJson = Object.keys(extra).length ? JSON.stringify(extra) : null;
   }
   if (parsed.battle && env.EVIDENCE) {
-    battleKey = `evidence/${account.discordId}/${submissionId}-battle.${EVIDENCE_TYPES[parsed.battle.type]}`;
+    battleKey = `evidence/${holder}/${submissionId}-battle.${EVIDENCE_TYPES[parsed.battle.type]}`;
     await env.EVIDENCE.put(battleKey, parsed.battle.stream(), { httpMetadata: { contentType: parsed.battle.type } });
   }
   if (parsed.evidence && env.EVIDENCE) {
-    evidenceKey = `evidence/${account.discordId}/${submissionId}.${EVIDENCE_TYPES[parsed.evidence.type]}`;
+    evidenceKey = `evidence/${holder}/${submissionId}.${EVIDENCE_TYPES[parsed.evidence.type]}`;
     await env.EVIDENCE.put(evidenceKey, parsed.evidence.stream(), {
       httpMetadata: { contentType: parsed.evidence.type },
     });
   }
   // aLogs 0.1.37 B19-B23 sent an Interlink run's start in local time read as UTC: stored at its true time by the zone
   // its sender's corrected runs carry (a re-send is judged against when the record first arrived)
-  const zone = record.playedAt != null && playedAtAffected(record.kind, record.clientVersion) ? await senderZone(env, account.discordId) : null;
+  const zone = record.playedAt != null && playedAtAffected(record.kind, record.clientVersion) ? await senderZone(env, sender) : null;
   const played = arrivalPlayedAt(record.kind, record.clientVersion, record.playedAt, Number(existing?.createdAt) || now, zone);
   // an Interlink run's cards take their own seat's Party CP (withSeatCp: the bot rule's "a card with CP is a person")
   if (record.kind === "interlink_run" && record.playersJson) {
@@ -5473,8 +5489,8 @@ async function submitLeaderboardRecord(request, env) {
       submission_id, discord_id, mode, kind, client_run_id, game_uid, cycle, boss_id, boss_name, boss_level,
       score, rank_tier, rank_subtier, rank_name, stars, clear_time_s, cleared, floors, team_dps, meter_dps, meter_damage, party_size,
       players_json, buffs_json, extra_json, evidence_key, client_version, played_at, created_at, updated_at, server,
-      battle_evidence_key, difficulty, defeats, trial, played_at_sent
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      battle_evidence_key, difficulty, defeats, trial, played_at_sent, sent_by
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(discord_id, kind, client_run_id) DO UPDATE SET
       game_uid = excluded.game_uid, cycle = excluded.cycle, boss_id = excluded.boss_id,
       boss_name = excluded.boss_name, boss_level = excluded.boss_level, score = excluded.score,
@@ -5486,19 +5502,19 @@ async function submitLeaderboardRecord(request, env) {
       evidence_key = excluded.evidence_key, client_version = excluded.client_version,
       played_at = excluded.played_at, played_at_sent = excluded.played_at_sent, updated_at = excluded.updated_at, server = excluded.server,
       battle_evidence_key = excluded.battle_evidence_key, difficulty = excluded.difficulty, defeats = excluded.defeats,
-      trial = excluded.trial`,
+      trial = excluded.trial, sent_by = excluded.sent_by`,
   ).bind(
-    submissionId, account.discordId, record.mode, record.kind, record.clientRunId, record.gameUid, record.cycle,
+    submissionId, holder, record.mode, record.kind, record.clientRunId, record.gameUid, record.cycle,
     record.bossId, record.bossName, record.bossLevel, record.score, record.rankTier, record.rankSubtier, record.rankName, record.stars, record.clearTimeS,
     record.cleared, record.floors, record.teamDps, record.meterDps, record.meterDamage, record.partySize,
     record.playersJson, record.buffsJson, record.extraJson, evidenceKey, record.clientVersion,
-    played.playedAt, now, now, record.server, battleKey, record.difficulty, record.defeats, record.trial, played.sentPlayedAt,
+    played.playedAt, now, now, record.server, battleKey, record.difficulty, record.defeats, record.trial, played.sentPlayedAt, sentBy,
   ).run();
-  // a new run from a held account: hidden for good, before the checks below (a re-send keeps it: moderation_json)
-  const heldHidden = existing ? false : await holdRun(env, submissionId, account.discordId, now)
+  // a new run from or for a held account: hidden for good, before the checks below (a re-send keeps it: moderation_json)
+  const heldHidden = existing ? false : await holdRun(env, submissionId, [holder, sender], now)
     .catch((error) => { console.error("Holding a run failed", error); return false; });
   // a new run whose Party screen shows another party: hidden (a re-send keeps what staff decided)
-  const otherPartyHidden = existing ? false : await hideOtherParty(env, submissionId, account.discordId, record)
+  const otherPartyHidden = existing ? false : await hideOtherParty(env, submissionId, holder, record)
     .catch((error) => { console.error("Party check failed", error); return false; });
   // a Holo-Battle Sim run that fails its checks: held for review (re-sends are checked too, so a held run can't be
   // swapped in under an accepted one's id)
@@ -5545,7 +5561,7 @@ async function submitLeaderboardRecord(request, env) {
   let standing = null;
   if (!heldHidden && !otherPartyHidden && !checkHeld && !moderatorHidden && (existing?.status ?? "visible") === "visible") {
     try {
-      standing = await submissionStanding(env, account.discordId, submissionId, record, weeks);
+      standing = await submissionStanding(env, holder, submissionId, record, weeks);
     } catch (error) {
       console.error("Could not tell the send's standing", error);
     }
@@ -6848,7 +6864,7 @@ async function saveRunClip(request, env) {
   if (file.size > CLIP.bytes) return json({ error: "The clip is too large." }, 413);
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (bytes.length < CLIP.least || String.fromCharCode(...bytes.subarray(4, 8)) !== "ftyp") return json({ error: "The clip can't be read." }, 400);
-  const row = await env.DB.prepare("SELECT submission_id AS id FROM leaderboard_submissions WHERE discord_id = ? AND kind = ? AND client_run_id = ?")
+  const row = await env.DB.prepare("SELECT submission_id AS id FROM leaderboard_submissions WHERE ((discord_id = ?1 AND sent_by IS NULL) OR sent_by = ?1) AND kind = ?2 AND client_run_id = ?3")
     .bind(account.discordId, sent.kind, clientRunId).first();
   if (!row) return json({ error: "Run not found." }, 404);
   const whole = (value, max) => (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= max ? Math.round(value) : null);
@@ -6903,7 +6919,7 @@ async function saveRunBreaks(request, env) {
       .filter((boss) => boss && count(boss.breaks) !== null && boss.id !== undefined && boss.id !== null)
       .map((boss) => [String(boss.id), boss.breaks]));
     const { results } = await env.DB.prepare(
-      "SELECT submission_id AS id, extra_json AS extraJson FROM leaderboard_submissions WHERE discord_id = ? AND kind = 'interlink_run' AND client_run_id = ?",
+      "SELECT submission_id AS id, extra_json AS extraJson FROM leaderboard_submissions WHERE ((discord_id = ?1 AND sent_by IS NULL) OR sent_by = ?1) AND kind = 'interlink_run' AND client_run_id = ?2",
     ).bind(account.discordId, clientRunId).all();
     if (!results?.length) { unknown += 1; continue; }
     for (const row of results) {
@@ -9780,8 +9796,8 @@ function NOT_HELD(column) {
 function isHeldRun(moderationJson) {
   return isHeldReason(parseJsonColumn(moderationJson)?.reason);
 }
-async function holdRun(env, submissionId, discordId, now) {
-  const held = await env.DB.prepare("SELECT 1 AS yes FROM held_accounts WHERE discord_id = ?").bind(discordId).first();
+async function holdRun(env, submissionId, [holder, sender], now) {
+  const held = await env.DB.prepare("SELECT 1 AS yes FROM held_accounts WHERE discord_id IN (?, ?)").bind(holder, sender).first();
   if (!held) return false;
   await env.DB.prepare("UPDATE leaderboard_submissions SET status = 'hidden', moderation_json = ? WHERE submission_id = ?")
     .bind(JSON.stringify({ reason: HELD, at: now }), submissionId).run();

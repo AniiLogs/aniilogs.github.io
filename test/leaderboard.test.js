@@ -1380,7 +1380,7 @@ test("anyone can see a shown entry's proof; a hidden entry's is its submitter's 
   assert.equal(EVIDENCE.objects.size, 0);
 });
 
-test("characters link to one account, show on the board, and protect submissions", async () => {
+test("characters link to one account, show on the board, and move by a developer", async () => {
   const { env } = await setup();
   const devToken = await desktopToken(env, SESSIONS.dev);
   const dev2Token = await desktopToken(env, SESSIONS.dev2);
@@ -1396,17 +1396,16 @@ test("characters link to one account, show on the board, and protect submissions
   const mine = await (await call(env, "/api/leaderboard/characters", { session: SESSIONS.dev })).json();
   assert.deepEqual(mine.characters.map((row) => [row.gameUid, row.name]), [["302000105986", "MinMax2"]]);
 
-  // Someone else can't post scores as this character.
-  const stolen = await call(env, "/api/leaderboard/submissions", { token: dev2Token, method: "POST", body: run("x", { gameUid: "302000105986" }) });
-  assert.equal(stolen.status, 409);
   assert.equal((await call(env, "/api/leaderboard/submissions", { token: devToken, method: "POST", body: run("y", { gameUid: "302000105986" }) })).status, 201);
   const board = await (await call(env, "/api/leaderboard/entries?kind=interlink_run&player=MinMax2", { session: SESSIONS.dev })).json();
   assert.equal(board.entries[0].character, "MinMax2");
 
-  // A developer settles a dispute by moving the UID; the old owner can no longer use it.
+  // A developer settles a dispute by moving the UID; what the old owner's app sends for it goes there.
   const moved = await call(env, "/api/admin/characters/302000105986", { session: SESSIONS.dev2, method: "PUT", body: { discordId: IDS.dev2 } });
   assert.equal(moved.status, 200);
-  assert.equal((await call(env, "/api/leaderboard/submissions", { token: devToken, method: "POST", body: run("z", { gameUid: "302000105986" }) })).status, 409);
+  assert.equal((await call(env, "/api/leaderboard/submissions", { token: devToken, method: "POST", body: run("z", { gameUid: "302000105986" }) })).status, 201);
+  const holders = await env.DB.prepare("SELECT DISTINCT discord_id AS id FROM leaderboard_submissions WHERE game_uid = '302000105986'").all();
+  assert.deepEqual(holders.results.map((row) => row.id), [IDS.dev2]);
   assert.equal((await call(env, "/api/admin/characters/302000105986", { session: SESSIONS.user, method: "PUT", body: { discordId: IDS.user } })).status, 403);
   assert.equal((await call(env, "/api/leaderboard/characters/302000105986", { token: dev2Token, method: "DELETE" })).status, 200);
 });
@@ -1459,6 +1458,62 @@ test("characters are linked from the app only; proof takes over an unproven link
   const moved = await (await call(env, "/api/leaderboard/characters", { session: SESSIONS.dev })).json();
   assert.deepEqual(moved.characters.map((c) => [c.gameUid, c.name, Boolean(c.verified)]), [[uid, "Kaela", true]]);
   assert.equal((await call(env, `/api/admin/character-disputes/${disputeId}`, { session: SESSIONS.dev, method: "PATCH", body: { action: "grant" } })).status, 409);
+});
+
+test("a record goes to the account that holds its game account, whoever is signed in to aLogs", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", DAILY_RUN_LIMIT: "4" });
+  const mine = await desktopToken(env, SESSIONS.user);
+  const theirs = await desktopToken(env, SESSIONS.dev2);
+  const [main, second, unknown] = ["302000999991", "312000999992", "302000999993"];     // one account's characters on two servers
+  for (const uid of [main, second]) assert.equal((await call(env, "/api/leaderboard/characters", { token: mine, method: "POST", form: proofForm({ gameUid: uid, name: `N${uid.slice(-1)}` }) })).status, 201);
+  const send = async (token, body) => (await call(env, "/api/leaderboard/submissions", { token, method: "POST", body })).status;
+  const rows = () => sqlite.prepare("SELECT client_run_id AS r, discord_id AS d, sent_by AS s, score FROM leaderboard_submissions ORDER BY r").all().map((row) => ({ ...row }));
+  const of = (id) => rows().find((row) => row.r === id);
+
+  // both game accounts are the one account's, with its own sign-in and with somebody else's
+  assert.equal(await send(mine, run("a", { gameUid: main })), 201);
+  assert.equal(await send(theirs, run("b", { gameUid: main })), 201);
+  assert.equal(await send(theirs, run("c", { gameUid: second })), 201);
+  assert.deepEqual(rows().map((row) => [row.r, row.d, row.s]), [["a", IDS.user, null], ["b", IDS.user, IDS.dev2], ["c", IDS.user, IDS.dev2]]);
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM leaderboard_submissions WHERE discord_id = ?").bind(IDS.dev2).first()).n, 0);
+  // who sent it is told to nobody
+  const board = await (await call(env, "/api/leaderboard/entries?kind=interlink_run", {})).text();
+  assert.ok(!board.includes(IDS.dev2) && !board.includes("sent_by") && !board.includes("sentBy"));
+
+  // the sender can update what they sent, never what the holder sent; the holder can update both
+  assert.equal(await send(theirs, run("b", { gameUid: main })), 200);
+  assert.equal(await send(theirs, run("a", { gameUid: main })), 409);
+  assert.equal(await send(mine, run("b", { gameUid: main })), 200);
+  assert.equal(of("b").s, null);
+  assert.equal(await send(theirs, run("b", { gameUid: main })), 409);
+
+  // a season's standing is one record, whoever's sign-in brings the newest
+  const season = (score) => ({ kind: "eggheist_season", clientRunId: "eggheist-S1", cycle: "S1", gameUid: main, rank: { tier: 3, subtier: 2, name: "Pro Egg Snatcher III" }, score });
+  assert.equal(await send(mine, season(1000)), 201);
+  assert.equal(await send(theirs, season(1100)), 200);
+  assert.deepEqual([of("eggheist-S1").d, of("eggheist-S1").score], [IDS.user, 1100]);
+
+  // a menu score isn't a way into a picked account's; a game account nobody holds stays with the sender
+  sqlite.prepare("INSERT INTO menu_trusted (discord_id, added_at) VALUES (?, 1)").run(IDS.user);
+  assert.equal(await send(theirs, { ...run("m", { gameUid: main }), kind: "interlink_best" }), 409);
+  assert.equal(await send(theirs, run("u", { gameUid: unknown })), 201);
+  assert.equal(of("u").d, IDS.dev2);
+
+  // the daily limit is the sender's: three of theirs so far (c, the standing, u), and the holder's isn't used up by them
+  assert.equal(await send(theirs, run("d", { gameUid: main })), 201);
+  assert.equal(await send(theirs, run("e", { gameUid: main })), 429);
+  assert.equal(await send(mine, run("f", { gameUid: main })), 201);
+
+  // a held sender's runs are hidden, whoever they send for
+  sqlite.prepare("DELETE FROM leaderboard_submissions WHERE client_run_id = 'd'").run();
+  sqlite.prepare("INSERT INTO held_accounts (discord_id, added_at) VALUES (?, 1)").run(IDS.dev2);
+  assert.equal(await send(theirs, run("g", { gameUid: main })), 201);
+  assert.equal(sqlite.prepare("SELECT status FROM leaderboard_submissions WHERE client_run_id = 'g'").get().status, "hidden");
+
+  // the sender deletes their account: the holder's runs stay, without them
+  assert.ok((await call(env, "/api/account", { session: SESSIONS.dev2, method: "DELETE", body: { confirmation: "DELETE" } })).status < 300);
+  assert.deepEqual([of("c").d, of("c").s], [IDS.user, null]);
+  assert.equal(of("u"), undefined);
 });
 
 test("a game account's records go with it to the account that holds it", async () => {
