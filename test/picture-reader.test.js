@@ -4,35 +4,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { crc32, deflateSync } from "node:zlib";
 
+import { blank, madeUpFont, png, portrait } from "./made-up-art.js";
 import worker, { settleStoredRuns, lineupWithMains } from "../src/index.js";
 import { gizmoArts, gizmoList, gizmosWithRow, headNames, mergedGizmos, packArts, pictureReader, MAINS_READER_VERSION, PICTURE_READER_VERSION, unpackArts } from "../src/picture-reader.js";
 
 const MODULE = new WebAssembly.Module(readFileSync(resolve(import.meta.dirname, "..", "src", "picture-reader.wasm")));
 
-// an RGBA picture, and its PNG
-const blank = (w, h, colour) => { const data = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i += 1) data.set(colour, i * 4); return { w, h, data }; };
-function png({ w, h, data }) {
-  const part = (type, body) => {
-    const out = Buffer.alloc(12 + body.length);
-    out.writeUInt32BE(body.length, 0); out.write(type, 4, "latin1"); body.copy(out, 8);
-    out.writeUInt32BE(crc32(out.subarray(4, 8 + body.length)), 8 + body.length);
-    return out;
-  };
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 6;
-  const rows = Buffer.alloc(h * (w * 4 + 1));
-  for (let y = 0; y < h; y += 1) rows.set(data.subarray(y * w * 4, (y + 1) * w * 4), y * (w * 4 + 1) + 1);
-  return new Uint8Array(Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part("IHDR", head), part("IDAT", deflateSync(rows, { level: 1 })), part("IEND", Buffer.alloc(0))]));
-}
-// a made-up portrait: big patches of its own colours, see-through at its edges
-function portrait(seed, size = 96) {
-  const out = blank(size, size, [0, 0, 0, 0]);
-  const wave = (x, y, k) => Math.round(127 + 60 * Math.sin((x * (seed + k + 2)) / 23 + seed) + 60 * Math.cos((y * (seed * 2 + k + 1)) / 29 + k * seed));
-  for (let y = 4; y < size; y += 1) for (let x = 5; x < size - 5; x += 1) out.data.set([wave(x, y, 0), wave(x, y, 1), wave(x, y, 2), 255], (y * size + x) * 4);
-  return out;
-}
 // a picture drawn over another at a size, only inside where(x, y)
 function draw(onto, art, left, top, side, where = () => true) {
   for (let y = 0; y < side; y += 1) for (let x = 0; x < side; x += 1) {
@@ -78,37 +56,6 @@ test("the alpha off a Victory screen, and none when the frame is empty", async (
   assert.equal(reader.alpha(victory(null)).name, null);
 });
 
-// a made-up font: every letter a block pattern of its own, in a 16-wide grid
-function madeUpFont(text) {
-  const letters = [...new Set([...text])].filter((c) => c !== " ");
-  const atlas = blank(512, 512, [0, 0, 0, 255]);
-  const lines = ["26 26 -10 2 512"];
-  letters.forEach((c, i) => {
-    const [x, top] = [8 + (i % 16) * 30, 8 + Math.floor(i / 16) * 34];
-    const code = c.codePointAt(0) * 2654435761;
-    for (let gy = 0; gy < 5; gy += 1) for (let gx = 0; gx < 3; gx += 1) {
-      if (!(gx === 0 || ((code >>> (gy * 3 + gx)) & 1))) continue;
-      for (let py = 0; py < 4; py += 1) for (let px = 0; px < 5; px += 1) atlas.data.set([255, 255, 255], ((top + gy * 4 + py) * 512 + x + gx * 5 + px) * 4);
-    }
-    lines.push([c.codePointAt(0), x, 512 - top - 20, 15, 20, 1, 20, 18].join(" "));
-  });
-  lines.push("32 0 0 0 0 0 0 10");
-  // a line of text at a size, as the reader draws it
-  const write = (onto, line, left, top, size, ink = [250, 250, 250]) => {
-    const s = size / 26;
-    let pen = left;
-    for (const c of line) {
-      const i = letters.indexOf(c);
-      if (i < 0) { pen += 10 * s; continue; }
-      const [x, y] = [8 + (i % 16) * 30, 8 + Math.floor(i / 16) * 34];
-      for (let py = 0; py < 20 * s; py += 1) for (let px = 0; px < 15 * s; px += 1) {
-        if (atlas.data[((y + Math.floor(py / s)) * 512 + x + Math.floor(px / s)) * 4]) onto.data.set(ink, ((top + py) * onto.w + Math.round(pen + s) + px) * 4);
-      }
-      pen += 18 * s;
-    }
-  };
-  return { png: png(atlas), metrics: new TextEncoder().encode(lines.join("\n")), write };
-}
 const STYLE_NAMES = ["Energy", "Surge", "Defense", "Vitality", "Ironclad", "Valor", "Wealth", "Assault"];
 const GIZMOS = [["Quick Spark", 0, "Normal", 1], ["Fervor Mask", 5, "Core", 1], ["Fervor Mask α", 5, "Core", 2], ["Fervor Mask: Final", 5, "Core", 3], ["Long Haul Plan", 6, "Uncommon", 1], ["Dull Field", 2, "Normal", 1]]
   .map(([name, style, rarity, counts]) => ({ name, style, rarity, counts }));
@@ -135,6 +82,25 @@ test("a run's Gizmo list: its lines by name, a Core's level from its name, the c
   assert.deepEqual(final.styles, [{ series: "Valor", count: 3, picked: [{ name: "Fervor Mask: Final", rarity: "Core" }], complete: true }]);
   assert.equal(await reader.gizmos(pictures(new Uint8Array([1]))), null);
   assert.equal(await (await pictureReader(MODULE, ARTS)).gizmos(pictures(page([], counts))), null);   // no file of names: the app's stand
+});
+
+test("the UID at the bottom right of a picture of play: every digit or none", async () => {
+  const font = madeUpFont("UID:0123456789");
+  const file = gizmoArts(font.png, font.metrics, new TextEncoder().encode(JSON.stringify({ styles: [], gizmos: [], shown: [] })), []);
+  const reader = await pictureReader(MODULE, [{ kind: "gizmos", name: "", bytes: file }]);
+  for (const uid of ["204613857190", "311117000492", "099999999991"]) {
+    for (const [w, h] of [[1920, 1080], [2560, 1080], [1280, 720]]) assert.equal(reader.uid(png(font.play(uid, w, h))), uid, `${uid} at ${w} x ${h}`);
+  }
+  assert.equal(reader.uid(png(font.play(null))), null);                                               // a screen without one
+  assert.equal(reader.uid(png(font.play("20461385719"))), null);                                      // 11 digits
+  assert.equal(reader.uid(png(font.play("2046138571904"))), null);                                    // 13
+  const covered = font.play("204613857190");
+  for (let y = 1060; y < 1080; y += 1) for (let x = 1800; x < 1812; x += 1) covered.data.set([250, 250, 250], (y * 1920 + x) * 4);
+  assert.equal(reader.uid(png(covered)), null);                                                       // one digit behind something
+  assert.equal(reader.uid(png(font.play("204613857190", 800, 450))), null);                           // too small
+  assert.equal(reader.uid(new Uint8Array([1])), null);
+  const bare = await pictureReader(MODULE, []);                                                       // without the font
+  assert.deepEqual([bare.canReadUid(), bare.uid(png(font.play("204613857190")))], [false, null]);
 });
 
 test("Cores count by their level; a Core read at two levels is the higher one", () => {

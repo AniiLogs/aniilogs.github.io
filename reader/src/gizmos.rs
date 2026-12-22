@@ -57,6 +57,38 @@ impl Font {
         let (x0, y0, x1, y1) = ink.point(|v| if v > 90 { 255.0 } else { 0.0 }).getbbox()?;
         Some(ink.crop_i(x0 as i64, y0 as i64, x1 as i64, y1 as i64))
     }
+    pub fn point(&self) -> f64 {
+        self.point
+    }
+    /// How far the text runs, in the font's own size.
+    pub fn width(&self, text: &str) -> Option<f64> {
+        text.chars().map(|c| self.glyphs.get(&(c as u32)).map(|g| g[6])).sum()
+    }
+    /// How high a letter stands.
+    pub fn top(&self, c: char) -> Option<f64> {
+        self.glyphs.get(&(c as u32)).map(|g| g[5])
+    }
+    /// The distance field (0 to 1, 0.5 on a letter's edge) at a point of the text: x from its start, y up from its line.
+    pub fn distance(&self, text: &str, x: f64, y: f64) -> f64 {
+        let (mut start, mut best) = (0.0, 0.0f64);
+        for c in text.chars() {
+            let Some([gx, gy, gw, gh, bx, by, advance]) = self.glyphs.get(&(c as u32)).copied() else { continue };
+            let (u, v) = (x - start - bx, by - y);
+            if gw > 0.0 && u > -self.pad && v > -self.pad && u < gw + self.pad && v < gh + self.pad {
+                let (ax, ay) = (gx + u - 0.5, self.atlas_height - gy - gh + v - 0.5);
+                let at = |x: f64, y: f64| {
+                    let inside = x >= 0.0 && y >= 0.0 && (x as usize) < self.atlas.width && (y as usize) < self.atlas.height;
+                    if inside { f64::from(self.atlas.data[y as usize * self.atlas.width + x as usize]) / 255.0 } else { 0.0 }
+                };
+                let (x0, y0) = (ax.floor(), ay.floor());
+                let (fx, fy) = (ax - x0, ay - y0);
+                let row = |y: f64| at(x0, y) * (1.0 - fx) + at(x0 + 1.0, y) * fx;
+                best = best.max(row(y0) * (1.0 - fy) + row(y0 + 1.0) * fy);
+            }
+            start += advance;
+        }
+        best
+    }
 }
 
 /// A name as a line of the list shows it.
