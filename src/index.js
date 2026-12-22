@@ -5226,6 +5226,21 @@ function sameParty(a, b) {
   return players >= 2;
 }
 
+// Records an account has one of for each character (an Egg Heist standing a season, an Interlink week's best): aLogs
+// names them by season or week only, so two characters of one account would overwrite each other's. The character that
+// has the plain name keeps it; another's is stored under its own.
+const ONE_PER_CHARACTER = new Set(["eggheist_season", "interlink_week", "interlink_best"]);
+async function characterRunId(env, discordId, record) {
+  if (!ONE_PER_CHARACTER.has(record.kind) || !record.gameUid) return record.clientRunId;
+  const own = `${record.clientRunId.slice(0, 95)}:${record.gameUid}`;
+  const { results } = await env.DB.prepare(
+    "SELECT client_run_id AS id, game_uid AS uid FROM leaderboard_submissions WHERE discord_id = ? AND kind = ? AND client_run_id IN (?, ?)",
+  ).bind(discordId, record.kind, record.clientRunId, own).all();
+  if (results.some((row) => row.id === own)) return own;
+  const plain = results.find((row) => row.id === record.clientRunId);
+  return plain?.uid && plain.uid !== record.gameUid ? own : record.clientRunId;
+}
+
 async function submitLeaderboardRecord(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!account || !leaderboardAllowed(account, env)) return gatedResponse(account);
@@ -5264,6 +5279,7 @@ async function submitLeaderboardRecord(request, env) {
       return json({ error: "This character is linked to another account." }, 409);
     }
   }
+  record.clientRunId = await characterRunId(env, account.discordId, record);
 
   const now = Math.floor(Date.now() / 1000);
   const existing = await env.DB.prepare(
