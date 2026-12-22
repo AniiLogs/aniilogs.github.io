@@ -8,6 +8,7 @@ what the picture shows, so one fix here puts every run right, old and new, whate
 | Each player's main | the whole Battle Data screen | `extra.mains` `{ v, at, cards: [{ card, name }] }` | Per Aniimo, the run's player list, and which copy of a run has its names on the right cards (`settledRun`) |
 | The alpha, so the style | a Holo-Battle Sim Victory screen | `extra.alphaRead`, `setup.transform`, `setup.style` | Sim boards |
 | Every gizmo, and each style's count | the pictures of the Gizmo list | `setup.gizmos`, `extra.gizmosRead`; what the app sent: `extra.gizmosSent` | the run's gizmos |
+| The UID the game writes at the bottom right during play | the fight pictures | `uid_check` | whether a run sent with another sign-in counts, see below |
 | The row of styles and counts | the Victory screen, for a run without those | the same, only what the app left out | the same |
 
 - **The matching** is `reader/` (Rust), compiled to `src/picture-reader.wasm`. `src/picture-reader.js` runs it, and
@@ -31,6 +32,32 @@ what the picture shows, so one fix here puts every run right, old and new, whate
 Measured 19 Dec 2026 on real runs: 418 Battle Data cards, every one the main (right answers 0.945 or more, 0.187 or more
 ahead of the next), about 0.4 s a run; 67 Victory screens, every alpha (0.83 or more, 0.45 ahead), about 0.3 s;
 the Gizmo lists of 15 whole runs (164 pictures), no wrong name, every count right, about 1.2 s a run.
+
+## The UID on the fight pictures
+
+A run belongs to the account that holds its UID, whoever is signed in to aLogs. Sent with the holder's own sign-in it counts at
+once. Sent with another, it is stored for the holder but hidden (`uid_check` "waiting") until a fight picture shows exactly
+that UID. The fight pictures come in a request of their own, and are read as they arrive.
+
+| `uid_check` | Means | Shown |
+|---|---|---|
+| empty | sent by the holder | yes |
+| `differs` | sent by the holder, its pictures show another UID | yes, listed for staff |
+| `waiting` | the pictures aren't in, or not read yet | no |
+| `seen` | a picture shows the UID | yes |
+| `other` | its pictures show another UID | no, listed for staff |
+| `unread` | no picture's UID could be read | no, listed for staff |
+| `accepted` | staff showed the run | yes |
+
+Two triggers (migration 0052) keep an unseen run hidden whatever else would show it. Kinds without fight pictures (Egg Heist,
+menu scores, "I was in this run" notes) are taken from the holder's own sign-in only.
+
+The text's size and place follow the window's height, so nothing is searched for: `reader/src/uid.rs` draws each digit where it
+would stand and compares. A digit that isn't sure leaves the whole UID unread.
+
+Measured 22 Dec 2026 on 126 real fight pictures (keyboard layout, 1080p): 114 right, none wrong, 12 unread, and each of the 10
+whole fights settled; 9 real 1440p pictures, halved as aLogs sends them: 9 right; about 50 ms a picture. Not measured: other
+accounts' stored pictures, a real ultrawide picture.
 
 ## Changing the matching
 

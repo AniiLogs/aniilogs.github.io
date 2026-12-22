@@ -5,6 +5,8 @@ import { gzipSync } from "node:zlib";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
+import { gizmoArts } from "../src/picture-reader.js";
+import { blank, madeUpFont, png, portrait } from "./made-up-art.js";
 import worker, { cardTotalDamage, clientVersionRank, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
 
 const ORIGIN = "https://aniilogs.github.io";
@@ -1380,35 +1382,34 @@ test("anyone can see a shown entry's proof; a hidden entry's is its submitter's 
   assert.equal(EVIDENCE.objects.size, 0);
 });
 
-test("characters link to one account, show on the board, and protect submissions", async () => {
+test("characters link to one account, show on the board, and move by a developer", async () => {
   const { env } = await setup();
   const devToken = await desktopToken(env, SESSIONS.dev);
   const dev2Token = await desktopToken(env, SESSIONS.dev2);
   const link = (token, body) => call(env, "/api/leaderboard/characters", { token, method: "POST", body });
 
-  const claimed = await link(devToken, { gameUid: "302000105986", name: "MinMax" });
+  const claimed = await link(devToken, { gameUid: "302000999970", name: "MinMax" });
   assert.equal(claimed.status, 201);
   assert.equal((await claimed.json()).verified, false);                      // no game-menu proof sent
-  assert.equal((await link(devToken, { gameUid: "302000105986", name: "MinMax2" })).status, 200);
-  assert.equal((await link(dev2Token, { gameUid: "302000105986", name: "Thief" })).status, 409);
+  assert.equal((await link(devToken, { gameUid: "302000999970", name: "MinMax2" })).status, 200);
+  assert.equal((await link(dev2Token, { gameUid: "302000999970", name: "Thief" })).status, 409);
   assert.equal((await link(devToken, { gameUid: "abc" })).status, 400);
 
   const mine = await (await call(env, "/api/leaderboard/characters", { session: SESSIONS.dev })).json();
-  assert.deepEqual(mine.characters.map((row) => [row.gameUid, row.name]), [["302000105986", "MinMax2"]]);
+  assert.deepEqual(mine.characters.map((row) => [row.gameUid, row.name]), [["302000999970", "MinMax2"]]);
 
-  // Someone else can't post scores as this character.
-  const stolen = await call(env, "/api/leaderboard/submissions", { token: dev2Token, method: "POST", body: run("x", { gameUid: "302000105986" }) });
-  assert.equal(stolen.status, 409);
-  assert.equal((await call(env, "/api/leaderboard/submissions", { token: devToken, method: "POST", body: run("y", { gameUid: "302000105986" }) })).status, 201);
+  assert.equal((await call(env, "/api/leaderboard/submissions", { token: devToken, method: "POST", body: run("y", { gameUid: "302000999970" }) })).status, 201);
   const board = await (await call(env, "/api/leaderboard/entries?kind=interlink_run&player=MinMax2", { session: SESSIONS.dev })).json();
   assert.equal(board.entries[0].character, "MinMax2");
 
-  // A developer settles a dispute by moving the UID; the old owner can no longer use it.
-  const moved = await call(env, "/api/admin/characters/302000105986", { session: SESSIONS.dev2, method: "PUT", body: { discordId: IDS.dev2 } });
+  // A developer settles a dispute by moving the UID; what the old owner's app sends for it goes there.
+  const moved = await call(env, "/api/admin/characters/302000999970", { session: SESSIONS.dev2, method: "PUT", body: { discordId: IDS.dev2 } });
   assert.equal(moved.status, 200);
-  assert.equal((await call(env, "/api/leaderboard/submissions", { token: devToken, method: "POST", body: run("z", { gameUid: "302000105986" }) })).status, 409);
-  assert.equal((await call(env, "/api/admin/characters/302000105986", { session: SESSIONS.user, method: "PUT", body: { discordId: IDS.user } })).status, 403);
-  assert.equal((await call(env, "/api/leaderboard/characters/302000105986", { token: dev2Token, method: "DELETE" })).status, 200);
+  assert.equal((await call(env, "/api/leaderboard/submissions", { token: devToken, method: "POST", body: run("z", { gameUid: "302000999970" }) })).status, 201);
+  const holders = await env.DB.prepare("SELECT DISTINCT discord_id AS id FROM leaderboard_submissions WHERE game_uid = '302000999970'").all();
+  assert.deepEqual(holders.results.map((row) => row.id), [IDS.dev2]);
+  assert.equal((await call(env, "/api/admin/characters/302000999970", { session: SESSIONS.user, method: "PUT", body: { discordId: IDS.user } })).status, 403);
+  assert.equal((await call(env, "/api/leaderboard/characters/302000999970", { token: dev2Token, method: "DELETE" })).status, 200);
 });
 
 // A link with the game menu's proof, as the desktop app sends it.
@@ -1459,6 +1460,111 @@ test("characters are linked from the app only; proof takes over an unproven link
   const moved = await (await call(env, "/api/leaderboard/characters", { session: SESSIONS.dev })).json();
   assert.deepEqual(moved.characters.map((c) => [c.gameUid, c.name, Boolean(c.verified)]), [[uid, "Kaela", true]]);
   assert.equal((await call(env, `/api/admin/character-disputes/${disputeId}`, { session: SESSIONS.dev, method: "PATCH", body: { action: "grant" } })).status, 409);
+});
+
+test("a run goes to the account that holds its game account once its fight pictures show that UID, whoever is signed in", async () => {
+  const { sqlite, env } = await setup({ LEADERBOARD_PUBLIC: "true", DAILY_RUN_LIMIT: "100", PICTURE_READER: new WebAssembly.Module(readFileSync(resolve(import.meta.dirname, "..", "src", "picture-reader.wasm"))) });
+  const font = madeUpFont("UID:0123456789");
+  const files = new Map([["sim-art/3535596/head/10001.webp", png(portrait(1))],
+    ["picture-reader/gizmos.bin", gizmoArts(font.png, font.metrics, new TextEncoder().encode(JSON.stringify({ styles: [], gizmos: [], shown: [] })), [])]]);
+  const object = (bytes) => ({ body: bytes, async arrayBuffer() { return new Uint8Array(bytes).slice().buffer; }, async json() { return JSON.parse(new TextDecoder().decode(bytes)); } });
+  env.EVIDENCE = {
+    async get(key) {
+      if (key.startsWith("link-index/aniimo")) return object(new TextEncoder().encode(JSON.stringify({ forms: [{ id: "1000100", name: "Alder" }] })));
+      return files.has(key) ? object(files.get(key)) : null;
+    },
+    async put(key, body) { files.set(key, new Uint8Array(await new Response(body).arrayBuffer())); },
+    async delete(key) { files.delete(key); },
+    async list({ prefix }) { return { objects: [...files.keys()].filter((key) => key.startsWith(prefix)).map((key) => ({ key, etag: "e" })), truncated: false }; },
+  };
+  Object.assign(env, { ASSETS: { fetch: async () => new Response("", { status: 404 }) }, CONTENT: {} });
+  const mine = await desktopToken(env, SESSIONS.user);
+  const theirs = await desktopToken(env, SESSIONS.dev2);
+  const [main, second, unknown] = ["302000999991", "312000999992", "302000999993"];     // one account's characters on two servers
+  for (const uid of [main, second]) assert.equal((await call(env, "/api/leaderboard/characters", { token: mine, method: "POST", form: proofForm({ gameUid: uid, name: `N${uid.slice(-1)}` }) })).status, 201);
+  // a run, then its fight pictures in a request of their own, as the app sends them
+  const send = async (token, body, uids = []) => {
+    const form = new FormData();
+    form.set("submission", JSON.stringify(body));
+    if (uids.length) form.set("evidence", new Blob([png(blank(64, 36, [1, 2, 3, 255]))], { type: "image/png" }), "evidence.png");
+    uids.forEach((uid, i) => form.set(`fight${i + 1}`, new Blob([png(font.play(uid))], { type: "image/png" }), `fight${i + 1}.png`));
+    return (await call(env, "/api/leaderboard/submissions", { token, method: "POST", form })).status;
+  };
+  const of = (id) => { const row = sqlite.prepare("SELECT discord_id AS d, sent_by AS s, uid_check AS c, status FROM leaderboard_submissions WHERE client_run_id = ?").get(id); return row && [row.d, row.s, row.c, row.status]; };
+  const flags = (id) => (JSON.parse(sqlite.prepare("SELECT verify_json AS v FROM leaderboard_submissions WHERE client_run_id = ?").get(id).v || "{}").reviewOnly?.flags || []).filter((flag) => /UID/u.test(flag.rule)).map((flag) => flag.sent);
+  const board = async () => (await call(env, "/api/leaderboard/entries?kind=interlink_run", {})).text();
+  const shown = async () => JSON.parse(await board()).entries.length;
+
+  // the holder's own sign-in: at once, for both characters
+  assert.equal(await send(mine, run("a", { gameUid: main })), 201);
+  assert.deepEqual(of("a"), [IDS.user, null, null, "visible"]);
+  const before = await shown();
+
+  // another's: hidden until a picture shows the UID, then the holder's
+  assert.equal(await send(theirs, run("b", { gameUid: second })), 201);
+  assert.deepEqual(of("b"), [IDS.user, IDS.dev2, "waiting", "hidden"]);
+  assert.equal(await shown(), before);
+  assert.equal(await send(theirs, run("b", { gameUid: second })), 200);                             // sent again without pictures
+  assert.deepEqual(of("b").slice(2), ["waiting", "hidden"]);
+  sqlite.prepare("UPDATE leaderboard_submissions SET status = 'visible' WHERE client_run_id = 'b'").run();     // nothing else can show it
+  assert.equal(of("b")[3], "hidden");
+  assert.equal(await send(theirs, run("b", { gameUid: second }), [null, second, null]), 200);
+  assert.deepEqual(of("b"), [IDS.user, IDS.dev2, "seen", "visible"]);
+  assert.ok(await shown() >= before);
+  const told = await board();
+  assert.ok(!told.includes(IDS.dev2) && !/sent_?by|uid_?check/iu.test(told));                       // who sent it is told to nobody
+
+  // two pictures of another UID, or none that can be read: it doesn't count, and staff see why
+  await send(theirs, run("c", { gameUid: main }));
+  await send(theirs, run("c", { gameUid: main }), [unknown, main, unknown]);
+  assert.deepEqual([of("c").slice(2), flags("c")], [["other", "hidden"], ["another UID"]]);
+  await send(theirs, run("d", { gameUid: main }));
+  await send(theirs, run("d", { gameUid: main }), [null, unknown]);                                 // one alone is no answer
+  assert.deepEqual([of("d").slice(2), flags("d")], [["unread", "hidden"], ["none that can be read"]]);
+  await send(theirs, run("d", { gameUid: main }), [main]);                                          // better pictures later
+  assert.deepEqual([of("d").slice(2), flags("d")], [["seen", "visible"], []]);
+
+  // staff can show one; the holder's own copy of a run needs no picture
+  const id = sqlite.prepare("SELECT submission_id AS i FROM leaderboard_submissions WHERE client_run_id = 'c'").get().i;
+  assert.equal((await call(env, `/api/leaderboard/submissions/${id}`, { session: SESSIONS.dev, method: "PATCH", body: { status: "visible" } })).status, 200);
+  assert.deepEqual(of("c").slice(2), ["accepted", "visible"]);
+  await send(theirs, run("e", { gameUid: main }));
+  assert.equal(await send(mine, run("e", { gameUid: main })), 200);
+  assert.deepEqual(of("e"), [IDS.user, null, null, "visible"]);
+  assert.equal(await send(theirs, run("e", { gameUid: main }), [main]), 409);                       // never over the holder's own
+
+  // the holder's own run is never lost to its pictures: another UID on two of them is for staff to look at
+  await send(mine, run("f", { gameUid: main }), [null]);
+  assert.deepEqual([of("f").slice(2), flags("f")], [[null, "visible"], []]);
+  await send(mine, run("g", { gameUid: main }), [unknown, unknown]);
+  assert.deepEqual([of("g").slice(2), flags("g")], [["differs", "visible"], ["another UID"]]);
+
+  // kinds without fight pictures: the holder's own sign-in only
+  const season = (score) => ({ kind: "eggheist_season", clientRunId: "eggheist-S1", cycle: "S1", gameUid: main, rank: { tier: 3, subtier: 2, name: "Pro Egg Snatcher III" }, score });
+  assert.equal(await send(theirs, season(1100)), 409);
+  assert.equal(await send(mine, season(1000)), 201);
+  assert.equal(await send(theirs, { ...run("m", { gameUid: main }), kind: "interlink_best" }), 409);
+
+  // a game account nobody holds stays with the sender
+  assert.equal(await send(theirs, run("u", { gameUid: unknown })), 201);
+  assert.deepEqual(of("u"), [IDS.dev2, null, null, "visible"]);
+
+  // the daily limit is the sender's, not the holder's
+  const sent = sqlite.prepare("SELECT COUNT(*) AS n FROM leaderboard_submissions WHERE sent_by = ?1 OR (discord_id = ?1 AND sent_by IS NULL)").get(IDS.dev2).n;
+  env.DAILY_RUN_LIMIT = String(sent + 1);
+  assert.deepEqual([await send(theirs, run("h", { gameUid: main })), await send(theirs, run("i", { gameUid: main }))], [201, 429]);
+  env.DAILY_RUN_LIMIT = "100";
+
+  // a held sender's run stays hidden, seen or not
+  sqlite.prepare("INSERT INTO held_accounts (discord_id, added_at) VALUES (?, 1)").run(IDS.dev2);
+  await send(theirs, run("j", { gameUid: main }));
+  await send(theirs, run("j", { gameUid: main }), [main]);
+  assert.deepEqual(of("j").slice(2), ["seen", "hidden"]);
+
+  // the sender deletes their account: the holder's runs stay, without them
+  assert.ok((await call(env, "/api/account", { session: SESSIONS.dev2, method: "DELETE", body: { confirmation: "DELETE" } })).status < 300);
+  assert.deepEqual(of("b"), [IDS.user, null, "seen", "visible"]);
+  assert.equal(of("u"), undefined);
 });
 
 test("a game account's records go with it to the account that holds it", async () => {
@@ -2078,9 +2184,9 @@ test("the profile overview gathers the owner's characters, board positions and c
   const devToken = await desktopToken(env, SESSIONS.dev);
   const dev2Token = await desktopToken(env, SESSIONS.dev2);
   const submit = async (token, body) => (await call(env, "/api/leaderboard/submissions", { token, method: "POST", body })).status;
-  await call(env, "/api/leaderboard/characters", { token: devToken, method: "POST", body: { gameUid: "302000105986", name: "MinMax" } });
-  await submit(devToken, run("a1", { score: 20000, gameUid: "302000105986" }));
-  await submit(devToken, run("a2", { score: 22000, gameUid: "302000105986" }));
+  await call(env, "/api/leaderboard/characters", { token: devToken, method: "POST", body: { gameUid: "302000999970", name: "MinMax" } });
+  await submit(devToken, run("a1", { score: 20000, gameUid: "302000999970" }));
+  await submit(devToken, run("a2", { score: 22000, gameUid: "302000999970" }));
   await submit(dev2Token, run("b1", { score: 25000 }));
   await submit(devToken, run("t1", { score: 9000, boss: { id: "80000100", name: "Omega Tucking", level: 60 } }));
   await submit(dev2Token, run("w1", { kind: "interlink_week", score: 70000 }));
@@ -2101,7 +2207,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   const overview = await response.json();
   assert.equal(overview.profile.displayName, "dev name");
   assert.equal(overview.profile.isPublic, false);
-  assert.deepEqual(overview.characters.map((row) => [row.gameUid, row.name]), [["302000105986", "MinMax"]]);
+  assert.deepEqual(overview.characters.map((row) => [row.gameUid, row.name]), [["302000999970", "MinMax"]]);
 
   const { interlink_run: runs, interlink_week: weeks, sim_run: sims, eggheist_season: heists } = overview.leaderboards;
   // Best per boss, placed as that week's board places it (its Score ladder, team rows). DevTwo's 25,000 isn't on the

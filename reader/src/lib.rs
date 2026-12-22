@@ -3,6 +3,7 @@
 //! (crates/alogs-reader, icons.rs), on the pictures a run was sent with.
 
 pub mod gizmos;
+pub mod uid;
 
 use alogs_pil::ops::darker;
 use alogs_pil::{Filter, Image, Mode};
@@ -29,6 +30,7 @@ pub struct Reader {
     atlas: Option<Image>,
     font: Option<gizmos::Font>,
     gizmos: gizmos::Gizmos,
+    stamps: Option<uid::Stamps>,
     /// Each head as it shows at its usual size and place: every card is compared with all of them first.
     usual: Vec<Option<Cut>>,
 }
@@ -357,6 +359,24 @@ pub extern "C" fn add_gizmo(what: u32, languages: u32) -> i32 {
     let reader = reader();
     let (Ok(name), Some(font)) = (std::str::from_utf8(input()), &reader.font) else { return 0 };
     reader.gizmos.add_name(font, what, languages, name) as i32
+}
+/// The input as a picture of play: 1 and the UID in the output (12 digits, a number), 0 when it shows none or any digit isn't
+/// sure, -1 when it isn't a picture.
+#[unsafe(no_mangle)]
+pub extern "C" fn read_uid() -> i32 {
+    let Some(im) = picture(input()) else { return -1 };
+    let reader = reader();
+    if !reader.stamps.as_ref().is_some_and(|s| s.fits(im.height)) {
+        reader.stamps = reader.font.as_ref().and_then(|font| uid::Stamps::new(font, im.height));
+    }
+    let Some(found) = reader.stamps.as_ref().and_then(|s| s.read(&im)).filter(uid::Uid::sure) else { return 0 };
+    let Ok(number) = found.digits.parse::<f64>() else { return 0 };
+    #[allow(static_mut_refs)]
+    // SAFETY: as above
+    unsafe {
+        OUTPUT[0] = number;
+    }
+    1
 }
 /// The input as a Victory screen: its row of styles. How many; each its style and count (-1: not sure) in the output.
 #[unsafe(no_mangle)]

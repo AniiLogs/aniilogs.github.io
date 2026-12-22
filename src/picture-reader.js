@@ -54,6 +54,14 @@ export async function pictureReader(module, arts) {
     mains: (bytes, cards) => read(bytes, () => wasm.read_mains(cards)),
     // the Alpha Transformation on a Holo-Battle Sim Victory screen; name null: none, or not sure
     alpha: (bytes) => read(bytes, () => wasm.read_alpha())?.[0] ?? null,
+    // the UID a picture of play shows at the bottom right, its 12 digits; null when it shows none or any digit isn't sure
+    canReadUid: () => Boolean(gizmosReady()),
+    uid(bytes) {
+      if (!gizmosReady()) return null;
+      give(bytes);
+      if (wasm.read_uid() !== 1) return null;
+      return String(new Float64Array(wasm.memory.buffer, wasm.output(), 1)[0]).padStart(12, "0");
+    },
     // the row of gizmo styles on a Victory screen: [{ series, count }], count null where not sure; null when it isn't read
     row(bytes) {
       const known = gizmosReady();
