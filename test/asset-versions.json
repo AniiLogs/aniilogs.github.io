@@ -92,8 +92,8 @@
     "sha256": "fdb168a54e70988f42f6c658c8b84c203bbf854aa5cf50d0b3c035b2c42fcfbe"
   },
   "explorer/styles.css": {
-    "tag": "0.21.53-view-model-instant",
-    "sha256": "c1d309c9628e3eed3f9e99d795f8fbc467ca578284c32d8461da75a88bc79c99"
+    "tag": "0.21.55-view-model-loading",
+    "sha256": "cd6547b3ee597cae0f69e15d6a9a5f5b61c7e3b9df52f8fa59a3584bb1cb76af"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.25-sim-import",
