@@ -44,8 +44,8 @@
     "sha256": "1315c49b1399aa8c468d140656b147a56a787d8ee6c95692cbdd5162f775f72e"
   },
   "explorer/app.js": {
-    "tag": "0.20.85-view-model-instant",
-    "sha256": "90c411d2ea6d5210b69acb0f0f5f4df83de61fbbecbc650d35c2088f48a4f34a"
+    "tag": "0.20.86-view-model-own-space",
+    "sha256": "dd6ed0694d1b1038813798037e144f826898b7724b35885b908600b4f46c717c"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -92,8 +92,8 @@
     "sha256": "fdb168a54e70988f42f6c658c8b84c203bbf854aa5cf50d0b3c035b2c42fcfbe"
   },
   "explorer/styles.css": {
-    "tag": "0.21.55-view-model-loading",
-    "sha256": "cd6547b3ee597cae0f69e15d6a9a5f5b61c7e3b9df52f8fa59a3584bb1cb76af"
+    "tag": "0.21.56-view-model-own-space",
+    "sha256": "7bd10e4c7131c3344900dade156fa027b89c7a279bd34cbb35f05c37ab3684ba"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.25-sim-import",
