@@ -44,8 +44,8 @@
     "sha256": "1315c49b1399aa8c468d140656b147a56a787d8ee6c95692cbdd5162f775f72e"
   },
   "explorer/app.js": {
-    "tag": "0.20.90-unreleased-lists",
-    "sha256": "b3eb3891872b977b5548251ce09b72433a7ed3d4c7da68396ed0ffbf5aefd1d3"
+    "tag": "0.20.91-view-model-dev-frame",
+    "sha256": "8b496e275900c33d1a7557ca298bc0a3d6f4f89f4a62081c66333e9bfd21b5d5"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
