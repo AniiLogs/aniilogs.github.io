@@ -44,8 +44,8 @@
     "sha256": "1315c49b1399aa8c468d140656b147a56a787d8ee6c95692cbdd5162f775f72e"
   },
   "explorer/app.js": {
-    "tag": "0.20.88-view-model-phone-prepare",
-    "sha256": "db0602e69e23d3b056bc5aa42fe59c7fe1fa43a23d0a3d6771c56586cb84e13d"
+    "tag": "0.20.89-view-model-phone-models",
+    "sha256": "4e7e4095cd522e162200c41bad8f408dc670c756cec094f14707e62cae14cb18"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
