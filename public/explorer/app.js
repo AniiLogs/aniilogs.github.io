@@ -11147,7 +11147,8 @@ const VIEW_MODEL_STAGES = [
 // (~8 s: most of it is the browser compiling the model's shaders). The dock lives outside the re-rendered panel:
 // a new model is a {type: "show"} message to the open viewer, which keeps what it already compiled and downloaded.
 // While no model is shown it is paused (opacity 0, no frames drawn). On desktop it starts loading an Aniimo's model
-// once its page has been open a moment, so View Model shows it at once.
+// once its page has been open a moment, so View Model shows it at once. On a phone no model is loaded ahead (a model
+// is several MB of mobile data); there the frame opens to prepare only (viewModelDockPrepare).
 const VIEW_MODEL_PRELOAD_MS = 1500;
 const viewModelDock = { el: null, frame: null, ready: false, choice: "", state: "", host: null, switched: false, preloadTimer: 0 };
 
@@ -11195,6 +11196,10 @@ function viewModelDockMessage(event) {
       if (!dock.host) viewModelSend({ type: "pause" });
       return;
     }
+    // (the viewer has made the shared part ready, viewModelDockPrepare: no look, nothing to show)
+    if (message.state === "prepared") return;
+    // (a frame that failed while it only prepared is not asked for a look: View Model opens a frame of its own)
+    if (message.state === "failed" && !dock.choice) { dock.ready = false; return; }
     // a look the open viewer can't switch to: it keeps the old one and says so; start it fresh in a new frame once
     if (message.state === "failed" && dock.switched && message.choice === dock.choice) {
       dock.switched = false;
@@ -11209,7 +11214,8 @@ function viewModelDockMessage(event) {
   dock.host?.onViewerMessage(message);
 }
 
-function viewModelDockLoad(choice) {
+// prepare: the frame opens without a look (viewModelDockPrepare); its first look then comes by {type: "show"}.
+function viewModelDockLoad(choice, { prepare = false } = {}) {
   const dock = viewModelDock;
   if (!dock.el) {
     dock.el = document.createElement("div");
@@ -11219,7 +11225,7 @@ function viewModelDockLoad(choice) {
   }
   dock.frame?.remove();
   const url = new URL(`${VIEW_MODEL_ORIGIN}${VIEW_MODEL_PATH}`);
-  url.searchParams.set("choice", choice);
+  url.searchParams.set(prepare ? "prepare" : "choice", choice);
   url.searchParams.set("embed", "1");
   const frame = document.createElement("iframe");
   frame.className = "catalog-model-frame";
@@ -11229,7 +11235,24 @@ function viewModelDockLoad(choice) {
   frame.setAttribute("referrerpolicy", "no-referrer");
   frame.src = url.href;
   dock.el.append(frame);
-  Object.assign(dock, { frame, ready: false, choice, state: "loading", switched: false, options: null });
+  Object.assign(dock, { frame, ready: false, choice: prepare ? "" : choice, state: prepare ? "" : "loading", switched: false, options: null });
+}
+
+// Phones: View Model's wait is mostly the browser compiling shaders, and about half of those belong to the scene every
+// model stands in. Once an Aniimo's page has been open a moment the viewer makes that shared part ready - it starts, and
+// compiles the scene's shaders - without loading any model: about 1.3 MB, once a visit (the first Aniimo's page; the
+// frame stays for the visit), where a model is 3-15 MB. The frame opens with ?prepare=<choice> in place of ?choice. A
+// viewer that does not know it answers Not found and never says "ready": View Model then opens a frame of its own, as
+// before.
+function viewModelDockPrepare(choice) {
+  if (!viewModelDock.frame) viewModelDockLoad(choice, { prepare: true });
+}
+
+// Not when the visitor asked to save data or is on a very slow connection, and not without WebGPU (the viewer then shows a
+// still picture: nothing to compile).
+function viewModelPrepareAllowed() {
+  const connection = navigator.connection;
+  return "gpu" in navigator && !connection?.saveData && !/(^|-)2g$/u.test(connection?.effectiveType || "");
 }
 
 // The dock shows `choice`: the look already there, a switch inside the open viewer, or a new frame (none yet, or the
@@ -11428,6 +11451,14 @@ function attachViewModel(record, entry, appearances) {
       placeViewModel();
       viewModelDockShow(`${formId}:${viewModelAppearanceFor(entry, appearances)}`);
       if (viewModelDock.ready) viewModelSend({ type: "pause" });
+    }, VIEW_MODEL_PRELOAD_MS);
+  } else if (!devModel && !state.aniilogModelMode && viewModelPrepareAllowed()) {
+    // Phones and small windows: only the part every model shares is made ready (viewModelDockPrepare)
+    clearTimeout(viewModelDock.preloadTimer);
+    viewModelDock.preloadTimer = setTimeout(() => {
+      if (!record.isConnected || viewModelDock.host || state.aniilogModelMode) return;
+      placeViewModel();
+      viewModelDockPrepare(`${formId}:${viewModelAppearanceFor(entry, appearances)}`);
     }, VIEW_MODEL_PRELOAD_MS);
   }
 }
