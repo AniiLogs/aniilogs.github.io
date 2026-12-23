@@ -1,6 +1,7 @@
 // View Model on phones (issue 346): once an Aniimo's page has been open a moment, the viewer frame opens in its prepare
-// mode (?prepare=<choice>, no look loaded); View Model then asks that frame for the look. The dock's own functions run
-// here against a stand-in page.
+// mode (?prepare=<choice>, no look loaded); View Model then asks that frame for the look. Every later Aniimo's page asks
+// the open frame to prepare that Aniimo's own shaders ({type: "prepare", choice}). The dock's own functions run here
+// against a stand-in page.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -48,13 +49,39 @@ test("a phone's frame opens to prepare: its address names no look to load", () =
   assert.equal(p.viewModelDock.ready, false);
 });
 
-test("preparing happens once: an open frame is left as it is", () => {
+test("the frame opens once: a later Aniimo's page asks the open viewer to prepare", () => {
   const p = page();
   p.viewModelDockPrepare("1005100:common");
   p.says({ type: "state", state: "ready" });
   p.viewModelDockPrepare("1064400:common");
   assert.equal(p.frames.length, 1);
-  assert.deepEqual(sent(p.frames[0]).map((m) => m.type), ["pause"]);
+  assert.deepEqual(sent(p.frames[0]), [{ source: "aniilogs-site", type: "pause" }, { source: "aniilogs-site", type: "prepare", choice: "1064400:common" }]);
+  assert.equal(p.frames[0].sent.at(-1).origin, ORIGIN);
+  // (nothing of the dock changes: no look is on its way)
+  assert.equal(p.viewModelDock.choice, "");
+  assert.equal(p.viewModelDock.state, "");
+});
+
+test("a viewer that is still starting is not asked: its own address has it preparing", () => {
+  const p = page();
+  p.viewModelDockPrepare("1005100:common");
+  p.viewModelDockPrepare("1064400:common");
+  assert.equal(p.frames.length, 1);
+  assert.deepEqual(sent(p.frames[0]), []);
+});
+
+test("the look the dock holds is not prepared again; another Aniimo's page is, also after a model was open", () => {
+  const p = page();
+  p.viewModelDockPrepare("1005100:common");
+  p.says({ type: "state", state: "ready" });
+  p.viewModelDockShow("1005100:common");
+  const before = p.frames[0].sent.length;
+  p.viewModelDockPrepare("1005100:common");
+  assert.equal(p.frames[0].sent.length, before);
+  p.viewModelDockPrepare("1064400:common");
+  assert.deepEqual(sent(p.frames[0]).at(-1), { source: "aniilogs-site", type: "prepare", choice: "1064400:common" });
+  assert.equal(p.viewModelDock.choice, "1005100:common");   // (the dock still holds the look it showed)
+  assert.equal(p.frames.length, 1);
 });
 
 test("View Model asks the prepared frame for the look", () => {
