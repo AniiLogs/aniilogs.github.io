@@ -112,8 +112,8 @@
     "sha256": "18721c0bec21acbb497b856c9f26bddd5f3f6bed18798d3880b808ca33eed01a"
   },
   "explorer/view-model-outfits.js": {
-    "tag": "0.2.0-tempestra",
-    "sha256": "b0fabf3901d24cde4c170f3b36e80aa0a8aa7c83e6bb3783949ec8f030e9b660"
+    "tag": "0.2.1-game-names",
+    "sha256": "bbc61b6a8c6f2d877f8359533dc65b858ab29c9f4f73879b6f8cbb097fa64f98"
   },
   "guides/formula-cards.js": {
     "tag": "0.4.1-public-languages",
