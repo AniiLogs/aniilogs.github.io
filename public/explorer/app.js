@@ -10355,10 +10355,9 @@ function getAniilogGroupKey(entry) {
   const familyId = String(entry?.family_id || "").trim().toLowerCase();
   if (familyId) return `family::${familyId}`;
   const number = getAniilogEntryNumber(entry).toLowerCase();
-  const name = getAniilogEntryName(entry)
-    .replace(/\s+\([^)]+\)$/u, "")
-    .trim()
-    .toLowerCase();
+  const fullName = getAniilogEntryName(entry).trim();
+  // "Unnamed (Jellyfish)": there the brackets hold the only name it has, not a form, so they stay.
+  const name = (/^unnamed\b/iu.test(fullName) ? fullName : fullName.replace(/\s+\([^)]+\)$/u, "")).trim().toLowerCase();
   return `${number || "unknown"}::${name || String(entry?.id || "")}`;
 }
 
@@ -10674,7 +10673,7 @@ function renderCatalogPreview(options = {}) {
     if (identityActions) identityActions.prepend(...headingActions.childNodes);
     else els.catalogPanel.querySelector(".catalog-heading")?.append(headingActions);
     const selectedFamily = String(selected.base_id || selected.research_id || selected.name || "");
-    const variants = (state.aniilogData?.entries || [])
+    const variants = allCatalogEntriesForView("aniilog")
       .filter((candidate) => String(candidate?.base_id || candidate?.research_id || candidate?.name || "") === selectedFamily)
       .sort((a, b) => String(a.form_label || a.form_name || "").localeCompare(String(b.form_label || b.form_name || "")));
     const artworkControls = document.createElement("div");
