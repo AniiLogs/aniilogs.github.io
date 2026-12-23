@@ -67,7 +67,16 @@ test("View Model outfits: Irisalis and Tempestra pick their look per slot; Tempe
   const tempestra = forms["1064400"];
   assert.deepEqual(["colour", "wings", "headwear", "body"].map((slot) => tempestra[slot].length), [17, 6, 6, 6]);
   assert.deepEqual(["colour", "wings", "headwear", "body"].map((slot) => tempestra[slot][0][0]), [1101, 1201, 1301, 1401]);
-  assert.deepEqual(tempestra.labels, { colour: "Colour", wings: "Shell", headwear: "Equipment", body: "Body" });
+  assert.deepEqual(tempestra.labels, { colour: "Colour", wings: "Shell", headwear: "Headwear", body: "Body" });
+  // The names are the game's own (its text at 1.2.4192295): a preset read off the game's Transmog screen can be picked here.
+  for (const slot of ["wings", "headwear", "body"]) {
+    assert.deepEqual(tempestra[slot].map(([, name]) => name), ["Default", "Ocean Resonance", "Tidal Cadence", "Rippling Reverie", "Ebbing Ballad", "Seawave Harmonies"]);
+  }
+  assert.equal(new Map(tempestra.colour).get(1114), "Golden Amber");
+  assert.deepEqual(tempestra.sets, [["Tidal Cadence", [1107, 1203, 1303, 1403]], ["Rippling Reverie", [1108, 1204, 1304, 1404]],
+    ["Ebbing Ballad", [1113, 1205, 1305, 1405]], ["Seawave Harmonies", [1112, 1206, 1306, 1406]]]);
+  // A set's colour is named after its set.
+  for (const [name, [colour]] of tempestra.sets) assert(new Map(tempestra.colour).get(colour).startsWith(`${name}: `));
   assert.equal(tempestra.sparkling, "Tidal Melody");
   assert.match(explorer, /const labelText = modelOutfits\.labels\?\.\[slot\] \|\| fallback;/u);
 });
