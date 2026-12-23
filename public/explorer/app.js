@@ -11148,7 +11148,7 @@ const VIEW_MODEL_STAGES = [
 // a new model is a {type: "show"} message to the open viewer, which keeps what it already compiled and downloaded.
 // While no model is shown it is paused (opacity 0, no frames drawn). On desktop it starts loading an Aniimo's model
 // once its page has been open a moment, so View Model shows it at once. On a phone no model is loaded ahead (a model
-// is several MB of mobile data); there the frame opens to prepare only (viewModelDockPrepare).
+// is several MB of mobile data); there the viewer only gets the model's shaders ready (viewModelDockPrepare).
 const VIEW_MODEL_PRELOAD_MS = 1500;
 const viewModelDock = { el: null, frame: null, ready: false, choice: "", state: "", host: null, switched: false, preloadTimer: 0 };
 
@@ -11196,7 +11196,7 @@ function viewModelDockMessage(event) {
       if (!dock.host) viewModelSend({ type: "pause" });
       return;
     }
-    // (the viewer has made the shared part ready, viewModelDockPrepare: no look, nothing to show)
+    // (the viewer has got an Aniimo's shaders ready, viewModelDockPrepare: no look, nothing to show)
     if (message.state === "prepared") return;
     // (a frame that failed while it only prepared is not asked for a look: View Model opens a frame of its own)
     if (message.state === "failed" && !dock.choice) { dock.ready = false; return; }
@@ -11238,14 +11238,17 @@ function viewModelDockLoad(choice, { prepare = false } = {}) {
   Object.assign(dock, { frame, ready: false, choice: prepare ? "" : choice, state: prepare ? "" : "loading", switched: false, options: null });
 }
 
-// Phones: View Model's wait is mostly the browser compiling shaders, and about half of those belong to the scene every
-// model stands in. Once an Aniimo's page has been open a moment the viewer makes that shared part ready - it starts, and
-// compiles the scene's shaders - without loading any model: about 1.3 MB, once a visit (the first Aniimo's page; the
-// frame stays for the visit), where a model is 3-15 MB. The frame opens with ?prepare=<choice> in place of ?choice. A
-// viewer that does not know it answers Not found and never says "ready": View Model then opens a frame of its own, as
-// before.
+// Phones: View Model's wait is mostly the browser compiling shaders. Once an Aniimo's page has been open a moment the
+// viewer gets them ready without loading the model: it starts, and compiles the shaders of the scene every model stands
+// in (about 1.3 MB, once a visit) and of this Aniimo's own model (from a short list of them: 20-190 KB an Aniimo), where a
+// model is 3-15 MB. The first Aniimo's page opens the frame with ?prepare=<choice> in place of ?choice; the frame stays
+// for the visit, and every later page asks it with {type: "prepare", choice} (not for the look it holds already). A
+// viewer that does not know the address answers Not found and never says "ready" - View Model then opens a frame of its
+// own, as before - and one that does not know the message ignores it.
 function viewModelDockPrepare(choice) {
-  if (!viewModelDock.frame) viewModelDockLoad(choice, { prepare: true });
+  const dock = viewModelDock;
+  if (!dock.frame) viewModelDockLoad(choice, { prepare: true });
+  else if (dock.ready && dock.choice !== choice) viewModelSend({ type: "prepare", choice });
 }
 
 // Not when the visitor asked to save data or is on a very slow connection, and not without WebGPU (the viewer then shows a
@@ -11453,7 +11456,7 @@ function attachViewModel(record, entry, appearances) {
       if (viewModelDock.ready) viewModelSend({ type: "pause" });
     }, VIEW_MODEL_PRELOAD_MS);
   } else if (!devModel && !state.aniilogModelMode && viewModelPrepareAllowed()) {
-    // Phones and small windows: only the part every model shares is made ready (viewModelDockPrepare)
+    // Phones and small windows: only this Aniimo's shaders are got ready, no model is loaded (viewModelDockPrepare)
     clearTimeout(viewModelDock.preloadTimer);
     viewModelDock.preloadTimer = setTimeout(() => {
       if (!record.isConnected || viewModelDock.host || state.aniilogModelMode) return;
