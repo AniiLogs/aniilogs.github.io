@@ -44,8 +44,8 @@
     "sha256": "1315c49b1399aa8c468d140656b147a56a787d8ee6c95692cbdd5162f775f72e"
   },
   "explorer/app.js": {
-    "tag": "0.20.87-journal-checklist",
-    "sha256": "fbb3b99fbb1969f258555e35ece87f307dec1f6d1222cedb44722439c93a862a"
+    "tag": "0.20.88-view-model-phone-prepare",
+    "sha256": "db0602e69e23d3b056bc5aa42fe59c7fe1fa43a23d0a3d6771c56586cb84e13d"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
