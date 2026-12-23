@@ -11271,6 +11271,14 @@ function viewModelDockShow(choice) {
   viewModelDockLoad(choice);
 }
 
+// The dock's model leaves the screen and stops drawing; its frame stays open for the next View Model.
+function releaseViewModelDock() {
+  const dock = viewModelDock;
+  dock.host = null;
+  if (dock.el) delete dock.el.dataset.on;
+  viewModelSend({ type: "pause" });
+}
+
 // Desktop only (a model is ~20-40 MB; phones load it on View Model), and not when the visitor asked to save data.
 function viewModelPreloadAllowed() {
   return window.matchMedia?.("(pointer: fine) and (min-width: 900px)")?.matches && !navigator.connection?.saveData;
@@ -11389,6 +11397,10 @@ function attachViewModel(record, entry, appearances) {
       if (dock.options) onViewerMessage(dock.options);
       return;
     }
+    // A Developer Mode model has a frame of its own in this page. The dock may still show the released model that
+    // was open before it (the page of that Aniimo is replaced, its host never stopped): without this both models
+    // were on screen at once, the new one over the old.
+    releaseViewModelDock();
     // The stage 4 viewer (released looks only, no sign-in); it picks desktop or phone lighting itself.
     const url = new URL(`${VIEW_MODEL_ORIGIN}${VIEW_MODEL_PATH}`);
     url.searchParams.set("choice", `${formId}:${appearance}`);
@@ -11423,11 +11435,7 @@ function attachViewModel(record, entry, appearances) {
   host.stop = () => {
     if (!devModel) {
       // the dock's frame stays open (paused) for the next View Model
-      if (viewModelDock.host === host) {
-        viewModelDock.host = null;
-        if (viewModelDock.el) delete viewModelDock.el.dataset.on;
-        viewModelSend({ type: "pause" });
-      }
+      if (viewModelDock.host === host) releaseViewModelDock();
       frame = null;
       host.shown = null;
       delete host.dataset.state;
