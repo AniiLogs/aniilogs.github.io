@@ -34,7 +34,7 @@ for (const name of names) {
     method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "image/png" }, body,
   });
   const answer = await response.json().catch(() => ({}));
-  if (response.ok) { sent += 1; console.log(`${name} stored: ${answer.width}x${answer.height}`); } else { failed += 1; console.error(`${name} ${response.status}: ${answer.error || "failed"}`); }
+  if (response.ok) { sent += 1; console.log(`${name} stored: ${answer.width}x${answer.height}${answer.part ? `, a part of the map (${answer.part.join(" ")})` : ""}`); } else { failed += 1; console.error(`${name} ${response.status}: ${answer.error || "failed"}`); }
 }
 console.log(`${dryRun ? "would send" : "sent"} ${dryRun ? names.length : sent} of ${names.length} map pictures, ${(bytes / 1024 / 1024).toFixed(1)} MB${failed ? `, ${failed} failed` : ""}`);
 process.exitCode = failed ? 1 : 0;
