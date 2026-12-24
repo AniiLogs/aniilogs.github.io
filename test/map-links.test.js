@@ -1,10 +1,14 @@
 // Map pin links: https://aniilogs.app/m/<code> (src/map-links.js, migration 0039), their cards (src/placement-card.js
 // drawMapCard) and the map's Share button (public/explorer/app.js). The maps and pins here are made up.
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { execFile } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import { promisify } from "node:util";
 import vm from "node:vm";
 import { crc32, deflateRawSync, deflateSync } from "node:zlib";
 
@@ -47,9 +51,10 @@ function setup() {
   const EVIDENCE = {
     objects,
     async put(key, body) { objects.set(key, new Uint8Array(await new Response(body).arrayBuffer())); },
-    async get(key) { return objects.has(key) ? { body: objects.get(key) } : null; },
-    async head(key) { return objects.has(key) ? {} : null; },
+    async get(key) { return objects.has(key) ? { body: objects.get(key), etag: etag(key) } : null; },
+    async head(key) { return objects.has(key) ? { etag: etag(key) } : null; },
   };
+  const etag = (key) => crc32(objects.get(key)).toString(16);
   const env = { DB, CONTENT, EVIDENCE, CONTENT_RELEASE_ENABLED: "true", PUBLIC_SITE_ORIGIN: ORIGIN, LINK_ORIGIN: "https://aniilogs.app",
     SESSION_SECRET: "a-test-secret-that-is-long-enough-123", ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } };
   return { env, sqlite, objects };
@@ -191,8 +196,14 @@ test("a crawler gets the preview: how many pins on which map, the link on aniilo
   objects.set(`map-card-bases/${RELEASE}/test-meadow.png`, new Uint8Array(palettePng(w, h, indices, [[40, 120, 60], [30, 80, 160]])));
   const html2 = await (await call(env, `/m/${code}`, { ua: DISCORD_UA })).text();
   assert.notEqual(meta(html2, "og:image"), meta(html, "og:image"));
-  const image2 = new URL(meta(html2, "og:image"));
-  assert.equal((await call(env, `${image2.pathname}${image2.search}`)).status, 200);
+  // another picture of the same map (a close-up): a new look again, and the card is the one the page named
+  objects.set(`map-card-bases/${RELEASE}/test-meadow.png`, new Uint8Array(palettePng(w, h, indices, [[40, 120, 60], [30, 80, 160]], "0.250000 0.250000 0.750000 0.750000")));
+  const html2b = await (await call(env, `/m/${code}`, { ua: DISCORD_UA })).text();
+  assert.notEqual(meta(html2b, "og:image"), meta(html2, "og:image"));
+  const image2 = new URL(meta(html2b, "og:image"));
+  const card2 = await call(env, `${image2.pathname}${image2.search}`);
+  assert.equal(card2.status, 200);
+  assert.match(card2.headers.get("cache-control"), /immutable/u);
   assert.equal([...objects.keys()].filter((key) => key.startsWith(`map-cards/${code}-`)).length, 2);
   // one pin: said so
   const one = await (await create(env, { m: "test-cave", g: [["solo"]] }, { count: 1, points: [5000, 5000] })).json();
@@ -226,7 +237,8 @@ test("storing a map picture needs an administrator", async () => {
   assert.equal(response.status, 403);
 });
 
-function palettePng(width, height, indices, palette) {
+// part: the share of the map it shows, as scripts/build-map-card-bases.mjs writes it
+function palettePng(width, height, indices, palette, part = null) {
   const chunk = (name, data) => {
     const body = Buffer.concat([Buffer.from(name, "latin1"), Buffer.from(data)]);
     const out = Buffer.alloc(body.length + 8);
@@ -237,9 +249,84 @@ function palettePng(width, height, indices, palette) {
   header.writeUInt32BE(width, 0); header.writeUInt32BE(height, 4); header.set([8, 3, 0, 0, 0], 8);
   const raw = Buffer.alloc((width + 1) * height);
   for (let y = 0; y < height; y += 1) raw.set(indices.subarray(y * width, (y + 1) * width), y * (width + 1) + 1);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header), chunk("PLTE", Buffer.from(palette.flat())),
+  const note = part === null ? [] : [chunk("tEXt", Buffer.from(`map-part\0${part}`, "latin1"))];
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header), ...note, chunk("PLTE", Buffer.from(palette.flat())),
     chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
+
+test("a map picture that is a close-up says which part of the map it shows, and the pins land there", async () => {
+  const side = Math.floor(MAP_CARD_BOX.height / MAP_BASE_SCALE);
+  const picture = (part) => decodePng(palettePng(side, side, new Uint8Array(side * side), [[20, 30, 40]], part));
+  assert.deepEqual((await picture("0.200000 0.400000 0.400000 0.600000")).part, [0.2, 0.4, 0.4, 0.6]);
+  assert.equal((await picture(null)).part, null);
+  for (const wrong of ["", "0.2 0.4 0.4", "0.4 0.4 0.2 0.6", "0.2 0.4 1.4 0.6", "a b c d", "0.2 0.4 0.4 0.6 0.8"]) assert.equal((await picture(wrong)).part, null, wrong);
+  // the middle of the one gold dot in the map's room, as shares of the map's picture on the card
+  const dot = async (base, x, y) => {
+    const { width, rgba, indices, palette } = await decodePng(await drawMapCard({ count: 1, map: "Test Cave", points: [x, y] }, LETTERS, base));
+    const size = side * MAP_BASE_SCALE; const left = MAP_CARD_BOX.x + Math.round((MAP_CARD_BOX.width - size) / 2); const top = MAP_CARD_BOX.y + Math.round((MAP_CARD_BOX.height - size) / 2);
+    let [n, sx, sy] = [0, 0, 0];
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        const i = (top + row) * width + left + col;
+        const [r, , b] = rgba ? rgba.subarray(i * 4, i * 4 + 3) : palette[indices[i]];
+        if (r > 200 && b < 120) { n += 1; sx += col; sy += row; }
+      }
+    }
+    assert.ok(n > 100);
+    return [sx / n / size, sy / n / size];
+  };
+  const near = ([x, y], [ex, ey]) => { assert.ok(Math.abs(x - ex) < 0.005, `${x} is not ${ex}`); assert.ok(Math.abs(y - ey) < 0.005, `${y} is not ${ey}`); };
+  near(await dot(await picture(null), 3000, 4500), [0.3, 0.45]);                                   // the whole map
+  near(await dot(await picture("0.200000 0.400000 0.400000 0.600000"), 3000, 4500), [0.5, 0.25]);   // its close-up
+});
+
+// scripts/build-map-card-bases.mjs on a made-up site: a small cave, and a map drawn to its edges
+test("the map pictures: a close-up of a small cave with its pins, the whole of a full map", async () => {
+  const rgbaPng = (size, inside) => {
+    const chunk = (name, data) => {
+      const body = Buffer.concat([Buffer.from(name, "latin1"), Buffer.from(data)]);
+      const out = Buffer.alloc(body.length + 8);
+      out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4);
+      return out;
+    };
+    const header = Buffer.alloc(13); header.writeUInt32BE(size, 0); header.writeUInt32BE(size, 4); header.set([8, 6, 0, 0, 0], 8);
+    const raw = Buffer.alloc((size * 4 + 1) * size);
+    for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) if (inside(x, y)) raw.set([200, 150, 100, 255], y * (size * 4 + 1) + 1 + x * 4);
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+  };
+  const files = {
+    "data/map_site_data.json": JSON.stringify({ maps: ["cave", "full"].map((id) => ({ id, fallback_image: `./maps/${id}.png` })) }),
+    "maps/cave.png": rgbaPng(1000, (x, y) => x >= 200 && x < 400 && y >= 500 && y < 600),
+    "maps/full.png": rgbaPng(1000, () => true),
+    "data/maps/cave.json": JSON.stringify({ spawns: [{ normalized: { x: 0.45, y: 0.55 } }, { normalized: null }] }),
+    "data/maps/full.json": JSON.stringify({ spawns: [] }),
+  };
+  const server = createServer((request, response) => {
+    const name = Object.keys(files).find((file) => request.url.endsWith(`/${file}`));
+    response.writeHead(name ? 200 : 404).end(name ? files[name] : "");
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const folder = mkdtempSync(join(tmpdir(), "map-bases-"));
+  try {
+    await promisify(execFile)(process.execPath, [resolve(import.meta.dirname, "..", "scripts", "build-map-card-bases.mjs"), folder, "--api", `http://127.0.0.1:${server.address().port}`]);
+    const read = (id) => decodePng(readFileSync(join(folder, RELEASE, `${id}.png`)));
+    const side = Math.floor(MAP_CARD_BOX.height / MAP_BASE_SCALE);
+    const full = await read("full");
+    assert.equal(full.part, null); assert.equal(full.width, side); assert.equal(full.height, side);
+    const cave = await read("cave");
+    assert.equal(cave.width, side); assert.equal(cave.height, side);
+    const [x0, y0, x1, y1] = cave.part;
+    assert.ok(Math.abs((x1 - x0) - 0.31) < 0.002 && Math.abs((y1 - y0) - 0.31) < 0.002);           // 250 wide with its pin, and room around
+    assert.ok(Math.abs((x0 + x1) / 2 - 0.325) < 0.002 && Math.abs((y0 + y1) / 2 - 0.55) < 0.002);   // in the middle
+    // the cave's colour is where the part says the cave is
+    const at = (x, y) => cave.palette[cave.indices[Math.floor(((y - y0) / (y1 - y0)) * side) * side + Math.floor(((x - x0) / (x1 - x0)) * side)]];
+    for (const [x, y] of [[0.205, 0.505], [0.395, 0.505], [0.205, 0.595], [0.395, 0.595]]) assert.ok(at(x, y)[0] > 180, `${x}, ${y}`);
+    for (const [x, y] of [[0.19, 0.55], [0.41, 0.55], [0.3, 0.49], [0.3, 0.61]]) assert.ok(at(x, y)[0] < 60, `${x}, ${y}`);
+  } finally {
+    server.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
 
 test("the map card draws with and without the map's picture, any number of pins, long names cut", async () => {
   const w = 300; const h = 200;

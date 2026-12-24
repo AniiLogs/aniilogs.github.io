@@ -11087,7 +11087,7 @@ async function putMapCardBase(request, env, mapId) {
   if (!env.EVIDENCE) return json({ error: "Storage is unavailable." }, 503);
   await env.EVIDENCE.put(mapCardBaseKey(mapId), bytes, { httpMetadata: { contentType: "image/png" } });
   mapBasesOf(env).delete(mapId);
-  return json({ ok: true, map: mapId, width: picture.width, height: picture.height, bytes: bytes.length });
+  return json({ ok: true, map: mapId, width: picture.width, height: picture.height, part: picture.part, bytes: bytes.length });
 }
 
 // The Holo-Battle Sim board's art (the owner, 2 Dec), made from the game's files on a developer's PC (a local export
@@ -11331,6 +11331,7 @@ async function mapCardBase(env, mapId, presenceOnly) {
   const object = await env.EVIDENCE.get(mapCardBaseKey(mapId));
   const picture = object ? await decodePng(new Uint8Array(await new Response(object.body).arrayBuffer())).catch(() => null) : null;
   if (!picture?.indices) return null;
+  picture.etag = object.etag;
   mapBases.set(mapId, picture);
   return picture;
 }

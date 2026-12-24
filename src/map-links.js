@@ -157,7 +157,7 @@ export function createMapLinks({ json, browserWriteAllowed, readJsonBody, validS
   const textsOf = (request, env) => texts(env, new URL(request.url).searchParams.get("lang"));
   // the cards' own words in the page's text: only what could start markup is escaped
   const words = (value) => String(value ?? "").replace(/[&<>]/gu, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-  const cardHash = async (card, base) => (await hex(JSON.stringify({ ...card, base: Boolean(base) }))).slice(0, 16);
+  const cardHash = async (card, base) => (await hex(JSON.stringify({ ...card, base: base ? base.etag || true : false }))).slice(0, 16);
 
   async function open(request, env, asked) {
     const code = String(asked || "").toLowerCase();
@@ -186,8 +186,8 @@ export function createMapLinks({ json, browserWriteAllowed, readJsonBody, validS
       body: `<h1>${escapeHtml(title)}</h1>\n<p>${escapeHtml(description)}</p>\n<p><a href="${escapeHtml(target)}">${words(tr.t("open_them"))}</a></p>` });
   }
 
-  // The card: kept in R2 under the code and a hash of everything it shows (with or without the map's picture), so it
-  // is drawn once, and again once the map's picture is there; ?lang= draws it in that language
+  // The card: kept in R2 under the code and a hash of everything it shows (and which picture of the map), so it is
+  // drawn once, and again once the map's picture is there or is another; ?lang= draws it in that language
   async function cardImage(request, env, code) {
     const link = await linkOf(env, code);
     if (!link) return json({ error: "Not found" }, 404);

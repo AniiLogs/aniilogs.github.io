@@ -575,12 +575,21 @@ export async function drawPlacementCard(model, letters) {
 // already cut to a few colours keeps them (and costs no more than its bytes). Throws on anything else. options: inflate (bytes -> bytes; default the runtime's
 // DecompressionStream) and maxPixels (default 4096 x 4096).
 const PNG_CHANNELS = Object.freeze({ 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 });
+// A map card's picture that shows only a part of its map says which in a text chunk (scripts/build-map-card-bases.mjs):
+// "map-part\0x0 y0 x1 y1", as shares of the map's width and height. Null for anything else.
+export const MAP_PART_KEY = "map-part";
+function mapPart(text) {
+  const [key, value] = text.split("\0");
+  if (key !== MAP_PART_KEY || !/^\d\.\d+( \d\.\d+){3}$/u.test(value || "")) return null;
+  const [x0, y0, x1, y1] = value.split(" ").map(Number);
+  return x0 < x1 && y0 < y1 && x1 <= 1 && y1 <= 1 ? [x0, y0, x1, y1] : null;
+}
 export async function decodePng(bytes, { inflate = null, maxPixels = 4096 * 4096 } = {}) {
   const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
   if (data.length < 33 || signature.some((byte, i) => data[i] !== byte)) throw new Error("Not a PNG picture.");
-  let at = 8; let header = null; let palette = null; let alpha = null; const parts = [];
+  let at = 8; let header = null; let palette = null; let alpha = null; let part = null; const parts = [];
   while (at + 8 <= data.length) {
     const length = view.getUint32(at); const type = String.fromCharCode(...data.subarray(at + 4, at + 8));
     const body = data.subarray(at + 8, at + 8 + length);
@@ -588,6 +597,7 @@ export async function decodePng(bytes, { inflate = null, maxPixels = 4096 * 4096
     if (type === "IHDR") header = { width: view.getUint32(at + 8), height: view.getUint32(at + 12), depth: body[8], type: body[9], interlace: body[12] };
     else if (type === "PLTE") palette = body;
     else if (type === "tRNS") alpha = body;
+    else if (type === "tEXt") part = mapPart(String.fromCharCode(...body.subarray(0, 100))) || part;
     else if (type === "IDAT") parts.push(body);
     else if (type === "IEND") break;
     at += 12 + length;
@@ -630,7 +640,7 @@ export async function decodePng(bytes, { inflate = null, maxPixels = 4096 * 4096
   }
   if (header.type === 3 && palette) {                  // a palette picture: its colours and indices (no rgba)
     const colours = Array.from({ length: palette.length / 3 }, (_, i) => [palette[i * 3], palette[i * 3 + 1], palette[i * 3 + 2]]);
-    return { width, height, palette: colours, indices: pixels, alpha };
+    return { width, height, palette: colours, indices: pixels, alpha, part };
   }
   const rgba = new Uint8Array(width * height * 4);
   for (let i = 0, o = 0; i < pixels.length; i += channels, o += 4) {
@@ -865,8 +875,8 @@ export const MAP_CARD_BOX = Object.freeze({ x: 456, y: 56, width: 680, height: 5
 export const MAP_BASE_SCALE = 2;
 // A map pin link's card: how many pins and on which map on the left, the map with the pins on it on the right.
 // model: { count, map ("Breezy Plains"), world ("Idyll"), kinds (how many kinds of pin), aspect (map width / height),
-// points: [x0, y0, x1, y1, ...] each 0..9999 across the map }; base: the map's decoded palette picture, or null (a
-// plain plate in the map's shape then).
+// points: [x0, y0, x1, y1, ...] each 0..9999 across the map }; base: the map's decoded palette picture (of the whole
+// map, or of base.part of it), or null (a plain plate in the map's shape then).
 export async function drawMapCard(model, letters, base = null) {
   const p = background(await atlas(letters));
   p.extra = letters.extra || null;
@@ -874,13 +884,14 @@ export async function drawMapCard(model, letters, base = null) {
   const PAD = 64; const BOX = MAP_CARD_BOX;
   brand(p);
   // the map, or a plate in its shape
-  let area;
+  let area; let part = [0, 0, 1, 1];
   const S = MAP_BASE_SCALE;
   if (base?.indices && base.width * S <= BOX.width && base.height * S <= BOX.height) {
     const w = base.width * S; const h = base.height * S;
     area = { x: BOX.x + Math.round((BOX.width - w) / 2), y: BOX.y + Math.round((BOX.height - h) / 2), w, h };
     p.fill(area.x - 2, area.y - 2, area.w + 4, area.h + 4, COLORS.line);
     placeIndexed(p, base, area.x, area.y, S);
+    part = base.part || part;
   } else {
     const aspect = Number(model.aspect) > 0 ? Number(model.aspect) : BOX.width / BOX.height;
     const w = Math.round(Math.min(BOX.width, BOX.height * aspect)); const h = Math.round(Math.min(BOX.height, BOX.width / aspect));
@@ -910,7 +921,8 @@ export async function drawMapCard(model, letters, base = null) {
   for (let i = 0; i + 1 < points.length; i += 2) {
     const px = Number(points[i]); const py = Number(points[i + 1]);
     if (!(px >= 0 && px <= 9999 && py >= 0 && py <= 9999)) continue;
-    centres.push(area.x + Math.round((px / 9999) * (area.w - 1)), area.y + Math.round((py / 9999) * (area.h - 1)));
+    const across = (value, from, to) => Math.max(0, Math.min(1, (value / 9999 - from) / (to - from)));   // one outside the part: at its edge
+    centres.push(area.x + Math.round(across(px, part[0], part[2]) * (area.w - 1)), area.y + Math.round(across(py, part[1], part[3]) * (area.h - 1)));
   }
   for (const [stamp, colour] of [[disc(r + 2), ring], [disc(r), dot]]) {
     for (let i = 0; i < centres.length; i += 2) {
