@@ -259,6 +259,30 @@ test("the map card draws with and without the map's picture, any number of pins,
   }
 });
 
+test("the map card gives the world and the pin kinds a line each when they don't fit on one", async () => {
+  const draw = async (model) => decodePng(await drawMapCard({ count: 71, map: "Crystal Cavern · 71", points: [], ...model }, LETTERS));
+  // the letters of the line whose baseline is at y, left of the map: brighter than any background there
+  const line = ({ width, rgba, indices, palette }, y) => {
+    const out = [];
+    for (let row = y - 24; row < y + 8; row += 1) {
+      for (let x = 60; x < 440; x += 1) {
+        const i = row * width + x;
+        const [r, g, b] = rgba ? rgba.subarray(i * 4, i * 4 + 3) : palette[indices[i]];
+        out.push(r + g + b > 330 ? 1 : 0);
+      }
+    }
+    return out;
+  };
+  const same = (a, b) => { const lit = a.filter(Boolean).length; assert.ok(lit > 300); assert.ok(a.filter((v, i) => v !== b[i]).length < lit * 0.03); };
+  const both = await draw({ world: "Operation: Egg Heist", kinds: 6 });
+  same(line(await draw({ world: "Operation: Egg Heist", kinds: 1 }), 524), line(both, 506));   // the world, whole
+  same(line(await draw({ world: "", kinds: 6 }), 524), line(both, 542));                       // "6 kinds of pin", whole
+  // a short world keeps them on one line, where they were
+  const short = await draw({ world: "Idyll", kinds: 6 });
+  assert.ok(line(short, 566).filter(Boolean).length > 300);                                    // "Interactive map"
+  assert.ok(line(short, 524).filter(Boolean).length > line(await draw({ world: "Idyll", kinds: 1 }), 524).filter(Boolean).length * 2);
+});
+
 test("the map's Share button makes the short link, copies it on aniilogs.app, and falls back to the long ?pins= link", () => {
   const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8");
   assert.match(app, /fetch\(`\$\{API_URL\}\/map-links`, \{\s+method: "POST",/u);

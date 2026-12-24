@@ -18,7 +18,7 @@ export const MAX_PINS_PARAM = 24000;                   // the map's own limit fo
 export const LONG_LINK_LIMIT = 6000;                   // longer ?pins= addresses go by ?pinlink= instead
 export const MAX_POINTS = 1500;
 export const MAP_LINK_LIMITS = Object.freeze({ perNetworkHour: 30, perDay: 3000, bodyBytes: 64 * 1024 });
-const CARD_VERSION = 1;
+const CARD_VERSION = 2;                                  // raise when the card's drawing changes, to draw kept cards anew
 
 // The pins in the one spelling stored and hashed: { m, g: [[item], [item, "s" | "x", [spawn ids]]] }. Null when it
 // isn't a selection the map would read (validShape: the API's own check of its share payloads).
