@@ -563,6 +563,8 @@ const state = {
   legacyDataset: null,
   mapDataCache: new Map(),
   mapLoadToken: 0,
+  // the Sanctum layout last looked at: what the map list's "Sanctums" choice opens again
+  lastSanctumMapId: "",
   loadingMapId: null,
   mapLoadError: null,
   tileMapId: null,
@@ -16804,6 +16806,9 @@ async function loadMapData(mapId, token) {
 
 function updateMapTabs() {
   const select = els.mapTabs.querySelector("select.map-select");
+  // the list under the map choices goes with the open map: it is filled again when that changes
+  if (select && select.dataset.listFor !== mapListKey()) fillMapSelect(select);
+  if (isSanctumMap(currentMap())) state.lastSanctumMapId = state.activeMapId;
   if (select && select.value !== state.activeMapId) select.value = state.activeMapId;
   state.mapPicker?.refresh();
 }
@@ -16830,6 +16835,95 @@ function openMapOverlay(mapId) {
   switchMap(mapId);
 }
 
+// The map list offers the worlds and one more choice, "Sanctums", for every layout of Operation: Egg Heist's Lost
+// Sanctum (a "procedural-<scene id>" map, listed once reviewed: mapIsListed). Under them comes the list that goes with
+// the open map: its world's areas, or the Sanctum layouts.
+const SANCTUMS_CHOICE = "@sanctums";
+
+function isSanctumMap(map) {
+  return String(map?.id || "").startsWith("procedural-");
+}
+
+// Which layout "Sanctums" opens: the one last looked at, else the first.
+function sanctumChoiceTarget(layouts, lastMapId) {
+  return (layouts.find((map) => map.id === lastMapId) || layouts[0])?.id || "";
+}
+
+// What the list under the map choices is for: the Sanctum layouts, or a world (its areas).
+function mapListKey() {
+  const map = currentMap();
+  return isSanctumMap(map) ? SANCTUMS_CHOICE : String(map?.parent_map_id || map?.id || "");
+}
+
+function openMapChoice(value) {
+  if (value !== SANCTUMS_CHOICE) {
+    switchMap(value);
+    return;
+  }
+  const target = sanctumChoiceTarget(state.data.maps.filter(isSanctumMap), state.lastSanctumMapId);
+  if (target) switchMap(target);
+  else updateMapTabs();
+}
+
+function fillMapSelect(select) {
+  const optionFor = (map) => {
+    const option = document.createElement("option");
+    option.value = map.id;
+    option.textContent = map.label;
+    option.title = map.source_evidence || map.label;
+    return option;
+  };
+  const choices = state.data.maps.filter((map) => !map.parent_map_id && !map.layer);
+  const sanctums = choices.filter(isSanctumMap);
+  const groups = new Map();
+  choices.filter((map) => !isSanctumMap(map)).forEach((map) => {
+    if (!groups.has(map.group)) groups.set(map.group, []);
+    groups.get(map.group).push(map);
+  });
+  const nodes = [];
+  groups.forEach((maps, groupName) => {
+    // one kind of map (the worlds): plain choices, no heading
+    if (groups.size === 1) {
+      nodes.push(...maps.map(optionFor));
+      return;
+    }
+    const group = document.createElement("optgroup");
+    group.label = `${groupName} (${maps.length})`;
+    group.append(...maps.map(optionFor));
+    nodes.push(group);
+  });
+  if (sanctums.length) {
+    const option = document.createElement("option");
+    option.value = SANCTUMS_CHOICE;
+    option.textContent = "Sanctums";
+    // typing a layout's name or number finds this choice too
+    option.dataset.search = sanctums.map((map) => map.label).join(" ");
+    nodes.push(option);
+  }
+  const activeMap = currentMap();
+  if (isSanctumMap(activeMap) && sanctums.length) {
+    const layouts = document.createElement("optgroup");
+    layouts.label = `Sanctums (${sanctums.length})`;
+    layouts.append(...sanctums.map(optionFor));
+    nodes.push(layouts);
+  } else {
+    const activeParentId = activeMap?.parent_map_id || activeMap?.id;
+    const parent = state.data.mapsById.get(activeParentId);
+    const childMaps = state.data.maps.filter((map) => (
+      map.parent_map_id === activeParentId
+      && map.availability !== "awaiting_current_asset"
+    ));
+    if (parent && childMaps.length) {
+      const areas = document.createElement("optgroup");
+      areas.label = `${parent.label} areas (${childMaps.length})`;
+      areas.append(...childMaps.map(optionFor));
+      nodes.push(areas);
+    }
+  }
+  select.replaceChildren(...nodes);
+  select.dataset.listFor = mapListKey();
+}
+
 function renderMapTabs() {
   const field = document.createElement("label");
   field.className = "map-select-field";
@@ -16839,43 +16933,8 @@ function renderMapTabs() {
   const select = document.createElement("select");
   select.className = "map-select";
   select.setAttribute("aria-label", "Map");
-  const groups = new Map();
-  state.data.maps.filter((map) => !map.parent_map_id && !map.layer).forEach((map) => {
-    if (!groups.has(map.group)) groups.set(map.group, []);
-    groups.get(map.group).push(map);
-  });
-  groups.forEach((maps, groupName) => {
-    const group = document.createElement("optgroup");
-    group.label = `${groupName} (${maps.length})`;
-    maps.forEach((map) => {
-      const option = document.createElement("option");
-      option.value = map.id;
-      option.textContent = map.label;
-      option.title = map.source_evidence || map.label;
-      group.append(option);
-    });
-    select.append(group);
-  });
-  const activeMap = currentMap();
-  const activeParentId = activeMap?.parent_map_id || activeMap?.id;
-  const parent = state.data.mapsById.get(activeParentId);
-  const childMaps = state.data.maps.filter((map) => (
-    map.parent_map_id === activeParentId
-    && map.availability !== "awaiting_current_asset"
-  ));
-  if (parent && childMaps.length) {
-    const areas = document.createElement("optgroup");
-    areas.label = `${parent.label} areas (${childMaps.length})`;
-    childMaps.forEach((map) => {
-      const option = document.createElement("option");
-      option.value = map.id;
-      option.textContent = map.label;
-      option.title = map.source_evidence || map.label;
-      areas.append(option);
-    });
-    select.append(areas);
-  }
-  select.addEventListener("change", () => switchMap(select.value));
+  fillMapSelect(select);
+  select.addEventListener("change", () => openMapChoice(select.value));
   field.append(label, select);
   els.mapTabs.replaceChildren(field);
   // Type to filter the maps (group names match too); the select stays underneath and fires "change".

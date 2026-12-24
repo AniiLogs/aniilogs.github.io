@@ -48,6 +48,76 @@ test("a Sanctum layout is listed only once its entry says it was reviewed", () =
   assert.equal(mapIsListed(undefined), false);
 });
 
+test("the map list is the worlds and one Sanctums choice, with the open map's own list under them", () => {
+  assert.match(explorer, /select\.addEventListener\("change", \(\) => openMapChoice\(select\.value\)\);/u);
+  assert.match(explorer, /if \(select && select\.dataset\.listFor !== mapListKey\(\)\) fillMapSelect\(select\);/u);
+  assert.match(explorer, /if \(isSanctumMap\(currentMap\(\)\)\) state\.lastSanctumMapId = state\.activeMapId;/u);
+  const source = (name) => {
+    const found = new RegExp(`function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n\\}`, "u").exec(explorer)?.[0];
+    assert.ok(found, `${name} is in the explorer`);
+    return found;
+  };
+  // the page's own functions, run on a stand-in for the page: elements that only keep what is put in them
+  const element = (tag) => ({
+    tagName: tag.toUpperCase(), children: [], dataset: {},
+    append(...nodes) { this.children.push(...nodes); },
+    replaceChildren(...nodes) { this.children = nodes; },
+  });
+  const world = (id, label, group = "Current regions") => ({ id, label, group });
+  const maps = [
+    world("country-of-time", "Breezy Plains"), world("whisperwake-isles", "Whisperwake Isles"), world("astra", "Astra"),
+    { id: "cave", label: "Cave", parent_map_id: "country-of-time", group: "Interiors" },
+    { id: "cave-2", label: "Cave 2", parent_map_id: "country-of-time", group: "Interiors", availability: "awaiting_current_asset" },
+    { id: "roof", label: "Roof", layer: { level: 2 }, group: "Interiors" },
+    { id: "procedural-20071", label: "Crystal Cavern · 71", group: "Operation: Egg Heist", visibility: "reviewed" },
+    { id: "procedural-20072", label: "Crystal Cavern · 72", group: "Operation: Egg Heist", visibility: "reviewed" },
+  ];
+  const page = (list, activeMapId, lastSanctumMapId = "") => {
+    const state = { activeMapId, lastSanctumMapId, data: { maps: list, mapsById: new Map(list.map((map) => [map.id, map])) } };
+    const opened = [];
+    const made = new Function("document", "state", "currentMap", "switchMap", "updateMapTabs", `
+      const SANCTUMS_CHOICE = "@sanctums";
+      ${source("isSanctumMap")}; ${source("sanctumChoiceTarget")}; ${source("mapListKey")}; ${source("openMapChoice")}; ${source("fillMapSelect")};
+      return { fillMapSelect, openMapChoice, mapListKey };`)(
+      { createElement: element }, state, () => state.data.mapsById.get(state.activeMapId), (id) => opened.push(id), () => opened.push("list only"));
+    const select = element("select");
+    made.fillMapSelect(select);
+    return { ...made, select, opened, state };
+  };
+  const shape = (select) => select.children.map((node) => (node.tagName === "OPTGROUP"
+    ? `[${node.label}: ${node.children.map((option) => option.textContent).join(", ")}]` : node.textContent));
+
+  // a world is open: the four choices, then that world's areas (not the one still awaiting its picture, not a floor)
+  const plains = page(maps, "country-of-time");
+  assert.deepEqual(shape(plains.select), ["Breezy Plains", "Whisperwake Isles", "Astra", "Sanctums", "[Breezy Plains areas (1): Cave]"]);
+  assert.equal(plains.select.children[3].value, "@sanctums");
+  assert.match(plains.select.children[3].dataset.search, /Crystal Cavern · 71 Crystal Cavern · 72/u);
+  assert.equal(plains.select.dataset.listFor, "country-of-time");
+  // one of its areas is open: the same list, so it is not filled again
+  assert.equal(page(maps, "cave").select.dataset.listFor, "country-of-time");
+  // a world with no areas: the four choices alone
+  assert.deepEqual(shape(page(maps, "whisperwake-isles").select), ["Breezy Plains", "Whisperwake Isles", "Astra", "Sanctums"]);
+  // a Sanctum layout is open: the four choices, then every layout
+  const cavern = page(maps, "procedural-20072");
+  assert.deepEqual(shape(cavern.select), ["Breezy Plains", "Whisperwake Isles", "Astra", "Sanctums", "[Sanctums (2): Crystal Cavern · 71, Crystal Cavern · 72]"]);
+  assert.equal(cavern.select.dataset.listFor, "@sanctums");
+  // "Sanctums" opens the layout last looked at, else the first; any other choice opens itself
+  plains.openMapChoice("@sanctums");
+  plains.openMapChoice("astra");
+  assert.deepEqual(plains.opened, ["procedural-20071", "astra"]);
+  const back = page(maps, "astra", "procedural-20072");
+  back.openMapChoice("@sanctums");
+  assert.deepEqual(back.opened, ["procedural-20072"]);
+  // no reviewed Sanctum layout in the data: no such choice
+  const none = page(maps.filter((map) => !map.id.startsWith("procedural-")), "astra");
+  assert.deepEqual(shape(none.select), ["Breezy Plains", "Whisperwake Isles", "Astra"]);
+  none.openMapChoice("@sanctums");
+  assert.deepEqual(none.opened, ["list only"]);
+  // worlds of more than one kind keep their headings
+  const kinds = page([...maps, world("elsewhere", "Elsewhere", "Other maps")], "astra");
+  assert.deepEqual(shape(kinds.select), ["[Current regions (3): Breezy Plains, Whisperwake Isles, Astra]", "[Other maps (1): Elsewhere]", "Sanctums"]);
+});
+
 test("a pin that is there again in every run cannot be marked collected", () => {
   const source = /function spawnCompletionId\(spawn\) \{[\s\S]*?\n\}/u.exec(explorer)?.[0];
   assert.ok(source, "spawnCompletionId is in the explorer");
