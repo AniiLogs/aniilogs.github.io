@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="What Aniimo’s December 24 update (game build 4238634) changed: the Starfrost events, Egg Heist, combat fixes, Home and what the official notes leave out, read from the game files and set beside the official notes.">
+    <meta name="theme-color" content="#f5eecb">
+    <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
+    <script src="/carry-in.js?v=0.1.0"></script>
+    <script src="/theme-shell.js?v=0.3.6-languages"></script>
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="/icons/alogs-icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <title>Game update: Starfrost events and Egg Heist (December 24) · AniiLogs</title>
+    <link rel="canonical" href="https://aniilogs.app/updates/4238634/">
+    <meta property="og:site_name" content="AniiLogs">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Game update: Starfrost events and Egg Heist (December 24) · AniiLogs">
+    <meta property="og:description" content="What Aniimo’s December 24 update (game build 4238634) changed: the Starfrost events, Egg Heist, combat fixes, Home and what the official notes leave out, read from the game files and set beside the official notes.">
+    <meta property="og:url" content="https://aniilogs.app/updates/4238634/">
+    <meta property="og:image" content="https://aniilogs.app/icons/og-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="/styles.css?v=0.17.12-runs-total">
+    <link rel="stylesheet" href="/updates/updates.css?v=0.2.1">
+    <link rel="stylesheet" href="/site-chrome.css?v=0.1.7-topbar-fits">
+    <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
+    <link rel="stylesheet" href="/notifications.css?v=0.1.0">
+    <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
+    <script src="/explorer/app-config.js?v=20261224-build4238634-r110" defer></script>
+    <script src="/explorer/localization.js?v=0.7.39-journal-checklist" data-auto-start="true" data-i18n-areas="updates" defer></script>
+    <script src="/more-tab.js?v=0.1.0" defer></script>
+    <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
+    <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
+    <script src="/notifications.js?v=0.1.0-languages" defer></script>
+    <script src="/run-checks.js?v=0.1.0-languages" defer></script>
+    <script src="/aniimo-link.js?v=0.1.2" defer></script>
+    <script src="/updates/updates.js?v=0.1.0" defer></script>
+  </head>
+  <body class="site-chrome-page">
+    <div class="sky-speckles" aria-hidden="true"></div>
+    <header class="app-topbar" data-chrome-page="home" data-chrome-account>
+      <a class="app-topbar-brand" href="/" aria-label="AniiLogs home">
+        <img class="app-topbar-brand-mark" src="/icons/alogs-icon-96.png" alt="" width="43" height="43">
+        <span class="app-topbar-brand-name">Anii<span>Logs</span></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="/explorer/" data-chrome-link="map">Map</a>
+        <a href="/explorer/?view=aniilog" data-chrome-link="aniilog">Aniilog</a>
+        <a href="/explorer/?view=itemlog" data-chrome-link="itemlog">Item-log</a>
+        <a href="/explorer/?view=checklist" data-chrome-link="checklist">Checklists</a>
+        <a href="/explorer/?view=team" data-chrome-link="team">Team Builder</a>
+        <a href="/guides/" data-chrome-link="guides">Guides</a>
+        <a href="/leaderboard/" data-chrome-link="leaderboards">Leaderboards</a>
+        <a href="/companion/" data-chrome-link="companion">Companion App</a>
+        <a href="/?view=profile" data-chrome-link="profiles">Profiles</a>
+      </nav>
+      <div class="app-topbar-actions">
+        <select class="language-picker" data-site-language-select aria-label="Display language: English" title="Display language: English">
+          <option value="en">🇺🇸</option>
+          <option value="de-DE">🇩🇪</option>
+          <option value="es-ES">🇪🇸</option>
+          <option value="fr-FR">🇫🇷</option>
+          <option value="id-ID">🇮🇩</option>
+          <option value="ja">🇯🇵</option>
+          <option value="ko">🇰🇷</option>
+          <option value="pt-PT">🇵🇹</option>
+          <option value="ru-RU">🇷🇺</option>
+          <option value="th-TH">🇹🇭</option>
+          <option value="vi-VN">🇻🇳</option>
+          <option value="zh-CN">🇨🇳</option>
+          <option value="zh-TW">🇹🇼</option>
+        </select>
+        <details class="account-menu site-menu" data-site-menu data-settings-shortcut>
+          <summary class="settings-gear-button" aria-label="Settings and theme" title="Settings">
+          <svg class="settings-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
+            <span class="settings-gear-label">Settings</span>
+          </summary>
+          <div class="account-menu-popover">
+            <label class="menu-theme-picker">
+              <span>Theme</span>
+              <select class="theme-picker" data-site-theme-select aria-label="Website theme">
+                <option value="default">Night</option>
+                <option value="meadow">Meadow</option>
+                <option value="emberpup">Emberpup</option>
+                <option value="pawney">Pawney</option>
+              </select>
+            </label>
+            <a href="/explorer/?settings=1">All settings</a>
+          </div>
+        </details>
+        <a class="account-menu-trigger account-sign-in" href="/api/auth/discord/start" data-login data-account-sign-in aria-label="Sign in with Discord">
+          <svg class="discord-icon" data-discord-icon aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="M19.54 5.34A17.3 17.3 0 0 0 15.22 4l-.53 1.08a15.8 15.8 0 0 0-5.38 0L8.78 4a17.5 17.5 0 0 0-4.33 1.35C1.72 9.39.98 13.33 1.35 17.2a17.6 17.6 0 0 0 5.3 2.68l1.29-1.76a11 11 0 0 1-2.03-.98l.5-.38a12.4 12.4 0 0 0 11.18 0l.5.38c-.65.39-1.33.72-2.03.98l1.29 1.76a17.5 17.5 0 0 0 5.3-2.68c.44-4.48-.75-8.38-3.11-11.86ZM8.52 14.82c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.84 2.14-1.9 2.14Zm6.96 0c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.83 2.14-1.9 2.14Z"/></svg>
+          <span>Sign in</span>
+        </a>
+        <details class="account-menu" data-account-menu hidden>
+          <summary class="account-menu-trigger" aria-label="Discord sign in and account menu">
+            <svg class="discord-icon" data-discord-icon aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="M19.54 5.34A17.3 17.3 0 0 0 15.22 4l-.53 1.08a15.8 15.8 0 0 0-5.38 0L8.78 4a17.5 17.5 0 0 0-4.33 1.35C1.72 9.39.98 13.33 1.35 17.2a17.6 17.6 0 0 0 5.3 2.68l1.29-1.76a11 11 0 0 1-2.03-.98l.5-.38a12.4 12.4 0 0 0 11.18 0l.5.38c-.65.39-1.33.72-2.03.98l1.29 1.76a17.5 17.5 0 0 0 5.3-2.68c.44-4.48-.75-8.38-3.11-11.86ZM8.52 14.82c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.84 2.14-1.9 2.14Zm6.96 0c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.83 2.14-1.9 2.14Z"/></svg>
+            <span data-account hidden></span>
+            <span class="account-menu-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="account-menu-popover">
+            <label class="menu-theme-picker">
+              <span>Theme</span>
+              <select class="theme-picker" data-site-theme-select aria-label="Website theme">
+                <option value="default">Night</option>
+                <option value="meadow">Meadow</option>
+                <option value="emberpup">Emberpup</option>
+                <option value="pawney">Pawney</option>
+              </select>
+            </label>
+            <a href="/?view=profile" data-profile-link hidden>My Profile</a>
+            <a href="https://discord.gg/uMMbabh6k2" target="_blank" rel="noopener noreferrer">Join the Discord</a>
+            <a href="/explorer/?settings=1">Settings</a>
+            <button type="button" data-logout hidden>Log out</button>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main class="upd-main">
+      <a class="upd-back" href="/#patch-notes-title">← All updates</a>
+<header class="upd-head">
+<h1>Game update: Starfrost events and Egg Heist (December 24)</h1>
+<p class="upd-meta"><span>Game build 4238634 (v1.2.4238634)</span><time datetime="2026-12-24">December 24, 2026</time></p>
+</header>
+<nav class="upd-toc" aria-label="On this page"><a href="#events">Events</a><a href="#egg-heist">Egg Heist</a><a href="#aniimo">Aniimo and combat</a><a href="#home">Home</a><a href="#systems">Systems and quests</a><a href="#items">Items and shop</a><a href="#text">Text</a><a href="#official">Official notes, checked</a><a href="#site">On the site</a></nav>
+<div class="upd-card upd-summary"><h3>At a glance</h3><ul>
+<li><strong>Events:</strong> Guess That Aniimo (to January 2) and Starfrost Invitation (to January 20), plus three the official notes don’t mention: a 14-day check-in, Celebration Giftboxes in Astra and a New Year login gift.</li>
+<li><strong>Operation: Egg Heist:</strong> Alpha Snowfield Bouldus, Lucky Pouchwisp, a limited-time challenge and a Co-op Challenge.</li>
+<li><strong>Combat:</strong> Malevsera’s and Malangel’s skills BREAK 1.5 times as much, and five more fixes. Not in the official notes: the Legendary Vanguard’s Whistle no longer boosts damage against targets above 90% HP, Conchkid lost a trait, and 18 more forms list Take Off.</li>
+<li><strong>Home:</strong> up to 60 visitors (was 50), a batch count for 145 facilities, and Hauling comes later in your Aniimo’s order of work.</li>
+<li><strong>How we know:</strong> we compared the game files of build 4192295 (December 16) with today’s, as downloaded, and set them beside the <strong>official update notes</strong>. Changes made only on the game’s servers can’t be seen in the files. Parts marked <em>not in the official notes</em> come from the files alone.</li>
+</ul></div>
+
+<section class="upd-part" id="events" aria-labelledby="events-title">
+<h2 id="events-title">Events</h2>
+<div class="upd-card" id="guess"><h3>Guess That Aniimo (to January 2, 23:59 server time)</h3>
+<p>A quiz on the big screen in Astra’s Central Plaza, every day from 18:00 to 23:59 server time. You need to be Student I. Stand in the glowing circle of the right answer; each question gives you 15 seconds. The files hold 103 questions.</p>
+<div class="upd-table-wrap"><table class="upd-table"><thead><tr><th scope="col">Right answer within</th><th scope="col">Guess Points</th><th scope="col">Starfrost Flowers</th></tr></thead><tbody>
+<tr><td data-label="Right answer within"><strong>5 seconds</strong></td><td data-label="Guess Points">10</td><td data-label="Starfrost Flowers">30</td></tr>
+<tr><td data-label="Right answer within"><strong>10 seconds</strong></td><td data-label="Guess Points">10</td><td data-label="Starfrost Flowers">20</td></tr>
+<tr><td data-label="Right answer within"><strong>15 seconds</strong></td><td data-label="Guess Points">10</td><td data-label="Starfrost Flowers">10</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Daily limits:</strong> 50 Guess Points and 150 Starfrost Flowers.</li>
+<li><strong>Total Guess Points:</strong> 50 Sparkling Crystals each at 50, 100, 150, 200 and 250 points; at 300 the Guess That Aniimo Gift Pack (the Boxognito accessory for you and for your Aniimo, and 200 Starfrost Flowers). With the daily limit, 300 points take at least six days.</li>
+</ul>
+</div>
+<div class="upd-card" id="invitation"><h3>Starfrost Invitation (to January 20, 23:59 UTC)</h3>
+<p>Nine duels in Astra, for Student I and up. The game recommends Lv. 30 and gives you 300 seconds. After the first, one opens every two days at 04:00 server time.</p>
+<div class="upd-table-wrap"><table class="upd-table"><thead><tr><th scope="col">Opens</th><th scope="col">Duel</th><th scope="col">Recommended elements</th></tr></thead><tbody>
+<tr><td data-label="Opens">Dec 24</td><td data-label="Duel"><strong>Squirt Gun</strong></td><td data-label="Recommended elements">Grass, Electric, Ice</td></tr>
+<tr><td data-label="Opens">Dec 26</td><td data-label="Duel"><strong>Pacifist</strong></td><td data-label="Recommended elements">Ice</td></tr>
+<tr><td data-label="Opens">Dec 28</td><td data-label="Duel"><strong>The Grinder</strong></td><td data-label="Recommended elements">Water, Rock</td></tr>
+<tr><td data-label="Opens">Dec 30</td><td data-label="Duel"><strong>Fierce Fang</strong></td><td data-label="Recommended elements">Ice</td></tr>
+<tr><td data-label="Opens">Jan 1</td><td data-label="Duel"><strong>Snowfield Knight</strong></td><td data-label="Recommended elements">Electric, Wind</td></tr>
+<tr><td data-label="Opens">Jan 3</td><td data-label="Duel"><strong>Volt Puff</strong></td><td data-label="Recommended elements">Rock</td></tr>
+<tr><td data-label="Opens">Jan 5</td><td data-label="Duel"><strong>Prismana!</strong></td><td data-label="Recommended elements">Rock, Dark</td></tr>
+<tr><td data-label="Opens">Jan 7</td><td data-label="Duel"><strong>Little Torch</strong></td><td data-label="Recommended elements">Water</td></tr>
+<tr><td data-label="Opens">Jan 9</td><td data-label="Duel"><strong>Cloud Cluster</strong></td><td data-label="Recommended elements">None listed</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>First clear:</strong> 100 Starfrost Flowers on Common, 50 Glimmer on Advanced, for each duel.</li>
+<li><strong>All nine on Advanced:</strong> Verdant Froststar, which unlocks a Profile background.</li>
+</ul>
+</div>
+<div class="upd-card" id="events-more"><h3>Not in the official notes</h3>
+<ul>
+<li><strong>Starfrost Perks:</strong> a 14-day check-in from December 24 to January 20. Day 1 gives a Sparkling Egg, day 7 a Sparkling Cube, day 14 a Sparkling Pigment. The days between: 100 Sparkling Crystals (days 4, 6 and 13) or 200 (day 10), 50 Whisperwake Isles Dewdrop Crystals (days 2, 8 and 12), 15 Growth Fruits (days 5 and 9), 5 Star Sand (day 11) and Aniipods.</li>
+<li><strong>Starfrost Greeting:</strong> log in once from January 1, 04:00 server time, for a Sparkling Cube, Frosted Boughs of Joy and 888 Starfrost Flowers.</li>
+<li><strong>Starfrost Celebration:</strong> 14 Celebration Giftbox spots in Astra. Opening 5 giftboxes gives 10 Celebration Points, setting off fireworks 5. When all players together reach 10,000,000 points, there are 150 Starfrost Flowers.</li>
+<li><strong>A week later than planned:</strong> Who’s That Aniimo? and Idyll Ecological Investigation now start on January 8, 04:00 server time (were January 1).</li>
+</ul>
+</div>
+</section>
+
+<section class="upd-part" id="egg-heist" aria-labelledby="egg-heist-title">
+<h2 id="egg-heist-title">Operation: Egg Heist</h2>
+<div class="upd-card" id="egg-challenges"><h3>New challenges</h3>
+<div class="upd-table-wrap"><table class="upd-table"><thead><tr><th scope="col">Challenge</th><th scope="col">Goal</th><th scope="col">Reward</th></tr></thead><tbody>
+<tr><td data-label="Challenge"><strong>Limited-Time Challenge</strong></td><td data-label="Goal">Defeat Alpha Snowfield Bouldus once</td><td data-label="Reward">Gold-Plated Conch, Mystery Egg Box</td></tr>
+<tr><td data-label="Challenge"><strong>Limited-Time Challenge</strong></td><td data-label="Goal">Defeat Alpha Snowfield Bouldus 3 times</td><td data-label="Reward">Collector’s Edition: Bubbles of Reverie - Joy, Gold-Plated Conch</td></tr>
+<tr><td data-label="Challenge"><strong>Co-op Challenge</strong></td><td data-label="Goal">Evacuate once</td><td data-label="Reward">2 Chaos Tickets, 2 Mystery Egg Boxes</td></tr>
+<tr><td data-label="Challenge"><strong>Co-op Challenge</strong></td><td data-label="Goal">Evacuate 5 times</td><td data-label="Reward">Urgent Equipment Resupply, 3 Mystery Egg Boxes</td></tr>
+<tr><td data-label="Challenge"><strong>Co-op Challenge</strong></td><td data-label="Goal">Evacuate 10 times</td><td data-label="Reward">50 Glimmer, Echoes of the Singing Sea: Collectible Blind Box</td></tr>
+</tbody></table></div>
+<p class="upd-small">The Limited-Time Challenge runs from December 24, 10:00 to January 20, 23:59. Co-op Challenge evacuations count in a team of two or more, on Nightmare or above.</p>
+</div>
+<div class="upd-card" id="egg-sanctum"><h3>In the Sanctum</h3>
+<ul>
+<li><strong>Alpha Snowfield Bouldus:</strong> has the same HP values as Alpha Bouldus. It stands in a new boss room with a Legendary Sarcophagus, two Deluxe Ruins Chests and an Exquisite Relic Chest. That room is in five of the possible Sanctum layouts, all of them in the lists of the two highest of the six difficulties. Those five are now listed twice there, which probably makes them more common (not confirmed).</li>
+<li><strong>Lucky Pouchwisp:</strong> replaces Umbral Pouchwisp, and can now appear in a guard spot that Umbral Budclaw had. Drop a Legendary Ancient Relic from your bag near it (it looks within 5 m) for its blessing: “The first chest you open grants one extra relic slot from Pouchwisp. This bonus slot is removed when you leave the Sanctum.”</li>
+<li><strong>Crystal Cavern:</strong> the Sanctum’s rooms now hold 72 Crystal-Crusted Coffins (were 46), which are Legendary chests. This counts every room a Sanctum can be built from, not one run. Helmut Caches went from 102 to 88.</li>
+<li><strong>Overloaded:</strong> the state that stops you from moving or Twining while you carry too many eggs now carries over when you switch Aniimo.</li>
+<li><strong>Names:</strong> the talents Half-Price Goods I–III are Special Offers I–III, and the four levels of amplifier and armour unit are all called Attack Amplifier and Protective Unit.</li>
+</ul>
+</div>
+</section>
+
+<section class="upd-part" id="aniimo" aria-labelledby="aniimo-title">
+<h2 id="aniimo-title">Aniimo and combat</h2>
+<div class="upd-card" id="aniimo-fixes"><h3>The official fixes, in numbers</h3>
+<div class="upd-table-wrap"><table class="upd-table"><thead><tr><th scope="col">Aniimo</th><th scope="col">What</th><th scope="col">Before</th><th scope="col">Now</th></tr></thead><tbody>
+<tr><td data-label="Aniimo"><strong>Malevsera</strong></td><td data-label="What">BREAK multiplier of Claws Out, Unmasked, Fiendish Hustle, Volt Hustle, Halo Hustle and the Ultimate Fiend’s Verdict</td><td data-label="Before"><span class="upd-old">None set (×1)</span></td><td data-label="Now"><span class="upd-new">×1.5</span></td></tr>
+<tr><td data-label="Aniimo"><strong>Malangel</strong></td><td data-label="What">BREAK multiplier of Claws Out, Fiendish Hustle and Volt Hustle (Malangel isn’t named in the official notes)</td><td data-label="Before"><span class="upd-old">None set (×1)</span></td><td data-label="Now"><span class="upd-new">×1.5</span></td></tr>
+<tr><td data-label="Aniimo"><strong>Stromp</strong> (Prismana)</td><td data-label="What">Paralysis time of Thunderous Charge</td><td data-label="Before">Read from the wrong value</td><td data-label="Now"><span class="upd-new">Read from the value the description shows</span></td></tr>
+<tr><td data-label="Aniimo"><strong>Stromp</strong> (Prismana)</td><td data-label="What">Parts of its model</td><td data-label="Before">–</td><td data-label="Now">The model file was replaced</td></tr>
+<tr><td data-label="Aniimo"><strong>Streap</strong></td><td data-label="What">Thermal Pressure</td><td data-label="Before">Could be lost on switching</td><td data-label="Now"><span class="upd-new">Kept when Streap leaves the field</span></td></tr>
+<tr><td data-label="Aniimo"><strong>Erlath</strong></td><td data-label="What">Bubbles and Crazy Bubbles</td><td data-label="Before">–</td><td data-label="Now">Four of their steps were rebuilt (how the bubbles gather and whom they reach). No number of Erlath’s changed</td></tr>
+<tr><td data-label="Aniimo"><strong>Alpha Jartillary</strong></td><td data-label="What">Twin phase, Tempestra’s On the Record</td><td data-label="Before">Triggered repeatedly</td><td data-label="Now">The twins’ own effects now keep track of the partner. That this is the fix is likely, not confirmed</td></tr>
+</tbody></table></div>
+</div>
+<div class="upd-card" id="aniimo-more"><h3>Not in the official notes</h3>
+<ul>
+<li><strong>Vanguard’s Whistle (Legendary, at +15):</strong> against targets above 90% HP it gave 30% more damage and a guaranteed crit. In the new files it only gives the guaranteed crit there, with no damage boost, though the description still promises both. At 90% HP and below nothing changed. This is what the files say; it isn’t measured in play.</li>
+<li><strong>Take Off:</strong> 18 more forms list this exploration ability (“Enters the Flying state to evade attacks from ground enemies”): Irisalis, Somniwing, and Frostwingel, Eklue, Ekrim, Puffby, Royalby and Jeburst. Until now only Tromber had it.</li>
+<li><strong>Conchkid:</strong> no longer has the trait Victory Cry. Rallying Call is its only trait now.</li>
+<li><strong>Frostwingel, Iceburst:</strong> rebuilt. It checks its target when it launches, and the upgraded version runs 4 seconds (was 2.4). It hits as often as before.</li>
+<li><strong>Bailite, basic attack and Cannon Mode:</strong> the shot flies in an arc for 1 second and ends on the ground (was straight, for 2 seconds).</li>
+<li><strong>Squashel:</strong> a fix in who counts as the caster of Emberfruit Toss.</li>
+<li><strong>Protos (Rift Investigation: Tempestra):</strong> its projectiles’ hit areas are about twice as big (6.5 × 0.45 × 1 → 13 × 0.8 × 1.5).</li>
+<li><strong>BREAK gauges:</strong> one stat set used by Alpha Bouldus, Alpha Snowfield Bouldus, Alpha Thunderstorm Turbo, Umbral Omega Stellarys and Umbral Omega Infergon has a gauge factor of 0.8 (was 0.5). Which difficulty uses that set is not confirmed.</li>
+<li><strong>Eklue:</strong> its Aniilog entry now says “During snowfall, only one appears at a time and it won’t respawn.”</li>
+<li><strong>Sunset Shoals:</strong> six Aniimo there, Coinwisp and Tressix among them, now say what they need: finish To the Future, then use the Vein Coral to rewind time.</li>
+<li><strong>Region badges:</strong> 22 badges give one more ability each. Wavwal’s recommended Held Items are now Spirited Feather and Auspicious Bell (was Gargantuan Horn).</li>
+</ul>
+</div>
+</section>
+
+<section class="upd-part" id="home" aria-labelledby="home-title">
+<h2 id="home-title">Home</h2>
+<div class="upd-card" id="home-list">
+<ul>
+<li><strong>Hauling:</strong> its priority went from 10 to 4, so Aniimo do other work first (in the official notes). Streap’s Hauling is Lv. 4 now (was Lv. 1), which the notes don’t mention.</li>
+<li><strong>Visitors:</strong> a Home can hold up to 60 (was 50). The Home’s owner sets the limit.</li>
+<li><strong>Batch count:</strong> 145 facilities let you set how many batches to make, up to 10,000, or remove the limit.</li>
+<li><strong>Faster:</strong> Cedarwood Incense takes 108 seconds (was 162), Pine Needle Gingerbread House 162 (was 243).</li>
+<li><strong>Comfort:</strong> Starfrost Prayers, Fluffy Winter Weave, Playful Color Blocks and Sweet Winter Warmth give 548 (were 675).</li>
+<li><strong>Frostpine:</strong> has its own Home object now, the fix that lets you place it.</li>
+</ul>
+<p class="upd-small">Everything but Hauling and Frostpine is not in the official notes.</p>
+</div>
+</section>
+
+<section class="upd-part" id="systems" aria-labelledby="systems-title">
+<h2 id="systems-title">Systems and quests</h2>
+<div class="upd-card" id="systems-list">
+<ul>
+<li><strong>MiMo:</strong> 37 NPC calls are set up for the new app. Calls you miss wait there, and none come in during Holo-Battle Sim, Interlink, Egg Heist and Pathfinder Challenge.</li>
+<li><strong>Quest areas:</strong> the area you need to search shows on the minimap from 20 m outside its edge, and the game tells you when you enter it.</li>
+<li><strong>Elite Training:</strong> “Catch 30 Aniimo” no longer needs reports. Bronze Badge tasks say how many species to catch, for example 6 in Rosetower Woods and 9 in Sunset Shoals. Whisperwake Chapters III and IV now unlock one promotion later.</li>
+<li><strong>Itsy:</strong> the quest’s source text now names Crescent Bay, Rosy Mirelands, Wildwater Gorge and Cloudreach Falls.</li>
+</ul>
+</div>
+<div class="upd-card" id="systems-more"><h3>Not in the official notes</h3>
+<ul>
+<li><strong>World chat:</strong> opens at Student I. It used to open at Lv. 45.</li>
+<li><strong>Map pings:</strong> mark a spot for your team; teammates can answer with “Respond”. A ping lasts 30 seconds and reaches 200 m, one at a time, with 3 seconds between pings.</li>
+<li><strong>Only text so far:</strong> the files also have new menu texts for custom avatars, chat gifts, recommended builds and party recommendations. Whether these are switched on is not confirmed.</li>
+</ul>
+</div>
+</section>
+
+<section class="upd-part" id="items" aria-labelledby="items-title">
+<h2 id="items-title">Items and shop</h2>
+<div class="upd-card" id="items-list">
+<ul>
+<li><strong>Snowbound Surprise:</strong> 380 Lumin Crystals, one per player, December 24 to January 7. It holds Winterfluff Whiskers, Frosted Crimson Hat and five Winter Fairytale furniture blueprints.</li>
+<li><strong>Bear’s Dream:</strong> on sale from December 25 (was December 30).</li>
+<li><strong>Aniimo Transmog (Irisalis and Tempestra), not in the official notes:</strong> Epic parts come up more often while you have parts locked: 24.3% with one locked (was 22.5%), 31.0% with two (was 26.9%) and 40.4% with three (was 33.1%), and the Epic guarantee comes one attempt sooner (8, 6 and 5; was 9, 7 and 6). Legendary rates, and everything with nothing locked, are the same.</li>
+<li><strong>Outfit parts with their own names:</strong> the delivery outfit’s parts are now Cloudrunner, Green Route Courier, Cloudway Delivery, Windswift Express, Windchaser Step and Breezy Cloud Helm (all were “Female” or “Male Delivery Worker”); the mechanic outfit’s are Master Mechanic and Mechanic’s Overalls, Pants, Gloves, Boots and Cap.</li>
+<li><strong>Other new names:</strong> Polaris Blind Box (was Cheerful Blind Box), Court of Swirling Snow (Frost and Snow’s Dance), Moonlit Reverie (Moonlit Dreamveil), Snow Bow (White Bow Bundle), Smart Specs (Smart Specs Bundle), Plush Cord Golden Bell (Golden Bell on Plush Cord), and the Egg Heist chips are Basic and Intermediate.</li>
+</ul>
+</div>
+</section>
+
+<section class="upd-part" id="text" aria-labelledby="text-title">
+<h2 id="text-title">Text</h2>
+<div class="upd-card" id="text-pass">
+<p>885 English texts were reworded, 1,195 added and 119 removed. Another 2,464 only got or lost invisible line-break marks. Among the reworded:</p>
+<ul>
+<li><strong>Skill descriptions:</strong> Tempestra’s A Solo to Remember, Streap’s Flaming Trail, the ground slams (Tressix and Stashix among others), Stashix’s All Hands on Deck and Somniwing’s Ethereal Light Wave are written more clearly. Their numbers are the same.</li>
+<li><strong>Effect names:</strong> Crab Overlord Intimidation is You’ve Been Warned, Crab King: Tidebreaker is Rock the Reef, Crab Rampage is Full Speed Ahead!, Renew Sparks is Keep the Spark Alive.</li>
+<li><strong>Home:</strong> the ability Leisure is now called Play.</li>
+</ul>
+</div>
+</section>
+
+<section class="upd-part" id="official" aria-labelledby="official-title">
+<h2 id="official-title">The official notes, checked</h2>
+<div class="upd-card" id="official-found"><h3>Found in the files</h3>
+<ul>
+<li><strong>Everything above</strong> that isn’t marked as missing from the notes.</li>
+<li><strong>Changed, but the files don’t show what you will notice:</strong> the Home Build List, the item submission screen, the chat layout, Aniimo from Home in the Photo Studio, Rename and Retake Cover for presets, and the duplicate objectives of To the Future - Part I.</li>
+</ul>
+</div>
+<div class="upd-card" id="official-missing"><h3>Announced, but we can’t see it</h3>
+<ul>
+<li><strong>Crystal Cavern:</strong> crystal walls getting in your way less.</li>
+<li><strong>Home:</strong> the missing text on the Emergency Order label.</li>
+<li><strong>Quests:</strong> the wings in Through Wind and Snow, and the Journey Journal entries that couldn’t be obtained.</li>
+</ul>
+<p class="upd-small">That doesn’t mean they weren’t made: models, art and anything on the servers can’t be read this way.</p>
+</div>
+</section>
+
+<section class="upd-part" id="site" aria-labelledby="site-title">
+<h2 id="site-title">On the site</h2>
+<div class="upd-card"><h3>Item-log and Aniilog</h3><ul>
+<li><strong>Item-log:</strong> updated to this build: ten new items, 50 new names, and where to get ten more items.</li>
+<li><strong>Aniilog:</strong> updated to this build: Malevsera’s and Malangel’s BREAK values, Streap’s Hauling level, where Eklue and the Sunset Shoals Aniimo appear, and the reworded skills.</li>
+</ul></div>
+</section>
+    </main>
+
+    <footer>
+      <a class="footer-brand" href="/">AniiLogs <span>✦</span></a>
+      <span>An unofficial, independent community project. Not affiliated with Aniimo or its developers.</span>
+      <span class="footer-links"><a href="/privacy.html">Privacy</a><a href="https://github.com/AniiLogs/aniilogs.github.io">GitHub</a></span>
+    </footer>
+  </body>
+</html>
