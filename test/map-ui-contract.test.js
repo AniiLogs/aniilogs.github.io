@@ -23,9 +23,49 @@ test("procedural and withheld maps stay out of the public map navigator", () => 
   assert.match(explorer, /HIDDEN_MAP_IDS = new Set\(\["egg-heist", "egg-heist-team"\]\)/u);
   assert.match(explorer, /!String\(map\.id \|\| ""\)\.startsWith\("procedural-"\)/u);
   assert.match(explorer, /map\.visibility !== "withheld"/u);
+  assert.match(explorer, /data\.maps : \[data\.map\]\)\.filter\(mapIsListed\);/u);
   assert.match(explorer, /filter\(\(map\) => !map\.parent_map_id && !map\.layer\)/u);
   assert.match(explorerHtml, /Withheld until current-build numbering is verified/u);
   assert.doesNotMatch(explorer, /current atlas views/u);
+});
+
+test("a Sanctum layout is listed only once its entry says it was reviewed", () => {
+  const source = /function mapIsListed\(map\) \{[\s\S]*?\n\}/u.exec(explorer)?.[0];
+  assert.ok(source, "mapIsListed is in the explorer");
+  const mapIsListed = new Function(`const HIDDEN_MAP_IDS = new Set(["egg-heist", "egg-heist-team"]); ${source}; return mapIsListed;`)();
+  assert.equal(mapIsListed({ id: "country-of-time" }), true);
+  assert.equal(mapIsListed({ id: "country-of-time", visibility: "withheld" }), false);
+  // the bare pictures of an old build stay out, whatever else their entries say
+  assert.equal(mapIsListed({ id: "procedural-20053" }), false);
+  assert.equal(mapIsListed({ id: "procedural-20053", counts: { spawns: 12 } }), false);
+  assert.equal(mapIsListed({ id: "procedural-20071", visibility: "reviewed", scene_ids: ["20071"] }), true);
+  assert.equal(mapIsListed({ id: "procedural-20071", visibility: "withheld" }), false);
+  // "reviewed" opens Sanctum layouts only: the Egg Heist island maps stay out by id and by scene
+  assert.equal(mapIsListed({ id: "egg-heist", visibility: "reviewed" }), false);
+  assert.equal(mapIsListed({ id: "egg-heist-team", visibility: "reviewed" }), false);
+  assert.equal(mapIsListed({ id: "another-id", visibility: "reviewed", scene_ids: [3005] }), false);
+  assert.equal(mapIsListed(null), false);
+  assert.equal(mapIsListed(undefined), false);
+});
+
+test("a pin that is there again in every run cannot be marked collected", () => {
+  const source = /function spawnCompletionId\(spawn\) \{[\s\S]*?\n\}/u.exec(explorer)?.[0];
+  assert.ok(source, "spawnCompletionId is in the explorer");
+  const spawnCompletionId = new Function(`
+    const state = { data: null };
+    const luminCompletionIdForSpawn = () => "";
+    const respawnSecondsForSpawn = (spawn) => Number(spawn?.respawn_seconds) || 0;
+    ${source}; return spawnCompletionId;`)();
+  const chest = { map_id: "procedural-20071", item_id: "current-poi-1013", coordinate_key: "CURRENT_250_13_N27_81", marker_type: "misc" };
+  assert.equal(spawnCompletionId(chest), "pin:procedural-20071:current-poi-1013:CURRENT_250_13_N27_81:collected");
+  assert.equal(spawnCompletionId({ ...chest, repeats_each_run: true }), "");
+  // not even with an id of its own, and only the value true says so
+  assert.equal(spawnCompletionId({ ...chest, repeats_each_run: true, completion_id: "pin:a:b:c:collected" }), "");
+  assert.equal(spawnCompletionId({ ...chest, repeats_each_run: "no" }), "pin:procedural-20071:current-poi-1013:CURRENT_250_13_N27_81:collected");
+  // the kinds that could not be marked before still cannot
+  assert.equal(spawnCompletionId({ ...chest, marker_type: "aniimo_spawn" }), "");
+  assert.equal(spawnCompletionId({ ...chest, respawn_seconds: 600 }), "");
+  assert.equal(spawnCompletionId(null), "");
 });
 
 test("current section overlays and cave entrances expose interior navigation", () => {
