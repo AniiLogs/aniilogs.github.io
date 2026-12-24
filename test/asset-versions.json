@@ -40,8 +40,8 @@
     "sha256": "c0fadd8a106cef3ae7131246df3a3ef260a37685c77496b20d14e137fd54ebc1"
   },
   "explorer/app-config.js": {
-    "tag": "20261224-build4238634-r110",
-    "sha256": "ed2f36b50fefb4cfdad9c11b1178dbab0e00e6e1b5e8b33a54a9626f6b9dbc0d"
+    "tag": "20261224-build4238634-r111",
+    "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
     "tag": "0.20.91-view-model-dev-frame",
