@@ -919,6 +919,7 @@ export async function drawMapCard(model, letters, base = null) {
   }
   // the count, the map's name and where it is
   const room = BOX.x - PAD - 40;
+  const max = Math.max(room, area.x - PAD - 24);           // what a line too long for the room is cut to: a narrow map leaves more
   const count = Math.max(0, Math.floor(Number(model.count) || 0));
   // words: a card in another language brings its own ({ count, pinsOn, kinds, map, interactive }); else the English
   const words = model.words || null;
@@ -931,12 +932,21 @@ export async function drawMapCard(model, letters, base = null) {
   let y = 396;
   const lineHeight = CARD_FONTS[font].size + 6;
   for (const line of wrapLines(p, mapName, font, room, font === "title36" ? 3 : 2)) {
-    p.text(line, PAD, y, font, COLORS.ink, { max: room });
+    p.text(line, PAD, y, font, COLORS.ink, { max });
     y += lineHeight;
   }
   const kinds = model.kinds > 1 ? words?.kinds || `${model.kinds} kinds of pin` : null;
-  const detail = [model.world ? cardText(model.world) : null, kinds].filter(Boolean).join(" · ");
-  if (detail) p.text(detail, PAD, Math.max(y + 8, 520), "small", COLORS.soft, { max: room });
-  p.text(words?.interactive || "Interactive map", PAD, 566, "small", COLORS.mint, { max: room });
+  const where = model.world ? cardText(model.world) : null;
+  const detail = [where, kinds].filter(Boolean).join(" · ");
+  const interactive = words?.interactive || "Interactive map";
+  if (where && kinds && p.measure(detail, "small") > room) {
+    // too long for one line ("Operation: Egg Heist · 6 kinds of pin"): a line each, so neither is cut
+    const top = Math.max(y - lineHeight + 42, 506);
+    [[where, COLORS.soft], [kinds, COLORS.soft], [interactive, COLORS.mint]]
+      .forEach(([line, colour], i) => p.text(line, PAD, top + i * 36, "small", colour, { max }));
+  } else {
+    if (detail) p.text(detail, PAD, Math.max(y + 8, 520), "small", COLORS.soft, { max });
+    p.text(interactive, PAD, 566, "small", COLORS.mint, { max });
+  }
   return p.png();
 }
