@@ -11890,12 +11890,14 @@ function luminCompletionIdForChecklistEntry(entry) {
   return String(completionState?.id || "").trim();
 }
 
-// One-time pins (Lumens, chests, pickups, teleports...) can be marked collected; Aniimo spawns and anything with a
-// respawn timer cannot. The desktop app sets the same ids from the in-game map.
+// One-time pins (Lumens, chests, pickups, teleports...) can be marked collected; Aniimo spawns, anything with a
+// respawn timer and anything that is there again in every run (a Sanctum's chests and nests: repeats_each_run)
+// cannot. The desktop app sets the same ids from the in-game map.
 function spawnCompletionId(spawn) {
   const luminId = luminCompletionIdForSpawn(spawn);
   if (luminId || !spawn) return luminId;
   if (spawn.marker_type === "aniimo_spawn") return "";
+  if (spawn.repeats_each_run === true) return "";
   if (respawnSecondsForSpawn(spawn, state.data?.itemsById?.get(spawn.item_id))) return "";
   // A floor's copy of a surface pin (a chest in Blazing Rock Cavern...) names the surface pin's id, so a mark set on
   // either one, or in the checklist, is the same mark.
@@ -16595,6 +16597,19 @@ function moveToLuminSection(subject) {
   }
 }
 
+// Which maps of the index the map list offers. Withheld maps and the Egg Heist island maps stay out. An Egg Heist
+// Sanctum layout ("procedural-<scene id>") is a bare picture from an old build, so it stays out too until its entry
+// says its picture and pins were checked against the game's current files (visibility "reviewed").
+function mapIsListed(map) {
+  return Boolean(
+    map
+    && map.visibility !== "withheld"
+    && !HIDDEN_MAP_IDS.has(String(map.id || ""))
+    && (!String(map.id || "").startsWith("procedural-") || map.visibility === "reviewed")
+    && !["3004", "3005"].some((sceneId) => (map.scene_ids || []).map(String).includes(sceneId))
+  );
+}
+
 function prepareData(data) {
   const sourceItems = Array.isArray(data.items) ? data.items : [];
   const sourceSpawns = Array.isArray(data.spawns) ? data.spawns : [];
@@ -16604,13 +16619,7 @@ function prepareData(data) {
   };
   data.items = sourceItems.filter((item) => !TEMPORARILY_HIDDEN_ITEM_IDS.has(item.item_id));
   data.spawns = sourceSpawns.filter((spawn) => !TEMPORARILY_HIDDEN_ITEM_IDS.has(spawn.item_id));
-  data.maps = (Array.isArray(data.maps) && data.maps.length ? data.maps : [data.map]).filter((map) => (
-    map
-    && map.visibility !== "withheld"
-    && !HIDDEN_MAP_IDS.has(String(map.id || ""))
-    && !String(map.id || "").startsWith("procedural-")
-    && !["3004", "3005"].some((sceneId) => (map.scene_ids || []).map(String).includes(sceneId))
-  ));
+  data.maps = (Array.isArray(data.maps) && data.maps.length ? data.maps : [data.map]).filter(mapIsListed);
   if (!data.maps.length) throw new Error("No reviewed non-procedural maps are available.");
   data.maps.forEach((map, index) => {
     map.id = map.id || (index === 0 ? "country-of-time" : `map-${index + 1}`);
