@@ -206,7 +206,7 @@ test("the same trip read a little differently (a count, a fingerprint, the trip'
   assert.notEqual((await (await send(env, misread)).json()).duplicate, true);
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM outing_records").get().n, 4);
 });
-test("the game's own numbers check each named item's total; a changed item the screen didn't name is listed", async () => {
+test("the game's own numbers check each named item's total; a changed item the screen didn't name is listed", () => {
   const rows = [
     { cards: [{ item: { id: 9001 }, count: 5 }, { item: { id: 9002 }, count: 3 }] },
     { cards: [{ item: { id: 9001 }, count: 4 }, { item: null, count: 2 }, { item: { id: 9003 }, count: null }] },
@@ -224,27 +224,33 @@ test("the game's own numbers check each named item's total; a changed item the s
   assert.deepEqual([came.differ, came.late, checkWord(came)], [1, 0, "mismatch"]);
   assert.equal(savedCheck(undefined, rows), null);
 
-  assert.match(checkRecord({ ...RECORD, game_saved: { items: { abc: 1 } } }), /game_saved/u);
-  assert.match(checkRecord({ ...RECORD, game_saved: { items: { 1: 1.5 } } }), /game_saved/u);
-  assert.equal(checkRecord({ ...RECORD, game_saved: { items: { 9001: 5 }, changed: [9001], before: true } }), null);
-
-  const { env, sqlite } = setup();
-  {
-    const body = await (await send(env, { ...RECORD, game_saved: { items: { 9001: 5, 9201: 1, 9002: 4 }, changed: [9001], before: true } })).json();
-    const named = JSON.parse(sqlite.prepare("SELECT named_json FROM outing_records WHERE id = ?").get(body.id).named_json);
-    assert.equal(named.saved.changed.length, 1);
-    assert.equal(named.saved.items.length, 0, "without a reference nothing is named, so nothing is checked");
+});
+test("the game's saved totals an older plug-in still sends are thrown away, whatever is in them", async () => {
+  const { env, sqlite, objects } = setup();
+  objects.set(REFERENCE_KEY, new TextEncoder().encode(JSON.stringify(RAW)));
+  const totals = { items: { 9001: 5, 9201: 1, 9002: 4 }, changed: [9001], before: true };
+  for (const [ip, game_saved] of [["203.0.113.1", totals], ["203.0.113.2", { items: { abc: 1.5 } }], ["203.0.113.3", "x"]]) {
+    const answer = await send(env, { ...RECORD, game_saved }, { ip });
+    assert.equal(answer.status, 200);
+    const row = sqlite.prepare("SELECT record_json, named_json FROM outing_records WHERE id = ?").get((await answer.json()).id);
+    assert.deepEqual(JSON.parse(row.record_json), RECORD, "the trip itself is kept as sent");
+    assert.equal(JSON.parse(row.named_json).saved, null);
   }
+  assert.equal((await send(env, null)).status, 400);
 });
 test("the public feed: no sign-in, oldest first, pages by n, no pictures, ids or network, open to any site", async () => {
-  const { env, objects } = setup();
+  const { env, objects, sqlite } = setup();
   objects.set(REFERENCE_KEY, new TextEncoder().encode(JSON.stringify(RAW)));
   const sent = [];
   for (const [i, ip] of ["203.0.113.1", "203.0.113.2", "203.0.113.3"].entries()) {
     const record = structuredClone(RECORD);
     record.rows[0].cards[0].count = 5 + i; // three different screens
-    if (i === 2) record.game_saved = { items: { 9001: 7, 9201: 1, 9002: 3 }, changed: [9001], before: true };
     sent.push(await (await send(env, record, { ip })).json());
+    if (i === 2) { // as stored while the game's totals were still kept
+      record.game_saved = { items: { 9001: 7, 9201: 1, 9002: 3 }, changed: [9001], before: true };
+      sqlite.prepare("UPDATE outing_records SET record_json = ?, named_json = ? WHERE id = ?")
+        .run(JSON.stringify(record), JSON.stringify(identify(record, prepareReference(RAW))), sent[2].id);
+    }
   }
   const get = (path) => worker.fetch(new Request(`${API}${path}`), env);
 

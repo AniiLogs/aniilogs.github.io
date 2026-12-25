@@ -58,7 +58,8 @@ for (;;) {
 When a trip is collected, the game saves each reward's total for the whole trip (all Aniimo together) on the player's PC,
 over the total of the last trip that brought that item. Plug-ins 0.1.2 to 0.1.4 sent those totals along. From 0.1.5 on
 they stay on the player's PC, so newer outings are `unchecked`. That says nothing about their counts, which always came
-from the screen alone.
+from the screen alone. The site throws away the totals an older plug-in still sends, so its new outings are
+`unchecked` too.
 
 As far as the game's code shows, it saves them one after another over a moment. Those plug-ins sent at the
 first change, so some of the totals that came with a trip could still be an earlier trip's. A different total

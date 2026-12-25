@@ -17,7 +17,7 @@
 //   { v: 1, plugin, screen: [w, h], ocr, title, place, trip, size: 16,
 //     rows: [{ portrait: hex(16x16 RGB), badges, counts_text, cards: [{ count, colour, rgb, art: hex(16x16 RGB) }] }],
 //     game_saved?: { items: { <item id>: <the game's number> }, changed: [item id], before } }
-//     (only plug-ins 0.1.2 to 0.1.4; see savedCheck)
+//     (only plug-ins 0.1.2 to 0.1.4; thrown away on arrival since 25 Dec 2026, so only older records have it; see savedCheck)
 
 export const OUTING_LIMITS = Object.freeze({ perNetworkHour: 40, recordBytes: 64 * 1024, pictureBytes: 2 * 1024 * 1024, rows: 8, cards: 8 });
 export const DUPLICATE_SECONDS = 6 * 3600;
@@ -211,13 +211,6 @@ export function checkRecord(value) {
       if (card.count !== null && !(Number.isInteger(card.count) && card.count >= 0 && card.count < 100000)) return "A card count is out of range.";
     }
   }
-  if (value.game_saved !== undefined && value.game_saved !== null) {
-    const saved = value.game_saved;
-    if (typeof saved !== "object" || !saved.items || typeof saved.items !== "object" || Array.isArray(saved.items)) return "game_saved is not the game's numbers.";
-    const entries = Object.entries(saved.items);
-    if (entries.length > 2000 || entries.some(([id, n]) => !/^\d{1,12}$/u.test(id) || !Number.isInteger(n) || n < 0 || n > 1e9)) return "game_saved is not the game's numbers.";
-    if (saved.changed !== undefined && (!Array.isArray(saved.changed) || saved.changed.length > 2000 || saved.changed.some((id) => !Number.isInteger(id)))) return "game_saved is not the game's numbers.";
-  }
   for (const key of ["title", "place", "trip", "plugin"]) {
     if (value[key] !== undefined && value[key] !== null && (typeof value[key] !== "string" || value[key].length > 200)) return `${key} is not a short text.`;
   }
@@ -286,6 +279,8 @@ export function createOutings({ json, leaderboardAccount, can, sha256, randomTok
     if (typeof recordText !== "string" || !recordText || recordText.length > OUTING_LIMITS.recordBytes) return json({ error: "The record is missing or too large." }, 400);
     let record;
     try { record = JSON.parse(recordText); } catch { return json({ error: "The record is not JSON." }, 400); }
+    // the game's saved totals stay on the player's PC: what plug-ins before 0.1.5 still send of them is never kept
+    if (record && typeof record === "object") delete record.game_saved;
     const problem = checkRecord(record);
     if (problem) return json({ error: problem }, 400);
     const picture = form.get("picture");
