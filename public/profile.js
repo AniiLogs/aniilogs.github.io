@@ -901,6 +901,7 @@ async function loadProfileOverview(publicId = "") {
       const isPrivate = (await response.json().catch(() => ({}))).private === true;
       for (const panel of profileOverview.querySelectorAll("[data-overview-panel]")) panel.hidden = true;
       profileOverview.querySelector("[data-overview-name]").textContent = isPrivate ? "This profile is private" : "Profile not found";
+      profileOverview.querySelector("[data-page]").classList.add("is-gone");       // only the line about it (profile-page.css)
       overviewStatus.textContent = isPrivate ? "Its owner keeps this profile private." : "This profile is private or doesn't exist.";
       describeForSearch({ title: isPrivate ? "AniiLogs — Private profile" : "AniiLogs — Profile not found", noindex: true });
       return;

@@ -73,7 +73,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.7.41-own-page",
-    "sha256": "c3e878df6506ddc6a6974b5de5da2e3b0936232ac294913d435f8c4da2179f43"
+    "sha256": "a1b76ee2400de5c75e4d32821bbb3ce72c5c37dded6718b5ad06ab0fe7eb6044"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -189,7 +189,7 @@
   },
   "profile-page.css": {
     "tag": "0.1.0",
-    "sha256": "9822510aa0bff0ea9d66178ffcc91d8ef73928d5ecd46a6d39f13aef5f543613"
+    "sha256": "d8d91b740e7ba7f03a13eebeb37d2e51aaff7b8fc937b7443e72cccf313d9607"
   },
   "profile-page.js": {
     "tag": "0.1.0",
@@ -197,7 +197,7 @@
   },
   "profile.js": {
     "tag": "0.2.0-own-page",
-    "sha256": "bdc530bb3620ac70272c673322584f9df1beea559f8da3e2d5a67921086e87fa"
+    "sha256": "0b64725b5da8690f70f6593fb99ecd88dd67d7d262ba0a3e0ac102617a56c4eb"
   },
   "proof-viewer.css": {
     "tag": "0.2.15-share-darker",

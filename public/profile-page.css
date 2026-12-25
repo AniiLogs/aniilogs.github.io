@@ -169,6 +169,8 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { displa
 .pp-tools button { cursor: pointer; }
 .pp-tools button:disabled { cursor: default; opacity: 0.35; }
 .pp-tools :is(button, select):is(:hover, :focus-visible):not(:disabled) { outline: none; background: rgba(255, 255, 255, 0.5); }
+/* a narrow block: its last button is a cross (its name stays for screen readers and on hover) */
+@container (max-width: 340px) { .pp-tools :is([data-tool="hide"], [data-tool="remove"]) { font-size: 0; } .pp-tools :is([data-tool="hide"], [data-tool="remove"])::before { content: "✕"; font-size: 0.9rem; } }
 .pp-handle { display: grid; place-items: center; font-size: 1.1rem !important; cursor: grab; touch-action: none; user-select: none; }
 .pp-grip { position: absolute; z-index: 4; right: -11px; bottom: -11px; display: grid; width: 26px; height: 26px; place-items: center; border-radius: 7px; background: #f4bd4f; color: #2b1d00; font-weight: 800; cursor: ew-resize; touch-action: none; user-select: none; }
 .pp-drop { display: grid; min-height: 56px; place-items: center; border: 2px dashed #f4bd4f; border-radius: 10px; background: rgba(20, 16, 4, 0.55); color: #f4bd4f; font-weight: 750; }
@@ -188,6 +190,10 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { displa
 .pp-dialog-grid img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
 .pp-dialog-grid.is-photos img { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--line); }
 .pp-dialog-grid small { color: var(--ink-soft); font-weight: 500; }
+
+/* a private profile, or none: its name line alone */
+.pp.is-gone { grid-template-columns: minmax(0, 34rem); }
+.pp.is-gone :is(.pp-picture, .pp-visibility, .pp-main, .pp-more, .pp-share) { display: none; }
 
 /* ---- the full list of runs (?history=1): the player's name over it, nothing else of the page */
 body.profile-history-view .pp { grid-template-columns: 1fr; margin-bottom: 20px; }
