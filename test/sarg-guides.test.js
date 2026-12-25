@@ -9,7 +9,7 @@ const source = await read("../public/guides/linked-guides.js");
 
 test("the ids already on the Guides page are found", () => {
   const ids = listedIds(source);
-  assert.ok(ids.has("night-parade") && ids.has("friendship"));
+  assert.ok(ids.has("badges") && ids.has("friendship"));
   assert.equal(ids.has("sargeeva"), false);
 });
 
