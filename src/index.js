@@ -1630,7 +1630,13 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
   if (!checklist || !Array.isArray(checklist.entries)) return summary;
   const forms = checklist.entries.filter((entry) => entry?.category === "aniimo" && entry.counts_toward_total !== false);
   summary.aniilog.forms = forms.length;
-  summary.aniilog.specialTotal = Array.isArray(checklist.special_entries) ? checklist.special_entries.length : null;
+  // a "choose one" group (Lunara or Helion) is one record, as on the Checklists page
+  if (Array.isArray(checklist.special_entries)) {
+    const record = (entry) => entry.choice_group || entry.id;
+    const done = checklist.special_entries.filter((entry) => (entry.completion_states || []).some((state) => completed.has(state.id)));
+    summary.aniilog.special = new Set(done.map(record)).size;
+    summary.aniilog.specialTotal = new Set(checklist.special_entries.map(record)).size;
+  }
   const seen = new Set();
   const lumens = { sources: 0, sourceTotal: 0, collected: 0, total: 0 };
   for (const entry of checklist.entries) {

@@ -2254,6 +2254,21 @@ test("the profile overview is owner-only, follows the leaderboard gate and count
   });
 });
 
+test("special records: a choose-one group is one record, however many of it are ticked", () => {
+  const special = (id, group) => ({ id, ...(group ? { choice_group: group } : {}), completion_states: [{ id: `${id}:seen` }] });
+  const checklist = { entries: [], special_entries: [
+    special("aniimo-special:1", "starter"), special("aniimo-special:2"), special("aniimo-special:3", "starter"), special("aniimo-special:4"),
+  ] };
+  const count = (...ids) => {
+    const { aniilog } = collectionSummary(ids.map((id) => `aniimo-special:${id}:seen`), checklist);
+    return [aniilog.special, aniilog.specialTotal];
+  };
+  assert.deepEqual(count(), [0, 3]);
+  assert.deepEqual(count(3), [1, 3]);
+  assert.deepEqual(count(1, 3), [1, 3]);
+  assert.deepEqual(count(1, 2, 4), [3, 3]);
+});
+
 test("a Lumin ticked under an id it had before counts, unless the new id was unticked since", () => {
   const checklist = { entries: [
     { category: "ambers", completion_states: [{ id: "amber:quest:new:collected", quantity: 2, legacy_completion_ids: ["pin:m:boss:c:collected"] }] },
