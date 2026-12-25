@@ -3,7 +3,8 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const explorer = await readFile(new URL("../public/explorer/app.js", import.meta.url), "utf8");
+const explorer = await readFile(new URL("../public/explorer/checklist.js", import.meta.url), "utf8")
+  + await readFile(new URL("../public/explorer/app.js", import.meta.url), "utf8");
 const explorerHtml = await readFile(new URL("../public/explorer/index.html", import.meta.url), "utf8");
 const explorerStyles = await readFile(new URL("../public/explorer/styles.css", import.meta.url), "utf8");
 const teamBuilder = await readFile(new URL("../public/explorer/team-builder.js", import.meta.url), "utf8");

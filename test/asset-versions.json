@@ -44,12 +44,16 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.93-map-four-choices",
-    "sha256": "d28001220272ea6064c74647adbbd7ab04dd6539b53733e8f0c5494828d9288f"
+    "tag": "0.20.94-checklist-own-file",
+    "sha256": "5ad3682ffed44c4dd308e58432f62b84299c91428fc5d9e830a770eab36be031"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
+  },
+  "explorer/checklist.js": {
+    "tag": "0.1.0-own-file",
+    "sha256": "a568669ab4d7b5fceef568406087734f537486202f592bd19d8299447f18bbe0"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.17-build4157649",
