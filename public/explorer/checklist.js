@@ -109,9 +109,9 @@ function checklistCompletionStateIds(entries) {
   return ids;
 }
 
+// (without a list: every category's, for the settings' "Checklist entries")
 function completedChecklistCount(entries = [
-  ...checklistEntriesForCategory("aniimo"),
-  ...checklistEntriesForCategory("ambers"),
+  ...(state.checklistData?.categories || []).flatMap((category) => checklistEntriesForCategory(category?.id)),
   ...checklistSpecialEntries(),
 ]) {
   const stateIds = checklistCompletionStateIds(entries);
@@ -165,6 +165,20 @@ function totalChecklistCompletions() {
   return completedChecklistCount();
 }
 
+// The area a row's pin is in. Many Lumin rows carry only the area's number (large_area_id); its name is on the other
+// rows of the same area.
+let checklistAreaNames = new WeakMap();
+function checklistAreaName(entry) {
+  if (entry?.area_name) return entry.area_name;
+  const entries = state.checklistData?.entries;
+  if (!entry?.large_area_id || !Array.isArray(entries)) return "";
+  if (!checklistAreaNames.has(entries)) {
+    checklistAreaNames.set(entries, new Map(entries.filter((row) => row?.area_name && row.large_area_id)
+      .map((row) => [`${row.map_id}:${row.large_area_id}`, row.area_name])));
+  }
+  return checklistAreaNames.get(entries).get(`${entry.map_id}:${entry.large_area_id}`) || "";
+}
+
 function checklistEntryMatches(entry) {
   if (!state.checklistSearch.length) return true;
   return searchHits(searchText([
@@ -175,7 +189,7 @@ function checklistEntryMatches(entry) {
     entry?.source_label,
     entry?.map_label,
     entry?.research_country?.name,
-    entry?.area_name,
+    checklistAreaName(entry),
     entry?.coordinate_key,
     entry?.classification,
     entry?.detail,
@@ -413,13 +427,6 @@ function updateChecklistCompletion(entry, completionState, checked) {
 const CHECKLIST_FIRST_REGION_ID = "300001";
 
 function checklistMetaText(entry) {
-  if (entry?.kind === "treasure_chest") {
-    return [entry.map_label, entry.area_name, entry.coordinate_key].filter(Boolean).join(" - ");
-  }
-  // (parts set apart with " · ", so each is put in the site's language on its own)
-  if (entry?.kind === "journal_page") {
-    return [entry.source_label, entry.map_label, entry.area_name].filter(Boolean).join(" · ");
-  }
   if (entry?.kind === "aniimo_form") {
     const region = String(entry.aniilog_number || "").startsWith("#")
       && entry.research_country?.id !== CHECKLIST_FIRST_REGION_ID
@@ -431,30 +438,16 @@ function checklistMetaText(entry) {
     const label = entry.classification === "starter_choice" ? "Starter choice" : "Temporary evolution";
     return [label, entry.detail].filter(Boolean).join(" - ");
   }
-  if (entry?.source_type === "overworld") {
-    return [
-      entry?.source_label,
-      entry?.map_label,
-      entry?.coordinate_key,
-    ].filter(Boolean).join(" - ");
-  }
   if (entry?.source_type === "quest_reward") {
     return [entry?.source_label, entry?.quest_name].filter(Boolean).join(" - ");
   }
-  if (entry?.source_type === "quest") {
-    return [
-      entry?.source_label,
-      entry?.map_label,
-      entry?.area_name,
-      entry?.coordinate_key,
-    ].filter(Boolean).join(" - ");
-  }
+  // A map pin's row: what it is, unless the name says so already, then the map and the area. (parts set apart with
+  // " · ", so each is put in the site's language on its own)
   return [
-    entry?.source_label,
+    entry?.source_label === entry?.name ? "" : entry?.source_label,
     entry?.map_label,
-    entry?.area_name,
-    entry?.coordinate_key,
-  ].filter(Boolean).join(" - ");
+    checklistAreaName(entry),
+  ].filter(Boolean).join(" · ");
 }
 
 // A checklist form's "take me there" link to its Aniilog page.
