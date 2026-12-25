@@ -7,7 +7,7 @@ import test from "node:test";
 
 import { gizmoArts } from "../src/picture-reader.js";
 import { blank, madeUpFont, png, portrait } from "./made-up-art.js";
-import worker, { cardTotalDamage, clientVersionRank, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
+import worker, { cardTotalDamage, clientVersionRank, collectionSummary, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
 
 const ORIGIN = "https://aniilogs.github.io";
 const IDS = { dev: "111111111111111111", dev2: "333333333333333333", user: "222222222222222222" };
@@ -2252,6 +2252,25 @@ test("the profile overview is owner-only, follows the leaderboard gate and count
     lumens: { sources: 1, sourceTotal: null, collected: null, total: null },
     pins: { collected: 0 },
   });
+});
+
+test("a Lumin ticked under an id it had before counts, unless the new id was unticked since", () => {
+  const checklist = { entries: [
+    { category: "ambers", completion_states: [{ id: "amber:quest:new:collected", quantity: 2, legacy_completion_ids: ["pin:m:boss:c:collected"] }] },
+    { category: "ambers", completion_states: [{ id: "amber:quest:other:collected" }] },
+  ] };
+  const lumens = (completed, changes) => {
+    const { sources, collected } = collectionSummary(completed, checklist, changes).lumens;
+    return [sources, collected];
+  };
+  const old = "pin:m:boss:c:collected";
+  const now = "amber:quest:new:collected";
+  assert.deepEqual(lumens([]), [0, 0]);
+  assert.deepEqual(lumens([old]), [1, 2]);
+  assert.deepEqual(lumens([old, now]), [1, 2], "both ids: once");
+  assert.deepEqual(lumens([old], { [old]: [1, 100], [now]: [0, 200] }), [0, 0], "unticked since");
+  assert.deepEqual(lumens([old], { [now]: [0, 200] }), [0, 0], "the old tick has no time");
+  assert.deepEqual(lumens([old], { [old]: [1, 300], [now]: [0, 200] }), [1, 2], "ticked again under the old id");
 });
 
 test("profiles are public only by opt-in; leaderboard entries show either way and link public profiles", async () => {

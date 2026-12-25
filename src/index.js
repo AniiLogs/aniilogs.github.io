@@ -1600,8 +1600,20 @@ function completionQuantity(state) {
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 1;
 }
 
+// Is this checklist state done, by its id or by one it had before (legacy_completion_ids)? The explorer's own rule
+// (migrateChecklistCompletionIds): an untick of the new id made since the old one's tick wins.
+function completionStateDone(state, id, completed, changes) {
+  if (completed.has(id)) return true;
+  const old = (state.legacy_completion_ids || []).map((oldId) => String(oldId || "").trim()).filter((oldId) => completed.has(oldId));
+  if (!old.length) return false;
+  const tickedAt = Math.max(...old.map((oldId) => changes[oldId]?.[1] || 0));
+  const lastChange = changes[id];
+  return !(lastChange?.[0] === 0 && lastChange[1] >= tickedAt);
+}
+
 // Collection progress from completion flags: Aniilog standard/sparkling, special records, Lumens and map pins.
-export function collectionSummary(completedIds, checklist = null) {
+// changes: the change log kept with them (completedChanges).
+export function collectionSummary(completedIds, checklist = null, changes = {}) {
   const completed = new Set(completedIds || []);
   const flagged = (pattern) => [...completed].filter((id) => pattern.test(id)).length;
   const summary = {
@@ -1629,7 +1641,7 @@ export function collectionSummary(completedIds, checklist = null) {
       seen.add(id);
       lumens.sourceTotal += 1;
       lumens.total += completionQuantity(state);
-      if (completed.has(id)) {
+      if (completionStateDone(state, id, completed, changes)) {
         lumens.sources += 1;
         lumens.collected += completionQuantity(state);
       }
@@ -1736,6 +1748,15 @@ async function setMainCharacter(request, env) {
   return json({ ok: true, main: await mainCharacter(env, account.discordId) });
 }
 
+// The saved progress of a profileProgressRow; null when there is none or it can't be read.
+function savedProgress(row) {
+  try {
+    return row ? progressPayload(JSON.parse(row.dataJson)) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function ownProfileOverview(request, env) {
   const account = await currentAccount(request, env);
   if (!account) return json({ error: "Authentication required." }, 401);
@@ -1752,12 +1773,7 @@ async function ownProfileOverview(request, env) {
     mainCharacter(env, account.discordId),
   ]);
   const ownProgress = await profileProgressRow(env, account.discordId, main);
-  let completed = [];
-  try {
-    completed = ownProgress ? progressPayload(JSON.parse(ownProgress.dataJson))?.completed || [] : [];
-  } catch {
-    completed = [];
-  }
+  const progress = savedProgress(ownProgress);
   // Board positions follow the leaderboard gate: hidden while leaderboards are a preview the owner can't read.
   // Trophies (each personal best with its place on the board) go with the standing.
   let leaderboards = null;
@@ -1788,7 +1804,7 @@ async function ownProfileOverview(request, env) {
     trophies,
     photos: await profilePhotos(env, account.discordId, true),
     gameStats: await characterStats(env, main),
-    collection: collectionSummary(completed, await releaseChecklist(env)),
+    collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges),
     progressUpdatedAt: ownProgress ? Number(ownProgress.updatedAt) : null,
   });
 }
@@ -3040,12 +3056,7 @@ async function publicProfile(request, env, id) {
     mainCharacter(env, profile.discordId),
   ]);
   const progressRow = await profileProgressRow(env, profile.discordId, main);
-  let completed = [];
-  try {
-    completed = progressRow ? progressPayload(JSON.parse(progressRow.dataJson))?.completed || [] : [];
-  } catch {
-    completed = [];
-  }
+  const progress = savedProgress(progressRow);
   // board standing and trophies: only with the "standings" part (Custom), never a UID
   let leaderboards = null;
   let trophies = null;
@@ -3074,7 +3085,7 @@ async function publicProfile(request, env, id) {
     trophies,
     photos: photosPublic(1, profile.prefs) ? await profilePhotos(env, profile.discordId, false) : [],
     gameStats: shows("collection") && !hiddenCards.has("collection") ? await characterStats(env, main) : null,
-    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(completed, await releaseChecklist(env)) : null,
+    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges) : null,
   });
 }
 
