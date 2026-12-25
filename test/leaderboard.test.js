@@ -4195,7 +4195,23 @@ test("a boss is named by both only where a week pairs it: an id a week lists alo
   }
   const history = await historyOf(env, "/api/profile/history?page=1", SESSIONS.dev);
   assert.deepEqual(history.runs.map((r) => [r.cycle, r.boss.second?.name ?? null]).sort(), [["4003", "Omega Three"], ["4004", null]]);
-  assert.deepEqual(history.filters.bosses.map((b) => b.name), ["Alpha Two"]);           // one menu entry for both weeks
+  // each fight is an entry of its own, and picking one (or searching for the second boss) gives its week's run only
+  assert.deepEqual(history.filters.bosses, [{ id: "80000150", name: "Alpha Two", count: 1 }, { id: "80000150-80000151", name: "Alpha Two + Omega Three", count: 1 }]);
+  const cyclesOf = async (query) => (await historyOf(env, `/api/profile/history?page=1&${query}`, SESSIONS.dev)).runs.map((r) => r.cycle);
+  assert.deepEqual(await cyclesOf("boss=80000150"), ["4004"]);
+  assert.deepEqual(await cyclesOf("boss=80000150-80000151"), ["4003"]);
+  assert.deepEqual(await cyclesOf("q=three"), ["4003"]);
+  assert.deepEqual((await cyclesOf("q=two")).sort(), ["4003", "4004"]);
+  const facets = await (await call(env, "/api/leaderboard/facets?mode=interlink")).json();
+  assert.deepEqual(facets.bosses.map((b) => [b.id, b.name]), [["80000150", "Alpha Two"], ["80000150-80000151", "Alpha Two + Omega Three"]]);
+  const entries = async (boss) => (await (await call(env, `/api/leaderboard/entries?kind=interlink_run&boss=${boss}`)).json()).entries.map((e) => [e.cycle, e.boss.second?.name ?? null]);
+  assert.deepEqual(await entries("80000150"), [["4004", null]]);
+  assert.deepEqual(await entries("80000150-80000151"), [["4003", "Omega Three"]]);
+  // the weeks say which fight of that boss each has (Per Aniimo's Boss menu)
+  const listed = (await (await call(env, "/api/leaderboard/interlink?limit=1")).json()).weeks;
+  const fightIn = (id) => listed.find((one) => one.id === id).bosses.map((boss) => boss.fight ?? null);
+  assert.deepEqual([fightIn("4003"), fightIn("4004")], [[null, "80000150-80000151", null], [null, null, null]]);
+  assert.equal((await call(env, "/api/leaderboard/interlink/aniimo?boss=80000150-80000151")).status, 200);
   const boards = await (await call(env, "/api/leaderboard/interlink?cycle=4004")).json();
   assert.equal(boards.bosses[1].second, undefined);
 });
