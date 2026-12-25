@@ -217,7 +217,13 @@ test("the game's own numbers check each named item's total; a changed item the s
     { id: 9002, read: 3, game: 2, agree: false },
     { id: 9003, read: null, game: 1, agree: false },
   ]);
-  assert.deepEqual([check.agree, check.differ, check.unread, check.watched], [1, 1, [9004], true]);
+  // 9002 differs but didn't change with this trip: its number may not have come yet, so it proves nothing
+  assert.deepEqual([check.agree, check.differ, check.late, check.unread, check.watched], [1, 0, 1, [9004], true]);
+  // it does when it changed, or when the plug-in saw all the numbers come
+  const came = savedCheck({ items: { 9001: 9, 9002: 2 }, changed: [9001, 9002], before: true }, rows);
+  assert.deepEqual([came.differ, came.late, checkWord(came)], [1, 0, "mismatch"]);
+  const settled = savedCheck({ items: { 9001: 9, 9002: 2 }, changed: [9001], before: true, settled: true }, rows);
+  assert.deepEqual([settled.differ, settled.late, settled.settled], [1, 0, true]);
   assert.equal(savedCheck(undefined, rows), null);
 
   assert.match(checkRecord({ ...RECORD, game_saved: { items: { abc: 1 } } }), /game_saved/u);
@@ -275,10 +281,39 @@ test("the public feed: no sign-in, oldest first, pages by n, no pictures, ids or
   assert.ok(!lines.join("\n").includes(sent[0].id));
 });
 
+test("an icon of thin lines is still found, by what it changes on the card's colour", () => {
+  // three solid pixels, the rest of its lines half see-through (as Flufftail Grass is at this size)
+  const r = seeded(21);
+  const thin = new Uint8Array(N * 4);
+  for (let i = 0; i < N; i += 1) if ((i % 16 + Math.floor(i / 16)) % 5 === 0) thin.set([200, 190, Math.floor(r() * 120), i < 48 && i % 16 < 1 ? 255 : 40 + Math.floor(r() * 120)], i * 4);
+  const under = [64, 131, 211];
+  const onCard = (icon) => {
+    const noise = seeded(5);
+    const out = new Uint8Array(N * 3);
+    for (let i = 0; i < N; i += 1) for (let k = 0; k < 3; k += 1) {
+      const a = icon[i * 4 + 3] / 255;
+      out[i * 3 + k] = Math.max(0, Math.min(255, Math.round(icon[i * 4 + k] * a + under[k] * (1 - a) + (noise() - 0.5) * 6)));
+    }
+    return out;
+  };
+  assert.equal(maskedNcc(onCard(thin), thin), -1, "too few solid pixels to compare without the card's colour");
+  const raw = structuredClone(RAW);
+  raw.items.push({ id: 9005, name: "Test Grass", quality: 3, type: 5, icon: "grass", fp: b64(thin) });
+  const record = structuredClone(RECORD);
+  record.rows[0].cards[0] = { count: 7, colour: "blue", rgb: under, art: hex(onCard(thin)) };
+  const named = identify(record, prepareReference(raw));
+  assert.equal(named.rows[0].cards[0].item?.id, 9005);
+  assert.ok(named.rows[0].cards[0].score > 0.8);
+  assert.equal(identify(RECORD, prepareReference(raw)).rows[0].cards[0].item?.id, 9001, "it doesn't take another item's card");
+});
+
 test("the check word: agree, mismatch, partial, unchecked", () => {
   assert.equal(checkWord(null), "unchecked");
   assert.equal(checkWord({ items: [{}, {}], agree: 2, differ: 0, unread: [] }), "agree");
-  assert.equal(checkWord({ items: [{}, {}], agree: 1, differ: 1, unread: [] }), "mismatch");
-  assert.equal(checkWord({ items: [{}], agree: 1, differ: 0, unread: [9004] }), "mismatch");
-  assert.equal(checkWord({ items: [{}, {}], agree: 1, differ: 0, unread: [] }), "partial");
+  // as stored before `late` was: worked out again from the items and what changed
+  const differs = { id: 1, read: 3, game: 2, agree: false };
+  assert.equal(checkWord({ items: [{}, differs], agree: 1, differ: 1, changed: [1], unread: [] }), "mismatch");
+  assert.equal(checkWord({ items: [{}, differs], agree: 1, differ: 1, changed: [], unread: [] }), "partial");
+  assert.equal(checkWord({ items: [{ id: 1, read: 1, game: 1, agree: true }], agree: 1, differ: 0, unread: [9004] }), "mismatch");
+  assert.equal(checkWord({ items: [{ id: 1, read: 1, game: 1, agree: true }, { id: 2, read: null, game: 1, agree: false }], agree: 1, differ: 0, unread: [] }), "partial");
 });

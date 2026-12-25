@@ -51,7 +51,20 @@ for (;;) {
 | `cards[].count` | How many, or `null` if the number couldn't be read. |
 | `cards[].colour`, `quality` | The card's colour and the item quality it stands for: blue 3, purple 4, orange 5. |
 | `cards[].score` | How close the item's picture matched (0-1). |
-| `check` | The game's own numbers against the read (plug-in 0.1.2 and aLogs B24 on): `agree` (every named reward's total matched), `mismatch` (one differed, or the game had a reward the read missed), `partial` (some couldn't be compared) or `unchecked` (no numbers came). |
+| `check` | The game's own numbers against the read (plug-in 0.1.2 and aLogs B24 on): `agree` (every named reward's total matched), `mismatch` (one differed, or the game had a reward the read missed), `partial` (some couldn't be compared) or `unchecked` (no numbers came). See below. |
+
+## What `check` can and can't say
+
+When a trip is collected, the game saves each reward's total for the whole trip (all Aniimo together) on the player's PC,
+over the total of the last trip that brought that item. aLogs shares those totals, and the plug-in sends them along.
+
+As far as the game's code shows, it saves them one after another over a moment. Plug-ins before 0.1.5 sent at the first change, so some of the totals
+that came with a trip could still be an earlier trip's. A different total therefore only makes a `mismatch` when it
+changed with this trip, or when the plug-in saw all of them come (0.1.5 on); otherwise the outing is `partial`. `partial` is
+no sign that the counts are wrong.
+
+`check` is worked out when you ask, so an outing's word can change when this rule does. An item's name can change too,
+when the outings are named again with a newer reference.
 
 ## CSV columns
 
