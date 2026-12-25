@@ -656,7 +656,7 @@ function drawTrophies() {
     grid.append(...own.map(trophyTile));
     nodes.push(head, grid);
   }
-  if (!nodes.length && owner) nodes.push(element("p", "history-empty", "Every trophy is hidden from visitors. Show some again in Edit page."));
+  if (!nodes.length && owner) nodes.push(element("p", "history-empty", "Every trophy is hidden from visitors. Show some again in Edit profile."));
   body.replaceChildren(...nodes);
   body.classList.toggle("is-choosing", editing);
   renderTrophyToolbar();
@@ -957,7 +957,7 @@ async function loadProfileOverview(publicId = "") {
     showProfileLink(publicId, overview.profile);
     runsArePublic = Boolean(overview.profile?.runsPublic);
     if (!parts || parts.includes("history")) showBattleHistory(publicId);
-    // the player's own page around the cards: its look, its blocks and, for its owner, Edit page (profile-page.js)
+    // the player's own page around the cards: its look, its blocks and, for its owner, Edit profile (profile-page.js)
     showProfilePage(overview, publicId);
     overviewStatus.textContent = overview.leaderboards ? "" : "Leaderboard standing appears here once leaderboards open.";
     // The section was hidden when the page loaded, so a #my-profile link could not land on it then.
@@ -1099,7 +1099,7 @@ function showProfileLink(publicId, profile) {
   bar.hidden = !VISITOR_PREVIEW;
   if (VISITOR_PREVIEW) bar.querySelector("a").href = profileHref({ profile: publicId });
   note.textContent = "";
-  url.textContent = id ? `${window.location.origin}/?profile=${id}` : "Your profile is private, so it has no link yet. Make it public in Edit page to get one.";
+  url.textContent = id ? `${window.location.origin}/?profile=${id}` : "Your profile is private, so it has no link yet. Make it public under Edit profile to get one.";
   url.classList.toggle("is-note", !id);
   if (PROFILE_VIEW && !publicId) {
     // your own profile: its public address in the address bar, or back to the Profiles page once it's private again
@@ -1715,7 +1715,7 @@ function showBattleHistory(publicId) {
     let note = panel.querySelector("[data-history-visibility]");
     if (!publicId) {
       if (!note) { note = element("p", "history-visibility"); note.dataset.historyVisibility = ""; panel.querySelector("h3").after(note); }
-      note.textContent = runsArePublic ? "Public: visitors to your profile see this list as Recent runs." : "Private: only you see this list. Change it in Edit page.";
+      note.textContent = runsArePublic ? "Public: visitors to your profile see this list as Recent runs." : "Private: only you see this list. Change it in Edit profile.";
     } else note?.remove();
     void loadHistoryCard();
   }

@@ -36,6 +36,8 @@
  "api.photo_uploads_are_unavailable": "Unggah foto tidak tersedia.",
  "api.photos_are_uploaded_as_webp": "Foto diunggah sebagai WebP.",
  "api.profile_fields_are_invalid": "Isian profil tidak valid.",
+ "api.profile_page_part_invalid": "Halaman ini tidak dapat disimpan: salah satu bagiannya tidak diizinkan atau terlalu panjang.",
+ "api.profile_page_photo_gone": "Foto itu sudah tidak ada di profilmu.",
  "api.profile_not_found": "Profil tidak ditemukan.",
  "api.progress_changed_during_the_save_try_again": "Progres berubah saat disimpan. Coba lagi.",
  "api.progress_payload_is_too_large": "Data progres terlalu besar.",

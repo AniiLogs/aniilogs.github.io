@@ -1,5 +1,6 @@
 /* The player's own page on their profile (public/profile-page.js): a column with the same shape on every profile, and
    beside it the player's part on the background and in the colour they picked. Loaded last, over styles.css. */
+body { --pp-sans: Inter, ui-sans-serif, system-ui, sans-serif; }
 .pp { --pp-me: #62d9b3; --pp-me-ink: #07231b; display: grid; grid-template-columns: 304px minmax(0, 1fr); gap: 22px; align-items: start; color: var(--ink); }
 .pp:has(.profile-overview-grid[hidden]) { display: none; }
 .pp[data-color="green"], .pp-choice[data-color="green"] { --pp-me: #7fd46b; --pp-me-ink: #10260b; }
@@ -38,7 +39,7 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-part.profile-share { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pp-part.profile-share > .profile-tool-button { display: grid; min-height: 40px; place-items: center; border-radius: 9px; text-align: center; line-height: 1.2; }
 .pp-part.profile-share > .profile-tool-button[hidden] { display: none; }
-.pp-part.profile-share > a, .pp-part.profile-share > span { grid-column: 1 / -1; }
+.pp-part.profile-share > a, .pp-part.profile-share > span, .pp-share > [data-page-open][hidden] + [data-profile-copy], body.is-editing-page .pp-share > [data-profile-copy] { grid-column: 1 / -1; }
 .pp-part.profile-share .profile-share-url { padding: 0; border: 0; color: var(--ink-soft); font-size: 0.76rem; }
 .pp-part.profile-share .profile-share-note:empty { display: none; }
 .pp .profile-tool-button.is-primary, .pp-edit .profile-tool-button.is-primary { border-color: transparent; }
@@ -70,12 +71,13 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-headline { padding: 10px 4px 20px; }
 .pp-headline[hidden] { display: none; }
 .pp-headline-text, .pp-write.is-headline { margin: 0; color: var(--ink); font: italic 700 clamp(1.9rem, 5.4cqw, 2.6rem) / 1.14 Georgia, "Times New Roman", serif; overflow-wrap: anywhere; }
-.pp[data-font="bold"] :is(.pp-headline-text, .pp-write.is-headline), .pp-choice[data-font="bold"] { font: 850 clamp(1.9rem, 5.6cqw, 2.8rem) / 1.08 inherit; font-family: inherit; letter-spacing: -0.035em; }
-.pp[data-font="calm"] :is(.pp-headline-text, .pp-write.is-headline), .pp-choice[data-font="calm"] { font: 400 clamp(1.7rem, 5cqw, 2.4rem) / 1.2 inherit; font-family: inherit; }
+.pp[data-font="bold"] :is(.pp-headline-text, .pp-write.is-headline), .pp-choice[data-font="bold"] { font: 850 clamp(1.9rem, 5.6cqw, 2.8rem) / 1.08 var(--pp-sans); letter-spacing: -0.035em; }
+.pp[data-font="calm"] :is(.pp-headline-text, .pp-write.is-headline), .pp-choice[data-font="calm"] { font: 400 clamp(1.7rem, 5cqw, 2.4rem) / 1.2 var(--pp-sans); }
 .pp-headline-line { margin: 0.35rem 0 0; color: var(--ink-soft); font-size: 1rem; overflow-wrap: anywhere; }
 .pp:not([data-background="plain"])[data-background] :is(.pp-headline-text, .pp-headline-line) { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75), 0 2px 18px rgba(0, 0, 0, 0.55); }
 .pp .profile-overview-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; align-items: start; container-type: normal; }
 .pp .profile-overview-grid > * { grid-column: 1 / -1; }
+.pp .profile-overview-grid > .is-arranged-off { display: none; }
 .pp .profile-overview-grid > .profile-panel { padding: 0 16px 16px; overflow: visible; border-color: color-mix(in srgb, var(--pp-me) 45%, transparent); border-radius: 4px 4px 12px 12px;
   background: color-mix(in srgb, var(--cream) 91%, transparent); position: relative; container-type: inline-size; }
 .pp .profile-overview-grid > .profile-panel[hidden] { display: none; }
@@ -113,7 +115,7 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-start li small { color: var(--ink-soft); font-size: 0.82rem; line-height: 1.4; }
 .pp-start .profile-tool-button { display: inline-grid; place-items: center; }
 
-/* ---- Edit page */
+/* ---- Edit profile */
 /* the bar stays in sight while the page scrolls; the choices under it scroll away with the page's top */
 .pp-edit { --edit: #f4bd4f; --edit-ink: #2b1d00; display: contents; }
 .pp-edit[hidden], .pp-edit-panel[hidden] { display: none; }
@@ -131,6 +133,7 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-edit-group { padding: 8px 0; }
 .pp-edit-group > h3 { margin: 0 0 7px; font-size: 0.86rem; font-weight: 750; }
 .pp-choices, .pp-tray { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pp-add::before { content: "+ "; }
 .pp-edit-panel .profile-tool-button { border-radius: 8px; }
 .pp-choice { --pp-me: #62d9b3; padding: 0; border: 2px solid var(--line); border-radius: 8px; background-color: transparent; background-position: center; background-size: cover; color: var(--ink); font: inherit; cursor: pointer; }
 .pp-choice.is-place, .pp-choice.is-word { width: 68px; height: 42px; font-size: 0.8rem; font-weight: 700; }
@@ -158,7 +161,7 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp.is-editing .profile-overview-grid > .profile-panel:focus-within { outline: 3px solid #f4bd4f; }
 .pp.is-editing .profile-overview-grid > .is-dragging { opacity: 0.35; }
 .pp-tools { position: absolute; z-index: 4; top: -26px; right: 6px; display: flex; max-width: calc(100% - 12px); overflow: hidden; border-radius: 8px; background: #f4bd4f; color: #2b1d00; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
-.pp-tools > * { min-width: 30px; min-height: 32px; padding: 0 8px; border: 0; border-left: 1px solid rgba(0, 0, 0, 0.18); background: transparent; color: #2b1d00; font: 700 0.8rem/1 inherit; font-family: inherit; }
+.pp-tools > * { min-width: 30px; min-height: 32px; padding: 0 8px; border: 0; border-left: 1px solid rgba(0, 0, 0, 0.18); background: transparent; color: #2b1d00; font: 700 0.8rem/1 var(--pp-sans); }
 .pp-tools > :first-child { border-left: 0; }
 .pp-tools select { min-width: 0; padding: 0 2px; flex: 0 1 auto; }
 body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { display: none !important; }
@@ -180,7 +183,7 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { displa
 .pp-dialog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .pp-dialog-grid.is-photos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .pp-dialog-grid li[hidden] { display: none; }
-.pp-dialog-grid button { display: grid; width: 100%; height: 100%; justify-items: center; align-content: start; gap: 3px; padding: 8px 4px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); font: 650 0.82rem/1.25 inherit; font-family: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.pp-dialog-grid button { display: grid; width: 100%; height: 100%; justify-items: center; align-content: start; gap: 3px; padding: 8px 4px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); font: 650 0.82rem/1.25 var(--pp-sans); cursor: pointer; overflow-wrap: anywhere; }
 .pp-dialog-grid button:is(:hover, :focus-visible) { border-color: var(--teal); outline: none; background: color-mix(in srgb, var(--teal) 12%, transparent); }
 .pp-dialog-grid img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
 .pp-dialog-grid.is-photos img { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--line); }
@@ -209,6 +212,7 @@ body.profile-history-view .pp-letter { font-size: 2.2rem; }
   .pp-more { order: 2; }
   .pp-more > .pp-part:not([hidden]) { border-top: 0; }
   .pp-more > .pp-part:not([hidden]) ~ .pp-part { border-top: 1px solid var(--line); }
+  body.is-editing-page .pp-share { display: none; }
   .pp-part.pp-share { padding: 10px; border-top: 1px solid var(--line); }
   .pp-part.pp-share .profile-share-url:not(.is-note) { display: none; }
   .pp .profile-overview-grid { gap: 14px; }

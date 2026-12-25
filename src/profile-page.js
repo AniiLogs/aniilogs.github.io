@@ -108,6 +108,8 @@ export function pageForVisitor(page, { about, photos, hidden = [] }) {
     look: { ...look, background: backgroundPhoto(page) && !photos ? "plain" : background },
     headline: about ? page.headline : "",
     line: about ? page.line : "",
-    blocks: page.blocks.filter((block) => !block.hidden && !gone.has(block.id) && (about || !(Object.hasOwn(OWN_BLOCKS, block.type) || block.type === "about"))),
+    blocks: page.blocks
+      .filter((block) => !block.hidden && !gone.has(block.id) && (about || !(Object.hasOwn(OWN_BLOCKS, block.type) || block.type === "about")))
+      .map(({ title, ...block }) => (title && about ? { ...block, title } : block)),
   };
 }

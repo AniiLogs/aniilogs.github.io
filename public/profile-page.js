@@ -1,6 +1,6 @@
 // The player's own page around the profile's cards: background, picture, colour, headline and blocks they place
 // themselves, beside a column that has the same shape on every profile. The server checks and keeps it
-// (src/profile-page.js); showProfilePage() draws it, "Edit page" changes it in place. Loaded after profile.js and
+// (src/profile-page.js); showProfilePage() draws it, "Edit profile" changes it in place. Loaded after profile.js and
 // shares its names (element, profileOverview, apiFetch, siteConfig, trophyCard, ownPhotoUrl, saveProfileForm).
 
 // ---------------------------------------------------------------- the page as data (no DOM: tested on its own)
@@ -100,12 +100,21 @@ function aniimoForms() {
   return pageAniimo;
 }
 
+// the Aniimo they picked, else their Discord picture, else their name's first letter
 function drawPicture(form) {
   const holder = pagePart("picture");
   const name = String(ownPage.overview?.profile?.displayName || "?");
   const letter = element("span", "pp-letter", [...name][0]?.toUpperCase() || "?");
   letter.dataset.i18nSkip = "";
   holder.replaceChildren(letter);
+  const avatar = ownPage.overview?.profile?.avatarUrl;
+  if (!form && avatar) {
+    const picture = element("img");
+    picture.alt = "";
+    picture.addEventListener("error", () => picture.replaceWith(letter), { once: true });
+    picture.src = avatar;
+    holder.replaceChildren(picture);
+  }
   if (!form) return;
   void aniimoForms().then((forms) => {
     const known = forms.get(form);
@@ -377,7 +386,7 @@ function showProfilePage(overview, publicId = "") {
   drawPage();
 }
 
-// ---------------------------------------------------------------- Edit page
+// ---------------------------------------------------------------- Edit profile
 // The page itself is the editor: what the player changes is a draft (ownPage.edit.page) until Save sends all of it.
 const UNDO_STEPS = 50;
 const editSnapshot = () => ({ page: structuredClone(ownPage.edit.page), bio: ownPage.edit.bio });
@@ -598,14 +607,14 @@ function drawEditPanel() {
   pagePart("looks").replaceChildren(...groups);
   // the player's parts, then the site's that aren't on the page
   const tray = [["text", "Text"], ["aniimo", "Aniimo"]].map(([type, label]) => {
-    const button = element("button", "profile-tool-button", `+ ${label}`);
+    const button = element("button", "profile-tool-button pp-add", label);
     button.type = "button";
     button.disabled = page.blocks.filter(AniiProfilePage.isOwn).length >= AniiProfilePage.OWN_BLOCKS_MAX;
     button.addEventListener("click", () => addOwnBlock(type));
     return button;
   });
   for (const block of page.blocks.filter((item) => item.hidden && !AniiProfilePage.isOwn(item))) {
-    const button = element("button", "profile-tool-button", `+ ${blockTitle(block)}`);
+    const button = element("button", "profile-tool-button pp-add", blockTitle(block));
     button.type = "button";
     button.addEventListener("click", () => commit(AniiProfilePage.change(AniiProfilePage.moveBlock(page, block.id, { before: page.blocks.find((item) => !item.hidden)?.id || "" }), block.id, { hidden: false }), block.id));
     tray.push(button);
