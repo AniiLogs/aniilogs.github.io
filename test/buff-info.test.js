@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
-import { INTERLINK_BUFF_NAMES } from "../src/interlink-buff-text.js";
+import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "../src/interlink-buff-text.js";
 import { INTERLINK_WEEK_BUFFS } from "../src/interlink-week-buffs.js";
 
 const read = (path) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replaceAll("\r\n", "\n");
@@ -24,6 +24,26 @@ test("buff icons: every Interlink buff the site names has the game's icon, from 
   }
   for (const name of names) assert.ok(script.includes(`${JSON.stringify(name)}: ["ui_`), name);
   assert.match(script, /contentUrl\(`assets\/ui\/bossrush\/\$\{found\[0\]\}\.webp`\)/u);
+});
+
+test("Interlink weeks: Season 2's weeks have every boss's effect and mechanic, and each has its text and every language's name", () => {
+  const pairs = (id) => INTERLINK_WEEK_BUFFS[id].map((boss) => [boss.effect.name, boss.mechanic.name]);
+  assert.deepEqual(pairs("5000"), [["Magical Missile", "Trick Bomb"], ["Water Reservoir", "Bubble"], ["Hydraulic Imbalance", "Chain Snare"]]);
+  assert.deepEqual(pairs("5001"), [["BREAK Crit", "Trick Bomb"], ["Charge Crit", "Bubble"], ["Berserker", "Giltressix"]]);
+  assert.deepEqual(pairs("5002"), [["Charge Crit", "Chain Snare"], ["Multi-Cast", "Giltressix"], ["Medley", "Trick Bomb"]]);
+  assert.deepEqual(pairs("5003"), [["Charge Crit", "Bubble"], ["Water Reservoir", "One-after-one"], ["BREAK Crit", "Giltressix"]]);
+  assert.deepEqual(pairs("5004"), [["Berserker", "Giltressix"], ["Medley", "One-after-one"], ["Anomaly Spark", "Giltressix"]]);
+  assert.deepEqual(pairs("5005"), [["Water Reservoir", "Bubble"], ["Charge Crit", "One-after-one"], ["Medley", "Chain Snare"]]);
+  const translated = new Set(["names", "common", "runs"].flatMap((area) => Object.values(JSON.parse(read(`public/i18n/en/${area}.json`)))));
+  for (const week of Object.values(INTERLINK_WEEK_BUFFS)) {
+    for (const boss of week) for (const buff of Object.values(boss)) {
+      if (!buff) continue;
+      assert.ok(INTERLINK_BUFF_TEXT[buff.name], buff.name);
+      assert.ok(translated.has(buff.name), buff.name);
+    }
+  }
+  // no placeholder of the game's left unfilled
+  assert.doesNotMatch(JSON.stringify([INTERLINK_WEEK_BUFFS, INTERLINK_BUFF_TEXT]), /customRichText/u);
 });
 
 test("buff pop-ups: text only, open on hover, focus and a tap (a phone has no hover), never as HTML", () => {
