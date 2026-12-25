@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.39-journal-checklist",
-    "sha256": "d601fc654492f89251bff6e512e9c023e6fadf71db959c6f2735651b1093c714"
+    "tag": "0.7.40-december-notes",
+    "sha256": "d5e85b72e3937b1dff5283508e6e36e07d41c218a49320b8aa34db5e17e4c6e2"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
