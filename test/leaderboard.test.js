@@ -2173,7 +2173,7 @@ test("the profile overview gathers the owner's characters, board positions and c
       { category: "ambers", completion_states: [{ id: "amber:overworld:a:collected", quantity: 1 }] },
       { category: "ambers", completion_states: [{ id: "amber:quest:b:collected", quantity: 3 }] },
     ],
-    special_entries: [{ id: "aniimo-special:9" }],
+    special_entries: [{ id: "aniimo-special:9", completion_states: [{ id: "aniimo-special:9:seen" }] }],
   };
   const CONTENT = {
     async get(key) {
@@ -2199,7 +2199,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   await call(env, "/api/progress/completed", {
     token: devToken,
     method: "PATCH",
-    body: { set: ["aniimo:1:standard", "aniimo:1:sparkling", "aniimo:2:standard", "amber:quest:b:collected", "pin:m:1:c:collected", "pin:m:2:c:collected"] },
+    body: { set: ["aniimo:1:standard", "aniimo:1:sparkling", "aniimo:2:standard", "amber:quest:b:collected", "pin:m:1:c:collected", "pin:m:2:c:collected", "aniimo-special:9:seen"] },
   });
 
   const response = await call(env, "/api/profile/overview", { session: SESSIONS.dev });
@@ -2228,7 +2228,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   assert.equal(afterLoss.leaderboards.eggheist_season[0].seasonProgress.lastGain, -12);
 
   assert.deepEqual(overview.collection, {
-    aniilog: { standard: 2, sparkling: 1, forms: 2, special: 0, specialTotal: 1 },
+    aniilog: { standard: 2, sparkling: 1, forms: 2, special: 1, specialTotal: 1 },
     lumens: { sources: 1, sourceTotal: 2, collected: 3, total: 4 },
     pins: { collected: 2 },
   });
@@ -3366,6 +3366,28 @@ test("runs stored before outcomes were kept get theirs by themselves: the first 
   assert.deepEqual(best.map((e) => e.score), [18000]);                    // the old quit run is off the board at once
   assert.deepEqual(sqlite.prepare("SELECT client_run_id, outcome FROM leaderboard_submissions ORDER BY client_run_id").all().map((r) => [r.client_run_id, r.outcome]),
     [["old-kill", "cleared"], ["old-quit", "invalid"]]);
+});
+
+test("a card the owner hid is left out of the public answer; the owner still gets it", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const token = await namedToken(env, SESSIONS.dev);
+  await sendRun(env, token, run("h1"));
+  await sendRun(env, token, { kind: "sim_run", clientRunId: "h2", clearTimeS: 1800, cleared: true, floors: 16 });
+  const { publicId } = (await (await call(env, "/api/profile", { session: SESSIONS.dev, method: "PATCH", body: { displayName: "Dev", bio: "", visibility: "public" } })).json()).profile;
+  const view = async () => (await call(env, `/api/profiles/${publicId}`)).json();
+  const hide = (hidden) => call(env, "/api/profile/layout", { session: SESSIONS.dev, method: "PUT", body: { order: [], hidden } });
+  const before = await view();
+  assert.ok(before.leaderboards.interlink_run.length && before.leaderboards.sim_run.length && before.leaderboards.interlinkParts);
+  assert.ok(before.trophies.length && before.collection);
+  assert.equal((await hide(["interlink", "trophies", "collection"])).status, 200);
+  const after = await view();
+  assert.deepEqual([after.leaderboards.interlink_run, after.leaderboards.interlink_week, after.leaderboards.interlink_best], [[], [], []]);
+  assert.deepEqual([after.leaderboards.interlinkSeason, after.leaderboards.interlinkParts, after.trophies, after.collection, after.gameStats], [null, null, null, null, null]);
+  assert.deepEqual(after.leaderboards.sim_run, before.leaderboards.sim_run);     // a card still shown keeps its data
+  const own = await (await call(env, "/api/profile/overview", { session: SESSIONS.dev })).json();
+  assert.ok(own.leaderboards.interlink_run.length && own.trophies.length && own.collection);
+  await hide([]);
+  assert.deepEqual((await view()).leaderboards, before.leaderboards);
 });
 
 test("profile visibility: Public shows every part, Custom only the ticked ones, Private nothing - the owner always sees all", async () => {
