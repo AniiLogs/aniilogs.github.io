@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.40-december-notes",
-    "sha256": "d5e85b72e3937b1dff5283508e6e36e07d41c218a49320b8aa34db5e17e4c6e2"
+    "tag": "0.7.41-community",
+    "sha256": "a5f2b4ccc9cb3215c4cb59ba9a21508c0778db3b4f34f59268c585d59e7cfce3"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -142,6 +142,14 @@
   "guides/skill-list.js": {
     "tag": "0.4.4-multi-search",
     "sha256": "e264f96c8e90e8ad8b0562a4d6d166ca712d092359531e8f469d2c6d5d5d23ed"
+  },
+  "home-community.css": {
+    "tag": "0.1.0",
+    "sha256": "033e65d6c0cf7a4656c5d5879b5a3b9c619683e37baef245903136cb837c3c8b"
+  },
+  "home-community.js": {
+    "tag": "0.1.0",
+    "sha256": "a1fab905c76dadddd1df5620f7843b87ad263884155cfa970f05ad060282b00f"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",

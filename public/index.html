@@ -33,14 +33,16 @@
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <link rel="stylesheet" href="/site-sidebar.css?v=0.1.2">
+    <link rel="stylesheet" href="/home-community.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.7.40-december-notes" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
+    <script src="/explorer/localization.js?v=0.7.41-community" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
     <script src="/notifications.js?v=0.1.0-languages" defer></script>
     <script src="/run-checks.js?v=0.1.0-languages" defer></script>
     <script src="/site-sidebar.js?v=0.1.1-languages" defer></script>
+    <script src="/home-community.js?v=0.1.0" defer></script>
     <script src="/aniimo-link.js?v=0.1.2" defer></script>
     <script src="/profile-cards.js?v=0.1.0" defer></script>
     <script src="/multi-search.js?v=0.1.0" defer></script>
@@ -203,6 +205,30 @@
           </li>
         </ul>
         <p class="status" data-auth-status role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="home-community" aria-labelledby="home-community-title" data-home-community>
+        <h2 id="home-community-title">Community</h2>
+        <div class="home-community-cards">
+          <div class="home-community-card" data-community-card="online">
+            <h3><span>Online now</span> <span data-community-count></span></h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+          </div>
+          <div class="home-community-card" data-community-card="joined">
+            <h3><span>Joined this week</span> <span data-community-count></span></h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+            <p class="home-community-more"><a href="/?view=profile">Find a player</a></p>
+          </div>
+          <div class="home-community-card" data-community-card="runs">
+            <h3>Best Interlink runs this week</h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+            <p class="home-community-more"><a href="/leaderboard/">Leaderboards</a></p>
+          </div>
+          <div class="home-community-card" data-community-card="number">
+            <h3>This week in numbers</h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+          </div>
+        </div>
       </section>
 
       <section class="patch-notes" aria-labelledby="patch-notes-title">
