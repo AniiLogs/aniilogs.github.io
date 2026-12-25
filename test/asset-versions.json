@@ -72,8 +72,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.40-season2-names",
-    "sha256": "a34378ff031429b3eb8c1a091a03bcf6fa7ed06acbba33164c1021563cce316f"
+    "tag": "0.7.40-season2",
+    "sha256": "2ffbcb8f30c3ddf4da49a2a11e3d3ca781d15b52fe14f3afdc266c32de4e5482"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
