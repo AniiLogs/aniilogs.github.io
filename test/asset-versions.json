@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.23-hidden-cards",
-    "sha256": "492c37a3efb7756d5005f7d8a51cdb990fa1a84be6443a28c6e4ed1a1fa76c6a"
+    "tag": "0.15.0-profile-file",
+    "sha256": "a9e4dea1d577c76668bd1d5af047926ba3ff8b4113177b687f1c2ead4ffa61bf"
   },
   "buff-info.css": {
     "tag": "0.1.0",
@@ -190,6 +190,10 @@
   "profile-cards.js": {
     "tag": "0.1.0",
     "sha256": "b8be926fe679fc50616b7ba4e56232bb0c685cf4b9639212ba48ce19b7849761"
+  },
+  "profile.js": {
+    "tag": "0.1.0",
+    "sha256": "f98e36c33af2917210586164e92bc5eb39ff3d42065a7b5c349ecdb26690030d"
   },
   "proof-viewer.css": {
     "tag": "0.2.15-share-darker",

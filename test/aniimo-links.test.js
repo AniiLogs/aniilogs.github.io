@@ -12,7 +12,7 @@ const duel = await read("../public/explorer/duel.js");
 const guidePage = await read("../public/explorer/guide-page.js");
 const picker = await read("../public/explorer/aniimo-picker.js");
 const leaderboard = await read("../public/leaderboard/leaderboard.js");
-const home = await read("../public/app.js");
+const home = await read("../public/app.js") + await read("../public/profile.js");
 
 // Just enough DOM for aniimo-link.js: elements that keep attributes and listeners.
 function fakeElement(tag) {

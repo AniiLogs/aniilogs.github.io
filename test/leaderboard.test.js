@@ -4230,7 +4230,7 @@ test("the boards page: the rules line under a two-boss week says only what live 
     "Max stars 20 / 40 / 20", "A kill is 20 stars on the Left and Right", "The Center is two bosses in one run: Alpha Blazen, then Omega Tucking. [own line]"]);
   assert.doesNotMatch(page, /unconfirmed\)|twoBossStarsConfirmed|How its stars add up/u);
   // the profile's week tree says "Both Killed" for a two-boss fight, as the boards do
-  const app = readFileSync(resolve(import.meta.dirname, "..", "public", "app.js"), "utf8");
+  const app = readFileSync(resolve(import.meta.dirname, "..", "public", "profile.js"), "utf8");
   assert.match(app, /const killed = boss\.second \? "Both Killed" : "Boss Killed";/u);
   assert.match(page, /const killed = boss\?\.second \? "Both Killed" : "Boss Killed";/u);
   // "View all"'s crumb: "Center bosses" on a two-boss board, "Left boss" on the others
