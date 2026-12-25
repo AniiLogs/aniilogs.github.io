@@ -16,8 +16,8 @@
 // record (from the plug-in's src/record.rs):
 //   { v: 1, plugin, screen: [w, h], ocr, title, place, trip, size: 16,
 //     rows: [{ portrait: hex(16x16 RGB), badges, counts_text, cards: [{ count, colour, rgb, art: hex(16x16 RGB) }] }],
-//     game_saved?: { items: { <item id>: <the game's number> }, changed: [item id], before, settled } }
-//     (0.1.2+; settled 0.1.5+; see savedCheck)
+//     game_saved?: { items: { <item id>: <the game's number> }, changed: [item id], before } }
+//     (only plug-ins 0.1.2 to 0.1.4; see savedCheck)
 
 export const OUTING_LIMITS = Object.freeze({ perNetworkHour: 40, recordBytes: 64 * 1024, pictureBytes: 2 * 1024 * 1024, rows: 8, cards: 8 });
 export const DUPLICATE_SECONDS = 6 * 3600;
@@ -158,13 +158,14 @@ export function identify(record, reference) {
   };
 }
 
-// The game's own numbers for this trip (record.game_saved, from aLogs' copy of the game's saved data, plug-in 0.1.2+):
+// The game's own numbers for this trip (record.game_saved, from aLogs' copy of the game's saved data; only
+// plug-ins 0.1.2 to 0.1.4 sent them, from 0.1.5 on they stay on the player's PC):
 // each outing reward's total from the last trip that brought it, and which changed while the screen was up. Each named
 // item's total on the screen (all rows) is checked against it; a changed item nobody on the screen was named as is one
 // the read missed or misnamed. null when the plug-in sent none.
-// The game saves these totals one after another, as far as its code shows, and plug-ins before 0.1.5 sent at the first change, so a number that
-// differs may still be an earlier trip's. A difference counts (`differ`) only for an item that changed with this trip, or
-// when the plug-in says all numbers had come (`settled`); the others are `late`.
+// The game saves these totals one after another, as far as its code shows, and those plug-ins sent at the first change,
+// so a number that differs may still be an earlier trip's. A difference counts (`differ`) only for an item that changed
+// with this trip; the others are `late`.
 export function savedCheck(saved, rows) {
   if (!saved || typeof saved !== "object" || !saved.items || typeof saved.items !== "object") return null;
   const totals = new Map();
@@ -178,14 +179,12 @@ export function savedCheck(saved, rows) {
     return { id, read, game, agree: read !== null && game !== null && read === game };
   });
   const changed = Array.isArray(saved.changed) ? saved.changed.filter(Number.isInteger) : [];
-  const settled = saved.settled === true;
-  const differ = differing({ items, changed, settled });
+  const differ = differing({ items, changed });
   return {
     items,
     agree: items.filter((item) => item.agree).length,
     differ,
     late: items.filter((item) => item.read !== null && item.game !== null && !item.agree).length - differ,
-    settled,
     changed,
     unread: changed.filter((id) => !totals.has(id)),
     watched: saved.before === true,
@@ -193,9 +192,9 @@ export function savedCheck(saved, rows) {
 }
 
 // How many of a check's items the game's number contradicts (see savedCheck). Worked out from what is stored, so it
-// holds for the checks kept before `late` and `settled` were.
-function differing({ items = [], changed = [], settled = false }) {
-  return items.filter((item) => item.read !== null && item.game !== null && !item.agree && (settled || changed.includes(item.id))).length;
+// holds for the checks kept before `late` was.
+function differing({ items = [], changed = [] }) {
+  return items.filter((item) => item.read !== null && item.game !== null && !item.agree && changed.includes(item.id)).length;
 }
 
 // The record as sent, checked: its shape and sizes, nothing more (the words are only matched, never shown as HTML).

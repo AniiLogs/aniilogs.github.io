@@ -219,11 +219,9 @@ test("the game's own numbers check each named item's total; a changed item the s
   ]);
   // 9002 differs but didn't change with this trip: its number may not have come yet, so it proves nothing
   assert.deepEqual([check.agree, check.differ, check.late, check.unread, check.watched], [1, 0, 1, [9004], true]);
-  // it does when it changed, or when the plug-in saw all the numbers come
+  // it does when it changed
   const came = savedCheck({ items: { 9001: 9, 9002: 2 }, changed: [9001, 9002], before: true }, rows);
   assert.deepEqual([came.differ, came.late, checkWord(came)], [1, 0, "mismatch"]);
-  const settled = savedCheck({ items: { 9001: 9, 9002: 2 }, changed: [9001], before: true, settled: true }, rows);
-  assert.deepEqual([settled.differ, settled.late, settled.settled], [1, 0, true]);
   assert.equal(savedCheck(undefined, rows), null);
 
   assert.match(checkRecord({ ...RECORD, game_saved: { items: { abc: 1 } } }), /game_saved/u);
