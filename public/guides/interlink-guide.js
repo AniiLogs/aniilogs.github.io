@@ -1,4 +1,4 @@
-// game-audit: 1.1.4047363 2026-11-26 star thresholds, star caps, fight time and revives, season-star buffs, weekly star rewards, assist gifts (bossrush_grade_data, sys_config_data, bossrush_season_reward_data, buff_calc_value_data, bossrush_reward_data and the BossRush client scripts)
+// game-audit: 1.2.4238634 2026-12-25 star thresholds, star caps, the buffs an Alpha gets per star, fight time and revives, buffs on offer, season-star buffs, weekly star rewards, assist gifts (bossrush_grade_data, buff_calc_value_data 4000002 and 4000003 with their buff scripts, formula 3008, sys_config_data, bossrush_cycle_data, bossrush_buff_data, bossrush_season_reward_data, bossrush_reward_data)
 // The Interlink guide: how stars and score work, what the game files prove, and what only the server knows.
 // Same shape as damage-guide.js; guides.js lists it on the Guides page as "interlink".
 (() => {
@@ -11,6 +11,18 @@
     ["13", "15.0%", "39.1%", "13.0%"], ["14", "19.2%", "46.4%", "14.7%"], ["15", "22.4%", "55.9%", "18.1%"],
     ["16", "25.4%", "62.3%", "21.4%"], ["17", "28.4%", "68.6%", "25.6%"], ["18", "34.2%", "74.9%", "29.7%"],
     ["19", "41.4%", "84.4%", "34.8%"], ["20", "50.0%", "95.0%", "39.8%"], ["Eliminate (kill)", "100%", "100%", "100%"],
+  ];
+
+  // bossrush_grade_data's buff lists: levels of 4000002 (Enhance: P.ATK +30% each) and of the nameless 4000003 (P.ATK +30%
+  // and bp_reduce_rate_v -0.1 each, which formula 3008 adds to the BREAK multiplier). 4000001, at 9 stars, is the warning.
+  const ALPHA_BUFF_ROWS = [
+    ["3 to 5", "Level 1: +30% P.ATK", "–"],
+    ["6 to 8", "Level 2: +60% P.ATK", "–"],
+    ["9 to 11", "Level 2: +60% P.ATK", "Level 1: +30% P.ATK, 10% less BREAK"],
+    ["12 to 14", "Level 3: +90% P.ATK", "Level 1: +30% P.ATK, 10% less BREAK"],
+    ["15 to 17", "Level 4: +120% P.ATK", "Level 2: +60% P.ATK, 20% less BREAK"],
+    ["18 to 20", "Level 5: +150% P.ATK", "Level 2: +60% P.ATK, 20% less BREAK"],
+    ["Eliminate (kill)", "Level 6: +180% P.ATK", "Level 2: +60% P.ATK, 20% less BREAK"],
   ];
 
   const SECTIONS = Object.freeze([
@@ -42,9 +54,14 @@
       title: "The Alpha gets tougher as you earn stars",
       basis: "exact",
       paragraphs: [
-        "From 3 stars on, the Alpha gets a buff called Enhance (ATK and BREAK resistance up). It starts at level 1 around 3 to 5 stars and reaches level 7 at Eliminate. So later stars are harder in two ways: they need more HP, and the Alpha hits harder and BREAKs less easily.",
-        "The game files list Enhance for each star but not its numbers, so how much stronger it gets isn't known yet.",
+        "From 3 stars on, the Alpha has a buff called Enhance. Each level adds 30% P.ATK, so level 5 is +150%. The game's own text also promises BREAK resistance, but Enhance's data only raises P.ATK.",
+        "At 9 stars a second buff joins it, along with the game's warning that the Alpha has entered Enraged State. The buff itself has no name in the game. Each level adds another 30% P.ATK and makes the Alpha take 10% less BREAK. It reaches level 2 at 15 stars.",
+        "Many Alphas also look at these buffs when they choose an attack, so they can fight differently at higher stars. The levels below are the ones the game lists for each star. The server puts them on, so the files don't show whether a level starts when you reach the star or while you're working towards it.",
       ],
+      table: {
+        columns: ["Stars", "Enhance", "Second buff"],
+        rows: ALPHA_BUFF_ROWS,
+      },
     },
     {
       id: "score",
@@ -61,7 +78,7 @@
       basis: "measured",
       paragraphs: [
         "From real results read by the aLogs meter: a score sits in its stars' thousand, about 1,000 per star (12,058 is 12 stars). Once you have all 20 stars it keeps rising until time runs out, and a kill adds more on top (21,519 on a 20-star Alpha). The middle Alpha's score looks doubled, like its stars.",
-        "Still unknown: what exactly raises the score within a star (time left, damage, KOs), and whether team size or bots change it.",
+        "We compared 366 runs in early December, before Season 2. Three things explained the score: how much HP the team took off, the kill, and how fast the kill came. Nothing else we looked at changed it.",
       ],
     },
     {
@@ -99,6 +116,7 @@
       paragraphs: [
         "Each fight lasts 180 seconds. The Overtime buff adds 60.",
         "You can respawn 4 times, 5 seconds each. The Resurgence buff gives the team 4 more revives.",
+        "Which buffs you can pick changes with the Interlink season. From December 2026 to January 2027, Overtime is on offer and Resurgence isn't.",
         "A team is four players; empty slots are filled with bots. The Alpha takes the highest level on the team, and its stats grow with the whole team's Aniimo Rating. The files say so but give no numbers.",
         "Each week sets an environment rule and a hazard for each side, and a recommended Aniimo for each Alpha.",
       ],
