@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.95-one-checklist-search",
-    "sha256": "0e7924c3cf959cf447fea733ccf4aad6cbfba7ac9f33cfe1e51b38ffb178a5d8"
+    "tag": "0.20.96-checklist-old-ids",
+    "sha256": "563ce3bb0f39c38d073292def20b3d8182f8dea036c7a50934a9cb522313a79a"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",

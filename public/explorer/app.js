@@ -1956,11 +1956,16 @@ function migrateChecklistCompletionIds(checklistData) {
     (entry?.completion_states || []).forEach((completionState) => {
       const currentId = String(completionState?.id || "").trim();
       if (!currentId || state.completed.has(currentId)) return;
-      const hasCompletedLegacyAlias = (completionState?.legacy_completion_ids || []).some((legacyId) => (
-        state.completed.has(String(legacyId || "").trim())
-      ));
-      if (!hasCompletedLegacyAlias) return;
+      const completedLegacyIds = (completionState?.legacy_completion_ids || [])
+        .map((legacyId) => String(legacyId || "").trim()).filter((legacyId) => state.completed.has(legacyId));
+      if (!completedLegacyIds.length) return;
+      // The old id keeps its tick, so an untick of the new one since then has to win, or it would come back here at
+      // every load. The tick carried over keeps the old one's time.
+      const tickedAt = Math.max(...completedLegacyIds.map((legacyId) => state.completedChanges[legacyId]?.[1] || 0));
+      const lastChange = state.completedChanges[currentId];
+      if (lastChange?.[0] === 0 && lastChange[1] >= tickedAt) return;
       state.completed.add(currentId);
+      if (tickedAt) state.completedChanges[currentId] = [1, tickedAt];
       changed = true;
     });
   });

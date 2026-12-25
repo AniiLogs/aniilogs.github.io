@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 
-// The Checklists page's rows: where a pin is in words (never its raw coordinate key), and the count in the settings.
+// The Checklists page's rows: where a pin is in words (never its raw coordinate key), the count in the settings, and ticks
+// carried over from a row's old id.
 const code = readFileSync(new URL("../public/explorer/checklist.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
-const part = (start) => {
-  const from = code.indexOf(start);
+const part = (start, text = code) => {
+  const from = text.indexOf(start);
   assert.ok(from >= 0, start);
-  return code.slice(from, code.indexOf("\n}\n", from) + 3);
+  return text.slice(from, text.indexOf("\n}\n", from) + 3);
 };
 
 const LUMIN = { category: "ambers", kind: "lumin_amber", source_type: "overworld", name: "Lumin Amber", source_label: "Lumin Amber",
@@ -38,4 +39,19 @@ test("the settings' count of checklist entries has every category", () => {
     state, (category) => entries.filter((entry) => entry.category === category), () => []);
   assert.equal(count(), 4);
   assert.equal(count([CHEST]), 1);
+});
+
+test("a tick under a row's old id moves to the new one, and an untick since then stays", () => {
+  const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const run = (completed, completedChanges) => {
+    const state = { completed: new Set(completed), completedChanges };
+    new Function("state", "window", "persistLocalTracking", `${part("function migrateChecklistCompletionIds", app)}; return migrateChecklistCompletionIds;`)(
+      state, {}, () => {})({ entries: [{ completion_states: [{ id: "new", legacy_completion_ids: ["old"] }] }] });
+    return [state.completed.has("new"), state.completedChanges.new];
+  };
+  assert.deepEqual(run(["old"], {}), [true, undefined]);
+  assert.deepEqual(run(["old"], { old: [1, 5] }), [true, [1, 5]]);
+  assert.deepEqual(run(["old"], { old: [1, 5], new: [0, 9] }), [false, [0, 9]]);
+  assert.deepEqual(run(["old"], { old: [1, 9], new: [0, 5] }), [true, [1, 9]]);
+  assert.deepEqual(run([], { old: [0, 9] }), [false, undefined]);
 });
