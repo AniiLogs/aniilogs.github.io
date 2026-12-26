@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+
+// The Checklists page's finds by area: an area is its number, not its name; every find has one place in one group and one
+// number, the same whatever is ticked; and the page works without the maps' file.
+const code = readFileSync(new URL("../public/explorer/checklist.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+const block = (start) => {
+  const from = code.indexOf(start);
+  assert.ok(from >= 0, start);
+  return code.slice(from, code.indexOf("\n}\n", from) + 3);
+};
+const tables = code.slice(code.indexOf("const LUMIN_CHECKLIST_TABS"), code.indexOf("\n});\n", code.indexOf("const CHECKLIST_SUB_TABS")) + 5);
+
+const find = (id, category, area, more = {}) => ({ id, category, map_id: "country-of-time", map_label: "Breezy Plains", large_area_id: area?.[0],
+  area_name: area?.[1], x: 0, y: 0, completion_states: [{ id: `tick:${id}` }], ...more });
+const MISTWOODS = ["20300", "The Mistwoods"], NIMBUS = ["20200", "Nimbus Fields"];
+const FINDS = [
+  find("south", "chests", MISTWOODS, { chest_tier: "blue", y: -10 }), find("north", "chests", MISTWOODS, { chest_tier: "blue", y: 10 }),
+  find("gold", "chests", MISTWOODS, { chest_tier: "gold", y: 99 }), find("old", "chests", MISTWOODS, { chest_tier: "gold", chest_style: "ancient" }),
+  find("sanctum", "ambers", ["20300", "Mistwoods"], { kind: "lumin_sanctum", source_type: "sanctum" }),
+  find("page", "journal", NIMBUS, { journal_part: "curio" }), find("lost", "chests", null, { chest_tier: "purple" }),
+];
+
+function page({ areas = null, completed = [] } = {}) {
+  const state = { completed: new Set(completed), checklistCategory: "finds" };
+  const names = ["function checklistEntryDone", "function checklistFindProgress", "function checklistFinds", "function checklistFindGroups",
+    "function checklistAreaKey", "function checklistAreas", "function checklistMapLabel", "function checklistNumberedFinds"];
+  return new Function("state", "checklistView", "checklistEntriesForCategory", "checklistAreaName", "isAncientChest", "isDeveloperOverlayEntry",
+    `${tables}const CHECKLIST_OTHER_AREA = "other";\n${names.map(block).join("")}
+    return { areas: () => checklistAreas("country-of-time", checklistFinds()), numbers: (area) => checklistNumberedFinds("country-of-time", area), groups: checklistFindGroups };`)(
+    state, { areas }, (category) => FINDS.filter((entry) => entry.category === category), (entry) => entry.area_name || "",
+    (entry) => entry.chest_style === "ancient", () => false);
+}
+
+test("finds are grouped by the area's number, in the order the areas are reached; those in no area come last", () => {
+  const borders = { "country-of-time": { areas: [{ id: "20300", level: 36 }, { id: "20200", level: 6 }] } };
+  const list = page({ areas: borders, completed: ["tick:gold"] }).areas();
+  assert.deepEqual(list.map((area) => [area.id, area.name, area.completed, area.total]),
+    [["20200", "Nimbus Fields", 0, 1], ["20300", "The Mistwoods", 1, 5], ["other", "Other places", 0, 1]]);
+  // without the maps' file: the same areas, by name
+  assert.deepEqual(page().areas().map((area) => area.id), ["20200", "20300", "other"]);
+});
+
+test("every find is in one group and has one number, by group and from north to south, whatever is ticked", () => {
+  const { groups, numbers } = page();
+  for (const category of ["finds", "chests", "ambers", "journal"]) {
+    for (const entry of FINDS.filter((candidate) => category === "finds" || candidate.category === category)) {
+      assert.equal(groups(category).filter((group) => group.has(entry)).length, 1, `${category} ${entry.id}`);
+    }
+  }
+  const expected = [["north", 1], ["south", 2], ["gold", 3], ["old", 4], ["sanctum", 5]];
+  assert.deepEqual([...numbers("20300")], expected);
+  assert.deepEqual([...page({ completed: ["tick:north", "tick:old"] }).numbers("20300")], expected);
+});
+
+test("the server hands out every data file the Checklists page asks for", () => {
+  const server = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  const from = server.indexOf("const PUBLIC_RELEASE_DATA");
+  const allowed = server.slice(from, server.indexOf("]);", from));
+  const asked = [...code.matchAll(/contentUrl\("\.\/data\/([\w-]+\.json)"\)/gu)].map((match) => match[1]);
+  assert.ok(asked.includes("checklist_areas.json"));
+  asked.forEach((name) => assert.ok(allowed.includes(`"${name}"`), name));
+});

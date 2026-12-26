@@ -1,7 +1,7 @@
 # AniiLogs
 
 AniiLogs is an independent Aniimo community project for an interactive map,
-Item-log, Discord-backed accounts, and opt-in public player profiles.
+Item-log, Discord-backed accounts, and player profiles.
 
 ## Architecture
 
@@ -18,10 +18,10 @@ Item-log, Discord-backed accounts, and opt-in public player profiles.
   the visitor to the same path, query and fragment on `https://aniilogs.app`
   (`scripts/build-github-forwarder.mjs`).
 - Cloudflare D1 stores Discord identities, short-lived website sessions, and
-  private-by-default profile settings.
+  profile settings.
 - Reviewed game-derived JSON and image assets live in the private
   `aniilogs-data-prod` R2 bucket. GitHub contains only site/API code;
-  package-pinned content is served through `/api/content/releases/3509129/`
+  package-pinned content is served through `/api/content/releases/3535596/`
   without exposing a bucket listing.
 - Discord OAuth requests only the `identify` scope. Access and refresh tokens
   are not retained after the identity lookup.
@@ -139,6 +139,7 @@ game-derived file tagged.
 
 ## Privacy defaults
 
-Profiles are private by default. Public achievements and game identities will
-require an explicit user opt-in. The website never receives packet captures or
+Profiles are public by default; their owner can make them Custom (only the parts
+they tick) or Private under Edit profile. My runs has its own switch and starts
+private, and a Discord name shows only if its owner picks it. The website never receives packet captures or
 raw game logs.

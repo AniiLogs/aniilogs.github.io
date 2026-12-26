@@ -1,8 +1,15 @@
 // Finds guides sargeeva has added to https://github.com/sargeeva/aniimo-guides that the Guides page doesn't list yet,
-// and drafts their cards in public/guides/linked-guides.js (.github/workflows/sarg-guides.yml runs it every day).
+// drafts their cards in public/guides/linked-guides.js, and finds cards whose guide is gone
+// (.github/workflows/sarg-guides.yml runs it every day).
 //   node scripts/sarg-guides.mjs          lists the new guides as JSON, changes nothing
-//   node scripts/sarg-guides.mjs --write  also adds a card for each, gives linked-guides.js a new ?v= tag, and records
-//                                         the new tag and the release pin, so the branch passes the site's checks
+//   node scripts/sarg-guides.mjs --gone   lists the cards whose guide is gone as JSON, changes nothing
+//   node scripts/sarg-guides.mjs --unreported <list.json> <issues.json> <title start>   the guides of a list that no
+//                                         issue named yet: issue titles are the start, then the ids
+//   node scripts/sarg-guides.mjs --issue-new <list.json> <branch> <compare url>   the text of the issue about new guides
+//   node scripts/sarg-guides.mjs --issue-gone <list.json>                         the text of the issue about gone ones
+//   node scripts/sarg-guides.mjs --write [id ...]   also adds a card for each (or only for the ids named), gives
+//                                         linked-guides.js a new ?v= tag, and records the new tag and the release
+//                                         pin, so the branch passes the site's checks
 // The card's title and summary are drafts taken from the guide's own page: a person rewrites the summary in our words
 // and, for a limited-time event, adds `ends` from the event's end in the game, before anyone is asked to publish it.
 import { createHash } from "node:crypto";
@@ -44,6 +51,51 @@ export function pageFacts(html) {
       || "",
   );
   return { title: title.replace(/\s+Guide$/u, "") || title, description };
+}
+
+// cards whose guide is gone: no folder in the guides repository any more, and its page answers "not found". A page that
+// only fails to load (a timeout, a server error) doesn't count: the next day's check looks again.
+export async function goneIds(listed, folders, pageStatus) {
+  const there = new Set(folders);
+  const gone = [];
+  for (const id of listed) {
+    if (!there.has(id) && [404, 410].includes(await pageStatus(id))) gone.push(id);
+  }
+  return gone;
+}
+
+// guides no issue named yet, whatever other guides that issue named with them
+export function unreported(guides, issues, titleStart) {
+  const named = new Set(issues.filter((issue) => issue.title.startsWith(titleStart))
+    .flatMap((issue) => issue.title.slice(titleStart.length).trim().split(/\s+/u)));
+  return guides.filter((guide) => !named.has(guide.id));
+}
+
+// text from sargeeva's page as code, so an @name or a link in it stays plain text in the issue
+const asCode = (text) => `\`${text.replaceAll("`", "'")}\``;
+
+export function newIssueText(added, branch, compareUrl) {
+  return [
+    "sargeeva added guides the Guides page does not list yet:",
+    "",
+    ...added.map((guide) => `- ${asCode(guide.title)}: ${guide.url}\n  Drafted summary (from the page; rewrite it in our words): ${asCode(guide.summary)}`),
+    "",
+    `Their cards are drafted on branch \`${branch}\`: ${compareUrl}`,
+    "",
+    "Before publishing: rewrite each summary, and give an event guide `ends` from the game's event table, then open the pull request from the branch.",
+    "",
+  ].join("\n");
+}
+
+export function goneIssueText(gone) {
+  return [
+    "sargeeva took these guides down, so their cards on the Guides page open a page that no longer exists:",
+    "",
+    ...gone.map((guide) => `- ${guide.id}: ${guide.url}`),
+    "",
+    "Take their cards out of `public/guides/linked-guides.js`, or point them at the page that replaced them.",
+    "",
+  ].join("\n");
 }
 
 const quote = (text) => JSON.stringify(text);
@@ -109,13 +161,29 @@ async function fetchText(url, json = false) {
   return json ? response.json() : response.text();
 }
 
+async function pageStatus(id) {
+  return (await fetch(`${BASE}${id}/`, { headers: { "user-agent": "aniilogs-guide-check" } })).status;
+}
+
 async function main() {
-  const write = process.argv.includes("--write");
+  const [mode, file, ...rest] = process.argv.slice(2);
+  if (mode === "--unreported") {
+    const [guides, issues] = [file, rest[0]].map((path) => JSON.parse(readFileSync(path, "utf8")));
+    return console.log(JSON.stringify(unreported(guides, issues, rest[1]), null, 2));
+  }
+  if (mode === "--issue-new") return process.stdout.write(newIssueText(JSON.parse(readFileSync(file, "utf8")), ...rest));
+  if (mode === "--issue-gone") return process.stdout.write(goneIssueText(JSON.parse(readFileSync(file, "utf8"))));
+  const write = mode === "--write";
+  const only = write && file ? new Set([file, ...rest]) : null;
   let source = readFileSync(LIST, "utf8");
   const listed = listedIds(source);
   const folders = guideFolders(await fetchText(`https://api.github.com/repos/${REPO}/contents/`, true));
+  if (mode === "--gone") {
+    const gone = await goneIds(listed, folders, pageStatus);
+    return console.log(JSON.stringify(gone.map((id) => ({ id, url: `${BASE}${id}/` })), null, 2));
+  }
   const found = [];
-  for (const id of folders.filter((folder) => !listed.has(folder))) {
+  for (const id of folders.filter((folder) => !listed.has(folder) && (!only || only.has(folder)))) {
     const url = `${BASE}${id}/`;
     let facts;
     try {

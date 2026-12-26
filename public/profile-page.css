@@ -1,0 +1,242 @@
+/* The player's own page on their profile (public/profile-page.js): a column with the same shape on every profile, and
+   beside it the player's part on the background and in the colour they picked. Loaded last, over styles.css. */
+body { --pp-sans: Inter, ui-sans-serif, system-ui, sans-serif; }
+.pp { --pp-me: #62d9b3; --pp-me-ink: #07231b; display: grid; grid-template-columns: 304px minmax(0, 1fr); gap: 22px; align-items: start; color: var(--ink); }
+.pp:has(.profile-overview-grid[hidden]) { display: none; }
+.pp[data-color="green"], .pp-choice[data-color="green"] { --pp-me: #7fd46b; --pp-me-ink: #10260b; }
+.pp[data-color="gold"], .pp-choice[data-color="gold"] { --pp-me: #f4bd4f; --pp-me-ink: #2b1d00; }
+.pp[data-color="pink"], .pp-choice[data-color="pink"] { --pp-me: #ff9fb6; --pp-me-ink: #3d0a18; }
+.pp[data-color="violet"], .pp-choice[data-color="violet"] { --pp-me: #c79bff; --pp-me-ink: #22093f; }
+.pp[data-color="blue"], .pp-choice[data-color="blue"] { --pp-me: #7fb7ff; --pp-me-ink: #071f3f; }
+.pp[data-color="coral"], .pp-choice[data-color="coral"] { --pp-me: #f48972; --pp-me-ink: #3a0f06; }
+
+/* ---- the background: behind everything, standing still. Its own colours show until the picture is there. */
+.pp-wall { position: fixed; z-index: -1; inset: 0; background: center / cover no-repeat; }
+.pp[data-background="plains"] .pp-wall, .pp-choice[data-background="plains"] { background-color: #2f6d8f; background-image: linear-gradient(#3b82b5, #7fb9c9 45%, #4f8a57); }
+.pp[data-background="coral"] .pp-wall, .pp-choice[data-background="coral"] { background-color: #5b6fa8; background-image: linear-gradient(#5d7fc2, #c08fae 55%, #3d6f86); }
+.pp[data-background="night"] .pp-wall, .pp-choice[data-background="night"] { background-color: #1d1147; background-image: linear-gradient(#150c38, #4a2a8a 60%, #1b1145); }
+.pp[data-background="emblem"] .pp-wall, .pp-choice[data-background="emblem"] { background-color: #3a2470; background-image: linear-gradient(#2b1a52, #5b3fa8 50%, #2f1d66); }
+.pp[data-background="photo"] .pp-wall { background-color: #14242a; }
+.pp[data-background="plain"] .pp-wall, .pp:not([data-background]) .pp-wall { display: none; }
+body.has-page-wall .sky-speckles { display: none; }
+body.has-page-wall .profile-search-field input, body.has-page-wall .profile-search-results { background: var(--cream); }
+body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .profile-preview-bar { width: fit-content; padding: 0.4rem 0.8rem; border-radius: 10px; background: var(--cream); }
+
+/* ---- the site's column: the site's theme, whatever the player picked */
+.pp-side { display: grid; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); }
+.pp-side [hidden] { display: none; }
+.pp-who.profile-overview-header { display: block; margin: 0; }
+.pp-picture { display: grid; height: 246px; place-items: center; background: color-mix(in srgb, var(--pp-me) 34%, var(--paper)); }
+.pp-picture > * { width: 168px; height: 168px; border-radius: 50%; background: color-mix(in srgb, var(--pp-me) 20%, #fffaf0); object-fit: cover; }
+.pp-letter { display: grid; place-items: center; color: var(--pp-me-ink); font-size: 5rem; font-weight: 800; }
+.pp-names { padding: 16px 18px; }
+.pp-names h2 { margin: 0 0 0.4rem; font-size: 1.7rem; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.pp-names .profile-presence { padding-left: 0.15rem; background: none; }
+.pp-visibility { margin: 0.35rem 0 0; color: var(--ink-soft); font-size: 0.8rem; line-height: 1.4; }
+.pp-names label { display: block; margin-top: 0.5rem; font-size: 0.8rem; }
+.pp-part { margin: 0; padding: 14px 18px; border-top: 1px solid var(--line); }
+.pp-part > h3 { margin: 0 0 0.5rem; color: var(--ink-soft); font-size: 0.88rem; font-weight: 650; }
+.pp-part.profile-share { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pp-part.profile-share > .profile-tool-button { display: grid; min-height: 40px; place-items: center; border-radius: 9px; text-align: center; line-height: 1.2; }
+.pp-part.profile-share > .profile-tool-button[hidden] { display: none; }
+.pp-part.profile-share > a, .pp-part.profile-share > span, .pp-share > [data-page-open][hidden] + [data-profile-copy], body.is-editing-page .pp-share > [data-profile-copy] { grid-column: 1 / -1; }
+.pp-part.profile-share .profile-share-url { padding: 0; border: 0; color: var(--ink-soft); font-size: 0.76rem; }
+.pp-part.profile-share .profile-share-note:empty { display: none; }
+.pp .profile-tool-button.is-primary, .pp-edit .profile-tool-button.is-primary { border-color: transparent; }
+.pp .profile-tool-button.is-primary { background: var(--pp-me); color: var(--pp-me-ink); }
+.pp-facts { font-size: 0.92rem; }
+.pp-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+.pp-facts > div:first-child { border-top: 0; }
+.pp-facts dt { color: var(--ink-soft); }
+.pp-facts dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.pp-facts .profile-meter { flex: 0 0 100%; }
+.pp-places { margin: 0; padding: 0; list-style: none; }
+.pp-places li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 11px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.pp-places li:first-child { border-top: 0; }
+.pp-mark { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 9px; background: color-mix(in srgb, var(--teal) 18%, transparent); color: var(--teal); font-size: 0.8rem; font-weight: 800; }
+.pp-mark.is-sim { background: color-mix(in srgb, var(--lavender) 22%, transparent); color: var(--lavender); }
+.pp-mark:has(img) { background: none; }
+.pp-place-text strong { display: block; font-size: 0.9rem; line-height: 1.25; }
+.pp-places small { display: block; color: var(--ink-soft); font-size: 0.78rem; font-weight: 500; }
+.pp-place { color: var(--ink); font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; text-align: right; text-decoration: none; }
+.pp-place:hover, .pp-place:focus-visible { color: var(--teal); }
+.pp-stats.profile-game-stats { grid-template-columns: 1fr 1fr; gap: 12px 8px; margin: 0; }
+.pp-stats .profile-game-stat { grid-template-columns: 1fr; gap: 2px; justify-items: center; padding: 0; background: none; text-align: center; }
+.pp-stats .profile-game-stat strong { order: 1; font-size: 1.15rem; }
+.pp-stats .profile-game-stat-label { order: 2; font-size: 0.78rem; }
+
+/* ---- the player's part. On a background it is dark in both themes, so its text reads on any picture. */
+.pp-main { min-width: 0; container-type: inline-size; }
+.pp:not([data-background="plain"])[data-background] .pp-main { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; --paper: #0b1215; --mint: #62d9b3; --teal: #79e5c2; --gold: #f4bd4f; --line: rgba(255, 255, 255, 0.17); color: var(--ink); }
+.pp-headline { padding: 10px 4px 20px; }
+.pp-headline[hidden] { display: none; }
+.pp-headline-text, .pp-write.is-headline { margin: 0; color: var(--ink); font: italic 700 clamp(1.9rem, 5.4cqw, 2.6rem) / 1.14 Georgia, "Times New Roman", serif; overflow-wrap: anywhere; }
+.pp[data-font="bold"] :is(.pp-headline-text, .pp-write.is-headline), .pp-choice[data-font="bold"] { font: 850 clamp(1.9rem, 5.6cqw, 2.8rem) / 1.08 var(--pp-sans); letter-spacing: -0.035em; }
+.pp[data-font="calm"] :is(.pp-headline-text, .pp-write.is-headline), .pp-choice[data-font="calm"] { font: 400 clamp(1.7rem, 5cqw, 2.4rem) / 1.2 var(--pp-sans); }
+.pp-headline-line { margin: 0.35rem 0 0; color: var(--ink-soft); font-size: 1rem; overflow-wrap: anywhere; }
+.pp:not([data-background="plain"])[data-background] :is(.pp-headline-text, .pp-headline-line) { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75), 0 2px 18px rgba(0, 0, 0, 0.55); }
+.pp .profile-overview-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; align-items: start; container-type: normal; }
+.pp .profile-overview-grid > * { grid-column: 1 / -1; }
+.pp .profile-overview-grid > .is-arranged-off { display: none; }
+.pp .profile-overview-grid > .profile-panel { padding: 0 16px 16px; overflow: visible; border-color: color-mix(in srgb, var(--pp-me) 45%, transparent); border-radius: 4px 4px 12px 12px;
+  background: color-mix(in srgb, var(--cream) 91%, transparent); position: relative; container-type: inline-size; }
+.pp .profile-overview-grid > .profile-panel[hidden] { display: none; }
+.pp .profile-panel > h3 { margin: 0 -16px 14px; padding: 8px 16px; border-radius: 3px 3px 0 0; background: var(--pp-me); color: var(--pp-me-ink); font-size: 0.95rem; font-weight: 750; overflow-wrap: anywhere; }
+.pp .profile-panel > h3[hidden] { display: none; }
+.pp .profile-panel > h3[hidden] + * { margin-top: 16px; }
+@container (min-width: 600px) {
+  .pp .profile-overview-grid > [data-size="third"] { grid-column: span 2; }
+  .pp .profile-overview-grid > [data-size="half"] { grid-column: span 3; }
+  .pp .profile-overview-grid > [data-size="wide"] { grid-column: span 4; }
+}
+/* a height the player picked: the block's inside scrolls, its heading and tools stay */
+.pp [data-height="short"] > [data-overview-body] { max-height: 250px; overflow-y: auto; scrollbar-width: thin; }
+.pp [data-height="medium"] > [data-overview-body] { max-height: 410px; overflow-y: auto; scrollbar-width: thin; }
+.pp [data-height="tall"] > [data-overview-body] { max-height: 650px; overflow-y: auto; scrollbar-width: thin; }
+.pp .pp-text { margin: 0; color: var(--ink); font-size: 0.98rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pp-aniimo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 34%); gap: 18px; align-items: center; min-height: 150px; }
+.pp-aniimo h4 { margin: 0; color: var(--ink); font-size: 1.55rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; text-transform: none; overflow-wrap: anywhere; }
+.pp-aniimo h4 a { color: inherit; text-decoration: none; }
+.pp-aniimo h4 a:hover, .pp-aniimo h4 a:focus-visible { text-decoration: underline; }
+.pp-aniimo small { color: var(--ink-soft); font-size: 0.82rem; }
+.pp-aniimo-words > p { margin-top: 0.6rem; color: var(--ink); font-size: 0.98rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* the game's picture ends at its right and bottom edge: it stands in the block's corner */
+.pp-aniimo-art { display: grid; align-self: end; justify-items: end; margin: 0 -16px -16px 0; }
+.pp-aniimo-art img { display: block; width: 100%; max-height: 300px; border-radius: 0 0 11px; object-fit: contain; object-position: right bottom; -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%); mask-image: linear-gradient(90deg, transparent, #000 15%); }
+.pp-aniimo-art.is-head { align-self: center; justify-items: center; margin: 0; }
+.pp-aniimo-art.is-head img { width: 132px; height: 132px; margin: 0; border-radius: 50%; background: color-mix(in srgb, var(--pp-me) 25%, #fffaf0); object-fit: cover; -webkit-mask-image: none; mask-image: none; }
+@container (max-width: 330px) { .pp-aniimo { grid-template-columns: 1fr; } .pp-aniimo-art img { width: 80%; max-height: 260px; } }
+
+.pp-start { margin: 0 0 18px; padding: 16px; border: 1px solid color-mix(in srgb, var(--pp-me) 55%, transparent); border-radius: 12px; background: var(--cream); color: var(--ink); }
+.pp-start[hidden] { display: none; }
+.pp-start h3 { margin: 0; font-size: 1.1rem; }
+.pp-start > p { margin: 0.2rem 0 0.8rem; color: var(--ink-soft); font-size: 0.84rem; }
+.pp-start ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pp-start li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.pp-start li strong, .pp-start li small { display: block; }
+.pp-start li small { color: var(--ink-soft); font-size: 0.82rem; line-height: 1.4; }
+.pp-start .profile-tool-button { display: inline-grid; place-items: center; }
+
+/* ---- Edit profile */
+/* the bar stays in sight while the page scrolls; the choices under it scroll away with the page's top */
+.pp-edit { --edit: #f4bd4f; --edit-ink: #2b1d00; display: contents; }
+.pp-edit[hidden], .pp-edit-panel[hidden] { display: none; }
+.pp-edit-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; position: sticky; z-index: 20; top: 6px; padding: 9px 14px; border-radius: 12px; background: var(--edit); color: var(--edit-ink); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.pp-fold { display: none; }
+.pp-edit-bar p { flex: 1 1 14rem; margin: 0; font-size: 0.92rem; font-weight: 650; }
+.pp-edit-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.pp-edit-bar .profile-tool-button { border-color: rgba(0, 0, 0, 0.22); border-radius: 8px; background: rgba(255, 255, 255, 0.42); color: var(--edit-ink); }
+.pp-edit-bar .profile-tool-button:is(:hover, :focus-visible):not(:disabled) { border-color: var(--edit-ink); background: rgba(255, 255, 255, 0.7); color: var(--edit-ink); }
+.pp-edit-bar .profile-tool-button.is-primary, .pp-edit-bar .profile-tool-button.is-primary:is(:hover, :focus-visible):not(:disabled) { background: var(--edit-ink); color: #fff; }
+.pp-edit-status { flex-basis: 100%; font-size: 0.88rem; font-weight: 650; }
+.pp-edit-status:empty { display: none; }
+.pp-edit-panel { margin: 8px 0 26px; padding: 6px 16px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); color: var(--ink); }
+.pp-edit-looks { display: flex; flex-wrap: wrap; gap: 4px 30px; }
+.pp-edit-group { padding: 8px 0; }
+.pp-edit-group > h3 { margin: 0 0 7px; font-size: 0.86rem; font-weight: 750; }
+.pp-choices, .pp-tray { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pp-add::before { content: "+ "; }
+.pp-edit-panel .profile-tool-button { border-radius: 8px; }
+.pp-choice { --pp-me: #62d9b3; padding: 0; border: 2px solid var(--line); border-radius: 8px; background-color: transparent; background-position: center; background-size: cover; color: var(--ink); font: inherit; cursor: pointer; }
+.pp-choice.is-place, .pp-choice.is-word { width: 68px; height: 42px; font-size: 0.8rem; font-weight: 700; }
+.pp-choice.is-word { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.pp-choice.is-font { width: auto; padding: 0 12px; font-size: 1.05rem !important; }
+.pp-choice.is-font[data-font="classic"] { font: italic 700 1.05rem Georgia, "Times New Roman", serif; }
+.pp-choice.is-color { width: 32px; height: 32px; border-radius: 50%; background: var(--pp-me); }
+.pp-choice[aria-pressed="true"] { outline: 3px solid var(--edit); outline-offset: 1px; }
+.pp-choice:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.pp-choice:disabled { cursor: default; opacity: 0.45; }
+.pp-main-character { min-height: 38px; padding: 0.3rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
+.pp-edit .profile-edit { margin: 6px 0 4px; }
+.pp-edit .profile-editor-actions button { display: none; }
+
+.pp-write { width: 100%; padding: 0.5rem 0.65rem; border: 1px dashed color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--paper) 45%, transparent); color: var(--ink); font: inherit; line-height: 1.5; resize: none; }
+.pp-write::placeholder { color: var(--ink-soft); opacity: 0.9; }
+.pp-write:focus { border-style: solid; border-color: #f4bd4f; outline: 2px solid #f4bd4f; outline-offset: 0; }
+.pp-write.is-line { margin-top: 8px; }
+.pp-write.is-title { padding: 2px 6px; border-color: color-mix(in srgb, var(--pp-me-ink) 50%, transparent); background: transparent; color: var(--pp-me-ink); font-weight: 750; }
+.pp-write.is-title::placeholder { color: var(--pp-me-ink); opacity: 0.75; }
+.pp-aniimo-words .pp-write { margin-top: 10px; }
+.pp-aniimo-words .profile-tool-button { display: block; margin-top: 8px; }
+.pp.is-editing .profile-overview-grid { gap: 38px 18px; padding-top: 18px; }
+.pp.is-editing .profile-overview-grid > .profile-panel { outline: 2px dashed rgba(244, 189, 79, 0.75); outline-offset: 4px; }
+.pp.is-editing .profile-overview-grid > .profile-panel:focus-within { outline: 3px solid #f4bd4f; }
+.pp.is-editing .profile-overview-grid > .is-dragging { opacity: 0.35; }
+.pp-tools { position: absolute; z-index: 4; top: -26px; right: 6px; display: flex; max-width: calc(100% - 12px); overflow: hidden; border-radius: 8px; background: #f4bd4f; color: #2b1d00; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.pp-tools > * { min-width: 30px; min-height: 32px; padding: 0 8px; border: 0; border-left: 1px solid rgba(0, 0, 0, 0.18); background: transparent; color: #2b1d00; font: 700 0.8rem/1 var(--pp-sans); }
+.pp-tools > :first-child { border-left: 0; }
+.pp-tools select { min-width: 0; padding: 0 2px; flex: 0 1 auto; }
+body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { display: none !important; }
+.pp-tools option { background: #fff; color: #222; }
+.pp-tools button { cursor: pointer; }
+.pp-tools button:disabled { cursor: default; opacity: 0.35; }
+.pp-tools :is(button, select):is(:hover, :focus-visible):not(:disabled) { outline: none; background: rgba(255, 255, 255, 0.5); }
+/* a narrow block: its last button is a cross (its name stays for screen readers and on hover) */
+@container (max-width: 340px) { .pp-tools :is([data-tool="hide"], [data-tool="remove"]) { font-size: 0; } .pp-tools :is([data-tool="hide"], [data-tool="remove"])::before { content: "✕"; font-size: 0.9rem; } }
+.pp-handle { display: grid; place-items: center; font-size: 1.1rem !important; cursor: grab; touch-action: none; user-select: none; }
+.pp-grip { position: absolute; z-index: 4; right: -11px; bottom: -11px; display: grid; width: 26px; height: 26px; place-items: center; border-radius: 7px; background: #f4bd4f; color: #2b1d00; font-weight: 800; cursor: ew-resize; touch-action: none; user-select: none; }
+.pp-drop { display: grid; min-height: 56px; place-items: center; border: 2px dashed #f4bd4f; border-radius: 10px; background: rgba(20, 16, 4, 0.55); color: #f4bd4f; font-weight: 750; }
+
+.pp-dialog { width: min(720px, 94vw); max-height: 84vh; padding: 0 18px 18px; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--cream); color: var(--ink); }
+.pp-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.pp-dialog-head { position: sticky; z-index: 1; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 0 10px; background: var(--cream); }
+.pp-dialog-head h3 { margin: 0; font-size: 1.1rem; }
+.pp-dialog-search { width: 100%; min-height: 42px; padding: 0.5rem 0.8rem; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font: inherit; }
+.pp-dialog-note { margin: 0.7rem 0 0; color: var(--ink-soft); }
+.pp-dialog-note:empty { display: none; }
+.pp-dialog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.pp-dialog-grid.is-photos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.pp-dialog-grid li[hidden] { display: none; }
+.pp-dialog-grid button { display: grid; width: 100%; height: 100%; justify-items: center; align-content: start; gap: 3px; padding: 8px 4px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); font: 650 0.82rem/1.25 var(--pp-sans); cursor: pointer; overflow-wrap: anywhere; }
+.pp-dialog-grid button:is(:hover, :focus-visible) { border-color: var(--teal); outline: none; background: color-mix(in srgb, var(--teal) 12%, transparent); }
+.pp-dialog-grid img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.pp-dialog-grid.is-photos img { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--line); }
+.pp-dialog-grid small { color: var(--ink-soft); font-weight: 500; }
+
+/* a private profile, or none: its name line alone */
+.pp.is-gone { grid-template-columns: minmax(0, 34rem); }
+.pp.is-gone :is(.pp-picture, .pp-visibility, .pp-main, .pp-more, .pp-share) { display: none; }
+
+/* ---- the full list of runs (?history=1): the player's name over it, nothing else of the page */
+body.profile-history-view .pp { grid-template-columns: 1fr; margin-bottom: 20px; }
+body.profile-history-view :is(.pp-main, .pp-more, .pp-share, .pp-wall, .pp-edit) { display: none; }
+body.profile-history-view .pp-who { display: flex; align-items: center; }
+body.profile-history-view .pp-picture { width: 104px; height: 104px; }
+body.profile-history-view .pp-picture > * { width: 76px; height: 76px; }
+body.profile-history-view .pp-letter { font-size: 2.2rem; }
+
+/* ---- one column: who it is, then the player's part, then the site's lines */
+@media (max-width: 820px) {
+  .pp { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .pp-side { display: contents; }
+  .pp-who, .pp-more, .pp-share { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); }
+  .pp-who.profile-overview-header { display: flex; align-items: center; }
+  .pp-picture { flex: none; width: 118px; height: auto; min-height: 118px; align-self: stretch; }
+  .pp-picture > * { width: 88px; height: 88px; }
+  .pp-letter { font-size: 2.6rem; }
+  .pp-names { min-width: 0; padding: 12px 14px; }
+  .pp-names h2 { font-size: 1.45rem; }
+  .pp-main { order: 1; }
+  .pp-more { order: 2; }
+  .pp-more > .pp-part:not([hidden]) { border-top: 0; }
+  .pp-more > .pp-part:not([hidden]) ~ .pp-part { border-top: 1px solid var(--line); }
+  body.is-editing-page .pp-share { display: none; }
+  .pp-part.pp-share { padding: 10px; border-top: 1px solid var(--line); }
+  .pp-part.pp-share .profile-share-url:not(.is-note) { display: none; }
+  .pp .profile-overview-grid { gap: 14px; }
+  /* the edit bar stays at the top; its choices lie at the bottom like a sheet, in reach of the thumb */
+  .pp-edit-bar { top: 60px; margin-bottom: 16px; padding: 7px 9px; }
+  .pp-fold { display: inline-grid; place-items: center; }
+  .pp-fold[hidden], .is-folded .pp-edit-panel { display: none; }
+  .pp-edit-bar p { display: none; }
+  .pp-edit-actions { flex: 1; justify-content: space-between; }
+  .pp-edit-bar .profile-tool-button { padding: 0.3rem 0.6rem; font-size: 0.82rem; }
+  .pp-edit-panel { position: fixed; z-index: 30; right: 0; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); left: 0; max-height: 34vh; margin: 0; padding: 6px 14px 14px; overflow-y: auto; border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.5); }
+  body.is-editing-page main { padding-bottom: 36vh; }
+  .pp-tools > * { min-width: 34px; min-height: 36px; padding: 0 6px; }
+  .pp-tools [data-tool="up"], .pp-tools [data-tool="down"] { min-width: 36px; }
+  .pp-grip, .pp-tools [data-tool="width"] { display: none; }
+  .pp-tools { top: -30px; }
+}
+/* before the scripts have started (profile-first.js) */
+html.profile-first main > section:not(#my-profile) { display: none; }
