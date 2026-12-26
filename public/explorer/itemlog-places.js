@@ -6,7 +6,7 @@
 // ticks {map: {pin number: completion id}} (only where it isn't the usual one; "" = can't be marked collected) and
 // items {item id: rows}. A row: map, kind, label (instead of the kind's), pins (how many), min / max (amount each),
 // again ("once", seconds, "unknown", or {value: pins}), sure ("certain", ... or {value: pins}), one_of (one of so many
-// things comes) and areas [[area id, [pin numbers]]]. A row without areas has location_count and opens as a map target.
+// things comes), hint [{text, uid}] (what the game itself says about getting it there, by its text id) and areas [[area id, [pin numbers]]]. A row without areas has location_count and opens as a map target.
 (() => {
   "use strict";
 
@@ -35,7 +35,7 @@
   // The rows with their areas cut down to the pins still to collect. Pins that can't be marked always stay.
   function withLeftOnly(data, rows, collected) {
     return rows.map((row) => {
-      if (!row.areas) return row;
+      if (!row.areas || row.hint) return row; // a shop's stand is nothing one collects
       const areas = row.areas
         .map(([area, pins]) => [area, pins.filter((pin) => {
           const id = tickId(data, row.map, pin);
@@ -43,11 +43,11 @@
         })])
         .filter(([, pins]) => pins.length);
       return { ...row, areas, pins: areas.reduce((sum, [, pins]) => sum + pins.length, 0) };
-    }).filter((row) => !row.areas || row.pins);
+    }).filter((row) => !row.areas || row.hint || row.pins);
   }
 
   function markable(data, rows) {
-    return rows.some((row) => (row.areas || []).some(([, pins]) => pins.some((pin) => tickId(data, row.map, pin))));
+    return rows.some((row) => !row.hint && (row.areas || []).some(([, pins]) => pins.some((pin) => tickId(data, row.map, pin))));
   }
 
   function pinKeys(data, row, areaId = null) {
@@ -78,6 +78,7 @@
     } else if (row.kind === "alpha" || row.kind === "omega") {
       list.push(i18n.translate("Reward for the fight"));
     }
+    (row.hint || []).forEach(({ text, uid }) => list.push(i18n.translateUid(uid, text)));
     if (row.one_of) list.push(i18n.format("one of {count} possible rewards", { count: number(row.one_of) }));
     const again = row.again && typeof row.again === "object" ? Object.keys(row.again) : [row.again];
     const times = again.map(Number).filter((value) => Number.isFinite(value) && value > 0).sort((a, b) => a - b);

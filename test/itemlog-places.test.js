@@ -31,6 +31,7 @@ const data = {
 const i18n = {
   intlLocale: "en",
   translate: (text) => text,
+  translateUid: (uid, text) => ({ 12: "Am Stand kaufen" })[uid] || text,
   format: (text, values) => text.replace(/\{(\w+)\}/gu, (whole, name) => values[name] ?? whole),
 };
 
@@ -65,6 +66,12 @@ test("the facts say how many, how often and how sure", () => {
   assert.deepEqual(plain(places.facts(data.items[8][0], i18n)), ["1x each", "back after 1 min to 15 min"]);
   assert.deepEqual(plain(places.facts({ min: 30, max: 50, again: 86400, sure: "likely", one_of: 6 }, i18n)),
     ["30–50x each", "one of 6 possible rewards", "back after 24 hr", "not fully confirmed"]);
+});
+
+test("the game's own hint is shown in the language, by its text id", () => {
+  assert.deepEqual(plain(places.facts({ hint: [{ text: "Buy it at the stand", uid: "12" }, { text: "Or win it", uid: "13" }] }, i18n)), ["Am Stand kaufen", "Or win it"]);
+  const stand = { ...data.items[7][0], hint: [{ text: "Buy it at the stand", uid: "12" }] };
+  assert.equal(places.withLeftOnly(data, [stand], () => true)[0], stand, "a stand is never collected");
 });
 
 test("the pins of a row, of one area, and each counted once", () => {
