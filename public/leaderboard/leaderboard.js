@@ -1279,6 +1279,41 @@
     return el("div", { class: "lb-week-head" }, el("h3", { text: label }), dates ? el("span", { text: weekRange(data.cycle) }) : null,
       start <= now ? updatedLine(data.updatedAt) : null);
   }
+  // What the game's own boss screen says about this week and the ones to come (the API's advice): closed until pressed,
+  // one week at a time. Its Aniimo pictures load when it is first opened.
+  const brief = { open: false, week: "" };
+  function weekBrief(data) {
+    const weeks = data.weeks.filter((week) => data.advice?.weeks?.[week.id]);
+    if (!weeks.length) return null;
+    const body = el("div", { class: "lb-brief-body" });
+    const list = (label, names) => (names.length ? el("div", { class: "lb-brief-fact" }, el("dt", { text: label }),
+      el("dd", {}, names.map((name) => el("span", { class: "lb-brief-tag", text: name })))) : null);
+    const buffs = (label, names, kind) => (names.length ? el("p", { class: "lb-brief-buffs" }, el("b", { text: label }),
+      names.map((name) => (window.AniilogsBuffs ? window.AniilogsBuffs.label(name, { kind, desc: data.advice.buffs?.[name] || "", className: "lb-week-buff" })
+        : el("span", { text: name })))) : null);
+    const draw = () => {
+      const shown = weeks.find((week) => week.id === brief.week) || weeks.find((week) => week.id === data.cycle.id) || weeks[0];
+      const advice = data.advice.weeks[shown.id];
+      body.replaceChildren(
+        el("div", { class: "lb-brief-weeks", role: "group", "aria-label": "Week" }, weeks.map((week) => el("button", { type: "button",
+          "aria-pressed": String(week === shown), text: weekDays(week), onclick: () => { brief.week = week.id; draw(); } }))),
+        el("div", { class: "lb-brief-bosses" }, shown.bosses.map((boss, slot) => {
+          const tips = advice.bosses[slot];
+          return tips ? el("section", { class: SLOT_CLASSES[slot] }, el("div", { class: "lb-slot", text: data.rules?.slots?.[slot] || "Boss" }),
+            el("h4", { text: bossName(boss) }),
+            el("dl", {}, list("Recommended Elements", tips.elements), list("Tips", tips.tips),
+              el("div", { class: "lb-brief-fact" }, el("dt", { text: "Lucky Aniimo" }),
+                el("dd", {}, el("span", { class: "lb-brief-lucky" }, aniimoIcon(tips.lucky, simArt.icons?.[tips.lucky], "lb-aniimo-icon is-small"), el("span", { text: tips.lucky })))))) : null;
+        })),
+        el("p", { class: "lb-note", text: "Defeat the Alpha with its Lucky Aniimo for 10,000 Credits." }),
+        buffs("Special Offering", advice.offers, "offering"), buffs("Assist", advice.assists, "assist"));
+    };
+    const box = el("details", { class: "lb-brief" }, el("summary", { text: "This week in the game: tips, Lucky Aniimo and buffs" }), body);
+    const fill = () => { draw(); if (!simArt.loaded) void loadSimArt().then(() => { if (box.isConnected) draw(); }); };
+    box.addEventListener("toggle", () => { brief.open = box.open; if (box.open && !body.childElementCount) fill(); });
+    if (brief.open) { fill(); box.open = true; }
+    return box;
+  }
   // the marks on the boards' rows, said once beside the week menu
   function marksLegend() {
     return el("p", { class: "lb-marks-legend" }, el("span", {}, claimedBadge(), " claimed player"),
@@ -1293,6 +1328,7 @@
     const rules = rulesLine(caps, clear, data.rules?.slots || [], slotted);
     els.interlink.replaceChildren(
       el("div", { class: "lb-subbar" }, weekNav(data), marksLegend(), last ? null : updatedLine(data.updatedAt)),
+      ...[weekBrief(data)].filter(Boolean),
       el("p", { class: "lb-rules" },
         ...rules.filter((part) => !part.pair).map((part) => (part.label
           ? el("span", {}, el("b", { text: part.label }), part.text) : el("span", { text: part.text }))),

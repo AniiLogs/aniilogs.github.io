@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT, INTERLINK_BUFF_TEXT_BY_ID } from "../src/interlink-buff-text.js";
+import { INTERLINK_WEEK_ADVICE } from "../src/interlink-week-advice.js";
 import { INTERLINK_WEEK_BUFFS } from "../src/interlink-week-buffs.js";
 
 const read = (path) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replaceAll("\r\n", "\n");
@@ -117,4 +118,22 @@ test("Resurgence: a run of weeks 1003 to 3005 gets the earlier buff's text, by i
   assert.deepEqual(facts({ id: 113, name: "Resurgence" }, "4001"), { desc: INTERLINK_BUFF_TEXT.Resurgence });
   assert.deepEqual(facts({ name: "Resurgence" }, "4001"), { desc: INTERLINK_BUFF_TEXT.Resurgence });
   assert.deepEqual(facts({ id: 108, name: "Battlebond" }, "1003"), { desc: "Damage +15%." });
+});
+
+test("the week's boss-screen facts: three bosses a week from the game's table, every word in every language, only for this week and later", () => {
+  const known = new Set(["leaderboard", "names", "common", "runs"].flatMap((area) => Object.values(JSON.parse(read(`public/i18n/en/${area}.json`)))));
+  for (const [id, week] of Object.entries(INTERLINK_WEEK_ADVICE)) {
+    assert.equal(week.bosses.length, 3, id);
+    for (const boss of week.bosses) for (const word of [...boss.elements, ...boss.tips, boss.lucky]) assert.ok(known.has(word), word);
+    for (const name of [...week.offers, ...week.assists]) assert.ok(INTERLINK_BUFF_TEXT[name] && known.has(name), name);
+  }
+  const index = read("src/index.js");
+  const source = index.match(/^function interlinkAdvice\([^]*?^\}/mu)[0];
+  const advice = new Function("INTERLINK_WEEK_ADVICE", "interlinkBuffText", `${source}; return interlinkAdvice;`)(
+    INTERLINK_WEEK_ADVICE, (name) => INTERLINK_BUFF_TEXT[name]);
+  const weeks = [{ id: "5001", start: 0, end: 100 }, { id: "5002", start: 200, end: 300 }, { id: "5003", start: 400, end: 500 }];
+  assert.deepEqual(Object.keys(advice(weeks, weeks[1], 250).weeks), ["5002", "5003"]);
+  assert.deepEqual(Object.keys(advice(weeks, weeks[2], 350).weeks), ["5003"]);
+  assert.equal(advice(weeks, weeks[0], 250), null);
+  assert.match(advice(weeks, weeks[1], 250).buffs.Overtime, /60s/u);
 });
