@@ -2043,5 +2043,8 @@
  "explorer.only_helps_your_own_whatever": "Solo ayuda a tus propios Aniimo, no a los de tus compañeros, diga lo que diga la descripción.",
  "explorer.only_heals_your_own_whatever": "Solo cura a tus propios Aniimo, no a los de tus compañeros, diga lo que diga la descripción.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Solo cura y potencia a tus propios Aniimo, no a los de tus compañeros, diga lo que diga la descripción.",
- "explorer.for_each_count_stat_grants": "Por cada {count} de {stat}, otorga {amount} adicional, hasta un máximo de {max}."
+ "explorer.for_each_count_stat_grants": "Por cada {count} de {stat}, otorga {amount} adicional, hasta un máximo de {max}.",
+ "explorer.or": "o",
+ "explorer.catch_any_one_to_unlock": "Captura uno de estos para desbloquear",
+ "explorer.training_substitute": "Sustituto de entrenamiento"
 }

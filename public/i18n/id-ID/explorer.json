@@ -519,9 +519,9 @@
  "explorer.gender": "Jenis Kelamin",
  "explorer.genderless": "Tanpa jenis kelamin",
  "explorer.natures": "Watak",
- "explorer.base_shiny_odds": "Peluang shiny dasar",
+ "explorer.base_shiny_odds": "Peluang Sparkling dasar",
  "explorer.1_in_value_base_rate": "1 dari {value} (peluang dasar)",
- "explorer.can_t_be_shiny": "Tidak bisa shiny",
+ "explorer.can_t_be_shiny": "Tidak bisa Sparkling",
  "explorer.base_rate_from_the_game_tables": "Peluang dasar dari tabel game; bonus dari sisi server mungkin berlaku.",
  "explorer.happy": "Senang",
  "explorer.alert": "Waspada",
@@ -2043,5 +2043,8 @@
  "explorer.only_helps_your_own_whatever": "Hanya membantu Aniimo-mu sendiri, bukan milik rekan timmu, apa pun yang tertulis di deskripsi.",
  "explorer.only_heals_your_own_whatever": "Hanya menyembuhkan Aniimo-mu sendiri, bukan milik rekan timmu, apa pun yang tertulis di deskripsi.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Hanya menyembuhkan dan memperkuat Aniimo-mu sendiri, bukan milik rekan timmu, apa pun yang tertulis di deskripsi.",
- "explorer.for_each_count_stat_grants": "Untuk setiap {count} {stat}, memberikan tambahan {amount}, hingga maksimum {max}."
+ "explorer.for_each_count_stat_grants": "Untuk setiap {count} {stat}, memberikan tambahan {amount}, hingga maksimum {max}.",
+ "explorer.or": "atau",
+ "explorer.catch_any_one_to_unlock": "Tangkap salah satu untuk membuka",
+ "explorer.training_substitute": "Pengganti latihan"
 }

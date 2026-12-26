@@ -2043,5 +2043,8 @@
  "explorer.only_helps_your_own_whatever": "ช่วยเฉพาะแอนีโมของคุณเอง ไม่ใช่ของเพื่อนร่วมทีม ไม่ว่าคำอธิบายจะบอกไว้อย่างไร",
  "explorer.only_heals_your_own_whatever": "ฟื้นฟูเฉพาะแอนีโมของคุณเอง ไม่ใช่ของเพื่อนร่วมทีม ไม่ว่าคำอธิบายจะบอกไว้อย่างไร",
  "explorer.heals_and_boosts_only_your_own_whatever": "ฟื้นฟูและเสริมพลังเฉพาะแอนีโมของคุณเอง ไม่ใช่ของเพื่อนร่วมทีม ไม่ว่าคำอธิบายจะบอกไว้อย่างไร",
- "explorer.for_each_count_stat_grants": "ทุก ๆ {stat} {count} จะเพิ่มอีก {amount} สูงสุด {max}"
+ "explorer.for_each_count_stat_grants": "ทุก ๆ {stat} {count} จะเพิ่มอีก {amount} สูงสุด {max}",
+ "explorer.or": "หรือ",
+ "explorer.catch_any_one_to_unlock": "จับตัวใดตัวหนึ่งเพื่อปลดล็อก",
+ "explorer.training_substitute": "วัตถุดิบทดแทนฝึกฝน"
 }

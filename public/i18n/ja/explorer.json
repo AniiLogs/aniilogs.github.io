@@ -2043,5 +2043,8 @@
  "explorer.only_helps_your_own_whatever": "説明文の内容にかかわらず、自分のアニモにのみ効果があり、チームメイトには効果がありません。",
  "explorer.only_heals_your_own_whatever": "説明文の内容にかかわらず、回復するのは自分のアニモのみで、チームメイトは回復しません。",
  "explorer.heals_and_boosts_only_your_own_whatever": "説明文の内容にかかわらず、回復・強化されるのは自分のアニモのみで、チームメイトには効果がありません。",
- "explorer.for_each_count_stat_grants": "{stat}{count}ごとに追加で{amount}上昇し、最大{max}。"
+ "explorer.for_each_count_stat_grants": "{stat}{count}ごとに追加で{amount}上昇し、最大{max}。",
+ "explorer.or": "または",
+ "explorer.catch_any_one_to_unlock": "いずれか1体を捕獲すると解放",
+ "explorer.training_substitute": "トレーニング代替素材"
 }

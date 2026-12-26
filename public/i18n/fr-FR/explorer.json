@@ -2043,5 +2043,8 @@
  "explorer.only_helps_your_own_whatever": "N’aide que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
  "explorer.only_heals_your_own_whatever": "Ne soigne que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Ne soigne et ne renforce que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
- "explorer.for_each_count_stat_grants": "Pour chaque tranche de {count} {stat}, accorde {amount} de plus, jusqu’à un maximum de {max}."
+ "explorer.for_each_count_stat_grants": "Pour chaque tranche de {count} {stat}, accorde {amount} de plus, jusqu’à un maximum de {max}.",
+ "explorer.or": "ou",
+ "explorer.catch_any_one_to_unlock": "Capturez l’un d’eux pour débloquer",
+ "explorer.training_substitute": "Substitut d’entraînement"
 }

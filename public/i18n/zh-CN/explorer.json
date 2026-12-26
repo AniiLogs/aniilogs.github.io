@@ -2043,5 +2043,8 @@
  "explorer.only_helps_your_own_whatever": "无论描述怎么写，都只帮助你自己的伊莫，不包括队友的。",
  "explorer.only_heals_your_own_whatever": "无论描述怎么写，都只治疗你自己的伊莫，不包括队友的。",
  "explorer.heals_and_boosts_only_your_own_whatever": "无论描述怎么写，都只治疗和强化你自己的伊莫，不包括队友的。",
- "explorer.for_each_count_stat_grants": "每{count}点{stat}额外提升{amount}，最多提升{max}。"
+ "explorer.for_each_count_stat_grants": "每{count}点{stat}额外提升{amount}，最多提升{max}。",
+ "explorer.or": "或",
+ "explorer.catch_any_one_to_unlock": "捕捉其中任意一只即可解锁",
+ "explorer.training_substitute": "训练替代材料"
 }
