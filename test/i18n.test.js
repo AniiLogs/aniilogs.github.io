@@ -33,6 +33,29 @@ test("the AniiPoints guide's Aniimo for runs without skill uses: the pieces betw
   assert.ok(read("public/guides/rating-guide.js").includes(JSON.stringify(catalogue("en", "guides")["guides.this_needs_the_companion_app_to"])));
 });
 
+test("every Egg Heist rank has its name in every language", () => {
+  const ranks = { rookie_egg_hunter: 3, rising_egg_scout: 3, pro_egg_snatcher: 4, elite_egg_seeker: 4, expert_egg_raider: 5, egg_heist_master: 5 };
+  const english = catalogue("en", "names");
+  for (const language of LANGUAGES.filter((one) => one !== "en")) {
+    const names = catalogue(language, "names");
+    for (const [rank, steps] of Object.entries(ranks)) {
+      for (const step of ["i", "ii", "iii", "iv", "v"].slice(0, steps)) {
+        const id = `names.${rank}_${step}`;
+        assert.ok(english[id] && names[id] && names[id] !== english[id], `${language} ${id}`);
+      }
+    }
+  }
+});
+
+test("the boards' sentences about AniiPoints are in the catalogue as the page writes them", () => {
+  const page = readFileSync(new URL("../public/leaderboard/leaderboard.js", import.meta.url), "utf8");
+  const plain = (text) => text.replace(/\$?\{(?:[^{}]|\{[^{}]*\})*\}/gu, "#");
+  const known = new Set(Object.values(catalogue("en", "leaderboard")).map(plain));
+  const sentences = [...page.matchAll(/pointsRules\(`([^`]+)`\)/gu)].map((match) => plain(match[1]));
+  assert.ok(sentences.length >= 2);
+  for (const sentence of sentences) assert.ok(known.has(sentence), sentence);
+});
+
 test("placeholders, plural forms and tags are compared the way the pages use them", () => {
   assert.deepEqual(shape("{n, plural, one {# run} other {# runs}} on {boss}").names, ["boss", "n"]);
   assert.deepEqual(shape("{n} 次 · {boss}").names, ["boss", "n"]);
@@ -68,6 +91,13 @@ test("dates and numbers follow the site's language", () => {
     assert.doesNotMatch(source, /toLocaleString\("en-US"/u, file);
   }
   assert.match(read("public/comments.js"), /new Intl\.RelativeTimeFormat\(window\.AniipediaI18n\?\.intlLocale/u);
+});
+
+test("a number written with a space (Russian, French) fits a number's place in a sentence", () => {
+  const [, literal] = read("public/explorer/localization.js").match(/NUMERIC\.test\(slot\[1\]\) \? ("(?:[^"\\]|\\.)*")/u);
+  const place = new RegExp(`^team score ${JSON.parse(literal)}$`, "u");
+  for (const number of ["7", "21,647", "21 647", "21\u00a0647", "1 234 567", "88.9"]) assert.match(`team score ${number}`, place);
+  for (const other of ["21 6", "21 6470", "21 dps"]) assert.doesNotMatch(`team score ${other}`, place);
 });
 
 test("API errors carry a stable code (and values) next to the English; every code a person sees is in the catalogue", () => {

@@ -18,7 +18,7 @@
   const AUTO_START = document.currentScript?.dataset.autoStart === "true";
   const SCRIPT = document.currentScript;
   // written by `node scripts/i18n.mjs --write` from the catalogues' contents: a change gets a new URL
-  const CATALOGUE_VERSION = "2663a507e52d";
+  const CATALOGUE_VERSION = "ea06d269b86b";
 
   const ASSET_VERSION = String(window.ANIILOGS_CONFIG?.contentRevision || "20260915-build3509129-eggs-traits-video-r3");
   const CONTENT_BASE_URL = String(window.ANIILOGS_CONFIG?.contentBaseUrl || ".").replace(/\/+$/u, "");
@@ -70,6 +70,7 @@
   let english = new Map();         // id -> English
   let localized = new Map();       // id -> the language's text
   let englishIndex = new Map();    // English text -> id (plain text)
+  let messageIds = new Map();      // the same for every text as written, {placeholders} and all (format)
   let richIndex = new Map();       // English with inline tags (normalized) -> id
   let richTemplates = [];          // the same with {placeholders}
   let templates = { prefix: new Map(), suffix: new Map(), loose: [] };
@@ -254,7 +255,7 @@
       const slot = piece.match(/^\{([A-Za-z_]\w*)\}$/u);
       if (slot) {
         names.push(slot[1]);
-        pattern += NUMERIC.test(slot[1]) ? "([+\\-−]?\\d[\\d.,\\u00a0\\u202f]*)" : "(.+?)";
+        pattern += NUMERIC.test(slot[1]) ? "([+\\-−]?\\d(?:[\\d.,\\u00a0\\u202f]| (?=\\d{3}(?!\\d)))*)" : "(.+?)";
         return;
       }
       literal += piece;
@@ -408,6 +409,7 @@
   }
 
   function matchTemplates(source, depth) {
+    // ("21 647": a language's own no-break space inside a number is one of them, and is put back in the values)
     const text = source.replace(/\s+/gu, " ");
     // the one with the most words of its own first ("{n} current Aniimo forms on this map" before "{label} map")
     const candidates = [
@@ -434,7 +436,7 @@
       matcher.names.forEach((name, index) => {
         const raw = match[index + 1];
         pluralValues[name] = raw;
-        values[name] = NUMERIC.test(name) ? raw.trim() : (depth < 3 ? translate(raw, depth + 1) : raw);
+        values[name] = NUMERIC.test(name) ? raw.trim().replace(/ /gu, "\u00a0") : (depth < 3 ? translate(raw, depth + 1) : raw);
       });
       return render(message, values, pluralValues);
     }
@@ -575,8 +577,7 @@
   // English with {placeholders} -> the language's, values put in (plural forms by the values)
   function format(englishMessage, values = {}) {
     const source = String(englishMessage ?? "");
-    const id = englishIndex.get(source) || [...templates.loose, ...templates.prefix.get(source.slice(0, 2)) || []]
-      .find((matcher) => english.get(matcher.id) === source)?.id;
+    const id = englishIndex.get(source) || messageIds.get(source);
     if (activeLocale === "en" || !id || !localized.has(id)) return render(source, values);
     return render(localized.get(id), values);
   }
@@ -730,6 +731,7 @@
     for (const [id, text] of Object.entries(englishEntries || {})) {
       if (typeof text !== "string") continue;
       english.set(id, text);
+      if (!messageIds.has(text)) messageIds.set(text, id);
       for (const form of englishForms(text)) {
         if (/<[a-z][\w-]*\b[^>]*>/iu.test(form)) {
           const key = normalizeMarkup(form);
@@ -772,6 +774,7 @@
     english = new Map();
     localized = new Map();
     englishIndex = new Map();
+    messageIds = new Map();
     richIndex = new Map();
     richTemplates = [];
     templates = { prefix: new Map(), suffix: new Map(), loose: [] };
