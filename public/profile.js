@@ -1407,17 +1407,46 @@ async function loadHistoryCard() {
     body.replaceChildren(element("p", "", "Battle History couldn't be loaded right now."));
   }
 }
+const inLanguage = (text) => window.AniipediaI18n?.translate(text) || text;
+// The server knows bosses by their English names only. A search with a boss's name in the page's language gets the same
+// search with the English name added ("aquaflu" -> "aquaflu; jeburst"). names: the bosses of this player's runs, two of
+// a pair as "A + B". At most `most` searches, the server's own limit (src/multi-search.js).
+function searchInEnglish(search, names, translate, most = 6) {
+  const typed = window.AniilogsSearch.parts(search);
+  const bosses = [...new Set(names.flatMap((name) => name.split(" + ")))].flatMap((name) => {
+    const species = name.replace(/^(?:Alpha|Omega) /u, "");
+    return [...new Set([species, name])].map((english) => ({ english: english.toLowerCase(), local: translate(english).toLowerCase() }));
+  });
+  const english = (word) => {
+    if (bosses.some((boss) => boss.english.includes(word))) return [word];
+    const hits = bosses.filter((boss) => boss.local.includes(word)).map((boss) => boss.english);
+    // "alpha jeburst" says nothing more than "jeburst" when both fit
+    return hits.length ? hits.filter((hit) => !hits.some((other) => other !== hit && hit.endsWith(` ${other}`))) : [word];
+  };
+  const added = typed.flatMap((part) => part.toLowerCase().split(/\s+/u).filter(Boolean)
+    .reduce((all, word) => all.flatMap((start) => english(word).map((next) => [...start, next])).slice(0, most), [[]])
+    .map((words) => words.join(" ")));
+  const known = new Set(typed.map((part) => part.toLowerCase().split(/\s+/u).join(" ")));
+  return [...typed, ...new Set(added.filter((part) => !known.has(part)))].slice(0, most).join("; ");
+}
 // the filter menus, from the first page's counts (once)
 function fillHistoryFilters(filters) {
   if (historyFull.dataset.filtersReady) return;
   historyFull.dataset.filtersReady = "1";
   const fill = (name, items) => {
     const select = historyFull.querySelector(`[data-history-filter="${name}"]`);
-    select.append(...items.map(([value, label]) => { const option = element("option", "", label); option.value = value; return option; }));
+    select.append(...items.map(([value, label, search]) => {
+      const option = element("option", "", label);
+      option.value = value;
+      if (search) option.dataset.search = search;
+      return option;
+    }));
     select.closest("label").hidden = items.length < 2;
   };
   fill("mode", filters.modes.map((row) => [row.value, `${HISTORY_MODE_NAMES[row.value] || row.value} (${row.count})`]));
-  fill("boss", filters.bosses.map((row) => [row.id, `${row.name || row.id} (${row.count})`]));
+  // a boss in the page's language; its English name finds it too
+  myRuns.bossNames = filters.bosses.map((row) => row.name).filter(Boolean);
+  fill("boss", filters.bosses.map((row) => [row.id, `${inLanguage(row.name || row.id)} (${row.count})`, row.name]));
   fill("cycle", filters.weeks.map((row) => [row.value, `${weekLabel(row) || `Week ${row.value}`} (${row.count})`]));
   // the long lists get the site's type-to-filter box (/explorer/aniimo-picker.js); a pick fires the select's "change"
   for (const name of ["boss", "cycle"]) {
@@ -1602,7 +1631,7 @@ async function loadMyRuns() {
     sort: myRuns.sort, order: myRuns.order });
   for (const select of historyFull.querySelectorAll("[data-history-filter]")) if (select.value) params.set(select.dataset.historyFilter, select.value);
   const search = historyFull.querySelector("[data-history-search]").value.trim();
-  if (window.AniilogsSearch.parts(search).length) params.set("q", search);
+  if (window.AniilogsSearch.parts(search).length) params.set("q", searchInEnglish(search, myRuns.bossNames || [], inLanguage));
   if (myRuns.scope) {
     params.set("split", myRuns.scope.split);
     if (myRuns.scope.best) params.set("best", "1");
