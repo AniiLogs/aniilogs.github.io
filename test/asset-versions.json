@@ -45,7 +45,7 @@
   },
   "explorer/app.js": {
     "tag": "0.20.107-aniilog-texts",
-    "sha256": "22c24fd54ac93e5f18c907fff4c9090c370df3da998a86e9e1f324266103d0ff"
+    "sha256": "09a990af27998f9bd840b08f281c6bd61b7368da0f9902fe2e956054d8105dbd"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",

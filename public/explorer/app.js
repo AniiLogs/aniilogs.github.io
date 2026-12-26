@@ -6990,7 +6990,7 @@ function createEvolutionNode(node, label, isCurrent = false) {
   button.type = "button";
   button.className = "catalog-evolution-link";
   const icon = makeIcon("catalog-evolution-icon", node.icon);
-  icon.alt = `${node.name} icon`;
+  if (node.icon) icon.alt = `${node.name} icon`;
   const copy = document.createElement("span");
   const name = document.createElement("strong");
   name.textContent = node.name;
@@ -8776,7 +8776,7 @@ function renderAfpBuildTab(entry) {
       const row = document.createElement("div");
       row.className = "catalog-requirement-row";
       const title = document.createElement("strong");
-      title.textContent = `${preset.title}${preset.default ? " · default" : ""}`;
+      title.append(preset.title, ...(preset.default ? [" ", document.createTextNode("· default")] : []));
       const detail = document.createElement("p");
       [preset.summary, preset.allocation].filter(Boolean).forEach((text, index) => detail.append(...(index ? [". "] : []), text));
       row.append(title, detail);
