@@ -74,6 +74,23 @@ test("the game's own hint is shown in the language, by its text id", () => {
   assert.equal(places.withLeftOnly(data, [stand], () => true)[0], stand, "a stand is never collected");
 });
 
+test("a shop: what is sold there, never ticked off, and a spot of its own where the map has no pin", () => {
+  assert.deepEqual(plain(places.facts({ sold: 1 }, i18n)), ["Sold here"]);
+  const stand = { ...data.items[7][0], sold: 1 };
+  const spot = { map: "m1", label: "Vendor", uid: "12", sold: 1, location_count: 1, spots: [["a1", [[1, 2]]]] };
+  assert.deepEqual(places.withLeftOnly(data, [stand, spot], () => true), [stand, spot], "both stay when all is collected");
+  assert.equal(places.distinctPins(data, [spot]), 1);
+});
+
+test("spots without a pin: where they are on the map's picture, all or one area's", () => {
+  const file = { grid: { m1: [0.01, 0.5, -0.01, 0.25] } };
+  const row = { map: "m1", label: "Aniipod", spots: [["a1", [[10, 5], [20, 5]]], ["", [[0, 0]]]] };
+  assert.deepEqual(plain(places.spotsOf(file, row, "")), [{ x: 0, y: 0, normalized: { x: 0.5, y: 0.25 }, label: "Aniipod" }]);
+  assert.deepEqual(plain(places.spotsOf(file, row).map(({ normalized }) => normalized.x)), [0.6, 0.7, 0.5]);
+  assert.equal(places.spotsOf(file, row, "a1").length, 2);
+  assert.deepEqual(plain(places.spotsOf({}, row)), [], "a file that says nothing about the map shows nothing");
+});
+
 test("a count is written the language's way", () => {
   const plural = (text, { count }) => `${count} ${count === 1 ? "place" : "places"}`;
   const known = { "1966 places": "1966 Fundorte" };
@@ -106,7 +123,7 @@ function mapContext(spawns) {
     activeMapItems: () => [...new Set(spawns.map((spawn) => spawn.item_id))].map((id) => ({ item_id: id, layer_id: id === "amber" ? "ambers" : "items" })),
     activeMapSpawnEntries: (id) => entries.filter(({ spawn }) => spawn.item_id === id),
     spawnSelectionId: (spawn) => `${spawn.item_id}::${spawn.coordinate_key}`,
-    ...Object.fromEntries(["renderItems", "refreshVisibility", "selectSpawn", "focusSpawn", "dismissSelection", "fitMapToSpawns", "clearSelectionDetails"].map((name) => [name, spy(name)])),
+    ...Object.fromEntries(["renderItems", "refreshVisibility", "selectSpawn", "focusSpawn", "dismissSelection", "fitMapToSpawns", "clearSelectionDetails", "showLocatedPoints"].map((name) => [name, spy(name)])),
   };
   const names = ["itemSelectionState", "setItemSelection", "selectedSpawnCount", "setSpawnEntriesSelection", "applyItemPlacesLocate"];
   vm.runInNewContext(`${names.map(functionSource).join("\n")}\nthis.locate = applyItemPlacesLocate;`, page);
@@ -137,6 +154,28 @@ test("one pin is opened; a wrong map waits; pins that are gone say so", () => {
   assert.equal(gone.locate({ mapId: "meadow", pins: new Set(["stump@Z"]) }), false);
   assert.ok(gone.calls.some(([name]) => name === "clearSelectionDetails"));
   assert.deepEqual(gone.shown(), ["other@A"], "nothing on the map changes");
+});
+
+test("places without a pin are dots, alone or beside pins, and go again", () => {
+  const spots = [{ x: 1, y: 1, normalized: { x: 0.1, y: 0.1 } }, { x: 2, y: 2, normalized: { x: 0.2, y: 0.2 } }];
+  const dots = (page) => page.calls.find(([name]) => name === "showLocatedPoints")[1].length;
+  const framed = (page) => page.calls.find(([name]) => name === "fitMapToSpawns")[1].length;
+  const alone = mapContext(spawns);
+  assert.equal(alone.locate({ mapId: "meadow", pins: new Set(), spots }), true);
+  assert.deepEqual([alone.shown(), dots(alone), framed(alone)], [[], 2, 2]);
+  const both = mapContext(spawns);
+  both.locate({ mapId: "meadow", pins: new Set(["stump@A"]), spots });
+  assert.deepEqual([plain(both.shown()), dots(both), framed(both)], [["stump@A"], 2, 3]);
+  const later = mapContext(spawns);
+  later.locate({ mapId: "meadow", pins: new Set(["stump@A"]) });
+  assert.equal(dots(later), 0, "dots of an earlier choice are removed");
+  assert.match(app, /selectNoneButton\.addEventListener\("click", \(\) => \{\n\s*showLocatedPoints\(\[\]\);/u);
+});
+
+test("dots go when an Aniimo, an item or a boss is located on the same map", () => {
+  for (const name of ["applyAniilogLocate", "applyItemlogLocate", "applyBossLocate"]) {
+    assert.match(functionSource(name), /return false;\n  \}\n\n  showLocatedPoints\(\[\]\);/u, name);
+  }
 });
 
 test("without the file, or for an item it lacks, the entry's own map targets are shown", () => {

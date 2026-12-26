@@ -613,6 +613,7 @@
  "explorer.places_show_all": "지도에 모두 표시",
  "explorer.places_amount_each": "각 {range}개",
  "explorer.places_reward_fight": "전투 보상",
+ "explorer.places_sold_here": "여기서 판매",
  "explorer.places_one_of": "가능한 보상 {count}개 중 하나",
  "explorer.places_once": "한 번만 수집 가능",
  "explorer.places_back_after": "{time} 후 다시 나타남",

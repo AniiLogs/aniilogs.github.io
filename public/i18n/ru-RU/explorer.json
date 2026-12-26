@@ -613,6 +613,7 @@
  "explorer.places_show_all": "Показать все на карте",
  "explorer.places_amount_each": "по {range} шт.",
  "explorer.places_reward_fight": "Награда за бой",
+ "explorer.places_sold_here": "Продаётся здесь",
  "explorer.places_one_of": "одна из {count} возможных наград",
  "explorer.places_once": "можно собрать один раз",
  "explorer.places_back_after": "появляется снова через {time}",
