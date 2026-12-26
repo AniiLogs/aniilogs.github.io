@@ -635,5 +635,6 @@
  "team.label_damage_in_break": "破防狀態下傷害增加",
  "team.label_egg_speed": "變蛋移動速度修正率",
  "team.label_water_debuff": "水元素異常",
- "team.effect_not_in_files": "有技能會附加此效果，但遊戲檔案中沒有它，因此不起作用。"
+ "team.effect_not_in_files": "有技能會附加此效果，但遊戲檔案中沒有它，因此不起作用。",
+ "team.label_ep_rate_power": "依據Rate×Power回EP"
 }

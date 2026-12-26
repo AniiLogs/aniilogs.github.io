@@ -635,5 +635,6 @@
  "team.label_damage_in_break": "Augmentation des dégâts pendant la RUPTURE",
  "team.label_egg_speed": "Modificateur de vitesse de déplacement en forme d'œuf",
  "team.label_water_debuff": "Malus d'eau",
- "team.effect_not_in_files": "Une compétence ajoute cet effet, mais il est absent des fichiers du jeu et ne fait donc rien."
+ "team.effect_not_in_files": "Une compétence ajoute cet effet, mais il est absent des fichiers du jeu et ne fait donc rien.",
+ "team.label_ep_rate_power": "Récupération de PE par taux x puissance"
 }

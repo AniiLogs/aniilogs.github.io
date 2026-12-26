@@ -14263,9 +14263,11 @@ html[data-embed="app"] #topbarLogoutButton {
   min-height: 320px;
 }
 
+/* minmax(0, ...): a wide table scrolls inside its own box instead of pushing the whole panel off a phone. */
 .team-build,
 .team-stats {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 

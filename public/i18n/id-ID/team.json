@@ -635,5 +635,6 @@
  "team.label_damage_in_break": "Peningkatan Damage Selama BREAK",
  "team.label_egg_speed": "Pengubah Kecepatan Gerakan Bentuk Telur",
  "team.label_water_debuff": "Debuff Air",
- "team.effect_not_in_files": "Sebuah skill menambahkan efek ini, tetapi tidak ada di file game, jadi tidak berpengaruh."
+ "team.effect_not_in_files": "Sebuah skill menambahkan efek ini, tetapi tidak ada di file game, jadi tidak berpengaruh.",
+ "team.label_ep_rate_power": "Pemulihan EP berdasarkan kecepatan x daya"
 }

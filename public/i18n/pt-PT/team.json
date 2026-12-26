@@ -635,5 +635,6 @@
  "team.label_damage_in_break": "Aumento de dano durante RUPTURA",
  "team.label_egg_speed": "Modificador de velocidade de movimento na forma de ovo",
  "team.label_water_debuff": "Penalidade de água",
- "team.effect_not_in_files": "Uma habilidade acrescenta este efeito, mas ele não está nos ficheiros do jogo, por isso não faz nada."
+ "team.effect_not_in_files": "Uma habilidade acrescenta este efeito, mas ele não está nos ficheiros do jogo, por isso não faz nada.",
+ "team.label_ep_rate_power": "Recuperação de PE por taxa × potência"
 }

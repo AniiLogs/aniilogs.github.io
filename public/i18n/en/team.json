@@ -635,5 +635,6 @@
  "team.label_damage_in_break": "Damage Increase During BREAK",
  "team.label_egg_speed": "Egg Form Movement Speed Modifier",
  "team.label_water_debuff": "Water Debuff",
- "team.effect_not_in_files": "A skill adds this effect, but it isn't in the game files, so it does nothing."
+ "team.effect_not_in_files": "A skill adds this effect, but it isn't in the game files, so it does nothing.",
+ "team.label_ep_rate_power": "EP Recovery by rate x power"
 }

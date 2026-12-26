@@ -635,5 +635,6 @@
  "team.label_damage_in_break": "ブレイク中のダメージ増加",
  "team.label_egg_speed": "タマゴリンク移動速度補正率",
  "team.label_water_debuff": "水元素脆弱",
- "team.effect_not_in_files": "スキルがこの効果を付与しますが、ゲームファイルに存在しないため何も起こりません。"
+ "team.effect_not_in_files": "スキルがこの効果を付与しますが、ゲームファイルに存在しないため何も起こりません。",
+ "team.label_ep_rate_power": "rate*powerに応じてEP回復"
 }

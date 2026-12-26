@@ -2488,6 +2488,13 @@
     return label;
   }
 
+  // A personality letter stays as it is: translated by its text, "I" became the game's "Class I" and "F" a spelled-out F.
+  const letterText = (letter) => {
+    const node = el("span", "", letter);
+    node.setAttribute("data-i18n-skip", "");
+    return node;
+  };
+
   const PERSONALITY_PAIRS = Object.freeze([["E", "I"], ["S", "N"], ["T", "F"], ["J", "P"]]);
   const CARD_STATS = Object.freeze(["HP", "ATK", "P.DEF", "REGEN", "M.DEF", "BREAK"]);
 
@@ -2507,7 +2514,7 @@
       group.setAttribute("role", "group");
       pair.forEach((letter) => {
         const trait = traits.find((row) => row.letter === letter);
-        const control = button(letter, "team-card-letter", () => {
+        const control = button("", "team-card-letter", () => {
           const next = new Set(member.personality || []);
           pair.forEach((other) => next.delete(other));
           if (!chosen.has(letter)) next.add(letter);
@@ -2515,6 +2522,7 @@
           persist();
           render();
         });
+        control.append(letterText(letter));
         control.setAttribute("aria-pressed", String(chosen.has(letter)));
         control.title = trait ? `${trait.name}: ${trait.battle}` : letter;
         group.append(control);
@@ -2651,7 +2659,9 @@
     traits.forEach((trait) => {
       const card = el("article", "team-stats-trait");
       const top = el("div", "team-skill-top");
-      top.append(el("strong", "", trait.name || trait.letter), pill(trait.letter));
+      const badge = pill("");
+      badge.append(letterText(trait.letter));
+      top.append(trait.name ? el("strong", "", trait.name) : letterText(trait.letter), badge);
       card.append(top);
       if (trait.battle) card.append(el("p", "", `Battle: ${trait.battle}`));
       if (trait.home) card.append(el("small", "", `Home: ${trait.home}`));

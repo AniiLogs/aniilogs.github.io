@@ -635,5 +635,6 @@
  "team.label_damage_in_break": "Tăng Sát Thương Khi PHÁ CHƯỚNG",
  "team.label_egg_speed": "Hệ Số Điều Chỉnh Tốc Độ Di Chuyển Hình Thái Trứng",
  "team.label_water_debuff": "Bùa Hại Hệ Thủy",
- "team.effect_not_in_files": "Một kỹ năng thêm hiệu ứng này, nhưng nó không có trong tệp game nên không có tác dụng."
+ "team.effect_not_in_files": "Một kỹ năng thêm hiệu ứng này, nhưng nó không có trong tệp game nên không có tác dụng.",
+ "team.label_ep_rate_power": "Hồi Phục EP theo tỷ lệ x sức mạnh"
 }

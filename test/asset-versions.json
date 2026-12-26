@@ -105,7 +105,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.8.32-team-names",
-    "sha256": "f8f680e431c0da59a6dc464b3e9bc399d2e3539de7a3bb116d9a79136e72cf26"
+    "sha256": "c2a8c0e28521b7fd4a960681680ed963b6ac1863d5ee45f49fe6e5f79f72b7a1"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -124,12 +124,12 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.21.89-builds-row",
-    "sha256": "49787c2d590334de9cfe34677be1baa870a67377a85d366cebe75cefe8dfc227"
+    "tag": "0.21.90-build-width",
+    "sha256": "ecab5ffc2a54633568c36101f6a88944db4991c9dc11d71d2c7e192b6fd9cb20"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.35-names-and-bonuses",
-    "sha256": "910014ab13ba4fb56fb6742f64c5a19252610579421a54db693044dd6d0bd841"
+    "tag": "0.9.36-letters",
+    "sha256": "53ba7a693451749773992d8b4d28982c7dc19b51e041b5e26d098faaffa1e7a1"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",

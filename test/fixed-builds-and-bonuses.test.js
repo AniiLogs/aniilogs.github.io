@@ -76,3 +76,14 @@ test("1v1 Builds: every choice has a value the picker can show, and own builds s
   assert.match(css, /\.duel-rules \{\s+flex: 1 0 100%;/u);
   assert.match(css, /\.duel-rules input,\s+\.duel-rules select \{\s+width: 100%;/u);
 });
+
+test("Build tab: a wide stats table scrolls in its box and can't widen the panel; personality letters aren't translated", async () => {
+  const css = await read("styles.css");
+  assert.match(css, /\.team-build,\s+\.team-stats \{\s+display: grid;\s+grid-template-columns: minmax\(0, 1fr\);/u);
+  assert.match(css, /\.team-holo-scroll \{\s+overflow-x: auto;/u);
+  assert.match(await read("bonuses.js"), /el\("div", "team-holo-scroll"\)/u);
+  const page = await read("team-builder.js");
+  assert.match(page, /const letterText = [^;]+;\s+node\.setAttribute\("data-i18n-skip", ""\);/u);
+  assert.match(page, /control\.append\(letterText\(letter\)\)/u);
+  assert.match(page, /badge\.append\(letterText\(trait\.letter\)\)/u);
+});

@@ -635,5 +635,6 @@
  "team.label_damage_in_break": "Schadenserhöhung während BRUCH",
  "team.label_egg_speed": "Bewegungstempo-Modifikator in Ei-Form",
  "team.label_water_debuff": "Wasser-Schwächung",
- "team.effect_not_in_files": "Eine Fähigkeit fügt diesen Effekt hinzu, aber er fehlt in den Spieldateien und bewirkt daher nichts."
+ "team.effect_not_in_files": "Eine Fähigkeit fügt diesen Effekt hinzu, aber er fehlt in den Spieldateien und bewirkt daher nichts.",
+ "team.label_ep_rate_power": "EP-Regeneration nach Rate × Stärke"
 }

@@ -635,5 +635,6 @@
  "team.label_damage_in_break": "Aumento de daño durante QUIEBRE",
  "team.label_egg_speed": "Modificador de velocidad de movimiento cuando está en forma de huevo",
  "team.label_water_debuff": "Despotenciador de agua",
- "team.effect_not_in_files": "Una habilidad añade este efecto, pero no está en los archivos del juego, así que no hace nada."
+ "team.effect_not_in_files": "Una habilidad añade este efecto, pero no está en los archivos del juego, así que no hace nada.",
+ "team.label_ep_rate_power": "Recuperación de PE por tasa × poder"
 }

@@ -635,5 +635,6 @@
  "team.label_damage_in_break": "break下伤害增加",
  "team.label_egg_speed": "变蛋移动速度修正率",
  "team.label_water_debuff": "水元素异常",
- "team.effect_not_in_files": "有技能会附加此效果，但游戏文件中没有它，因此不起作用。"
+ "team.effect_not_in_files": "有技能会附加此效果，但游戏文件中没有它，因此不起作用。",
+ "team.label_ep_rate_power": "按照rate*power回ep"
 }

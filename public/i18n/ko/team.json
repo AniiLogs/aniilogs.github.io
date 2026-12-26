@@ -635,5 +635,6 @@
  "team.label_damage_in_break": "break 상태 시 피해 증가",
  "team.label_egg_speed": "알 변신 이동 속도 보정률",
  "team.label_water_debuff": "물 원소 상태 이상",
- "team.effect_not_in_files": "스킬이 이 효과를 추가하지만 게임 파일에 없어 아무 효과도 없습니다."
+ "team.effect_not_in_files": "스킬이 이 효과를 추가하지만 게임 파일에 없어 아무 효과도 없습니다.",
+ "team.label_ep_rate_power": "rate x power에 따라 EP 회복"
 }
