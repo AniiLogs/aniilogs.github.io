@@ -2702,6 +2702,11 @@ ul.team-skill-operations .team-skill-operation {
   padding: 10px 0;
 }
 
+.checklist-cap {
+  margin: 0;
+  color: var(--muted);
+}
+
 .checklist-elsewhere {
   display: flex;
   flex-wrap: wrap;
@@ -4519,7 +4524,8 @@ html[data-theme="pawney"] .sidebar {
 
 .layer-tabs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  /* app.js sets --layer-tab-min: 88px, and more where the longest tab's word needs it */
+  grid-template-columns: repeat(auto-fit, minmax(var(--layer-tab-min, 88px), 1fr));
   gap: 6px;
   margin-bottom: 10px;
 }
@@ -12726,6 +12732,13 @@ html[data-embed="app"] body > footer { display: none !important; }
 }
 
 @container (max-width: 520px) {
+  /* a long stat name in some languages takes a second line instead of running into its bar */
+  .afp-stat-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+
   .afp-skill-numbers {
     grid-template-columns: repeat(2, 3.2em);
   }
@@ -13807,7 +13820,9 @@ html[data-embed="app"] #topbarLogoutButton {
 
 .team-member-tab {
   min-height: 36px;
+  padding: 4px;
   border: 0;
+  line-height: 1.2;
   background: transparent;
   color: var(--muted);
   font-weight: 800;
@@ -13954,6 +13969,15 @@ html[data-embed="app"] #topbarLogoutButton {
 }
 
 @container team-panel (max-width: 560px) {
+  /* each tab as wide as its name asks for: "Recommended" is longer than "Build" */
+  .team-member-tabs {
+    grid-template-columns: repeat(3, auto);
+  }
+
+  .team-member-tab {
+    font-size: 13px;
+  }
+
   .team-stats-inputs {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -14970,6 +14994,7 @@ html[data-embed="app"] .open-in-browser-link svg { width: 17px; height: 17px; }
 /* ---- Potential, Star Up and held item editor (potential-editor.js), Team Builder Stats and 1v1 sides. */
 .potential-editor {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   min-width: 0;
 }
@@ -15055,6 +15080,27 @@ html[data-embed="app"] .open-in-browser-link svg { width: 17px; height: 17px; }
   line-height: 1.45;
 }
 
+/* Phones: long column names ("Повышение звездного уровня") break instead of widening the page. */
+@media (max-width: 560px) {
+  .potential-table th,
+  .potential-table td {
+    padding-inline: 3px;
+  }
+
+  .potential-table thead th {
+    font-size: 11px;
+  }
+
+  .potential-table thead th:first-child {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .potential-table .potential-number {
+    width: 3.6em;
+  }
+}
+
 @media (pointer: coarse) {
   .potential-number,
   .potential-select {
@@ -15125,6 +15171,16 @@ html[data-embed="app"] .open-in-browser-link svg { width: 17px; height: 17px; }
   border-radius: 8px;
   background: rgba(var(--background-rgb), 0.36);
   padding: 8px 10px;
+}
+
+/* The skill's whole name, on two lines when it has to be; its slot ("Ultimate") stays beside it. */
+.team-build-skill .team-skill-top strong {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.team-build-skill .team-skill-top .team-pill {
+  flex: none;
 }
 
 .team-build-skill .team-skill-copy {
@@ -16393,4 +16449,114 @@ body.aniilog-model-mode .catalog-mobile-sticky-aniilog .afp-forms {
   .app-topbar nav a { padding-inline: 7px; }
   .app-topbar-actions { gap: 6px; }
   .app-topbar-brand-name { display: none; }
+}
+
+.team-holo {
+  margin-top: 16px;
+}
+
+.team-holo .team-section-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.team-holo-group {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 10px;
+}
+
+.team-holo-group > summary {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.team-holo-group > summary small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.team-holo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 9px;
+  margin: 4px 0 10px;
+}
+
+div.team-holo-card {
+  cursor: default;
+}
+
+.team-holo-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.team-holo-name img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.team-holo-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.team-holo-button {
+  min-width: 30px;
+  min-height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 9px;
+}
+
+.team-holo-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.2);
+}
+
+.team-holo-timed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.team-holo-timed input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
+.team-holo-scroll {
+  overflow-x: auto;
+}
+
+/* Names and headings stay on one line (Japanese and Korean break after any letter); the box scrolls sideways. */
+.team-holo-scroll th {
+  white-space: nowrap;
+}
+
+.team-holo-scroll small {
+  display: block;
+  color: var(--accent);
 }

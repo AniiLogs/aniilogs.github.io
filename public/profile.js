@@ -136,13 +136,26 @@ function boardLink(entry, kind) {
   return link;
 }
 
-// One row per board entry: label, position link to the board, and a detail line.
+// Several facts on one line, each in its own element: the translator reads each by itself. Joined to one text, two of
+// them can fit one sentence's pattern together, and come out in the wrong order.
+function facts(list) {
+  return list.filter(Boolean).flatMap((fact, index) => [index ? " · " : "", typeof fact === "string" ? element("span", "", fact) : fact]);
+}
+// a character's name: never translated
+function characterName(name) {
+  const node = element("span", "", name);
+  node.dataset.i18nSkip = "";
+  return node;
+}
+
+// One row per board entry: label (a text, or its parts), position link to the board, and a detail line.
 function standingRow(label, entry, kind, detail, withStars = false) {
   const row = element("li");
-  row.append(element("span", "", label), boardLink(entry, kind));
-  const extra = [`of ${numberFormat.format(entry.players)}`, ...detail.filter(Boolean)];
-  if (entry.character) extra.push(entry.character);
-  const small = element("small", "", extra.join(" · "));
+  const heading = element("span");
+  heading.append(...facts([].concat(label)));
+  row.append(heading, boardLink(entry, kind));
+  const small = element("small");
+  small.append(...facts([`of ${numberFormat.format(entry.players)}`, ...detail, entry.character && characterName(entry.character)]));
   if (withStars && entry.stars != null) {                   // challenge-rating stars on that boss
     const stars = element("span", "profile-stars");
     stars.append(starIcon(), element("span", "", numberFormat.format(entry.stars)));
@@ -192,14 +205,14 @@ function interlinkStars(value) {
   stars.append(starIcon(), element("span", "", numberFormat.format(value || 0)));
   return stars;
 }
-// "Boss Killed 1:40", "Early Exit 2:31", "Timed Out" (as the boards say it)
+// "Boss Killed 1:40", "Early Exit 2:31", "Timed Out" (as the boards say it), as nodes: the words and the time apart
 function interlinkEnding(boss) {
   const time = boss.runTimeS ?? boss.clearTimeS;
-  if (boss.outcome === "unconfirmed") return time != null ? clockTime(time) : "";
+  if (boss.outcome === "unconfirmed") return [time != null ? clockTime(time) : ""];
   const killed = boss.second ? "Both Killed" : "Boss Killed";     // a two-boss fight (the API sends its second boss)
   const ending = boss.outcome === "ended-early" ? "Early Exit" : boss.outcome === "cleared" ? killed
     : boss.outcome === "time-up" ? "Timed Out" : boss.clearTimeS != null ? killed : time != null ? "Timed Out" : "Menu best";
-  return time != null && ending !== "Timed Out" && ending !== "Menu best" ? `${ending} ${clockTime(time)}` : ending;
+  return [element("span", "", ending), time != null && ending !== "Timed Out" && ending !== "Menu best" ? ` ${clockTime(time)}` : ""];
 }
 function interlinkPartLine(part, { current = false, publicId = null, runsOpen = false } = {}) {
   const line = element(current ? "div" : "li", current ? "interlink-part is-current" : "interlink-part");
@@ -266,7 +279,7 @@ function interlinkWeek(week, { publicId, runsOpen }) {
   const details = element("details");
   details.open = week.current;
   const summary = element("summary");
-  const label = week.start ? `Week of ${shortDate(week.start)}${week.end ? ` – ${shortDate(week.end)}` : ""}` : `Week ${week.cycle}`;
+  const label = !week.start ? `Week ${week.cycle}` : week.end ? `Week of ${shortDate(week.start)} – ${shortDate(week.end)}` : `Week of ${shortDate(week.start)}`;
   const title = element("span", "interlink-week-name", label);
   if (week.current) title.append(element("span", "history-chip is-current", "This week"));
   const figures = element("span", "interlink-week-figures");
@@ -279,7 +292,9 @@ function interlinkWeek(week, { publicId, runsOpen }) {
     const row = element("li", "interlink-boss");
     const line = element("span", "interlink-boss-line");
     const name = element("span", "interlink-boss-name");
-    name.append(element("strong", "", boss.name || "Boss"), element("small", "", interlinkEnding(boss)));
+    const ending = element("small");
+    ending.append(...interlinkEnding(boss));
+    name.append(element("strong", "", boss.name || "Boss"), ending);
     const score = element("span", "interlink-boss-figures");
     score.append(element("strong", "", `${numberFormat.format(boss.score || 0)} pts`), " ", interlinkStars(boss.stars));
     line.append(name, score);
@@ -343,25 +358,35 @@ async function renderRating({ publicId = null } = {}) {
   title.href = `/leaderboard/?mode=interlink&kind=interlink_ladder&view=points${data.season != null ? `&season=${encodeURIComponent(data.season)}` : ""}`;
   title.title = "Open the Season Ladder's AniiPoints";
   const figure = element("span", "profile-rating-figure");
-  figure.append(element("strong", "", one(entry.points)),
-    element("small", "", `#${entry.rank} of ${(data.standings || []).length} · avg Parse`),
+  const place = element("small", "", `#${entry.rank} `);
+  place.append(...facts([`of ${(data.standings || []).length}`, "avg Parse"]));
+  figure.append(element("strong", "", one(entry.points)), place,
     badge(entry.avgParse, "The average of the Parses on the fights played (the middle fight counts double)"));
   head.append(title, figure);
   const nodes = [head];
   if (entry.mains?.length) {
-    const mains = element("p", "profile-rating-mains");
-    mains.append(element("span", "", "By Aniimo: "),
-      ...entry.mains.slice(0, 6).flatMap((main, index) => [index ? ", " : "", element("b", "", main.name), ` ${one(main.points)}`]));
+    const mains = element("ul", "profile-rating-mains");
+    mains.setAttribute("aria-label", "By Aniimo:");
+    mains.append(...entry.mains.slice(0, 6).map((main) => {
+      const item = element("li");
+      const words = element("span");
+      words.append(element("b", "", main.name), element("small", "", one(main.points)));
+      item.append(aniimoFace(main.icon), words);
+      return item;
+    }));
     nodes.push(mains);
+    mostUsedAniimo(entry.mains[0]);                // profile-page.js: their picture while they picked none
   }
   const list = element("ul", "profile-rating-fights");
   for (const fight of entry.fights || []) {
     const item = element("li");
     const what = element("span", "profile-rating-fight");
+    const face = bossFace(fight.boss?.id);
     what.append(element("span", "", `${fight.boss?.name || "Boss"}${fight.slot === 1 ? " (×2)" : ""}`),
       element("small", "", [fight.main, fight.partySize ? (fight.partySize === 4 ? "team of 4" : fight.partySize === 1 ? "solo" : `team of ${fight.partySize}`) : ""].filter(Boolean).join(" · ")));
     const right = element("span", "profile-rating-score");
     right.append(badge(fight.parse, `Parse ${fight.parse}: beat or tied ${fight.parse}% of the others on that fight`), element("b", "", one(fight.points)));
+    if (face) item.append(face);
     item.append(what, right);
     list.append(item);
   }
@@ -406,16 +431,22 @@ function renderInterlink(boards, { publicId = null, runsOpen = false } = {}) {
   body.replaceChildren(...nodes);
 }
 
+const SIM_ROWS = 5;
 function renderSim(boards) {
   const body = overviewBody("sim");
-  const rows = (boards.sim_run || []).map((entry) => standingRow(
-    `Best clear ${clockTime(entry.clearTimeS)}`,
+  // the best places first; a player with every training has more of them than the card needs to show at once
+  const runs = [...(boards.sim_run || [])].sort(AniiProfileFaces.betterPlace);
+  const rows = runs.map((entry) => standingRow(
+    entry.trialName ? [entry.trialName, clockTime(entry.clearTimeS)] : `Best clear ${clockTime(entry.clearTimeS)}`,
     entry,
     "sim_run",
-    [entry.floors != null ? `${entry.floors} floors` : "", entry.partySize ? `party of ${entry.partySize}` : ""],
+    [entry.difficulty, entry.floors != null ? `${entry.floors} floors` : "", entry.partySize ? `party of ${entry.partySize}` : ""],
   ));
   if (!rows.length) body.replaceChildren(element("p", "", "No Holo-Battle Sim clears yet."));
-  else body.replaceChildren(standingList("Fastest clear", rows));
+  else {
+    body.replaceChildren(standingList("Fastest clear", rows));
+    if (rows.length > SIM_ROWS + 2) body.append(foldButton(body.querySelector(".profile-rows"), SIM_ROWS, `Show all ${rows.length}`));
+  }
 }
 
 // The game's badge for an Egg Heist rank (1 Rookie Egg Hunter ... 7 Egg Emperor), from the reviewed content release.
@@ -470,7 +501,7 @@ function renderEggHeist(boards) {
     const emperor = entry.seasonRank?.tier === 7;
     const progress = entry.seasonProgress || {};
     const row = standingRow(
-      entry.cycle ? `${entry.cycle} · ${rank}` : rank,
+      [entry.cycle, rank],
       entry,
       "eggheist_season",
       [
@@ -485,8 +516,10 @@ function renderEggHeist(boards) {
     const icon = eggRankIcon(entry.seasonRank?.tier);
     if (icon) {
       const label = row.firstElementChild;
+      const words = element("span");                // one item beside the icon
+      words.append(...label.childNodes);
       label.classList.add("profile-rank");
-      label.prepend(icon);
+      label.append(icon, words);
     }
     if (!emperor && entry.score != null && progress.nextRankAt) {
       const meter = element("span", "profile-meter");
@@ -517,7 +550,7 @@ function trophyContext(trophy) {
   const season = context.seasonLabel || (context.season ? `Season ${context.season}` : "");
   const points = trophy.points != null ? `${numberFormat.format(trophy.points)} rank points` : trophy.mode === "eggheist" && trophy.stars != null ? `${numberFormat.format(trophy.stars)} eggs` : "";
   const played = trophy.playedAt && !week ? shortDate(trophy.playedAt) : "";
-  return [context.boss?.name, week, context.difficulty, season, points, played].filter(Boolean).join(" · ");
+  return facts([context.boss?.name, week, context.difficulty, season, points, played]);
 }
 // The tile's mark: what kind of figure it is (a cup for a score, a clock for a time, a bolt for a number, a medal for
 // a rank), in its mode's colour (styles.css)
@@ -535,10 +568,10 @@ function trophyIcon(unit) {
 }
 // what the card shows and, for its owner, which trophies visitors don't see (saved to /api/profile/trophies)
 const trophyCard = { list: [], hidden: new Set(), owner: false, editing: false, draft: null };
-function trophyTile(trophy) {
+function trophyTile(trophy, best = false) {
   const editing = trophyCard.editing;
   const hidden = (editing ? trophyCard.draft : trophyCard.hidden).has(trophy.id);
-  const tile = element("li", `trophy-tile is-${trophy.mode}${hidden ? " is-hidden" : ""}`);
+  const tile = element("li", `trophy-tile is-${trophy.mode}${hidden ? " is-hidden" : ""}${best ? " is-best" : ""}`);
   tile.dataset.trophy = trophy.id;
   const top = element("div", "trophy-top");
   top.append(trophyIcon(trophy.unit), element("span", "trophy-title", trophy.label));
@@ -561,14 +594,20 @@ function trophyTile(trophy) {
   }
   tile.append(top);
   const value = element("strong", "trophy-value", trophyValue(trophy));
-  if (trophy.unit === "rank") {
+  const art = best ? trophyArt(trophy) : null;     // profile-faces.js
+  if (art) tile.prepend(art);
+  if (trophy.unit === "rank" && !art) {
     const icon = eggRankIcon(trophy.rank?.tier);
     if (icon) value.prepend(icon);
   }
   if (trophy.mode === "interlink" && trophy.stars != null) value.append(interlinkStars(trophy.stars));
   tile.append(value);
   const context = trophyContext(trophy);
-  if (context) tile.append(element("small", "trophy-context", context));
+  if (context.length) {
+    const line = element("small", "trophy-context");
+    line.append(...context);
+    tile.append(line);
+  }
   const foot = element("div", "trophy-foot");
   const place = trophy.placement;
   if (place?.position) {
@@ -640,20 +679,32 @@ async function saveTrophyChoice() {
     return false;
   }
 }
+const TROPHY_LINES = 6;
 function drawTrophies() {
   const body = overviewBody("trophies");
   const { list, owner, editing } = trophyCard;
   // visitors only get the shown ones from the server; the owner sees what visitors see, or everything while choosing
   const visible = editing ? list : list.filter((trophy) => !trophyCard.hidden.has(trophy.id));
   const nodes = [];
-  for (const [mode, label] of TROPHY_MODES) {
+  if (editing) for (const [mode, label] of TROPHY_MODES) {
     const own = visible.filter((trophy) => trophy.mode === mode);
     if (!own.length) continue;
     const head = element("h4", `trophy-group is-${mode}`);
     head.append(element("span", "", label), element("small", "", String(own.length)));
     const grid = element("ul", "trophy-grid");
-    grid.append(...own.map(trophyTile));
+    grid.append(...own.map((trophy) => trophyTile(trophy)));
     nodes.push(head, grid);
+  } else if (visible.length) {
+    // the best three large, with their picture; the others one line each, in the order of the modes
+    const best = AniiProfileFaces.pickBest(visible);
+    const shelf = element("ul", `trophy-shelf has-${best.length}`);
+    shelf.append(...best.map((trophy) => trophyTile(trophy, true)));
+    const rest = TROPHY_MODES.flatMap(([mode]) => visible.filter((trophy) => trophy.mode === mode && !best.includes(trophy)));
+    const lines = element("ul", "trophy-lines");
+    lines.append(...rest.map((trophy) => trophyTile(trophy)));
+    if (best.length) nodes.push(shelf);
+    if (rest.length) nodes.push(lines);
+    if (rest.length > TROPHY_LINES + 2) nodes.push(foldButton(lines, TROPHY_LINES, `Show all ${visible.length}`));
   }
   if (!nodes.length && owner) nodes.push(element("p", "history-empty", "Every trophy is hidden from visitors. Show some again in Edit profile."));
   body.replaceChildren(...nodes);
@@ -798,25 +849,23 @@ function progressRow(label, done, total) {
 
 function renderCollection(collection, publicView = false) {
   const { aniilog = {}, lumens = {}, pins = {} } = collection || {};
-  const aniilogRows = [
-    progressRow("Standard", aniilog.standard || 0, aniilog.forms),
-    progressRow("Sparkling", aniilog.sparkling || 0, aniilog.sparklingForms ?? aniilog.forms),
-  ];
-  if (aniilog.specialTotal) aniilogRows.push(progressRow("Special records", aniilog.special || 0, aniilog.specialTotal));
-  const lumenRow = lumens.collected != null
-    ? progressRow("Lumin Amber collected", lumens.collected, lumens.total)
-    : progressRow("Lumin Amber spots collected", lumens.sources || 0, lumens.sourceTotal);
+  // a visitor gets the rows with something in them: a 0 mostly means the app hasn't sent that yet
+  const row = (label, done, total) => (publicView && !done ? null : progressRow(label, done || 0, total));
+  const group = (heading, rows) => { const shown = rows.filter(Boolean); return shown.length ? [element("h4", "", heading), rowList(shown)] : []; };
   const note = element("p", "", publicView ? "Counted from the AniiLogs map checklist and desktop app. " : "Counted from your map checklist and the desktop app. ");
   const mapLink = element("a", "profile-position", "Open the map");
   mapLink.href = "/explorer/";
   note.append(mapLink);
   overviewBody("collection").replaceChildren(
-    element("h4", "", "Aniilog"),
-    rowList(aniilogRows),
-    element("h4", "", "Lumin Amber"),
-    rowList([lumenRow]),
-    element("h4", "", "Map"),
-    rowList([progressRow("Pins collected", pins.collected || 0, null)]),
+    ...group("Aniilog", [
+      row("Standard", aniilog.standard, aniilog.forms),
+      row("Sparkling", aniilog.sparkling, aniilog.sparklingForms ?? aniilog.forms),
+      aniilog.specialTotal ? row("Special records", aniilog.special, aniilog.specialTotal) : null,
+    ]),
+    ...group("Lumin Amber", [lumens.collected != null
+      ? row("Lumin Amber collected", lumens.collected, lumens.total)
+      : row("Lumin Amber spots collected", lumens.sources, lumens.sourceTotal)]),
+    ...group("Map", [row("Pins collected", pins.collected, null)]),
     note,
   );
 }
@@ -1349,18 +1398,20 @@ async function loadHiddenPicture(picture) {
     picture.dispatchEvent(new Event("error"));
   }
 }
-function historyRow(run, { open = false } = {}) {
-  const item = element("li", "history-run");
+function historyRow(run, { open = false, face = false } = {}) {
+  const item = element("li", `history-run${face ? " has-face" : ""}`);
   item.id = `run-${run.submissionId}`;
   const details = element("details");
   const summary = element("summary");
   const title = element("span", "history-title");
   title.append(element("strong", "", historyTitle(run)));
-  const when = [weekLabel(run.week), run.playedAt ? new Date(run.playedAt * 1000).toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""].filter(Boolean).join(" · ");
-  title.append(element("small", "", when));
+  const when = element("small");
+  when.append(...facts([weekLabel(run.week), run.playedAt ? new Date(run.playedAt * 1000).toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""]));
+  title.append(when);
   const numbers = element("span", "history-numbers", historyNumbers(run));
   const chips = element("span", "history-chips");
   chips.append(...historyChips(run));
+  if (face) summary.append(runFace(run));          // profile-faces.js
   summary.append(title, numbers, chips);
   details.append(summary);
   disclosure(details);
@@ -1397,9 +1448,10 @@ async function loadHistoryCard() {
   body.replaceChildren(element("p", "", "Loading…"));
   try {
     const { runs = [] } = await fetchHistory(new URLSearchParams({ limit: "5" }));
+    window.hideEmptyRuns?.(!runs.length);            // profile-page.js
     if (!runs.length) { body.replaceChildren(element("p", "", "No runs captured yet. aLogs adds every run it sees here.")); return; }
     const list = element("ol", "profile-history-list is-compact");
-    list.append(...runs.map((run) => historyRow(run)));
+    list.append(...runs.map((run) => historyRow(run, { face: true })));
     const more = element("a", "history-see-all", historyPath === "/profile/history" ? "See all my runs" : "See all recent runs");
     more.href = historyLink(true);
     body.replaceChildren(list, more);
