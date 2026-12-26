@@ -9397,8 +9397,18 @@ function renderItemLogShopListings(shopListings, uids) {
     card.append(heading, output, costs);
     if (Number(listing?.purchase_limit) > 0) {
       const limit = document.createElement("small");
-      limit.textContent = `Configured purchase limit: ${formatNumber(Number(listing.purchase_limit))}`;
+      const text = window.AniilogsItemUses.limitText(Number(listing.purchase_limit), listing.limit_period, window.AniipediaI18n);
+      if (text) setTranslatedText(limit, text);
+      else limit.textContent = `Configured purchase limit: ${formatNumber(Number(listing.purchase_limit))}`;
       card.append(limit);
+    }
+    if (listing?.condition?.text) {
+      const needed = document.createElement("small");
+      const { uid, text } = listing.condition;
+      setTranslatedText(needed, window.AniipediaI18n.format("Unlock: {condition}", {
+        condition: window.AniilogsItemSources.sentence(window.AniipediaI18n.translateUid(uid, text), text).replace(/[.。]$/u, ""),
+      }));
+      card.append(needed);
     }
     list.append(card);
   });
@@ -10465,6 +10475,15 @@ function itemlogName(entry) {
   return window.AniipediaI18n.translateUid(entry.localization_uids?.name, entry.name);
 }
 
+// A fact whose value is written here in the reader's language: whom clothes fit, a length of time, a date.
+function itemlogFactText(fact) {
+  const i18n = window.AniipediaI18n;
+  if (fact?.label === "Body") return window.AniilogsItemSources.body(fact.value, i18n);
+  if (fact?.seconds) return formatRespawnDuration(fact.seconds);
+  if (fact?.until) return i18n.format("Expires {date}", { date: new Date(fact.until * 1000).toLocaleString(i18n.intlLocale, { dateStyle: "medium", timeStyle: "short" }) });
+  return "";
+}
+
 function renderItemLogCatalogRecord(entry) {
   const record = document.createElement("article");
   record.className = `catalog-record catalog-itemlog-record catalog-itemlog-record--tier-${catalogItemTier(entry.quality)}`;
@@ -10575,8 +10594,10 @@ function renderItemLogCatalogRecord(entry) {
   detailFacts
     .filter((fact) => !(["Category", "Inventory", "Quality"].includes(fact?.label)
       && heroValues.has(String(fact?.value || "").toLowerCase())))
-    .forEach((fact) => appendCatalogFact(facts, fact?.label, fact?.label === "Body"
-      ? window.AniilogsItemSources.body(fact.value, window.AniipediaI18n) : fact?.value, fact?.label === "Body"));
+    .forEach((fact) => {
+      const own = itemlogFactText(fact);
+      appendCatalogFact(facts, fact?.label, own || fact?.value, Boolean(own));
+    });
   if (facts.childElementCount) {
     details.append(facts);
     record.append(details);
@@ -10597,8 +10618,13 @@ function renderItemLogCatalogRecord(entry) {
   if (shopListings) record.append(shopListings);
   const crafting = renderItemLogCrafting(entry.crafted_from, entry.used_in);
   if (crafting) record.append(crafting);
+  const useOptions = { i18n: window.AniipediaI18n, section: createCatalogSection, reference: renderItemlogReference, own: setTranslatedText };
+  const related = window.AniilogsItemUses.renderRelated(entry, useOptions);
+  if (related) record.append(related);
   const buys = renderItemLogBuys(entry);
   if (buys) record.append(buys);
+  const otherUses = window.AniilogsItemUses.render(entry, useOptions);
+  if (otherUses) record.append(otherUses);
   const progressionUses = renderItemLogProgressionUses(entry.progression_uses);
   if (progressionUses) record.append(progressionUses);
   const rvProgression = renderRvProgression(entry.rv_details);
