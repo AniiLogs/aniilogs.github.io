@@ -45,6 +45,9 @@
     return list.split(/, (?![^()]*\))/u);
   }
 
+  const joined = (list, i18n) => list.join(/^(?:ja|zh)/u.test(i18n.locale) ? "、" : ", ");
+  const listed = (list, i18n) => joined(names(list).map((name) => words(name, i18n)), i18n);
+
   function words(text, i18n) {
     const known = i18n.translate(GAME_WORDING[text] || text);
     if (known === GAME_WORDING[text]) return text;
@@ -80,6 +83,15 @@
     // "Starfrost Ode (from-to): for each Starfrost Crystal left over at the end"
     const left = text.match(/^(.+): for each (.+) left over at the end$/u);
     if (left) return `${words(left[1], i18n)}: ${i18n.t("explorer.source_left_over", { name: words(left[2], i18n) })}`;
+    // "4, 8, 12 stars", "1, 5 weekly bosses defeated"
+    const steps = text.match(/^(\d[\d, ]*) (stars|weekly bosses defeated)$/u);
+    if (steps) return i18n.format(steps[2] === "stars" ? "Stars: {list}" : "Weekly bosses defeated: {list}", { list: steps[1] });
+    // "Pebble Coast, Fern Ridge: 40%, 70% of the Aniimo collected", "every area: …"
+    const area = text.match(/^(.+): ([\d%, ]+) of the Aniimo collected$/u);
+    if (area) return `${listed(area[1], i18n)}: ${i18n.format("{percent} of the Aniimo collected", { percent: area[2] })}`;
+    // "Fire Training, Ice Training: Easy, Normal (first clear)"
+    const cleared = text.match(/^(.+): (.+) \((first clear|weekly reward)\)$/u);
+    if (cleared) return `${listed(cleared[1], i18n)}: ${listed(cleared[2], i18n)} · ${words(cleared[3], i18n)}`;
     // "Season 1 · Rank reward: Rookie Egg Hunter II"
     const season = text.match(/^(Season \d+) · (.+)$/u);
     if (season) return `${words(season[1], i18n)} · ${source(season[2], i18n)}`;
@@ -122,9 +134,8 @@
   }
 
   function lineText(label, line, i18n) {
-    const joined = (list) => list.join(/^(?:ja|zh)/u.test(i18n.locale) ? "、" : ", ");
-    if (label === "Shop" && !/^[^,]+ · male version of /u.test(line)) return joined(names(line).map((name) => shopName(name, i18n)));
-    if (label === "Crafting") return joined(names(line).map((name) => words(name, i18n)));
+    if (label === "Shop" && !/^[^,]+ · male version of /u.test(line)) return joined(names(line).map((name) => shopName(name, i18n)), i18n);
+    if (label === "Crafting") return listed(line, i18n);
     // from the end: whose male version it is, the amount, and what is left is the name (some names have a " · " of their own)
     const pieces = line.split(" · ");
     const after = [];
@@ -138,7 +149,8 @@
       pieces.pop();
       after.unshift(count);
     }
-    return [source(pieces.join(" · "), i18n), ...after].join(" · ");
+    const what = pieces.join(" · ");
+    return [label === "Full Set Rewards" ? listed(what, i18n) : source(what, i18n), ...after].join(" · ");
   }
 
   /** One line. detail: as the item file has it; i18n: AniipediaI18n; uid: the text id when the line is a sentence of the

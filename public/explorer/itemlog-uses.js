@@ -35,10 +35,14 @@
     needs_blueprint: "Blueprint needed",
     outfit_parts: "Also belongs to this outfit",
     part_of_outfit: "Part of this outfit",
+    set_pieces: "Pieces of this set",
+    set_reward: "Reward for the full set",
+    part_of_set: "Part of this set",
+    special_forms: "Special forms of this crop",
   });
   const SHOWN = 8;
 
-  const number = (value, i18n) => Number(value).toLocaleString(i18n.intlLocale);
+  const number = (value, i18n, options) => Number(value).toLocaleString(i18n.intlLocale, options);
   const range = ([from, to], i18n) => (from === to ? number(from, i18n) : `${number(from, i18n)}–${number(to, i18n)}`);
 
   function heading(use, i18n) {
@@ -163,5 +167,42 @@
     return section;
   }
 
-  window.AniilogsItemUses = Object.freeze({ render, renderRelated, current, grouped, heading, rowText, limitText });
+  /** A special crop: the module that lets it grow, and how likely it is at each of the module's levels. */
+  function chanceTexts(crop, i18n) {
+    const percent = (value) => `${number(parseFloat(value), i18n, { maximumFractionDigits: 6 })}%`;
+    return (Array.isArray(crop?.chances) ? crop.chances : []).map((chance) => [
+      chance.level ? i18n.format("Level {n}", { n: chance.level }) : i18n.translate("Without the module"), percent(chance.percent),
+    ].join(" · "));
+  }
+
+  function renderCrop(entry, options) {
+    const crop = entry?.special_crop;
+    if (!crop?.module) return null;
+    const { i18n, own, reference } = options;
+    const section = options.section("How this special crop grows");
+    const element = document.createElement("article");
+    element.className = "catalog-progression-use-card";
+    const title = document.createElement("strong");
+    own(title, crop.needs_level ? i18n.format("Level needed from this module: {n}", { n: crop.needs_level }) : i18n.translate("More likely with"));
+    element.append(title, reference(crop.module));
+    const texts = chanceTexts(crop, i18n);
+    if (texts.length) {
+      const chance = document.createElement("strong");
+      own(chance, i18n.translate("Chance by the module's level"));
+      element.append(chance, ...texts.map((text) => {
+        const line = document.createElement("p");
+        own(line, text);
+        return line;
+      }));
+    }
+    section.append(grid([element]));
+    return section;
+  }
+
+  /** A text of the game with the values it leaves open: values maps the words of a mark to what stands there. */
+  function filled(text, values) {
+    return String(text ?? "").replace(/<customRichText\(([^>]*)\)>/gu, (mark, words) => values?.[words.replace(/\s/gu, "")] ?? "?");
+  }
+
+  window.AniilogsItemUses = Object.freeze({ render, renderCrop, chanceTexts, filled, renderRelated, current, grouped, heading, rowText, limitText });
 })();

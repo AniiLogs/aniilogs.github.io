@@ -475,6 +475,13 @@ async function getPluginFile(request, env) {
   return new Response(request.method === "HEAD" ? null : object.body, { status: 200, headers });
 }
 
+// Whether the browser's kept copy is this version of the file (If-None-Match). Cloudflare compresses the answer on its
+// way out and marks its tag as weak (W/"…"), so the tags are compared without that mark.
+function hasThisVersion(request, tag) {
+  const bare = (value) => value.trim().replace(/^W\//u, "");
+  return Boolean(tag) && (request.headers.get("if-none-match") || "").split(",").some((value) => bare(value) === bare(tag));
+}
+
 async function getReleaseContent(request, env) {
   if (String(env.CONTENT_RELEASE_ENABLED || "").toLowerCase() !== "true") {
     return json({ error: "Release content is unavailable pending review." }, 404);
@@ -523,6 +530,13 @@ async function getReleaseContent(request, env) {
       ? "public, max-age=60, must-revalidate"
       : "public, max-age=31536000, immutable",
   );
+  // unchanged since the browser last had it: only say so. A language's game text is 8 MB, and every page after the
+  // first minute asked for it again.
+  if (hasThisVersion(request, object.httpEtag)) {
+    await object.body?.cancel?.();
+    headers.delete("content-length");
+    return new Response(null, { status: 304, headers });
+  }
   return new Response(request.method === "HEAD" ? null : object.body, { status: 200, headers });
 }
 
