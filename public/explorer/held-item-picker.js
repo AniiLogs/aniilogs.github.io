@@ -42,7 +42,8 @@
     const raw = heldItem.level;
     const level = raw === undefined || raw === null || raw === "" || !Number.isFinite(Number(raw))
       ? top : Math.min(top, Math.max(0, Math.round(Number(raw))));
-    return { itemId: id, level };
+    // timed: count the item's effects that need a trigger too (damage-model.js statTotals).
+    return { itemId: id, level, ...(heldItem.timed === true ? { timed: true } : {}) };
   }
 
   // The form ids in formId's evolution line: aniilog entries' evolution.from / .to ("aniimo:<form id>"), and
@@ -196,8 +197,9 @@
 
   // render({ data, formId, itemId, level, onChange(heldItem | null), label }) -> element. A new item starts at its
   // top level; the level control changes it.
-  function render({ data, formId, itemId, level, onChange, label = "Held item" }) {
-    let held = normalize(data, { itemId, level });
+  // triggers: also offer the item's effects that need a trigger (holo-sim.js heldTriggerField); timed: they count.
+  function render({ data, formId, itemId, level, timed, onChange, label = "Held item", triggers = false }) {
+    let held = normalize(data, { itemId, level, timed });
     let current = held?.itemId || "";
     const field = document.createElement("div");
     field.className = "potential-field held-item-field";
@@ -217,7 +219,7 @@
     row.className = "held-item-row";
     let levelControl = null;
     const setLevel = (value) => {
-      held = normalize(data, { itemId: current, level: value });
+      held = normalize(data, { itemId: current, level: value, timed: held?.timed });
       onChange(held);
     };
     const showLevel = () => {
@@ -242,6 +244,8 @@
       control = next;
     });
     field.append(head, row);
+    const effects = triggers ? window.AniilogsHoloSim?.heldTriggerField?.(data, held, onChange) : null;
+    if (effects) field.append(effects);
     return field;
   }
 

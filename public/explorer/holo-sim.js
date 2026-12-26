@@ -24,7 +24,29 @@
     ultimate_bp_add_ratio: ["team.holo_ultimate_break", "Ultimate BREAK damage"],
     instant_crit_rate_v: ["team.holo_core_crit_rate", "Core Gizmo Crit Rate"],
     instant_crit_dmg_v: ["team.holo_core_crit_damage", "Core Gizmo Crit Damage"],
+    // Beyond the Sim: what a build itself carries (held item, Star-Up, personality).
+    final_taken_dmg_inc_rate_v: ["", "Final Damage Increase", "1718901435"],
+    bp_add_ratio: ["team.held_break", "BREAK damage"],
+    element_restraint_add_ratio: ["", "Counter Boost", "1103044961"],
+    taken_phy_dmg_dec_rate_v: ["team.held_less_physical", "Physical Damage Reduction"],
+    taken_mag_dmg_dec_rate_v: ["team.held_less_magic", "Magic Damage Reduction"],
+    dmg_all_add_ratio: ["team.held_all_elements", "All-Round Elemental Boost"],
+    dmg_fire_add_ratio: ["", "Fire Elemental Boost", "1863498614"],
+    dmg_water_add_ratio: ["", "Water Elemental Boost", "1200951927"],
+    dmg_grass_add_ratio: ["", "Grass Elemental Boost", "1848554357"],
+    dmg_electric_add_ratio: ["", "Electric Elemental Boost", "1215524605"],
+    dmg_ice_add_ratio: ["", "Ice Elemental Boost", "1737866067"],
+    dmg_wind_add_ratio: ["", "Wind Elemental Boost", "1693012802"],
+    dmg_rock_add_ratio: ["", "Earth Elemental Boost", "2071942177"],
+    dmg_holy_add_ratio: ["", "Light Elemental Boost", "1406556689"],
+    dmg_dark_add_ratio: ["", "Dark Elemental Boost", "1717110575"],
   });
+  // What a held item changes on the enemy it hits.
+  const ON_TARGET = Object.freeze({
+    final_taken_dmg_dec_rate_v: ["team.held_target_final", "Final Damage the target takes", -1],
+    dmg_water_dec_ratio: ["team.held_target_water", "Water Resistance of the target", 1],
+  });
+  const ELEMENT_BOOST = /^dmg_(?:fire|water|grass|electric|ice|wind|rock|holy|dark)_add_ratio$/u;
   const STAT_KEY = /^(?:hp_max|atk|def|def_mag|bp_atk|ep_regen_force)_(?:v|p|fix)$/u;
 
   const text = (id, english, values = {}) => {
@@ -71,6 +93,7 @@
   function gameText(holo, entry) {
     const raw = window.AniipediaI18n?.translateUid?.(entry.uid, entry.text) ?? entry.text;
     return String(raw)
+      .replace(/<eval[^>]*>(.*?)<\/eval>/gu, (_, sum) => holo.text_values?.[sum.replace(/\s/gu, "")] ?? "?")
       .replace(/<customRichText\((.*?)\)>/gu, (_, tag) => holo.text_values?.[tag.replace(/\s/gu, "")] ?? "?")
       .replace(/<\/?[a-z][^>]*>/giu, "").trim();
   }
@@ -97,6 +120,71 @@
     if (pressed !== null) node.setAttribute("aria-pressed", String(pressed));
     node.addEventListener("click", onClick);
     return node;
+  }
+
+  // A list of damage bonuses: { attribute: sum }, and the same for what the enemy hit gets. null when there is none.
+  function bonusList(modifiers, target = {}) {
+    const own = { ...modifiers };
+    // The same boost on all nine elements is one line.
+    const boosts = Object.keys(MODIFIERS).filter((key) => ELEMENT_BOOST.test(key));
+    const shared = Math.min(...boosts.map((key) => own[key] || 0));
+    if (shared > 0) {
+      own.dmg_all_add_ratio = shared;
+      boosts.forEach((key) => { own[key] -= shared; });
+    }
+    const signed = (value) => `${value < 0 ? "−" : "+"}${percent(Math.abs(value))}`;
+    const facts = el("dl", "team-skill-coefficients");
+    const line = (label, value) => facts.append(el("dt", "", label), el("dd", "", signed(value)));
+    Object.entries(MODIFIERS).filter(([key]) => Math.abs(own[key] || 0) > 1e-9).forEach(([key, [id, english, uid]]) => {
+      line(id ? text(id, english) : uid ? window.AniipediaI18n?.translateUid?.(uid, english) ?? english : word(english), own[key]);
+    });
+    Object.entries(ON_TARGET).filter(([key]) => target[key]).forEach(([key, [id, english, sign]]) => line(text(id, english), target[key] * sign));
+    return facts.childElementCount ? facts : null;
+  }
+
+  // The damage bonuses a build carries (damage-model.js statTotals), for the Build tab; null when there are none.
+  function buildBonuses(totals) {
+    const list = bonusList(totals.modifiers, totals.target);
+    if (!list) return null;
+    const box = el("div", "team-build-bonuses");
+    box.setAttribute("data-i18n-skip", "");
+    box.append(el("h3", "team-build-subheading", text("team.held_bonuses", "Damage bonuses of this build")), list,
+      el("p", "team-data-note", text("team.held_note", "Not counted: extra hits, random damage, guaranteed crits, shields, healing, EP and Ultimate Points.")));
+    return box;
+  }
+
+  // --- A held item's effects that need a trigger ------------------------------------------------
+
+  // The rows of the item that are reached at its level and add something once triggered.
+  function heldTriggers(data, held) {
+    const item = held && data?.held_item_catalog?.[held.itemId];
+    if (!item) return [];
+    return [...(item.core_buffs || []), ...(item.tiers || [])
+      .filter((tier) => (Number(held.level) || 0) >= tier.level && !tier.need_energy).flatMap((tier) => tier.buffs)]
+      .filter((row) => row.triggered?.length);
+  }
+
+  // The switch under the held item, with the game's text of each effect it counts; null for an item without any.
+  function heldTriggerField(data, held, onChange) {
+    const rows = heldTriggers(data, held);
+    if (!rows.length) return null;
+    const box = el("div", "held-item-triggers");
+    box.setAttribute("data-i18n-skip", "");
+    const label = el("label", "team-holo-timed");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = held.timed === true;
+    input.addEventListener("change", () => onChange({ itemId: held.itemId, level: held.level, ...(input.checked ? { timed: true } : {}) }));
+    label.append(input, el("span", "", text("team.holo_timed", "Count effects that need a trigger too, at full stacks")));
+    const list = el("ul", "held-item-effects");
+    rows.forEach((row) => {
+      const line = el("li", "", gameText(data.held_item_texts || {}, row));
+      const differs = row.triggered.find((effect) => effect.text_differs);
+      if (differs) line.append(el("small", "team-condition", text("team.holo_counted_as", "Counted as {value}: that is what the game's data adds, not what its text says.", { value: percent(differs.value) })));
+      list.append(line);
+    });
+    box.append(label, list);
+    return box;
   }
 
   function card(holo, row, level, icon, set) {
@@ -191,8 +279,8 @@
     section.append(timed);
 
     const sums = totals(holo, sim);
-    const modifiers = Object.entries(MODIFIERS).filter(([key]) => sums.modifiers[key]);
-    if (modifiers.length || (sums.extra.length && options.rows.length)) {
+    const bonuses = bonusList(sums.modifiers);
+    if (bonuses || (sums.extra.length && options.rows.length)) {
       section.append(el("h3", "team-build-subheading", text("team.holo_result", "Your team in the Sim")));
     }
     if (sums.extra.length && options.rows.length) {
@@ -216,14 +304,10 @@
       scroll.append(table);
       section.append(scroll);
     }
-    if (modifiers.length) {
-      const facts = el("dl", "team-skill-coefficients");
-      modifiers.forEach(([key, [id, english]]) => facts.append(el("dt", "", id ? text(id, english) : word(english)), el("dd", "", `+${percent(sums.modifiers[key])}`)));
-      section.append(facts);
-    }
+    if (bonuses) section.append(bonuses);
     section.append(el("p", "team-data-note", text("team.holo_note", "Not in these totals: the damage Core Gizmos deal themselves, shields, healing, EP, Ultimate Points, cooldowns and Training Coins. The cards say what each one does.")));
     return section;
   }
 
-  window.AniilogsHoloSim = Object.freeze({ normalize, totals, gameText, render });
+  window.AniilogsHoloSim = Object.freeze({ normalize, totals, gameText, render, bonusList, buildBonuses, heldTriggers, heldTriggerField });
 })();

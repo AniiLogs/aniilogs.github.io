@@ -166,7 +166,7 @@
  "team.no_base_stat": "基礎数値なし",
  "team.base_stat_at_each_quality": "品質ごとの基礎数値",
  "team.the_game_recommends_no_held_items": "ゲームはこのアニモに携帯アイテムをおすすめしていません。",
- "team.base_stats_come_from_the_games": "基礎数値はゲームの携帯アイテムのテーブルによるものです。「ビルド」タブでは、当サイトで判明している常時発動の数値ボーナスも計算に含めます。戦闘中にのみ発動する効果は含めません。各アイテムの全文はアイテムログにあります。ゲームデータにはおすすめの宝石も記載されていますが、ゲーム内で読み取られていないため表示していません。",
+ "team.base_stats_come_from_the_games": "基礎数値はゲームの携帯アイテムのテーブルによるものです。「ビルド」タブでは、当サイトで判明している常時発動の数値ボーナスも計算に含めます。戦闘中にのみ発動する効果は、オンにするとそこで計算に含めます。各アイテムの全文はアイテムログにあります。ゲームデータにはおすすめの宝石も記載されていますが、ゲーム内で読み取られていないため表示していません。",
  "team.the_games_recommended_splits": "ゲームのおすすめ配分",
  "team.the_game_has_no_attribute_presets": "ゲームにはこのアニモの属性プランがありません。",
  "team.preset": "プラン",
@@ -502,5 +502,13 @@
  "team.holo_ultimate_break": "必殺技ブレイクダメージ",
  "team.holo_core_crit_rate": "コア回路会心率",
  "team.holo_core_crit_damage": "コア回路会心ダメージ",
- "team.pathfinder_level": "アニモをこのレベルまで育てるには、トリッパーレベル{level}が必要です。"
+ "team.pathfinder_level": "アニモをこのレベルまで育てるには、トリッパーレベル{level}が必要です。",
+ "team.held_break": "ブレイクダメージ",
+ "team.held_all_elements": "全元素強化",
+ "team.held_target_final": "ターゲットが受ける最終ダメージ",
+ "team.held_target_water": "ターゲットの水元素耐性",
+ "team.held_bonuses": "この構成のダメージボーナス",
+ "team.held_note": "含まないもの：追加ヒット、ランダムなダメージ、確定会心、シールド、回復、EP、必殺技ポイント。",
+ "team.held_less_physical": "物攻ダメージ軽減",
+ "team.held_less_magic": "魔攻ダメージ軽減"
 }

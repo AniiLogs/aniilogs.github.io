@@ -48,3 +48,45 @@ test("stats go to the build's totals, timed effects count only when asked, at fu
 test("a text shows its numbers and loses the game's tags", () => {
   assert.equal(H.gameText(holo, { uid: "1", text: "Up by <style=Hint_BgL><customRichText(calcData,buff, 1,param0,1,%d)>%</style>." }), "Up by 30%.");
 });
+
+const damageSource = await readFile(new URL("../public/explorer/damage-model.js", import.meta.url), "utf8");
+vm.runInContext(damageSource, context);
+const D = context.window.AniilogsDamage;
+
+test("a held item's effects on trigger count only when asked, from the item level that unlocks them", () => {
+  const heldItem = {
+    name: "Test", quality: 5, stats: [], conversions: [],
+    core_buffs: [{ id: 1, attributes: [], triggered: [{ key: "final_taken_dmg_inc_rate_v", value: 0.5 }, { key: "hp_force_set", value: 1 }] }],
+    tiers: [
+      { level: 10, need_energy: 0, buffs: [{ id: 2, attributes: [], triggered: [{ key: "final_taken_dmg_inc_rate_v", value: 0.01, from: ["HP"], every: 500, max: 0.15 }] }] },
+      { level: 15, need_energy: 0, buffs: [{ id: 3, attributes: [], triggered: [{ key: "dmg_water_dec_ratio", value: -0.2, on: "target" }] }] },
+    ],
+  };
+  const formula = { offset: 0, divisor: 100, scale: 1 };
+  const data = { forms: { 7: { name: "A" } }, held_item_catalog: { 9: heldItem }, held_item_levels: {} };
+  const aniilog = {
+    entries: [{ form_id: 7, role: "DPS", stats: D.STATS.map((label) => ({ label, value: 100 })) }],
+    stat_growth: {
+      level_cap: 70, attribute_points_max: 20, attribute_point_bonus: 0,
+      level_value: { extra_from_level: 60, extra_levels: 10, extra_weight: 0, per_level: 6, base: 35 },
+      stats: Object.fromEntries(D.STATS.map((label) => [label, label === "HP" ? { ...formula, scale: 10 } : formula])),
+    },
+  };
+  const build = (level, timed) => D.statTotals(data, aniilog, "7", { level: 60, potential: 0, heldItems: [{ itemId: "9", level, timed }] });
+  const off = build(15, false);
+  assert.equal(off.total.HP, 3950);
+  assert.deepEqual(plain(off.modifiers), {});
+  const core = build(0, true);
+  assert.equal(core.total.HP, 1);
+  assert.equal(core.modifiers.final_taken_dmg_inc_rate_v, 0.5);
+  const full = build(15, true);
+  assert.ok(Math.abs(full.modifiers.final_taken_dmg_inc_rate_v - (0.5 + 3950 / 500 * 0.01)) < 1e-9, "by max HP before the item sets it to 1");
+  assert.deepEqual(plain(full.target), { dmg_water_dec_ratio: -0.2 });
+});
+
+test("crit rate past 100% becomes crit damage only with the item that says so", () => {
+  const foe = { pdef: 0, mdef: 0, elements: [], modifiers: {} };
+  const crit = (modifiers) => D.hit({ atk: 100, critRate: 0.1, elements: [], modifiers: { crit_rate_v: 1.2, ...modifiers } }, foe, { might: 10, type: "skill" }).critMultiplier;
+  assert.ok(Math.abs(crit({}) - 1.5) < 1e-9);
+  assert.ok(Math.abs(crit({ instant_over_crit_rate_to_crit_dmg: 1 }) - 1.8) < 1e-9);
+});

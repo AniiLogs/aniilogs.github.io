@@ -166,7 +166,7 @@
  "team.no_base_stat": "sem atributo básico",
  "team.base_stat_at_each_quality": "Atributo básico em cada qualidade",
  "team.the_game_recommends_no_held_items": "O jogo não recomenda itens transportados para este Aniimo.",
- "team.base_stats_come_from_the_games": "Os atributos básicos vêm da tabela de itens transportados do jogo. O separador Composição também conta os bónus de atributos permanentes que o site conseguiu apurar. Os efeitos que só se ativam em combate não são contados; o texto completo de cada item está no Registo de itens. Os dados do jogo também indicam gemas recomendadas, mas nada no jogo as lê, por isso não são mostradas.",
+ "team.base_stats_come_from_the_games": "Os atributos básicos vêm da tabela de itens transportados do jogo. O separador Composição também conta os bónus de atributos permanentes que o site conseguiu apurar. Os efeitos que só se ativam em combate contam lá se os ligares; o texto completo de cada item está no Registo de itens. Os dados do jogo também indicam gemas recomendadas, mas nada no jogo as lê, por isso não são mostradas.",
  "team.the_games_recommended_splits": "As distribuições recomendadas pelo jogo",
  "team.the_game_has_no_attribute_presets": "O jogo não tem predefinições de atributos para este Aniimo.",
  "team.preset": "Predefinição",
@@ -487,7 +487,7 @@
  "team.holo_timed": "Contar também efeitos que precisam de um gatilho, com todos os acúmulos",
  "team.holo_result": "Sua equipe no simulador",
  "team.holo_counted_as": "Conta como {value}: é o que os dados do jogo somam, não o que o texto diz.",
- "team.holo_note": "Fora destes totais: o dano das próprias engenhocas centrais, escudos, cura, EP, pontos de supremo, recargas e Moedas de Treino. Os cartões dizem o que cada um faz.",
+ "team.holo_note": "Fora destes totais: o dano das próprias engenhocas centrais, escudos, cura, PE, pontos de supremo, recargas e Moedas de Treino. Os cartões dizem o que cada um faz.",
  "team.holo_basic_damage": "Dano de ataque básico",
  "team.holo_basic_crit_rate": "Taxa de crítico de ataque básico",
  "team.holo_basic_crit_damage": "Dano crítico de ataque básico",
@@ -502,5 +502,13 @@
  "team.holo_ultimate_break": "Dano de RUPTURA do supremo",
  "team.holo_core_crit_rate": "Taxa de crítico das engenhocas centrais",
  "team.holo_core_crit_damage": "Dano crítico das engenhocas centrais",
- "team.pathfinder_level": "Treinar um Aniimo até este nível exige Nível de desbravante {level}."
+ "team.pathfinder_level": "Treinar um Aniimo até este nível exige Nível de desbravante {level}.",
+ "team.held_break": "Dano de RUPTURA",
+ "team.held_all_elements": "Impulso Elemental Geral",
+ "team.held_target_final": "Dano final recebido pelo alvo",
+ "team.held_target_water": "Resistência a água do alvo",
+ "team.held_bonuses": "Bônus de dano desta build",
+ "team.held_note": "Não contam: golpes extras, dano aleatório, críticos garantidos, escudos, cura, PE e pontos de supremo.",
+ "team.held_less_physical": "Redução de dano físico",
+ "team.held_less_magic": "Redução de dano mágico"
 }

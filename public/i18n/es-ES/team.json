@@ -166,7 +166,7 @@
  "team.no_base_stat": "sin estadística base",
  "team.base_stat_at_each_quality": "Estadística base en cada calidad",
  "team.the_game_recommends_no_held_items": "El juego no recomienda objetos transportados para este Aniimo.",
- "team.base_stats_come_from_the_games": "Las estadísticas base vienen de la tabla de objetos transportados del juego. La pestaña Build también cuenta las bonificaciones de estadísticas permanentes que la web ha podido calcular. Los efectos que solo se activan en combate no se cuentan; el texto completo de cada objeto está en el Registro de objetos. Los datos del juego también nombran gemas recomendadas, pero nada en el juego las lee, así que no se muestran.",
+ "team.base_stats_come_from_the_games": "Las estadísticas base vienen de la tabla de objetos transportados del juego. La pestaña Build también cuenta las bonificaciones de estadísticas permanentes que la web ha podido calcular. Los efectos que solo se activan en combate se cuentan allí si los activas; el texto completo de cada objeto está en el Registro de objetos. Los datos del juego también nombran gemas recomendadas, pero nada en el juego las lee, así que no se muestran.",
  "team.the_games_recommended_splits": "Repartos recomendados por el juego",
  "team.the_game_has_no_attribute_presets": "El juego no tiene preajustes de atributos para este Aniimo.",
  "team.preset": "Preajuste",
@@ -487,7 +487,7 @@
  "team.holo_timed": "Contar también los efectos que necesitan un activador, con todas las acumulaciones",
  "team.holo_result": "Tu equipo en el simulador",
  "team.holo_counted_as": "Cuenta como {value}: es lo que suman los datos del juego, no lo que dice su texto.",
- "team.holo_note": "No incluido en estos totales: el daño propio de los gizmos de núcleo, escudos, curación, EP, puntos de definitiva, enfriamientos y monedas de entrenamiento. Las tarjetas explican qué hace cada uno.",
+ "team.holo_note": "No incluido en estos totales: el daño propio de los gizmos de núcleo, escudos, curación, PE, puntos de definitiva, enfriamientos y monedas de entrenamiento. Las tarjetas explican qué hace cada uno.",
  "team.holo_basic_damage": "Daño de ataque básico",
  "team.holo_basic_crit_rate": "Tasa de crítico de ataque básico",
  "team.holo_basic_crit_damage": "Daño crítico de ataque básico",
@@ -502,5 +502,13 @@
  "team.holo_ultimate_break": "Daño de QUIEBRE de definitiva",
  "team.holo_core_crit_rate": "Tasa de crítico de los gizmos de núcleo",
  "team.holo_core_crit_damage": "Daño crítico de los gizmos de núcleo",
- "team.pathfinder_level": "Entrenar a un Aniimo hasta este nivel requiere nivel de trotamundos {level}."
+ "team.pathfinder_level": "Entrenar a un Aniimo hasta este nivel requiere nivel de trotamundos {level}.",
+ "team.held_break": "Daño de QUIEBRE",
+ "team.held_all_elements": "Potenciación elemental total",
+ "team.held_target_final": "Daño final que recibe el objetivo",
+ "team.held_target_water": "Resistencia al agua del objetivo",
+ "team.held_bonuses": "Bonificaciones de daño de esta configuración",
+ "team.held_note": "No se cuentan: golpes adicionales, daño aleatorio, críticos garantizados, escudos, curación, PE ni puntos de definitiva.",
+ "team.held_less_physical": "Reducción de daño físico",
+ "team.held_less_magic": "Reducción de daño mágico"
 }

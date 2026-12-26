@@ -166,7 +166,7 @@
  "team.no_base_stat": "tanpa stat dasar",
  "team.base_stat_at_each_quality": "Stat dasar di setiap kualitas",
  "team.the_game_recommends_no_held_items": "Game tidak menyarankan item bawaan untuk Aniimo ini.",
- "team.base_stats_come_from_the_games": "Stat dasar berasal dari tabel item bawaan game. Tab Build juga menghitung bonus stat permanen yang sudah diketahui situs ini. Efek yang hanya aktif saat bertarung tidak dihitung; teks lengkap tiap item ada di Catatan item. Data game juga menyebut gem yang disarankan, tetapi tidak ada bagian game yang membacanya, jadi tidak ditampilkan.",
+ "team.base_stats_come_from_the_games": "Stat dasar berasal dari tabel item bawaan game. Tab Build juga menghitung bonus stat permanen yang sudah diketahui situs ini. Efek yang hanya aktif saat bertarung dihitung di sana jika kamu menyalakannya; teks lengkap tiap item ada di Catatan item. Data game juga menyebut gem yang disarankan, tetapi tidak ada bagian game yang membacanya, jadi tidak ditampilkan.",
  "team.the_games_recommended_splits": "Pembagian yang disarankan game",
  "team.the_game_has_no_attribute_presets": "Game tidak punya preset atribut untuk Aniimo ini.",
  "team.preset": "Preset",
@@ -502,5 +502,13 @@
  "team.holo_ultimate_break": "Damage BREAK Ultimate",
  "team.holo_core_crit_rate": "Crit Rate Gizmo Inti",
  "team.holo_core_crit_damage": "Damage Crit Gizmo Inti",
- "team.pathfinder_level": "Melatih Aniimo sampai level ini butuh Level Pathfinder {level}."
+ "team.pathfinder_level": "Melatih Aniimo sampai level ini butuh Level Pathfinder {level}.",
+ "team.held_break": "Damage BREAK",
+ "team.held_all_elements": "Boost Elemental Semua Elemen",
+ "team.held_target_final": "Damage Final yang diterima target",
+ "team.held_target_water": "Resistansi Air target",
+ "team.held_bonuses": "Bonus damage build ini",
+ "team.held_note": "Tidak dihitung: serangan tambahan, damage acak, crit pasti, perisai, pemulihan, EP, dan Poin Ultimate.",
+ "team.held_less_physical": "Reduksi Damage Physical",
+ "team.held_less_magic": "Reduksi Damage Magic"
 }

@@ -166,7 +166,7 @@
  "team.no_base_stat": "no base stat",
  "team.base_stat_at_each_quality": "Base stat at each quality",
  "team.the_game_recommends_no_held_items": "The game recommends no held items for this Aniimo.",
- "team.base_stats_come_from_the_games": "Base stats come from the game’s held-item table. The Build tab also counts the always-on stat bonuses the site has worked out. Effects that only trigger in battle aren’t counted; the Item-log has each item’s full text. The game data also names recommended gems, but nothing in the game reads them, so they aren’t shown.",
+ "team.base_stats_come_from_the_games": "Base stats come from the game’s held-item table. The Build tab also counts the always-on stat bonuses the site has worked out. Effects that only trigger in battle count there once you switch them on; the Item-log has each item’s full text. The game data also names recommended gems, but nothing in the game reads them, so they aren’t shown.",
  "team.the_games_recommended_splits": "The game’s recommended splits",
  "team.the_game_has_no_attribute_presets": "The game has no attribute presets for this Aniimo.",
  "team.preset": "Preset",
@@ -502,5 +502,13 @@
  "team.holo_ultimate_break": "Ultimate BREAK damage",
  "team.holo_core_crit_rate": "Core Gizmo Crit Rate",
  "team.holo_core_crit_damage": "Core Gizmo Crit Damage",
- "team.pathfinder_level": "Training an Aniimo to this level takes Pathfinder Level {level}."
+ "team.pathfinder_level": "Training an Aniimo to this level takes Pathfinder Level {level}.",
+ "team.held_break": "BREAK damage",
+ "team.held_all_elements": "All-Round Elemental Boost",
+ "team.held_target_final": "Final Damage the target takes",
+ "team.held_target_water": "Water Resistance of the target",
+ "team.held_bonuses": "Damage bonuses of this build",
+ "team.held_note": "Not counted: extra hits, random damage, guaranteed crits, shields, healing, EP and Ultimate Points.",
+ "team.held_less_physical": "Physical Damage Reduction",
+ "team.held_less_magic": "Magic Damage Reduction"
 }

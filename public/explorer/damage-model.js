@@ -78,6 +78,8 @@
     pvp_taken_dmg_inc_rate_v: { bracket: "pvp", side: "attacker", basis: "by-name" },
     pvp_taken_dmg_dec_rate_v: { bracket: "pvp", side: "defender", basis: "by-name" },
   });
+  // Breathbinder Sash: crit rate past 100% becomes crit damage (exact, CombatActionTool.getCriticalDamageRatio).
+  const OVER_CRIT = "instant_over_crit_rate_to_crit_dmg";
   const ELEMENT_KEY = /^dmg_([a-z]+)_(add|dec)_ratio$/u;
   const STAT_KEY_BY_ATTR = Object.freeze(Object.fromEntries(Object.entries(STAT_KEYS)
     .flatMap(([stat, keys]) => Object.entries(keys).map(([part, key]) => [key, { stat, part }]))));
@@ -123,7 +125,7 @@
   // site has no owned pets, so pet_data's are the default (as on the Aniimo page) and useTemplate adds
   // the template bonus.
   // options: { level, potential: number | {stat: own points}, personality: [letter], starUp: { stage, level },
-  //            heldItems: [{ itemId, level }], species: {stat: points}, useTemplate, extra: [{ key, value, source }],
+  //            heldItems: [{ itemId, level, timed }], species: {stat: points}, useTemplate, extra: [{ key, value, source }],
   //            coreUpgraded, formsCollected, rainbowForms }  (the last three only feed CP)
   // Returns { level, base, total, potential: {stat: { own, star_up, held_items, other, total }}, bonus,
   //           modifiers: {combat attribute: value} from those sources, cp }.
@@ -141,6 +143,10 @@
     const potential = Object.fromEntries(STATS.map((stat) => [stat, { own: ownPotential(stat), star_up: 0, held_items: 0, other: 0 }]));
     const conditional = [];
     const modifiers = {};
+    // Held-item effects on trigger: on the enemy hit, from the finished stats, and a max HP they set.
+    const target = {};
+    const fromStats = [];
+    let forcedHp = null;
     const wearerRole = roleOf(entry.role)?.key || null;
     const activeOnce = new Set();
     // Where an attribute lands: a stat part, a stat's extra potential, or a combat modifier.
@@ -166,7 +172,7 @@
     });
     const star = data.star_up?.[options.starUp?.stage]?.[options.starUp?.level ?? 0];
     star?.stats.forEach((stat) => stat.keys.forEach((key) => add(key, stat.value, `Star-Up ${options.starUp.stage}`, "star_up")));
-    (options.heldItems || []).forEach(({ itemId, level: itemLevel }) => {
+    (options.heldItems || []).forEach(({ itemId, level: itemLevel, timed }) => {
       const item = data.held_item_catalog?.[itemId];
       if (!item) return;
       const levelNumber = Number(itemLevel) || 0;
@@ -203,6 +209,14 @@
         }
         add(attribute.key, attribute.value, source, "held_items");
       }));
+      // `triggered`: what the item adds once its trigger is met, at full stacks. Only when the player asks (timed).
+      if (timed) gated.forEach((buffRow) => (buffRow.triggered || []).forEach((effect) => {
+        if (effect.on === "target") target[effect.key] = (target[effect.key] || 0) + effect.value;
+        else if (effect.from) fromStats.push(effect);
+        else if (effect.key === "hp_force_set") forcedHp = effect.value;
+        else if (effect.key === OVER_CRIT) modifiers[OVER_CRIT] = effect.value;
+        else add(effect.key, effect.value, source, "held_items");
+      }));
     });
     // Form Research: options.formResearch lists the researched form ids (PetAttributeCalcUtils.getFormCollectEntryAttributeMap).
     (options.formResearch || []).forEach((researched) => {
@@ -216,7 +230,7 @@
       const total = parts ? parts.own + parts.star_up + parts.held_items + parts.other : 0;
       add(attribute.key, total > attribute.potential_over.over ? attribute.potential_over.value : attribute.value, source, "held_items");
     }
-    const result = { level, base: {}, total: {}, potential: {}, bonus, modifiers, template_species: template };
+    const result = { level, base: {}, total: {}, potential: {}, bonus, modifiers, target, template_species: template };
     STATS.forEach((stat) => {
       const points = Number.isFinite(options.species?.[stat]) ? options.species[stat] : (species[stat] ?? NaN) + (template[stat] || 0);
       const parts = potential[stat];
@@ -232,6 +246,12 @@
       result.total[stat] = base === null ? null
         : Math.ceil((base + b.v) * (1 + potentialPercent + b.p) + b.fix + b.conv - 1e-9);
     });
+    // Supreme Elixir: final damage by max HP (before the item sets it to 1) and by both defences, each capped.
+    fromStats.forEach((effect) => {
+      const points = effect.from.reduce((sum, stat) => sum + (result.total[stat] || 0), 0);
+      modifiers[effect.key] = (modifiers[effect.key] || 0) + Math.min(effect.max, points / effect.every * effect.value);
+    });
+    if (forcedHp !== null) result.total.HP = forcedHp;
     // CP counts only your own potential (Utils.getCpValue reads indLv) and the Star-Up step's CP.
     result.cp = combatPower(data, form, species, level, Object.fromEntries(STATS.map((stat) => [stat, potential[stat].own])),
       { ...options, resonanceCp: star?.cp ?? options.resonanceCp });
@@ -409,7 +429,8 @@
     // 3001/3023/3067 since build 4157649; 3x before). The CP modifiers 3001/3023 gained in that build are set by the
     // server (formulas 3530/3531), so they are not modelled here.
     const rate = Math.max(0, (attacker.critRate ?? 0.1) + (atk.crit_rate || 0) - (def.crit_rate || 0));
-    const multiplier = Math.min(4, Math.max(1, 1 + (attacker.critDamage ?? 0.5) + (atk.crit_damage || 0) - (def.crit_damage || 0)));
+    const multiplier = Math.min(4, Math.max(1, 1 + (attacker.critDamage ?? 0.5) + (atk.crit_damage || 0) - (def.crit_damage || 0)
+      + Math.max(0, rate - 1) * (attacker.modifiers?.[OVER_CRIT] || 0)));
     const chance = Math.min(1, rate);
 
     // BREAK damage (formula 3023, exact): (BREAK - target's BREAK DEF) x hit share x Might / 10 x bpRate

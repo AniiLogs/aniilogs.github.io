@@ -166,7 +166,7 @@
  "team.no_base_stat": "kein Grundwert",
  "team.base_stat_at_each_quality": "Grundwert je Qualität",
  "team.the_game_recommends_no_held_items": "Das Spiel empfiehlt für dieses Aniimo keine getragenen Gegenstände.",
- "team.base_stats_come_from_the_games": "Die Grundwerte stammen aus der Tabelle der getragenen Gegenstände im Spiel. Der Tab „Build“ zählt außerdem die dauerhaften Wertboni mit, die die Seite ermittelt hat. Effekte, die nur im Kampf ausgelöst werden, zählen nicht mit; den vollständigen Text jedes Gegenstands findest du im Gegenstandslog. Die Spieldaten nennen außerdem empfohlene Edelsteine, aber nichts im Spiel liest sie aus, daher werden sie nicht angezeigt.",
+ "team.base_stats_come_from_the_games": "Die Grundwerte stammen aus der Tabelle der getragenen Gegenstände im Spiel. Der Tab „Build“ zählt außerdem die dauerhaften Wertboni mit, die die Seite ermittelt hat. Effekte, die nur im Kampf ausgelöst werden, zählen dort mit, wenn du sie einschaltest; den vollständigen Text jedes Gegenstands findest du im Gegenstandslog. Die Spieldaten nennen außerdem empfohlene Edelsteine, aber nichts im Spiel liest sie aus, daher werden sie nicht angezeigt.",
  "team.the_games_recommended_splits": "Die empfohlenen Verteilungen des Spiels",
  "team.the_game_has_no_attribute_presets": "Das Spiel hat für dieses Aniimo keine Attribut-Voreinstellungen.",
  "team.preset": "Voreinstellung",
@@ -502,5 +502,13 @@
  "team.holo_ultimate_break": "BRUCH-Schaden der ultimativen Fähigkeit",
  "team.holo_core_crit_rate": "Kritische Rate der Kernapparate",
  "team.holo_core_crit_damage": "Krit-Schaden der Kernapparate",
- "team.pathfinder_level": "Um ein Aniimo auf dieses Level zu trainieren, brauchst du Erkunder-Level {level}."
+ "team.pathfinder_level": "Um ein Aniimo auf dieses Level zu trainieren, brauchst du Erkunder-Level {level}.",
+ "team.held_break": "BRUCH-Schaden",
+ "team.held_all_elements": "Allround-Elementschub",
+ "team.held_target_final": "Finaler Schaden, den das Ziel erleidet",
+ "team.held_target_water": "Wasser-Widerstand des Ziels",
+ "team.held_bonuses": "Schadensboni dieses Builds",
+ "team.held_note": "Nicht mitgezählt: Zusatztreffer, zufälliger Schaden, garantierte Krits, Schilde, Heilung, EP und Ultimativpunkte.",
+ "team.held_less_physical": "Physische Schadensverringerung",
+ "team.held_less_magic": "Magische Schadensverringerung"
 }
