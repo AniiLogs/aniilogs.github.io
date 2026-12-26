@@ -37,6 +37,7 @@
  "api.photos_are_uploaded_as_webp": "사진은 WebP로 업로드됩니다.",
  "api.profile_fields_are_invalid": "프로필 항목이 올바르지 않습니다.",
  "api.profile_page_part_invalid": "이 페이지를 저장할 수 없습니다. 허용되지 않거나 너무 긴 부분이 있습니다.",
+ "api.staff_removed_this_photo": "운영진이 이 사진을 프로필에서 삭제했습니다.",
  "api.profile_page_photo_gone": "그 사진은 더 이상 프로필에 없습니다.",
  "api.profile_not_found": "프로필을 찾을 수 없습니다.",
  "api.progress_changed_during_the_save_try_again": "저장 중에 진행 상황이 바뀌었습니다. 다시 시도하세요.",
