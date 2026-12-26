@@ -50,9 +50,23 @@ test("filtering keeps the other pins and their order, and drops only the ended e
 });
 
 test("the map applies it to the items and pins of every map it shows, with one clock", () => {
-  assert.match(app, /function useMapDatasetNow\(mapId, dataset\) \{\n  if \(!state\.bootstrap \|\| state\.activeMapId !== mapId\) return;\n  const now = Date\.now\(\);/u);
-  assert.match(app, /items: withoutEndedMapEvents\(dataset\?\.items \|\| \[\], now\),/u);
-  assert.match(app, /spawns: withUnreleasedMapRecords\(withoutEndedMapEvents\(dataset\?\.spawns \|\| \[\], now\)\),/u);
+  assert.match(app, /function shownMapRecords\(dataset, now = Date\.now\(\)\) \{/u);
+  const page = {};
+  vm.runInNewContext(`${functionSource("mapEventHasEnded")}\n${functionSource("mapEventIsOutsideWindows")}\n${functionSource("withoutEndedMapEvents")}\n`
+    + `const withUnreleasedMapRecords = (pins) => pins.filter((pin) => !pin.unreleased);\n${functionSource("shownMapRecords")}\n`
+    + "this.shownMapRecords = shownMapRecords;", page);
+  const file = { items: [{ item_id: "a", event_ends_at: ENDS }, { item_id: "b" }], spawns: [{ item_id: "a", event_ends_at: ENDS }, { item_id: "b" }, { item_id: "b", unreleased: true }] };
+  const count = (at) => { const shownNow = page.shownMapRecords(file, at); return [shownNow.items.length, shownNow.spawns.length]; };
+  assert.deepEqual(count(before), [2, 2]);
+  assert.deepEqual(count(after), [1, 1]);
+  assert.equal(page.shownMapRecords(null).spawns.length, 0);
+});
+
+test("a map opened for the second time, from memory, is filtered like the first time", () => {
+  for (const name of ["useMapDatasetNow", "switchMap"]) {
+    assert.match(functionSource(name), /state\.data = prepareData\(\{ \.\.\.state\.bootstrap, \.\.\.shownMapRecords\(dataset\) \}\);/u, name);
+  }
+  assert.doesNotMatch(app, /spawns: dataset\?\.spawns/u);
 });
 
 // Season 2 (game build 4157649): a Vein Abundance spot of week 3 (21-28 Dec) comes back in the Prismana Carnival

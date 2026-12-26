@@ -1225,6 +1225,7 @@ function compareLayerItems(a, b, layerId) {
 
 // Area borders: large-area outlines published in each map shard ("areas", normalized map coordinates), drawn as an
 // SVG layer inside the map world so they pan and zoom with the map. Per-device setting, like a remembered filter.
+// Astra has no outlines: the game only writes the names of its places on the map, so those are always there.
 const AREA_BORDERS_STORAGE_KEY = "aniilogs:explorer:area-borders:v1";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -1275,8 +1276,9 @@ function renderAreaBorders() {
   const layer = els.mapAreaBorderLayer;
   if (!layer) return;
   const map = currentMap();
-  const areas = state.mapAreas || [];
-  const show = Boolean(els.showAreaBordersInput?.checked) && areas.length > 0 && map?.width && map?.height;
+  const outlined = Boolean(els.showAreaBordersInput?.checked);
+  const areas = (state.mapAreas || []).filter((area) => outlined || !area.points?.length);
+  const show = areas.length > 0 && map?.width && map?.height;
   layer.toggleAttribute("hidden", !show); // SVG elements have no .hidden property
   areaLabels = [];
   areaLabelsMeasured = false;
@@ -14012,6 +14014,8 @@ function spawnSearchText(spawn) {
     spawn.pet_prototype_id,
     // a Bloom's families (release data): "Sherro" finds the Blooms whose families include it
     spawn.bloom_species,
+    // a duel's pin has the person's name; the challenge's own ("Party Snack Master") finds it too
+    (spawn.detail_rows || []).find((row) => row?.label === "Opponent")?.value,
     spawn.x,
     spawn.y,
   ]);
@@ -14520,7 +14524,7 @@ function itemRowName(item) {
       .replace(/^[^:：·・•]+[:：·・•]\s*/, "")
       .replace(/^[^-–—]+\s+[-–—]\s+/, "");
   }
-  return item.display_name;
+  return item.display_name_uid ? window.AniipediaI18n.translateUid(item.display_name_uid, item.display_name) : item.display_name;
 }
 
 function uniqueIconSources(values) {
@@ -14683,8 +14687,15 @@ function duplicateSpawnSequence(spawn, siblings = [], siblingIndex = 0) {
   return String(Math.max(0, duplicateIndex) + 1);
 }
 
+// The game's text id of a pin's name: its own, or its list entry's where both have the same name.
+function spawnNameUid(spawn) {
+  if (spawn?.display_name_uid) return String(spawn.display_name_uid);
+  const item = state.data?.itemsById?.get(spawn?.item_id);
+  return item?.display_name_uid && item.display_name === spawn.display_name ? String(item.display_name_uid) : "";
+}
+
 function localizedSpawnTitle(spawn) {
-  return window.AniipediaI18n.translateUid(spawn.display_name_uid, String(spawn.display_name || ""));
+  return window.AniipediaI18n.translateUid(spawnNameUid(spawn), String(spawn.display_name || ""));
 }
 
 function localizedTitleSuffix(title) {
@@ -16326,6 +16337,8 @@ function renderSelectionDetail(detail, spawn, item) {
   const strong = document.createElement("strong");
   strong.className = "selection-name copyable-detail";
   strong.textContent = spawn.display_name;
+  const nameUid = spawnNameUid(spawn);
+  if (nameUid) strong.dataset.textId = nameUid;
   strong.tabIndex = 0;
   strong.setAttribute("role", "button");
   strong.setAttribute("aria-label", `Copy name ${spawn.display_name}`);
@@ -16389,11 +16402,17 @@ function renderSelectionDetail(detail, spawn, item) {
   title.append(icon, titleText, minimizedCoordinates);
 
   const luminMetadata = luminMapMetadata(spawn);
-  const descriptionText = String(spawn.description || item.description || luminMetadata?.guide || "").trim();
+  // The game's own words about the place (with their text id), then how a Lumin find is done where they don't say it.
+  const described = spawn.description ? spawn : item;
+  const descriptionText = String(described.description || luminMetadata?.guide || "").trim();
   const description = document.createElement("p");
   description.className = "selection-description";
   description.textContent = descriptionText;
   description.hidden = !descriptionText;
+  if (described.description && described.description_uid) description.dataset.textId = described.description_uid;
+  const guide = document.createElement("p");
+  guide.className = "selection-description";
+  guide.textContent = spawn.marker_type === "lumin_event" && described.description ? luminMetadata?.guide || "" : "";
 
   const grid = document.createElement("div");
   grid.className = "detail-grid";
@@ -16426,7 +16445,7 @@ function renderSelectionDetail(detail, spawn, item) {
   ].filter((row) => row && row[1]);
   appendDetailGridRows(grid, rows);
 
-  detail.append(title, description, grid);
+  detail.append(title, description, ...(guide.textContent ? [guide] : []), grid);
   if (state.sidebarView !== "map") {
     const locate = document.createElement("button");
     locate.type = "button";
@@ -16629,14 +16648,18 @@ function withoutEndedMapEvents(records, now = Date.now()) {
   return records.filter((record) => !mapEventHasEnded(record, now) && !mapEventIsOutsideWindows(record, now));
 }
 
-function useMapDatasetNow(mapId, dataset) {
-  if (!state.bootstrap || state.activeMapId !== mapId) return;
-  const now = Date.now();
-  state.data = prepareData({
-    ...state.bootstrap,
+// What a map shows of its file. Every way a map opens goes through here, also the second time, when its file is
+// already loaded: otherwise ended events and pins that aren't in the game yet come back.
+function shownMapRecords(dataset, now = Date.now()) {
+  return {
     items: withoutEndedMapEvents(dataset?.items || [], now),
     spawns: withUnreleasedMapRecords(withoutEndedMapEvents(dataset?.spawns || [], now)),
-  });
+  };
+}
+
+function useMapDatasetNow(mapId, dataset) {
+  if (!state.bootstrap || state.activeMapId !== mapId) return;
+  state.data = prepareData({ ...state.bootstrap, ...shownMapRecords(dataset) });
   state.mapAreas = Array.isArray(dataset?.areas) ? dataset.areas : [];
   renderAreaBorders();
   renderLuminRoute();
@@ -16918,11 +16941,7 @@ function switchMap(mapId, preserveSharedPins = false) {
   state.mapLoadError = null;
   const dataset = datasetForMap(mapId);
   state.loadingMapId = dataset || !targetMap?.data_url ? null : mapId;
-  state.data = prepareData({
-    ...state.bootstrap,
-    items: dataset?.items || [],
-    spawns: dataset?.spawns || [],
-  });
+  state.data = prepareData({ ...state.bootstrap, ...shownMapRecords(dataset) });
   state.mapAreas = Array.isArray(dataset?.areas) ? dataset.areas : [];
   renderAreaBorders();
   renderLuminRoute();
