@@ -1974,9 +1974,20 @@ function persistLocalTracking({ sync = true } = {}) {
 
 // Each save writes all of this tab's progress, so a tab has to know what another one saved, or it would undo it.
 function followOtherTabs(event) {
-  const { tracking, completedChanges } = PROGRESS_STORAGE_KEYS.current;
-  if (event.newValue === null || ![tracking, completedChanges].includes(event.key)) return;
+  const { tracking, completed, completedChanges } = PROGRESS_STORAGE_KEYS.current;
+  if (![tracking, completed, completedChanges].includes(event.key)) return;
+  // (only a reset takes a list away; kept here, the next save would bring it back)
+  const reset = event.newValue === null;
+  if (event.key === completed && !reset) return;
   try {
+    if (reset && event.key !== tracking) {
+      state.completed = new Set();
+      state.completedChanges = {};
+      forgetChecklistTicks();
+      refreshLuminCompletionViews();
+      if (state.data) refreshVisibility();
+      return;
+    }
     const saved = window.AniiLogsProgressStorage.readLocalSnapshot(window.localStorage, PROGRESS_STORAGE_KEYS);
     if (event.key === tracking) {
       state.tracking = new Map(saved.tracking.map(normalizeTrackingEntry).filter(Boolean).map((entry) => [entry.id, entry]));
@@ -2840,9 +2851,7 @@ function resetLocalData() {
     state.tracking = new Map();
     state.completed = new Set();
     state.completedChanges = {};
-    checklistView.bulk = null;
-    checklistView.kept.clear();
-    checklistView.sparklingByType.clear();
+    forgetChecklistTicks();
     state.preferences = defaultPreferences();
     applyThemePreference();
     state.settingsThemeDraft = themeDraftFromPreferences();
