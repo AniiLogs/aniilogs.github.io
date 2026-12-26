@@ -139,11 +139,12 @@ test("the label at a pin is in the page's language, with the name the pin's card
   const translate = (text) => words[text] || text;
   const make = (language) => new Function(
     "window", "localizedSpawnTitle", "areaDetailValue", "mapRegionForSpawn", "regionDetailValue", "availabilityLabelForSpawn",
-    `${appFunction("pinLabelText")}\nreturn pinLabelText;`,
+    `${appFunction("areaShownName")}\n${appFunction("pinLabelText")}\nreturn pinLabelText;`,
   )(
-    { AniipediaI18n: { translate: language === "en" ? (text) => text : translate } },
+    { AniipediaI18n: { translate: language === "en" ? (text) => text : translate,
+      translateUid: (uid, text) => (language !== "en" && uid === "7" ? "Meer der Blumen" : text) } },
     (spawn) => (language === "en" ? spawn.display_name : translate(spawn.display_name)),
-    (spawn) => spawn.area_name || "",
+    (spawn) => spawn.large_area_name || spawn.area_name || "",
     (spawn) => spawn.map_label || "",
     () => "",
     (spawn) => spawn.availability?.label || "",
@@ -151,6 +152,8 @@ test("the label at a pin is in the page's language, with the name the pin's card
   const grass = { display_name: "Azure Grass", area_name: "Sea of Flowers", x: -366.4, y: 1136.6 };
   assert.equal(make("de")(grass), "Azurgras (Blumenmeer) -366,\u00a01137");   // the two numbers never part
   assert.equal(make("en")(grass), "Azure Grass (Sea of Flowers) -366,\u00a01137");   // English reads as it always did
+  // an area with the game's text id has that text, whatever else the site's words call it
+  assert.equal(make("de")({ ...grass, large_area_name: "Sea of Flowers", large_area_name_uid: "7" }), "Azurgras (Meer der Blumen) -366,\u00a01137");
   // no area of its own: the map's; with a time it is there: that too
   assert.equal(make("de")({ display_name: "Azure Grass", map_label: "Breezy Plains", x: 1, y: 2, availability: { label: "At night" } }),
     "Azurgras (Luftige Ebene) 1,\u00a02 - Nachts");
@@ -325,7 +328,8 @@ test("area names: whole at the picture's edge, none on another, and still while 
     seen.forEach((a, i) => seen.slice(i + 1).forEach((b) => assert.ok(Math.abs(a.x - b.x) >= 140 || Math.abs(a.y - b.y) >= 13, `zoom ${zoom}`)));
   }
   assert.match(appFunction("applyTransform"), /placeAreaLabels\(\);/u);
-  assert.match(app, /addEventListener\("aniilogs:i18nready", renewAreaLabels\)/u);                // a language that comes late
+  assert.match(app, /addEventListener\("aniilogs:i18nready", \(\) => \{\n\s+renderAreaBorders\(\);/u);  // a language that comes late
+  assert.match(appFunction("renderAreaBorders"), /translateUid\(area\.name_uid, area\.name[\s\S]*setTimeout\(renewAreaLabels, 0\)/u);
   const place = appFunction("placeAreaLabels");
   assert.doesNotMatch(place + appFunction("layoutAreaLabels"), /panX|panY|viewport/u);            // dragging the map moves no name on it
   assert.doesNotMatch(place, /getComputedTextLength|getBoundingClientRect|querySelector/u);      // and measures nothing
@@ -375,4 +379,68 @@ test("area names: right too when they were made while another page was shown ins
   page.seen.map = true;
   page.scheduleMapViewportFit();
   assert.equal(Number(edge.x), 880);
+});
+
+test("a right click means the chosen pin where several lie under the pointer", () => {
+  // the functions themselves, on a map with two pins 4 px apart and one far off
+  const make = new Function("state", "document", "Element", "pinHitSize", "screenToImagePoint", "CANVAS_HIT_CELL_SIZE",
+    `${appFunction("findCanvasHit")}\n${appFunction("pinUnderPointer")}\nreturn pinUnderPointer;`);
+  const spawns = [{ id: "gold" }, { id: "blue" }, { id: "far" }];
+  const at = [[100, 100], [104, 100], [300, 100]];
+  class Pin {
+    constructor(index) { this.dataset = { spawnIndex: String(index) }; }
+    closest(selector) { return selector === ".pin" && this.dataset.spawnIndex !== "undefined" ? this : null; }
+  }
+  const surface = new Pin(undefined);
+  const setup = (canvasMode, selectedSpawnIndex, under = []) => {
+    const canvasHitGrid = new Map();
+    at.forEach(([x, y], index) => {
+      const cell = `${Math.floor(x / 64)}:${Math.floor(y / 64)}`;
+      canvasHitGrid.set(cell, [...(canvasHitGrid.get(cell) || []), { x, y, entry: { spawn: spawns[index], index } }]);
+    });
+    const state = { canvasMode, canvasHitGrid, selectedSpawnIndex, scale: 1, data: { spawns } };
+    const pick = make(state, { elementsFromPoint: () => under }, Pin, () => 44, (x, y) => ({ x, y }), 64);
+    return (x, y, target = surface) => pick({ clientX: x, clientY: y, target })?.index ?? null;
+  };
+
+  // drawn on the canvas: the nearest, but the chosen one wherever it is within reach
+  assert.equal(setup(true, null)(101, 100), 0);
+  assert.equal(setup(true, 1)(101, 100), 1);
+  assert.equal(setup(true, 0)(104, 100), 0);
+  assert.equal(setup(true, 2)(101, 100), 0, "a chosen pin elsewhere is left alone");
+  assert.equal(setup(true, 1)(200, 100), null, "no pin there, none is meant");
+  // as elements: the one on top, but the chosen one if it lies under the pointer too
+  const [gold, blue] = [new Pin(0), new Pin(1)];
+  assert.equal(setup(false, null, [blue, gold])(101, 100, blue), 1);
+  assert.equal(setup(false, 0, [blue, gold])(101, 100, blue), 0);
+  assert.equal(setup(false, 2, [blue, gold])(101, 100, blue), 1);
+  assert.equal(setup(false, 0, [])(200, 100), null);
+});
+
+test("every Lumin Amber's text is there in every language", async () => {
+  const languages = ["en", "de-DE", "es-ES", "fr-FR", "id-ID", "ja", "ko", "pt-PT", "ru-RU", "th-TH", "vi-VN", "zh-CN", "zh-TW"];
+  const areas = ["common", "explorer", "lumin"];
+  const routes = await read("../public/explorer/lumin-routes.js");
+  const texts = new Set();
+  const table = (source, from) => source.slice(source.indexOf(from), source.indexOf("\n});", source.indexOf(from)));
+  for (const rows of [table(app, "const LUMIN_AMBER_KINDS = Object.freeze({"), table(routes, "window.ANIILOGS_LUMIN_KINDS = Object.freeze({")]) {
+    for (const [, kind, text] of rows.matchAll(/^ {2}"[^"]+": \["(\w+)", "([^"]+)"\],$/gmu)) {
+      assert.match(app, new RegExp(`^ {2}${kind}: "`, "mu"), `a name for the kind ${kind}`);
+      texts.add(text);
+    }
+  }
+  assert.ok(texts.size > 60, `${texts.size} texts read`);
+  // the game's own sentence: the page finds it in the game's text, in every language
+  texts.delete("Defeat the Tressixes to open the real chest.");
+  for (const language of languages) {
+    const catalogues = await Promise.all(areas.map(async (area) => [
+      JSON.parse(await read(`../public/i18n/en/${area}.json`)), JSON.parse(await read(`../public/i18n/${language}/${area}.json`)),
+    ]));
+    const patterns = catalogues.flatMap(([english, own]) => Object.entries(english).filter(([id]) => own[id]).map(([, text]) => text));
+    const exact = new Set(patterns);
+    const templates = patterns.filter((text) => /\{(?:name|count|seconds)\}/u.test(text) && /Amber/u.test(text))
+      .map((text) => new RegExp(`^${text.replace(/[.*+?^$()|[\]\\]/gu, "\\$&").replace(/\{(\w+)\}/gu, (_, name) => (name === "name" ? "[\\p{L}]+" : "\\d+"))}$`, "u"));
+    const missing = [...texts].filter((text) => !exact.has(text) && !templates.some((template) => template.test(text)));
+    assert.deepEqual(missing, [], language);
+  }
 });

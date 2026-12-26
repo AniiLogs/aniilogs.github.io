@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.123-game-details",
-    "sha256": "2d42db261e70e3a83e8c9871544595e0cdebdf9e69a23534f6857ef72cd4b492"
+    "tag": "0.20.124-map-unlocks",
+    "sha256": "ab1a3bac776f9c061a76daa97ffc9d59afdd799f0c1641039e2278080c75b5ca"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -100,12 +100,12 @@
     "sha256": "616e24e7528db7e74ef5347afbe5ba8954838c0a6a72a1c525807ee4bef45ff1"
   },
   "explorer/localization.js": {
-    "tag": "0.8.26-game-details",
-    "sha256": "50e1a09c62e5e9a5e1224a74aded545a138e1991283407547ed4a751ee6ccd8f"
+    "tag": "0.8.27-map-unlocks-2",
+    "sha256": "da05017d6062203df23dd182696e0c78e9f1b00676e7a2091875359696c3589b"
   },
   "explorer/lumin-routes.js": {
-    "tag": "0.5.8-sanctum-floors",
-    "sha256": "fce25ad5e491c658d674300ab1eb9acca12491200ffedd159223999c2116252f"
+    "tag": "0.5.9-map-unlocks",
+    "sha256": "ffce908e559b4c01246445641b104380a65aaf75d76709424d2ed7a366d0a61e"
   },
   "explorer/potential-editor.js": {
     "tag": "0.1.11-held-triggers",

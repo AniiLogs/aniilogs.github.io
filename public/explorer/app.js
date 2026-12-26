@@ -1298,7 +1298,7 @@ function renderAreaBorders() {
     label.setAttribute("x", String(lx * map.width));
     label.setAttribute("y", String(ly * map.height));
     const name = document.createElementNS(SVG_NS, "tspan");
-    name.textContent = area.name || "";
+    name.textContent = window.AniipediaI18n.translateUid(area.name_uid, area.name || "");
     const level = document.createElementNS(SVG_NS, "tspan");
     level.setAttribute("class", "map-area-level");
     level.setAttribute("x", String(lx * map.width));
@@ -1818,6 +1818,13 @@ function areaDetailValue(spawn) {
     spawn.large_area_name || spawn.level_area_name || spawn.area_name || "",
     spawn.form_label,
   );
+}
+
+// The area's name in the page's language, by the text id the game gives the area (its English alone can be another
+// text's too). areaDetailValue stays the English name: saved tracking entries and comparisons use it.
+function areaShownName(spawn) {
+  const name = areaDetailValue(spawn);
+  return name && name === spawn.large_area_name ? window.AniipediaI18n.translateUid(spawn.large_area_name_uid, name) : name;
 }
 
 function trackingEntryForSpawn(spawn, item) {
@@ -14487,7 +14494,7 @@ function itemRowName(item) {
   if (item.is_aniimo) return aniimoListName(item);
   if (item.teleport_type === "nurture" || item.teleport_type === "vein_abundance") {
     const spawn = activeMapSpawnEntries(item.item_id)[0]?.spawn;
-    return areaDetailValue(spawn)
+    return areaShownName(spawn)
       || item.area_names?.find(Boolean)
       || item.region_name
       || item.display_name;
@@ -14720,7 +14727,7 @@ function spawnChildDisplayParts(spawn, siblings = [], siblingIndex = 0) {
   }
   if (spawn.marker_type === "treasure_chest") {
     return {
-      name: areaDetailValue(spawn) || mapRegionForSpawn(spawn),
+      name: areaShownName(spawn) || mapRegionForSpawn(spawn),
       sequence,
       typeLabel: window.AniipediaI18n.translate(spawn.display_type_label || "Chest"),
     };
@@ -14778,7 +14785,7 @@ function createSpawnChildRow(entry, siblings = [], siblingIndex = 0) {
   }
   strong.title = spawn.display_name;
   const small = document.createElement("small");
-  const area = spawn.marker_type === "treasure_chest" ? "" : areaDetailValue(spawn) || mapRegionForSpawn(spawn);
+  const area = spawn.marker_type === "treasure_chest" ? "" : areaShownName(spawn) || mapRegionForSpawn(spawn);
   small.textContent = [display.typeLabel, area].filter(Boolean).join(" \u2022 ");
   small.title = `${spawn.display_name} - ${small.textContent}`;
   text.append(strong, small);
@@ -15132,6 +15139,7 @@ const LUMIN_AMBER_KIND_LABELS = Object.freeze({
   marking: "Lumin Marking",
   runaway: "Runaway Amber",
   migration: "Migration",
+  help: "Help the Aniimo",
 });
 // Breezy Plains' Ambers, by coordinate_key (lumin-routes.js): not every pin there carries a record id.
 const LUMIN_AMBER_KINDS_BY_KEY = window.ANIILOGS_LUMIN_KINDS || {};
@@ -15156,35 +15164,96 @@ const LUMIN_AMBER_KINDS = Object.freeze({
   "91258720": ["guarded", "Defeat the Aniimo guarding it (Salabask); the Amber is released after."],
   "91309108": ["blessing", "Find Blessed Salabask here and finish its event; the Amber is its reward."],
   "91310360": ["blessing", "Find Blessed Sugarfish here and finish its event; the Amber is its reward."],
+  "91324162": ["blend_in", "Twine as Puffby and join the group; the Amber appears after."],
   "91332947": ["blessing", "Find Blessed Popapus here and finish its event; the Amber is its reward."],
   "91342330": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91346967": ["collection", "Start the timed run at its marker and collect 9 Lumin energy within 100 s; the Amber appears when you finish."],
+  "91346975": ["collection", "Start the timed run at its marker and collect 9 Lumin energy within 40 s; the Amber appears when you finish."],
+  "91346997": ["runaway", "Chase the Runaway Amber along its flight (25 s); it lands where this pin is."],
+  "91354871": ["puzzle", "Defeat the Tressixes to open the real chest."],
+  "91357542": ["guarded", "Defeat the Aniimo guarding it (Coinwisp); the Amber is released after."],
+  "91357563": ["guarded", "Defeat the Aniimo guarding it (Reefish); the Amber is released after."],
+  "91357579": ["guarded", "Defeat the Aniimo guarding it (Tressix, Stashix); the Amber is released after."],
+  "91357592": ["guarded", "Defeat the Aniimo guarding it (Eko); the Amber is released after."],
   "91363818": ["collection", "Start the timed run at its marker and collect 8 Lumin energy within 35 s; this Amber waits up high near the end."],
   "91363980": ["collection", "Start the timed run at its marker and collect 8 Lumin energy within 99 s; the Amber appears when you finish."],
   "91364317": ["collection", "Start the timed run at its marker and collect 26 Lumin energy within 60 s; the Amber appears when you finish."],
   "91364872": ["collection", "Placed up high, but no Lumin collection or other event in the game starts it yet."],
+  "91367314": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91369843": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
   "91371046": ["collection", "Start the timed run at its marker and collect 14 Lumin energy within 90 s; the Amber appears when you finish."],
+  "91371964": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
   "91381593": ["guarded", "Defeat the Aniimo guarding it (Eko); the Amber is released after."],
+  "91392259": ["guarded", "Defeat the Aniimo guarding it (Sugarfish); the Amber is released after."],
+  "91393436": ["guarded", "Defeat the Aniimo guarding it (Squarrel); the Amber is released after."],
+  "91393901": ["guarded", "Defeat the Aniimo guarding it (Popapus); the Amber is released after."],
   "91399363": ["blend_in", "Twine as Prawnch near the group, then talk to them; the Amber appears after."],
   "91418260": ["puzzle", "Finish this spot's puzzle (involves Octopus at Work); the Amber appears after."],
   "91418724": ["blessing", "Find Blessed Jeglid here and finish its event; the Amber is its reward."],
+  "91421131": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91446661": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91453985": ["blend_in", "Twine as Jarley and join the group; the Amber appears after."],
   "91469641": ["collection", "Start the timed run at its marker and collect 9 Lumin energy within 45 s; the Amber appears when you finish."],
+  "91499127": ["free", "No puzzle here: reach it and open it."],
   "91506775": ["blessing", "Find Blessed Prawnch, Puzzled Prawnch here and finish its event; the Amber is its reward."],
+  "91508291": ["free", "No puzzle here: reach it and open it."],
   "91513222": ["guarded", "Defeat the Aniimo guarding it (Sugarfish, Sugarslime); the Amber is released after."],
   "91514615": ["guarded", "Defeat the Aniimo guarding it (Prawnch, Jabster); the Amber is released after."],
   "91529069": ["blessing", "Find Blessed Hypnowl here and finish its event; the Amber is its reward."],
-  "91530189": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
+  "91530189": ["free", "No puzzle here: reach it and open it."],
   "91532100": ["collection", "Start the timed run at its marker and collect 17 Lumin energy within 50 s; the Amber appears when you finish."],
   "91532442": ["collection", "Collect the scattered Lumin energy; the Amber appears when you finish."],
   "91535345": ["collection", "Start the timed run at its marker and collect 11 Lumin energy within 45 s; the Amber appears when you finish."],
+  "91548194": ["blessing", "Find the Blessed Tressix here and finish its event; the Amber is its reward."],
+  "91558483": ["blessing", "Find the Blessed Reefish here and finish its event; the Amber is its reward."],
+  "91559669": ["blessing", "Find the Blessed Tempecho here and finish its event; the Amber is its reward."],
+  "91563057": ["blessing", "Find the Blessed Coinwisp here and finish its event; the Amber is its reward."],
   "91567937": ["blessing", "Find Blessed Eko here and finish its event; the Amber is its reward."],
-  "91571077": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91594942": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600466": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600476": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600485": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600500": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600538": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600540": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
+  "91571077": ["free", "No puzzle here: reach it and open it."],
+  "91594942": ["free", "No puzzle here: reach it and open it."],
+  "91596448": ["blend_in", "Twine as Reefish and join the group; the Amber appears after."],
+  "91599361": ["blend_in", "Twine as Tempecho and join the group; the Amber appears after."],
+  "91600466": ["free", "No puzzle here: reach it and open it."],
+  "91600476": ["free", "No puzzle here: reach it and open it."],
+  "91600485": ["free", "No puzzle here: reach it and open it."],
+  "91600500": ["free", "No puzzle here: reach it and open it."],
+  "91600538": ["free", "No puzzle here: reach it and open it."],
+  "91600540": ["free", "No puzzle here: reach it and open it."],
+  "91626108": ["collection", "Start the timed run at its marker and collect 16 Lumin energy within 50 s; the Amber appears when you finish."],
+  "91636875": ["blend_in", "Twine as Popapus and join the group; the Amber appears after."],
+  "91641261": ["blessing", "Find the Blessed Coinwisp here and finish its event; the Amber is its reward."],
+  "91653848": ["free", "No puzzle here: reach it and open it."],
+  "91655618": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91655721": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91657063": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91676657": ["blessing", "Find the Blessed Dewlop here and finish its event; the Amber is its reward."],
+  "91679841": ["blessing", "Find the Blessed Cheekie here and finish its event; the Amber is its reward."],
+  "91679901": ["free", "It lies under fragile ice: break the ice, then open it."],
+  "91681721": ["free", "No puzzle here: reach it and open it."],
+  "91682648": ["free", "No puzzle here: reach it and open it."],
+  "91682873": ["collection", "Start the timed run at its marker and collect 7 Lumin energy within 31 s; the Amber appears when you finish."],
+  "91684086": ["free", "No puzzle here: reach it and open it."],
+  "91684472": ["guarded", "Defeat the Aniimo guarding it (Cheekie, Wavwal); the Amber is released after."],
+  "91685182": ["free", "No puzzle here: reach it and open it."],
+  "91693156": ["blessing", "Find the Blessed Stroop here and finish its event; the Amber is its reward."],
+  "91698404": ["blessing", "Dig the Blessed Sugarfish out of the mound here; the Amber is its reward."],
+  "91698712": ["blend_in", "Twine as Coinwisp and bury yourself in the sand with the group; the Amber appears after."],
+  "91702037": ["blend_in", "Twine as Squarrel, bring a Toughnut and join the circle; the Amber appears after."],
+  "91719316": ["free", "No puzzle here: reach it and open it."],
+  "91719328": ["free", "No puzzle here: reach it and open it."],
+  "91719332": ["free", "No puzzle here: reach it and open it."],
+  "91719339": ["free", "No puzzle here: reach it and open it."],
+  "91719348": ["free", "No puzzle here: reach it and open it."],
+  "91719375": ["free", "No puzzle here: reach it and open it."],
+  "91719396": ["free", "No puzzle here: reach it and open it."],
+  "91719409": ["free", "No puzzle here: reach it and open it."],
+  "91721635": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91722324": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91724914": ["help", "Help Squarrel find the missing Toughnuts; the Amber is your thanks."],
+  "91731349": ["free", "No puzzle here: reach it and open it."],
+  "91911169": ["help", "Help Jarley fire up the kiln; the Amber is your thanks."],
+  "91926014": ["blessing", "Set the Blessed Jarley's jars upright; the Amber is its reward."],
+  "91927014": ["blessing", "Help the Blessed Squarrel tidy up its crates; the Amber is its reward."],
 });
 
 function luminMapMetadata(spawn) {
@@ -15227,7 +15296,7 @@ function luminMapMetadata(spawn) {
     }
     return {
       source: "Map-marked Amber",
-      guide: "The in-game map marks this Amber; what unlocks it isn't read from the game files yet.",
+      guide: "The in-game map marks this Amber.",
     };
   }
   if (spawn.marker_type === "lumin_marking") {
@@ -15687,7 +15756,7 @@ function createMarkerPin(entry) {
   setPinScreenPosition(pin, spawn);
   pin.setAttribute(
     "aria-label",
-    `${spawn.display_name} ${areaDetailValue(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn)} ${formatCoordinate(spawn.x)} ${formatCoordinate(spawn.y)}${spawn.is_underground ? " underground" : ""}${availabilityLabelForSpawn(spawn) ? ` ${availabilityLabelForSpawn(spawn)}` : ""}`,
+    `${spawn.display_name} ${areaShownName(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn)} ${formatCoordinate(spawn.x)} ${formatCoordinate(spawn.y)}${spawn.is_underground ? " underground" : ""}${availabilityLabelForSpawn(spawn) ? ` ${availabilityLabelForSpawn(spawn)}` : ""}`,
   );
 
   const iconSource = spawn.icon || item.icon;
@@ -15789,7 +15858,8 @@ function buildCanvasHitGrid(entries) {
   state.canvasHitGrid = grid;
 }
 
-function findCanvasHit(clientX, clientY) {
+// The pin at this place on the map: the nearest, or `preferred` (a pin's index) wherever that one is within reach.
+function findCanvasHit(clientX, clientY, preferred = null) {
   if (!state.canvasMode) return null;
   const point = screenToImagePoint(clientX, clientY);
   const hitRadius = pinHitSize() / 2 / state.scale;
@@ -15801,6 +15871,7 @@ function findCanvasHit(clientX, clientY) {
   const maxDistance = hitRadius * hitRadius;
   let closest = null;
   let closestDistance = maxDistance;
+  let preferredHit = null;
 
   for (let cellY = minCellY; cellY <= maxCellY; cellY += 1) {
     for (let cellX = minCellX; cellX <= maxCellX; cellX += 1) {
@@ -15809,6 +15880,7 @@ function findCanvasHit(clientX, clientY) {
         const dx = point.x - candidate.x;
         const dy = point.y - candidate.y;
         const distance = dx * dx + dy * dy;
+        if (distance < maxDistance && candidate.entry.index === preferred) preferredHit = candidate.entry;
         if (distance < closestDistance) {
           closestDistance = distance;
           closest = candidate.entry;
@@ -15816,7 +15888,20 @@ function findCanvasHit(clientX, clientY) {
       });
     }
   }
-  return closest;
+  return preferredHit || closest;
+}
+
+// The pin a right click means. Where several lie under the pointer it is the chosen one, whose card is open, not
+// whichever is drawn on top (a gold chest in Blitzwood stands right over a blue one).
+function pinUnderPointer(event) {
+  const chosen = state.selectedSpawnIndex;
+  const indexOf = (element) => Number(element.closest?.(".pin")?.dataset.spawnIndex ?? NaN);
+  const top = event.target instanceof Element ? indexOf(event.target) : NaN;
+  const hit = findCanvasHit(event.clientX, event.clientY, chosen);
+  if (!Number.isInteger(top) || (hit && hit.index === chosen)) return hit;
+  const chosenIsThere = document.elementsFromPoint(event.clientX, event.clientY).some((element) => indexOf(element) === chosen);
+  const index = chosenIsThere ? chosen : top;
+  return { spawn: state.data?.spawns[index], index };
 }
 
 // The label at a pin: its name, its area, where it is, and when it is there, in the page's language. The name is the
@@ -15826,7 +15911,7 @@ function findCanvasHit(clientX, clientY) {
 function pinLabelText(spawn) {
   const i18n = window.AniipediaI18n;
   const name = localizedSpawnTitle(spawn);
-  const areaLabel = areaDetailValue(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn);
+  const areaLabel = areaShownName(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn);
   const availabilityLabel = availabilityLabelForSpawn(spawn);
   // (a no-break space, so the two numbers stay on one line where the label wraps)
   const place = `${Math.round(spawn.x)},\u00a0${Math.round(spawn.y)}`;
@@ -15868,6 +15953,20 @@ function scheduleCanvasRender() {
     state.canvasFrame = 0;
     renderCanvasPins();
   });
+}
+
+// A small picture in a dark circle at a pin's corner, around this middle.
+function drawCanvasBadge(context, picture, x, y, edge) {
+  context.save();
+  context.beginPath();
+  context.arc(x, y, 9, 0, Math.PI * 2);
+  context.fillStyle = "rgba(52, 57, 67, 0.96)";
+  context.fill();
+  context.strokeStyle = edge;
+  context.lineWidth = 1;
+  context.stroke();
+  context.restore();
+  context.drawImage(picture, x - 7, y - 7, 14, 14);
 }
 
 function renderCanvasPins() {
@@ -15953,7 +16052,8 @@ function renderCanvasPins() {
 
     if (spawn.is_underground && state.data.underground_badge_icon) {
       const badge = canvasIcon(state.data.underground_badge_icon);
-      if (badge) context.drawImage(badge, x + size / 2 - 16, y - size / 2 - 4, 18, 18);
+      // (where .pin-underground-badge sits on a pin that is an element)
+      if (badge) drawCanvasBadge(context, badge, x + size / 2 - 5, y - size / 2 + 5, "rgba(176, 181, 191, 0.92)");
     }
     const specialBadge = canvasIcon(specialBadgeSource(spawn, item));
     if (specialBadge) {
@@ -15962,20 +16062,7 @@ function renderCanvasPins() {
     const foldedAmber = state.foldedLuminEvents?.get(index);
     const amberBadge = foldedAmber
       ? canvasIcon(foldedAmber.icon || state.data.itemsById.get(foldedAmber.item_id)?.icon) : null;
-    if (amberBadge) {
-      const bx = x - size / 2 - 3;
-      const by = y - size / 2 - 3;
-      context.save();
-      context.beginPath();
-      context.arc(bx + 8, by + 8, 9, 0, Math.PI * 2);
-      context.fillStyle = "rgba(52, 57, 67, 0.96)";
-      context.fill();
-      context.strokeStyle = "rgba(255, 206, 110, 0.95)";
-      context.lineWidth = 1;
-      context.stroke();
-      context.restore();
-      context.drawImage(amberBadge, bx + 1, by + 1, 14, 14);
-    }
+    if (amberBadge) drawCanvasBadge(context, amberBadge, x - size / 2 + 5, y - size / 2 + 5, "rgba(255, 206, 110, 0.95)");
     if (spawnCollected(spawn)) {
       const badgeRadius = Math.max(5, Math.min(6.5, size * 0.2));
       const badgeX = x + size * 0.34;
@@ -16251,7 +16338,7 @@ function renderSelectionDetail(detail, spawn, item) {
     : "";
   const subtitle = [
     subtitleFormLabel,
-    areaDetailValue(spawn) || mapRegionForSpawn(spawn) || markerTypeLabel(spawn.marker_type),
+    areaShownName(spawn) || mapRegionForSpawn(spawn) || markerTypeLabel(spawn.marker_type),
   ].filter(Boolean).join(" - ");
   if (subtitle) {
     const subtitleText = document.createElement("span");
@@ -16297,7 +16384,7 @@ function renderSelectionDetail(detail, spawn, item) {
   grid.className = "detail-grid";
   const typeLabel = spawn.display_type_label || item.display_type_label || markerTypeLabel(spawn.marker_type);
   const trackable = isTrackableOverworldItem(spawn, item);
-  const areaValue = areaDetailValue(spawn);
+  const areaValue = areaShownName(spawn);
   const formValue = spawn.form_label || item.form_label;
   const regionValue = regionDetailValue(spawn);
   const gateRows = luminGateRows(spawn);
@@ -16969,8 +17056,11 @@ function bindEvents() {
     }
     renderAreaBorders();
   });
-  // A language file that comes after the map changes the names' lengths.
-  window.addEventListener("aniilogs:i18nready", renewAreaLabels);
+  // A language file that comes after the map: the areas' names by their text ids, and their new lengths.
+  window.addEventListener("aniilogs:i18nready", () => {
+    renderAreaBorders();
+    refreshSelectionDetails();
+  });
   els.showCollectedInput.checked = Boolean(state.preferences.showCollected);
   els.showCollectedInput.addEventListener("change", () => {
     state.preferences.showCollected = els.showCollectedInput.checked;
@@ -17039,11 +17129,7 @@ function bindEvents() {
     zoomAt(event.clientX, event.clientY, state.scale * factor);
   }, { passive: false });
   els.mapViewport.addEventListener("contextmenu", (event) => {
-    const pin = event.target instanceof Element ? event.target.closest(".pin") : null;
-    const pinIndex = Number(pin?.dataset.spawnIndex);
-    const entry = Number.isInteger(pinIndex)
-      ? { spawn: state.data?.spawns[pinIndex], index: pinIndex }
-      : findCanvasHit(event.clientX, event.clientY);
+    const entry = pinUnderPointer(event);
     if (!entry?.spawn) return;
     event.preventDefault();
     event.stopPropagation();
