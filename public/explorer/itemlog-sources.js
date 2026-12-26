@@ -105,7 +105,7 @@
     if (levels) {
       const range = /^\d+$/u.test(levels[2]) ? i18n.t("explorer.level_n", { n: levels[2] }) : i18n.t("explorer.source_levels", { range: levels[2] });
       // the heading above ("RV upgrade", "Level-up reward") already says whose level it is
-      return /^(?:RV|Trainer)$/u.test(levels[1]) ? range : `${words(levels[1], i18n)} · ${range}`;
+      return /^(?:RV|Pathfinder|Trainer)$/u.test(levels[1]) ? range : `${words(levels[1], i18n)} · ${range}`;
     }
     // "Breezy Plains: 56 forms researched"
     const counted = text.match(/^(.+): (\d[^:]*)$/u) || text.match(/^(Rank reward|Lucky Chest): (.+)$/u);
@@ -149,6 +149,13 @@
     if (uid) return i18n.translateUid(uid, line);
     const [marked, back] = setAside(line, uids, i18n);
     return back(lineText(label, marked, i18n));
+  }
+
+  /** " · one of 66 possible results" behind a line, for a reward that is drawn. results: [66], or [9, 12] when the ways to
+   *  it differ. How likely each result is isn't known. */
+  function possible(results, i18n) {
+    if (!Array.isArray(results) || !results.length || !i18n) return "";
+    return ` · ${i18n.format("one of {count} possible results", { count: results.map((value) => value.toLocaleString(i18n.intlLocale)).join("–") })}`;
   }
 
   // Whom an outfit fits: people, so not the words the page has for an Aniimo's sex
@@ -214,5 +221,5 @@
       .replace(/\{\d\}(?: ?\{\d\})*/gu, /\{\d\}/u.test(english) ? "…" : "");
   }
 
-  window.AniilogsItemSources = Object.freeze({ text, sentence, shopName, body, factText, variantLabel, path });
+  window.AniilogsItemSources = Object.freeze({ text, possible, sentence, shopName, body, factText, variantLabel, path });
 })();

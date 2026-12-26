@@ -456,5 +456,15 @@
  "leaderboard.own_defense": "Phòng Thủ",
  "leaderboard.gizmo_resonance_knuckles_plus": "Nắm Đấm Cộng Hưởng α",
  "leaderboard.gizmo_resonance_knuckles_max": "Nắm Đấm Cộng Hưởng Ω",
- "leaderboard.week_days_differ": "Mỗi máy chủ mở và đóng tuần theo giờ riêng. Hãy chọn máy chủ của bạn để xem ngày của máy chủ đó."
+ "leaderboard.week_days_differ": "Mỗi máy chủ mở và đóng tuần theo giờ riêng. Hãy chọn máy chủ của bạn để xem ngày của máy chủ đó.",
+ "leaderboard.week_brief": "Tuần này trong game: gợi ý, Aniimo May Mắn và buff",
+ "leaderboard.lucky_aniimo": "Aniimo May Mắn",
+ "leaderboard.lucky_credits": "Dùng Aniimo May Mắn đánh bại Ưu Tú để nhận 10.000 Tín Chỉ.",
+ "leaderboard.recommended_elements": "Nguyên Tố Đề Xuất",
+ "leaderboard.tips": "Gợi Ý",
+ "leaderboard.different_skills": "Kỹ Năng Khác Nhau",
+ "leaderboard.element_earth": "Thổ",
+ "leaderboard.element_wind": "Phong",
+ "leaderboard.element_dark": "Ám",
+ "leaderboard.damage_taken": "Chịu Sát Thương"
 }

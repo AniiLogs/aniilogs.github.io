@@ -456,5 +456,15 @@
  "leaderboard.own_defense": "철벽",
  "leaderboard.gizmo_resonance_knuckles_plus": "공명 너클·개량",
  "leaderboard.gizmo_resonance_knuckles_max": "공명 너클·극한",
- "leaderboard.week_days_differ": "주간의 시작과 종료 시각은 서버마다 다릅니다. 서버를 선택하면 해당 날짜가 표시됩니다."
+ "leaderboard.week_days_differ": "주간의 시작과 종료 시각은 서버마다 다릅니다. 서버를 선택하면 해당 날짜가 표시됩니다.",
+ "leaderboard.week_brief": "이번 주 게임 정보: 팁, 행운의 애니모, 버프",
+ "leaderboard.lucky_aniimo": "행운의 애니모",
+ "leaderboard.lucky_credits": "행운의 애니모를 출전시켜 엘리트를 처치하면 크레딧 10,000개를 받습니다.",
+ "leaderboard.recommended_elements": "전투 원소 추천",
+ "leaderboard.tips": "팁",
+ "leaderboard.different_skills": "서로 다른 스킬",
+ "leaderboard.element_earth": "땅",
+ "leaderboard.element_wind": "바람",
+ "leaderboard.element_dark": "어둠",
+ "leaderboard.damage_taken": "부상"
 }
