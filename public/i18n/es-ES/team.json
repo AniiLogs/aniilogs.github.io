@@ -321,6 +321,7 @@
  "team.opponent": "Rival",
  "team.you_opponent": "Tú → Rival",
  "team.opponent_you": "Rival → Tú",
+ "team.personality_traits_rolled_at_random": "Los rasgos de personalidad de un Aniimo se asignan al azar. Estos son todos los rasgos de las tablas del juego.",
  "team.personality_name": "Personalidad: {name}",
  "team.held_item_name": "Objeto transportado: {name}",
  "team.form_research_form_id": "Investigación de formas: {form_id}",

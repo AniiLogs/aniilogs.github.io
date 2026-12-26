@@ -22,7 +22,7 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="AniiLogs: competitive Aniimo leaderboards and an ad-free DPS meter">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="stylesheet" href="./styles.css?v=0.21.56-view-model-own-space">
+    <link rel="stylesheet" href="./styles.css?v=0.21.58-checklist-by-area">
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
@@ -165,14 +165,6 @@
           <div id="trackingList" class="tracking-list"></div>
         </section>
 
-        <section id="checklistWorkspace" class="checklist-workspace" role="region" aria-labelledby="topNavChecklist" hidden>
-          <div class="panel-heading">
-            <h2>Checklists</h2>
-            <span id="checklistCount" class="filter-count" aria-live="polite">Loading</span>
-          </div>
-          <p id="checklistSyncNote" class="checklist-sync-note">Saved in this browser. Sign in to keep it on your account.</p>
-        </section>
-
         <section id="catalogWorkspace" class="catalog-workspace" role="tabpanel" aria-labelledby="aniilogWorkspaceTab" hidden>
           <div id="catalogSidebarContent" class="catalog-sidebar-content"></div>
         </section>
@@ -258,27 +250,21 @@
         <section id="teamPanel" class="team-panel" role="region" aria-live="polite" hidden></section>
         <section id="checklistPanel" class="checklist-panel" role="region" aria-labelledby="checklistPanelHeading" hidden>
           <header class="checklist-page-header">
-            <div class="checklist-page-copy">
+            <div>
               <h1 id="checklistPanelHeading">Checklists</h1>
               <p class="checklist-page-lede">Mark off every Aniimo form, Lumin, chest and Journal page as you find them.</p>
             </div>
-            <div class="checklist-page-controls">
-              <div id="checklistCategoryTabs" class="checklist-category-tabs" role="tablist" aria-label="Checklist categories"></div>
-              <div id="luminChecklistTabs" class="lumin-checklist-tabs" role="tablist" aria-label="Lumin checklist sources" hidden></div>
-            </div>
+            <div id="checklistHubStatus" class="checklist-hub-status"></div>
           </header>
-          <div class="checklist-panel-header">
-            <h2 id="checklistPanelTitle">Aniimo</h2>
-            <div class="checklist-panel-progress">
-              <span id="checklistPanelCount" aria-live="polite"></span>
-              <span class="checklist-progress-bar" aria-hidden="true"><span id="checklistProgressFill"></span></span>
+          <div id="checklistCategoryTabs" class="checklist-category-tabs" role="group" aria-label="Checklist categories"></div>
+          <div class="checklist-tools">
+            <div id="checklistBar" class="checklist-bar"></div>
+            <div class="checklist-filter">
+              <label class="visually-hidden" for="checklistFilterInput">Search</label>
+              <input id="checklistFilterInput" class="search" type="search" autocomplete="off" placeholder="Name, number, area or contents">
             </div>
           </div>
-          <div class="checklist-filter">
-            <label class="search-label" for="checklistFilterInput">Filter</label>
-            <input id="checklistFilterInput" class="search" type="search" autocomplete="off" placeholder="Type to show only matches: Aniimo, form, number or location">
-          </div>
-          <div id="checklistList" class="checklist-list" aria-live="polite"></div>
+          <div id="checklistList" class="checklist-list"></div>
         </section>
       </section>
     </main>
@@ -307,7 +293,7 @@
   <script defer src="/more-tab.js?v=0.1.0"></script>
   <script defer src="./app-config.js?v=20261224-build4238634-r111"></script>
   <script defer src="../aniimo-link.js?v=0.1.2"></script>
-  <script defer src="./localization.js?v=0.7.50-sanctum-words" data-i18n-areas="explorer team lumin guides runs" data-game-text="true"></script>
+  <script defer src="./localization.js?v=0.7.71-fair-play" data-i18n-areas="explorer team lumin guides runs" data-game-text="true"></script>
   <script defer src="./progress-storage.js?v=0.2.0"></script>
   <script defer src="./view-model-catalog.js?v=0.3.2-new-forms-1-2"></script>
   <script defer src="./view-model-outfits.js?v=0.2.1-game-names"></script>
@@ -323,12 +309,12 @@
   <script defer src="./duel.js?v=0.6.15-build4238634"></script>
   <script defer src="./guide-page.js?v=0.7.2-own-rule"></script>
   <script defer src="./lumin-routes.js?v=0.5.7-sandbox-links"></script>
-  <script defer src="./checklist.js?v=0.1.1-small-faults"></script>
+  <script defer src="./checklist.js?v=0.2.0-by-area"></script>
   <script defer src="./type-matchups.js?v=0.2.2-build4238634"></script>
   <script defer src="./skill-tags.js?v=0.2.2-build4238634"></script>
   <script defer src="./build-card.js?v=0.2.7-enhanced-languages"></script>
-  <script defer src="./team-builder.js?v=0.9.26-basic-form"></script>
-  <script defer src="./app.js?v=0.20.98-aniilog-locate"></script>
+  <script defer src="./team-builder.js?v=0.9.27-personality-note"></script>
+  <script defer src="./app.js?v=0.20.99-checklist-by-area"></script>
   <script defer src="/notifications.js?v=0.1.0-languages"></script>
   <script defer src="/run-checks.js?v=0.1.0-languages"></script>
   </body>

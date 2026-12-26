@@ -27,10 +27,11 @@ test("ordinal: 1st, 2nd, 3rd, 4th, and the teens with th", () => {
 });
 
 test("a team row: the players ranked with another run are lines in their seats, \"Name (1st)\" in italics; no \"place N\"", () => {
-  assert.match(boards, /el\("span", \{ class: "lb-who-name lb-also-line", title: `Ranked \$\{place\} with another run\.` \}, mark, fullTitle\(name\),\s*el\("span", \{ class: "lb-also-place", text: `\(\$\{place\}\)` \}\)\)/u);
-  assert.match(boards, /const place = ordinal\(other\.rank\);/u);
+  assert.match(boards, /el\("span", \{ class: "lb-who-name lb-also-line", title \}, mark, fullTitle\(name\),\s*el\("span", \{ class: "lb-also-place", text: place \}\)\)/u);
+  assert.match(boards, /const \[place, title\] = alsoPlace\(other\.rank\);/u);
   assert.match(boards, /el\("span", \{ class: "lb-who" \}, \.\.\.teamNames\(members, ladder\)\),/u);     // no "Also on this run" under the boards' names
-  assert.doesNotMatch(boards, /\(place \$\{/u);
+  // "(place 2)" is only what the other languages translate from: alsoPlace below
+  assert.equal(boards.split("(place ${").length, 2);
   assert.match(css, /\.lb-also-line > \.lb-name, \.lb-also-place, \.lb-legend-also \{ color: color-mix\(in srgb, var\(--text\) 62%, transparent\); font-style: italic;/u);
 });
 
@@ -206,4 +207,11 @@ test("the boards are one at a time from 1200px down, the same width at which Vie
   // the bars above the boards and the tables' folded columns still change at 900px
   assert.match(css, /@media \(max-width: 900px\) \{\s*\.lb-subbar \{ flex-direction: column; align-items: stretch; \}/u);
   assert.doesNotMatch(css, /@media \(max-width: 900px\) \{\s*\.lb-bosses/u);
+});
+
+test("an also-player's place: 2nd in English, the bare number for the other languages' own texts", () => {
+  const alsoPlace = new Function("window", `${/function ordinal\(n\) \{[\s\S]*?\r?\n  \}\r?\n/u.exec(boards)[0]}${/function alsoPlace\([\s\S]*?\r?\n  \}\r?\n/u.exec(boards)[0]}; return alsoPlace;`)({});
+  assert.deepEqual(alsoPlace(2, true), ["(2nd)", "Ranked 2nd with another run."]);
+  assert.deepEqual(alsoPlace(1, false), ["(1st)", "Ranked 1st with another run."]);
+  assert.deepEqual(alsoPlace(12, false), ["(place 12)", "Ranked in place 12 with another run."]);
 });

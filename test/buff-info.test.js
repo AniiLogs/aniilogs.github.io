@@ -63,3 +63,22 @@ test("the run viewer keeps one size on every tab", () => {
   // the Comments tab no longer narrows the window
   assert.doesNotMatch(read("public/comments.css"), /\.lb-proof-dialog\.is-comments \{[^}]*width/u);
 });
+
+test("buff pop-ups: every full text has its translation file entry, looked up as the page does", () => {
+  const flat = (text) => text.replace(/\s+/gu, " ").trim();
+  const known = new Set(Object.values(JSON.parse(read("public/i18n/en/buffs.json"))));
+  for (const [name, text] of Object.entries(INTERLINK_BUFF_TEXT)) {
+    for (const one of typeof text === "string" ? [text] : Object.values(text)) assert.ok(known.has(flat(one)), name);
+  }
+  // loaded when a pop-up opens, not with the page
+  assert.match(script, /useAreas\("buffs"\)/u);
+  for (const page of ["public/index.html", "public/leaderboard/index.html"]) assert.doesNotMatch(read(page), /data-i18n-areas="[^"]*buffs/u);
+  // "A or B": a part for each, both halves in the language; a text's own lines stay with it
+  const source = script.match(/^  function inLanguage\([^]*?^  \}/mu)[0];
+  const german = { Bubble: "Blase", Medley: "Lagen", "one\ntwo": "eins\nzwei", three: "drei" };
+  const inLanguage = new Function("window", "ICONS", `${source}; return inLanguage;`)(
+    { AniipediaI18n: { translate: (text) => german[text] || text } }, { Bubble: [], Medley: [] });
+  assert.equal(inLanguage("Bubble: one\ntwo\nMedley: three"), "Blase: eins\nzwei\nLagen: drei");
+  assert.equal(inLanguage("one\ntwo"), "eins\nzwei");
+  assert.equal(inLanguage("Effect: three"), "Effect: three");
+});
