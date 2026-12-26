@@ -2055,5 +2055,8 @@
  "explorer.next_reward_at": "Nächste Belohnung bei {count}:",
  "explorer.next_reward_at_beyond": "Nächste Belohnung bei {count}, mehr als es im Spiel bisher gibt:",
  "explorer.too_much_progress_to_sync": "Zu viel Fortschritt für die Synchronisierung mit deinem Konto. Neue Häkchen bleiben in diesem Browser.",
- "explorer.the_game_counts_each_area_on_its_own": "Das Spiel zählt die Aniimo jedes Gebiets für sich."
+ "explorer.the_game_counts_each_area_on_its_own": "Das Spiel zählt die Aniimo jedes Gebiets für sich.",
+ "explorer.or": "oder",
+ "explorer.catch_any_one_to_unlock": "Fange eines davon zum Freischalten",
+ "explorer.training_substitute": "Trainings-Ersatz"
 }

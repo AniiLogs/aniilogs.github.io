@@ -7840,7 +7840,9 @@ select option:hover {
 
 .catalog-identity-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
 }
@@ -12816,6 +12818,14 @@ html[data-embed="app"] body > footer { display: none !important; }
   color: var(--muted);
   font-size: 11px;
   line-height: 1;
+}
+
+/* "84/105/126", "12/Segment": smaller, and on two lines where it must */
+.afp-skill-numbers .is-text {
+  display: block;
+  font-size: 11px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .afp-skill-detail {

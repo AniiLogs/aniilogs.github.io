@@ -2055,5 +2055,8 @@
  "explorer.next_reward_at": "Próxima recompensa con {count}:",
  "explorer.next_reward_at_beyond": "Próxima recompensa con {count}, más de lo que hay por ahora en el juego:",
  "explorer.too_much_progress_to_sync": "Hay demasiado progreso para sincronizarlo con tu cuenta. Las marcas nuevas se quedan en este navegador.",
- "explorer.the_game_counts_each_area_on_its_own": "El juego cuenta los Aniimo de cada área por separado."
+ "explorer.the_game_counts_each_area_on_its_own": "El juego cuenta los Aniimo de cada área por separado.",
+ "explorer.or": "o",
+ "explorer.catch_any_one_to_unlock": "Captura uno de estos para desbloquear",
+ "explorer.training_substitute": "Sustituto de entrenamiento"
 }

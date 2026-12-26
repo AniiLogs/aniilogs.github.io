@@ -2055,5 +2055,8 @@
  "explorer.next_reward_at": "Phần thưởng tiếp theo khi đạt {count}:",
  "explorer.next_reward_at_beyond": "Phần thưởng tiếp theo khi đạt {count}, nhiều hơn số hiện có trong trò chơi:",
  "explorer.too_much_progress_to_sync": "Tiến trình quá nhiều nên không thể đồng bộ với tài khoản của bạn. Các dấu tích mới chỉ được lưu trong trình duyệt này.",
- "explorer.the_game_counts_each_area_on_its_own": "Trò chơi tính Aniimo của từng khu vực riêng biệt."
+ "explorer.the_game_counts_each_area_on_its_own": "Trò chơi tính Aniimo của từng khu vực riêng biệt.",
+ "explorer.or": "hoặc",
+ "explorer.catch_any_one_to_unlock": "Bắt một trong số này để mở khóa",
+ "explorer.training_substitute": "Nguyên liệu thay thế huấn luyện"
 }
