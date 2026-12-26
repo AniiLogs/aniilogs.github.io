@@ -44,16 +44,16 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.98-aniilog-locate",
-    "sha256": "2e1a9cc9750259bfd586fa8afeb02e15d98986a4828f96986b63a2b407890e33"
+    "tag": "0.20.99-checklist-by-area",
+    "sha256": "128ee3146c6e9ef104369586a0468fb3134b7282fcd663ed290175f5c264adc0"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/checklist.js": {
-    "tag": "0.1.1-small-faults",
-    "sha256": "a28841297dfc0c58609a0e001eecda080e9ee28a85d553e1964a714bded3f471"
+    "tag": "0.2.0-by-area",
+    "sha256": "223cfd1de39d867c5b5f47c65f6b482fc2cb321aacd1fd84769155c46f6f8879"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.19-build4238634",
@@ -76,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.62-places",
-    "sha256": "509440641a12739e03b5ad13dbb1d69fbaa32fe2657724f945f3e6f6e880df0a"
+    "tag": "0.7.70-checklist-by-area",
+    "sha256": "8269955eae6a2ef40c19e08f2bdc3f884a64d25e09717a3456ce75ac442f5af7"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -96,8 +96,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.57-game-team-rows",
-    "sha256": "b0c0e064053f20c964b873ec93b1e2dab420f75416baa1d3a162856b9a9718aa"
+    "tag": "0.21.58-checklist-by-area",
+    "sha256": "1995c2ea72a3d76e81d5f67d566b1c9a50506078f8402d63ffcf5288f1b9f6e0"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.27-personality-note",

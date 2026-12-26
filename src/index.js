@@ -69,6 +69,8 @@ const RELEASE_PATCH_KEY = `releases/${CONTENT_RELEASE}/data/release_patch.json.g
 const PUBLIC_RELEASE_DATA = new Set([
   "aniilog_data.json",
   "aniilog_media.json",
+  // the areas' borders for the Checklists page's maps (public/explorer/checklist.js)
+  "checklist_areas.json",
   "checklist_data.json",
   "itemlog_data.json",
   "map_site_data.json",
