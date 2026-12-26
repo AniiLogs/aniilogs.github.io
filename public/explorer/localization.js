@@ -18,7 +18,7 @@
   const AUTO_START = document.currentScript?.dataset.autoStart === "true";
   const SCRIPT = document.currentScript;
   // written by `node scripts/i18n.mjs --write` from the catalogues' contents: a change gets a new URL
-  const CATALOGUE_VERSION = "452019e1e283";
+  const CATALOGUE_VERSION = "a2d130f6a2e8";
 
   const ASSET_VERSION = String(window.ANIILOGS_CONFIG?.contentRevision || "20260915-build3509129-eggs-traits-video-r3");
   const CONTENT_BASE_URL = String(window.ANIILOGS_CONFIG?.contentBaseUrl || ".").replace(/\/+$/u, "");
@@ -254,7 +254,7 @@
       const slot = piece.match(/^\{([A-Za-z_]\w*)\}$/u);
       if (slot) {
         names.push(slot[1]);
-        pattern += NUMERIC.test(slot[1]) ? "([+\\-−]?\\d[\\d.,\\u00a0\\u202f]*)" : "(.+?)";
+        pattern += NUMERIC.test(slot[1]) ? "([+\\-−]?\\d(?:[\\d.,\\u00a0\\u202f]| (?=\\d{3}(?!\\d)))*)" : "(.+?)";
         return;
       }
       literal += piece;
@@ -408,6 +408,7 @@
   }
 
   function matchTemplates(source, depth) {
+    // ("21 647": a language's own no-break space inside a number is one of them, and is put back in the values)
     const text = source.replace(/\s+/gu, " ");
     // the one with the most words of its own first ("{n} current Aniimo forms on this map" before "{label} map")
     const candidates = [
@@ -434,7 +435,7 @@
       matcher.names.forEach((name, index) => {
         const raw = match[index + 1];
         pluralValues[name] = raw;
-        values[name] = NUMERIC.test(name) ? raw.trim() : (depth < 3 ? translate(raw, depth + 1) : raw);
+        values[name] = NUMERIC.test(name) ? raw.trim().replace(/ /gu, "\u00a0") : (depth < 3 ? translate(raw, depth + 1) : raw);
       });
       return render(message, values, pluralValues);
     }
