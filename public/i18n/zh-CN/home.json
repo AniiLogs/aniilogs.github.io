@@ -272,7 +272,7 @@
  "home.skill_texts": "技能文本：",
  "home.18_texts_on_69_aniimo_forms": "69 种伊莫形态上的 18 条文本改写，仅措辞变化（例如 “Max HP” 现为 “max HP”）。",
  "home.coraliz": "珊瑚龙：",
- "home.rock_element_level_1_3_water": "岩石元素等级 1 → 3，水元素 1 → 2，家园能力等级提高。",
+ "home.rock_element_level_1_3_water": "土元素等级 1 → 3，水元素 1 → 2，家园能力等级提高。",
  "home.gets_a_limited_time_whirlbite_reset": "获得限时卷齿鲨重置，持续到11月27日。",
  "home.aniimo_affinity_new": "伊莫亲密度（新增）：",
  "home.4_affinity_levels_100_500_and": "4 个亲密等级（2、3、4 级分别需要 100、500 和 1,200 亲密度），每种获取方式都有每日和每周上限。",
@@ -500,7 +500,7 @@
  "home.racing_items_the_mass_slow_item": "<strong>竞速道具：</strong>全体减速道具的减速效果从 20% 提高到 50%，但持续时间从 10 s 缩短为 3 s；竞速中的眩晕从 2 s 缩短为 1.5 s。只有竞速使用这种眩晕；伊莫技能的眩晕不变。",
  "home.aniimo_skills_crocobask_s_deepwater_croc": "<strong>伊莫技能：</strong>枯木鳄的深潭鳄霸攻击次数从 3 次改为 5 次，水露露和水涟涟的激流露滴每秒消耗 10 点能量值而非 100 点（与其文本一致；两者均有待验证），巫帽草的诅咒和黑洞领域经过重做。",
  "home.skill_texts_18_texts_on_69": "<strong>技能文本：</strong>69 种伊莫形态上的 18 条文本改写，仅措辞变化（例如 “Max HP” 现为 “max HP”）。",
- "home.coraliz_rock_element_level_1_3": "<strong>珊瑚龙：</strong>岩石元素等级 1 → 3，水元素 1 → 2，家园能力等级提高。<strong>卷齿鲨</strong>获得限时卷齿鲨重置，持续到11月27日。",
+ "home.coraliz_rock_element_level_1_3": "<strong>珊瑚龙：</strong>土元素等级 1 → 3，水元素 1 → 2，家园能力等级提高。<strong>卷齿鲨</strong>获得限时卷齿鲨重置，持续到11月27日。",
  "home.aniimo_affinity_new_4_affinity_levels": "<strong>伊莫亲密度（新增）：</strong>4 个亲密等级（2、3、4 级分别需要 100、500 和 1,200 亲密度），每种获取方式都有每日和每周上限。",
  "home.operation_egg_heist_two_random_maps": "<strong>抢蛋大作战：</strong>两张随机地图移出轮换，小队摸蛋的对手等级上限为 55 级（难度 5 为 60 级），抢蛋头目的强化最多叠加 7 层（原为 5 层）。",
  "home.items_27_new_15_renamed_bud": "<strong>道具：</strong>27 个新增，15 个改名（Bud Ticket 现为祈愿星，Fallsplash Grass 现为飞瀑草），14 个有新获取途径，3 个稀有度变化。",
@@ -628,5 +628,10 @@
  "home.game_update_build_4168523_with_the": "游戏更新：版本 4168523，附更正后的S2赛季更新说明",
  "home.december_11_2026": "2026年12月11日",
  "home.today": "今日",
- "home.corrected": "更正"
+ "home.corrected": "更正",
+ "home.holiday_sale_one_day_offers": "<strong>节日特卖：</strong>神秘商人处以信用币购买的单日特卖，12月24日至1月3日，例如12月31日的虹光伊莫蛋。",
+ "home.own_normal": "普通",
+ "home.own_hard": "困难",
+ "home.own_challenge": "挑战",
+ "home.own_defense": "铁壁"
 }

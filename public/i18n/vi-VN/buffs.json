@@ -63,5 +63,6 @@
  "buffs.unstoppable_momentum": "Trong 60 giây đầu tiên của trận chiến, sát thương gây ra của tất cả Người Dẫn Đường tăng 60%.",
  "buffs.vein_resonance": "Khi một aniimo đứng trên địa hình trùng với nguyên tố của mình, aniimo đó nhận hiệu ứng Cộng Hưởng Địa Mạch, giúp tăng 15% sát thương gây ra. Hiệu ứng này duy trì trong 5 giây sau khi rời khỏi địa hình. Khi không đứng trên địa hình nguyên tố hoặc khi địa hình không trùng với nguyên tố của mình, aniimo đó nhận hiệu ứng Bài Xích Địa Mạch, giúp giảm 10% sát thương gây ra. Không thể nhận Bài Xích Địa Mạch khi Cộng Hưởng Địa Mạch đang có hiệu lực.",
  "buffs.volt_surge": "Khi chịu Sát Thương hệ Lôi, aniimo Ưu Tú nhận một lượng nhỏ điểm cộng dồn Bùa Hại Hệ Lôi. Khi aniimo Ưu Tú có trên 10 điểm cộng dồn Bùa Hại Hệ Lôi, tiêu hao 10 điểm cộng dồn Bùa Hại Hệ Lôi để cường hóa những Người Dẫn Đường ở gần. Ở trạng thái cường hóa, Người Dẫn Đường nhận 10% Tỷ Lệ Bạo Kích và 40% Sát Thương Bạo Kích. Hiệu ứng này có thể kích hoạt tối đa một lần mỗi 20 giây.",
- "buffs.water_reservoir": "Sau khi nhận Khiên, hồi 20 Điểm Năng Lượng, đồng thời trong 5 giây, Sát Thương Phép tăng 50%."
+ "buffs.water_reservoir": "Sau khi nhận Khiên, hồi 20 Điểm Năng Lượng, đồng thời trong 5 giây, Sát Thương Phép tăng 50%.",
+ "buffs.resurgence_109": "Khi lần đầu tiên bị đánh bại, hồi sinh với 30% HP."
 }

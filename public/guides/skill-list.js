@@ -40,7 +40,8 @@
     return node;
   }
   const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-  // The guide's lines in the visitor's language (guides.js, guide-text.json): { text: { English: line }, rows: { "group/id": { d, dn } } }.
+  // The guide's lines in the visitor's language (guides.js, guide-text.json): { text: { English: line }, rows: { "group/id": { d, dn, n } } };
+  // n: the name of that very skill, where another one shares its English name.
   // The data stays English (tags, who and kinds are also its keys); only what is shown goes through tr().
   let TEXT = null;
   const tr = (value) => (value && TEXT?.text?.[value]) || value;
@@ -50,6 +51,7 @@
     return node;
   };
   const own = (group, row) => TEXT?.rows?.[`${group}/${row.i}`] || null;
+  const nameOf = (group, row) => own(group, row)?.n || tr(row.n);
   // a sentence with values, in the language (localization.js format: its catalogue entry by this English)
   const say = (english, values) => (window.AniipediaI18n?.format
     ? window.AniipediaI18n.format(english, values)
@@ -59,7 +61,7 @@
   const range = (to, steps = 24) => Array.from({ length: steps + 1 }, (_, i) => (to * i) / steps);
 
   // Graphs: one for each kind of input, up to 4 lines each; boosts that only last for a time are bars instead.
-  function graphs(row) {
+  function graphs(row, group) {
     const found = new Map();
     const bars = [];
     const put = (key, x, xs, name, ys, full) => {
@@ -82,7 +84,7 @@
         }
       }
     }
-    const out = [...found.values()].map((data) => window.AniilogsFormulaCards.chart(data, tr(row.n)));
+    const out = [...found.values()].map((data) => window.AniilogsFormulaCards.chart(data, nameOf(group, row)));
     if (bars.length) {
       const longest = Math.max(...bars.map((bar) => bar.s));
       const box = el("figure", "skill-bars");
@@ -158,7 +160,7 @@
     return tr(c) || "";
   }
 
-  function card(row, iconUrl) {
+  function card(row, iconUrl, group) {
     const node = button("skill-card", "");
     node.setAttribute("aria-expanded", "false");
     if (row.e) node.dataset.element = row.e;
@@ -171,7 +173,7 @@
     }
     const title = el("span", "skill-title");
     if (row.y) title.append(el("span", `skill-kind is-${slug(row.y)}`, row.yb ? `${tr(row.y)}?` : tr(row.y)));
-    title.append(el("strong", "", tr(row.n)));
+    title.append(el("strong", "", nameOf(group, row)));
     const far = row.far && say(FAR[row.far[0][0]], { far: tr(row.far[0][1]) });
     const who = [(row.w || []).map(tr).join(", "), tr(row.e), far].filter(Boolean).join(" · ");
     if (who) title.append(el("small", "", who));
@@ -216,11 +218,12 @@
 
   function panel(row, pickTag, loadCode, group) {
     const node = el("section", "skill-panel");
-    node.setAttribute("aria-label", tr(row.n));
+    node.setAttribute("aria-label", nameOf(group, row));
     const about = el("div", "skill-about");
-    about.append(el("h3", "", tr(row.n)));
+    about.append(el("h3", "", nameOf(group, row)));
     // the game's own text in the language, with its notes, when the game has it
-    const local = row.d && own(group, row);
+    const words = row.d && own(group, row);
+    const local = words?.d ? words : null;
     // the game's own text in the language is shown as it is: the page's word lookup stays out of it
     const asIs = (node) => {
       if (local) node.dataset.i18nSkip = "";
@@ -250,7 +253,7 @@
       effects.append(el("h4", "", capital(tr(who))), list);
     }
     const charts = el("div", "skill-graphs");
-    charts.append(...graphs(row));
+    charts.append(...graphs(row, group));
     node.append(about, effects, charts, ...(loadCode ? [proof(row, loadCode)] : []));
     return node;
   }
@@ -305,7 +308,7 @@
         if (!text.has(row)) {
           const words = [row.n, ...(row.w || []), ...tagsOf(row), row.d || "", ...(row.st || []), ...row.l.map((effect) => `${effect.v} ${effect.t}`)];
           // in another language: what is shown too, so a search in that language finds it
-          if (TEXT) words.push(...words.map(tr), own(group.id, row)?.d || "");
+          if (TEXT) words.push(...words.map(tr), own(group.id, row)?.d || "", own(group.id, row)?.n || "");
           text.set(row, words.join(" ").toLowerCase());
         }
         return [...picked].every((tag) => tagsOf(row).includes(tag)) && window.AniilogsSearch.any(wanted, (words) => words.every((word) => text.get(row).includes(word)));
@@ -333,7 +336,7 @@
           group.append(heading);
           groups.append(group);
         }
-        const node = card(row, iconUrl);
+        const node = card(row, iconUrl, current.id);
         node.addEventListener("click", () => {
           const again = open?.card === node;
           close();

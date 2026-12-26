@@ -69,6 +69,16 @@
     "Joint Defense": ["ui_icon_bossrush_affix_403", "season"],
   });
   const KIND_LABELS = Object.freeze({ season: "Season Buff", offering: "Special Offering", effect: "Effect", mechanic: "Mechanic", assist: "Assist" });
+  // Names the site also uses for something else (Bubble, a skill; Turf, a terrain; Resurgence, a buff of earlier weeks:
+  // the API sends that one's id), where the game has another word for the buff in some languages: the buff's own words
+  const OWN_WORDS = Object.freeze({ Bubble: "names.buff_bubble", Turf: "names.buff_turf", 109: "names.buff_resurgence_109" });
+  function ownWord(name, id = null) {
+    const i18n = window.AniipediaI18n;
+    const key = OWN_WORDS[id] || OWN_WORDS[name];
+    if (!key || !i18n?.t || i18n.locale === "en") return null;
+    const word = i18n.t(key);
+    return word && word !== key ? word : null;            // the names aren't loaded yet: the page's own translation
+  }
   const entry = (name) => ICONS[String(name || "").trim()] || null;
   const kind = (name) => entry(name)?.[1] || null;
   function contentUrl(path) {
@@ -240,13 +250,15 @@
   // A buff as the site shows it: its icon, then its name (and level), with the pop-up: the name and what kind of buff
   // it is, the game's full text (desc), then a line on where it came from (note). options.kind: the kind when the
   // caller knows it (a week's effect or mechanic), else the table's; options.className: the element's class.
-  function label(name, { level = null, kind: known = null, desc = "", note = "", className = "buff-label" } = {}) {
+  function label(name, { level = null, kind: known = null, id = null, desc = "", note = "", className = "buff-label" } = {}) {
     const node = document.createElement("span");
     node.className = className;
-    const shown = `${name}${Number.isInteger(level) ? ` Lv ${level}` : ""}`;
+    const own = ownWord(name, id);
+    const shown = `${own || name}${Number.isInteger(level) ? ` Lv ${level}` : ""}`;
     const text = document.createElement("span");
     text.className = "buff-label-name";
     text.textContent = shown;
+    if (own) text.setAttribute("data-i18n-skip", "");
     node.append(icon(name, { fallback: true }), text);
     const forKind = known || kind(name);
     return tip(node, { title: [shown, KIND_LABELS[forKind]].filter(Boolean).join(" · "), text: desc, note });

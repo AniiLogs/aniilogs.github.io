@@ -449,5 +449,22 @@
  "leaderboard.center_boss": "中路",
  "leaderboard.center_bosses": "中路",
  "leaderboard.right_boss": "右路",
- "leaderboard.right_bosses": "右路"
+ "leaderboard.right_bosses": "右路",
+ "leaderboard.own_normal": "普通",
+ "leaderboard.own_hard": "困难",
+ "leaderboard.own_challenge": "挑战",
+ "leaderboard.own_defense": "铁壁",
+ "leaderboard.gizmo_resonance_knuckles_plus": "共振指虎·改",
+ "leaderboard.gizmo_resonance_knuckles_max": "共振指虎·极",
+ "leaderboard.week_days_differ": "每个服务器的周开始和结束时间不同。选择你的服务器即可查看对应日期。",
+ "leaderboard.week_brief": "本周游戏内信息：提示、幸运伊莫和增益",
+ "leaderboard.lucky_aniimo": "幸运伊莫",
+ "leaderboard.lucky_credits": "出战对应的幸运伊莫击败头目，可获得10,000信用币。",
+ "leaderboard.recommended_elements": "战斗元素推荐",
+ "leaderboard.tips": "提示",
+ "leaderboard.different_skills": "不同技能",
+ "leaderboard.element_earth": "土",
+ "leaderboard.element_wind": "风",
+ "leaderboard.element_dark": "暗",
+ "leaderboard.damage_taken": "受伤"
 }

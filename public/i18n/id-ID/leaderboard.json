@@ -449,5 +449,22 @@
  "leaderboard.center_boss": "Tengah",
  "leaderboard.center_bosses": "Tengah",
  "leaderboard.right_boss": "Kanan",
- "leaderboard.right_bosses": "Kanan"
+ "leaderboard.right_bosses": "Kanan",
+ "leaderboard.own_normal": "Normal",
+ "leaderboard.own_hard": "Sulit",
+ "leaderboard.own_challenge": "Tantangan",
+ "leaderboard.own_defense": "Pertahanan",
+ "leaderboard.gizmo_resonance_knuckles_plus": "Knuckle Resonansi α",
+ "leaderboard.gizmo_resonance_knuckles_max": "Knuckle Resonansi Ω",
+ "leaderboard.week_days_differ": "Setiap server membuka dan menutup minggu pada waktunya sendiri. Pilih servermu untuk melihat harinya.",
+ "leaderboard.week_brief": "Minggu ini di game: tips, Aniimo Lucky, dan buff",
+ "leaderboard.lucky_aniimo": "Aniimo Lucky",
+ "leaderboard.lucky_credits": "Kalahkan Alpha dengan Aniimo Lucky-nya untuk mendapat 10.000 Kredit.",
+ "leaderboard.recommended_elements": "Rekomendasi Elemen",
+ "leaderboard.tips": "Tips",
+ "leaderboard.different_skills": "Skill Berbeda",
+ "leaderboard.element_earth": "Tanah",
+ "leaderboard.element_wind": "Angin",
+ "leaderboard.element_dark": "Gelap",
+ "leaderboard.damage_taken": "Menerima Damage"
 }

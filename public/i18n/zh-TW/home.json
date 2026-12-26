@@ -272,7 +272,7 @@
  "home.skill_texts": "技能文字：",
  "home.18_texts_on_69_aniimo_forms": "69 種伊莫型態的 18 段文字改寫，僅改措辭（例如「Max HP」改為「max HP」）。",
  "home.coraliz": "珊瑚龍：",
- "home.rock_element_level_1_3_water": "巖石元素等級 1 → 3、水 1 → 2，以及更高的家園能力等級。",
+ "home.rock_element_level_1_3_water": "土元素等級 1 → 3、水 1 → 2，以及更高的家園能力等級。",
  "home.gets_a_limited_time_whirlbite_reset": "獲得卷齒鯊限時重置，直到11月27日。",
  "home.aniimo_affinity_new": "伊莫親密度（新）：",
  "home.4_affinity_levels_100_500_and": "4 個親密度等級（2、3、4 級分別需要 100、500 與 1,200 親密度），每種取得方式都有每日與每週上限。",
@@ -500,7 +500,7 @@
  "home.racing_items_the_mass_slow_item": "<strong>競速道具：</strong>全體減速道具的減速效果為 50%（原為 20%），但持續時間只有 3 秒（原為 10 秒），競速中的暈眩持續 1.5 秒（原為 2 秒）。只有競速使用這種暈眩；伊莫技能的暈眩不變。",
  "home.aniimo_skills_crocobask_s_deepwater_croc": "<strong>伊莫技能：</strong>枯木鱷的深潭鱷霸改為命中 5 次（原為 3 次），水露露與水漣漣的激流露滴每秒消耗 10 點能量而非 100 點（與其文字相符；兩者都需要驗證），巫靈草的詛咒與黑洞領域經過重做。",
  "home.skill_texts_18_texts_on_69": "<strong>技能文字：</strong>69 種伊莫型態的 18 段文字改寫，僅改措辭（例如「Max HP」改為「max HP」）。",
- "home.coraliz_rock_element_level_1_3": "<strong>珊瑚龍：</strong>巖石元素等級 1 → 3、水 1 → 2，以及更高的家園能力等級。<strong>卷齒鯊</strong>獲得卷齒鯊限時重置，直到11月27日。",
+ "home.coraliz_rock_element_level_1_3": "<strong>珊瑚龍：</strong>土元素等級 1 → 3、水 1 → 2，以及更高的家園能力等級。<strong>卷齒鯊</strong>獲得卷齒鯊限時重置，直到11月27日。",
  "home.aniimo_affinity_new_4_affinity_levels": "<strong>伊莫親密度（新）：</strong>4 個親密度等級（2、3、4 級分別需要 100、500 與 1,200 親密度），每種取得方式都有每日與每週上限。",
  "home.operation_egg_heist_two_random_maps": "<strong>搶蛋大作戰：</strong>兩張隨機地圖移出輪替，小隊摸蛋的對手等級上限為 55（難度 5 為 60），搶蛋頭目的強化最多疊加 7 層（原為 5 層）。",
  "home.items_27_new_15_renamed_bud": "<strong>道具：</strong>27 個新增、15 個更名（Bud Ticket 現為祈願星，Fallsplash Grass 現為飛瀑草）、14 個有新取得來源，3 個稀有度變更。",
@@ -628,5 +628,10 @@
  "home.game_update_build_4168523_with_the": "遊戲更新：版本 4168523，附更正後的S2賽季更新說明",
  "home.december_11_2026": "2026年12月11日",
  "home.today": "今日",
- "home.corrected": "更正"
+ "home.corrected": "更正",
+ "home.holiday_sale_one_day_offers": "<strong>節日特賣：</strong>神祕商人處以信用幣購買的單日特賣，12月24日至1月3日，例如 12月31日的虹彩伊莫蛋。",
+ "home.own_normal": "普通",
+ "home.own_hard": "困難",
+ "home.own_challenge": "挑戰",
+ "home.own_defense": "鐵壁"
 }

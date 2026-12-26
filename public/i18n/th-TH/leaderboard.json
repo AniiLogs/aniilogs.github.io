@@ -449,5 +449,22 @@
  "leaderboard.center_boss": "ตรงกลาง",
  "leaderboard.center_bosses": "ตรงกลาง",
  "leaderboard.right_boss": "ขวา",
- "leaderboard.right_bosses": "ขวา"
+ "leaderboard.right_bosses": "ขวา",
+ "leaderboard.own_normal": "ปกติ",
+ "leaderboard.own_hard": "ยาก",
+ "leaderboard.own_challenge": "การท้าทาย",
+ "leaderboard.own_defense": "ป้องกัน",
+ "leaderboard.gizmo_resonance_knuckles_plus": "สนับมือเรโซแนนซ์ α",
+ "leaderboard.gizmo_resonance_knuckles_max": "สนับมือเรโซแนนซ์ Ω",
+ "leaderboard.week_days_differ": "แต่ละเซิร์ฟเวอร์เปิดและปิดสัปดาห์ตามเวลาของตัวเอง เลือกเซิร์ฟเวอร์ของคุณเพื่อดูวันของเซิร์ฟเวอร์นั้น",
+ "leaderboard.week_brief": "สัปดาห์นี้ในเกม: เคล็ดลับ แอนีโมนำโชค และบัฟ",
+ "leaderboard.lucky_aniimo": "แอนีโมนำโชค",
+ "leaderboard.lucky_credits": "เอาชนะอัลฟาด้วยแอนีโมนำโชคเพื่อรับ 10,000 เครดิต",
+ "leaderboard.recommended_elements": "ธาตุแนะนํา",
+ "leaderboard.tips": "เคล็ดลับ",
+ "leaderboard.different_skills": "สกิลที่แตกต่างกัน",
+ "leaderboard.element_earth": "ดิน",
+ "leaderboard.element_wind": "ลม",
+ "leaderboard.element_dark": "ความมืด",
+ "leaderboard.damage_taken": "ได้รับบาดเจ็บ"
 }

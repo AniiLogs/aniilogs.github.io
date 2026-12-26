@@ -101,6 +101,12 @@ const JOURNAL = { entries: [
   { category: "journal", completion_states: [{ id: "pin:page-a:collected" }] },
   { category: "journal", completion_states: [{ id: "pin:page-b:collected", legacy_completion_ids: ["pin:page-b-old:collected"] }] },
 ] };
+test("the profile counts the Journal's pages: all that a find holds, and one that lies in two places once", () => {
+  const row = (id, pages) => ({ category: "journal", journal_pages: pages, completion_states: [{ id }] });
+  const journal = (...ticked) => totals(ticked, { entries: [row("a", [1, 2, 3]), row("b", [7]), row("c", [7])] }).at(-1).slice(1);
+  assert.deepEqual([journal(), journal("a"), journal("c", "page:1")], [[0, 5], [3, 5], [2, 5]]);
+});
+
 const totals = (ticked, checklist = JOURNAL, lists = collectionLists(LISTS)) =>
   collectionSummary(ticked, checklist, {}, lists).lists?.map(({ id, ...numbers }) => [id, ...Object.values(numbers)]);
 
@@ -137,4 +143,25 @@ test("a picture that isn't there leaves its place to the name", () => {
   listeners.img.error();
   assert.equal(icon.gone, true);
   assert.deepEqual(piece(entry({})).children.map((child) => child.tag), ["span", "input"]);
+});
+
+test("an area's Aniimo have ticks of their own, apart from the form's, and its rewards at the counts the game asks for", () => {
+  const { run } = collections();
+  run('globalThis.checklistEntriesForCategory = () => [["1", "Nimbi"], ["2", "Skippy"]].map(([id, name]) => ({ id: "aniimo:" + id, form_id: id, name, form_label: "Basic Form", icon: "i", research_country: { id: "w", name: "Plains" } }))');
+  run('data.areas = [{ id: "20200", world: "w", name: ["Nimbus Fields", "20"], forms: ["2", "1"], steps: [[1, [[500, ["Safaris", "21"]]]]] }, { id: "9", world: "w", name: ["Later", "22"], forms: ["1", "3"], steps: [] }]; readChecklistCollections(data)');
+  const rows = plain(run("checklistCollections.areaList.entries.map((entry) => [entry.completion_states[0].id, entry.name, entry.category, entry.place.group.id])"));
+  assert.deepEqual(rows, [["area-aniimo:20200:2", "Skippy", "aniimo", "area-20200"], ["area-aniimo:20200:1", "Nimbi", "aniimo", "area-20200"]]);
+  // it is no list of its own: the tiles and the profile's lists stay as they are
+  assert.deepEqual(plain(run("checklistCollections.lists.map((list) => list.id)")), ["badges", "wardrobe"]);
+  assert.equal(run('formatNumber = String, checklistRewards([[500, ["Safaris", "21"]], [1, ["Egg", "22"]]])'), "500× Safaris, 1× Egg");
+});
+
+test("a Sanctum's chests stand where the Sanctum does, one tick for all of them", () => {
+  const { run } = collections();
+  run('sanctum = { id: "s", kind: "lumin_sanctum", name: "Sanctum: One", map_id: "m", x: 1, y: 2, large_area_id: "5", icon: "i" }; checklistEntriesForCategory = () => [sanctum]');
+  run('data.sanctum_chests = [{ id: "sanctum-chests:1", at: "s", chests: 4, rewards: [] }, { id: "sanctum-chests:2", at: "gone", chests: 1, rewards: [] }]; readChecklistCollections(data)');
+  const [row, ...more] = plain(run("checklistSanctumChests()"));
+  assert.equal(more.length, 0);
+  assert.deepEqual([row.category, row.source_label, row.large_area_id, row.x, row.completion_states[0].quantity], ["chests", "4 chests", "5", 1, 4]);
+  assert.equal(run("checklistSanctumChests()[0] === checklistSanctumChests()[0]"), true);
 });

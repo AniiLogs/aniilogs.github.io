@@ -449,5 +449,22 @@
  "leaderboard.center_boss": "Mitte",
  "leaderboard.center_bosses": "Mitte",
  "leaderboard.right_boss": "Rechts",
- "leaderboard.right_bosses": "Rechts"
+ "leaderboard.right_bosses": "Rechts",
+ "leaderboard.own_normal": "Normal",
+ "leaderboard.own_hard": "Schwer",
+ "leaderboard.own_challenge": "Herausforderung",
+ "leaderboard.own_defense": "Verteidigung",
+ "leaderboard.gizmo_resonance_knuckles_plus": "Resonanz-Schlagring α",
+ "leaderboard.gizmo_resonance_knuckles_max": "Resonanz-Schlagring Ω",
+ "leaderboard.week_days_differ": "Jeder Server öffnet und schließt eine Woche zu seiner eigenen Zeit. Wähle deinen Server für seine Tage.",
+ "leaderboard.week_brief": "Diese Woche im Spiel: Tipps, Glücks-Aniimo und Buffs",
+ "leaderboard.lucky_aniimo": "Glücks-Aniimo",
+ "leaderboard.lucky_credits": "Besiege den Alpha mit seinem Glücks-Aniimo und erhalte 10.000 Credits.",
+ "leaderboard.recommended_elements": "Empfohlene Elemente",
+ "leaderboard.tips": "Tipps",
+ "leaderboard.different_skills": "Verschiedene Fähigkeiten",
+ "leaderboard.element_earth": "Erde",
+ "leaderboard.element_wind": "Wind",
+ "leaderboard.element_dark": "Dunkelheit",
+ "leaderboard.damage_taken": "Erlittener Schaden"
 }
