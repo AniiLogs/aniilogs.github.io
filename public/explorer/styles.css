@@ -14291,8 +14291,8 @@ details.guide-toc summary {
 
   /* a long name takes two lines instead of leaving its tab */
   .team-header-controls .team-mode-button {
-    padding-inline: 6px;
-    line-height: 1.2;
+    padding: 4px 6px;
+    line-height: 1.25;
     overflow-wrap: anywhere;
     text-align: center;
     white-space: normal;
