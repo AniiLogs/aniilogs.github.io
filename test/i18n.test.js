@@ -32,6 +32,20 @@ test("the AniiPoints guide's Aniimo for runs without skill uses: the pieces betw
   assert.ok(read("public/guides/rating-guide.js").includes(JSON.stringify(catalogue("en", "guides")["guides.this_needs_the_companion_app_to"])));
 });
 
+test("every Egg Heist rank has its name in every language", () => {
+  const ranks = { rookie_egg_hunter: 3, rising_egg_scout: 3, pro_egg_snatcher: 4, elite_egg_seeker: 4, expert_egg_raider: 5, egg_heist_master: 5 };
+  const english = catalogue("en", "names");
+  for (const language of LANGUAGES.filter((one) => one !== "en")) {
+    const names = catalogue(language, "names");
+    for (const [rank, steps] of Object.entries(ranks)) {
+      for (const step of ["i", "ii", "iii", "iv", "v"].slice(0, steps)) {
+        const id = `names.${rank}_${step}`;
+        assert.ok(english[id] && names[id] && names[id] !== english[id], `${language} ${id}`);
+      }
+    }
+  }
+});
+
 test("placeholders, plural forms and tags are compared the way the pages use them", () => {
   assert.deepEqual(shape("{n, plural, one {# run} other {# runs}} on {boss}").names, ["boss", "n"]);
   assert.deepEqual(shape("{n} 次 · {boss}").names, ["boss", "n"]);

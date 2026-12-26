@@ -103,7 +103,9 @@
 .lb-filters .aniimo-picker-input:focus::placeholder { color: var(--muted); }
 .lb-filters .aniimo-picker:has(.aniimo-picker-clear:not([hidden])) .aniimo-picker-input { background-image: none; }
 .lb-filter-wide input[type="search"] { min-width: 14rem; }
-.lb-filters .lb-check { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; }
+/* the check mark behind a name has the same class and stays on one line; a filter's words may take two */
+.lb-filters .lb-check { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; white-space: normal; }
+.lb-filters .lb-check input { flex: none; }
 
 .lb-summary { min-height: 1.2rem; margin: 0 0 0.6rem; color: var(--muted); font-size: 0.82rem; }
 .lb-table-wrap { overflow-x: auto; }
