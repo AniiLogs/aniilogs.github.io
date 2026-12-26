@@ -85,7 +85,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.7.72-held-items",
-    "sha256": "9c8ca8ab3e5b7140fbb726e4f12c3be4753071ba0f2010f08155593fafdad5bd"
+    "sha256": "0359470d1a4d098761b061547d95cdf809bfc445c2abd038a7cb894b7bbf95c4"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -148,8 +148,8 @@
     "sha256": "b2be9bf682f7ee7ab19bc0e473e9d9a4317e448654875b390ac4a08d2e4b9668"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.11-own-rule",
-    "sha256": "42ba31600f3f82f95dd51ac906ac486235968c582c3807081ebbad34433a93ed"
+    "tag": "0.2.12-no-wip",
+    "sha256": "cf246e9d43abd65885cce56bb79c53d2731d709dd2b3f36c1d51434a3b7a8490"
   },
   "guides/skill-list.js": {
     "tag": "0.4.4-multi-search",
