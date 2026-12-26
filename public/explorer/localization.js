@@ -619,10 +619,31 @@
     return translate(englishText);
   }
 
+  // "{playerGender, select, female{Maestra} other{Maestro}}": the page doesn't know the reader's character, so the general form
+  function generalForm(text) {
+    return text.includes("{playerGender")
+      ? text.replace(/\{\s*playerGender\s*,\s*select\s*,(?:[^{}]*\{[^{}]*\})*?\s*other\s*\{([^{}]*)\}(?:[^{}]*\{[^{}]*\})*\s*\}/gu, "$1")
+      : text;
+  }
+
   function translateUid(uid, fallback = "") {
     const source = String(fallback ?? "");
     if (activeLocale === "en") return source;
-    return payload?.texts?.[String(uid ?? "")] || translate(source);
+    return generalForm(payload?.texts?.[String(uid ?? "")] || "") || translate(source);
+  }
+
+  // The game's text with this id as plain words; "" when there is none, or when the game fills values into it (those
+  // texts go by their English, which has the values). Two texts can share their English and differ in another language:
+  // "Meteor Shower" is a skill and an item. An element that shows a text of the game says which one with data-text-id
+  // (its English inside, as everywhere), and gets this instead of what the English alone would find.
+  const GAME_TAG = /<\/?\s*(?:style|customRichText|color|u|link|sprite|b|i|br|size|quality)(?=[\s=(/>])[^>]*>/giu;
+  function gameTextById(uid) {
+    const raw = uid ? payload?.texts?.[uid] : "";
+    if (!raw || /<customRichText|<eval|<timeAutoChangeServer/iu.test(raw)) return "";
+    const text = generalForm(raw).replace(GAME_TAG, "").replace(/\\n|\s+/gu, " ").trim();
+    if (/\{[^}]*\}/u.test(text)) return "";
+    // the game's line-break marks: only Thai needs them
+    return activeLocale === "th-TH" ? text : text.replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/gu, "");
   }
 
   // ------------------------------------------------------------------ the page
@@ -638,7 +659,7 @@
     const source = node.nodeValue || "";
     const trimmed = source.trim();
     if (!trimmed) return;
-    const translated = translate(trimmed);
+    const translated = gameTextById(node.parentElement?.dataset?.textId) || translate(trimmed);
     if (translated === trimmed) return;
     const start = source.indexOf(trimmed);
     own.add(node);
@@ -884,9 +905,9 @@
     window.dispatchEvent(new CustomEvent("aniilogs:i18nready", { detail: { locale: activeLocale } }));
   }
 
-  function searchAlias(value) {
+  function searchAlias(value, uid = "") {
     const source = String(value ?? "");
-    const localizedText = translate(source);
+    const localizedText = gameTextById(uid) || translate(source);
     return localizedText && localizedText !== source ? `${source} ${localizedText}` : source;
   }
 

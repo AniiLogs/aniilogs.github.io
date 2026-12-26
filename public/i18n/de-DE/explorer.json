@@ -1987,5 +1987,8 @@
  "explorer.only_helps_your_own_whatever": "Hilft nur deinen eigenen Aniimo, nicht denen deiner Teamkameraden, auch wenn die Beschreibung etwas anderes sagt.",
  "explorer.only_heals_your_own_whatever": "Heilt nur deine eigenen Aniimo, nicht die deiner Teamkameraden, auch wenn die Beschreibung etwas anderes sagt.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Heilt und stärkt nur deine eigenen Aniimo, nicht die deiner Teamkameraden, auch wenn die Beschreibung etwas anderes sagt.",
- "explorer.for_each_count_stat_grants": "Für je {count} {stat} gibt es zusätzlich {amount}, bis zu einem Maximum von {max}."
+ "explorer.for_each_count_stat_grants": "Für je {count} {stat} gibt es zusätzlich {amount}, bis zu einem Maximum von {max}.",
+ "explorer.or": "oder",
+ "explorer.catch_any_one_to_unlock": "Fange eines davon zum Freischalten",
+ "explorer.training_substitute": "Trainings-Ersatz"
 }

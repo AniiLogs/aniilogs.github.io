@@ -519,9 +519,9 @@
  "explorer.gender": "Género",
  "explorer.genderless": "Sem género",
  "explorer.natures": "Naturezas",
- "explorer.base_shiny_odds": "Probabilidade base de Coruscante",
+ "explorer.base_shiny_odds": "Probabilidade base de Cintilante",
  "explorer.1_in_value_base_rate": "1 em {value} (taxa base)",
- "explorer.can_t_be_shiny": "Não pode ser Coruscante",
+ "explorer.can_t_be_shiny": "Não pode ser Cintilante",
  "explorer.base_rate_from_the_game_tables": "Taxa base das tabelas do jogo; podem aplicar-se bónus do servidor.",
  "explorer.happy": "Feliz",
  "explorer.alert": "Alerta",
@@ -1987,5 +1987,8 @@
  "explorer.only_helps_your_own_whatever": "Só ajuda os seus próprios Aniimo, não os dos seus colegas de equipa, diga o que disser a descrição.",
  "explorer.only_heals_your_own_whatever": "Só cura os seus próprios Aniimo, não os dos seus colegas de equipa, diga o que disser a descrição.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Só cura e fortalece os seus próprios Aniimo, não os dos seus colegas de equipa, diga o que disser a descrição.",
- "explorer.for_each_count_stat_grants": "Por cada {count} de {stat}, concede mais {amount}, até um máximo de {max}."
+ "explorer.for_each_count_stat_grants": "Por cada {count} de {stat}, concede mais {amount}, até um máximo de {max}.",
+ "explorer.or": "ou",
+ "explorer.catch_any_one_to_unlock": "Capture um destes para desbloquear",
+ "explorer.training_substitute": "Substituto de treino"
 }

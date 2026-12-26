@@ -12774,6 +12774,14 @@ html[data-embed="app"] body > footer { display: none !important; }
   line-height: 1;
 }
 
+/* "84/105/126", "12/Segment": smaller, and on two lines where it must */
+.afp-skill-numbers .is-text {
+  display: block;
+  font-size: 11px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
 .afp-skill-detail {
   min-height: 0;
   overflow: visible;

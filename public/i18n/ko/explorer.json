@@ -1987,5 +1987,8 @@
  "explorer.only_helps_your_own_whatever": "설명과 달리 팀원이 아닌 내 애니모에게만 도움이 됩니다.",
  "explorer.only_heals_your_own_whatever": "설명과 달리 팀원이 아닌 내 애니모만 회복시킵니다.",
  "explorer.heals_and_boosts_only_your_own_whatever": "설명과 달리 팀원이 아닌 내 애니모만 회복시키고 강화합니다.",
- "explorer.for_each_count_stat_grants": "{stat} {count}마다 추가로 {amount} 증가하며, 최대 {max}까지 증가합니다."
+ "explorer.for_each_count_stat_grants": "{stat} {count}마다 추가로 {amount} 증가하며, 최대 {max}까지 증가합니다.",
+ "explorer.or": "또는",
+ "explorer.catch_any_one_to_unlock": "이 중 하나를 포획하면 해제",
+ "explorer.training_substitute": "훈련 대체 재료"
 }

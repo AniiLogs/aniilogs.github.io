@@ -429,13 +429,13 @@ const CATALOG_HOMELAND_META = Object.freeze({
 const HOMELAND_ELEMENT_IDS = new Set(["1000", "1001", "1002", "1003", "1004", "1005", "1006", "1007", "1008"]);
 const ANIILOG_SPECIAL_FORM_FILTERS = Object.freeze([
   { id: "rainbow", label: "Prismana" },
-  { id: "umbrabow", label: "Umbrabow" },
-  { id: "legendary", label: "Legendary" },
 ]);
+// the game's own four (PET_STAGE_TXT_1 to 4)
 const ANIILOG_EVOLUTION_STAGES = Object.freeze([
-  { id: "lumin", label: "Lumin" },
-  { id: "gamma", label: "Gamma" },
-  { id: "nova", label: "Nova" },
+  { id: "lumin", label: "Lumin Stage" },
+  { id: "gamma", label: "Gamma Stage" },
+  { id: "nova", label: "Nova Stage" },
+  { id: "legendary", label: "Legendary" },
 ]);
 const THEME_COLOR_FIELDS = Object.freeze([
   { id: "background", label: "Page background", description: "The deepest page and map-workspace color." },
@@ -4994,12 +4994,18 @@ function sortAniilogEntries(entries) {
   });
 }
 
+// a text for searchText with the game's id of it, so it is found by the words the page shows
+function gameTextPart(row, field) {
+  const uid = row?.localization_uids?.[field];
+  return uid ? { text: row[field], uid } : row?.[field];
+}
+
 function catalogAbilitySearchTerms(abilities) {
   if (!Array.isArray(abilities)) return [];
   return abilities.flatMap((ability) => {
     const combat = ability?.combat && typeof ability.combat === "object" ? ability.combat : {};
     return [
-      ability?.name,
+      gameTextPart(ability, "name"),
       ability?.description,
       ability?.clue_title,
       ability?.objective,
@@ -5021,7 +5027,7 @@ function catalogAbilitySearchTerms(abilities) {
 
 function catalogEntrySearchText(entry) {
   return searchText([
-    entry?.name,
+    gameTextPart(entry, "name"),
     entry?.aniilog_number,
     entry?.surface_label,
     entry?.research_id ? aniilogArea(entry).label : "",
@@ -5056,7 +5062,7 @@ function catalogEntrySearchText(entry) {
     catalogAbilitySearchTerms(entry?.mobility_skills),
     entry?.exploration?.flatMap((ability) => [ability?.name, ability?.description, ability?.level]),
     entry?.homeland?.flatMap((ability) => [
-      ability?.name,
+      gameTextPart(ability, "name"),
       catalogElementLabel(ability?.name),
       ability?.description,
       ability?.level,
@@ -5198,14 +5204,15 @@ function aniilogEvolutionStage(entry) {
   const existing = entry?.evolution_stage;
   if (existing?.id || existing?.label) {
     const label = existing.label || existing.id;
-    return { id: normalizeFilterKey(existing.id || label), label };
+    return { id: normalizeFilterKey(existing.id || label), label, uid: existing.label_uid };
   }
+  // data from before evolution_stage: from the links, so a form without any has no stage
   const evolution = entry?.evolution && typeof entry.evolution === "object" ? entry.evolution : {};
   const hasFrom = Array.isArray(evolution.from) && evolution.from.length > 0;
   const hasTo = Array.isArray(evolution.to) && evolution.to.length > 0;
-  if (!hasFrom && hasTo) return { id: "lumin", label: "Lumin" };
-  if (hasFrom && hasTo) return { id: "gamma", label: "Gamma" };
-  if (hasFrom && !hasTo) return { id: "nova", label: "Nova" };
+  if (!hasFrom && hasTo) return ANIILOG_EVOLUTION_STAGES[0];
+  if (hasFrom && hasTo) return ANIILOG_EVOLUTION_STAGES[1];
+  if (hasFrom && !hasTo) return ANIILOG_EVOLUTION_STAGES[2];
   return null;
 }
 
@@ -5576,8 +5583,7 @@ function createCatalogIndexRow(entry, selectedId, view, virtualIndex) {
   }
   const copy = document.createElement("span");
   copy.className = "catalog-index-copy";
-  const name = document.createElement("strong");
-  name.textContent = entry.name;
+  const name = gameTextNode(document.createElement("strong"), entry.name, entry.localization_uids?.name);
   // Item-log rows add their own badge.
   const listBadge = view === "aniilog" ? developerAvailabilityBadge(entry.availability, entry.availability_note) : null;
   if (listBadge) name.append(" ", listBadge);
@@ -6466,7 +6472,7 @@ function renderCatalogLevels(title, entries, emptyText = "No ability data availa
     const card = document.createElement("div");
     card.className = "catalog-level-card";
     const name = document.createElement("strong");
-    name.textContent = entry.name;
+    gameTextNode(name, entry.name, entry.localization_uids?.name);
     const level = document.createElement("span");
     level.textContent = entry.level ? `Level ${entry.level}` : "Available";
     card.append(name, level);
@@ -6534,15 +6540,34 @@ function renderCatalogHomelandLevels(entries) {
   return section;
 }
 
-function appendCatalogAbilityFact(container, label, value, suffix = "", modifier = "") {
+// A text of the game in an element: English inside, as everywhere, and which text it is by the game's own id, so another
+// one with the same English can't be shown in its place (localization.js, gameTextById).
+function gameTextNode(element, text, uid) {
+  element.textContent = text;
+  if (uid && text) element.dataset.textId = String(uid);
+  return element;
+}
+
+// A number the game's skill card writes in its own way ("40/s", "84/105/126", "12/Segment"), its units in the language.
+const ABILITY_NUMBER_UNITS = Object.freeze({ SECOND: ["team.unit_second", "s"], PETSKILL_POWER_UNIT: ["team.unit_segment", "Segment"] });
+function abilityNumberText(text) {
+  return String(text).replace(/\{(SECOND|PETSKILL_POWER_UNIT)\}/gu, (_, key) => {
+    const [id, english] = ABILITY_NUMBER_UNITS[key];
+    const said = window.AniipediaI18n.locale === "en" ? id : window.AniipediaI18n.t(id);
+    return said === id ? english : said;
+  });
+}
+
+function appendCatalogAbilityFact(container, label, value, suffix = "", modifier = "", text = "") {
   const numericValue = Number(value);
-  if (!Number.isFinite(numericValue)) return;
+  if (!text && !Number.isFinite(numericValue)) return;
   const fact = document.createElement("div");
   fact.className = `catalog-ability-fact${modifier ? ` catalog-ability-fact--${modifier}` : ""}`;
   const term = document.createElement("span");
   term.textContent = label;
   const detail = document.createElement("strong");
-  detail.textContent = `${formatNumber(numericValue, 2)}${suffix}`;
+  detail.textContent = text ? abilityNumberText(text) : `${formatNumber(numericValue, 2)}${suffix}`;
+  if (text) detail.dataset.i18nSkip = "";
   fact.append(term, detail);
   container.append(fact);
 }
@@ -6717,7 +6742,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
       const heading = document.createElement("div");
       heading.className = "catalog-ability-heading";
       const name = document.createElement("strong");
-      name.textContent = displayed.name || "Ability";
+      gameTextNode(name, displayed.name || "Ability", displayed.localization_uids?.name);
       heading.append(name);
       // What the game text leaves out (damage-guide.js "i" notes, matched to this form).
       const note = abilityExplanation(title === "Traits" ? "trait" : "skill", displayed.trait_id || displayed.skill_id || ability.trait_id || ability.skill_id || ability.ultimate_id);
@@ -6787,8 +6812,8 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
 
         const facts = document.createElement("div");
         facts.className = "catalog-ability-facts";
-        appendCatalogAbilityFact(facts, "Might", combat.might);
-        appendCatalogAbilityFact(facts, "EP Cost", combat.ep_cost);
+        appendCatalogAbilityFact(facts, "Might", combat.might, "", "", combat.might_text);
+        appendCatalogAbilityFact(facts, "EP Cost", combat.ep_cost, "", "", combat.cost_text);
         // Ultimates cost Ultimate energy: the game's skill panel shows spCost as "Ultimate Cost" (UISkillUtils)
         appendCatalogAbilityFact(facts, "Ultimate Cost", combat.sp_cost);
         appendCatalogAbilityFact(facts, "BREAK", Number(combat.break_power) * 100, "%");
@@ -6798,6 +6823,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
       if (displayed.description) {
         const description = document.createElement("p");
         appendGameRichText(description, displayed.description);
+        if (!description.childElementCount && displayed.localization_uids?.description) description.dataset.textId = displayed.localization_uids.description;
         copy.append(description);
       }
       // Stat-scaled values show as a range; the game's formula tooltip explains it.
@@ -6827,17 +6853,18 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           const baseCombat = ability.combat || {};
           const upgradedCombat = ability.upgrade.combat || {};
           const factChanges = [
-            ["Might", "might", ""],
-            ["EP Cost", "ep_cost", ""],
+            ["Might", "might", "", "might_text"],
+            ["EP Cost", "ep_cost", "", "cost_text"],
             ["Ultimate Cost", "sp_cost", ""],
             ["BREAK", "break_power", "%"],
             ["Cooldown", "cooldown", "s"],
-          ].filter(([, key]) => Number.isFinite(Number(baseCombat[key]))
+          ].filter(([, key, , text]) => Number.isFinite(Number(baseCombat[key]))
             && Number.isFinite(Number(upgradedCombat[key]))
-            && Number(baseCombat[key]) !== Number(upgradedCombat[key]))
-            .map(([name, key, suffix]) => {
+            && (Number(baseCombat[key]) !== Number(upgradedCombat[key]) || (baseCombat[text] || "") !== (upgradedCombat[text] || "")))
+            .map(([name, key, suffix, text]) => {
               const factor = key === "break_power" ? 100 : 1;
-              return `${name} ${formatNumber(Number(baseCombat[key]) * factor, 2)}${suffix} → ${formatNumber(Number(upgradedCombat[key]) * factor, 2)}${suffix}`;
+              const said = (combatOf) => (combatOf[text] ? abilityNumberText(combatOf[text]) : `${formatNumber(Number(combatOf[key]) * factor, 2)}${suffix}`);
+              return `${name} ${said(baseCombat)} → ${said(upgradedCombat)}`;
             });
           if (ability.description !== ability.upgrade.description && ability.upgrade.description) {
             factChanges.push("Effect changed");
@@ -6855,9 +6882,9 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         const objective = document.createElement("div");
         objective.className = "catalog-quest-objective";
         const label = document.createElement("strong");
-        label.textContent = displayed.clue_title || "Objective";
+        gameTextNode(label, displayed.clue_title || "Objective", displayed.localization_uids?.clue_title);
         const text = document.createElement("p");
-        text.textContent = displayed.objective;
+        gameTextNode(text, displayed.objective, displayed.localization_uids?.objective);
         objective.append(label, text);
         if (Number.isFinite(Number(displayed.reward)) && Number(displayed.reward) > 0) {
           const reward = document.createElement("small");
@@ -6882,8 +6909,9 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           unlockIcons.append(formIcon);
         });
         const requirementText = document.createElement("span");
-        requirementText.append("Unlock by obtaining", ": ");
-        displayed.unlock_forms.forEach((form, index) => requirementText.append(...(index ? [" + "] : []), form.name, " (", form.form_label, ")"));
+        // one of the forms is enough (Utils.isPetSkillUnlock: lume.any)
+        requirementText.append(displayed.unlock_forms.length > 1 ? "Catch any one of these to unlock" : "Unlock by obtaining", ": ");
+        displayed.unlock_forms.forEach((form, index) => requirementText.append(...(index ? [" ", "or", " "] : []), form.name, " (", form.form_label, ")"));
         requirement.append(unlockIcons, requirementText);
         copy.append(requirement);
       }
@@ -7048,7 +7076,7 @@ function createEvolutionNode(node, label, isCurrent = false) {
     requirements.className = "catalog-evolution-requirements";
     node.requirements.forEach((requirement) => {
       const row = document.createElement("li");
-      row.textContent = requirement;
+      gameTextNode(row, requirement, node.text_uids?.[requirement]);
       requirements.append(row);
     });
     card.append(requirements);
@@ -7108,15 +7136,6 @@ function renderProgressionCosts(costs, materials) {
     const group = document.createElement("span");
     group.className = "catalog-progression-cost-group";
     group.append(createProgressionMaterialChip(material, cost.quantity));
-    if (cost.slot === "stage" && materials?.stage_alternative) {
-      const separator = document.createElement("span");
-      separator.className = "catalog-progression-cost-alternative";
-      separator.textContent = "or";
-      group.append(
-        separator,
-        createProgressionMaterialChip(materials.stage_alternative, cost.quantity, "substitute"),
-      );
-    }
     list.append(group);
   });
   return list;
@@ -7142,7 +7161,9 @@ function renderAniimoProgression(entry, progression) {
   const materialRoles = [
     ["Stage material", materials.stage],
     ["Training material", materials.training],
+    ["Stage material", materials.family],
     ["Stage substitute", materials.stage_alternative],
+    ...(materials.training_alternatives || []).map((material) => ["Training substitute", material]),
   ];
   materialRoles.forEach(([label, material]) => {
     if (!material) return;
@@ -7276,7 +7297,7 @@ function renderAniimoResearch(entry, researchData) {
     content.className = "catalog-research-topic-content";
     const heading = document.createElement("strong");
     heading.className = "catalog-research-topic-title";
-    heading.textContent = topic.label || "Research topic";
+    gameTextNode(heading, topic.label || "Research topic", topic.label_uid);
     const milestones = document.createElement("div");
     milestones.className = "catalog-research-milestones";
     (topic.milestones || []).forEach((milestone) => {
@@ -8406,7 +8427,7 @@ function renderAfpSkills(entry) {
     const copy = document.createElement("span");
     copy.className = "afp-skill-copy";
     const name = document.createElement("strong");
-    name.textContent = skill.name || "Skill";
+    gameTextNode(name, skill.name || "Skill", skill.localization_uids?.name);
     const kind = document.createElement("span");
     kind.className = `afp-skill-kind${skill.core ? " is-core" : ""}`;
     kind.textContent = skill.group === "Normal" ? "Basic" : skill.core ? "Core" : "Active";
@@ -8437,11 +8458,15 @@ function renderAfpSkills(entry) {
     copy.append(heading, tags);
     const numbers = document.createElement("span");
     numbers.className = "afp-skill-numbers";
-    [["Might", combat.might, ""], Number.isFinite(Number(combat.sp_cost)) && combat.sp_cost !== null ? ["Ultimate Cost", combat.sp_cost, ""] : ["EP", combat.ep_cost, ""], ["BREAK", Number.isFinite(Number(combat.break_power)) ? Number(combat.break_power) * 100 : null, "%"], ["CD", combat.cooldown, "s"]]
-      .forEach(([label, value, suffix]) => {
+    [["Might", combat.might, "", combat.might_text], Number.isFinite(Number(combat.sp_cost)) && combat.sp_cost !== null ? ["Ultimate Cost", combat.sp_cost, ""] : ["EP", combat.ep_cost, "", combat.cost_text], ["BREAK", Number.isFinite(Number(combat.break_power)) ? Number(combat.break_power) * 100 : null, "%"], ["CD", combat.cooldown, "s"]]
+      .forEach(([label, value, suffix, text]) => {
         const cell = document.createElement("span");
         const number = document.createElement("b");
-        number.textContent = value === null || value === undefined ? "–" : `${formatNumber(value, 2)}${suffix}`;
+        number.textContent = text ? abilityNumberText(text) : value === null || value === undefined ? "–" : `${formatNumber(value, 2)}${suffix}`;
+        if (text) {
+          number.dataset.i18nSkip = "";
+          number.className = "is-text";
+        }
         const small = document.createElement("small");
         small.textContent = label;
         cell.append(number, small);
@@ -8608,8 +8633,10 @@ function renderAfpProfile(entry) {
   if (Array.isArray(profile.natures) && profile.natures.length) {
     afpFact(facts, "Natures", afpPieces(profile.natures.map((nature) => [nature.name, ` ${formatNumber(nature.percent, 1)}%`])));
   }
+  const stage = aniilogEvolutionStage(entry);
+  if (stage) afpFact(facts, "Evolution stage", gameTextNode(document.createElement("span"), stage.label, stage.uid));
   if (profile.shiny) {
-    afpFact(facts, "Base shiny odds", profile.shiny.one_in ? `1 in ${formatNumber(profile.shiny.one_in, 0)} (base rate)` : "Can't be shiny",
+    afpFact(facts, "Base Sparkling odds", profile.shiny.one_in ? `1 in ${formatNumber(profile.shiny.one_in, 0)} (base rate)` : "Can't be Sparkling",
       afpInfo(profile.shiny.note || "Base rate from the game tables; server-side bonuses may apply."));
   }
   if (profile.cries) {
@@ -8654,19 +8681,22 @@ function renderAfpEvolutionTab(entry) {
   const evolution = {
     ...entry,
     requirements: afpRequirementLines(reached),
+    text_uids: reached?.text_uids,
     evolution: {
       from: entry.evolution?.from || [],
-      to: (entry.evolution?.to || []).map((target) => ({ ...target, requirements: afpRequirementLines(requirements.get(target.id)) })),
+      to: (entry.evolution?.to || []).map((target) => ({
+        ...target, requirements: afpRequirementLines(requirements.get(target.id)), text_uids: requirements.get(target.id)?.text_uids,
+      })),
     },
   };
   const section = renderCatalogEvolution(evolution);
   if (section) box.append(section);
   else box.append(afpNone("This form doesn't evolve and isn't evolved into."));
-  const flavours = [reached?.flavour, ...[...requirements.values()].map((row) => row.flavour)].filter(Boolean);
-  flavours.forEach((text) => {
+  const flavours = [reached, ...requirements.values()].filter((row) => row?.flavour);
+  flavours.forEach((row) => {
     const line = document.createElement("p");
     line.className = "afp-quote";
-    line.append(afpQuoted(text));
+    line.append(afpQuoted(gameTextNode(document.createElement("span"), row.flavour, row.text_uids?.[row.flavour])));
     box.append(line);
   });
   if (entry.form_change_cost) {
@@ -8722,7 +8752,7 @@ function renderAfpHabitatTab(entry) {
     list.className = "catalog-requirement-list";
     entry.spawn_requirements.forEach((requirement) => {
       const row = document.createElement("li");
-      row.textContent = requirement;
+      gameTextNode(row, requirement, entry.text_uids?.[requirement]);
       list.append(row);
     });
     requirements.append(list);
@@ -9047,8 +9077,7 @@ function renderAniilogCatalogRecord(entry) {
   const number = document.createElement("p");
   number.className = "catalog-eyebrow";
   number.textContent = `${aniilogNumberLabel(entry, true)} - ${entry.form_label || "Basic Form"}`;
-  const name = document.createElement("h2");
-  name.textContent = entry.name;
+  const name = gameTextNode(document.createElement("h2"), entry.name, entry.localization_uids?.name);
   const availabilityBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
   if (availabilityBadge) name.append(" ", availabilityBadge);
   const tags = document.createElement("div");
@@ -10301,9 +10330,12 @@ function renderHoloBattleGizmoProgression(gizmo) {
 // The entry's text in the site's language, by the game's own text id where the data has it: a text with inline tags
 // can't be found by its English (the page translates it piece by piece), and two items can share an English text that
 // other languages word differently.
+// A sentence with values only the game can fill in ("you can reunite with {2} from {0} {1}": the egg in the bag) is left out.
 function itemlogGameText(entry, field) {
   const uid = entry.localization_uids?.[field];
-  return uid ? window.AniipediaI18n.translateUid(uid, entry[field]) : entry[field];
+  const text = uid ? window.AniipediaI18n.translateUid(uid, entry[field]) : entry[field];
+  if (!/\{\d+\}/u.test(text || "")) return text;
+  return text.split(/(?<=[.!?]\s)|(?<=[。！？])/u).filter((sentence) => !/\{\d+\}/u.test(sentence)).join("").trim();
 }
 
 function renderItemLogCatalogRecord(entry) {
@@ -13450,7 +13482,7 @@ function searchText(parts) {
   const values = [];
   const append = (value) => {
     if (value !== null && value !== undefined) {
-      values.push(window.AniipediaI18n.searchAlias(value));
+      values.push(value.uid ? window.AniipediaI18n.searchAlias(value.text, value.uid) : window.AniipediaI18n.searchAlias(value));
     }
   };
   parts.forEach((part) => {

@@ -1987,5 +1987,8 @@
  "explorer.only_helps_your_own_whatever": "Помогает только вашим анимо, а не анимо товарищей по команде, что бы ни говорилось в описании.",
  "explorer.only_heals_your_own_whatever": "Лечит только ваших анимо, а не анимо товарищей по команде, что бы ни говорилось в описании.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Лечит и усиливает только ваших анимо, а не анимо товарищей по команде, что бы ни говорилось в описании.",
- "explorer.for_each_count_stat_grants": "За каждые {count} ({stat}) дополнительно дается {amount}, максимально до {max}."
+ "explorer.for_each_count_stat_grants": "За каждые {count} ({stat}) дополнительно дается {amount}, максимально до {max}.",
+ "explorer.or": "или",
+ "explorer.catch_any_one_to_unlock": "Поймайте любого из них, чтобы разблокировать",
+ "explorer.training_substitute": "Замена материала тренировки"
 }
