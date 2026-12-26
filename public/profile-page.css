@@ -28,9 +28,14 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-who.profile-overview-header { display: block; margin: 0; }
 .pp-picture { display: grid; height: 246px; place-items: center; background: color-mix(in srgb, var(--pp-me) 34%, var(--paper)); }
 .pp-picture > * { width: 168px; height: 168px; border-radius: 50%; background: color-mix(in srgb, var(--pp-me) 20%, #fffaf0); object-fit: cover; }
+/* the avatar frame from the game: a square of 288 with an opening of 170 in its middle, the picture just under its edge */
+.pp-picture.has-frame { --pp-face: 142px; position: relative; }
+.pp-picture.has-frame > * { width: var(--pp-face); height: var(--pp-face); }
+.pp-picture.has-frame::after { content: ""; position: absolute; top: 50%; left: 50%; width: calc(var(--pp-face) * 1.655); aspect-ratio: 1; transform: translate(-50%, -50%); background: var(--pp-frame) center / contain no-repeat; pointer-events: none; }
 .pp-letter { display: grid; place-items: center; color: var(--pp-me-ink); font-size: 5rem; font-weight: 800; }
 .pp-names { padding: 16px 18px; }
 .pp-names h2 { margin: 0 0 0.4rem; font-size: 1.7rem; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.pp-title { width: fit-content; max-width: 100%; margin: 0 0 0.5rem; padding: 3px 10px; border-left: 3px solid var(--pp-me); border-radius: 3px 8px 8px 3px; background: color-mix(in srgb, var(--pp-me) 20%, transparent); font-size: 0.92rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
 .pp-names .profile-presence { padding-left: 0.15rem; background: none; }
 .pp-visibility { margin: 0.35rem 0 0; color: var(--ink-soft); font-size: 0.8rem; line-height: 1.4; }
 .pp-names label { display: block; margin-top: 0.5rem; font-size: 0.8rem; }
@@ -62,6 +67,18 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-reports li > .profile-tool-button { margin: 10px 8px 0 0; }
 .pp-reports .pp-words { margin-top: 5px; padding-left: 10px; border-left: 3px solid var(--line); white-space: pre-wrap; }
 .pp-reports .pp-reason { margin-top: 5px; color: var(--ink-soft); }
+/* the badges the character wears, in their tier's colour */
+.pp-worn { padding: 14px 18px 16px; border-top: 1px solid var(--line); }
+.pp-worn > h3 { margin: 0 0 0.6rem; color: var(--ink-soft); font-size: 0.88rem; font-weight: 650; }
+.pp-worn > ul { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; margin: 0; padding: 0; list-style: none; }
+.pp-worn li { --tier: #c98a5b; display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; text-align: center; }
+.pp-worn li[data-tier="2"] { --tier: #b9c6d2; }
+.pp-worn li[data-tier="3"] { --tier: #f0c14a; }
+.pp-worn li[data-tier="4"] { --tier: #b99cff; }
+.pp-worn li:only-child { grid-column: 1 / -1; }
+.pp-worn img { width: 72px; height: 72px; padding: 6px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--tier) 42%, transparent), color-mix(in srgb, var(--tier) 12%, transparent) 72%); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tier) 80%, transparent); object-fit: contain; }
+.pp-worn strong { margin-top: 3px; font-size: 0.84rem; line-height: 1.25; overflow-wrap: anywhere; }
+.pp-worn small { max-width: 100%; color: var(--ink-soft); font-size: 0.76rem; line-height: 1.3; hyphens: auto; overflow-wrap: anywhere; }
 .pp-part { margin: 0; padding: 14px 18px; border-top: 1px solid var(--line); }
 .pp-part > h3 { margin: 0 0 0.5rem; color: var(--ink-soft); font-size: 0.88rem; font-weight: 650; }
 .pp-part.profile-share { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -424,14 +441,16 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { displa
 
 /* a private profile, or none: its name line alone */
 .pp.is-gone { grid-template-columns: minmax(0, 34rem); }
-.pp.is-gone :is(.pp-picture, .pp-visibility, .pp-social, .pp-main, .pp-more, .pp-share) { display: none; }
+.pp.is-gone :is(.pp-picture, .pp-title, .pp-visibility, .pp-social, .pp-worn, .pp-main, .pp-more, .pp-share) { display: none; }
 
 /* ---- the full list of runs (?history=1): the player's name over it, nothing else of the page */
 body.profile-history-view .pp { grid-template-columns: 1fr; margin-bottom: 20px; }
-body.profile-history-view :is(.pp-social, .pp-reports, .pp-main, .pp-more, .pp-share, .pp-wall, .pp-edit) { display: none; }
+body.profile-history-view :is(.pp-social, .pp-worn, .pp-reports, .pp-main, .pp-more, .pp-share, .pp-wall, .pp-edit) { display: none; }
 body.profile-history-view .pp-who { display: flex; align-items: center; }
 body.profile-history-view .pp-picture { width: 104px; height: 104px; }
 body.profile-history-view .pp-picture > * { width: 76px; height: 76px; }
+body.profile-history-view .pp-picture.has-frame { --pp-face: 60px; }
+body.profile-history-view .pp-picture.has-frame > * { width: 60px; height: 60px; }
 body.profile-history-view .pp-letter { font-size: 2.2rem; }
 
 /* ---- one column: who it is, then the player's part, then the site's lines */
@@ -439,10 +458,16 @@ body.profile-history-view .pp-letter { font-size: 2.2rem; }
   .pp { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .pp-side { display: contents; }
   .pp-who, .pp-more, .pp-share { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); }
-  .pp-who.profile-overview-header { display: flex; flex-wrap: wrap; align-items: center; }
+  .pp-who.profile-overview-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
   .pp-social { flex: 1 0 100%; padding: 12px 14px; border-top: 1px solid var(--line); }
   .pp-picture { flex: none; width: 118px; height: auto; min-height: 118px; align-self: stretch; }
   .pp-picture > * { width: 88px; height: 88px; }
+  .pp-picture.has-frame { --pp-face: 78px; width: 132px; min-height: 132px; }
+  .pp-worn { flex: 1 0 100%; box-sizing: border-box; padding: 12px 14px 14px; }
+  .pp-worn > ul { gap: 12px; }
+  .pp-worn li { grid-template-columns: 52px minmax(0, 1fr); justify-items: start; align-content: center; gap: 1px 9px; text-align: left; }
+  .pp-worn img { grid-row: 1 / 3; align-self: center; width: 52px; height: 52px; padding: 4px; }
+  .pp-worn strong { align-self: end; margin: 0; font-size: 0.82rem; }
   .pp-letter { font-size: 2.6rem; }
   .pp-names { flex: 1; min-width: 0; padding: 12px 14px; }
   .pp-names h2 { font-size: 1.45rem; }
@@ -475,6 +500,7 @@ body.profile-history-view .pp-letter { font-size: 2.2rem; }
   .pp-edit-panel[data-open="parts"] .pp-press-hint { display: none; }
   .pp-tab-note.is-phone { display: block; }
   .pp-picture-change { top: auto; right: auto; top: 72px; left: 72px; width: 40px; height: 40px; }
+  .pp-picture.has-frame + .pp-picture-change { top: 5px; left: 87px; }
   .pp-edit-bar p { display: none; }
   .pp-edit-actions { flex: 1; justify-content: space-between; }
   .pp-edit-actions { flex-wrap: nowrap; gap: 4px; }

@@ -104,8 +104,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.34-transmog",
-    "sha256": "a102fa8a6d2245b725a9e5b914a3304fe730d20dab8a5b7aedd9fc0b53e5e602"
+    "tag": "0.8.35-title-badges",
+    "sha256": "04a67b2612eaf5034764f86f0238d62d0823d504c5f591a5f003263f62caf043"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -248,16 +248,20 @@
     "sha256": "2ca93ac1a6c988933712dfa1742e5c0a6d54a8670924df96e3f147ed535e1b29"
   },
   "profile-page.css": {
-    "tag": "0.3.11-after-save",
-    "sha256": "a514d0e742d77a098c8a42ce28c63314a113aaf14eda337f419024fb709750ec"
+    "tag": "0.3.12-title-badges",
+    "sha256": "70cde96b8069b53e498c048fd30f7cb3056bc29be42fcb70cf3a03e457999928"
   },
   "profile-page.js": {
-    "tag": "0.3.11-full-height",
-    "sha256": "a4168251cb7e1da46bbc72f2ce2ccd6ffe961b53ce5319a4f97868a7bd6ae9a3"
+    "tag": "0.3.12-title-badges",
+    "sha256": "e758bb4abbbbd15818510cc348f87cd81d2e7539758c6217f4d37511845fe512"
   },
   "profile-report.js": {
     "tag": "0.1.1-photo-removal",
     "sha256": "1943361c9a706f254ec05ea5b91dfea388e44db34158c18bb56a8afc2e876c3f"
+  },
+  "profile-worn.js": {
+    "tag": "0.1.0-title-badges",
+    "sha256": "9bb242b31068490a1fce755952f985382f4a35a7ff46753b140c869776a5d62d"
   },
   "profile.js": {
     "tag": "0.2.12-after-save",

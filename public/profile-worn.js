@@ -1,0 +1,84 @@
+// game-audit: 4238634 2026-12-26 show_title_data, player_head_frame_data, player_badge_data, sys_config_data (SHOW_TITLES_REVERT_LANGUAGES); code: ShowTitleUtils, ClientTextUtils.concatByLanguage, BadgeUtils
+// What the player's character wears in the game, on their profile: the title under the name, the avatar frame around the
+// picture and the shown badges with their tier. The API sends the game's ids (overview.worn); their names in the 13
+// languages come from data/profile_worn.json, their pictures from assets/profile/worn/. An id that file doesn't have
+// yet (the game was updated) isn't shown. Loaded before profile.js, whose names it uses once a profile is there.
+
+const ProfileWorn = (() => {
+  // The game puts a title's second half first in these languages, and joins the halves with a space but in these
+  const SECOND_HALF_FIRST = new Set(["es-ES", "fr-FR", "id-ID", "pt-PT", "th-TH", "vi-VN"]);
+  const BETWEEN_HALVES = { "th-TH": "\u200b", ja: "", "zh-CN": "", "zh-TW": "" };
+  const FIRST_HALF = 1;
+  const SECOND_HALF = 2;
+  // the game has no word for the fourth; its code calls it rainbow
+  const TIERS = Object.freeze({ 1: "Bronze badge", 2: "Silver badge", 3: "Gold badge", 4: "Rainbow badge" });
+
+  // a name in that language, English without it; some have a form for a male and one for a female character
+  function nameIn(data, names, locale, gender = "") {
+    const name = names?.[Math.max(0, data.languages.indexOf(locale))];
+    return Array.isArray(name) ? name[gender === "female" ? 1 : 0] : name || "";
+  }
+  // Half a title says something else than the whole: with an id the list doesn't have, there is none
+  function title(data, worn, locale) {
+    const parts = (worn?.titles || []).map((id) => data?.titles?.[id]);
+    if (!parts.length || parts.some((part) => !part)) return "";
+    if (parts.length === 2 && parts[0][0] === SECOND_HALF && parts[1][0] === FIRST_HALF) parts.reverse();
+    const words = parts.map(([, names]) => nameIn(data, names, locale, worn.gender));
+    if (SECOND_HALF_FIRST.has(locale)) words.reverse();
+    return words.filter(Boolean).join(BETWEEN_HALVES[locale] ?? " ");
+  }
+  function frame(data, worn, locale) {
+    const names = data?.frames?.[worn?.headFrame];
+    return names ? { id: worn.headFrame, name: nameIn(data, names, locale) } : null;
+  }
+  function badges(data, worn, locale) {
+    return (worn?.shownBadges || []).filter((id) => data?.badges?.[id])
+      .map((id) => ({ id, tier: data.badges[id][0], name: nameIn(data, data.badges[id][1], locale) }));
+  }
+  return { TIERS, title, frame, badges };
+})();
+if (typeof module !== "undefined") module.exports = ProfileWorn;
+
+const wornPicture = (kind, id) => contentFile(`assets/profile/worn/${kind}-${id}.webp`);
+
+let wornAsked = 0;
+async function drawWorn({ worn }) {
+  const asked = ++wornAsked;
+  const data = worn ? await loadContentData("profile_worn.json") : null;
+  if (asked !== wornAsked) return;                 // another profile was opened meanwhile
+  const locale = window.AniipediaI18n?.locale || "en";
+  const title = pagePart("title");
+  title.textContent = ProfileWorn.title(data, worn, locale);
+  title.hidden = !title.textContent;
+  drawFrame(ProfileWorn.frame(data, worn, locale), asked);
+  const list = ProfileWorn.badges(data, worn, locale).map(({ id, tier, name }) => {
+    const item = element("li");
+    item.dataset.tier = tier;
+    const picture = element("img");
+    picture.alt = "";
+    picture.src = wornPicture("badge", id);
+    picture.addEventListener("error", () => picture.remove(), { once: true });      // the name says it too
+    const words = element("strong", "", name);
+    words.dataset.i18nSkip = "";
+    item.append(picture, words, element("small", "", ProfileWorn.TIERS[tier] || ""));
+    return item;
+  });
+  pagePart("badges").querySelector("ul").replaceChildren(...list);
+  pagePart("badges").hidden = !list.length;
+}
+
+// Around the picture once it is here; the picture itself is drawn anew by drawPicture (profile-page.js)
+function drawFrame(frame, asked) {
+  const holder = pagePart("picture");
+  holder.classList.remove("has-frame");
+  holder.removeAttribute("title");
+  if (!frame) return;
+  const picture = new Image();
+  picture.addEventListener("load", () => {
+    if (asked !== wornAsked) return;
+    holder.style.setProperty("--pp-frame", `url("${picture.src}")`);
+    holder.classList.add("has-frame");
+    holder.title = frame.name;
+  });
+  picture.src = wornPicture("frame", frame.id);
+}

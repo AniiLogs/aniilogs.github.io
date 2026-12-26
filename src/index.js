@@ -2,6 +2,7 @@
 import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
 import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
+import { cleanWorn, statsWithoutWorn, wornForProfile } from "./profile-worn.js";
 import { profileReportsApi } from "./profile-reports.js";
 import { LINK_STANDS, playerLinksApi } from "./player-links.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
@@ -107,6 +108,7 @@ const PUBLIC_RELEASE_DATA = new Set([
   // player's lead Aniimo from the run's Party picture with them (public/party-portraits.js)
   "party_heads.json",
   "petmanual-artwork-manifest.remote.json",
+  "profile_worn.json", // titles, avatar frames and badges by id, in the 13 languages (public/profile-worn.js)
   "rarity-manifest.remote.json",
   "team_builder_data.json",
 ]);
@@ -1931,7 +1933,7 @@ async function ownProfileOverview(request, env) {
     leaderboards,
     trophies,
     photos: await profilePhotos(env, account.discordId, true),
-    gameStats: await characterStats(env, main),
+    ...(await characterStats(env, main)),
     collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)),
     progressUpdatedAt: ownProgress ? Number(ownProgress.updatedAt) : null,
   });
@@ -3220,6 +3222,7 @@ async function publicProfile(request, env, id) {
   ]);
   const progressRow = await profileProgressRow(env, profile.discordId, main);
   const progress = savedProgress(progressRow);
+  const stats = await characterStats(env, main);
   // board standing and trophies: only with the "standings" part (Custom), never a UID
   let leaderboards = null;
   let trophies = null;
@@ -3250,7 +3253,9 @@ async function publicProfile(request, env, id) {
     leaderboards,
     trophies,
     photos,
-    gameStats: shows("collection") && !hiddenCards.has("collection") ? await characterStats(env, main) : null,
+    // the Profile screen's numbers go with the collection, what the character wears with the characters
+    gameStats: shows("collection") && !hiddenCards.has("collection") ? profileScreenNumbers(stats.gameStats) : null,
+    worn: shows("about") ? stats.worn : null,
     collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)) : null,
   });
 }
@@ -7061,6 +7066,8 @@ async function linkCharacter(request, env) {
 // after the name on the Profile screen) and server (as the game's settings name it, e.g. "Aniimo-Americas"). Only for
 // a character this account proved from the game, and only whole numbers in range. Each send updates what it has.
 // The EXP card also gives the progress into that level: exp of expNeeded, kept only as a pair (exp <= expNeeded).
+// With them come the ids of the title, avatar frame and badges the character wears (profile-worn.js): a bad one of
+// those is left out and the rest is kept.
 const CHARACTER_STATS = Object.freeze(["aniimoPoint", "sparklingAniimo", "stylePoints", "prismanaAniimo", "level"]);
 const CHARACTER_STAT_MAX = 10_000_000;
 const CHARACTER_LEVEL_MAX = 200;
@@ -7093,6 +7100,7 @@ export function cleanCharacterStats(raw) {
     out.exp = raw.exp;
     out.expNeeded = raw.expNeeded;
   }
+  Object.assign(out, cleanWorn(raw));
   return Object.keys(out).length ? out : null;
 }
 
@@ -7236,7 +7244,7 @@ async function saveCharacterStats(request, env) {
   const gameUid = boundedText(body.gameUid, 24, /^\d+$/u);
   const stats = cleanCharacterStats(body.stats);
   if (!gameUid) return json({ error: "A numeric game UID is required." }, 400);
-  if (!stats) return json({ error: "Stats must be whole numbers (aniimoPoint, sparklingAniimo, stylePoints, prismanaAniimo, level; exp with expNeeded, exp no more than expNeeded), gender female or male, server a name." }, 400);
+  if (!stats) return json({ error: "Stats must be whole numbers (aniimoPoint, sparklingAniimo, stylePoints, prismanaAniimo, level; exp with expNeeded, exp no more than expNeeded), gender female or male, server a name, titles (up to 2 ids), headFrame (an id), shownBadges (4 ids, 0 = empty)." }, 400);
   const owned = await env.DB.prepare(
     "SELECT verified_at AS verifiedAt, stats_json AS statsJson FROM game_characters WHERE game_uid = ? AND discord_id = ?",
   ).bind(gameUid, account.discordId).first();
@@ -7407,18 +7415,28 @@ function characterDetails(row) {
   };
 }
 
-// The main character's Profile screen numbers, for a profile: {aniimoPoint, ..., seenAt} or null.
+// The main character's stats, for a profile: { gameStats: {aniimoPoint, ..., seenAt} or null, worn: its title, avatar
+// frame and badges or null }.
 async function characterStats(env, main) {
-  if (!main?.gameUid) return null;
+  const none = { gameStats: null, worn: null };
+  if (!main?.gameUid) return none;
   const row = await env.DB.prepare("SELECT stats_json AS statsJson, stats_at AS statsAt FROM game_characters WHERE game_uid = ?")
     .bind(main.gameUid).first();
-  if (!row?.statsJson) return null;
+  if (!row?.statsJson) return none;
   try {
     const stats = cleanCharacterStats(JSON.parse(row.statsJson));
-    return stats ? { ...stats, seenAt: Number(row.statsAt) || null } : null;
+    if (!stats) return none;
+    const numbers = statsWithoutWorn(stats);
+    return { gameStats: Object.keys(numbers).length ? { ...numbers, seenAt: Number(row.statsAt) || null } : null, worn: wornForProfile(stats) };
   } catch {
-    return null;
+    return none;
   }
+}
+// For visitors: the numbers alone. The level, gender and server are the characters' (the "about" part), not the collection's.
+const PROFILE_SCREEN_NUMBERS = Object.freeze(["aniimoPoint", "sparklingAniimo", "stylePoints", "prismanaAniimo"]);
+function profileScreenNumbers(stats) {
+  const shown = PROFILE_SCREEN_NUMBERS.filter((key) => stats?.[key] !== undefined).map((key) => [key, stats[key]]);
+  return shown.length ? { ...Object.fromEntries(shown), seenAt: stats.seenAt } : null;
 }
 
 // "That character is mine": a player whose proof was refused because another account proved the UID first sends their

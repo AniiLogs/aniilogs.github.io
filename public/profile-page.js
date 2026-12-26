@@ -723,6 +723,7 @@ function showProfilePage(overview, publicId = "") {
   Object.assign(ownPage, { overview, publicId, page: AniiProfilePage.pageOf(overview.page, overview.layout) });
   drawFacts(ownPage);
   drawPlaces(ownPage);
+  void drawWorn(overview);                       // profile-worn.js
   siteTitles.set("history", publicId ? "Recent runs" : "My runs");
   pagePart("open").hidden = Boolean(publicId);
   drawReporting(publicId);                       // profile-report.js
