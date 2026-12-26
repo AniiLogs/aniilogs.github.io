@@ -84,8 +84,8 @@
     "sha256": "bd3f8f61c4b141bb50257a8728072504e94ae453d05b80fd677f128e04497a3e"
   },
   "explorer/localization.js": {
-    "tag": "0.7.71-profile-links",
-    "sha256": "9ad628fd55ba02522ef3aceba2a01e06d554623b4cf4a3a105afb848b1b0cd32"
+    "tag": "0.7.72-profile-links",
+    "sha256": "9d142711af5606e311b18adf6277e7a353e0c0a4e11ef6d7453c85d3c9a9f0c2"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -148,8 +148,8 @@
     "sha256": "b2be9bf682f7ee7ab19bc0e473e9d9a4317e448654875b390ac4a08d2e4b9668"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.11-own-rule",
-    "sha256": "42ba31600f3f82f95dd51ac906ac486235968c582c3807081ebbad34433a93ed"
+    "tag": "0.2.12-no-wip",
+    "sha256": "cf246e9d43abd65885cce56bb79c53d2731d709dd2b3f36c1d51434a3b7a8490"
   },
   "guides/skill-list.js": {
     "tag": "0.4.4-multi-search",
@@ -217,11 +217,11 @@
   },
   "profile-page.js": {
     "tag": "0.2.0",
-    "sha256": "86331f8064805000c2fdafe3ee1d732d3ac75e17c34715ca12d3b14fb861e30e"
+    "sha256": "a0def9828a7dec59491384481b2be1d91723478d74594bd60faeddb66e5b476d"
   },
   "profile-report.js": {
     "tag": "0.1.0",
-    "sha256": "4be9131843fb8bc41026f66506b0c73f8936cbc0ff34b3ad34f951b025b60767"
+    "sha256": "d88b31b1f2a048e7da504e9a747940d173bd6ffe3f9aba050f7939be2d427472"
   },
   "profile.js": {
     "tag": "0.2.2-local-search",
