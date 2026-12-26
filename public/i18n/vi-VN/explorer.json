@@ -612,7 +612,7 @@
  "explorer.natures": "Bản tính",
  "explorer.base_shiny_odds": "Tỉ lệ Lấp Lánh gốc",
  "explorer.1_in_value_base_rate": "1 trên {value} (tỉ lệ gốc)",
- "explorer.can_t_be_shiny": "Không thể Lấp Lánh",
+ "explorer.only_through_aniimo_transmog": "Chỉ qua Biến Hóa Aniimo",
  "explorer.base_rate_from_the_game_tables": "Tỉ lệ gốc từ bảng dữ liệu game; có thể có thưởng thêm từ phía máy chủ.",
  "explorer.happy": "Vui",
  "explorer.alert": "Cảnh giác",

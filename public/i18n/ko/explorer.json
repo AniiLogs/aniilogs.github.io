@@ -612,7 +612,7 @@
  "explorer.natures": "천성",
  "explorer.base_shiny_odds": "기본 스파클 확률",
  "explorer.1_in_value_base_rate": "{value}분의 1 (기본 확률)",
- "explorer.can_t_be_shiny": "스파클 불가",
+ "explorer.only_through_aniimo_transmog": "애니모 형상 변환으로만 가능",
  "explorer.base_rate_from_the_game_tables": "게임 테이블의 기본 확률이며, 서버 측 보너스가 적용될 수 있습니다.",
  "explorer.happy": "기쁨",
  "explorer.alert": "경계",

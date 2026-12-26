@@ -8811,7 +8811,8 @@ function renderAfpProfile(entry) {
   const stage = aniilogEvolutionStage(entry);
   if (stage) afpFact(facts, "Evolution stage", gameTextNode(document.createElement("span"), stage.label, stage.uid));
   if (profile.shiny) {
-    afpFact(facts, "Base Sparkling odds", profile.shiny.one_in ? `1 in ${formatNumber(profile.shiny.one_in, 0)} (base rate)` : "Can't be Sparkling",
+    // (no rate: Irisalis and Tempestra, whose Sparkling look is a Transmog set)
+    afpFact(facts, "Base Sparkling odds", profile.shiny.one_in ? `1 in ${formatNumber(profile.shiny.one_in, 0)} (base rate)` : "Only through Aniimo Transmog",
       afpInfo(profile.shiny.note || "Base rate from the game tables; server-side bonuses may apply."));
   }
   if (profile.umbral) {

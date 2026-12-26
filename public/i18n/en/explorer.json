@@ -612,7 +612,7 @@
  "explorer.natures": "Natures",
  "explorer.base_shiny_odds": "Base Sparkling odds",
  "explorer.1_in_value_base_rate": "1 in {value} (base rate)",
- "explorer.can_t_be_shiny": "Can't be Sparkling",
+ "explorer.only_through_aniimo_transmog": "Only through Aniimo Transmog",
  "explorer.base_rate_from_the_game_tables": "Base rate from the game tables; server-side bonuses may apply.",
  "explorer.happy": "Happy",
  "explorer.alert": "Alert",
