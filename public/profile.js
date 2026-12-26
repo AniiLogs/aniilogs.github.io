@@ -546,7 +546,7 @@ function trophyValue(trophy) {
 }
 function trophyContext(trophy) {
   const context = trophy.context || {};
-  const week = context.week?.start ? `Week of ${shortDate(context.week.start)}` : context.week?.cycle ? `Week ${context.week.cycle}` : "";
+  const week = context.week?.start ? `Week of ${shortDate(context.week.start)} – ${shortDate(context.week.end)}` : context.week?.cycle ? `Week ${context.week.cycle}` : "";
   const season = context.seasonLabel || (context.season ? `Season ${context.season}` : "");
   const points = trophy.points != null ? `${numberFormat.format(trophy.points)} rank points` : trophy.mode === "eggheist" && trophy.stars != null ? `${numberFormat.format(trophy.stars)} eggs` : "";
   const played = trophy.playedAt && !week ? shortDate(trophy.playedAt) : "";
