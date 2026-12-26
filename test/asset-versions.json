@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.114-aniilog-materials",
-    "sha256": "9a050c7eea4834f225a844c59a78d9cfc20bac9aeaa417e977929d38d9eca12b"
+    "tag": "0.20.115-aniilog-all-texts",
+    "sha256": "e717be8f244f50841d832366937c0f12f9fb354ec78ee7717d98268eb288df48"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -56,8 +56,8 @@
     "sha256": "32c4b2911de447f64810a31f3ae02ca647ec132ab7404d8d805d710e1c115ad6"
   },
   "explorer/damage-guide.js": {
-    "tag": "0.1.19-build4238634",
-    "sha256": "3287cd90da335972ada6c842e352773338c1cbb1cb88f392abc549924988a49a"
+    "tag": "0.1.20-translated",
+    "sha256": "a34657406d4d202edc0767ab5049a7da303a0f4b70e45b2ecd7af04eff2c0413"
   },
   "explorer/damage-model.js": {
     "tag": "0.1.17-held-items",
@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.4-companion-second-read",
-    "sha256": "3fd56926a5e569d73413c989185796146af422e7102b64c935f6e6381067ab6a"
+    "tag": "0.8.5-aniilog-all-texts",
+    "sha256": "fa51f7df815f50f505f3e242d08742f1e388499c4d827267d53904a46fa04b77"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
