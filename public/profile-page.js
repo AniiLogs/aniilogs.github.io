@@ -489,6 +489,7 @@ function drawAbout(editing) {
 
 // the photos' card (its pictures are renderPhotos's in profile.js): the player's cover, order and captions, and while
 // they edit, the tools for these on every photo
+const PHOTOS_SHOWN = 6;
 function drawPhotos(page, editing) {
   const grid = overviewBody("photos").querySelector(".profile-photo-grid");
   const choice = page.blocks.find((block) => block.id === "photos");
@@ -527,6 +528,11 @@ function drawPhotos(page, editing) {
     if (grid.children[index] !== figure) grid.insertBefore(figure, grid.children[index] || null);
   }
   if (editing) syncRoom(captions);
+  // many photos: the cover and the first six, then "Show all" (a block with its own height scrolls instead)
+  grid.parentElement.querySelector(":scope > .pp-unfold")?.remove();
+  for (const figure of grid.children) delete figure.dataset.folded;
+  const first = PHOTOS_SHOWN + (cover ? 1 : 0);
+  if (!editing && !choice.height && ids.length > first + 1) grid.after(foldButton(grid, first, `Show all ${ids.length}`));
 }
 function photoTools(id, isCover, index, count) {
   const ids = ownPage.overview.photos.map((photo) => String(photo.id));

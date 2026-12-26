@@ -47,6 +47,7 @@
  "guides.what_the_files_do_show_each": "What the files do show: each star is listed as worth 500 + 500 points, and Eliminate 2,500 + 2,500. The game itself never reads those numbers, so they're a hint, not proof.",
  "guides.what_real_scores_look_like": "What real scores look like",
  "guides.from_real_results_read_by_the": "From real results read by the aLogs meter: a score sits in its stars' thousand, about 1,000 per star (12,058 is 12 stars). Once you have all 20 stars it keeps rising until time runs out (21,519 is 20 stars without a kill). In every run we have since late October, a kill scored 25,000 or more. The middle Alpha's score is doubled, like its stars, so a kill there scored 50,000 or more.",
+ "guides.that_s_for_a_fight_with": "That's for a fight with one Alpha. A middle fight with two Alphas scores much more: in the three weeks we have, all 40 stars without a kill gave about 123,000 to 128,000, and every kill gave more than 138,000.",
  "guides.we_compared_366_runs_in_early": "We compared 366 runs in early December, before Season 2. Three things explained the score: how much HP the team took off, the kill, and how fast the kill came. Nothing else we looked at changed it.",
  "guides.your_week_and_your_season": "Your week and your season",
  "guides.your_week_s_score_is_your": "Your week's score is your best score on each Alpha, added up. Your week's stars work the same way. Each route keeps its own best, so a bad run never lowers what you already have.",
