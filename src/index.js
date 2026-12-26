@@ -9572,7 +9572,7 @@ async function interlinkBoards(request, env, internal = false) {
   const runMemberUids = bests.runMemberUids || new Map();
   const rows = bests.map((row) => withOwnBest(row, asked));
   for (const row of rows) {                                  // the row's one run is the proof for every figure on it
-    const { runId, hasProof, figureRuns = {} } = row; delete row.runId; delete row.hasProof; delete row.figureRuns; delete row.kind; delete row.playedAt;
+    const { runId, hasProof, figureRuns = {} } = row; delete row.runId; delete row.hasProof; delete row.figureRuns; delete row.kind; delete row.playedAt; delete row.server;
     row.proofIds = Object.fromEntries(Object.entries(ROW_FIGURES).filter(([, figure]) => row[figure] != null)
       .map(([metric]) => [metric, metric in figureRuns ? figureRuns[metric] : (hasProof ? runId : null)]).filter(([, id]) => id));
     row.proofId = row.proofIds.score || null;
