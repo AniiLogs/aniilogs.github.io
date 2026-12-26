@@ -272,7 +272,7 @@
  "home.skill_texts": "Textos de habilidades:",
  "home.18_texts_on_69_aniimo_forms": "18 textos reescritos en 69 formas de Aniimo, solo de redacción (por ejemplo, «Max HP» ahora es «max HP»).",
  "home.coraliz": "Coraliz:",
- "home.rock_element_level_1_3_water": "Nivel de elemento Piedra 1 → 3, Agua 1 → 2, y niveles más altos de Habilidades del hogar.",
+ "home.rock_element_level_1_3_water": "Nivel de elemento Tierra 1 → 3, Agua 1 → 2, y niveles más altos de Habilidades del hogar.",
  "home.gets_a_limited_time_whirlbite_reset": "recibe un Restablecimiento de Whirlbite por tiempo limitado hasta el 27 nov.",
  "home.aniimo_affinity_new": "Afinidad de Aniimo (nueva):",
  "home.4_affinity_levels_100_500_and": "4 niveles de afinidad (100, 500 y 1200 de Afinidad para los niveles 2, 3 y 4), con límites diarios y semanales para cada forma de obtenerla.",
@@ -500,7 +500,7 @@
  "home.racing_items_the_mass_slow_item": "<strong>Objetos de carrera:</strong> el objeto Lentitud masiva ralentiza un 50 % en lugar de un 20 %, pero solo durante 3 s en lugar de 10 s, y el Aturdimiento de carrera dura 1,5 s en lugar de 2 s. Solo las carreras usan este Aturdimiento; los aturdimientos de las habilidades de Aniimo no cambian.",
  "home.aniimo_skills_crocobask_s_deepwater_croc": "<strong>Habilidades de Aniimo:</strong> Rey cocodrilo de las profundidades de Crocobask golpea 5 veces en lugar de 3, Gota de rocío de los rápidos de Dewlop y Dewple drena 10 de Energía por segundo en lugar de 100 (como dice su texto; ambos pendientes de verificar), y Maldición y Dominio del agujero negro de Hexxin se han rehecho.",
  "home.skill_texts_18_texts_on_69": "<strong>Textos de habilidades:</strong> 18 textos reescritos en 69 formas de Aniimo, solo de redacción (por ejemplo, «Max HP» ahora es «max HP»).",
- "home.coraliz_rock_element_level_1_3": "<strong>Coraliz:</strong> Nivel de elemento Piedra 1 → 3, Agua 1 → 2, y niveles más altos de Habilidades del hogar. <strong>Whirlbite</strong> recibe un Restablecimiento de Whirlbite por tiempo limitado hasta el 27 nov.",
+ "home.coraliz_rock_element_level_1_3": "<strong>Coraliz:</strong> Nivel de elemento Tierra 1 → 3, Agua 1 → 2, y niveles más altos de Habilidades del hogar. <strong>Whirlbite</strong> recibe un Restablecimiento de Whirlbite por tiempo limitado hasta el 27 nov.",
  "home.aniimo_affinity_new_4_affinity_levels": "<strong>Afinidad de Aniimo (nueva):</strong> 4 niveles de afinidad (100, 500 y 1200 de Afinidad para los niveles 2, 3 y 4), con límites diarios y semanales para cada forma de obtenerla.",
  "home.operation_egg_heist_two_random_maps": "<strong>Operación: Robo de huevos:</strong> dos mapas aleatorios salen de la rotación, los rivales del modo por equipos tienen un límite de nivel 55 (60 en la dificultad 5), y Mejorar de los alfas de Robo de huevos se acumula hasta 7 en lugar de 5.",
  "home.items_27_new_15_renamed_bud": "<strong>Objetos:</strong> 27 nuevos, 15 renombrados (el Cupón de brote ahora es Estrella de los deseos, la Hierba de salpicadura de cascada ahora es Raíz de cascada), 14 con nuevas fuentes y 3 con nueva rareza.",
@@ -628,5 +628,6 @@
  "home.game_update_build_4168523_with_the": "Actualización del juego: versión 4168523, con las notas de la Temporada 2 corregidas",
  "home.december_11_2026": "11 de diciembre de 2026",
  "home.today": "Hoy",
- "home.corrected": "Corregido"
+ "home.corrected": "Corregido",
+ "home.holiday_sale_one_day_offers": "<strong>Ofertas festivas:</strong> ofertas de un solo día a cambio de Créditos con el Comerciante misterioso, del 24 de diciembre al 3 de enero, como un Huevo prismana el 31 de diciembre."
 }

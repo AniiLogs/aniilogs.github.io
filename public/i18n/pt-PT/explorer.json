@@ -391,7 +391,7 @@
  "explorer.p_spontaneous_mineral_pile_20_work": "P · Espontâneo — Pilha de Minerais: +20% de eficiência de trabalho.",
  "explorer.homeland_personality_fit_is_separate_from": "A compatibilidade de personalidade na Terra Natal é independente dos bónus de personalidade em combate. Depende da personalidade de cada Aniimo e da instalação selecionada.",
  "explorer.a_matching_personality_applies_a_1": "Uma personalidade compatível aplica um modificador de 1,2x ao cálculo da carga de trabalho da instalação. Por isso, dois Aniimo da mesma forma podem ter desempenhos diferentes.",
- "explorer.combat_bonuses_such_as_atk_hp": "Bónus de combate como ATQ, HP ou Ampliador de Dano não determinam a compatibilidade de personalidade na Terra Natal.",
+ "explorer.combat_bonuses_such_as_atk_hp": "Bónus de combate como ATQ, PV ou Ampliador de Dano não determinam a compatibilidade de personalidade na Terra Natal.",
  "explorer.no_homeland_ability_is_listed_for": "Nenhuma Habilidade da Terra Natal indicada para esta forma.",
  "explorer.scope_unresolved": "Âmbito por determinar",
  "explorer.activation": "Ativação",
@@ -1987,5 +1987,8 @@
  "explorer.only_helps_your_own_whatever": "Só ajuda os seus próprios Aniimo, não os dos seus colegas de equipa, diga o que disser a descrição.",
  "explorer.only_heals_your_own_whatever": "Só cura os seus próprios Aniimo, não os dos seus colegas de equipa, diga o que disser a descrição.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Só cura e fortalece os seus próprios Aniimo, não os dos seus colegas de equipa, diga o que disser a descrição.",
- "explorer.for_each_count_stat_grants": "Por cada {count} de {stat}, concede mais {amount}, até um máximo de {max}."
+ "explorer.for_each_count_stat_grants": "Por cada {count} de {stat}, concede mais {amount}, até um máximo de {max}.",
+ "explorer.season_1_keepsakes": "Lembranças da Temporada 1",
+ "explorer.quick_formula_pearl": "Fórmula Rápida: Pérola",
+ "explorer.talk_to_velouria": "Converse com Velouria."
 }

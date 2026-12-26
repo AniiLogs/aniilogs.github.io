@@ -1987,5 +1987,8 @@
  "explorer.only_helps_your_own_whatever": "Chỉ giúp Aniimo của riêng bạn, không giúp đồng đội, dù mô tả có nói gì.",
  "explorer.only_heals_your_own_whatever": "Chỉ hồi phục cho Aniimo của riêng bạn, không hồi phục cho đồng đội, dù mô tả có nói gì.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Chỉ hồi phục và cường hóa Aniimo của riêng bạn, không có tác dụng với đồng đội, dù mô tả có nói gì.",
- "explorer.for_each_count_stat_grants": "Cứ mỗi {count} {stat} sẽ tăng thêm {amount}, tối đa {max}."
+ "explorer.for_each_count_stat_grants": "Cứ mỗi {count} {stat} sẽ tăng thêm {amount}, tối đa {max}.",
+ "explorer.season_1_keepsakes": "Kỷ Vật Mùa Giải 1",
+ "explorer.quick_formula_pearl": "Công Thức Siêu Tốc: Ngọc Trai",
+ "explorer.talk_to_velouria": "Nói chuyện với Velouria."
 }

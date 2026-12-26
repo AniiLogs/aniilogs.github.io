@@ -1987,5 +1987,8 @@
  "explorer.only_helps_your_own_whatever": "Hanya membantu Aniimo-mu sendiri, bukan milik rekan timmu, apa pun yang tertulis di deskripsi.",
  "explorer.only_heals_your_own_whatever": "Hanya menyembuhkan Aniimo-mu sendiri, bukan milik rekan timmu, apa pun yang tertulis di deskripsi.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Hanya menyembuhkan dan memperkuat Aniimo-mu sendiri, bukan milik rekan timmu, apa pun yang tertulis di deskripsi.",
- "explorer.for_each_count_stat_grants": "Untuk setiap {count} {stat}, memberikan tambahan {amount}, hingga maksimum {max}."
+ "explorer.for_each_count_stat_grants": "Untuk setiap {count} {stat}, memberikan tambahan {amount}, hingga maksimum {max}.",
+ "explorer.season_1_keepsakes": "Suvenir Musim 1",
+ "explorer.quick_formula_pearl": "Formula Cepat: Mutiara",
+ "explorer.talk_to_velouria": "Bicara dengan Velouria."
 }

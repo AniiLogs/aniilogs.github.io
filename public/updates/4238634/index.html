@@ -30,7 +30,7 @@
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.8.14-linked-names" data-auto-start="true" data-i18n-areas="updates update-4238634" defer></script>
+    <script src="/explorer/localization.js?v=0.8.15-audit-update-page-2" data-auto-start="true" data-i18n-areas="updates update-4238634" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
@@ -150,17 +150,17 @@
 </ul>
 </div>
 <div class="upd-card" id="invitation"><h3>Starfrost Invitation (to January 20, 23:59 UTC)</h3>
-<p>Nine duels in Astra, for Student I and up. The game recommends Lv. 30 and gives you 300 seconds. After the first, one opens every two days at 04:00 server time.</p>
-<div class="upd-table-wrap"><table class="upd-table"><thead><tr><th scope="col">Opens</th><th scope="col">Duel</th><th scope="col">Recommended elements</th></tr></thead><tbody>
-<tr><td data-label="Opens">Dec 24</td><td data-label="Duel"><strong>Squirt Gun</strong></td><td data-label="Recommended elements">Grass, Electric, Ice</td></tr>
-<tr><td data-label="Opens">Dec 26</td><td data-label="Duel"><strong>Pacifist</strong></td><td data-label="Recommended elements">Ice</td></tr>
-<tr><td data-label="Opens">Dec 28</td><td data-label="Duel"><strong>The Grinder</strong></td><td data-label="Recommended elements">Water, Rock</td></tr>
-<tr><td data-label="Opens">Dec 30</td><td data-label="Duel"><strong>Fierce Fang</strong></td><td data-label="Recommended elements">Ice</td></tr>
-<tr><td data-label="Opens">Jan 1</td><td data-label="Duel"><strong>Snowfield Knight</strong></td><td data-label="Recommended elements">Electric, Wind</td></tr>
-<tr><td data-label="Opens">Jan 3</td><td data-label="Duel"><strong>Volt Puff</strong></td><td data-label="Recommended elements">Rock</td></tr>
-<tr><td data-label="Opens">Jan 5</td><td data-label="Duel"><strong>Prismana!</strong></td><td data-label="Recommended elements">Rock, Dark</td></tr>
-<tr><td data-label="Opens">Jan 7</td><td data-label="Duel"><strong>Little Torch</strong></td><td data-label="Recommended elements">Water</td></tr>
-<tr><td data-label="Opens">Jan 9</td><td data-label="Duel"><strong>Cloud Cluster</strong></td><td data-label="Recommended elements">None listed</td></tr>
+<p>Nine duels in Astra, for Student I and up. The game recommends Lv. 30 on Common and Lv. 50 on Advanced. You have 300 seconds, but only 180 on Advanced for Fierce Fang and Little Torch. After the first, one opens every two days at 04:00 server time.</p>
+<div class="upd-table-wrap"><table class="upd-table"><thead><tr><th scope="col">Opens</th><th scope="col">Duel</th><th scope="col">Recommended elements</th><th scope="col">Rule on Advanced</th></tr></thead><tbody>
+<tr><td data-label="Opens">Dec 24</td><td data-label="Duel"><strong>Squirt Gun</strong></td><td data-label="Recommended elements">Grass, Lightning, Ice</td><td data-label="Rule on Advanced">Only Water Aniimo can be used. Precision Strike: elemental counter damage +100%.</td></tr>
+<tr><td data-label="Opens">Dec 26</td><td data-label="Duel"><strong>Pacifist</strong></td><td data-label="Recommended elements">Ice</td><td data-label="Rule on Advanced">DPS Aniimo are not allowed.</td></tr>
+<tr><td data-label="Opens">Dec 28</td><td data-label="Duel"><strong>The Grinder</strong></td><td data-label="Recommended elements">Water, Earth</td><td data-label="Rule on Advanced">You can only use Aniimo in Prismana Form.</td></tr>
+<tr><td data-label="Opens">Dec 30</td><td data-label="Duel"><strong>Fierce Fang</strong></td><td data-label="Recommended elements">Ice</td><td data-label="Rule on Advanced">Defeat the opposing team within 3 minutes.</td></tr>
+<tr><td data-label="Opens">Jan 1</td><td data-label="Duel"><strong>Snowfield Knight</strong></td><td data-label="Recommended elements">Lightning, Wind</td><td data-label="Rule on Advanced">Only Aniimo with two elements can be used. Precision Strike: elemental counter damage +100%.</td></tr>
+<tr><td data-label="Opens">Jan 3</td><td data-label="Duel"><strong>Volt Puff</strong></td><td data-label="Recommended elements">Earth</td><td data-label="Rule on Advanced">DPS Aniimo are not allowed.</td></tr>
+<tr><td data-label="Opens">Jan 5</td><td data-label="Duel"><strong>Prismana!</strong></td><td data-label="Recommended elements">Earth, Dark</td><td data-label="Rule on Advanced">You can only use Aniimo in Prismana Form.</td></tr>
+<tr><td data-label="Opens">Jan 7</td><td data-label="Duel"><strong>Little Torch</strong></td><td data-label="Recommended elements">Water</td><td data-label="Rule on Advanced">Defeat the opposing team within 3 minutes.</td></tr>
+<tr><td data-label="Opens">Jan 9</td><td data-label="Duel"><strong>Cloud Cluster</strong></td><td data-label="Recommended elements">None listed</td><td data-label="Rule on Advanced">The opponent is using the exact same Aniimo team as you. You must have four Active Aniimo! This also applies on Common.</td></tr>
 </tbody></table></div>
 <ul>
 <li><strong>First clear:</strong> 100 Starfrost Flowers on Common, 50 Glimmer on Advanced, for each duel.</li>
@@ -171,9 +171,22 @@
 <ul>
 <li><strong>Starfrost Perks:</strong> a 14-day check-in from December 24 to January 20. Day 1 gives a Sparkling Egg, day 7 a Sparkling Cube, day 14 a Sparkling Pigment. The days between: 100 Sparkling Crystals (days 4, 6 and 13) or 200 (day 10), 50 Whisperwake Isles Dewdrop Crystals (days 2, 8 and 12), 15 Growth Fruits (days 5 and 9), 5 Star Sand (day 11) and Aniipods.</li>
 <li><strong>Starfrost Greeting:</strong> log in once from January 1, 04:00 server time, for a Sparkling Cube, Frosted Boughs of Joy and 888 Starfrost Flowers.</li>
-<li><strong>Starfrost Celebration:</strong> 14 Celebration Giftbox spots in Astra. Opening 5 giftboxes gives 10 Celebration Points, setting off fireworks 5. When all players together reach 10,000,000 points, there are 150 Starfrost Flowers.</li>
-<li><strong>A week later than planned:</strong> Who’s That Aniimo? and Idyll Ecological Investigation now start on January 8, 04:00 server time (were January 1).</li>
+<li><strong>Starfrost Celebration:</strong> 14 Celebration Giftbox spots in Astra. Opening 5 giftboxes gives 10 Celebration Points, setting off fireworks 5. Your own points give a reward at every 100 up to 700: 2,300 Starfrost Flowers in all, and Warm Winter Fuzzies at 700. The steps for everyone together are in the table below.</li>
+<li><strong>Who’s That Aniimo? and Idyll Ecological Investigation:</strong> a round of both is on until January 1, 03:59 server time. Only the next round comes a week later than planned: January 8, 04:00 to January 15, 03:59 (was from January 1).</li>
+<li><strong>Companion Handbook:</strong> double EXP up to level 60 and 1.5 times as much from 60 to 70, from January 11, 04:00 server time to January 20, 23:59 UTC.</li>
 </ul>
+</div>
+<div class="upd-card" id="celebration-steps"><h3>Starfrost Celebration: everyone’s steps</h3>
+<p>The points of all players of a region together, in millions. The official notes name the event, but not these numbers.</p>
+<div class="upd-table-wrap"><table class="upd-table"><thead><tr><th scope="col">Europe</th><th scope="col">America</th><th scope="col">Asia-Pacific</th><th scope="col">Reward</th></tr></thead><tbody>
+<tr><td data-label="Europe">10</td><td data-label="America">10</td><td data-label="Asia-Pacific">5</td><td data-label="Reward"><strong>150 Starfrost Flowers</strong></td></tr>
+<tr><td data-label="Europe">20</td><td data-label="America">20</td><td data-label="Asia-Pacific">10</td><td data-label="Reward"><strong>150 Starfrost Flowers</strong></td></tr>
+<tr><td data-label="Europe">30</td><td data-label="America">30</td><td data-label="Asia-Pacific">15</td><td data-label="Reward"><strong>Frostfest Revelry</strong></td></tr>
+<tr><td data-label="Europe">40</td><td data-label="America">42</td><td data-label="Asia-Pacific">20</td><td data-label="Reward"><strong>200 Starfrost Flowers</strong></td></tr>
+<tr><td data-label="Europe">50</td><td data-label="America">54</td><td data-label="Asia-Pacific">30</td><td data-label="Reward"><strong>200 Starfrost Flowers</strong></td></tr>
+<tr><td data-label="Europe">60</td><td data-label="America">66</td><td data-label="Asia-Pacific">40</td><td data-label="Reward"><strong>200 Starfrost Flowers</strong></td></tr>
+<tr><td data-label="Europe">70</td><td data-label="America">80</td><td data-label="Asia-Pacific">50</td><td data-label="Reward"><strong>Warm Winter Stockings</strong></td></tr>
+</tbody></table></div>
 </div>
 </section>
 
@@ -187,7 +200,7 @@
 <tr><td data-label="Challenge"><strong>Co-op Challenge</strong></td><td data-label="Goal">Evacuate 5 times</td><td data-label="Reward">Urgent Equipment Resupply, 3 Mystery Egg Boxes</td></tr>
 <tr><td data-label="Challenge"><strong>Co-op Challenge</strong></td><td data-label="Goal">Evacuate 10 times</td><td data-label="Reward">50 Glimmer, Echoes of the Singing Sea: Collectible Blind Box</td></tr>
 </tbody></table></div>
-<p class="upd-small">The Limited-Time Challenge runs from December 24, 10:00 to January 20, 23:59. Co-op Challenge evacuations count in a team of two or more, on Nightmare or above.</p>
+<p class="upd-small">The Limited-Time Challenge runs from December 24, 02:00 UTC to January 20, 15:59 UTC: it ends at 15:59 in Europe, 11:59 in America and 23:59 in Asia-Pacific. Co-op Challenge evacuations count in a team of two or more, on Nightmare or above.</p>
 </div>
 <div class="upd-card" id="egg-sanctum"><h3>In the Sanctum</h3>
 <ul>
@@ -225,7 +238,7 @@
 <li><strong>BREAK gauges:</strong> one stat set used by Alpha Bouldus, Alpha Snowfield Bouldus, Alpha Thunderstorm Turbo, Umbral Omega Stellarys and Umbral Omega Infergon has a gauge factor of 0.8 (was 0.5). Which difficulty uses that set is not confirmed.</li>
 <li><strong>Eklue:</strong> its Aniilog entry now says “During snowfall, only one appears at a time and it won’t respawn.”</li>
 <li><strong>Sunset Shoals:</strong> six Aniimo there, Coinwisp and Tressix among them, now say what they need: finish To the Future, then use the Vein Coral to rewind time.</li>
-<li><strong>Region badges:</strong> 22 badges give one more ability each. Wavwal’s recommended Held Items are now Spirited Feather and Auspicious Bell (was Gargantuan Horn).</li>
+<li><strong>Region badges:</strong> 22 badges give one more ability each: Location Info, which shows where an area’s unknown Aniimo are. Wavwal’s recommended Held Items are now Spirited Feather and Auspicious Bell (was Gargantuan Horn).</li>
 </ul>
 </div>
 </section>
@@ -240,6 +253,9 @@
 <li><strong>Faster:</strong> Cedarwood Incense takes 108 seconds (was 162), Pine Needle Gingerbread House 162 (was 243).</li>
 <li><strong>Comfort:</strong> Starfrost Prayers, Fluffy Winter Weave, Playful Color Blocks and Sweet Winter Warmth give 548 (were 675).</li>
 <li><strong>Frostpine:</strong> has its own Home object now, the fix that lets you place it.</li>
+<li><strong>RV:</strong> the upgrades to Lv. 23, 24 and 25 need 340, 360 and 390 Ceramoclast Component (were 390, 460 and 520).</li>
+<li><strong>Dismantling:</strong> Colorful Shining Frostpine and Colorful Shining Baby Ginger give 15 Starfrost Crystals each (were 5), their Giant versions 5 (were 15).</li>
+<li><strong>Aniimo’s Return Gift:</strong> 16 new Home buffs for Gifts of Joy, the third stage of Starfrost Ode, from January 7, 06:00 UTC to January 20. Examples: Energy use −100%, Wells +100%, double Bubble Gachapon rewards.</li>
 </ul>
 <p class="upd-small">Everything but Hauling and Frostpine is not in the official notes.</p>
 </div>
@@ -270,10 +286,35 @@
 <ul>
 <li><strong>Snowbound Surprise:</strong> 380 Lumin Crystals, one per player, December 24 to January 7. It holds Winterfluff Whiskers, Frosted Crimson Hat and five Winter Fairytale furniture blueprints.</li>
 <li><strong>Bear’s Dream:</strong> on sale from December 25 (was December 30).</li>
+<li><strong>Mysterious Vendor, not in the official notes:</strong> Sparkling Cube (3,000,000 Credits) and Sparkling Pigment (5,000,000 Credits) can now be among the daily goods. The server makes the draw, so how often they appear is not known.</li>
+<li><strong>Cash shop, not in the official notes:</strong> the Lightweave Ticket offers end on January 8, 09:59 server time, and start anew right after at the same prices. The Champion Brawler outfit, due on December 30, is switched off.</li>
 <li><strong>Aniimo Transmog (Irisalis and Tempestra), not in the official notes:</strong> Epic parts come up more often while you have parts locked: 24.3% with one locked (was 22.5%), 31.0% with two (was 26.9%) and 40.4% with three (was 33.1%), and the Epic guarantee comes one attempt sooner (8, 6 and 5; was 9, 7 and 6). Legendary rates, and everything with nothing locked, are the same.</li>
 <li><strong>Outfit parts with their own names:</strong> the delivery outfit’s parts are now Cloudrunner, Green Route Courier, Cloudway Delivery, Windswift Express, Windchaser Step and Breezy Cloud Helm (all were “Female” or “Male Delivery Worker”); the mechanic outfit’s are Master Mechanic and Mechanic’s Overalls, Pants, Gloves, Boots and Cap.</li>
 <li><strong>Other new names:</strong> Polaris Blind Box (was Cheerful Blind Box), Court of Swirling Snow (Frost and Snow’s Dance), Moonlit Reverie (Moonlit Dreamveil), Snow Bow (White Bow Bundle), Smart Specs (Smart Specs Bundle), Plush Cord Golden Bell (Golden Bell on Plush Cord), and the Egg Heist chips are Basic and Intermediate.</li>
 </ul>
+</div>
+<div class="upd-card" id="holiday-sale"><h3>Holiday Sale</h3>
+<p>A tab in the Mysterious Vendor’s shop, open from December 24, 04:00 to January 3, 03:59 server time. Every item is on sale for one day only, from 04:00 to 03:59. Nothing is on sale from December 27 to 30. Not in the official notes.</p>
+<div class="upd-table-wrap"><table class="upd-table"><thead><tr><th scope="col">Day</th><th scope="col">Item</th><th scope="col">Price in Credits</th><th scope="col">Limit</th></tr></thead><tbody>
+<tr><td data-label="Day">Dec 24</td><td data-label="Item"><strong>Sparkling Egg</strong></td><td data-label="Price in Credits">2,000,000</td><td data-label="Limit">1</td></tr>
+<tr><td data-label="Day">Dec 24</td><td data-label="Item"><strong>Loam Stone</strong></td><td data-label="Price in Credits">40,000</td><td data-label="Limit">5</td></tr>
+<tr><td data-label="Day">Dec 24</td><td data-label="Item"><strong>Whisperwake Isles Dewdrop Crystal</strong></td><td data-label="Price in Credits">2,400</td><td data-label="Limit">50</td></tr>
+<tr><td data-label="Day">Dec 25</td><td data-label="Item"><strong>Sparkling Cube</strong></td><td data-label="Price in Credits">3,000,000</td><td data-label="Limit">1</td></tr>
+<tr><td data-label="Day">Dec 25</td><td data-label="Item"><strong>Starfrost · Incredible Egg</strong></td><td data-label="Price in Credits">200,000</td><td data-label="Limit">1</td></tr>
+<tr><td data-label="Day">Dec 25</td><td data-label="Item"><strong>Common Held Item Core</strong></td><td data-label="Price in Credits">32,000</td><td data-label="Limit">5</td></tr>
+<tr><td data-label="Day">Dec 26</td><td data-label="Item"><strong>Starfrost · Incredible Egg</strong></td><td data-label="Price in Credits">200,000</td><td data-label="Limit">1</td></tr>
+<tr><td data-label="Day">Dec 26</td><td data-label="Item"><strong>Vein Essence</strong></td><td data-label="Price in Credits">210,000</td><td data-label="Limit">2</td></tr>
+<tr><td data-label="Day">Dec 26</td><td data-label="Item"><strong>Tumbler</strong></td><td data-label="Price in Credits">80,000</td><td data-label="Limit">5</td></tr>
+<tr><td data-label="Day">Dec 31</td><td data-label="Item"><strong>Prismana Egg</strong></td><td data-label="Price in Credits">4,000,000</td><td data-label="Limit">1</td></tr>
+<tr><td data-label="Day">Dec 31</td><td data-label="Item"><strong>Loam Stone</strong></td><td data-label="Price in Credits">40,000</td><td data-label="Limit">5</td></tr>
+<tr><td data-label="Day">Dec 31</td><td data-label="Item"><strong>Star Sand</strong></td><td data-label="Price in Credits">32,000</td><td data-label="Limit">2</td></tr>
+<tr><td data-label="Day">Jan 1</td><td data-label="Item"><strong>Sparkling Pigment</strong></td><td data-label="Price in Credits">5,000,000</td><td data-label="Limit">1</td></tr>
+<tr><td data-label="Day">Jan 1</td><td data-label="Item"><strong>Starfrost · Incredible Egg</strong></td><td data-label="Price in Credits">200,000</td><td data-label="Limit">1</td></tr>
+<tr><td data-label="Day">Jan 1</td><td data-label="Item"><strong>Aniipod Track</strong></td><td data-label="Price in Credits">5,000</td><td data-label="Limit">40</td></tr>
+<tr><td data-label="Day">Jan 2</td><td data-label="Item"><strong>Starfrost · Incredible Egg</strong></td><td data-label="Price in Credits">200,000</td><td data-label="Limit">1</td></tr>
+<tr><td data-label="Day">Jan 2</td><td data-label="Item"><strong>Vein Essence</strong></td><td data-label="Price in Credits">210,000</td><td data-label="Limit">2</td></tr>
+<tr><td data-label="Day">Jan 2</td><td data-label="Item"><strong>Tumbler</strong></td><td data-label="Price in Credits">80,000</td><td data-label="Limit">5</td></tr>
+</tbody></table></div>
 </div>
 </section>
 

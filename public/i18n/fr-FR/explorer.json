@@ -391,7 +391,7 @@
  "explorer.p_spontaneous_mineral_pile_20_work": "P · Spontané — Tas de minerai : +20 % d’efficacité d’effort.",
  "explorer.homeland_personality_fit_is_separate_from": "L’affinité de personnalité au foyer est distincte des bonus de personnalité en combat. Elle dépend de la personnalité de chaque Aniimo et de l’équipement choisi.",
  "explorer.a_matching_personality_applies_a_1": "Une personnalité correspondante applique un modificateur de 1,2x au calcul de la charge de travail de l’équipement. Deux Aniimo de la même forme peuvent donc avoir des rendements différents.",
- "explorer.combat_bonuses_such_as_atk_hp": "Les bonus de combat comme ATQ, HP ou Amplification des dégâts ne déterminent pas l’affinité de personnalité au foyer.",
+ "explorer.combat_bonuses_such_as_atk_hp": "Les bonus de combat comme ATQ, PV ou Amplification des dégâts ne déterminent pas l’affinité de personnalité au foyer.",
  "explorer.no_homeland_ability_is_listed_for": "Aucune capacité du foyer n’est indiquée pour cette forme.",
  "explorer.scope_unresolved": "Portée non déterminée",
  "explorer.activation": "Activation",
@@ -1810,7 +1810,7 @@
  "explorer.mountain": "Montagnes",
  "explorer.mountain_woods": "Montagnes boisées",
  "explorer.mudflat": "Vasières",
- "explorer.nighttime": "Nocturne",
+ "explorer.nighttime": "Nuit",
  "explorer.plateau": "Plateaux",
  "explorer.rainstorm": "Déluges",
  "explorer.snowfield": "Neiges",
@@ -1987,5 +1987,8 @@
  "explorer.only_helps_your_own_whatever": "N’aide que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
  "explorer.only_heals_your_own_whatever": "Ne soigne que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Ne soigne et ne renforce que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
- "explorer.for_each_count_stat_grants": "Pour chaque tranche de {count} {stat}, accorde {amount} de plus, jusqu’à un maximum de {max}."
+ "explorer.for_each_count_stat_grants": "Pour chaque tranche de {count} {stat}, accorde {amount} de plus, jusqu’à un maximum de {max}.",
+ "explorer.season_1_keepsakes": "Souvenirs de la saison 1",
+ "explorer.quick_formula_pearl": "Formule rapide : Perle",
+ "explorer.talk_to_velouria": "Parlez à Velouria."
 }

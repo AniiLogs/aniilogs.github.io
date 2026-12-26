@@ -272,7 +272,7 @@
  "home.skill_texts": "Textes des compétences :",
  "home.18_texts_on_69_aniimo_forms": "18 textes reformulés sur 69 formes d’Aniimo, uniquement la formulation (par exemple « Max HP » devient « max HP »).",
  "home.coraliz": "Coraleurre :",
- "home.rock_element_level_1_3_water": "Niveau d’élément Roche 1 → 3, Eau 1 → 2, et des niveaux de Capacités du logis plus élevés.",
+ "home.rock_element_level_1_3_water": "Niveau d’élément Terre 1 → 3, Eau 1 → 2, et des niveaux de Capacités du logis plus élevés.",
  "home.gets_a_limited_time_whirlbite_reset": "bénéficie d’une réinitialisation de Morsquale à durée limitée jusqu’au 27 nov.",
  "home.aniimo_affinity_new": "Affinité de l’Aniimo (nouveau) :",
  "home.4_affinity_levels_100_500_and": "4 niveaux d’affinité (100, 500 et 1 200 d’Affinité pour les niveaux 2, 3 et 4), avec des limites quotidiennes et hebdomadaires pour chaque moyen d’en gagner.",
@@ -500,7 +500,7 @@
  "home.racing_items_the_mass_slow_item": "<strong>Objets de course :</strong> l’objet Ralentissement de masse ralentit de 50 % au lieu de 20 %, mais seulement pendant 3 s au lieu de 10 s, et l’Étourdissement de course dure 1,5 s au lieu de 2 s. Seule la course utilise cet Étourdissement ; les étourdissements des compétences d’Aniimo sont inchangés.",
  "home.aniimo_skills_crocobask_s_deepwater_croc": "<strong>Compétences d’Aniimo :</strong> la Majesté du crocodile des abysses de Crocosouche frappe 5 fois au lieu de 3, la Goutte de rosée des rapides de Goutti et Farangoutte draine 10 d’Énergie par seconde au lieu de 100 (comme l’indique son texte ; les deux restent à vérifier), et la Malédiction et le Domaine du trou noir de Sorcelonde sont retravaillés.",
  "home.skill_texts_18_texts_on_69": "<strong>Textes des compétences :</strong> 18 textes reformulés sur 69 formes d’Aniimo, uniquement la formulation (par exemple « Max HP » devient « max HP »).",
- "home.coraliz_rock_element_level_1_3": "<strong>Coraleurre :</strong> Niveau d’élément Roche 1 → 3, Eau 1 → 2, et des niveaux de Capacités du logis plus élevés. <strong>Morsquale</strong> bénéficie d’une réinitialisation de Morsquale à durée limitée jusqu’au 27 nov.",
+ "home.coraliz_rock_element_level_1_3": "<strong>Coraleurre :</strong> Niveau d’élément Terre 1 → 3, Eau 1 → 2, et des niveaux de Capacités du logis plus élevés. <strong>Morsquale</strong> bénéficie d’une réinitialisation de Morsquale à durée limitée jusqu’au 27 nov.",
  "home.aniimo_affinity_new_4_affinity_levels": "<strong>Affinité de l’Aniimo (nouveau) :</strong> 4 niveaux d’affinité (100, 500 et 1 200 d’Affinité pour les niveaux 2, 3 et 4), avec des limites quotidiennes et hebdomadaires pour chaque moyen d’en gagner.",
  "home.operation_egg_heist_two_random_maps": "<strong>Opération : Chasse aux œufs :</strong> deux cartes aléatoires quittent la rotation, les adversaires du mode en équipe sont plafonnés au niveau 55 (60 en difficulté 5), et le Renforcer des Alphas de la Chasse aux œufs se cumule jusqu’à 7 au lieu de 5.",
  "home.items_27_new_15_renamed_bud": "<strong>Objets :</strong> 27 nouveaux, 15 renommés (le Ticket bourgeon devient Étoile-vœu, Fallsplash Grass devient Herbe des chutes), 14 avec de nouvelles sources et 3 avec une nouvelle rareté.",
@@ -628,5 +628,6 @@
  "home.game_update_build_4168523_with_the": "Mise à jour du jeu : build 4168523, avec les notes de la Saison 2 corrigées",
  "home.december_11_2026": "11 décembre 2026",
  "home.today": "Aujourd’hui",
- "home.corrected": "Corrigé"
+ "home.corrected": "Corrigé",
+ "home.holiday_sale_one_day_offers": "<strong>Promos des vacances :</strong> offres d’un jour contre des Crédits chez le Vendeur mystérieux, du 24 décembre au 3 janvier, comme un Œuf prismana le 31 décembre."
 }

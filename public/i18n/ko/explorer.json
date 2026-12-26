@@ -1774,7 +1774,7 @@
  "explorer.base_stats": "기본 능력치",
  "explorer.p_def": "물리 방어",
  "explorer.m_def": "마법 방어",
- "explorer.dmg_reduction": "피해 감소",
+ "explorer.dmg_reduction": "받는 피해 감소",
  "explorer.cd_reduction": "재사용 대기시간 감소",
  "explorer.regen": "회복",
  "explorer.focused_roll": "집중 옵션",
@@ -1810,7 +1810,7 @@
  "explorer.mountain": "산악",
  "explorer.mountain_woods": "산림",
  "explorer.mudflat": "갯벌",
- "explorer.nighttime": "야간",
+ "explorer.nighttime": "밤",
  "explorer.plateau": "고원",
  "explorer.rainstorm": "폭우",
  "explorer.snowfield": "설원",
@@ -1987,5 +1987,8 @@
  "explorer.only_helps_your_own_whatever": "설명과 달리 팀원이 아닌 내 애니모에게만 도움이 됩니다.",
  "explorer.only_heals_your_own_whatever": "설명과 달리 팀원이 아닌 내 애니모만 회복시킵니다.",
  "explorer.heals_and_boosts_only_your_own_whatever": "설명과 달리 팀원이 아닌 내 애니모만 회복시키고 강화합니다.",
- "explorer.for_each_count_stat_grants": "{stat} {count}마다 추가로 {amount} 증가하며, 최대 {max}까지 증가합니다."
+ "explorer.for_each_count_stat_grants": "{stat} {count}마다 추가로 {amount} 증가하며, 최대 {max}까지 증가합니다.",
+ "explorer.season_1_keepsakes": "S1 시즌 컬렉션",
+ "explorer.quick_formula_pearl": "고속 레시피·진주",
+ "explorer.talk_to_velouria": "오네리아와 대화하기"
 }

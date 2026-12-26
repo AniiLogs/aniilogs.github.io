@@ -272,7 +272,7 @@
  "home.skill_texts": "スキルテキスト：",
  "home.18_texts_on_69_aniimo_forms": "アニモ69形態の18テキストを修正。表現のみの変更です（例：英語の「Max HP」が「max HP」に）。",
  "home.coraliz": "サンゴリュウ：",
- "home.rock_element_level_1_3_water": "岩石元素レベル1 → 3、水1 → 2、ホーム能力のレベルが上昇。",
+ "home.rock_element_level_1_3_water": "土元素レベル1 → 3、水1 → 2、ホーム能力のレベルが上昇。",
  "home.gets_a_limited_time_whirlbite_reset": "は11月27日まで期間限定のマキバザメのリセットあり。",
  "home.aniimo_affinity_new": "アニモの親密度（新要素）：",
  "home.4_affinity_levels_100_500_and": "4段階の親密度レベル（Lv.2、3、4にそれぞれ親密度100、500、1,200）、入手方法ごとに1日と週の上限あり。",
@@ -500,7 +500,7 @@
  "home.racing_items_the_mass_slow_item": "<strong>レースアイテム：</strong>全体減速アイテムの減速が20%から50%に、ただし持続は10秒から3秒に。レースのスタンは2秒から1.5秒に。このスタンはレース専用で、アニモのスキルのスタンは変わっていません。",
  "home.aniimo_skills_crocobask_s_deepwater_croc": "<strong>アニモのスキル：</strong>カレキワニのアビスゲイターのヒット数が3回から5回に、ドリッピーとリップルの激流デューのエナジー吸収が毎秒100から10に（テキスト通り。どちらも要検証）、マジョボウソウの呪いとブラックホール領域が調整されました。",
  "home.skill_texts_18_texts_on_69": "<strong>スキルテキスト：</strong>アニモ69形態の18テキストを修正。表現のみの変更です（例：英語の「Max HP」が「max HP」に）。",
- "home.coraliz_rock_element_level_1_3": "<strong>サンゴリュウ：</strong>岩石元素レベル1 → 3、水1 → 2、ホーム能力のレベルが上昇。 <strong>マキバザメ</strong>は11月27日まで期間限定のマキバザメのリセットあり。",
+ "home.coraliz_rock_element_level_1_3": "<strong>サンゴリュウ：</strong>土元素レベル1 → 3、水1 → 2、ホーム能力のレベルが上昇。 <strong>マキバザメ</strong>は11月27日まで期間限定のマキバザメのリセットあり。",
  "home.aniimo_affinity_new_4_affinity_levels": "<strong>アニモの親密度（新要素）：</strong>4段階の親密度レベル（Lv.2、3、4にそれぞれ親密度100、500、1,200）、入手方法ごとに1日と週の上限あり。",
  "home.operation_egg_heist_two_random_maps": "<strong>タマゴ争奪大作戦：</strong>ランダムマップ2つがローテーションから外れ、チームモードの相手はレベル55まで（難易度5では60）、タマゴ争奪のアルファの強化は5から7まで重ねられるようになりました。",
  "home.items_27_new_15_renamed_bud": "<strong>アイテム：</strong>新規27個、名称変更15個（英語名のBud TicketはWishstar（願い星）に、Fallsplash GrassはCascadewort（タキソウ）に）、入手方法の追加14個、レア度の変更3個。",
@@ -628,5 +628,6 @@
  "home.game_update_build_4168523_with_the": "ゲームアップデート：ビルド 4168523、シーズン2のアップデートノートの訂正付き",
  "home.december_11_2026": "2026年12月11日",
  "home.today": "今日",
- "home.corrected": "訂正"
+ "home.corrected": "訂正",
+ "home.holiday_sale_one_day_offers": "<strong>祝日セール：</strong>謎の商人でクレジットコインで買える1日限定の品。12月24日～1月3日で、12月31日には虹色アニモのタマゴもあります。"
 }
