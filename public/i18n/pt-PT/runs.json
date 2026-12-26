@@ -178,5 +178,7 @@
  "runs.joint_defense": "Defesa conjunta",
  "runs.total_damage": "Dano total",
  "runs.the_result_screen_s_total_damage_dealt": "O Dano causado total deste jogador no ecrã de resultados: o número do próprio jogo",
- "runs.estimated_the_player_s_avg_dps_x": "Estimado: o DPS médio do jogador x a duração do combate. O ecrã de resultados não mostrou o Dano causado total deste jogador"
+ "runs.estimated_the_player_s_avg_dps_x": "Estimado: o DPS médio do jogador x a duração do combate. O ecrã de resultados não mostrou o Dano causado total deste jogador",
+ "runs.picked": "Escolhido",
+ "runs.name_lv_level": "{name} Nv. {level}"
 }

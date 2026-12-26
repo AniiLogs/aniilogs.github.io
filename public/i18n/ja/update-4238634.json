@@ -153,11 +153,14 @@
  "update-4238634.item_log_and_aniilog": "アイテムログとアニモノート",
  "update-4238634.item_log_updated_to_this_build": "<strong>アイテムログ：</strong>このビルドに更新しました：新しいアイテム10個、新しい名前50件、さらに10個のアイテムの入手場所。",
  "update-4238634.aniilog_updated_to_this_build_malevseras": "<strong>アニモノート：</strong>このビルドに更新しました：クイーンクリオネンとクリオネンのブレイク値、エスエルガメの運搬レベル、タンテイバットと黄昏の海原のアニモの出現場所、表現が変わったスキル。",
+ "update-4238634.where_to_find_it_december_25": "<strong>入手場所（12月25日）：</strong>アイテムのページに、入手場所がワールドとエリアごとに並び、そのピンだけをマップに表示できます。",
  "update-4238634.astra_15_new_pins_the_guess": "<strong>アストラ：</strong>新しいピン15個：アニモ当てクイズの転送地点と、祝典ギフトの地点14か所。スターフロストへの誘いの挑戦相手9人は、それぞれが登場する日に表示されます。",
  "update-4238634.whisperwake_isles_six_sugarfish_spawns_that": "<strong>シオサイ群島：</strong>ゲームから削除されたジェリーギョの出現地点6か所をなくし、ピン5個を新しい場所に移しました。",
  "update-4238634.crystal_cavern_ten_layouts_of_the": "<strong>晶岩の洞窟：</strong>まぼろし宮殿（チームモード、上位2つの難易度）の配置10種と、ピン696個：宝箱、タマゴの巣、金のカギ部屋、入口。",
  "update-4238634.map_list_four_choices_breezy_plains": "<strong>マップのリスト：</strong>選択肢は4つ：ソヨカゼ平原、シオサイ群島、アストラ、サンクタム。",
  "update-4238634.checklists_one_journey_journal_page_has": "<strong>チェックリスト：</strong>旅路メモの1ページが、ゲームの新しい名前「ホカジキの心をつかむ方法」になりました。",
+ "update-4238634.checklists_december_25_chests_lumin": "<strong>チェックリスト（12月25日）：</strong>宝箱、キラメキアンバー、旅路メモのページをエリアごとに表示。エリアごとに番号付きのマップがあります。",
  "update-4238634.team_builder_and_guides": "チームビルダーとガイド",
- "update-4238634.team_builder_and_guides_the_data": "<strong>チームビルダーとガイド：</strong>このビルドのデータ。"
+ "update-4238634.team_builder_and_guides_the_data": "<strong>チームビルダーとガイド：</strong>このビルドのデータ。",
+ "update-4238634.our_guides_december_25_checked_against": "<strong>AniiLogsのガイド（12月25日）：</strong>このビルドと照合し、ダメージガイドを修正しました。コミュニティの新しいガイド：イベントカレンダー、スターフロスト祭。"
 }

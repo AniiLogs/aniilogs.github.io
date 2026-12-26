@@ -158,6 +158,26 @@ export function layoutOfPage(page) {
   };
 }
 
+// the photos' block with only the photos in `there` (a Set of ids), and without captions when captions is false
+function blockWithPhotos({ cover, order = [], captions = {}, ...block }, there, withCaptions = true) {
+  return { ...block, ...cleanPhotoChoice({
+    cover: there.has(cover) ? cover : "",
+    order: order.filter((id) => there.has(id)),
+    captions: withCaptions ? Object.fromEntries(Object.entries(captions).filter(([id]) => there.has(id))) : {},
+  }) };
+}
+
+// The page as it is kept once some photos are gone: nothing about them stays, the background included.
+export function pageWithPhotos(page, photoIds) {
+  const there = new Set(photoIds);
+  const background = backgroundPhoto(page);
+  return {
+    ...page,
+    look: background && !there.has(background) ? { ...page.look, background: "plains" } : page.look,
+    blocks: page.blocks.map((block) => (block.type === "photos" ? blockWithPhotos(block, there) : block)),
+  };
+}
+
 // What a visitor gets: no hidden block, the player's own words only while "About me" is public, and a photo as the
 // background only while the photos are. photoIds: the photos they get; nothing is said about any other (a deleted one).
 export function pageForVisitor(page, { about, photos, hidden = [], photoIds = [] }) {
@@ -173,14 +193,9 @@ export function pageForVisitor(page, { about, photos, hidden = [], photoIds = []
     line: about ? page.line : "",
     blocks: page.blocks
       .filter((block) => !block.hidden && !gone.has(block.id) && (about || !(Object.hasOwn(OWN_BLOCKS, block.type) || block.type === "about")))
-      .map(({ title, cover, order = [], captions = {}, ...block }) => ({
-        ...block,
+      .map(({ title, ...block }) => ({
+        ...(block.type === "photos" ? blockWithPhotos(block, there, about) : block),
         ...(title && about ? { title } : {}),
-        ...(block.type === "photos" ? cleanPhotoChoice({
-          cover: there.has(cover) ? cover : "",
-          order: order.filter((id) => there.has(id)),
-          captions: about ? Object.fromEntries(Object.entries(captions).filter(([id]) => there.has(id))) : {},
-        }) : {}),
       })),
   };
 }

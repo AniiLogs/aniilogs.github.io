@@ -117,6 +117,7 @@ function showSignedIn(account) {
   viewerPermissions = Array.isArray(account.permissions) ? account.permissions : [];
   if (PUBLIC_PROFILE_ID) void menuTrustSwitch(PUBLIC_PROFILE_ID);
   if (PUBLIC_PROFILE_ID) void heldAccountSwitch(PUBLIC_PROFILE_ID);
+  if (PUBLIC_PROFILE_ID) window.drawPhotoRemoval?.();
   for (const link of loginLinks) link.hidden = true;
   const name = account.displayName || account.globalName || account.username;
   accountMenu.hidden = false;
