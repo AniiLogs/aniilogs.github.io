@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
-import { INTERLINK_BUFF_NAMES } from "../src/interlink-buff-text.js";
+import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "../src/interlink-buff-text.js";
 import { INTERLINK_WEEK_BUFFS } from "../src/interlink-week-buffs.js";
 
 const read = (path) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replaceAll("\r\n", "\n");
@@ -26,6 +26,26 @@ test("buff icons: every Interlink buff the site names has the game's icon, from 
   assert.match(script, /contentUrl\(`assets\/ui\/bossrush\/\$\{found\[0\]\}\.webp`\)/u);
 });
 
+test("Interlink weeks: Season 2's weeks have every boss's effect and mechanic, and each has its text and every language's name", () => {
+  const pairs = (id) => INTERLINK_WEEK_BUFFS[id].map((boss) => [boss.effect.name, boss.mechanic.name]);
+  assert.deepEqual(pairs("5000"), [["Magical Missile", "Trick Bomb"], ["Water Reservoir", "Bubble"], ["Hydraulic Imbalance", "Chain Snare"]]);
+  assert.deepEqual(pairs("5001"), [["BREAK Crit", "Trick Bomb"], ["Charge Crit", "Bubble"], ["Berserker", "Giltressix"]]);
+  assert.deepEqual(pairs("5002"), [["Charge Crit", "Chain Snare"], ["Multi-Cast", "Giltressix"], ["Medley", "Trick Bomb"]]);
+  assert.deepEqual(pairs("5003"), [["Charge Crit", "Bubble"], ["Water Reservoir", "One-after-one"], ["BREAK Crit", "Giltressix"]]);
+  assert.deepEqual(pairs("5004"), [["Berserker", "Giltressix"], ["Medley", "One-after-one"], ["Anomaly Spark", "Giltressix"]]);
+  assert.deepEqual(pairs("5005"), [["Water Reservoir", "Bubble"], ["Charge Crit", "One-after-one"], ["Medley", "Chain Snare"]]);
+  const translated = new Set(["names", "common", "runs"].flatMap((area) => Object.values(JSON.parse(read(`public/i18n/en/${area}.json`)))));
+  for (const week of Object.values(INTERLINK_WEEK_BUFFS)) {
+    for (const boss of week) for (const buff of Object.values(boss)) {
+      if (!buff) continue;
+      assert.ok(INTERLINK_BUFF_TEXT[buff.name], buff.name);
+      assert.ok(translated.has(buff.name), buff.name);
+    }
+  }
+  // no placeholder of the game's left unfilled
+  assert.doesNotMatch(JSON.stringify([INTERLINK_WEEK_BUFFS, INTERLINK_BUFF_TEXT]), /customRichText/u);
+});
+
 test("buff pop-ups: text only, open on hover, focus and a tap (a phone has no hover), never as HTML", () => {
   assert.doesNotMatch(script, /innerHTML/u);
   assert.match(script, /document\.addEventListener\("pointerover"/u);
@@ -42,4 +62,23 @@ test("the run viewer keeps one size on every tab", () => {
   assert.match(css, /\.lb-proof-dialog > \.lb-proof-body \{[^}]*flex: 1 1 0;[^}]*overflow: auto;/u);
   // the Comments tab no longer narrows the window
   assert.doesNotMatch(read("public/comments.css"), /\.lb-proof-dialog\.is-comments \{[^}]*width/u);
+});
+
+test("buff pop-ups: every full text has its translation file entry, looked up as the page does", () => {
+  const flat = (text) => text.replace(/\s+/gu, " ").trim();
+  const known = new Set(Object.values(JSON.parse(read("public/i18n/en/buffs.json"))));
+  for (const [name, text] of Object.entries(INTERLINK_BUFF_TEXT)) {
+    for (const one of typeof text === "string" ? [text] : Object.values(text)) assert.ok(known.has(flat(one)), name);
+  }
+  // loaded when a pop-up opens, not with the page
+  assert.match(script, /useAreas\("buffs"\)/u);
+  for (const page of ["public/index.html", "public/leaderboard/index.html"]) assert.doesNotMatch(read(page), /data-i18n-areas="[^"]*buffs/u);
+  // "A or B": a part for each, both halves in the language; a text's own lines stay with it
+  const source = script.match(/^  function inLanguage\([^]*?^  \}/mu)[0];
+  const german = { Bubble: "Blase", Medley: "Lagen", "one\ntwo": "eins\nzwei", three: "drei" };
+  const inLanguage = new Function("window", "ICONS", `${source}; return inLanguage;`)(
+    { AniipediaI18n: { translate: (text) => german[text] || text } }, { Bubble: [], Medley: [] });
+  assert.equal(inLanguage("Bubble: one\ntwo\nMedley: three"), "Blase: eins\nzwei\nLagen: drei");
+  assert.equal(inLanguage("one\ntwo"), "eins\nzwei");
+  assert.equal(inLanguage("Effect: three"), "Effect: three");
 });

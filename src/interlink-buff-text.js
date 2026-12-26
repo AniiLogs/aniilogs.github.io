@@ -1,8 +1,8 @@
-// game-audit: 1.1.4047363 2026-11-29 bossrush_buff_data desc (text_en), numbers from buff_calc_value_data / buff_config_data
+// game-audit: 1.2.4238634 2026-12-25 bossrush_buff_data desc (text_en), numbers from buff_calc_value_data / buff_config_data
 // Every Interlink buff's full description, as the game shows it: the buffs a team picks (by level: "Joint Defense" Lv 1-7)
 // and each week's fixed effects and arena mechanics (one text). The game's placeholders are filled from its tables
-// (customRichText(calcData,buff,<buff>,<param>,<level>,%d): that level's value, x100 with %d; buffConfigData: duration
-// or maxLayer). Text the game itself leaves unfilled (Resonant Combo's "x%") stays as it is. Rebuild from the game files
+// (customRichText(calcData,buff,<buff>,<param>,<level>,%d): that level's value without its sign, x100 when it has a format
+// (%d, %.1f), as the game's CustomRichTextUtils.lua does; buffConfigData: duration or maxLayer). Text the game itself leaves unfilled (Resonant Combo's "x%") stays as it is. Rebuild from the game files
 // when a game update changes buffs.
 export const INTERLINK_BUFF_TEXT = Object.freeze({
   "Anomaly Spark": "When an Alpha accumulates 10 stacks of Fire Debuff, it enters an \"Overflowing Debuff\" state.\nIn this state, each additional stack of Fire Debuff causes the Alpha to drop an Energy Orb that can be touched. Touching the orb restores 10 Energy.",
@@ -10,14 +10,16 @@ export const INTERLINK_BUFF_TEXT = Object.freeze({
   "BREAK Pursuit": "Dealing Skill Damage to an Alpha in Break State accumulates combo count. When the BREAK duration ends, triggers 1 instance of extra damage equal to combo count × the current active Aniimo's300% ATK.",
   "Basic Attack Enhancement": "Increases basic attack damage by 100%.",
   "Battlebond": "Damage +15%.",
+  "Berserker": "Gains 1 stack of Berserk for every 10% of Max HP lost. Each stack of Berserk increases final damage by 20% and reduces energy consumption by 15%. As HP is restored, Berserk stacks decrease accordingly.",
   "Blessing": "Increases Aniimo's damage dealt and healing done by 15%.",
-  "Breaking Force": "The Alpha starts with 80% less BREAK value.",
-  "Bubble": "Effect: Every 45s, creates 1 large bubble at a set distance from the Alpha that continuously moves toward it. If the large bubble touches the Alpha, it forms a shield to protect the Alpha, reducing Magical Damage taken by 50%. If the large bubble touches a Pathfinder, it will imprison the Pathfinder inside the bubble and deal damage.",
+  "Breaking Force": "The Alpha's total Break value increases by 30%, but it starts with 80% less Break value and takes 50% more damage while in the Break state.",
+  "Bubble": "Effect: Every 45s, creates 2 large bubbles at a set distance from the Alpha that continuously move toward it. If a large bubble touches the Alpha, it forms a shield to protect the Alpha, reducing magical damage taken by 50%. If a large bubble touches a Pathfinder, it traps the Pathfinder inside and deals damage.",
   "Call Lightning": "When a single skill cast lasts longer than 2s, summons a thundercloud at the caster's location. After 0.5s, lightning strikes, dealing damage and reducing player damage by 30% for 5s. Can trigger once every 10s.",
   "Chain Snare": "At regular intervals, chains link 2 random players on the field. Linked units continuously lose HP. When the chains touch the Alpha, they bind the Alpha for 1s, briefly stopping it and dealing BREAK damage. The chains then break.",
   "Chainbot": "Effect: Every 45s, 1 robot appears on the field (up to 3 at a time). It fires a chain to link 1 Pathfinder who is not currently linked. Linked Pathfinders are Stunned. Destroying the robot breaks the chain and removes the status.",
+  "Charge Crit": "Reduces Crit Rate by 25% and increases Crit Damage by 70%. Critical hits grant 30 extra Ultimate Points, triggering at most once every 10s.",
   "Charged Impact": "The more EP a skill costs, the higher the next damage dealt, up to 75%. (For every 10 EP spent, damage +15%.) Can trigger up to once every 5s.",
-  "Cold Snap": "When the Alpha takes Ice Damage, it gains a small number of Ice Debuff stacks. Each stack increases the Alpha's Break Rate and damage taken during the Break State by 0.03% each. All Ice Debuff stacks are removed when the Break State ends.",
+  "Cold Snap": "When the Alpha takes Ice Damage, it gains a small number of Ice Debuff stacks. Each stack increases the Alpha's Break Rate and damage taken during the Break State by 2.5% each. All Ice Debuff stacks are removed when the Break State ends.",
   "Coordinated Offensive": {"1": "Team members deal 2% more damage, with an additional 2% increase against elements they counter.", "2": "Team members deal 4% more damage, with an additional 4% increase against elements they counter.", "3": "Team members deal 6% more damage, with an additional 6% increase against elements they counter.", "4": "Team members deal 8% more damage, with an additional 8% increase against elements they counter.", "5": "Team members deal 10% more damage, with an additional 10% increase against elements they counter.", "6": "Team members deal 12% more damage, with an additional 12% increase against elements they counter.", "7": "Team members deal 14% more damage, with an additional 14% increase against elements they counter."},
   "Crushing Momentum": "When the Alpha enters the Break State, it accumulates 1 stack of Vulnerability. Each stack increases damage taken by an additional 10%, up to 4 stacks.",
   "Element Affinity Field β": "While on terrain matching the Aniimo's element, magical damage dealt +50%. This effect expires 5s after leaving the terrain.",
@@ -25,17 +27,20 @@ export const INTERLINK_BUFF_TEXT = Object.freeze({
   "Elemental Concerto": "Dealing elemental counter damage to the Alpha applies 1 stack of Vulnerability, increasing damage taken by an additional 15% for 8s, stacking up to 3 times. Vulnerability cannot be applied again by the same countering Element within 8s.",
   "Essence Leech": "For every 10 EP spent, restores 1% of own max HP.",
   "Frequency Overload": "Each time EP is consumed, 2 seconds of Overload will be gained. When Overload is stacked three times, it will be removed and you will gain Turbulence, which suppresses automatic energy regeneration for a period.",
+  "Giltressix": "Effect: Every 45s, a Tressix carrying gold spawns at the edge of the arena farthest from the Alpha. The Tressix keeps moving and keeps its distance from players. While the Tressix is alive, the Alpha cannot be broken, its Break Resistance is increased by 60%, and it recovers 1% of its Max Break per second. Breaking the Tressix grants the whole party a non-stacking Gold Coin effect that increases final damage dealt to the Alpha in the Break state by 50%. The party's Gold Coin effect is removed once the Alpha recovers from the Break state.",
   "Grenadier": "In battles against the middle-lane and left-lane Alphas, an invincible Termite Nest Aniimo appears. It has a bombing skill and keeps bombing its target.\nBombing damage increases over time.",
   "High Energy Ahead": "Increases the Pathfinder's EP Cap by 10. When the Pathfinder spends more than 25 Energy on a single skill, High Energy activates, increasing all damage dealt by 40% for 5s. This effect can trigger once every 10s.",
+  "Hydraulic Imbalance": "When the Alpha takes Water damage, it gains a small amount of Water Debuff. When the Alpha has more than 10 stacks of Water Debuff, 10 stacks are consumed to enter the Hydraulic Imbalance state for 5s. In this state, triggers 1 instance of Water-type damage equal to 100% of current ATK each time damage is taken. Minimum trigger interval: 5s.",
   "Joint Defense": {"1": "Team members take 1% less damage, with an additional 1% reduction against elements they counter.", "2": "Team members take 2% less damage, with an additional 2% reduction against elements they counter.", "3": "Team members take 3% less damage, with an additional 3% reduction against elements they counter.", "4": "Team members take 4% less damage, with an additional 4% reduction against elements they counter.", "5": "Team members take 5% less damage, with an additional 5% reduction against elements they counter.", "6": "Team members take 6% less damage, with an additional 6% reduction against elements they counter.", "7": "Team members take 7% less damage, with an additional 7% reduction against elements they counter."},
   "Kinetic Recovery": "The Aniimo's Energy cap increases by 15 points. When Energy is below 50%, gain 5 Energy for every 10 Energy consumed.",
   "Magical Missile": "Dealing Magical Damage has a chance to launch a homing Magical Missile. The missile tracks and hits the current target, dealing Magical Damage equal to 100% of ATK.",
   "Magical Shell": "After taking magical damage a certain number of times, the Alpha creates a spiked shell that deals counter damage to players who deal magical damage to it.",
+  "Medley": "Using 4 different skills in succession grants 1 stack of Damage Boost. Each stack increases final damage by 10%, up to 4 stacks, and refreshes the Damage Boost duration. At max stacks, gains 100% Ultimate Charge Speed and deals 40% more Final Damage for 15s.",
   "Multi-Cast": "When the Aniimo deals skill damage, it accumulates 1 point of \"Casting Energy.\" Reaching 12 points of \"Casting Energy\" makes the next skill cost no energy and skip its cooldown.",
   "One-after-one": "Effect: A second Alpha spawns after you defeat the first one. Both Alphas have reduced attributes.",
   "Overflowing Power": "Starts with 300 more Ultimate Points.",
   "Overtime": "Gains an additional 60s of combat time. During the extra combat time, gains 30% increased Energy Gain Rate and 15% Damage Reduction.",
-  "Primary Attacker Rune": "A rune appears on the field. After interacting, damage is increased by 70%, while other teammates' damage is reduced by 20%. When exhausted, other teammates lose 25% of their max HP and the primary attacker's HP is fully restored.",
+  "Primary Attacker Rune": "A rune appears on the field. After interacting, damage is increased by 70%, while other teammates' damage is reduced by 20%. If the primary attacker faints, other teammates lose 25% of their max HP and the primary attacker's HP is fully restored.",
   "Pulse Crystal": "At the start of battle, a Pulse Crystal appears on the field. It periodically locks onto a player unit and fires a pulse after a short delay. The pulse damages and knocks back players it hits. The Alpha can block the pulse, taking a large amount of BREAK.",
   "Rain of Blessing": "Increases Aniimo's healing by 15%. After healing, own damage dealt +50% for 10s.",
   "Reflective Field": "The Alpha periodically deploys a force field that reflects ranged projectiles.",
@@ -52,7 +57,7 @@ export const INTERLINK_BUFF_TEXT = Object.freeze({
   "Unstoppable Momentum": "For the first 60s of battle, all Pathfinders deal 60% increased damage.",
   "Vein Resonance": "When an Aniimo is on terrain matching its own element, it gains Vein Resonance, increasing damage dealt by 15%. This effect persists for 5s after leaving the terrain. When not on elemental terrain or when the terrain does not match its element, it gains Vein Rejection, reducing damage dealt by 10%. Vein Rejection cannot be gained while Vein Resonance is active.",
   "Volt Surge": "When the Alpha takes Lightning Damage, it gains a small number of Lightning Debuff stacks. When the Alpha's Lightning Debuff exceeds 10 stack(s), it consumes 10 stack(s) of Lightning Debuff to empower nearby Pathfinders. While empowered, Pathfinders gain 10% Crit Rate and 40% Crit Damage. This effect can trigger at most once every 20s.",
-  "Water Pressure Imbalance": "When the Alpha takes Water damage, it gains a small amount of Water Debuff. When the Alpha has more than 10 stacks of Water Debuff, 10 stacks are consumed to enter the Water Pressure Imbalance state for 5s. In this state, triggers 1 instance of Water-type damage equal to 100% of current ATK each time damage is taken. Minimum trigger interval: 5s.",
+  "Water Reservoir": "Upon gaining a Shield, restores 20 Energy and increases Magical Damage by 50% for 5s.",
 });
 
 // Each Interlink buff's current name by its id (bossrush_buff_data). Runs keep the id the app matched, so a run sent
@@ -86,6 +91,7 @@ export const INTERLINK_BUFF_NAMES = Object.freeze({
   "305": "Chainbot",
   "306": "Bubble",
   "307": "One-after-one",
+  "308": "Giltressix",
   "401": "Magical Shell",
   "402": "Frequency Overload",
   "403": "Reflective Field",
@@ -96,7 +102,7 @@ export const INTERLINK_BUFF_NAMES = Object.freeze({
   "408": "Multi-Cast",
   "409": "Kinetic Recovery",
   "410": "BREAK Crit",
-  "411": "Water Pressure Imbalance",
+  "411": "Hydraulic Imbalance",
   "412": "Unscathed",
   "413": "Cold Snap",
   "414": "Volt Surge",
@@ -104,6 +110,10 @@ export const INTERLINK_BUFF_NAMES = Object.freeze({
   "416": "BREAK Pursuit",
   "417": "Magical Missile",
   "418": "High Energy Ahead",
+  "419": "Water Reservoir",
+  "420": "Medley",
+  "421": "Berserker",
+  "422": "Charge Crit",
   "501": "Grenadier",
   "502": "Rolling Aniipod",
   "6011": "Coordinated Offensive",
