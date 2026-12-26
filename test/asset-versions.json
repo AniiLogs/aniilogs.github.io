@@ -4,16 +4,16 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.22-multi-search",
-    "sha256": "d58ddb0dd69122c822459c1d6d4ea40dad9805adf8f2c9d228544450bf8cc534"
+    "tag": "0.15.0-profile-file",
+    "sha256": "a9e4dea1d577c76668bd1d5af047926ba3ff8b4113177b687f1c2ead4ffa61bf"
   },
   "buff-info.css": {
     "tag": "0.1.0",
     "sha256": "4e75a589063fe04c0daac1e9fc4a6f587d9f87c752b6b26a93806b4fd0afb4a9"
   },
   "buff-info.js": {
-    "tag": "0.1.0",
-    "sha256": "e65f2918f184a547d4471090bfbabd10f49b9e291f8b7dcd05d6f6168365e91c"
+    "tag": "0.1.1",
+    "sha256": "14b7c44b9c00497c916fd100e9e75de693ccca6070771f3f44f2fa7f2f4dda1c"
   },
   "carry-in.js": {
     "tag": "0.1.0",
@@ -76,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.45-companion-text",
-    "sha256": "6a16013669af18c753da1f581d5b791c535ae7b90d7136f0c7df310e0e697b69"
+    "tag": "0.7.46-guide-cards",
+    "sha256": "0483bc18356dc3c869f00f0a4c1f8698671b95346a4fe23a3850c043fad96936"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -136,8 +136,8 @@
     "sha256": "9053de9f984cda9eaa756b55e80bf037e0baaf640e4ddc95b9948e9b9f8e41ac"
   },
   "guides/linked-guides.js": {
-    "tag": "0.2.0-resonance-fantasia",
-    "sha256": "68d7083a9b671a5621e47e4e0972d229ef8162960bdea6fbbefa3e239f21b1c2"
+    "tag": "0.3.0-starfrost",
+    "sha256": "b2be9bf682f7ee7ab19bc0e473e9d9a4317e448654875b390ac4a08d2e4b9668"
   },
   "guides/rating-guide.js": {
     "tag": "0.2.9-support-share",
@@ -152,12 +152,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.77-sim-alpha",
-    "sha256": "2cd187a5b6e19a1a9b60aafb963c9b8d53d21538fb0ac32378716794d75e6552"
+    "tag": "0.3.78-sim-alpha",
+    "sha256": "62bd937917a8365dd0285cb266cee83277b2891805fda9771e15de5d02edcf23"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.77-sim-alpha",
-    "sha256": "8e17a738773869c01f3de4394ca1e5463166fbb3e4639cf29e8ed11fc6f1e04d"
+    "tag": "0.3.78-fight-names",
+    "sha256": "34a93526ef4efa16b2de0008f07922ea4fa825fecac102615786bda0bc79c39e"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -194,6 +194,10 @@
   "profile-cards.js": {
     "tag": "0.1.0",
     "sha256": "b8be926fe679fc50616b7ba4e56232bb0c685cf4b9639212ba48ce19b7849761"
+  },
+  "profile.js": {
+    "tag": "0.1.1",
+    "sha256": "f98e36c33af2917210586164e92bc5eb39ff3d42065a7b5c349ecdb26690030d"
   },
   "proof-viewer.css": {
     "tag": "0.2.15-share-darker",
