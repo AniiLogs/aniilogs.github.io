@@ -36,8 +36,8 @@
     "sha256": "dac506ada814daa8b4ca3f99d996893ce4232798d14255b86476175c1f5cfcd9"
   },
   "explorer/aniimo-picker.js": {
-    "tag": "0.1.6-multi-search",
-    "sha256": "c0fadd8a106cef3ae7131246df3a3ef260a37685c77496b20d14e137fd54ebc1"
+    "tag": "0.1.7-names-in-both",
+    "sha256": "44b51792e8b44fe8bcf9dc65aa62d109b6a3fe4ad93ed2a6365926720f119595"
   },
   "explorer/app-config.js": {
     "tag": "20261224-build4238634-r111",
@@ -46,6 +46,10 @@
   "explorer/app.js": {
     "tag": "0.20.127-map-cards",
     "sha256": "d8ee96669d3a8c10e7d41d0bd05397bd7645840f37343c467f4f10302fb86dfe"
+  },
+  "explorer/bonuses.js": {
+    "tag": "0.1.0",
+    "sha256": "90a3b3a280128d7b183837e9e24acfb02ede39feb98bce0b5bf0b902d76a7456"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -64,12 +68,12 @@
     "sha256": "a3f9127c3a3c17e225fff40f3ae02b28a8be05e96aba494e6987145b952b3632"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.21-sides-and-sure-crits",
-    "sha256": "63a907db185acef77dc78e6093f7a2bece8bb3397f056bc2dcc5dd05f798e580"
+    "tag": "0.1.22-fixed-builds",
+    "sha256": "a1cf582fdbaa19f2c31b6d4e1fc81673fc8b1ffdf3b0554ae759522762fc31cf"
   },
   "explorer/duel.js": {
-    "tag": "0.6.20-one-buff-once",
-    "sha256": "0db2c2d5036aacfb52273ec1b43bf035a030ec1ac9ea567e6b02466b9f63c430"
+    "tag": "0.6.22-builds-row",
+    "sha256": "f91e149fd5fae22eabda7b930300eaabea691f525c446c7a2208432e5759e3bd"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.2-own-rule",
@@ -100,8 +104,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.32-map-cards",
-    "sha256": "239029a1a93a214d06b6d8b2c25c4db2f021e7572f39391fd7f74b65dbbdcf99"
+    "tag": "0.8.33-team-names",
+    "sha256": "967007e80c2c1f6bc91a87443a6f04b4120ef7bf550967a28c06c4897eaad893"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -120,12 +124,12 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.21.87-game-details",
-    "sha256": "785cae86cb977249450edeaf55dc89cf7a771c08f59c4db57b3205b72987b0da"
+    "tag": "0.21.90-build-width",
+    "sha256": "ecab5ffc2a54633568c36101f6a88944db4991c9dc11d71d2c7e192b6fd9cb20"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.34-buff-amounts",
-    "sha256": "4eb4e0dd0837cee6d7ce01961ca2302aec89dac4c59c527bca27824f61161227"
+    "tag": "0.9.36-letters",
+    "sha256": "53ba7a693451749773992d8b4d28982c7dc19b51e041b5e26d098faaffa1e7a1"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",

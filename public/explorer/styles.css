@@ -13736,6 +13736,17 @@ html[data-embed="app"] #topbarLogoutButton {
   width: 92px;
 }
 
+/* Builds: a row of its own, so the longest name can be read in every language. */
+.duel-rules {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.duel-rules input,
+.duel-rules select {
+  width: 100%;
+}
+
 .duel-field small {
   font-size: 12px;
 }
@@ -14171,6 +14182,10 @@ html[data-embed="app"] #topbarLogoutButton {
   gap: 8px;
 }
 
+.team-element-picks .team-partners-row {
+  margin: 10px 0 14px;
+}
+
 .team-partners-chip {
   display: flex;
   flex: 1 1 300px;
@@ -14248,9 +14263,11 @@ html[data-embed="app"] #topbarLogoutButton {
   min-height: 320px;
 }
 
+/* minmax(0, ...): a wide table scrolls inside its own box instead of pushing the whole panel off a phone. */
 .team-build,
 .team-stats {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 

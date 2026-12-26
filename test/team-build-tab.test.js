@@ -13,8 +13,8 @@ test("Build is the first and default member tab; Stats is gone and the game's su
   assert.match(team, /\{ id: "build", label: "Build" \},\r?\n    \{ id: "skills", label: "Skills" \},\r?\n    \{ id: "recommended", label: "Recommended" \},/u);
   assert.match(team, /viewState\.memberTab : "build";/u);
   assert.doesNotMatch(team, /function renderStats\(/u);
-  assert.match(team, /wrap\.append\(renderSkillPicks\(member, form, index\), renderStatTable\(member, entry\)\);/u);
-  assert.match(team, /wrap\.append\(items, renderPersonality\(entry\)\);/u);
+  assert.match(team, /wrap\.append\(renderSkillPicks\(member, form, index\), .*renderStatTable\(member, entry\)\);/u);
+  assert.match(team, /wrap\.append\(items, .*renderPersonality\(entry\)\);/u);
 });
 
 test("the skill picks are on the Build tab, with the Ultimate in its own part underneath", () => {
@@ -52,7 +52,7 @@ test("Team Builder's tabs: Team Builder, Type matchups and a Guides link on top;
   assert.match(team, /\[\["team", "Team Builder"\], \["types", "Type matchups"\]\]/u);
   assert.match(team, /const guides = el\("a", "team-mode-button", "Guides"\);\s*guides\.href = "\/guides\/";/u);
   for (const [id, label, group] of [["standard", "Standard", "pve"], ["interlink", "Interlink", "pve"], ["holosim", "Holo-Sim", "pve"],
-    ["eggheist", "Egg Heist", "pve"], ["pvpfair", "Fair \\(WIP\\)", "pvp"], ["pvpunfair", "Unfair \\(WIP\\)", "pvp"], ["eggheistpvp", "Egg Heist PvP", "pvp"]]) {
+    ["eggheist", "Egg Heist", "pve"], ["pvpfair", "Fair", "pvp"], ["pvpunfair", "Unfair", "pvp"], ["eggheistpvp", "Egg Heist PvP", "pvp"]]) {
     assert.match(team, new RegExp(`\\{ id: "${id}", label: "${label}", share: "[a-z]", group: "${group}"`, "u"));
   }
   // 1v1 is PvP's first tab (its own page, duel.js)
@@ -63,7 +63,7 @@ test("Team Builder's tabs: Team Builder, Type matchups and a Guides link on top;
 
 test("both Egg Heist modes work like Interlink with the main Aniimo in slot 2; every Aniimo's trait is on the card", () => {
   assert.match(team, /id: "eggheist", label: "Egg Heist", share: "e", group: "pve", main: 1 \}/u);
-  assert.match(team, /id: "eggheistpvp", label: "Egg Heist PvP", share: "x", group: "pvp", main: 1 \}/u);
+  assert.match(team, /id: "eggheistpvp", label: "Egg Heist PvP", share: "x", group: "pvp", main: 1, rules: "eggheist" \}/u);
   assert.match(team, /return main !== null && index !== main;/u);
   assert.match(team, /index === main \? "Main Aniimo" : `Support \$\{index < main \? index \+ 1 : index\}`/u);
   assert.match(team, /traits: cardTraits\(form\),/u);

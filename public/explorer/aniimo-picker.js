@@ -5,7 +5,7 @@
 // has to appear somewhere in the option's text, its group or those extra words ("fulm", "lightning"), and a
 // "#45" word matches the number 45 (also written #045). Matches are highlighted in the list. "wind; fire" lists what
 // matches either one (/multi-search.js).
-// An option can also carry named keywords in data-keywords, a JSON list of [kind, name] pairs (the Team
+// An option can also carry named keywords in data-keywords, a JSON list of [kind, name] or [kind, name, English] (the Team
 // Builder's skills, traits and the effects they apply): typed words match those names too, and the matching
 // ones are shown under the option ("Skill · Star Glide") so it's clear why it's in the list.
 // An option with data-aniimo-link (an Aniimo's form id) shows a link to that Aniimo's page beside its name.
@@ -29,7 +29,7 @@
       let keywords = [];
       try { keywords = JSON.parse(row.option.dataset.keywords || "[]"); } catch { keywords = []; }
       keywords = keywords.filter((pair) => Array.isArray(pair) && pair[1])
-        .map(([kind, name]) => ({ kind: String(kind || ""), name: String(name), folded: fold(name) }));
+        .map(([kind, name, alias]) => ({ kind: String(kind || ""), name: String(name), folded: fold(alias ? `${name} ${alias}` : name) }));
       const haystack = [own, ...keywords.map((keyword) => keyword.folded)].join(" ");
       return { ...row, own, haystack, numbers, keywords };
     });

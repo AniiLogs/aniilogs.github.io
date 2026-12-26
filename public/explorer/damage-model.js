@@ -50,6 +50,9 @@
     ultimate_crit_dec_rate_v: { bracket: "crit_rate", side: "defender", basis: "exact", only: "ultimate" },
     // getCriticalDamageRatio adds these two when its isInBreak input is set; that it means the target is by-name.
     break_crit_inc_rate_v: { bracket: "crit_rate", side: "attacker", basis: "by-name", whenBroken: true },
+    // One hit's own crit rate and BREAK bonus, set by a buff while its condition holds (Biting Wind, Turbo Boost).
+    instant_crit_rate_v: { bracket: "crit_rate", side: "attacker", basis: "by-name" },
+    instant_bp_add_ratio: { bracket: "break", side: "attacker", basis: "by-name" },
     crit_dmg_v: { bracket: "crit_damage", side: "attacker", basis: "exact" },
     crit_dmg_rate_dec_v: { bracket: "crit_damage", side: "defender", basis: "exact" },
     normal_attack_crit_dmg_inc_rate_v: { bracket: "crit_damage", side: "attacker", basis: "exact", only: "basic" },
@@ -128,7 +131,8 @@
   // the template bonus.
   // options: { level, potential: number | {stat: own points}, personality: [letter], starUp: { stage, level },
   //            heldItems: [{ itemId, level, timed }], species: {stat: points}, useTemplate, extra: [{ key, value, source }],
-  //            coreUpgraded, formsCollected, rainbowForms }  (the last three only feed CP)
+  //            coreUpgraded, formsCollected, rainbowForms (these three only feed CP),
+  //            speciesExtra: {stat: points on top}, heldStats: false (a held item's effects only: fixed PvP builds) }
   // Returns { level, base, total, potential: {stat: { own, star_up, held_items, other, total }}, bonus,
   //           modifiers: {combat attribute: value} from those sources, cp }.
   function statTotals(data, aniilog, formId, options = {}) {
@@ -180,7 +184,7 @@
       const levelNumber = Number(itemLevel) || 0;
       const ratio = data.held_item_levels?.[levelNumber]?.enhance_ratio || 0;
       const source = `Held item: ${item.name}`;
-      item.stats.forEach((stat) => stat.keys.forEach((key) => add(key, stat.value * (1 + ratio), source, "held_items")));
+      if (options.heldStats !== false) item.stats.forEach((stat) => stat.keys.forEach((key) => add(key, stat.value * (1 + ratio), source, "held_items")));
       // propConversions {"level", <attr>_conv, rate}: + rate per pet level (e.g. 0.7 BREAK per level).
       item.conversions.filter((row) => row.from === "level").forEach((row) => add(row.key, row.rate * level, source, "held_items"));
       // A tier buff that changes past a stat's potential (item level 15: "doubles if ATK potential exceeds 15",
@@ -234,7 +238,7 @@
     }
     const result = { level, base: {}, total: {}, potential: {}, bonus, modifiers, target, template_species: template };
     STATS.forEach((stat) => {
-      const points = Number.isFinite(options.species?.[stat]) ? options.species[stat] : (species[stat] ?? NaN) + (template[stat] || 0);
+      const points = Number.isFinite(options.species?.[stat]) ? options.species[stat] : (species[stat] ?? NaN) + (template[stat] || 0) + (options.speciesExtra?.[stat] || 0);
       const parts = potential[stat];
       const totalPotential = parts.own + parts.star_up + parts.held_items + parts.other;
       result.potential[stat] = { ...parts, total: totalPotential };
@@ -258,6 +262,30 @@
     result.cp = combatPower(data, form, species, level, Object.fromEntries(STATS.map((stat) => [stat, potential[stat].own])),
       { ...options, resonanceCp: star?.cp ?? options.resonanceCp });
     return result;
+  }
+
+  // The build the game puts on every Aniimo in Fair Match ("fair") and Egg Heist against players ("eggheist"), as
+  // statTotals options, or null where it has none (exact: pvp_template_pet_config_data, pvp_propId_ovrride_data and
+  // property_data, applied by TempPetTeamUtils). Level, potential, Star-Up and species points are the build's; `own`
+  // gives what stays yours: personality and the held item's effects, without its stats. Upgraded skills go back to normal.
+  function fixedBuild(data, rules, formId, role, own = {}) {
+    const set = data?.pvp?.rules?.[rules];
+    const row = data?.pvp?.builds?.[String(formId)];
+    if (!set || !row) return null;
+    const [stage, step, points, species, props] = row;
+    const extra = [...Object.entries(set.roles?.[roleOf(role)?.key] || {}), ...Object.entries(props || {})]
+      .map(([key, value]) => ({ key, value, source: "Fixed build" }));
+    return {
+      level: data.pvp.level,
+      potential: Object.fromEntries(STATS.map((stat, index) => [stat, points[index]])),
+      starUp: stage ? { stage, level: step } : null,
+      personality: own.personality || [],
+      heldItems: own.heldItems || [],
+      heldStats: false,
+      speciesExtra: species ? data.pvp.species : {},
+      extra,
+      breakBar: set.break_bar,
+    };
   }
 
   // CP (exact): Utils.getCpValue with formula 3100 (PetConfigData.cpFormulaId), rounded down.
@@ -363,7 +391,10 @@
   // Sum a side's modifiers into the brackets, keeping only the ones that apply to this skill.
   function bracketTotals(modifiers, side, skill) {
     const totals = {};
-    for (const [key, raw] of Object.entries(modifiers || {})) {
+    for (const [name, raw] of Object.entries(modifiers || {})) {
+      // "crit_dmg_v@6": only for attacks of element 6 (Rose Garden: Grass)
+      const [key, element] = name.split("@");
+      if (element && element !== String(skill.element)) continue;
       const info = bracketOf(key);
       const value = Number(raw);
       if (!info || !Number.isFinite(value) || info.side !== side) continue;
@@ -562,6 +593,7 @@
             push({
               form_id: Number(formId), id: `${link.id}:${attribute.key}:${link.on}${nth > 1 ? `:${nth}` : ""}`, buff_id: Number(link.id), name: buff.name || null,
               nth, instead: Boolean(attribute.instead), condition: attribute.condition || null,
+              ...(attribute.element ? { element: String(attribute.element) } : {}),
               source: { kind, id: Number(source.id) || null, name: source.name || null },
               // Whole-team buffs (addTeamBuff) are traced by name only, so they can't be surer than that.
               who: link.on, key: attribute.key, label: attribute.label, bracket: info.bracket,
@@ -570,7 +602,7 @@
               // A bugged value (team_builder_data "bugged") counts as 0, what the game does now.
               values: attribute.bugged ? [0] : attribute.values, ...(attribute.scaling ? { scaling: attribute.scaling } : {}),
               ...(attribute.bugged ? { bugged: attribute.bugged } : {}),
-              stacks: Number(link.stacks || buff.max_layer || 1),
+              stacks: Number(attribute.stacks || link.stacks || buff.max_layer || 1),
               duration: link.duration ?? buff.duration ?? null, requires: link.requires || null,
             });
           }
@@ -624,6 +656,6 @@
   }
 
   window.AniilogsDamage = Object.freeze({
-    STATS, STAT_ALIASES, BRACKETS, ROLES, bracketOf, roleOf, roleAttack, baseValue, statTotals, combatPower, elementMatchup, duelBoost, hit, toughnessDrain, breakBar, hitsToBreak, scaledValue, scaledRange, scalingNote, traitLinks, skillLinks, options, carryTicks,
+    STATS, STAT_ALIASES, BRACKETS, ROLES, bracketOf, roleOf, roleAttack, baseValue, statTotals, fixedBuild, combatPower, elementMatchup, duelBoost, hit, toughnessDrain, breakBar, hitsToBreak, scaledValue, scaledRange, scalingNote, traitLinks, skillLinks, options, carryTicks,
   });
 })();

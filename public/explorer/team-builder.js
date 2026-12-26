@@ -28,10 +28,10 @@
     Object.freeze({ id: "interlink", label: "Interlink", share: "c", group: "pve", main: 0 }),
     Object.freeze({ id: "holosim", label: "Holo-Sim", share: "h", group: "pve" }),
     Object.freeze({ id: "eggheist", label: "Egg Heist", share: "e", group: "pve", main: 1 }),
-    // Fair and Unfair: four Aniimo; their rule sets aren't known yet, so they're marked work in progress.
-    Object.freeze({ id: "pvpfair", label: "Fair (WIP)", share: "f", group: "pvp", card: "PvP · Fair (WIP)" }),
-    Object.freeze({ id: "pvpunfair", label: "Unfair (WIP)", share: "u", group: "pvp", card: "PvP · Unfair (WIP)" }),
-    Object.freeze({ id: "eggheistpvp", label: "Egg Heist PvP", share: "x", group: "pvp", main: 1 }),
+    // Fair: four Aniimo with the game's fixed builds (rules: damage-model.js fixedBuild). Unfair: with their own.
+    Object.freeze({ id: "pvpfair", label: "Fair", share: "f", group: "pvp", card: "PvP · Fair", rules: "fair" }),
+    Object.freeze({ id: "pvpunfair", label: "Unfair", share: "u", group: "pvp", card: "PvP · Unfair" }),
+    Object.freeze({ id: "eggheistpvp", label: "Egg Heist PvP", share: "x", group: "pvp", main: 1, rules: "eggheist" }),
   ]);
   const MODE_GROUPS = Object.freeze([
     Object.freeze({ id: "pve", label: "PvE" }),
@@ -43,9 +43,9 @@
     interlink: "You control the first Aniimo and pick its skills. The other three bring their Core skills.",
     holosim: "Like Standard, plus a reserve you can swap in and out between battles in the Holo-Battle Simulator.",
     eggheist: "Like Interlink: you control the Aniimo in slot 2 and pick its skills. The other three support with their Core skills.",
-    pvpfair: "Fair PvP: four Aniimo against another player's team. Its rules aren't known yet (work in progress).",
-    pvpunfair: "Unfair PvP: four Aniimo against another player's team. Its rules aren't known yet (work in progress).",
-    eggheistpvp: "Egg Heist against other players, like Interlink: you control the Aniimo in slot 2 and pick its skills. The other three support with their Core skills.",
+    pvpfair: "Fair Match: four Aniimo against another player's team. The game gives every Aniimo its own fixed build there.",
+    pvpunfair: "Four Aniimo with your own builds against another player's team.",
+    eggheistpvp: "Egg Heist against other players, like Interlink: you control the Aniimo in slot 2 and pick its skills. The other three support with their Core skills. The game gives every Aniimo its own fixed build there.",
   });
   const WHO_LABELS = Object.freeze({
     self: "Self",
@@ -527,7 +527,7 @@
     const label = (parts ? parts[2] || parts[3] : "").trim();
     const rows = aniimoOptions().filter((option) => option.value).map((option) => {
       const entry = entryForForm(option.value);
-      return { formId: option.value, name: String(entry?.name || data.forms[option.value]?.name || "").toLocaleLowerCase(),
+      return { formId: option.value, name: String(entry?.name_en || entry?.name || data.forms[option.value]?.name || "").toLocaleLowerCase(),
         label: String(entry?.form_label || "").toLocaleLowerCase() };
     });
     const named = rows.filter((row) => row.name === base);
@@ -609,22 +609,23 @@
   function aniimoKeywords(form) {
     const named = new Set();
     const rows = [];
-    const add = (kind, name) => {
+    // In another language the English name matches too.
+    const add = (kind, name, english) => {
       if (!name || named.has(name)) return;
       named.add(name);
-      rows.push([kind, name]);
+      rows.push(english && english !== name ? [kind, name, english] : [kind, name]);
     };
     const links = [];
     (form?.skills || []).forEach((skill) => [skill, skill.upgrade].filter(Boolean).forEach((variant) => {
-      if (variant.type !== "normal") add(variant.type === "ultimate" ? "Ultimate" : "Skill", variant.name);
+      if (variant.type !== "normal") add(variant.type === "ultimate" ? "Ultimate" : "Skill", variant.name, variant.name_en);
       links.push(...(variant.mechanics?.buffs || []));
     }));
     (form?.traits || []).forEach((trait) => {
-      add("Trait", trait.name);
+      add("Trait", trait.name, trait.name_en);
       links.push(...traitLinks(trait));
     });
     links.filter((link) => !isInternal(link.id))
-      .forEach((link) => add(link.on === "enemy" ? "Debuff" : "Buff", buff(link.id)?.name));
+      .forEach((link) => add(link.on === "enemy" ? "Debuff" : "Buff", buff(link.id)?.name, buff(link.id)?.name_en));
     (form?.skills || []).forEach((skill) => (skill.tags || []).forEach((tag) => add("Tag", tag)));
     return rows;
   }
@@ -638,7 +639,7 @@
       group: entryForForm(formId)?.surface_label || "",
       // Extra words the picker's filter matches: elements and the Aniilog number.
       search: [...(data.forms[formId].elements || []).map((id) => element(id)?.name),
-        entryForForm(formId)?.aniilog_number].filter(Boolean).join(" "),
+        entryForForm(formId)?.aniilog_number, entryForForm(formId)?.name_en].filter(Boolean).join(" "),
       keywords: aniimoKeywords(data.forms[formId]),
       sort: order.get(formId) ?? Number.MAX_SAFE_INTEGER,
     }));
@@ -663,6 +664,43 @@
     });
   }
 
+  // Names go by the game's text id, not by their English: two texts can share their English and differ in another
+  // language ("Surf"). Written into the Team Builder's own data once (another language reloads the page); name_en keeps
+  // the English. The page would translate a name that is also an English text once more ("Fruit"): an invisible mark
+  // after each of its words keeps it as it is.
+  const WORD_JOINER = "\u2060";
+  function nameById(row, uid = row?.name_uid) {
+    const i18n = window.AniipediaI18n;
+    if (!row?.name || !uid || !i18n?.translateUid || row.name_en) return;
+    const name = i18n.translateUid(uid, row.name);
+    if (!name || name === row.name) {
+      if (i18n.translate(row.name) === row.name) return;
+    }
+    row.name_en = row.name;
+    row.name = i18n.translate(name) === name ? name : `${name.replace(/ /gu, ` ${WORD_JOINER}`)}${WORD_JOINER}`;
+  }
+
+  async function nameEverything(aniilogPayload, teamPayload) {
+    const i18n = window.AniipediaI18n;
+    await i18n?.ready;
+    if (!i18n?.translateUid || (i18n.locale || "en") === "en") return aniilogPayload;
+    i18n.registerDisplay?.(teamPayload.localizations);
+    Object.values(teamPayload.forms).forEach((form) => {
+      (form.skills || []).forEach((skill) => { nameById(skill); nameById(skill.upgrade); });
+      (form.traits || []).forEach((trait) => nameById(trait));
+      (form.recommended?.held_items || []).forEach((item) => nameById(item));
+    });
+    [teamPayload.buffs, teamPayload.held_item_catalog].forEach((rows) => Object.values(rows || {}).forEach((row) => nameById(row)));
+    // The Aniilog is shared with the explorer's other tabs, so its entries are copied before a name changes.
+    const named = (row) => {
+      const copy = { ...row };
+      nameById(copy, row.localization_uids?.name);
+      return copy;
+    };
+    return { ...aniilogPayload, entries: aniilogPayload.entries.map((entry) => ({ ...named(entry),
+      skills: (entry.skills || []).map(named), ultimates: (entry.ultimates || []).map(named) })) };
+  }
+
   async function ensureData() {
     if (aniilog && data) return;
     if (!loadPromise) {
@@ -672,11 +710,11 @@
           if (!response.ok) throw new Error(`Team Builder data is unavailable (${response.status}).`);
           return response.json();
         }),
-      ]).then(([aniilogPayload, teamPayload]) => {
+      ]).then(async ([aniilogPayload, teamPayload]) => {
         // The explorer's Aniilog loader resolves null when it rejects the Aniilog files.
         if (!aniilogPayload?.entries) throw new Error("Aniilog data is unavailable, so the Team Builder can't load.");
         if (!teamPayload?.forms || !teamPayload?.buffs) throw new Error("Team Builder data has an invalid format.");
-        aniilog = aniilogPayload;
+        aniilog = await nameEverything(aniilogPayload, teamPayload);
         data = teamPayload;
         Object.values(data?.forms || {}).forEach((form) => window.AniilogsSkillTags?.addSupportTags(form.skills));
         loadError = "";
@@ -749,8 +787,13 @@
     }
   }
 
-  // "caster's HP Limit at cast × 0.02" and "runtime value × 0.3": the words around the numbers translated.
+  // A formula in words: the words around the numbers translated.
   function formulaText(formula) {
+    // "caster's HP Limit at cast × 0.0133": 1.33% of its max HP.
+    const share = /^(?:([\d.]+) × )?caster's HP Limit(?: at cast)?(?: × ([\d.]+))?(?: × ([\d.]+))?$/u.exec(formula);
+    if (share && (share[1] || share[2])) {
+      return say("{value} of its max HP", { value: `${formatNumber([share[1], share[2], share[3]].reduce((sum, part) => sum * Number(part || 1), 100))}%` });
+    }
     return String(formula)
       .replace(/caster's ([A-Za-z.][A-Za-z._ ]*?)( at cast)?(?= [×+−-]|$)/gu, (_, stat, atCast) => (
         atCast ? say("caster's {stat} at cast", { stat: word(stat) }) : say("caster's {stat}", { stat: word(stat) })))
@@ -759,8 +802,17 @@
   }
 
   // An attribute's or operation's amounts and formulas on one line.
-  const valueText = (row) => [formatValues(row.key, row.values), ...(row.formulas || []).map((formula) => healShare(row, formula) ?? formulaText(formula))]
+  const valueText = (row) => [formatValues(row.key, row.values), wordsText(row), ...(row.formulas || []).map((formula) => healShare(row, formula) ?? formulaText(formula))]
     .filter(Boolean).join(" · ");
+
+  // An amount that depends on the fight, in words (the data's `words`, read from the game's blueprints): "50%, +4% per
+  // stack of Fire Debuff". share: percentages; range and value: plain amounts; buff: whose stacks count.
+  function wordsText(row) {
+    return (row.words || []).map(({ text, share, range, value, buff: stacks, count, max }) => say(text, {
+      value: share ? share.map((amount) => `${formatNumber(amount * 100)}%`).join(" / ") : (range || value || []).map(formatNumber).join("–"),
+      name: stacks ? word(buff(stacks)?.name || "Unnamed effect") : "", count, max,
+    })).join(", ");
+  }
 
   // A heal of a share of max HP that grows with a count kept in play, in words: Nightmare Devourer's
   // "0.05 + runtime value × 0.02" is "5% · +2% per stack"; Surge's "0.04 × 1 + runtime value" (4% again for each puddle,
@@ -893,8 +945,7 @@
     if (parts.length === 1) sentences.push(say("Only while {value}.", { value: parts[0] }));
     else if (parts.length) sentences.push(say("Only while {first} and {second}.", { first: parts.slice(0, -1).join(", "), second: parts[parts.length - 1] }));
     if (special.some((item) => item.holds)) {
-      const ids = special.filter((item) => item.holds).map((item) => item.buff).join(", ");
-      sentences.push(say("Only in a special state (unnamed buff {ids}, which no skill in the game files applies).", { ids }));
+      sentences.push(word("Only in a special state that no skill in the game files applies."));
     } else if (special.length) {
       sentences.push(word("Normal case (without that special state)."));
     }
@@ -961,11 +1012,12 @@
         // A value that scales with a stat: its number at this member's stat, beside how it scales.
         const scaled = attribute.scaling && scalingStats && window.AniilogsDamage?.scaledValue
           ? window.AniilogsDamage.scaledValue(attribute.scaling, scalingStats, attribute.scaling.bases?.length || 1) : null;
+        const capped = Number(attribute.stacks) > 1 ? ` (${say("up to {count}", { count: attribute.stacks })})` : "";
         const atStat = Number.isFinite(scaled)
           ? say("{value} at this build's {value2} {stat}", { value: formatValues(attribute.key, [scaled]), value2: Math.round(scalingStats[attribute.scaling.stat]).toLocaleString(window.AniipediaI18n?.intlLocale), stat: word(attribute.scaling.stat) }) : "";
         const value = [formatValues(attribute.key, attribute.values), atStat, attribute.formula ? formulaText(attribute.formula) : ""].filter(Boolean).join(" · ");
         // A row that only applies in a state ("While holding 3 Movements") says so beside its label.
-        const dd = el("dd", "", `${value}${attribute.per_stack ? ` ${word("per stack")}` : ""}`);
+        const dd = el("dd", "", `${value}${attribute.per_stack ? ` ${word("per stack")}${capped}` : ""}`);
         // A value the game doesn't apply right now ("bugged": what it does instead) is shown, with that beside it.
         if (attribute.bugged) dd.append(el("span", "team-bugged", ` ${say("Bugged in the game right now: {bugged}.", { bugged: word(attribute.bugged) })}`));
         list.append(el("dt", "", attribute.condition ? `${word(attribute.label)} (${word(attribute.condition).replace(/^./u, (c) => c.toLowerCase())})` : attribute.label), dd);
@@ -1013,7 +1065,8 @@
           el("small", "", [value, countText(operation)].filter(Boolean).join(" · ")),
         );
         // How the count is reached (count_note, from the game's blueprints), on hover.
-        if (operation.count_note) row.lastElementChild.title = operation.count_note;
+        // Sentence by sentence: the notes are put together from the same few.
+        if (operation.count_note) row.lastElementChild.title = String(operation.count_note).split(/(?<=\.)\s+/u).map(word).join(" ");
         if (operation.requires?.length) row.append(el("span", "team-condition", conditionText(operation.requires)));
         operations.append(row);
       });
@@ -1123,6 +1176,11 @@
       const forms = skill.unlock_forms.map((formId) => gameName(formLabel(entryForForm(formId), data.forms[formId]))).join(", ");
       copy.append(el("small", "team-skill-behavior", say("Unlocks with: {forms}", { forms })));
     }
+    if (skill.unlock_quest) {
+      const { name, uid } = skill.unlock_quest;
+      const quest = window.AniipediaI18n?.translateUid?.(uid, name) ?? name;
+      copy.append(el("small", "team-skill-behavior", `${word("Unlock with the quest")}: ${quest}`));
+    }
     const how = el("details", "team-skill-how");
     how.open = true;
     how.append(el("summary", "", "How this skill works"), renderMechanics(skill));
@@ -1184,7 +1242,7 @@
 
   function compareEffects(base, upgrade, change) {
     const opKey = (operation) => `${operation.key}|${operation.on}|${requiresKey(operation.requires)}`;
-    const opValue = (operation) => valueText(operation) || word("runtime value");
+    const opValue = (operation) => valueText(operation) || word("applied");
     // Rows name their condition; an upgrade effect that only adds "doesn't have X" is compared with the
     // normal version's unconditional one (e.g. Tail Flick Combo's plain hits vs its Elasticity Burst hits).
     const when = (requires) => (requires?.length ? ` (${conditionText(requires).replace(/[.。]$/u, "").replace(/^Only/u, "only")})` : "");
@@ -1375,10 +1433,13 @@
     });
     const totals = new Map();
     rows.forEach(({ attribute, value }) => {
-      const current = totals.get(attribute.key) || { label: attribute.label, key: attribute.key, value: 0, perStack: false };
+      // An amount for one element's attacks (Rose Garden: Grass) isn't added to the others'.
+      const total = attribute.element ? `${attribute.key}@${attribute.element}` : attribute.key;
+      const label = attribute.element ? `${word(attribute.label)} (${word(attribute.condition).replace(/^./u, (c) => c.toLowerCase())})` : attribute.label;
+      const current = totals.get(total) || { label, key: attribute.key, value: 0, perStack: false };
       current.value += value;
       current.perStack ||= Boolean(attribute.per_stack);
-      totals.set(attribute.key, current);
+      totals.set(total, current);
     });
     return totals;
   }
@@ -1514,7 +1575,7 @@
         event.stopPropagation();
         removeFromTeam(index);
       });
-      remove.setAttribute("aria-label", `Remove ${name} from ${slotRole(index).toLocaleLowerCase()}`);
+      remove.setAttribute("aria-label", `Remove ${name} from ${slotRole(index)}`);
       remove.addEventListener("keydown", (event) => event.stopPropagation());
       headerActions.append(remove);
     }
@@ -1688,7 +1749,7 @@
       // Remove sits beside the card (a button can't hold another button), in its bottom corner.
       const holder = el("div", "team-overview-slot");
       const remove = button("Remove", "team-slot-remove", () => removeFromTeam(index));
-      remove.setAttribute("aria-label", `Remove ${entry?.name || form.name} from ${slotRole(index).toLocaleLowerCase()}`);
+      remove.setAttribute("aria-label", `Remove ${entry?.name || form.name} from ${slotRole(index)}`);
       holder.append(slotCard, remove);
       grid.append(holder);
     });
@@ -1985,7 +2046,7 @@
     const elements = extra ? extra.elements || [] : form?.elements || [];
     copy.append(name);
     if (elements.length) copy.append(chipRow(elements));
-    copy.append(el("small", "", `Recommended for ${partner.by.join(", ")}`));
+    copy.append(el("small", "", partner.role || `Recommended for ${partner.by.join(", ")}`));
     chip.append(copy);
     if (!extra) chip.append(renderAddControl(partner.formId));
     return chip;
@@ -2009,6 +2070,22 @@
     partners.forEach((partner) => row.append(renderPartnerChip(partner)));
     strip.append(row);
     return strip;
+  }
+
+  // The game's own list of Aniimo for a team of an element, by role (recommend_pet_data).
+  function renderElementPicks(ids) {
+    const lists = ids.map((id) => [id, data?.element_picks?.[String(id)]]).filter(([, rows]) => rows?.length);
+    if (!lists.length) return null;
+    const section = el("section", "team-config-section team-element-picks");
+    section.append(sectionHeading("The game’s picks by element", "For a team built around it"));
+    lists.forEach(([id, rows]) => {
+      section.append(chipRow([id]));
+      const row = el("div", "team-partners-row");
+      rows.forEach(([role, formIds]) => formIds.filter((formId) => data.forms[String(formId)])
+        .forEach((formId) => row.append(renderPartnerChip({ formId: String(formId), by: [], role: window.AniilogsDamage?.roleOf?.(role)?.label || role }))));
+      section.append(row);
+    });
+    return section;
   }
 
   function memberTab() {
@@ -2061,7 +2138,8 @@
     heldItems.forEach((item) => items.append(renderHeldItem(item)));
     items.append(el("p", "team-data-note", "Base stats come from the game’s held-item table. The Build tab also counts the always-on stat bonuses the site has worked out. Effects that only trigger in battle count there once you switch them on; the Item-log has each item’s full text. The game data also names recommended gems, but nothing in the game reads them, so they aren’t shown."));
 
-    wrap.append(items, renderPersonality(entry));
+    const picks = renderElementPicks(form.elements || []);
+    wrap.append(items, ...(picks ? [picks] : []), renderPersonality(entry));
     return wrap;
   }
 
@@ -2142,12 +2220,78 @@
     const label = el("label", "potential-check team-core-enhanced");
     label.title = "Enhanced with a Prismatic Stone. Also adds to CP: +5% on the level part and +20.";
     label.append(check, el("span", "", `${core.name} is enhanced`));
-    return label;
+    const contract = data?.held_item_contract;
+    if (!contract) return label;
+    const box = el("div", "team-core-contract");
+    const note = el("p", "team-data-note");
+    note.dataset.i18nSkip = "";
+    note.append(`${say("A Legendary held item at level {level} can also do it: a contract for {count} {item} enhances the Core skill of every Aniimo of that kind that wears the item.", {
+      level: contract.level, count: contract.count, item: window.AniipediaI18n?.translateUid?.(contract.name.uid, contract.name.text) ?? contract.name.text })} `);
+    const link = el("a", "", word("Item-log"));
+    link.href = "/explorer/?view=itemlog";
+    note.append(link);
+    box.append(label, note);
+    return box;
+  }
+
+  // Fair and Egg Heist PvP: the build the game puts on this Aniimo there, and the stats it gives. Null in other modes.
+  function renderFixedBuild(member, entry) {
+    const rules = MODES.find((mode) => mode.id === model.mode)?.rules;
+    const damage = window.AniilogsDamage;
+    if (!rules || !entry || !data?.pvp?.rules || !damage?.fixedBuild) return null;
+    const section = el("section", "team-config-section");
+    section.append(sectionHeading("Fixed build", word(rules === "fair" ? "Fair Match" : "Egg Heist PvP")));
+    const own = window.AniilogsPotentialEditor?.totalsOptions(memberBuild(member), Number(aniilog?.stat_growth?.level_cap) || 70, data) || {};
+    const fixed = damage.fixedBuild(data, rules, member.formId, entry.role, own);
+    if (!fixed) {
+      section.append(el("p", "team-section-copy", say("The game has no fixed build for {name}, so its own build counts.", { name: word(entry.name) })));
+      return section;
+    }
+    const line = el("p", "team-section-copy", [say("Fixed build: Lv {level}", { level: fixed.level }),
+      fixed.starUp ? `${word("Star-Up")} ${fixed.starUp.stage}-${fixed.starUp.level}` : word("no Star-Up")].join(" · "));
+    line.dataset.i18nSkip = "";
+    section.append(line);
+    const totals = damage.statTotals(data, aniilog, member.formId, fixed);
+    if (totals) {
+      const table = el("table", "team-stats-table");
+      const head = el("tr");
+      ["Stat", "Potential", "In this mode"].forEach((text) => head.append(el("th", "", text)));
+      table.append(el("thead"), el("tbody"));
+      table.tHead.append(head);
+      CARD_STATS.forEach((stat) => {
+        const row = el("tr");
+        row.append(el("th", "", stat), el("td", "", String(fixed.potential[stat])), el("td", "", (totals.total[stat] ?? 0).toLocaleString(window.AniipediaI18n?.intlLocale)));
+        table.tBodies[0].append(row);
+      });
+      section.append(table);
+    }
+    section.append(el("p", "team-data-note", "From the game’s own tables, not compared with a real match. Your personality and your held item’s effects count; its stats, Form Research and upgraded skills don’t. The 1v1 can use these builds too: pick them under Scenario."));
+    return section;
+  }
+
+  // Talents, food and the rest (bonuses.js), with what they do to this Aniimo's stats.
+  let bonusesOpen = false;
+  function renderBonuses(member, entry, form) {
+    const bonuses = window.AniilogsBonuses;
+    if (!bonuses || !data?.bonuses) return null;
+    return bonuses.render({
+      data,
+      mode: model.mode,
+      onChange: render,
+      rows: [{ name: word(entry?.name || form.name), stats: memberCardStats(member), withBonuses: memberCardStats(member, bonuses.extra(data, model.mode)) }],
+      statNames: CARD_STATS,
+      stat: word,
+      isOpen: bonusesOpen,
+      onToggle: (open) => { bonusesOpen = open; },
+    });
   }
 
   function renderBuild(member, form, entry, index) {
     const wrap = el("div", "team-build team-build--player");
-    wrap.append(renderSkillPicks(member, form, index), renderStatTable(member, entry));
+    const fixed = renderFixedBuild(member, entry);
+    wrap.append(renderSkillPicks(member, form, index), ...(fixed ? [fixed] : []), renderStatTable(member, entry));
+    const bonuses = renderBonuses(member, entry, form);
+    if (bonuses) wrap.append(bonuses);
     return wrap;
   }
 
@@ -2344,6 +2488,13 @@
     return label;
   }
 
+  // A personality letter stays as it is: translated by its text, "I" became the game's "Class I" and "F" a spelled-out F.
+  const letterText = (letter) => {
+    const node = el("span", "", letter);
+    node.setAttribute("data-i18n-skip", "");
+    return node;
+  };
+
   const PERSONALITY_PAIRS = Object.freeze([["E", "I"], ["S", "N"], ["T", "F"], ["J", "P"]]);
   const CARD_STATS = Object.freeze(["HP", "ATK", "P.DEF", "REGEN", "M.DEF", "BREAK"]);
 
@@ -2363,7 +2514,7 @@
       group.setAttribute("role", "group");
       pair.forEach((letter) => {
         const trait = traits.find((row) => row.letter === letter);
-        const control = button(letter, "team-card-letter", () => {
+        const control = button("", "team-card-letter", () => {
           const next = new Set(member.personality || []);
           pair.forEach((other) => next.delete(other));
           if (!chosen.has(letter)) next.add(letter);
@@ -2371,6 +2522,7 @@
           persist();
           render();
         });
+        control.append(letterText(letter));
         control.setAttribute("aria-pressed", String(chosen.has(letter)));
         control.title = trait ? `${trait.name}: ${trait.battle}` : letter;
         group.append(control);
@@ -2417,7 +2569,11 @@
       const base = totals.base[stat];
       const bonus = el("td", "team-card-total", total === null ? "–" : total.toLocaleString(window.AniipediaI18n?.intlLocale));
       const sources = totals.bonus?.[stat]?.sources || [];
-      if (sources.length) bonus.title = sources.map((row) => `${row.source}: ${row.key} ${row.value}`).join("\n");
+      if (sources.length) bonus.title = sources.map((row) => {
+        const [, held, name] = /^(Held item: )?(.*)$/u.exec(row.source);
+        const value = /_p$/u.test(row.key) ? `${formatNumber(row.value * 100)}%` : formatNumber(row.value);
+        return `${held ? name : word(name)}: ${row.value < 0 ? "" : "+"}${value}`;
+      }).join("\n");
       line.append(el("th", "", stat), el("td", "", String(species[stat] ?? "–")), el("td", "", base === null ? "–" : base.toLocaleString(window.AniipediaI18n?.intlLocale)), bonus);
       table.tBodies[0].append(line);
     });
@@ -2503,7 +2659,9 @@
     traits.forEach((trait) => {
       const card = el("article", "team-stats-trait");
       const top = el("div", "team-skill-top");
-      top.append(el("strong", "", trait.name || trait.letter), pill(trait.letter));
+      const badge = pill("");
+      badge.append(letterText(trait.letter));
+      top.append(trait.name ? el("strong", "", trait.name) : letterText(trait.letter), badge);
       card.append(top);
       if (trait.battle) card.append(el("p", "", `Battle: ${trait.battle}`));
       if (trait.home) card.append(el("small", "", `Home: ${trait.home}`));
@@ -2567,7 +2725,7 @@
     model.members[index] = defaultMember();
     model.activeSlot = index;
     persist();
-    status = `Removed ${name} from ${slotRole(index).toLocaleLowerCase()}.`;
+    status = `Removed ${name} from ${slotRole(index)}.`;
     render();
   }
 
@@ -2973,7 +3131,7 @@
     const columns = el("div", "team-builder-columns");
     const main = el("div", "team-builder-main-column");
     main.append(renderTypePicker(), renderTeamDefence(types));
-    if (types.length) main.append(renderMatchups(types), renderTypeAniimo(types));
+    if (types.length) main.append(...[renderMatchups(types), renderElementPicks(types), renderTypeAniimo(types)].filter(Boolean));
     else main.append(el("section", "team-builder-empty", "Pick an element above, or tap a team member, to see its matchups and every Aniimo with that typing."));
     const side = el("div", "team-builder-main-column");
     side.append(renderTeamCoverage());
