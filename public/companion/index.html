@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="aLogs, a free, open-source and ad-free Windows app for Aniimo: a boss DPS meter, an Egg Heist overlay (Sanctum Helper), a live map of the open world (Idyll Helper) and more plug-ins, with your results saved and your leaderboard records sent with proof.">
     <meta name="theme-color" content="#f5eecb">
-    <meta name="aniilogs-i18n" content="6dddbc9978b2 common api companion">
+    <meta name="aniilogs-i18n" content="4cfb98ea060b common api companion">
     <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
     <script src="/carry-in.js?v=0.1.0"></script>
     <script src="/theme-shell.js?v=0.3.7-texts-sooner"></script>
@@ -32,7 +32,7 @@
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.8.36-title-badges" data-auto-start="true" data-i18n-areas="companion" defer></script>
+    <script src="/explorer/localization.js?v=0.8.37-companion-0148" data-auto-start="true" data-i18n-areas="companion" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
@@ -158,9 +158,9 @@
           <article class="cp-card">
             <div class="cp-art cp-icons"><img data-content-src="assets/profile/aniimo-point.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/profile/sparkling-aniimo.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/profile/prismana-aniimo.png" alt="" loading="lazy" decoding="async"></div>
             <h3>Your AniiLogs profile</h3>
-            <p>Your character, your Collection Progress, your Egg Heist rank and the photos you choose. Your <a
-              href="/?view=profile">profile</a> is public unless you set it to Custom or Private. It shows Online or
-              AFK while you play.</p>
+            <p>Your character with its avatar frame and badges, your Collection Progress, your Egg Heist rank and
+              the photos you choose. Your <a href="/?view=profile">profile</a> is public unless you set it to Custom
+              or Private. It shows Online or AFK while you play.</p>
           </article>
         </div>
         <div class="cp-grid cp-pair">
@@ -184,9 +184,9 @@
           <article class="cp-card cp-text">
             <h3>Proof for the leaderboards</h3>
             <p>The screenshots a run was read from go with it, and anyone can open them on the leaderboards; you can
-              switch that off. If you turn on <strong>Automation</strong>, aLogs takes control for a short while when
-              a run ends, to open View Battle Data or read your gizmos. Ctrl+Shift+F12 gives you control back at
-              once.</p>
+              switch that off. With <strong>Automation</strong>, aLogs takes control for a short while when a run
+              ends, to open View Battle Data or read your gizmos. It's on in a new install, and you can turn it off.
+              Ctrl+Shift+F12 gives you control back at once.</p>
           </article>
         </div>
       </section>
@@ -221,10 +221,10 @@
             <h3>Pickup Feed</h3>
             <p>When a map of aLogs covers the game's messages at the bottom left, it shows them again where you can
               read them: what you pick up, what you catch, and other messages such as a friend coming online or an
-              invitation. On Windows 10 it works with Idyll Helper's map, which then stays out of screenshots and
-              recordings; for any other window there, turn on "Capture only the game window". New: tried so far only
-              on Windows 10 and 16:9 screens, and messages other than pickups and catches haven't been seen in play
-              yet.</p>
+              invitation. On Windows 10 it works with the maps of Idyll Helper and Sanctum Helper, which then stay out
+              of screenshots and recordings; for any other window there, turn on "Capture only the game window". New:
+              tried so far only on Windows 10 and 16:9 screens, and messages other than pickups and catches haven't
+              been seen in play yet.</p>
             <a class="cp-source" href="https://github.com/AniiLogs/PickupFeed">Source code</a>
           </article>
           <article class="cp-card">
@@ -257,8 +257,8 @@
             it may still miss things at the edges.</li>
           <li><strong>Link your character.</strong> Open the game menu (Esc) or your Profile (Esc › Profile) once
               while aLogs is running: it reads your name with your UID, which proves the character is yours. Opening
-              your Profile also sends its Collection Progress. Renamed? Use <em>Link character</em> in General
-              Settings › Account.</li>
+              your Profile also sends its Collection Progress, avatar frame and badges. Renamed? Use <em>Link
+              character</em> in General Settings › Account.</li>
           <li><strong>Optional: photos.</strong> Set the game's Settings › Storage to Local (or Local and cloud), then pick
             photos on the app's Photos page to put on your profile.</li>
         </ol>

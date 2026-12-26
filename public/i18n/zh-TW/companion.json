@@ -48,7 +48,7 @@
  "companion.look_dps": "戰鬥時顯示隊伍 DPS、最近五秒及隊伍傷害，並在 BOSS 血條上顯示其生命值和 BREAK 量表。",
  "companion.look_results_title": "戰鬥結果與排行榜",
  "companion.look_results": "每個全像戰鬥的結果畫面和戰鬥資訊畫面都會連同數字一起保存。選擇加入後，你的全像協戰、全像訓練和搶蛋紀錄會傳送至<a>排行榜</a>。AI 隊友會另外標示。你的全像訓練隊伍可以用<strong>從遊戲匯入</strong>帶入隊伍建立器。",
- "companion.look_profile": "你的角色、蒐集進度、搶蛋段位，以及你選擇的照片。你的<a>個人檔案</a>預設公開，你也可以設為自訂或私人。遊玩時會顯示線上或 AFK 狀態。",
+ "companion.look_profile": "你的角色及其頭像框和徽章、蒐集進度、搶蛋段位，以及你選擇的照片。你的<a>個人檔案</a>預設公開，你也可以設為自訂或私人。遊玩時會顯示線上或 AFK 狀態。",
  "companion.look_plugins": "外掛",
  "companion.look_plugins_note": "在「一般設定 › 外掛 › 已核准的外掛」中新增。每個外掛都可以關閉。",
  "companion.look_comes": "隨 aLogs 附帶",
@@ -56,15 +56,15 @@
  "companion.look_source": "原始碼",
  "companion.look_sanctum": "搶蛋外掛，由 sargeeva 製作：在你的地圖上顯示整個失落地宮，包括蛋巢、鑰匙房間和你的位置。關閉遊戲地圖時，小地圖或羅盤條可以跟著你。地圖也可以在瀏覽器中開啟，或在同一網路的手機上開啟。",
  "companion.look_idyll": "顯示在遊戲上方的即時地圖，標出你的位置和周圍的 AniiLogs 地圖圖釘，遊戲的大地圖上也會顯示同樣的圖釘。選擇要收集的東西，它會帶你逐一前往。你撿到的東西會自動標記；開啟遊戲的大地圖時，上面帶綠色勾號的內容也會自動標記。登入後，你標記為已收集的內容也會在本站的檢查清單中勾選，反之亦然。",
- "companion.look_pickup": "當 aLogs 的地圖遮住遊戲左下角的訊息時，它會在你看得清楚的地方再次顯示這些訊息：你撿到的物品、你捕捉到的 Aniimo，以及好友上線或邀請等其他訊息。在 Windows 10 上，它可以搭配 Idyll Helper 的地圖使用，這時該地圖不會出現在截圖和錄影中；如果是其他視窗，請在那裡開啟「只擷取遊戲視窗」。全新推出：目前只在 Windows 10 和 16:9 螢幕上試用過，撿取和捕捉以外的訊息還沒有在實際遊玩中出現過。",
+ "companion.look_pickup": "當 aLogs 的地圖遮住遊戲左下角的訊息時，它會在你看得清楚的地方再次顯示這些訊息：你撿到的物品、你捕捉到的 Aniimo，以及好友上線或邀請等其他訊息。在 Windows 10 上，它可以搭配 Idyll Helper 和 Sanctum Helper 的地圖使用，這時這些地圖不會出現在截圖和錄影中；如果是其他視窗，請在那裡開啟「只擷取遊戲視窗」。全新推出：目前只在 Windows 10 和 16:9 螢幕上試用過，撿取和捕捉以外的訊息還沒有在實際遊玩中出現過。",
  "companion.look_outings": "你的 Aniimo 外出歸來時，它會讀取獎勵畫面，並把牠們帶回的東西傳送到 AniiLogs，用於掉落統計表。",
  "companion.look_setup": "<strong>依照設定導覽操作。</strong>它會讓你使用 Discord 登入，並讓你選擇要傳送到排行榜的內容。你可以略過，之後再使用側邊欄中的<em>使用 Discord 登入</em>。",
- "companion.look_link": "<strong>連結你的角色。</strong>在 aLogs 執行時，開啟一次遊戲選單（Esc）或你的個人資訊（Esc › 個人資訊）：它會讀取你的名稱與 UID，以證明這個角色是你的。開啟個人資訊也會傳送其中的蒐集進度。改過名稱嗎？請使用「一般設定 › 帳號」中的<em>連結角色</em>。",
+ "companion.look_link": "<strong>連結你的角色。</strong>在 aLogs 執行時，開啟一次遊戲選單（Esc）或你的個人資訊（Esc › 個人資訊）：它會讀取你的名稱與 UID，以證明這個角色是你的。開啟個人資訊也會傳送其中的蒐集進度、頭像框和徽章。改過名稱嗎？請使用「一般設定 › 帳號」中的<em>連結角色</em>。",
  "companion.look_border_title": "Windows 10 上的黃色邊框",
  "companion.look_reads_title": "aLogs 還會從你電腦上的遊戲讀取什麼",
  "companion.look_window_alt": "aLogs 視窗：DPS 視窗在遊戲上方的位置",
  "companion.look_over_title": "遊戲畫面上",
  "companion.look_over": "遊戲閒聊圖示旁的 aLogs 按鈕或 Ins 鍵，可以關閉你選擇的外掛，再用一次則重新開啟。你的 Ping 顯示在左下角。當你在其他視窗時損失生命值，會出現提醒。你可以選擇覆蓋層是否顯示在錄影和螢幕截圖中。",
  "companion.look_proof_title": "排行榜的證明",
- "companion.look_proof": "讀取對局所用的螢幕截圖會隨紀錄一起傳送，任何人都能在排行榜上開啟；你可以關閉這一項。如果你開啟<strong>自動化</strong>，aLogs 會在對局結束時短暫控制遊戲，以開啟「查看戰鬥資訊」或讀取你的迴路。按 Ctrl+Shift+F12 可立即取回控制。"
+ "companion.look_proof": "讀取對局所用的螢幕截圖會隨紀錄一起傳送，任何人都能在排行榜上開啟；你可以關閉這一項。使用<strong>自動化</strong>時，aLogs 會在對局結束時短暫控制遊戲，以開啟「查看戰鬥資訊」或讀取你的迴路。新安裝時預設開啟，你可以關閉它。按 Ctrl+Shift+F12 可立即取回控制。"
 }
