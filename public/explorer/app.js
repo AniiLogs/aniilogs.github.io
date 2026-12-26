@@ -10569,9 +10569,10 @@ function renderHoloBattleGizmoProgression(gizmo) {
   const intro = document.createElement("div");
   intro.className = "catalog-gizmo-intro";
   const classification = document.createElement("strong");
-  classification.textContent = [gizmo?.series_name, gizmo?.classification || "Core Gizmo"]
+  const i18n = window.AniipediaI18n;
+  setTranslatedText(classification, [gizmo?.series_name && i18n.translateUid(gizmo.series_uid, gizmo.series_name), i18n.translate(gizmo?.classification || "Core Gizmo")]
     .filter(Boolean)
-    .join(" · ");
+    .join(" · "));
   const note = document.createElement("span");
   note.textContent = stages.length > 1
     ? "Duplicate pickups upgrade the active Gizmo one layer at a time."
@@ -10590,8 +10591,18 @@ function renderHoloBattleGizmoProgression(gizmo) {
     layer.className = "catalog-gizmo-layer";
     layer.textContent = String(index + 1);
     const title = document.createElement("h4");
-    title.textContent = stage?.name || `Layer ${index + 1}`;
+    if (stage?.name_uid) setTranslatedText(title, i18n.translateUid(stage.name_uid, stage.name));
+    else title.textContent = stage?.name || `Layer ${index + 1}`;
     header.append(layer, title);
+    if (stage?.text) {
+      // the game's own sentence in the reader's language, with this level's values
+      const text = document.createElement("p");
+      text.setAttribute("data-i18n-skip", "");
+      appendGameRichText(text, window.AniilogsItemUses.filled(i18n.translateUid(stage.text_uid, stage.text), stage.values));
+      stageCard.append(header, text);
+      stageList.append(stageCard);
+      return;
+    }
 
     const effects = document.createElement("ul");
     (Array.isArray(stage?.effects) ? stage.effects : []).forEach((effect) => {
@@ -10674,6 +10685,7 @@ function itemlogName(entry) {
 function itemlogFactText(fact) {
   const i18n = window.AniipediaI18n;
   if (fact?.label === "Body") return window.AniilogsItemSources.body(fact.value, i18n);
+  if (fact?.value_uid) return i18n.translateUid(fact.value_uid, fact.value);
   if (fact?.seconds) return formatRespawnDuration(fact.seconds);
   if (fact?.until) return i18n.format("Expires {date}", { date: new Date(fact.until * 1000).toLocaleString(i18n.intlLocale, { dateStyle: "medium", timeStyle: "short" }) });
   return "";
@@ -10816,6 +10828,8 @@ function renderItemLogCatalogRecord(entry) {
   const useOptions = { i18n: window.AniipediaI18n, section: createCatalogSection, reference: renderItemlogReference, own: setTranslatedText };
   const related = window.AniilogsItemUses.renderRelated(entry, useOptions);
   if (related) record.append(related);
+  const crop = window.AniilogsItemUses.renderCrop(entry, useOptions);
+  if (crop) record.append(crop);
   const buys = renderItemLogBuys(entry);
   if (buys) record.append(buys);
   const otherUses = window.AniilogsItemUses.render(entry, useOptions);
