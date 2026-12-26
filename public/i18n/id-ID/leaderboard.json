@@ -73,6 +73,7 @@
  "leaderboard.view_profile": "Lihat profil",
  "leaderboard.no_records_match_these_filters_yet": "Belum ada rekor yang cocok dengan filter ini.",
  "leaderboard.submitted_value_unix": "Dikirim {value} ({unix})",
+ "leaderboard.upcoming": "mendatang",
  "leaderboard.this_week": "minggu ini",
  "leaderboard.last_week": "minggu lalu",
  "leaderboard.weeks_weeks_ago": "{weeks} minggu lalu",

@@ -73,6 +73,7 @@
  "leaderboard.view_profile": "プロフィールを見る",
  "leaderboard.no_records_match_these_filters_yet": "この条件に一致する記録はまだありません。",
  "leaderboard.submitted_value_unix": "送信：{value}（{unix}）",
+ "leaderboard.upcoming": "開催予定",
  "leaderboard.this_week": "今週",
  "leaderboard.last_week": "先週",
  "leaderboard.weeks_weeks_ago": "{weeks}週間前",
