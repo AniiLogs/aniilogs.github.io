@@ -52,6 +52,7 @@
  "buffs.reflective_field": "El alfa despliega periódicamente un campo de fuerza que refleja los proyectiles a distancia.",
  "buffs.resonant_combo": "Usar la misma habilidad repetidamente aumenta un x % el daño durante 1 s. Se acumula hasta 5 veces.",
  "buffs.resurgence": "El equipo obtiene 4 reanimaciones adicionales. Tras revivir, el daño infligido aumenta en un 30 %.",
+ "buffs.resurgence_109": "Al ser derrotado por primera vez, revive con el 30 % de los PS.",
  "buffs.reversal_strike": "Contraatacar los ataques del alfa otorga un 50 % de bonificación de recarga natural de energía y un 25 % de bonificación de daño final durante 15 s.\nUn contraataque perfecto interrumpe las acciones del alfa y comparte la ventaja con los trotamundos cercanos. Este efecto puede activarse una vez cada 15 s.",
  "buffs.rolling_aniipod": "En combates contra los alfa del carril central y del carril derecho, aparece periódicamente una enorme bola de estiércol. Atácala para hacerla rodar. Cuando golpea a un objetivo, provoca una gran explosión e inflige un daño masivo.\nEl daño de la bola rodante aumenta con el tiempo.",
  "buffs.strike_and_move": "Los ataques básicos usados mientras se mueve infligen un daño aumentado al 100 %.",

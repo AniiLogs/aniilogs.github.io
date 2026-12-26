@@ -52,6 +52,7 @@
  "buffs.reflective_field": "Alpha secara berkala mengirim medan gaya yang memantulkan peluru jarak jauh.",
  "buffs.resonant_combo": "Menggunakan skill yang sama berulang kali meningkatkan damage x% selama 1 detik. Bisa ditumpuk hingga 5 kali.",
  "buffs.resurgence": "Tim mendapatkan 4 kesempatan bangun tambahan. Setelah dibangunkan, damage meningkat sebesar 30%.",
+ "buffs.resurgence_109": "Saat dikalahkan untuk pertama kalinya, bangkit dengan 30% HP.",
  "buffs.reversal_strike": "Menangkis serangan Alpha memberikan Bonus Pemulihan Energi Alami sebesar 50% dan Bonus Damage Final sebesar 25% selama 15 detik.\nBalasan Sempurna akan menghentikan aksi Alpha dan membagikan buff kepada Pathfinder di sekitarnya. Efek ini dapat terpicu sekali setiap 15 detik.",
  "buffs.rolling_aniipod": "Dalam pertarungan melawan Alpha di jalur tengah dan kanan, bola kotoran raksasa muncul secara berkala. Serang bola itu agar menggelinding. Saat mengenai target, bola itu akan memicu ledakan dahsyat dan memberikan damage yang sangat besar.\nDamage gulungan bola akan meningkat seiring waktu.",
  "buffs.strike_and_move": "Serangan dasar yang digunakan saat bergerak memberikan peningkatan damage 100%.",

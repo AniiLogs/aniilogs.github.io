@@ -52,6 +52,7 @@
  "buffs.reflective_field": "The Alpha periodically deploys a force field that reflects ranged projectiles.",
  "buffs.resonant_combo": "Using the same skill repeatedly increases damage by x% for 1s. Stacks up to 5 times.",
  "buffs.resurgence": "The team gains 4 additional revives. After being revived, damage dealt increases by 30%.",
+ "buffs.resurgence_109": "Upon being defeated for the first time, revives with 30% HP.",
  "buffs.reversal_strike": "Countering the Alpha's attacks grants 50% Natural Energy Recharge Bonus and 25% Final Damage Bonus for 15s. A Perfect Counter interrupts the Alpha's actions and shares the buff with nearby Pathfinders. This effect can trigger once every 15s.",
  "buffs.rolling_aniipod": "In battles against the middle-lane and right-lane Alphas, a giant dung ball appears periodically. Attack it to make it roll. When it hits a target, it triggers a huge explosion and deals massive damage. Rolling ball damage increases over time.",
  "buffs.strike_and_move": "Basic attacks used while moving deal 100% increased damage.",

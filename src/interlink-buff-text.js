@@ -4,6 +4,11 @@
 // (customRichText(calcData,buff,<buff>,<param>,<level>,%d): that level's value without its sign, x100 when it has a format
 // (%d, %.1f), as the game's CustomRichTextUtils.lua does; buffConfigData: duration or maxLayer). Text the game itself leaves unfilled (Resonant Combo's "x%") stays as it is. Rebuild from the game files
 // when a game update changes buffs.
+// Two buffs can share a name: a run's own buff id finds its text in INTERLINK_BUFF_TEXT_BY_ID first.
+export const INTERLINK_BUFF_TEXT_BY_ID = Object.freeze({
+  // weeks 1003 to 3005; 113, the other Resurgence (from week 4000), is the one below
+  "109": "Upon being defeated for the first time, revives with 30% HP.",
+});
 export const INTERLINK_BUFF_TEXT = Object.freeze({
   "Anomaly Spark": "When an Alpha accumulates 10 stacks of Fire Debuff, it enters an \"Overflowing Debuff\" state.\nIn this state, each additional stack of Fire Debuff causes the Alpha to drop an Energy Orb that can be touched. Touching the orb restores 10 Energy.",
   "BREAK Crit": "Damage dealt to Alphas in BREAK state is always treated as Crit Damage.",

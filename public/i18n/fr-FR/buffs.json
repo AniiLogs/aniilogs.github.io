@@ -52,6 +52,7 @@
  "buffs.reflective_field": "L'Alpha déploie périodiquement un champ de force qui renvoie les projectiles à distance.",
  "buffs.resonant_combo": "Utiliser la même compétence en continu augmente les dégâts de x % pendant 1 s. Cumulable jusqu'à 5 fois.",
  "buffs.resurgence": "L'équipe gagne 4 ranimations supplémentaires. Après avoir été ranimé, les dégâts infligés augmentent de 30 %.",
+ "buffs.resurgence_109": "Après la première défaite, revient à la vie avec 30 % de PV.",
  "buffs.reversal_strike": "Contrer les attaques de l'Alpha vous octroie 50 % de bonus de récupération d'énergie naturelle et 25 % de bonus de dégâts finaux pendant 15 s.\nUn contre parfait interrompt les actions de l'Alpha et partage le buff avec les Nomades à proximité. Cet effet ne peut se déclencher qu'une fois toutes les 15 s.",
  "buffs.rolling_aniipod": "Lors des combats contre les Alphas de la voie du milieu et de la voie de droite, une énorme boule de bouse apparaît périodiquement. Attaquez-la pour la faire rouler. Quand elle touche une cible, elle déclenche une énorme explosion et inflige d'importants dégâts.\nLes dégâts de Boule déferlante augmentent sur la durée.",
  "buffs.strike_and_move": "Les attaques de base utilisées pendant un déplacement infligent 100 % de dégâts en plus.",

@@ -52,6 +52,7 @@
  "buffs.reflective_field": "O alfa ativa periodicamente um campo de força que reflete projéteis de longa distância.",
  "buffs.resonant_combo": "Usar a mesma habilidade repetidamente aumenta em x% o dano por 1s. Acumula até 5 vezes.",
  "buffs.resurgence": "A equipe ganha 4 oportunidades adicionais de reviver. Após reviver, o dano causado aumenta em 30%.",
+ "buffs.resurgence_109": "Ao ser derrotado pela primeira vez, revive com 30% dos PV.",
  "buffs.reversal_strike": "Contra-atacar os ataques do Alfa concede 50% de Bônus de Recarga de Energia Natural e 25% de Bônus de Dano Final por 15s.\nUm Contra-ataque Perfeito interrompe as ações do Alfa e compartilha o bônus com os Desbravantes próximos. Este efeito pode ser ativado uma vez a cada 15s.",
  "buffs.rolling_aniipod": "Em batalhas contra os alfas da rota do meio e da rota da direita, uma bola de esterco gigante aparece periodicamente. Ataque-a para fazê-la rolar. Quando atingir um alvo, ela provoca uma explosão enorme e causa dano expressivo.\nO dano da bola rolante aumenta com o tempo.",
  "buffs.strike_and_move": "Os Ataques Básicos usados enquanto se move causam 100% mais dano.",

@@ -92,8 +92,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.14-linked-names",
-    "sha256": "3fbb7712f198c5ac1fcdaede99d533390069f72a01efde026938f7c29528956a"
+    "tag": "0.8.15-interlink-rules",
+    "sha256": "dee4491a677a487df19827bb7dfe1b451ffdabe43f5e039e1b6d3a1bfeaff31f"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -148,8 +148,8 @@
     "sha256": "0a2f52517d4f2a6ce652be6006052c28f8efc9189f78c152e2e8436d7fac1a9b"
   },
   "guides/interlink-guide.js": {
-    "tag": "0.1.9-second-alpha",
-    "sha256": "1d2073150d3280ff11a326a21d2898b999b991909222369073cb426f352c5b46"
+    "tag": "0.1.10-team-revives",
+    "sha256": "db875dcfeba149ed79a0b6bc858516228e2bfad711411da6e94caaa680c5b542"
   },
   "guides/linked-guides.js": {
     "tag": "0.3.0-starfrost",
@@ -160,8 +160,8 @@
     "sha256": "b21967fa2db88827e2af56999358560ae78d628fafd0662c1bcb1a3dc91ee065"
   },
   "guides/skill-list.js": {
-    "tag": "0.4.4-multi-search",
-    "sha256": "e264f96c8e90e8ad8b0562a4d6d166ca712d092359531e8f469d2c6d5d5d23ed"
+    "tag": "0.4.5-names-by-id",
+    "sha256": "85e707d4d24c8cd0269399664a8ff3995bf3b17586d77c1ba0358702829e7ab1"
   },
   "home-community.css": {
     "tag": "0.1.0",

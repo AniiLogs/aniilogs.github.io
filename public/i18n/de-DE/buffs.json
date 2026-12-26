@@ -52,6 +52,7 @@
  "buffs.reflective_field": "Das Alpha erzeugt in regelmäßigen Abständen ein Kraftfeld, das Fernkampfprojektile reflektiert.",
  "buffs.resonant_combo": "Wenn die gleiche Fähigkeit mehrfach verwendet wird, erhöht sich der Schaden 1 Sek. lang um x %. Bis zu 5-mal stapelbar.",
  "buffs.resurgence": "Das Team erhält 4 zusätzliche Wiederbelebungen. Nach dem Wiederbeleben erhöht sich der verursachte Schaden um 30 %.",
+ "buffs.resurgence_109": "Nach der ersten Niederlage erfolgt eine Wiederbelebung mit 30 % LP.",
  "buffs.reversal_strike": "Das Kontern eines Alpha-Angriffs gewährt dir für 15 Sekunden einen Bonus von 50 % auf die natürliche Energieaufladung und 25 % auf den finalen Schaden.\nEin perfekter Konter unterbricht die Aktionen des Alphas und teilt den Buff mit Erkundern in der Nähe. Dieser Effekt kann einmal alle 15 Sekunden ausgelöst werden.",
  "buffs.rolling_aniipod": "In Kämpfen gegen die Alphas auf der mittleren und rechten Bahn erscheint in regelmäßigen Abständen eine riesige Mistkugel. Greif sie an, damit sie losrollt. Trifft sie ein Ziel, löst sie eine gewaltige Explosion aus und verursacht massiven Schaden.\nDer Schaden der rollenden Kugel steigt mit der Zeit.",
  "buffs.strike_and_move": "Einfache Angriffe, die während der Bewegung ausgeführt werden, verursachen 100 % mehr Schaden.",
