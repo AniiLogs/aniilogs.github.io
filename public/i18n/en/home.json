@@ -27,7 +27,7 @@
  "home.the_average_of_the_parses_on": "The average of the Parses on the fights played (the middle fight counts double)",
  "home.by_aniimo": "By Aniimo:",
  "home.parse_parse_beat_or_tied_parse2": "Parse {parse}: beat or tied {parse2}% of the others on that fight",
- "home.work_in_progress_played_of_fights": "Work in progress: {played} of {fights} fights this season.",
+ "home.played_of_fights_this_season": "Played {played} of {fights} fights this season.",
  "home.no_interlink_scores_yet_the_desktop": "No Interlink scores yet. The desktop app sends them after each boss fight.",
  "home.no_runs_in_label_yet": "No runs in {label} yet.",
  "home.earlier_seasons": "Earlier seasons",

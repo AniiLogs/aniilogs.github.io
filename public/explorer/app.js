@@ -1484,6 +1484,7 @@ function applyAniilogLocate(entry, finalAttempt = false) {
     return false;
   }
 
+  showLocatedPoints([]);
   activeMapItems().filter((item) => item.is_aniimo).forEach((item) => state.enabled.delete(item.item_id));
   matches.forEach((item) => state.enabled.add(item.item_id));
   state.activeLayer = "aniimo";
@@ -1544,6 +1545,7 @@ function applyItemlogLocate(entry, finalAttempt = false) {
     return false;
   }
 
+  showLocatedPoints([]);
   activeMapItems()
     .filter((candidate) => candidate.layer_id === target.layer_id)
     .forEach((candidate) => setItemSelection(candidate.item_id, false));
@@ -1606,6 +1608,7 @@ function applyBossLocate(boss, finalAttempt = false) {
     return false;
   }
 
+  showLocatedPoints([]);
   activeMapItems().filter((candidate) => candidate.is_aniimo).forEach((candidate) => {
     state.enabled.delete(candidate.item_id);
   });
@@ -1642,16 +1645,25 @@ function applyPendingBossLocate(finalAttempt = false) {
 
 // A spot with no marker of its own (e.g. a research objective's tracking point) is shown by
 // centring the map on its normalized position.
+// Dots for places that are no pins. They go when other places are shown, the filter is reset or the map is changed.
+function showLocatedPoints(points) {
+  els.mapSectionShortcutLayer.querySelectorAll(".map-located-point").forEach((dot) => dot.remove());
+  if (!points.length) return;
+  els.mapSectionShortcutLayer.hidden = false;
+  els.mapSectionShortcutLayer.append(...points.map((point) => {
+    const dot = document.createElement("span");
+    dot.className = `map-located-point${points.length > 1 ? " is-one-of-many" : ""}`;
+    dot.dataset.normalizedX = String(point.normalized.x);
+    dot.dataset.normalizedY = String(point.normalized.y);
+    dot.title = point.label || "Location";
+    return dot;
+  }));
+}
+
 function applyPendingPointLocate() {
   const point = state.pendingPointLocate;
   if (!point || point.map_id !== state.activeMapId || !point.normalized) return false;
-  els.mapSectionShortcutLayer.querySelector(".map-located-point")?.remove();
-  const pin = document.createElement("span");
-  pin.className = "map-located-point";
-  pin.dataset.normalizedX = String(point.normalized.x);
-  pin.dataset.normalizedY = String(point.normalized.y);
-  pin.title = point.label || "Location";
-  els.mapSectionShortcutLayer.append(pin);
+  showLocatedPoints([point]);
   focusSpawn({ normalized: point.normalized });
   [els.selectionDetail, els.mobileSelectionDetail].forEach((detail) => renderPointSelectionDetail(detail, point));
   updateSelectionCatalogShortcuts(null, null);
@@ -1948,6 +1960,30 @@ function persistLocalTracking({ sync = true } = {}) {
     updateLocalStorageError(error);
     if (sync) scheduleCloudProgressUpload();
     return false;
+  }
+}
+
+// Each save writes all of this tab's progress, so a tab has to know what another one saved, or it would undo it.
+function followOtherTabs(event) {
+  const { tracking, completedChanges } = PROGRESS_STORAGE_KEYS.current;
+  if (event.newValue === null || ![tracking, completedChanges].includes(event.key)) return;
+  try {
+    const saved = window.AniiLogsProgressStorage.readLocalSnapshot(window.localStorage, PROGRESS_STORAGE_KEYS);
+    if (event.key === tracking) {
+      state.tracking = new Map(saved.tracking.map(normalizeTrackingEntry).filter(Boolean).map((entry) => [entry.id, entry]));
+      renderTracking();
+      updateRespawnBell();
+      return;
+    }
+    // (written last, after the ticks themselves)
+    const merged = window.AniiLogsProgressStorage.mergeCompletion(
+      { completed: [...state.completed], completedChanges: state.completedChanges }, saved);
+    state.completed = new Set(merged.completed);
+    state.completedChanges = merged.completedChanges;
+    refreshLuminCompletionViews();
+    if (state.data) refreshVisibility();
+  } catch (error) {
+    console.error("Could not follow another tab's progress", error);
   }
 }
 
@@ -2795,6 +2831,9 @@ function resetLocalData() {
     state.tracking = new Map();
     state.completed = new Set();
     state.completedChanges = {};
+    checklistView.bulk = null;
+    checklistView.kept.clear();
+    checklistView.sparklingByType.clear();
     state.preferences = defaultPreferences();
     applyThemePreference();
     state.settingsThemeDraft = themeDraftFromPreferences();
@@ -9381,47 +9420,57 @@ function renderItemLogPlaces(entry) {
 // All of an item's places in one world, for the button beside its name: the open map's, else the first world's.
 function itemPlacesWorld(entry) {
   const data = itemPlacesData();
-  const rows = (data && window.AniilogsItemPlaces.rowsFor(data, entry.item_id) || []).filter((row) => row.areas);
+  const rows = (data && window.AniilogsItemPlaces.rowsFor(data, entry.item_id) || []).filter((row) => row.areas || row.spots);
   if (!rows.length) return null;
   const mapId = rows.some((row) => row.map === state.activeMapId) ? state.activeMapId : rows[0].map;
-  return { mapId, pins: rows.filter((row) => row.map === mapId).flatMap((row) => window.AniilogsItemPlaces.pinKeys(data, row)) };
+  const mine = rows.filter((row) => row.map === mapId);
+  return {
+    mapId,
+    pins: mine.flatMap((row) => window.AniilogsItemPlaces.pinKeys(data, row)),
+    spots: mine.flatMap((row) => window.AniilogsItemPlaces.spotsOf(data, row)),
+  };
 }
 
-// Shows exactly these pins ("item_id@coordinate_key") on their map, everything else off.
-function locateItemPlaces({ mapId, pins }) {
-  if (!state.data?.mapsById.has(mapId) || !pins.length) return;
-  state.pendingItemlogLocate = { places: { mapId, pins: new Set(pins) } };
+// Shows exactly these pins ("item_id@coordinate_key") and spots ({ x, y, normalized, label }) on their map, everything else off.
+function locateItemPlaces({ mapId, pins, spots = [] }) {
+  if (!state.data?.mapsById.has(mapId) || !(pins.length + spots.length)) return;
+  if (!pins.length && spots.length === 1) {
+    locateMapPoint({ map_id: mapId, ...spots[0] });
+    return;
+  }
+  state.pendingItemlogLocate = { places: { mapId, pins: new Set(pins), spots } };
   setSidebarView("map");
   if (mapId !== state.activeMapId) switchMap(mapId);
   if (datasetForMap(mapId)) applyPendingItemlogLocate(true);
 }
 
-function applyItemPlacesLocate({ mapId, pins }) {
+function applyItemPlacesLocate({ mapId, pins, spots = [] }) {
   if (mapId !== state.activeMapId) return false;
   const chosen = activeMapItems().map((item) => ({
     item,
     entries: activeMapSpawnEntries(item.item_id).filter(({ spawn }) => pins.has(`${spawn.item_id}@${spawn.coordinate_key}`)),
   })).filter(({ entries }) => entries.length);
   state.pendingItemlogLocate = null;
-  if (!chosen.length) {
+  if (!chosen.length && !spots.length) {
     clearSelectionDetails("These places are not on the map right now.");
     return false;
   }
   activeMapItems().forEach((item) => setItemSelection(item.item_id, false));
   chosen.forEach(({ item, entries }) => setSpawnEntriesSelection(item.item_id, entries, true));
-  state.activeLayer = chosen.reduce((most, one) => (one.entries.length > most.entries.length ? one : most)).item.layer_id || "items";
+  if (chosen.length) state.activeLayer = chosen.reduce((most, one) => (one.entries.length > most.entries.length ? one : most)).item.layer_id || "items";
   state.search = [];
   els.searchInput.value = "";
   renderItems();
   refreshVisibility();
   const entries = chosen.flatMap((one) => one.entries);
-  if (entries.length === 1) {
+  showLocatedPoints(spots);
+  if (entries.length === 1 && !spots.length) {
     state.locatedSpawnIndex = entries[0].index;
     selectSpawn(entries[0].index);
     focusSpawn(entries[0].spawn);
   } else {
     dismissSelection();
-    fitMapToSpawns(entries.map(({ spawn }) => spawn));
+    fitMapToSpawns([...entries.map(({ spawn }) => spawn), ...spots]);
   }
   return true;
 }
@@ -16438,9 +16487,14 @@ function bindEvents() {
     renderItems();
     refreshVisibility();
   });
+  let checklistTyping = 0;
   els.checklistFilterInput.addEventListener("input", () => {
-    state.checklistSearch = normalizedSearch(els.checklistFilterInput.value);
-    changeChecklistView();
+    // (a word half the finds hold redraws a thousand rows: once the typing pauses)
+    window.clearTimeout(checklistTyping);
+    checklistTyping = window.setTimeout(() => {
+      state.checklistSearch = normalizedSearch(els.checklistFilterInput.value);
+      changeChecklistView();
+    }, 150);
   });
   els.selectAllButton.addEventListener("click", () => {
     clearLocatedSpawn();
@@ -16448,6 +16502,7 @@ function bindEvents() {
     refreshVisibility();
   });
   els.selectNoneButton.addEventListener("click", () => {
+    showLocatedPoints([]);
     clearLocatedSpawn();
     state.enabled.clear();
     refreshVisibility();
@@ -16824,6 +16879,7 @@ function updateRespawnBell() {
   count.textContent = ready > 99 ? "99+" : String(ready);
   count.hidden = !ready;
   bell.setAttribute("aria-label", ready ? `Respawns: ${ready} ready to collect` : "Respawns");
+  if (state.sidebarView === "checklist" && state.checklistData) renderChecklistHubStatus();
   // Upcoming countdowns tick while the panel is open.
   document.querySelectorAll("#respawnPanel [data-respawn-ready-at]").forEach((node) => {
     const remaining = Math.max(0, Number(node.dataset.respawnReadyAt) - Date.now());
@@ -16883,6 +16939,7 @@ function initRespawnBell() {
   });
   window.AniilogsRespawns?.subscribe?.(renderRespawnPanel);
   window.setInterval(updateRespawnBell, TRACKING_TICK_MS);
+  window.addEventListener("storage", followOtherTabs);
   updateRespawnBell();
 }
 

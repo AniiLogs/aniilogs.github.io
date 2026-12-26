@@ -27,7 +27,7 @@
  "home.the_average_of_the_parses_on": "Rata-rata Parse pada pertarungan yang dimainkan (pertarungan tengah dihitung dua kali)",
  "home.by_aniimo": "Per Aniimo:",
  "home.parse_parse_beat_or_tied_parse2": "Parse {parse}: mengalahkan atau menyamai {parse2}% pemain lain di pertarungan itu",
- "home.work_in_progress_played_of_fights": "Masih dikerjakan: {played} dari {fights} pertarungan musim ini.",
+ "home.played_of_fights_this_season": "{played} dari {fights} pertarungan musim ini sudah dimainkan.",
  "home.no_interlink_scores_yet_the_desktop": "Belum ada skor Interlink. Aplikasi desktop mengirimnya setelah setiap pertarungan bos.",
  "home.no_runs_in_label_yet": "Belum ada run di {label}.",
  "home.earlier_seasons": "Musim sebelumnya",

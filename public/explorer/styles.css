@@ -2702,6 +2702,12 @@ ul.team-skill-operations .team-skill-operation {
   padding: 10px 0;
 }
 
+.checklist-elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* The world map beside the list of its areas */
 .checklist-overview {
   display: grid;
@@ -3411,6 +3417,7 @@ html[style*="color-scheme: light"] .checklist-find .checklist-chest:not(.checkli
 
   .checklist-card {
     padding: 12px 6px 6px;
+    contain-intrinsic-size: auto 275px;
   }
 
   .checklist-card .checklist-aniimo-portrait {
@@ -7893,6 +7900,13 @@ select option:hover {
   background: rgba(var(--accent-rgb), 0.35);
   box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.45), 0 0 16px rgba(var(--accent-rgb), 0.9);
   pointer-events: none;
+}
+
+.map-located-point.is-one-of-many {
+  width: 11px;
+  height: 11px;
+  border-width: 2px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
 }
 
 .catalog-source-proof {

@@ -27,7 +27,7 @@
  "home.the_average_of_the_parses_on": "所参与战斗的 Parse 平均值（中路战斗双倍计算）",
  "home.by_aniimo": "按伊莫：",
  "home.parse_parse_beat_or_tied_parse2": "Parse {parse}：在该战斗中超过或持平了 {parse2}% 的其他玩家",
- "home.work_in_progress_played_of_fights": "开发中：本赛季已参与 {fights} 场战斗中的 {played} 场。",
+ "home.played_of_fights_this_season": "本赛季已参与 {fights} 场战斗中的 {played} 场。",
  "home.no_interlink_scores_yet_the_desktop": "暂无全息协战分数。桌面应用会在每场 BOSS 战后发送分数。",
  "home.no_runs_in_label_yet": "{label} 中暂无对局。",
  "home.earlier_seasons": "往期赛季",

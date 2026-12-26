@@ -27,7 +27,7 @@
  "home.the_average_of_the_parses_on": "Среднее значение Parse по сыгранным боям (средний бой считается дважды)",
  "home.by_aniimo": "По анимо:",
  "home.parse_parse_beat_or_tied_parse2": "Parse {parse}: лучше или наравне с {parse2}% остальных в этом бою",
- "home.work_in_progress_played_of_fights": "В разработке: сыграно боев в этом сезоне — {played} из {fights}.",
+ "home.played_of_fights_this_season": "Сыграно боев в этом сезоне — {played} из {fights}.",
  "home.no_interlink_scores_yet_the_desktop": "Результатов командного боя пока нет. Приложение для ПК отправляет их после каждого боя с боссом.",
  "home.no_runs_in_label_yet": "В {label} забегов пока нет.",
  "home.earlier_seasons": "Прошлые сезоны",
