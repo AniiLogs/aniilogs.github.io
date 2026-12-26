@@ -208,8 +208,8 @@
     "sha256": "f6d72a9a315ca00d608fdca9793fb3aa0f610fe4a276a734de99c4c2b8df1a38"
   },
   "profile-faces.js": {
-    "tag": "0.1.0",
-    "sha256": "e278923af3554aa121317957f5559824298a04bb63d54ac4271fe3cb2f5aab75"
+    "tag": "0.1.1",
+    "sha256": "ff4ca2fa5143e1ecef290a088d32421dd32118ef6cc3299ec0725f6db4e01a50"
   },
   "profile-first.js": {
     "tag": "0.1.0",

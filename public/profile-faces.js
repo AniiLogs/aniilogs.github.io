@@ -1,3 +1,4 @@
+// game-audit: 1.2.4238634 2026-12-25 puppet_data petPrototypeId (Interlink boss -> Aniimo form)
 // The pictures on a profile's cards: an Aniimo's face, an Interlink boss, a Sim training's final boss. All of them are on
 // the site already: the Aniilog's icons (/api/aniimo/icons), the profile art of the content release and the boards'
 // Sim art (/api/sim-art). Loaded after profile.js and shares its names (element, siteConfig, API_URL, clockTime).
