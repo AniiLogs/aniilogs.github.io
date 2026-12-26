@@ -20,6 +20,8 @@
  "companion.sanctum_helper_text": "sargeeva 制作的抢蛋叠加层：在你的地图上显示完整的失落地宫布局、蛋巢、钥匙房和你的位置，还有岛屿及其地宫入口。它的实时地图也可以在浏览器中打开，或在同一网络的手机上打开。随 aLogs 附带。",
  "companion.idyll_helper_title": "Idyll Helper：开放世界",
  "companion.idyll_helper_text": "显示在游戏上方的实时地图，标出你的位置和周围的 AniiLogs 地图图钉，游戏的大地图上也会显示同样的图钉。选择要收集的东西，它会带你逐个前往。登录后，你标记为已收集的内容也会在本站的清单中勾选，反之亦然。在“常规设置 › 插件”中一键安装。",
+ "companion.pickup_feed_title": "Pickup Feed：你拾取了什么",
+ "companion.pickup_feed_text": "当 aLogs 的地图遮住游戏左下角的消息时，它会在你能看清的地方再次显示这些消息：你拾取的物品、你捕捉到的 Aniimo，以及好友上线或邀请等其他消息。每一类的位置和大小都由你选择。在 Windows 10 上，它可以配合 Idyll Helper 的地图使用；如果是其他窗口，请在那里开启“仅捕获游戏窗口”。在“常规设置 › 插件”中一键安装。全新推出：目前只在 Windows 10 和 16:9 屏幕上试用过，拾取和捕捉以外的消息还没有在实际游玩中出现过。",
  "companion.aniimo_outings_title": "Aniimo Outings：掉落统计表",
  "companion.aniimo_outings_text": "你的 Aniimo 外出归来时，它会读取奖励界面，并把它们带回的东西发送到 AniiLogs，用于掉落统计表。随 aLogs 附带；可在“常规设置 › 插件”中关闭。",
  "companion.in_your_language_title": "使用你的语言",
