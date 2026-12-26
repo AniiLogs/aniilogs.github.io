@@ -80,8 +80,8 @@
     "sha256": "7285e234228b90a651c5390b233b0625322394d5f993ba97ea95c9b2b5307cc7"
   },
   "explorer/lumin-routes.js": {
-    "tag": "0.5.7-sandbox-links",
-    "sha256": "8f24b67d5b3ee966f81055317a9a228905762a47a65c03dec3ad4c1b6c33767d"
+    "tag": "0.5.8-sanctum-floors",
+    "sha256": "fce25ad5e491c658d674300ab1eb9acca12491200ffedd159223999c2116252f"
   },
   "explorer/potential-editor.js": {
     "tag": "0.1.9-build4238634",
