@@ -24,6 +24,7 @@
     return node;
   }
   const note = (text) => element("p", "site-panel-note", text);
+  const bossName = (boss) => (boss.second ? `${boss.name} + ${boss.second.name}` : boss.name);   // two bosses in one run, as on the boards
   const list = (items) => {
     const ul = element("ul", "site-player-list");
     ul.append(...items.map((item) => { const li = element("li"); li.append(item); return li; }));
@@ -83,7 +84,7 @@
       { value: sum(bosses, (boss) => boss.teams), text: "team runs on this week's Interlink boards" },
       { value: week.length, text: "players on this week's Interlink boards" },
       { value: sum(week, (row) => row.stars), text: "stars on this week's Interlink boards, all players together" },
-      ...bosses.map((boss) => ({ value: boss.entries?.[0]?.teamDps, text: "Team DPS of this week's best run", boss: boss.name })),
+      ...bosses.map((boss) => ({ value: boss.entries?.[0]?.teamDps, text: "Team DPS of this week's best run", boss: bossName(boss) })),
     ].filter((item) => Number(item.value) > 1);
   }
   function showBoards(boards) {
@@ -93,7 +94,7 @@
       const item = element("div", "home-community-run");
       const who = player(best.discordName || best.player, best.discordName ? "discord" : null, best.profileId);
       who.append(element("small", "site-player-when", number(best.score)));
-      item.append(element("strong", "", boss.name), who);
+      item.append(element("strong", "", bossName(boss)), who);
       return item;
     })) : note("No runs sent in yet this week."));
     const numbers = weekNumbers({ ...boards, bosses });

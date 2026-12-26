@@ -80,6 +80,13 @@ test("the number is one the boards hold: runs, players, stars or a best run's Te
     "35 stars on this week's Interlink boards, all players together", "392,879 Team DPS of this week's best run Boss One"]);
 });
 
+test("a two-boss fight is named with both bosses", async () => {
+  const pair = { ...boards, bosses: [{ ...boards.bosses[0], second: { id: "3", name: "Boss Three" } }] };
+  const page = await run({ directory, boards: pair, random: 0.9 });
+  assert.match(page.text("runs"), /Boss One \+ Boss Three Lead 36,540$/u);
+  assert.match(page.text("number"), /Boss One \+ Boss Three$/u);
+});
+
 test("a new week without runs says so; what can't be read is left out", async () => {
   const empty = await run({ directory, boards: { bosses: [], week: [] } });
   assert.match(empty.text("runs"), /No runs sent in yet this week\.$/u);
