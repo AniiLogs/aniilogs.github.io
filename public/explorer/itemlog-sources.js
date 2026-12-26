@@ -8,18 +8,35 @@
   const SHOP_UIDS = { "Holo-gizmo Shop": "1532944981" }; // shop_tag_data[12], the tab all its goods are listed under
 
   // A word the game has twice, spelled a little differently in French, so the English alone does not find it.
-  const WORD_UIDS = { "Capability Awakening Materials": "1904855724" };
+  const WORD_UIDS = { "Capability Awakening Materials": "1904855724", "Personal Co-building Points": "1131197568" };
+
+  // A name the page's own rule for "Season 1" would cut in two.
+  const WHOLE_NAMES = { "Season Achievement": "1167744799" };
 
   // The item file's words where the game writes the same thing a little differently.
   const GAME_WORDING = {
     "first clear": "First Clear",
     "Rank reward": "Rank Rewards",
+    "first-time reward": "First-Time Bonus",
     "Home production": "Home Production",
     "Claim after completing 1 Safe Evacuation in any mode": "Claim after completing Safe Evacuation once in any mode",
   };
 
-  function shopName(name, i18n) {
-    if (i18n.locale === "en") return name;
+  // Names that English writes the same and another language does not ("Bear's Dream" is two outfits): the item file says
+  // which text of the game is meant, { name: text id }. They are set aside as marks while the line is taken apart.
+  function setAside(line, uids, i18n) {
+    const marks = Object.entries({ ...WHOLE_NAMES, ...uids }).sort(([a], [b]) => b.length - a.length);
+    const mark = (index) => String.fromCharCode(0xe000 + index);
+    const marked = marks.reduce((result, [name], index) => result.replace(
+      new RegExp(`(?<=^|: | · |\\(|, | vs | of |^Harvest |^Release )${name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(?=$|: | · | \\(|\\)|, |'s | order| levels? | research | courses: )`, "gu"), () => mark(index)), line);
+    const back = (text) => marks.reduce((result, [name, uid], index) => result.replaceAll(mark(index), () => i18n.translateUid(uid, name)), text);
+    return [marked, back];
+  }
+
+  function shopName(shop, i18n, uids) {
+    if (i18n.locale === "en") return shop;
+    const [name, back] = setAside(shop, uids, i18n);
+    if (name !== shop) return back(i18n.translate(name));
     return SHOP_UIDS[name] ? i18n.translateUid(SHOP_UIDS[name], name) : i18n.translate(name);
   }
 
@@ -36,16 +53,48 @@
 
   // "1,500x", "2–5x, 75% chance"; "" for anything else
   function amount(text, i18n) {
-    const match = text.match(/^([\d,]+)(?:–([\d,]+))?x(?:, (\d+)% chance)?$/u);
+    const match = text.match(/^([\d,]+)(?:–([\d,]+))?x(?:, ([\d.]+)% chance)?$/u);
     if (!match) return "";
-    const number = (value) => Number(value.replaceAll(",", "")).toLocaleString(i18n.intlLocale);
-    const count = `${match.slice(1, 3).filter(Boolean).map(number).join("–")}x`;
-    return match[3] ? `${count}, ${i18n.t("explorer.source_chance", { percent: match[3] })}` : count;
+    const count = `${match.slice(1, 3).filter(Boolean).map((value) => number(value, i18n)).join("–")}x`;
+    return match[3] ? `${count}, ${i18n.t("explorer.source_chance", { percent: number(match[3], i18n) })}` : count;
   }
+
+  const number = (value, i18n) => Number(value.replaceAll(",", "")).toLocaleString(i18n.intlLocale);
+
+  // "Building Materials: 18 collected": a name, and a count with words of the item file's own
+  const COUNTED = [
+    [/^(.+): ([\d,]+) collected$/u, "explorer.source_collected"],
+    [/^(.+): ([\d,]+) entries$/u, "explorer.source_entries"],
+    [/^(.+): ([\d,]+) mutation collection points$/u, "explorer.source_mutation_points"],
+    [/^(.+): ([\d,]+) collection points$/u, "explorer.source_collection_points"],
+    [/^(.+): ([\d,]+) species researched$/u, "explorer.source_species"],
+    [/^(.+): ([\d,]+) forms researched$/u, "explorer.source_forms"],
+    [/^(.+): score ([\d,]+)$/u, "explorer.source_score"],
+    [/^(.+): tier (\d+) limited item$/u, "explorer.source_tier_item"],
+  ];
 
   function source(text, i18n) {
     const more = text.match(/^…and ([\d,]+) more .+ sources$/u);
     if (more) return i18n.t("explorer.source_more", { count: more[1] });
+    if (text === "Own every part of the outfit") return i18n.t("explorer.source_all_parts");
+    // "Starfrost Ode (from-to): for each Starfrost Crystal left over at the end"
+    const left = text.match(/^(.+): for each (.+) left over at the end$/u);
+    if (left) return `${words(left[1], i18n)}: ${i18n.t("explorer.source_left_over", { name: words(left[2], i18n) })}`;
+    // "Season 1 · Rank reward: Rookie Egg Hunter II"
+    const season = text.match(/^(Season \d+) · (.+)$/u);
+    if (season) return `${words(season[1], i18n)} · ${source(season[2], i18n)}`;
+    const kept = COUNTED.map(([pattern, id]) => [text.match(pattern), id]).find(([match]) => match);
+    if (kept) return `${kept[0][1] === "Plant Book" ? i18n.t("explorer.source_plant_book") : words(kept[0][1], i18n)}: ${i18n.t(kept[1], { count: number(kept[0][2], i18n) })}`;
+    const draws = text.match(/^(.+): (?:every (\d+)th draw|duplicates converted)$/u);
+    if (draws) return `${words(draws[1], i18n)}: ${draws[2] ? i18n.t("explorer.source_every_draws", { count: draws[2] }) : i18n.t("explorer.source_duplicates")}`;
+    const plant = text.match(/^Plant Book: (.+)$/u);
+    if (plant) return `${i18n.t("explorer.source_plant_book")}: ${words(plant[1], i18n)}`;
+    const pass = text.match(/^(.+): loop reward \((free|advanced)\)$/u);
+    if (pass) return `${words(pass[1], i18n)}: ${pass[2] === "free" ? i18n.t("explorer.source_loop_free") : i18n.t("explorer.source_loop_advanced")}`;
+    const grade = text.match(/^Collection grade ([\d,]+) \((.+)\)$/u);
+    if (grade) return `${words(grade[2], i18n)} · ${i18n.t("explorer.source_collection_grade", { count: number(grade[1], i18n) })}`;
+    const roll = text.match(/^(.+) \(([\d.]+)% roll\)$/u);
+    if (roll) return `${words(roll[1], i18n)} · ${i18n.t("explorer.source_chance", { percent: number(roll[2], i18n) })}`;
     const duel = text.match(/^First win vs (.+)$/u);
     if (duel) return i18n.t("explorer.source_first_win", { name: words(duel[1], i18n) });
     const badges = text.match(/^(\d+) training badges collected$/u);
@@ -60,22 +109,19 @@
     }
     // "Breezy Plains: 56 forms researched"
     const counted = text.match(/^(.+): (\d[^:]*)$/u) || text.match(/^(Rank reward|Lucky Chest): (.+)$/u);
-    if (counted) return `${words(counted[1], i18n)}: ${words(counted[2], i18n)}`;
+    if (counted) return `${words(counted[1], i18n)}: ${source(counted[2], i18n)}`;
     const ranks = text.match(/^(.+) \(ranks? (\d[\d,–]*)\)$/u);
     if (ranks) return `${words(ranks[1], i18n)} · ${i18n.t("explorer.source_ranks", { range: ranks[2] })}`;
-    const noted = text.match(/^(.+) \((first clear|repeat clear|chapter reward|party loot the leader collected for you)\)$/u);
+    const noted = text.match(/^(.+) \((first clear|repeat clear|chapter reward|first-time reward|party loot the leader collected for you)\)$/u);
     if (noted) return `${words(noted[1], i18n)} · ${words(noted[2], i18n)}`;
     const known = words(text, i18n);
     if (known !== text && !/^(?:Harvest|Release) /u.test(known)) return known;
-    // "Harvest Agave", "Release Bolty", "Helmut's Wish order": the heading above says what it is, the name is enough
-    const name = text.match(/^(?:Harvest|Release) (.+)$/u) || text.match(/^(.+)'s Wish order$/u);
+    // "Harvest Agave", "Release Bolty", "Helmut's Wish order", "Lumen order": the heading above says what it is, the name is enough
+    const name = text.match(/^(?:Harvest|Release) (.+)$/u) || text.match(/^(.+)'s Wish order$/u) || text.match(/^(.+) order$/u);
     return name ? words(name[1], i18n) : text;
   }
 
-  /** One line. detail: as the item file has it; i18n: AniipediaI18n. English stays as it is. */
-  function text(label, detail, i18n) {
-    const line = String(detail ?? "");
-    if (!line || !i18n || i18n.locale === "en") return line;
+  function lineText(label, line, i18n) {
     const joined = (list) => list.join(/^(?:ja|zh)/u.test(i18n.locale) ? "、" : ", ");
     if (label === "Shop" && !/^[^,]+ · male version of /u.test(line)) return joined(names(line).map((name) => shopName(name, i18n)));
     if (label === "Crafting") return joined(names(line).map((name) => words(name, i18n)));
@@ -93,6 +139,16 @@
       after.unshift(count);
     }
     return [source(pieces.join(" · "), i18n), ...after].join(" · ");
+  }
+
+  /** One line. detail: as the item file has it; i18n: AniipediaI18n; uid: the text id when the line is a sentence of the
+   *  game's own ("Unlock Badge - Windchaser"); uids: see setAside. English stays as it is. */
+  function text(label, detail, i18n, uid, uids) {
+    const line = String(detail ?? "");
+    if (!line || !i18n || i18n.locale === "en") return line;
+    if (uid) return i18n.translateUid(uid, line);
+    const [marked, back] = setAside(line, uids, i18n);
+    return back(lineText(label, marked, i18n));
   }
 
   window.AniilogsItemSources = Object.freeze({ text, shopName });

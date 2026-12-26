@@ -9102,7 +9102,7 @@ function renderItemLogObtainMethods(methods) {
     }
     if (method?.detail) {
       const detail = document.createElement("p");
-      detail.textContent = window.AniilogsItemSources.text(labelText, method.detail, window.AniipediaI18n);
+      detail.textContent = window.AniilogsItemSources.text(labelText, method.detail, window.AniipediaI18n, method.detail_uid, method.name_uids);
       row.append(detail);
     }
     appendSourceProof(row, method?.chain);
@@ -9251,7 +9251,7 @@ function renderItemLogPackContents(packContents) {
   return section;
 }
 
-function renderItemLogShopListings(shopListings) {
+function renderItemLogShopListings(shopListings, uids) {
   const listings = Array.isArray(shopListings) ? shopListings.filter(Boolean) : [];
   if (!listings.length) return null;
   const section = createCatalogSection("Shop listings");
@@ -9261,7 +9261,7 @@ function renderItemLogShopListings(shopListings) {
     const card = document.createElement("article");
     card.className = "catalog-shop-card";
     const heading = document.createElement("strong");
-    heading.textContent = listing?.shop ? window.AniilogsItemSources.shopName(listing.shop, window.AniipediaI18n) : "Item Shop";
+    heading.textContent = listing?.shop ? window.AniilogsItemSources.shopName(listing.shop, window.AniipediaI18n, uids) : "Item Shop";
     const output = document.createElement("p");
     const quantity = Math.max(1, Number(listing?.item_quantity) || 1);
     output.textContent = `Receives ${quantity.toLocaleString(window.AniipediaI18n?.intlLocale)} item${quantity === 1 ? "" : "s"}`;
@@ -9344,6 +9344,67 @@ function renderItemLogCrafting(craftedFrom, usedIn) {
     details.append(summary, list);
     section.append(details);
   }
+  return section;
+}
+
+// What an item buys: the shop listings of the other items that cost it, worked out once for each item file.
+let itemlogBuys = { data: null, byCost: new Map() };
+function itemlogBoughtWith(itemId) {
+  if (itemlogBuys.data !== state.itemlogData) {
+    const byCost = new Map();
+    (state.itemlogData?.entries || []).forEach((entry) => (entry.shop_listings || []).forEach((listing) => (listing?.costs || []).forEach((cost) => {
+      const id = String(cost?.item_id || "");
+      if (!id || !(Number(cost.amount) > 0)) return;
+      if (!byCost.has(id)) byCost.set(id, []);
+      byCost.get(id).push({ entry, listing, amount: Number(cost.amount) });
+    })));
+    itemlogBuys = { data: state.itemlogData, byCost };
+  }
+  return itemlogBuys.byCost.get(String(itemId)) || [];
+}
+
+const ITEMLOG_BUYS_SHOWN = 60;
+
+function renderItemLogBuys(entry) {
+  const buys = itemlogBoughtWith(entry.item_id);
+  if (!buys.length) return null;
+  const i18n = window.AniipediaI18n;
+  const section = createCatalogSection(i18n.format("What it buys"));
+  const details = document.createElement("details");
+  details.className = "catalog-used-in";
+  const summary = document.createElement("summary");
+  summary.textContent = i18n.format("Shop offers: {count}", { count: formatNumber(buys.length) });
+  details.append(summary);
+  // Home Coins buy over a thousand things: the rows are made when the list is opened, and only the first ones.
+  const fill = () => {
+    if (details.childElementCount > 1) return;
+    const list = document.createElement("div");
+    list.className = "catalog-used-in-grid";
+    buys.slice(0, ITEMLOG_BUYS_SHOWN).forEach(({ entry: bought, listing, amount }) => {
+      const row = document.createElement("article");
+      row.className = "catalog-used-in-row";
+      const shop = document.createElement("strong");
+      const uids = bought.obtain_methods?.find((method) => method?.label === "Shop")?.name_uids;
+      shop.textContent = listing.shop ? window.AniilogsItemSources.shopName(listing.shop, i18n, uids) : "Item Shop";
+      const cost = document.createElement("small");
+      cost.textContent = i18n.format("Price: {count} of this item", { count: formatNumber(amount) });
+      row.append(shop, renderItemlogReference({ item_id: bought.item_id, name: bought.name, amount: Number(listing.item_quantity) || 1 }), cost);
+      list.append(row);
+    });
+    details.append(list);
+    if (buys.length > ITEMLOG_BUYS_SHOWN) {
+      const more = document.createElement("p");
+      more.className = "catalog-description";
+      more.textContent = i18n.format("…and {count} more", { count: formatNumber(buys.length - ITEMLOG_BUYS_SHOWN) });
+      details.append(more);
+    }
+  };
+  details.addEventListener("toggle", fill);
+  if (buys.length <= 12) {
+    details.open = true;
+    fill();
+  }
+  section.append(details);
   return section;
 }
 
@@ -10360,10 +10421,12 @@ function renderItemLogCatalogRecord(entry) {
   if (gizmoProgression) record.append(gizmoProgression);
   const packContents = renderItemLogPackContents(entry.pack_contents);
   if (packContents) record.append(packContents);
-  const shopListings = renderItemLogShopListings(entry.shop_listings);
+  const shopListings = renderItemLogShopListings(entry.shop_listings, entry.obtain_methods?.find((method) => method?.label === "Shop")?.name_uids);
   if (shopListings) record.append(shopListings);
   const crafting = renderItemLogCrafting(entry.crafted_from, entry.used_in);
   if (crafting) record.append(crafting);
+  const buys = renderItemLogBuys(entry);
+  if (buys) record.append(buys);
   const progressionUses = renderItemLogProgressionUses(entry.progression_uses);
   if (progressionUses) record.append(progressionUses);
   const rvProgression = renderRvProgression(entry.rv_details);
