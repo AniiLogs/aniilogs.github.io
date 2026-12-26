@@ -449,5 +449,12 @@
  "leaderboard.center_boss": "中央ルート",
  "leaderboard.center_bosses": "中央ルート",
  "leaderboard.right_boss": "右ルート",
- "leaderboard.right_bosses": "右ルート"
+ "leaderboard.right_bosses": "右ルート",
+ "leaderboard.own_normal": "ノーマル",
+ "leaderboard.own_hard": "ハード",
+ "leaderboard.own_challenge": "挑戦",
+ "leaderboard.own_defense": "鉄壁",
+ "leaderboard.gizmo_resonance_knuckles_plus": "共振ナックル・改",
+ "leaderboard.gizmo_resonance_knuckles_max": "共振ナックル・極",
+ "leaderboard.week_days_differ": "週の開始と終了の時刻はサーバーごとに異なります。サーバーを選ぶと、その日付が表示されます。"
 }

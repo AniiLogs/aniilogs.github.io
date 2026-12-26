@@ -52,7 +52,6 @@
  "buffs.reflective_field": "El alfa despliega periódicamente un campo de fuerza que refleja los proyectiles a distancia.",
  "buffs.resonant_combo": "Usar la misma habilidad repetidamente aumenta un x % el daño durante 1 s. Se acumula hasta 5 veces.",
  "buffs.resurgence": "El equipo obtiene 4 reanimaciones adicionales. Tras revivir, el daño infligido aumenta en un 30 %.",
- "buffs.resurgence_109": "Al ser derrotado por primera vez, revive con el 30 % de los PS.",
  "buffs.reversal_strike": "Contraatacar los ataques del alfa otorga un 50 % de bonificación de recarga natural de energía y un 25 % de bonificación de daño final durante 15 s.\nUn contraataque perfecto interrumpe las acciones del alfa y comparte la ventaja con los trotamundos cercanos. Este efecto puede activarse una vez cada 15 s.",
  "buffs.rolling_aniipod": "En combates contra los alfa del carril central y del carril derecho, aparece periódicamente una enorme bola de estiércol. Atácala para hacerla rodar. Cuando golpea a un objetivo, provoca una gran explosión e inflige un daño masivo.\nEl daño de la bola rodante aumenta con el tiempo.",
  "buffs.strike_and_move": "Los ataques básicos usados mientras se mueve infligen un daño aumentado al 100 %.",
@@ -64,5 +63,6 @@
  "buffs.unstoppable_momentum": "Durante los primeros 60 s de la batalla, los excursionistas infligen un 60 % más de daño.",
  "buffs.vein_resonance": "Cuando un Aniimo está en un terreno de su mismo elemento, obtiene resonancia de nervadura, lo que aumenta un 15 % el daño infligido. El efecto se mantiene durante 5 s tras dejar el terreno. Si no está en un terreno elemental o no es de su mismo elemento, obtiene rechazo de nervadura, lo que reduce un 10 % el daño infligido. El rechazo de nervadura no se puede obtener al mismo tiempo que está activa la resonancia de nervadura.",
  "buffs.volt_surge": "Cuando el alfa recibe daño de electricidad, obtiene una pequeña cantidad de acumulaciones de despotenciador de electricidad. Cuando el despotenciador de electricidad del alfa supera 10 acumulación/es, consume 10 acumulación/es de despotenciador de electricidad para potenciar a los trotamundos cercanos. Mientras están potenciados, los trotamundos obtienen un 10 % de tasa de crítico y un 40 % de daño crítico. Este efecto puede activarse como máximo una vez cada 20 s.",
- "buffs.water_reservoir": "Al obtener un escudo, restaura 20 puntos de energía y aumenta el daño mágico en un 50 % durante 5 s."
+ "buffs.water_reservoir": "Al obtener un escudo, restaura 20 puntos de energía y aumenta el daño mágico en un 50 % durante 5 s.",
+ "buffs.resurgence_109": "Al ser derrotado por primera vez, revive con el 30 % de los PS."
 }

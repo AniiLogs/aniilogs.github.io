@@ -52,7 +52,6 @@
  "buffs.reflective_field": "Das Alpha erzeugt in regelmäßigen Abständen ein Kraftfeld, das Fernkampfprojektile reflektiert.",
  "buffs.resonant_combo": "Wenn die gleiche Fähigkeit mehrfach verwendet wird, erhöht sich der Schaden 1 Sek. lang um x %. Bis zu 5-mal stapelbar.",
  "buffs.resurgence": "Das Team erhält 4 zusätzliche Wiederbelebungen. Nach dem Wiederbeleben erhöht sich der verursachte Schaden um 30 %.",
- "buffs.resurgence_109": "Nach der ersten Niederlage erfolgt eine Wiederbelebung mit 30 % LP.",
  "buffs.reversal_strike": "Das Kontern eines Alpha-Angriffs gewährt dir für 15 Sekunden einen Bonus von 50 % auf die natürliche Energieaufladung und 25 % auf den finalen Schaden.\nEin perfekter Konter unterbricht die Aktionen des Alphas und teilt den Buff mit Erkundern in der Nähe. Dieser Effekt kann einmal alle 15 Sekunden ausgelöst werden.",
  "buffs.rolling_aniipod": "In Kämpfen gegen die Alphas auf der mittleren und rechten Bahn erscheint in regelmäßigen Abständen eine riesige Mistkugel. Greif sie an, damit sie losrollt. Trifft sie ein Ziel, löst sie eine gewaltige Explosion aus und verursacht massiven Schaden.\nDer Schaden der rollenden Kugel steigt mit der Zeit.",
  "buffs.strike_and_move": "Einfache Angriffe, die während der Bewegung ausgeführt werden, verursachen 100 % mehr Schaden.",
@@ -64,5 +63,6 @@
  "buffs.unstoppable_momentum": "In den ersten 60 Sek. des Kampfes verursachen Erkunder 60 % mehr Schaden.",
  "buffs.vein_resonance": "Befindet sich ein Aniimo auf einem Terrain, das dem eigenen Element entspricht, erhält es Venenresonanz: verursachter Schaden +15 %. Der Effekt hält nach Verlassen des Terrains noch 5 Sek. an. Befindet es sich nicht auf einem Elementarterrain oder entspricht das Terrain nicht dem eigenen Element, erhält es Venenabweisung: verursachter Schaden -10 %. Venenabweisung kann nicht erhalten werden, solange Venenresonanz aktiv ist.",
  "buffs.volt_surge": "Erleidet das Alpha Blitz-Schaden, erhält es eine geringe Anzahl an Blitz-Schwächungsstapeln. Überschreitet die Blitz-Schwächung des Alphas 10 Stapel, werden 10 Stapel verbraucht, um Erkunder in der Nähe zu stärken. Während sie gestärkt sind, erhalten Erkunder 10 % Krit-Rate und 40 % Krit-Schaden. Dieser Effekt kann höchstens einmal alle 20 Sekunden ausgelöst werden.",
- "buffs.water_reservoir": "Nach Erhalt eines Schilds wird 20 Energie wiederhergestellt und der Magische Schaden wird 5 Sek. lang um 50 % erhöht."
+ "buffs.water_reservoir": "Nach Erhalt eines Schilds wird 20 Energie wiederhergestellt und der Magische Schaden wird 5 Sek. lang um 50 % erhöht.",
+ "buffs.resurgence_109": "Nach der ersten Niederlage erfolgt eine Wiederbelebung mit 30 % LP."
 }

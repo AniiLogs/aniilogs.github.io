@@ -52,7 +52,6 @@
  "buffs.reflective_field": "Alpha secara berkala mengirim medan gaya yang memantulkan peluru jarak jauh.",
  "buffs.resonant_combo": "Menggunakan skill yang sama berulang kali meningkatkan damage x% selama 1 detik. Bisa ditumpuk hingga 5 kali.",
  "buffs.resurgence": "Tim mendapatkan 4 kesempatan bangun tambahan. Setelah dibangunkan, damage meningkat sebesar 30%.",
- "buffs.resurgence_109": "Saat dikalahkan untuk pertama kalinya, bangkit dengan 30% HP.",
  "buffs.reversal_strike": "Menangkis serangan Alpha memberikan Bonus Pemulihan Energi Alami sebesar 50% dan Bonus Damage Final sebesar 25% selama 15 detik.\nBalasan Sempurna akan menghentikan aksi Alpha dan membagikan buff kepada Pathfinder di sekitarnya. Efek ini dapat terpicu sekali setiap 15 detik.",
  "buffs.rolling_aniipod": "Dalam pertarungan melawan Alpha di jalur tengah dan kanan, bola kotoran raksasa muncul secara berkala. Serang bola itu agar menggelinding. Saat mengenai target, bola itu akan memicu ledakan dahsyat dan memberikan damage yang sangat besar.\nDamage gulungan bola akan meningkat seiring waktu.",
  "buffs.strike_and_move": "Serangan dasar yang digunakan saat bergerak memberikan peningkatan damage 100%.",
@@ -64,5 +63,6 @@
  "buffs.unstoppable_momentum": "Selama 60 dtk pertama pertempuran, semua Pathfinder memberikan 60% damage tambahan.",
  "buffs.vein_resonance": "Saat aniimo berada di medan yang elemennya sesuai dengan elemennya sendiri, aniimo memperoleh Resonansi Nadi, yang meningkatkan damage yang diberikan sebesar 15%. Efek ini berlangsung selama 5 detik setelah meninggalkan medan. Saat tidak berada di medan elemental atau saat elemen medan tidak sesuai dengan elemennya, aniimo memperoleh Penolakan Nadi, yang mengurangi damage yang diberikan sebesar 10%. Penolakan Nadi tidak dapat diperoleh selama Resonansi Nadi aktif.",
  "buffs.volt_surge": "Saat Alpha menerima Damage Kilat, ia mendapatkan sejumlah kecil tumpukan Debuff Kilat. Saat Debuff Kilat milik Alpha melebihi 10 tumpukan, ia akan menghabiskan 10 tumpukan Debuff Kilat untuk memperkuat Pathfinder di sekitarnya. Selama diperkuat, Pathfinder mendapatkan 10% Crit Rate dan 40% Damage Crit. Status diperkuat ini hanya dapat terpicu 1 kali setiap 20 detik.",
- "buffs.water_reservoir": "Setelah memperoleh Perisai, memulihkan 20 Energi, dan Damage Magical meningkat sebesar 5% selama 50 detik."
+ "buffs.water_reservoir": "Setelah memperoleh Perisai, memulihkan 20 Energi, dan Damage Magical meningkat sebesar 5% selama 50 detik.",
+ "buffs.resurgence_109": "Saat dikalahkan untuk pertama kalinya, bangkit dengan 30% HP."
 }

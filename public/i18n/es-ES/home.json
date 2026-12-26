@@ -628,5 +628,9 @@
  "home.game_update_build_4168523_with_the": "Actualización del juego: versión 4168523, con las notas de la Temporada 2 corregidas",
  "home.december_11_2026": "11 de diciembre de 2026",
  "home.today": "Hoy",
- "home.corrected": "Corregido"
+ "home.corrected": "Corregido",
+ "home.own_normal": "Normal",
+ "home.own_hard": "Difícil",
+ "home.own_challenge": "Desafío",
+ "home.own_defense": "Defensa"
 }

@@ -52,7 +52,6 @@
  "buffs.reflective_field": "Ưu Tú định kỳ triển khai một trường lực phản lại các đòn công kích tầm xa.",
  "buffs.resonant_combo": "Sử dụng liên tục cùng một kỹ năng sẽ tăng x% sát thương trong 1 giây. Cộng dồn tối đa 5 lần.",
  "buffs.resurgence": "Toàn đội nhận thêm 4 lần hồi sinh. Sau khi hồi sinh, sát thương gây ra tăng 30%.",
- "buffs.resurgence_109": "Khi lần đầu tiên bị đánh bại, hồi sinh với 30% HP.",
  "buffs.reversal_strike": "Phản đòn tấn công của aniimo Ưu Tú sẽ làm tăng 50% Tốc Độ Hồi Phục Năng Lượng Tự Nhiên và tăng 25% Sát Thương Cuối trong 15 giây.\nPhản Đòn Hoàn Hảo sẽ làm gián đoạn hành động của aniimo Ưu Tú và chia sẻ bùa lợi này cho những Người Dẫn Đường ở gần. Hiệu ứng này có thể kích hoạt một lần mỗi 15 giây.",
  "buffs.rolling_aniipod": "Trong các trận chiến chống lại Ưu Tú ở đường giữa và đường phải, một quả cầu phân khổng lồ sẽ xuất hiện định kỳ. Tấn công nó để khiến nó lăn. Khi va vào mục tiêu, quả cầu này kích hoạt một vụ nổ lớn và gây sát thương cực lớn.\nSát thương từ quả cầu lăn tăng dần theo thời gian.",
  "buffs.strike_and_move": "Đòn đánh thường tung ra trong lúc di chuyển sẽ gây thêm 100% sát thương.",
@@ -64,5 +63,6 @@
  "buffs.unstoppable_momentum": "Trong 60 giây đầu tiên của trận chiến, sát thương gây ra của tất cả Người Dẫn Đường tăng 60%.",
  "buffs.vein_resonance": "Khi một aniimo đứng trên địa hình trùng với nguyên tố của mình, aniimo đó nhận hiệu ứng Cộng Hưởng Địa Mạch, giúp tăng 15% sát thương gây ra. Hiệu ứng này duy trì trong 5 giây sau khi rời khỏi địa hình. Khi không đứng trên địa hình nguyên tố hoặc khi địa hình không trùng với nguyên tố của mình, aniimo đó nhận hiệu ứng Bài Xích Địa Mạch, giúp giảm 10% sát thương gây ra. Không thể nhận Bài Xích Địa Mạch khi Cộng Hưởng Địa Mạch đang có hiệu lực.",
  "buffs.volt_surge": "Khi chịu Sát Thương hệ Lôi, aniimo Ưu Tú nhận một lượng nhỏ điểm cộng dồn Bùa Hại Hệ Lôi. Khi aniimo Ưu Tú có trên 10 điểm cộng dồn Bùa Hại Hệ Lôi, tiêu hao 10 điểm cộng dồn Bùa Hại Hệ Lôi để cường hóa những Người Dẫn Đường ở gần. Ở trạng thái cường hóa, Người Dẫn Đường nhận 10% Tỷ Lệ Bạo Kích và 40% Sát Thương Bạo Kích. Hiệu ứng này có thể kích hoạt tối đa một lần mỗi 20 giây.",
- "buffs.water_reservoir": "Sau khi nhận Khiên, hồi 20 Điểm Năng Lượng, đồng thời trong 5 giây, Sát Thương Phép tăng 50%."
+ "buffs.water_reservoir": "Sau khi nhận Khiên, hồi 20 Điểm Năng Lượng, đồng thời trong 5 giây, Sát Thương Phép tăng 50%.",
+ "buffs.resurgence_109": "Khi lần đầu tiên bị đánh bại, hồi sinh với 30% HP."
 }

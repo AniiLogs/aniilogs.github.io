@@ -52,7 +52,6 @@
  "buffs.reflective_field": "O alfa ativa periodicamente um campo de força que reflete projéteis de longa distância.",
  "buffs.resonant_combo": "Usar a mesma habilidade repetidamente aumenta em x% o dano por 1s. Acumula até 5 vezes.",
  "buffs.resurgence": "A equipe ganha 4 oportunidades adicionais de reviver. Após reviver, o dano causado aumenta em 30%.",
- "buffs.resurgence_109": "Ao ser derrotado pela primeira vez, revive com 30% dos PV.",
  "buffs.reversal_strike": "Contra-atacar os ataques do Alfa concede 50% de Bônus de Recarga de Energia Natural e 25% de Bônus de Dano Final por 15s.\nUm Contra-ataque Perfeito interrompe as ações do Alfa e compartilha o bônus com os Desbravantes próximos. Este efeito pode ser ativado uma vez a cada 15s.",
  "buffs.rolling_aniipod": "Em batalhas contra os alfas da rota do meio e da rota da direita, uma bola de esterco gigante aparece periodicamente. Ataque-a para fazê-la rolar. Quando atingir um alvo, ela provoca uma explosão enorme e causa dano expressivo.\nO dano da bola rolante aumenta com o tempo.",
  "buffs.strike_and_move": "Os Ataques Básicos usados enquanto se move causam 100% mais dano.",
@@ -64,5 +63,6 @@
  "buffs.unstoppable_momentum": "Nos primeiros 60 s de batalha, todos os desbravantes causam 60% de dano aumentado.",
  "buffs.vein_resonance": "Quando um aniimo está num terreno correspondente ao seu próprio elemento, ele ganha Ressonância Arterial que aumenta em 15% o dano causado. Este efeito persiste por 5 s após sair do terreno. Quando não estiver em terreno elemental ou ele não corresponder ao elemento, ele ganha Rejeição Arterial, que reduz em 10% o dano causado. A Rejeição Arterial não acontece enquanto a Ressonância Arterial está ativa.",
  "buffs.volt_surge": "Quando o Alfa sofre Dano de Raio, ele ganha um pequeno número de acúmulos de Penalidade de Raio. Quando a Penalidade de Raio do Alfa ultrapassa 10 acúmulo(s), ele consome 10 acúmulo(s) de Penalidade de Raio para fortalecer os Desbravantes próximos. Enquanto fortalecidos, os Desbravantes recebem 10% de Taxa de Crít. e 40 % de Dano Crít. Este efeito pode ser ativado no máximo uma vez a cada 20s.",
- "buffs.water_reservoir": "Ao receber um escudo, recupera 20 de energia e aumenta o dano mágico em 50% por 5 s."
+ "buffs.water_reservoir": "Ao receber um escudo, recupera 20 de energia e aumenta o dano mágico em 50% por 5 s.",
+ "buffs.resurgence_109": "Ao ser derrotado pela primeira vez, revive com 30% dos PV."
 }

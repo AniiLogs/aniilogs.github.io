@@ -449,5 +449,12 @@
  "leaderboard.center_boss": "중앙",
  "leaderboard.center_bosses": "중앙",
  "leaderboard.right_boss": "오른쪽",
- "leaderboard.right_bosses": "오른쪽"
+ "leaderboard.right_bosses": "오른쪽",
+ "leaderboard.own_normal": "일반",
+ "leaderboard.own_hard": "어려움",
+ "leaderboard.own_challenge": "도전",
+ "leaderboard.own_defense": "철벽",
+ "leaderboard.gizmo_resonance_knuckles_plus": "공명 너클·개량",
+ "leaderboard.gizmo_resonance_knuckles_max": "공명 너클·극한",
+ "leaderboard.week_days_differ": "주간의 시작과 종료 시각은 서버마다 다릅니다. 서버를 선택하면 해당 날짜가 표시됩니다."
 }
