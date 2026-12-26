@@ -265,6 +265,8 @@
  "leaderboard.center": "Mitte",
  "leaderboard.right": "Rechts",
  "leaderboard.infergon": "Draferno",
+ "leaderboard.also_place": "({place}.)",
+ "leaderboard.ranked_in_place_with_another_run": "Mit einem anderen Durchlauf auf Platz {place}.",
  "leaderboard.1st": "(1.)",
  "leaderboard.omega_jeburst": "Omega-Aquaflu",
  "leaderboard.trial": "Prüfung",
