@@ -7132,7 +7132,7 @@ function renderAniimoProgression(entry, progression) {
     const card = document.createElement("article");
     card.className = "catalog-progression-material";
     const icon = makeIcon("catalog-progression-material-icon", material.icon);
-    icon.alt = `${material.name} icon`;
+    if (material.icon) icon.alt = `${material.name} icon`;
     const copy = document.createElement("div");
     const role = document.createElement("small");
     role.textContent = label;
@@ -7333,7 +7333,7 @@ function renderBossRewardTier(tier) {
     const reward = document.createElement("article");
     reward.className = "catalog-boss-drop";
     const icon = makeIcon("catalog-boss-drop-icon", drop.icon);
-    icon.alt = drop.name ? `${drop.name} icon` : "Reward icon";
+    if (drop.icon) icon.alt = drop.name ? `${drop.name} icon` : "Reward icon";
     const copy = document.createElement("div");
     const name = document.createElement("strong");
     name.textContent = drop.name || "Unknown reward";

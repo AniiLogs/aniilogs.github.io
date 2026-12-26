@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.110-aniilog-texts",
-    "sha256": "58b004cdc0ad5a5af71697f24bbb818b37fac7ecbd96f0226c2c9f940c7f1079"
+    "tag": "0.20.111-aniilog-materials",
+    "sha256": "78bd9766b278d823fe2ca88b6d64fa0c345e2c63f6f8cdfc5bacaa6f2412a6bf"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
