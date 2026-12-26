@@ -25,19 +25,19 @@
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"aLogs","alternateName":"Aniiloger's Companion App","operatingSystem":"Windows 10, Windows 11","applicationCategory":"GameApplication","description":"aLogs, a free, open-source and ad-free Windows app for Aniimo: a boss DPS meter, an Egg Heist overlay (Sanctum Helper), a live map of the open world (Idyll Helper) and more plug-ins, with your results saved and your leaderboard records sent with proof.","url":"https://aniilogs.app/companion/","downloadUrl":"https://github.com/AniiLogs/aniilogs.github.io/releases/latest/download/AniiLogs-Companion-Setup.exe","image":"https://aniilogs.app/icons/og-card.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
     <link rel="stylesheet" href="/styles.css?v=0.17.92-profile-words">
-    <link rel="stylesheet" href="/companion/companion.css?v=0.2.1-last-row">
+    <link rel="stylesheet" href="/companion/companion.css?v=0.3.2-boss-name">
     <link rel="stylesheet" href="/site-chrome.css?v=0.1.8-tab-names">
     <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.7.98-default-look" data-auto-start="true" data-i18n-areas="companion" defer></script>
+    <script src="/explorer/localization.js?v=0.8.3-two-alphas" data-auto-start="true" data-i18n-areas="companion" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
     <script src="/notifications.js?v=0.1.0-languages" defer></script>
     <script src="/run-checks.js?v=0.1.0-languages" defer></script>
-    <script src="/companion/companion.js?v=1" defer></script>
+    <script src="/companion/companion.js?v=2" defer></script>
   </head>
   <body class="site-chrome-page">
     <div class="sky-speckles" aria-hidden="true"></div>
@@ -122,13 +122,11 @@
 
     <main class="cp-main">
       <section class="cp-hero">
-        <div>
+        <div class="cp-hero-copy">
           <p class="eyebrow"><span aria-hidden="true">✦</span> For Windows</p>
           <h1>a<span>Logs</span></h1>
-          <p class="cp-intro">Aniiloger's Companion App: a free, open-source desktop app that runs next to Aniimo,
-            with no ads, ever. A boss DPS meter in the game's own style, live maps for Egg Heist and the open world,
-            your fight results and Battle Data saved for you, and, if you want, your records on the AniiLogs
-            leaderboards and your AniiLogs profile kept up to date as you play.</p>
+          <p class="cp-intro">A free, open-source Windows app that runs next to Aniimo, with no ads. A boss DPS meter,
+            live maps for Egg Heist and the open world, and, if you want, your records on the leaderboards.</p>
           <div class="cp-download">
             <a class="cp-button" href="https://github.com/AniiLogs/aniilogs.github.io/releases/latest/download/AniiLogs-Companion-Setup.exe">
               <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1ZM5 19h14a1 1 0 1 1 0 2H5a1 1 0 1 1 0-2Z"/></svg>
@@ -137,92 +135,113 @@
             <small>Windows 10 or 11 · <span data-download-size>about 69 MB</span> · <a href="https://github.com/AniiLogs/aniilogs.github.io/releases">all versions</a> · it updates itself after that</small>
           </div>
         </div>
+        <img class="cp-hero-art" src="/companion/img/alogs-window.webp" alt="The aLogs window: where the DPS window sits over the game" width="1400" height="1100" decoding="async">
       </section>
 
-      <section class="cp-grid" aria-label="What it does">
-        <article class="cp-card">
-          <h2>Ad-free boss DPS meter</h2>
-          <p>Team DPS, the last five seconds and team damage while you fight, with the boss's HP left right on its bar.
-            It also tracks the BREAK gauge: break points left, how fast your team drains it, and how many breaks you landed.
-            Out in the world, the boss's kill sound marks the exact end of the fight.</p>
-        </article>
-        <article class="cp-card">
-          <h2>Results kept for you</h2>
-          <p>Every Holo-Battle result screen and Battle Data screen is saved with its numbers. The app can open View Battle Data
-            for you, so button-mashing past the result screen doesn't lose it.</p>
-        </article>
-        <article class="cp-card">
-          <h2>Leaderboards</h2>
-          <p>Opt in and your records go to the <a href="/leaderboard/">AniiLogs leaderboards</a> under your in-game name:
-            Holo-Battle Interlink scores and stars (each week's bosses, the week total and the season), Holo-Battle Sim
-            clear times, and your Egg Heist season rank and matches. AI teammates are marked.</p>
-        </article>
-        <article class="cp-card">
-          <h2>Your AniiLogs profile</h2>
-          <p>Your character's name, level, gender and server; your Collection Progress from the game's Profile screen; your
-            Egg Heist rank with its badge; in-game photos you choose to upload; and Online or AFK while you play. Your
-            <a href="/?view=profile">profile</a> is public unless you set it to Custom or Private.</p>
-        </article>
-        <article class="cp-card">
-          <h2>Sanctum Helper: Egg Heist</h2>
-          <p>The Egg Heist overlay by sargeeva: the whole Lost Sanctum layout on your map, egg nests, key rooms and
-            where you are, and the island with its Sanctum entrances. Its live map also opens in your browser, or on a
-            phone on the same network. Comes with aLogs.</p>
-        </article>
-        <article class="cp-card">
-          <h2>Idyll Helper: the open world</h2>
-          <p>A live map over the game with where you are and the pins of the AniiLogs map around you, and the same
-            pins on the game's full map. Choose what to collect and it leads you from one to the next. Signed in, what
-            you mark as collected is ticked in your checklist on this site too, and the other way round. One click to
-            install in General Settings › Plug-ins.</p>
-        </article>
-        <article class="cp-card">
-          <h2>Pickup Feed: what you picked up</h2>
-          <p>When a map of aLogs covers the game's messages at the bottom left, it shows them again where you can read
-            them: what you pick up, what you catch, and other messages such as a friend coming online or an
-            invitation. You choose the place and size of each. On Windows 10 it works with Idyll Helper's map; for any
-            other window there, turn on "Capture only the game window". One click to install in General Settings ›
-            Plug-ins. New: tried so far only on Windows 10 and 16:9 screens, and messages other than pickups and
-            catches haven't been seen in play yet.</p>
-        </article>
-        <article class="cp-card">
-          <h2>Aniimo Outings: drop charts</h2>
-          <p>When your Aniimo come back from an Outing, it reads the rewards screen and sends what they brought to
-            AniiLogs for drop charts. Comes with aLogs; you can switch it off in General Settings › Plug-ins.</p>
-        </article>
-        <article class="cp-card">
-          <h2>In your language</h2>
-          <p>aLogs shows itself in all 13 of the game's languages and reads the game's screens in each of them. It
-            follows the language you play in, or you pick one.</p>
-        </article>
-        <article class="cp-card">
-          <h2>Keeps itself up to date</h2>
-          <p>aLogs checks for new versions and installs them when you choose. Plug-ins get updates of their own:
-            install them with a click, or tick Auto update. Something wrong? <strong>Report a problem</strong> on its
-            Dashboard sends your logs (and screenshots, if you add some) to the developers.</p>
-        </article>
-        <article class="cp-card">
-          <h2>Make your own plug-in</h2>
-          <p>aLogs is <a href="https://github.com/AniiLogs/aLogs">open source</a> (MIT), and anyone can add to it:
-            start from the <a href="https://github.com/AniiLogs/aLogs-plugin-template">template</a> and follow the <a
-            href="https://github.com/AniiLogs/aLogs/blob/main/docs/plugin-makers.md">guide for plug-in makers</a>. Once
-            AniiLogs has approved your plug-in, every player can install it.</p>
-        </article>
+      <section class="cp-section" aria-labelledby="cp-app">
+        <h2 id="cp-app">In the app</h2>
+        <div class="cp-grid">
+          <article class="cp-card">
+            <div class="cp-art cp-top"><img src="/companion/img/dps-meter.webp" alt="" width="480" height="240" loading="lazy" decoding="async"></div>
+            <h3>Boss DPS meter</h3>
+            <p>Team DPS, the last five seconds and team damage while you fight, with the boss's HP and BREAK gauge on
+              its bar.</p>
+          </article>
+          <article class="cp-card">
+            <div class="cp-art"><img src="/companion/img/interlink.webp" alt="" width="480" height="210" loading="lazy" decoding="async"></div>
+            <h3>Results and leaderboards</h3>
+            <p>Every Holo-Battle result and Battle Data screen is saved with its numbers. The app can open View
+              Battle Data for you. Opt in, and your Interlink, Sim and Egg Heist records go to the <a
+              href="/leaderboard/">leaderboards</a>. AI teammates are marked.</p>
+          </article>
+          <article class="cp-card">
+            <div class="cp-art cp-icons"><img data-content-src="assets/profile/aniimo-point.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/profile/sparkling-aniimo.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/profile/prismana-aniimo.png" alt="" loading="lazy" decoding="async"></div>
+            <h3>Your AniiLogs profile</h3>
+            <p>Your character, your Collection Progress, your Egg Heist rank and the photos you choose. Your <a
+              href="/?view=profile">profile</a> is public unless you set it to Custom or Private. It shows Online or
+              AFK while you play.</p>
+          </article>
+        </div>
+        <div class="cp-grid cp-pair">
+          <article class="cp-card cp-text">
+            <h3>In your language</h3>
+            <p>aLogs shows itself in all 13 of the game's languages and reads the game's screens in each of them. It
+              follows the language you play in, or you pick one.</p>
+          </article>
+          <article class="cp-card cp-text">
+            <h3>Keeps itself up to date</h3>
+            <p>aLogs checks for new versions and installs them when you choose. Plug-ins get updates of their own:
+              install them with a click, or tick Auto update. Something wrong? <strong>Report a problem</strong> on its
+              Dashboard sends your logs (and screenshots, if you add some) to the developers.</p>
+          </article>
+        </div>
       </section>
 
-      <section class="cp-steps">
-        <h2>Getting started</h2>
-        <ol>
+      <section class="cp-section" aria-labelledby="cp-plugins">
+        <h2 id="cp-plugins">Plug-ins</h2>
+        <p class="cp-lead">Add one in General Settings › Plug-ins › Approved plug-ins. You can switch each of them off.</p>
+        <div class="cp-grid cp-pair">
+          <article class="cp-card">
+            <div class="cp-art"><img src="/companion/img/sanctum-helper.webp" alt="" width="830" height="415" loading="lazy" decoding="async"></div>
+            <p class="cp-badge">Comes with aLogs</p>
+            <h3>Sanctum Helper</h3>
+            <p>Egg Heist, by sargeeva: the whole Lost Sanctum on your map, with egg nests, key rooms and where you
+              are. The map also opens in your browser, or on a phone on the same network.</p>
+            <a class="cp-source" href="https://github.com/AniiLogs/SanctumHelper">Source code</a>
+          </article>
+          <article class="cp-card">
+            <div class="cp-art"><img src="/companion/img/idyll-helper.webp" alt="" width="780" height="390" loading="lazy" decoding="async"></div>
+            <p class="cp-badge cp-badge-add">One click to install</p>
+            <h3>Idyll Helper</h3>
+            <p>A live map over the game with where you are and the pins of the AniiLogs map around you, and the same
+              pins on the game's full map. Choose what to collect and it leads you from one to the next. Signed in,
+              what you mark as collected is ticked in your checklist on this site too, and the other way round.</p>
+            <a class="cp-source" href="https://github.com/AniiLogs/OverworldMap">Source code</a>
+          </article>
+          <article class="cp-card">
+            <div class="cp-art cp-whole"><img src="/companion/img/pickup-feed.webp" alt="" width="442" height="288" loading="lazy" decoding="async"></div>
+            <p class="cp-badge cp-badge-add">One click to install</p>
+            <h3>Pickup Feed</h3>
+            <p>When a map of aLogs covers the game's messages at the bottom left, it shows them again where you can
+              read them: what you pick up, what you catch, and other messages such as a friend coming online or an
+              invitation. On Windows 10 it works with Idyll Helper's map, which then stays out of screenshots and
+              recordings; for any other window there, turn on "Capture only the game window". New: tried so far only
+              on Windows 10 and 16:9 screens, and messages other than pickups and catches haven't been seen in play
+              yet.</p>
+            <a class="cp-source" href="https://github.com/AniiLogs/PickupFeed">Source code</a>
+          </article>
+          <article class="cp-card">
+            <div class="cp-art cp-whole"><img src="/companion/img/aniimo-outings.webp" alt="" width="836" height="510" loading="lazy" decoding="async"></div>
+            <p class="cp-badge">Comes with aLogs</p>
+            <h3>Aniimo Outings</h3>
+            <p>When your Aniimo come back from an Outing, it reads the rewards screen and sends what they brought to
+              AniiLogs for drop charts.</p>
+            <a class="cp-source" href="https://github.com/AniiLogs/AniimoOutings">Source code</a>
+          </article>
+          <article class="cp-card cp-text cp-wide">
+            <h3>Make your own plug-in</h3>
+            <p>aLogs is <a href="https://github.com/AniiLogs/aLogs">open source</a> (MIT), and anyone can add to it:
+              start from the <a href="https://github.com/AniiLogs/aLogs-plugin-template">template</a> and follow the <a
+              href="https://github.com/AniiLogs/aLogs/blob/main/docs/plugin-makers.md">guide for plug-in makers</a>. Once
+              AniiLogs has approved your plug-in, every player can install it.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="cp-section" aria-labelledby="cp-start">
+        <h2 id="cp-start">Getting started</h2>
+        <ol class="cp-steps">
           <li><strong>Run the installer.</strong> Windows may say "Windows protected your PC" because the app isn't code-signed
             yet: choose <em>More info</em>, then <em>Run anyway</em>. It installs for your Windows user only.</li>
-          <li><strong>Follow the setup guide.</strong> When aLogs first opens, a few short steps sign you in with Discord (Discord's
-            page opens in a window of aLogs; approve it there) and let you choose what goes to the leaderboards. You can skip
-            it and sign in later with <em>Sign in with Discord</em> at the bottom of the sidebar.</li>
-          <li><strong>Play Aniimo in Borderless or Windowed mode.</strong> The meter appears with a boss's HP bar and hides again
-            after the fight.</li>
-          <li><strong>Link your character.</strong> Open the game menu (Esc) or your Profile (Esc › Profile) once while aLogs is
-            running: it reads your name with your UID, which proves the character is yours. Opening your Profile also sends
-            its Collection Progress. Renamed? Use <em>Link character</em> in General Settings › Account.</li>
+          <li><strong>Follow the setup guide.</strong> It signs you in with Discord and lets you choose what goes to
+            the leaderboards. You can skip it and use <em>Sign in with Discord</em> in the sidebar later.</li>
+          <li><strong>Play Aniimo in Borderless or Windowed mode.</strong> The meter appears with a boss's HP bar and
+            hides again after the fight. It reads 16:9 and ultrawide (21:9) screens; on even wider ones, such as 32:9,
+            it may still miss things at the edges.</li>
+          <li><strong>Link your character.</strong> Open the game menu (Esc) or your Profile (Esc › Profile) once
+              while aLogs is running: it reads your name with your UID, which proves the character is yours. Opening
+              your Profile also sends its Collection Progress. Renamed? Use <em>Link character</em> in General
+              Settings › Account.</li>
           <li><strong>Optional: photos.</strong> Set the game's Settings › Storage to Local (or Local and cloud), then pick
             photos on the app's Photos page to put on your profile.</li>
         </ol>
@@ -230,30 +249,37 @@
           are kept with your AniiLogs account: change them in the app or on the site and both follow.</p>
       </section>
 
-      <section class="cp-fair">
-        <h2>Fair play</h2>
+      <section class="cp-section cp-fair" aria-labelledby="cp-fair">
+        <h2 id="cp-fair">Fair play</h2>
+        <div class="cp-panel">
         <p>The app looks at screen pixels, using Windows' own screen capture, and reads the game's own text log.
           During a boss fight it listens to Aniimo's audio only (nothing else on your PC) for the kill sound, and
           never records it. It never reads or changes the game's memory, never injects anything and never modifies the
           game's files.</p>
+        <details>
+          <summary>The yellow border on Windows 10</summary>
         <p>On Windows 10, Windows draws a yellow border around the game while aLogs takes control to record a run, and
           while another window covers the game and aLogs is still reading it. If you turn on "Capture only the game
           window", the border shows whenever aLogs captures. On PCs where Windows gives aLogs only a black picture
           without the border, it also shows while aLogs reads a result or menu screen. On Windows 11 there is no
           border.</p>
-        <p>What aLogs also reads from the game on your PC:</p>
+        </details>
+        <details>
+          <summary>What aLogs also reads from the game on your PC</summary>
         <ul>
           <li>The installed game: its font, icons and words, its boss and level data with the weekly boss schedule,
             and your saved photos. Sanctum Helper and Idyll Helper also build their maps from it.</li>
           <li>The game's settings: the server you play on, the language and the graphics settings. If you send a log
             report, it also contains your screen, sound and control settings.</li>
-          <li>What the game saves in the Windows registry for the character you're playing, for plug-ins such as
-            Aniimo Outings. You can turn this off with "Read the game's saved data on this PC" in General Settings ›
-            Account.</li>
+          <li>What the game saves in the Windows registry for the character you're playing, so that plug-ins can check
+            what they read from the screen. aLogs sends none of it, and you can turn it off with "Read the game's
+            saved data on this PC" in General Settings › Account.</li>
           <li>Your Holo-Battle Sim teams that the game saves on this PC, when you open a level's team there.</li>
         </ul>
+        </details>
         <p class="cp-small">An unofficial, independent community project, not affiliated with Aniimo or its developers. See the
           <a href="/privacy.html">privacy policy</a> for what AniiLogs stores.</p>
+        </div>
       </section>
     </main>
 

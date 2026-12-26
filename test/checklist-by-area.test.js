@@ -24,7 +24,7 @@ const FINDS = [
 
 function page({ areas = null, completed = [] } = {}) {
   const state = { completed: new Set(completed), checklistCategory: "finds" };
-  const names = ["function checklistEntryDone", "function checklistFindProgress", "function checklistFinds", "function checklistFindGroups",
+  const names = ["function checklistCompletionStateQuantity", "function checklistEntryDone", "function checklistFindProgress", "function checklistFinds", "function checklistFindGroups",
     "function checklistAreaKey", "function checklistAreas", "function checklistMapLabel", "function checklistNumberedFinds"];
   return new Function("state", "checklistView", "checklistEntriesForCategory", "checklistAreaName", "isAncientChest", "isDeveloperOverlayEntry",
     `${tables}const CHECKLIST_OTHER_AREA = "other";\n${names.map(block).join("")}
@@ -91,6 +91,13 @@ test("a redraw leaves the cards that stay where they are, and what was clicked a
   top = 430;
   back();
   assert.equal(panel.scrollTop, 930);
+  // on a large screen the panel is zoomed: 39 on the screen are 30 in it
+  Object.assign(panel, { scrollTop: 900, currentCSSZoom: 1.3 });
+  top = 400;
+  const backZoomed = hold("state:x");
+  top = 439;
+  backZoomed();
+  assert.equal(Math.round(panel.scrollTop), 930);
 });
 
 test("a type ticked by mistake takes the Sparkling it brought with it again; one ticked for itself stays", () => {
@@ -132,10 +139,26 @@ test("a tab takes over what another tab saved, so its next save doesn't undo it"
   window.localStorage = { getItem: (key) => stored[key] ?? null, setItem() {} };
   const keys = { current: { tracking: "t", completed: "c", preferences: "p", completedChanges: "d" }, legacy: { tracking: "lt", completed: "lc", preferences: "lp" } };
   const state = { completed: new Set(["mine-old", "mine", "gone"]), completedChanges: { mine: [1, 25], gone: [1, 10] } };
-  const follow = new Function("window", "PROGRESS_STORAGE_KEYS", "state", "refreshLuminCompletionViews", "refreshVisibility", `${source}return followOtherTabs;`)(
-    window, keys, state, () => {}, () => {});
-  follow({ key: "d", newValue: null });
+  const follow = new Function("window", "PROGRESS_STORAGE_KEYS", "state", "refreshLuminCompletionViews", "refreshVisibility", "forgetChecklistTicks", `${source}return followOtherTabs;`)(
+    window, keys, state, () => {}, () => {}, () => {});
+  follow({ key: "p", newValue: null });
   assert.equal(state.completed.size, 3);
   follow({ key: "d", newValue: stored.d });
   assert.deepEqual([...state.completed].sort(), ["mine", "mine-old", "theirs"]);
+  // a reset in the other tab empties this one too
+  follow({ key: "c", newValue: null });
+  assert.deepEqual([state.completed.size, state.completedChanges], [0, {}]);
+});
+
+test("an area counts Lumin, not finds: an Omega's first clear is 2, as in the tile's number", () => {
+  const progress = new Function("isDeveloperOverlayEntry", "checklistEntryDone", "checklistCompletionStateQuantity",
+    `${block("function checklistFindProgress")}return checklistFindProgress;`)(() => false, (entry) => entry.done, (one) => one.quantity ?? 1);
+  const find = (category, quantity, done) => ({ category, done, completion_states: [{ quantity }] });
+  assert.deepEqual(progress([find("ambers", 2, true), find("ambers", undefined, false), find("chests", 5, true)]), { completed: 3, total: 4 });
+});
+
+test("a chest's contents write their numbers the language's way", () => {
+  const contents = new Function("window", "formatNumber", `${block("function checklistContents")}return checklistContents;`)(
+    { AniipediaI18n: { translate: (text) => text } }, (value) => Number(value).toLocaleString("de-DE"));
+  assert.equal(contents("15,000\u00d7 Credits, 4\u00d7 Growth Bud"), "15.000\u00d7 Credits, 4\u00d7 Growth Bud");
 });

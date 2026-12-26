@@ -141,7 +141,11 @@
       const label = el("label", "potential-check");
       label.title = "Form Research Bonus: once this form is researched, every form of this Aniimo gets the bonus.";
       const percent = Math.abs(row.value) < 1 ? `${Math.round(row.value * 1000) / 10}%` : String(row.value);
-      label.append(check, el("span", "", `${row.form_label || "Form"} researched (${row.label} +${percent})`));
+      const i18n = window.AniipediaI18n;
+      const word = (text) => i18n?.translate?.(text) ?? text;
+      label.append(check, el("span", "", i18n?.format
+        ? i18n.format("{value} researched ({label} +{percent})", { value: word(row.form_label || "Form"), label: word(row.label), percent })
+        : `${row.form_label || "Form"} researched (${row.label} +${percent})`));
       sources.append(label);
     }
     // CP inputs (Utils.getCpValue): an upgraded Core skill adds 5% to the level part and 20 more; each form
