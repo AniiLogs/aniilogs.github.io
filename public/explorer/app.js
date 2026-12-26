@@ -4727,6 +4727,13 @@ function itemlogQualityRank(quality) {
   return ITEMLOG_QUALITY_RANK.get(String(quality || "").trim().toLowerCase()) || 0;
 }
 
+// The game's own word for a rarity, by the text id its quality table has. By the English word alone "Uncommon" came out
+// as the word for Rare in most languages.
+function itemlogQualityName(quality) {
+  const uid = state.itemlogData?.quality_uids?.[quality];
+  return uid ? window.AniipediaI18n.translateUid(uid, quality) : window.AniipediaI18n?.translate(quality) || quality;
+}
+
 function compareItemlogVariants(left, right) {
   return compareText(left?.name, right?.name)
     || itemlogQualityRank(left?.quality) - itemlogQualityRank(right?.quality)
@@ -4776,7 +4783,7 @@ function itemlogMethodSourceOptions(entries = allCatalogEntriesForView("itemlog"
   // Rarity filters follow the tier order (lowest to highest) after the alphabetical source filters.
   const qualityOptions = [...qualityCounts]
     .sort(([left], [right]) => itemlogQualityRank(left) - itemlogQualityRank(right))
-    .map(([quality, count]) => ({ id: `quality:${quality}`, label: quality, count }));
+    .map(([quality, count]) => ({ id: `quality:${quality}`, label: itemlogQualityName(quality), count }));
   return [...[...options, ...methods.values()].sort((left, right) => compareText(left.label, right.label)), ...qualityOptions];
 }
 
@@ -9164,13 +9171,37 @@ function renderItemLogRequirements(requirements) {
   return section;
 }
 
-function renderItemLogObtainMethods(methods) {
+// A currency that the game turns into this season's own while the season runs: { from, to } in seconds.
+function itemlogSwapNotice(entry) {
+  const other = entry?.converted_to || entry?.converted_from;
+  if (!other || other.to * 1000 < Date.now()) return null;
+  const i18n = window.AniipediaI18n;
+  const name = (itemId, fallback) => {
+    const linked = itemlogEntryForItemId(itemId);
+    return linked ? itemlogName(linked) : i18n.translate(fallback);
+  };
+  const names = [name(entry.item_id, entry.name), name(other.item_id, other.name)];
+  const [before, after] = entry.converted_to ? names : names.reverse();
+  const day = (seconds) => new Date(seconds * 1000).toLocaleDateString(i18n.intlLocale, { dateStyle: "medium" });
+  const note = document.createElement("div");
+  note.className = "catalog-swap-notice";
+  const text = document.createElement("p");
+  setTranslatedText(text, i18n.format("From {from} to {to}, everything that gives {old} gives {new} instead.", { from: day(other.from), to: day(other.to), old: before, new: after }));
+  note.append(text, renderItemlogReference({ item_id: other.item_id, name: other.name, icon: other.icon }));
+  return note;
+}
+
+function renderItemLogObtainMethods(methods, entry) {
+  // a line that holds only while a currency is swapped goes with the season
   const usableMethods = Array.isArray(methods)
-    ? methods.filter((method) => method && (method.label || method.detail))
+    ? methods.filter((method) => method && (method.label || method.detail)
+      && !(method.while_converted && method.while_converted * 1000 < Date.now()))
     : [];
   if (!usableMethods.length) return null;
 
   const section = createCatalogSection("How to obtain");
+  const swap = itemlogSwapNotice(entry);
+  if (swap) section.append(swap);
   const list = document.createElement("div");
   list.className = "catalog-obtain-list";
   // Methods of one kind (e.g. several chests) share a single row under that kind's label.
@@ -9182,7 +9213,8 @@ function renderItemLogObtainMethods(methods) {
       row = document.createElement("div");
       row.className = "catalog-obtain-row";
       const label = document.createElement("strong");
-      label.textContent = labelText;
+      if (method.label_uid) setTranslatedText(label, window.AniipediaI18n.translateUid(method.label_uid, labelText));
+      else label.textContent = labelText;
       // The game-table join behind this kind of source, for auditing.
       const chain = state.itemlogData?.obtain_source_chains?.[labelText];
       if (chain) label.title = `Source tables: ${chain}`;
@@ -9192,7 +9224,8 @@ function renderItemLogObtainMethods(methods) {
     }
     if (method?.detail) {
       const detail = document.createElement("p");
-      setTranslatedText(detail, window.AniilogsItemSources.text(labelText, method.detail, window.AniipediaI18n, method.detail_uid, method.name_uids));
+      setTranslatedText(detail, window.AniilogsItemSources.text(labelText, method.detail, window.AniipediaI18n, method.detail_uid, method.name_uids)
+        + window.AniilogsItemSources.possible(method.possible_results, window.AniipediaI18n));
       row.append(detail);
     }
     appendSourceProof(row, method?.chain);
@@ -9331,7 +9364,8 @@ function renderItemLogPackContents(packContents) {
       const row = document.createElement("div");
       row.className = `catalog-quality-rate catalog-quality-rate--${qualityClassName(rate?.quality)}`;
       const label = document.createElement("strong");
-      label.textContent = rate?.quality || "Unknown quality";
+      if (rate?.quality) setTranslatedText(label, itemlogQualityName(rate.quality));
+      else label.textContent = "Unknown quality";
       const chance = document.createElement("span");
       chance.textContent = `${formatNumber(Number(rate?.chance_percent) || 0)}%`;
       row.append(label, chance);
@@ -9523,6 +9557,7 @@ function renderItemLogBuys(entry) {
 function renderItemLogProgressionUses(progressionUses) {
   const uses = Array.isArray(progressionUses) ? progressionUses.filter(Boolean) : [];
   if (!uses.length) return null;
+  const i18n = window.AniipediaI18n;
   const section = createCatalogSection("Progression uses");
   const grid = document.createElement("div");
   grid.className = "catalog-progression-use-grid";
@@ -9530,12 +9565,23 @@ function renderItemLogProgressionUses(progressionUses) {
     const card = document.createElement("article");
     card.className = "catalog-progression-use-card";
     const heading = document.createElement("strong");
-    heading.textContent = use?.role || "Aniimo progression";
+    if (use?.role === "Star Up") setTranslatedText(heading, i18n.translateUid("1115907054", "Star Up"));
+    else heading.textContent = use?.role || "Aniimo progression";
     const names = Array.isArray(use?.aniimo_names) ? use.aniimo_names.filter(Boolean) : [];
     const count = Number(use?.aniimo_count) || names.length;
     const summary = document.createElement("span");
-    summary.textContent = `${formatNumber(count)} Aniimo`;
+    if (use?.element) {
+      setTranslatedText(summary, i18n.format("Every {element} Aniimo ({count} forms)", { element: i18n.translateUid(use.element_uid, use.element), count: formatNumber(count) }));
+    } else summary.textContent = `${formatNumber(count)} Aniimo`;
     card.append(heading, summary);
+    // what each step asks for: "Level 60 → 61: 5x", "Stage 2: 2x"
+    (Array.isArray(use?.steps) ? use.steps : []).forEach((step) => {
+      const line = document.createElement("p");
+      setTranslatedText(line, step.stage
+        ? i18n.format("Stage {stage}: {count}x", { stage: step.stage, count: formatNumber(step.amount) })
+        : i18n.format("Level {from} → {to}: {count}x", { from: step.from_level, to: step.to_level, count: formatNumber(step.amount) }));
+      card.append(line);
+    });
     if (names.length) {
       const details = document.createElement("details");
       const detailsSummary = document.createElement("summary");
@@ -9797,13 +9843,20 @@ function renderItemLogClientReferences(entry) {
     const row = document.createElement("div");
     row.className = "catalog-requirement-row";
     const label = document.createElement("strong");
-    label.textContent = `Unlock · ${unlock.label || unlock.detail}`;
+    if (unlock.text_uids?.length) setTranslatedText(label, `${window.AniipediaI18n.translate("Unlock")} · ${itemlogUnlockText(unlock)}`);
+    else label.textContent = `Unlock · ${unlock.label || unlock.detail}`;
     row.append(label);
     if (unlock.source_id) appendSourceProof(row, [`${unlock.source_table} #${unlock.source_id}`]);
     list.append(row);
   }
   if (list.childElementCount) section.append(list);
   return section;
+}
+
+// Where a recipe is made and what unlocks it, "Simmering Pot (Level 6) · Reach RV Level 18": sentences of the game's own.
+function itemlogUnlockText(unlock) {
+  const english = String(unlock.text || unlock.label || "").split(" · ");
+  return unlock.text_uids.map((uid, index) => window.AniipediaI18n.translateUid(uid, english[index]).replace(/[.。]$/u, "")).join(" · ");
 }
 
 function renderRvProgression(details) {
@@ -9834,8 +9887,14 @@ function renderRvProgression(details) {
       const card = document.createElement("article");
       card.className = "catalog-rv-production-card";
       const row = document.createElement("strong");
-      row.textContent = entry?.text || "Configured production unlock";
+      if (entry?.text_uids?.length) setTranslatedText(row, itemlogUnlockText(entry));
+      else row.textContent = entry?.text || "Configured production unlock";
       card.append(row);
+      if (entry?.note) {
+        const needed = document.createElement("small");
+        needed.textContent = "Recipe note needed";
+        card.append(needed, renderItemlogReference(entry.note));
+      }
       const productionFacts = document.createElement("small");
       const productionFactParts = [];
       if (Number(entry?.output_amount) > 0) {
@@ -10455,7 +10514,7 @@ function renderItemLogCatalogRecord(entry) {
   if (entry.quality) {
     const quality = document.createElement("span");
     quality.className = `catalog-quality catalog-quality--${qualityClassName(entry.quality)}`;
-    quality.textContent = entry.quality_display || entry.quality;
+    setTranslatedText(quality, itemlogQualityName(entry.quality_display || entry.quality));
     eyebrow.append(quality);
   }
   const placesWorld = itemPlacesWorld(entry);
@@ -10522,7 +10581,8 @@ function renderItemLogCatalogRecord(entry) {
     details.append(facts);
     record.append(details);
   }
-  const availability = renderItemLogAvailability(entry.availability);
+  // "nothing leads to it" would contradict a place shown above it
+  const availability = itemPlacesWorld(entry) ? null : renderItemLogAvailability(entry.availability);
   if (availability) record.append(availability);
   const places = renderItemLogPlaces(entry);
   if (places) record.append(places);
@@ -10558,6 +10618,7 @@ function renderItemLogCatalogRecord(entry) {
     Array.isArray(entry.obtain_methods)
       ? entry.obtain_methods.filter((method) => method?.label !== "RV Park Expedition")
       : [],
+    entry,
   );
   if (obtainMethods) record.append(obtainMethods);
   const carriedEffects = renderCarriedItemEffects(entry.carried_effects);

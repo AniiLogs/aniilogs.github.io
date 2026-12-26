@@ -6792,6 +6792,24 @@ html[data-theme="pawney"] .catalog-record {
   gap: 8px;
 }
 
+.catalog-swap-notice {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  border-left: 3px solid rgba(var(--accent-rgb), 0.58);
+  border-radius: 7px;
+  background: rgba(var(--panel-rgb), 0.52);
+  padding: 10px 11px;
+}
+
+.catalog-swap-notice p {
+  margin: 0;
+}
+
+.catalog-swap-notice .catalog-item-reference {
+  width: auto;
+}
+
 .catalog-item-reference-grid--costs {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
 }

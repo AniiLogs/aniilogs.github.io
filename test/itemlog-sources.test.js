@@ -7,7 +7,7 @@ import vm from "node:vm";
 const read = (path) => readFileSync(new URL(`../public/${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const context = { window: {}, Intl };
 vm.runInNewContext(read("explorer/itemlog-sources.js"), context);
-const { text, sentence, shopName, body, factText, variantLabel, path } = context.window.AniilogsItemSources;
+const { text, possible, sentence, shopName, body, factText, variantLabel, path } = context.window.AniilogsItemSources;
 
 const known = {
   "Alpha Pebble (Held Item)": "Alpha-Kiesel (Getragen)", "First Clear": "Erstabschluss", "Pebble Queen": "Kieselkönigin", Agave: "Agavenblatt",
@@ -117,6 +117,18 @@ test("the way to a place in the game is translated step by step", () => {
   assert.equal(path("Guide › Rewarded by Alpha Pebble, Pebble Queen", words), "Leitfaden › Belohnung von Alpha-Kiesel, Kieselkönigin");
   assert.equal(path("Shop › Agave for 1,200x Glimmer", words), "Laden › Agavenblatt · 1.200x Schimmer");
   assert.equal(path("Shop › Agave", { ...words, locale: "en" }), "Shop › Agave");
+});
+
+test("a drawn reward says how many results there are, never how likely one is", () => {
+  const words = { ...i18n, format: (english, values) => `${english.replace("{count}", values.count)}` };
+  assert.equal(possible([66], words), " · one of 66 possible results");
+  assert.equal(possible([9, 1200], words), " · one of 9–1.200 possible results");
+  assert.equal(possible(undefined, words), "");
+  assert.equal(possible([], words), "");
+});
+
+test("a Pathfinder level needs no name: the heading says whose level it is", () => {
+  assert.equal(text("Level-up reward", "Pathfinder levels 2–19 · 3x", { ...i18n, t: (id, values) => (id === "explorer.source_levels" ? `Level ${values.range}` : id) }), "Level 2–19 · 3x");
 });
 
 test("what the game fills in for each player is not shown as code", () => {
