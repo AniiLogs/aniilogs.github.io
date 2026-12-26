@@ -264,6 +264,8 @@
  "leaderboard.center": "中央ルート",
  "leaderboard.right": "右ルート",
  "leaderboard.infergon": "インフェルゴン",
+ "leaderboard.also_place": "（{place}位）",
+ "leaderboard.ranked_in_place_with_another_run": "別のプレイで{place}位にランクイン。",
  "leaderboard.1st": "（1位）",
  "leaderboard.omega_jeburst": "プテロン・オメガ",
  "leaderboard.trial": "試練",

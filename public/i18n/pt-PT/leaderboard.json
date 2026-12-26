@@ -264,6 +264,8 @@
  "leaderboard.center": "Centro",
  "leaderboard.right": "Direita",
  "leaderboard.infergon": "Infergon",
+ "leaderboard.also_place": "({place}.º)",
+ "leaderboard.ranked_in_place_with_another_run": "Classificado em {place}.º lugar com outra partida.",
  "leaderboard.1st": "(1.º)",
  "leaderboard.omega_jeburst": "Fluiasa Ômega",
  "leaderboard.trial": "Provação",

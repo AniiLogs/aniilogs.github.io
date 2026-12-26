@@ -264,6 +264,8 @@
  "leaderboard.center": "중앙",
  "leaderboard.right": "오른쪽",
  "leaderboard.infergon": "갸갑파이어",
+ "leaderboard.also_place": "({place}위)",
+ "leaderboard.ranked_in_place_with_another_run": "다른 플레이로 {place}위에 올랐습니다.",
  "leaderboard.1st": "(1위)",
  "leaderboard.omega_jeburst": "서지윙 보스",
  "leaderboard.trial": "시련",

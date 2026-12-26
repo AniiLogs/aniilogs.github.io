@@ -264,6 +264,8 @@
  "leaderboard.center": "ตรงกลาง",
  "leaderboard.right": "ขวา",
  "leaderboard.infergon": "มังกรโลกันตร์",
+ "leaderboard.also_place": "(อันดับ {place})",
+ "leaderboard.ranked_in_place_with_another_run": "ได้อันดับ {place} ด้วยรอบอื่น",
  "leaderboard.1st": "(อันดับ 1)",
  "leaderboard.omega_jeburst": "มังกรจรวด​โอเมก้า",
  "leaderboard.trial": "บททดสอบ",

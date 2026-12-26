@@ -76,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.51-team-notes",
-    "sha256": "0faf240ea6afff9151fd5501dbd785e608dd5770badcee009a91d6111e620ebd"
+    "tag": "0.7.51-places",
+    "sha256": "fe22fcf8bbf25c04c400078bbbb4ea2a2d3ddb84d57746b50490fde6bce63df9"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -152,12 +152,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.78-sim-alpha",
-    "sha256": "62bd937917a8365dd0285cb266cee83277b2891805fda9771e15de5d02edcf23"
+    "tag": "0.3.81-languages",
+    "sha256": "2a28d2f4a991f6e4e001e382e2d410c292ed7bd087ff62ce4fbb111ab5d8a2fc"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.78-fight-names",
-    "sha256": "34a93526ef4efa16b2de0008f07922ea4fa825fecac102615786bda0bc79c39e"
+    "tag": "0.3.81-languages",
+    "sha256": "c4a8b010573c29885f722773737fc137c3db02f76f41c5d37ef23b4b3b9d584e"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
