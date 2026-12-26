@@ -6,7 +6,7 @@
 // ticks {map: {pin number: completion id}} (only where it isn't the usual one; "" = can't be marked collected) and
 // items {item id: rows}. A row: map, kind, label (instead of the kind's), pins (how many), min / max (amount each),
 // again ("once", seconds, "unknown", or {value: pins}), sure ("certain", ... or {value: pins}), one_of (one of so many
-// things comes) and areas [[area id, [pin numbers]]]. A row without areas has location_count and opens as a map target.
+// things comes), hint [{text, uid}] (what the game itself says about getting it there, by its text id) and areas [[area id, [pin numbers]]]. A row without areas has location_count and opens as a map target.
 (() => {
   "use strict";
 
@@ -35,7 +35,7 @@
   // The rows with their areas cut down to the pins still to collect. Pins that can't be marked always stay.
   function withLeftOnly(data, rows, collected) {
     return rows.map((row) => {
-      if (!row.areas) return row;
+      if (!row.areas || row.hint) return row; // a shop's stand is nothing one collects
       const areas = row.areas
         .map(([area, pins]) => [area, pins.filter((pin) => {
           const id = tickId(data, row.map, pin);
@@ -43,11 +43,11 @@
         })])
         .filter(([, pins]) => pins.length);
       return { ...row, areas, pins: areas.reduce((sum, [, pins]) => sum + pins.length, 0) };
-    }).filter((row) => !row.areas || row.pins);
+    }).filter((row) => !row.areas || row.hint || row.pins);
   }
 
   function markable(data, rows) {
-    return rows.some((row) => (row.areas || []).some(([, pins]) => pins.some((pin) => tickId(data, row.map, pin))));
+    return rows.some((row) => !row.hint && (row.areas || []).some(([, pins]) => pins.some((pin) => tickId(data, row.map, pin))));
   }
 
   function pinKeys(data, row, areaId = null) {
@@ -78,6 +78,7 @@
     } else if (row.kind === "alpha" || row.kind === "omega") {
       list.push(i18n.translate("Reward for the fight"));
     }
+    (row.hint || []).forEach(({ text, uid }) => list.push(i18n.translateUid(uid, text)));
     if (row.one_of) list.push(i18n.format("one of {count} possible rewards", { count: number(row.one_of) }));
     const again = row.again && typeof row.again === "object" ? Object.keys(row.again) : [row.again];
     const times = again.map(Number).filter((value) => Number.isFinite(value) && value > 0).sort((a, b) => a - b);
@@ -94,6 +95,13 @@
       list.push(i18n.translate("not fully confirmed"));
     }
     return list;
+  }
+
+  // "1,966 places": translated with the bare number first (the plural goes by it), then written the language's way:
+  // a text that already holds "1 966" or "1.966" would not be found, or read as another number.
+  function placesText(count, i18n) {
+    return i18n.translate(i18n.format("{count, plural, one {# place} other {# places}}", { count }))
+      .replace(String(count), () => count.toLocaleString(i18n.intlLocale));
   }
 
   function element(tag, className, text) {
@@ -113,14 +121,14 @@
   /**
    * The section, or null when the file has no place for the item.
    * itemId; data: the file; i18n: AniipediaI18n; icon(className, path) -> <img>; collected(id) -> marked collected?;
-   * canLocate(mapId): false for a map the site does not show, whose rows get no button;
+   * ownIcon: the item's own picture, for a place that has none; canLocate(mapId): false for a map the site does not show, whose rows get no button;
    * onLocate({ mapId, pins }): show exactly these pins; onLocateTarget(target): a row without exact pins.
    */
-  function render({ itemId, data, i18n, icon, collected, canLocate = () => true, onLocate, onLocateTarget }) {
+  function render({ itemId, data, i18n, icon, collected, ownIcon = "", canLocate = () => true, onLocate, onLocateTarget }) {
     const all = rowsFor(data, itemId);
     if (!all) return null;
     const section = element("section", "catalog-section item-places");
-    const places = (count) => i18n.format("{count, plural, one {# place} other {# places}}", { count });
+    const places = (count) => placesText(count, i18n);
 
     function draw() {
       const canMark = markable(data, all);
@@ -172,7 +180,8 @@
       const count = row.areas ? row.pins : Number(row.location_count) || 0;
       const line = element("div", "item-places-row");
       const picture = element("span", "item-places-icon");
-      if (kind.icon) picture.append(icon("", kind.icon));
+      const image = kind.icon || (row.areas ? "" : ownIcon); // without pins the item itself lies there
+      if (image) picture.append(icon("", image));
       const text = element("div", "item-places-text");
       text.append(element("strong", "", label));
       const about = element("p");
@@ -225,5 +234,5 @@
     return section;
   }
 
-  window.AniilogsItemPlaces = Object.freeze({ valid, rowsFor, tickId, withLeftOnly, pinKeys, distinctPins, facts, render });
+  window.AniilogsItemPlaces = Object.freeze({ valid, rowsFor, tickId, withLeftOnly, pinKeys, distinctPins, facts, placesText, render });
 })();

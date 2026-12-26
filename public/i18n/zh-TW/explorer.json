@@ -790,6 +790,7 @@
  "explorer.saved_in_this_browser_sign_in": "已儲存在此瀏覽器。登入即可保存在你的帳號中。",
  "explorer.loading_checklist_data": "正在載入檢查清單資料...",
  "explorer.no_matching_checklist_entries": "沒有符合的檢查清單項目",
+ "explorer.everything_found_here_is_already_ticked": "此處找到的項目均已勾選",
  "explorer.no_checklist_entries_available": "沒有可用的檢查清單項目",
  "explorer.map_tracking": "地圖 · 追蹤",
  "explorer.label_is_listed_but_the_current": "已列出{label}，但目前的遊戲版本尚未包含經驗證的地圖圖片。",
