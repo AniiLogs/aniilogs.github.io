@@ -3402,6 +3402,7 @@ html[style*="color-scheme: light"] .checklist-find .checklist-chest:not(.checkli
 
   .checklist-card {
     padding: 12px 6px 6px;
+    contain-intrinsic-size: auto 275px;
   }
 
   .checklist-card .checklist-aniimo-portrait {

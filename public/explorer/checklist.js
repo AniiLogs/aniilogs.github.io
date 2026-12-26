@@ -447,7 +447,7 @@ function appendChecklistAniimoLink(name, entry) {
 // taken back; bulk: the last "Tick all", which "Undo" takes back. Nothing here is kept between visits.
 const checklistView = {
   map: "", area: "", region: "", missing: { finds: true, aniimo: false }, kept: new Set(), bulk: null,
-  openTypes: new Set(), areas: null, areasRequest: null, worlds: new Map(), closeUp: null, cards: new Map(),
+  openTypes: new Set(), areas: null, areasRequest: null, worlds: new Map(), closeUp: null, cards: new Map(), regions: new Map(),
 };
 const CHECKLIST_OTHER_AREA = "other";
 const CHECKLIST_PIN_COLORS = Object.freeze({ ambers: "#ffd36b", journal: "#f4f4e9" });
@@ -1124,14 +1124,16 @@ function renderChecklistAniimoPage() {
     });
     if (searching && !shown.length) return;
     const { completed, total } = checklistProgress(forms);
-    const section = checklistElement("section", "checklist-group");
+    if (!checklistView.regions.has(region.id)) {
+      checklistView.regions.set(region.id, { section: checklistElement("section", "checklist-group"), cards: checklistElement("div", "checklist-cards") });
+    }
+    const { section, cards } = checklistView.regions.get(region.id);
     const heading = checklistElement("div", "checklist-area-heading");
     const count = checklistElement("span", "checklist-area-count");
     count.append(checklistElement("b", "", formatNumber(completed)), ` / ${formatNumber(total)}`);
     heading.append(checklistElement("h2", "", region.label), count);
-    const cards = checklistElement("div", "checklist-cards");
-    cards.append(...shown.map(checklistCard));
-    section.append(heading, shown.length ? cards : checklistElement("p", "checklist-empty", "Nothing is missing here"));
+    setChecklistChildren(cards, shown.map(checklistCard));
+    setChecklistChildren(section, [heading, shown.length ? cards : checklistElement("p", "checklist-empty", "Nothing is missing here")]);
     list.push(section);
   });
   const special = renderChecklistSpecialSection();
@@ -1240,6 +1242,33 @@ function renderChecklistHubStatus() {
     checklistButton("checklist-hub-respawns", ready ? `Respawns · ${ready} ready` : "Respawns", openRespawnPanel, "respawns"));
 }
 
+// Like replaceChildren, but what is there already stays where it is: a card taken out for a moment loses the height the
+// browser remembers for it, and the page would move under the reader.
+function setChecklistChildren(parent, children) {
+  const wanted = new Set(children);
+  [...parent.childNodes].forEach((child) => { if (!wanted.has(child)) child.remove(); });
+  children.forEach((child, index) => {
+    if (parent.childNodes[index] !== child) parent.insertBefore(child, parent.childNodes[index] || null);
+  });
+}
+
+function checklistKeyed(key) {
+  return els.checklistPanel.querySelector(`[data-checklist-key="${CSS.escape(key)}"]`);
+}
+
+// While a redraw exchanges parts, the page can be short for a moment, and the browser moves it up. What was clicked stays
+// where it was on the screen; without it, the page stays as far down as it was.
+function holdChecklistPlace(key) {
+  const scroller = els.checklistPanel;
+  const from = scroller.scrollTop;
+  const top = key ? checklistKeyed(key)?.getBoundingClientRect().top : undefined;
+  return () => {
+    if (scroller.scrollTop !== from) scroller.scrollTop = from;
+    const now = key && top !== undefined ? checklistKeyed(key)?.getBoundingClientRect().top : undefined;
+    if (now !== undefined && now !== top) scroller.scrollTop += now - top;
+  };
+}
+
 function renderChecklist() {
   if (!state.checklistData) {
     els.checklistCategoryTabs.replaceChildren();
@@ -1250,6 +1279,7 @@ function renderChecklist() {
   // (a page nobody looks at is drawn when it opens; a tick on the map would otherwise redraw it each time)
   if (state.sidebarView !== "checklist") return;
   const focused = els.checklistPanel.contains(document.activeElement) ? document.activeElement.dataset.checklistKey : "";
+  const keepPlace = holdChecklistPlace(focused);
 
   const categories = Array.isArray(state.checklistData.categories) ? state.checklistData.categories : [];
   if (state.checklistCategory !== "finds" && !categories.some((category) => category?.id === state.checklistCategory)) {
@@ -1263,6 +1293,7 @@ function renderChecklist() {
       state.checklistSearch.length ? "No matching checklist entries" : "No checklist entries available"));
   }
   if (state.checklistData.review_notice) list.unshift(checklistElement("p", "checklist-review-notice", state.checklistData.review_notice));
-  els.checklistList.replaceChildren(...list);
-  if (focused) els.checklistPanel.querySelector(`[data-checklist-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+  setChecklistChildren(els.checklistList, list);
+  if (focused) checklistKeyed(focused)?.focus({ preventScroll: true });
+  keepPlace();
 }

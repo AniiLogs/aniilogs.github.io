@@ -62,3 +62,33 @@ test("the server hands out every data file the Checklists page asks for", () => 
   assert.ok(asked.includes("checklist_areas.json"));
   asked.forEach((name) => assert.ok(allowed.includes(`"${name}"`), name));
 });
+
+test("a redraw leaves the cards that stay where they are, and what was clicked at its place on the screen", () => {
+  const moved = [];
+  const parent = { childNodes: [], insertBefore(child, before) {
+    moved.push(child.name);
+    const old = this.childNodes.indexOf(child);
+    if (old >= 0) this.childNodes.splice(old, 1);
+    this.childNodes.splice(before ? this.childNodes.indexOf(before) : this.childNodes.length, 0, child);
+  } };
+  const node = (name) => ({ name, remove() { parent.childNodes.splice(parent.childNodes.indexOf(this), 1); } });
+  const set = new Function(`${block("function setChecklistChildren")}return setChecklistChildren;`)();
+  const [a, b, c, d, newC] = ["a", "b", "c", "d", "new c"].map(node);
+  set(parent, [a, b, c, d]);
+  moved.length = 0;
+  set(parent, [a, b, newC, d]);
+  assert.deepEqual([parent.childNodes.map(({ name }) => name), moved], [["a", "b", "new c", "d"], ["new c"]]);
+  moved.length = 0;
+  set(parent, [b, d]);
+  assert.deepEqual([parent.childNodes.map(({ name }) => name), moved], [["b", "d"], []]);
+
+  const panel = { scrollTop: 900 };
+  let top = 400;
+  const hold = new Function("els", "checklistKeyed", `${block("function holdChecklistPlace")}return holdChecklistPlace;`)(
+    { checklistPanel: panel }, () => ({ getBoundingClientRect: () => ({ top }) }));
+  const back = hold("state:x");
+  panel.scrollTop = 0;
+  top = 430;
+  back();
+  assert.equal(panel.scrollTop, 930);
+});

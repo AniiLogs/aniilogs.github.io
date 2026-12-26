@@ -52,8 +52,8 @@
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/checklist.js": {
-    "tag": "0.2.0-by-area",
-    "sha256": "223cfd1de39d867c5b5f47c65f6b482fc2cb321aacd1fd84769155c46f6f8879"
+    "tag": "0.2.1-stays-put",
+    "sha256": "bd8e5681cd8fb2c05241a83694a02f6a43a69755727077653d8e0f266081a0ae"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.19-build4238634",
@@ -104,8 +104,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.61-team-tabs-wrap",
-    "sha256": "851fb76a52afc212bacded7c4c879fb4b67b694b4d6e18dc59f2a1f16cb5f9dd"
+    "tag": "0.21.70-stays-put",
+    "sha256": "5b5045719d732636ee70883a72b6db84d4b010725c6adb1889251361e6b73460"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.28-import-words",
