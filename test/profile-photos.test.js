@@ -137,6 +137,39 @@ test("a photo's own address closes with the Photos part (Custom) or the hidden P
   }
 });
 
+test("staff take a photo off: gone with all the page says about it, and the app can't send it again", async () => {
+  const { env, sqlite, objects } = await setup();
+  const token = await appToken(env, SESSIONS.owner);
+  const send = (gamePhotoId) => app(env, token, "/api/profile/photos", { method: "POST", form: photoForm({ ...META, gamePhotoId }) });
+  const bad = (await (await send("aaaaaaaaaaaa")).json()).id;
+  const good = (await (await send("bbbbbbbbbbbb")).json()).id;
+  const page = { look: { background: `photo:${bad}` }, blocks: [{ id: "photos", type: "photos", cover: bad, order: [good, bad], captions: { [bad]: "Rude", [good]: "Fine", longgone1: "Old" } }] };
+  const saved = await (await site(env, "/api/profile/page", { session: SESSIONS.owner, method: "PUT", body: page })).json();
+  // saving already drops what is said about a photo that isn't there
+  assert.deepEqual(saved.page.blocks[0].captions, { [bad]: "Rude", [good]: "Fine" });
+  const remove = (session, id = bad) => site(env, `/api/admin/profile-photos/${id}/remove`, { session, method: "POST" });
+  assert.deepEqual([(await remove()).status, (await remove(SESSIONS.owner)).status, (await remove(SESSIONS.other)).status, objects.size], [403, 403, 403, 2]);
+  sqlite.prepare("INSERT INTO developer_roles (discord_id, role, granted_by_discord_id, created_at) VALUES (?, 'administrator', ?, 1)").run(IDS.other, IDS.other);
+  assert.equal((await remove(SESSIONS.other)).status, 200);
+  assert.equal((await remove(SESSIONS.other)).status, 404);
+  assert.equal(objects.size, 1);
+  const after = await (await site(env, "/api/profile/overview", { session: SESSIONS.owner })).json();
+  assert.deepEqual(after.photos.map((photo) => photo.id), [good]);
+  assert.equal(after.page.look.background, "plains");
+  assert.deepEqual([after.page.blocks[0].cover, after.page.blocks[0].order, after.page.blocks[0].captions], [undefined, [good], { [good]: "Fine" }]);
+  const again = await send("aaaaaaaaaaaa");
+  assert.deepEqual([again.status, (await again.json()).code, objects.size], [403, "staff_removed_this_photo", 1]);
+  // a photo its owner deleted may come back
+  assert.equal((await app(env, token, `/api/profile/photos/${good}`, { method: "DELETE" })).status, 200);
+  assert.equal((await send("bbbbbbbbbbbb")).status, 201);
+  // a deleted account takes the note along; a deleted staff account only its name on it
+  sqlite.exec("PRAGMA foreign_keys = ON");
+  sqlite.prepare("DELETE FROM users WHERE discord_id = ?").run(IDS.other);
+  assert.deepEqual({ ...sqlite.prepare("SELECT discord_id AS id, removed_by AS by FROM profile_photo_removals").get() }, { id: IDS.owner, by: null });
+  sqlite.prepare("DELETE FROM users WHERE discord_id = ?").run(IDS.owner);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM profile_photo_removals").get().n, 0);
+});
+
 test("owners delete their photos; others can't", async () => {
   const { env, objects } = await setup();
   const token = await appToken(env, SESSIONS.owner);
