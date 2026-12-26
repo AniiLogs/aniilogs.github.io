@@ -104,13 +104,19 @@ const byId = (trophies) => new Map(trophies.map((trophy) => [trophy.id, trophy])
 const place = (trophy) => [trophy.value, trophy.placement.position, trophy.placement.players];
 
 test("trophies: each personal best a board ranks, with its place on that ladder (each player's best)", async () => {
-  const { env } = await setup();
+  const { env, sqlite } = await setup();
   const { trophies } = await (await call(env, "/api/profile/overview", SESSIONS.alpha)).json();
   const got = byId(trophies);
   // Interlink: the best figure across every week and boss, placed on that boss's board for that ladder
   assert.deepEqual(place(got.get("interlink-score")), [20000, 2, 2]);                  // not the hidden 99999 nor the quit 88888
   assert.equal(got.get("interlink-score").context.boss.name, "Omega Infergon");
   assert.deepEqual(got.get("interlink-score").context.week, { cycle: "3005", start: 1792612800, end: 1793001599 });
+  // with the player's server known: that server's days, on each boss's best and on the best week
+  sqlite.prepare("UPDATE leaderboard_submissions SET server = 'Aniimo-Europe' WHERE submission_id LIKE 'run-a-%'").run();
+  const onServer = byId((await (await call(env, "/api/profile/overview", SESSIONS.alpha)).json()).trophies);
+  for (const id of ["interlink-score", "interlink-week"]) {
+    assert.deepEqual(onServer.get(id).context.week, { cycle: "3005", start: 1792612800 + 8 * 3600, end: 1793001599 - 4 * 3600 });
+  }
   assert.equal(got.get("interlink-score").stars, 20);
   assert.deepEqual(place(got.get("interlink-clear")), [150, 2, 2]);
   assert.deepEqual(place(got.get("interlink-dps")), [45000, 2, 2]);                     // the higher figure, though only #2 there
