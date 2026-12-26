@@ -695,6 +695,8 @@
  "explorer.source_dates_since": "自{date}起",
  "explorer.source_dates_from": "{date}開始",
  "explorer.source_dates_server": "{date}（伺服器時間）",
+ "explorer.use_per_order": "每個訂單{amount}x",
+ "explorer.use_votes": "{count, plural, other {#票}}",
  "explorer.source_left_over": "結束時每剩餘1個{name}",
  "explorer.source_collected": "已收集{count}種",
  "explorer.source_entries": "{count}個條目",

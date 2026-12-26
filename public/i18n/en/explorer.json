@@ -695,6 +695,8 @@
  "explorer.source_dates_since": "available since {date}",
  "explorer.source_dates_from": "available from {date}",
  "explorer.source_dates_server": "{date}, server time",
+ "explorer.use_per_order": "{amount}x per order",
+ "explorer.use_votes": "{count, plural, one {# vote} other {# votes}}",
  "explorer.source_left_over": "for each {name} left over at the end",
  "explorer.source_collected": "{count} collected",
  "explorer.source_entries": "{count} entries",

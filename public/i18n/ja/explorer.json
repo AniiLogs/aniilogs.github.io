@@ -695,6 +695,8 @@
  "explorer.source_dates_since": "{date}から開催中",
  "explorer.source_dates_from": "{date}から",
  "explorer.source_dates_server": "{date}（サーバー時間）",
+ "explorer.use_per_order": "注文1件につき{amount}x",
+ "explorer.use_votes": "{count, plural, other {#票}}",
  "explorer.source_left_over": "終了時に残った{name}1個につき",
  "explorer.source_collected": "{count}種収集",
  "explorer.source_entries": "{count}件登録",

@@ -695,6 +695,8 @@
  "explorer.source_dates_since": "từ {date}",
  "explorer.source_dates_from": "bắt đầu {date}",
  "explorer.source_dates_server": "{date} giờ máy chủ",
+ "explorer.use_per_order": "{amount}x mỗi đơn",
+ "explorer.use_votes": "{count, plural, other {# phiếu}}",
  "explorer.source_left_over": "cho mỗi {name} còn lại khi kết thúc",
  "explorer.source_collected": "đã thu thập {count}",
  "explorer.source_entries": "{count} mục",

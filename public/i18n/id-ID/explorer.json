@@ -695,6 +695,8 @@
  "explorer.source_dates_since": "sejak {date}",
  "explorer.source_dates_from": "mulai {date}",
  "explorer.source_dates_server": "{date} waktu server",
+ "explorer.use_per_order": "{amount}x per pesanan",
+ "explorer.use_votes": "{count, plural, other {# suara}}",
  "explorer.source_left_over": "untuk setiap {name} yang tersisa di akhir",
  "explorer.source_collected": "{count} terkumpul",
  "explorer.source_entries": "{count} entri",

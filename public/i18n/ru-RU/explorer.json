@@ -695,6 +695,8 @@
  "explorer.source_dates_since": "с {date}",
  "explorer.source_dates_from": "начало: {date}",
  "explorer.source_dates_server": "{date} по времени сервера",
+ "explorer.use_per_order": "{amount}x за заказ",
+ "explorer.use_votes": "{count, plural, one {# голос} few {# голоса} many {# голосов} other {# голоса}}",
  "explorer.source_left_over": "за каждый оставшийся в конце предмет: {name}",
  "explorer.source_collected": "собрано: {count}",
  "explorer.source_entries": "записей: {count}",

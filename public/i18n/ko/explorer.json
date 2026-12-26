@@ -695,6 +695,8 @@
  "explorer.source_dates_since": "{date}부터 진행 중",
  "explorer.source_dates_from": "{date}부터",
  "explorer.source_dates_server": "{date} 서버 시간",
+ "explorer.use_per_order": "주문 1건당 {amount}x",
+ "explorer.use_votes": "{count, plural, other {#표}}",
  "explorer.source_left_over": "종료 시 남은 {name} 1개당",
  "explorer.source_collected": "{count}종 수집",
  "explorer.source_entries": "{count}개 등록",

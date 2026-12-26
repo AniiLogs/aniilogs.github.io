@@ -695,6 +695,8 @@
  "explorer.source_dates_since": "ตั้งแต่ {date}",
  "explorer.source_dates_from": "เริ่ม {date}",
  "explorer.source_dates_server": "{date} ตามเวลาเซิร์ฟเวอร์",
+ "explorer.use_per_order": "{amount}x ต่อคำสั่งซื้อ",
+ "explorer.use_votes": "{count, plural, other {# คะแนนโหวต}}",
  "explorer.source_left_over": "ต่อ {name} ที่เหลือเมื่อสิ้นสุด 1 ชิ้น",
  "explorer.source_collected": "สะสมแล้ว {count}",
  "explorer.source_entries": "{count} รายการ",
