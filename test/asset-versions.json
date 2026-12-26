@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.97-checklist-old-ids",
-    "sha256": "8ed07cf0d48fe3eda8dd5ea16631f928f50449c73c9580986e4364cea7298339"
+    "tag": "0.20.98-aniilog-locate",
+    "sha256": "2e1a9cc9750259bfd586fa8afeb02e15d98986a4828f96986b63a2b407890e33"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
