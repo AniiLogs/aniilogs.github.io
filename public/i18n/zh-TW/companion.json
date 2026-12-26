@@ -20,6 +20,8 @@
  "companion.sanctum_helper_text": "由 sargeeva 製作的搶蛋覆蓋層：在你的地圖上顯示整個失落地宮的配置、蛋巢、鑰匙房間和你的位置，還有島嶼及其地宮入口。它的即時地圖也可以在瀏覽器中開啟，或在同一網路的手機上開啟。隨 aLogs 附帶。",
  "companion.idyll_helper_title": "Idyll Helper：開放世界",
  "companion.idyll_helper_text": "顯示在遊戲上方的即時地圖，標出你的位置和周圍的 AniiLogs 地圖圖釘，遊戲的大地圖上也會顯示同樣的圖釘。選擇要收集的東西，它會帶你逐一前往。登入後，你標記為已收集的內容也會在本站的檢查清單中勾選，反之亦然。在「一般設定 › 外掛」中一鍵安裝。",
+ "companion.pickup_feed_title": "Pickup Feed：你撿到了什麼",
+ "companion.pickup_feed_text": "當 aLogs 的地圖遮住遊戲左下角的訊息時，它會在你看得清楚的地方再次顯示這些訊息：你撿到的物品、你捕捉到的 Aniimo，以及好友上線或邀請等其他訊息。每一類的位置和大小都由你選擇。在 Windows 10 上，它可以搭配 Idyll Helper 的地圖使用；如果是其他視窗，請在那裡開啟「只擷取遊戲視窗」。在「一般設定 › 外掛」中一鍵安裝。全新推出：目前只在 Windows 10 和 16:9 螢幕上試用過，撿取和捕捉以外的訊息還沒有在實際遊玩中出現過。",
  "companion.aniimo_outings_title": "Aniimo Outings：掉落統計表",
  "companion.aniimo_outings_text": "你的 Aniimo 外出歸來時，它會讀取獎勵畫面，並把牠們帶回的東西傳送到 AniiLogs，用於掉落統計表。隨 aLogs 附帶；可在「一般設定 › 外掛」中關閉。",
  "companion.in_your_language_title": "使用你的語言",

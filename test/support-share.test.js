@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { supportShares, TEAM_DAMAGE_BOOSTS } from "../src/support-share.js";
@@ -44,5 +45,18 @@ test("uses cover at most the whole fight; unknown skills, no uses or no time giv
 test("every boost in the table is a real share of damage", () => {
   for (const skill of Object.values(TEAM_DAMAGE_BOOSTS)) {
     assert.ok(skill.boost > 0 && skill.boost < 1 && skill.seconds > 0, skill.name);
+  }
+});
+
+test("runs without skill uses: the Aniimo whose boosts reach the others are the ones the guide names, by their real names", () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const list = JSON.parse(read("src/index.js").match(/const REACHING_BOOSTS = new Set\((\[[^\]]*\])\);/u)[1]);
+  assert.deepEqual(list, ["leafy", "turbo", "eklue", "glameep", "rookey", "conchkid", "sparkelf"]);
+  const names = JSON.parse(read("public/i18n/en/names.json"));
+  const guide = JSON.parse(read("public/i18n/en/guides.json"))["guides.this_needs_the_companion_app_to"];
+  for (const name of list) {
+    const real = names[`names.${name}`];
+    assert.equal(real.toLowerCase(), name);
+    assert.ok(guide.includes(real), real);
   }
 });

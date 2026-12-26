@@ -20,6 +20,8 @@
  "companion.sanctum_helper_text": "The Egg Heist overlay by sargeeva: the whole Lost Sanctum layout on your map, egg nests, key rooms and where you are, and the island with its Sanctum entrances. Its live map also opens in your browser, or on a phone on the same network. Comes with aLogs.",
  "companion.idyll_helper_title": "Idyll Helper: the open world",
  "companion.idyll_helper_text": "A live map over the game with where you are and the pins of the AniiLogs map around you, and the same pins on the game's full map. Choose what to collect and it leads you from one to the next. Signed in, what you mark as collected is ticked in your checklist on this site too, and the other way round. One click to install in General Settings › Plug-ins.",
+ "companion.pickup_feed_title": "Pickup Feed: what you picked up",
+ "companion.pickup_feed_text": "When a map of aLogs covers the game's messages at the bottom left, it shows them again where you can read them: what you pick up, what you catch, and other messages such as a friend coming online or an invitation. You choose the place and size of each. On Windows 10 it works with Idyll Helper's map; for any other window there, turn on \"Capture only the game window\". One click to install in General Settings › Plug-ins. New: tried so far only on Windows 10 and 16:9 screens, and messages other than pickups and catches haven't been seen in play yet.",
  "companion.aniimo_outings_title": "Aniimo Outings: drop charts",
  "companion.aniimo_outings_text": "When your Aniimo come back from an Outing, it reads the rewards screen and sends what they brought to AniiLogs for drop charts. Comes with aLogs; you can switch it off in General Settings › Plug-ins.",
  "companion.in_your_language_title": "In your language",
