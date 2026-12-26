@@ -261,6 +261,7 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 /* a board's own pickers and Rank by from the left, in the same order on every board; Updated always at the right end */
 .lb-subbar > .lb-updated { margin-left: auto; }
 .lb-week-nav { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; }
+.lb-week-note { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
 .lb-week-nav small { color: var(--muted); font-weight: 700; }
 .lb-week-nav button { width: 2rem; height: 2rem; flex: none; border: 1px solid var(--line); border-radius: 50%; background: transparent;
   color: var(--text); font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; }
@@ -528,12 +529,14 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-stack-icons:has(> .lb-party-tag)::before { flex-basis: 100%; content: ""; }
 }
 
-/* the narrowest phones: a name in one boss's list may take two lines */
+/* phones: a name in one boss's list may take two lines */
+@media (max-width: 430px) {
+  .lb-stack .lb-who-name > .lb-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.15; overflow-wrap: anywhere; white-space: normal; }
+}
 @media (max-width: 389px) {
   .lb-stack { --stack-run: 6.1rem; }
   .lb-stack .lb-who-name { font-size: 11px; gap: 2px; letter-spacing: -0.01em; }
   .lb-stack-run { padding-left: 0.15rem; }
-  .lb-stack .lb-who-name > .lb-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.15; overflow-wrap: anywhere; white-space: normal; }
 }
 
 /* phones: the page and its panel give their side room to the boards (a few pixels each side) */

@@ -1,4 +1,4 @@
-// game-audit: 1.2.4238634 2026-12-25 star thresholds, star caps, the buffs an Alpha gets per star, fight time and revives, buffs on offer, season-star buffs, weekly star rewards, assist gifts (bossrush_grade_data, buff_calc_value_data 4000002 and 4000003 with their buff scripts, formula 3008, sys_config_data, bossrush_cycle_data, bossrush_buff_data, bossrush_season_reward_data, bossrush_reward_data)
+// game-audit: 1.2.4238634 2026-12-26 star thresholds, star caps, the buffs an Alpha gets per star, fight time and revives, buffs on offer, season-star buffs, weekly star rewards, assist gifts (bossrush_grade_data, buff_calc_value_data 4000002 and 4000003 with their buff scripts, formula 3008, sys_config_data, bossrush_cycle_data, bossrush_buff_data, bossrush_season_reward_data, bossrush_reward_data; level, revives, claiming, leaderboards, season end and season stamps: bossrush_cycle_data bossLv and isRankView, DeadPanelCtrl, BossRushRewardCtrl, BossRushUtils.isRankOpen, bossrush_season_data, item_condition_convert_data 1013)
 // The Interlink guide: how stars and score work, what the game files prove, and what only the server knows.
 // Same shape as damage-guide.js; guides.js lists it on the Guides page as "interlink".
 (() => {
@@ -90,7 +90,8 @@
         "Your week's score is your best score on each Alpha, added up. Your week's stars work the same way. Each route keeps its own best, so a bad run never lowers what you already have.",
         "Season stars are your best stars on every Alpha of every week of the season, added up. They unlock buffs (next section). You can only fight the current week's Alphas, so stars you miss are gone once the week ends.",
         "Interlink is open from Thursday 4:00 to Monday 3:59, server time. The first week of a season opens later that Thursday, after the update.",
-        "The game's own leaderboards: one personal board, ranked by your best total score this period, and a team board per route, ranked by best result. Trophies go to ranks 1–2, 3–10, 11–30 and 31–100.",
+        "When a season ends, your season stars and season buffs start again from zero. The season that began on 10 December 2026 ends on 21 January 2027 at 10:00 server time. Its last Interlink week closes on 18 January.",
+        "The game's files also hold leaderboards and trophies for Interlink, but no week in them switches the leaderboards on, so you can't open them in the game yet.",
       ],
     },
     {
@@ -100,7 +101,7 @@
       paragraphs: [
         "Season stars unlock two buffs that apply on their own in every Interlink fight. They take turns levelling up: Joint Defense at 16 season stars, Coordinated Offensive at 24, then each again every 16 stars, up to level 7 at 112 and 120.",
         "Coordinated Offensive: +2% damage per level (+14% at level 7), and the same again against elements you counter. Joint Defense: 1% less damage taken per level (7% at level 7), again with extra against elements you counter.",
-        "In a team, everyone gets the team leader's season buffs, not their own.",
+        "In a team, everyone gets the team leader's season buffs, not their own. Only the leader picks the battle buff, and it counts for everyone too.",
       ],
       table: {
         columns: ["Season stars", "Unlocks"],
@@ -118,9 +119,9 @@
       basis: "exact",
       paragraphs: [
         "Each fight lasts 180 seconds. The Overtime buff adds 60.",
-        "You can respawn 4 times, 5 seconds each. The Resurgence buff gives the team 4 more revives.",
+        "The team shares 4 revives in each fight, 5 seconds each. The Resurgence buff gives the team 4 more revives.",
         "Which buffs you can pick changes with the Interlink season. From December 2026 to January 2027, Overtime is on offer and Resurgence isn't.",
-        "A team is four players; empty slots are filled with bots. The Alpha takes the highest level on the team, and its stats grow with the whole team's Aniimo Rating. The files say so but give no numbers.",
+        "A team is four players; empty slots are filled with bots. Every Alpha in Interlink is level 60, whoever is on the team.",
         "Each week sets an environment rule and a hazard for each side, and a recommended Aniimo for each Alpha.",
       ],
     },
@@ -129,7 +130,8 @@
       title: "Weekly star rewards",
       basis: "exact",
       paragraphs: [
-        "Your week's stars (out of 80) unlock these. They're handed out when you leave Interlink.",
+        "Your week's stars (out of 80) unlock these. Claim them on Interlink's reward screen.",
+        "Season stamps change with the season. From December 2026 to January 2027 they're Azure Stamps.",
         "If you leave a fight your team is still playing, you get no star rewards for it. Rewards you haven't collected come by mail after the week ends.",
         "Assist Gifts: if a run doesn't raise your own best, you get 1 Assist Gift for every 5 stars gained by the teammate who improved the most, rounded up, up to 12.",
       ],
@@ -137,10 +139,10 @@
         columns: ["Week stars", "Reward"],
         rows: [
           ["4", "Sparkling Crystal ×20 and a Gift of Encounter"],
-          ["8 to 28", "Sparkling Crystal ×20 every 4 stars (plus Windborn Stamps ×50 at 20 and 28)"],
-          ["32 and 36", "Sparkling Crystal ×30 (plus Windborn Stamps ×50 at 36)"],
-          ["40, 44, 52, 56, 60", "Starcryst Essence ×1 (plus Windborn Stamps ×50 at 44)"],
-          ["48", "Wonder Egg and Windborn Stamps ×100"],
+          ["8 to 28", "Sparkling Crystal ×20 every 4 stars (plus season stamps ×50 at 20 and 28)"],
+          ["32 and 36", "Sparkling Crystal ×30 (plus season stamps ×50 at 36)"],
+          ["40, 44, 52, 56, 60", "Starcryst Essence ×1 (plus season stamps ×50 at 44)"],
+          ["48", "Wonder Egg and season stamps ×100"],
           ["66", "Advanced Held Item Core ×2"],
           ["72 and 80", "Tumbler ×2"],
         ],

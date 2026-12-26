@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
-import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "../src/interlink-buff-text.js";
+import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT, INTERLINK_BUFF_TEXT_BY_ID } from "../src/interlink-buff-text.js";
 import { INTERLINK_WEEK_BUFFS } from "../src/interlink-week-buffs.js";
 
 const read = (path) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replaceAll("\r\n", "\n");
@@ -67,7 +67,7 @@ test("the run viewer keeps one size on every tab", () => {
 test("buff pop-ups: every full text has its translation file entry, looked up as the page does", () => {
   const flat = (text) => text.replace(/\s+/gu, " ").trim();
   const known = new Set(Object.values(JSON.parse(read("public/i18n/en/buffs.json"))));
-  for (const [name, text] of Object.entries(INTERLINK_BUFF_TEXT)) {
+  for (const [name, text] of [...Object.entries(INTERLINK_BUFF_TEXT), ...Object.entries(INTERLINK_BUFF_TEXT_BY_ID)]) {
     for (const one of typeof text === "string" ? [text] : Object.values(text)) assert.ok(known.has(flat(one)), name);
   }
   // loaded when a pop-up opens, not with the page
@@ -81,4 +81,40 @@ test("buff pop-ups: every full text has its translation file entry, looked up as
   assert.equal(inLanguage("Bubble: one\ntwo\nMedley: three"), "Blase: eins\nzwei\nLagen: drei");
   assert.equal(inLanguage("one\ntwo"), "eins\nzwei");
   assert.equal(inLanguage("Effect: three"), "Effect: three");
+});
+
+test("buff names: a buff that shares its English name with something else shows its own word", () => {
+  const names = (language) => JSON.parse(read(`public/i18n/${language}/names.json`));
+  const own = [...script.matchAll(/"(names\.buff_\w+)"/gu)].map((match) => match[1]);
+  assert.deepEqual(own.sort(), ["names.buff_bubble", "names.buff_resurgence_109", "names.buff_turf"]);
+  for (const language of ["de-DE", "ja", "zh-CN"]) for (const key of own) assert.ok(names(language)[key], `${language} ${key}`);
+  assert.notEqual(names("de-DE")["names.buff_resurgence_109"], names("de-DE")["names.resurgence"]);
+  assert.notEqual(INTERLINK_BUFF_TEXT_BY_ID["109"], INTERLINK_BUFF_TEXT.Resurgence);
+});
+
+test("week days: a chosen server's own window from week 3000 on, the whole window otherwise", () => {
+  const board = read("public/leaderboard/leaderboard.js");
+  const source = board.match(/^  const SERVER_WEEKS_FROM[^]*?^  function weekDays/mu)[0].replace(/\s*function weekDays$/u, "");
+  const serverWeek = new Function("state", `${source}; return serverWeek;`)({ server: "" });
+  // week 5002, bossrush_cycle_data: Asia, Europe, Americas
+  const week = { start: 1798056000, end: 1798444799 };
+  assert.deepEqual(serverWeek(week), week);
+  assert.deepEqual(serverWeek(week, "Aniimo-Apac"), { start: 1798056000, end: 1798401599 });
+  assert.deepEqual(serverWeek(week, "Aniimo-Europe"), { start: 1798084800, end: 1798430399 });
+  assert.deepEqual(serverWeek(week, "Aniimo-Americas"), { start: 1798099200, end: 1798444799 });
+  const old = { start: 1784145600, end: 1785139199 };
+  assert.deepEqual(serverWeek(old, "Aniimo-Europe"), old);
+});
+
+test("Resurgence: a run of weeks 1003 to 3005 gets the earlier buff's text, by its id or its week", () => {
+  const index = read("src/index.js");
+  const source = index.slice(index.indexOf("// A buff whose name another buff has today"), index.indexOf("// A boss's fixed buffs in an Interlink week"));
+  const facts = new Function("INTERLINK_BUFF_NAMES", "INTERLINK_BUFF_TEXT", "INTERLINK_BUFF_TEXT_BY_ID", `${source}; return interlinkBuffFacts;`)(
+    INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT, INTERLINK_BUFF_TEXT_BY_ID);
+  const earlier = { id: "109", desc: INTERLINK_BUFF_TEXT_BY_ID["109"] };
+  assert.deepEqual(facts({ id: 109, name: "Resurgence" }, "3003"), earlier);
+  assert.deepEqual(facts({ name: "Resurgence" }, "3003"), earlier);
+  assert.deepEqual(facts({ id: 113, name: "Resurgence" }, "4001"), { desc: INTERLINK_BUFF_TEXT.Resurgence });
+  assert.deepEqual(facts({ name: "Resurgence" }, "4001"), { desc: INTERLINK_BUFF_TEXT.Resurgence });
+  assert.deepEqual(facts({ id: 108, name: "Battlebond" }, "1003"), { desc: "Damage +15%." });
 });

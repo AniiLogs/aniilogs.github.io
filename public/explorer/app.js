@@ -1277,11 +1277,15 @@ function renderAreaBorders() {
   const areas = state.mapAreas || [];
   const show = Boolean(els.showAreaBordersInput?.checked) && areas.length > 0 && map?.width && map?.height;
   layer.toggleAttribute("hidden", !show); // SVG elements have no .hidden property
+  areaLabels = [];
+  areaLabelsMeasured = false;
+  areaLabelScale = 0;
   if (!show) {
     layer.replaceChildren();
     return;
   }
   layer.setAttribute("viewBox", `0 0 ${map.width} ${map.height}`);
+  const labels = [];
   const shapes = areas.map((area) => {
     const group = document.createElementNS(SVG_NS, "g");
     const outline = document.createElementNS(SVG_NS, "polygon");
@@ -1301,9 +1305,99 @@ function renderAreaBorders() {
     level.textContent = area.level_label || "";
     label.append(name, level);
     group.append(outline, label);
+    labels.push({ label, name, level, x: lx * map.width, y: ly * map.height, size: polygonSize(area.points || []) });
     return group;
   });
   layer.replaceChildren(...shapes);
+  areaLabels = labels.sort((a, b) => b.size - a.size);
+  // (once their names are in the page's language)
+  window.setTimeout(renewAreaLabels, 0);
+}
+
+// The names of the areas on the map, the largest area's first, whether their widths are known, and the zoom they were
+// last laid out for.
+let areaLabels = [];
+let areaLabelsMeasured = false;
+let areaLabelScale = 0;
+
+function polygonSize(points) {
+  return Math.abs(points.reduce((sum, [x, y], index) => {
+    const [nextX, nextY] = points[(index + 1) % points.length];
+    return sum + x * nextY - nextX * y;
+  }, 0)) / 2;
+}
+
+// How wide each area's name is on screen, the same at every zoom (styles.css keeps the letters' size). Measured once
+// after the names are made, so zooming and moving the map measure nothing. While another page (Item Log, Aniilog) is
+// shown instead of the map nothing on it has a width: then they are measured when the map appears (scheduleMapViewportFit).
+function measureAreaLabels() {
+  const scale = state.scale || 1;
+  areaLabels.forEach((area) => {
+    area.nameWidth = area.name.getComputedTextLength() * scale;
+    area.levelWidth = area.level.getComputedTextLength() * scale;
+  });
+  areaLabelsMeasured = areaLabels.some((area) => area.nameWidth > 0);
+}
+
+// New names, or the same in another language: measured and placed again.
+function renewAreaLabels() {
+  areaLabelsMeasured = false;
+  areaLabelScale = 0;
+  placeAreaLabels();
+}
+
+// Where the areas' names stand on a map picture of this size on screen. A name stands at the middle of its area, and
+//   where the picture's edge would cut it, it moves in just as far as it needs. (On a phone "Die Silberne Meerenge" and
+//   "Zephyr-Landbrücke" lost letters there.)
+//   where it would stand on a larger area's name, it moves up or down by one line at most, or else a little aside
+//   ("Rừng Sương Mù"); with no room there either it is left out until the map is zoomed in. Its level is left out where
+//   another name stands.
+// All of it follows from the zoom alone, never from what part of the map is in view: dragging the map moves no name on it.
+function layoutAreaLabels(areas, width, height) {
+  const meets = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  const steps = [[0, 0], [0, -7], [0, 7], [0, -13], [0, 13]];
+  [8, 16, 24].forEach((dx) => [0, 7, 13, 20].forEach((dy) => steps.push([-dx, -dy], [dx, -dy], [-dx, dy], [dx, dy])));
+  const names = [];
+  const placed = areas.map(({ x, y, nameWidth, levelWidth }) => {
+    const half = Math.max(nameWidth, levelWidth) / 2 + 4;
+    const inside = (middle) => (half * 2 <= width ? Math.min(Math.max(middle, half), width - half) : middle);
+    for (const [dx, dy] of steps) {
+      const middle = inside(inside(x) + dx);
+      const box = [middle - nameWidth / 2, middle + nameWidth / 2, y + dy - 10, y + dy + 3];
+      if (box[2] < 0 || box[3] > height || names.some((other) => meets(other, box))) continue;
+      names.push(box);
+      return { x: middle, y: y + dy, shown: true, level: true };
+    }
+    return { x: inside(x), y, shown: false, level: false };
+  });
+  const taken = [...names];
+  placed.forEach((place, index) => {
+    if (!place.shown) return;
+    const half = areas[index].levelWidth / 2;
+    const box = [place.x - half, place.x + half, place.y + 5, place.y + 16];
+    place.level = box[3] <= height && !taken.some((other) => meets(other, box));
+    if (place.level) taken.push(box);
+  });
+  return placed;
+}
+
+function placeAreaLabels() {
+  const map = currentMap();
+  const scale = state.scale || 1;
+  if (!areaLabels.length || !map || scale === areaLabelScale) return;
+  if (!areaLabelsMeasured) measureAreaLabels();
+  if (!areaLabelsMeasured) return;
+  areaLabelScale = scale;
+  const onScreen = areaLabels.map((area) => ({ ...area, x: area.x * scale, y: area.y * scale }));
+  layoutAreaLabels(onScreen, map.width * scale, map.height * scale).forEach((place, index) => {
+    const { label, level } = areaLabels[index];
+    const x = String(place.x / scale);
+    label.setAttribute("x", x);
+    level.setAttribute("x", x);
+    label.setAttribute("y", String(place.y / scale));
+    label.setAttribute("visibility", place.shown ? "visible" : "hidden");
+    level.setAttribute("visibility", place.level ? "visible" : "hidden");
+  });
 }
 
 // A Lumin puzzle's way through (lumin-routes.js): a dotted line from its start, through each collectible or along the
@@ -12188,8 +12282,8 @@ function scheduleMapViewportFit() {
     state.viewportFitFrame = 0;
     if (!state.data) return;
     const rect = els.mapViewport.getBoundingClientRect();
-    if (!mapViewportSizeChanged(rect)) return;
-    refitMapView();
+    if (mapViewportSizeChanged(rect)) refitMapView();
+    placeAreaLabels();      // (the map may be back at the size it had, with names that were made while it was away)
   });
 }
 
@@ -13323,6 +13417,7 @@ function applyTransform() {
   els.mapWorld.style.transform = `matrix(${state.scale}, 0, 0, ${state.scale}, ${state.panX}, ${state.panY})`;
   els.mapWorld.style.setProperty("--map-inverse-scale", String(1 / (state.scale || 1)));
   syncPinLabelRoom();
+  placeAreaLabels();
   scheduleMapTileDetail();
   if (state.canvasMode) {
     scheduleCanvasRender();
@@ -16723,6 +16818,8 @@ function bindEvents() {
     }
     renderAreaBorders();
   });
+  // A language file that comes after the map changes the names' lengths.
+  window.addEventListener("aniilogs:i18nready", renewAreaLabels);
   els.showCollectedInput.checked = Boolean(state.preferences.showCollected);
   els.showCollectedInput.addEventListener("change", () => {
     state.preferences.showCollected = els.showCollectedInput.checked;

@@ -168,7 +168,7 @@
  "runs.cold_snap": "凍傷",
  "runs.volt_surge": "電湧",
  "runs.reversal_strike": "逆轉攻勢",
- "runs.grenadier": "擲彈兵",
+ "runs.grenadier": "擲彈手",
  "runs.rolling_aniipod": "滾謎立方",
  "runs.season_buff": "賽季增益",
  "runs.special_offering": "本期限定",
@@ -191,5 +191,7 @@
  "runs.put_link_back": "恢復",
  "runs.link_removed": "已解除連結",
  "runs.could_not_change_this_link": "無法變更此連結，請再試一次。",
- "runs.remove_the_link_between": "解除 {name} 與 UID {gameUid} 的連結？透過它計入的對局將重新計算。只有工作人員可以恢復。"
+ "runs.remove_the_link_between": "解除 {name} 與 UID {gameUid} 的連結？透過它計入的對局將重新計算。只有工作人員可以恢復。",
+ "runs.hide_this_run_as_cheated": "將此紀錄作為作弊隱藏？它會連同隊伍的其他副本從所有榜單、排行和個人檔案中消失。管理員可以重新顯示。",
+ "runs.hide_this_run_as_invalid": "將此紀錄作為無效隱藏？它會連同隊伍的其他副本從所有榜單、排行和個人檔案中消失。管理員可以重新顯示。"
 }
