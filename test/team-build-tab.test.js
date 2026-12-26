@@ -14,7 +14,7 @@ test("Build is the first and default member tab; Stats is gone and the game's su
   assert.match(team, /viewState\.memberTab : "build";/u);
   assert.doesNotMatch(team, /function renderStats\(/u);
   assert.match(team, /wrap\.append\(renderSkillPicks\(member, form, index\), renderStatTable\(member, entry\)\);/u);
-  assert.match(team, /wrap\.append\(items, presets, renderPersonality\(entry\)\);/u);
+  assert.match(team, /wrap\.append\(items, renderPersonality\(entry\)\);/u);
 });
 
 test("the skill picks are on the Build tab, with the Ultimate in its own part underneath", () => {

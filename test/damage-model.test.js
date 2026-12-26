@@ -308,3 +308,18 @@ test("PvP matchups: the duel buff takes 0.5 off Counter and Resistance Boost (no
   assert.equal(D.duelBoost(0.3), -0.1);
   assert.equal(near(D.duelBoost(0.75)), 0.15);
 });
+
+test("a forced crit rate replaces the usual one, and a sure crit always crits", () => {
+  const modifiers = { crit_rate_v: 0.5, crit_rate_v_force_set: 0.2 };
+  assert.equal(D.hit({ ...attacker, modifiers }, defender, fireSkill, context).critChance, 0.2);
+  const sure = D.hit({ ...attacker, modifiers }, defender, { ...fireSkill, sureCrit: true }, context);
+  assert.equal(sure.critChance, 1);
+  assert.ok(Math.abs(sure.average - sure.crit) < 1e-9);
+});
+
+test("options: a trait's buff lands where the data says, and a second amount of one attribute keeps its own row", () => {
+  const attributes = [{ key: "dmg_ice_add_ratio", label: "Ice", values: [0.2] }, { key: "dmg_ice_add_ratio", label: "Ice", values: [0.1], condition: "While it has a shield" }];
+  const data = { buffs: { 1: { attributes }, 2: { attributes: attributes.slice(0, 1) } }, forms: { 7: { skills: [], traits: [{ id: 3, name: "T", buffs: [1, 2], buff_on: { 1: "enemy" } }] } } };
+  assert.deepEqual(Array.from(D.options(data, ["7"]), (row) => [row.id, row.who, row.nth]),
+    [["1:dmg_ice_add_ratio:enemy", "enemy", 1], ["1:dmg_ice_add_ratio:enemy:2", "enemy", 2], ["2:dmg_ice_add_ratio:self", "self", 1]]);
+});

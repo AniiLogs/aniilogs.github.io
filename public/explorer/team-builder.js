@@ -63,7 +63,7 @@
     "Not traced": "Its effects run through something the game tables don't describe (such as spawned pickups). See the game description.",
   });
   // Attribute keys ending like these hold fractions; everything else is a plain amount.
-  const PERCENT_KEY = /(?:_rate|_ratio|_p)(?:_v)?$|_rate_|_ratio_/u;
+  const PERCENT_KEY = /(?:_rate|_ratio|_p)(?:_v)?$|_rate_|_ratio_|crit_dmg_v$/u;
 
   let host = null;
   let aniilog = null;
@@ -621,7 +621,7 @@
     }));
     (form?.traits || []).forEach((trait) => {
       add("Trait", trait.name);
-      links.push(...(trait.buffs || []).map((id) => ({ id, on: "self" })));
+      links.push(...traitLinks(trait));
     });
     links.filter((link) => !isInternal(link.id))
       .forEach((link) => add(link.on === "enemy" ? "Debuff" : "Buff", buff(link.id)?.name));
@@ -825,6 +825,9 @@
   }
 
   // --- How a skill works ----------------------------------------------------------------------
+
+  // A trait's buffs with who they land on (damage-model.js, from the data's buff_on).
+  const traitLinks = (trait) => window.AniilogsDamage?.traitLinks?.(trait) ?? (trait.buffs || []).map((id) => ({ id, on: "self" }));
 
   // Unnamed buffs that change no stat are internal states (dodge windows, hit checks).
   function isInternal(id) {
@@ -1238,7 +1241,7 @@
       memberSkills(member, index).forEach(({ skill, slot }) => {
         if (skill.mechanics) consider(skill, slot, skill.mechanics.buffs, skill.mechanics.operations);
       });
-      (form.traits || []).forEach((trait) => consider(trait, "Trait", trait.buffs.map((id) => ({ id, on: "self" }))));
+      (form.traits || []).forEach((trait) => consider(trait, "Trait", traitLinks(trait)));
     });
     return effects;
   }
@@ -1314,8 +1317,8 @@
       copy.append(el("span", "team-synergy-scope", facts.join(" · ")));
       if (effect.link.requires?.length) copy.append(el("span", "team-condition", conditionText(effect.link.requires)));
       if (effect.detail.description) copy.append(el("span", "team-synergy-description", effect.detail.description));
-      const values = effect.detail.attributes.filter((attribute) => attribute.values?.length)
-        .map((attribute) => `${word(attribute.label)} ${formatValues(attribute.key, attribute.values)}${attribute.per_stack ? ` ${word("per stack")}` : ""}${attribute.bugged ? ` ${say("(bugged in the game right now: {bugged})", { bugged: word(attribute.bugged) })}` : ""}`);
+      const values = effect.detail.attributes.map((attribute) => ({ attribute, amounts: attributeAmounts(attribute, effect) })).filter((row) => row.amounts.length)
+        .map(({ attribute, amounts }) => `${word(attribute.label)} ${formatValues(attribute.key, amounts)}${attribute.condition ? ` (${word(attribute.condition).replace(/^./u, (c) => c.toLowerCase())})` : ""}${attribute.per_stack ? ` ${word("per stack")}` : ""}${attribute.bugged ? ` ${say("(bugged in the game right now: {bugged})", { bugged: word(attribute.bugged) })}` : ""}`);
       if (values.length) copy.append(el("span", "team-synergy-note", values.join(" · ")));
     } else {
       const value = valueText(effect.operation);
@@ -1327,20 +1330,40 @@
     return label;
   }
 
+  // An attribute's amounts: as listed, or worked out from the stats of the Aniimo that gives it (its stat card).
+  function attributeAmounts(attribute, effect) {
+    if (attribute.values?.length || !attribute.scaling) return attribute.values || [];
+    const scaled = window.AniilogsDamage?.scaledValue?.(attribute.scaling, memberCardStats(model.members[effect.slot]), attribute.scaling.bases?.length || 1);
+    return Number.isFinite(scaled) ? [Number(scaled.toFixed(PERCENT_KEY.test(attribute.key) ? 3 : 1))] : [];
+  }
+
   // Sum of switched-on configured values per game attribute (first level, one stack). Shared effects
   // are added together; each Aniimo's own buffs are added per Aniimo, since they only reach it.
-  function sumAttributes(effects) {
-    const totals = new Map();
+  // A buff counts once however many skills give it (its strongest amount). Of two amounts of one attribute only the
+  // first counts: the second has a condition of its own. unknown: collects the buffs without an amount.
+  function sumAttributes(effects, unknown = new Set()) {
+    const rows = new Map();
     effects.forEach((effect) => {
+      const seen = new Set();
       (effect.detail?.attributes || []).forEach((attribute) => {
+        if (seen.has(attribute.key)) return;
+        seen.add(attribute.key);
         // A bugged value counts as what the game does now (0), not what its text promises.
-        const value = attribute.bugged ? 0 : Number(attribute.values?.[0]);
-        if (!Number.isFinite(value)) return;
-        const current = totals.get(attribute.key) || { label: attribute.label, key: attribute.key, value: 0, perStack: false };
-        current.value += value;
-        current.perStack ||= Boolean(attribute.per_stack);
-        totals.set(attribute.key, current);
+        const value = attribute.bugged ? 0 : Number(attributeAmounts(attribute, effect)[0]);
+        if (!Number.isFinite(value)) {
+          unknown.add(effect.detail.name || effect.origin);
+          return;
+        }
+        const id = `${effect.link.id}:${attribute.key}`;
+        if (!rows.has(id) || Math.abs(value) > Math.abs(rows.get(id).value)) rows.set(id, { attribute, value });
       });
+    });
+    const totals = new Map();
+    rows.forEach(({ attribute, value }) => {
+      const current = totals.get(attribute.key) || { label: attribute.label, key: attribute.key, value: 0, perStack: false };
+      current.value += value;
+      current.perStack ||= Boolean(attribute.per_stack);
+      totals.set(attribute.key, current);
     });
     return totals;
   }
@@ -1358,19 +1381,25 @@
     const section = el("div", "team-damage-preview");
     section.append(el("p", "team-eyebrow", "Switched-on modifiers"));
     const shared = REACH_GROUPS.filter((group) => group.shared).map((group) => group.id);
-    const sharedTotals = sumAttributes(enabled.filter((effect) => shared.includes(effect.reach)));
+    const unknown = new Set();
+    const sharedTotals = sumAttributes(enabled.filter((effect) => shared.includes(effect.reach) && effect.reach !== "enemy"), unknown);
+    const enemyTotals = sumAttributes(enabled.filter((effect) => effect.reach === "enemy"), unknown);
     const groups = [];
     if (sharedTotals.size) groups.push(["Shared by the team", sharedTotals]);
+    if (enemyTotals.size) groups.push(["Enemies", enemyTotals]);
     battleMembers().forEach(({ member, index, form }) => {
-      const own = sumAttributes(enabled.filter((effect) => effect.reach === "self" && effect.slot === index));
+      const own = sumAttributes(enabled.filter((effect) => effect.reach === "self" && effect.slot === index), unknown);
       if (own.size) groups.push([`${entryForForm(member.formId)?.name || form.name} only`, own]);
     });
+    const missing = unknown.size ? el("p", "", say("No amount known for: {names}.", { names: [...unknown].map(word).join(", ") })) : null;
     if (!groups.length) {
-      section.append(el("p", "", "The switched-on effects have no configured stat values (heals and timed effects are listed above)."));
+      if (missing) section.append(missing);
+      else section.append(el("p", "", "The switched-on effects have no configured stat values (heals and timed effects are listed above)."));
       return section;
     }
     groups.forEach(([label, totals]) => section.append(el("div", "team-subsection-heading", label), totalsList(totals)));
-    section.append(el("p", "", "Added up per stat as configured; whether they stack in combat is up to the game."));
+    if (missing) section.append(missing);
+    section.append(el("p", "", "Added up per stat. The same buff counts once, and a second amount with its own condition isn’t added. Whether different buffs stack in combat is up to the game."));
     return section;
   }
 
@@ -1696,7 +1725,7 @@
       if (trait.description) copy.append(el("small", "", trait.description));
       if (trait.buffs.length) {
         const list = el("ul", "team-buff-list");
-        trait.buffs.forEach((id) => list.append(renderBuffLine({ id, on: "self" }, `${trait.name || "Trait"} effect`)));
+        traitLinks(trait).forEach((link) => list.append(renderBuffLine(link, `${trait.name || "Trait"} effect`)));
         copy.append(list);
       }
       card.append(copy);
@@ -2017,23 +2046,7 @@
     heldItems.forEach((item) => items.append(renderHeldItem(item)));
     items.append(el("p", "team-data-note", "Base stats come from the game’s held-item table. The Build tab also counts the always-on stat bonuses the site has worked out. Effects that only trigger in battle count there once you switch them on; the Item-log has each item’s full text. The game data also names recommended gems, but nothing in the game reads them, so they aren’t shown."));
 
-    const presets = el("section", "team-config-section");
-    presets.append(sectionHeading("Attribute point presets", "The game’s recommended splits"));
-    const rows = recommended.attribute_presets || [];
-    if (!rows.length) presets.append(el("p", "team-empty-copy", "The game has no attribute presets for this Aniimo."));
-    rows.forEach((preset) => {
-      const card = el("article", "team-build-preset");
-      const top = el("div", "team-skill-top");
-      top.append(el("strong", "", preset.title || "Preset"));
-      if (preset.default) top.append(pill("Default"));
-      if (preset.percent !== null && preset.percent !== undefined) top.append(el("span", "team-build-percent", `${preset.percent}%`));
-      card.append(top);
-      if (preset.summary) card.append(el("p", "", preset.summary));
-      if (preset.allocation) card.append(el("small", "", preset.allocation));
-      presets.append(card);
-    });
-    if (rows.length) presets.append(el("p", "team-data-note", "The percentage is the one the game shows on each preset."));
-    wrap.append(items, presets, renderPersonality(entry));
+    wrap.append(items, renderPersonality(entry));
     return wrap;
   }
 

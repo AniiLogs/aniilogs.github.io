@@ -64,12 +64,12 @@
     "sha256": "a3f9127c3a3c17e225fff40f3ae02b28a8be05e96aba494e6987145b952b3632"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.18-held-triggers",
-    "sha256": "6da1db4b8e4dce97451a3ad10cebeeaa4288a5fe154c0a5d34de441a2f5e8229"
+    "tag": "0.1.19-sides-and-sure-crits",
+    "sha256": "365a4e156049a8b1c6b466bf18693b4623366eb23159ae21a7ae21a2f2f7bbc2"
   },
   "explorer/duel.js": {
-    "tag": "0.6.18-held-triggers",
-    "sha256": "8934ffacb6b4a0072b4c53b93bd1d2d8a4ea218698a87cadd52d9e058127d846"
+    "tag": "0.6.19-one-buff-once",
+    "sha256": "1681ab4878663d37cfe0c144eb7ae62dcae837a984c44bc281efc7833dcddda6"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.2-own-rule",
@@ -92,8 +92,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.14-linked-names",
-    "sha256": "3fbb7712f198c5ac1fcdaede99d533390069f72a01efde026938f7c29528956a"
+    "tag": "0.8.15-team-buffs",
+    "sha256": "f9222b2e6ff45de0b5c45507ec01675dd67443d75c13e94bba5232af484cd637"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -108,16 +108,16 @@
     "sha256": "bd47000c39ae6c343956b4c37e988d8ac7d4c8a3c921c7f02d470de1f4076fae"
   },
   "explorer/skill-tags.js": {
-    "tag": "0.2.2-build4238634",
-    "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
+    "tag": "0.2.3-support-reach",
+    "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
     "tag": "0.21.81-held-triggers",
     "sha256": "2ca55fa39668c76b0e65c08cf192ec6a447da05e17c7a45750e6d2f4f4bd421f"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.31-held-triggers",
-    "sha256": "14553e10ed83cab3c208c072e621f97f32cce3e62c8c10732cc4cc3dc5d97446"
+    "tag": "0.9.32-buff-amounts",
+    "sha256": "13e77e1e37b8deb0be95d3ea1bbdbb00a0ace96b2e0ac46126803aa258324712"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",
