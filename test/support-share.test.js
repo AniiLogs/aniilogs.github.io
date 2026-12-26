@@ -24,6 +24,16 @@ test("an element boost only counts on teammates whose Aniimo has that element", 
   assert.equal(delta.has(3), false);
 });
 
+test("Winter's Howl boosts Ice teammates by 28%, Keep the Fire Bolt Going! Fire ones by 30%, for 30 s", () => {
+  const team = [...seats, { key: 4, avgDps: 40000, elements: ["Ice"] }];
+  const howl = supportShares(team, new Map([[1, [{ id: "10200410", uses: 1 }]]]), 60);
+  const ice = Math.round(40000 * (0.28 / 1.28) * 0.5);
+  assert.deepEqual([...howl].sort(), [[1, ice], [4, -ice]]);
+  const bolt = supportShares(team, new Map([[1, [{ id: "10500720", uses: 1 }]]]), 60);
+  const fire = Math.round(20000 * (0.30 / 1.30) * 0.5);
+  assert.deepEqual([...bolt].sort(), [[1, fire], [3, -fire]]);
+});
+
 test("uses cover at most the whole fight; unknown skills, no uses or no time give nothing", () => {
   const many = supportShares(seats, new Map([[1, [{ id: "10900200", uses: 50 }]]]), 60);
   assert.equal(many.get(2), -Math.round(30000 * (0.15 / 1.15)));
