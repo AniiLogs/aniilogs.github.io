@@ -9,7 +9,7 @@ import worker from "../src/index.js";
 // ?profile=<game UID>: a character's UID opens its account's public profile, says "private" when that profile isn't
 // public, and is "not found" when no account linked it. Profile ids keep working.
 const ORIGIN = "https://aniilogs.github.io";
-const OWNER = "111111111111111111", SESSION = "o".repeat(48), UID = "302000105986";
+const OWNER = "111111111111111111", SESSION = "o".repeat(48), UID = "300000000042";
 async function tokenHash(token) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
   return Buffer.from(digest).toString("base64url");

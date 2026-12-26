@@ -10,7 +10,7 @@ const ORIGIN = "https://aniilogs.github.io";
 const IDS = { owner: "111111111111111111", other: "222222222222222222" };
 const SESSIONS = { owner: "o".repeat(48), other: "x".repeat(48) };
 const WEBP = new Uint8Array([...new TextEncoder().encode("RIFF"), 9, 0, 0, 0, ...new TextEncoder().encode("WEBPVP8 "), 1, 2, 3]);
-const META = { gamePhotoId: "45e8358546cfe140afeb86e6872a6ccb", gameUid: "302000105986", takenAt: 1790206240, sceneId: 3000,
+const META = { gamePhotoId: "45e8358546cfe140afeb86e6872a6ccb", gameUid: "300000000042", takenAt: 1790206240, sceneId: 3000,
   pos: { x: -809.5, y: 43.3, z: 837.3 }, aniimo: [1002500, 1016100, 1016100], width: 2560, height: 1440 };
 
 async function tokenHash(token) {
@@ -36,7 +36,7 @@ async function setup() {
     sqlite.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?)").run(await tokenHash(SESSIONS[key]), discordId, now, now + 3600);
   }
   sqlite.prepare("INSERT INTO game_characters (game_uid, discord_id, character_name, source, linked_at, last_seen_at) VALUES (?, ?, ?, 'meter', ?, ?)")
-    .run("302000105986", IDS.owner, "MinMax", now, now);
+    .run("300000000042", IDS.owner, "MinMax", now, now);
   const objects = new Map();
   const EVIDENCE = {
     objects,
@@ -87,7 +87,7 @@ test("the app uploads a photo once: stored privately with what the game recorded
   assert.equal(photos.length, 1);
   assert.deepEqual({ ...photos[0], id: undefined, url: undefined }, { id: undefined, url: undefined, takenAt: 1790206240, character: "MinMax",
     sceneId: 3000, pos: { x: -809.5, y: 43.3, z: 837.3 }, aniimo: [1002500, 1016100], width: 2560, height: 1440,
-    gameUid: "302000105986", gamePhotoId: META.gamePhotoId });
+    gameUid: "300000000042", gamePhotoId: META.gamePhotoId });
 });
 
 test("a photo can't be filed under someone else's character", async () => {
@@ -106,7 +106,7 @@ test("photos follow the profile: owner only while private, everyone once public,
   assert.equal(own.status, 200);
   assert.equal(own.headers.get("cache-control"), "private, no-store");
   const overview = await (await site(env, "/api/profile/overview", { session: SESSIONS.owner })).json();
-  assert.equal(overview.photos[0].gameUid, "302000105986");
+  assert.equal(overview.photos[0].gameUid, "300000000042");
 
   sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pubpubpub1' WHERE discord_id = ?").run(IDS.owner);
   const open = await site(env, `/api/photos/${id}`);
