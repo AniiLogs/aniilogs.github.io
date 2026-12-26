@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.89-photo-removal",
-    "sha256": "a238bcda8ada73734a34107a2c45a81884a58987835293c39e92c784347e30b3"
+    "tag": "0.7.91-companion-tonight",
+    "sha256": "4b5263f2c5061df7ab623136c0c653e20ad4eb506d2426ec9e33b67ea2e9708f"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
