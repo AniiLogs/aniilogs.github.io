@@ -36,6 +36,8 @@
  "api.photo_uploads_are_unavailable": "写真のアップロードは利用できません。",
  "api.photos_are_uploaded_as_webp": "写真はWebPでアップロードされます。",
  "api.profile_fields_are_invalid": "プロフィールの項目が無効です。",
+ "api.profile_page_part_invalid": "このページは保存できません。使用できない、または長すぎるパーツがあります。",
+ "api.profile_page_photo_gone": "その写真はもうプロフィールにありません。",
  "api.profile_not_found": "プロフィールが見つかりません。",
  "api.progress_changed_during_the_save_try_again": "保存中に進行状況が変わりました。もう一度お試しください。",
  "api.progress_payload_is_too_large": "進行状況のデータが大きすぎます。",

@@ -36,6 +36,8 @@
  "api.photo_uploads_are_unavailable": "Загрузка фото недоступна.",
  "api.photos_are_uploaded_as_webp": "Фото загружаются в формате WebP.",
  "api.profile_fields_are_invalid": "Поля профиля недействительны.",
+ "api.profile_page_part_invalid": "Страницу нельзя сохранить: один из блоков недопустим или слишком длинный.",
+ "api.profile_page_photo_gone": "Этого фото больше нет в вашем профиле.",
  "api.profile_not_found": "Профиль не найден.",
  "api.progress_changed_during_the_save_try_again": "Прогресс изменился во время сохранения. Попробуйте еще раз.",
  "api.progress_payload_is_too_large": "Данные прогресса слишком большие.",
