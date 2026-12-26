@@ -27,7 +27,7 @@
  "home.the_average_of_the_parses_on": "참여한 전투의 Parse 평균 (중앙 전투는 두 배로 계산)",
  "home.by_aniimo": "애니모별:",
  "home.parse_parse_beat_or_tied_parse2": "Parse {parse}: 그 전투에서 다른 플레이어의 {parse2}%보다 높거나 같음",
- "home.work_in_progress_played_of_fights": "작업 중: 이번 시즌 전투 {fights}개 중 {played}개를 플레이했습니다.",
+ "home.played_of_fights_this_season": "이번 시즌 전투 {fights}개 중 {played}개를 플레이했습니다.",
  "home.no_interlink_scores_yet_the_desktop": "아직 협동전 점수가 없습니다. 데스크톱 앱이 보스 전투가 끝날 때마다 점수를 보냅니다.",
  "home.no_runs_in_label_yet": "아직 {label}의 플레이가 없습니다.",
  "home.earlier_seasons": "이전 시즌",
