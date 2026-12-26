@@ -400,6 +400,7 @@
  "team.takes_more_from_more": "รับดาเมจมากขึ้นจาก{more}",
  "team.takes_less_from_less": "รับดาเมจน้อยลงจาก{less}",
  "team.takes_more": "รับมากขึ้น",
+ "team.takes_normal": "ปกติ",
  "team.takes_less": "รับน้อยลง",
  "team.damage_taken_from": "ดาเมจที่ได้รับจาก",
  "team.team_value_2": "ทีม {value}",

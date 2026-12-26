@@ -400,6 +400,7 @@
  "team.takes_more_from_more": "Получает больше от: {more}.",
  "team.takes_less_from_less": "Получает меньше от: {less}.",
  "team.takes_more": "получает больше",
+ "team.takes_normal": "обычно",
  "team.takes_less": "получает меньше",
  "team.damage_taken_from": "Получаемый урон от",
  "team.team_value_2": "Команда {value}",

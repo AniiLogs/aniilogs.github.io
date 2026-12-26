@@ -12726,6 +12726,13 @@ html[data-embed="app"] body > footer { display: none !important; }
 }
 
 @container (max-width: 520px) {
+  /* a long stat name in some languages takes a second line instead of running into its bar */
+  .afp-stat-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+
   .afp-skill-numbers {
     grid-template-columns: repeat(2, 3.2em);
   }

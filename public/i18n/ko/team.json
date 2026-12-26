@@ -400,6 +400,7 @@
  "team.takes_more_from_more": "{more}에서 더 많은 피해를 받습니다.",
  "team.takes_less_from_less": "{less}에서 더 적은 피해를 받습니다.",
  "team.takes_more": "더 많이 받음",
+ "team.takes_normal": "보통",
  "team.takes_less": "더 적게 받음",
  "team.damage_taken_from": "받는 피해 원소",
  "team.team_value_2": "팀 {value}",
