@@ -76,8 +76,8 @@
     "sha256": "d5e85b72e3937b1dff5283508e6e36e07d41c218a49320b8aa34db5e17e4c6e2"
   },
   "explorer/lumin-routes.js": {
-    "tag": "0.5.7-sandbox-links",
-    "sha256": "8f24b67d5b3ee966f81055317a9a228905762a47a65c03dec3ad4c1b6c33767d"
+    "tag": "0.5.8-sanctum-floors",
+    "sha256": "fce25ad5e491c658d674300ab1eb9acca12491200ffedd159223999c2116252f"
   },
   "explorer/potential-editor.js": {
     "tag": "0.1.8-held-item-level",
