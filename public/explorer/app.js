@@ -1286,6 +1286,7 @@ function renderAreaBorders() {
     const [lx, ly] = area.label_at || [0, 0];
     const label = document.createElementNS(SVG_NS, "text");
     label.setAttribute("class", "map-area-label");
+    label.dataset.x = String(lx * map.width);
     label.setAttribute("x", String(lx * map.width));
     label.setAttribute("y", String(ly * map.height));
     const name = document.createElementNS(SVG_NS, "tspan");
@@ -1300,6 +1301,40 @@ function renderAreaBorders() {
     return group;
   });
   layer.replaceChildren(...shapes);
+  // (once their names are in the page's language)
+  window.setTimeout(measureAreaLabels, 0);
+}
+
+// How wide each area's name is on screen, the same at every zoom (styles.css keeps the letters' size). Measured once
+// after the names are made, so moving the map measures nothing.
+function measureAreaLabels() {
+  const scale = state.scale || 1;
+  els.mapAreaBorderLayer.querySelectorAll(".map-area-label").forEach((label) => {
+    label.dataset.width = String(Math.max(0, ...[...label.children].map((line) => line.getComputedTextLength())) * scale);
+  });
+  keepAreaLabelsInView();
+}
+
+// An area's name stands at the middle of its area. Where the left or right edge would cut it (the map picture's, which
+// clips what is drawn on it, or the screen's), it moves in just as far as it needs, as long as that middle can be seen.
+// (On a phone "Die Silberne Meerenge" and "Zephyr-Landbrücke" lost letters at the picture's edges.)
+function areaLabelShift(centre, width, left, right) {
+  if (!(width > 0) || width + 8 > right - left || centre < left || centre > right) return 0;
+  return Math.min(Math.max(centre, left + width / 2 + 4), right - width / 2 - 4) - centre;
+}
+
+function keepAreaLabelsInView() {
+  if (!(state.viewportWidth > 0) || els.mapAreaBorderLayer.hasAttribute("hidden")) return;
+  const scale = state.scale || 1;
+  const left = Math.max(0, state.panX);
+  const right = Math.min(state.viewportWidth, state.panX + (currentMap()?.width || 0) * scale);
+  els.mapAreaBorderLayer.querySelectorAll(".map-area-label").forEach((label) => {
+    const at = Number(label.dataset.x);
+    const x = String(at + areaLabelShift(at * scale + state.panX, Number(label.dataset.width), left, right) / scale);
+    if (label.getAttribute("x") === x) return;
+    label.setAttribute("x", x);
+    label.lastElementChild?.setAttribute("x", x);
+  });
 }
 
 // A Lumin puzzle's way through (lumin-routes.js): a dotted line from its start, through each collectible or along the
@@ -13121,6 +13156,7 @@ function applyTransform() {
   els.mapWorld.style.transform = `matrix(${state.scale}, 0, 0, ${state.scale}, ${state.panX}, ${state.panY})`;
   els.mapWorld.style.setProperty("--map-inverse-scale", String(1 / (state.scale || 1)));
   syncPinLabelRoom();
+  keepAreaLabelsInView();
   scheduleMapTileDetail();
   if (state.canvasMode) {
     scheduleCanvasRender();

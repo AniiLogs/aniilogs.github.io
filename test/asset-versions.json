@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.108-map-words",
-    "sha256": "1fd728f79536ba94cfb61a43934a17b657990bb3fa0f8c2f5ea090fe9ff61061"
+    "tag": "0.20.110-area-names",
+    "sha256": "65e06d1f530bde94d369e79707740e8e054911a55884ed2d40385dc767d3f885"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
