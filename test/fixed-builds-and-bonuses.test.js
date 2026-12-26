@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import vm from "node:vm";
+
+const read = (file) => readFile(new URL(`../public/explorer/${file}`, import.meta.url), "utf8");
+const window = { localStorage: { getItem: () => null, setItem: () => {} } };
+const context = { window, document: {} };
+for (const file of ["damage-model.js", "bonuses.js"]) vm.runInNewContext(await read(file), context);
+const { AniilogsDamage: D, AniilogsBonuses: B } = window;
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+const data = {
+  pvp: {
+    level: 60,
+    species: { HP: 15, "P.DEF": 15, "M.DEF": 15 },
+    rules: { fair: { break_bar: 73501, roles: { DPS: { atk_v: 50, crit_rate_v: 0.1 } } }, eggheist: { break_bar: 84001, roles: { DPS: { hp_max_v: 1200 } } } },
+    builds: { 1: [5, 2, [8, 16, 8, 16, 8, 8], 1, { atk_p: 0.1 }], 2: [0, 0, [0, 0, 0, 0, 0, 0], 0, {}] },
+  },
+  bonuses: { groups: [
+    { id: "food", kind: "food", name: { text: "Food" }, choices: [{ id: "a", effects: [{ key: "hp_max_p", value: 0.05 }] }] },
+    { id: "gear", kind: "eggheist", name: { text: "Gear" }, choices: [{ id: "b", effects: [{ key: "pvp_taken_dmg_inc_rate_v", value: 0.2 }] }] },
+  ] },
+};
+
+test("a fixed build brings its own level, potential, Star-Up and role bonuses, and keeps only what stays yours", () => {
+  const own = { level: 20, personality: ["E"], heldItems: [{ itemId: "9", level: 15 }], formResearch: ["1"], coreUpgraded: true };
+  const fixed = plain(D.fixedBuild(data, "fair", "1", "DPS", own));
+  assert.equal(fixed.level, 60);
+  assert.deepEqual(fixed.potential, { HP: 8, ATK: 16, "P.DEF": 8, REGEN: 16, "M.DEF": 8, BREAK: 8 });
+  assert.deepEqual(fixed.starUp, { stage: 5, level: 2 });
+  assert.deepEqual([fixed.personality, fixed.heldItems, fixed.heldStats], [["E"], own.heldItems, false]);
+  assert.deepEqual(fixed.extra.map(({ key, value }) => [key, value]), [["atk_v", 50], ["crit_rate_v", 0.1], ["atk_p", 0.1]]);
+  assert.equal(fixed.speciesExtra.HP, 15);
+  assert.equal(fixed.breakBar, 73501);
+  assert.ok(!("formResearch" in fixed) && !("coreUpgraded" in fixed));
+  assert.equal(D.fixedBuild(data, "eggheist", "1", "DPS").breakBar, 84001);
+});
+
+test("no fixed build: a form the game has none for, other rules, or data from before they were added", () => {
+  assert.equal(plain(D.fixedBuild(data, "fair", "2", "DPS")).starUp, null);
+  assert.equal(D.fixedBuild(data, "fair", "3", "DPS"), null);
+  assert.equal(D.fixedBuild(data, "", "1", "DPS"), null);
+  assert.equal(D.fixedBuild({}, "fair", "1", "DPS"), null);
+});
+
+test("bonuses from outside the build count only where they do in the game, and nothing without their data", () => {
+  const picks = { food: "a", gear: "b", old: "gone" };
+  const keys = (mode) => plain(B.extra(data, mode, picks)).map((row) => row.key);
+  assert.deepEqual(keys("standard"), ["hp_max_p"]);
+  assert.deepEqual(keys("eggheistpvp"), ["hp_max_p", "pvp_taken_dmg_inc_rate_v"]);
+  assert.deepEqual(keys("pvpfair"), []);
+  assert.deepEqual(plain(B.extra({}, "standard", picks)), []);
+});
+
+test("Team Builder's names go by the game's text id, and the notes on hover are translated sentence by sentence", async () => {
+  const team = await read("team-builder.js");
+  assert.match(team, /function nameById\(/u);
+  assert.match(team, /translateUid/u);
+  assert.match(team, /count_note\)\.split\(/u);
+  assert.doesNotMatch(team, /unnamed buff \{ids\}|\(WIP\)/u);
+});

@@ -14171,6 +14171,10 @@ html[data-embed="app"] #topbarLogoutButton {
   gap: 8px;
 }
 
+.team-element-picks .team-partners-row {
+  margin: 10px 0 14px;
+}
+
 .team-partners-chip {
   display: flex;
   flex: 1 1 300px;
