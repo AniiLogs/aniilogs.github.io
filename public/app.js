@@ -177,6 +177,7 @@ logoutButton.addEventListener("click", async () => {
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     clearAuthSession();
+    if (PROFILE_VIEW) { window.location.reload(); return; }   // nothing of the account stays on the profile page
     showSignedOut("You are signed out.");
     accountMenu.open = false;
   } catch {
@@ -203,7 +204,9 @@ deleteAccountButton.addEventListener("click", async () => {
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     clearAuthSession();
-    showSignedOut("Your cloud account and its saved data were deleted. Local browser progress was kept.");
+    const deleted = "Your cloud account and its saved data were deleted. Local browser progress was kept.";
+    if (PROFILE_VIEW) { window.alert(deleted); window.location.assign("/"); return; }
+    showSignedOut(deleted);
     accountMenu.open = false;
   } catch {
     status.textContent = "Could not delete your account. Nothing was changed; please try again.";
