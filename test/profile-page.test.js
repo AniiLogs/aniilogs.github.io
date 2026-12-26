@@ -291,6 +291,13 @@ test("every trophy's title is in the catalogue the profile page loads", () => {
   const labels = [...read("src/index.js").matchAll(/label: "((?:Best|Fastest) [^"]+)"/gu)].map((match) => match[1]);
   assert.ok(labels.length >= 7);
   for (const label of [...labels, "Fastest {trial}"]) assert.ok(texts.has(label), label);
+  // every training's name too: "Training of Fire" without its own entry is read as "{value} of {value2}"
+  for (const text of Object.values(JSON.parse(read("public/i18n/en/names.json")))) texts.add(text);
+  const names = [...read("src/index.js").matchAll(/name: "([^"]*\{element\}[^"]*)"/gu)].map((match) => match[1]);
+  assert.ok(names.length >= 3);
+  for (const name of new Set(names)) for (const element of ["Fire", "Water", "Grass"]) assert.ok(texts.has(name.replace("{element}", element)), `${name}, ${element}`);
+  // two values side by side can't be told apart: "Week of 12월 16일" came out as "1 주2월 16일"
+  assert.ok(!texts.has("Week of {start}{value}") && texts.has("Week of {start} – {end}"));
 });
 
 test("the name form saves without touching the About me text", async () => {
@@ -305,7 +312,7 @@ test("the page's script: the player's words are drawn as text and never translat
   assert.match(script, /const playerText = \(tag, className, text\) => \{\n\s+const node = element\(tag, className, text\);\n\s+node\.dataset\.i18nSkip = "";/u);
   assert.match(script, /field\.placeholder = tall \? pageText\(placeholder\)/u, "a textarea's hint is translated here: the site's translator skips it");
   const home = read("public/index.html");
-  assert.match(home, /<script src="\/profile\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-page\.js\?v=[^"]+" defer><\/script>/u);
+  assert.match(home, /<script src="\/profile\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-faces\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-page\.js\?v=[^"]+" defer><\/script>/u);
   // the page offers exactly what the server takes
   const names = (source, name) => [...new RegExp(`const ${name} = [^;]*;`, "u").exec(source)[0].matchAll(/\["([a-z]+)",/gu)].map((match) => match[1]);
   for (const color of names(script, "PAGE_COLORS")) assert.ok(cleanProfilePage({ ...PAGE, look: { ...PAGE.look, color } }), color);
