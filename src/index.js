@@ -1628,6 +1628,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
       standard: flagged(/^aniimo:[^:]+:standard$/u),
       sparkling: flagged(/^aniimo:[^:]+:sparkling$/u),
       forms: null,
+      sparklingForms: null,                  // fewer: some forms have no Sparkling
       special: flagged(/^aniimo-special:[^:]+:seen$/u),
       specialTotal: null,
     },
@@ -1637,6 +1638,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
   if (!checklist || !Array.isArray(checklist.entries)) return summary;
   const forms = checklist.entries.filter((entry) => entry?.category === "aniimo" && entry.counts_toward_total !== false);
   summary.aniilog.forms = forms.length;
+  summary.aniilog.sparklingForms = forms.filter((entry) => (entry.completion_states || []).some((state) => /:sparkling$/u.test(state?.id))).length;
   // a "choose one" group (Lunara or Helion) is one record, as on the Checklists page
   if (Array.isArray(checklist.special_entries)) {
     const record = (entry) => entry.choice_group || entry.id;
@@ -1645,20 +1647,30 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
     summary.aniilog.specialTotal = new Set(checklist.special_entries.map(record)).size;
   }
   const seen = new Set();
+  // Lumin Amber as the Checklists page counts it: a row the file leaves out of the total (a puzzle without Amber, a
+  // find listed twice) isn't counted, and a region stops at the game's own cap (Breezy Plains: 200)
   const lumens = { sources: 0, sourceTotal: 0, collected: 0, total: 0 };
+  const regions = new Map();
   for (const entry of checklist.entries) {
-    if (entry?.category !== "ambers") continue;
+    if (entry?.category !== "ambers" || entry.counts_toward_total === false) continue;
+    const region = regions.get(entry.map_id) || { collected: 0, total: 0 };
+    regions.set(entry.map_id, region);
     for (const state of entry.completion_states || []) {
       const id = String(state?.id || "").trim();
       if (!id || seen.has(id)) continue;
       seen.add(id);
       lumens.sourceTotal += 1;
-      lumens.total += completionQuantity(state);
+      region.total += completionQuantity(state);
       if (completionStateDone(state, id, completed, changes)) {
         lumens.sources += 1;
-        lumens.collected += completionQuantity(state);
+        region.collected += completionQuantity(state);
       }
     }
+  }
+  for (const [map, region] of regions) {
+    const cap = checklist.lumin_region_caps?.[map] ?? Infinity;
+    lumens.collected += Math.min(region.collected, cap);
+    lumens.total += Math.min(region.total, cap);
   }
   summary.lumens = lumens;
   return summary;
@@ -2723,7 +2735,9 @@ async function publicBattleHistory(request, env, id) {
   const resolved = await resolveProfileId(env, id);
   if (resolved.private) return json({ error: "This profile is private.", private: true }, 404);
   const profile = await env.DB.prepare("SELECT discord_id AS discordId, preferences_json AS prefs FROM profiles WHERE public_id = ? AND is_public = 1").bind(resolved.publicId).first();
-  if (!profile || !profileVisibility(1, profile.prefs).parts.includes("history")) return json({ error: "Profile not found." }, 404);
+  // My runs open to visitors, and the Battle History block not hidden: a hidden block is never sent to anyone else
+  if (!profile || !profileVisibility(1, profile.prefs).parts.includes("history")
+    || storedProfileLayout(profile.prefs).hidden.includes("history")) return json({ error: "Profile not found." }, 404);
   if (!leaderboardPublic(env)) return json({ runs: [], next: null, filters: { modes: [], bosses: [], weeks: [] } });
   return json(await battleHistory(env, profile.discordId, new URL(request.url).searchParams, { owner: false }));
 }
@@ -3090,11 +3104,11 @@ async function publicProfile(request, env, id) {
   if (!profile) return json({ error: "Profile not found." }, 404);
   // the owner opening their own link: the page shows them their own profile (with Edit) at this address
   const viewer = bearerToken(request) ? await currentAccount(request, env).catch(() => null) : null;
-  const { parts } = profileVisibility(1, profile.prefs);
-  const shows = (part) => parts.includes(part);
-  // the cards the owner hid (Arrange cards) never leave the server: the page only gets the ids, to leave them out
+  // the blocks the owner hid never leave the server: the page only gets the ids, to leave them out
   const layout = storedProfileLayout(profile.prefs);
   const hiddenCards = new Set(layout.hidden);
+  const parts = profileVisibility(1, profile.prefs).parts.filter((part) => part !== "history" || !hiddenCards.has("history"));
+  const shows = (part) => parts.includes(part);
   const [characters, main] = await Promise.all([
     env.DB.prepare(`SELECT character_name AS name, json_extract(stats_json, '$.level') AS level, json_extract(stats_json, '$.exp') AS exp,
          json_extract(stats_json, '$.expNeeded') AS expNeeded,
