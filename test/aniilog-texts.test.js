@@ -63,12 +63,33 @@ test("an item without a picture gets no text to draw a broken picture for", () =
   assert.equal(icon.alt, "Stone icon");
   assert.match(app, /if \(milestone\.bonus\.item\.icon\) bonusIcon\.alt/u);
   assert.match(app, /if \(material\.icon\) icon\.alt = /u);
-  assert.match(app, /if \(drop\.icon\) icon\.alt = /u);
+  assert.match(functionSource("renderBossRewardTier"), /icon\.alt = "";/u); // the name stands beside it
+});
+
+test("an evolution stone names what can stand in for it, and other items stay one line", () => {
+  const context = {};
+  vm.runInNewContext(`${functionSource("afpRequirementLines")}\nthis.lines = afpRequirementLines;`, context);
+  const lines = context.lines({ level: 29, items: [{ name: "Night Stone", amount: 1, alternative: { name: "Flux Crystal", amount: 1 } }, { name: "Light Stone" }] });
+  assert.equal(JSON.stringify(lines), JSON.stringify(["Level 29", { text: "Night Stone ×1", alternative: "Flux Crystal ×1" }, "Light Stone ×1"]));
+});
+
+test("a boss is found on the map by its own pin, and its species' forms all show it", () => {
+  assert.match(functionSource("applyBossLocate"), /candidate\.item_id === boss\?\.item_id\)/u);
+  assert.match(app, /state\.aniilogData\?\.boss_variants\?\.\[entry\.base_id\]/u);
+});
+
+test("the search and the Mobility skill filter know every form's field abilities", () => {
+  const context = {};
+  vm.runInNewContext(`${functionSource("afpExploreAbilities")}\nthis.all = afpExploreAbilities;`, context);
+  assert.equal(context.all({ explore_abilities: [{ name: "Waterfall Climb" }, { name: "Take Off" }] }).length, 2);
+  assert.equal(context.all({}).length, 0);
+  assert.match(app, /catalogAbilitySearchTerms\(afpExploreAbilities\(entry \|\| \{\}\)\)/u);
 });
 
 test("every language has the texts", () => {
   const ids = ["research_points_per_level", "only_helps_your_own_whatever", "for_each_count_stat_grants",
-    "legendary_starter", "enters_hustle_state_increasing_movement_speed"];
+    "legendary_starter", "enters_hustle_state_increasing_movement_speed", "rare_trait", "unlock_with_the_quest",
+    "also_lives_here_without_a_pin", "what_you_can_claim_after_a_win", "your_title", "research_points_for_the_first_catch", "all_forms_together"];
   const english = JSON.parse(read("i18n/en/explorer.json"));
   for (const language of readdirSync(new URL("../public/i18n/", import.meta.url))) {
     const texts = JSON.parse(read(`i18n/${language}/explorer.json`));

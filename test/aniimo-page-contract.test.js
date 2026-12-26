@@ -21,12 +21,12 @@ test("every feature of the old page is still reachable from the new one", () => 
     "renderCatalogAbilitySection(\"Combat skills\"", // skill cards: badges, Lv 1 <-> 2, scaling, how it works, unlock forms
     "renderCatalogAbilitySection(\"Ultimate\"",
     "renderCatalogAbilitySection(\"Traits\"",
-    "renderCatalogAbilitySection(\"Mobility skills\"",
+    "afpExploreAbilities(entry)",
     "renderCatalogAbilitySection(\"Aniilog Research\"", // research guides with Locate on Map
     "renderCatalogLevels(\"Exploration\"",
     "renderCatalogHomelandLevels(entry.homeland)",
     "renderCatalogLocations(entry)",
-    "renderAniilogBossVariants(entry.boss_variants)",
+    "renderAniilogBossVariants(state.aniilogData?.boss_variants?.[entry.base_id])",
     "renderCatalogEvolution(evolution)",
     "renderAniimoResearch(entry",
     "renderAniimoProgression(value",
