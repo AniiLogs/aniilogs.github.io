@@ -3,7 +3,8 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const explorer = await readFile(new URL("../public/explorer/app.js", import.meta.url), "utf8");
+const explorer = await readFile(new URL("../public/explorer/checklist.js", import.meta.url), "utf8")
+  + await readFile(new URL("../public/explorer/app.js", import.meta.url), "utf8");
 const explorerHtml = await readFile(new URL("../public/explorer/index.html", import.meta.url), "utf8");
 const explorerStyles = await readFile(new URL("../public/explorer/styles.css", import.meta.url), "utf8");
 const teamBuilder = await readFile(new URL("../public/explorer/team-builder.js", import.meta.url), "utf8");
@@ -420,9 +421,10 @@ test("Aniimo checklist rows have a column per rarity, and the rare ones stay out
   assert.match(explorer, /\(entry\?\.completion_states \|\| \[\]\)\.filter\(checklistStateCounts\)\.forEach\(\(completionState\) => \{\s*const id = String\(completionState\?\.id \|\| ""\)\.trim\(\);\s*if \(!id \|\| seen\.has\(id\)\) return;/u);
   // A rare Sparkling is a Sparkling: ticking one ticks the form's Sparkling too.
   assert.match(explorer, /if \(checked && !checklistStateCounts\(completionState\) && sparklingId && !state\.completed\.has\(sparklingId\)\) \{\s*setCompletion\(sparklingId, true\);/u);
-  // The filter box above the list and the side panel's search are one filter.
+  // One box narrows the list: the one above it.
+  assert.doesNotMatch(explorerHtml + explorer, /checklistSearchInput/u);
   assert.match(explorerHtml, /<input id="checklistFilterInput" class="search" type="search"[^>]*>\s*<\/div>\s*<div id="checklistList"/u);
-  assert.match(explorer, /\[els\.checklistSearchInput, els\.checklistFilterInput\]\.forEach\(\(input\) => input\.addEventListener\("input"/u);
+  assert.match(explorer, /els\.checklistFilterInput\.addEventListener\("input"/u);
 });
 
 test("Team Builder mounts the skill and synergy builder from reviewed release data", () => {

@@ -9,10 +9,11 @@ test("every game-derived file in the site carries a well-formed game-audit tag",
   const result = audit(undefined, null);
   assert.deepEqual(result.untagged.map((row) => row.file), []);
   assert.deepEqual(result.invalid.map((row) => row.file), []);
-  // The parts re-checked against game 1.1 say so.
-  for (const file of ["public/explorer/damage-model.js", "public/explorer/damage-guide.js", "public/explorer/duel.js"]) {
-    const row = result.current.find((entry) => entry.file === file);
-    assert.equal(row?.tag.version, "1.1.4047363", file);
+  // The parts re-checked against a game version say so.
+  for (const [file, version] of [["damage-guide", "1.1.4047363"], ["damage-model", "1.2.4238634"], ["duel", "1.2.4238634"], ["type-matchups", "1.2.4238634"],
+    ["team-builder", "1.2.4238634"], ["potential-editor", "1.2.4238634"], ["held-item-picker", "1.2.4238634"], ["skill-tags", "1.2.4238634"]]) {
+    const row = result.current.find((entry) => entry.file === `public/explorer/${file}.js`);
+    assert.equal(row?.tag.version, version, file);
   }
 });
 
