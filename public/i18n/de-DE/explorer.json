@@ -791,6 +791,7 @@
  "explorer.saved_in_this_browser_sign_in": "In diesem Browser gespeichert. Melde dich an, um es in deinem Konto zu behalten.",
  "explorer.loading_checklist_data": "Checklisten-Daten werden geladen...",
  "explorer.no_matching_checklist_entries": "Keine passenden Checklisten-Einträge",
+ "explorer.everything_found_here_is_already_ticked": "Alles hier Gefundene ist schon abgehakt",
  "explorer.no_checklist_entries_available": "Keine Checklisten-Einträge vorhanden",
  "explorer.map_tracking": "Karte · Verfolgung",
  "explorer.label_is_listed_but_the_current": "{label} ist aufgeführt, aber der aktuelle Spiel-Build enthält noch kein bestätigtes Kartenbild.",

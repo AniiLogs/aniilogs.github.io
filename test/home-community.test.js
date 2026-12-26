@@ -64,6 +64,7 @@ test("online and joined: four names at most, the rest counted, and only this wee
   const page = await run({ directory, boards });
   assert.match(page.text("online"), /^7 Player 1 Online Player 2 AFK Player 3 Online Player 4 Online And 3 more\.$/u);
   assert.match(page.text("joined"), /^3 New One /u);
+  assert.match(page.text("joined"), /And 2 more\./u);
   assert.doesNotMatch(page.text("joined"), /Old One/u);
 });
 

@@ -791,6 +791,7 @@
  "explorer.saved_in_this_browser_sign_in": "已保存在此浏览器中。登录即可保存到你的账号。",
  "explorer.loading_checklist_data": "正在加载清单数据...",
  "explorer.no_matching_checklist_entries": "没有匹配的清单条目",
+ "explorer.everything_found_here_is_already_ticked": "此处找到的条目均已勾选",
  "explorer.no_checklist_entries_available": "没有可用的清单条目",
  "explorer.map_tracking": "地图 · 追踪",
  "explorer.label_is_listed_but_the_current": "{label} 已列出，但当前游戏版本还没有经过验证的地图图片。",

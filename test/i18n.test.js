@@ -10,6 +10,28 @@ test("the site's catalogues: every English id in all 13 languages, with the same
   assert.deepEqual(problems(), []);
 });
 
+test("the AniiPoints guide's support skills: the page cuts the paragraph at Nimbi's link, and both pieces say what the whole says", () => {
+  for (const language of LANGUAGES) {
+    const texts = catalogue(language, "guides");
+    const plain = (text) => text.toLowerCase().replace(/\s/gu, "");
+    assert.equal(plain(texts["guides.most_boosts_only_help_your_own_2"] + texts["guides.burst_pudding_storm_self_destruction_water"]),
+      plain(texts["guides.most_boosts_only_help_your_own"]), language);
+  }
+  const english = catalogue("en", "guides");
+  assert.ok(english["guides.most_boosts_only_help_your_own"].endsWith(`Nimbi ${english["guides.burst_pudding_storm_self_destruction_water"]}`));
+  assert.ok(read("public/guides/rating-guide.js").includes(JSON.stringify(english["guides.most_boosts_only_help_your_own"])));
+});
+
+test("the AniiPoints guide's Aniimo for runs without skill uses: the pieces between the links join to the whole", () => {
+  const pieces = ["this_needs_the_companion_app_to_2", "turbo", "eklue", "glameep", "rookey", "conchkid", "or_sparkelf", "can_score_on_the_whole_team"];
+  const plain = (text) => text.replace(/\s/gu, "");
+  for (const language of LANGUAGES) {
+    const texts = catalogue(language, "guides");
+    assert.equal(plain(pieces.map((piece) => texts[`guides.${piece}`]).join("")), plain(texts["guides.this_needs_the_companion_app_to"]), language);
+  }
+  assert.ok(read("public/guides/rating-guide.js").includes(JSON.stringify(catalogue("en", "guides")["guides.this_needs_the_companion_app_to"])));
+});
+
 test("placeholders, plural forms and tags are compared the way the pages use them", () => {
   assert.deepEqual(shape("{n, plural, one {# run} other {# runs}} on {boss}").names, ["boss", "n"]);
   assert.deepEqual(shape("{n} 次 · {boss}").names, ["boss", "n"]);

@@ -791,6 +791,7 @@
  "explorer.saved_in_this_browser_sign_in": "이 브라우저에 저장되었습니다. 계정에 보관하려면 로그인하세요.",
  "explorer.loading_checklist_data": "체크리스트 데이터 불러오는 중...",
  "explorer.no_matching_checklist_entries": "일치하는 체크리스트 항목 없음",
+ "explorer.everything_found_here_is_already_ticked": "여기서 찾은 항목은 모두 이미 체크되어 있습니다",
  "explorer.no_checklist_entries_available": "체크리스트 항목 없음",
  "explorer.map_tracking": "지도 · 추적",
  "explorer.label_is_listed_but_the_current": "{label}은(는) 목록에 있지만, 현재 게임 빌드에 확인된 지도 이미지가 아직 없습니다.",

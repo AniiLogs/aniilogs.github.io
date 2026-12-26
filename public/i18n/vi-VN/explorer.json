@@ -791,6 +791,7 @@
  "explorer.saved_in_this_browser_sign_in": "Đã lưu trong trình duyệt này. Đăng nhập để giữ trên tài khoản của bạn.",
  "explorer.loading_checklist_data": "Đang tải dữ liệu danh sách kiểm tra...",
  "explorer.no_matching_checklist_entries": "Không có mục danh sách kiểm tra nào khớp",
+ "explorer.everything_found_here_is_already_ticked": "Mọi mục tìm thấy ở đây đều đã được đánh dấu",
  "explorer.no_checklist_entries_available": "Không có mục danh sách kiểm tra nào",
  "explorer.map_tracking": "Bản đồ · Theo dõi",
  "explorer.label_is_listed_but_the_current": "{label} có trong danh sách, nhưng bản dựng game hiện tại chưa có hình bản đồ đã xác minh.",
