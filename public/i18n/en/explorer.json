@@ -1037,7 +1037,6 @@
  "explorer.interior": "Interior",
  "explorer.pathfinder_data_is_being_updated": "Pathfinder data is being updated",
  "explorer.the_new_ui_is_live_but": "The new UI is live, but maps and game catalogs will remain unavailable until the current snapshot passes review.",
- "explorer.mark_off_every_aniimo_form_lumin_chest_and_page": "Mark off every Aniimo form, Lumin, chest and Journal page as you find them.",
  "explorer.progress_for_your_account_saved_in": "Progress for your account · Saved in this browser",
  "explorer.starter_choice_choose_one_legendary_starter": "Starter choice - Choose one legendary starter.",
  "explorer.temporary_evolution_temporary_skill_based_evolution": "Temporary evolution - Temporary skill-based evolution.",
@@ -1970,5 +1969,18 @@
  "explorer.random_of_n": "random of {n}",
  "explorer.cleared": "Cleared",
  "explorer.aniimo_alpha": "Aniimo Alpha",
- "explorer.journal": "Journal"
+ "explorer.journal": "Journal",
+ "explorer.mark_off_everything_the_game_has": "Mark off everything the game has to find and collect.",
+ "explorer.titles": "Titles",
+ "explorer.title_colon": "Title:",
+ "explorer.titles_without_a_badge": "Titles without a badge",
+ "explorer.other_accessories": "Other accessories",
+ "explorer.other_pieces": "Other pieces",
+ "explorer.hair_and_makeup": "Hair and makeup",
+ "explorer.avatars_and_cards": "Avatars & cards",
+ "explorer.profile_cards": "Profile cards",
+ "explorer.not_on_the_map": "Not on the map",
+ "explorer.page_page_of_pages": "Page {page} / {pages}",
+ "explorer.open_all": "Open all",
+ "explorer.close_all": "Close all"
 }

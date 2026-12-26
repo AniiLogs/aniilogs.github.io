@@ -27,7 +27,7 @@ function page({ areas = null, completed = [] } = {}) {
   const names = ["function checklistCompletionStateQuantity", "function checklistEntryDone", "function checklistFindProgress", "function checklistFinds", "function checklistFindGroups",
     "function checklistAreaKey", "function checklistAreas", "function checklistMapLabel", "function checklistNumberedFinds"];
   return new Function("state", "checklistView", "checklistEntriesForCategory", "checklistAreaName", "isAncientChest", "isDeveloperOverlayEntry",
-    `${tables}const CHECKLIST_OTHER_AREA = "other";\n${names.map(block).join("")}
+    `${tables}const CHECKLIST_OTHER_AREA = "other"; const CHECKLIST_NO_PLACE = "no-place"; const CHECKLIST_FIND_KINDS = ["chests", "ambers", "journal"];\n${names.map(block).join("")}
     return { areas: () => checklistAreas("country-of-time", checklistFinds()), numbers: (area) => checklistNumberedFinds("country-of-time", area), groups: checklistFindGroups };`)(
     state, { areas }, (category) => FINDS.filter((entry) => entry.category === category), (entry) => entry.area_name || "",
     (entry) => entry.chest_style === "ancient", () => false);

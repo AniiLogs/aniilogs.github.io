@@ -1037,7 +1037,6 @@
  "explorer.interior": "ภายใน",
  "explorer.pathfinder_data_is_being_updated": "กำลังอัปเดตข้อมูลผู้เบิกทาง",
  "explorer.the_new_ui_is_live_but": "UI ใหม่เปิดใช้งานแล้ว แต่แผนที่และแคตตาล็อกเกมจะยังใช้ไม่ได้จนกว่าสแนปช็อตปัจจุบันจะผ่านการตรวจสอบ",
- "explorer.mark_off_every_aniimo_form_lumin_chest_and_page": "ติ๊กแอนีโมทุกรูปแบบ ลูมิน กล่อง และหน้าบันทึกการเดินทางเมื่อคุณพบ",
  "explorer.progress_for_your_account_saved_in": "ความคืบหน้าของบัญชีคุณ · บันทึกไว้ในเบราว์เซอร์นี้",
  "explorer.starter_choice_choose_one_legendary_starter": "ตัวเลือกเริ่มต้น - เลือกตัวเริ่มต้นระดับตำนานหนึ่งตัว",
  "explorer.temporary_evolution_temporary_skill_based_evolution": "วิวัฒนาการชั่วคราว - วิวัฒนาการชั่วคราวผ่านสกิล",
@@ -1970,5 +1969,18 @@
  "explorer.random_of_n": "สุ่มจาก {n}",
  "explorer.cleared": "ผ่านแล้ว",
  "explorer.aniimo_alpha": "แอนีโมอัลฟา",
- "explorer.journal": "บันทึกการเดินทาง"
+ "explorer.journal": "บันทึกการเดินทาง",
+ "explorer.mark_off_everything_the_game_has": "เช็กทุกอย่างที่ค้นหาและสะสมได้ในเกม",
+ "explorer.titles": "ตำแหน่ง",
+ "explorer.title_colon": "ตำแหน่ง:",
+ "explorer.titles_without_a_badge": "ตำแหน่งที่ไม่มีเหรียญตรา",
+ "explorer.other_accessories": "เครื่องประดับอื่นๆ",
+ "explorer.other_pieces": "ชิ้นส่วนอื่นๆ",
+ "explorer.hair_and_makeup": "ทรงผมและเมคอัพ",
+ "explorer.avatars_and_cards": "อวาตาร์และการ์ด",
+ "explorer.profile_cards": "การ์ดโปรไฟล์",
+ "explorer.not_on_the_map": "ไม่อยู่บนแผนที่",
+ "explorer.page_page_of_pages": "หน้า {page} / {pages}",
+ "explorer.open_all": "เปิดทั้งหมด",
+ "explorer.close_all": "ปิดทั้งหมด"
 }

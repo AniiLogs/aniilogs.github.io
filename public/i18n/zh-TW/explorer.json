@@ -1037,7 +1037,6 @@
  "explorer.interior": "室內",
  "explorer.pathfinder_data_is_being_updated": "連結者資料更新中",
  "explorer.the_new_ui_is_live_but": "新介面已上線，但地圖與遊戲目錄在目前快照通過審核前將無法使用。",
- "explorer.mark_off_every_aniimo_form_lumin_chest_and_page": "找到每種伊莫型態、輝耀、寶箱與旅途札記頁面時將其勾選。",
  "explorer.progress_for_your_account_saved_in": "你帳號的進度 · 已儲存在此瀏覽器",
  "explorer.starter_choice_choose_one_legendary_starter": "初始伊莫選擇 - 選擇一隻傳說初始伊莫。",
  "explorer.temporary_evolution_temporary_skill_based_evolution": "暫時進化 - 基於技能的暫時進化。",
@@ -1970,5 +1969,18 @@
  "explorer.random_of_n": "{n} 選 1 隨機",
  "explorer.cleared": "已通關",
  "explorer.aniimo_alpha": "頭目級伊莫",
- "explorer.journal": "旅途札記"
+ "explorer.journal": "旅途札記",
+ "explorer.mark_off_everything_the_game_has": "勾選遊戲中一切可發現、可收集的內容。",
+ "explorer.titles": "稱號",
+ "explorer.title_colon": "稱號：",
+ "explorer.titles_without_a_badge": "無徽章的稱號",
+ "explorer.other_accessories": "其他配飾",
+ "explorer.other_pieces": "其他部件",
+ "explorer.hair_and_makeup": "髮型與妝容",
+ "explorer.avatars_and_cards": "頭像與名片",
+ "explorer.profile_cards": "個人名片",
+ "explorer.not_on_the_map": "不在地圖上",
+ "explorer.page_page_of_pages": "第 {page} / {pages} 頁",
+ "explorer.open_all": "全部展開",
+ "explorer.close_all": "全部收起"
 }

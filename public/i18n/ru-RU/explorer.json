@@ -1037,7 +1037,6 @@
  "explorer.interior": "Помещение",
  "explorer.pathfinder_data_is_being_updated": "Данные Следопыта обновляются",
  "explorer.the_new_ui_is_live_but": "Новый интерфейс уже работает, но карты и игровые каталоги будут недоступны, пока текущий снимок не пройдет проверку.",
- "explorer.mark_off_every_aniimo_form_lumin_chest_and_page": "Отмечайте каждую форму анимо, каждый люмин, сундук и страницу Дневника путешествий по мере того, как находите их.",
  "explorer.progress_for_your_account_saved_in": "Прогресс вашего аккаунта · Сохранено в этом браузере",
  "explorer.starter_choice_choose_one_legendary_starter": "Выбор стартового анимо — выберите одного легендарного стартового анимо.",
  "explorer.temporary_evolution_temporary_skill_based_evolution": "Временная эволюция — временная эволюция через навык.",
@@ -1970,5 +1969,18 @@
  "explorer.random_of_n": "случайно из {n}",
  "explorer.cleared": "Пройдено",
  "explorer.aniimo_alpha": "Альфа-анимо",
- "explorer.journal": "Дневник путешествий"
+ "explorer.journal": "Дневник путешествий",
+ "explorer.mark_off_everything_the_game_has": "Отмечайте всё, что в игре можно найти и собрать.",
+ "explorer.titles": "Звания",
+ "explorer.title_colon": "Звание:",
+ "explorer.titles_without_a_badge": "Звания без значка",
+ "explorer.other_accessories": "Другие аксессуары",
+ "explorer.other_pieces": "Другие предметы",
+ "explorer.hair_and_makeup": "Причёска и макияж",
+ "explorer.avatars_and_cards": "Аватары и карточки",
+ "explorer.profile_cards": "Карточки профиля",
+ "explorer.not_on_the_map": "Нет на карте",
+ "explorer.page_page_of_pages": "Страница {page} / {pages}",
+ "explorer.open_all": "Открыть всё",
+ "explorer.close_all": "Закрыть всё"
 }

@@ -1037,7 +1037,6 @@
  "explorer.interior": "屋内",
  "explorer.pathfinder_data_is_being_updated": "Pathfinderのデータを更新中です",
  "explorer.the_new_ui_is_live_but": "新しいUIは公開されていますが、現在のスナップショットの確認が終わるまで、マップとゲーム図鑑は利用できません。",
- "explorer.mark_off_every_aniimo_form_lumin_chest_and_page": "見つけたアニモのフォーム、キラメキ、宝箱、旅路メモのページをすべてチェックしましょう。",
  "explorer.progress_for_your_account_saved_in": "あなたのアカウントの進行状況 · このブラウザに保存",
  "explorer.starter_choice_choose_one_legendary_starter": "初期アニモの選択 - レジェンダリーの初期アニモを1体選びます。",
  "explorer.temporary_evolution_temporary_skill_based_evolution": "一時的な進化 - スキルによる一時的な進化。",
@@ -1970,5 +1969,18 @@
  "explorer.random_of_n": "{n}種類からランダム",
  "explorer.cleared": "クリア済み",
  "explorer.aniimo_alpha": "アルファ級アニモ",
- "explorer.journal": "旅路メモ"
+ "explorer.journal": "旅路メモ",
+ "explorer.mark_off_everything_the_game_has": "ゲームで見つけられるもの、集められるものすべてにチェックを付けましょう。",
+ "explorer.titles": "称号",
+ "explorer.title_colon": "称号：",
+ "explorer.titles_without_a_badge": "バッジなしの称号",
+ "explorer.other_accessories": "その他のアクセサリー",
+ "explorer.other_pieces": "その他のパーツ",
+ "explorer.hair_and_makeup": "髪型とメイク",
+ "explorer.avatars_and_cards": "アイコンとカード",
+ "explorer.profile_cards": "プロフィールカード",
+ "explorer.not_on_the_map": "マップにないもの",
+ "explorer.page_page_of_pages": "{page} / {pages} ページ",
+ "explorer.open_all": "すべて開く",
+ "explorer.close_all": "すべて閉じる"
 }

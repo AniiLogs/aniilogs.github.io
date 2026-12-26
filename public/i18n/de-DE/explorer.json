@@ -1037,7 +1037,6 @@
  "explorer.interior": "Innenbereich",
  "explorer.pathfinder_data_is_being_updated": "Erkunder-Daten werden aktualisiert",
  "explorer.the_new_ui_is_live_but": "Die neue Oberfläche ist live, aber Karten und Spielkataloge bleiben nicht verfügbar, bis der aktuelle Snapshot die Prüfung besteht.",
- "explorer.mark_off_every_aniimo_form_lumin_chest_and_page": "Hake jede Aniimo-Form, jedes Lumin, jede Truhe und jede Seite des Reisetagebuchs ab, sobald du sie findest.",
  "explorer.progress_for_your_account_saved_in": "Fortschritt für dein Konto · In diesem Browser gespeichert",
  "explorer.starter_choice_choose_one_legendary_starter": "Starter-Wahl – Wähle ein legendäres Starter-Aniimo.",
  "explorer.temporary_evolution_temporary_skill_based_evolution": "Vorübergehende Entwicklung – Vorübergehende Entwicklung durch eine Fähigkeit.",
@@ -1970,5 +1969,18 @@
  "explorer.random_of_n": "zufällig aus {n}",
  "explorer.cleared": "Geschafft",
  "explorer.aniimo_alpha": "Alpha-Aniimo",
- "explorer.journal": "Reisetagebuch"
+ "explorer.journal": "Reisetagebuch",
+ "explorer.mark_off_everything_the_game_has": "Hake alles ab, was es im Spiel zu finden und zu sammeln gibt.",
+ "explorer.titles": "Titel",
+ "explorer.title_colon": "Titel:",
+ "explorer.titles_without_a_badge": "Titel ohne Abzeichen",
+ "explorer.other_accessories": "Weitere Accessoires",
+ "explorer.other_pieces": "Weitere Teile",
+ "explorer.hair_and_makeup": "Frisur und Make-up",
+ "explorer.avatars_and_cards": "Avatare & Karten",
+ "explorer.profile_cards": "Profilkarten",
+ "explorer.not_on_the_map": "Nicht auf der Karte",
+ "explorer.page_page_of_pages": "Seite {page} / {pages}",
+ "explorer.open_all": "Alle öffnen",
+ "explorer.close_all": "Alle schließen"
 }
