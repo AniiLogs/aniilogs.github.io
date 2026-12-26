@@ -3,6 +3,7 @@ import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
 import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
 import { profileReportsApi } from "./profile-reports.js";
+import { LINK_STANDS, playerLinksApi } from "./player-links.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
@@ -4868,7 +4869,7 @@ async function sightingNotes(env, group) {
   try {
     ({ results } = await env.DB.prepare(
       `SELECT DISTINCT s.game_uid AS gameUid, s.character_name AS name, s.skeleton FROM player_sightings s
-       WHERE s.seen_by IN (${marks(accounts)}) AND s.skeleton IN (${marks(skeletons)}) AND s.first_seen_at <= ? AND s.last_seen_at >= ?
+       WHERE s.seen_by IN (${marks(accounts)}) AND s.skeleton IN (${marks(skeletons)}) AND s.first_seen_at <= ? AND s.last_seen_at >= ? AND ${LINK_STANDS}
          AND NOT EXISTS (SELECT 1 FROM game_characters gc WHERE gc.game_uid = s.game_uid AND gc.verified_at IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM character_names cn WHERE cn.game_uid = s.game_uid AND cn.skeleton = s.skeleton))
        ORDER BY s.game_uid, s.character_name`,
@@ -4955,7 +4956,7 @@ async function lineupUids(env, lineups) {
   if (names.length) {
     const marks = names.map(() => "?").join(", ");
     for (const sql of [
-      `SELECT DISTINCT lower(character_name) AS name, game_uid AS gameUid FROM player_sightings WHERE lower(character_name) IN (${marks})`,
+      `SELECT DISTINCT lower(s.character_name) AS name, s.game_uid AS gameUid FROM player_sightings s WHERE lower(s.character_name) IN (${marks}) AND ${LINK_STANDS}`,
       `SELECT DISTINCT lower(character_name) AS name, game_uid AS gameUid FROM character_names WHERE verified = 1 AND lower(character_name) IN (${marks})`,
     ]) {
       try {
@@ -5005,7 +5006,11 @@ async function saveSightings(request, env) {
   }
   const { results: own } = await env.DB.prepare("SELECT game_uid AS gameUid FROM game_characters WHERE discord_id = ?").bind(account.discordId).all();
   const mine = new Set((own || []).map((row) => String(row.gameUid)));
-  const kept = clean.filter((one) => !mine.has(one.gameUid));
+  // nor a link staff or the player took off (player-links.js)
+  const { results: refused } = await env.DB.prepare(`SELECT game_uid AS gameUid, skeleton FROM refused_player_links WHERE game_uid IN (${clean.map(() => "?").join(", ")})`)
+    .bind(...clean.map((one) => one.gameUid)).all();
+  const off = new Set((refused || []).map((row) => `${row.gameUid} ${row.skeleton}`));
+  const kept = clean.filter((one) => !mine.has(one.gameUid) && !off.has(`${one.gameUid} ${nameSkeleton(one.name)}`));
   if (kept.length) {
     await env.DB.batch(kept.map((one) => env.DB.prepare(
       `INSERT INTO player_sightings (game_uid, character_name, skeleton, seen_by, source, first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, 'profile', ?, ?)
@@ -11045,6 +11050,8 @@ async function api(request, env) {
   if (url.pathname === "/api/profile/page" && request.method === "PUT") return saveProfilePage(request, env);
   const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords, dropPhoto });
   if (profileReports) return profileReports;
+  const playerLinks = playerLinksApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, nameSkeleton, corroborateRun });
+  if (playerLinks) return playerLinks;
   if (url.pathname === "/api/profile/trophies" && request.method === "PUT") return saveHiddenTrophies(request, env);
   if (url.pathname === "/api/profile/history" && request.method === "GET") return ownBattleHistory(request, env);
   if (url.pathname === "/api/admin/run-outcomes" && request.method === "POST") return backfillRunOutcomes(request, env);

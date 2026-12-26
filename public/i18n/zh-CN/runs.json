@@ -180,5 +180,11 @@
  "runs.the_result_screen_s_total_damage_dealt": "结算界面上该玩家的“造成总伤害”：游戏本身的数值",
  "runs.estimated_the_player_s_avg_dps_x": "估算值：该玩家的平均 DPS × 战斗时间。结算界面没有显示该玩家的“造成总伤害”",
  "runs.picked": "已选",
- "runs.name_lv_level": "{name} Lv. {level}"
+ "runs.name_lv_level": "{name} Lv. {level}",
+ "runs.names_linked_from_player_cards": "通过玩家名片关联的名字",
+ "runs.remove_link": "解除关联",
+ "runs.put_link_back": "恢复",
+ "runs.link_removed": "已解除关联",
+ "runs.could_not_change_this_link": "无法更改此关联，请重试。",
+ "runs.remove_the_link_between": "解除 {name} 与 UID {gameUid} 的关联？通过它计入的对局将重新计算。只有工作人员可以恢复。"
 }

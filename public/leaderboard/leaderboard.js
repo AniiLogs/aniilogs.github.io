@@ -1405,7 +1405,7 @@
     els.next.disabled = last >= count;
     const players = `${number(boss.total)} player${boss.total === 1 ? "" : "s"}`;
     els.summary.replaceChildren(...dotted([bossName(boss), `ranked by ${ladder.label}`, order === natural ? "" : "(reversed)",
-      submitted ? `${state.viewOrder === "submitted" ? "newest" : "oldest"} submitted first` : "",
+      submitted ? (state.viewOrder === "submitted" ? "newest submitted first" : "oldest submitted first") : "",
       teams ? `${number(boss.teams)} team${boss.teams === 1 ? "" : "s"}` : "", players]));
   }
   // View all on a phone (1200px and under, where the regrouped table no longer fits without scrolling): a block per team (or per player
