@@ -100,8 +100,8 @@
     "sha256": "10e0d5bfabfd03b92f5d70b07170b3c7e6b0d2d406cfcbd2ba9673046e94e25d"
   },
   "explorer/localization.js": {
-    "tag": "0.8.29-map-unlocks-2",
-    "sha256": "227cddfcdbb286b8b1da46b4d39bbc14be95ac20ef33f68fa9012d3016cc3c01"
+    "tag": "0.8.30-profile-edit",
+    "sha256": "12040e32954754b183373025a6dca874cbe999e980ac166d19d0e1db1ced1926"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -223,29 +223,41 @@
     "tag": "0.1.3-store-leads",
     "sha256": "f6d72a9a315ca00d608fdca9793fb3aa0f610fe4a276a734de99c4c2b8df1a38"
   },
+  "profile-collection.js": {
+    "tag": "0.1.0-collection-lists",
+    "sha256": "0b1ecc725369efbd235b1272c2ec74fd5a6788e4178858ce7103a13ed330c8ec"
+  },
+  "profile-edit.js": {
+    "tag": "0.1.3-full-height",
+    "sha256": "5dfeb61a39add51af24509097ce15dc08d61f55ac11e2e7400f7d4690252b5e4"
+  },
   "profile-faces.js": {
-    "tag": "0.1.2-photos-runs",
-    "sha256": "5352a2dc2cdb92323350424a00166effa34f0faa4d3b57dd73da993067f23898"
+    "tag": "0.1.3-collection-lists",
+    "sha256": "309072c5dffec739813f2256fdd1e258f0216e212012fd2d013eaffbad7f6ab6"
   },
   "profile-first.js": {
     "tag": "0.1.0",
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
+  "profile-fit.js": {
+    "tag": "0.1.2-full-height",
+    "sha256": "7575793baeef11a8af756d6acf02bfa51d8d5ad9731ffd6f49b028ae74ae30cf"
+  },
   "profile-page.css": {
-    "tag": "0.3.5-small-repairs",
-    "sha256": "683e7eacc01a5e5137f60ddfda29831ab8bdfb11b681f71302ea0f4d80f1c148"
+    "tag": "0.3.10-full-height",
+    "sha256": "b0ea76e85c1557be4615fbe4d4f258176c458a7145be5b7b5d55f0299e25531c"
   },
   "profile-page.js": {
-    "tag": "0.3.6-small-repairs",
-    "sha256": "6bc46b0e7baf7d1aae397d8ea653b304a9eae3043547af728002f0570b14a157"
+    "tag": "0.3.11-full-height",
+    "sha256": "a4168251cb7e1da46bbc72f2ce2ccd6ffe961b53ce5319a4f97868a7bd6ae9a3"
   },
   "profile-report.js": {
     "tag": "0.1.1-photo-removal",
     "sha256": "1943361c9a706f254ec05ea5b91dfea388e44db34158c18bb56a8afc2e876c3f"
   },
   "profile.js": {
-    "tag": "0.2.10-server-week",
-    "sha256": "b1adfcec51cc753e3b59da8e5c7222928670d81be2b57e2f3d8be6b4ea012135"
+    "tag": "0.2.11-server-week",
+    "sha256": "13b4c058983f3bde8bd3829486e0891074d00ba80157f852345ff14c72dbfb77"
   },
   "proof-viewer.css": {
     "tag": "0.2.17-links",
