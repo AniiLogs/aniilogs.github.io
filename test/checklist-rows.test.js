@@ -43,12 +43,15 @@ test("the settings' count of checklist entries has every category", () => {
   assert.equal(count([CHEST]), 1);
 });
 
+const OLD_IDS = `${app.match(/^const OLD_COMPLETION_IDS = .*$/mu)[0]}
+${["rememberOldCompletionIds", "carryOldCompletionTicks", "migrateChecklistCompletionIds", "migratePinCompletionIds", "setCompletion"]
+    .map((name) => part(`function ${name}`, app)).join("")}`;
+
 test("a tick under a row's old id moves to the new one, and an untick since then stays and clears the old id", () => {
   const run = (completed, completedChanges, then = () => {}) => {
     const state = { completed: new Set(completed), completedChanges };
     let saves = 0;
-    const { load, set } = new Function("state", "window", "persistLocalTracking", `${app.match(/^const OLD_COMPLETION_IDS = .*$/mu)[0]}
-${part("function migrateChecklistCompletionIds", app)}${part("function setCompletion", app)}; return { load: migrateChecklistCompletionIds, set: setCompletion };`)(
+    const { load, set } = new Function("state", "window", "persistLocalTracking", `${OLD_IDS}; return { load: migrateChecklistCompletionIds, set: setCompletion };`)(
       state, {}, () => { saves += 1; });
     load({ entries: [{ completion_states: [{ id: "new", legacy_completion_ids: ["old", " "] }] }, { completion_states: [{ id: "plain" }] }] });
     then(set);
@@ -66,6 +69,40 @@ ${part("function migrateChecklistCompletionIds", app)}${part("function setComple
   assert.ok(changes.old[0] === 0 && changes.old[1] > 5 && changes.new[1] === changes.old[1]);
   assert.deepEqual(run([], {}, (set) => set("new", true))[0], ["new"]);
   assert.deepEqual(run(["old", "plain"], {}, (set) => set("plain", false))[0], ["new", "old"]);
+});
+
+test("a map pin's old id is read too, from its floor and from the map above, and after a sync", async () => {
+  const state = { completed: new Set(["pin-old", "row-old"]), completedChanges: { "pin-old": [1, 5] }, cloudSyncAuthenticated: true, cloudRefreshedAt: 0 };
+  const saves = [];
+  let account = {};
+  const redraws = [];
+  const page = new Function("state", "window", "persistLocalTracking", "spawnCompletionId", "CLOUD_SYNC_ENABLED", "apiFetch", "progressPath",
+    "applyCloudProgress", "refreshLuminCompletionViews", "refreshVisibility",
+    `${OLD_IDS}${part("async function refreshCloudProgress", app)}; return { pins: migratePinCompletionIds, set: setCompletion, refresh: refreshCloudProgress };`)(
+    state, {}, ({ sync = true } = {}) => saves.push(sync), (spawn) => spawn.id, true,
+    async () => ({ ok: true, json: async () => ({ progress: account }) }), (path) => path,
+    (progress) => { state.completed = new Set([...state.completed, ...Object.keys(progress)]); Object.assign(state.completedChanges, progress); },
+    () => redraws.push(1), () => {});
+  page.pins(undefined);
+  page.pins([{ id: "plain" }, { id: "", legacy_completion_ids: ["row-old"] }]);        // a pin that can't be marked
+  assert.deepEqual([[...state.completed], saves], [["pin-old", "row-old"], []]);
+  const pin = { id: "pin", legacy_completion_ids: ["pin-old"] };
+  page.pins([pin]);
+  page.pins([{ ...pin }]);
+  assert.deepEqual([state.completed.has("pin"), state.completedChanges.pin, saves], [true, [1, 5], [true]]);
+  page.set("pin", false);
+  assert.deepEqual([...state.completed], ["row-old"]);
+  // an older app ticks the old id again while the page is open: shown at once, and the account gets the current id
+  account = { "pin-old": [1, Date.now() + 1000] };
+  await page.refresh();
+  assert.ok(state.completed.has("pin"));
+  assert.deepEqual([saves, redraws.length], [[true, true], 1]);
+  // nothing new: saved here only
+  state.cloudRefreshedAt = 0;
+  await page.refresh();
+  assert.deepEqual([saves, redraws.length], [[true, true, false], 1]);
+  // read as a map file arrives, before anything of it is drawn
+  assert.match(app, /state\.mapDataCache\.set\(mapId, dataset\);\s*migratePinCompletionIds\(dataset\.spawns\);\s*if \(token !== state\.mapLoadToken/u);
 });
 
 test("no row's old id is another row's current one: clearing it would take that row's tick", () => {

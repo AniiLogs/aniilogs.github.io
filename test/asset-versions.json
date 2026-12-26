@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.131-untick-old-ids",
-    "sha256": "64cc3c06cd0a33dc76360d01db3f4d1583c36d36a3eab60fab41d322ad4ec6f1"
+    "tag": "0.20.132-old-ids",
+    "sha256": "86437717052c0475fada89ba0a1d9e1e5c396408b4e955fc255d2746342b993b"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
