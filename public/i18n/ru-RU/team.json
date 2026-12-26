@@ -321,6 +321,7 @@
  "team.opponent": "Противник",
  "team.you_opponent": "Вы → Противник",
  "team.opponent_you": "Противник → Вы",
+ "team.personality_traits_rolled_at_random": "Черты характера анимо выпадают случайно. Здесь показаны все черты из таблиц игры.",
  "team.personality_name": "Характер: {name}",
  "team.held_item_name": "Артефакт: {name}",
  "team.form_research_form_id": "Исследование форм: {form_id}",

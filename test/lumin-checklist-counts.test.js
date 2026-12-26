@@ -42,6 +42,18 @@ test("Breezy Plains Sanctums are Lumin finds on the checklist, and the region's 
   assert.match(app, /\.\.\.\(window\.ANIILOGS_SANCTUM_LUMIN \|\| \[\]\),/u);
 });
 
+test("two Sanctums that also have a pin on a cave floor keep that pin's old id, so a tick made there moves over", () => {
+  const floorIds = Object.fromEntries(window.ANIILOGS_SANCTUM_LUMIN.flatMap((entry) => (
+    entry.completion_states[0].legacy_completion_ids
+      .filter((id) => id.startsWith("amber:sanctum:map-"))
+      .map((id) => [entry.name, id])
+  )));
+  assert.deepEqual(floorIds, {
+    "Sanctum: Shattering Stone": "amber:sanctum:map-3000-layer-2-level--1-variant-0:3000:CURRENT_560_85_1555_74:collected",
+    "Sanctum: Courageous Wit": "amber:sanctum:map-3000-layer-3-level-2-variant-0:3000:CURRENT_276_36_1778_05:collected",
+  });
+});
+
 test("Breezy Plains Morphling's Memory levels are Lumin finds with their own checklist tab", () => {
   const morphlings = window.ANIILOGS_MORPHLING_LUMIN;
   assert.equal(morphlings.length, 5);

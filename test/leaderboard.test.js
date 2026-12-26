@@ -2168,7 +2168,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   const checklist = {
     entries: [
       { category: "aniimo", completion_states: [{ id: "aniimo:1:standard" }, { id: "aniimo:1:sparkling" }] },
-      { category: "aniimo", completion_states: [{ id: "aniimo:2:standard" }, { id: "aniimo:2:sparkling" }] },
+      { category: "aniimo", completion_states: [{ id: "aniimo:2:standard" }] },
       { category: "aniimo", counts_toward_total: false, completion_states: [{ id: "aniimo:3:standard" }] },
       { category: "ambers", completion_states: [{ id: "amber:overworld:a:collected", quantity: 1 }] },
       { category: "ambers", completion_states: [{ id: "amber:quest:b:collected", quantity: 3 }] },
@@ -2228,7 +2228,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   assert.equal(afterLoss.leaderboards.eggheist_season[0].seasonProgress.lastGain, -12);
 
   assert.deepEqual(overview.collection, {
-    aniilog: { standard: 2, sparkling: 1, forms: 2, special: 1, specialTotal: 1 },
+    aniilog: { standard: 2, sparkling: 1, forms: 2, sparklingForms: 1, special: 1, specialTotal: 1 },
     lumens: { sources: 1, sourceTotal: 2, collected: 3, total: 4 },
     pins: { collected: 2 },
   });
@@ -2248,10 +2248,20 @@ test("the profile overview is owner-only, follows the leaderboard gate and count
   const overview = await (await call(env, "/api/profile/overview", { session: SESSIONS.user })).json();
   assert.equal(overview.leaderboards, null);
   assert.deepEqual(overview.collection, {
-    aniilog: { standard: 0, sparkling: 1, forms: null, special: 0, specialTotal: null },
+    aniilog: { standard: 0, sparkling: 1, forms: null, sparklingForms: null, special: 0, specialTotal: null },
     lumens: { sources: 1, sourceTotal: null, collected: null, total: null },
     pins: { collected: 0 },
   });
+});
+
+test("Lumin Amber: rows left out of the total don't count, and a region stops at its cap", () => {
+  const amber = (id, map, more = {}) => ({ category: "ambers", map_id: map, completion_states: [{ id: `amber:${id}:collected`, quantity: 2 }], ...more });
+  const entries = [amber("a", "north"), amber("b", "north"), amber("c", "north", { counts_toward_total: false }), amber("d", "south", { counts_toward_total: true })];
+  const done = ["a", "b", "c", "d"].map((id) => `amber:${id}:collected`);
+  assert.deepEqual(collectionSummary(done, { entries }).lumens, { sources: 3, sourceTotal: 3, collected: 6, total: 6 });
+  const capped = { entries, lumin_region_caps: { north: 3 } };
+  assert.deepEqual(collectionSummary(done, capped).lumens, { sources: 3, sourceTotal: 3, collected: 5, total: 5 });
+  assert.equal(collectionSummary(done.slice(0, 1), capped).lumens.collected, 2);
 });
 
 test("special records: a choose-one group is one record, however many of it are ticked", () => {
@@ -4230,7 +4240,7 @@ test("the boards page: the rules line under a two-boss week says only what live 
     "Max stars 20 / 40 / 20", "A kill is 20 stars on the Left and Right", "The Center is two bosses in one run: Alpha Blazen, then Omega Tucking. [own line]"]);
   assert.doesNotMatch(page, /unconfirmed\)|twoBossStarsConfirmed|How its stars add up/u);
   // the profile's week tree says "Both Killed" for a two-boss fight, as the boards do
-  const app = readFileSync(resolve(import.meta.dirname, "..", "public", "app.js"), "utf8");
+  const app = readFileSync(resolve(import.meta.dirname, "..", "public", "profile.js"), "utf8");
   assert.match(app, /const killed = boss\.second \? "Both Killed" : "Boss Killed";/u);
   assert.match(page, /const killed = boss\?\.second \? "Both Killed" : "Boss Killed";/u);
   // "View all"'s crumb: "Center bosses" on a two-boss board, "Left boss" on the others

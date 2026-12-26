@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
 import worker from "../src/index.js";
-import { checkRecord, checkWord, contentHash, FEED_CSV_COLUMNS, identify, maskedNcc, prepareReference, REFERENCE_KEY, SAME_TRIP_SECONDS, savedCheck, shapeOf } from "../src/outings.js";
+import { checkRecord, checkWord, contentHash, FEED_CSV_COLUMNS, identify, maskedNcc, PICTURE_KEEP_SECONDS, prepareReference, REFERENCE_KEY, SAME_TRIP_SECONDS, savedCheck, shapeOf } from "../src/outings.js";
 
 const API = "https://api.aniilogs.example";
 const N = 16 * 16;
@@ -123,6 +123,7 @@ function setup() {
       return { body: bytes, etag: String(bytes.length), async json() { return JSON.parse(Buffer.from(bytes).toString("utf8")); } };
     },
     async head(key) { return objects.has(key) ? {} : null; },
+    async delete(key) { objects.delete(key); },
   };
   const env = { DB, EVIDENCE, SESSION_SECRET: "a-test-secret-that-is-long-enough-123", ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } };
   return { env, sqlite, objects };
@@ -237,6 +238,31 @@ test("the game's saved totals an older plug-in still sends are thrown away, what
     assert.equal(JSON.parse(row.named_json).saved, null);
   }
   assert.equal((await send(env, null)).status, 400);
+});
+test("a picture is deleted after 90 days, a few at a time and the oldest first; the outing itself stays", async () => {
+  assert.equal(PICTURE_KEEP_SECONDS, 90 * 86400);
+  const { env, sqlite, objects } = setup();
+  const sent = [];
+  for (let i = 0; i < 7; i += 1) sent.push((await (await send(env, RECORD, { ip: `203.0.113.${i + 1}` })).json()).id);
+  // six past 90 days (the first is the oldest), the seventh a minute short of it
+  const age = sqlite.prepare("UPDATE outing_records SET created_at = created_at - ? WHERE id = ?");
+  sent.forEach((id, i) => age.run(i < 6 ? PICTURE_KEEP_SECONDS + 600 - i * 60 : PICTURE_KEEP_SECONDS - 60, id));
+  const kept = () => sent.filter((id) => objects.has(`outings/${id}.jpg`));
+  const before = sqlite.prepare("SELECT id, record_json, named_json FROM outing_records ORDER BY id").all();
+
+  await send(env, RECORD, { ip: "198.51.100.1" });
+  assert.deepEqual(kept(), sent.slice(4));
+  // one that can't be deleted keeps its key, so the next send tries it again
+  const remove = env.EVIDENCE.delete;
+  env.EVIDENCE.delete = async () => { throw new Error("R2 is away"); };
+  assert.equal((await send(env, RECORD, { ip: "198.51.100.2" })).status, 200);
+  assert.deepEqual(kept(), sent.slice(4));
+  env.EVIDENCE.delete = remove;
+  await send(env, RECORD, { ip: "198.51.100.3" });
+  assert.deepEqual(kept(), [sent[6]]);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM outing_records WHERE picture_key IS NULL").get().n, 6);
+  const ids = new Set(sent);
+  assert.deepEqual(sqlite.prepare("SELECT id, record_json, named_json FROM outing_records ORDER BY id").all().filter((row) => ids.has(row.id)), before);
 });
 test("the public feed: no sign-in, oldest first, pages by n, no pictures, ids or network, open to any site", async () => {
   const { env, objects, sqlite } = setup();

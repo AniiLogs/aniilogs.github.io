@@ -1,0 +1,19 @@
+/* The home page's community row (public/home-community.js). Its player lines are the sidebar's (site-sidebar.css). */
+.home-community { max-width: 1080px; margin: 0 auto; padding: 0 0 3rem; }
+.home-community > h2 { margin: 0 0 1rem; color: var(--ink); font-size: clamp(1.4rem, 3vw, 1.8rem); }
+.home-community-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.9rem; }
+.home-community-card { display: flex; flex-direction: column; min-width: 0; min-height: 13rem; padding: 1rem; border: 1px solid var(--line); border-radius: 18px;
+  background: var(--cream); }
+.home-community-card h3 { margin: 0 0 0.6rem; color: var(--ink); font-size: 1rem; line-height: 1.3; }
+.home-community-card h3 [data-community-count] { margin-left: 0.25rem; color: var(--teal); }
+.home-community-card .site-player { padding: 0.35rem 0; }
+.home-community-card a.site-player:hover .site-player-name, .home-community-card a.site-player:focus-visible .site-player-name { color: var(--teal); }
+.home-community-card a.site-player:hover, .home-community-card a.site-player:focus-visible { background: none; }
+.home-community-more { margin: auto 0 0; padding-top: 0.7rem; font-size: 0.88rem; font-weight: 700; }
+.home-community-more a { color: var(--teal); }
+.home-community-run > strong { color: var(--ink-soft); font-size: 0.8rem; font-weight: 700; }
+.home-community-run .site-player { padding-top: 0.1rem; }
+[data-community-card="number"] [data-community-body] { display: grid; gap: 0.3rem; color: var(--ink); line-height: 1.45; }
+[data-community-card="number"] small { color: var(--ink-soft); }
+.home-community-number { overflow-wrap: anywhere; color: var(--gold); font-size: 2.4rem; line-height: 1.15; }
+@media (max-width: 700px) { .home-community-card { min-height: 0; } }

@@ -12,6 +12,7 @@
 //   kept unnamed; POST /api/admin/outings/identify names them again once it is there (or newer).
 // - GET /api/admin/outings (logs.read): the records, newest first, with what was named; ?format=csv gives one line per
 //   card. GET /api/admin/outings/<id>/picture: the picture.
+// - A picture is deleted after PICTURE_KEEP_SECONDS (prunePictures); the record, its names and counts stay.
 //
 // record (from the plug-in's src/record.rs):
 //   { v: 1, plugin, screen: [w, h], ocr, title, place, trip, size: 16,
@@ -22,6 +23,7 @@
 export const OUTING_LIMITS = Object.freeze({ perNetworkHour: 40, recordBytes: 64 * 1024, pictureBytes: 2 * 1024 * 1024, rows: 8, cards: 8 });
 export const DUPLICATE_SECONDS = 6 * 3600;
 export const SAME_TRIP_SECONDS = 10 * 60;
+export const PICTURE_KEEP_SECONDS = 90 * 86400;
 export const REFERENCE_KEY = "outings/reference.json";
 export const MATCH = Object.freeze({ item: 0.6, aniimo: 0.6 });
 const PICTURE_PATH = /^\/api\/admin\/outings\/([A-Za-z0-9_-]{16})\/picture$/u;
@@ -315,9 +317,27 @@ export function createOutings({ json, leaderboardAccount, can, sha256, randomTok
     ).bind(id, now, ipHash, hash, String(record.plugin || "").slice(0, 40) || null, named.place?.id ?? null, named.trip?.id ?? null,
       named.reference, JSON.stringify(record), JSON.stringify(named), pictureKey).run();
     await keepDrops(env, id, named);
+    const pruning = prunePictures(env, 4).catch((error) => console.error("Outing picture retention failed", error));
+    if (env.waitUntil) env.waitUntil(pruning);
+    else await pruning;
     return json({ ok: true, id, place: named.place?.name || null, trip: named.trip?.name || null,
       named: named.rows.reduce((n, row) => n + row.cards.filter((card) => card.item).length, 0),
       cards: named.rows.reduce((n, row) => n + row.cards.length, 0) });
+  }
+
+  // Deletes the oldest pictures past PICTURE_KEEP_SECONDS (the owner, 25 Dec 2026), at most `max` a time; naming works
+  // from the record's fingerprints, so nothing else needs them. Pages has no scheduled runs, so a few go after each
+  // outing and each submitted run (src/index.js). The key goes last: a delete that fails is tried again.
+  async function prunePictures(env, max) {
+    if (!env.DB || !env.EVIDENCE) return 0;
+    const { results } = await env.DB.prepare(
+      "SELECT id, picture_key AS key FROM outing_records WHERE created_at < ? AND picture_key IS NOT NULL ORDER BY created_at LIMIT ?",
+    ).bind(Math.floor(Date.now() / 1000) - PICTURE_KEEP_SECONDS, max).all();
+    for (const row of results) {
+      await env.EVIDENCE.delete(row.key);
+      await env.DB.prepare("UPDATE outing_records SET picture_key = NULL WHERE id = ?").bind(row.id).run();
+    }
+    return results.length;
   }
 
   async function staff(request, env) {
@@ -416,7 +436,7 @@ export function createOutings({ json, leaderboardAccount, can, sha256, randomTok
     return response;
   }
 
-  return { submit, list, picture, renameAll, feed };
+  return { submit, list, picture, renameAll, feed, prunePictures };
 }
 
 export const FEED_CACHE_SECONDS = 300;

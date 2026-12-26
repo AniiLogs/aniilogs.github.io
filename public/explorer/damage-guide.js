@@ -1,10 +1,10 @@
-// game-audit: 1.1.4047363 2026-11-26 every section, table, example and i-note (claim-by-claim list kept with the owner's private notes)
+// game-audit: 1.2.4238634 2026-12-25 every section, table, example and i-note (claim-by-claim list kept with the owner's private notes)
 // The Try-Hard Guide's text and the "i" notes for skills and traits whose game text leaves something
 // out. Plain-text paragraphs (no HTML); the page renders them. Each section says how sure it is:
 // exact (read from the game's scripts or tables), by-name (matched to a game attribute by its name),
 // inferred (a reasoned reading), text (from the game's own skill text, not its effect data). A section
 // may carry `tests`: [{ id, text }] for things to check in the game before they can be trusted. Numbers come
-// from build 3846247, re-checked against game 1.1 (builds 3857679, 3934365, 3973445, 3989635 and 4047363); see damage-model.js for the maths.
+// from build 3846247, re-checked against game 1.1 (builds 3857679, 3934365, 3973445, 3989635 and 4047363) and 1.2 (build 4238634); see damage-model.js for the maths.
 (() => {
   const TITLE = "Try-Hard Guide";
 
@@ -20,6 +20,7 @@
         "Physical skills hit against P.DEF and Magical skills against M.DEF. This part is inferred: the game's server picks which defence it passes in, but the stat names and skill categories line up.",
         "The formula also has flat terms: a flat amount added to the base before the boosts, and one added after them, minus the target's flat damage reduction. Only a few skills set them, and the site's calculators leave them out.",
         "In Egg Heist the game's server passes one more multiplier into every hit, at the very end (BREAK damage takes its square root). Its value isn't in the client files, so the site leaves it out.",
+        "Since Season 2 the formula also has a CP bonus. The game's files hold a rule that gives nothing below a stage's recommended CP, +10% at it, and up to +30% at a higher CP. The Fire, Lightning and Ice Training stages are the ones with such CP values, for example 2,000 and 2,400 on Easy. BREAK damage takes its square root. The game's server applies it, so that these belong together is inferred.",
       ],
     },
     {
@@ -53,7 +54,7 @@
           ["Elemental Boost", "Other boosts of that element; the target's resistance to it subtracts", "Lotus Bloom +15% Grass (team), Fire Debuff stacks −1% Fire resistance each"],
           ["Final Damage", "Other Final Damage", "Solar Grace"],
           ["Crit Rate / Crit Damage", "Their own kind; the target's crit resistance subtracts", "Waltz crit damage, Weakness Mark crit resistance cut"],
-          ["Basic / Skill / Ultimate damage (inferred)", "Bonuses for the same type of attack", "Darkblade basic attack damage"],
+          ["Basic / Skill / Ultimate damage (inferred)", "Bonuses for the same type of attack", "Dark Dash's basic attack damage"],
           ["Counter Boost", "Only applies when your element counters the target", "Scorching Flames +25%"],
         ],
       },
@@ -100,7 +101,7 @@
       basis: "exact",
       paragraphs: [
         "Every Aniimo starts with 10% Crit Rate and +50% Crit Damage.",
-        "Crit Rate adds up from all sources, including bonuses for basic attacks, skills or Ultimates, minus the target's crit resistance, including its resistance to that type of attack. At 100% or more every hit crits.",
+        "Crit Rate adds up from all sources, including bonuses for basic attacks, skills or Ultimates, minus the target's crit resistance, including its resistance to that type of attack. At 100% or more every hit crits. Since Season 2 some effects simply set a hit's Crit Rate to 100%, for example some of Tempestra's skills. Then the target's crit resistance doesn't matter, and nothing goes over 100% to turn into Crit Damage.",
         "The crit is rolled for each hit on its own, so a 3-hit skill can crit on some hits and not others.",
         "A crit multiplies the hit by 1 + Crit Damage, capped at ×4 in total. Crit Damage adds up and subtracts the same way as Crit Rate.",
         "Crit Rate over 100% is normally wasted. A few skills turn the part over 100% into extra Crit Damage, at their own rate.",
@@ -116,7 +117,7 @@
         "BREAK damage uses your BREAK stat: (your BREAK − the target's BREAK defence) × the hit's share × the skill's Might ÷ 10. Some skills add their own BREAK multiplier; most don't. It can crit like normal damage (up to ×4). A countering element raises it (×1.6, and Counter Boost on top), but a bad element matchup never lowers it. Elemental Boost, minus the target's resistance to that element, counts as it does for a hit's damage. Damage Amp, Final Damage and the same-element bonus don't affect it. BREAK Efficiency and \"BREAK damage taken\" on the target do.",
         "A pet's BREAK bar grows with its level: about 27,900 at Lv 50 and 52,800 at Lv 70 (formula 3110). Pets have no BREAK defence of their own. So against a pet, hits to BREAK ≈ its BREAK bar ÷ your BREAK damage per hit.",
         "Example: a Lv 50 Flameruff with 20 BREAK potential has BREAK 209. Fire Kick (Might 72) deals about 209 × 7.2 ≈ 1,500 BREAK damage, so about 19 Fire Kicks to BREAK a Lv 50 pet without any BREAK Efficiency.",
-        "Toughness is a different, smaller gauge (60 for pets; 10, 30, 50, 120 or unbreakable for other targets). It drains by each skill's own toughness power (a separate value per skill), not your BREAK stat. Casting raises it and super armour blocks it, so it reads as the stagger / interrupt gauge rather than BREAK (inferred).",
+        "Toughness is a different, smaller gauge (60 for pets; 10, 30, 50, 120 or unbreakable for other targets). It drains by each skill's own toughness power (a separate value per skill), not your BREAK stat; a bigger attacker drains more and a bigger target loses less. While any is left, hits only make the target flinch. At zero they can knock it back or launch it. Casting a skill or Ultimate adds 300 to your Aniimo's toughness while it lasts, and being hit adds 300 for 2s. Super armour blocks the drain.",
         "Monsters use their own BREAK bars, and the world scales to your level, so hits to BREAK something depend on what you're fighting and both levels.",
       ],
     },
@@ -139,7 +140,7 @@
         "The six stats are HP, ATK, P.DEF, REGEN, M.DEF and BREAK. Magic Attack still exists in old data but nothing in the game uses it.",
         "Each stat is its base value × (1 + every % bonus) + flat bonuses. All % bonuses to a stat share one pot: potential, personality, held items.",
         "The base value comes from the Aniimo's species points, level and potential. The game can also give an owned Aniimo species points of its own, which replace the listed ones, so your card may not match the site's numbers exactly.",
-        "Potential per stat has three sources. Your own points, rolled at capture plus Capability Awakening, go up to 20. Star-Up adds extra potential to every stat on top of that cap: +1 at stage 5, +2 at stage 6, +4 at stage 7. Some Epic and Legendary held items add +2 to one stat once the item reaches level 10. Stats use the total; CP counts only your own points.",
+        "Potential per stat has three sources. Your own points, rolled at capture plus Capability Awakening and items such as Prismana Mark and Capafruit, go up to 20. Star-Up adds extra potential to every stat on top of that cap: +1 at stage 5, +2 at stage 6, +4 at stage 7. Some Epic and Legendary held items add +2 to one stat once the item reaches level 10. Stats use the total; CP counts only your own points.",
         "Star-Up also adds flat HP, ATK, P.DEF, M.DEF, REGEN and BREAK (added before the % bonuses), +2% to each stat from stage 2 or 3 on, and Counter Boost from stage 4.",
         "The card shows each stat rounded up. With a Perfect Aniimo's species points, the calculator matched a real Lv 65 Fulmintis card exactly on HP, P.DEF, M.DEF and REGEN.",
         "From Lv 61 to 70 HP, ATK, P.DEF and M.DEF grow faster than before (formulas 3003, 3004 and 3007 add extra levels for pets); REGEN and BREAK don't.",
@@ -161,9 +162,8 @@
         { id: "attack-type-bonus", text: "Basic attack, skill and Ultimate damage bonuses are their own multiplier." },
         { id: "whole-team", text: "Whole-team buffs such as Zephyr's Breath and Inspiration: the game holds these on the player and shows them on whichever Aniimo is out. Whether a switched-in Aniimo's hits get stronger is still to confirm. Test: cast one, switch, compare one hit." },
         { id: "role-atk", text: "ATK by role. Test: a Lv 70 Heal, Support or REGEN Aniimo with ATK well under 600 should hit a target for about (420 + 0.3 × ATK − DEF) × Might ÷ 10, not (ATK − DEF) × Might ÷ 10; one with ATK above 600 should hit with its own ATK. A BREAK Aniimo should hit for (ATK + 0.42 × (BREAK − ATK ÷ 2) − DEF) × Might ÷ 10." },
-        { id: "level-gap", text: "Which column of the level-gap table applies. Test: hit a target at your level and one 10 levels above with the same skill; the ratio (0.7, 0.5 or 0.9) names the column." },
+        { id: "level-gap", text: "Which column of the level-gap table applies. Test: hit a target at your level and one 5 levels above with the same skill; the ratio (0.88, 0.80, 0.65 or 0.95) names the column." },
         { id: "wild-species-bonus", text: "Whether a wild Flameruff gets the +10 P.DEF species bonus (P.DEF 171 at Lv 50 instead of 150). Test: hit a Lv 50 wild Flameruff with a known ATK and Might, and compare the number with both P.DEF values." },
-        { id: "lightning-cross", text: "Lightning Cross. Its text says +50% CRIT Rate, but the data gives the caster +50% Skill Crit Damage while the skill hits. Test: count crits over many casts against a target with no crit resistance (about 10% expected without other Crit Rate), and compare the size of a crit with a non-crit." },
       ],
     },
     {
@@ -183,15 +183,15 @@
   // skill id is shared (Shelly and Sherro both have Torrent Slam).
   const EXPLANATIONS = Object.freeze([
     { kind: "skill", id: 11200021, forms: [1003100, 1003101, 1003103], basis: "exact",
-      text: "Wisptis's Darkblade gives +15% basic attack damage, not the 40% in the text. Ignitis's version gives the 40%." },
+      text: "Wisptis's Dark Dash (its Darkblade buff) gives +15% basic attack damage, not the 40% in the text. Ignitis's version gives the 40%." },
     { kind: "skill", id: 10300090, forms: [1019100], basis: "exact",
       text: "Shelly's puddle bonus is +15% Water Elemental Boost, not Damage Amp as the text says. It stacks with Damage Amp instead of sharing a pot with it. The skill applies it for 10s, though the buff's own default is the text's 20s." },
     { kind: "skill", id: 10400270, basis: "exact",
-      text: "Besides the extra damage near water, Thunder Slam also gives Sherro +15% Damage Amp for 20s." },
+      text: "Near water, Thunder Slam deals extra damage and also gives Sherro +15% Damage Amp for 20s. Without water nearby it gives neither." },
     { kind: "skill", id: 10900480, basis: "exact",
       text: "Once the skill is upgraded, Weakness Mark also lowers the marked target's own damage by 5%, on top of cutting its crit resistance." },
     { kind: "trait", id: 10252, basis: "by-name",
-      text: "The game data makes the +30% Damage Amp, so it shares a pot with your other Damage Amp. That it only counts against targets with more than 5 Fire Debuff stacks comes from the text alone (unconfirmed)." },
+      text: "The game data makes the +30% Damage Amp, so it shares a pot with your other Damage Amp. It only counts against targets with more than 5 Fire Debuff stacks, so from the 6th." },
     { kind: "skill", id: 10600080, basis: "exact",
       text: "Plant Charge also applies a few hidden effects in the game's data that only change damage in PvP. The text doesn't mention them." },
     { kind: "skill", id: 11200202, basis: "by-name",
@@ -211,9 +211,9 @@
     { kind: "skill", id: 10400140, basis: "exact",
       text: "The 28–49% and 16–28% grow with Luminelle's ATK: the low end at 0 ATK, +2.6% / +1.5% per 100 ATK, the top at 800 ATK." },
     { kind: "trait", id: 13611, basis: "by-name",
-      text: "Solar Grace raises Final Damage, a separate pot from Damage Amp, so it multiplies on top of your Damage Amp buffs." },
+      text: "Solar Grace raises Final Damage, a separate pot from Damage Amp, so it multiplies on top of your Damage Amp buffs. It only works on hits without an element advantage." },
     { kind: "skill", id: 10400211, basis: "exact",
-      text: "The game data gives +50% Skill Crit Damage while this skill hits, not the +50% CRIT Rate in the text. So it makes crits bigger, not more frequent. Unconfirmed until tested in the game." },
+      text: "The game data gives +50% Skill Crit Damage while this skill hits, not the +50% CRIT Rate in the text. So it makes crits bigger, not more frequent." },
     { kind: "trait", id: 139301, basis: "exact",
       text: "Frenzied Assault should give +25% Water Elemental Boost, but it's bugged in the game right now and gives 0%: the buff reads a value its row doesn't have. Team Builder shows the 25% and counts it as 0% until the game is fixed." },
   ]);

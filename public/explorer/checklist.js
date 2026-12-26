@@ -38,16 +38,8 @@ const LUMIN_CHECKLIST_TABS = Object.freeze([
   { id: "morphlings", label: "Morphlings", kind: "lumin_morphling", sourceType: "morphling" },
 ]);
 
-function luminChecklistEntries(tabId = state.luminChecklistTab) {
-  const tab = LUMIN_CHECKLIST_TABS.find((candidate) => candidate.id === tabId)
-    || LUMIN_CHECKLIST_TABS[0];
-  return checklistEntriesForCategory("ambers").filter((entry) => (
-    entry?.kind === tab.kind && entry?.source_type === tab.sourceType
-  ));
-}
-
-// The Chests checklist's tabs, like Lumin's: one per tier of modern chest, and the Ancient chests (every tier) on
-// their own.
+// The chests' groups, on this page and in the map's filter: one per tier of modern chest, and the Ancient chests
+// (every tier) on their own.
 const CHEST_CHECKLIST_TABS = Object.freeze([
   { id: "basic", label: "Basic", tier: "blue" },
   { id: "exquisite", label: "Exquisite", tier: "purple" },
@@ -55,37 +47,26 @@ const CHEST_CHECKLIST_TABS = Object.freeze([
   { id: "ancient", label: "Ancient" },
 ]);
 
-function chestChecklistEntries(tabId = state.chestChecklistTab) {
-  const tab = CHEST_CHECKLIST_TABS.find((candidate) => candidate.id === tabId) || CHEST_CHECKLIST_TABS[0];
-  return checklistEntriesForCategory("chests").filter((entry) => (
-    tab.tier ? entry?.chest_tier === tab.tier && !isAncientChest(entry) : isAncientChest(entry)
-  ));
-}
+const CHECKLIST_CHEST_GROUP_LABELS = Object.freeze({
+  basic: "Basic chests", exquisite: "Exquisite chests", magnificent: "Magnificent chests", ancient: "Ancient chests",
+});
 
-// The Journey Journal's checklist tabs: its three parts, as the game's own journal has them.
+// The Journey Journal's groups: its three parts, as the game's own journal has them.
 const JOURNAL_CHECKLIST_TABS = Object.freeze([
   { id: "writings", label: "Writings" },
   { id: "landscapes", label: "Landscapes" },
   { id: "curio", label: "Curio" },
 ]);
 
-function journalChecklistEntries(tabId = state.journalChecklistTab) {
-  const tab = JOURNAL_CHECKLIST_TABS.find((candidate) => candidate.id === tabId) || JOURNAL_CHECKLIST_TABS[0];
-  return checklistEntriesForCategory("journal").filter((entry) => entry?.journal_part === tab.id);
-}
-
-// A checklist category with its own row of tabs under the main ones: its tabs, which state field holds the open
-// one, and the entries a tab lists.
+// The groups each kind of find has, and which of them an entry is in.
 const CHECKLIST_SUB_TABS = Object.freeze({
-  ambers: { tabs: LUMIN_CHECKLIST_TABS, stateKey: "luminChecklistTab", entries: luminChecklistEntries, label: "Lumin checklist sources" },
-  chests: { tabs: CHEST_CHECKLIST_TABS, stateKey: "chestChecklistTab", entries: chestChecklistEntries, label: "Chest tiers" },
-  journal: { tabs: JOURNAL_CHECKLIST_TABS, stateKey: "journalChecklistTab", entries: journalChecklistEntries, label: "Journal parts" },
+  ambers: { tabs: LUMIN_CHECKLIST_TABS, has: (tab, entry) => entry?.kind === tab.kind && entry?.source_type === tab.sourceType },
+  chests: {
+    tabs: CHEST_CHECKLIST_TABS,
+    has: (tab, entry) => (tab.tier ? entry?.chest_tier === tab.tier && !isAncientChest(entry) : isAncientChest(entry)),
+  },
+  journal: { tabs: JOURNAL_CHECKLIST_TABS, has: (tab, entry) => entry?.journal_part === tab.id },
 });
-
-function checklistEntriesForActiveTab() {
-  const subTabs = CHECKLIST_SUB_TABS[state.checklistCategory];
-  return subTabs ? subTabs.entries() : checklistEntriesForCategory();
-}
 
 function checklistSpecialEntries() {
   return Array.isArray(state.checklistData?.special_entries)
@@ -407,6 +388,7 @@ function updateChecklistCompletion(entry, completionState, checked) {
   }
 
   setLinkedCompletion(completionId, checked);
+  if (checked) checklistView.kept.add(completionId);
   // A Dazzling or Shadow Sparkling is a Sparkling, so ticking one ticks the form's Sparkling too.
   const sparklingId = checklistSparklingStateId(entry);
   if (checked && !checklistStateCounts(completionState) && sparklingId && !state.completed.has(sparklingId)) {
@@ -426,7 +408,7 @@ function updateChecklistCompletion(entry, completionState, checked) {
 // Aniilog numbers start again at #001.
 const CHECKLIST_FIRST_REGION_ID = "300001";
 
-function checklistMetaText(entry) {
+function checklistMetaText(entry, withPlace = true) {
   if (entry?.kind === "aniimo_form") {
     const region = String(entry.aniilog_number || "").startsWith("#")
       && entry.research_country?.id !== CHECKLIST_FIRST_REGION_ID
@@ -441,12 +423,12 @@ function checklistMetaText(entry) {
   if (entry?.source_type === "quest_reward") {
     return [entry?.source_label, entry?.quest_name].filter(Boolean).join(" - ");
   }
-  // A map pin's row: what it is, unless the name says so already, then the map and the area. (parts set apart with
-  // " · ", so each is put in the site's language on its own)
+  // A map pin's row: what it is, unless the name says so already, then how many Lumin it gives when that is more than
+  // one, and the map and the area. (parts set apart with " · ", so each is put in the site's language on its own)
   return [
     entry?.source_label === entry?.name ? "" : entry?.source_label,
-    entry?.map_label,
-    checklistAreaName(entry),
+    entry?.category === "ambers" && entry.reward_amount > 1 ? `×${entry.reward_amount}` : "",
+    ...(withPlace ? [entry?.map_label, checklistAreaName(entry)] : []),
   ].filter(Boolean).join(" · ");
 }
 
@@ -458,205 +440,722 @@ function appendChecklistAniimoLink(name, entry) {
   if (link) name.append(link);
 }
 
-function renderChecklistRow(entry) {
-  const row = document.createElement("article");
-  row.className = "checklist-row";
-  if (entry?.kind === "aniimo_special") row.classList.add("checklist-special-row");
-  if (isLuminChecklistEntry(entry)) row.classList.add("checklist-lumin-row");
+// ---- The page. Finds (chests, Lumin, Journal pages) are shown by area: every area's share on the world map and in a
+// list, then one area with its finds numbered on its own small map. Aniimo are cards, one per form.
+
+// kept: ids ticked since the view last changed, so a tick made under "Only what is missing" stays in sight and can be
+// taken back; bulk: the last "Tick all", which "Undo" takes back. Nothing here is kept between visits.
+const checklistView = {
+  map: "", area: "", region: "", missing: { finds: true, aniimo: false }, kept: new Set(), bulk: null,
+  openTypes: new Set(), areas: null, areasRequest: null, worlds: new Map(), closeUp: null, cards: new Map(),
+};
+const CHECKLIST_OTHER_AREA = "other";
+const CHECKLIST_PIN_COLORS = Object.freeze({ ambers: "#ffd36b", journal: "#f4f4e9" });
+
+function changeChecklistView(changes = {}) {
+  Object.assign(checklistView, changes);
+  checklistView.kept.clear();
+  checklistView.bulk = null;
+  renderChecklist();
+}
+
+function checklistElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function checklistButton(className, text, onClick, key) {
+  const button = checklistElement("button", className, text);
+  button.type = "button";
+  if (key) button.dataset.checklistKey = key;       // (finds the button again after a redraw, to give the focus back)
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function checklistSvg(tag, attributes = {}) {
+  const element = document.createElementNS(SVG_NS, tag);
+  Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
+  return element;
+}
+
+function checklistBar(completed, total) {
+  const bar = checklistElement("span", "checklist-progress-bar");
+  bar.setAttribute("aria-hidden", "true");
+  const fill = checklistElement("span");
+  fill.style.width = `${total ? (completed / total) * 100 : 0}%`;
+  bar.classList.toggle("is-complete", total > 0 && completed >= total);
+  bar.append(fill);
+  return bar;
+}
+
+const checklistPhone = () => window.matchMedia(PHONE_CATALOG_QUERY).matches;
+
+// The areas' borders and where a pin's x/y lies on its map's picture (data/checklist_areas.json, a small part of the
+// map files). Without it the page shows the same lists, only no maps.
+function loadChecklistAreas() {
+  checklistView.areasRequest ||= fetch(contentUrl("./data/checklist_areas.json"))
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      if (!data?.maps) return;
+      checklistView.areas = data.maps;
+      renderChecklist();
+    })
+    .catch(() => {});
+}
+
+function checklistPlace(entry) {
+  const place = checklistView.areas?.[entry?.map_id]?.place;
+  if (!place || !Number.isFinite(entry?.x) || !Number.isFinite(entry?.y)) return null;
+  return [place[0] * entry.x + place[1], place[2] * entry.y + place[3]];
+}
+
+function checklistEntryDone(entry) {
+  return state.completed.has(String(entry?.completion_states?.[0]?.id || ""));
+}
+
+function checklistFindProgress(entries) {
+  const counted = entries.filter((entry) => !isDeveloperOverlayEntry(entry));
+  return { completed: counted.filter(checklistEntryDone).length, total: counted.length };
+}
+
+// Every find of the open category (all of them: "finds"), and the groups an area's finds come in: a chest tier each,
+// then Lumin and the Journal, or their own parts when only they are shown.
+function checklistFinds(category = state.checklistCategory) {
+  return (category === "finds" ? ["chests", "ambers", "journal"] : [category]).flatMap((id) => checklistEntriesForCategory(id));
+}
+
+function checklistFindGroups(category = state.checklistCategory) {
+  const parts = (id) => CHECKLIST_SUB_TABS[id].tabs.map((tab) => ({
+    id: `${id}:${tab.id}`,
+    label: CHECKLIST_CHEST_GROUP_LABELS[tab.id] || tab.label,
+    has: (entry) => entry?.category === id && CHECKLIST_SUB_TABS[id].has(tab, entry),
+  }));
+  const whole = (id, label) => ({ id, label, has: (entry) => entry?.category === id });
+  if (category === "finds") return [...parts("chests"), whole("ambers", "Lumin"), whole("journal", "Journey Journal")];
+  return parts(category);
+}
+
+function checklistAreaKey(entry) {
+  return checklistAreaName(entry) ? String(entry.large_area_id || checklistAreaName(entry)) : CHECKLIST_OTHER_AREA;
+}
+
+// A map's areas with their finds, in the order a player reaches them (the area's level); finds in no area come last.
+function checklistAreas(mapId, entries) {
+  const known = checklistView.areas?.[mapId]?.areas || [];
+  const areas = new Map();
+  entries.filter((entry) => entry.map_id === mapId).forEach((entry) => {
+    const id = checklistAreaKey(entry);
+    if (!areas.has(id)) areas.set(id, { id, name: checklistAreaName(entry), entries: [] });
+    areas.get(id).entries.push(entry);
+  });
+  if (areas.size === 1 && areas.has(CHECKLIST_OTHER_AREA)) areas.get(CHECKLIST_OTHER_AREA).name = checklistMapLabel(mapId, entries);
+  const order = (area) => {
+    if (area.id === CHECKLIST_OTHER_AREA) return Number.MAX_SAFE_INTEGER;
+    const at = known.findIndex((candidate) => candidate.id === area.id);
+    return at < 0 ? 1e6 : known[at].level * 100 + at;
+  };
+  return [...areas.values()].sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name))
+    .map((area) => ({ ...area, name: area.name || "Other places", ...checklistFindProgress(area.entries) }));
+}
+
+function checklistMapLabel(mapId, entries = checklistFinds("finds")) {
+  return entries.find((entry) => entry.map_id === mapId)?.map_label || mapId;
+}
+
+// An area's finds with the number each has on the small map: by group, from north to south. The same whatever is
+// ticked, filtered or shown.
+function checklistNumberedFinds(mapId, areaId) {
+  const all = checklistFinds("finds").filter((entry) => entry.map_id === mapId && checklistAreaKey(entry) === areaId);
+  const groups = checklistFindGroups("finds");
+  const group = (entry) => groups.findIndex((candidate) => candidate.has(entry));
+  return new Map(all.map((entry) => [entry, group(entry)])
+    .sort(([a, groupA], [b, groupB]) => groupA - groupB || b.y - a.y || a.x - b.x || a.id.localeCompare(b.id))
+    .map(([entry], index) => [entry.id, index + 1]));
+}
+
+function checklistFindColor(entry) {
+  return CHEST_TIER_COLORS[entry?.chest_tier] || CHECKLIST_PIN_COLORS[entry?.category] || CHECKLIST_PIN_COLORS.journal;
+}
+
+// ---- The tiles and the row under them
+
+function renderChecklistTiles(categories) {
+  els.checklistCategoryTabs.replaceChildren(...categories.map((category) => {
+    const { completed, total } = checklistProgress(checklistEntriesForCategory(category.id));
+    const open = state.checklistCategory === category.id
+      || (state.checklistCategory === "finds" && category.id !== "aniimo");
+    const tile = checklistButton("checklist-category-tab", undefined, () => {
+      // (a second click on the only open kind of find opens all of them again)
+      state.checklistCategory = category.id !== "aniimo" && state.checklistCategory === category.id ? "finds" : category.id;
+      changeChecklistView();
+    }, `tile:${category.id}`);
+    tile.setAttribute("aria-pressed", String(open));
+    const count = checklistElement("small");
+    count.append(checklistElement("b", "", formatNumber(completed)), ` / ${formatNumber(total)}`);
+    tile.append(checklistElement("span", "", category.label || category.id), count, checklistBar(completed, total));
+    return tile;
+  }));
+}
+
+function renderChecklistChips(choices, current, choose) {
+  return choices.map(({ id, label }) => {
+    const chip = checklistButton("checklist-chip", label, () => choose(id), `chip:${id}`);
+    chip.setAttribute("aria-pressed", String(id === current));
+    return chip;
+  });
+}
+
+function renderChecklistMissingSwitch(kind) {
+  const label = checklistElement("label", "checklist-switch");
+  const input = checklistElement("input");
+  input.type = "checkbox";
+  input.dataset.checklistKey = "missing";
+  input.checked = checklistView.missing[kind];
+  input.addEventListener("change", () => changeChecklistView({ missing: { ...checklistView.missing, [kind]: input.checked } }));
+  label.append(input, checklistElement("span", "", "Only what is missing"));
+  return label;
+}
+
+// ---- The maps
+
+// A world's picture with its areas over it, each filled by how much of it is done. Made once per map (and once more
+// for a phone, with only the shares on it, since names would be too small to read), then only recoloured.
+function checklistWorldMap(mapId) {
+  const map = state.data?.mapsById.get(mapId);
+  const areas = checklistView.areas?.[mapId]?.areas;
+  if (!areas?.length || !map?.width || !map?.height) return null;
+  const phone = checklistPhone();
+  const key = `${mapId}:${phone}`;
+  if (checklistView.worlds.has(key)) return checklistView.worlds.get(key);
+  const inside = (value) => Math.min(1, Math.max(0, value));
+  const points = areas.flatMap((area) => area.points);
+  const [left, right] = [Math.min, Math.max].map((pick) => inside(pick(...points.map(([x]) => x))) * map.width);
+  const [top, bottom] = [Math.min, Math.max].map((pick) => inside(pick(...points.map(([, y]) => y))) * map.height);
+  const unit = Math.max((right - left) / (phone ? 350 : 640), (bottom - top) / (phone ? 380 : 540));   // one pixel, about
+  const svg = checklistSvg("svg", { viewBox: `${left} ${top} ${right - left} ${bottom - top}`, "aria-hidden": "true", class: "checklist-world-map" });
+  svg.append(checklistSvg("image", { href: contentUrl(map.image), width: map.width, height: map.height, preserveAspectRatio: "none" }));
+  const shapes = checklistSvg("g", { "stroke-width": 1.6 * unit });
+  const labels = checklistSvg("g", { "font-size": (phone ? 15 : 14.5) * unit, "stroke-width": 3.4 * unit });
+  const parts = new Map(areas.map((area) => {
+    const shape = checklistSvg("polygon", { points: area.points.map(([x, y]) => `${x * map.width},${y * map.height}`).join(" ") });
+    shape.dataset.area = area.id;
+    const half = phone ? 24 * unit : (area.name.length * 4.3 + 6) * unit;
+    const x = Math.min(right - half, Math.max(left + half, area.at[0] * map.width));
+    const label = checklistSvg("text", { x, y: area.at[1] * map.height });
+    if (!phone) {
+      const name = checklistSvg("tspan", { x });
+      name.textContent = area.name;
+      label.append(name);
+    }
+    const share = checklistSvg("tspan", phone ? { x } : { x, dy: "1.2em" });
+    label.append(share);
+    shapes.append(shape);
+    labels.append(label);
+    return [area.id, { shape, share, label }];
+  }));
+  svg.append(shapes, labels);
+  svg.addEventListener("click", (event) => {
+    const area = event.target.closest?.("[data-area]")?.dataset.area;
+    if (area) openChecklistArea(area);
+  });
+  const world = { svg, parts, shapes };
+  checklistView.worlds.set(key, world);
+  return world;
+}
+
+function renderChecklistWorldMap(mapId, areas) {
+  const world = checklistWorldMap(mapId);
+  if (!world) return null;
+  world.parts.forEach(({ shape, share, label }, id) => {
+    const area = areas.find((candidate) => candidate.id === id);
+    [shape, label].forEach((element) => element.toggleAttribute("hidden", !area));
+    if (!area) return;
+    const part = area.total ? area.completed / area.total : 0;
+    shape.classList.toggle("is-complete", part === 1);
+    shape.classList.toggle("is-open", id === checklistView.area);
+    shape.style.fill = part === 1 ? "" : `color-mix(in srgb, var(--accent) ${Math.round(12 + part * 80)}%, #24343a)`;
+    share.textContent = `${Math.floor(part * 100)}%`;
+    if (id === checklistView.area) world.shapes.append(shape);     // (its border over its neighbours')
+  });
+  const frame = checklistElement("div", "checklist-world");
+  frame.append(world.svg);
+  return frame;
+}
+
+// Numbers that would cover each other are moved apart; a line then leads to the real place.
+function spreadChecklistPins(pins, gap) {
+  for (let round = 0; round < 60; round += 1) {
+    let moved = false;
+    for (let i = 0; i < pins.length; i += 1) {
+      for (let j = i + 1; j < pins.length; j += 1) {
+        let dx = pins[j].x - pins[i].x;
+        let dy = pins[j].y - pins[i].y;
+        const distance = Math.hypot(dx, dy);
+        if (distance >= gap) continue;
+        if (distance < gap * 0.01) { dx = Math.cos(i + j); dy = Math.sin(i + j); }
+        const push = (gap - distance) / 2 / Math.hypot(dx, dy);
+        pins[i].x -= dx * push;
+        pins[i].y -= dy * push;
+        pins[j].x += dx * push;
+        pins[j].y += dy * push;
+        moved = true;
+      }
+    }
+    if (!moved) return;
+  }
+}
+
+// One area close up: a dot for each find that is done, its number for each that is missing.
+function renderChecklistAreaMap(mapId, areaId, entries, numbers) {
+  const map = state.data?.mapsById.get(mapId);
+  const all = checklistFinds("finds").filter((entry) => entry.map_id === mapId && checklistAreaKey(entry) === areaId);
+  const places = all.map(checklistPlace).filter(Boolean).map(([x, y]) => [x * map.width, y * map.height]);
+  if (!map?.width || !places.length) return null;
+  const size = checklistPhone() ? 340 : 440;
+  const key = `${mapId}:${areaId}:${size}`;
+  if (checklistView.closeUp?.key !== key) {
+    const [xs, ys] = [places.map(([x]) => x), places.map(([, y]) => y)];
+    const spanY = Math.max(...ys) - Math.min(...ys);
+    const width = Math.max(Math.max(...xs) - Math.min(...xs), spanY / 1.4, 160) * 1.14;
+    const height = Math.max(spanY * 1.14, width * 0.75);
+    const left = (Math.max(...xs) + Math.min(...xs) - width) / 2;
+    const top = (Math.max(...ys) + Math.min(...ys) - height) / 2;
+    const svg = checklistSvg("svg", { viewBox: `${left} ${top} ${width} ${height}`, "aria-hidden": "true", class: "checklist-area-map" });
+    svg.append(checklistSvg("image", { href: contentUrl(map.image), width: map.width, height: map.height, preserveAspectRatio: "none" }));
+    const border = checklistView.areas?.[mapId]?.areas.find((area) => area.id === areaId);
+    if (border) {
+      svg.append(checklistSvg("path", {
+        class: "checklist-area-shade", "fill-rule": "evenodd",
+        d: `M${left} ${top}h${width}v${height}h${-width}z M${border.points.map(([x, y]) => `${x * map.width} ${y * map.height}`).join("L")}z`,
+      }));
+    }
+    const layer = checklistSvg("g");
+    svg.append(layer);
+    svg.addEventListener("click", (event) => {
+      const id = event.target.closest?.("[data-find]")?.dataset.find;
+      const row = id && els.checklistList.querySelector(`[data-checklist-entry-id="${CSS.escape(id)}"]`);
+      if (!row) return;
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+      markChecklistFind(id, true);
+    });
+    checklistView.closeUp = { key, svg, layer, unit: width / size };
+  }
+  const { svg, layer, unit } = checklistView.closeUp;
+  const pins = entries.filter(checklistPlace).map((entry) => {
+    const [x, y] = checklistPlace(entry);
+    return { entry, done: checklistEntryDone(entry), x: x * map.width, y: y * map.height, atX: x * map.width, atY: y * map.height };
+  });
+  const missing = pins.filter((pin) => !pin.done);
+  spreadChecklistPins(missing, 21 * unit);
+  const dots = pins.filter((pin) => pin.done).map((pin) => checklistSvg("circle", {
+    class: "checklist-map-dot", cx: pin.x, cy: pin.y, r: 4 * unit, "stroke-width": 1.4 * unit,
+  }));
+  const lines = missing.filter((pin) => Math.hypot(pin.x - pin.atX, pin.y - pin.atY) > 4 * unit).map((pin) => checklistSvg("path", {
+    class: "checklist-map-line", d: `M${pin.x} ${pin.y}L${pin.atX} ${pin.atY}`, "stroke-width": 1.8 * unit,
+  }));
+  const marks = missing.map((pin) => {
+    const mark = checklistSvg("g", { class: "checklist-map-pin" });
+    mark.dataset.find = pin.entry.id;
+    const text = String(numbers.get(pin.entry.id) || "");
+    const number = checklistSvg("text", { x: pin.x, y: pin.y + 4 * unit, "font-size": (text.length > 2 ? 10 : 11.5) * unit });
+    number.textContent = text;
+    mark.append(checklistSvg("circle", { cx: pin.x, cy: pin.y, r: 10.5 * unit, "stroke-width": 1.8 * unit, fill: checklistFindColor(pin.entry) }), number);
+    return mark;
+  });
+  layer.replaceChildren(...dots, ...lines, ...marks);
+  const frame = checklistElement("div", "checklist-area-frame");
+  frame.append(svg);
+  return frame;
+}
+
+function markChecklistFind(id, flash = false) {
+  els.checklistList.querySelectorAll(".is-marked").forEach((element) => element.classList.remove("is-marked"));
+  if (!id) return;
+  const pin = els.checklistList.querySelector(`[data-find="${CSS.escape(id)}"]`);
+  pin?.classList.add("is-marked");
+  pin?.parentNode.append(pin);                                       // (over the others)
+  if (flash) els.checklistList.querySelector(`[data-checklist-entry-id="${CSS.escape(id)}"]`)?.classList.add("is-marked");
+}
+
+function openChecklistArea(id) {
+  changeChecklistView({ area: id });
+  if (checklistPhone()) els.checklistList.querySelector(".checklist-area")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// The map itself, over this area, with the kinds of find the area still has switched on.
+async function openChecklistAreaOnMap(mapId, entries) {
+  showWorkspaceView("map");
+  if (state.activeMapId !== mapId) switchMap(mapId);
+  try {
+    await waitForActiveMapDataset(mapId);
+  } catch (error) {
+    console.error("Could not open the area on the map.", error);
+    return;
+  }
+  const missing = entries.filter((entry) => !checklistEntryDone(entry));
+  const ids = new Set((missing.length ? missing : entries).map((entry) => entry.completion_states[0].id));
+  const spawns = state.data.spawns.filter((spawn) => ids.has(spawnCompletionId(spawn)));
+  if (!spawns.length) return;
+  clearLocatedSpawn();
+  new Set(spawns.map((spawn) => spawn.item_id)).forEach((itemId) => setItemSelection(itemId, true));
+  refreshVisibility();
+  const middle = (axis) => {
+    const values = spawns.map((spawn) => spawn.normalized[axis]);
+    return (Math.min(...values) + Math.max(...values)) / 2;
+  };
+  focusSpawn({ normalized: { x: middle("x"), y: middle("y") } });
+}
+
+// ---- One find, and the groups of an area's finds
+
+// "3,000× Credits, 4× Growth Bud" (or, where one of several chests appears, "Basic chest contains: ...; Exquisite chest
+// contains: ..."): put in the site's language item by item, as a list with one name that is the same in both languages
+// would stay English.
+function checklistContents(line) {
+  const { translate } = window.AniipediaI18n;
+  return line.split("; ").map((part) => {
+    const [, chest = "", items] = /^(?:(.+?) contains: )?(.+)$/u.exec(part);
+    return `${chest ? `${translate(chest)}: ` : ""}${items.split(", ").map((item) => translate(item)).join(", ")}`;
+  }).join(" · ");
+}
+
+function renderChecklistFind(entry, { number = 0, withPlace = false } = {}) {
+  const completionState = entry.completion_states[0];
+  const done = checklistEntryDone(entry);
+  const row = checklistElement("article", "checklist-find");
+  row.classList.toggle("is-done", done);
   row.dataset.checklistEntryId = entry.id;
 
+  const control = checklistElement("label", "checklist-find-control");
+  if (number) {
+    const badge = checklistElement("span", "checklist-find-number", String(number));
+    badge.style.setProperty("--find-color", checklistFindColor(entry));
+    control.append(badge);
+  }
+  const chest = CHEST_TIER_COLORS[entry?.chest_tier];
   const iconClasses = ["checklist-icon"];
-  if (entry?.kind === "aniimo_form" || entry?.kind === "aniimo_special") {
-    iconClasses.push("checklist-aniimo-portrait");
-  }
-  if (CHEST_TIER_COLORS[entry?.chest_tier]) {
-    iconClasses.push(`checklist-chest checklist-chest-${entry.chest_tier}`);
-    if (isAncientChest(entry)) iconClasses.push("checklist-chest-ancient");
-  }
-  row.append(CHEST_TIER_COLORS[entry?.chest_tier]
-    ? chestGlyph(iconClasses.join(" "), entry.icon)
-    : makeIcon(iconClasses.join(" "), entry.icon));
-  const content = document.createElement("div");
-  content.className = "checklist-text";
-  const name = document.createElement("strong");
-  name.textContent = entry.name || "Unnamed entry";
-  name.title = name.textContent;
-  const rowBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
-  if (rowBadge) name.append(" ", rowBadge);
-  appendChecklistAniimoLink(name, entry);
-  const meta = document.createElement("small");
-  meta.textContent = checklistMetaText(entry);
-  meta.title = meta.textContent;
-  content.append(name, meta);
-  // A chest says what it pays (its exact contents, or the game's preview when the server rolls them).
-  if (entry?.kind === "treasure_chest" && entry.rewards) {
-    const rewards = document.createElement("small");
-    rewards.className = "checklist-chest-rewards";
-    rewards.textContent = entry.reward_kind === "random" ? `Possible rewards (random): ${entry.rewards}` : entry.rewards;
-    rewards.title = rewards.textContent;
-    content.append(rewards);
-  }
-  // A Journey Journal page a quest gives: the quest's step at the pin.
-  if (entry?.kind === "journal_page" && entry.quest_name) {
-    const quest = document.createElement("small");
-    quest.className = "checklist-chest-rewards";
-    quest.textContent = entry.quest_name;
-    quest.title = quest.textContent;
-    content.append(quest);
-  }
-  row.append(content);
+  if (chest) iconClasses.push(`checklist-chest checklist-chest-${entry.chest_tier}`);
+  if (isAncientChest(entry)) iconClasses.push("checklist-chest-ancient");
+  control.append(chest ? chestGlyph(iconClasses.join(" "), entry.icon) : makeIcon(iconClasses.join(" "), entry.icon));
 
-  const states = document.createElement("div");
-  states.className = "checklist-states";
-  (entry.completion_states || []).forEach((completionState) => {
-    const control = document.createElement("label");
-    control.className = "checklist-toggle";
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.checked = state.completed.has(completionState.id);
-    input.setAttribute("aria-label", `${completionState.label} ${entry.name}`);
-    input.addEventListener("change", () => {
-      updateChecklistCompletion(entry, completionState, input.checked);
-    });
-    const label = document.createElement("span");
-    label.textContent = completionState.label;
-    control.append(input, label);
-    states.append(control);
+  const text = checklistElement("span", "checklist-text");
+  // A chest says what it pays (its exact contents, or the game's preview when the server rolls them); its name only
+  // where the group's heading doesn't say it already.
+  const pays = entry?.kind === "treasure_chest" && entry.rewards
+    ? (entry.reward_kind === "random" ? `Possible rewards (random): ${entry.rewards}` : checklistContents(entry.rewards)) : "";
+  if (!pays || withPlace || !/^(?:Basic|Exquisite|Magnificent) chest$/u.test(entry.name)) {
+    const name = checklistElement("strong", "", entry.name || "Unnamed entry");
+    const rowBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
+    if (rowBadge) name.append(" ", rowBadge);
+    text.append(name);
+  }
+  const detail = checklistMetaText(entry, withPlace);
+  if (detail) text.append(checklistElement("small", "", detail));
+  // A Journey Journal page a quest gives: the quest's step at the pin.
+  [pays, entry?.kind === "journal_page" ? entry.quest_name : ""].filter(Boolean).forEach((line) => {
+    text.append(checklistElement("small", "checklist-find-more", line));
   });
+  const input = checklistElement("input");
+  input.type = "checkbox";
+  input.checked = done;
+  input.dataset.checklistKey = `find:${entry.id}`;
+  input.setAttribute("aria-label", [completionState.label, entry.name, number ? `#${number}` : ""].filter(Boolean).join(" · "));
+  input.addEventListener("change", () => updateChecklistCompletion(entry, completionState, input.checked));
+  control.append(text, input);
+  row.append(control);
+
   if (isMapPinChecklistEntry(entry) && entry?.map_id
     && luminCompletionIdForChecklistEntry(entry)) {
-    const locate = document.createElement("button");
-    locate.type = "button";
-    locate.className = "checklist-locate";
-    locate.textContent = "Locate";
-    locate.addEventListener("click", () => {
-      void locateChecklistLuminEntry(entry);
-    });
-    states.append(locate);
+    const locate = checklistButton("checklist-locate", undefined, () => void locateChecklistLuminEntry(entry), `locate:${entry.id}`);
+    locate.title = "Locate on Map";
+    locate.setAttribute("aria-label", "Locate on Map");
+    const icon = checklistSvg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    icon.append(checklistSvg("path", { d: "M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z" }), checklistSvg("circle", { cx: 12, cy: 9.5, r: 2.6 }));
+    locate.append(icon);
+    row.append(locate);
   }
-  row.append(states);
+  row.addEventListener("pointerenter", () => markChecklistFind(entry.id));
+  row.addEventListener("pointerleave", () => markChecklistFind(""));
   return row;
 }
 
-// A form state's column: the part of its id after the form (aniimo:<form>:standard -> "standard").
+// Ticks every find of a group that is missing, or takes the last such tick back.
+function tickChecklistGroup(id, entries, undo = false) {
+  if (undo) {
+    checklistView.bulk?.ids.forEach((completionId) => setLinkedCompletion(completionId, false));
+    checklistView.bulk = null;
+  } else {
+    const ids = entries.filter((entry) => !checklistEntryDone(entry)).map((entry) => entry.completion_states[0].id);
+    ids.forEach((completionId) => {
+      setLinkedCompletion(completionId, true);
+      checklistView.kept.add(completionId);
+    });
+    checklistView.bulk = { id, ids };
+  }
+  persistLocalTracking();
+  refreshLuminCompletionViews();
+}
+
+function checklistFindShown(entry) {
+  return !checklistView.missing.finds || !checklistEntryDone(entry) || checklistView.kept.has(entry.completion_states[0].id);
+}
+
+function renderChecklistFindGroup(group, entries, numbers) {
+  const { completed, total } = checklistFindProgress(entries);
+  const section = checklistElement("section", "checklist-group");
+  const heading = checklistElement("div", "checklist-group-heading");
+  heading.append(checklistElement("h3", "", group.label), checklistElement("small", "", `${completed} / ${total}`));
+  const bulk = checklistView.bulk?.id === group.id;
+  if (completed < total || bulk) {
+    heading.append(checklistButton("checklist-group-action", bulk ? "Undo" : "Tick all",
+      () => tickChecklistGroup(group.id, entries, bulk), `group:${group.id}`));
+  } else {
+    heading.append(checklistElement("small", "checklist-group-complete", "Complete"));
+  }
+  section.append(heading);
+  const shown = entries.filter(checklistFindShown).sort((a, b) => numbers.get(a.id) - numbers.get(b.id));
+  if (shown.length) {
+    const rows = checklistElement("div", "checklist-finds");
+    rows.append(...shown.map((entry) => renderChecklistFind(entry, { number: numbers.get(entry.id) })));
+    section.append(rows);
+  }
+  return section;
+}
+
+function renderChecklistFindsPage() {
+  loadChecklistAreas();
+  const finds = checklistFinds();
+  const maps = [...new Set(finds.map((entry) => entry.map_id))];
+  if (!maps.includes(checklistView.map)) checklistView.map = maps[0] || "";
+  const mapId = checklistView.map;
+  const bar = renderChecklistChips(maps.map((id) => ({ id, label: checklistMapLabel(id, finds) })), mapId,
+    (id) => changeChecklistView({ map: id, area: "" }));
+  if (state.checklistCategory !== "finds") {
+    bar.push(checklistButton("checklist-chip checklist-chip-all", "Show all finds", () => {
+      state.checklistCategory = "finds";
+      changeChecklistView();
+    }, "chip:all"));
+  }
+  bar.push(renderChecklistMissingSwitch("finds"));
+  els.checklistBar.replaceChildren(...bar);
+
+  const list = [];
+  if (state.checklistSearch.length) {
+    const matching = finds.filter(checklistEntryMatches).filter(checklistFindShown);
+    maps.forEach((id) => checklistAreas(id, matching).forEach((area) => {
+      const section = checklistElement("section", "checklist-group");
+      const heading = checklistElement("div", "checklist-group-heading");
+      heading.append(checklistElement("h3", "", [...new Set([checklistMapLabel(id, finds), area.name])].join(" · ")),
+        checklistElement("small", "", formatNumber(area.entries.length)));
+      const rows = checklistElement("div", "checklist-finds");
+      rows.append(...area.entries.map((entry) => renderChecklistFind(entry, { withPlace: true })));
+      section.append(heading, rows);
+      list.push(section);
+    }));
+    return list;
+  }
+
+  const areas = checklistAreas(mapId, finds);
+  if (!areas.length) return list;
+  if (!areas.some((area) => area.id === checklistView.area)) {
+    checklistView.area = (areas.find((area) => area.completed < area.total) || areas[0]).id;
+  }
+  const area = areas.find((candidate) => candidate.id === checklistView.area);
+  if (areas.length > 1) {
+    const overview = checklistElement("div", "checklist-overview");
+    const world = renderChecklistWorldMap(mapId, areas);
+    const names = checklistElement("div", "checklist-areas");
+    names.setAttribute("role", "group");
+    names.setAttribute("aria-label", "Areas");
+    names.append(...areas.map((candidate) => {
+      const button = checklistButton("checklist-area-button", undefined, () => openChecklistArea(candidate.id), `area:${candidate.id}`);
+      button.setAttribute("aria-pressed", String(candidate.id === area.id));
+      button.append(checklistElement("strong", "", candidate.name), checklistElement("small", "", `${candidate.completed} / ${candidate.total}`),
+        checklistBar(candidate.completed, candidate.total));
+      return button;
+    }));
+    if (world) overview.append(world);
+    else overview.classList.add("has-no-map");
+    overview.append(names);
+    list.push(overview);
+  }
+
+  const numbers = checklistNumberedFinds(mapId, area.id);
+  const open = checklistElement("section", "checklist-area");
+  const heading = checklistElement("div", "checklist-area-heading");
+  const count = checklistElement("span", "checklist-area-count");
+  count.append(checklistElement("b", "", String(area.completed)), ` / ${area.total}`);
+  heading.append(checklistElement("h2", "", area.name), count);
+  open.append(heading);
+  const columns = checklistElement("div", "checklist-area-columns");
+  const closeUp = renderChecklistAreaMap(mapId, area.id, area.entries, numbers);
+  if (closeUp) {
+    const side = checklistElement("div", "checklist-area-side");
+    const foot = checklistElement("div", "checklist-area-foot");
+    foot.append(checklistElement("small", "", "A number is still missing, a dot is done."),
+      checklistButton("checklist-chip", "Open on the map", () => void openChecklistAreaOnMap(mapId, area.entries), "open-map"));
+    side.append(closeUp, foot);
+    columns.append(side);
+  }
+  const groups = checklistElement("div", "checklist-groups");
+  checklistFindGroups().forEach((group) => {
+    const entries = area.entries.filter(group.has);
+    if (entries.length) groups.append(renderChecklistFindGroup(group, entries, numbers));
+  });
+  columns.append(groups);
+  open.append(columns);
+  list.push(open);
+  const guide = state.checklistCategory === "ambers" ? renderLuminGuide() : null;
+  if (guide) list.push(guide);
+  return list;
+}
+
+// ---- The Aniimo as cards
+
+// A form state's part of its id after the form (aniimo:<form>:standard -> "standard").
 function checklistStateColumn(entry, completionState) {
   const prefix = `aniimo:${entry?.form_id}:`;
   const id = String(completionState?.id || "");
   return id.startsWith(prefix) ? id.slice(prefix.length) : id;
 }
 
-// The Aniimo checklist as a table: one row per form, one column per rarity (Standard, Sparkling, Sparkling
-// Type I–X, then the rare Dazzling and Shadow), each column header with its own count. On narrow screens the
-// columns scroll sideways under the form names.
-function renderChecklistAniimoTable(visibleEntries, allEntries) {
-  const columns = [];
-  allEntries.forEach((entry) => (entry.completion_states || []).forEach((completionState) => {
-    const key = checklistStateColumn(entry, completionState);
-    if (!columns.some((column) => column.key === key)) {
-      const rarity = (state.checklistData?.sparkling_rarities || []).find((candidate) => candidate.id === key);
-      const label = completionState.label || key;
-      const type = /^Type (\S+)$/u.exec(label);
-      columns.push({
-        key,
-        label: type ? type[1] : label,
-        caption: type ? "Type" : "",
-        title: rarity ? [rarity.name, rarity.description].filter(Boolean).join(": ") : "",
-      });
-    }
-  }));
-  const section = document.createElement("section");
-  section.className = "checklist-section checklist-table-scroll";
-  const table = document.createElement("div");
-  table.className = "checklist-table";
-  // Word columns (Standard, Sparkling, Dazzling, Shadow) are wider than the Type I–X numerals.
-  table.style.setProperty("--checklist-cells", columns
-    .map((column) => (column.caption ? "var(--checklist-type-cell)" : "var(--checklist-cell)")).join(" "));
-  table.setAttribute("role", "table");
-  table.setAttribute("aria-label", "Aniimo forms by rarity");
-  section.append(table);
+function renderChecklistTick(entry, completionState, className, text) {
+  const done = state.completed.has(completionState.id);
+  const button = checklistButton(className, text, () => updateChecklistCompletion(entry, completionState, !done), `state:${completionState.id}`);
+  button.setAttribute("aria-pressed", String(done));
+  // parts set apart with " · ", so each is put in the site's language on its own (localization.js)
+  button.setAttribute("aria-label", [completionState.label, entry.name, entry.form_label].filter(Boolean).join(" · "));
+  return button;
+}
 
-  const header = document.createElement("div");
-  header.className = "checklist-table-header";
-  header.setAttribute("role", "row");
-  const nameHeading = document.createElement("span");
-  nameHeading.className = "checklist-table-name";
-  nameHeading.setAttribute("role", "columnheader");
-  nameHeading.textContent = `Aniimo · ${formatNumber(visibleEntries.length)} shown`;
-  header.append(nameHeading);
-  columns.forEach((column) => {
-    const ids = allEntries.flatMap((entry) => (entry.completion_states || [])
-      .filter((completionState) => checklistStateColumn(entry, completionState) === column.key)
-      .map((completionState) => completionState.id));
-    const heading = document.createElement("span");
-    heading.className = "checklist-table-column";
-    heading.setAttribute("role", "columnheader");
-    if (column.title) heading.title = column.title;
-    const caption = document.createElement("small");
-    caption.className = "checklist-table-caption";
-    caption.textContent = column.caption;
-    const label = document.createElement("strong");
-    label.textContent = column.label;
-    const count = document.createElement("small");
-    count.textContent = `${ids.filter((id) => state.completed.has(id)).length}/${ids.length}`;
-    heading.append(caption, label, count);
-    header.append(heading);
+// One form: its picture (grey until it is caught), Standard and Sparkling, and folded under them the ten Sparkling
+// types and the rare Dazzling and Shadow.
+function renderChecklistCard(entry) {
+  const states = (entry.completion_states || []).map((completionState) => ({ key: checklistStateColumn(entry, completionState), completionState }));
+  const done = (key) => states.some((candidate) => candidate.key === key && state.completed.has(candidate.completionState.id));
+  const card = checklistElement("article", "checklist-card");
+  card.dataset.checklistEntryId = entry.id;
+  card.classList.add(done("sparkling") ? "is-sparkling" : done("standard") ? "is-caught" : "is-missing");
+  card.append(makeIcon("checklist-icon checklist-aniimo-portrait", entry.icon));
+  const text = checklistElement("div", "checklist-card-text");
+  const name = checklistElement("strong", "", entry.name || "Unnamed entry");
+  const badge = developerAvailabilityBadge(entry.availability, entry.availability_note);
+  if (badge) name.append(" ", badge);
+  appendChecklistAniimoLink(name, entry);
+  text.append(name, checklistElement("small", "", [entry.aniilog_number, entry.form_label].filter(Boolean).join(" · ")));
+  card.append(text);
+
+  const main = checklistElement("div", "checklist-card-states");
+  states.filter(({ completionState }) => checklistStateCounts(completionState)).forEach(({ key, completionState }) => {
+    main.append(renderChecklistTick(entry, completionState, `checklist-pill is-${key}`, completionState.label));
   });
-  table.append(header);
+  card.append(main);
 
-  const rows = document.createElement("div");
-  rows.className = "checklist-table-rows";
-  rows.setAttribute("role", "rowgroup");
-  visibleEntries.forEach((entry) => {
-    const row = document.createElement("article");
-    row.className = "checklist-row checklist-table-row";
-    row.dataset.checklistEntryId = entry.id;
-    row.setAttribute("role", "row");
-    row.append(makeIcon("checklist-icon checklist-aniimo-portrait", entry.icon));
-    const content = document.createElement("div");
-    content.className = "checklist-text";
-    content.setAttribute("role", "rowheader");
-    const name = document.createElement("strong");
-    name.textContent = entry.name || "Unnamed entry";
-    name.title = name.textContent;
-    const rowBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
-    if (rowBadge) name.append(" ", rowBadge);
-    appendChecklistAniimoLink(name, entry);
-    const meta = document.createElement("small");
-    meta.textContent = checklistMetaText(entry);
-    meta.title = meta.textContent;
-    content.append(name, meta);
-    row.append(content);
-    columns.forEach((column) => {
-      const cell = document.createElement("span");
-      cell.className = "checklist-table-cell";
-      cell.setAttribute("role", "cell");
-      const completionState = (entry.completion_states || [])
-        .find((candidate) => checklistStateColumn(entry, candidate) === column.key);
-      if (!completionState) {
-        cell.classList.add("is-empty");
-        cell.textContent = "–";
-        cell.title = `${entry.name} has no ${`${column.caption} ${column.label}`.trim()} version`;
-      } else {
-        const input = document.createElement("input");
-        input.type = "checkbox";
-        input.checked = state.completed.has(completionState.id);
-        // parts set apart with " · ", so each is put in the site's language on its own (localization.js)
-        input.setAttribute("aria-label", [completionState.label, entry.name, entry.form_label].filter(Boolean).join(" · "));
-        input.addEventListener("change", () => {
-          updateChecklistCompletion(entry, completionState, input.checked);
-        });
-        cell.append(input);
+  const extras = states.filter(({ completionState }) => !checklistStateCounts(completionState));
+  if (!extras.length) return card;
+  const types = extras.map((extra) => ({ ...extra, type: /^Type (\S+)$/u.exec(extra.completionState.label || "")?.[1] || "" }));
+  const numbered = types.filter(({ type }) => type);
+  const open = checklistView.openTypes.has(entry.id);
+  const toggle = checklistButton("checklist-types-toggle", undefined, () => {
+    if (open) checklistView.openTypes.delete(entry.id);
+    else checklistView.openTypes.add(entry.id);
+    renderChecklist();
+  }, `types:${entry.id}`);
+  toggle.setAttribute("aria-expanded", String(open));
+  if (!open) {
+    const dots = checklistElement("span", "checklist-type-dots");
+    dots.setAttribute("aria-hidden", "true");
+    dots.append(...types.map(({ completionState, type }) => {
+      const dot = checklistElement("i", type ? "" : "is-rare");
+      dot.classList.toggle("is-on", state.completed.has(completionState.id));
+      return dot;
+    }));
+    toggle.append(dots);
+  }
+  toggle.append(checklistElement("small", "",
+    `Types ${numbered.filter(({ completionState }) => state.completed.has(completionState.id)).length} / ${numbered.length}`));
+  card.append(toggle);
+  if (open) {
+    const chips = checklistElement("div", "checklist-card-types");
+    types.forEach(({ key, completionState, type }) => {
+      const chip = renderChecklistTick(entry, completionState, `checklist-type${type ? "" : " is-rare"}`, type ? undefined : completionState.label);
+      if (type) {
+        const numeral = checklistElement("span", "", type);
+        numeral.dataset.i18nSkip = "";
+        chip.append(numeral);
       }
-      row.append(cell);
+      const rarity = (state.checklistData?.sparkling_rarities || []).find((candidate) => candidate.id === key);
+      if (rarity) chip.title = [rarity.name, rarity.description].filter(Boolean).join(": ");
+      chips.append(chip);
     });
-    rows.append(row);
+    card.append(chips);
+  }
+  return card;
+}
+
+// (a card whose ticks haven't changed is used again: the pictures stay, and a tick stays quick with 200 cards)
+function checklistCard(entry) {
+  const ticks = [checklistView.openTypes.has(entry.id), ...entry.completion_states.map(({ id }) => state.completed.has(id))].join();
+  const kept = checklistView.cards.get(entry.id);
+  if (kept?.ticks === ticks) return kept.card;
+  const card = renderChecklistCard(entry);
+  checklistView.cards.set(entry.id, { ticks, card });
+  return card;
+}
+
+function renderChecklistAniimoPage() {
+  const entries = checklistEntriesForCategory("aniimo");
+  const regions = [...new Map(entries.map((entry) => [String(entry.research_country?.id || ""), entry.research_country?.name || ""]))]
+    .map(([id, label]) => ({ id, label: label || "Other places" }));
+  if (!regions.some((region) => region.id === checklistView.region)) checklistView.region = regions[0]?.id || "";
+  const searching = state.checklistSearch.length > 0;
+  els.checklistBar.replaceChildren(
+    ...renderChecklistChips(regions, searching ? "" : checklistView.region, (id) => changeChecklistView({ region: id })),
+    renderChecklistMissingSwitch("aniimo"),
+  );
+  const list = [];
+  regions.filter((region) => searching || region.id === checklistView.region).forEach((region) => {
+    const forms = entries.filter((entry) => String(entry.research_country?.id || "") === region.id);
+    const shown = forms.filter(checklistEntryMatches).filter((entry) => {
+      const ids = (entry.completion_states || []).filter(checklistStateCounts).map((completionState) => completionState.id);
+      return !checklistView.missing.aniimo || ids.some((id) => !state.completed.has(id) || checklistView.kept.has(id));
+    });
+    if (searching && !shown.length) return;
+    const { completed, total } = checklistProgress(forms);
+    const section = checklistElement("section", "checklist-group");
+    const heading = checklistElement("div", "checklist-area-heading");
+    const count = checklistElement("span", "checklist-area-count");
+    count.append(checklistElement("b", "", formatNumber(completed)), ` / ${formatNumber(total)}`);
+    heading.append(checklistElement("h2", "", region.label), count);
+    const cards = checklistElement("div", "checklist-cards");
+    cards.append(...shown.map(checklistCard));
+    section.append(heading, shown.length ? cards : checklistElement("p", "checklist-empty", "Nothing is missing here"));
+    list.push(section);
   });
-  table.append(rows);
-  // Every tick redraws the checklist, so the sideways scroll is kept for the next table.
-  section.addEventListener("scroll", () => {
-    state.checklistTableScroll = section.scrollLeft;
-  }, { passive: true });
-  return section;
+  const special = renderChecklistSpecialSection();
+  if (special) list.push(special);
+  const sparkling = searching ? null : renderChecklistSparklingSummary(entries);
+  if (sparkling) list.push(sparkling);
+  return list;
+}
+
+// Lunara, Helion and their evolutions: a row each, outside every total.
+function renderChecklistSpecialRow(entry) {
+  const row = checklistElement("article", "checklist-row checklist-special-row");
+  row.dataset.checklistEntryId = entry.id;
+  row.append(makeIcon("checklist-icon checklist-aniimo-portrait", entry.icon));
+  const content = checklistElement("div", "checklist-text");
+  const name = checklistElement("strong", "", entry.name || "Unnamed entry");
+  appendChecklistAniimoLink(name, entry);
+  content.append(name, checklistElement("small", "", checklistMetaText(entry)));
+  const states = checklistElement("div", "checklist-states");
+  (entry.completion_states || []).forEach((completionState) => {
+    states.append(renderChecklistTick(entry, completionState, "checklist-pill", completionState.label));
+  });
+  row.append(content, states);
+  return row;
 }
 
 function renderLuminGuide() {
@@ -665,30 +1164,17 @@ function renderLuminGuide() {
     : [];
   if (!guides.length) return null;
 
-  const section = document.createElement("section");
-  section.className = "lumin-guide";
-  const heading = document.createElement("div");
-  heading.className = "checklist-section-heading";
-  const title = document.createElement("strong");
-  title.textContent = "Lumin Amber guide";
-  const note = document.createElement("span");
-  note.textContent = "Descriptions verified from the current game build";
-  heading.append(title, note);
-  section.append(heading);
-
-  const list = document.createElement("div");
-  list.className = "lumin-guide-list";
+  const section = checklistElement("section", "lumin-guide");
+  const heading = checklistElement("div", "checklist-section-heading");
+  heading.append(checklistElement("strong", "", "Lumin Amber guide"),
+    checklistElement("span", "", "Descriptions verified from the current game build"));
+  const list = checklistElement("div", "lumin-guide-list");
   guides.forEach((guide) => {
-    const card = document.createElement("article");
-    card.className = "lumin-guide-card";
-    const name = document.createElement("strong");
-    name.textContent = guide.name || "Lumin Amber";
-    const description = document.createElement("p");
-    description.textContent = guide.description || "";
-    card.append(name, description);
+    const card = checklistElement("article", "lumin-guide-card");
+    card.append(checklistElement("strong", "", guide.name || "Lumin Amber"), checklistElement("p", "", guide.description || ""));
     list.append(card);
   });
-  section.append(list);
+  section.append(heading, list);
   return section;
 }
 
@@ -702,15 +1188,10 @@ function renderChecklistSparklingSummary(entries) {
   const forms = entries.filter((entry) => entry?.kind === "aniimo_form" && checklistSparklingStateId(entry));
   if (!forms.length) return null;
   const hasSparkling = (entry) => state.completed.has(checklistSparklingStateId(entry));
-  const section = document.createElement("section");
-  section.className = "checklist-sparkling-summary";
-  const heading = document.createElement("div");
-  heading.className = "checklist-section-heading";
-  const title = document.createElement("strong");
-  title.textContent = "Sparkling forms";
-  const count = document.createElement("span");
-  count.textContent = `${forms.filter(hasSparkling).length} / ${forms.length}`;
-  heading.append(title, count);
+  const section = checklistElement("section", "checklist-sparkling-summary");
+  const heading = checklistElement("div", "checklist-section-heading");
+  heading.append(checklistElement("strong", "", "Sparkling forms"),
+    checklistElement("span", "", `${forms.filter(hasSparkling).length} / ${forms.length}`));
   section.append(heading);
 
   const bonus = state.checklistData?.sparkling_collection_bonus;
@@ -723,20 +1204,6 @@ function renderChecklistSparklingSummary(entries) {
       + `The first Sparkling of each form gives +${points}, so every form of the same Aniimo counts separately.`;
     section.append(note);
   }
-
-  const filter = document.createElement("label");
-  filter.className = "checklist-toggle checklist-sparkling-filter";
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.checked = Boolean(state.checklistMissingSparkling);
-  input.addEventListener("change", () => {
-    state.checklistMissingSparkling = input.checked;
-    renderChecklist();
-  });
-  const label = document.createElement("span");
-  label.textContent = "Only forms missing a Sparkling";
-  filter.append(input, label);
-  section.append(filter);
   return section;
 }
 
@@ -750,192 +1217,52 @@ function renderChecklistSpecialSection() {
   const selectedStarters = completedChecklistCount(starterEntries);
   const seenTemporary = completedChecklistCount(temporaryEntries);
 
-  const section = document.createElement("section");
-  section.className = "checklist-special-section";
-  const heading = document.createElement("div");
-  heading.className = "checklist-section-heading";
-  const title = document.createElement("strong");
-  title.textContent = "Special statistics";
-  const total = document.createElement("span");
-  total.textContent = `Outside ${formatNumber(checklistProgress(checklistEntriesForCategory("aniimo")).total)} total`;
-  heading.append(title, total);
+  const section = checklistElement("section", "checklist-special-section");
+  const heading = checklistElement("div", "checklist-section-heading");
+  heading.append(checklistElement("strong", "", "Special statistics"),
+    checklistElement("span", "", `Outside ${formatNumber(checklistProgress(checklistEntriesForCategory("aniimo")).total)} total`));
   const detail = document.createElement("p");
   detail.textContent = `Choose either Lunara or Helion: ${selectedStarters} / 1. Skill evolutions seen: ${seenTemporary} / ${temporaryEntries.length}.`;
-  const rows = document.createElement("div");
-  rows.className = "checklist-section-rows";
-  visibleEntries.forEach((entry) => rows.append(renderChecklistRow(entry)));
+  const rows = checklistElement("div", "checklist-section-rows");
+  rows.append(...visibleEntries.map(renderChecklistSpecialRow));
   section.append(heading, detail, rows);
   return section;
 }
 
-// The open category's own row of tabs (Lumin's sources, the Chests tiers), in the row under the main tabs.
-function renderChecklistSubTabs(subTabs) {
-  els.luminChecklistTabs.textContent = "";
-  els.luminChecklistTabs.setAttribute("aria-label", subTabs.label);
-  const availableTabs = subTabs.tabs.filter((tab) => subTabs.entries(tab.id).length);
-  if (!availableTabs.some((tab) => tab.id === state[subTabs.stateKey])) {
-    state[subTabs.stateKey] = availableTabs[0]?.id || subTabs.tabs[0].id;
-  }
-  availableTabs.forEach((tab) => {
-    const entries = subTabs.entries(tab.id);
-    const progress = checklistProgress(entries);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "lumin-checklist-tab";
-    button.setAttribute("role", "tab");
-    button.setAttribute("aria-selected", String(state[subTabs.stateKey] === tab.id));
-    button.tabIndex = state[subTabs.stateKey] === tab.id ? 0 : -1;
-    button.addEventListener("click", () => {
-      state[subTabs.stateKey] = tab.id;
-      renderChecklist();
-    });
-    const label = document.createElement("span");
-    label.textContent = tab.label;
-    const count = document.createElement("small");
-    count.textContent = `${progress.completed} / ${progress.total}`;
-    button.append(label, count);
-    els.luminChecklistTabs.append(button);
-  });
-  els.luminChecklistTabs.hidden = availableTabs.length === 0;
-}
-
 // Checklists is the hub for progress: whose progress this is, where it is kept, and the respawns ready to collect.
 function renderChecklistHubStatus() {
-  const kicker = els.checklistPanel.querySelector(".checklist-page-lede");
-  if (!kicker) return;
-  let status = els.checklistPanel.querySelector(".checklist-hub-status");
-  if (!status) {
-    status = document.createElement("div");
-    status.className = "checklist-hub-status";
-    kicker.after(status);
-  }
-  status.replaceChildren();
-  const who = document.createElement("span");
-  who.textContent = [
-    ACTIVE_CHARACTER ? `Progress for UID ${ACTIVE_CHARACTER}${ACTIVE_CHARACTER_FROM_APP ? " (from the aLogs app)" : ""}` : "Progress for your account",
-    state.cloudSyncAuthenticated ? "Synced with your account" : "Saved in this browser",
-  ].join(" · ");
+  const who = checklistElement("span", "", [
+    ACTIVE_CHARACTER ? `Progress for UID ${ACTIVE_CHARACTER}${ACTIVE_CHARACTER_FROM_APP ? " (from the aLogs app)" : ""}` : "",
+    state.cloudSyncAuthenticated ? "Synced with your account" : "Saved in this browser. Sign in to keep it on your account.",
+  ].filter(Boolean).join(" · "));
   const ready = respawnQueue().ready.length;
-  const respawns = document.createElement("button");
-  respawns.type = "button";
-  respawns.className = "checklist-hub-respawns";
-  respawns.textContent = ready ? `Respawns · ${ready} ready` : "Respawns";
-  respawns.addEventListener("click", openRespawnPanel);
-  status.append(who, respawns);
+  els.checklistHubStatus.replaceChildren(who,
+    checklistButton("checklist-hub-respawns", ready ? `Respawns · ${ready} ready` : "Respawns", openRespawnPanel, "respawns"));
 }
 
 function renderChecklist() {
-  els.checklistCategoryTabs.textContent = "";
-  els.luminChecklistTabs.textContent = "";
-  els.luminChecklistTabs.hidden = true;
-  els.checklistList.textContent = "";
-
-  els.checklistSyncNote.textContent = state.cloudSyncAuthenticated
-    ? "Saved in this browser and synced to your account."
-    : "Saved in this browser. Sign in to keep it on your account.";
   if (!state.checklistData) {
-    els.checklistCount.textContent = state.checklistLoadError ? "Unavailable" : "Loading";
-    els.checklistPanelCount.textContent = els.checklistCount.textContent;
-    els.checklistProgressFill.style.width = "0%";
-    const message = document.createElement("div");
-    message.className = "checklist-empty";
-    message.textContent = state.checklistLoadError || "Loading checklist data...";
-    els.checklistList.append(message);
+    els.checklistCategoryTabs.replaceChildren();
+    els.checklistBar.replaceChildren();
+    els.checklistList.replaceChildren(checklistElement("div", "checklist-empty", state.checklistLoadError || "Loading checklist data..."));
     return;
   }
-
-  if (state.checklistData.review_notice) {
-    const notice = document.createElement("p");
-    notice.className = "checklist-review-notice";
-    notice.textContent = state.checklistData.review_notice;
-    els.checklistList.append(notice);
-  }
+  // (a page nobody looks at is drawn when it opens; a tick on the map would otherwise redraw it each time)
+  if (state.sidebarView !== "checklist") return;
+  const focused = els.checklistPanel.contains(document.activeElement) ? document.activeElement.dataset.checklistKey : "";
 
   const categories = Array.isArray(state.checklistData.categories) ? state.checklistData.categories : [];
-  if (!categories.some((category) => category?.id === state.checklistCategory)) {
-    state.checklistCategory = categories[0]?.id || "aniimo";
+  if (state.checklistCategory !== "finds" && !categories.some((category) => category?.id === state.checklistCategory)) {
+    state.checklistCategory = "finds";
   }
-
-  categories.forEach((category) => {
-    const entries = checklistEntriesForCategory(category.id);
-    const progress = checklistProgress(entries);
-    const tab = document.createElement("button");
-    tab.type = "button";
-    tab.className = "checklist-category-tab checklist-main-tab";
-    tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-selected", String(state.checklistCategory === category.id));
-    tab.tabIndex = state.checklistCategory === category.id ? 0 : -1;
-    tab.addEventListener("click", () => {
-      state.checklistCategory = category.id;
-      renderChecklist();
-    });
-    const label = document.createElement("span");
-    label.textContent = category.label || category.id;
-    const count = document.createElement("small");
-    count.textContent = `${progress.completed} / ${progress.total}`;
-    tab.append(label, count);
-    els.checklistCategoryTabs.append(tab);
-  });
-
-  const subTabs = CHECKLIST_SUB_TABS[state.checklistCategory];
-  if (subTabs) renderChecklistSubTabs(subTabs);
-
-  const entries = checklistEntriesForActiveTab();
-  const progress = checklistProgress(entries);
-  els.checklistCount.textContent = `${progress.completed} / ${progress.total}`;
-  const activeCategory = categories.find((category) => category?.id === state.checklistCategory);
-  const activeSubTab = subTabs?.tabs.find((tab) => tab.id === state[subTabs.stateKey]) || null;
-  els.checklistPanelTitle.textContent = [activeCategory?.label || state.checklistCategory, activeSubTab?.label]
-    .filter(Boolean).join(" · ");
-  els.checklistPanelCount.textContent = els.checklistCount.textContent;
   renderChecklistHubStatus();
-  els.checklistProgressFill.style.width = `${progress.total ? (progress.completed / progress.total) * 100 : 0}%`;
-  const missingSparklingOnly = state.checklistCategory === "aniimo" && state.checklistMissingSparkling;
-  const visibleEntries = entries.filter(checklistEntryMatches).filter((entry) => {
-    if (!missingSparklingOnly) return true;
-    const sparklingId = checklistSparklingStateId(entry);
-    return Boolean(sparklingId) && !state.completed.has(sparklingId);
-  });
-  const fragment = document.createDocumentFragment();
-  let renderedSections = 0;
-  if (state.checklistCategory === "ambers") {
-    const guide = renderLuminGuide();
-    if (guide) {
-      fragment.append(guide);
-      renderedSections += 1;
-    }
+  renderChecklistTiles(categories);
+  const list = state.checklistCategory === "aniimo" ? renderChecklistAniimoPage() : renderChecklistFindsPage();
+  if (!list.length) {
+    list.push(checklistElement("div", "checklist-empty",
+      state.checklistSearch.length ? "No matching checklist entries" : "No checklist entries available"));
   }
-  if (state.checklistCategory === "aniimo") {
-    const specialSection = renderChecklistSpecialSection();
-    if (specialSection) {
-      fragment.append(specialSection);
-      renderedSections += 1;
-    }
-    const sparklingSummary = renderChecklistSparklingSummary(entries);
-    if (sparklingSummary) fragment.append(sparklingSummary);
-  }
-  if (visibleEntries.length && state.checklistCategory === "aniimo") {
-    fragment.append(renderChecklistAniimoTable(visibleEntries, entries));
-    renderedSections += 1;
-  } else if (visibleEntries.length) {
-    const section = document.createElement("section");
-    section.className = "checklist-section";
-    const rows = document.createElement("div");
-    rows.className = "checklist-section-rows";
-    visibleEntries.forEach((entry) => rows.append(renderChecklistRow(entry)));
-    section.append(rows);
-    fragment.append(section);
-    renderedSections += 1;
-  }
-  if (!renderedSections) {
-    const empty = document.createElement("div");
-    empty.className = "checklist-empty";
-    empty.textContent = missingSparklingOnly
-      ? "Every form here has a Sparkling checked"
-      : state.checklistSearch.length ? "No matching checklist entries" : "No checklist entries available";
-    fragment.append(empty);
-  }
-  els.checklistList.append(fragment);
-  const tableScroll = els.checklistList.querySelector(".checklist-table-scroll");
-  if (tableScroll) tableScroll.scrollLeft = state.checklistTableScroll || 0;
+  if (state.checklistData.review_notice) list.unshift(checklistElement("p", "checklist-review-notice", state.checklistData.review_notice));
+  els.checklistList.replaceChildren(...list);
+  if (focused) els.checklistPanel.querySelector(`[data-checklist-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
 }

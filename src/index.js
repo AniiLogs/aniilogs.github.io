@@ -1,6 +1,7 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
 import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
+import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, storedProfilePage } from "./profile-page.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
@@ -68,7 +69,10 @@ const RELEASE_PATCH_KEY = `releases/${CONTENT_RELEASE}/data/release_patch.json.g
 const PUBLIC_RELEASE_DATA = new Set([
   "aniilog_data.json",
   "aniilog_media.json",
+  // the areas' borders for the Checklists page's maps (public/explorer/checklist.js)
+  "checklist_areas.json",
   "checklist_data.json",
+  "item_places.json", // where items are found (public/explorer/itemlog-places.js)
   "itemlog_data.json",
   "map_site_data.json",
   // the Party screen's head portraits, tile by tile (assets/party-heads/heads.webp): the run viewer reads each
@@ -1519,7 +1523,10 @@ async function updateOwnProfile(request, env) {
     return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
   }
   const displayName = String(body.displayName || "").trim();
-  const bio = String(body.bio || "").trim();
+  // the site edits the About me text on the page itself (PUT /api/profile/page); without one here it stays as it is
+  const bio = body.bio === undefined
+    ? (await env.DB.prepare("SELECT bio FROM profiles WHERE discord_id = ?").bind(account.discordId).first())?.bio || ""
+    : String(body.bio || "").trim();
   if (!displayName || displayName.length > 80 || bio.length > 500) {
     return json({ error: "Profile fields are invalid." }, 400);
   }
@@ -1622,6 +1629,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
       standard: flagged(/^aniimo:[^:]+:standard$/u),
       sparkling: flagged(/^aniimo:[^:]+:sparkling$/u),
       forms: null,
+      sparklingForms: null,                  // fewer: some forms have no Sparkling
       special: flagged(/^aniimo-special:[^:]+:seen$/u),
       specialTotal: null,
     },
@@ -1631,6 +1639,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
   if (!checklist || !Array.isArray(checklist.entries)) return summary;
   const forms = checklist.entries.filter((entry) => entry?.category === "aniimo" && entry.counts_toward_total !== false);
   summary.aniilog.forms = forms.length;
+  summary.aniilog.sparklingForms = forms.filter((entry) => (entry.completion_states || []).some((state) => /:sparkling$/u.test(state?.id))).length;
   // a "choose one" group (Lunara or Helion) is one record, as on the Checklists page
   if (Array.isArray(checklist.special_entries)) {
     const record = (entry) => entry.choice_group || entry.id;
@@ -1639,20 +1648,30 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
     summary.aniilog.specialTotal = new Set(checklist.special_entries.map(record)).size;
   }
   const seen = new Set();
+  // Lumin Amber as the Checklists page counts it: a row the file leaves out of the total (a puzzle without Amber, a
+  // find listed twice) isn't counted, and a region stops at the game's own cap (Breezy Plains: 200)
   const lumens = { sources: 0, sourceTotal: 0, collected: 0, total: 0 };
+  const regions = new Map();
   for (const entry of checklist.entries) {
-    if (entry?.category !== "ambers") continue;
+    if (entry?.category !== "ambers" || entry.counts_toward_total === false) continue;
+    const region = regions.get(entry.map_id) || { collected: 0, total: 0 };
+    regions.set(entry.map_id, region);
     for (const state of entry.completion_states || []) {
       const id = String(state?.id || "").trim();
       if (!id || seen.has(id)) continue;
       seen.add(id);
       lumens.sourceTotal += 1;
-      lumens.total += completionQuantity(state);
+      region.total += completionQuantity(state);
       if (completionStateDone(state, id, completed, changes)) {
         lumens.sources += 1;
-        lumens.collected += completionQuantity(state);
+        region.collected += completionQuantity(state);
       }
     }
+  }
+  for (const [map, region] of regions) {
+    const cap = checklist.lumin_region_caps?.[map] ?? Infinity;
+    lumens.collected += Math.min(region.collected, cap);
+    lumens.total += Math.min(region.total, cap);
   }
   summary.lumens = lumens;
   return summary;
@@ -1769,7 +1788,7 @@ async function ownProfileOverview(request, env) {
   if (!account) return json({ error: "Authentication required." }, 401);
   const [profile, characters, main] = await Promise.all([
     env.DB.prepare(
-      "SELECT display_name AS displayName, bio, is_public AS isPublic, public_id AS publicId, preferences_json AS prefs FROM profiles WHERE discord_id = ?",
+      "SELECT display_name AS displayName, bio, is_public AS isPublic, public_id AS publicId, preferences_json AS prefs, created_at AS joinedAt FROM profiles WHERE discord_id = ?",
     ).bind(account.discordId).first(),
     env.DB.prepare(
       `SELECT game_uid AS gameUid, character_name AS name, last_seen_at AS lastSeenAt, json_extract(stats_json, '$.level') AS level, json_extract(stats_json, '$.exp') AS exp,
@@ -1800,8 +1819,10 @@ async function ownProfileOverview(request, env) {
       ...(Number(profile?.isPublic || 0) === 1 && profile?.publicId ? { publicId: profile.publicId } : {}),
       // the main character's game UID: the profile link's address (?profile=<UID>)
       profileUid: main?.gameUid || null,
+      joinedAt: Number(profile?.joinedAt) || null,
     },
     layout: storedProfileLayout(profile?.prefs),
+    page: storedProfilePage(profile?.prefs),           // null: the player hasn't made one yet
     // the owner gets every trophy, and which ones visitors don't see
     hiddenTrophies: storedHiddenTrophies(profile?.prefs),
     characters: (characters.results || []).map(({ level, gender, server, exp, expNeeded, ...row }) => ({ ...row, ...characterDetails({ level, gender, server, exp, expNeeded }) })),
@@ -2715,7 +2736,9 @@ async function publicBattleHistory(request, env, id) {
   const resolved = await resolveProfileId(env, id);
   if (resolved.private) return json({ error: "This profile is private.", private: true }, 404);
   const profile = await env.DB.prepare("SELECT discord_id AS discordId, preferences_json AS prefs FROM profiles WHERE public_id = ? AND is_public = 1").bind(resolved.publicId).first();
-  if (!profile || !profileVisibility(1, profile.prefs).parts.includes("history")) return json({ error: "Profile not found." }, 404);
+  // My runs open to visitors, and the Battle History block not hidden: a hidden block is never sent to anyone else
+  if (!profile || !profileVisibility(1, profile.prefs).parts.includes("history")
+    || storedProfileLayout(profile.prefs).hidden.includes("history")) return json({ error: "Profile not found." }, 404);
   if (!leaderboardPublic(env)) return json({ runs: [], next: null, filters: { modes: [], bosses: [], weeks: [] } });
   return json(await battleHistory(env, profile.discordId, new URL(request.url).searchParams, { owner: false }));
 }
@@ -2970,6 +2993,37 @@ async function saveProfileLayout(request, env) {
   return json({ layout });
 }
 
+// PUT /api/profile/page { look, headline, line, blocks, bio? }: the player's own page as its edit mode saves it, all at
+// once (src/profile-page.js says what's allowed). bio: the About me text, when it was edited too.
+async function saveProfilePage(request, env) {
+  if (!browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
+  const account = await currentAccount(request, env);
+  if (!account) return json({ error: "Authentication required." }, 401);
+  let body;
+  try {
+    body = await readJsonBody(request, 64 * 1024);
+  } catch (error) {
+    return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
+  }
+  const page = cleanProfilePage(body);
+  const bio = body?.bio === undefined ? null : String(body.bio || "").trim();
+  if (!page || (bio !== null && bio.length > 500)) return json({ error: "This page can't be saved: one of its parts isn't allowed or is too long." }, 400);
+  const photo = backgroundPhoto(page);
+  if (photo && !await env.DB.prepare("SELECT 1 AS ok FROM profile_photos WHERE photo_id = ? AND discord_id = ?").bind(photo, account.discordId).first()) {
+    return json({ error: "That photo isn't on your profile any more." }, 400);
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const pageJson = JSON.stringify(page);
+  const layout = layoutOfPage(page);
+  await env.DB.prepare(
+    `INSERT INTO profiles (discord_id, display_name, bio, is_public, public_id, created_at, updated_at, preferences_json)
+     VALUES (?1, NULL, NULLIF(?5, ''), 1, lower(hex(randomblob(8))), ?2, ?2, json_object('profilePage', json(?3), 'profileLayout', json(?4)))
+     ON CONFLICT(discord_id) DO UPDATE SET updated_at = ?2, bio = CASE WHEN ?5 IS NULL THEN bio ELSE NULLIF(?5, '') END,
+       preferences_json = json_set(COALESCE(preferences_json, '{}'), '$.profilePage', json(?3), '$.profileLayout', json(?4))`,
+  ).bind(account.discordId, now, pageJson, JSON.stringify(layout), bio).run();
+  return json({ page, layout, ...(bio === null ? {} : { bio: bio || null }) });
+}
+
 // The trophies the owner hides from visitors: a list of trophy ids ("interlink-dps", "sim-2-earth", ...) kept in
 // profiles.preferences_json as $.hiddenTrophies. Ids are checked for shape only, so a trophy added later needs no
 // server change; every trophy shows until its owner hides it.
@@ -3045,17 +3099,17 @@ async function publicProfile(request, env, id) {
   if (resolved.private) return json({ error: "This profile is private.", private: true }, 404);
   const publicId = resolved.publicId;
   const profile = await env.DB.prepare(
-    `SELECT discord_id AS discordId, bio, display_name AS displayName, findable_by_name AS findableByName, listed_in_search AS listedInSearch, preferences_json AS prefs,
+    `SELECT discord_id AS discordId, bio, display_name AS displayName, findable_by_name AS findableByName, listed_in_search AS listedInSearch, preferences_json AS prefs, created_at AS joinedAt,
        ${discordNameSql("pr.discord_id")} AS discordName FROM profiles pr WHERE public_id = ? AND is_public = 1`,
   ).bind(publicId).first();
   if (!profile) return json({ error: "Profile not found." }, 404);
   // the owner opening their own link: the page shows them their own profile (with Edit) at this address
   const viewer = bearerToken(request) ? await currentAccount(request, env).catch(() => null) : null;
-  const { parts } = profileVisibility(1, profile.prefs);
-  const shows = (part) => parts.includes(part);
-  // the cards the owner hid (Arrange cards) never leave the server: the page only gets the ids, to leave them out
+  // the blocks the owner hid never leave the server: the page only gets the ids, to leave them out
   const layout = storedProfileLayout(profile.prefs);
   const hiddenCards = new Set(layout.hidden);
+  const parts = profileVisibility(1, profile.prefs).parts.filter((part) => part !== "history" || !hiddenCards.has("history"));
+  const shows = (part) => parts.includes(part);
   const [characters, main] = await Promise.all([
     env.DB.prepare(`SELECT character_name AS name, json_extract(stats_json, '$.level') AS level, json_extract(stats_json, '$.exp') AS exp,
          json_extract(stats_json, '$.expNeeded') AS expNeeded,
@@ -3083,11 +3137,13 @@ async function publicProfile(request, env, id) {
     // the display name only when its owner lets players find them by it; otherwise their main character's name
     // or their Discord name (marked) when they picked it
     profile: { ...(profile.discordName ? { displayName: profile.discordName, nameSource: "discord" }
-      : { displayName: (Number(profile.findableByName) === 1 && profile.displayName) || main?.name || characters.results?.[0]?.name || "Pathfinder" }), bio: shows("about") ? profile.bio || null : null, avatarUrl: null, isPublic: true, listedInSearch: Number(profile.listedInSearch ?? 1) === 1 },
+      : { displayName: (Number(profile.findableByName) === 1 && profile.displayName) || main?.name || characters.results?.[0]?.name || "Pathfinder" }), bio: shows("about") && !hiddenCards.has("about") ? profile.bio || null : null, avatarUrl: null, isPublic: true, listedInSearch: Number(profile.listedInSearch ?? 1) === 1,
+      joinedAt: shows("about") ? Number(profile.joinedAt) || null : null },
     main: main?.name ? { name: main.name } : null,
     ...(viewer?.discordId === profile.discordId ? { own: true } : {}),
     parts,                                 // the parts this profile shows (the page leaves out the rest)
     layout,
+    page: pageForVisitor(storedProfilePage(profile.prefs), { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden }),
     characters: shows("about") ? (characters.results || []).map((row) => ({ name: row.name, ...characterDetails(row) })) : [],
     presence: await profilePresence(env, profile.discordId),
     leaderboards,
@@ -5598,7 +5654,8 @@ async function submitLeaderboardRecord(request, env) {
   // this run's pictures (the newest one waiting)
   if (env.waitUntil && pictureModule(env)) env.waitUntil(readWaitingPictures(env, 1).catch((error) => console.error("Reading a run's pictures failed", error)));
   const pruning = pruneProofs(env, 4).catch((error) => console.error("Picture retention failed", error))
-    .then(() => dropClips(env, "created_at < ? ORDER BY created_at LIMIT 12", now - CLIP.keepS)).catch((error) => console.error("Clip retention failed", error));
+    .then(() => dropClips(env, "created_at < ? ORDER BY created_at LIMIT 12", now - CLIP.keepS)).catch((error) => console.error("Clip retention failed", error))
+    .then(() => outings.prunePictures(env, 4)).catch((error) => console.error("Outing picture retention failed", error));
   if (env.waitUntil) env.waitUntil(pruning);
   else await pruning;
   // a run held back or hidden has no standing to tell; a failure here never fails the send (the record is stored)
@@ -10906,6 +10963,7 @@ async function api(request, env) {
   if (url.pathname === "/api/profiles/search" && request.method === "GET") return searchProfiles(request, env);
   if (url.pathname === "/api/profiles/directory" && request.method === "GET") return profilesDirectory(env);
   if (url.pathname === "/api/profile/layout" && request.method === "PUT") return saveProfileLayout(request, env);
+  if (url.pathname === "/api/profile/page" && request.method === "PUT") return saveProfilePage(request, env);
   if (url.pathname === "/api/profile/trophies" && request.method === "PUT") return saveHiddenTrophies(request, env);
   if (url.pathname === "/api/profile/history" && request.method === "GET") return ownBattleHistory(request, env);
   if (url.pathname === "/api/admin/run-outcomes" && request.method === "POST") return backfillRunOutcomes(request, env);

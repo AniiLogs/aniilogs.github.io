@@ -81,7 +81,7 @@ test("every search box of the site splits what is typed", async () => {
   assert.doesNotMatch(explorer, /includes\(state\.(?:search|checklistSearch)\)/u);
   assert.match(explorer, /AniilogsSearch\.parts\(catalogSearchForView\(view\)\.toLowerCase\(\)\)/u);
   assert.match(explorer, /AniilogsSearch\.parts\(state\.developerAccountSearch/u);
-  for (const file of ["public/app.js", "public/explorer/aniimo-picker.js", "public/guides/skill-list.js"]) assert.match(await read(file), /window\.AniilogsSearch\.parts\(/u, file);
+  for (const file of ["public/profile.js", "public/explorer/aniimo-picker.js", "public/guides/skill-list.js"]) assert.match(await read(file), /window\.AniilogsSearch\.parts\(/u, file);
 });
 
 test("an empty search box says how while the cursor is in it, and gets its own placeholder back", async () => {
@@ -99,4 +99,24 @@ test("an empty search box says how while the cursor is in it, and gets its own p
   const texts = JSON.parse(await read("public/i18n/en/common.json"));
   assert.equal(texts["common.search_several_hint"], hint);
   assert.equal(texts["common.search_several_tip"], title);
+});
+
+test("My runs: a boss's name in the page's language also searches its English name, the only one the server knows", async () => {
+  const profile = await read("public/profile.js");
+  const { parts } = await browser();
+  const source = profile.match(/^function searchInEnglish\([^]*?^\}/mu)[0];
+  const search = new Function("window", `${source}; return searchInEnglish;`)({ AniilogsSearch: { parts } });
+  const german = { Jeburst: "Aquaflu", "Alpha Jeburst": "Alpha-Aquaflu", "Omega Jeburst": "Omega-Aquaflu", Rookey: "Kükli", "Alpha Rookey": "Alpha-Kükli" };
+  const bosses = ["Alpha Luminelle + Omega Jeburst", "Alpha Jeburst", "Alpha Rookey"];
+  const ask = (text) => search(text, bosses, (name) => german[name] || name);
+  assert.equal(ask("aquaflu"), "aquaflu; jeburst");
+  assert.equal(ask("Omega-Aquaflu"), "Omega-Aquaflu; omega jeburst");
+  assert.equal(ask("Aquaflu Corwin; küK"), "Aquaflu Corwin; küK; jeburst corwin; rookey");
+  // English names and teammates go as they were typed
+  assert.equal(ask("Jeburst; Corwin"), "Jeburst; Corwin");
+  assert.equal(ask("alpha rook"), "alpha rook");
+  // what was typed always goes first, and never more than the server reads
+  assert.equal(ask("a1; b2; c3; d4; e5; aquaflu"), "a1; b2; c3; d4; e5; aquaflu");
+  assert.equal(parts(ask("aquaflu; b2; c3; d4; e5; f6; g7")).length, SEARCH_PARTS_MAX);
+  assert.equal(SEARCH_PARTS_MAX, Number(source.match(/most = (\d+)/u)[1]));
 });
