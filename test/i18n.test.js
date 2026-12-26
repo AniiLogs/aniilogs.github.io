@@ -20,7 +20,7 @@ test("placeholders, plural forms and tags are compared the way the pages use the
 
 test("every page loads the one translation system with its areas; English needs no download", () => {
   for (const page of ["index.html", "privacy.html", "404.html", "leaderboard/index.html", "guides/index.html", "companion/index.html",
-    "updates/3934365/index.html", "updates/3973445/index.html", "updates/3989635/index.html", "updates/4047363/index.html", "updates/4157649/index.html", "updates/4168523/index.html"]) {
+    "updates/3934365/index.html", "updates/3973445/index.html", "updates/3989635/index.html", "updates/4047363/index.html", "updates/4157649/index.html", "updates/4168523/index.html", "updates/4192295/index.html", "updates/4238634/index.html"]) {
     assert.match(read(`public/${page}`), /<script src="\/explorer\/localization\.js\?v=[^"]+" data-auto-start="true"[^>]*defer><\/script>/u, page);
   }
   assert.match(read("public/explorer/index.html"), /localization\.js\?v=[^"]+" data-i18n-areas="[^"]*explorer[^"]*" data-game-text="true"/u);
@@ -39,7 +39,7 @@ test("names, comments and what people type are never translated", () => {
 });
 
 test("dates and numbers follow the site's language", () => {
-  for (const file of ["public/leaderboard/leaderboard.js", "public/app.js", "public/comments.js", "public/notifications.js"]) {
+  for (const file of ["public/leaderboard/leaderboard.js", "public/app.js", "public/profile.js", "public/comments.js", "public/notifications.js"]) {
     const source = read(file);
     assert.doesNotMatch(source, /toLocale(?:Date|Time)?String\((?:undefined|\[\])?[,)]/u, file);
     assert.doesNotMatch(source, /toLocaleString\("en-US"/u, file);

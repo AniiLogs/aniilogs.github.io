@@ -1,4 +1,4 @@
-// game-audit: 1.1.4047363 2026-11-26 RULES (crit, same-element, 10% floor, PvP 0.15, BREAK time 6 s; PvP matchup values from duel buff 11158: expected, not seen in play), fallback 3001/3023, role ATK via damage-model.js
+// game-audit: 1.2.4238634 2026-12-25 RULES (crit, crit cap 4, same-element, 10% floor, PvP 0.15, BREAK time 6 s; PvP matchup values from duel buff 11158: expected, not seen in play), fallback 3001/3023, role ATK via damage-model.js
 (() => {
   "use strict";
 

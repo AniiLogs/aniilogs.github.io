@@ -1803,10 +1803,12 @@
       el("option", { value: "", text: "All weeks" }),
       ...weeks.map((week) => el("option", { value: week.id, text: `${shortDate(week.start)} – ${shortDate(week.end)}` })));
     pickWeek.value = state.week;
+    // each fight once, by the name of its week: a boss alone and the same boss in a pair are two (the API's fight).
+    // Weeks that haven't started have no runs to show.
     const bosses = new Map();
     for (const week of weeks) {
-      if (state.week && week.id !== state.week) continue;
-      for (const boss of week.bosses || []) if (!bosses.has(boss.id)) bosses.set(boss.id, bossName(boss));
+      if (state.week ? week.id !== state.week : week.start > Date.now() / 1000) continue;
+      for (const boss of week.bosses || []) if (!bosses.has(boss.fight || boss.id)) bosses.set(boss.fight || boss.id, bossName(boss));
     }
     const pickBoss = el("select", { "aria-label": "Boss", onchange: (event) => { state.aniimoBoss = event.target.value; void loadEntries(); } },
       el("option", { value: "", text: "All bosses" }),
