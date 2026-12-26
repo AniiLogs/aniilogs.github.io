@@ -1698,11 +1698,8 @@ function locateItemlogEntry(entry, chosenTarget = null) {
 }
 
 function applyBossLocate(boss, finalAttempt = false) {
-  const item = activeMapItems().find((candidate) => (
-    candidate.item_id === boss?.item_id
-    && candidate.is_aniimo
-    && String(candidate.special_type || "").toLowerCase() === String(boss?.tier || "").toLowerCase()
-  ));
+  // (An Omega of the Whisperwake Isles has no Aniimo pin, only the pin of its first-clear reward.)
+  const item = activeMapItems().find((candidate) => candidate.item_id === boss?.item_id);
   if (!item) {
     if (finalAttempt) {
       state.pendingBossLocate = null;
@@ -1715,8 +1712,8 @@ function applyBossLocate(boss, finalAttempt = false) {
   activeMapItems().filter((candidate) => candidate.is_aniimo).forEach((candidate) => {
     state.enabled.delete(candidate.item_id);
   });
-  state.enabled.add(item.item_id);
-  state.activeLayer = "aniimo";
+  setItemSelection(item.item_id, true);
+  state.activeLayer = item.is_aniimo ? "aniimo" : item.layer_id;
   state.search = [];
   els.searchInput.value = "";
   renderItems();
@@ -5188,7 +5185,7 @@ function catalogEntrySearchText(entry) {
     catalogAbilitySearchTerms(entry?.ultimates),
     catalogAbilitySearchTerms(entry?.traits),
     catalogAbilitySearchTerms(entry?.aniilog_research),
-    catalogAbilitySearchTerms(entry?.mobility_skills),
+    catalogAbilitySearchTerms(afpExploreAbilities(entry || {})),
     entry?.exploration?.flatMap((ability) => [ability?.name, ability?.description, ability?.level]),
     entry?.homeland?.flatMap((ability) => [
       gameTextPart(ability, "name"),
@@ -5438,7 +5435,7 @@ function collectAniilogFilterOptions(entries) {
       const option = aniilogHomelandOption(ability);
       homeland.set(option.id, option);
     });
-    (entry?.mobility_skills || []).forEach((skill) => {
+    afpExploreAbilities(entry).forEach((skill) => {
       const option = aniilogSkillFilterOption(skill);
       if (option.id !== "skill:") mobility.set(option.id, option);
     });
@@ -5543,7 +5540,7 @@ function aniilogEntryMatchesFilters(entry) {
     if (rule.comparator !== "<" && rule.comparator !== "=" && !(value > threshold)) return false;
   }
 
-  if (!aniilogSkillFilterMatches(entry?.mobility_skills, filters.mobility)) return false;
+  if (!aniilogSkillFilterMatches(afpExploreAbilities(entry || {}), filters.mobility)) return false;
   if (!aniilogSkillFilterMatches(entry?.exploration, filters.exploration)) return false;
 
   const hasCoreSkill = (entry?.skills || []).some((skill) => Boolean(skill?.core));
@@ -6785,9 +6782,26 @@ function abilityExplanation(kind, id) {
   return window.AniilogsGuide.explanationFor(kind, id, entry?.form_id);
 }
 
+// The words of a card's text that the game explains when they are tapped, each with its explanation.
+function renderExplainedWords(ids) {
+  const words = (ids || []).map((id) => state.aniilogData?.explained_words?.[id]).filter(Boolean);
+  if (!words.length) return null;
+  const list = document.createElement("div");
+  list.className = "catalog-explained-words";
+  words.forEach((word) => {
+    const details = document.createElement("details");
+    const text = document.createElement("p");
+    appendGameRichText(text, word.text);
+    if (!text.childElementCount && word.text_uid) text.dataset.textId = word.text_uid;
+    details.append(gameTextNode(document.createElement("summary"), word.word, word.word_uid), text);
+    list.append(details);
+  });
+  return list;
+}
+
 function renderCatalogAbilitySection(title, abilities, emptyText = "No data available.") {
   const section = createCatalogSection(title);
-  const compact = title === "Ultimate" || title === "Traits" || title === "Aniilog Research" || title === "Mobility skills";
+  const compact = title === "Ultimate" || title === "Traits" || title === "Aniilog Research";
   if (compact) section.classList.add("catalog-section--compact");
   if (!Array.isArray(abilities) || !abilities.length) {
     const empty = document.createElement("p");
@@ -6891,6 +6905,12 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         coreBadge.append(coreLabel);
         heading.append(coreBadge);
       }
+      if (displayed.rare) {
+        const rare = document.createElement("span");
+        rare.className = "catalog-rare-trait-badge";
+        rare.textContent = "Rare trait";
+        heading.append(rare);
+      }
       headerCopy.append(heading);
 
       if (ability.upgrade) {
@@ -6961,6 +6981,8 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         if (!description.childElementCount && displayed.localization_uids?.description) description.dataset.textId = displayed.localization_uids.description;
         copy.append(description);
       }
+      const words = renderExplainedWords((showUpgrade && ability.upgrade ? ability.upgrade : ability).words);
+      if (words) copy.append(words);
       // Stat-scaled values show as a range; the game's formula tooltip explains it.
       const scaling = showUpgrade && ability.upgrade ? ability.upgrade.scaling : ability.scaling;
       if (Array.isArray(scaling) && scaling.length) {
@@ -7012,6 +7034,12 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           difference.append(hint);
         }
         copy.append(difference);
+        if (ability.upgrade.cost) {
+          const cost = document.createElement("div");
+          cost.className = "catalog-skill-upgrade-cost";
+          cost.append(gameTextNode(document.createElement("strong"), "Upgrade Cost", "1714855486"), renderItemlogReference(ability.upgrade.cost));
+          copy.append(cost);
+        }
       }
       if (displayed.objective) {
         const objective = document.createElement("div");
@@ -7050,6 +7078,14 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         requirement.append(unlockIcons, requirementText);
         copy.append(requirement);
       }
+      if (displayed.unlock_quest) {
+        const requirement = document.createElement("div");
+        requirement.className = "catalog-skill-unlock";
+        const text = document.createElement("span");
+        text.append("Unlock with the quest", ": ", gameTextNode(document.createElement("span"), displayed.unlock_quest.name, displayed.unlock_quest.uid));
+        requirement.append(text);
+        copy.append(requirement);
+      }
       if (!combat) {
         const meta = [];
         if (displayed.group && displayed.group !== "Ultimate") meta.push(displayed.group);
@@ -7072,11 +7108,16 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
 function renderCatalogLocations(entry) {
   const section = createCatalogSection("Known locations");
   section.classList.add("catalog-location-section");
+  const unpinned = document.createElement("p");
+  unpinned.className = "catalog-empty-detail";
+  unpinned.append("Also lives here, without a pin on the map", ": ", afpPieces((entry.areas_without_pin || [])
+    .map((area) => [gameTextNode(document.createElement("span"), area.name, area.uid)])));
   if (!Array.isArray(entry.locations) || !entry.locations.length) {
     const empty = document.createElement("p");
     empty.className = "catalog-empty-detail";
     empty.textContent = "No overworld location is currently confirmed for this form.";
     section.append(empty);
+    if (entry.areas_without_pin) section.append(unpinned);
     return section;
   }
   const list = document.createElement("div");
@@ -7116,6 +7157,7 @@ function renderCatalogLocations(entry) {
     list.append(locationEntry);
   });
   section.append(list);
+  if (entry.areas_without_pin) section.append(unpinned);
   return section;
 }
 
@@ -7211,7 +7253,8 @@ function createEvolutionNode(node, label, isCurrent = false) {
     requirements.className = "catalog-evolution-requirements";
     node.requirements.forEach((requirement) => {
       const row = document.createElement("li");
-      gameTextNode(row, requirement, node.text_uids?.[requirement]);
+      if (requirement.alternative) row.append(requirement.text, " ", "or", " ", requirement.alternative);
+      else gameTextNode(row, requirement, node.text_uids?.[requirement]);
       requirements.append(row);
     });
     card.append(requirements);
@@ -7481,43 +7524,23 @@ function renderAniimoResearch(entry, researchData) {
 }
 
 function renderBossRewardTier(tier) {
-  const block = document.createElement("section");
-  block.className = "catalog-boss-tier";
-
-  if (tier.label) {
-    const label = document.createElement("h5");
-    label.className = "catalog-boss-tier-label";
-    label.textContent = tier.label;
-    block.append(label);
-  }
-
-  const drops = Array.isArray(tier.drops) ? tier.drops : [];
-  if (!drops.length) {
-    const empty = document.createElement("p");
-    empty.className = "catalog-empty-detail";
-    empty.textContent = "No repeatable reward entries are configured for this tier.";
-    block.append(empty);
-    return block;
-  }
-
   const grid = document.createElement("div");
   grid.className = "catalog-boss-drop-grid";
-  drops.forEach((drop) => {
+  (tier?.drops || []).forEach(([id, amount, chance]) => {
+    const item = state.aniilogData?.boss_items?.[id] || {};
     const reward = document.createElement("article");
     reward.className = "catalog-boss-drop";
-    const icon = makeIcon("catalog-boss-drop-icon", drop.icon);
-    if (drop.icon) icon.alt = drop.name ? `${drop.name} icon` : "Reward icon";
+    const icon = makeIcon("catalog-boss-drop-icon", item.icon);
+    icon.alt = "";
     const copy = document.createElement("div");
-    const name = document.createElement("strong");
-    name.textContent = drop.name || "Unknown reward";
-    const quantity = document.createElement("span");
-    quantity.textContent = `x${drop.quantity ?? 1}`;
-    copy.append(name, quantity);
+    const kind = document.createElement("small");
+    kind.className = `is-${normalizeFilterKey(item.quality)}`;
+    kind.append(item.quality || "", ...(chance ? [" · ", gameTextNode(document.createElement("span"), "Chance", "1618771704")] : []));
+    copy.append(renderItemlogReference({ item_id: id, name: item.name, amount }, "catalog-boss-drop-name"), kind);
     reward.append(icon, copy);
     grid.append(reward);
   });
-  block.append(grid);
-  return block;
+  return grid;
 }
 
 function renderAniilogBossVariants(bossVariants) {
@@ -7526,7 +7549,7 @@ function renderAniilogBossVariants(bossVariants) {
   const section = createCatalogSection("Boss variants");
   const note = document.createElement("p");
   note.className = "catalog-boss-section-note";
-  note.textContent = "Repeatable encounter rewards only. First-clear rewards are intentionally excluded.";
+  note.textContent = "What you can claim after a win, for the title you hold. First-clear rewards are not listed.";
   const grid = document.createElement("div");
   grid.className = "catalog-boss-grid";
 
@@ -7545,16 +7568,13 @@ function renderAniilogBossVariants(bossVariants) {
     name.textContent = boss.name || "Boss variant";
     const meta = document.createElement("div");
     meta.className = "catalog-boss-meta";
-    const location = [boss.map_label, boss.area_name].filter(Boolean).join(" - ");
-    if (location) {
-      const locationItem = document.createElement("span");
-      locationItem.textContent = location;
-      meta.append(locationItem);
-    }
-    if (Number(boss.refresh_seconds) > 0) {
-      const refresh = document.createElement("span");
-      refresh.textContent = `Refresh: ${boss.refresh_seconds} sec`;
-      meta.append(refresh);
+    const location = document.createElement("span");
+    location.append(boss.map_label, ...(boss.area_name ? [" · ", gameTextNode(document.createElement("span"), boss.area_name, boss.area_uid)] : []));
+    meta.append(location);
+    if (boss.cost) {
+      const cost = document.createElement("span");
+      cost.append(gameTextNode(document.createElement("span"), "Cost", "1445282064"), ": ", renderItemlogReference(boss.cost, "catalog-boss-drop-name"));
+      meta.append(cost);
     }
     copy.append(eyebrow, name, meta);
     const locate = document.createElement("button");
@@ -7566,32 +7586,34 @@ function renderAniilogBossVariants(bossVariants) {
     header.append(icon, copy, locate);
     card.append(header);
 
-    const rewardTiers = Array.isArray(boss.reward_tiers) ? boss.reward_tiers : [];
-    if (!rewardTiers.length) {
-      const empty = document.createElement("p");
-      empty.className = "catalog-empty-detail";
-      empty.textContent = "Repeatable reward data is not currently available for this encounter.";
-      card.append(empty);
-    } else {
+    // The reward grows with the player's title; the chosen title counts for every boss of the visit.
+    const tiers = boss.reward_tiers || [];
+    if (tiers.length) {
+      const chosen = () => tiers.find((tier) => tier.title === state.aniilogBossTitle) || tiers[0];
       const rewards = document.createElement("div");
       rewards.className = "catalog-boss-rewards";
-      const heading = document.createElement("p");
-      heading.className = "catalog-boss-reward-heading";
-      heading.textContent = "Repeatable drops";
-      rewards.append(heading, renderBossRewardTier(rewardTiers[0]));
+      const label = document.createElement("label");
+      label.className = "catalog-sort-label";
+      label.append("Your title");
+      const select = document.createElement("select");
+      select.className = "aniilog-filter-select";
+      tiers.forEach((tier) => {
+        const option = document.createElement("option");
+        option.value = tier.title;
+        option.textContent = tier.title;
+        option.selected = tier === chosen();
+        select.append(option);
+      });
+      label.append(select);
+      let drops = renderBossRewardTier(chosen());
+      select.addEventListener("change", () => {
+        state.aniilogBossTitle = select.value;
+        const next = renderBossRewardTier(chosen());
+        drops.replaceWith(next);
+        drops = next;
+      });
+      rewards.append(...(tiers.length > 1 ? [label] : []), drops);
       card.append(rewards);
-
-      if (rewardTiers.length > 1) {
-        const details = document.createElement("details");
-        details.className = "catalog-boss-tier-details";
-        const summary = document.createElement("summary");
-        summary.textContent = `View all ${rewardTiers.length} configured reward tiers`;
-        const tierList = document.createElement("div");
-        tierList.className = "catalog-boss-tier-list";
-        rewardTiers.slice(1).forEach((tier) => tierList.append(renderBossRewardTier(tier)));
-        details.append(summary, tierList);
-        card.append(details);
-      }
     }
 
     grid.append(card);
@@ -8651,18 +8673,18 @@ function renderAfpKit(entry) {
   const traits = renderCatalogAbilitySection("Traits", entry.traits, "No trait is listed for this form.");
   traits.classList.add("afp-traits");
   body.append(ultimate, traits);
-  if (Array.isArray(entry.mobility_skills) && entry.mobility_skills.length) {
-    body.append(renderCatalogAbilitySection("Mobility skills", entry.mobility_skills));
-  }
   const exploration = renderCatalogLevels("Exploration", entry.exploration, "None", { compact: true });
   const exploreAbilities = afpExploreAbilities(entry).map((exploreAbility) => {
     const ability = document.createElement("div");
     ability.className = "catalog-level-card afp-explore-ability";
     const name = document.createElement("strong");
-    name.textContent = exploreAbility.name;
+    gameTextNode(name, exploreAbility.name, exploreAbility.localization_uids?.name);
     const label = document.createElement("span");
-    label.textContent = "Exploration ability";
+    gameTextNode(label, "Mobility Skill", "1273945648");
     ability.append(name, label);
+    if (exploreAbility.description) {
+      ability.append(gameTextNode(document.createElement("p"), exploreAbility.description, exploreAbility.localization_uids?.description));
+    }
     return ability;
   });
   if (exploreAbilities.length) {
@@ -8732,17 +8754,19 @@ function afpPieces(rows) {
 function renderAfpProfile(entry) {
   const profile = entry.profile || {};
   const cry = profile.cries?.happy || null;
-  const { section, body } = afpPanel("afp-profile", "Profile", cry ? afpQuoted(cry) : null);
+  const said = (text) => gameTextNode(document.createElement("span"), text, entry.text_uids?.[text]);
+  const { section, body } = afpPanel("afp-profile", "Profile", cry ? afpQuoted(said(cry)) : null);
   if (profile.tagline) {
     const quote = document.createElement("p");
     quote.className = "afp-quote";
-    quote.append(afpQuoted(profile.tagline));
+    quote.append(afpQuoted(said(profile.tagline)));
     body.append(quote);
   }
   if (entry.description) {
     const description = document.createElement("p");
     description.className = "afp-description";
     appendGameRichText(description, entry.description);
+    if (!description.childElementCount && entry.text_uids?.[entry.description]) description.dataset.textId = entry.text_uids[entry.description];
     body.append(description);
   }
   const facts = document.createElement("dl");
@@ -8774,9 +8798,15 @@ function renderAfpProfile(entry) {
     afpFact(facts, "Base Sparkling odds", profile.shiny.one_in ? `1 in ${formatNumber(profile.shiny.one_in, 0)} (base rate)` : "Can't be Sparkling",
       afpInfo(profile.shiny.note || "Base rate from the game tables; server-side bonuses may apply."));
   }
+  if (profile.umbral) {
+    const tips = window.AniipediaI18n.translateUid("1127261776", "Affected by concentrated Vein energy, Innate Potential is always Perfect. After evolution or transformation, the Umbral appearance disappears.");
+    const fact = afpFact(facts, "Umbral", `1 in ${formatNumber(profile.umbral.one_in, 0)} (base rate)`,
+      afpInfo(afpTranslated([tips, "Base rate from the game tables; server-side bonuses may apply."], " ")));
+    fact.firstElementChild.firstChild.replaceWith(gameTextNode(document.createElement("span"), "Umbral", "1936122399"));
+  }
   if (profile.cries) {
     const cries = [["Happy", profile.cries.happy], ["Alert", profile.cries.alert], ["Angry", profile.cries.angry]].filter(([, text]) => text);
-    if (cries.length) afpFact(facts, "Cries", afpPieces(cries.map(([mood, text]) => [mood, ": ", text])));
+    if (cries.length) afpFact(facts, "Cries", afpPieces(cries.map(([mood, text]) => [mood, ": ", said(text)])));
   }
   const details = developerModeEnabled() ? afpDeveloperDetails(entry) : null;
   if (details) {
@@ -8803,7 +8833,9 @@ function afpRequirementLines(requirement) {
   if (!requirement) return [];
   return [
     requirement.level ? `Level ${requirement.level}` : "",
-    ...(requirement.items || []).map((item) => `${item.name} ×${item.amount ?? 1}`),
+    ...(requirement.items || []).map((item) => (item.alternative
+      ? { text: `${item.name} ×${item.amount ?? 1}`, alternative: `${item.alternative.name} ×${item.alternative.amount ?? 1}` }
+      : `${item.name} ×${item.amount ?? 1}`)),
     ...(requirement.conditions || []).filter((text) => !/^aniimo level \d+$/iu.test(text) && !/level/iu.test(text.split(" ")[0] || "")),
   ].filter(Boolean);
 }
@@ -8850,6 +8882,26 @@ function renderAfpResearchTab(entry) {
   box.className = "afp-tab-stack";
   const research = renderAniimoResearch(entry, state.aniilogData?.aniimo_research);
   if (research) box.append(research);
+  const percents = (list) => afpPieces(list.map((bonus) => [bonus.label, ` +${formatNumber(bonus.percent, 2)}%`]));
+  const catching = entry.catch_points;
+  if (catching?.all_forms) {
+    const row = document.createElement("p");
+    row.className = "afp-inline-row";
+    row.append("Research points for the first catch", ": ", afpPieces([
+      [entry.form_label, ` ${formatNumber(catching.form, 0)}`],
+      ...(catching.sparkling ? [["Sparkling", ` ${formatNumber(catching.sparkling, 0)}`]] : []),
+      ...(catching.forms > 1 ? [["All forms together", ` ${formatNumber(catching.all_forms + catching.all_sparklings, 0)}`]] : []),
+    ]));
+    box.append(row);
+  }
+  if (entry.research_bonus_all) {
+    const row = document.createElement("p");
+    row.className = "afp-inline-row";
+    const own = entry.research_bonus ? [[entry.form_label, " ", percents([entry.research_bonus])]] : [];
+    row.append(gameTextNode(document.createElement("span"), "Form Research Bonus", "1366856432"), ": ",
+      afpPieces([...own, ["All forms together", " ", percents(entry.research_bonus_all)]]));
+    box.append(row);
+  }
   const points = entry.research_points;
   if (points?.per_level?.length) {
     const row = document.createElement("p");
@@ -8869,6 +8921,9 @@ function renderAfpResearchTab(entry) {
   return box;
 }
 
+// The game's own headings of the spawn lines, with their text ids.
+const SPAWN_LINE_KINDS = { condition: ["Requirements", "1660492992"], clue: ["Clue", "1175752658"], rules: ["Spawn Rules", "1523917937"] };
+
 function renderAfpHabitatTab(entry) {
   const box = document.createElement("div");
   box.className = "afp-tab-stack";
@@ -8887,13 +8942,15 @@ function renderAfpHabitatTab(entry) {
     list.className = "catalog-requirement-list";
     entry.spawn_requirements.forEach((requirement) => {
       const row = document.createElement("li");
-      gameTextNode(row, requirement, entry.text_uids?.[requirement]);
+      const kind = SPAWN_LINE_KINDS[entry.spawn_kinds?.[requirement]];
+      if (kind) row.append(gameTextNode(document.createElement("strong"), ...kind), ": ");
+      row.append(gameTextNode(document.createElement("span"), requirement, entry.text_uids?.[requirement]));
       list.append(row);
     });
     requirements.append(list);
     box.append(requirements);
   }
-  const bosses = renderAniilogBossVariants(entry.boss_variants);
+  const bosses = renderAniilogBossVariants(state.aniilogData?.boss_variants?.[entry.base_id]);
   if (bosses) box.append(bosses);
   return box;
 }
@@ -8986,22 +9043,12 @@ function renderAfpBuildTab(entry) {
   }
   const heldItems = renderAfpHeldItems(entry);
   if (heldItems) box.append(heldItems);
-  const presets = recommended.attribute_presets || [];
-  if (presets.length) {
-    const section = createCatalogSection("Attribute point presets");
-    const list = document.createElement("div");
-    list.className = "catalog-requirements-list";
-    presets.forEach((preset) => {
-      const row = document.createElement("div");
-      row.className = "catalog-requirement-row";
-      const title = document.createElement("strong");
-      title.append(preset.title, ...(preset.default ? [" ", document.createTextNode("· default")] : []));
-      const detail = document.createElement("p");
-      [preset.summary, preset.allocation].filter(Boolean).forEach((text, index) => detail.append(...(index ? [". "] : []), text));
-      row.append(title, detail);
-      list.append(row);
-    });
-    section.append(list);
+  if (recommended.attributes?.length) {
+    const section = createCatalogSection("Recommended Attributes");
+    gameTextNode(section.querySelector("h3"), "Recommended Attributes", "1085538532");
+    const line = document.createElement("p");
+    line.append(afpPieces(recommended.attributes.map((name) => [name])));
+    section.append(line);
     box.append(section);
   }
   if (!box.childElementCount) box.append(afpNone("No recommended build is listed for this form."));
