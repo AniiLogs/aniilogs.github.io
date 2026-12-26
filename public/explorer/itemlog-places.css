@@ -8,6 +8,7 @@
 .item-places-world { min-width: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .item-places-world-head { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; background: var(--panel-2); font-size: 14px; }
 .item-places-world-head > span { color: var(--muted); font-size: 13px; }
+.item-places-no-map { margin: 0; padding: 8px 12px; color: var(--muted); font-size: 13px; }
 .item-places-all { min-height: 32px; margin-left: auto; padding: 4px 10px; background: transparent; font-size: 13px; white-space: nowrap; }
 
 .item-places-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; padding: 8px 12px; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
@@ -16,7 +17,8 @@
 .item-places-icon img { max-width: 34px; max-height: 34px; object-fit: contain; }
 .item-places-text strong { display: block; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
 .item-places-text p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
-.item-places-text p span { white-space: nowrap; }
+/* a fact stays in one piece while it fits the line, and wraps where it is longer than that */
+.item-places-text p span { display: inline-block; max-width: 100%; }
 .item-places-count { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
 .item-places-count small { display: block; color: var(--muted); font-size: 12px; }
 .item-places-count.is-toggle { min-height: 36px; padding: 4px 6px; border-color: transparent; background: transparent; white-space: nowrap; }
