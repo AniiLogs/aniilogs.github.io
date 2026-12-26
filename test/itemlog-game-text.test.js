@@ -31,5 +31,16 @@ test("without an id, or with one the language does not have, the entry's own tex
 test("the item's record uses it for both texts", () => {
   const record = functionSource("renderItemLogCatalogRecord");
   assert.match(record, /appendGameRichText\(description, itemlogGameText\(entry, "description"\)\)/u);
-  assert.match(record, /appendGameRichText\(use, itemlogGameText\(entry, "use_text"\)\)/u);
+  assert.match(record, /appendGameRichText\(useText, itemlogGameText\(entry, "use_text"\)\)/u);
+});
+
+test("a text already in the reader's language is kept out of the page's own translation", () => {
+  const node = { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
+  vm.runInNewContext(`${functionSource("setTranslatedText")}\nthis.setTranslatedText = setTranslatedText;`, context);
+  context.setTranslatedText(node, "Preço: 800 deste item");
+  assert.equal(node.textContent, "Preço: 800 deste item");
+  assert.deepEqual(Object.keys(node.attributes), ["data-i18n-skip"]);
+  const buys = functionSource("renderItemLogBuys");
+  assert.doesNotMatch(buys, /textContent = i18n\./u);
+  assert.match(buys, /setTranslatedText\(cost, /u);
 });
