@@ -2286,9 +2286,11 @@ ul.team-skill-operations .team-skill-operation {
   border-bottom: 1px solid rgba(80, 96, 103, 0.55);
 }
 
+/* All, Reset and Share: each at least as wide as its word, sharing what is left; a row too narrow for the three wraps.
+   (They had fixed shares of the row, and "Zurücksetzen" ran out of its button into "Teilen".) */
 .map-filter-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.25fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 7px;
 }
@@ -2297,9 +2299,16 @@ ul.team-skill-operations .team-skill-operation {
   display: contents;
 }
 
+.map-filter-actions .toolbar button,
+.map-filter-actions .share-pins-button {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: min-content;
+  white-space: nowrap;
+}
+
 .map-filter-actions .share-pins-button {
   display: inline-flex;
-  min-width: 0;
   min-height: 34px;
   align-items: center;
   justify-content: center;
@@ -5079,6 +5088,91 @@ html[data-theme="pawney"] .sidebar {
   display: flex;
   align-items: center;
   gap: 7px;
+}
+
+/* The small card: the name with its place, then "Open in ...", and the two buttons in the top right corner. "Open
+   in ..." stands beside the name where both fit and under it where they do not (a phone held upright, a long word),
+   and its own words wrap where even a line of its own is too short. The buttons are 44px each with 7px between: the
+   card keeps that much free on its right (padding, in the two blocks that show this card).
+   (The whole top row lay over the card with a fixed 228px kept free for it, so "Open in Aniilog" could land on the
+   name and its link.) */
+.mobile-selection-panel.is-minimized .mobile-selection-heading,
+.mobile-selection-panel.is-minimized .mobile-selection-actions {
+  display: contents;
+}
+
+.mobile-selection-panel.is-minimized .selection {
+  display: grid;
+  flex: 1 1 auto;
+  order: 1;
+  align-content: center;
+  min-width: 0;
+  min-height: 44px; /* the buttons' height: what follows starts below them */
+}
+
+.mobile-selection-panel.is-minimized .selection-catalog-shortcut {
+  flex: 0 1 auto;
+  order: 2;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 12px;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+.mobile-selection-panel.is-minimized .mobile-selection-toggle,
+.mobile-selection-panel.is-minimized .mobile-selection-close-button {
+  position: absolute;
+  top: 10px;
+}
+
+.mobile-selection-panel.is-minimized .mobile-selection-toggle {
+  right: 63px; /* 12 + 44 + 7 */
+}
+
+.mobile-selection-panel.is-minimized .mobile-selection-close-button {
+  right: 12px;
+}
+
+/* The opened card's top row: "Selection", then "Open in ...", then the two buttons. The buttons' part is filled
+   from the right and wraps, so where the three do not fit (a long word, a narrow phone) "Open in ..." goes under
+   the buttons. (It pushed them out of the card: "Abrir en el Registro de objetos" on a phone 375 wide.) */
+.mobile-selection-panel:not(.is-minimized) .mobile-selection-heading {
+  align-items: flex-start;
+  gap: 8px; /* German's three fit a 375 wide phone by a hair */
+}
+
+.mobile-selection-panel:not(.is-minimized) .mobile-selection-heading h2 {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 44px; /* the buttons' height: the word stays level with them */
+}
+
+.mobile-selection-panel:not(.is-minimized) .mobile-selection-actions {
+  flex-flow: row-reverse wrap;
+}
+
+.mobile-selection-panel:not(.is-minimized) .mobile-selection-close-button {
+  order: 1;
+}
+
+.mobile-selection-panel:not(.is-minimized) .mobile-selection-toggle {
+  order: 2;
+}
+
+.mobile-selection-panel:not(.is-minimized) .selection-catalog-shortcut {
+  order: 3;
+}
+
+/* The name keeps to its column: a name that is one long word breaks instead of running under the buttons. */
+.mobile-selection-panel .selection-title {
+  grid-template-columns: 36px minmax(0, 1fr);
+}
+
+.mobile-selection-panel .selection-title-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .mobile-selection-panel {
@@ -10872,7 +10966,8 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
   top: 50%;
   display: none;
   width: max-content;
-  max-width: 180px;
+  /* app.js sets --pin-label-max: 180px, and less on a map too narrow for that on either side of a pin */
+  max-width: var(--pin-label-max, 180px);
   border: 1px solid var(--line);
   border-radius: 5px;
   background: rgba(var(--panel-rgb), 0.92);
@@ -10887,6 +10982,12 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
 .pin:hover .pin-label,
 .pin.selected .pin-label {
   display: block;
+}
+
+/* a pin so near the map's right edge that its label would be cut off there shows it on its left (app.js) */
+.pin.pin-label-left .pin-label {
+  left: auto;
+  right: calc(50% + var(--pin-label-offset));
 }
 
 @media (max-width: 820px) {
@@ -11356,26 +11457,18 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
     display: none !important;
   }
 
+  /* the small card: its parts are laid out above, with .mobile-selection-actions */
   .mobile-selection-panel.is-minimized {
     left: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 7px;
     width: auto;
     max-width: none;
     min-height: 0;
-    padding: 10px 12px;
+    padding: 10px 114px 10px 12px; /* right: 12, the two buttons (44 + 7 + 44), 7 */
     overflow: hidden;
-  }
-
-  .mobile-selection-panel.is-minimized .mobile-selection-heading {
-    position: absolute;
-    top: 9px;
-    right: 10px;
-    z-index: 1;
-    margin: 0;
-  }
-
-  .mobile-selection-panel.is-minimized .selection {
-    display: grid;
-    padding-right: 228px;
   }
 
   .mobile-selection-panel.is-minimized .selection > :not(.selection-title) {
@@ -11434,28 +11527,19 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
 
   .mobile-selection-panel.is-minimized {
     left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 7px;
     width: min(440px, calc(100% - 24px));
     min-height: 0;
-    padding: 10px 12px;
+    padding: 10px 114px 10px 12px; /* right: 12, the two buttons (44 + 7 + 44), 7 */
     overflow: hidden;
-  }
-
-  .mobile-selection-panel.is-minimized .mobile-selection-heading {
-    position: absolute;
-    top: 9px;
-    right: 10px;
-    z-index: 1;
-    margin: 0;
   }
 
   .mobile-selection-panel.is-minimized .mobile-selection-heading h2,
   .mobile-selection-panel.is-minimized .selection > :not(.selection-title) {
     display: none;
-  }
-
-  .mobile-selection-panel.is-minimized .selection {
-    display: grid;
-    padding-right: 228px;
   }
 
   .mobile-selection-toggle,

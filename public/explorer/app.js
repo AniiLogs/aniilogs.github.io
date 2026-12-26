@@ -273,6 +273,10 @@ const MAX_SCALE = 16;
 const MAP_EDGE_MARGIN = 48;
 const MAP_TILE_DETAIL_SCALE = 0.55;
 const PIN_CANVAS_THRESHOLD = 450;
+// The label at a pin (styles.css, .pin-label): at most this wide, and it starts at most 22 px from the pin's centre;
+// with a few pixels of air to the map's edge that is PIN_LABEL_REACH.
+const PIN_LABEL_MAX_WIDTH = 180;
+const PIN_LABEL_REACH = 26;
 const CANVAS_HIT_CELL_SIZE = 128;
 const SHARED_PINS_PARAM = "pins";
 const SHARED_PINS_VERSION = 1;
@@ -572,6 +576,7 @@ const state = {
   tileFrame: 0,
   viewportFitFrame: 0,
   viewportWidth: 0,
+  pinLabelMaxWidth: 0, // what --pin-label-max was last set to
   viewportHeight: 0,
   viewportResizeObserver: null,
   visibleEntries: [],
@@ -13004,7 +13009,22 @@ function pinHitSize() {
   return MOBILE_LAYOUT_QUERY.matches ? 46 : 44;
 }
 
-function setPinScreenPosition(pin, spawn) {
+// How wide the label at a pin may be: 180 px, and less on a map so narrow (a phone held upright) that neither side
+// of a pin in its middle has that much room. styles.css reads it as --pin-label-max.
+function pinLabelMaxWidth() {
+  if (!(state.viewportWidth > 0)) return PIN_LABEL_MAX_WIDTH;
+  return Math.max(96, Math.min(PIN_LABEL_MAX_WIDTH, Math.floor(state.viewportWidth / 2) - PIN_LABEL_REACH - 4));
+}
+
+// (on every move of the map, so it follows the map's size wherever that is measured; written only when it changes)
+function syncPinLabelRoom() {
+  const maxWidth = pinLabelMaxWidth();
+  if (state.pinLabelMaxWidth === maxWidth) return;
+  state.pinLabelMaxWidth = maxWidth;
+  els.pinLayer.style.setProperty("--pin-label-max", `${maxWidth}px`);
+}
+
+function setPinScreenPosition(pin, spawn, labelMaxWidth = pinLabelMaxWidth()) {
   if (!spawn?.normalized) return;
   const map = currentMap();
   const hitSize = pinHitSize();
@@ -13012,13 +13032,21 @@ function setPinScreenPosition(pin, spawn) {
   const y = spawn.normalized.y * map.height * state.scale + state.panY - hitSize / 2;
   pin.style.left = `${Math.round(x)}px`;
   pin.style.top = `${Math.round(y)}px`;
+  // The label sits right of its pin. Where the map's right edge would cut it off, it sits left of the pin instead.
+  // (Worked out from the numbers above; nothing is measured, so moving the map stays as cheap as it was.)
+  const centre = x + hitSize / 2;
+  pin.classList.toggle(
+    "pin-label-left",
+    state.viewportWidth > 0 && centre + PIN_LABEL_REACH + labelMaxWidth > state.viewportWidth,
+  );
 }
 
 function syncDomPinPositions() {
   if (state.canvasMode) return;
+  const labelMaxWidth = pinLabelMaxWidth();
   state.visibleEntries.forEach(({ spawn, index }) => {
     const pin = state.domPins.get(index);
-    if (pin) setPinScreenPosition(pin, spawn);
+    if (pin) setPinScreenPosition(pin, spawn, labelMaxWidth);
   });
 }
 
@@ -13038,6 +13066,7 @@ function applyTransform() {
   stabilizeViewport();
   els.mapWorld.style.transform = `matrix(${state.scale}, 0, 0, ${state.scale}, ${state.panX}, ${state.panY})`;
   els.mapWorld.style.setProperty("--map-inverse-scale", String(1 / (state.scale || 1)));
+  syncPinLabelRoom();
   scheduleMapTileDetail();
   if (state.canvasMode) {
     scheduleCanvasRender();
@@ -15142,10 +15171,8 @@ function createMarkerPin(entry) {
   pinBody.className = "pin-body";
   const label = document.createElement("span");
   label.className = "pin-label";
-  const areaLabel = areaDetailValue(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn);
-  const labelName = areaLabel ? `${spawn.display_name} (${areaLabel})` : spawn.display_name;
-  const availabilityLabel = availabilityLabelForSpawn(spawn);
-  label.textContent = `${labelName} ${Math.round(spawn.x)}, ${Math.round(spawn.y)}${availabilityLabel ? ` - ${availabilityLabel}` : ""}`;
+  label.setAttribute("data-i18n-skip", "");
+  label.textContent = pinLabelText(spawn);
   pinBody.append(icon);
   if (hoverIcon) pinBody.append(hoverIcon);
   if (specialBadge) pinBody.append(specialBadge);
@@ -15257,6 +15284,20 @@ function findCanvasHit(clientX, clientY) {
   return closest;
 }
 
+// The label at a pin: its name, its area, where it is, and when it is there, in the page's language. The name is the
+// one the pin's card shows. The label is put together here because the page's translator looks a text up as a whole:
+// "Azure Grass (Sea of Flowers) -120, 691" matched nothing and stayed English in every language. The elements that
+// show it are marked data-i18n-skip, so the translator leaves the finished text alone.
+function pinLabelText(spawn) {
+  const i18n = window.AniipediaI18n;
+  const name = localizedSpawnTitle(spawn);
+  const areaLabel = areaDetailValue(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn);
+  const availabilityLabel = availabilityLabelForSpawn(spawn);
+  // (a no-break space, so the two numbers stay on one line where the label wraps)
+  const place = `${Math.round(spawn.x)},\u00a0${Math.round(spawn.y)}`;
+  return `${areaLabel ? `${name} (${i18n.translate(areaLabel)})` : name} ${place}${availabilityLabel ? ` - ${i18n.translate(availabilityLabel)}` : ""}`;
+}
+
 function hideCanvasTooltip() {
   els.pinTooltip.hidden = true;
 }
@@ -15279,10 +15320,8 @@ function updateCanvasHover(event) {
 
   const rect = els.mapViewport.getBoundingClientRect();
   const { spawn } = hit;
-  const areaLabel = areaDetailValue(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn);
-  const labelName = areaLabel ? `${spawn.display_name} (${areaLabel})` : spawn.display_name;
-  const availabilityLabel = availabilityLabelForSpawn(spawn);
-  els.pinTooltip.textContent = `${labelName} ${Math.round(spawn.x)}, ${Math.round(spawn.y)}${availabilityLabel ? ` - ${availabilityLabel}` : ""}`;
+  const text = pinLabelText(spawn);
+  if (els.pinTooltip.textContent !== text) els.pinTooltip.textContent = text;
   els.pinTooltip.style.left = `${clamp(event.clientX - rect.left + 14, 4, Math.max(4, rect.width - 220))}px`;
   els.pinTooltip.style.top = `${clamp(event.clientY - rect.top + 14, 4, Math.max(4, rect.height - 46))}px`;
   els.pinTooltip.hidden = false;
