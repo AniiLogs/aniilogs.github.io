@@ -416,7 +416,7 @@ test("the checklist is its own top-level section with unchanged completion ids",
 
 test("Aniimo checklist cards have a tick per rarity, and the rare ones stay out of every total", () => {
   // One card per form; Types I-X, Dazzling and Shadow (counts_toward_total false) are tracked but never counted.
-  assert.match(explorer, /cards\.append\(\.\.\.shown\.map\(checklistCard\)\);/u);
+  assert.match(explorer, /setChecklistChildren\(cards, shown\.map\(checklistCard\)\);/u);
   assert.match(explorer, /const extras = states\.filter\(\(\{ completionState \}\) => !checklistStateCounts\(completionState\)\);/u);
   assert.match(explorer, /function checklistStateCounts\(completionState\) \{\s*return completionState\?\.counts_toward_total !== false;/u);
   assert.match(explorer, /\(entry\?\.completion_states \|\| \[\]\)\.filter\(checklistStateCounts\)\.forEach\(\(completionState\) => \{\s*const id = String\(completionState\?\.id \|\| ""\)\.trim\(\);\s*if \(!id \|\| seen\.has\(id\)\) return;/u);
