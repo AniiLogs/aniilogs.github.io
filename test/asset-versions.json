@@ -117,7 +117,7 @@
   },
   "explorer/styles.css": {
     "tag": "0.21.83-skill-numbers",
-    "sha256": "a26f5005bd0252e95c8181241a795eea0f3db11a40ca07d7e8d945566a337523"
+    "sha256": "fa85a456e2546f1fd85e0e9d3a968b479eba66e23bff55dcc686419641e7ca3a"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.31-held-triggers",
