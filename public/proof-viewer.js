@@ -117,7 +117,8 @@
     // the break counter: how many times the boss was broken (each boss of a two-boss fight the app saw, then the total)
     const breaks = (details.breaks || []).filter((b) => Number.isInteger(b.breaks));
     const breakTotal = breaks.reduce((sum, b) => sum + b.breaks, 0);
-    const breakText = breaks.length > 1 ? `${number(breakTotal)} (${breaks.map((b) => `${b.name || "Boss"} ${number(b.breaks)}`).join(" · ")})` : number(breakTotal);
+    // (each boss's name a text of its own, so it comes out in the language)
+    const breakText = [` ${number(breakTotal)}`, ...(breaks.length > 1 ? [" (", ...breaks.flatMap((b, index) => [index ? " · " : null, el("span", { text: b.name || "Boss" }), ` ${number(b.breaks)}`]), ")"] : [])];
     // the boss's effect and arena mechanic that week (the API's fight.weekBuffs: every run on that boss that week had them)
     const weekBuffs = ["effect", "mechanic"].filter((kind) => details.fight?.weekBuffs?.[kind]?.name)
       .map((kind) => ({ kind, ...details.fight.weekBuffs[kind] }));
@@ -146,7 +147,7 @@
         el("span", { class: "lb-party-sum-label", text: buff.kind === "effect" ? "Effect" : "Mechanic" }), " ",
         buffName(buff.name, { kind: buff.kind, desc: buff.desc || buff.short || "", note: WEEK_NOTES[buff.kind] }))),
       breaks.length ? el("span", { class: "lb-party-sum lb-party-breaks", title: "How many times the boss was broken, as the AniiLogs app saw it" },
-        el("span", { class: "lb-party-sum-label", text: "Breaks" }), ` ${breakText}`) : null,
+        el("span", { class: "lb-party-sum-label", text: "Breaks" }), ...breakText.filter(Boolean)) : null,
     ].filter(Boolean);
     return el("div", { class: "lb-proof-party" },
       players.length ? el("div", { class: `lb-party-grid${dps ? " has-dps" : ""}`, role: "table", "aria-label": "What each player went in with" },

@@ -55,7 +55,7 @@
  "companion.look_one_click": "一鍵安裝",
  "companion.look_source": "原始碼",
  "companion.look_sanctum": "搶蛋外掛，由 sargeeva 製作：在你的地圖上顯示整個失落地宮，包括蛋巢、鑰匙房間和你的位置。地圖也可以在瀏覽器中開啟，或在同一網路的手機上開啟。",
- "companion.look_idyll": "顯示在遊戲上方的開放世界即時地圖，帶有 AniiLogs 地圖的圖釘。選擇要收集的東西，它會帶你逐一前往。登入後，它會與本站的檢查清單保持同步。",
+ "companion.look_idyll": "顯示在遊戲上方的即時地圖，標出你的位置和周圍的 AniiLogs 地圖圖釘，遊戲的大地圖上也會顯示同樣的圖釘。選擇要收集的東西，它會帶你逐一前往。登入後，你標記為已收集的內容也會在本站的檢查清單中勾選，反之亦然。",
  "companion.look_pickup": "當 aLogs 的地圖遮住遊戲左下角的訊息時，它會在你看得清楚的地方再次顯示這些訊息：你撿到的物品、你捕捉到的 Aniimo，以及好友上線或邀請等其他訊息。在 Windows 10 上，它可以搭配 Idyll Helper 的地圖使用，這時該地圖不會出現在截圖和錄影中；如果是其他視窗，請在那裡開啟「只擷取遊戲視窗」。全新推出：目前只在 Windows 10 和 16:9 螢幕上試用過，撿取和捕捉以外的訊息還沒有在實際遊玩中出現過。",
  "companion.look_outings": "你的 Aniimo 外出歸來時，它會讀取獎勵畫面，並把牠們帶回的東西傳送到 AniiLogs，用於掉落統計表。",
  "companion.look_setup": "<strong>依照設定導覽操作。</strong>它會讓你使用 Discord 登入，並讓你選擇要傳送到排行榜的內容。你可以略過，之後再使用側邊欄中的<em>使用 Discord 登入</em>。",
