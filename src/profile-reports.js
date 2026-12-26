@@ -1,6 +1,6 @@
 // Reports of a player's page. A signed-in visitor reports a public profile once, with an optional reason; staff
 // (administrator, owner) see the reported pages on the Profile page and either take the player's own words off the page
-// or close the reports. The player isn't told who reported. The build takes no import here (scripts/build-pages-api.mjs):
+// or close the reports; on any player's page they can take a photo off. The player isn't told who reported. The build takes no import here (scripts/build-pages-api.mjs):
 // index.js hands over what is needed as deps, the page's own functions (profile-page.js) included.
 
 const REASON_MAX = 200;
@@ -73,6 +73,20 @@ async function settle(request, env, deps, id) {
   return deps.json({ ok: true });
 }
 
+// POST /api/admin/profile-photos/<photo id>/remove: the photo is deleted, and the app can't send the same one again
+async function removePhoto(request, env, deps, photoId) {
+  if (!deps.browserWriteAllowed(request, env)) return deps.json({ error: "Cross-origin request denied." }, 403);
+  const account = await deps.currentAccount(request, env);
+  if (!isStaff(account)) return deps.json({ error: "Staff access required." }, 403);
+  const photo = await env.DB.prepare("SELECT photo_id AS id, discord_id AS discordId, game_photo_id AS gamePhotoId, photo_key AS photoKey FROM profile_photos WHERE photo_id = ?").bind(photoId).first();
+  if (!photo) return deps.json({ error: "Photo not found." }, 404);
+  await deps.dropPhoto(env, photo, [
+    env.DB.prepare("INSERT OR IGNORE INTO profile_photo_removals (discord_id, game_photo_id, removed_by, removed_at) VALUES (?, ?, ?, ?)")
+      .bind(photo.discordId, photo.gamePhotoId, account.discordId, Math.floor(Date.now() / 1000)),
+  ]);
+  return deps.json({ ok: true });
+}
+
 // The answer to a request about reports, or null when it is about something else.
 export function profileReportsApi(request, env, deps) {
   const { pathname } = new URL(request.url);
@@ -82,5 +96,7 @@ export function profileReportsApi(request, env, deps) {
   if (reported && method === "POST") return report(request, env, deps, reported);
   const [, settled] = /^\/api\/admin\/profile-reports\/([A-Za-z0-9]{8,24})$/u.exec(pathname) || [];
   if (settled && method === "POST") return settle(request, env, deps, settled);
+  const [, photo] = /^\/api\/admin\/profile-photos\/([A-Za-z0-9_-]{8,64})\/remove$/u.exec(pathname) || [];
+  if (photo && method === "POST") return removePhoto(request, env, deps, photo);
   return null;
 }
