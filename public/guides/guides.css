@@ -38,10 +38,11 @@
 
 .guides-card {
   display: grid;
+  align-content: start;
   gap: 6px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(var(--panel-rgb), 0.75);
+  background: rgb(var(--panel-rgb));
   color: var(--text);
   padding: 16px 18px;
   text-decoration: none;
@@ -140,7 +141,7 @@
   gap: 8px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.7);
+  background: rgb(var(--panel-rgb));
   padding: 12px 14px;
 }
 
@@ -203,7 +204,7 @@ details.guide-toc summary {
   gap: 8px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.55);
+  background: rgb(var(--panel-rgb));
   padding: 14px 18px;
   scroll-margin-top: 16px;
 }
@@ -399,7 +400,7 @@ details.guide-toc summary {
   margin-bottom: 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.6);
+  background: rgb(var(--panel-rgb));
   padding: 14px 16px;
   break-inside: avoid;
 }
@@ -718,7 +719,7 @@ details.guide-toc summary {
   min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(var(--panel-rgb), 0.7);
+  background: rgb(var(--panel-rgb));
   color: inherit;
   font: inherit;
   padding: 0 14px;
@@ -774,7 +775,7 @@ details.guide-toc summary {
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.6);
+  background: rgb(var(--panel-rgb));
   color: var(--text);
   cursor: pointer;
   font: inherit;
@@ -961,7 +962,7 @@ details.guide-toc summary {
   gap: 18px 28px;
   border: 1px solid var(--accent);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.95);
+  background: rgb(var(--panel-rgb));
   padding: 16px 18px;
 }
 
