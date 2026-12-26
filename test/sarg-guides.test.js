@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
-import { addCard, bumpTag, guideFolders, listedIds, pageFacts, releasePin } from "../scripts/sarg-guides.mjs";
+import { addCard, bumpTag, goneIds, goneIssueText, guideFolders, listedIds, newIssueText, pageFacts, releasePin } from "../scripts/sarg-guides.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 const source = await read("../public/guides/linked-guides.js");
@@ -53,6 +53,36 @@ test("the page's linked-guides.js tag moves to the next patch version", () => {
   const html = '<script src="/guides/linked-guides.js?v=0.1.9" defer></script>';
   assert.equal(bumpTag(html), '<script src="/guides/linked-guides.js?v=0.1.10" defer></script>');
   assert.throws(() => bumpTag("<p>no script</p>"));
+});
+
+test("a card is gone only when its folder is and its page answers not found", async () => {
+  const asked = [];
+  const statuses = { "left-out": 404, "closed": 410, "down-today": 503, "still-served": 200 };
+  const gone = await goneIds(new Set(["badges", ...Object.keys(statuses)]), ["badges", "events"], async (id) => {
+    asked.push(id);
+    return statuses[id];
+  });
+  assert.deepEqual(gone, ["left-out", "closed"]);
+  assert.equal(asked.includes("badges"), false);
+});
+
+test("the issues' texts name every guide", () => {
+  const added = [{ id: "events", title: "Event Calendar", summary: "Every event's \"dates\".", url: "https://sargeeva.github.io/aniimo-guides/events/" }];
+  const text = newIssueText(added, "bot/sarg-guides-events", "https://example.test/compare");
+  assert.match(text, /\*\*Event Calendar\*\*: https:\/\/sargeeva\.github\.io\/aniimo-guides\/events\//u);
+  assert.match(text, /Every event's "dates"\./u);
+  assert.match(text, /`bot\/sarg-guides-events`: https:\/\/example\.test\/compare/u);
+  assert.match(goneIssueText([{ id: "old-one", url: "https://sargeeva.github.io/aniimo-guides/old-one/" }]), /- old-one: https:/u);
+});
+
+// The texts come from the script: a sentence inside `node -e '...'` ended the shell's quote at its first apostrophe, and
+// the issue of 10 Dec was never opened.
+test("the workflow runs no inline JavaScript and reports a find by its issue, not its branch", async () => {
+  const workflow = await read("../.github/workflows/sarg-guides.yml");
+  assert.doesNotMatch(workflow, /node -e/u);
+  assert.match(workflow, /--issue-new/u);
+  assert.match(workflow, /--issue-gone/u);
+  assert.equal((workflow.match(/any\(\.\[\]; \.title == \$title\)/gu) || []).length, 2);
 });
 
 // A Windows checkout writes public/_headers (no extension, so not counted as text) with CRLF; the pin is made on Linux.
