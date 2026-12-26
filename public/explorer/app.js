@@ -624,12 +624,8 @@ const state = {
   cloudRefreshedAt: 0,
   checklistData: null,
   checklistLoadError: "",
-  checklistCategory: "aniimo",
-  luminChecklistTab: "ambers",
-  chestChecklistTab: "basic",
-  journalChecklistTab: "writings",
+  checklistCategory: "finds",          // or one of checklist_data.json's categories
   checklistSearch: [],
-  checklistMissingSparkling: false,
   itemlogData: null,
   itemlogLoadError: "",
   itemlogLoadPromise: null,
@@ -773,23 +769,18 @@ const els = {
   changelogContent: document.querySelector("#changelogContent"),
   mapWorkspace: document.querySelector("#mapWorkspace"),
   trackingWorkspace: document.querySelector("#trackingWorkspace"),
-  checklistWorkspace: document.querySelector("#checklistWorkspace"),
   catalogWorkspace: document.querySelector("#catalogWorkspace"),
   catalogSidebarContent: document.querySelector("#catalogSidebarContent"),
   teamWorkspace: document.querySelector("#teamWorkspace"),
   teamSidebarContent: document.querySelector("#teamSidebarContent"),
   trackingCount: document.querySelector("#trackingCount"),
   trackingList: document.querySelector("#trackingList"),
-  checklistCount: document.querySelector("#checklistCount"),
   checklistCategoryTabs: document.querySelector("#checklistCategoryTabs"),
-  luminChecklistTabs: document.querySelector("#luminChecklistTabs"),
+  checklistBar: document.querySelector("#checklistBar"),
+  checklistHubStatus: document.querySelector("#checklistHubStatus"),
   checklistFilterInput: document.querySelector("#checklistFilterInput"),
   checklistList: document.querySelector("#checklistList"),
   checklistPanel: document.querySelector("#checklistPanel"),
-  checklistPanelTitle: document.querySelector("#checklistPanelTitle"),
-  checklistPanelCount: document.querySelector("#checklistPanelCount"),
-  checklistProgressFill: document.querySelector("#checklistProgressFill"),
-  checklistSyncNote: document.querySelector("#checklistSyncNote"),
   settingsContent: document.querySelector("#settingsContent"),
   mapTabs: document.querySelector("#mapTabs"),
   searchInput: document.querySelector("#searchInput"),
@@ -11685,7 +11676,6 @@ function updateWorkspaceTabs() {
   const workspaces = {
     map: { tab: els.mapWorkspaceTab, panel: els.mapWorkspace },
     tracking: { tab: els.trackingWorkspaceTab, panel: els.trackingWorkspace },
-    checklist: { panel: els.checklistWorkspace },
     aniilog: { tab: els.aniilogWorkspaceTab },
     itemlog: { tab: els.itemlogWorkspaceTab },
     team: { tab: els.teamWorkspaceTab, panel: els.teamWorkspace },
@@ -16285,7 +16275,7 @@ function bindEvents() {
   });
   els.checklistFilterInput.addEventListener("input", () => {
     state.checklistSearch = normalizedSearch(els.checklistFilterInput.value);
-    renderChecklist();
+    changeChecklistView();
   });
   els.selectAllButton.addEventListener("click", () => {
     clearLocatedSpawn();
