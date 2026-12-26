@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 // Treasure chests: the chest mark filled with its tier's colour (outlined white; an Ancient chest rainbow-edged and pearly),
 // and a Chests checklist whose ticks are the pins' own ticks.
 const read = (file) => readFileSync(new URL(`../public/explorer/${file}`, import.meta.url), "utf8");
-const app = read("app.js");
+const app = read("checklist.js") + read("app.js");   // one name space, two files
 const css = read("styles.css");
 
 test("chest marks are filled blue, purple, gold or red by tier; outlined white, or rainbow-edged and pearly if Ancient", () => {

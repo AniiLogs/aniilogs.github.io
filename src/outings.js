@@ -16,7 +16,8 @@
 // record (from the plug-in's src/record.rs):
 //   { v: 1, plugin, screen: [w, h], ocr, title, place, trip, size: 16,
 //     rows: [{ portrait: hex(16x16 RGB), badges, counts_text, cards: [{ count, colour, rgb, art: hex(16x16 RGB) }] }],
-//     game_saved?: { items: { <item id>: <the game's number> }, changed: [item id], before } }  (0.1.2+, see savedCheck)
+//     game_saved?: { items: { <item id>: <the game's number> }, changed: [item id], before } }
+//     (only plug-ins 0.1.2 to 0.1.4; thrown away on arrival since 25 Dec 2026, so only older records have it; see savedCheck)
 
 export const OUTING_LIMITS = Object.freeze({ perNetworkHour: 40, recordBytes: 64 * 1024, pictureBytes: 2 * 1024 * 1024, rows: 8, cards: 8 });
 export const DUPLICATE_SECONDS = 6 * 3600;
@@ -43,14 +44,15 @@ function fromBase64(text) {
 }
 
 // Masked correlation of a read part (RGB) with a reference picture (RGBA): only the reference's solid pixels count, so
-// the card's colour and the hexagon's edge around the art don't.
-export function maskedNcc(part, ref) {
+// the card's colour and the hexagon's edge around the art don't. An icon of thin lines (Flufftail Grass has 3 solid pixels
+// at this size) is compared by thinNcc instead, when the card's colour (`under`, RGB) is known.
+export function maskedNcc(part, ref, under = null) {
   let sa = 0; let sb = 0; let n = 0;
   for (let i = 0, j = 0; i < part.length && j < ref.length; i += 3, j += 4) {
     if (ref[j + 3] < 200) continue;
     for (let k = 0; k < 3; k += 1) { sa += part[i + k]; sb += ref[j + k]; n += 1; }
   }
-  if (n < 30) return -1;
+  if (n < 30) return Array.isArray(under) && under.length === 3 && under.every(Number.isFinite) ? thinNcc(part, ref, under) : -1;
   const ma = sa / n; const mb = sb / n;
   let num = 0; let da = 0; let db = 0;
   for (let i = 0, j = 0; i < part.length && j < ref.length; i += 3, j += 4) {
@@ -59,6 +61,25 @@ export function maskedNcc(part, ref) {
       const a = part[i + k] - ma; const b = ref[j + k] - mb;
       num += a * b; da += a * a; db += b * b;
     }
+  }
+  return num / Math.max(Math.sqrt(da) * Math.sqrt(db), 1e-9);
+}
+
+// The same for an icon with next to no solid pixels: how far each pixel is from the card's colour, against how far the
+// icon drawn over that colour would be, on every pixel the icon touches.
+function thinNcc(part, ref, under) {
+  const seen = []; const drawn = [];
+  for (let i = 0, j = 0; i < part.length && j < ref.length; i += 3, j += 4) {
+    if (ref[j + 3] < 30) continue;
+    for (let k = 0; k < 3; k += 1) { seen.push(part[i + k] - under[k]); drawn.push((ref[j + k] - under[k]) * (ref[j + 3] / 255)); }
+  }
+  if (seen.length < 60) return -1;
+  const mean = (list) => list.reduce((sum, value) => sum + value, 0) / list.length;
+  const ma = mean(seen); const mb = mean(drawn);
+  let num = 0; let da = 0; let db = 0;
+  for (let i = 0; i < seen.length; i += 1) {
+    const a = seen[i] - ma; const b = drawn[i] - mb;
+    num += a * b; da += a * a; db += b * b;
   }
   return num / Math.max(Math.sqrt(da) * Math.sqrt(db), 1e-9);
 }
@@ -85,10 +106,10 @@ export function prepareReference(raw) {
   };
 }
 
-function best(part, candidates) {
+function best(part, candidates, under = null) {
   let top = null; let second = -2;
   for (const candidate of candidates) {
-    const score = maskedNcc(part, candidate.fp);
+    const score = maskedNcc(part, candidate.fp, under);
     if (!top || score > top.score) { if (top) second = Math.max(second, top.score); top = { candidate, score }; } else second = Math.max(second, score);
   }
   return top ? { ...top, margin: top.score - second } : null;
@@ -114,7 +135,7 @@ export function identify(record, reference) {
       const quality = COLOUR_QUALITY[card.colour];
       // a card's colour is its item's quality; one icon can stand for items of several qualities (Held Items)
       const pool = reference ? reference.icons.filter((icon) => !quality || icon.qualities.has(quality)) : [];
-      const match = art && pool.length ? best(art, pool) : null;
+      const match = art && pool.length ? best(art, pool, card.rgb) : null;
       const named = match && match.score >= MATCH.item ? match.candidate.items.filter((item) => !quality || item.quality === quality) : [];
       return {
         count: Number.isInteger(card.count) ? card.count : null,
@@ -137,10 +158,14 @@ export function identify(record, reference) {
   };
 }
 
-// The game's own numbers for this trip (record.game_saved, from aLogs' copy of the game's saved data, plug-in 0.1.2+):
+// The game's own numbers for this trip (record.game_saved, from aLogs' copy of the game's saved data; only
+// plug-ins 0.1.2 to 0.1.4 sent them, from 0.1.5 on they stay on the player's PC):
 // each outing reward's total from the last trip that brought it, and which changed while the screen was up. Each named
 // item's total on the screen (all rows) is checked against it; a changed item nobody on the screen was named as is one
 // the read missed or misnamed. null when the plug-in sent none.
+// The game saves these totals one after another, as far as its code shows, and those plug-ins sent at the first change,
+// so a number that differs may still be an earlier trip's. A difference counts (`differ`) only for an item that changed
+// with this trip; the others are `late`.
 export function savedCheck(saved, rows) {
   if (!saved || typeof saved !== "object" || !saved.items || typeof saved.items !== "object") return null;
   const totals = new Map();
@@ -154,14 +179,22 @@ export function savedCheck(saved, rows) {
     return { id, read, game, agree: read !== null && game !== null && read === game };
   });
   const changed = Array.isArray(saved.changed) ? saved.changed.filter(Number.isInteger) : [];
+  const differ = differing({ items, changed });
   return {
     items,
     agree: items.filter((item) => item.agree).length,
-    differ: items.filter((item) => item.read !== null && item.game !== null && !item.agree).length,
+    differ,
+    late: items.filter((item) => item.read !== null && item.game !== null && !item.agree).length - differ,
     changed,
     unread: changed.filter((id) => !totals.has(id)),
     watched: saved.before === true,
   };
+}
+
+// How many of a check's items the game's number contradicts (see savedCheck). Worked out from what is stored, so it
+// holds for the checks kept before `late` was.
+function differing({ items = [], changed = [] }) {
+  return items.filter((item) => item.read !== null && item.game !== null && !item.agree && changed.includes(item.id)).length;
 }
 
 // The record as sent, checked: its shape and sizes, nothing more (the words are only matched, never shown as HTML).
@@ -177,13 +210,6 @@ export function checkRecord(value) {
       if (!fromHex(card?.art, size * size * 3)) return "A card fingerprint is missing.";
       if (card.count !== null && !(Number.isInteger(card.count) && card.count >= 0 && card.count < 100000)) return "A card count is out of range.";
     }
-  }
-  if (value.game_saved !== undefined && value.game_saved !== null) {
-    const saved = value.game_saved;
-    if (typeof saved !== "object" || !saved.items || typeof saved.items !== "object" || Array.isArray(saved.items)) return "game_saved is not the game's numbers.";
-    const entries = Object.entries(saved.items);
-    if (entries.length > 2000 || entries.some(([id, n]) => !/^\d{1,12}$/u.test(id) || !Number.isInteger(n) || n < 0 || n > 1e9)) return "game_saved is not the game's numbers.";
-    if (saved.changed !== undefined && (!Array.isArray(saved.changed) || saved.changed.length > 2000 || saved.changed.some((id) => !Number.isInteger(id)))) return "game_saved is not the game's numbers.";
   }
   for (const key of ["title", "place", "trip", "plugin"]) {
     if (value[key] !== undefined && value[key] !== null && (typeof value[key] !== "string" || value[key].length > 200)) return `${key} is not a short text.`;
@@ -253,6 +279,8 @@ export function createOutings({ json, leaderboardAccount, can, sha256, randomTok
     if (typeof recordText !== "string" || !recordText || recordText.length > OUTING_LIMITS.recordBytes) return json({ error: "The record is missing or too large." }, 400);
     let record;
     try { record = JSON.parse(recordText); } catch { return json({ error: "The record is not JSON." }, 400); }
+    // the game's saved totals stay on the player's PC: what plug-ins before 0.1.5 still send of them is never kept
+    if (record && typeof record === "object") delete record.game_saved;
     const problem = checkRecord(record);
     if (problem) return json({ error: problem }, 400);
     const picture = form.get("picture");
@@ -396,10 +424,11 @@ export const FEED_LIMIT = Object.freeze({ default: 500, most: 2000 });
 
 // What the game's own numbers (record.game_saved, savedCheck) say about an outing, in one word: "agree" (every named
 // reward's total matched), "mismatch" (one differed, or the game changed a reward the screen didn't name), "partial"
-// (some couldn't be compared: a count or a name wasn't read) or "unchecked" (no numbers came with it).
+// (some couldn't be compared: a count or a name wasn't read, or the game's number hadn't come yet) or "unchecked" (no
+// numbers came with it).
 export function checkWord(saved) {
   if (!saved) return "unchecked";
-  if (saved.differ > 0 || (saved.unread || []).length > 0) return "mismatch";
+  if (differing(saved) > 0 || (saved.unread || []).length > 0) return "mismatch";
   if (saved.items.length && saved.agree === saved.items.length) return "agree";
   return "partial";
 }
