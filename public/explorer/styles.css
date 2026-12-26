@@ -14288,8 +14288,10 @@ details.guide-toc summary {
     grid-auto-flow: row;
     width: 100%;
   }
+}
 
-  /* a long name takes two lines instead of leaving its tab */
+/* a long name takes two lines instead of leaving its tab */
+@media (max-width: 760px) {
   .team-header-controls .team-mode-button {
     padding: 4px 6px;
     line-height: 1.25;
