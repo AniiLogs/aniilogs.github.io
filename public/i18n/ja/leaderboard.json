@@ -456,5 +456,15 @@
  "leaderboard.own_defense": "鉄壁",
  "leaderboard.gizmo_resonance_knuckles_plus": "共振ナックル・改",
  "leaderboard.gizmo_resonance_knuckles_max": "共振ナックル・極",
- "leaderboard.week_days_differ": "週の開始と終了の時刻はサーバーごとに異なります。サーバーを選ぶと、その日付が表示されます。"
+ "leaderboard.week_days_differ": "週の開始と終了の時刻はサーバーごとに異なります。サーバーを選ぶと、その日付が表示されます。",
+ "leaderboard.week_brief": "今週のゲーム内情報：ヒント、ラッキーアニモ、バフ",
+ "leaderboard.lucky_aniimo": "ラッキーアニモ",
+ "leaderboard.lucky_credits": "ラッキーアニモを出撃させてアルファを倒すと、クレジットコイン10,000枚を獲得できます。",
+ "leaderboard.recommended_elements": "戦闘元素のおすすめ",
+ "leaderboard.tips": "ヒント",
+ "leaderboard.different_skills": "異なるスキル",
+ "leaderboard.element_earth": "土",
+ "leaderboard.element_wind": "風",
+ "leaderboard.element_dark": "闇",
+ "leaderboard.damage_taken": "被ダメージ"
 }
