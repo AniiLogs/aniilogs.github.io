@@ -18,7 +18,7 @@
   const AUTO_START = document.currentScript?.dataset.autoStart === "true";
   const SCRIPT = document.currentScript;
   // written by `node scripts/i18n.mjs --write` from the catalogues' contents: a change gets a new URL
-  const CATALOGUE_VERSION = "c2065262563c";
+  const CATALOGUE_VERSION = "e66450e14a20";
 
   const ASSET_VERSION = String(window.ANIILOGS_CONFIG?.contentRevision || "20260915-build3509129-eggs-traits-video-r3");
   const CONTENT_BASE_URL = String(window.ANIILOGS_CONFIG?.contentBaseUrl || ".").replace(/\/+$/u, "");
@@ -75,6 +75,7 @@
   let richTemplates = [];          // the same with {placeholders}
   let templates = { prefix: new Map(), suffix: new Map(), loose: [] };
   let pluralRules = null;
+  let sameNames = null;            // the game's names in the language (sameInLanguage)
   let ready = Promise.resolve();
   const loadedAreas = new Set();
   const own = new WeakSet();       // text nodes written here: already in the language
@@ -489,6 +490,29 @@
     return registeredDisplay.get(text) || payload?.display?.[text] || "";
   }
 
+  // a name the game writes in this language just as in English ("Aniipod" and "Credits" in German): the language files
+  // leave such names out, as there is nothing to change
+  function sameInLanguage(text) {
+    if (!sameNames) sameNames = new Set(Object.values(payload?.texts || {}).filter((name) => typeof name === "string" && name.length <= 60));
+    return text !== "" && sameNames.has(text);
+  }
+
+  // "15,000× " as the language writes the number ("15.000× " in German, where 15,000 would read as fifteen)
+  function localCount(count) {
+    return count.replace(/\d{1,3}(?:,\d{3})+/u, (number) => Number(number.replaceAll(",", "")).toLocaleString(SUPPORTED_LANGUAGES[activeLocale].htmlLang));
+  }
+
+  // names put together again as the language writes a list
+  function joinNames(names) {
+    return names.join(/^(ja|zh)/u.test(activeLocale) ? "、" : ", ");
+  }
+
+  // a list whose parts stand by themselves: a part without a translation stays as it is
+  function translateParts(source, parts, depth) {
+    const translated = parts.map((part) => translate(part, depth));
+    return translated.some((part, index) => part !== parts[index]) ? joinNames(translated) : source;
+  }
+
   // the debug list: a half translated "A: B" or "Name (form)" lists the half that stayed English
   function notePartial(piece, result) {
     if (debug && piece === result && /\p{L}/u.test(piece)) missing.add(piece.trim());
@@ -548,13 +572,29 @@
       const inner = translate(lead[2], depth + 1);
       if (inner !== lead[2]) return `${lead[1]}${inner}${lead[3]}`;
     }
+    // several texts of "words: contents" ("Basic chest contains: ...; Exquisite chest contains: ...")
+    if (depth < 2 && source.includes("; ")) {
+      const parts = source.split("; ");
+      if (parts.every((part) => /^[^:;]+:\s\d[\d,.]*\s?[×x]\s/u.test(part))) return parts.map((part) => translate(part, depth + 1)).join("; ");
+    }
+    // items with their counts ("9× Wood Block, 1× Aniipod"): each by itself, a name without a translation stays as it is
+    if (/^\d[\d,.]*\s?[×x]\s/u.test(source)) {
+      const parts = source.split(/,\s(?=\d[\d,.]*\s?[×x]\s)/u);
+      if (parts.length > 1) return translateParts(source, parts, depth);
+    }
+    // names with their forms ("Nimbi (Basic Form), Turbo (Rainfall Form)"): each by itself too
+    if (/^[^(),;:]+\s\([^()]+\)(?:,\s[^(),;:]+\s\([^()]+\))+$/u.test(source)) {
+      return translateParts(source, source.split("), ").map((part, index, all) => (index < all.length - 1 ? `${part})` : part)), depth);
+    }
     // an item with its count ("1,000x Credits", "25× Glimmer", "Morph Orb x1")
     const counted = source.match(/^(\d[\d,.]*\s?[×x]\s)(.+)$/u) || source.match(/^(.+?)(\s[×x]\s?\d[\d,.]*)$/u);
     if (counted && depth < 3) {
       const leading = /^\d/u.test(counted[1]);
       const name = leading ? counted[2] : counted[1];
       const inner = translate(name, depth + 1);
-      if (inner !== name) return leading ? `${counted[1]}${inner}` : `${inner}${counted[2]}`;
+      const count = leading ? counted[1] : counted[2];
+      const written = name.includes("×") ? count : localCount(count);      // (one item: in a longer text its other counts would stay)
+      if (inner !== name || written !== count) return leading ? `${written}${inner}` : `${inner}${written}`;
     }
     // a sort arrow after the words ("Battle time ▲")
     const arrow = source.match(/^(.+?)(\s+[▲▼↑↓]+)$/u);
@@ -583,11 +623,12 @@
           return `${name} (${form})`;
         }
       }
-      // a list of names ("Water, Earth"): only when every name is known
+      // a list of names ("Water, Earth"): only when every name is known, by its translation or as the same name in both
       if (source.includes(", ") && !/[;:()]|\.(?:\s|$)/u.test(source)) {
         const parts = source.split(", ");
         const names = parts.map((part) => translate(part, depth + 1));
-        if (names.every((name, index) => name !== parts[index])) return names.join(/^(ja|zh)/u.test(activeLocale) ? "、" : ", ");
+        const known = names.map((name, index) => name !== parts[index]);
+        if (known.some(Boolean) && names.every((name, index) => known[index] || sameInLanguage(name))) return joinNames(names);
       }
     }
     if (debug && depth === 0) missing.add(source);
@@ -619,17 +660,19 @@
     return translate(englishText);
   }
 
-  // "{playerGender, select, female{Maestra} other{Maestro}}": the page doesn't know the reader's character, so the general form
-  function generalForm(text) {
+  // "{playerGender, select, female{Maestra} other{Maestro}}": the page doesn't know the player, so both, as in the
+  // Item Log and the checklists: "Maestro / Maestra", or "(a)" where only one of them has something
+  function bothForms(text) {
     return text.includes("{playerGender")
-      ? text.replace(/\{\s*playerGender\s*,\s*select\s*,(?:[^{}]*\{[^{}]*\})*?\s*other\s*\{([^{}]*)\}(?:[^{}]*\{[^{}]*\})*\s*\}/gu, "$1")
+      ? text.replace(/\{\s*playerGender\s*,\s*select\s*,\s*female\s*\{([^{}]*)\}\s*other\s*\{([^{}]*)\}\s*\}/gu, (_, female, other) => (
+        female === other ? other : other && female ? `${other} / ${female}` : `(${other || female})`))
       : text;
   }
 
   function translateUid(uid, fallback = "") {
     const source = String(fallback ?? "");
     if (activeLocale === "en") return source;
-    return generalForm(payload?.texts?.[String(uid ?? "")] || "") || translate(source);
+    return bothForms(payload?.texts?.[String(uid ?? "")] || "") || translate(source);
   }
 
   // The game's text with this id as plain words; "" when there is none, or when the game fills values into it (those
@@ -640,7 +683,7 @@
   function gameTextById(uid) {
     const raw = uid ? payload?.texts?.[uid] : "";
     if (!raw || /<customRichText|<eval|<timeAutoChangeServer/iu.test(raw)) return "";
-    const text = generalForm(raw).replace(GAME_TAG, "").replace(/\\n|\s+/gu, " ").trim();
+    const text = bothForms(raw).replace(GAME_TAG, "").replace(/\\n|\s+/gu, " ").trim();
     if (/\{[^}]*\}/u.test(text)) return "";
     // the game's line-break marks: only Thai needs them
     return activeLocale === "th-TH" ? text : text.replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/gu, "");
@@ -811,6 +854,7 @@
     document.documentElement.lang = SUPPORTED_LANGUAGES[activeLocale].htmlLang;
     payload = null;
     pluralRules = null;
+    sameNames = null;
     registeredDisplay = new Map();
     gameTemplateMatchers = [];
     english = new Map();
@@ -834,6 +878,7 @@
             throw new Error(`The game's text in ${activeLocale} has an invalid format`);
           }
           payload = data;
+          sameNames = null;        // (a text may have been asked for before the file was here)
           gameTemplateMatchers = compileGameTemplates(data.templates, data.template_orders);
           forgetTranslations();
         })().catch((error) => console.error(error)));

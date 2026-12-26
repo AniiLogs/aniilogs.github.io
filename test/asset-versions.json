@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.115-aniilog-all-texts",
-    "sha256": "e717be8f244f50841d832366937c0f12f9fb354ec78ee7717d98268eb288df48"
+    "tag": "0.20.117-aniilog-values",
+    "sha256": "72b7df14b181abf3142ebdacadd36580a095903ecb52cdcfb953b8035d344b34"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -84,16 +84,20 @@
     "sha256": "27177b626f026649862c2f4751557f11ff8feb86aeb0340c307c646dfc521241"
   },
   "explorer/itemlog-places.css": {
-    "tag": "0.1.0",
-    "sha256": "e884073f1be11e33c800b69163ebe70839a46a96b26bbd13b8870110ae85788a"
+    "tag": "0.1.1",
+    "sha256": "a85645cdc3337dfb35c24d4fec17bca94e2d6e5b4e362ec8bd891299c6c9e3a3"
   },
   "explorer/itemlog-places.js": {
-    "tag": "0.1.3",
-    "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
+    "tag": "0.1.4",
+    "sha256": "cf6a4a525f1b330b39d6ac58f28a73176cac5d74b68a65d5abab6c984949a8ab"
+  },
+  "explorer/itemlog-sources.js": {
+    "tag": "0.1.0",
+    "sha256": "cfd3d9f51eba0fbaffd367188da1cbc409152e6ddc258e811c6821e322f6b5cd"
   },
   "explorer/localization.js": {
-    "tag": "0.8.14-linked-names",
-    "sha256": "3fbb7712f198c5ac1fcdaede99d533390069f72a01efde026938f7c29528956a"
+    "tag": "0.8.17-text-ids",
+    "sha256": "37d0133f581402604ca52d9767cacea3bcdfaf29a23435835e3c9c9341eae103"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -112,8 +116,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.81-held-triggers",
-    "sha256": "2ca55fa39668c76b0e65c08cf192ec6a447da05e17c7a45750e6d2f4f4bd421f"
+    "tag": "0.21.83-skill-numbers",
+    "sha256": "a26f5005bd0252e95c8181241a795eea0f3db11a40ca07d7e8d945566a337523"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.31-held-triggers",
