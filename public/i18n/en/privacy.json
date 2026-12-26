@@ -34,7 +34,7 @@
  "privacy.problem_reports": "Problem reports",
  "privacy.in_the_alogs_app_sends_the": "in the aLogs app sends the app's logs (with sign-in data, Windows user and PC names, tokens and email addresses removed), your game UID, the app version, the time, an optional note, and up to 5 screenshots if you add them. No account is needed. Reports are readable only by AniiLogs developers, to fix the problem. The logs and screenshots are deleted once it's fixed, and after 30 days at most; a short line with the note and the developers' notes stays. To limit abuse, a salted hash of your IP address is kept for counting reports, never the address itself.",
  "privacy.progress_and_browser_storage": "Progress and browser storage",
- "privacy.without_sign_in_tracking_checklist_completion": "Without sign-in, tracking, checklist completion, and display preferences stay in your browser. When signed in, the same progress snapshot is synchronized to the account database so it can follow you between browsers. A cloud progress snapshot is limited to 512 KiB.",
+ "privacy.without_sign_in_tracking_checklist_completion": "Without sign-in, tracking, checklist completion, and display preferences stay in your browser. When signed in, the same progress snapshot is synchronized to the account database so it can follow you between browsers. A cloud progress snapshot is limited to 1 MiB.",
  "privacy.short_lived_sign_in_and_sharing": "Short-lived sign-in and sharing records",
  "privacy.discord_sign_in_requests_expire_after": "Discord sign-in requests expire after 10 minutes.",
  "privacy.one_time_browser_handoffs_expire_after": "One-time browser handoffs expire after 5 minutes and are consumed once.",

@@ -34,7 +34,7 @@
  "privacy.problem_reports": "問題回報",
  "privacy.in_the_alogs_app_sends_the": "（位於 aLogs 應用程式）會傳送應用程式的記錄檔（已移除登入資料、Windows 使用者與電腦名稱、權杖和電子郵件地址）、你的遊戲 UID、應用程式版本、時間、選填的說明，以及最多 5 張你附上的截圖。不需要帳號。回報只有 AniiLogs 開發人員能閱讀，用於修正問題。記錄檔和截圖會在問題修正後刪除，最多保留 30 天；只會留下一行包含說明和開發人員備註的簡短紀錄。為了防止濫用，我們會保存你 IP 位址的加鹽雜湊值以計算回報次數，絕不保存位址本身。",
  "privacy.progress_and_browser_storage": "進度與瀏覽器儲存空間",
- "privacy.without_sign_in_tracking_checklist_completion": "未登入時，追蹤、檢查清單完成狀態和顯示偏好設定都保存在你的瀏覽器中。登入後，相同的進度快照會同步到帳號資料庫，讓它能在不同瀏覽器間跟著你。雲端進度快照的上限為 512 KiB。",
+ "privacy.without_sign_in_tracking_checklist_completion": "未登入時，追蹤、檢查清單完成狀態和顯示偏好設定都保存在你的瀏覽器中。登入後，相同的進度快照會同步到帳號資料庫，讓它能在不同瀏覽器間跟著你。雲端進度快照的上限為 1 MiB。",
  "privacy.short_lived_sign_in_and_sharing": "短期的登入與分享紀錄",
  "privacy.discord_sign_in_requests_expire_after": "Discord 登入請求會在 10 分鐘後過期。",
  "privacy.one_time_browser_handoffs_expire_after": "一次性的瀏覽器交接會在 5 分鐘後過期，且只能使用一次。",

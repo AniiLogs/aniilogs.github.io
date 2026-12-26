@@ -34,7 +34,7 @@
  "privacy.problem_reports": "問題の報告",
  "privacy.in_the_alogs_app_sends_the": "（aLogsアプリ内）は、アプリのログ（ログイン情報、WindowsのユーザーとPCの名前、トークン、メールアドレスは除去）、ゲームのUID、アプリのバージョン、日時、任意のメモ、追加した場合は最大5枚のスクリーンショットを送信します。アカウントは不要です。報告は問題を修正するためにAniiLogsの開発者だけが読めます。ログとスクリーンショットは修正後に、遅くとも30日後に削除されます。メモと開発者のメモを含む短い1行は残ります。不正利用を防ぐため、報告の回数を数えるのにIPアドレスのソルト付きハッシュを保存しますが、アドレスそのものは保存しません。",
  "privacy.progress_and_browser_storage": "進行状況とブラウザストレージ",
- "privacy.without_sign_in_tracking_checklist_completion": "ログインしていない場合、追跡、チェックリストの達成状況、表示設定はブラウザ内に保存されます。ログイン中は、同じ進行状況のスナップショットがアカウントのデータベースに同期され、別のブラウザでも引き継げます。クラウドの進行状況のスナップショットは512 KiBまでです。",
+ "privacy.without_sign_in_tracking_checklist_completion": "ログインしていない場合、追跡、チェックリストの達成状況、表示設定はブラウザ内に保存されます。ログイン中は、同じ進行状況のスナップショットがアカウントのデータベースに同期され、別のブラウザでも引き継げます。クラウドの進行状況のスナップショットは1 MiBまでです。",
  "privacy.short_lived_sign_in_and_sharing": "短期間のログインと共有の記録",
  "privacy.discord_sign_in_requests_expire_after": "Discordのログイン要求は10分で期限切れになります。",
  "privacy.one_time_browser_handoffs_expire_after": "1回限りのブラウザ引き継ぎは5分で期限切れになり、一度だけ使用されます。",

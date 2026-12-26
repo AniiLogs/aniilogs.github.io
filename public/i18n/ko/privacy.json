@@ -34,7 +34,7 @@
  "privacy.problem_reports": "문제 신고",
  "privacy.in_the_alogs_app_sends_the": "를 aLogs 앱에서 누르면 앱 로그(로그인 데이터, Windows 사용자 이름과 PC 이름, 토큰, 이메일 주소는 제거됨), 게임 UID, 앱 버전, 시각, 선택 메모, 추가한 경우 최대 5장의 스크린샷이 전송됩니다. 계정은 필요 없습니다. 신고는 문제 해결을 위해 AniiLogs 개발자만 읽을 수 있습니다. 로그와 스크린샷은 문제가 해결되면, 늦어도 30일 후 삭제되며, 메모와 개발자 메모가 담긴 짧은 기록만 남습니다. 남용을 막기 위해 신고 횟수를 세는 용도로 IP 주소의 솔트 해시를 보관하며, 주소 자체는 보관하지 않습니다.",
  "privacy.progress_and_browser_storage": "진행 상황과 브라우저 저장소",
- "privacy.without_sign_in_tracking_checklist_completion": "로그인하지 않으면 추적, 체크리스트 완료, 표시 설정은 브라우저에만 저장됩니다. 로그인하면 같은 진행 상황 스냅숏이 계정 데이터베이스에 동기화되어 다른 브라우저에서도 이어집니다. 클라우드 진행 상황 스냅숏은 512 KiB로 제한됩니다.",
+ "privacy.without_sign_in_tracking_checklist_completion": "로그인하지 않으면 추적, 체크리스트 완료, 표시 설정은 브라우저에만 저장됩니다. 로그인하면 같은 진행 상황 스냅숏이 계정 데이터베이스에 동기화되어 다른 브라우저에서도 이어집니다. 클라우드 진행 상황 스냅숏은 1 MiB로 제한됩니다.",
  "privacy.short_lived_sign_in_and_sharing": "단기 로그인 및 공유 기록",
  "privacy.discord_sign_in_requests_expire_after": "Discord 로그인 요청은 10분 후 만료됩니다.",
  "privacy.one_time_browser_handoffs_expire_after": "일회용 브라우저 전달은 5분 후 만료되며 한 번만 사용됩니다.",

@@ -1606,6 +1606,60 @@ async function releaseChecklist(env) {
   });
 }
 
+// The lists the game itself keeps (checklist_collections.json), as the profile counts them: only ids, and for clothes
+// whose character wears them and their Style Points. The file is 440 KB with every name and picture; this is kept instead.
+const collectionListsCache = new WeakMap();
+const COLLECTION_LISTS = [
+  ["badges", ["badge"]], ["titles", ["title"]], ["egg-showcase", ["egg"]], ["home-index", ["home"]], ["wardrobe", ["wear"]],
+  ["avatars", ["avatar", "frame", "card"]], ["journal", ["page"]],
+];
+
+export function collectionLists(data) {
+  if (!Array.isArray(data?.entries)) return null;
+  const listOf = new Map(COLLECTION_LISTS.flatMap(([id, kinds]) => kinds.map((kind) => [kind, id])));
+  const lists = Object.fromEntries(COLLECTION_LISTS.map(([id]) => [id, new Map()]));
+  for (const entry of data.entries) {
+    const id = String(entry?.id || "");
+    lists[listOf.get(id.split(":", 1)[0])]?.set(id, { id, body: entry.body || "", points: Number(entry.points) || 0 });
+  }
+  return Object.fromEntries(Object.entries(lists).map(([id, rows]) => [id, [...rows.values()]]));
+}
+
+async function releaseCollections(env) {
+  if (String(env.CONTENT_RELEASE_ENABLED || "").toLowerCase() !== "true" || !env.CONTENT) return null;
+  return keptForFileVersion(collectionListsCache, env, "data/checklist_collections.json", async () => {
+    const object = await env.CONTENT.get(`releases/${CONTENT_RELEASE}/data/checklist_collections.json`)
+      || await env.CONTENT.get(`releases/${ASSET_FALLBACK_RELEASE}/data/checklist_collections.json`);
+    return object ? collectionLists(await new Response(object.body).json()) : null;
+  });
+}
+
+// How much of each list is ticked, in the Checklists page's order. Ids no list has don't count. A piece of clothing is for
+// a female character, a male one or both: the pieces for both count, and those of the side with more ticks (none: the larger).
+function collectionListTotals(completed, checklist, lists, changes) {
+  const has = (row) => completed.has(row.id);
+  const sum = (rows) => rows.reduce((total, row) => total + row.points, 0);
+  const journal = new Map();
+  for (const entry of checklist.entries) {
+    if (entry?.category !== "journal" || entry.counts_toward_total === false) continue;
+    for (const state of entry.completion_states || []) {
+      const id = String(state?.id || "").trim();
+      if (id && state.counts_toward_total !== false && !journal.has(id)) journal.set(id, completionStateDone(state, id, completed, changes));
+    }
+  }
+  return COLLECTION_LISTS.map(([id]) => {
+    let rows = lists[id];
+    if (id === "wardrobe") {
+      const sides = ["f", "m"].map((body) => rows.filter((row) => row.body === body))
+        .sort((a, b) => b.filter(has).length - a.filter(has).length || b.length - a.length);
+      rows = [...rows.filter((row) => row.body !== "f" && row.body !== "m"), ...sides[0]];
+      return { id, done: rows.filter(has).length, total: rows.length, points: sum(rows.filter(has)), pointsTotal: sum(rows) };
+    }
+    const pinned = id === "journal" ? [...journal.values()] : [];
+    return { id, done: rows.filter(has).length + pinned.filter(Boolean).length, total: rows.length + pinned.length };
+  });
+}
+
 function completionQuantity(state) {
   const value = Number(state?.quantity ?? 1);
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 1;
@@ -1623,8 +1677,8 @@ function completionStateDone(state, id, completed, changes) {
 }
 
 // Collection progress from completion flags: Aniilog standard/sparkling, special records, Lumens and map pins.
-// changes: the change log kept with them (completedChanges).
-export function collectionSummary(completedIds, checklist = null, changes = {}) {
+// changes: the change log kept with them (completedChanges). lists: collectionLists; without it the summary has no `lists`.
+export function collectionSummary(completedIds, checklist = null, changes = {}, lists = null) {
   const completed = new Set(completedIds || []);
   const flagged = (pattern) => [...completed].filter((id) => pattern.test(id)).length;
   const summary = {
@@ -1677,6 +1731,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
     lumens.total += Math.min(region.total, cap);
   }
   summary.lumens = lumens;
+  if (lists) summary.lists = collectionListTotals(completed, checklist, lists, changes || {});
   return summary;
 }
 
@@ -1835,7 +1890,7 @@ async function ownProfileOverview(request, env) {
     trophies,
     photos: await profilePhotos(env, account.discordId, true),
     gameStats: await characterStats(env, main),
-    collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges),
+    collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)),
     progressUpdatedAt: ownProgress ? Number(ownProgress.updatedAt) : null,
   });
 }
@@ -3154,7 +3209,7 @@ async function publicProfile(request, env, id) {
     trophies,
     photos,
     gameStats: shows("collection") && !hiddenCards.has("collection") ? await characterStats(env, main) : null,
-    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges) : null,
+    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)) : null,
   });
 }
 

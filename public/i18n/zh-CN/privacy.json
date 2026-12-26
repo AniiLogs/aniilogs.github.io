@@ -34,7 +34,7 @@
  "privacy.problem_reports": "问题报告",
  "privacy.in_the_alogs_app_sends_the": "（位于 aLogs 应用中）会发送应用的日志（已移除登录数据、Windows 用户名和电脑名称、令牌和电子邮件地址）、你的游戏 UID、应用版本、时间、可选的备注，以及你添加的最多 5 张截图。无需账号。报告仅 AniiLogs 开发者可读，用于修复问题。问题修复后，日志和截图会被删除，最长保留 30 天；包含备注和开发者备注的简短记录会保留。为防止滥用，会保存你 IP 地址的加盐哈希值用于统计报告，绝不保存地址本身。",
  "privacy.progress_and_browser_storage": "进度与浏览器存储",
- "privacy.without_sign_in_tracking_checklist_completion": "未登录时，追踪、清单完成情况和显示偏好都保存在你的浏览器中。登录后，相同的进度快照会同步到账号数据库，以便在不同浏览器间同步。云端进度快照的上限为 512 KiB。",
+ "privacy.without_sign_in_tracking_checklist_completion": "未登录时，追踪、清单完成情况和显示偏好都保存在你的浏览器中。登录后，相同的进度快照会同步到账号数据库，以便在不同浏览器间同步。云端进度快照的上限为 1 MiB。",
  "privacy.short_lived_sign_in_and_sharing": "短期登录与分享记录",
  "privacy.discord_sign_in_requests_expire_after": "Discord 登录请求在 10 分钟后过期。",
  "privacy.one_time_browser_handoffs_expire_after": "一次性浏览器交接在 5 分钟后过期，且只能使用一次。",
