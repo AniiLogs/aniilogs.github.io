@@ -18,7 +18,7 @@
   const AUTO_START = document.currentScript?.dataset.autoStart === "true";
   const SCRIPT = document.currentScript;
   // written by `node scripts/i18n.mjs --write` from the catalogues' contents: a change gets a new URL
-  const CATALOGUE_VERSION = "b25f9ada0637";
+  const CATALOGUE_VERSION = "7dc104839ccd";
 
   const ASSET_VERSION = String(window.ANIILOGS_CONFIG?.contentRevision || "20260915-build3509129-eggs-traits-video-r3");
   const CONTENT_BASE_URL = String(window.ANIILOGS_CONFIG?.contentBaseUrl || ".").replace(/\/+$/u, "");
@@ -425,6 +425,10 @@
       if (matcher.weak && (text.length > 80 || match.slice(1).some(unbalanced))) continue;
       const message = localized.get(matcher.id);
       if (message == null) continue;
+      // "{a} to {b}" and "Deals {effect}" also fit a sentence of the game: when the game has all of it, with more words of
+      // its own than this text, the game's translation is the right one
+      const gameText = translateGameTemplate(source, matcher.weight);
+      if (gameText) return gameText;
       const values = {};
       const pluralValues = {};
       matcher.names.forEach((name, index) => {
@@ -438,24 +442,41 @@
   }
 
   // the game's own templates ("Increases ATK by {value}%") from its text
-  function translateGameTemplate(text) {
+  // `minimum`: only one with more characters of its own than that
+  function translateGameTemplate(text, minimum = 0) {
     for (const matcher of gameTemplateMatchers) {
+      if (matcher.weight <= minimum) continue;
       if (matcher.prefix && !text.startsWith(matcher.prefix)) continue;
       const match = text.match(matcher.pattern);
       if (!match) continue;
-      let valueIndex = 1;
-      return matcher.target.replace(/\{value\}/gu, () => match[valueIndex++] || "");
+      let place = 0;
+      return matcher.target.replace(/\{value\}/gu, () => {
+        place += 1;
+        return match[matcher.order ? matcher.order[place - 1] : place] || "";
+      });
     }
     return "";
   }
 
-  function compileGameTemplates(source) {
+  // `orders` (template_orders in the language file) names the templates whose translation has its numbers in another order:
+  // for each place of the translation, which number of the English goes there (1 = its first). "25% for 30s" is
+  // "für 30 Sek. um 25 %" in German: [2, 1]. Without an entry, or with one that doesn't fit, the English order stays.
+  function gameTemplateOrder(order, englishText, target) {
+    const values = englishText.split("{value}").length - 1;
+    const places = target.split("{value}").length - 1;
+    return Array.isArray(order) && order.length === places
+      && order.every((number) => Number.isInteger(number) && number >= 1 && number <= values) ? order : null;
+  }
+
+  function compileGameTemplates(source, orders) {
     return Object.entries(source || {}).map(([englishText, target]) => {
       const segments = englishText.split("{value}").map((segment) => escapePattern(segment).replace(/\s+/gu, "\\s*"));
       return {
         pattern: new RegExp(`^${segments.join("([+-]?\\d+(?:\\.\\d+)?)")}$`, "u"),
         prefix: englishText.split("{value}", 1)[0],
+        weight: englishText.replaceAll("{value}", "").length,
         target,
+        order: gameTemplateOrder(orders?.[englishText], englishText, target),
       };
     });
   }
@@ -767,7 +788,7 @@
             throw new Error(`The game's text in ${activeLocale} has an invalid format`);
           }
           payload = data;
-          gameTemplateMatchers = compileGameTemplates(data.templates);
+          gameTemplateMatchers = compileGameTemplates(data.templates, data.template_orders);
         })().catch((error) => console.error(error)));
       }
     }

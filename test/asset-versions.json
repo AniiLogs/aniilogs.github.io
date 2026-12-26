@@ -44,28 +44,28 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.102-aniilog-locate",
-    "sha256": "32e7c15e64af7754d28e69315081bdf46969aa621bd83609994097f399cd7f40"
+    "tag": "0.20.105-tabs-agree",
+    "sha256": "50e20d52a33f5e1cb6e7c863493f4ecf7f9aae8de3e3b257003a55cf0257688f"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/checklist.js": {
-    "tag": "0.2.0-by-area",
-    "sha256": "223cfd1de39d867c5b5f47c65f6b482fc2cb321aacd1fd84769155c46f6f8879"
+    "tag": "0.2.2-stays-put",
+    "sha256": "cabf485103200376e917ed5d77ea6f6f71f195d309b4e78c44407bb4a579164c"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.19-build4238634",
     "sha256": "3287cd90da335972ada6c842e352773338c1cbb1cb88f392abc549924988a49a"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.16-build4238634",
-    "sha256": "015268aef9ce4dcd81404111975a6b1b3bce0f7ae20b69403b7e836389671110"
+    "tag": "0.1.17-held-items",
+    "sha256": "15818ca8de259a76f86321802e55b38b59ab509c9386e791ee2601871b468afc"
   },
   "explorer/duel.js": {
-    "tag": "0.6.15-build4238634",
-    "sha256": "f8d4f3388681695caef65c0263f7fe8ba9412a7cba4a464f5ef7f2d5a263afcf"
+    "tag": "0.6.16-held-items",
+    "sha256": "e0494c6a0c05829d88bbf0a0f2f63d121a04b0b76ae5cbe828824c96775a6bd6"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.2-own-rule",
@@ -80,12 +80,12 @@
     "sha256": "e884073f1be11e33c800b69163ebe70839a46a96b26bbd13b8870110ae85788a"
   },
   "explorer/itemlog-places.js": {
-    "tag": "0.1.1",
-    "sha256": "bd3f8f61c4b141bb50257a8728072504e94ae453d05b80fd677f128e04497a3e"
+    "tag": "0.1.2",
+    "sha256": "d143cf3cf1983ecbfc091292796ec12f53e8bd8d66d28e4f5f9492f2d1b10dcd"
   },
   "explorer/localization.js": {
-    "tag": "0.7.80-pickup-feed",
-    "sha256": "86e54ab75d27ba386a8ccc39d7cf7fb854dd8f74a5ba660c2e5336615abfa520"
+    "tag": "0.7.84-pickup-feed",
+    "sha256": "2d2b494621800b9725e9ded66b78a3f1a30d3f196a8d03612d6969133392ec8d"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -104,8 +104,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.61-team-tabs-wrap",
-    "sha256": "851fb76a52afc212bacded7c4c879fb4b67b694b4d6e18dc59f2a1f16cb5f9dd"
+    "tag": "0.21.72-stays-put",
+    "sha256": "85a14cb59d1c67491d82e8307adf96caf4d08a925a9cfcfa67c04591aef9135f"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.28-import-words",
@@ -148,8 +148,8 @@
     "sha256": "b2be9bf682f7ee7ab19bc0e473e9d9a4317e448654875b390ac4a08d2e4b9668"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.12-no-wip",
-    "sha256": "cf246e9d43abd65885cce56bb79c53d2731d709dd2b3f36c1d51434a3b7a8490"
+    "tag": "0.2.14-support-names",
+    "sha256": "b21967fa2db88827e2af56999358560ae78d628fafd0662c1bcb1a3dc91ee065"
   },
   "guides/skill-list.js": {
     "tag": "0.4.4-multi-search",
@@ -160,8 +160,8 @@
     "sha256": "033e65d6c0cf7a4656c5d5879b5a3b9c619683e37baef245903136cb837c3c8b"
   },
   "home-community.js": {
-    "tag": "0.1.1",
-    "sha256": "7bf4ab242b3641cc0c146fbc7c47572c0444d5b7b25d4b7573a4127893de61d4"
+    "tag": "0.1.2",
+    "sha256": "4d5b871815133c5b758bb6498c6919c26552e4b635c53a210c3e94c0f91703b4"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",
@@ -212,12 +212,16 @@
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-page.css": {
-    "tag": "0.1.1",
-    "sha256": "5de16b0a9450c5b20d175516aecfcad7f2849bb3d1b2cb29b76341baa5483a5c"
+    "tag": "0.2.0",
+    "sha256": "cb5445919564946fb8b4b462f0ae0c357020ddf6e0991d3b7b5b47d4e579fc98"
   },
   "profile-page.js": {
+    "tag": "0.2.0",
+    "sha256": "a0def9828a7dec59491384481b2be1d91723478d74594bd60faeddb66e5b476d"
+  },
+  "profile-report.js": {
     "tag": "0.1.0",
-    "sha256": "9b07a34197fadca589944c69369dae911fde3ae1aacedcc3dc1596fbe05dd351"
+    "sha256": "d88b31b1f2a048e7da504e9a747940d173bd6ffe3f9aba050f7939be2d427472"
   },
   "profile.js": {
     "tag": "0.2.2-local-search",

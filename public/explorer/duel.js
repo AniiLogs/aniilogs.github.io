@@ -45,7 +45,6 @@
       rates: {},
       off: {},
       buffs: {},
-      tiers: {},
       steps: {},
     };
     try {
@@ -59,7 +58,6 @@
           rates: { ...saved.rates },
           off: { ...saved.off },
           buffs: { ...saved.buffs },
-          tiers: { ...saved.tiers },
           steps: { ...saved.steps },
         };
       }
@@ -126,9 +124,7 @@
 
   // The game's stat calculator (damage-model.js statTotals: base x (1 + potential %) and so on) when it is loaded;
   // otherwise the Aniimo page's growth formula.
-  function sideStats(aniilog, data, entry, side) {
-    const model = window.AniilogsDamage;
-    const totals = sideTotals(aniilog, data, entry, side);
+  function sideStats(aniilog, data, entry, side, totals = sideTotals(aniilog, data, entry, side)) {
     if (totals) {
       return {
         HP: totals.total.HP, Attack: totals.total.ATK, Defense: totals.total["P.DEF"], "EP Regen": totals.total.REGEN,
@@ -314,20 +310,26 @@
   }
 
 
+  function addModifiers(own, picked) {
+    const sum = { ...(own || {}) };
+    for (const [key, value] of Object.entries(picked || {})) sum[key] = (sum[key] || 0) + value;
+    return sum;
+  }
+
   // One attack through damage-model.js (Team Builder's port of formulas 3001/3023 with every bracket), with the
   // picked buffs and debuffs; falls back to the simple formula above when the model isn't loaded.
   function modelHit(attacker, defender, attack, scenario) {
     const model = window.AniilogsDamage;
     if (!model?.hit) return null;
     const used = roleAttack(attacker);
-    const side = (model, modifiers) => ({
+    const side = (model, picked) => ({
       atk: model === attacker ? used.atk : model.stats.Attack || 0,
       pdef: model.stats.Defense || 0,
       mdef: model.stats["Magic Defense"] || 0,
       breakAtk: model.stats.Break || 0,
       breakDef: 0,
       elements: model.elements,
-      modifiers,
+      modifiers: addModifiers(model.modifiers, picked),
     });
     const attackerMods = { ...(scenario.attackerMods || {}) };
     if (scenario.broken && scenario.brokenBonus) attackerMods.dmg_break_add_ratio = (attackerMods.dmg_break_add_ratio || 0) + scenario.brokenBonus;
@@ -415,7 +417,15 @@
 
   function sideModel(aniilog, data, side) {
     const entry = (aniilog?.entries || []).find((row) => String(row.form_id) === String(side.formId)) || null;
-    return { entry, side, stats: entry ? sideStats(aniilog, data, entry, side) : {}, elements: entry ? entryElementIds(data, entry) : [] };
+    const totals = entry ? sideTotals(aniilog, data, entry, side) : null;
+    return {
+      entry,
+      side,
+      stats: entry ? sideStats(aniilog, data, entry, side, totals) : {},
+      elements: entry ? entryElementIds(data, entry) : [],
+      // Damage bonuses the build itself carries (held item, Star-Up, personality), beside the picked buffs.
+      modifiers: totals?.modifiers || {},
+    };
   }
 
   // --- Rendering ------------------------------------------------------------------------------------
@@ -760,7 +770,7 @@
 
   // What can apply in this 1v1: everything your Aniimo brings itself, and from teammates only what reaches your
   // Aniimo (team and active-Aniimo buffs) or the opponent (debuffs). A teammate's own self buffs don't count.
-  // A held item's rarities fold into one effect with a rarity choice.
+  // Held items aren't listed: the one picked on each side already counts through its build (sideModel).
   const TEAM_WIDE = new Set(["ally", "player", "active Aniimo", "enemy"]);
 
   function teamEffects(options) {
@@ -769,7 +779,6 @@
     const you = String(settings.you.formId || "");
     const formIds = [...new Set([...(options.members || []), you].filter(Boolean).map(String))];
     const effects = [];
-    const items = new Map();
     // Effects whose amount scales with the caster's stat (e.g. "+28–49% depending on ATK") get it from that
     // caster's card stats: your Aniimo at its 1v1 level and potential, a teammate at its Stats-tab settings.
     const casterStats = new Map();
@@ -785,6 +794,7 @@
       return casterStats.get(key);
     };
     for (const raw of model.options(options.data, formIds)) {
+      if (raw.source?.kind === "held item") continue;
       if (String(raw.form_id) !== you && !TEAM_WIDE.has(raw.who)) continue;
       let effect = raw;
       if (raw.scaling && !(raw.values || []).length && model.scaledValue) {
@@ -796,30 +806,13 @@
           scaledNote: range ? `scales with ${raw.scaling.stat}` : "",
         };
       }
-      if (effect.source?.kind !== "held item") {
-        effects.push(effect);
-        continue;
-      }
-      const id = `item:${effect.form_id}:${effect.name}:${effect.key}`;
-      let row = items.get(id);
-      if (!row) {
-        row = { ...effect, id, tiers: [] };
-        items.set(id, row);
-        effects.push(row);
-      }
-      const quality = /\(([^)]+)\)$/u.exec(effect.source?.name || "")?.[1] || `Tier ${row.tiers.length + 1}`;
-      row.tiers.push({ label: quality, value: Number(effect.values?.[0]) });
-      row.source = { ...effect.source, name: effect.name };
+      effects.push(effect);
     }
     return effects;
   }
 
   // The strongest listed level of an effect, times the stacks picked.
   function effectValue(effect) {
-    if (effect.tiers?.length) {
-      const tier = effect.tiers[Math.min(Number(settings.tiers?.[effect.id] ?? effect.tiers.length - 1), effect.tiers.length - 1)];
-      return Number.isFinite(tier?.value) ? tier.value : null;
-    }
     const values = (effect.values || []).map(Number).filter(Number.isFinite);
     if (!values.length) return null;
     const value = values[values.length - 1];
@@ -852,7 +845,7 @@
   function renderBuffs(options, effects, rerender) {
     const section = el("section", "duel-buffs");
     const head = el("header", "duel-buffs-head");
-    head.append(el("h3", "", "Buffs and debuffs"), el("p", "duel-note", "From the Aniimo on your team: their skills, Ultimates, traits and recommended held items. Buffs go on your Aniimo; debuffs go on the opponent, where they also weaken its hits on you. Each uses its strongest listed level."));
+    head.append(el("h3", "", "Buffs and debuffs"), el("p", "duel-note", "From the Aniimo on your team: their skills, Ultimates and traits. Buffs go on your Aniimo; debuffs go on the opponent, where they also weaken its hits on you. Each uses its strongest listed level. The held item picked on each side already counts."));
     section.append(head);
     if (!effects.length) {
       section.append(el("p", "duel-note", options.members?.length ? "Your team’s Aniimo don’t list any damage effects." : "Add Aniimo to your team on the Team page to pick their buffs and debuffs here."));
@@ -887,21 +880,6 @@
         // Outside the label, so opening the Aniimo's page doesn't tick the buff.
         const source = entry && window.AniilogsAniimoLink?.create(String(entry.form_id), entry.name);
         if (source) item.append(source);
-        if (effect.tiers?.length > 1) {
-          const tier = el("select", "duel-buff-tier");
-          tier.setAttribute("aria-label", `${effect.name} rarity`);
-          const chosen = Math.min(Number(settings.tiers?.[effect.id] ?? effect.tiers.length - 1), effect.tiers.length - 1);
-          effect.tiers.forEach((row, index) => {
-            const option = el("option", "", row.label);
-            option.value = String(index);
-            option.selected = index === chosen;
-            tier.append(option);
-          });
-          tier.addEventListener("change", change(rerender, (target) => {
-            settings.tiers = { ...settings.tiers, [effect.id]: Number(target.value) };
-          }));
-          item.append(window.AniilogsPicker?.enhance(tier, { placeholder: "Type a rarity", emptyText: "No matches" })?.wrap || tier);
-        }
         if ((effect.stacks || 1) > 1 && settings.buffs[effect.id]) {
           const stacks = el("label", "duel-buff-stacks");
           const input = el("input");
@@ -978,10 +956,10 @@
     );
     root.append(results);
     const sources = el("p", "duel-sources");
-    sources.textContent = "From the game's own scripts: HP damage formula 3001 (ATK − DEF, at least 10% of ATK, × Might ÷ 10), BREAK damage formula 3023, crits and elements from the combat code. The ATK that goes in depends on the attacker's role, as the game's role-trait tooltips say: DPS uses ATK; BREAK uses formula 3512, ATK + 0.42 × (BREAK − half of ATK), with BREAK counted up to 2.2× ATK; Support, REGEN and Heal use formula 3513, 7 × level (up to Lv 60) + 0.3 × ATK, when that is more than ATK (the “when more” part is inferred from the tooltip, not read from the game). Two elements multiply (1.6 × 1.6 = 2.56×). With PvP ticked, matchups use the expected PvP values (×1.44 and ×0.69; ×2.3 and ×0.43 with two elements) and 50 points of Counter Boost and Resistance Boost from gear are left out: the game files hold a duel-only effect that does this, but no mode uses it yet, so it isn't confirmed in play. Same-element attacks get +10%. BREAK dmg is formula 3023: BREAK stat × Might ÷ 10 × the skill’s BREAK rate, and it can crit. Hits to BREAK divides the opponent’s BREAK bar by it and isn’t checked in the game yet. Toughness (a separate stagger gauge) is in each attack’s working. Physical skills hit P.DEF and magic skills M.DEF, both with the role's ATK. Stats are base stats, before personality, held items and other bonuses. EP isn't limited, and buffs, traits and skill effects beyond damage aren't included.";
+    sources.textContent = "From the game's own scripts: HP damage formula 3001 (ATK − DEF, at least 10% of ATK, × Might ÷ 10), BREAK damage formula 3023, crits and elements from the combat code. The ATK that goes in depends on the attacker's role, as the game's role-trait tooltips say: DPS uses ATK; BREAK uses formula 3512, ATK + 0.42 × (BREAK − half of ATK), with BREAK counted up to 2.2× ATK; Support, REGEN and Heal use formula 3513, 7 × level (up to Lv 60) + 0.3 × ATK, when that is more than ATK (the “when more” part is inferred from the tooltip, not read from the game). Two elements multiply (1.6 × 1.6 = 2.56×). With PvP ticked, matchups use the expected PvP values (×1.44 and ×0.69; ×2.3 and ×0.43 with two elements) and 50 points of Counter Boost and Resistance Boost from gear are left out: the game files hold a duel-only effect that does this, but no mode uses it yet, so it isn't confirmed in play. Same-element attacks get +10%. BREAK dmg is formula 3023: BREAK stat × Might ÷ 10 × the skill’s BREAK rate, and it can crit. Hits to BREAK divides the opponent’s BREAK bar by it and isn’t checked in the game yet. Toughness (a separate stagger gauge) is in each attack’s working. Physical skills hit P.DEF and magic skills M.DEF, both with the role's ATK. Stats and damage bonuses include each side’s level, potential, Star-Up, personality and held item. EP isn't limited, and buffs, traits and skill effects beyond damage aren't included.";
     root.append(sources);
     return root;
   }
 
-  window.AniilogsDuel = Object.freeze({ render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat });
+  window.AniilogsDuel = Object.freeze({ render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat, matchup });
 })();

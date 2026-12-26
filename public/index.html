@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter and Egg Heist overlay, a 3D Aniilog of every Aniimo, and player profiles built from your records.">
+    <meta name="description" content="AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter with live maps for Egg Heist and the open world, a 3D Aniilog of every Aniimo, and player profiles built from your records.">
     <meta name="theme-color" content="#f5eecb">
     <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
     <script src="/carry-in.js?v=0.1.0"></script>
@@ -16,14 +16,14 @@
     <meta property="og:site_name" content="AniiLogs">
     <meta property="og:type" content="website">
     <meta property="og:title" content="AniiLogs — Competitive Aniimo leaderboards and ad-free DPS meter">
-    <meta property="og:description" content="AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter and Egg Heist overlay, a 3D Aniilog of every Aniimo, and player profiles built from your records.">
+    <meta property="og:description" content="AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter with live maps for Egg Heist and the open world, a 3D Aniilog of every Aniimo, and player profiles built from your records.">
     <meta property="og:url" content="https://aniilogs.app/">
     <meta property="og:image" content="https://aniilogs.app/icons/og-card.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="AniiLogs: competitive Aniimo leaderboards and an ad-free DPS meter">
     <meta name="twitter:card" content="summary_large_image">
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AniiLogs","url":"https://aniilogs.app/","description":"AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter and Egg Heist overlay, a 3D Aniilog of every Aniimo, and player profiles built from your records."}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AniiLogs","url":"https://aniilogs.app/","description":"AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter with live maps for Egg Heist and the open world, a 3D Aniilog of every Aniimo, and player profiles built from your records."}</script>
     <link rel="stylesheet" href="/styles.css?v=0.17.91-nine-cards">
     <link rel="stylesheet" href="/proof-viewer.css?v=0.2.15-share-darker">
     <link rel="stylesheet" href="/buff-info.css?v=0.1.0">
@@ -33,19 +33,19 @@
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <link rel="stylesheet" href="/site-sidebar.css?v=0.1.2">
-    <link rel="stylesheet" href="/profile-page.css?v=0.1.1">
+    <link rel="stylesheet" href="/profile-page.css?v=0.2.0">
     <!-- not deferred: runs before the first paint -->
     <script src="/profile-first.js?v=0.1.0"></script>
     <link rel="stylesheet" href="/home-community.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.7.80-pickup-feed" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
+    <script src="/explorer/localization.js?v=0.7.84-pickup-feed" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
     <script src="/notifications.js?v=0.1.0-languages" defer></script>
     <script src="/run-checks.js?v=0.1.0-languages" defer></script>
     <script src="/site-sidebar.js?v=0.1.1-languages" defer></script>
-    <script src="/home-community.js?v=0.1.1" defer></script>
+    <script src="/home-community.js?v=0.1.2" defer></script>
     <script src="/aniimo-link.js?v=0.1.2" defer></script>
     <script src="/multi-search.js?v=0.1.0" defer></script>
     <script src="/explorer/aniimo-picker.js?v=0.1.6-multi-search" defer></script>
@@ -56,7 +56,8 @@
     <script src="/table-sort.js?v=0.1.0-languages" defer></script>
     <script src="/app.js?v=0.15.1-sign-out" defer></script>
     <script src="/profile.js?v=0.2.2-local-search" defer></script>
-    <script src="/profile-page.js?v=0.1.0" defer></script>
+    <script src="/profile-page.js?v=0.2.0" defer></script>
+    <script src="/profile-report.js?v=0.1.0" defer></script>
   </head>
   <body class="site-chrome-page" data-site-sidebar="profile">
     <div class="sky-speckles" aria-hidden="true"></div>
@@ -141,13 +142,13 @@
     </header>
 
     <main>
-      <!-- DRAFT for the owner to rewrite: what AniiLogs is, in plain words, with each tool. -->
+      <!-- What AniiLogs is, in plain words, with each tool. The owner picked this intro on 25 Dec 2026. -->
       <section class="home-about" aria-labelledby="home-about-title">
         <div class="home-banner">
           <img class="home-banner-art" data-content-src="assets/maps/breezy-plains-current-preview.webp" alt="" decoding="async" fetchpriority="high">
           <div class="home-banner-copy">
             <h1 id="home-about-title">AniiLogs</h1>
-            <p class="home-about-intro">AniiLogs is an unofficial, fan-made site for Aniimo. It puts the game's data and players' records in one place.</p>
+            <p class="home-about-intro">An unofficial fan site for Aniimo: maps, every Aniimo and item, a team builder, and players' records.</p>
           </div>
         </div>
         <ul class="home-tools">
@@ -204,7 +205,7 @@
             <a href="/companion/">
               <span class="home-tool-art"><span class="home-tool-icons"><img src="/icons/alogs-icon-192.png" alt="" loading="lazy" decoding="async" width="96" height="96"></span></span>
               <strong>aLogs</strong>
-              <span>The Windows companion app: a boss DPS meter and Egg Heist overlay that can send your records here.</span>
+              <span>The Windows companion app: a boss DPS meter, live maps for Egg Heist and the open world, and plug-ins. Free, no ads, and it can send your records here.</span>
             </a>
           </li>
           <li class="home-tool">
@@ -310,6 +311,11 @@
           <ul>
             <li><strong>Our Season 2 notes:</strong> everything we got wrong on December 10, each with what the game files say: the jump claims, Minespine, Royalby, the official fixes (2 of 10 show no change, not 5), the Chaos Ticket, the Starfrost dates, Finisher Bell's typo and many counts.</li>
             <li><strong>Still correct:</strong> the Season 2 notes as they stand now, kept on the same page and updated for this build.</li>
+          </ul>
+          <h3 class="patch-note-part">On the site</h3>
+          <ul>
+            <li><strong>Aniilog and Item-log:</strong> updated to this build, with the new names and texts.</li>
+            <li><strong>Leaderboards:</strong> Holo-Battle Interlink and Holo-Battle Sim start new boards for Season 2.</li>
           </ul>
           <p class="patch-note-more"><a href="/updates/4168523/">View details →</a></p>
         </details>
@@ -511,6 +517,7 @@
           </div>
         </div>
         <p class="profile-overview-status" role="status" aria-live="polite" data-overview-status></p>
+        <section class="pp-reports" data-page-reports hidden></section>
         <div class="pp" data-page>
           <div class="pp-wall" aria-hidden="true" data-page-wall></div>
           <aside class="pp-side">
@@ -522,6 +529,7 @@
                 <p class="pp-visibility" data-overview-visibility>Private · only you can see this</p>
                 <span data-overview-bio hidden></span>
               </div>
+              <div class="pp-social" data-page-social hidden></div>
             </header>
             <div class="pp-part pp-share profile-share" data-profile-share hidden>
               <button class="profile-tool-button is-primary" type="button" data-page-open hidden>Edit profile</button>
@@ -529,6 +537,7 @@
               <a class="profile-tool-button" data-profile-preview-link hidden>View public profile</a>
               <span class="profile-share-url" data-profile-share-url></span>
               <span class="profile-share-note" role="status" aria-live="polite" data-profile-share-note></span>
+              <button class="pp-report" type="button" data-page-report hidden>Report this page</button>
             </div>
             <div class="pp-more">
               <dl class="pp-part pp-facts" data-page-facts hidden></dl>

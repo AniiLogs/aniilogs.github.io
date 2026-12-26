@@ -1,7 +1,8 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
 import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
-import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, storedProfilePage } from "./profile-page.js";
+import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, storedProfilePage, wordsOfPage } from "./profile-page.js";
+import { profileReportsApi } from "./profile-reports.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
@@ -2993,7 +2994,7 @@ async function saveProfileLayout(request, env) {
   return json({ layout });
 }
 
-// PUT /api/profile/page { look, headline, line, blocks, bio? }: the player's own page as its edit mode saves it, all at
+// PUT /api/profile/page { look, status, links, headline, line, blocks, bio? }: the player's own page as its edit mode saves it, all at
 // once (src/profile-page.js says what's allowed). bio: the About me text, when it was edited too.
 async function saveProfilePage(request, env) {
   if (!browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
@@ -9221,11 +9222,11 @@ const byWeekThenSlot = (a, b) => a.week.start - b.week.start || a.slot - b.slot;
 //     damage player's team usually has three), or the result screen's Best Support title with a real count (the game shows
 //     each player one title, Best Support only when they earned no other; a count of 1 or 2 may be anyone).
 //     Most "whole team" boosts only reach the player's own Aniimo, so they're in their own DPS already; the ones that
-//     reach the others or weaken the boss for everyone: REACHING_BOOSTS (traced in the game's skill files, 4 Dec).
+//     reach the others or weaken the boss for everyone: REACHING_BOOSTS (traced in the game's skill files, 4 and 25 Dec).
 //   - a support with a Healer in the team may score on Healing per second.
 // Every run sets the mark for the support measures; only a support's own scores on them.
 const SUPPORT_CLASSES = new Set(["SUPPORT", "HEALER", "REGEN"]);
-const REACHING_BOOSTS = new Set(["leafy", "turbo", "eklue", "glameep", "rookey"]);
+const REACHING_BOOSTS = new Set(["leafy", "turbo", "eklue", "glameep", "rookey", "conchkid", "sparkelf"]);
 const SUPPORT_TITLE = "Most Support Provided";
 const SUPPORT_TITLE_MIN = 5;
 const ROLE_MIN_TIME_S = 60;                                    // a run given up on sooner is only its opening burst
@@ -10964,6 +10965,8 @@ async function api(request, env) {
   if (url.pathname === "/api/profiles/directory" && request.method === "GET") return profilesDirectory(env);
   if (url.pathname === "/api/profile/layout" && request.method === "PUT") return saveProfileLayout(request, env);
   if (url.pathname === "/api/profile/page" && request.method === "PUT") return saveProfilePage(request, env);
+  const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords });
+  if (profileReports) return profileReports;
   if (url.pathname === "/api/profile/trophies" && request.method === "PUT") return saveHiddenTrophies(request, env);
   if (url.pathname === "/api/profile/history" && request.method === "GET") return ownBattleHistory(request, env);
   if (url.pathname === "/api/admin/run-outcomes" && request.method === "POST") return backfillRunOutcomes(request, env);
