@@ -96,7 +96,7 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.17.13-own-page",
+    "tag": "0.21.56-view-model-own-space",
     "sha256": "7bd10e4c7131c3344900dade156fa027b89c7a279bd34cbb35f05c37ab3684ba"
   },
   "explorer/team-builder.js": {
