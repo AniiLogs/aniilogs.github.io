@@ -444,7 +444,7 @@ test("Team Builder mounts the skill and synergy builder from reviewed release da
   assert.match(teamBuilder, /\["types", "Type matchups"\]/u);
   assert.match(teamBuilder, /function formsWithTypes\(types\)/u);
   assert.doesNotMatch(teamBuilder, /2×|½×/u);
-  assert.match(explorerHtml, /styles\.css\?v=0.21.71-stays-put/u);
+  assert.match(explorerHtml, /styles\.css\?v=0.21.72-stays-put/u);
   assert.match(teamBuilder, /matchups\.groups\(matchups\.row\(data\.elements, types, mode\)\)/u);
   // Recommended partners strip, Skills | Build | Stats member tabs; stats use duel.js's grownStat on the
   // Aniilog's stat_growth, and unreleased partners or items only come from the Developer Mode overlay.
@@ -593,7 +593,7 @@ test("map and filter controls remain compact as the map inventory grows", () => 
   assert.match(explorer, /document\.createElement\("optgroup"\)/u);
   assert.match(explorer, /select\.addEventListener\("change"/u);
   assert.match(explorerStyles, /\.map-select\s*\{[\s\S]*?height: 34px/u);
-  assert.match(explorerStyles, /\.map-filter-actions\s*\{[\s\S]*?grid-template-columns:/u);
+  assert.match(explorerStyles, /\.map-filter-actions\s*\{[^}]*display: flex;[^}]*flex-wrap: wrap;/u);
   assert.match(explorerHtml, /class="share-pins-icon"/u);
   assert.doesNotMatch(explorer, /Share current pins/u);
 });
