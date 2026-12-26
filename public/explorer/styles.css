@@ -12423,15 +12423,16 @@ html[data-embed="app"] body > footer { display: none !important; }
 
 .afp-skill-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   min-width: 0;
 }
 
+/* The name in full: the labels go below it when they don't fit beside it, and a longer name wraps. */
 .afp-skill-heading strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .afp-skill-kind {
@@ -13163,7 +13164,8 @@ html[data-embed="app"] #topbarLogoutButton {
     left: 0;
     z-index: 70;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    /* Five equal tabs; one whose name is longer in some language gets the room it needs, so names stay on one line. */
+    grid-template-columns: repeat(5, minmax(max-content, 1fr));
     border-top: 1px solid var(--line);
     background: rgba(var(--panel-rgb), 0.98);
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -13176,6 +13178,8 @@ html[data-embed="app"] #topbarLogoutButton {
     align-content: center;
     gap: 2px;
     min-height: 56px;
+    padding: 0;
+    white-space: nowrap;
     color: var(--muted);
     font-size: 11px;
     font-weight: 650;
@@ -13653,12 +13657,12 @@ html[data-embed="app"] #topbarLogoutButton {
     min-width: 0;
     min-height: 40px;
     border-radius: 10px;
-    padding: 0 8px;
+    padding: 4px 6px;
     font-size: 13px;
-    line-height: 1.1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    text-align: center;
+    white-space: normal;
   }
 
   /* The pinned copy: a 40px icon, the subtitle under the name, and no Selected Aniimo label or tags. */
@@ -14537,6 +14541,17 @@ details.guide-toc summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-flow: row;
     width: 100%;
+  }
+}
+
+/* a long name takes two lines instead of leaving its tab */
+@media (max-width: 760px) {
+  .team-header-controls .team-mode-button {
+    padding: 4px 6px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-align: center;
+    white-space: normal;
   }
 }
 
