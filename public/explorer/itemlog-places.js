@@ -1,5 +1,5 @@
 // "Where to find it" on an item's page: its places on the map by world, kind of place and area, from
-// data/item_places.json (schema item-places-v1, made from the game's tables and the map's own pins). app.js loads the
+// data/item_places.json (schema item-places-v1; this file holds no values of its own). app.js loads the
 // file, mounts render() in the item's record and shows the chosen pins on the map (locateItemPlaces).
 //
 // The file: maps {id: name}, areas {id: name}, kinds {id: {label, layer, icon}}, pins {map: ["item_id@coordinate_key"]},
