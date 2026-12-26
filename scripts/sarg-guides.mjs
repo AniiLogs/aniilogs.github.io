@@ -3,10 +3,13 @@
 // (.github/workflows/sarg-guides.yml runs it every day).
 //   node scripts/sarg-guides.mjs          lists the new guides as JSON, changes nothing
 //   node scripts/sarg-guides.mjs --gone   lists the cards whose guide is gone as JSON, changes nothing
+//   node scripts/sarg-guides.mjs --unreported <list.json> <issues.json> <title start>   the guides of a list that no
+//                                         issue named yet: issue titles are the start, then the ids
 //   node scripts/sarg-guides.mjs --issue-new <list.json> <branch> <compare url>   the text of the issue about new guides
 //   node scripts/sarg-guides.mjs --issue-gone <list.json>                         the text of the issue about gone ones
-//   node scripts/sarg-guides.mjs --write  also adds a card for each, gives linked-guides.js a new ?v= tag, and records
-//                                         the new tag and the release pin, so the branch passes the site's checks
+//   node scripts/sarg-guides.mjs --write [id ...]   also adds a card for each (or only for the ids named), gives
+//                                         linked-guides.js a new ?v= tag, and records the new tag and the release
+//                                         pin, so the branch passes the site's checks
 // The card's title and summary are drafts taken from the guide's own page: a person rewrites the summary in our words
 // and, for a limited-time event, adds `ends` from the event's end in the game, before anyone is asked to publish it.
 import { createHash } from "node:crypto";
@@ -61,11 +64,21 @@ export async function goneIds(listed, folders, pageStatus) {
   return gone;
 }
 
+// guides no issue named yet, whatever other guides that issue named with them
+export function unreported(guides, issues, titleStart) {
+  const named = new Set(issues.filter((issue) => issue.title.startsWith(titleStart))
+    .flatMap((issue) => issue.title.slice(titleStart.length).trim().split(/\s+/u)));
+  return guides.filter((guide) => !named.has(guide.id));
+}
+
+// text from sargeeva's page as code, so an @name or a link in it stays plain text in the issue
+const asCode = (text) => `\`${text.replaceAll("`", "'")}\``;
+
 export function newIssueText(added, branch, compareUrl) {
   return [
     "sargeeva added guides the Guides page does not list yet:",
     "",
-    ...added.map((guide) => `- **${guide.title}**: ${guide.url}\n  Drafted summary (from the page; rewrite it in our words): ${guide.summary}`),
+    ...added.map((guide) => `- ${asCode(guide.title)}: ${guide.url}\n  Drafted summary (from the page; rewrite it in our words): ${asCode(guide.summary)}`),
     "",
     `Their cards are drafted on branch \`${branch}\`: ${compareUrl}`,
     "",
@@ -154,9 +167,14 @@ async function pageStatus(id) {
 
 async function main() {
   const [mode, file, ...rest] = process.argv.slice(2);
+  if (mode === "--unreported") {
+    const [guides, issues] = [file, rest[0]].map((path) => JSON.parse(readFileSync(path, "utf8")));
+    return console.log(JSON.stringify(unreported(guides, issues, rest[1]), null, 2));
+  }
   if (mode === "--issue-new") return process.stdout.write(newIssueText(JSON.parse(readFileSync(file, "utf8")), ...rest));
   if (mode === "--issue-gone") return process.stdout.write(goneIssueText(JSON.parse(readFileSync(file, "utf8"))));
   const write = mode === "--write";
+  const only = write && file ? new Set([file, ...rest]) : null;
   let source = readFileSync(LIST, "utf8");
   const listed = listedIds(source);
   const folders = guideFolders(await fetchText(`https://api.github.com/repos/${REPO}/contents/`, true));
@@ -165,7 +183,7 @@ async function main() {
     return console.log(JSON.stringify(gone.map((id) => ({ id, url: `${BASE}${id}/` })), null, 2));
   }
   const found = [];
-  for (const id of folders.filter((folder) => !listed.has(folder))) {
+  for (const id of folders.filter((folder) => !listed.has(folder) && (!only || only.has(folder)))) {
     const url = `${BASE}${id}/`;
     let facts;
     try {
