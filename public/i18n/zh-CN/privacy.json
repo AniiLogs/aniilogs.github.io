@@ -18,6 +18,7 @@
  "privacy.search_engines_such_as_google_may": "。Google 等搜索引擎可能会收录公开的个人主页；关闭",
  "privacy.to_ask_them_not_to_your": "即可要求它们不收录。无论你在此如何选择，你在排行榜上的对局都是公开的。",
  "privacy.what_you_put_on_your_page": "你在<strong>编辑个人主页</strong>中放到页面上的内容会随你的账号保存：标题、一句话介绍和文字模块，你选择的 Aniimo、颜色和背景，以及页面的排列方式。所有能看到你个人主页的人都能看到这些内容。你隐藏的模块绝不会发送给任何其他人；你写的文字仅在你的简介公开时发送，用作背景的照片仅在你的照片公开时发送。这些内容会随你的账号一起删除。",
+ "privacy.your_status_line_and_the_links": "你的状态和添加的链接属于你的主页，适用同样的规则。链接会打开其他网站，该网站按自己的规则处理你的访问。如果你举报某人的主页，AniiLogs 会保存你的账号、该主页和你的理由，直到管理人员处理完毕或其中任一账号被删除。管理人员能看到主页和理由，看不到是谁提交的。",
  "privacy.your_theme_and_your": "你的主题和你的",
  "privacy.choice_are_kept_with_your_account": "选择会随账号保存，让网站和 aLogs 应用使用相同的设置。",
  "privacy.what_the_alogs_app_adds_to": "aLogs 应用会向你的个人主页添加的内容",

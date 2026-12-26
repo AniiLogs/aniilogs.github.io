@@ -57,6 +57,8 @@
  "api.sign_in_to_alogs_first": "先にaLogsにログインしてください。",
  "api.sign_in_to_comment": "コメントするにはログインしてください。",
  "api.sign_in_to_report_a_comment": "コメントを報告するにはログインしてください。",
+ "api.sign_in_to_report_a_page": "ページを報告するにはログインしてください。",
+ "api.staff_still_have_to_look_at_your": "ほかの報告をスタッフがまだ確認していません。後でもう一度お試しください。",
  "api.sign_in_to_upload_photos": "写真をアップロードするにはログインしてください。",
  "api.sign_in_with_discord_to_create_a_short": "短縮リンクを作成するにはDiscordでログインしてください。",
  "api.sign_in_code_expired_or_was_already_used": "ログインコードの期限が切れているか、すでに使用されています。もう一度ログインしてください。",
@@ -94,8 +96,10 @@
  "api.write_something_first": "先に何か書いてください。",
  "api.you_already_posted_this_comment": "このコメントはすでに投稿済みです。",
  "api.you_already_reported_this_comment": "このコメントはすでに報告済みです。",
+ "api.you_already_reported_this_page": "このページはすでに報告済みです。",
  "api.you_can_only_delete_your_own_comments": "削除できるのは自分のコメントだけです。",
  "api.you_can_only_delete_your_own_photos": "削除できるのは自分の写真だけです。",
  "api.you_cant_report_your_own_comment": "自分のコメントは報告できません。",
+ "api.you_cant_report_your_own_page": "自分のページは報告できません。",
  "api.you_dont_follow_this_thread": "このスレッドをフォローしていません。"
 }
