@@ -238,3 +238,5 @@ body.profile-history-view .pp-letter { font-size: 2.2rem; }
   .pp-grip, .pp-tools [data-tool="width"] { display: none; }
   .pp-tools { top: -30px; }
 }
+/* before the scripts have started (profile-first.js) */
+html.profile-first main > section:not(#my-profile) { display: none; }

@@ -73,6 +73,7 @@
  "leaderboard.view_profile": "查看个人主页",
  "leaderboard.no_records_match_these_filters_yet": "暂无符合这些筛选条件的记录。",
  "leaderboard.submitted_value_unix": "提交于 {value}（{unix}）",
+ "leaderboard.upcoming": "即将开始",
  "leaderboard.this_week": "本周",
  "leaderboard.last_week": "上周",
  "leaderboard.weeks_weeks_ago": "{weeks} 周前",
