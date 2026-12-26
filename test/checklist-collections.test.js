@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+
+// The Checklists page's collections (public/explorer/checklist-collections.js): the lists of
+// data/checklist_collections.json beside the map's finds, and the Journal pages without a place on the map.
+const source = readFileSync(new URL("../public/explorer/checklist-collections.js", import.meta.url), "utf8");
+const page = readFileSync(new URL("../public/explorer/checklist.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../public/explorer/index.html", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+
+const DATA = {
+  tiles: { image: "assets/checklist/pictures.webp", columns: 16, count: 40 },
+  lists: [
+    { id: "badges", label: ["Badges", "1"], parts: [{ id: "path", label: ["A path", "2"], groups: [{ id: "path-1", label: ["Plains", "3"] }] }] },
+    { id: "wardrobe", label: ["Appearance", "4"], points: ["Style Points", "5"], parts: [{ id: "clothes", label: ["Clothing", "6"], groups: [{ id: "top", label: ["Top", "7"] }] }] },
+  ],
+  entries: [
+    { id: "badge:1", group: "path-1", name: ["Skypasture", "8"], how: [["Defeat the Alpha", "9"]], title: ["Drifting", "10"] },
+    { id: "wear:1", group: "top", name: ["Shirt", "11"], body: "f", points: 60 },
+    { id: "wear:2", group: "top", name: ["Shirt", "12"], body: "m", points: 60 },
+    { id: "wear:3", group: "top", name: ["Cap", "13"], points: 10 },
+    { id: "page:1", group: "journal-writings", name: ["A letter", "14"], page: [2, 9] },
+    { id: "lost:1", group: "nowhere", name: ["Nothing", "15"] },
+  ],
+};
+
+function collections(texts = {}, search = []) {
+  const stored = new Map();
+  const context = vm.createContext({
+    Object, Map, Set, Math, String,
+    window: { AniipediaI18n: { translateUid: (uid, text) => texts[uid] || text } },
+    localStorage: { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
+    state: { checklistSearch: search },
+    searchText: (parts) => parts.flat().join(" ").toLowerCase(),
+    searchHits: (text, words) => words.every((word) => text.includes(word)),
+    changeChecklistView: () => {},
+  });
+  vm.runInContext(source, context);
+  context.data = structuredClone(DATA);
+  vm.runInContext("readChecklistCollections(data)", context);
+  return { run: (code) => vm.runInContext(code, context), stored };
+}
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test("each row goes to its list, a Journal page without a place to the Journal, a row of no group nowhere", () => {
+  const { run } = collections();
+  assert.deepEqual(plain(run('checklistCollectionEntries("badges").map((entry) => entry.id)')), ["badge:1"]);
+  assert.deepEqual(plain(run('checklistCollectionEntries("wardrobe").map((entry) => entry.id)')), ["wear:1", "wear:2", "wear:3"]);
+  const [letter] = plain(run("checklistCollections.pages"));
+  assert.deepEqual([letter.category, letter.journal_part, letter.map_id, letter.source_label], ["journal", "writings", "no-place", "Page 2 / 9"]);
+  assert.deepEqual(letter.completion_states, [{ id: "page:1", label: "Collected" }]);
+});
+
+test("the wardrobe shows a female or a male character's pieces, and keeps the choice", () => {
+  const { run, stored } = collections();
+  run('setChecklistWearer("m")');
+  assert.deepEqual(plain(run('checklistCollectionEntries("wardrobe").map((entry) => entry.id)')), ["wear:2", "wear:3"]);
+  assert.equal(stored.get("aniilogs.checklist.wearer"), "m");
+  run('setChecklistWearer("")');
+  assert.equal(run('checklistCollectionEntries("wardrobe").length'), 3);
+});
+
+test("a text the game writes twice, for a female and a male player, shows both", () => {
+  const { run } = collections({ 99: "{playerGender, select, female{Eierkaiserin} other{Eierkaiser}}" });
+  assert.equal(run('checklistGameText(["x", "99"])'), "Eierkaiserin / Eierkaiser");
+  assert.equal(run('checklistGameText(["Titles"])'), "Titles");
+});
+
+test("a search finds a row by its name in English and in the site's language, by what it asks for, its title and its group", () => {
+  for (const word of ["skypasture", "himmelsweide", "alpha", "drifting", "plains", "badges"]) {
+    assert.equal(collections({ 8: "Himmelsweide" }, [word]).run('checklistCollectionMatches(checklistCollections.byList.get("badges")[0])'), true, word);
+  }
+  assert.equal(collections({}, ["wheat"]).run('checklistCollectionMatches(checklistCollections.byList.get("badges")[0])'), false);
+});
+
+test("the page loads the script and the server gives out its data", () => {
+  assert.match(html, /<script defer src="\.\/checklist\.js\?v=[^"]+"><\/script>\s+<script defer src="\.\/checklist-collections\.js\?v=/u);
+  assert.match(worker, /"checklist_collections\.json",/u);
+  assert.match(source, /contentUrl\("\.\/data\/checklist_collections\.json"\)/u);
+  assert.match(page, /if \(checklistCollections\.byList\.has\(category\)\) return checklistCollectionEntries\(category\);/u);
+});
+
+test("the server takes the progress of a player who ticked everything", () => {
+  const limit = Number(/const MAX_PROGRESS_BYTES = (\d+) \* 1024;/u.exec(worker)[1]) * 1024;
+  // some 8,700 ids today (Aniimo with their Sparkling types, finds, collections), each kept twice
+  const ids = Array.from({ length: 9000 }, (_, index) => `aniimo:1001100:sparkling-type-number-${String(index).padStart(5, "0")}`.slice(0, 40));
+  const progress = JSON.stringify({ completed: ids, completedChanges: Object.fromEntries(ids.map((id) => [id, [1, 1766712345678]])) });
+  assert.ok(progress.length < limit, `${progress.length} of ${limit}`);
+  assert.ok(limit < 2_000_000, "a D1 row holds 2 MB");
+});

@@ -51,9 +51,13 @@
     "tag": "0.2.7-enhanced-languages",
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
+  "explorer/checklist-collections.js": {
+    "tag": "0.1.2-collections",
+    "sha256": "29410d68eb6b179158959a858c356a9d5622519c35e8766447810bb16501ce56"
+  },
   "explorer/checklist.js": {
-    "tag": "0.2.3-lumin-count",
-    "sha256": "32c4b2911de447f64810a31f3ae02ca647ec132ab7404d8d805d710e1c115ad6"
+    "tag": "0.3.1-collections",
+    "sha256": "c350bf39bbed586884a59ba46e73b5d009739e062f945fdedb97482e7f4f2df2"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.20-translated",
@@ -88,8 +92,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.8-fast-search",
-    "sha256": "1aa26c6dacb791e265fc9d029cf072af2489277dca6bc461c2a7bb48aac82f30"
+    "tag": "0.8.9-collections",
+    "sha256": "ef347b466cb7fd007a6b5061af139825259139d11b0a60fa1df518d679119b64"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -108,8 +112,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.79-aniilog-long-tags",
-    "sha256": "420eabaf3e6c476f123476547e66d2d858b366f0eb786e124b15d54442675e23"
+    "tag": "0.21.80-collections",
+    "sha256": "1fdd8d4ad1701964c8acf9d84b13e0c5be1ead1b3895ec660953911b69b250f6"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.30-holo-sim",

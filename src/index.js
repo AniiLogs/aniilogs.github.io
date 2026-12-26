@@ -63,7 +63,8 @@ const AUTH_HANDOFF_LIFETIME_SECONDS = 5 * 60;
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 const SHARE_LIFETIME_SECONDS = 3 * 60 * 60;
 const SHARE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-const MAX_PROGRESS_BYTES = 512 * 1024;
+// (a player who ticked everything needs some 700 KB; a D1 row holds 2 MB)
+const MAX_PROGRESS_BYTES = 1024 * 1024;
 const CONTENT_RELEASE = "3535596";
 const ASSET_FALLBACK_RELEASE = "3509129";
 const CONTENT_PATH_PREFIX = `/api/content/releases/${CONTENT_RELEASE}/`;
@@ -73,6 +74,7 @@ const PUBLIC_RELEASE_DATA = new Set([
   "aniilog_media.json",
   // the areas' borders for the Checklists page's maps (public/explorer/checklist.js)
   "checklist_areas.json",
+  "checklist_collections.json", // the lists the game itself keeps (public/explorer/checklist-collections.js)
   "checklist_data.json",
   "item_places.json", // where items are found (public/explorer/itemlog-places.js)
   "itemlog_data.json",
