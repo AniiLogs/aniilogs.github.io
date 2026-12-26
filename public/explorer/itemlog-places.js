@@ -6,7 +6,8 @@
 // ticks {map: {pin number: completion id}} (only where it isn't the usual one; "" = can't be marked collected) and
 // items {item id: rows}. A row: map, kind, label (instead of the kind's), pins (how many), min / max (amount each),
 // again ("once", seconds, "unknown", or {value: pins}), sure ("certain", ... or {value: pins}), one_of (one of so many
-// things comes), hint [{text, uid}] (what the game itself says about getting it there, by its text id) and areas [[area id, [pin numbers]]]. A row without areas has location_count and opens as a map target.
+// things comes), hint [{text, uid}] (what the game itself says about getting it there, by its text id) and areas [[area id, [pin numbers]]]. A row without areas has location_count and opens as a map target,
+// or, with spot {x, y, normalized}, area and uid (its label's text id), as a bare spot: a shopkeeper the map has no pin for. sold: 1 = one buys it there.
 (() => {
   "use strict";
 
@@ -35,7 +36,7 @@
   // The rows with their areas cut down to the pins still to collect. Pins that can't be marked always stay.
   function withLeftOnly(data, rows, collected) {
     return rows.map((row) => {
-      if (!row.areas || row.hint) return row; // a shop's stand is nothing one collects
+      if (!row.areas || row.hint || row.sold) return row; // a shop's stand is nothing one collects
       const areas = row.areas
         .map(([area, pins]) => [area, pins.filter((pin) => {
           const id = tickId(data, row.map, pin);
@@ -43,11 +44,11 @@
         })])
         .filter(([, pins]) => pins.length);
       return { ...row, areas, pins: areas.reduce((sum, [, pins]) => sum + pins.length, 0) };
-    }).filter((row) => !row.areas || row.hint || row.pins);
+    }).filter((row) => !row.areas || row.hint || row.sold || row.pins);
   }
 
   function markable(data, rows) {
-    return rows.some((row) => !row.hint && (row.areas || []).some(([, pins]) => pins.some((pin) => tickId(data, row.map, pin))));
+    return rows.some((row) => !row.hint && !row.sold && (row.areas || []).some(([, pins]) => pins.some((pin) => tickId(data, row.map, pin))));
   }
 
   function pinKeys(data, row, areaId = null) {
@@ -78,6 +79,7 @@
     } else if (row.kind === "alpha" || row.kind === "omega") {
       list.push(i18n.translate("Reward for the fight"));
     }
+    if (row.sold) list.push(i18n.translate("Sold here"));
     (row.hint || []).forEach(({ text, uid }) => list.push(i18n.translateUid(uid, text)));
     if (row.one_of) list.push(i18n.format("one of {count} possible rewards", { count: number(row.one_of) }));
     const again = row.again && typeof row.again === "object" ? Object.keys(row.again) : [row.again];
@@ -122,9 +124,10 @@
    * The section, or null when the file has no place for the item.
    * itemId; data: the file; i18n: AniipediaI18n; icon(className, path) -> <img>; collected(id) -> marked collected?;
    * ownIcon: the item's own picture, for a place that has none; canLocate(mapId): false for a map the site does not show, whose rows get no button;
-   * onLocate({ mapId, pins }): show exactly these pins; onLocateTarget(target): a row without exact pins.
+   * onLocate({ mapId, pins }): show exactly these pins; onLocateTarget(target): a row without exact pins;
+   * onLocateSpot({ map_id, x, y, normalized, label }): a spot without a pin.
    */
-  function render({ itemId, data, i18n, icon, collected, ownIcon = "", canLocate = () => true, onLocate, onLocateTarget }) {
+  function render({ itemId, data, i18n, icon, collected, ownIcon = "", canLocate = () => true, onLocate, onLocateTarget, onLocateSpot }) {
     const all = rowsFor(data, itemId);
     if (!all) return null;
     const section = element("section", "catalog-section item-places");
@@ -175,7 +178,7 @@
 
     function renderRow(row, mapId) {
       const kind = data.kinds[row.kind] || {};
-      const label = row.label || kind.label || "";
+      const label = (row.uid ? i18n.translateUid(row.uid, row.label) : row.label) || kind.label || "";
       const key = `${itemId} ${mapId} ${row.kind || row.map_item_id} ${label}`;
       const count = row.areas ? row.pins : Number(row.location_count) || 0;
       const line = element("div", "item-places-row");
@@ -193,12 +196,14 @@
       line.append(picture, text);
 
       const named = (row.areas || []).filter(([area]) => data.areas?.[area]);
-      const locate = () => (row.areas ? onLocate({ mapId, pins: pinKeys(data, row) }) : onLocateTarget(row));
+      const locate = () => (row.areas ? onLocate({ mapId, pins: pinKeys(data, row) })
+        : row.spot ? onLocateSpot({ map_id: mapId, ...row.spot, label }) : onLocateTarget(row));
       const open = canLocate(mapId) ? button("catalog-locate-button", "Locate on Map", locate) : "";
       if (named.length < 2 || !open) {
         const where = element("span", "item-places-count");
         where.append(element("span", "", places(count)));
-        if (named.length === 1 && row.areas.length === 1) where.append(element("small", "", data.areas[named[0][0]]));
+        const area = named.length === 1 && row.areas.length === 1 ? named[0][0] : row.area;
+        if (data.areas?.[area]) where.append(element("small", "", data.areas[area]));
         line.append(where, open);
         return line;
       }

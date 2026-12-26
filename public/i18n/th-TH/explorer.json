@@ -613,6 +613,7 @@
  "explorer.places_show_all": "แสดงทั้งหมดบนแผนที่",
  "explorer.places_amount_each": "แห่งละ {range} ชิ้น",
  "explorer.places_reward_fight": "รางวัลจากการต่อสู้",
+ "explorer.places_sold_here": "มีขายที่นี่",
  "explorer.places_one_of": "หนึ่งในรางวัลที่เป็นไปได้ {count} อย่าง",
  "explorer.places_once": "เก็บได้ครั้งเดียว",
  "explorer.places_back_after": "กลับมาอีกครั้งหลัง {time}",

@@ -613,6 +613,7 @@
  "explorer.places_show_all": "Tout afficher sur la carte",
  "explorer.places_amount_each": "{range}x chacun",
  "explorer.places_reward_fight": "Récompense du combat",
+ "explorer.places_sold_here": "En vente ici",
  "explorer.places_one_of": "une des {count} récompenses possibles",
  "explorer.places_once": "à collecter une seule fois",
  "explorer.places_back_after": "de retour après {time}",

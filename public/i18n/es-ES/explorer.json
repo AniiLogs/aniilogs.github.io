@@ -613,6 +613,7 @@
  "explorer.places_show_all": "Mostrar todos en el mapa",
  "explorer.places_amount_each": "{range}x cada uno",
  "explorer.places_reward_fight": "Recompensa por el combate",
+ "explorer.places_sold_here": "Se vende aquí",
  "explorer.places_one_of": "una de {count} recompensas posibles",
  "explorer.places_once": "se puede recolectar una vez",
  "explorer.places_back_after": "reaparece tras {time}",

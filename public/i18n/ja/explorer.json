@@ -613,6 +613,7 @@
  "explorer.places_show_all": "すべてマップに表示",
  "explorer.places_amount_each": "各{range}個",
  "explorer.places_reward_fight": "戦闘の報酬",
+ "explorer.places_sold_here": "ここで販売",
  "explorer.places_one_of": "{count}種類の報酬のうち1つ",
  "explorer.places_once": "収集は1回のみ",
  "explorer.places_back_after": "{time}後に再出現",

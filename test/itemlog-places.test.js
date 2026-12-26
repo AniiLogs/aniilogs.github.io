@@ -74,6 +74,14 @@ test("the game's own hint is shown in the language, by its text id", () => {
   assert.equal(places.withLeftOnly(data, [stand], () => true)[0], stand, "a stand is never collected");
 });
 
+test("a shop: what is sold there, never ticked off, and a spot of its own where the map has no pin", () => {
+  assert.deepEqual(plain(places.facts({ sold: 1 }, i18n)), ["Sold here"]);
+  const stand = { ...data.items[7][0], sold: 1 };
+  const spot = { map: "m1", label: "Vendor", uid: "12", sold: 1, location_count: 1, spot: { x: 1, y: 2, normalized: { x: 0.5, y: 0.5 } } };
+  assert.deepEqual(places.withLeftOnly(data, [stand, spot], () => true), [stand, spot], "both stay when all is collected");
+  assert.equal(places.distinctPins(data, [spot]), 1);
+});
+
 test("a count is written the language's way", () => {
   const plural = (text, { count }) => `${count} ${count === 1 ? "place" : "places"}`;
   const known = { "1966 places": "1966 Fundorte" };

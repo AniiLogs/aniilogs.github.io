@@ -9369,6 +9369,7 @@ function renderItemLogPlaces(entry) {
     canLocate: mapCanBeOpened,
     onLocate: locateItemPlaces,
     onLocateTarget: (target) => locateItemlogEntry({ map_targets: [target] }),
+    onLocateSpot: locateMapPoint,
   });
   return section || renderItemLogMapTargets(entry);
 }
