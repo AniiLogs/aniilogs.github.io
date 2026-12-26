@@ -635,9 +635,9 @@ test("special Aniimo badges are unframed and anchored at the portrait top right"
 });
 
 test("map selections surface the reviewed short marker descriptions", () => {
-  assert.match(explorer, /const descriptionText = String\(spawn\.description \|\| item\.description \|\| luminMetadata\?\.guide \|\| ""\)\.trim\(\)/u);
+  assert.match(explorer, /const described = spawn\.description \? spawn : item;\r?\n\s+const descriptionText = String\(described\.description \|\| luminMetadata\?\.guide \|\| ""\)\.trim\(\)/u);
   assert.match(explorer, /description\.className = "selection-description"/u);
-  assert.match(explorer, /detail\.append\(title, description, grid\)/u);
+  assert.match(explorer, /detail\.append\(title, description, \.\.\.\(guide\.textContent \? \[guide\] : \[\]\), grid\)/u);
   assert.match(explorerStyles, /\.selection-description\s*\{[^}]*font-size: 12px;/su);
 });
 
