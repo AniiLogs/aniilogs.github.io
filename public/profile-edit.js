@@ -182,6 +182,8 @@ function stepPart(id, by, skip) {
   if (to === undefined) return AniiProfilePage.moveBlock(page, id, { step: by, skip });
   return to ? AniiProfilePage.placeBlock(page, id, to) : page;
 }
+// the parts stand differently: the map and the arrows go along
+function fitTold() { fitTiles(pagePart("map")); syncSteps(); }
 function syncSteps() {
   const picked = pickedPart()?.id;
   for (const [tool, by] of [["up", -1], ["down", 1]]) {

@@ -108,7 +108,17 @@ const AniiProfileFit = (() => {
 window.AniiProfileFit = AniiProfileFit;
 
 const fitted = new Set();
-const fitWatch = new ResizeObserver(() => fitBlocks());
+// The watcher only tells of a height that differs from the last one it saw: a part drawn anew, measured short and long
+// again a moment later would go unnoticed. So every fitting starts the watch afresh, and what it reports first is
+// compared with the heights the parts were left with.
+const fitWatch = new ResizeObserver(() => { if (!fitIsSame()) fitBlocks(); });
+let fitLeft = null;                               // what the last fitting left: { width, heights: node -> px }
+const fitHeight = (node) => node.getBoundingClientRect().height;
+function fitIsSame() {
+  if (fitPaused) return true;
+  return Boolean(fitLeft) && Math.abs(fitLeft.width - pageGrid.clientWidth) < 1
+    && [...fitted].every((node) => Math.abs((fitLeft.heights.get(node) ?? -1) - fitHeight(node)) < 1);
+}
 // Once somebody presses something in a part, the parts keep their columns: opening a run or "Show all" makes a part
 // longer, and nothing may jump to the other side then. Another order or another width starts over.
 const fitColumns = { key: "", kept: null, hold: false };
@@ -119,7 +129,7 @@ function fitAfresh() { Object.assign(fitColumns, { key: "", kept: null, hold: fa
 const fitAreas = (nodes, placed, gap) => placed.forEach(({ column, span, top, rows, grows }, index) => {
   const { style } = nodes[index];
   style.gridArea = `${top + 1} / ${column + 1} / span ${rows} / span ${span}`;
-  style.alignSelf = grows ? "stretch" : "";
+  style.minHeight = grows ? "calc(100% - var(--pp-gap))" : "";      // as high as its place, and free to grow with its text
   style.setProperty("--pp-gap", `${gap}px`);
 });
 for (const type of ["pointerdown", "keydown"]) pageGrid.addEventListener(type, () => { fitColumns.hold = true; }, { capture: true });
@@ -127,9 +137,9 @@ function fitBlocks() {
   if (fitPaused) return;
   fitNow = null;
   const parts = [...pageGrid.children].filter((node) => !node.matches(".pp-drop") && getComputedStyle(node).display !== "none");
-  for (const node of fitted) if (!parts.includes(node)) { fitWatch.unobserve(node); fitted.delete(node); node.style.gridArea = node.style.alignSelf = ""; }
+  for (const node of fitted) if (!parts.includes(node)) { fitWatch.unobserve(node); fitted.delete(node); node.style.gridArea = node.style.minHeight = ""; }
   // as they are by themselves: their own width and height
-  for (const node of parts) { node.style.gridArea = node.style.alignSelf = ""; }
+  for (const node of parts) { node.style.gridArea = node.style.minHeight = ""; }
   pageGrid.classList.remove("is-fitted");
   const { columnGap, rowGap } = getComputedStyle(pageGrid);
   const across = parseFloat(columnGap) || 0;
@@ -150,7 +160,9 @@ function fitBlocks() {
     fitAreas(parts, placed, gap);
     fitNow = { nodes: parts, sizes, columns: fitColumns.kept, gap, column };
   }
-  for (const node of parts) if (!fitted.has(node)) { fitted.add(node); fitWatch.observe(node); }
+  fitLeft = { width: pageGrid.clientWidth, heights: new Map(parts.map((node) => [node, fitHeight(node)])) };
+  for (const node of parts) { fitWatch.unobserve(node); fitted.add(node); fitWatch.observe(node); }
+  if (ownPage.edit && !ownPage.edit.peeking) window.fitTold?.();     // the small map and the arrows (profile-edit.js)
 }
 // what a part holds changes its height, and so does the window's width
 fitWatch.observe(pageGrid);
@@ -224,7 +236,7 @@ function fitPlan(id, event, map = null) {
     end(dropped) {
       if (!dropped) draw(all[0]);
       fitPaused = false;
-      if (!dropped && !map) fitBlocks();
+      if (!dropped) fitBlocks();
     },
   };
 }

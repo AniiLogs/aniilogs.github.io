@@ -296,6 +296,8 @@ function drawPlaces({ overview }) {
 }
 
 // text the player types on the page itself: saved with the page, one Undo step per visit to the field
+// a textarea as high as its text; it must be on the page
+function growField(field) { field.style.height = "auto"; field.style.height = `${field.scrollHeight + 2}px`; }
 function writingField({ value, max, label, placeholder = "", lines = false, wraps = false, className = "", put }) {
   const tall = lines || wraps;                            // wraps: one line of text that breaks when it is long (the headline)
   const field = element(tall ? "textarea" : "input", `pp-write ${className}`);
@@ -305,15 +307,14 @@ function writingField({ value, max, label, placeholder = "", lines = false, wrap
   // the translator leaves a textarea alone, its hint included
   field.placeholder = tall ? pageText(placeholder) : placeholder;
   field.setAttribute("aria-label", tall ? pageText(label) : label);
-  const fit = () => { if (tall) { field.style.height = "auto"; field.style.height = `${field.scrollHeight + 2}px`; } };
-  if (tall) { field.rows = lines ? 3 : 1; requestAnimationFrame(fit); }
+  if (tall) { field.rows = lines ? 3 : 1; requestAnimationFrame(() => { if (field.isConnected) growField(field); }); }
   if (wraps) field.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.isComposing) event.preventDefault(); });
   let noted = false;
   field.addEventListener("focus", () => { noted = false; });
   field.addEventListener("input", () => {
     if (!noted) { noted = true; noteStep(); }
     put(wraps ? field.value.replace(/\s*\n\s*/gu, " ") : field.value);
-    fit();
+    if (tall) growField(field);
     syncEditBar();
   });
   return field;
@@ -447,6 +448,10 @@ function drawStart(show) {
   box.replaceChildren(element("h3", "", "Make it yours"), element("p", "", "Only you see this box."), list);
 }
 
+// Every change in edit mode draws the parts anew. The forms and the pictures are kept once they are here, so that a part
+// has its full height at once and nothing below it jumps.
+let aniimoKnown = null;
+const aniimoPictures = new Map();                 // block id -> { form, picture, isHead }
 function aniimoBody(block, editing) {
   const body = element("div", "pp-aniimo");
   const art = element("div", "pp-aniimo-art");
@@ -460,19 +465,32 @@ function aniimoBody(block, editing) {
     words.append(pick, writingField({ value: block.text || "", max: 300, lines: true, label: "Why this Aniimo", placeholder: "Say why", put: (text) => { putBlock(block.id, { text }); } }));
   } else if (block.text) words.append(playerText("p", "", block.text));
   body.append(words, art);
-  if (block.form) void aniimoForms().then((forms) => {
+  const fill = (forms) => {
     const known = forms.get(block.form);
     if (!known) return;
     const link = element("a", "", known.name);
     link.href = window.AniilogsAniimoLink?.url(known.id) || `/explorer/?aniimo=${encodeURIComponent(known.id)}`;
     name.replaceChildren(link);
     if (known.label) name.after(element("small", "", known.label));
-    const picture = element("img");
-    picture.alt = "";
-    picture.addEventListener("error", () => { if (known.icon && picture.src !== known.icon) { art.classList.add("is-head"); picture.src = known.icon; } else picture.remove(); });
-    picture.src = contentFile(`assets/profile/aniimo/${known.id}.webp`);
-    art.replaceChildren(picture);
-  });
+    let kept = aniimoPictures.get(block.id);
+    if (kept?.form !== block.form) {
+      const picture = element("img");
+      kept = { form: block.form, picture, isHead: false };
+      picture.alt = "";
+      picture.addEventListener("error", () => {
+        if (!known.icon || picture.src === known.icon) { kept.gone = true; picture.remove(); return; }
+        kept.isHead = true;
+        picture.parentElement?.classList.add("is-head");
+        picture.src = known.icon;
+      });
+      picture.src = contentFile(`assets/profile/aniimo/${known.id}.webp`);
+      aniimoPictures.set(block.id, kept);
+    }
+    art.classList.toggle("is-head", kept.isHead);
+    art.replaceChildren(...(kept.gone ? [] : [kept.picture]));
+  };
+  if (block.form && aniimoKnown) fill(aniimoKnown);
+  else if (block.form) void aniimoForms().then((forms) => { aniimoKnown = forms; fill(forms); });
   return body;
 }
 
@@ -670,6 +688,8 @@ function drawBlocks(page, editing) {
   }
   arrangeUntouched(shown, !ownPage.edit && !ownPage.overview.page && !ownPage.overview.layout?.order?.length);
   drawNothingYet(!editing && Boolean(ownPage.publicId || ownPage.edit?.peeking) && !shown.length);
+  // the fields have their height before the parts are measured, or a part counts as short
+  for (const field of pageRoot.querySelectorAll("textarea.pp-write")) growField(field);
   window.fitBlocks?.();                          // profile-fit.js
 }
 
