@@ -22,6 +22,61 @@
     "Claim after completing 1 Safe Evacuation in any mode": "Claim after completing Safe Evacuation once in any mode",
   };
 
+  // When something is on: "(Ended, Aniimo-Europe 10/29/2026 10:00-11/25/2026 09:59:59 UTC+0, Aniimo-Americas …)", the
+  // clock of each server. It becomes one date: every start and end is either the same time of day on all three (server
+  // time) or the same moment (then in the reader's own time zone; "(09/15/2026 20:00-10/28/2026 23:59:59 UTC+0)" is one too). Whether it is over goes by today, not by the file.
+  const DATES = / \((?:Ended, )?((?:Aniimo-\w+ )?\d+\/\d+\/\d+ [^()]+)\)/gu;
+  const SERVER = /^(?:Aniimo-\w+ )?(\S+ [\d:]+)-(\S+ [\d:]+)? UTC([+-]\d+)$/u;
+  const HOUR = 3600000;
+
+  function clock(text) {
+    const [, month, day, year, hour, minute, second = 0] = text.match(/^(\d+)\/(\d+)\/(\d+) (\d+):(\d+)(?::(\d+))?$/u) || [];
+    return Date.UTC(year, month - 1, day, hour, minute, second);
+  }
+
+  function dates(inside, i18n, now = Date.now()) {
+    const servers = inside.split(", ").map((part) => part.match(SERVER));
+    if (servers.some((server) => !server)) return inside;
+    const point = (field) => {
+      if (servers.some((server) => !server[field])) return null;
+      const clocks = servers.map((server) => clock(server[field]));
+      const moments = servers.map((server, index) => clocks[index] - Number(server[3]) * HOUR);
+      const [first, last] = [Math.min(...moments), Math.max(...moments)];
+      return { clocks, first, last, sameClock: new Set(clocks).size === 1, sameMoment: first === last };
+    };
+    const [start, end] = [point(1), point(2)];
+    if (!start || Number.isNaN(start.first) || [start, end].some((at) => at && !at.sameClock && !at.sameMoment)) return inside;
+    const day = { day: "numeric", month: "short", year: "numeric" };
+    if (end && end.last <= now) {
+      const range = new Intl.DateTimeFormat(i18n.intlLocale, { ...day, timeZone: "UTC" }).formatRange(Math.min(...start.clocks), Math.max(...end.clocks));
+      return i18n.format("ended, {range}", { range });
+    }
+    const write = (at) => {
+      const time = { ...day, hour: "numeric", minute: "2-digit" };
+      return !at.sameMoment
+        ? i18n.format("{date}, server time", { date: new Intl.DateTimeFormat(i18n.intlLocale, { ...time, timeZone: "UTC" }).format(at.clocks[0]) })
+        : new Intl.DateTimeFormat(i18n.intlLocale, { ...time, timeZoneName: "short" }).format(at.first);
+    };
+    const running = start.first <= now;
+    if (!end) return running
+      ? i18n.format("available since {date}", { date: new Intl.DateTimeFormat(i18n.intlLocale, { ...day, timeZone: "UTC" }).format(start.clocks[0]) })
+      : i18n.format("available from {date}", { date: write(start) });
+    return running ? i18n.format("available until {date}", { date: write(end) }) : `${write(start)} – ${write(end)}`;
+  }
+
+  /** Runs `translate(line, i18n)` with the dates taken out, so that a name is looked up without them, and puts them back short. */
+  function withDates(line, i18n, translate) {
+    const found = [];
+    const mark = (index) => ` (${String.fromCharCode(0xf000 + index)})`;
+    const marked = line.replace(DATES, (_, inside) => mark(found.push(inside) - 1));
+    if (!found.length || !i18n) return translate(line, i18n);
+    const named = { __proto__: i18n, translate: (text) => {
+      const dated = String(text).match(/^(.+?)( \([\uf000-\uf8ff]\))$/u);
+      return dated ? i18n.translate(dated[1]) + dated[2] : i18n.translate(text);
+    } };
+    return found.reduce((result, inside, index) => result.replaceAll(mark(index), () => ` (${dates(inside, i18n)})`), translate(marked, named));
+  }
+
   // Names that English writes the same and another language does not ("Bear's Dream" is two outfits): the item file says
   // which text of the game is meant, { name: text id }. They are set aside as marks while the line is taken apart.
   function setAside(line, uids, i18n) {
@@ -33,7 +88,9 @@
     return [marked, back];
   }
 
-  function shopName(shop, i18n, uids) {
+  const shopName = (shop, i18n, uids) => withDates(String(shop ?? ""), i18n, (line, words) => nameOfShop(line, words, uids));
+
+  function nameOfShop(shop, i18n, uids) {
     if (i18n.locale === "en") return shop;
     const [name, back] = setAside(shop, uids, i18n);
     if (name !== shop) return back(i18n.translate(name));
@@ -134,7 +191,7 @@
   }
 
   function lineText(label, line, i18n) {
-    if (label === "Shop" && !/^[^,]+ · male version of /u.test(line)) return joined(names(line).map((name) => shopName(name, i18n)), i18n);
+    if (label === "Shop" && !/^[^,]+ · male version of /u.test(line)) return joined(names(line).map((name) => nameOfShop(name, i18n)), i18n);
     if (label === "Crafting") return listed(line, i18n);
     // from the end: whose male version it is, the amount, and what is left is the name (some names have a " · " of their own)
     const pieces = line.split(" · ");
@@ -155,8 +212,9 @@
 
   /** One line. detail: as the item file has it; i18n: AniipediaI18n; uid: the text id when the line is a sentence of the
    *  game's own ("Unlock Badge - Windchaser"); uids: see setAside. English stays as it is. */
-  function text(label, detail, i18n, uid, uids) {
-    const line = String(detail ?? "");
+  const text = (label, detail, i18n, uid, uids) => withDates(String(detail ?? ""), i18n, (line, words) => textOf(label, line, words, uid, uids));
+
+  function textOf(label, line, i18n, uid, uids) {
     if (!line || !i18n || i18n.locale === "en") return line;
     if (uid) return i18n.translateUid(uid, line);
     const [marked, back] = setAside(line, uids, i18n);
@@ -176,9 +234,13 @@
     return value === "Female" ? i18n.t("explorer.outfit_female") : value === "Male" ? i18n.t("explorer.outfit_male") : i18n.translate(value);
   }
 
+  // "Chest: Chest", a source without a name of its own
+  const SAME_TWICE = /^(.+): \1$/u;
+
   // What tells items of the same name apart, { label, value }: "Male Outfit (Top, Shoes)", "Item pack: Accessory Pack"
-  function factValue(fact, i18n, entry) {
-    const value = String(fact?.value ?? "");
+  const factValue = (fact, i18n, entry) => withDates(String(fact?.value ?? "").replace(SAME_TWICE, "$1"), i18n, (value, words) => valueOf(fact, value, words, entry));
+
+  function valueOf(fact, value, i18n, entry) {
     if (!value || !i18n || i18n.locale === "en") return value;
     if (fact.label === "Appearance") {
       const part = value.match(/^(Female & Male|Female|Male) (.+)$/u);
@@ -194,7 +256,7 @@
   }
 
   const factText = (fact, i18n, entry) => (i18n && i18n.locale !== "en"
-    ? `${i18n.translate(fact.label)}: ${factValue(fact, i18n, entry)}` : `${fact.label}: ${fact.value}`);
+    ? i18n.translate(fact.label) : fact.label) + `: ${factValue(fact, i18n, entry)}`;
 
   // the text ids of an entry's own source lines (see setAside)
   const nameUids = (entry) => Object.assign({}, ...(entry?.obtain_methods || []).map((method) => method?.name_uids));
@@ -202,7 +264,8 @@
   // "Aniimo accessory · Common Items · #811153": the values of the item's facts, joined
   function variantLabel(entry, i18n) {
     const label = String(entry?.variant_label ?? "");
-    if (!label || !i18n || i18n.locale === "en") return label;
+    if (!label || SAME_TWICE.test(label)) return ""; // it tells nothing apart
+    if (!i18n || i18n.locale === "en") return withDates(label, i18n, (line) => line);
     const facts = [...(Array.isArray(entry.variant_facts) ? entry.variant_facts : [])]
       .sort((a, b) => String(b.value).length - String(a.value).length);
     const mark = (index) => String.fromCharCode(0xe000 + index);
@@ -233,5 +296,5 @@
       .replace(/\{\d\}(?: ?\{\d\})*/gu, /\{\d\}/u.test(english) ? "…" : "");
   }
 
-  window.AniilogsItemSources = Object.freeze({ text, possible, sentence, shopName, body, factText, variantLabel, path });
+  window.AniilogsItemSources = Object.freeze({ text, possible, sentence, shopName, body, factText, variantLabel, path, dates });
 })();

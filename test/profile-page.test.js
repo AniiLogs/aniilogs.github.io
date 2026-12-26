@@ -64,6 +64,19 @@ test("moving, adding, sizing: hidden and empty cards are stepped over, the page 
   assert.deepEqual([0.1, 0.45, 0.6, 0.95].map((share) => window.AniiProfilePage.sizeAt(share)), ["third", "half", "wide", "full"]);
 });
 
+test("a dragged part keeps its side, with another width the nearest; the server keeps only places a width has", () => {
+  const page = cleanProfilePage(PAGE);
+  const placed = pages.placeBlock(page, "text-1", { before: "about", columns: { "aniimo-1": 2, "text-1": 3, about: 4, photos: 0 } });
+  assert.deepEqual(placed.blocks.map((block) => `${block.id} ${block.column ?? "-"}`), ["aniimo-1 2", "text-1 3", "about 4", "photos -", "sim -"]);
+  assert.equal(pages.change(placed, "text-1", { size: "third" }).blocks[1].column, 2);
+  assert.equal(pages.change(placed, "text-1", { size: "wide" }).blocks[1].column, 2);
+  assert.equal(pages.change(placed, "text-1", { size: "full" }).blocks[1].column, undefined);
+  assert.deepEqual(cleanProfilePage(placed).blocks, placed.blocks);
+  assert.deepEqual(pageForVisitor(cleanProfilePage(placed), { about: true, photos: true }).blocks.map((block) => block.column), [2, 3, 4, undefined]);
+  const odd = cleanProfilePage({ ...PAGE, blocks: [{ id: "sim", type: "sim", size: "half", column: 1 }, { id: "about", type: "about", size: "full", column: 0 }] });
+  assert.deepEqual(odd.blocks.map((block) => block.column), [undefined, undefined]);
+});
+
 test("what may be saved: plain text within its lengths, known looks and blocks, each once", () => {
   const page = cleanProfilePage(PAGE);
   assert.equal(page.headline, "Hello");
@@ -78,6 +91,7 @@ test("what may be saved: plain text within its lengths, known looks and blocks, 
   assert.equal(bad((raw) => { raw.blocks[4].text = "x".repeat(1001); }), null);
   assert.equal(bad((raw) => { raw.blocks[0].form = "../1"; }), null);
   assert.equal(bad((raw) => { raw.blocks[1].size = "huge"; }), null);
+  assert.equal(bad((raw) => { raw.blocks[1].column = "4"; }), null);
   assert.equal(bad((raw) => { raw.blocks.push({ id: "about", type: "about" }); }), null);
   assert.equal(bad((raw) => { raw.blocks.push({ id: "html-1", type: "html", text: "x" }); }), null);
   assert.equal(cleanProfilePage([]), null);

@@ -10719,10 +10719,11 @@ function renderItemLogCatalogRecord(entry) {
   if (availabilityBadge) name.append(" ", availabilityBadge);
   if (isBetaItemlogEntry(entry)) name.append(" ", makeBetaItemBadge());
   // Same-name variants carry the facets that tell them apart, on a line of their own: "Alpha Egg", "Nimbus Fields".
-  if (entry.variant_facts && entry.variant_label) {
+  const variantLabel = entry.variant_facts ? window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n) : "";
+  if (variantLabel) {
     const variant = document.createElement("small");
     variant.className = "catalog-variant-name";
-    setTranslatedText(variant, window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n));
+    setTranslatedText(variant, variantLabel);
     name.append(" ", variant);
   }
   const subtitle = document.createElement("p");

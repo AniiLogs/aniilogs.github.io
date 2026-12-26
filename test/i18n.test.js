@@ -85,7 +85,7 @@ test("names, comments and what people type are never translated", () => {
 });
 
 test("dates and numbers follow the site's language", () => {
-  for (const file of ["public/leaderboard/leaderboard.js", "public/app.js", "public/profile.js", "public/profile-page.js", "public/comments.js", "public/notifications.js"]) {
+  for (const file of ["public/leaderboard/leaderboard.js", "public/app.js", "public/profile.js", "public/profile-page.js", "public/profile-edit.js", "public/comments.js", "public/notifications.js"]) {
     const source = read(file);
     assert.doesNotMatch(source, /toLocale(?:Date|Time)?String\((?:undefined|\[\])?[,)]/u, file);
     assert.doesNotMatch(source, /toLocaleString\("en-US"/u, file);

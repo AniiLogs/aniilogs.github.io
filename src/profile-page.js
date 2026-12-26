@@ -1,6 +1,8 @@
 // The player's own page on their profile: what may be saved, and what a visitor gets of it. Kept in
 // profiles.preferences_json as $.profilePage:
-//   { look: { background, color, font, picture }, status, links: [address], headline, line, blocks: [{ id, type, title, size, height, hidden, text, form }] }
+//   { look: { background, color, font, picture }, status, links: [address], headline, line, blocks: [{ id, type, title, size, column, height, hidden, text, form }] }
+// column: where on the row's six columns a narrower part starts, kept once the player has dragged it. Without it the
+// page picks the side.
 // The photos' block also has { cover: photo id, order: [photo id], captions: { photo id: text } }: the cover first and
 // large, then the photos in that order, then all others, newest first.
 // Everything the player writes is plain text; the page draws it as text, never as HTML.
@@ -10,6 +12,7 @@ export const SITE_BLOCKS = Object.freeze(["about", "trophies", "photos", "interl
 const OWN_BLOCKS = Object.freeze({ text: 1000, aniimo: 300 });      // type -> the longest text
 const OWN_BLOCKS_MAX = 12;
 const SIZES = Object.freeze(["third", "half", "wide", "full"]);
+const COLUMNS = Object.freeze({ third: [0, 2, 4], half: [0, 3], wide: [0, 2], full: [] });      // public/profile-page.js has the same
 const HEIGHTS = Object.freeze(["short", "medium", "tall"]);
 const BACKGROUNDS = Object.freeze(["plains", "coral", "night", "emblem", "plain"]);
 const COLORS = Object.freeze(["mint", "green", "gold", "pink", "violet", "blue", "coral"]);
@@ -89,6 +92,8 @@ function cleanBlock(raw) {
   if (title) block.title = title;
   if (raw.size !== undefined && !SIZES.includes(raw.size)) return null;
   block.size = raw.size || "full";
+  if (raw.column !== undefined && !Number.isInteger(raw.column)) return null;
+  if (COLUMNS[block.size].includes(raw.column)) block.column = raw.column;
   if (raw.height) {
     if (!HEIGHTS.includes(raw.height)) return null;
     block.height = raw.height;

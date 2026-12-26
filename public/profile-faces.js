@@ -1,4 +1,4 @@
-// game-audit: 1.2.4238634 2026-12-25 puppet_data petPrototypeId (Interlink boss -> Aniimo form)
+// game-audit: 1.2.4238634 2026-12-26 puppet_data petPrototypeId, roguelike_data, rogue_difficulty_data (Interlink boss -> Aniimo form or Sim picture)
 // The pictures on a profile's cards: an Aniimo's face, an Interlink boss, a Sim training's final boss. All of them are on
 // the site already: the Aniilog's icons (/api/aniimo/icons), the profile art of the content release and the boards'
 // Sim art (/api/sim-art). Loaded after profile.js and shares its names (element, siteConfig, API_URL, clockTime).
@@ -14,6 +14,9 @@ const AniiProfileFaces = (() => {
     80000121: "1040300", 80000122: "1058300", 80000124: "1050300", 80000125: "1067400", 80000126: "1068300",
     80000127: "1066400", 80000128: "1066400",
   });
+  // Omega Infergon isn't a form of the Aniilog. The Sim's Fire Training ends with the same creature (roguelike_data 309160:
+  // 9002500, the base form of this boss's 9002501; one model, 90025), so its picture there is this boss's too.
+  const BOSS_POSTERS = Object.freeze({ 80000107: "boss-2" });
   // a Sim trophy's training: { cycle, trial, difficulty } -> its picture's name in the game's own table
   const trialPoster = (table, { cycle, trial, difficulty } = {}) => (table?.[cycle]?.[trial] || []).find((level) => level.difficulty === difficulty)?.poster || "";
   // a run names its training only ("Fire Training"): the one of the table's trainings that name has in it
@@ -30,7 +33,7 @@ const AniiProfileFaces = (() => {
     const first = ["interlink", "sim", "eggheist"].map((mode) => ranked.find((trophy) => trophy.mode === mode)).filter(Boolean);
     return [...first, ...ranked.filter((trophy) => !first.includes(trophy))].slice(0, count).sort(better);
   }
-  return { BOSS_FORMS, trialPoster, trialOf, betterPlace, pickBest };
+  return { BOSS_FORMS, BOSS_POSTERS, trialPoster, trialOf, betterPlace, pickBest };
 })();
 if (typeof module !== "undefined") module.exports = AniiProfileFaces;
 
@@ -63,11 +66,14 @@ function aniimoFace(path) {
   putPicture(face, [faceFile(path)]);
   return face;
 }
+const posterFile = (poster) => poster && `${API_URL}/sim-art/boss/${encodeURIComponent(poster)}.webp`;
 function bossFace(bossId) {
   const form = AniiProfileFaces.BOSS_FORMS[bossId];
-  if (!form) return null;
-  const face = element("span", "pp-face");
+  const poster = AniiProfileFaces.BOSS_POSTERS[bossId];
+  if (!form && !poster) return null;
+  const face = element("span", `pp-face${poster ? " is-poster" : ""}`);
   face.setAttribute("aria-hidden", "true");
+  if (poster) { putPicture(face, [posterFile(poster)]); return face; }
   void faceList("/aniimo/icons").then((icons) => putPicture(face, [faceFile(icons?.forms?.[form])]));
   return face;
 }
@@ -78,12 +84,14 @@ function runFace(run) {
   face.setAttribute("aria-hidden", "true");
   const mark = () => { face.classList.add("is-mark"); return trophyIcon({ interlink: "score", sim: "time" }[run.mode] || "rank"); };
   const form = AniiProfileFaces.BOSS_FORMS[run.boss?.id];
+  const bossPoster = AniiProfileFaces.BOSS_POSTERS[run.boss?.id];
   if (form) void faceList("/aniimo/icons").then((icons) => putPicture(face, [faceFile(icons?.forms?.[form])], mark));
+  else if (bossPoster) { face.classList.add("is-poster"); putPicture(face, [posterFile(bossPoster)], mark); }
   else if (run.mode === "sim" && run.trialName) {
     void faceList("/sim-art/index/trial-art.json").then((table) => {
       const poster = AniiProfileFaces.trialPoster(table, { cycle: run.cycle, trial: AniiProfileFaces.trialOf(table, run), difficulty: run.difficulty });
       face.classList.toggle("is-poster", Boolean(poster));
-      putPicture(face, [poster && `${API_URL}/sim-art/boss/${encodeURIComponent(poster)}.webp`], mark);
+      putPicture(face, [posterFile(poster)], mark);
     });
   } else if (run.rank?.tier >= 1 && run.rank.tier <= 7) {
     face.classList.add("is-badge");
@@ -100,10 +108,12 @@ function trophyArt(trophy) {
   const form = AniiProfileFaces.BOSS_FORMS[trophy.context?.boss?.id];
   if (form) {
     void faceList("/aniimo/icons").then((icons) => putPicture(art, [faceFile(`assets/profile/aniimo/${form}.webp`), faceFile(icons?.forms?.[form])], mark));
+  } else if (AniiProfileFaces.BOSS_POSTERS[trophy.context?.boss?.id]) {
+    putPicture(art, [posterFile(AniiProfileFaces.BOSS_POSTERS[trophy.context.boss.id])], mark);
   } else if (trophy.mode === "sim" && trophy.context?.trial) {
     void faceList("/sim-art/index/trial-art.json").then((table) => {
       const poster = AniiProfileFaces.trialPoster(table, { cycle: trophy.context.season, trial: trophy.context.trial, difficulty: trophy.context.difficulty });
-      putPicture(art, [poster && `${API_URL}/sim-art/boss/${encodeURIComponent(poster)}.webp`], mark);
+      putPicture(art, [posterFile(poster)], mark);
     });
   } else if (trophy.unit === "rank" && trophy.rank?.tier >= 1 && trophy.rank.tier <= 7) {
     art.classList.add("is-badge");

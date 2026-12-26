@@ -33,12 +33,12 @@
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <link rel="stylesheet" href="/site-sidebar.css?v=0.1.2">
-    <link rel="stylesheet" href="/profile-page.css?v=0.3.5-small-repairs">
+    <link rel="stylesheet" href="/profile-page.css?v=0.3.11-after-save">
     <!-- not deferred: runs before the first paint -->
     <script src="/profile-first.js?v=0.1.0"></script>
     <link rel="stylesheet" href="/home-community.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.8.30-map-cards" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
+    <script src="/explorer/localization.js?v=0.8.32-map-cards" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
@@ -55,9 +55,12 @@
     <script src="/proof-viewer.js?v=0.2.32-game-words" defer></script>
     <script src="/table-sort.js?v=0.1.0-languages" defer></script>
     <script src="/app.js?v=0.15.2-photo-removal" defer></script>
-    <script src="/profile.js?v=0.2.10-server-week" defer></script>
-    <script src="/profile-faces.js?v=0.1.2-photos-runs" defer></script>
-    <script src="/profile-page.js?v=0.3.6-small-repairs" defer></script>
+    <script src="/profile-collection.js?v=0.1.0-collection-lists" defer></script>
+    <script src="/profile.js?v=0.2.12-after-save" defer></script>
+    <script src="/profile-faces.js?v=0.1.3-collection-lists" defer></script>
+    <script src="/profile-page.js?v=0.3.11-full-height" defer></script>
+    <script src="/profile-edit.js?v=0.1.3-full-height" defer></script>
+    <script src="/profile-fit.js?v=0.1.3-after-save" defer></script>
     <script src="/profile-report.js?v=0.1.1-photo-removal" defer></script>
   </head>
   <body class="site-chrome-page" data-site-sidebar="profile">
@@ -499,8 +502,8 @@
           <div class="pp-edit-bar">
             <p data-page-edit-note>You are editing your page. Visitors see it after Save.</p>
             <div class="pp-edit-actions">
-              <button class="profile-tool-button pp-fold" type="button" data-page-fold aria-expanded="true">Options</button>
-              <button class="profile-tool-button" type="button" data-page-undo disabled>Undo</button>
+              <button class="profile-tool-button pp-undo" type="button" data-page-undo disabled>Undo</button>
+              <button class="profile-tool-button pp-undo is-redo" type="button" data-page-redo disabled>Redo</button>
               <button class="profile-tool-button" type="button" data-page-peek aria-pressed="false">Preview</button>
               <button class="profile-tool-button" type="button" data-page-cancel>Cancel</button>
               <button class="profile-tool-button is-primary" type="button" data-page-save>Save</button>
@@ -508,14 +511,34 @@
             <span class="pp-edit-status" role="status" aria-live="polite" data-page-status></span>
           </div>
           <div class="pp-edit-panel" data-page-panel>
-            <div class="pp-edit-looks" data-page-looks></div>
-            <section class="pp-edit-group">
-              <h3>Add a part</h3>
-              <div class="pp-tray" data-page-tray></div>
-            </section>
-            <details class="profile-edit" data-profile-edit hidden>
-              <summary>Name and who can see your page</summary>
-            </details>
+            <div class="pp-tabs" data-page-tabs></div>
+            <p class="pp-tab-note pp-press-hint" data-page-press-hint>Press a part or a photo on your page to get its buttons.</p>
+            <div class="pp-tab-box" id="pp-tab-ready" data-tab-box="ready" hidden>
+              <div class="pp-ready-row" data-page-ready></div>
+              <p class="pp-tab-note">Your texts, photos and picture stay. Undo brings the old page back.</p>
+            </div>
+            <div class="pp-tab-box pp-edit-looks" id="pp-tab-look" data-tab-box="look" data-page-looks hidden></div>
+            <div class="pp-tab-box pp-parts" id="pp-tab-parts" data-tab-box="parts" hidden>
+              <section>
+                <p class="pp-tab-note">Your page, small: drag a part to move it, press it to change it.</p>
+                <p class="pp-tab-note is-phone">On a phone every part takes the whole row.</p>
+                <div class="pp-map" data-page-map></div>
+              </section>
+              <section>
+                <div class="pp-part-tools" data-page-part-tools></div>
+                <div class="pp-edit-group pp-add-group">
+                  <h3>Add a part</h3>
+                  <div class="pp-tray" data-page-tray></div>
+                </div>
+              </section>
+            </div>
+            <div class="pp-tab-box" id="pp-tab-who" data-tab-box="who" hidden>
+              <p class="pp-tab-note">Undo doesn't reach these choices. Cancel drops them too.</p>
+              <div data-page-character></div>
+              <details class="profile-edit" data-profile-edit open hidden>
+                <summary>Name and who can see your page</summary>
+              </details>
+            </div>
           </div>
         </div>
         <p class="profile-overview-status" role="status" aria-live="polite" data-overview-status></p>
@@ -525,6 +548,7 @@
           <aside class="pp-side">
             <header class="profile-overview-header pp-who">
               <div class="pp-picture" data-page-picture></div>
+              <button class="pp-picture-change" type="button" title="Change picture" aria-label="Change picture" data-page-picture-change hidden>✎</button>
               <div class="pp-names">
                 <h2 id="my-profile-title" data-overview-name>My profile</h2>
                 <span class="profile-presence" data-overview-presence hidden></span>

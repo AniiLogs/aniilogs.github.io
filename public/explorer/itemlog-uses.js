@@ -59,7 +59,8 @@
       row.stage && i18n.format("Stage {n}", { n: row.stage }),
       row.level && i18n.format("Level {n}", { n: row.level }),
       row.levels && i18n.format("Levels {range}", { range: range(row.levels, i18n) }),
-      amount && `${amount}x`,
+      amount && (row.per === "order" ? i18n.format("{amount}x per order", { amount }) : `${amount}x`),
+      row.votes && i18n.format("{count, plural, one {# vote} other {# votes}}", { count: row.votes }),
       row.points && i18n.format("{count, plural, one {# point each} other {# points each}}", { count: row.points }),
     ].filter(Boolean).join(" · ");
   }

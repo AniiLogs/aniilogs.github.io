@@ -279,7 +279,7 @@ function interlinkWeek(week, { publicId, runsOpen }) {
   const details = element("details");
   details.open = week.current;
   const summary = element("summary");
-  const label = !week.start ? `Week ${week.cycle}` : week.end ? `Week of ${shortDate(week.start)} – ${shortDate(week.end)}` : `Week of ${shortDate(week.start)}`;
+  const label = week.start ? weekOf(week) : `Week ${week.cycle}`;
   const title = element("span", "interlink-week-name", label);
   if (week.current) title.append(element("span", "history-chip is-current", "This week"));
   const figures = element("span", "interlink-week-figures");
@@ -546,7 +546,7 @@ function trophyValue(trophy) {
 }
 function trophyContext(trophy) {
   const context = trophy.context || {};
-  const week = context.week?.start ? `Week of ${shortDate(context.week.start)} – ${shortDate(context.week.end)}` : context.week?.cycle ? `Week ${context.week.cycle}` : "";
+  const week = context.week?.start ? weekOf(context.week) : context.week?.cycle ? `Week ${context.week.cycle}` : "";
   const season = context.seasonLabel || (context.season ? `Season ${context.season}` : "");
   const points = trophy.points != null ? `${numberFormat.format(trophy.points)} rank points` : trophy.mode === "eggheist" && trophy.stars != null ? `${numberFormat.format(trophy.stars)} eggs` : "";
   const played = trophy.playedAt && !week ? shortDate(trophy.playedAt) : "";
@@ -847,29 +847,6 @@ function progressRow(label, done, total) {
   return row;
 }
 
-function renderCollection(collection, publicView = false) {
-  const { aniilog = {}, lumens = {}, pins = {} } = collection || {};
-  // a visitor gets the rows with something in them: a 0 mostly means the app hasn't sent that yet
-  const row = (label, done, total) => (publicView && !done ? null : progressRow(label, done || 0, total));
-  const group = (heading, rows) => { const shown = rows.filter(Boolean); return shown.length ? [element("h4", "", heading), rowList(shown)] : []; };
-  const note = element("p", "", publicView ? "Counted from the AniiLogs map checklist and desktop app. " : "Counted from your map checklist and the desktop app. ");
-  const mapLink = element("a", "profile-position", "Open the map");
-  mapLink.href = "/explorer/";
-  note.append(mapLink);
-  overviewBody("collection").replaceChildren(
-    ...group("Aniilog", [
-      row("Standard", aniilog.standard, aniilog.forms),
-      row("Sparkling", aniilog.sparkling, aniilog.sparklingForms ?? aniilog.forms),
-      aniilog.specialTotal ? row("Special records", aniilog.special, aniilog.specialTotal) : null,
-    ]),
-    ...group("Lumin Amber", [lumens.collected != null
-      ? row("Lumin Amber collected", lumens.collected, lumens.total)
-      : row("Lumin Amber spots collected", lumens.sources, lumens.sourceTotal)]),
-    ...group("Map", [row("Pins collected", pins.collected, null)]),
-    note,
-  );
-}
-
 function setHeadTag(selector, create, attribute, value) {
   let tag = document.head.querySelector(selector);
   if (!value) { tag?.remove(); return; }
@@ -997,7 +974,7 @@ async function loadProfileOverview(publicId = "") {
     // with the standing: the server sends none while that part is private or the boards are closed
     renderTrophies(overview.leaderboards ? overview.trophies : null, { owner: !publicId, hidden: overview.hiddenTrophies });
     renderGameStats(overview.gameStats);
-    renderCollection(overview.collection, Boolean(publicId));
+    renderCollection(overview.collection, Boolean(publicId));   // profile-collection.js
     // someone else's profile shows only its public parts (Custom); the server sends nothing for the others
     const parts = publicId && Array.isArray(overview.parts) ? overview.parts : null;
     for (const [panel, part] of [["collection", "collection"], ["history", "history"]]) {
@@ -1188,6 +1165,18 @@ const historyLink = (on) => {
   return `/?${next}`;
 };
 const shortDate = (seconds) => new Date(seconds * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric" });
+// A week's two days for a sentence of the page's language, the month only once where the language writes it so:
+// ["Nov 18", "23"], ["18.", "23. Nov."]
+function weekDays({ start, end }) {
+  const parts = new Intl.DateTimeFormat(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric" }).formatRangeToParts(new Date(start * 1000), new Date(end * 1000));
+  const first = parts.findIndex(({ source }) => source === "startRange");
+  const from = parts.findIndex(({ source }) => source === "endRange");
+  if (first < 0 || from < 0 || parts.some(({ type, source }) => type === "month" && source !== "shared")) return [shortDate(start), shortDate(end)];
+  const text = (list) => list.map(({ value }) => value).join("").trim();
+  // what stands between them up to the dash belongs to the first day: the dot in "18.–23. Nov."
+  return [text(parts.slice(0, from)).split(/\s*[–~～-]/u)[0], text(parts.slice(from))];
+}
+const weekOf = (week) => (week.end ? `Week of ${weekDays(week).join(" – ")}` : `Week of ${shortDate(week.start)}`);
 const weekLabel = (week) => (week?.start ? `Week of ${shortDate(week.start)}` : "");
 
 function historyTitle(run) {
