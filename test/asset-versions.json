@@ -104,8 +104,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.58-checklist-by-area",
-    "sha256": "1995c2ea72a3d76e81d5f67d566b1c9a50506078f8402d63ffcf5288f1b9f6e0"
+    "tag": "0.21.59-tab-names",
+    "sha256": "63a62971ad67e5559d48664d00f449a974982f33034eb4729dde2c17f046524d"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.27-personality-note",
@@ -240,8 +240,8 @@
     "sha256": "d952043601fcbf827fad0cf31e92c0b5be39e45c33afbf223e99775a04bc2004"
   },
   "site-chrome.css": {
-    "tag": "0.1.7-topbar-fits",
-    "sha256": "6199ea38472b5760c6f89827303719441dcca9dcc0aaa8a9318aed9e6adabd5c"
+    "tag": "0.1.8-tab-names",
+    "sha256": "ae8e7d168c9b7543d823631f63e3ce8f16a3add43259306b71ac498fa690de77"
   },
   "site-chrome.js": {
     "tag": "0.1.1-more-tab",
