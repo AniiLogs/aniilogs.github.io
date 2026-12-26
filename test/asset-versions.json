@@ -60,12 +60,12 @@
     "sha256": "3287cd90da335972ada6c842e352773338c1cbb1cb88f392abc549924988a49a"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.16-build4238634",
-    "sha256": "015268aef9ce4dcd81404111975a6b1b3bce0f7ae20b69403b7e836389671110"
+    "tag": "0.1.17-held-items",
+    "sha256": "15818ca8de259a76f86321802e55b38b59ab509c9386e791ee2601871b468afc"
   },
   "explorer/duel.js": {
-    "tag": "0.6.15-build4238634",
-    "sha256": "f8d4f3388681695caef65c0263f7fe8ba9412a7cba4a464f5ef7f2d5a263afcf"
+    "tag": "0.6.16-held-items",
+    "sha256": "e0494c6a0c05829d88bbf0a0f2f63d121a04b0b76ae5cbe828824c96775a6bd6"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.2-own-rule",
@@ -85,7 +85,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.7.79-support-names",
-    "sha256": "9b473c531f65ce9135b21ea94690362568423d500545c11ee7365ba71f242081"
+    "sha256": "ca8e50854ed39e2656167b67c546f6b9d662d40f3196d69328bd5b5f92cdd5a2"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
