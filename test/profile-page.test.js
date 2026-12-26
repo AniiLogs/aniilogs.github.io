@@ -6,13 +6,13 @@ import test from "node:test";
 import vm from "node:vm";
 
 import worker from "../src/index.js";
-import { cleanProfilePage, layoutOfPage, pageForVisitor, SITE_BLOCKS, storedProfilePage } from "../src/profile-page.js";
+import { cleanLink, cleanProfilePage, layoutOfPage, pageForVisitor, SITE_BLOCKS, storedProfilePage } from "../src/profile-page.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const script = read("public/profile-page.js");
 // the page as data: the first part of the page's script, which needs no document
 const window = {};
-vm.runInNewContext(script.slice(0, script.indexOf("// ---------------------------------------------------------------- drawing it")), { window, structuredClone });
+vm.runInNewContext(script.slice(0, script.indexOf("// ---------------------------------------------------------------- drawing it")), { window, structuredClone, URL });
 // its arrays and objects come from another realm: compared as plain data
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const pages = Object.fromEntries(Object.entries(window.AniiProfilePage).map(([name, value]) => [name, typeof value === "function" ? (...args) => plain(value(...args) ?? null) : plain(value)]));
@@ -81,6 +81,42 @@ test("what may be saved: plain text within its lengths, known looks and blocks, 
   assert.equal(bad((raw) => { raw.blocks.push({ id: "about", type: "about" }); }), null);
   assert.equal(bad((raw) => { raw.blocks.push({ id: "html-1", type: "html", text: "x" }); }), null);
   assert.equal(cleanProfilePage([]), null);
+});
+
+test("links: only five sites, rebuilt from what was typed, and the page and the server agree on every one", () => {
+  const good = {
+    "discord.gg/abc-DEF1": "https://discord.gg/abc-DEF1",
+    "https://discord.com/invite/abcdef?event=1": "https://discord.gg/abcdef",
+    " HTTPS://WWW.YouTube.com/@Some.Name/ ": "https://www.youtube.com/@Some.Name",
+    "https://youtube.com/@\u540d\u524d": "https://www.youtube.com/@%E5%90%8D%E5%89%8D",
+    "https://youtu.be/abcdefghijk?si=x": "https://www.youtube.com/watch?v=abcdefghijk",
+    "https://m.youtube.com/watch?list=1&v=abc_efg-ijk": "https://www.youtube.com/watch?v=abc_efg-ijk",
+    "http://twitch.tv/some_name": "https://www.twitch.tv/some_name",
+    "https://twitter.com/name#x": "https://x.com/name",
+    "steamcommunity.com/id/name": "https://steamcommunity.com/id/name",
+    "https://steamcommunity.com/profiles/76561190000000000/": "https://steamcommunity.com/profiles/76561190000000000",
+  };
+  for (const [typed, kept] of Object.entries(good)) {
+    assert.equal(cleanLink(typed), kept, typed);
+    assert.equal(pages.linkOf(typed)?.url, kept, typed);
+    assert.equal(cleanLink(kept), kept, "a kept address stays as it is");
+  }
+  const bad = ["", "hello", "javascript:alert(1)", "https://example.com/", "https://discord.gg.example.com/abc", "https://example.com/discord.gg/abc", "https://name@x.com/name", "https://x.com:8443/name",
+    "https://x.com/name/status/1", "https://www.youtube.com/redirect?q=https://example.com", "https://www.youtube.com/watch?v=../../x", "https://steamcommunity.com/linkfilter/?u=x", "https://twitch.tv/%2e%2e%2fx", "data:text/html,x", "https://discord.gg/%", "x".repeat(301)];
+  for (const typed of bad) {
+    assert.equal(cleanLink(typed), null, typed);
+    assert.equal(pages.linkOf(typed), null, typed);
+  }
+  const page = cleanProfilePage({ ...PAGE, status: " Up\nlate ", links: ["x.com/name", "https://twitter.com/name"] });
+  assert.deepEqual([page.status, page.links], ["Up late", ["https://x.com/name"]]);
+  assert.deepEqual([cleanProfilePage(PAGE).status, cleanProfilePage(PAGE).links], ["", []], "a page from before has neither");
+  assert.equal(cleanProfilePage({ ...PAGE, links: ["https://example.com/"] }), null);
+  assert.equal(cleanProfilePage({ ...PAGE, links: "x.com/name" }), null);
+  assert.equal(cleanProfilePage({ ...PAGE, links: Array(6).fill("x.com/name") }), null);
+  assert.equal(cleanProfilePage({ ...PAGE, status: "x".repeat(81) }), null);
+  const seen = (about) => { const { status, links } = pageForVisitor(page, { about, photos: true }); return [status, links]; };
+  assert.deepEqual(seen(true), ["Up late", ["https://x.com/name"]]);
+  assert.deepEqual(seen(false), ["", []]);
 });
 
 test("a visitor gets no hidden block, no words while About me is private, no photo while the photos are", () => {
@@ -160,6 +196,43 @@ test("saving the page: signed in only, checked, with the About me text; visitors
   assert.ok(!JSON.stringify(less).includes("Two\\nlines") && !JSON.stringify(less).includes("Seen on the way"));
 });
 
+test("reports: once per account, for staff only, who take the words off or close them", async () => {
+  const { sqlite, call } = await setup();
+  await call("/api/profile/page", { as: OWNER, method: "PUT", body: { ...PAGE, status: "Up late", links: ["x.com/name"], bio: "New text" } });
+  const report = (as, id = "pubpubpub1", body = { reason: "  Rude\n words " }) => call(`/api/profiles/${id}/report`, { as, method: "POST", body });
+  assert.deepEqual([(await report("")).status, (await report("")).body.code], [401, "sign_in_to_report_a_page"]);
+  assert.deepEqual([(await report(OWNER)).status, (await report(OTHER, "pubpubpub9")).status], [400, 404]);
+  // by the profile's id or by its character's UID: the same page
+  sqlite.prepare("INSERT INTO game_characters (game_uid, discord_id, character_name, source, linked_at, last_seen_at) VALUES ('1000001', ?, 'Sample', 'meter', 1, 1)").run(OWNER);
+  assert.equal((await report(OTHER, "1000001")).status, 200);
+  const again = await report(OTHER);
+  assert.deepEqual([again.status, again.body.code], [409, "you_already_reported_this_page"]);
+  const list = (as) => call("/api/admin/profile-reports", { as });
+  const settle = (as, remove) => call("/api/admin/profile-reports/pubpubpub1", { as, method: "POST", body: { remove } });
+  assert.deepEqual([(await list("")).status, (await list(OTHER)).status, (await settle(OTHER, true)).status], [403, 403, 403]);
+  sqlite.prepare("INSERT INTO developer_roles (discord_id, role, granted_by_discord_id, created_at) VALUES (?, 'administrator', ?, 1)").run(OTHER, OTHER);
+  const [page] = (await list(OTHER)).body.pages;
+  assert.deepEqual([page.id, page.name, page.reports, page.reasons], ["pubpubpub1", "Sample", 1, ["Rude words"]]);
+  for (const words of ["Hello", "Up late", "https://x.com/name", "Mine", "Two\nlines", "New text"]) assert.ok(page.words.includes(words), words);
+  assert.ok(!JSON.stringify(page).includes(OTHER) && !JSON.stringify(page).includes(OWNER));
+  // nothing wrong: the page stays, the report is gone
+  assert.equal((await settle(OTHER, false)).status, 200);
+  assert.deepEqual((await list(OTHER)).body.pages, []);
+  assert.equal((await call("/api/profile/overview", { as: OWNER })).body.page.status, "Up late");
+  // removed: no word of the player's is left, their look and blocks are
+  await report(OTHER);
+  assert.equal((await settle(OTHER, true)).status, 200);
+  const after = (await call("/api/profile/overview", { as: OWNER })).body;
+  assert.deepEqual([after.page.status, after.page.links, after.page.headline, after.profile.bio || ""], ["", [], "", ""]);
+  assert.deepEqual([after.page.look, after.page.blocks.length], [PAGE.look, PAGE.blocks.length]);
+  assert.ok(!/Two|Mine|plain</u.test(JSON.stringify(after.page.blocks)));
+  // a deleted account takes its reports along
+  await report(OTHER);
+  sqlite.exec("PRAGMA foreign_keys = ON");
+  sqlite.prepare("DELETE FROM users WHERE discord_id = ?").run(OTHER);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM profile_reports").get().n, 0);
+});
+
 test("a hidden Battle History sends no runs to visitors, though My runs is public", async () => {
   const { sqlite, call } = await setup();
   sqlite.prepare("UPDATE profiles SET preferences_json = '{\"runsPublic\":true}' WHERE discord_id = ?").run(OWNER);
@@ -190,6 +263,7 @@ test("the name form saves without touching the About me text", async () => {
 test("the page's script: the player's words are drawn as text and never translated", () => {
   assert.doesNotMatch(script, /innerHTML|insertAdjacentHTML/u);
   assert.match(script, /const playerText = \(tag, className, text\) => \{\n\s+const node = element\(tag, className, text\);\n\s+node\.dataset\.i18nSkip = "";/u);
+  assert.match(script, /field\.placeholder = tall \? pageText\(placeholder\)/u, "a textarea's hint is translated here: the site's translator skips it");
   const home = read("public/index.html");
   assert.match(home, /<script src="\/profile\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-page\.js\?v=[^"]+" defer><\/script>/u);
   // the page offers exactly what the server takes

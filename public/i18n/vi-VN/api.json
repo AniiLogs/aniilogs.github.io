@@ -57,6 +57,8 @@
  "api.sign_in_to_alogs_first": "Hãy đăng nhập vào aLogs trước.",
  "api.sign_in_to_comment": "Đăng nhập để bình luận.",
  "api.sign_in_to_report_a_comment": "Đăng nhập để báo cáo bình luận.",
+ "api.sign_in_to_report_a_page": "Đăng nhập để báo cáo trang.",
+ "api.staff_still_have_to_look_at_your": "Ban quản trị vẫn cần xem các báo cáo khác của bạn. Hãy thử lại sau.",
  "api.sign_in_to_upload_photos": "Đăng nhập để tải ảnh lên.",
  "api.sign_in_with_discord_to_create_a_short": "Đăng nhập bằng Discord để tạo liên kết rút gọn.",
  "api.sign_in_code_expired_or_was_already_used": "Mã đăng nhập đã hết hạn hoặc đã được dùng. Hãy thử đăng nhập lại.",
@@ -94,8 +96,10 @@
  "api.write_something_first": "Hãy viết gì đó trước.",
  "api.you_already_posted_this_comment": "Bạn đã đăng bình luận này rồi.",
  "api.you_already_reported_this_comment": "Bạn đã báo cáo bình luận này rồi.",
+ "api.you_already_reported_this_page": "Bạn đã báo cáo trang này rồi.",
  "api.you_can_only_delete_your_own_comments": "Bạn chỉ có thể xóa bình luận của chính mình.",
  "api.you_can_only_delete_your_own_photos": "Bạn chỉ có thể xóa ảnh của chính mình.",
  "api.you_cant_report_your_own_comment": "Bạn không thể báo cáo bình luận của chính mình.",
+ "api.you_cant_report_your_own_page": "Bạn không thể báo cáo trang của chính mình.",
  "api.you_dont_follow_this_thread": "Bạn không theo dõi chuỗi bình luận này."
 }
