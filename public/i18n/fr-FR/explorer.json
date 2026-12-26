@@ -1987,5 +1987,17 @@
  "explorer.only_helps_your_own_whatever": "N’aide que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
  "explorer.only_heals_your_own_whatever": "Ne soigne que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Ne soigne et ne renforce que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
- "explorer.for_each_count_stat_grants": "Pour chaque tranche de {count} {stat}, accorde {amount} de plus, jusqu’à un maximum de {max}."
+ "explorer.for_each_count_stat_grants": "Pour chaque tranche de {count} {stat}, accorde {amount} de plus, jusqu’à un maximum de {max}.",
+ "explorer.by_area": "Par zone",
+ "explorer.forms_label": "Formes",
+ "explorer.prismana": "Prismana",
+ "explorer.gives_colon": "Effet :",
+ "explorer.chests_in_sanctums": "Coffres dans les sanctuaires",
+ "explorer.n_chests": "{n} coffres",
+ "explorer.one_chest": "1 coffre",
+ "explorer.n_pages": "{n} pages",
+ "explorer.next_reward_at": "Prochaine récompense à {count} :",
+ "explorer.next_reward_at_beyond": "Prochaine récompense à {count}, plus que ce que le jeu contient pour l’instant :",
+ "explorer.too_much_progress_to_sync": "Trop de progression pour être synchronisée avec votre compte. Les nouvelles coches restent dans ce navigateur.",
+ "explorer.the_game_counts_each_area_on_its_own": "Le jeu compte les Aniimo de chaque zone séparément."
 }

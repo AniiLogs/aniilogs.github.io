@@ -44,20 +44,20 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.115-aniilog-all-texts",
-    "sha256": "e717be8f244f50841d832366937c0f12f9fb354ec78ee7717d98268eb288df48"
+    "tag": "0.20.116-sync-notice",
+    "sha256": "6693d82fc0f38efb299cabc89952cdd48541482101d40f877de07ca9364a4328"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/checklist-collections.js": {
-    "tag": "0.1.3-pictures",
-    "sha256": "118473692d3bd3d2953967c05b7a5445c33d04a7d4bdda5d1e140f9c440285ca"
+    "tag": "0.1.4-game-counts",
+    "sha256": "c488c9675efae0ab1addcc7556a8d5daa968a9880fce7f31bd14cb04e868787b"
   },
   "explorer/checklist.js": {
-    "tag": "0.3.1-collections",
-    "sha256": "c350bf39bbed586884a59ba46e73b5d009739e062f945fdedb97482e7f4f2df2"
+    "tag": "0.3.2-game-counts",
+    "sha256": "50c13a8f52de3d7f4204c6ed43b3708fad420365469dfa76685516201aea335d"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.21-break-damage",
@@ -92,8 +92,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.14-linked-names",
-    "sha256": "3fbb7712f198c5ac1fcdaede99d533390069f72a01efde026938f7c29528956a"
+    "tag": "0.8.15-game-counts",
+    "sha256": "7b4b30224c0299d1d3d47e1c78323a557e06a31e50421b8625b90636bab5b843"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -112,8 +112,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.81-held-triggers",
-    "sha256": "2ca55fa39668c76b0e65c08cf192ec6a447da05e17c7a45750e6d2f4f4bd421f"
+    "tag": "0.21.82-game-counts",
+    "sha256": "f06ba37c773963cdd2b43607945c61b1acf4858e80dfd1825ec1c20ba8296b37"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.31-held-triggers",

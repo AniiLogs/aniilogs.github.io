@@ -1640,12 +1640,15 @@ async function releaseCollections(env) {
 function collectionListTotals(completed, checklist, lists, changes) {
   const has = (row) => completed.has(row.id);
   const sum = (rows) => rows.reduce((total, row) => total + row.points, 0);
+  // the Journal counts pages, as the game does: a find can hold several, and one page can lie in several places
   const journal = new Map();
   for (const entry of checklist.entries) {
     if (entry?.category !== "journal" || entry.counts_toward_total === false) continue;
     for (const state of entry.completion_states || []) {
       const id = String(state?.id || "").trim();
-      if (id && state.counts_toward_total !== false && !journal.has(id)) journal.set(id, completionStateDone(state, id, completed, changes));
+      if (!id || state.counts_toward_total === false) continue;
+      const done = completionStateDone(state, id, completed, changes);
+      for (const page of entry.journal_pages?.length ? entry.journal_pages : [id]) journal.set(page, journal.get(page) || done);
     }
   }
   return COLLECTION_LISTS.map(([id]) => {

@@ -1987,5 +1987,17 @@
  "explorer.only_helps_your_own_whatever": "ช่วยเฉพาะแอนีโมของคุณเอง ไม่ใช่ของเพื่อนร่วมทีม ไม่ว่าคำอธิบายจะบอกไว้อย่างไร",
  "explorer.only_heals_your_own_whatever": "ฟื้นฟูเฉพาะแอนีโมของคุณเอง ไม่ใช่ของเพื่อนร่วมทีม ไม่ว่าคำอธิบายจะบอกไว้อย่างไร",
  "explorer.heals_and_boosts_only_your_own_whatever": "ฟื้นฟูและเสริมพลังเฉพาะแอนีโมของคุณเอง ไม่ใช่ของเพื่อนร่วมทีม ไม่ว่าคำอธิบายจะบอกไว้อย่างไร",
- "explorer.for_each_count_stat_grants": "ทุก ๆ {stat} {count} จะเพิ่มอีก {amount} สูงสุด {max}"
+ "explorer.for_each_count_stat_grants": "ทุก ๆ {stat} {count} จะเพิ่มอีก {amount} สูงสุด {max}",
+ "explorer.by_area": "ตามพื้นที่",
+ "explorer.forms_label": "รูปแบบ",
+ "explorer.prismana": "พริสมานา",
+ "explorer.gives_colon": "ผลที่ได้:",
+ "explorer.chests_in_sanctums": "กล่องในปูชนียสถาน",
+ "explorer.n_chests": "กล่อง {n} ใบ",
+ "explorer.one_chest": "กล่อง 1 ใบ",
+ "explorer.n_pages": "{n} หน้า",
+ "explorer.next_reward_at": "รางวัลถัดไปเมื่อครบ {count}:",
+ "explorer.next_reward_at_beyond": "รางวัลถัดไปเมื่อครบ {count} ซึ่งมากกว่าที่มีในเกมตอนนี้:",
+ "explorer.too_much_progress_to_sync": "ความคืบหน้ามีมากเกินกว่าจะซิงก์กับบัญชีของคุณได้ เครื่องหมายใหม่จะอยู่ในเบราว์เซอร์นี้เท่านั้น",
+ "explorer.the_game_counts_each_area_on_its_own": "เกมนับแอนีโมของแต่ละพื้นที่แยกกัน"
 }

@@ -1987,5 +1987,17 @@
  "explorer.only_helps_your_own_whatever": "Only helps your own Aniimo, not your teammates', whatever the description says.",
  "explorer.only_heals_your_own_whatever": "Only heals your own Aniimo, not your teammates', whatever the description says.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Heals and boosts only your own Aniimo, not your teammates', whatever the description says.",
- "explorer.for_each_count_stat_grants": "For each {count} {stat}, grants an additional {amount}, up to a maximum of {max}."
+ "explorer.for_each_count_stat_grants": "For each {count} {stat}, grants an additional {amount}, up to a maximum of {max}.",
+ "explorer.by_area": "By area",
+ "explorer.forms_label": "Forms",
+ "explorer.prismana": "Prismana",
+ "explorer.gives_colon": "Gives:",
+ "explorer.chests_in_sanctums": "Chests in Sanctums",
+ "explorer.n_chests": "{n} chests",
+ "explorer.one_chest": "1 chest",
+ "explorer.n_pages": "{n} pages",
+ "explorer.next_reward_at": "Next reward at {count}:",
+ "explorer.next_reward_at_beyond": "Next reward at {count}, more than the game has so far:",
+ "explorer.too_much_progress_to_sync": "Too much progress for your account to sync. New ticks stay in this browser.",
+ "explorer.the_game_counts_each_area_on_its_own": "The game counts the Aniimo of each area on their own."
 }

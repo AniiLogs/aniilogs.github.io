@@ -1987,5 +1987,17 @@
  "explorer.only_helps_your_own_whatever": "Hilft nur deinen eigenen Aniimo, nicht denen deiner Teamkameraden, auch wenn die Beschreibung etwas anderes sagt.",
  "explorer.only_heals_your_own_whatever": "Heilt nur deine eigenen Aniimo, nicht die deiner Teamkameraden, auch wenn die Beschreibung etwas anderes sagt.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Heilt und stärkt nur deine eigenen Aniimo, nicht die deiner Teamkameraden, auch wenn die Beschreibung etwas anderes sagt.",
- "explorer.for_each_count_stat_grants": "Für je {count} {stat} gibt es zusätzlich {amount}, bis zu einem Maximum von {max}."
+ "explorer.for_each_count_stat_grants": "Für je {count} {stat} gibt es zusätzlich {amount}, bis zu einem Maximum von {max}.",
+ "explorer.by_area": "Nach Gebiet",
+ "explorer.forms_label": "Formen",
+ "explorer.prismana": "Prismana",
+ "explorer.gives_colon": "Bringt:",
+ "explorer.chests_in_sanctums": "Truhen in Heiligtümern",
+ "explorer.n_chests": "{n} Truhen",
+ "explorer.one_chest": "1 Truhe",
+ "explorer.n_pages": "{n} Seiten",
+ "explorer.next_reward_at": "Nächste Belohnung bei {count}:",
+ "explorer.next_reward_at_beyond": "Nächste Belohnung bei {count}, mehr als es im Spiel bisher gibt:",
+ "explorer.too_much_progress_to_sync": "Zu viel Fortschritt für die Synchronisierung mit deinem Konto. Neue Häkchen bleiben in diesem Browser.",
+ "explorer.the_game_counts_each_area_on_its_own": "Das Spiel zählt die Aniimo jedes Gebiets für sich."
 }
