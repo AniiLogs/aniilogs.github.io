@@ -46,6 +46,21 @@ test("a new part goes right after the picked one, or first when none is picked",
   assert.equal(edit.newPlace(mine, "trophies", "photos"), "interlink");
 });
 
+test("a text goes by its first words on the map", () => {
+  assert.equal(edit.firstWords("  Looking for\n a fourth "), "Looking for a fourth");
+  assert.equal(edit.firstWords("Hello there this is a long first line of words"), "Hello there this is a long…");
+  assert.equal(edit.firstWords("Hello there this is one longer first line of words"), "Hello there this is one…");
+  assert.equal([...edit.firstWords("一".repeat(60))].length, 27);
+  assert.equal(edit.firstWords(""), "");
+});
+
+test("a part comes to the middle of what is still seen, a tall one or one to write in to its top", () => {
+  const strip = { top: 500, bottom: 900 };
+  assert.equal(edit.scrollFor({ top: 100, height: 200 }, strip), -500);     // to 600-800
+  assert.equal(edit.scrollFor({ top: 100, height: 900 }, strip), -400);
+  assert.equal(edit.scrollFor({ top: 100, height: 200 }, strip, true), -400);
+});
+
 test("the editor's files load in order, and its tabs have a box each", () => {
   const home = read("public/index.html");
   assert.match(home, /src="\/profile-page\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-edit\.js\?v=[^"]+" defer>/u);

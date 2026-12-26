@@ -442,6 +442,8 @@
  "home.page_ready_note": "Your texts, photos and picture stay. Undo brings the old page back.",
  "home.page_map_note": "Your page, small: drag a part to move it, press it to change it.",
  "home.page_map_phone_note": "On a phone every part takes the whole row.",
+ "home.page_press_hint": "Press a part or a photo on your page to get its buttons.",
+ "home.page_undo_not_here": "Undo doesn't reach these choices. Cancel drops them too.",
  "home.page_name_and_who_can_see": "Name and who can see your page",
  "home.page_trophies_all_hidden": "Every trophy is hidden from visitors. Show some again in Edit profile.",
  "home.trophies": "Trophies",

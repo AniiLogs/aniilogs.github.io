@@ -442,6 +442,8 @@
  "home.page_ready_note": "Tus textos, tus fotos y tu imagen se quedan. Deshacer recupera la página anterior.",
  "home.page_map_note": "Tu página en pequeño: arrastra una parte para moverla, púlsala para cambiarla.",
  "home.page_map_phone_note": "En el móvil, cada parte ocupa toda la fila.",
+ "home.page_press_hint": "Pulsa una parte o una foto de tu página para ver sus botones.",
+ "home.page_undo_not_here": "Deshacer no afecta a estas opciones. Cancelar también las descarta.",
  "home.page_name_and_who_can_see": "Nombre y quién puede ver tu página",
  "home.page_trophies_all_hidden": "Todos los trofeos están ocultos para los visitantes. Vuelve a mostrar alguno en «Editar perfil».",
  "home.trophies": "Trofeos",

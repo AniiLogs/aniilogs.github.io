@@ -442,6 +442,8 @@
  "home.page_ready_note": "你的文字、照片和图片都会保留。撤销可恢复原来的页面。",
  "home.page_map_note": "这是你页面的缩略图：拖动部分可移动，点按可修改。",
  "home.page_map_phone_note": "在手机上，每个部分都占整行。",
+ "home.page_press_hint": "点按页面上的某个部分或照片，即可显示其按钮。",
+ "home.page_undo_not_here": "“撤销”对这里的选项无效。“取消”也会放弃这里的更改。",
  "home.page_name_and_who_can_see": "名称以及谁能看到你的主页",
  "home.page_trophies_all_hidden": "所有奖杯都对访客隐藏。可在「编辑个人主页」中重新显示。",
  "home.trophies": "奖杯",

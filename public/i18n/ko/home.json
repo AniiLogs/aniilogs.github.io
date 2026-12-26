@@ -442,6 +442,8 @@
  "home.page_ready_note": "글, 사진, 그림은 그대로 남습니다. 실행 취소하면 이전 페이지로 돌아갑니다.",
  "home.page_map_note": "페이지를 작게 보여 줍니다. 부분을 끌어 옮기고, 눌러서 바꾸세요.",
  "home.page_map_phone_note": "휴대폰에서는 모든 부분이 줄 전체를 차지합니다.",
+ "home.page_press_hint": "페이지의 부분이나 사진을 누르면 버튼이 나타납니다.",
+ "home.page_undo_not_here": "여기서 바꾼 내용은 실행 취소로 되돌릴 수 없습니다. 취소하면 이 변경도 사라집니다.",
  "home.page_name_and_who_can_see": "이름과 페이지 공개 범위",
  "home.page_trophies_all_hidden": "모든 트로피가 방문자에게 숨겨져 있습니다. ‘프로필 편집’에서 다시 표시할 수 있습니다.",
  "home.trophies": "트로피",

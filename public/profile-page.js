@@ -810,7 +810,7 @@ function dragItem(event, { node: panel, grid, others, drop, scroller: inner = nu
   };
   let x = event.clientX;
   // near the window's edge the page scrolls along (on wide screens the body is what scrolls: site-chrome.css)
-  const scroller = inner || (getComputedStyle(document.body).position === "fixed" ? document.body : document.scrollingElement);
+  const scroller = inner || pageScroller();       // profile-edit.js
   // the edges are where the page is still seen: under the bar and its choices, over the sheet on a phone
   const sheet = pagePart("panel");
   const isSheet = getComputedStyle(sheet).position === "fixed";
@@ -958,8 +958,9 @@ function addOwnBlock(type) {
     commit(AniiProfilePage.moveBlock(added.page, added.id, { before: AniiProfileEdit.newPlace(added.page, ownPage.edit.picked, added.id) }));
     pickPart(added.id);
     const panel = pageGrid.querySelector(`:scope > [data-block="${added.id}"]`);
-    panel?.scrollIntoView({ block: "center", behavior: "smooth" });
-    panel?.querySelector("textarea")?.focus({ preventScroll: true });
+    const field = panel?.querySelector("textarea");
+    field?.focus({ preventScroll: true });       // on a phone the sheet folds away for it (profile-edit.js)
+    showOnPage(panel, Boolean(field) && choicesAreSheet());
   };
   if (type === "aniimo") pickAniimo((form) => add({ form })); else add({});
 }

@@ -442,6 +442,8 @@
  "home.page_ready_note": "Teks, foto, dan gambarmu tetap ada. Batalkan mengembalikan halaman lama.",
  "home.page_map_note": "Halamanmu versi kecil: seret bagian untuk memindahkannya, tekan untuk mengubahnya.",
  "home.page_map_phone_note": "Di ponsel setiap bagian memakai satu baris penuh.",
+ "home.page_press_hint": "Tekan bagian atau foto di halamanmu untuk memunculkan tombolnya.",
+ "home.page_undo_not_here": "“Batalkan” tidak berlaku untuk pilihan ini. “Batal” juga membuang perubahan ini.",
  "home.page_name_and_who_can_see": "Nama dan siapa yang bisa melihat halamanmu",
  "home.page_trophies_all_hidden": "Semua trofi disembunyikan dari pengunjung. Tampilkan lagi lewat Edit profil.",
  "home.trophies": "Trofi",

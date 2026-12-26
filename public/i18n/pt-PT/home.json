@@ -442,6 +442,8 @@
  "home.page_ready_note": "Os seus textos, fotos e imagem ficam. Anular traz a página antiga de volta.",
  "home.page_map_note": "A sua página em pequeno: arraste uma parte para a mover, toque-lhe para a mudar.",
  "home.page_map_phone_note": "No telemóvel, cada parte ocupa a linha toda.",
+ "home.page_press_hint": "Toque numa parte ou numa foto da sua página para ver os botões.",
+ "home.page_undo_not_here": "«Anular» não se aplica a estas opções. «Cancelar» também as descarta.",
  "home.page_name_and_who_can_see": "Nome e quem pode ver a sua página",
  "home.page_trophies_all_hidden": "Todos os troféus estão ocultos para os visitantes. Volte a mostrar alguns em «Editar perfil».",
  "home.trophies": "Troféus",

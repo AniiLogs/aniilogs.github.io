@@ -32,7 +32,21 @@ const AniiProfileEdit = (() => {
     const at = blocks.findIndex((block) => block.id === picked);
     return (at < 0 ? blocks.find((block) => !block.hidden) : blocks[at + 1])?.id || "";
   }
-  return { READY_PAGES, readyParts, readyPage, newPlace };
+  // a text's first words, for its tile on the map: whole words up to `most` characters
+  function firstWords(text, most = 26) {
+    const line = String(text || "").replace(/\s+/gu, " ").trim();
+    const letters = [...line];
+    if (letters.length <= most) return line;
+    const cut = letters.slice(0, most).join("");
+    return `${(letters[most] === " " ? cut : cut.replace(/\s+\S*$/u, "")).trim()}…`;
+  }
+  // How far the page has to scroll to bring a part into the strip that is still seen (top to bottom, in px): its middle
+  // to the strip's middle, or its top to the strip's top when it is taller than that, or `high`.
+  function scrollFor({ top, height }, strip, high = false) {
+    const room = strip.bottom - strip.top;
+    return high || height >= room ? top - strip.top : top + height / 2 - (strip.top + room / 2);
+  }
+  return { READY_PAGES, readyParts, readyPage, newPlace, firstWords, scrollFor };
 })();
 window.AniiProfileEdit = AniiProfileEdit;
 
@@ -59,6 +73,47 @@ function openEditTab(id) {
   drawEditTabs();
   pagePart("panel").scrollTop = 0;
 }
+
+// ---- what is still seen of the page: under the bar and its choices, over the sheet on a phone
+const pageScroller = () => (getComputedStyle(document.body).position === "fixed" ? document.body : document.scrollingElement);
+const choicesAreSheet = () => getComputedStyle(pagePart("panel")).position === "fixed";
+function pageStrip() {
+  const seen = window.visualViewport;
+  const end = seen ? seen.offsetTop + seen.height : window.innerHeight;
+  const bar = Math.max(0, pagePart("edit").getBoundingClientRect().bottom);
+  return { top: bar, bottom: choicesAreSheet() ? Math.min(end, pagePart("panel").getBoundingClientRect().top) : end };
+}
+// Brings a part into that strip, its tools with it. The bar only sticks once the page has scrolled, so this tries at
+// once, looks where it got to, and then goes there from where it was. high: at the top, where no keyboard comes.
+const TOOLS_ABOVE = 44;
+function showOnPage(node, high = false) {
+  if (!node) return;
+  const scroller = pageScroller();
+  const start = scroller.scrollTop;
+  for (let pass = 0; pass < 3; pass += 1) {
+    const { top, height } = node.getBoundingClientRect();
+    const strip = pageStrip();
+    const step = AniiProfileEdit.scrollFor({ top: top - TOOLS_ABOVE, height: height + TOOLS_ABOVE + 12 }, strip, high);
+    if (Math.abs(step) < 1) break;
+    scroller.scrollBy({ top: step, behavior: "instant" });
+  }
+  const goal = scroller.scrollTop;
+  scroller.scrollTo({ top: start, behavior: "instant" });
+  scroller.scrollTo({ top: goal, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+}
+// Writing on the page: on a phone the sheet folds away, it and the keyboard would leave nothing to see. A field that is
+// reached with the Tab key and lies under the choices comes out from there.
+pageRoot.addEventListener("focusin", (event) => {
+  const field = event.target;
+  if (!ownPage.edit || ownPage.edit.peeking || !field.matches("textarea, input:not([type=checkbox])")) return;
+  if (choicesAreSheet() && ownPage.edit.tab) openEditTab("");
+  requestAnimationFrame(() => {
+    if (document.activeElement !== field || choicesAreSheet()) return;
+    const { top, bottom } = field.getBoundingClientRect();
+    const strip = pageStrip();
+    if (top < strip.top || (bottom > strip.bottom && top > strip.top)) showOnPage(field);
+  });
+});
 
 // ---- widths as small bars, on the part and in the Parts tab
 const WIDTH_NAMES = { third: "A third of the row", half: "Half of the row", wide: "Two thirds of the row", full: "The whole row" };
@@ -95,9 +150,23 @@ function pickPart(id) {
 for (const type of ["pointerdown", "focusin"]) pageGrid.addEventListener(type, (event) => {
   if (!ownPage.edit || ownPage.edit.peeking) return;
   const id = event.target.closest?.("[data-block]")?.dataset.block;
-  if (id) pickPart(id);
+  if (id) { pickPart(id); if (event.type === "pointerdown") hidePressHint(); }
   const photo = event.target.closest?.(".profile-photo");
   if (photo) for (const figure of photo.parentElement.children) figure.classList.toggle("is-picked", figure === photo);
+});
+// a finger doesn't find the tools by passing over a part: a line says how, until the first part is pressed
+function hidePressHint() {
+  if (!ownPage.edit) return;
+  ownPage.edit.pressed = true;
+  pagePart("press-hint").hidden = true;
+}
+// what is written shows on the map right away
+pageGrid.addEventListener("input", (event) => {
+  const id = event.target.closest?.("[data-own-block]")?.dataset.block;
+  const block = id && ownPage.edit?.page.blocks.find((item) => item.id === id);
+  if (!block) return;
+  pagePart("map").querySelector(`[data-part="${id}"] button`)?.replaceChildren(partName(block));
+  if (pickedPart()?.id === id) pagePart("part-tools").querySelector("strong")?.replaceChildren(partName(block));
 });
 // pressing a photo while editing picks it; it doesn't open
 pageGrid.addEventListener("click", (event) => {
@@ -106,8 +175,10 @@ pageGrid.addEventListener("click", (event) => {
 
 // ---- the Parts tab: the page as a small map, the tools of the picked part, and what can be added
 const partName = (block) => {
-  const name = element("span", "", block.title || blockTitle(block));
-  if (block.title) name.dataset.i18nSkip = "";
+  // a text without a title goes by its first words
+  const own = block.title || (block.type === "text" ? AniiProfileEdit.firstWords(block.text) : "");
+  const name = element("span", "", own || blockTitle(block));
+  if (own) name.dataset.i18nSkip = "";
   return name;
 };
 function drawPartsTab() {
@@ -139,7 +210,7 @@ function drawPartsTab() {
     name.addEventListener("click", () => {
       pickPart(block.id);
       map.querySelector(`[data-part="${block.id}"] button`)?.focus({ preventScroll: true });
-      blockNode(block).scrollIntoView({ block: "center", behavior: "smooth" });
+      showOnPage(blockNode(block));
     });
     // a mouse takes the whole tile, a finger its handle: the rest of it scrolls the choices
     tile.addEventListener("pointerdown", (event) => { if (event.pointerType === "mouse" || event.target === handle) drag(event); });
@@ -170,8 +241,6 @@ function drawPartsTab() {
   else {
     const height = element("select");
     height.dataset.tool = "height";
-    height.setAttribute("aria-label", "Height");
-    height.title = "Height";
     for (const [key, text] of Object.entries(PAGE_HEIGHT_NAMES)) {
       const option = element("option", "", text);
       option.value = key;
@@ -179,7 +248,9 @@ function drawPartsTab() {
       height.append(option);
     }
     height.addEventListener("change", () => put({ height: height.value }, "height"));
-    row.append(height, toolButton("hide", "Hide", "Take this part off your page", () => commit(AniiProfilePage.change(edit.page, picked.id, { hidden: true }))));
+    const named = element("label", "pp-height");
+    named.append(element("span", "", "Height"), height);
+    row.append(named, toolButton("hide", "Hide", "Take this part off your page", () => commit(AniiProfilePage.change(edit.page, picked.id, { hidden: true }))));
   }
   tools.replaceChildren(name, row);
 }
@@ -220,6 +291,7 @@ function drawEditAround() {
   drawReadyTab();
   drawPartsTab();
   markPicked();
+  pagePart("press-hint").hidden = Boolean(ownPage.edit.pressed);
 }
 const changePicture = () => pickAniimo((form) => {
   const { page } = ownPage.edit;

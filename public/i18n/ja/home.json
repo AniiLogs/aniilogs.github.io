@@ -442,6 +442,8 @@
  "home.page_ready_note": "文章、写真、画像はそのまま残ります。元に戻すと前のページに戻ります。",
  "home.page_map_note": "ページの縮小図です。パーツはドラッグで移動、押すと変更できます。",
  "home.page_map_phone_note": "スマートフォンでは、どのパーツも行全体に表示されます。",
+ "home.page_press_hint": "ページのパーツや写真を押すと、ボタンが表示されます。",
+ "home.page_undo_not_here": "ここでの変更は「元に戻す」の対象外です。「キャンセル」ではここでの変更も破棄されます。",
  "home.page_name_and_who_can_see": "名前とページの公開範囲",
  "home.page_trophies_all_hidden": "すべてのトロフィーが訪問者に非表示です。「プロフィールを編集」で再表示できます。",
  "home.trophies": "トロフィー",

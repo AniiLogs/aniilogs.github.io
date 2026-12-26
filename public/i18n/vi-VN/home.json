@@ -442,6 +442,8 @@
  "home.page_ready_note": "Chữ, ảnh và hình của bạn vẫn giữ nguyên. Hoàn tác sẽ đưa trang cũ trở lại.",
  "home.page_map_note": "Trang của bạn thu nhỏ: kéo một phần để di chuyển, nhấn vào để thay đổi.",
  "home.page_map_phone_note": "Trên điện thoại, mỗi phần chiếm cả hàng.",
+ "home.page_press_hint": "Nhấn vào một phần hoặc ảnh trên trang của bạn để hiện các nút.",
+ "home.page_undo_not_here": "Hoàn tác không áp dụng cho các lựa chọn này. Hủy cũng bỏ các thay đổi này.",
  "home.page_name_and_who_can_see": "Tên và ai có thể xem trang của bạn",
  "home.page_trophies_all_hidden": "Mọi cúp đều đang ẩn với khách. Hiện lại trong Chỉnh sửa hồ sơ.",
  "home.trophies": "Cúp",

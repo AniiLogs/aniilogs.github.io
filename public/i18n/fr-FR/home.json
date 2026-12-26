@@ -442,6 +442,8 @@
  "home.page_ready_note": "Vos textes, vos photos et votre image restent. Annuler ramène l'ancienne page.",
  "home.page_map_note": "Votre page en petit : faites glisser une partie pour la déplacer, appuyez dessus pour la modifier.",
  "home.page_map_phone_note": "Sur un téléphone, chaque partie prend toute la ligne.",
+ "home.page_press_hint": "Appuyez sur une partie ou une photo de votre page pour voir ses boutons.",
+ "home.page_undo_not_here": "Ici, on ne peut pas revenir en arrière pas à pas. Quitter sans enregistrer abandonne aussi ces choix.",
  "home.page_name_and_who_can_see": "Nom et qui peut voir votre page",
  "home.page_trophies_all_hidden": "Tous les trophées sont masqués aux visiteurs. Affichez-en à nouveau dans « Modifier le profil ».",
  "home.trophies": "Trophées",

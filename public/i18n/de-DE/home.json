@@ -442,6 +442,8 @@
  "home.page_ready_note": "Deine Texte, Fotos und dein Bild bleiben. Rückgängig holt die alte Seite zurück.",
  "home.page_map_note": "Deine Seite in klein: Zieh ein Teil, um es zu verschieben, tippe es an, um es zu ändern.",
  "home.page_map_phone_note": "Auf dem Handy nimmt jedes Teil die ganze Zeile ein.",
+ "home.page_press_hint": "Tippe auf deiner Seite auf ein Teil oder ein Foto, dann erscheinen seine Knöpfe.",
+ "home.page_undo_not_here": "„Rückgängig“ wirkt hier nicht. „Abbrechen“ verwirft auch diese Änderungen.",
  "home.page_name_and_who_can_see": "Name und wer deine Seite sehen kann",
  "home.page_trophies_all_hidden": "Alle Trophäen sind für Besucher ausgeblendet. Zeig unter „Profil bearbeiten“ wieder welche.",
  "home.trophies": "Trophäen",
