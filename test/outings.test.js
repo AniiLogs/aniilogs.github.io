@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
 import worker from "../src/index.js";
-import { checkRecord, checkWord, contentHash, FEED_CSV_COLUMNS, identify, maskedNcc, prepareReference, REFERENCE_KEY, SAME_TRIP_SECONDS, savedCheck, shapeOf } from "../src/outings.js";
+import { checkRecord, checkWord, contentHash, FEED_CSV_COLUMNS, identify, maskedNcc, PICTURE_KEEP_SECONDS, prepareReference, REFERENCE_KEY, SAME_TRIP_SECONDS, savedCheck, shapeOf } from "../src/outings.js";
 
 const API = "https://api.aniilogs.example";
 const N = 16 * 16;
@@ -123,6 +123,7 @@ function setup() {
       return { body: bytes, etag: String(bytes.length), async json() { return JSON.parse(Buffer.from(bytes).toString("utf8")); } };
     },
     async head(key) { return objects.has(key) ? {} : null; },
+    async delete(key) { objects.delete(key); },
   };
   const env = { DB, EVIDENCE, SESSION_SECRET: "a-test-secret-that-is-long-enough-123", ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } };
   return { env, sqlite, objects };
@@ -206,7 +207,7 @@ test("the same trip read a little differently (a count, a fingerprint, the trip'
   assert.notEqual((await (await send(env, misread)).json()).duplicate, true);
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM outing_records").get().n, 4);
 });
-test("the game's own numbers check each named item's total; a changed item the screen didn't name is listed", async () => {
+test("the game's own numbers check each named item's total; a changed item the screen didn't name is listed", () => {
   const rows = [
     { cards: [{ item: { id: 9001 }, count: 5 }, { item: { id: 9002 }, count: 3 }] },
     { cards: [{ item: { id: 9001 }, count: 4 }, { item: null, count: 2 }, { item: { id: 9003 }, count: null }] },
@@ -217,30 +218,65 @@ test("the game's own numbers check each named item's total; a changed item the s
     { id: 9002, read: 3, game: 2, agree: false },
     { id: 9003, read: null, game: 1, agree: false },
   ]);
-  assert.deepEqual([check.agree, check.differ, check.unread, check.watched], [1, 1, [9004], true]);
+  // 9002 differs but didn't change with this trip: its number may not have come yet, so it proves nothing
+  assert.deepEqual([check.agree, check.differ, check.late, check.unread, check.watched], [1, 0, 1, [9004], true]);
+  // it does when it changed
+  const came = savedCheck({ items: { 9001: 9, 9002: 2 }, changed: [9001, 9002], before: true }, rows);
+  assert.deepEqual([came.differ, came.late, checkWord(came)], [1, 0, "mismatch"]);
   assert.equal(savedCheck(undefined, rows), null);
 
-  assert.match(checkRecord({ ...RECORD, game_saved: { items: { abc: 1 } } }), /game_saved/u);
-  assert.match(checkRecord({ ...RECORD, game_saved: { items: { 1: 1.5 } } }), /game_saved/u);
-  assert.equal(checkRecord({ ...RECORD, game_saved: { items: { 9001: 5 }, changed: [9001], before: true } }), null);
-
-  const { env, sqlite } = setup();
-  {
-    const body = await (await send(env, { ...RECORD, game_saved: { items: { 9001: 5, 9201: 1, 9002: 4 }, changed: [9001], before: true } })).json();
-    const named = JSON.parse(sqlite.prepare("SELECT named_json FROM outing_records WHERE id = ?").get(body.id).named_json);
-    assert.equal(named.saved.changed.length, 1);
-    assert.equal(named.saved.items.length, 0, "without a reference nothing is named, so nothing is checked");
+});
+test("the game's saved totals an older plug-in still sends are thrown away, whatever is in them", async () => {
+  const { env, sqlite, objects } = setup();
+  objects.set(REFERENCE_KEY, new TextEncoder().encode(JSON.stringify(RAW)));
+  const totals = { items: { 9001: 5, 9201: 1, 9002: 4 }, changed: [9001], before: true };
+  for (const [ip, game_saved] of [["203.0.113.1", totals], ["203.0.113.2", { items: { abc: 1.5 } }], ["203.0.113.3", "x"]]) {
+    const answer = await send(env, { ...RECORD, game_saved }, { ip });
+    assert.equal(answer.status, 200);
+    const row = sqlite.prepare("SELECT record_json, named_json FROM outing_records WHERE id = ?").get((await answer.json()).id);
+    assert.deepEqual(JSON.parse(row.record_json), RECORD, "the trip itself is kept as sent");
+    assert.equal(JSON.parse(row.named_json).saved, null);
   }
+  assert.equal((await send(env, null)).status, 400);
+});
+test("a picture is deleted after 90 days, a few at a time and the oldest first; the outing itself stays", async () => {
+  assert.equal(PICTURE_KEEP_SECONDS, 90 * 86400);
+  const { env, sqlite, objects } = setup();
+  const sent = [];
+  for (let i = 0; i < 7; i += 1) sent.push((await (await send(env, RECORD, { ip: `203.0.113.${i + 1}` })).json()).id);
+  // six past 90 days (the first is the oldest), the seventh a minute short of it
+  const age = sqlite.prepare("UPDATE outing_records SET created_at = created_at - ? WHERE id = ?");
+  sent.forEach((id, i) => age.run(i < 6 ? PICTURE_KEEP_SECONDS + 600 - i * 60 : PICTURE_KEEP_SECONDS - 60, id));
+  const kept = () => sent.filter((id) => objects.has(`outings/${id}.jpg`));
+  const before = sqlite.prepare("SELECT id, record_json, named_json FROM outing_records ORDER BY id").all();
+
+  await send(env, RECORD, { ip: "198.51.100.1" });
+  assert.deepEqual(kept(), sent.slice(4));
+  // one that can't be deleted keeps its key, so the next send tries it again
+  const remove = env.EVIDENCE.delete;
+  env.EVIDENCE.delete = async () => { throw new Error("R2 is away"); };
+  assert.equal((await send(env, RECORD, { ip: "198.51.100.2" })).status, 200);
+  assert.deepEqual(kept(), sent.slice(4));
+  env.EVIDENCE.delete = remove;
+  await send(env, RECORD, { ip: "198.51.100.3" });
+  assert.deepEqual(kept(), [sent[6]]);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM outing_records WHERE picture_key IS NULL").get().n, 6);
+  const ids = new Set(sent);
+  assert.deepEqual(sqlite.prepare("SELECT id, record_json, named_json FROM outing_records ORDER BY id").all().filter((row) => ids.has(row.id)), before);
 });
 test("the public feed: no sign-in, oldest first, pages by n, no pictures, ids or network, open to any site", async () => {
-  const { env, objects } = setup();
+  const { env, objects, sqlite } = setup();
   objects.set(REFERENCE_KEY, new TextEncoder().encode(JSON.stringify(RAW)));
   const sent = [];
   for (const [i, ip] of ["203.0.113.1", "203.0.113.2", "203.0.113.3"].entries()) {
     const record = structuredClone(RECORD);
     record.rows[0].cards[0].count = 5 + i; // three different screens
-    if (i === 2) record.game_saved = { items: { 9001: 7, 9201: 1, 9002: 3 }, changed: [9001], before: true };
     sent.push(await (await send(env, record, { ip })).json());
+    if (i === 2) { // as stored while the game's totals were still kept
+      record.game_saved = { items: { 9001: 7, 9201: 1, 9002: 3 }, changed: [9001], before: true };
+      sqlite.prepare("UPDATE outing_records SET record_json = ?, named_json = ? WHERE id = ?")
+        .run(JSON.stringify(record), JSON.stringify(identify(record, prepareReference(RAW))), sent[2].id);
+    }
   }
   const get = (path) => worker.fetch(new Request(`${API}${path}`), env);
 
@@ -275,10 +311,39 @@ test("the public feed: no sign-in, oldest first, pages by n, no pictures, ids or
   assert.ok(!lines.join("\n").includes(sent[0].id));
 });
 
+test("an icon of thin lines is still found, by what it changes on the card's colour", () => {
+  // three solid pixels, the rest of its lines half see-through (as Flufftail Grass is at this size)
+  const r = seeded(21);
+  const thin = new Uint8Array(N * 4);
+  for (let i = 0; i < N; i += 1) if ((i % 16 + Math.floor(i / 16)) % 5 === 0) thin.set([200, 190, Math.floor(r() * 120), i < 48 && i % 16 < 1 ? 255 : 40 + Math.floor(r() * 120)], i * 4);
+  const under = [64, 131, 211];
+  const onCard = (icon) => {
+    const noise = seeded(5);
+    const out = new Uint8Array(N * 3);
+    for (let i = 0; i < N; i += 1) for (let k = 0; k < 3; k += 1) {
+      const a = icon[i * 4 + 3] / 255;
+      out[i * 3 + k] = Math.max(0, Math.min(255, Math.round(icon[i * 4 + k] * a + under[k] * (1 - a) + (noise() - 0.5) * 6)));
+    }
+    return out;
+  };
+  assert.equal(maskedNcc(onCard(thin), thin), -1, "too few solid pixels to compare without the card's colour");
+  const raw = structuredClone(RAW);
+  raw.items.push({ id: 9005, name: "Test Grass", quality: 3, type: 5, icon: "grass", fp: b64(thin) });
+  const record = structuredClone(RECORD);
+  record.rows[0].cards[0] = { count: 7, colour: "blue", rgb: under, art: hex(onCard(thin)) };
+  const named = identify(record, prepareReference(raw));
+  assert.equal(named.rows[0].cards[0].item?.id, 9005);
+  assert.ok(named.rows[0].cards[0].score > 0.8);
+  assert.equal(identify(RECORD, prepareReference(raw)).rows[0].cards[0].item?.id, 9001, "it doesn't take another item's card");
+});
+
 test("the check word: agree, mismatch, partial, unchecked", () => {
   assert.equal(checkWord(null), "unchecked");
   assert.equal(checkWord({ items: [{}, {}], agree: 2, differ: 0, unread: [] }), "agree");
-  assert.equal(checkWord({ items: [{}, {}], agree: 1, differ: 1, unread: [] }), "mismatch");
-  assert.equal(checkWord({ items: [{}], agree: 1, differ: 0, unread: [9004] }), "mismatch");
-  assert.equal(checkWord({ items: [{}, {}], agree: 1, differ: 0, unread: [] }), "partial");
+  // as stored before `late` was: worked out again from the items and what changed
+  const differs = { id: 1, read: 3, game: 2, agree: false };
+  assert.equal(checkWord({ items: [{}, differs], agree: 1, differ: 1, changed: [1], unread: [] }), "mismatch");
+  assert.equal(checkWord({ items: [{}, differs], agree: 1, differ: 1, changed: [], unread: [] }), "partial");
+  assert.equal(checkWord({ items: [{ id: 1, read: 1, game: 1, agree: true }], agree: 1, differ: 0, unread: [9004] }), "mismatch");
+  assert.equal(checkWord({ items: [{ id: 1, read: 1, game: 1, agree: true }, { id: 2, read: null, game: 1, agree: false }], agree: 1, differ: 0, unread: [] }), "partial");
 });

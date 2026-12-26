@@ -17,6 +17,7 @@
  "privacy.in_edit_profile_you_pick_how": "（プロフィールを編集）で、サイトでの名前をゲーム内の名前（初期設定）かDiscordの名前から選べます。Discordを選ぶと、Discordの表示名（ない場合はユーザー名）が小さなDiscordロゴ付きで、プロフィール、「オンライン中」と「最近の参加者」、プレイヤー検索（その名前でも一致するようになります）、リーダーボードの行に表示されます。元に戻すと、誰にも送られなくなります。DiscordのIDとアバターはどちらの場合も表示されません。オンライン状態には専用のスイッチがあります：",
  "privacy.search_engines_such_as_google_may": "。Googleなどの検索エンジンが公開プロフィールを掲載することがあります。",
  "privacy.to_ask_them_not_to_your": "をオフにすると、掲載しないよう検索エンジンに求めます。リーダーボード上のプレイは、ここでの選択にかかわらず公開されます。",
+ "privacy.what_you_put_on_your_page": "<strong>プロフィールを編集</strong>でページに載せた内容は、アカウントに保存されます：見出し、一行の自己紹介、テキストブロック、選んだAniimo・色・背景、そしてページの並び方です。プロフィールを見られる人は全員これを見られます。非表示にしたブロックが他の誰かに送られることはありません。あなたが書いた言葉は自己紹介が公開の間だけ、背景にした写真は写真が公開の間だけ送られます。これらはアカウントと一緒に削除されます。",
  "privacy.your_theme_and_your": "テーマと",
  "privacy.choice_are_kept_with_your_account": "の選択はアカウントに保存されるため、ウェブサイトとaLogsアプリで同じ設定になります。",
  "privacy.what_the_alogs_app_adds_to": "aLogsアプリがプロフィールに追加するもの",
@@ -47,7 +48,7 @@
  "privacy.infrastructure_and_project_boundaries": "インフラとプロジェクトの範囲",
  "privacy.account_data_is_stored_in_cloudflare": "アカウントのデータはCloudflare D1に保存され、AniiLogsのアカウントAPIから提供されます。AniiLogsに広告はありません。訪問はCloudflare Web Analyticsで集計します。Cookieを使わず、他のサイトをまたいで追跡することもありません：記録するのはページ、訪問元、国、端末とブラウザの種類、ページの読み込み速度です。EUからの訪問者は集計しません。非公開の抽出作業、ゲームの生パッケージ、パケットキャプチャ、プロトコルファイルはウェブサイトと一緒に公開しません。",
  "privacy.the_public_source_is_available_on": "公開ソースコードはこちらで入手できます：",
- "privacy.last_updated_october_28_2026": "最終更新：2026年10月28日。",
+ "privacy.last_updated_december_25_2026": "最終更新：2026年12月25日。",
  "privacy.unofficial_and_independent_not_affiliated_with": "非公式・独立。Aniimoおよびその開発元とは関係ありません。",
  "privacy.privacy_aniilogs": "プライバシー — AniiLogs",
  "privacy.how_aniilogs_handles_discord_identity_progress": "AniiLogsがDiscordの身元、進行状況、プロフィール、共有マップリンクをどう扱うか。",
@@ -61,5 +62,6 @@
  "privacy.while_signed_in_choose_delete_account": "ログイン中に<strong>アカウントを削除</strong>を選び、<strong>DELETE</strong>と入力してください。これにより、アカウントの身元、プロフィールとその設定、クラウドの進行状況、セッション、保留中のログイン引き継ぎ、有効なマップ共有、リーダーボードのエントリーとそのスクリーンショット、紐付けたキャラクターとそのレベル・状態・収集の数値、アップロードした写真、プレイへのコメント、お知らせの設定が完全に削除されます。問題の報告はアカウントに紐付いていないため、上記のとおりに削除されます。ブラウザだけの進行状況は、AniiLogsの設定でブラウザデータをリセットするまでその端末に残ります。",
  "privacy.the_public_source_is_available_on_2": "公開ソースコードは<a>GitHub</a>で入手できます。",
  "privacy.aniilogs_unofficial_and_independent_not_affiliated": "<a>AniiLogs <span>✦</span></a> <span>非公式・独立。Aniimoおよびその開発元とは関係ありません。</span> <span><a>マップ</a><a>GitHub</a></span>",
- "privacy.when_you_open_another_players_profile": "aLogs を起動・連携した状態で Aniimo の他のプレイヤーのプロフィールを開くと、アプリはそのプロフィールに表示される名前と UID を送信します（それ以外は送りません）。これはランの記録の帰属にのみ使われます：あなたが送ったランのチームメイトの席は、ランの前後 7 日以内にその名前とその UID をあなたが見ていれば、その UID が付き、本人がキャラクターを連携したときにはランがすでに本人のものになっています。一覧表示・表示・他者への送信は一切されず、アカウントと一緒に削除されます。"
+ "privacy.when_you_open_another_players_profile": "aLogsを起動し、キャラクターを紐付けた状態で、Aniimoでほかのプレイヤーのプロフィールを開くと、アプリはそのプロフィールに表示される名前とUIDを送信します（それ以外の内容は送信しません）。これらは、プレイを本人の記録として結び付けるためだけに使われます。あなたが送信したプレイの前後7日以内に、あなたがその名前をそのUIDとともに見ていれば、そのプレイのチームメイトの枠にそのUIDが付き、本人がキャラクターを紐付けたときには、そのプレイはすでに本人のものになっています。こうしてプレイに結び付けられたUIDは、記録されたほかのUIDと同じように、リーダーボードでそのプレイとともに表示されることがあります（誰かがプレイヤーの名前にカーソルを合わせるか、長押ししたとき）。誰がそれを見たかは決して表示されません。あなたが見た内容の記録は、アカウントと一緒に削除されます。",
+ "privacy.while_sending_is_on_the_app": "送信がオンの間、アプリはあなた自身のホログラフィ訓練のチームも、各レベルの枠に入っているAniimoとして送信します（送信するのはゲームの訓練詳細画面から読み取った種類だけで、ゲームがあなたのAniimoに付けているIDは決して送信しません）。これを見られるのはログインしたあなただけで、チームビルダーにチームを取り込むために使います。アプリが送信するたびに置き換えられ、アカウントと一緒に削除されます。"
 }

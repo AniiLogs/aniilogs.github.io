@@ -17,6 +17,7 @@
  "privacy.in_edit_profile_you_pick_how": "프로필 편집에서 사이트가 나를 부를 이름을 고릅니다. 게임 내 이름(기본값) 또는 Discord 이름입니다. Discord를 고르면 Discord 표시 이름(없으면 사용자 이름)이 작은 Discord 로고와 함께 프로필, 현재 온라인, 최근 가입, 플레이어 검색(검색 대상도 됨), 리더보드 행에 표시됩니다. 다시 바꾸면 더 이상 누구에게도 전송되지 않습니다. Discord ID와 아바타는 어느 쪽이든 절대 표시되지 않습니다. 온라인 상태에는 별도 스위치가 있습니다:",
  "privacy.search_engines_such_as_google_may": ". Google 같은 검색 엔진에 공개 프로필이 노출될 수 있습니다. 노출을 원하지 않으면",
  "privacy.to_ask_them_not_to_your": "을 끄세요. 리더보드의 플레이는 여기서 무엇을 고르든 공개됩니다.",
+ "privacy.what_you_put_on_your_page": "<strong>프로필 편집</strong>에서 페이지에 넣은 내용은 계정과 함께 보관됩니다: 헤드라인, 한 줄 소개, 텍스트 블록, 직접 고른 Aniimo와 색상과 배경, 그리고 페이지 배치입니다. 프로필을 볼 수 있는 사람은 모두 이 내용을 봅니다. 숨긴 블록은 다른 누구에게도 전송되지 않으며, 직접 쓴 글은 소개 글이 공개인 동안에만, 배경으로 쓴 사진은 사진이 공개인 동안에만 전송됩니다. 이 내용은 계정과 함께 삭제됩니다.",
  "privacy.your_theme_and_your": "테마와",
  "privacy.choice_are_kept_with_your_account": "설정은 계정에 저장되어 웹사이트와 aLogs 앱이 같은 설정을 따릅니다.",
  "privacy.what_the_alogs_app_adds_to": "aLogs 앱이 프로필에 추가하는 정보",
@@ -47,7 +48,7 @@
  "privacy.infrastructure_and_project_boundaries": "인프라 및 프로젝트 범위",
  "privacy.account_data_is_stored_in_cloudflare": "계정 데이터는 Cloudflare D1에 저장되며 AniiLogs 계정 API가 제공합니다. AniiLogs에는 광고가 없습니다. 방문은 Cloudflare Web Analytics로 집계되며, 쿠키를 설정하지 않고 다른 사이트에서 나를 추적하지 않습니다: 페이지, 유입 경로, 국가, 기기와 브라우저 종류, 페이지 로딩 속도를 기록합니다. EU 방문자는 집계되지 않습니다. 비공개 추출 작업, 원본 게임 패키지, 패킷 캡처, 프로토콜 파일은 웹사이트와 함께 공개되지 않습니다.",
  "privacy.the_public_source_is_available_on": "공개 소스는 다음에서 볼 수 있습니다:",
- "privacy.last_updated_october_28_2026": "최종 업데이트: 2026년 10월 28일.",
+ "privacy.last_updated_december_25_2026": "최종 업데이트: 2026년 12월 25일.",
  "privacy.unofficial_and_independent_not_affiliated_with": "비공식 독립 프로젝트입니다. Aniimo 및 개발사와 관련이 없습니다.",
  "privacy.privacy_aniilogs": "개인정보 — AniiLogs",
  "privacy.how_aniilogs_handles_discord_identity_progress": "AniiLogs가 Discord 계정 정보, 진행 상황, 프로필, 공유 지도 링크를 다루는 방법.",
@@ -61,5 +62,6 @@
  "privacy.while_signed_in_choose_delete_account": "로그인한 상태에서 <strong>계정 삭제</strong>를 선택하고 <strong>DELETE</strong>를 입력하세요. 계정 정보, 프로필과 그 설정, 클라우드 진행 상황, 세션, 대기 중인 로그인 전달, 활성 지도 공유, 리더보드 항목과 스크린샷, 연결된 캐릭터와 그 레벨·상태·수집 수치, 업로드한 사진, 플레이에 단 댓글, 알림 설정이 영구적으로 삭제됩니다. 문제 신고는 계정과 연결되지 않으며 위에 설명한 대로 삭제됩니다. 브라우저에만 있는 진행 상황은 AniiLogs 설정에서 브라우저 데이터를 초기화할 때까지 해당 기기에 남습니다.",
  "privacy.the_public_source_is_available_on_2": "공개 소스는 <a>GitHub</a>에서 볼 수 있습니다.",
  "privacy.aniilogs_unofficial_and_independent_not_affiliated": "<a>AniiLogs <span>✦</span></a> <span>비공식 독립 프로젝트입니다. Aniimo 및 개발사와 관련이 없습니다.</span> <span><a>지도</a><a>GitHub</a></span>",
- "privacy.when_you_open_another_players_profile": "aLogs가 실행되고 연동된 상태에서 Aniimo에서 다른 플레이어의 프로필을 열면, 앱은 그 프로필에 표시된 이름과 UID를 보냅니다(그 외에는 보내지 않습니다). 이는 런의 기록을 맞추는 데에만 쓰입니다: 당신이 보낸 런에서 팀원의 자리는 런 전후 7일 안에 그 이름을 그 UID와 함께 봤다면 그 UID를 받으므로, 그 플레이어가 캐릭터를 연동할 때 런은 이미 그 사람의 것입니다. 이 정보는 목록에 오르거나 표시되거나 누구에게도 전송되지 않으며, 계정과 함께 삭제됩니다."
+ "privacy.when_you_open_another_players_profile": "aLogs가 실행 중이고 캐릭터가 연결된 상태에서 Aniimo에서 다른 플레이어의 프로필을 열면, 앱이 그 프로필에 표시된 이름과 UID를 보냅니다(프로필의 다른 내용은 보내지 않습니다). 이 정보는 플레이를 해당 플레이어의 기록으로 연결하는 데에만 쓰입니다. 내가 보낸 플레이의 전후 7일 안에 그 이름을 그 UID와 함께 본 적이 있으면 그 플레이의 팀원 자리에 그 UID가 지정되어, 팀원이 캐릭터를 연결할 때 그 플레이는 이미 그 팀원의 것이 됩니다. 이렇게 플레이에 연결된 UID는 기록된 다른 UID와 마찬가지로 리더보드에서 그 플레이와 함께 표시될 수 있습니다(누군가 플레이어 이름에 마우스를 올리거나 길게 누를 때). 누가 보았는지는 절대 표시되지 않습니다. 내가 본 것에 대한 기록은 계정과 함께 삭제됩니다.",
+ "privacy.while_sending_is_on_the_app": "전송이 켜져 있는 동안 앱은 내 홀로그램 훈련 팀도 각 레벨의 자리에 있는 Aniimo로 보냅니다(게임의 훈련 상세 화면에서 알아낸 종만 보내며, 게임이 내 Aniimo에 매긴 ID는 절대 보내지 않습니다). 로그인한 나만 볼 수 있으며, 팀 빌더로 팀을 가져오는 데 쓰입니다. 앱이 보낼 때마다 새것으로 바뀌고 계정과 함께 삭제됩니다."
 }

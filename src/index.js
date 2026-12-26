@@ -1,12 +1,14 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
 import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
+import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, storedProfilePage } from "./profile-page.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
 import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
 import { supportShares } from "./support-share.js";
+import { fightKey, fightMenu, fightsOf, fightSql, secondOf } from "./interlink-fights.js";
 import { EXCLUDED_FIGHTS } from "./interlink-excluded-fights.js";
 import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
 import { withMessageCode } from "./messages.js";
@@ -67,7 +69,10 @@ const RELEASE_PATCH_KEY = `releases/${CONTENT_RELEASE}/data/release_patch.json.g
 const PUBLIC_RELEASE_DATA = new Set([
   "aniilog_data.json",
   "aniilog_media.json",
+  // the areas' borders for the Checklists page's maps (public/explorer/checklist.js)
+  "checklist_areas.json",
   "checklist_data.json",
+  "item_places.json", // where items are found (public/explorer/itemlog-places.js)
   "itemlog_data.json",
   "map_site_data.json",
   // the Party screen's head portraits, tile by tile (assets/party-heads/heads.webp): the run viewer reads each
@@ -1518,7 +1523,10 @@ async function updateOwnProfile(request, env) {
     return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
   }
   const displayName = String(body.displayName || "").trim();
-  const bio = String(body.bio || "").trim();
+  // the site edits the About me text on the page itself (PUT /api/profile/page); without one here it stays as it is
+  const bio = body.bio === undefined
+    ? (await env.DB.prepare("SELECT bio FROM profiles WHERE discord_id = ?").bind(account.discordId).first())?.bio || ""
+    : String(body.bio || "").trim();
   if (!displayName || displayName.length > 80 || bio.length > 500) {
     return json({ error: "Profile fields are invalid." }, 400);
   }
@@ -1600,8 +1608,20 @@ function completionQuantity(state) {
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 1;
 }
 
+// Is this checklist state done, by its id or by one it had before (legacy_completion_ids)? The explorer's own rule
+// (migrateChecklistCompletionIds): an untick of the new id made since the old one's tick wins.
+function completionStateDone(state, id, completed, changes) {
+  if (completed.has(id)) return true;
+  const old = (state.legacy_completion_ids || []).map((oldId) => String(oldId || "").trim()).filter((oldId) => completed.has(oldId));
+  if (!old.length) return false;
+  const tickedAt = Math.max(...old.map((oldId) => changes[oldId]?.[1] || 0));
+  const lastChange = changes[id];
+  return !(lastChange?.[0] === 0 && lastChange[1] >= tickedAt);
+}
+
 // Collection progress from completion flags: Aniilog standard/sparkling, special records, Lumens and map pins.
-export function collectionSummary(completedIds, checklist = null) {
+// changes: the change log kept with them (completedChanges).
+export function collectionSummary(completedIds, checklist = null, changes = {}) {
   const completed = new Set(completedIds || []);
   const flagged = (pattern) => [...completed].filter((id) => pattern.test(id)).length;
   const summary = {
@@ -1609,7 +1629,8 @@ export function collectionSummary(completedIds, checklist = null) {
       standard: flagged(/^aniimo:[^:]+:standard$/u),
       sparkling: flagged(/^aniimo:[^:]+:sparkling$/u),
       forms: null,
-      special: flagged(/^aniimo-special:[^:]+:recorded$/u),
+      sparklingForms: null,                  // fewer: some forms have no Sparkling
+      special: flagged(/^aniimo-special:[^:]+:seen$/u),
       specialTotal: null,
     },
     lumens: { sources: flagged(/^amber:.+:collected$/u), sourceTotal: null, collected: null, total: null },
@@ -1618,22 +1639,39 @@ export function collectionSummary(completedIds, checklist = null) {
   if (!checklist || !Array.isArray(checklist.entries)) return summary;
   const forms = checklist.entries.filter((entry) => entry?.category === "aniimo" && entry.counts_toward_total !== false);
   summary.aniilog.forms = forms.length;
-  summary.aniilog.specialTotal = Array.isArray(checklist.special_entries) ? checklist.special_entries.length : null;
+  summary.aniilog.sparklingForms = forms.filter((entry) => (entry.completion_states || []).some((state) => /:sparkling$/u.test(state?.id))).length;
+  // a "choose one" group (Lunara or Helion) is one record, as on the Checklists page
+  if (Array.isArray(checklist.special_entries)) {
+    const record = (entry) => entry.choice_group || entry.id;
+    const done = checklist.special_entries.filter((entry) => (entry.completion_states || []).some((state) => completed.has(state.id)));
+    summary.aniilog.special = new Set(done.map(record)).size;
+    summary.aniilog.specialTotal = new Set(checklist.special_entries.map(record)).size;
+  }
   const seen = new Set();
+  // Lumin Amber as the Checklists page counts it: a row the file leaves out of the total (a puzzle without Amber, a
+  // find listed twice) isn't counted, and a region stops at the game's own cap (Breezy Plains: 200)
   const lumens = { sources: 0, sourceTotal: 0, collected: 0, total: 0 };
+  const regions = new Map();
   for (const entry of checklist.entries) {
-    if (entry?.category !== "ambers") continue;
+    if (entry?.category !== "ambers" || entry.counts_toward_total === false) continue;
+    const region = regions.get(entry.map_id) || { collected: 0, total: 0 };
+    regions.set(entry.map_id, region);
     for (const state of entry.completion_states || []) {
       const id = String(state?.id || "").trim();
       if (!id || seen.has(id)) continue;
       seen.add(id);
       lumens.sourceTotal += 1;
-      lumens.total += completionQuantity(state);
-      if (completed.has(id)) {
+      region.total += completionQuantity(state);
+      if (completionStateDone(state, id, completed, changes)) {
         lumens.sources += 1;
-        lumens.collected += completionQuantity(state);
+        region.collected += completionQuantity(state);
       }
     }
+  }
+  for (const [map, region] of regions) {
+    const cap = checklist.lumin_region_caps?.[map] ?? Infinity;
+    lumens.collected += Math.min(region.collected, cap);
+    lumens.total += Math.min(region.total, cap);
   }
   summary.lumens = lumens;
   return summary;
@@ -1736,12 +1774,21 @@ async function setMainCharacter(request, env) {
   return json({ ok: true, main: await mainCharacter(env, account.discordId) });
 }
 
+// The saved progress of a profileProgressRow; null when there is none or it can't be read.
+function savedProgress(row) {
+  try {
+    return row ? progressPayload(JSON.parse(row.dataJson)) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function ownProfileOverview(request, env) {
   const account = await currentAccount(request, env);
   if (!account) return json({ error: "Authentication required." }, 401);
   const [profile, characters, main] = await Promise.all([
     env.DB.prepare(
-      "SELECT display_name AS displayName, bio, is_public AS isPublic, public_id AS publicId, preferences_json AS prefs FROM profiles WHERE discord_id = ?",
+      "SELECT display_name AS displayName, bio, is_public AS isPublic, public_id AS publicId, preferences_json AS prefs, created_at AS joinedAt FROM profiles WHERE discord_id = ?",
     ).bind(account.discordId).first(),
     env.DB.prepare(
       `SELECT game_uid AS gameUid, character_name AS name, last_seen_at AS lastSeenAt, json_extract(stats_json, '$.level') AS level, json_extract(stats_json, '$.exp') AS exp,
@@ -1752,12 +1799,7 @@ async function ownProfileOverview(request, env) {
     mainCharacter(env, account.discordId),
   ]);
   const ownProgress = await profileProgressRow(env, account.discordId, main);
-  let completed = [];
-  try {
-    completed = ownProgress ? progressPayload(JSON.parse(ownProgress.dataJson))?.completed || [] : [];
-  } catch {
-    completed = [];
-  }
+  const progress = savedProgress(ownProgress);
   // Board positions follow the leaderboard gate: hidden while leaderboards are a preview the owner can't read.
   // Trophies (each personal best with its place on the board) go with the standing.
   let leaderboards = null;
@@ -1777,8 +1819,10 @@ async function ownProfileOverview(request, env) {
       ...(Number(profile?.isPublic || 0) === 1 && profile?.publicId ? { publicId: profile.publicId } : {}),
       // the main character's game UID: the profile link's address (?profile=<UID>)
       profileUid: main?.gameUid || null,
+      joinedAt: Number(profile?.joinedAt) || null,
     },
     layout: storedProfileLayout(profile?.prefs),
+    page: storedProfilePage(profile?.prefs),           // null: the player hasn't made one yet
     // the owner gets every trophy, and which ones visitors don't see
     hiddenTrophies: storedHiddenTrophies(profile?.prefs),
     characters: (characters.results || []).map(({ level, gender, server, exp, expNeeded, ...row }) => ({ ...row, ...characterDetails({ level, gender, server, exp, expNeeded }) })),
@@ -1788,7 +1832,7 @@ async function ownProfileOverview(request, env) {
     trophies,
     photos: await profilePhotos(env, account.discordId, true),
     gameStats: await characterStats(env, main),
-    collection: collectionSummary(completed, await releaseChecklist(env)),
+    collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges),
     progressUpdatedAt: ownProgress ? Number(ownProgress.updatedAt) : null,
   });
 }
@@ -1914,10 +1958,12 @@ const HISTORY_PAGE_SIZES = Object.freeze([20, 30, 50]);
 const HISTORY_SEARCH_WORDS = 18;
 const HISTORY_MODE_WORDS = Object.freeze({ interlink: "holo-battle interlink", sim: "holo-battle sim simulation trial training", eggheist: "egg heist eggheist" });
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-// A two-boss fight is found by either boss: its runs are stored under the first one's name (list: the weeks).
+// A two-boss fight is found by either boss: its runs are stored under the first one's name (list: the weeks), in the
+// weeks where that boss was half of the pair.
 function historySearch(params, binds, list = []) {
-  const pairs = (list || []).flatMap((week) => (week.bosses || []).filter((boss) => boss.second?.name && /^\d{1,12}$/u.test(String(boss.id))
-    && interlinkPairOf(list, boss.id)).map((boss) => ({ id: String(boss.id), second: String(boss.second.name).toLowerCase() })));
+  const fights = fightsOf(list);
+  const pairs = [...fights].flatMap(([id, kinds]) => [...kinds].filter(([other]) => other)
+    .map(([other, { second }]) => ({ sql: fightSql(fights, `${id}-${other}`), second: second.name.toLowerCase() }))).filter((pair) => pair.sql);
   let left = HISTORY_SEARCH_WORDS;
   const searches = searchParts(params.get("q")).map((part) => {
     const words = part.slice(0, 80).toLowerCase().split(/\s+/u).filter(Boolean).slice(0, Math.min(6, left)).map((word) => word.slice(0, 40));
@@ -1936,8 +1982,8 @@ function historySearch(params, binds, list = []) {
   const matches = (word) => {
     const n = binds.push(`%${word.replace(/[\\%_]/gu, (c) => `\\${c}`)}%`);
     const modes = Object.entries(HISTORY_MODE_WORDS).filter(([, text]) => text.includes(word)).map(([mode]) => `'${mode}'`);
-    const paired = [...new Set(pairs.filter((pair) => pair.second.includes(word)).map((pair) => `'${pair.id}'`))];
-    return `(${["boss_name", "rank_name", "trial", "difficulty"].map((column) => `${column} ${like(n)}`).join(" OR ")}${paired.length ? ` OR boss_id IN (${paired.join(", ")})` : ""}
+    const paired = pairs.filter((pair) => pair.second.includes(word)).map((pair) => ` OR ${pair.sql}`).join("");
+    return `(${["boss_name", "rank_name", "trial", "difficulty"].map((column) => `${column} ${like(n)}`).join(" OR ")}${paired}
       OR ${names("players_json", "$", n)} OR ${names("extra_json", "$.lineup", n)}
       OR ${names("extra_json", "$.lineup", n, "aniimo")} OR ${names("extra_json", "$.leads.cards", n)}
       OR (${day}) ${like(n)}${modes.length ? ` OR mode IN (${modes.join(", ")})` : ""}${"menu best".includes(word) ? " OR kind = 'interlink_best'" : ""})`;
@@ -2555,9 +2601,11 @@ async function battleHistory(env, discordId, params, { owner }) {
     }
   }
   const boss = String(params.get("boss") || "");
-  if (/^[A-Za-z0-9_-]{1,40}$/u.test(boss)) where.push(`boss_id = ?${binds.push(boss)}`);
-  const cycle = String(params.get("cycle") || "");
-  if (/^[A-Za-z0-9_.-]{1,24}$/u.test(cycle)) where.push(`cycle = ?${binds.push(cycle)}`);
+  const cycle = /^[A-Za-z0-9_.-]{1,24}$/u.test(params.get("cycle") || "") ? params.get("cycle") : null;
+  const fight = fightSql(fightsOf(weekList), boss, undefined, cycle);   // a boss's id, or one of its two-boss fights
+  if (fight) where.push(fight);
+  else if (/^[A-Za-z0-9_-]{1,40}$/u.test(boss)) where.push(`boss_id = ?${binds.push(boss)}`);
+  if (cycle) where.push(`cycle = ?${binds.push(cycle)}`);
   // what this player's record has, in one search: the filter menus, and the total when nothing is filtered
   let tally = null;
   const tallied = async () => {
@@ -2614,12 +2662,10 @@ async function battleHistory(env, discordId, params, { owner }) {
       return [...found].map(([value, of]) => ({ value, of, count: of.reduce((sum, item) => sum + item.count, 0) }));
     };
     const modes = groups(list, (item) => item.mode).sort((x, y) => y.count - x.count || text(x.value, y.value)).map(({ value, count }) => ({ value, count }));
-    const bosses = groups(list.filter((item) => item.bossId != null), (item) => item.bossId)
-      .map(({ value, of, count }) => ({ id: value, name: of.map((item) => item.bossName).filter((name) => name != null).sort(text).at(-1) ?? null, count }))
-      .sort((x, y) => text(x.name ?? "", y.name ?? "") || text(x.id, y.id));
+    const bosses = fightMenu(weekList, list.filter((item) => item.bossId != null).map((item) => ({ ...item, id: item.bossId, name: item.bossName })));
     const weeks = groups(list.filter((item) => item.cycle != null && item.mode === "interlink"), (item) => item.cycle)
       .map(({ value, count }) => ({ value, count })).sort((x, y) => (Number.parseInt(y.value, 10) || 0) - (Number.parseInt(x.value, 10) || 0) || text(x.value, y.value));
-    filters = { modes, bosses: bosses.map((row) => ({ ...row, name: interlinkBossName(weekList, row.id, row.name) })),
+    filters = { modes, bosses,
       weeks: weeks.map((row) => ({ ...row, ...weekDates(row.value) })) };
     const menus = list.filter((item) => item.kind === "interlink_best").reduce((sum, item) => sum + item.count, 0);
     if (menus) filters.modes.push({ value: "menu", count: menus });
@@ -2690,7 +2736,9 @@ async function publicBattleHistory(request, env, id) {
   const resolved = await resolveProfileId(env, id);
   if (resolved.private) return json({ error: "This profile is private.", private: true }, 404);
   const profile = await env.DB.prepare("SELECT discord_id AS discordId, preferences_json AS prefs FROM profiles WHERE public_id = ? AND is_public = 1").bind(resolved.publicId).first();
-  if (!profile || !profileVisibility(1, profile.prefs).parts.includes("history")) return json({ error: "Profile not found." }, 404);
+  // My runs open to visitors, and the Battle History block not hidden: a hidden block is never sent to anyone else
+  if (!profile || !profileVisibility(1, profile.prefs).parts.includes("history")
+    || storedProfileLayout(profile.prefs).hidden.includes("history")) return json({ error: "Profile not found." }, 404);
   if (!leaderboardPublic(env)) return json({ runs: [], next: null, filters: { modes: [], bosses: [], weeks: [] } });
   return json(await battleHistory(env, profile.discordId, new URL(request.url).searchParams, { owner: false }));
 }
@@ -2945,6 +2993,37 @@ async function saveProfileLayout(request, env) {
   return json({ layout });
 }
 
+// PUT /api/profile/page { look, headline, line, blocks, bio? }: the player's own page as its edit mode saves it, all at
+// once (src/profile-page.js says what's allowed). bio: the About me text, when it was edited too.
+async function saveProfilePage(request, env) {
+  if (!browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
+  const account = await currentAccount(request, env);
+  if (!account) return json({ error: "Authentication required." }, 401);
+  let body;
+  try {
+    body = await readJsonBody(request, 64 * 1024);
+  } catch (error) {
+    return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
+  }
+  const page = cleanProfilePage(body);
+  const bio = body?.bio === undefined ? null : String(body.bio || "").trim();
+  if (!page || (bio !== null && bio.length > 500)) return json({ error: "This page can't be saved: one of its parts isn't allowed or is too long." }, 400);
+  const photo = backgroundPhoto(page);
+  if (photo && !await env.DB.prepare("SELECT 1 AS ok FROM profile_photos WHERE photo_id = ? AND discord_id = ?").bind(photo, account.discordId).first()) {
+    return json({ error: "That photo isn't on your profile any more." }, 400);
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const pageJson = JSON.stringify(page);
+  const layout = layoutOfPage(page);
+  await env.DB.prepare(
+    `INSERT INTO profiles (discord_id, display_name, bio, is_public, public_id, created_at, updated_at, preferences_json)
+     VALUES (?1, NULL, NULLIF(?5, ''), 1, lower(hex(randomblob(8))), ?2, ?2, json_object('profilePage', json(?3), 'profileLayout', json(?4)))
+     ON CONFLICT(discord_id) DO UPDATE SET updated_at = ?2, bio = CASE WHEN ?5 IS NULL THEN bio ELSE NULLIF(?5, '') END,
+       preferences_json = json_set(COALESCE(preferences_json, '{}'), '$.profilePage', json(?3), '$.profileLayout', json(?4))`,
+  ).bind(account.discordId, now, pageJson, JSON.stringify(layout), bio).run();
+  return json({ page, layout, ...(bio === null ? {} : { bio: bio || null }) });
+}
+
 // The trophies the owner hides from visitors: a list of trophy ids ("interlink-dps", "sim-2-earth", ...) kept in
 // profiles.preferences_json as $.hiddenTrophies. Ids are checked for shape only, so a trophy added later needs no
 // server change; every trophy shows until its owner hides it.
@@ -3020,13 +3099,16 @@ async function publicProfile(request, env, id) {
   if (resolved.private) return json({ error: "This profile is private.", private: true }, 404);
   const publicId = resolved.publicId;
   const profile = await env.DB.prepare(
-    `SELECT discord_id AS discordId, bio, display_name AS displayName, findable_by_name AS findableByName, listed_in_search AS listedInSearch, preferences_json AS prefs,
+    `SELECT discord_id AS discordId, bio, display_name AS displayName, findable_by_name AS findableByName, listed_in_search AS listedInSearch, preferences_json AS prefs, created_at AS joinedAt,
        ${discordNameSql("pr.discord_id")} AS discordName FROM profiles pr WHERE public_id = ? AND is_public = 1`,
   ).bind(publicId).first();
   if (!profile) return json({ error: "Profile not found." }, 404);
   // the owner opening their own link: the page shows them their own profile (with Edit) at this address
   const viewer = bearerToken(request) ? await currentAccount(request, env).catch(() => null) : null;
-  const { parts } = profileVisibility(1, profile.prefs);
+  // the blocks the owner hid never leave the server: the page only gets the ids, to leave them out
+  const layout = storedProfileLayout(profile.prefs);
+  const hiddenCards = new Set(layout.hidden);
+  const parts = profileVisibility(1, profile.prefs).parts.filter((part) => part !== "history" || !hiddenCards.has("history"));
   const shows = (part) => parts.includes(part);
   const [characters, main] = await Promise.all([
     env.DB.prepare(`SELECT character_name AS name, json_extract(stats_json, '$.level') AS level, json_extract(stats_json, '$.exp') AS exp,
@@ -3037,38 +3119,38 @@ async function publicProfile(request, env, id) {
     mainCharacter(env, profile.discordId),
   ]);
   const progressRow = await profileProgressRow(env, profile.discordId, main);
-  let completed = [];
-  try {
-    completed = progressRow ? progressPayload(JSON.parse(progressRow.dataJson))?.completed || [] : [];
-  } catch {
-    completed = [];
-  }
+  const progress = savedProgress(progressRow);
   // board standing and trophies: only with the "standings" part (Custom), never a UID
   let leaderboards = null;
   let trophies = null;
   if (leaderboardPublic(env) && shows("standings")) {
     ({ leaderboards, trophies } = await profileBoards(env, profile.discordId));
-    for (const kind of Object.keys(LEADERBOARD_KINDS)) leaderboards[kind] = leaderboards[kind].map(({ gameUid, ...entry }) => entry);
-    // the trophies the owner hid never leave the server
+    for (const [kind, card] of Object.entries(LEADERBOARD_KINDS)) {
+      leaderboards[kind] = hiddenCards.has(card) ? [] : leaderboards[kind].map(({ gameUid, ...entry }) => entry);
+    }
+    if (hiddenCards.has("interlink")) Object.assign(leaderboards, { interlinkSeason: null, interlinkParts: null });
+    // nor do the trophies the owner hid, one by one or with the whole card
     const hidden = new Set(storedHiddenTrophies(profile.prefs));
-    trophies = trophies.filter((trophy) => !hidden.has(trophy.id));
+    trophies = hiddenCards.has("trophies") ? null : trophies.filter((trophy) => !hidden.has(trophy.id));
   }
   return json({
     // the display name only when its owner lets players find them by it; otherwise their main character's name
     // or their Discord name (marked) when they picked it
     profile: { ...(profile.discordName ? { displayName: profile.discordName, nameSource: "discord" }
-      : { displayName: (Number(profile.findableByName) === 1 && profile.displayName) || main?.name || characters.results?.[0]?.name || "Pathfinder" }), bio: shows("about") ? profile.bio || null : null, avatarUrl: null, isPublic: true, listedInSearch: Number(profile.listedInSearch ?? 1) === 1 },
+      : { displayName: (Number(profile.findableByName) === 1 && profile.displayName) || main?.name || characters.results?.[0]?.name || "Pathfinder" }), bio: shows("about") && !hiddenCards.has("about") ? profile.bio || null : null, avatarUrl: null, isPublic: true, listedInSearch: Number(profile.listedInSearch ?? 1) === 1,
+      joinedAt: shows("about") ? Number(profile.joinedAt) || null : null },
     main: main?.name ? { name: main.name } : null,
     ...(viewer?.discordId === profile.discordId ? { own: true } : {}),
     parts,                                 // the parts this profile shows (the page leaves out the rest)
-    layout: storedProfileLayout(profile.prefs),
+    layout,
+    page: pageForVisitor(storedProfilePage(profile.prefs), { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden }),
     characters: shows("about") ? (characters.results || []).map((row) => ({ name: row.name, ...characterDetails(row) })) : [],
     presence: await profilePresence(env, profile.discordId),
     leaderboards,
     trophies,
-    photos: shows("photos") ? await profilePhotos(env, profile.discordId, false) : [],
-    gameStats: shows("collection") ? await characterStats(env, main) : null,
-    collection: shows("collection") ? collectionSummary(completed, await releaseChecklist(env)) : null,
+    photos: photosPublic(1, profile.prefs) ? await profilePhotos(env, profile.discordId, false) : [],
+    gameStats: shows("collection") && !hiddenCards.has("collection") ? await characterStats(env, main) : null,
+    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges) : null,
   });
 }
 
@@ -3185,14 +3267,19 @@ async function deleteProfilePhoto(request, env, photoId) {
   return json({ ok: true });
 }
 
-// The picture itself: for anyone while its profile is public, else for its owner (and developers) only.
+// Photos are for anyone while the profile shows them: public, with Photos ticked (Custom) and the card not hidden.
+function photosPublic(isPublic, prefsJson) {
+  return profileVisibility(isPublic, prefsJson).parts.includes("photos") && !storedProfileLayout(prefsJson).hidden.includes("photos");
+}
+
+// The picture itself: for anyone while its profile shows photos, else for its owner (and developers) only.
 async function profilePhotoImage(request, env, photoId) {
   const row = await env.DB.prepare(
-    `SELECT p.discord_id AS discordId, p.photo_key AS photoKey, COALESCE(pr.is_public, 0) AS isPublic
+    `SELECT p.discord_id AS discordId, p.photo_key AS photoKey, COALESCE(pr.is_public, 0) AS isPublic, pr.preferences_json AS prefs
      FROM profile_photos p LEFT JOIN profiles pr ON pr.discord_id = p.discord_id WHERE p.photo_id = ?`,
   ).bind(photoId).first();
   if (!row || !env.EVIDENCE) return json({ error: "Photo not found." }, 404);
-  const visible = Number(row.isPublic) === 1;
+  const visible = photosPublic(row.isPublic, row.prefs);
   if (!visible) {
     const account = await leaderboardAccount(request, env);
     if (!account || (account.discordId !== row.discordId && !account.developerModeAvailable)) return json({ error: "Photo not found." }, 404);
@@ -5567,7 +5654,8 @@ async function submitLeaderboardRecord(request, env) {
   // this run's pictures (the newest one waiting)
   if (env.waitUntil && pictureModule(env)) env.waitUntil(readWaitingPictures(env, 1).catch((error) => console.error("Reading a run's pictures failed", error)));
   const pruning = pruneProofs(env, 4).catch((error) => console.error("Picture retention failed", error))
-    .then(() => dropClips(env, "created_at < ? ORDER BY created_at LIMIT 12", now - CLIP.keepS)).catch((error) => console.error("Clip retention failed", error));
+    .then(() => dropClips(env, "created_at < ? ORDER BY created_at LIMIT 12", now - CLIP.keepS)).catch((error) => console.error("Clip retention failed", error))
+    .then(() => outings.prunePictures(env, 4)).catch((error) => console.error("Outing picture retention failed", error));
   if (env.waitUntil) env.waitUntil(pruning);
   else await pruning;
   // a run held back or hidden has no standing to tell; a failure here never fails the send (the record is stored)
@@ -7404,7 +7492,8 @@ async function reassignCharacter(request, env, gameUid) {
 }
 
 // Builds the WHERE clause shared by entries and facets from query parameters (all values are bound).
-function leaderboardFilters(params, { includeHidden = false } = {}) {
+// weeks: the Interlink weeks, for a boss filter that means one of a boss's fights.
+function leaderboardFilters(params, { includeHidden = false, weeks = [] } = {}) {
   const where = [];
   const binds = [];
   const kind = String(params.get("kind") || "");
@@ -7422,7 +7511,9 @@ function leaderboardFilters(params, { includeHidden = false } = {}) {
   for (const [name, column] of exact) {
     let value = String(params.get(name) || "").trim();
     if (name === "trial") value = simElement(value) || value;         // "Training of Water" or "Water"
-    if (value && value.length <= 40) {
+    const fight = name === "boss" && value ? fightSql(fightsOf(weeks), value, { boss: "s.boss_id", cycle: "s.cycle" }, params.get("cycle")) : null;
+    if (fight) where.push(fight);
+    else if (value && value.length <= 40) {
       where.push(`${column} = ?`);
       binds.push(value);
     }
@@ -8162,32 +8253,15 @@ function interlinkSecondMiddle(week, bossId) {
   if (middle.second) return String(middle.second.id) === String(bossId) ? middle : null;
   return Number(week.id) >= 4003 && INTERLINK_SECOND_MIDDLE_IDS.includes(String(bossId)) ? middle : null;
 }
-// The second boss of the two-boss fight a run is filed under ({ id, name }), else null. A run on such a fight is stored
-// under its first boss (interlinkSecondMiddle), and that boss is a fight of its own in its week only, so its id names
-// the pair: with cycleId in that week, without one in every week the weeks list it (an id some week lists without a
-// second boss is never a pair).
-function interlinkPairOf(list, bossId, cycleId = null) {
-  const id = String(bossId ?? "");
-  if (!id) return null;
-  const weeks = cycleId == null ? list || [] : [interlinkCycle(list || [], cycleId)].filter(Boolean);
-  let pair = null;
-  for (const week of weeks) {
-    for (const boss of week.bosses || []) {
-      if (String(boss.id) !== id) continue;
-      if (!boss.second?.name) return null;
-      pair = { id: String(boss.second.id), name: boss.second.name };
-    }
-  }
-  return pair;
-}
 // A run's boss field for a two-boss fight: { second: { id, name } } (the page names it by both), else nothing.
 function pairField(list, bossId, cycleId) {
-  const pair = cycleId == null ? null : interlinkPairOf(list, bossId, cycleId);
+  const pair = secondOf(list, bossId, cycleId);
   return pair ? { second: pair } : {};
 }
-// A boss as the site names it: a two-boss fight by both bosses ("Alpha Blazen + Omega Tucking").
-function interlinkBossName(list, bossId, name, cycleId = null) {
-  const pair = name ? interlinkPairOf(list, bossId, cycleId) : null;
+// A boss as the site names it: a two-boss fight by both bosses ("Alpha Blazen + Omega Tucking"). It takes the week:
+// the same boss can be half of a pair one week and a fight of its own in another.
+function interlinkBossName(list, bossId, name, cycleId) {
+  const pair = name ? secondOf(list, bossId, cycleId) : null;
   return pair ? `${name} + ${pair.name}` : name ?? null;
 }
 
@@ -8898,7 +8972,7 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
   let where = `r.kind = 'interlink_run' AND r.status = 'visible' AND COALESCE(r.outcome, '') <> 'invalid'
     AND r.boss_id IS NOT NULL AND r.cycle IS NOT NULL AND typeof(r.p_dps) IN ('integer', 'real') AND r.p_dps > 0 AND ${onBoards(unlinked, "r")}`;
   if (cycle) { where += " AND r.cycle = ?"; binds.push(cycle); }
-  if (boss) { where += " AND r.boss_id = ?"; binds.push(boss); }
+  if (boss) where += ` AND ${fightSql(fightsOf(list), boss, { boss: "r.boss_id", cycle: "r.cycle" }, cycle) || "0"}`;
   if (party) { where += " AND r.party_size = ?"; binds.push(party); }
   if (server) { where += " AND r.server = ?"; binds.push(server); }
   const { results } = await env.DB.prepare(
@@ -8962,7 +9036,7 @@ async function interlinkAniimoBoard(request, env) {
   const fold = (value) => String(value ?? "").trim().toLowerCase();
   const asked = fold(params.get("aniimo")).slice(0, 40);
   const cycle = /^\d{1,12}$/u.test(params.get("cycle") || "") ? params.get("cycle") : null;
-  const boss = /^\d{1,12}$/u.test(params.get("boss") || "") ? params.get("boss") : null;
+  const boss = /^\d{1,12}(?:-\d{1,12})?$/u.test(params.get("boss") || "") ? params.get("boss") : null;       // a fight (fightKey)
   const party = /^[1-4]$/u.test(params.get("party") || "") ? Number(params.get("party")) : null;
   const server = String(params.get("server") || "").trim().slice(0, 40) || null;
   const unlinked = params.get("unlinked") === "1";
@@ -9321,7 +9395,12 @@ async function interlinkBoards(request, env, internal = false) {
   const server = String(params.get("server") || "").trim().slice(0, 40) || null;
   const servers = await gameServers(env, "interlink");
   const unlinked = params.get("unlinked") === "1";            // "Show unlinked": everyone's records, not only linked players
-  const weeks = list.map(publicCycle);
+  // a boss that is half of a pair in some week and alone in another has a fight key of its own for the pair (?boss=)
+  const fights = fightsOf(list);
+  const weeks = list.map(publicCycle).map((week) => ({ ...week, bosses: week.bosses.map((boss) => {
+    const fight = fightKey(fights, boss.id, week.id);
+    return fight === String(boss.id) ? boss : { ...boss, fight };
+  }) }));
   const seasonParam = params.get("season");
   if (seasonParam !== null) {
     // Season standings: every week of the season added up.
@@ -9548,7 +9627,7 @@ async function leaderboardEntries(request, env) {
   const params = new URL(request.url).searchParams;
   const moderator = Boolean(account?.developerModeAvailable);
   const includeHidden = moderator && params.get("hidden") === "1";
-  const { where, binds, kind } = leaderboardFilters(params, { includeHidden });
+  const { where, binds, kind } = leaderboardFilters(params, { includeHidden, weeks: params.get("boss") ? await interlinkCycles(env) : [] });
   // held runs: on the owner's "Show hidden" only
   if (includeHidden && !can(account, "runs.hold")) where.push(NOT_HELD("s.moderation_json"));
   if (params.get("mine") === "1" && account) {
@@ -9741,7 +9820,8 @@ async function leaderboardFacets(request, env) {
     GROUP BY cycle, trial, difficulty ORDER BY cycle DESC, trial, difficulty`) : [];
   const [cycles, bosses, levels, parties, kinds, buffRows] = await Promise.all([
     all(`SELECT cycle AS value, COUNT(*) AS count ${visible} AND cycle IS NOT NULL GROUP BY cycle ORDER BY cycle DESC`),
-    all(`SELECT boss_id AS id, MAX(boss_name) AS name, COUNT(*) AS count ${visible} AND boss_id IS NOT NULL GROUP BY boss_id ORDER BY name`),
+    all(`SELECT boss_id AS id, MAX(boss_name) AS name, ${mode === "interlink" ? "cycle, " : ""}COUNT(*) AS count ${visible} AND boss_id IS NOT NULL
+      GROUP BY boss_id${mode === "interlink" ? ", cycle" : ""} ORDER BY name`),
     all(`SELECT boss_level AS value, COUNT(*) AS count ${visible} AND boss_level IS NOT NULL GROUP BY boss_level ORDER BY boss_level DESC`),
     all(`SELECT party_size AS value, COUNT(*) AS count ${visible} AND party_size IS NOT NULL GROUP BY party_size ORDER BY party_size`),
     all(`SELECT kind AS value, COUNT(*) AS count ${visible} GROUP BY kind`),
@@ -9759,11 +9839,8 @@ async function leaderboardFacets(request, env) {
     mode,
     servers: await gameServers(env, mode),
     cycles,
-    // a two-boss fight by both bosses (its runs are stored under the first)
-    bosses: mode === "interlink" ? await (async () => {
-      const list = await interlinkCycles(env);
-      return bosses.map((row) => ({ ...row, name: interlinkBossName(list, row.id, row.name) }));
-    })() : bosses,
+    // a two-boss fight by both bosses (its runs are stored under the first), apart from its first boss alone
+    bosses: mode === "interlink" ? fightMenu(await interlinkCycles(env), bosses) : bosses,
     levels,
     partySizes: parties,
     difficulties,
@@ -10886,6 +10963,7 @@ async function api(request, env) {
   if (url.pathname === "/api/profiles/search" && request.method === "GET") return searchProfiles(request, env);
   if (url.pathname === "/api/profiles/directory" && request.method === "GET") return profilesDirectory(env);
   if (url.pathname === "/api/profile/layout" && request.method === "PUT") return saveProfileLayout(request, env);
+  if (url.pathname === "/api/profile/page" && request.method === "PUT") return saveProfilePage(request, env);
   if (url.pathname === "/api/profile/trophies" && request.method === "PUT") return saveHiddenTrophies(request, env);
   if (url.pathname === "/api/profile/history" && request.method === "GET") return ownBattleHistory(request, env);
   if (url.pathname === "/api/admin/run-outcomes" && request.method === "POST") return backfillRunOutcomes(request, env);

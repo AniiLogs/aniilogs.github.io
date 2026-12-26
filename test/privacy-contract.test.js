@@ -11,7 +11,8 @@ const explorer = await readFile(new URL("../public/explorer/app.js", import.meta
 const progressStorage = await readFile(new URL("../public/explorer/progress-storage.js", import.meta.url), "utf8");
 const explorerConfig = await readFile(new URL("../public/explorer/app-config.js", import.meta.url), "utf8");
 const landing = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-const landingApp = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+const landingApp = await readFile(new URL("../public/app.js", import.meta.url), "utf8")
+  + await readFile(new URL("../public/profile.js", import.meta.url), "utf8");
 const privacy = await readFile(new URL("../public/privacy.html", import.meta.url), "utf8");
 
 test("profiles are public by default; their owner picks Private or Custom, and the server enforces it", () => {

@@ -1,4 +1,4 @@
-// game-audit: unaudited skills, traits, buffs and recommendations from team_builder_data.json (generated from the game tables)
+// game-audit: 1.2.4238634 2026-12-25 names, elements, skills' Might, costs, cooldowns, BREAK rates and tags, trait ids, partners, recommended held items and buff names of all 330 forms in team_builder_data.json; not compared one by one: the traced effects of skills and buffs
 (() => {
   "use strict";
 
@@ -495,8 +495,9 @@
     render();
   }
 
-  // The form a species name from aLogs is: "Name" is its first form in Aniilog order (the base form), "Name · Form"
-  // or "Name (Form)" that form. Case ignored; "" when the Team Builder has no such Aniimo.
+  // The form a species name from aLogs is: "Name" is its Basic Form (Aniilog order often starts with a Prismana or
+  // regional one), or its first form when it has none; "Name · Form" or "Name (Form)" is that form. Case ignored; ""
+  // when the Team Builder has no such Aniimo.
   function formIdForSpecies(species) {
     const text = String(species || "").trim().toLocaleLowerCase();
     if (!text) return "";
@@ -510,7 +511,7 @@
     });
     const named = rows.filter((row) => row.name === base);
     if (label) return named.find((row) => row.label === label)?.formId || "";
-    return (named.find((row) => !row.label) || named[0] || rows.find((row) => row.name === text))?.formId || "";
+    return (named.find((row) => !row.label || row.label === "basic form") || named[0] || rows.find((row) => row.name === text))?.formId || "";
   }
 
   function importGameTeam(team) {
@@ -1551,7 +1552,7 @@
     const shareWrap = el("div", "team-share-wrap");
     const shareRow = el("div", "team-share-actions");
     shareRow.append(button("Copy team link", "team-share-button", shareTeam), renderCardButton());
-    shareWrap.append(shareRow);
+    shareWrap.append(shareRow, el("p", "team-share-status", "The link and the exported file hold the mode, the Aniimo and their two active skills. Level, potential, Star-Up, held item and personality aren’t included."));
     if (status) shareWrap.append(el("p", "team-share-status", status));
     sidebar.append(slots, shareWrap);
   }
@@ -1945,7 +1946,7 @@
     const heldItems = [...(recommended.held_items || []), ...developerAdditions(member.formId, "held_items")];
     if (!heldItems.length) items.append(el("p", "team-empty-copy", "The game recommends no held items for this Aniimo."));
     heldItems.forEach((item) => items.append(renderHeldItem(item)));
-    items.append(el("p", "team-data-note", "Base stats come from the game’s held-item table. Each item’s extra effects (its buff and energy bonuses) aren’t traced yet, so they aren’t listed. The game data also names recommended gems, but nothing in the game reads them, so they aren’t shown."));
+    items.append(el("p", "team-data-note", "Base stats come from the game’s held-item table. The Build tab also counts the always-on stat bonuses the site has worked out. Effects that only trigger in battle aren’t counted; the Item-log has each item’s full text. The game data also names recommended gems, but nothing in the game reads them, so they aren’t shown."));
 
     const presets = el("section", "team-config-section");
     presets.append(sectionHeading("Attribute point presets", "The game’s recommended splits"));
@@ -2400,7 +2401,7 @@
       list.append(card);
     });
     if (traits.length) section.append(list);
-    if (data?.personality?.note) section.append(el("p", "team-data-note", data.personality.note));
+    if (traits.length) section.append(el("p", "team-data-note", "An Aniimo’s personality traits are rolled at random. These are all the traits in the game’s tables."));
     const natures = entry?.profile?.natures || [];
     if (natures.length) {
       section.append(el("p", "team-stats-natures", `Natures: ${natures.map((nature) => `${nature.name} ${nature.percent}%`).join(" · ")}`),

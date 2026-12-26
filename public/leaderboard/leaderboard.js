@@ -1091,6 +1091,12 @@
     const proofs = copyProofs(members, ladder);
     return teamSeats(members).map((item) => seatLine(item, item.kind === "player" ? [memberProof(item.entry, proofs, ladder)] : []));
   }
+  // an also-player's place behind the name and in its tooltip: "(2nd)" is English only, so the other languages get a
+  // text with the bare number ("(1st)" has its own translation)
+  function alsoPlace(rank, english = (window.AniipediaI18n?.locale || "en") === "en") {
+    if (english || Number(rank) === 1) return [`(${ordinal(rank)})`, `Ranked ${ordinal(rank)} with another run.`];
+    return [`(place ${rank})`, `Ranked in place ${rank} with another run.`];
+  }
   function seatLine(item, extra = []) {
     const mark = seatMark(item.seat, item.kind === "bot");
     if (item.kind === "bot") return el("span", { class: "lb-who-name lb-bot", title: BOT_TEXT }, mark, fullTitle(el("span", { class: "lb-name", text: item.entry.name })));
@@ -1100,11 +1106,11 @@
     }
     if (item.kind === "also") {
       const other = item.entry;
-      const place = ordinal(other.rank);
+      const [place, title] = alsoPlace(other.rank);
       const name = other.discordName ? profileName(other.discordName, other.profileId, { class: "lb-name" }, null, other.player)
         : profileName(other.player || "Pathfinder", other.profileId, { class: "lb-name" }, other.seenUid || null);
-      return el("span", { class: "lb-who-name lb-also-line", title: `Ranked ${place} with another run.` }, mark, fullTitle(name),
-        el("span", { class: "lb-also-place", text: `(${place})` }));
+      return el("span", { class: "lb-who-name lb-also-line", title }, mark, fullTitle(name),
+        el("span", { class: "lb-also-place", text: place }));
     }
     const line = nameLine(item.entry, ...extra);
     line.prepend(mark);
@@ -1237,7 +1243,7 @@
     const when = weekAgo(data.cycle);
     return el("div", { class: "lb-week-nav" },
       el("button", { type: "button", "aria-label": "Previous week", text: "‹", disabled: at <= 0, onclick: () => go(weeks[at - 1]) }),
-      el("span", {}, weekRange(data.cycle), el("small", { text: ` · ${when === "this week" ? "current" : when}` })),
+      el("span", {}, weekRange(data.cycle), el("small", { text: ` · ${when}` })),
       el("button", { type: "button", "aria-label": "Next week", text: "›", disabled: at < 0 || at >= weeks.length - 1, onclick: () => go(weeks[at + 1]) }));
   }
   // A week's heading over its boards when two weeks show: this (or the coming) week, then last week.
@@ -1803,10 +1809,12 @@
       el("option", { value: "", text: "All weeks" }),
       ...weeks.map((week) => el("option", { value: week.id, text: `${shortDate(week.start)} – ${shortDate(week.end)}` })));
     pickWeek.value = state.week;
+    // each fight once, by the name of its week: a boss alone and the same boss in a pair are two (the API's fight).
+    // Weeks that haven't started have no runs to show.
     const bosses = new Map();
     for (const week of weeks) {
-      if (state.week && week.id !== state.week) continue;
-      for (const boss of week.bosses || []) if (!bosses.has(boss.id)) bosses.set(boss.id, bossName(boss));
+      if (state.week ? week.id !== state.week : week.start > Date.now() / 1000) continue;
+      for (const boss of week.bosses || []) if (!bosses.has(boss.fight || boss.id)) bosses.set(boss.fight || boss.id, bossName(boss));
     }
     const pickBoss = el("select", { "aria-label": "Boss", onchange: (event) => { state.aniimoBoss = event.target.value; void loadEntries(); } },
       el("option", { value: "", text: "All bosses" }),
