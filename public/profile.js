@@ -735,6 +735,7 @@ function renderPhotos(photos, publicView = false) {
   const captions = [];
   for (const photo of photos) {
     const figure = element("figure", "profile-photo");
+    figure.dataset.photo = photo.id;                        // profile-page.js puts them in the player's order
     const link = element("a");
     link.target = "_blank"; link.rel = "noopener";
     link.style.aspectRatio = "16 / 9";                      // keeps its place before the picture is there, so only near ones load
