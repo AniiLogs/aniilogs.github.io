@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.132-old-ids",
-    "sha256": "86437717052c0475fada89ba0a1d9e1e5c396408b4e955fc255d2746342b993b"
+    "tag": "0.20.133-page-titles",
+    "sha256": "6c72e1e3ccf6867a75578070df1a8728c2d1f4ef10f335203eb8f6c44c0f1d4f"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -104,8 +104,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.37-companion-0148",
-    "sha256": "a1a3e9cc4a1defd249e88c34c3ed1bdc12a6394fe66abd4a463f2f22fdc73bed"
+    "tag": "0.8.38-page-titles",
+    "sha256": "dea6dde65b7ea796a7d45d15678b507a47fa8c951d8c9c92b9ce516021f7de1c"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",

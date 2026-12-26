@@ -342,9 +342,11 @@ test("core skills swap in place with a reduced-motion safe comparison", () => {
   assert.match(explorerStyles, /\.catalog-trait-icon-fallback/u);
 });
 
-test("the shared shell uses the selected accent and Pathfinder terminology", () => {
+test("the shared shell uses the selected accent, and the sidebar's title is the page's", () => {
   assert.match(landingStyles, /:root:not\(\[data-color-mode="light"\]\) nav a:hover,[\s\S]*?rgba\(var\(--accent-rgb\), 0\.13\)/u);
-  assert.match(explorerHtml, /AniiLogs Pathfinder/u);
+  assert.match(explorerHtml, /<h1 id="sidebarTitle">Interactive Map<\/h1>/u);
+  assert.match(explorer, /els\.sidebarTitle\.textContent = \{ aniilog: "AniiLogs", itemlog: "Item-Logs", team: "Team Builder" \}/u);
+  assert.doesNotMatch(explorerHtml, /AniiLogs Pathfinder/u);
   assert.doesNotMatch(landingHtml, /Aniimo explorers|tools every explorer|Explorer profiles/iu);
 });
 
