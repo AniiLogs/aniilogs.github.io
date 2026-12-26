@@ -690,32 +690,47 @@ function blockTools(block, index, count, skip) {
   return tools;
 }
 
-// Drag a block or a photo by its handle, with a mouse, a pen or a finger: a box shows where it will go. node: what is
+// Drag a block or a photo by its handle, with a mouse, a pen or a finger: a line shows where it will go. node: what is
 // dragged, in grid; others: the selector of what it can go between; drop(before): done, null = last.
+// The line takes no part in the grid: nothing may move under the pointer, or the target would move with it.
 function dragItem(event, { node: panel, grid, others, drop }) {
   if (event.button) return;
   event.preventDefault();
-  const marker = element("div", "pp-drop", "Drop it here");
+  const line = element("div", "pp-drop");
   const pointer = event.pointerId;
   panel.classList.add("is-dragging");
   let before;                                     // undefined: it stays where it is
   let y = event.clientY;
   let frame = 0;
   const place = (x) => {
-    const own = panel.getBoundingClientRect();
-    if (x > own.left && x < own.right && y > own.top && y < own.bottom) {      // still, or again, where it was: no move
-      marker.remove();
+    const panels = [...grid.querySelectorAll(others)];
+    const boxes = [panel, ...panels].map((node) => {
+      const box = node.getBoundingClientRect();
+      return { node, box, dx: Math.max(box.left - x, 0, x - box.right), dy: Math.max(box.top - y, 0, y - box.bottom) };
+    });
+    // the one under the pointer, else the nearest beside it, else (between two rows) the nearest of all
+    const beside = boxes.filter(({ dy }) => dy === 0);
+    const { node: over, box } = (beside.length ? beside : boxes).reduce((best, next) => (Math.hypot(next.dx, next.dy) < Math.hypot(best.dx, best.dy) ? next : best));
+    const narrow = box.width < grid.clientWidth * 0.7;
+    const after = narrow ? x > box.left + box.width / 2 : y > box.top + box.height / 2;
+    const target = (after ? panels[panels.indexOf(over) + 1] : over) || null;
+    const next = panels.find((node) => panel.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) || null;
+    if (over === panel || target === next) {      // still, or again, where it was: no move
+      line.remove();
       before = undefined;
       return;
     }
-    const panels = [...grid.querySelectorAll(others)];
-    const over = panels.find((node) => { const box = node.getBoundingClientRect(); return y < box.bottom && y > box.top && x > box.left && x < box.right; })
-      || panels.find((node) => node.getBoundingClientRect().top > y);
-    const box = over?.getBoundingClientRect();
-    const after = over && (box.width < grid.clientWidth * 0.7 ? x > box.left + box.width / 2 : y > box.top + box.height / 2) && y > box.top;
-    const target = after ? panels[panels.indexOf(over) + 1] : over;
-    before = target || null;
-    if (target) target.before(marker); else grid.append(marker);
+    before = target;
+    const area = grid.getBoundingClientRect();
+    const gaps = getComputedStyle(grid);
+    const [left, top] = [box.left - area.left - grid.clientLeft, box.top - area.top - grid.clientTop];
+    const half = (parseFloat(narrow ? gaps.columnGap : gaps.rowGap) || 0) / 2;
+    line.classList.toggle("is-upright", narrow);
+    line.style.left = `${narrow ? left + (after ? box.width + half : -half) : left}px`;
+    line.style.top = `${narrow ? top : top + (after ? box.height + half : -half)}px`;
+    line.style.width = narrow ? "" : `${box.width}px`;
+    line.style.height = narrow ? `${box.height}px` : "";
+    if (!line.isConnected) grid.append(line);
   };
   let x = event.clientX;
   // near the window's edge the page scrolls along (on wide screens the body is what scrolls: site-chrome.css)
@@ -730,7 +745,7 @@ function dragItem(event, { node: panel, grid, others, drop }) {
     if (next.pointerId !== undefined && next.pointerId !== pointer) return;
     cancelAnimationFrame(frame);
     for (const [name, listener] of listeners) window.removeEventListener(name, listener);
-    marker.remove();
+    line.remove();
     panel.classList.remove("is-dragging");
     if (next.type === "pointerup" && before !== undefined) drop(before);
   };
