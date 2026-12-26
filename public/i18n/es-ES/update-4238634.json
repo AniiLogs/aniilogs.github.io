@@ -153,11 +153,14 @@
  "update-4238634.item_log_and_aniilog": "Registro de objetos y Aniirregistro",
  "update-4238634.item_log_updated_to_this_build": "<strong>Registro de objetos:</strong> actualizado a esta versión: diez objetos nuevos, 50 nombres nuevos y dónde conseguir diez objetos más.",
  "update-4238634.aniilog_updated_to_this_build_malevseras": "<strong>Aniirregistro:</strong> actualizado a esta versión: los valores de QUIEBRE de Malevsera y Malangel, el nivel de Transporte de Streap, dónde aparecen Eklue y los Aniimo de los Bajíos del Ocaso, y las habilidades reescritas.",
+ "update-4238634.where_to_find_it_december_25": "<strong>Dónde encontrarlo (25 de diciembre):</strong> la página de un objeto muestra sus lugares por mundo y zona, y enseña exactamente esos marcadores en el mapa.",
  "update-4238634.astra_15_new_pins_the_guess": "<strong>Astra:</strong> 15 marcadores nuevos: el teletransporte de Adivina ese Aniimo y los 14 puntos de Caja de regalo de celebración. Los nueve retadores de Invitación de escarcha estelar aparecen el día en que llega cada uno.",
  "update-4238634.whisperwake_isles_six_sugarfish_spawns_that": "<strong>Islas Susurromarea:</strong> ya no están seis apariciones de Sugarfish que el juego eliminó, y cinco marcadores se movieron a sus nuevos lugares.",
  "update-4238634.crystal_cavern_ten_layouts_of_the": "<strong>Caverna de cristal:</strong> diez diseños del Santuario Perdido (modo por equipos, las dos dificultades más altas) con 696 marcadores: cofres, Nidos de huevo, Salas de llave de oro y entradas.",
  "update-4238634.map_list_four_choices_breezy_plains": "<strong>Lista de mapas:</strong> cuatro opciones: Planicies Ventosas, Islas Susurromarea, Astra y Santuarios.",
  "update-4238634.checklists_one_journey_journal_page_has": "<strong>Listas de control:</strong> una página del Diario de viaje tiene el nuevo nombre del juego, «Cómo ganarse el cariño de Skiffspear».",
+ "update-4238634.checklists_december_25_chests_lumin": "<strong>Listas de control (25 de diciembre):</strong> cofres, Ámbar lúmino y páginas del Diario de viaje zona por zona, cada zona con su propio mapa numerado.",
  "update-4238634.team_builder_and_guides": "Creador de equipos y Guías",
- "update-4238634.team_builder_and_guides_the_data": "<strong>Creador de equipos y Guías:</strong> los datos de esta versión."
+ "update-4238634.team_builder_and_guides_the_data": "<strong>Creador de equipos y Guías:</strong> los datos de esta versión.",
+ "update-4238634.our_guides_december_25_checked_against": "<strong>Nuestras guías (25 de diciembre):</strong> comprobadas con esta versión, con correcciones en la guía de daño. Nuevo de la comunidad: Calendario de eventos y Festival de escarcha estelar."
 }
