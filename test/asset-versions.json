@@ -44,12 +44,16 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.93-map-four-choices",
-    "sha256": "d28001220272ea6064c74647adbbd7ab04dd6539b53733e8f0c5494828d9288f"
+    "tag": "0.20.98-aniilog-locate",
+    "sha256": "2e1a9cc9750259bfd586fa8afeb02e15d98986a4828f96986b63a2b407890e33"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
+  },
+  "explorer/checklist.js": {
+    "tag": "0.1.1-small-faults",
+    "sha256": "a28841297dfc0c58609a0e001eecda080e9ee28a85d553e1964a714bded3f471"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.17-build4157649",
@@ -72,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.40-team-share-note",
-    "sha256": "28ffa223a697d220fbb1b1ff38ceffdc45fd83d03d4c99273a2e87657beffd57"
+    "tag": "0.7.44-team-share-note",
+    "sha256": "ef98d5770a28e48e5d42c0b401309aa97796516b0b12eb4bc5edd54b912d501b"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
