@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.100-lumin-count",
-    "sha256": "17547695d3a481c636c40f7efcc6e3825cdaaa857c0cef4a2091a11d5b57d61d"
+    "tag": "0.7.101-kill-score",
+    "sha256": "e8efdb7754a2bc15eaf43e816ebe624b743b3fd9b35892e750c2693718fc7588"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -140,8 +140,8 @@
     "sha256": "0a2f52517d4f2a6ce652be6006052c28f8efc9189f78c152e2e8436d7fac1a9b"
   },
   "guides/interlink-guide.js": {
-    "tag": "0.1.6-build4238634",
-    "sha256": "9c0f680385744b3c41ca7c58c61b8bb43c0f350bd09ea0127eee5147031857c1"
+    "tag": "0.1.7-kill-score",
+    "sha256": "60b87e5dbd3c9e27eb9b281f1fcc8eae21a5f9d56a6646e3a399a95287f5fedd"
   },
   "guides/linked-guides.js": {
     "tag": "0.3.0-starfrost",
