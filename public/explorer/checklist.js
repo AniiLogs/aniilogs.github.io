@@ -163,7 +163,6 @@ function checklistAreaName(entry) {
 function checklistEntryMatches(entry) {
   if (!state.checklistSearch.length) return true;
   return searchHits(searchText([
-    entry?.id,
     entry?.name,
     entry?.form_label,
     entry?.aniilog_number,
@@ -171,7 +170,8 @@ function checklistEntryMatches(entry) {
     entry?.map_label,
     entry?.research_country?.name,
     checklistAreaName(entry),
-    entry?.coordinate_key,
+    entry?.quest_name,
+    entry?.rewards && [entry.rewards, checklistContents(entry.rewards)],
     entry?.classification,
     entry?.detail,
     entry?.completion_states?.filter(checklistStateCounts).map((completionState) => completionState?.label),
@@ -391,8 +391,17 @@ function updateChecklistCompletion(entry, completionState, checked) {
   if (checked) checklistView.kept.add(completionId);
   // A Dazzling or Shadow Sparkling is a Sparkling, so ticking one ticks the form's Sparkling too.
   const sparklingId = checklistSparklingStateId(entry);
+  if (completionId === sparklingId) checklistView.sparklingByType.delete(sparklingId);
   if (checked && !checklistStateCounts(completionState) && sparklingId && !state.completed.has(sparklingId)) {
     setCompletion(sparklingId, true);
+    checklistView.kept.add(sparklingId);
+    checklistView.sparklingByType.add(sparklingId);
+  }
+  // A Sparkling that came only with a type goes again with the last type: the tap may have been a slip.
+  if (!checked && !checklistStateCounts(completionState) && checklistView.sparklingByType.has(sparklingId)
+    && !entry.completion_states.some((candidate) => !checklistStateCounts(candidate) && state.completed.has(candidate.id))) {
+    setCompletion(sparklingId, false);
+    checklistView.sparklingByType.delete(sparklingId);
   }
   persistLocalTracking();
   // (map pins ticked here too)
@@ -448,6 +457,7 @@ function appendChecklistAniimoLink(name, entry) {
 const checklistView = {
   map: "", area: "", region: "", missing: { finds: true, aniimo: false }, kept: new Set(), bulk: null,
   openTypes: new Set(), areas: null, areasRequest: null, worlds: new Map(), closeUp: null, cards: new Map(), regions: new Map(),
+  areasSettled: false, sparklingByType: new Set(), status: null,
 };
 const CHECKLIST_OTHER_AREA = "other";
 const CHECKLIST_PIN_COLORS = Object.freeze({ ambers: "#ffd36b", journal: "#f4f4e9" });
@@ -498,11 +508,12 @@ function loadChecklistAreas() {
   checklistView.areasRequest ||= fetch(contentUrl("./data/checklist_areas.json"))
     .then((response) => (response.ok ? response.json() : null))
     .then((data) => {
+      checklistView.areasSettled = true;
       if (!data?.maps) return;
       checklistView.areas = data.maps;
       renderChecklist();
     })
-    .catch(() => {});
+    .catch(() => { checklistView.areasSettled = true; });
 }
 
 function checklistPlace(entry) {
@@ -799,13 +810,13 @@ async function openChecklistAreaOnMap(mapId, entries) {
   const spawns = state.data.spawns.filter((spawn) => ids.has(spawnCompletionId(spawn)));
   if (!spawns.length) return;
   clearLocatedSpawn();
+  // (words left in the map's search box would hide the pins)
+  els.searchInput.value = "";
+  state.search = [];
   new Set(spawns.map((spawn) => spawn.item_id)).forEach((itemId) => setItemSelection(itemId, true));
+  renderItems();
   refreshVisibility();
-  const middle = (axis) => {
-    const values = spawns.map((spawn) => spawn.normalized[axis]);
-    return (Math.min(...values) + Math.max(...values)) / 2;
-  };
-  focusSpawn({ normalized: { x: middle("x"), y: middle("y") } });
+  fitMapToSpawns(spawns);
 }
 
 // ---- One find, and the groups of an area's finds
@@ -959,10 +970,12 @@ function renderChecklistFindsPage() {
 
   const areas = checklistAreas(mapId, finds);
   if (!areas.length) return list;
-  if (!areas.some((area) => area.id === checklistView.area)) {
-    checklistView.area = (areas.find((area) => area.completed < area.total) || areas[0]).id;
+  let area = areas.find((candidate) => candidate.id === checklistView.area);
+  if (!area) {
+    area = areas.find((candidate) => candidate.completed < candidate.total) || areas[0];
+    // (kept only once the areas' levels are there: before, they stand by name, and the first is not where a player starts)
+    if (checklistView.areasSettled) checklistView.area = area.id;
   }
-  const area = areas.find((candidate) => candidate.id === checklistView.area);
   if (areas.length > 1) {
     const overview = checklistElement("div", "checklist-overview");
     const world = renderChecklistWorldMap(mapId, areas);
@@ -1232,14 +1245,25 @@ function renderChecklistSpecialSection() {
 }
 
 // Checklists is the hub for progress: whose progress this is, where it is kept, and the respawns ready to collect.
+// The bell asks every second (updateRespawnBell); only what reads differently is written.
 function renderChecklistHubStatus() {
-  const who = checklistElement("span", "", [
+  const who = [
     ACTIVE_CHARACTER ? `Progress for UID ${ACTIVE_CHARACTER}${ACTIVE_CHARACTER_FROM_APP ? " (from the aLogs app)" : ""}` : "",
     state.cloudSyncAuthenticated ? "Synced with your account" : "Saved in this browser. Sign in to keep it on your account.",
-  ].filter(Boolean).join(" · "));
+  ].filter(Boolean).join(" · ");
   const ready = respawnQueue().ready.length;
-  els.checklistHubStatus.replaceChildren(who,
-    checklistButton("checklist-hub-respawns", ready ? `Respawns · ${ready} ready` : "Respawns", openRespawnPanel, "respawns"));
+  const respawns = ready ? `Respawns · ${ready} ready` : "Respawns";
+  const [oldWho, oldRespawns] = checklistView.status || [];
+  if (who === oldWho && respawns === oldRespawns) return;
+  checklistView.status = [who, respawns];
+  const [text, button] = els.checklistHubStatus.children;
+  if (button) {
+    if (who !== oldWho) text.textContent = who;
+    if (respawns !== oldRespawns) button.textContent = respawns;
+    return;
+  }
+  els.checklistHubStatus.replaceChildren(checklistElement("span", "", who),
+    checklistButton("checklist-hub-respawns", respawns, openRespawnPanel, "respawns"));
 }
 
 // Like replaceChildren, but what is there already stays where it is: a card taken out for a moment loses the height the
@@ -1259,7 +1283,8 @@ function checklistKeyed(key) {
 // While a redraw exchanges parts, the page can be short for a moment, and the browser moves it up. What was clicked stays
 // where it was on the screen; without it, the page stays as far down as it was.
 function holdChecklistPlace(key) {
-  const scroller = els.checklistPanel;
+  // (on a phone the whole page scrolls, not the panel)
+  const scroller = getComputedStyle(els.checklistPanel).overflowY === "visible" ? document.scrollingElement : els.checklistPanel;
   const from = scroller.scrollTop;
   const top = key ? checklistKeyed(key)?.getBoundingClientRect().top : undefined;
   return () => {
@@ -1267,6 +1292,20 @@ function holdChecklistPlace(key) {
     const now = key && top !== undefined ? checklistKeyed(key)?.getBoundingClientRect().top : undefined;
     if (now !== undefined && now !== top) scroller.scrollTop += now - top;
   };
+}
+
+// A search that shows nothing here: what it means is ticked already (and hidden), or it is on another list.
+function renderChecklistNotFound(categories) {
+  const here = state.checklistCategory === "finds" ? ["chests", "ambers", "journal"] : [state.checklistCategory];
+  const found = (id) => checklistEntriesForCategory(id).filter(checklistEntryMatches).length;
+  const elsewhere = categories.map(({ id, label }) => ({ id, label, count: here.includes(id) ? 0 : found(id) })).filter(({ count }) => count);
+  const buttons = checklistElement("div", "checklist-elsewhere");
+  buttons.append(...elsewhere.map(({ id, label, count }) => checklistButton("checklist-chip", `${label} · ${formatNumber(count)}`, () => {
+    state.checklistCategory = id;
+    changeChecklistView();
+  }, `elsewhere:${id}`)));
+  return [checklistElement("div", "checklist-empty",
+    here.some(found) ? "Everything found here is already ticked" : "No matching checklist entries"), ...(elsewhere.length ? [buttons] : [])];
 }
 
 function renderChecklist() {
@@ -1289,8 +1328,8 @@ function renderChecklist() {
   renderChecklistTiles(categories);
   const list = state.checklistCategory === "aniimo" ? renderChecklistAniimoPage() : renderChecklistFindsPage();
   if (!list.length) {
-    list.push(checklistElement("div", "checklist-empty",
-      state.checklistSearch.length ? "No matching checklist entries" : "No checklist entries available"));
+    list.push(...(state.checklistSearch.length ? renderChecklistNotFound(categories)
+      : [checklistElement("div", "checklist-empty", "No checklist entries available")]));
   }
   if (state.checklistData.review_notice) list.unshift(checklistElement("p", "checklist-review-notice", state.checklistData.review_notice));
   setChecklistChildren(els.checklistList, list);

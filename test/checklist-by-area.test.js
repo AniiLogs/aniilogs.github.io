@@ -84,11 +84,58 @@ test("a redraw leaves the cards that stay where they are, and what was clicked a
 
   const panel = { scrollTop: 900 };
   let top = 400;
-  const hold = new Function("els", "checklistKeyed", `${block("function holdChecklistPlace")}return holdChecklistPlace;`)(
-    { checklistPanel: panel }, () => ({ getBoundingClientRect: () => ({ top }) }));
+  const hold = new Function("els", "checklistKeyed", "getComputedStyle", "document", `${block("function holdChecklistPlace")}return holdChecklistPlace;`)(
+    { checklistPanel: panel }, () => ({ getBoundingClientRect: () => ({ top }) }), () => ({ overflowY: "auto" }), {});
   const back = hold("state:x");
   panel.scrollTop = 0;
   top = 430;
   back();
   assert.equal(panel.scrollTop, 930);
+});
+
+test("a type ticked by mistake takes the Sparkling it brought with it again; one ticked for itself stays", () => {
+  const completed = new Set();
+  const view = { kept: new Set(), sparklingByType: new Set() };
+  const set = (id, on) => (on ? completed.add(id) : completed.delete(id));
+  const entry = { completion_states: [{ id: "standard" }, { id: "sparkling" }, { id: "type-1", counts_toward_total: false }, { id: "type-2", counts_toward_total: false }] };
+  const update = new Function("state", "checklistView", "setCompletion", "setLinkedCompletion", "checklistSparklingStateId", "checklistStateCounts",
+    "persistLocalTracking", "isMapPinChecklistEntry", "refreshLuminCompletionViews", "renderChecklist", "renderSettings",
+    `${block("function updateChecklistCompletion")}return updateChecklistCompletion;`)(
+    { completed }, view, set, set, () => "sparkling", (one) => one.counts_toward_total !== false, () => {}, () => false, () => {}, () => {}, () => {});
+  const tick = (index, on) => { update(entry, entry.completion_states[index], on); return [...completed].sort(); };
+  assert.deepEqual(tick(2, true), ["sparkling", "type-1"]);
+  assert.ok(view.kept.has("sparkling"), "the card stays under \"Only what is missing\"");
+  assert.deepEqual(tick(3, true), ["sparkling", "type-1", "type-2"]);
+  assert.deepEqual(tick(2, false), ["sparkling", "type-2"]);
+  assert.deepEqual(tick(3, false), []);
+  tick(1, true);
+  tick(2, true);
+  assert.deepEqual(tick(2, false), ["sparkling"]);
+});
+
+test("the search reads what a find holds and its quest, not the site's own ids", () => {
+  const matches = (entry, word) => new Function("state", "searchHits", "searchText", "checklistAreaName", "checklistContents", "checklistStateCounts",
+    `${block("function checklistEntryMatches")}return checklistEntryMatches;`)(
+    { checklistSearch: [word] }, (text, words) => words.some((one) => text.includes(one)), (parts) => parts.flat().filter(Boolean).join(" ").toLowerCase(),
+    () => "Nimbus Fields", (line) => line, () => true)(entry);
+  const chest = { id: "chest:country-of-time:1", name: "Precious Chest", coordinate_key: "country-of-time:1", rewards: "4\u00d7 Growth Bud", quest_name: "Chat with Johnny." };
+  assert.deepEqual(["growth bud", "johnny", "nimbus", "time"].map((word) => matches(chest, word)), [true, true, true, false]);
+});
+
+test("a tab takes over what another tab saved, so its next save doesn't undo it", () => {
+  const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const from = app.indexOf("function followOtherTabs");
+  const source = app.slice(from, app.indexOf("\n}\n", from) + 3);
+  const window = globalThis;
+  new Function("window", readFileSync(new URL("../public/explorer/progress-storage.js", import.meta.url), "utf8"))(window);
+  const stored = { c: JSON.stringify(["mine-old", "theirs"]), d: JSON.stringify({ theirs: [1, 20], gone: [0, 30] }), t: "[]" };
+  window.localStorage = { getItem: (key) => stored[key] ?? null, setItem() {} };
+  const keys = { current: { tracking: "t", completed: "c", preferences: "p", completedChanges: "d" }, legacy: { tracking: "lt", completed: "lc", preferences: "lp" } };
+  const state = { completed: new Set(["mine-old", "mine", "gone"]), completedChanges: { mine: [1, 25], gone: [1, 10] } };
+  const follow = new Function("window", "PROGRESS_STORAGE_KEYS", "state", "refreshLuminCompletionViews", "refreshVisibility", `${source}return followOtherTabs;`)(
+    window, keys, state, () => {}, () => {});
+  follow({ key: "d", newValue: null });
+  assert.equal(state.completed.size, 3);
+  follow({ key: "d", newValue: stored.d });
+  assert.deepEqual([...state.completed].sort(), ["mine", "mine-old", "theirs"]);
 });

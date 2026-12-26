@@ -1946,6 +1946,30 @@ function persistLocalTracking({ sync = true } = {}) {
   }
 }
 
+// Each save writes all of this tab's progress, so a tab has to know what another one saved, or it would undo it.
+function followOtherTabs(event) {
+  const { tracking, completedChanges } = PROGRESS_STORAGE_KEYS.current;
+  if (event.newValue === null || ![tracking, completedChanges].includes(event.key)) return;
+  try {
+    const saved = window.AniiLogsProgressStorage.readLocalSnapshot(window.localStorage, PROGRESS_STORAGE_KEYS);
+    if (event.key === tracking) {
+      state.tracking = new Map(saved.tracking.map(normalizeTrackingEntry).filter(Boolean).map((entry) => [entry.id, entry]));
+      renderTracking();
+      updateRespawnBell();
+      return;
+    }
+    // (written last, after the ticks themselves)
+    const merged = window.AniiLogsProgressStorage.mergeCompletion(
+      { completed: [...state.completed], completedChanges: state.completedChanges }, saved);
+    state.completed = new Set(merged.completed);
+    state.completedChanges = merged.completedChanges;
+    refreshLuminCompletionViews();
+    if (state.data) refreshVisibility();
+  } catch (error) {
+    console.error("Could not follow another tab's progress", error);
+  }
+}
+
 function migrateChecklistCompletionIds(checklistData) {
   let changed = false;
   const entries = [
@@ -2790,6 +2814,9 @@ function resetLocalData() {
     state.tracking = new Map();
     state.completed = new Set();
     state.completedChanges = {};
+    checklistView.bulk = null;
+    checklistView.kept.clear();
+    checklistView.sparklingByType.clear();
     state.preferences = defaultPreferences();
     applyThemePreference();
     state.settingsThemeDraft = themeDraftFromPreferences();
@@ -16398,9 +16425,14 @@ function bindEvents() {
     renderItems();
     refreshVisibility();
   });
+  let checklistTyping = 0;
   els.checklistFilterInput.addEventListener("input", () => {
-    state.checklistSearch = normalizedSearch(els.checklistFilterInput.value);
-    changeChecklistView();
+    // (a word half the finds hold redraws a thousand rows: once the typing pauses)
+    window.clearTimeout(checklistTyping);
+    checklistTyping = window.setTimeout(() => {
+      state.checklistSearch = normalizedSearch(els.checklistFilterInput.value);
+      changeChecklistView();
+    }, 150);
   });
   els.selectAllButton.addEventListener("click", () => {
     clearLocatedSpawn();
@@ -16784,6 +16816,7 @@ function updateRespawnBell() {
   count.textContent = ready > 99 ? "99+" : String(ready);
   count.hidden = !ready;
   bell.setAttribute("aria-label", ready ? `Respawns: ${ready} ready to collect` : "Respawns");
+  if (state.sidebarView === "checklist" && state.checklistData) renderChecklistHubStatus();
   // Upcoming countdowns tick while the panel is open.
   document.querySelectorAll("#respawnPanel [data-respawn-ready-at]").forEach((node) => {
     const remaining = Math.max(0, Number(node.dataset.respawnReadyAt) - Date.now());
@@ -16843,6 +16876,7 @@ function initRespawnBell() {
   });
   window.AniilogsRespawns?.subscribe?.(renderRespawnPanel);
   window.setInterval(updateRespawnBell, TRACKING_TICK_MS);
+  window.addEventListener("storage", followOtherTabs);
   updateRespawnBell();
 }
 

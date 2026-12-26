@@ -2693,6 +2693,12 @@ ul.team-skill-operations .team-skill-operation {
   padding: 10px 0;
 }
 
+.checklist-elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* The world map beside the list of its areas */
 .checklist-overview {
   display: grid;
