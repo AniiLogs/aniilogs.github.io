@@ -97,6 +97,13 @@
     return list;
   }
 
+  // "1,966 places": translated with the bare number first (the plural goes by it), then written the language's way:
+  // a text that already holds "1 966" or "1.966" would not be found, or read as another number.
+  function placesText(count, i18n) {
+    return i18n.translate(i18n.format("{count, plural, one {# place} other {# places}}", { count }))
+      .replace(String(count), () => count.toLocaleString(i18n.intlLocale));
+  }
+
   function element(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -114,14 +121,14 @@
   /**
    * The section, or null when the file has no place for the item.
    * itemId; data: the file; i18n: AniipediaI18n; icon(className, path) -> <img>; collected(id) -> marked collected?;
-   * canLocate(mapId): false for a map the site does not show, whose rows get no button;
+   * ownIcon: the item's own picture, for a place that has none; canLocate(mapId): false for a map the site does not show, whose rows get no button;
    * onLocate({ mapId, pins }): show exactly these pins; onLocateTarget(target): a row without exact pins.
    */
-  function render({ itemId, data, i18n, icon, collected, canLocate = () => true, onLocate, onLocateTarget }) {
+  function render({ itemId, data, i18n, icon, collected, ownIcon = "", canLocate = () => true, onLocate, onLocateTarget }) {
     const all = rowsFor(data, itemId);
     if (!all) return null;
     const section = element("section", "catalog-section item-places");
-    const places = (count) => i18n.format("{count, plural, one {# place} other {# places}}", { count });
+    const places = (count) => placesText(count, i18n);
 
     function draw() {
       const canMark = markable(data, all);
@@ -173,7 +180,8 @@
       const count = row.areas ? row.pins : Number(row.location_count) || 0;
       const line = element("div", "item-places-row");
       const picture = element("span", "item-places-icon");
-      if (kind.icon) picture.append(icon("", kind.icon));
+      const image = kind.icon || (row.areas ? "" : ownIcon); // without pins the item itself lies there
+      if (image) picture.append(icon("", image));
       const text = element("div", "item-places-text");
       text.append(element("strong", "", label));
       const about = element("p");
@@ -226,5 +234,5 @@
     return section;
   }
 
-  window.AniilogsItemPlaces = Object.freeze({ valid, rowsFor, tickId, withLeftOnly, pinKeys, distinctPins, facts, render });
+  window.AniilogsItemPlaces = Object.freeze({ valid, rowsFor, tickId, withLeftOnly, pinKeys, distinctPins, facts, placesText, render });
 })();

@@ -74,6 +74,15 @@ test("the game's own hint is shown in the language, by its text id", () => {
   assert.equal(places.withLeftOnly(data, [stand], () => true)[0], stand, "a stand is never collected");
 });
 
+test("a count is written the language's way", () => {
+  const plural = (text, { count }) => `${count} ${count === 1 ? "place" : "places"}`;
+  const known = { "1966 places": "1966 Fundorte" };
+  const language = (intlLocale) => ({ intlLocale, format: plural, translate: (text) => (intlLocale === "en" ? text : known[text] || text) });
+  assert.equal(places.placesText(1966, language("en")), "1,966 places");
+  assert.equal(places.placesText(1966, language("de-DE")), "1.966 Fundorte", "translated before the number is written out");
+  assert.equal(places.placesText(1, language("en")), "1 place");
+});
+
 test("the pins of a row, of one area, and each counted once", () => {
   assert.deepEqual(plain(places.pinKeys(data, data.items[7][0])), ["stump@A", "amber@C", "stump@B"]);
   assert.deepEqual(plain(places.pinKeys(data, data.items[7][0], "2")), ["stump@B"]);
