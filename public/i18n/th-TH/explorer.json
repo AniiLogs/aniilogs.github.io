@@ -657,6 +657,7 @@
  "explorer.places_back_after_range": "กลับมาอีกครั้งหลัง {from} ถึง {to}",
  "explorer.places_unconfirmed": "ยังไม่ยืนยันแน่ชัด",
  "explorer.places_unconfirmed_for": "{count} แห่งยังไม่ยืนยันแน่ชัด",
+ "explorer.places_time_unknown_for": "ไม่ทราบเวลาของ {count} จุด",
  "explorer.places_by_area": "แยกตามพื้นที่ เลือกหนึ่งแห่งเพื่อดูเฉพาะที่นั่นบนแผนที่",
  "explorer.places_elsewhere": "ที่อื่น",
  "explorer.places_not_on_map": "ตอนนี้ไม่มีสถานที่เหล่านี้บนแผนที่",

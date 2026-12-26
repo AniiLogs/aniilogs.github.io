@@ -657,6 +657,7 @@
  "explorer.places_back_after_range": "xuất hiện lại sau {from} đến {to}",
  "explorer.places_unconfirmed": "chưa được xác nhận hoàn toàn",
  "explorer.places_unconfirmed_for": "{count} nơi chưa được xác nhận hoàn toàn",
+ "explorer.places_time_unknown_for": "chưa rõ thời gian ở {count} nơi",
  "explorer.places_by_area": "Theo khu vực. Chọn một khu vực để chỉ xem các nơi đó trên bản đồ.",
  "explorer.places_elsewhere": "Nơi khác",
  "explorer.places_not_on_map": "Hiện các nơi này không có trên bản đồ.",

@@ -611,6 +611,7 @@ const state = {
   selectedPin: null,
   selectedSpawnIndex: null,
   locatedSpawnIndex: null,
+  locatedPoint: null, // the place without a pin whose card is open
   mobileSelectionMinimized: true,
   desktopSelectionMinimized: false,
   desktopSelectionDrag: null,
@@ -1656,8 +1657,31 @@ function showLocatedPoints(points) {
     dot.dataset.normalizedX = String(point.normalized.x);
     dot.dataset.normalizedY = String(point.normalized.y);
     dot.title = point.label || "Location";
+    dot.locatedPoint = point;
     return dot;
   }));
+}
+
+// A tap on the map opens the card of the dot under it. The map itself takes every touch (to drag and pinch), so the
+// dots get none of their own.
+function tapLocatedPoint(clientX, clientY) {
+  let nearest = null;
+  let best = pinHitSize() / 2;
+  els.mapSectionShortcutLayer.querySelectorAll(".map-located-point").forEach((dot) => {
+    const box = dot.getBoundingClientRect();
+    const distance = Math.hypot(box.left + box.width / 2 - clientX, box.top + box.height / 2 - clientY);
+    if (distance < best) [nearest, best] = [dot.locatedPoint, distance];
+  });
+  if (nearest) showPointCard(nearest);
+}
+
+// The card of a place that is no pin: its name and coordinates.
+function showPointCard(point) {
+  dismissSelection();
+  state.locatedPoint = point;
+  [els.selectionDetail, els.mobileSelectionDetail].forEach((detail) => renderPointSelectionDetail(detail, point));
+  setDesktopSelectionVisible(true);
+  updateMobileSelectionPanel();
 }
 
 function applyPendingPointLocate() {
@@ -1665,9 +1689,7 @@ function applyPendingPointLocate() {
   if (!point || point.map_id !== state.activeMapId || !point.normalized) return false;
   showLocatedPoints([point]);
   focusSpawn({ normalized: point.normalized });
-  [els.selectionDetail, els.mobileSelectionDetail].forEach((detail) => renderPointSelectionDetail(detail, point));
-  updateSelectionCatalogShortcuts(null, null);
-  setDesktopSelectionVisible(true);
+  showPointCard(point);
   state.pendingPointLocate = null;
   return true;
 }
@@ -12676,7 +12698,7 @@ function renderUndergroundMapLayer() {
 function updateMobileSelectionPanel() {
   const isMobile = MOBILE_LAYOUT_QUERY.matches;
   const minimized = isMobile && state.mobileSelectionMinimized;
-  const hasSelection = state.selectedSpawnIndex !== null;
+  const hasSelection = state.selectedSpawnIndex !== null || state.locatedPoint !== null;
   els.mobileSelectionPanel.hidden = !isMobile || !hasSelection;
   els.mobileSelectionPanel.classList.toggle("is-minimized", minimized);
   els.mobileSelectionToggle.textContent = minimized ? "+" : "-";
@@ -12863,6 +12885,7 @@ function dismissSelection() {
   const reopenFold = spawnOpensLuminFold(state.selectedSpawnIndex) || spawnOpensLuminFold(state.locatedSpawnIndex);
   state.selectedPin = null;
   state.selectedSpawnIndex = null;
+  state.locatedPoint = null;
   state.hoveredCanvasIndex = null;
   clearLocatedSpawn();
   if (reopenFold) refreshLuminFoldPins();
@@ -13399,7 +13422,9 @@ function finishPointerInteraction(event, cancelled = false) {
   }
 
   if (state.dragStart?.pointerId === event.pointerId || pointer) {
+    const { x, y } = state.dragStart || {};
     stopMapDrag();
+    if (!cancelled && Math.hypot(event.clientX - x, event.clientY - y) < 8) tapLocatedPoint(event.clientX, event.clientY);
   }
 }
 
@@ -15629,6 +15654,7 @@ function selectSpawn(index, anchor = null) {
   }
   const previousIndex = state.selectedSpawnIndex;
   state.selectedSpawnIndex = index;
+  state.locatedPoint = null;
   if (selectionChanged && (spawnOpensLuminFold(previousIndex) || spawnOpensLuminFold(index))) refreshLuminFoldPins();
   const pin = state.domPins.get(index) || null;
   if (pin) pin.classList.add("selected");
@@ -15749,7 +15775,7 @@ function renderPointSelectionDetail(detail, point) {
   const x = formatCoordinate(point.x);
   const y = formatCoordinate(point.y);
   title.append(
-    makeIcon("selection-portrait", ""),
+    makeIcon("selection-portrait", point.icon || ""),
     titleText,
     selectionMinimizedCoordinates([["X", x, true], ["Y", y, true]]),
   );

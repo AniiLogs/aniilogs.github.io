@@ -64,7 +64,10 @@
     const [kx, cx, ky, cy] = data.grid?.[row.map] || [];
     if (!Number.isFinite(cy)) return [];
     return (row.spots || []).filter(([id]) => area === undefined || id === area)
-      .flatMap(([, spots]) => spots.map(([x, y]) => ({ x, y, normalized: { x: kx * x + cx, y: ky * y + cy }, label: row.label })));
+      .flatMap(([id, spots]) => spots.map(([x, y]) => ({
+        x, y, normalized: { x: kx * x + cx, y: ky * y + cy },
+        label: row.label, place: data.areas?.[id], icon: row.icon || data.kinds?.[row.kind]?.icon, // for its card on the map
+      })));
   }
 
   function distinctPins(data, rows) {
@@ -98,6 +101,7 @@
       const from = duration(times[0], i18n.intlLocale);
       const to = duration(times.at(-1), i18n.intlLocale);
       list.push(from === to ? i18n.format("back after {time}", { time: from }) : i18n.format("back after {from} to {to}", { from, to }));
+      if (row.again.unknown) list.push(i18n.format("time not known for {count}", { count: number(row.again.unknown) }));
     }
     if (row.sure && typeof row.sure === "object") {
       const open = Object.entries(row.sure).reduce((sum, [how, pins]) => sum + (how === "certain" ? 0 : pins), 0);
@@ -211,7 +215,7 @@
 
       const groups = row.areas || row.spots || [];
       const named = groups.filter(([area]) => data.areas?.[area]);
-      const showOnMap = (area) => onLocate({ mapId, pins: pinKeys(data, row, area), spots: spotsOf(data, { ...row, label }, area) });
+      const showOnMap = (area) => onLocate({ mapId, pins: pinKeys(data, row, area), spots: spotsOf(data, { ...row, label, icon: image }, area) });
       const locate = () => (groups.length ? showOnMap() : onLocateTarget(row));
       const open = canLocate(mapId) ? button("catalog-locate-button", "Locate on Map", locate) : "";
       if (named.length < 2 || !open) {

@@ -657,6 +657,7 @@
  "explorer.places_back_after_range": "volta após {from} a {to}",
  "explorer.places_unconfirmed": "não totalmente confirmado",
  "explorer.places_unconfirmed_for": "não totalmente confirmado em {count}",
+ "explorer.places_time_unknown_for": "tempo desconhecido em {count}",
  "explorer.places_by_area": "Por área. Escolha uma para ver só esses no mapa.",
  "explorer.places_elsewhere": "Em outro lugar",
  "explorer.places_not_on_map": "Estes locais não estão no mapa agora.",

@@ -657,6 +657,7 @@
  "explorer.places_back_after_range": "{from}至{to}后刷新",
  "explorer.places_unconfirmed": "尚未完全确认",
  "explorer.places_unconfirmed_for": "其中 {count} 处尚未完全确认",
+ "explorer.places_time_unknown_for": "其中{count}处时间未知",
  "explorer.places_by_area": "按区域。选择一个即可在地图上只显示该区域的地点。",
  "explorer.places_elsewhere": "其他地点",
  "explorer.places_not_on_map": "这些地点目前不在地图上。",

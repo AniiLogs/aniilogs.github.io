@@ -657,6 +657,7 @@
  "explorer.places_back_after_range": "{from}～{to}後に再出現",
  "explorer.places_unconfirmed": "完全には未確認",
  "explorer.places_unconfirmed_for": "うち{count}か所は完全には未確認",
+ "explorer.places_time_unknown_for": "{count}か所は時間不明",
  "explorer.places_by_area": "エリア別。選ぶとそのエリアの場所だけをマップに表示します。",
  "explorer.places_elsewhere": "その他の場所",
  "explorer.places_not_on_map": "これらの場所は現在マップにありません。",

@@ -657,6 +657,7 @@
  "explorer.places_back_after_range": "появляется снова через {from} – {to}",
  "explorer.places_unconfirmed": "подтверждено не полностью",
  "explorer.places_unconfirmed_for": "для {count} подтверждено не полностью",
+ "explorer.places_time_unknown_for": "время неизвестно для {count}",
  "explorer.places_by_area": "По областям. Выберите одну, чтобы видеть на карте только её.",
  "explorer.places_elsewhere": "В другом месте",
  "explorer.places_not_on_map": "Этих мест сейчас нет на карте.",

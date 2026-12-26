@@ -657,6 +657,7 @@
  "explorer.places_back_after_range": "muncul lagi setelah {from} hingga {to}",
  "explorer.places_unconfirmed": "belum sepenuhnya dikonfirmasi",
  "explorer.places_unconfirmed_for": "belum sepenuhnya dikonfirmasi untuk {count}",
+ "explorer.places_time_unknown_for": "waktu tidak diketahui untuk {count}",
  "explorer.places_by_area": "Menurut area. Pilih satu untuk melihat hanya itu di peta.",
  "explorer.places_elsewhere": "Di tempat lain",
  "explorer.places_not_on_map": "Tempat ini sedang tidak ada di peta.",

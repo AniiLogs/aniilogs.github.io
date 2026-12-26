@@ -657,6 +657,7 @@
  "explorer.places_back_after_range": "{from}~{to} 후 다시 나타남",
  "explorer.places_unconfirmed": "완전히 확인되지 않음",
  "explorer.places_unconfirmed_for": "그중 {count}곳은 완전히 확인되지 않음",
+ "explorer.places_time_unknown_for": "{count}곳은 시간 미확인",
  "explorer.places_by_area": "지역별. 하나를 고르면 그곳만 지도에 표시됩니다.",
  "explorer.places_elsewhere": "그 외",
  "explorer.places_not_on_map": "이 장소들은 지금 지도에 없습니다.",
