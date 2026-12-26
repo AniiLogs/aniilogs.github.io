@@ -481,6 +481,13 @@
   // null: not asked yet; []: asked, none. Each { gameUid, name, levelId, trial, level, aniimo: [species | null] }.
   let gameTeams = null;
 
+  // The parts of a line built here are translated one by one: the page's translator only sees whole texts.
+  const say = (text, values = {}) => window.AniipediaI18n?.format?.(text, values) ?? text.replace(/\{(\w+)\}/gu, (_, key) => String(values[key] ?? ""));
+  // a trial, an Aniimo or an Aniimo with its form ("Name · Form") in the page's language
+  const gameName = (text) => String(text).split(" · ").map((part) => window.AniipediaI18n?.translate?.(part) ?? part).join(" · ");
+  const gameTeamTitle = (team) => [team.trial ? gameName(team.trial) : team.levelId ? say("Sim level {id}", { id: team.levelId }) : gameName("Holo-Battle Sim"),
+    team.level ? say("Level {level}", { level: team.level }) : ""].filter(Boolean).join(" · ");
+
   async function loadGameTeams() {
     status = "Getting your Holo-Battle Sim teams from aLogs…";
     render();
@@ -523,14 +530,13 @@
         if (species && !formId) missing.push(species);
         members[index] = { ...defaultMember(), formId };
       });
-      const name = `${team.trial || "Holo-Battle Sim"}${team.level ? ` Lv. ${team.level}` : ""}`;
-      const loadout = createLoadout(name, { ...defaultModel(), mode: "holosim", members });
+      const loadout = createLoadout(gameTeamTitle(team), { ...defaultModel(), mode: "holosim", members });
       model.members.forEach(validateMember);
       persist();
       const unknown = (team.aniimo || []).filter((species) => !species).length;
-      status = [`Imported ${loadout.name} from the game.`,
-        unknown ? `${unknown} slot${unknown === 1 ? "" : "s"} left empty: aLogs hasn't seen ${unknown === 1 ? "that Aniimo" : "those Aniimo"} on a Training Details screen yet.` : "",
-        missing.length ? `Not in the Team Builder: ${missing.join(", ")}.` : ""].filter(Boolean).join(" ");
+      status = [say("Imported {name} from the game.", { name: loadout.name }),
+        unknown ? say("Slots left empty: {n}. aLogs hasn't seen the Aniimo in them on a Training Details screen yet.", { n: unknown }) : "",
+        missing.length ? say("Not in the Team Builder: {names}.", { names: missing.map(gameName).join(", ") }) : ""].filter(Boolean).join(" ");
       gameTeams = null;
     });
   }
@@ -542,10 +548,10 @@
     list.setAttribute("role", "list");
     const characters = new Set(gameTeams.map((team) => team.gameUid));
     gameTeams.forEach((team) => {
-      const title = `${team.trial || `Sim level ${team.levelId}`}${team.level ? ` Lv. ${team.level}` : ""}${characters.size > 1 && team.name ? ` (${team.name})` : ""}`;
+      const title = `${gameTeamTitle(team)}${characters.size > 1 && team.name ? ` (${team.name})` : ""}`;
       const pick = button("", "team-game-team", () => importGameTeam(team));
       pick.setAttribute("role", "listitem");
-      pick.append(el("strong", "", title), el("small", "", (team.aniimo || []).map((species) => species || "?").join(", ")));
+      pick.append(el("strong", "", title), el("small", "", (team.aniimo || []).map((species) => (species ? gameName(species) : "?")).join(", ")));
       list.append(pick);
     });
     return list;
