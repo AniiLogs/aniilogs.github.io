@@ -727,6 +727,7 @@ const state = {
   localStorageError: "",
   localSnapshotPresent: false,
   cloudSyncAuthenticated: false,
+  cloudSyncTooBig: false,
   developerModeAvailable: false,
   canGrantRoles: false,
   canGrantAdministrator: false,
@@ -2449,7 +2450,8 @@ const developerAccountWrites = createDeveloperModeAccountWrites({
       body: JSON.stringify({ progress: cloudProgressPayload() }) });
     if (!current()) return;
     if (response.status === 401) clearAuthSession();
-    else if (!response.ok) throw Error(`Cloud progress returned ${response.status}`);
+    else noteCloudSyncTooBig(response.status === 413);
+    if (response.status !== 401 && !response.ok) throw Error(`Cloud progress returned ${response.status}`);
   },
 });
 
@@ -2784,6 +2786,18 @@ async function consumeAuthHandoff() {
     throw new Error("Discord sign-in handoff did not return a valid session.");
   }
   window.localStorage.setItem(AUTH_SESSION_STORAGE_KEY, result.token);
+}
+
+// An account takes only so much progress. A save it refuses for that says so wherever the page says where progress is kept.
+function cloudSyncStatus() {
+  return state.cloudSyncTooBig ? "Too much progress for your account to sync. New ticks stay in this browser." : "Synced with your account";
+}
+
+function noteCloudSyncTooBig(tooBig) {
+  if (state.cloudSyncTooBig === tooBig) return;
+  state.cloudSyncTooBig = tooBig;
+  renderSettings();
+  renderChecklistHubStatus();
 }
 
 async function uploadCloudProgress() {
@@ -4304,7 +4318,8 @@ function renderSettings() {
   const cloudTitle = document.createElement("strong");
   cloudTitle.textContent = "Cloud account";
   const cloudDetail = document.createElement("small");
-  cloudDetail.textContent = state.cloudSyncAuthenticated
+  if (state.cloudSyncTooBig) cloudDetail.classList.add("sync-too-big");
+  cloudDetail.textContent = state.cloudSyncTooBig ? cloudSyncStatus() : state.cloudSyncAuthenticated
     ? "Signed in with Discord · tracking and checklist progress sync across devices"
     : CLOUD_SYNC_ENABLED
       ? "Not signed in · browser progress remains local"
@@ -17156,7 +17171,7 @@ function renderRespawnPanel() {
   const title = document.createElement("h3");
   title.textContent = "Respawns";
   const who = document.createElement("small");
-  who.textContent = ACTIVE_CHARACTER ? `Character UID ${ACTIVE_CHARACTER}` : (state.cloudSyncAuthenticated ? "Synced with your account" : "Saved in this browser");
+  who.textContent = ACTIVE_CHARACTER ? `Character UID ${ACTIVE_CHARACTER}` : (state.cloudSyncAuthenticated ? cloudSyncStatus() : "Saved in this browser");
   const all = document.createElement("button");
   all.type = "button";
   all.className = "respawn-collect-all";
