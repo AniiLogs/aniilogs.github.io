@@ -76,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.62-import-words",
-    "sha256": "5326760ba475d3b7be886ea51257da04e28ead972d1a435228533f809018af19"
+    "tag": "0.7.63-import-words",
+    "sha256": "700d176ae1bdfb7a822052755097b663fa8703a83393609e3bdc0c602f7527fa"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -152,12 +152,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.79-phone",
-    "sha256": "2e77cf9d062002ab2e29f4ee01e716b0c02987ea8c136fc8a5e3191d234ab7c0"
+    "tag": "0.3.81-languages",
+    "sha256": "15aeb074eb78552d76b2f4df8d92ee79d776ccc713f342698f37b8c08f3c427b"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.79-phone",
-    "sha256": "05c4181e74574c943aba2172788e713ef6cbf1b57b40f910f88e53dfb30da65c"
+    "tag": "0.3.81-languages",
+    "sha256": "0bfc70a510b53a69bd5d14d71641986495af76de81c3224392727631b264604d"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

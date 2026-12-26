@@ -265,6 +265,8 @@
  "leaderboard.center": "中路",
  "leaderboard.right": "右路",
  "leaderboard.infergon": "炎铠龙",
+ "leaderboard.also_place": "（第 {place}）",
+ "leaderboard.ranked_in_place_with_another_run": "以另一场对局排名第 {place}。",
  "leaderboard.1st": "（第 1）",
  "leaderboard.omega_jeburst": "飞流翼首领",
  "leaderboard.trial": "试炼",
