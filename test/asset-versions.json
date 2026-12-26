@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.89-egg-ranks",
-    "sha256": "aaf9d0120ce1930c508a9be0f27f202afde8b2af5982ac703fd878b5f7d9ad99"
+    "tag": "0.7.92-boards",
+    "sha256": "0ea0f1a7562b4ea1b533265141fedece25d9b9b48a2c317de11cf4f9626ba17f"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -172,8 +172,8 @@
     "sha256": "9a429aa3a642be0255ab2fd9cd651aaaf31aa6c2cad06bc133a818aa058f01a8"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.82-no-wip",
-    "sha256": "cb3b4c093d03c5e25f89c2bac704a1ffe75df89e776d8dcf007a60f0736c8bfb"
+    "tag": "0.3.86-words",
+    "sha256": "37dd99d3457e6a9c49267823d2aef6978503178b030a585e89e41997beb0555a"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -232,8 +232,8 @@
     "sha256": "77a6dfa072cb6ce62ef6910833356e2cff5f30d7e89cef016e823e81ca89721e"
   },
   "proof-viewer.js": {
-    "tag": "0.2.28-name-uids",
-    "sha256": "09f57b10b15bf266e82eab335ac3c87cd8ddc3c91f8b71c5b178e9022108b932"
+    "tag": "0.2.29-breaks",
+    "sha256": "cfb02b1f39ffca7ddfab50aea24148c1c2a367996c6ae4aa5bfff492f46f5188"
   },
   "run-checks.css": {
     "tag": "0.1.0",

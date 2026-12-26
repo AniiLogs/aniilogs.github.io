@@ -46,6 +46,15 @@ test("every Egg Heist rank has its name in every language", () => {
   }
 });
 
+test("the boards' sentences about AniiPoints are in the catalogue as the page writes them", () => {
+  const page = readFileSync(new URL("../public/leaderboard/leaderboard.js", import.meta.url), "utf8");
+  const plain = (text) => text.replace(/\$?\{(?:[^{}]|\{[^{}]*\})*\}/gu, "#");
+  const known = new Set(Object.values(catalogue("en", "leaderboard")).map(plain));
+  const sentences = [...page.matchAll(/pointsRules\(`([^`]+)`\)/gu)].map((match) => plain(match[1]));
+  assert.ok(sentences.length >= 2);
+  for (const sentence of sentences) assert.ok(known.has(sentence), sentence);
+});
+
 test("placeholders, plural forms and tags are compared the way the pages use them", () => {
   assert.deepEqual(shape("{n, plural, one {# run} other {# runs}} on {boss}").names, ["boss", "n"]);
   assert.deepEqual(shape("{n} 次 · {boss}").names, ["boss", "n"]);
