@@ -151,5 +151,68 @@
     return back(lineText(label, marked, i18n));
   }
 
-  window.AniilogsItemSources = Object.freeze({ text, shopName });
+  // Whom an outfit fits: people, so not the words the page has for an Aniimo's sex
+  function body(value, i18n) {
+    if (!i18n || i18n.locale === "en") return value;
+    return value === "Female" ? i18n.t("explorer.outfit_female") : value === "Male" ? i18n.t("explorer.outfit_male") : i18n.translate(value);
+  }
+
+  // What tells items of the same name apart, { label, value }: "Male Outfit (Top, Shoes)", "Item pack: Accessory Pack"
+  function factValue(fact, i18n, entry) {
+    const value = String(fact?.value ?? "");
+    if (!value || !i18n || i18n.locale === "en") return value;
+    if (fact.label === "Appearance") {
+      const part = value.match(/^(Female & Male|Female|Male) (.+)$/u);
+      if (part) return `${body(part[1], i18n)} · ${i18n.translate(part[2])}`;
+    }
+    if (fact.value_uid) return i18n.translateUid(fact.value_uid, value);
+    // "Shop: Pawprint Shop" is a line of "How to obtain" with its heading; anything else is a sentence of the game's own
+    const heading = fact.label === "Source"
+      && (entry?.obtain_methods || []).find((method) => value.startsWith(`${method.label}: `))?.label;
+    return heading
+      ? `${i18n.translate(heading)}: ${text(heading, value.slice(heading.length + 2), i18n, "", nameUids(entry))}`
+      : words(value, i18n);
+  }
+
+  const factText = (fact, i18n, entry) => (i18n && i18n.locale !== "en"
+    ? `${i18n.translate(fact.label)}: ${factValue(fact, i18n, entry)}` : `${fact.label}: ${fact.value}`);
+
+  // the text ids of an entry's own source lines (see setAside)
+  const nameUids = (entry) => Object.assign({}, ...(entry?.obtain_methods || []).map((method) => method?.name_uids));
+
+  // "Aniimo accessory · Common Items · #811153": the values of the item's facts, joined
+  function variantLabel(entry, i18n) {
+    const label = String(entry?.variant_label ?? "");
+    if (!label || !i18n || i18n.locale === "en") return label;
+    const facts = [...(Array.isArray(entry.variant_facts) ? entry.variant_facts : [])]
+      .sort((a, b) => String(b.value).length - String(a.value).length);
+    const mark = (index) => String.fromCharCode(0xe000 + index);
+    const marked = facts.reduce((result, fact, index) => result.replace(fact.value, () => mark(index)), label)
+      .split(" · ").map((piece) => (/^[\ue000-\uf8ff]$/u.test(piece) ? piece : i18n.translate(piece))).join(" · ");
+    return facts.reduce((result, fact, index) => result.replace(mark(index), () => factValue(fact, i18n, entry)), marked);
+  }
+
+  // Where the game's own link leads: "Institute Guide › Aniimo Challenge › Rewarded by Alpha Rookey, Omega Tuckin"
+  function path(target, i18n) {
+    if (!i18n || i18n.locale === "en") return target;
+    return target.split(" › ").map((step) => {
+      const bosses = step.match(/^Rewarded by (.+)$/u);
+      if (bosses) return i18n.t("explorer.rewarded_by", { names: names(bosses[1]).map((name) => i18n.translate(name)).join(/^(?:ja|zh)/u.test(i18n.locale) ? "、" : ", ") });
+      const price = step.match(/^(.+) for ([\d,]+)x (.+)$/u);
+      if (price) return `${i18n.translate(price[1])} · ${number(price[2], i18n)}x ${i18n.translate(price[3])}`;
+      return i18n.translate(step);
+    }).join(" › ");
+  }
+
+  /** A sentence of the game as a page can show it. The game fills in who plays and what they own; a page does not know:
+   *  "mon ami / mon amie", "Enveloppé(e)", "reunite with … from …". english: the item file's own text, which shows
+   *  whether a {0} is a gap or only a mark that a translation kept around a coloured word. */
+  function sentence(value, english) {
+    return String(value ?? "")
+      .replace(/\{playerGender, ?select, ?female\{([^{}]*)\} ?other\{([^{}]*)\}\}/gu, (_, female, other) => (
+        female === other ? other : other && female ? `${other} / ${female}` : `(${other || female})`))
+      .replace(/\{\d\}(?: ?\{\d\})*/gu, /\{\d\}/u.test(english) ? "…" : "");
+  }
+
+  window.AniilogsItemSources = Object.freeze({ text, sentence, shopName, body, factText, variantLabel, path });
 })();

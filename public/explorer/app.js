@@ -914,11 +914,9 @@ function formatRespawnDuration(seconds) {
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const remainder = total % 60;
-  const parts = [];
-  if (hours) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
-  if (minutes) parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
-  if (remainder) parts.push(`${remainder} second${remainder === 1 ? "" : "s"}`);
-  return parts.join(" ") || "Unknown";
+  return [[hours, "hour"], [minutes, "minute"], [remainder, "second"]].filter(([value]) => value)
+    .map(([value, unit]) => new Intl.NumberFormat(window.AniipediaI18n?.intlLocale || "en", { style: "unit", unit, unitDisplay: "long" }).format(value))
+    .join(" ") || "Unknown";
 }
 
 function formatLocalReadyTime(timestamp) {
@@ -5556,7 +5554,7 @@ function createCatalogIndexRow(entry, selectedId, view, virtualIndex) {
   const copy = document.createElement("span");
   copy.className = "catalog-index-copy";
   const name = document.createElement("strong");
-  name.textContent = entry.name;
+  name.textContent = view === "itemlog" ? itemlogName(entry) : entry.name;
   // Item-log rows add their own badge.
   const listBadge = view === "aniilog" ? developerAvailabilityBadge(entry.availability, entry.availability_note) : null;
   if (listBadge) name.append(" ", listBadge);
@@ -5580,9 +5578,10 @@ function createCatalogIndexRow(entry, selectedId, view, virtualIndex) {
   } else {
     const defaultSubtitle = entry.list_subtitle
       || [entry.type || "Item", entry.quality].filter(Boolean).join(" - ");
-    meta.textContent = entry.variant_label || defaultSubtitle;
-    if (entry.variant_label && defaultSubtitle) {
-      meta.title = `${defaultSubtitle} - ${entry.variant_label}`;
+    const variant = window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n);
+    meta.textContent = variant || defaultSubtitle;
+    if (variant && defaultSubtitle) {
+      meta.title = `${defaultSubtitle} - ${variant}`;
     }
   }
   copy.append(name, meta);
@@ -9196,7 +9195,7 @@ function renderItemlogReference(item, className = "catalog-item-reference") {
   }
   const nameLabel = document.createElement("span");
   nameLabel.className = "catalog-item-reference-name";
-  nameLabel.textContent = item?.name || "Unknown item";
+  nameLabel.textContent = (linkedEntry && linkedEntry.name === item.name ? itemlogName(linkedEntry) : item?.name) || "Unknown item";
   labels.push(nameLabel);
   if (!linkedEntry) {
     const text = document.createElement("span");
@@ -9359,7 +9358,12 @@ function renderItemLogCrafting(craftedFrom, usedIn) {
         amount: use?.output_amount || 1,
       }));
       const cost = document.createElement("small");
-      cost.textContent = `Uses ${formatNumber(Number(use?.amount) || 1)} of this item${Number(use?.seconds) > 0 ? ` · ${formatRespawnDuration(use.seconds)}` : ""}${use?.high_speed ? " · High-speed formula" : ""}`;
+      const i18n = window.AniipediaI18n;
+      cost.textContent = [
+        i18n.format("Uses {n} of this item", { n: formatNumber(Number(use?.amount) || 1) }),
+        Number(use?.seconds) > 0 && formatRespawnDuration(use.seconds),
+        use?.high_speed && i18n.translate("High-speed formula"),
+      ].filter(Boolean).join(" · ");
       row.append(cost);
       list.append(row);
     });
@@ -9451,7 +9455,8 @@ function renderItemLogProgressionUses(progressionUses) {
       const detailsSummary = document.createElement("summary");
       detailsSummary.textContent = "Show Aniimo";
       const list = document.createElement("p");
-      list.textContent = names.join(", ");
+      // "Bolty (Beach Form) → Hoptail (Beach Form)": each Aniimo by itself
+      list.textContent = names.map((name) => name.split(" → ").map((form) => window.AniipediaI18n.translate(form)).join(" → ")).join(", ");
       details.append(detailsSummary, list);
       card.append(details);
     }
@@ -9597,11 +9602,11 @@ function renderItemLogVariants(entry) {
   if (!siblings.length) return null;
   const section = createCatalogSection("Same-name variants");
   const facts = (Array.isArray(entry.variant_facts) ? entry.variant_facts : [])
-    .map((fact) => `${fact.label}: ${fact.value}`);
+    .map((fact) => window.AniilogsItemSources.factText(fact, window.AniipediaI18n, entry));
   if (facts.length) {
     const note = document.createElement("p");
     note.className = "catalog-description";
-    note.textContent = `This one · ${facts.join(" · ")}`;
+    note.textContent = window.AniipediaI18n.format("This one · {value}", { value: facts.join(" · ") });
     section.append(note);
   }
   const list = document.createElement("div");
@@ -9612,13 +9617,13 @@ function renderItemLogVariants(entry) {
     const open = document.createElement("button");
     open.type = "button";
     open.className = "catalog-item-reference is-linked";
-    open.textContent = sibling.variant_label || `#${sibling.item_id}`;
+    open.textContent = window.AniilogsItemSources.variantLabel(sibling, window.AniipediaI18n) || `#${sibling.item_id}`;
     open.title = `Open ${sibling.name} #${sibling.item_id} in the Item-log`;
     open.addEventListener("click", () => openItemlogReference(sibling.item_id));
     row.append(open);
     (Array.isArray(sibling.variant_facts) ? sibling.variant_facts : []).forEach((fact) => {
       const detail = document.createElement("p");
-      detail.textContent = `${fact.label}: ${fact.value}`;
+      detail.textContent = window.AniilogsItemSources.factText(fact, window.AniipediaI18n, sibling);
       row.append(detail);
     });
     list.append(row);
@@ -9673,18 +9678,18 @@ function renderItemLogClientReferences(entry) {
     row.className = "catalog-requirement-row";
     const label = document.createElement("strong");
     const referenceKind = source.source_table === "item_shop_data" ? "shop" : "source";
-    label.textContent = source.label || "Source";
+    label.textContent = source.label_uid ? window.AniipediaI18n.translateUid(source.label_uid, source.label) : source.label || "Source";
     label.title = `${referenceKind} #${source.source_id}`;
     row.append(label);
     // What the in-game link opens (screen, guide page, shop, place), when it adds to the label.
     if (source.target && source.target !== source.label) {
       const target = document.createElement("p");
-      target.textContent = source.target;
+      target.textContent = source.target_uid ? window.AniipediaI18n.translateUid(source.target_uid, source.target) : window.AniilogsItemSources.path(source.target, window.AniipediaI18n);
       row.append(target);
     }
     if (source.hint) {
       const hint = document.createElement("p");
-      appendGameRichText(hint, source.hint);
+      appendGameRichText(hint, source.hint_uid ? window.AniipediaI18n.translateUid(source.hint_uid, source.hint) : source.hint);
       row.append(hint);
     }
     if (source.map_target?.map_id) {
@@ -9704,11 +9709,7 @@ function renderItemLogClientReferences(entry) {
     const label = document.createElement("strong");
     label.textContent = `Unlock · ${unlock.label || unlock.detail}`;
     row.append(label);
-    if (unlock.source_id) {
-      const detail = document.createElement("p");
-      detail.textContent = `${unlock.source_table} #${unlock.source_id}`;
-      row.append(detail);
-    }
+    if (unlock.source_id) appendSourceProof(row, [`${unlock.source_table} #${unlock.source_id}`]);
     list.append(row);
   }
   if (list.childElementCount) section.append(list);
@@ -9790,7 +9791,7 @@ function renderRvProgression(details) {
       const rvRequirement = (upgrade?.requirements || []).find((value) => /RV\s+(?:Lv\.?|Level|level)/u.test(value));
       if (rvRequirement) {
         const badge = document.createElement("span");
-        badge.textContent = rvRequirement.replace(/\.$/u, "");
+        badge.textContent = rvRequirement.replace(/\.$/u, "").replace("RV level", "RV Level");
         header.append(badge);
       }
       card.append(header);
@@ -9802,7 +9803,7 @@ function renderRvProgression(details) {
       if (upgrade?.effect) {
         const effect = document.createElement("p");
         effect.className = "catalog-rv-upgrade-effect";
-        appendGameRichText(effect, upgrade.effect);
+        appendGameRichText(effect, upgrade.effect_uid ? window.AniipediaI18n.translateUid(upgrade.effect_uid, upgrade.effect) : upgrade.effect);
         card.append(effect);
       }
       const remainingRequirements = (upgrade?.requirements || []).filter((value) => value !== rvRequirement);
@@ -9841,7 +9842,7 @@ function renderHeldItemDetails(details) {
     attributes.forEach((attribute) => appendCatalogFact(
       facts,
       "Base attribute",
-      `${attribute?.name || "Attribute"} +${attribute?.display_value || formatNumber(attribute?.amount || 0)}`,
+      `${attribute?.name ? window.AniipediaI18n.translateUid(attribute.name_uid, attribute.name) : "Attribute"} +${attribute?.display_value || formatNumber(attribute?.amount || 0)}`,
     ));
     section.append(facts);
   }
@@ -9851,25 +9852,6 @@ function renderHeldItemDetails(details) {
     appendCatalogFact(progression, "Maximum enhancement", `Level ${formatNumber(details.enhancement.maximum_level)}`);
     appendCatalogFact(progression, "Base attributes at maximum", `+${details.enhancement.display_bonus}`);
     section.append(progression);
-  }
-
-  const scaling = Array.isArray(details.scaling) ? details.scaling.filter(Boolean) : [];
-  if (scaling.length) {
-    const scalingList = document.createElement("div");
-    scalingList.className = "catalog-held-item-scaling";
-    const heading = document.createElement("strong");
-    heading.textContent = "Per-level scaling";
-    scalingList.append(heading);
-    scaling.forEach((rule) => {
-      const row = document.createElement("p");
-      const amount = Number(rule?.amount_per_level);
-      const amountText = Number.isFinite(amount)
-        ? (Math.abs(amount) < 1 ? `${formatNumber(amount * 100)}%` : formatNumber(amount))
-        : "value";
-      row.textContent = `${rule?.source_property || "Source"} → ${rule?.target_property || "stat"}: +${amountText} per level`;
-      scalingList.append(row);
-    });
-    section.append(scalingList);
   }
 
   const effects = document.createElement("div");
@@ -9921,6 +9903,9 @@ function visibleRvExpeditionSources(entry) {
   ));
 }
 
+// The game has these words more than once ("camping" as what one does and as what is going on): the park's own.
+const RV_EXPEDITION_MODE_UIDS = { Hiking: "1743633950", Adventure: "1779738144", Camping: "1891095129" };
+
 function renderRvExpeditionSources(entry) {
   const sources = visibleRvExpeditionSources(entry);
   if (!sources.length) return null;
@@ -9936,7 +9921,7 @@ function renderRvExpeditionSources(entry) {
     park.textContent = source.park;
     const trip = document.createElement("span");
     trip.className = "catalog-expedition-trip";
-    trip.textContent = `${source.duration_hours}h ${source.mode}`;
+    trip.textContent = `${source.duration_hours}h ${window.AniipediaI18n.translateUid(RV_EXPEDITION_MODE_UIDS[source.mode], source.mode)}`;
     const kind = document.createElement("span");
     kind.className = "catalog-expedition-kind";
     kind.textContent = source.reward_component || source.reward_kind;
@@ -10321,7 +10306,12 @@ function renderHoloBattleGizmoProgression(gizmo) {
 // other languages word differently.
 function itemlogGameText(entry, field) {
   const uid = entry.localization_uids?.[field];
-  return uid ? window.AniipediaI18n.translateUid(uid, entry[field]) : entry[field];
+  return window.AniilogsItemSources.sentence(uid ? window.AniipediaI18n.translateUid(uid, entry[field]) : entry[field], entry[field]);
+}
+
+// The item's name: by its text id where English writes two items' names the same, else found as a whole.
+function itemlogName(entry) {
+  return window.AniipediaI18n.translateUid(entry.localization_uids?.name, entry.name);
 }
 
 function renderItemLogCatalogRecord(entry) {
@@ -10345,13 +10335,17 @@ function renderItemLogCatalogRecord(entry) {
   eyebrow.className = "catalog-eyebrow";
   eyebrow.textContent = entry.catalog_category || entry.type || "Item";
   const name = document.createElement("h2");
-  // Same-name variants carry the facets that tell them apart, e.g. "Alpha Egg - Nimbus Fields".
-  name.textContent = entry.variant_facts && entry.variant_label
-    ? `${entry.name} - ${entry.variant_label}`
-    : entry.name;
+  name.textContent = itemlogName(entry);
   const availabilityBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
   if (availabilityBadge) name.append(" ", availabilityBadge);
   if (isBetaItemlogEntry(entry)) name.append(" ", makeBetaItemBadge());
+  // Same-name variants carry the facets that tell them apart, on a line of their own: "Alpha Egg", "Nimbus Fields".
+  if (entry.variant_facts && entry.variant_label) {
+    const variant = document.createElement("small");
+    variant.className = "catalog-variant-name";
+    variant.textContent = window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n);
+    name.append(" ", variant);
+  }
   const subtitle = document.createElement("p");
   subtitle.className = "catalog-subtitle";
   // Inventory often repeats the category ("Home materials" / "Home Materials"); show it only when it adds something.
@@ -10427,7 +10421,8 @@ function renderItemLogCatalogRecord(entry) {
   detailFacts
     .filter((fact) => !(["Category", "Inventory", "Quality"].includes(fact?.label)
       && heroValues.has(String(fact?.value || "").toLowerCase())))
-    .forEach((fact) => appendCatalogFact(facts, fact?.label, fact?.value));
+    .forEach((fact) => appendCatalogFact(facts, fact?.label, fact?.label === "Body"
+      ? window.AniilogsItemSources.body(fact.value, window.AniipediaI18n) : fact?.value));
   if (facts.childElementCount) {
     details.append(facts);
     record.append(details);
@@ -16734,8 +16729,12 @@ function bindEvents() {
   }
 }
 
+// The heart a friendship level is drawn with. The pictures are numbered from 2, so number 5 is level 4.
+const FRIENDSHIP_LEVELS = { 2: "New Friend", 3: "Good Friend", 4: "Close Friend", 5: "Trusted Friend", 6: "Best Friend", 7: "Soulmate" };
+
 function appendGameRichText(element, value) {
-  const source = String(value || "");
+  const source = String(value || "").replace(/<sprite name="UI_Img_Likability_([2-7])">/gu, (_, picture) => (
+    `${picture - 1} (${window.AniipediaI18n?.translate(FRIENDSHIP_LEVELS[picture]) || FRIENDSHIP_LEVELS[picture]})`));
   const tokenPattern = /<style=([A-Za-z0-9_]+)>|<\/style>|<link="[^"]*">|<\/link>|<(u|b|i)>|<\/(u|b|i)>|<color=#[0-9A-Fa-f]{3,8}>|<\/color>/gu;
   const stack = [element];
   let cursor = 0;

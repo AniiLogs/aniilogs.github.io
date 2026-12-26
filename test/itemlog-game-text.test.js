@@ -14,6 +14,7 @@ function functionSource(name) {
 
 const texts = { 7: "<style=Hint_BgL>Verarbeitete Waren</style> vom Tisch." };
 const context = { window: { AniipediaI18n: { translateUid: (uid, fallback) => texts[uid] || fallback } } };
+vm.runInNewContext(readFileSync(new URL("../public/explorer/itemlog-sources.js", import.meta.url), "utf8"), context);
 vm.runInNewContext(`${functionSource("itemlogGameText")}\nthis.itemlogGameText = itemlogGameText;`, context);
 
 test("a text with an id comes from the language's texts, tags included", () => {

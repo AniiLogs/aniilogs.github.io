@@ -7,7 +7,7 @@ import vm from "node:vm";
 const read = (path) => readFileSync(new URL(`../public/${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const context = { window: {}, Intl };
 vm.runInNewContext(read("explorer/itemlog-sources.js"), context);
-const { text, shopName } = context.window.AniilogsItemSources;
+const { text, sentence, shopName, body, factText, variantLabel, path } = context.window.AniilogsItemSources;
 
 const known = {
   "Alpha Pebble (Held Item)": "Alpha-Kiesel (Getragen)", "First Clear": "Erstabschluss", "Pebble Queen": "Kieselkönigin", Agave: "Agavenblatt",
@@ -97,5 +97,40 @@ test("every text the file asks for by its id is there in all languages", () => {
       const values = (value) => (value.match(/\{\w+\}/gu) || []).join();
       assert.equal(values(texts[id] || ""), values(english[id]), `${folder} ${id}`);
     }
+  }
+});
+
+test("what tells items of the same name apart is translated piece by piece", () => {
+  const words = { ...i18n, translate: (value) => ({ Appearance: "Aussehen", Source: "Quelle", "Item pack": "Paket", "Outfit (Top, Shoes)": "Outfit (Oberteil, Schuhe)", "Common Items": "Gewöhnlich", "Operation: Egg Heist Shop": "Eierladen" })[value] || i18n.translate(value) };
+  const facts = [{ label: "Appearance", value: "Male Outfit (Top, Shoes)" }, { label: "Source", value: "Item pack: Pebble Dream" }];
+  const entry = { variant_label: "Male Outfit (Top, Shoes) · Item pack: Pebble Dream · Common Items · #12", variant_facts: facts, obtain_methods: [{ label: "Item pack", name_uids: { "Pebble Dream": "77" } }] };
+  assert.equal(factText(facts[0], words), "Aussehen: Männlich · Outfit (Oberteil, Schuhe)");
+  assert.equal(factText(facts[1], words, entry), "Quelle: Paket: Kiesel sammeln");
+  assert.equal(factText({ label: "Source", value: "Operation: Egg Heist Shop" }, words), "Quelle: Eierladen");
+  assert.equal(variantLabel(entry, words), "Männlich · Outfit (Oberteil, Schuhe) · Paket: Kiesel sammeln · Gewöhnlich · #12");
+  assert.equal(variantLabel(entry, { ...words, locale: "en" }), entry.variant_label);
+  assert.equal(body("Female", words), "Weiblich");
+});
+
+test("the way to a place in the game is translated step by step", () => {
+  const words = { ...i18n, translate: (value) => ({ Guide: "Leitfaden", "Alpha Pebble": "Alpha-Kiesel", Shop: "Laden", Glimmer: "Schimmer" })[value] || i18n.translate(value) };
+  assert.equal(path("Guide › Rewarded by Alpha Pebble, Pebble Queen", words), "Leitfaden › Belohnung von Alpha-Kiesel, Kieselkönigin");
+  assert.equal(path("Shop › Agave for 1,200x Glimmer", words), "Laden › Agavenblatt · 1.200x Schimmer");
+  assert.equal(path("Shop › Agave", { ...words, locale: "en" }), "Shop › Agave");
+});
+
+test("what the game fills in for each player is not shown as code", () => {
+  const gender = (female, other) => `{playerGender, select, female{${female}} other{${other}}}`;
+  assert.equal(sentence(`Adieu, ${gender("mon amie", "mon ami")}.`, "Farewell, my friend."), "Adieu, mon ami / mon amie.");
+  assert.equal(sentence(`Enveloppé${gender("e", "")} de chaleur`, "Wrapped"), "Enveloppé(e) de chaleur");
+  assert.equal(sentence("reunite with {2} from {0} {1}.", "reunite with {2} from {0} {1}."), "reunite with … from ….");
+  assert.equal(sentence("{1}Культуры{2} растут", "<style=Hint_BgL>Crops</style> grow"), "Культуры растут");
+  assert.equal(sentence(undefined, undefined), "");
+});
+
+test("an outfit's Male and Female are people, not the words for an Aniimo", () => {
+  for (const [locale, female, male] of [["ja", "女性", "男性"], ["ko", "여성", "남성"], ["zh-CN", "女性", "男性"], ["fr-FR", "Féminin", "Masculin"]]) {
+    const words = JSON.parse(read(`i18n/${locale}/explorer.json`));
+    assert.deepEqual([words["explorer.outfit_female"], words["explorer.outfit_male"]], [female, male]);
   }
 });
