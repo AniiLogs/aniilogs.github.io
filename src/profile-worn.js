@@ -2,7 +2,7 @@
 // What a character wears on the game's Profile screen: its title, avatar frame and four badges, as aLogs sends them
 // with the character's stats (POST /api/leaderboard/characters/stats) and the profile shows them
 // (public/profile-worn.js). Only ids of the game's own tables, all of them optional:
-//   titles       0 to 2 ids of show_title_data: a whole title, or its first and second half; [] = no title worn
+//   titles       0 to 2 ids of show_title_data: a whole title, or its first and second half; [] = no title text worn (the background-only titles, type 4, have none)
 //   headFrame    an id of player_head_frame_data (the game's 1, and 0, are "no frame")
 //   shownBadges  4 ids of player_badge_data by their place, 0 = an empty place
 // A bad value drops that field alone, so what was kept of it stays. An id nobody here knows is kept: after a game
