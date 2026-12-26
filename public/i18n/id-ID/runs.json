@@ -113,6 +113,11 @@
  "runs.alogs_didn_t_read_this_level": "aLogs tidak membaca waktu level ini",
  "runs.menu_best": "terbaik di menu",
  "runs.could_not_show_this_what_again": "Tidak bisa menampilkan {what} ini lagi.",
+ "runs.delete_this_run": "Hapus run ini",
+ "runs.delete_this_run_from_the_leaderboards": "Hapus run ini dari papan peringkat, beserta gambarnya? Tindakan ini tidak bisa dibatalkan.",
+ "runs.could_not_delete_this_run": "Tidak bisa menghapus run ini.",
+ "runs.could_not_hide_this_run": "Tidak bisa menyembunyikan run ini.",
+ "runs.could_not_show_this_run_again": "Tidak bisa menampilkan run ini lagi.",
  "runs.delete_this_what": "Hapus {what} ini",
  "runs.delete_this_what_from_the_leaderboards": "Hapus {what} ini dari papan peringkat, beserta gambarnya? Tindakan ini tidak bisa dibatalkan.",
  "runs.could_not_delete_this_what": "Tidak bisa menghapus {what} ini.",
@@ -180,5 +185,11 @@
  "runs.the_result_screen_s_total_damage_dealt": "Total Damage yang Diberikan pemain ini di layar hasil: angka dari game itu sendiri",
  "runs.estimated_the_player_s_avg_dps_x": "Perkiraan: DPS Rata-rata pemain x waktu pertarungan. Layar hasil tidak menampilkan Total Damage yang Diberikan pemain ini",
  "runs.picked": "Dipilih",
- "runs.name_lv_level": "{name} Lv. {level}"
+ "runs.name_lv_level": "{name} Lv. {level}",
+ "runs.names_linked_from_player_cards": "Nama yang ditautkan dari kartu pemain",
+ "runs.remove_link": "Hapus tautan",
+ "runs.put_link_back": "Pulihkan",
+ "runs.link_removed": "Tautan dihapus",
+ "runs.could_not_change_this_link": "Tautan ini tidak dapat diubah. Coba lagi.",
+ "runs.remove_the_link_between": "Hapus tautan antara {name} dan UID {gameUid}? Run yang dikreditkan melalui tautan ini dihitung ulang. Hanya staf yang dapat memulihkannya."
 }

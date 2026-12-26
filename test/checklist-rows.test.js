@@ -31,13 +31,14 @@ test("a pin's row says its map and area, not its coordinate key; a Lumin's area 
 });
 
 test("the settings' count of checklist entries has every category", () => {
-  const entries = [LUMIN, CHEST, PAGE, { category: "aniimo", completion_states: [{ id: "form" }, { id: "rare", counts_toward_total: false }] }];
-  const state = { completed: new Set(["lumin", "chest", "page", "form", "rare", "elsewhere"]),
+  const entries = [LUMIN, CHEST, PAGE, { category: "aniimo", completion_states: [{ id: "form" }, { id: "rare", counts_toward_total: false }] },
+    { category: "badges", completion_states: [{ id: "badge" }] }];
+  const state = { completed: new Set(["lumin", "chest", "page", "form", "rare", "badge", "elsewhere"]),
     checklistData: { entries, categories: ["aniimo", "ambers", "chests", "journal"].map((id) => ({ id })) } };
-  const count = new Function("state", "checklistEntriesForCategory", "checklistSpecialEntries",
-    `${part("function checklistStateCounts")}${part("function checklistCompletionStateIds")}${part("function completedChecklistCount")}; return completedChecklistCount;`)(
-    state, (category) => entries.filter((entry) => entry.category === category), () => []);
-  assert.equal(count(), 4);
+  const count = new Function("state", "checklistCollections", "checklistEntriesForCategory", "checklistSpecialEntries",
+    `${part("function checklistCategories")}${part("function checklistStateCounts")}${part("function checklistCompletionStateIds")}${part("function completedChecklistCount")}; return completedChecklistCount;`)(
+    state, { lists: [{ id: "badges" }] }, (category) => entries.filter((entry) => entry.category === category), () => []);
+  assert.equal(count(), 5);
   assert.equal(count([CHEST]), 1);
 });
 

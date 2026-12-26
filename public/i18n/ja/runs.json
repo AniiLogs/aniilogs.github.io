@@ -113,6 +113,11 @@
  "runs.alogs_didn_t_read_this_level": "aLogsはこのレベルの時間を読み取れませんでした",
  "runs.menu_best": "メニューのベスト",
  "runs.could_not_show_this_what_again": "この{what}を再表示できませんでした。",
+ "runs.delete_this_run": "このプレイを削除",
+ "runs.delete_this_run_from_the_leaderboards": "このプレイを画像ごとリーダーボードから削除しますか？元に戻せません。",
+ "runs.could_not_delete_this_run": "このプレイを削除できませんでした。",
+ "runs.could_not_hide_this_run": "このプレイを非表示にできませんでした。",
+ "runs.could_not_show_this_run_again": "このプレイを再表示できませんでした。",
  "runs.delete_this_what": "この{what}を削除",
  "runs.delete_this_what_from_the_leaderboards": "この{what}を画像ごとリーダーボードから削除しますか？元に戻せません。",
  "runs.could_not_delete_this_what": "この{what}を削除できませんでした。",
@@ -180,5 +185,11 @@
  "runs.the_result_screen_s_total_damage_dealt": "リザルト画面に表示されたこのプレイヤーの与ダメージ合計：ゲーム自体の数値",
  "runs.estimated_the_player_s_avg_dps_x": "推定値：プレイヤーの平均DPS × 戦闘時間。リザルト画面にこのプレイヤーの与ダメージ合計は表示されませんでした",
  "runs.picked": "選択",
- "runs.name_lv_level": "{name} Lv. {level}"
+ "runs.name_lv_level": "{name} Lv. {level}",
+ "runs.names_linked_from_player_cards": "プレイヤーカードから紐づけられた名前",
+ "runs.remove_link": "紐づけを解除",
+ "runs.put_link_back": "元に戻す",
+ "runs.link_removed": "紐づけ解除済み",
+ "runs.could_not_change_this_link": "この紐づけを変更できませんでした。もう一度お試しください。",
+ "runs.remove_the_link_between": "{name}とUID {gameUid}の紐づけを解除しますか？これによって割り当てられたプレイは再計算されます。元に戻せるのはスタッフだけです。"
 }
