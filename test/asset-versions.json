@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.101-aniilog-pieces",
-    "sha256": "1065a9e88bc52cbeaeedfcf4da12858523fa7b5bda15ce85ae1f777c09bc9338"
+    "tag": "0.20.102-aniilog-locate",
+    "sha256": "32e7c15e64af7754d28e69315081bdf46969aa621bd83609994097f399cd7f40"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -80,12 +80,12 @@
     "sha256": "e884073f1be11e33c800b69163ebe70839a46a96b26bbd13b8870110ae85788a"
   },
   "explorer/itemlog-places.js": {
-    "tag": "0.1.0",
-    "sha256": "ec3933dc1d5f671e2f9281d6b43002dc18e3941c7a448cdc1c6fff524ab27194"
+    "tag": "0.1.1",
+    "sha256": "bd3f8f61c4b141bb50257a8728072504e94ae453d05b80fd677f128e04497a3e"
   },
   "explorer/localization.js": {
-    "tag": "0.7.69-import-words",
-    "sha256": "dd1225c3e8b58b8be873a537eb8f2e21b48d2b3a1b0d92d50e80d05cece52555"
+    "tag": "0.7.70-upcoming",
+    "sha256": "1360a5b9268408e663ef93f28bc6fe2c31841ee0a48255d48e1d07f1a15e9443"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
