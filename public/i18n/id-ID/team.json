@@ -321,6 +321,7 @@
  "team.opponent": "Lawan",
  "team.you_opponent": "Kamu → Lawan",
  "team.opponent_you": "Lawan → Kamu",
+ "team.personality_traits_rolled_at_random": "Sifat kepribadian Aniimo ditentukan secara acak. Ini semua sifat yang ada di tabel game.",
  "team.personality_name": "Kepribadian: {name}",
  "team.held_item_name": "Item bawaan: {name}",
  "team.form_research_form_id": "Riset Bentuk: {form_id}",

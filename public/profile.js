@@ -800,7 +800,7 @@ function renderCollection(collection, publicView = false) {
   const { aniilog = {}, lumens = {}, pins = {} } = collection || {};
   const aniilogRows = [
     progressRow("Standard", aniilog.standard || 0, aniilog.forms),
-    progressRow("Sparkling", aniilog.sparkling || 0, aniilog.forms),
+    progressRow("Sparkling", aniilog.sparkling || 0, aniilog.sparklingForms ?? aniilog.forms),
   ];
   if (aniilog.specialTotal) aniilogRows.push(progressRow("Special records", aniilog.special || 0, aniilog.specialTotal));
   const lumenRow = lumens.collected != null
