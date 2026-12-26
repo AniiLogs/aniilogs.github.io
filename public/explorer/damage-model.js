@@ -187,6 +187,9 @@
       // Support or REGEN), and on "active Aniimo" (5000312), since this sheet is the Aniimo while it is out; that
       // one doesn't stack, so a second copy adds nothing. Rows with a trigger (a condition or per_stack) are not
       // standing stats and stay out.
+      // A core effect's plain attributes always count (Capacitous Battery 5000100: Ultimate damage +30%).
+      (item.core_buffs || []).forEach((buffRow) => (buffRow.attributes || [])
+        .forEach((attribute) => add(attribute.key, attribute.value, source, "held_items")));
       const gated = [...(item.core_buffs || []), ...item.tiers.filter((tier) => levelNumber >= tier.level && !tier.need_energy)
         .flatMap((tier) => tier.buffs)];
       gated.forEach((buffRow) => (buffRow.conditional_attributes || []).forEach((attribute) => {

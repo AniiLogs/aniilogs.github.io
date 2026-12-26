@@ -137,3 +137,53 @@ test("the guides have their own page, with contents, a link per section and Back
   assert.match(teamBuilder, /if \(guideAddress\(\)\) window\.location\.replace\(guideAddress\(\)\);/u);
   assert.match(explorerHtml, /<a id="topNavGuides" href="\/guides\/">Guides<\/a>/u);
 });
+
+// A made-up pair: 100 in every species stat, one Fire Ultimate and one Fire skill.
+function heldItemPair() {
+  const labels = ["HP", "ATK", "P.DEF", "M.DEF", "REGEN", "BREAK"];
+  const growth = {
+    level_cap: 70, attribute_points_max: 20, attribute_point_bonus: 0.008,
+    level_value: { per_level: 6, base: 35, extra_from_level: 60, extra_levels: 10, extra_weight: 1.8 },
+    stats: Object.fromEntries(labels.map((label) => [label, { offset: 0, divisor: label === "ATK" ? 60 : 120, scale: 1, extra: true }])),
+    potentials: { percent_steps: {} },
+  };
+  const combat = { might: 50, category: "Physical", element: "Fire", cooldown: 5 };
+  const entry = { form_id: "1", role: "DPS", stats: labels.map((label) => ({ label, value: 100 })), elements: [],
+    skills: [{ skill_id: 11, name: "Skill", group: "Skill", combat }], ultimates: [{ ultimate_id: 12, name: "Ultimate", combat }] };
+  const item = (stats, core) => ({ name: "Item", stats, conversions: [], tiers: [], core_buffs: core, cp: 0, cp_per_level: 0 });
+  return {
+    aniilog: { stat_growth: growth, entries: [entry] },
+    data: {
+      ...data, forms: { 1: { elements: [], stat_template: {}, skills: [] } }, potential_cp: Array.from({ length: 21 }, () => ({ cp: 0, recommended_rate: 1 })),
+      held_item_levels: { 0: { enhance_ratio: 0 } },
+      held_item_catalog: {
+        1: item([{ keys: ["taken_dmg_inc_rate_v"], value: 0.2 }], []),
+        2: item([], [{ id: 5000100, attributes: [{ key: "taken_ultimate_dmg_inc_rate_v", value: 0.3 }] }]),
+        3: item([{ keys: ["taken_dmg_dec_rate_v"], value: 0.1 }], []),
+      },
+    },
+  };
+}
+
+test("the held item picked on each side counts in the 1v1, beside the picked buffs", () => {
+  const { aniilog, data: teamData } = heldItemPair();
+  const side = (itemId) => ({ formId: "1", level: 70, potential: 0, heldItem: null, heldItems: itemId ? [{ itemId, level: 0 }] : [] });
+  // (potential-editor.js, which turns a side into statTotals options, stands in as itself)
+  const window = { localStorage: { getItem: () => null, setItem: () => {} }, AniilogsPotentialEditor: { totalsOptions: (build) => build } };
+  const context = { window, document: {} };
+  vm.runInNewContext(damageModel, context);
+  vm.runInNewContext(source, context);
+  const hits = (yours, theirs, mods = {}) => Object.fromEntries(window.AniilogsDuel.matchup(aniilog, teamData, side(yours), side(theirs),
+    { ...scenario, data: teamData, attackerMods: mods }).rows.map((row) => [row.attack.group, row.normal]));
+  const near = (left, right) => assert.ok(Math.abs(left - right) < 1e-6 * right, `${left} is not ${right}`);
+  const plain = hits();
+  assert.ok(plain.Skill > 0);
+  near(hits(1).Skill, plain.Skill * 1.2);
+  // Damage bonuses add up with a picked buff of the same kind.
+  near(hits(1, null, { taken_dmg_inc_rate_v: 0.1 }).Skill, plain.Skill * 1.3);
+  // Capacitous Battery's core effect: Ultimates only.
+  near(hits(2).Ultimate, plain.Ultimate * 1.3);
+  near(hits(2).Skill, plain.Skill);
+  // The opponent's item protects it.
+  near(hits(null, 3).Skill, plain.Skill * 0.9);
+});
