@@ -400,6 +400,7 @@
  "team.takes_more_from_more": "Subit plus de {more}.",
  "team.takes_less_from_less": "Subit moins de {less}.",
  "team.takes_more": "subit plus",
+ "team.takes_normal": "normal",
  "team.takes_less": "subit moins",
  "team.damage_taken_from": "Dégâts subis de",
  "team.team_value_2": "Équipe {value}",

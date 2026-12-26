@@ -113,6 +113,11 @@
  "runs.alogs_didn_t_read_this_level": "aLogs не прочитал время этого уровня",
  "runs.menu_best": "лучшее в меню",
  "runs.could_not_show_this_what_again": "Не удалось снова показать: {what}.",
+ "runs.delete_this_run": "Удалить этот забег",
+ "runs.delete_this_run_from_the_leaderboards": "Удалить этот забег из таблиц лидеров вместе с изображениями? Это нельзя отменить.",
+ "runs.could_not_delete_this_run": "Не удалось удалить этот забег.",
+ "runs.could_not_hide_this_run": "Не удалось скрыть этот забег.",
+ "runs.could_not_show_this_run_again": "Не удалось снова показать этот забег.",
  "runs.delete_this_what": "Удалить: {what}",
  "runs.delete_this_what_from_the_leaderboards": "Удалить из таблиц лидеров вместе с изображениями: {what}? Это нельзя отменить.",
  "runs.could_not_delete_this_what": "Не удалось удалить: {what}.",
@@ -180,5 +185,11 @@
  "runs.the_result_screen_s_total_damage_dealt": "«Общий нанесенный урон» этого игрока на экране результатов: число самой игры",
  "runs.estimated_the_player_s_avg_dps_x": "Оценка: средний DPS игрока x время боя. Экран результатов не показал «Общий нанесенный урон» этого игрока",
  "runs.picked": "Выбрано",
- "runs.name_lv_level": "{name} Ур. {level}"
+ "runs.name_lv_level": "{name} Ур. {level}",
+ "runs.names_linked_from_player_cards": "Имена, привязанные по карточкам игроков",
+ "runs.remove_link": "Убрать привязку",
+ "runs.put_link_back": "Вернуть",
+ "runs.link_removed": "Привязка убрана",
+ "runs.could_not_change_this_link": "Не удалось изменить эту привязку. Попробуйте ещё раз.",
+ "runs.remove_the_link_between": "Убрать привязку {name} к UID {gameUid}? Засчитанные по ней забеги будут пересчитаны. Вернуть её могут только сотрудники."
 }
