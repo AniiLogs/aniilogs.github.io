@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
@@ -11,7 +11,7 @@ const CATALOGUES = {
   "de-DE": { common: { "common.chest": "Einfache Truhe", "common.runs": "{n, plural, one {# Lauf} other {# Läufe}}" }, late: { "late.word": "Späteres Wort" } },
 };
 
-async function german() {
+async function translator(locale, catalogue) {
   const element = { dataset: {}, lang: "", querySelectorAll: () => [], querySelector: () => null, childNodes: [], nodeType: 0 };
   const document = { currentScript: { dataset: {}, src: "https://site.test/explorer/localization.js" }, documentElement: element, body: element,
     readyState: "complete", querySelectorAll: () => [], querySelector: () => null, addEventListener() {}, createTreeWalker: () => ({ nextNode: () => null }) };
@@ -20,12 +20,14 @@ async function german() {
     Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 }, NodeFilter: {}, Element: class {}, CustomEvent: class {}, DocumentFragment: class {}, Document: class {},
     fetch: async (url) => {
       const [, language, area] = /\/i18n\/([^/]+)\/([^/.]+)\.json/u.exec(String(url));
-      return { ok: true, json: async () => CATALOGUES[language]?.[area] || {} };
+      return { ok: true, json: async () => catalogue(language, area) };
     } });
   vm.runInContext(source, context);
-  await window.AniipediaI18n.load("de-DE", { gameText: false });
+  await window.AniipediaI18n.load(locale, { gameText: false });
   return window.AniipediaI18n;
 }
+
+const german = () => translator("de-DE", (language, area) => CATALOGUES[language]?.[area] || {});
 
 test("a text asked for twice has the same answer, also inside another text", async () => {
   const i18n = await german();
@@ -44,4 +46,24 @@ test("texts added later replace what was remembered without them", async () => {
   assert.equal(i18n.translate("Name of the week"), "Name of the week");
   i18n.registerDisplay({ "de-DE": { "Name of the week": "Name der Woche" } });
   assert.equal(i18n.translate("Name of the week"), "Name der Woche");
+});
+
+test("rows of the map's data that look like a pattern (\"{label} map\", \"On {source}\") come out whole in every language", async () => {
+  const lists = new URL("../public/i18n/", import.meta.url);
+  const list = (language, area) => JSON.parse(readFileSync(new URL(`${language}/${area}.json`, lists), "utf8"));
+  const rows = ["On the game's map", "In-game map", "Not shown: dig spots have no map mark, so mark them here.",
+    "Not shown: the game marks these places but keeps them off its map, so mark them here.", "Not shown: the Journal's pages have no map mark, so mark them here.",
+    "Not shown; find it at this spot", "Mounds of earth with a reward chest buried inside. The game's map doesn't show them.",
+    "From a quest: this is where it begins or is done", "A Tide Pearl: the tide recedes sooner", "2 (first fight + re-challenge)", "Stage 3 cleared"];
+  const languages = readdirSync(lists).filter((name) => /^[a-z]{2}(-[A-Z]{2})?$/u.test(name) && name !== "en");
+  assert.equal(languages.length, 12);
+  for (const language of languages) {
+    const i18n = await translator(language, list);
+    await i18n.useAreas(["explorer", "team", "lumin", "guides", "runs"]);       // the lists the map's page loads
+    for (const row of rows) {
+      const shown = i18n.translate(row);
+      assert.notEqual(shown, row, `${language}: ${row}`);
+      assert.doesNotMatch(shown, /\b(?:the|game's|first|fight|cleared|this|where|sooner|In-game)\b/u, `${language}: ${row}`);
+    }
+  }
 });
