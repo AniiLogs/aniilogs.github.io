@@ -530,7 +530,8 @@ const DEFAULT_PREFERENCES = Object.freeze({
   developerMode: false,
   // Settings > Show beta items: the July playtest archive (runes, their slots and roll pools) in the Item-log.
   showBetaItems: false,
-  language: "en",
+  // "" until somebody picks one: the page then follows the browser's language, like every other page
+  language: "",
   theme: "default",
   mapSelectionPlacement: "floating",
   mapSelectionPopupVersion: 2,
@@ -1793,6 +1794,14 @@ function showCollectedPreference(preferences) {
   return Number(preferences?.showCollectedVersion) >= 2 ? Boolean(preferences.showCollected) : true;
 }
 
+function pickedLanguage(preferences) {
+  return preferences?.language ? window.AniipediaI18n.normalizeLocale(preferences.language) : "";
+}
+
+function shownLanguage() {
+  return state.preferences.language || window.AniipediaI18n.readPreferredLocale();
+}
+
 function defaultPreferences() {
   return {
     ...DEFAULT_PREFERENCES,
@@ -1920,7 +1929,7 @@ function loadLocalTracking() {
       showCollectedVersion: 2,
       developerMode: Boolean(preferences?.developerMode),
       showBetaItems: Boolean(preferences?.showBetaItems),
-      language: window.AniipediaI18n.normalizeLocale(preferences?.language),
+      language: pickedLanguage(preferences),
       theme: normalizeThemeId(preferences?.theme),
       mapSelectionPlacement: normalizedSelectionPlacementPreference(preferences),
       mapSelectionPopupVersion: 2,
@@ -2676,7 +2685,7 @@ function applyCloudProgress(progress, mergeLocal) {
     showCollectedVersion: 2,
     developerMode: Boolean(preferredPreferences.developerMode),
     showBetaItems: Boolean(preferredPreferences.showBetaItems),
-    language: window.AniipediaI18n.normalizeLocale(preferredPreferences.language),
+    language: pickedLanguage(preferredPreferences) || pickedLanguage(progress?.preferences) || state.preferences.language,
     theme: normalizeThemeId(preferredPreferences.theme),
     mapSelectionPlacement: normalizedSelectionPlacementPreference(preferredPreferences),
     mapSelectionPopupVersion: 2,
@@ -4005,7 +4014,7 @@ function renderSettings() {
     option.dataset.i18nSkip = "";
     languageSelect.append(option);
   });
-  languageSelect.value = state.preferences.language;
+  languageSelect.value = shownLanguage();
   languageSelect.addEventListener("change", () => {
     state.preferences.language = window.AniipediaI18n.setPreferredLocale(languageSelect.value, { reload: false });
     persistLocalTracking();
@@ -16961,10 +16970,10 @@ async function init() {
   applyThemePreference();
   syncDesktopSelectionPlacement();
   try {
-    await window.AniipediaI18n.load(state.preferences.language);
+    await window.AniipediaI18n.load(shownLanguage());
   } catch (error) {
+    // English for this visit only: the picked language stays saved
     console.error(error);
-    state.preferences.language = "en";
     await window.AniipediaI18n.load("en");
   }
   window.AniipediaI18n.start();

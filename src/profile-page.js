@@ -1,6 +1,8 @@
 // The player's own page on their profile: what may be saved, and what a visitor gets of it. Kept in
 // profiles.preferences_json as $.profilePage:
 //   { look: { background, color, font, picture }, status, links: [address], headline, line, blocks: [{ id, type, title, size, height, hidden, text, form }] }
+// The photos' block also has { cover: photo id, order: [photo id], captions: { photo id: text } }: the cover first and
+// large, then the photos in that order, then all others, newest first.
 // Everything the player writes is plain text; the page draws it as text, never as HTML.
 
 // the site's own blocks (one of each; their id is their type) and the player's (several of each, "text-1", "aniimo-2")
@@ -13,12 +15,16 @@ const BACKGROUNDS = Object.freeze(["plains", "coral", "night", "emblem", "plain"
 const COLORS = Object.freeze(["mint", "green", "gold", "pink", "violet", "blue", "coral"]);
 const FONTS = Object.freeze(["classic", "bold", "calm"]);
 const PHOTO = /^photo:([A-Za-z0-9_-]{1,64})$/u;
+const PHOTO_ID = /^[A-Za-z0-9_-]{1,64}$/u;
 const FORM = /^\d{4,10}$/u;
 export const HEADLINE_MAX = 80;
 export const LINE_MAX = 120;
 export const TITLE_MAX = 40;
 export const STATUS_MAX = 80;
 export const LINKS_MAX = 5;
+export const CAPTION_MAX = 120;
+export const CAPTIONS_MAX = 200;
+export const PHOTO_ORDER_MAX = 60;
 
 // The only places a link may go: the pattern is matched against "host/path", and the address kept is rebuilt from what
 // it caught, so nothing else of what was typed stays. The page has the same list (public/profile-page.js linkOf); a
@@ -58,6 +64,20 @@ function words(value, max, lines = false) {
   return [...text].length <= max ? text : null;
 }
 
+// what the player did with their photos, as { cover, order, captions } without what is empty; null when it isn't allowed
+function cleanPhotoChoice({ cover, order = [], captions = {} }) {
+  const isId = (id) => typeof id === "string" && PHOTO_ID.test(id);
+  if (cover && !isId(cover)) return null;
+  if (!Array.isArray(order) || order.length > PHOTO_ORDER_MAX || !order.every(isId)) return null;
+  if (!captions || typeof captions !== "object" || Array.isArray(captions)) return null;
+  const texts = Object.entries(captions).map(([id, text]) => [id, words(text, CAPTION_MAX)]);
+  if (texts.some(([id, text]) => !isId(id) || text === null)) return null;
+  const written = texts.filter(([, text]) => text);
+  if (written.length > CAPTIONS_MAX) return null;
+  const rest = [...new Set(order)].filter((id) => id !== cover);
+  return { ...(cover ? { cover } : {}), ...(rest.length ? { order: rest } : {}), ...(written.length ? { captions: Object.fromEntries(written) } : {}) };
+}
+
 function cleanBlock(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const { id, type } = raw;
@@ -82,6 +102,11 @@ function cleanBlock(raw) {
   if (type === "aniimo") {
     if (raw.form && !FORM.test(String(raw.form))) return null;
     if (raw.form) block.form = String(raw.form);
+  }
+  if (type === "photos") {
+    const choice = cleanPhotoChoice(raw);
+    if (!choice) return null;
+    Object.assign(block, choice);
   }
   return block;
 }
@@ -133,11 +158,32 @@ export function layoutOfPage(page) {
   };
 }
 
+// the photos' block with only the photos in `there` (a Set of ids), and without captions when captions is false
+function blockWithPhotos({ cover, order = [], captions = {}, ...block }, there, withCaptions = true) {
+  return { ...block, ...cleanPhotoChoice({
+    cover: there.has(cover) ? cover : "",
+    order: order.filter((id) => there.has(id)),
+    captions: withCaptions ? Object.fromEntries(Object.entries(captions).filter(([id]) => there.has(id))) : {},
+  }) };
+}
+
+// The page as it is kept once some photos are gone: nothing about them stays, the background included.
+export function pageWithPhotos(page, photoIds) {
+  const there = new Set(photoIds);
+  const background = backgroundPhoto(page);
+  return {
+    ...page,
+    look: background && !there.has(background) ? { ...page.look, background: "plains" } : page.look,
+    blocks: page.blocks.map((block) => (block.type === "photos" ? blockWithPhotos(block, there) : block)),
+  };
+}
+
 // What a visitor gets: no hidden block, the player's own words only while "About me" is public, and a photo as the
-// background only while the photos are.
-export function pageForVisitor(page, { about, photos, hidden = [] }) {
+// background only while the photos are. photoIds: the photos they get; nothing is said about any other (a deleted one).
+export function pageForVisitor(page, { about, photos, hidden = [], photoIds = [] }) {
   if (!page) return null;
   const gone = new Set(hidden);
+  const there = new Set(photoIds);
   const { background, ...look } = page.look;
   return {
     look: { ...look, background: backgroundPhoto(page) && !photos ? "plain" : background },
@@ -147,10 +193,13 @@ export function pageForVisitor(page, { about, photos, hidden = [] }) {
     line: about ? page.line : "",
     blocks: page.blocks
       .filter((block) => !block.hidden && !gone.has(block.id) && (about || !(Object.hasOwn(OWN_BLOCKS, block.type) || block.type === "about")))
-      .map(({ title, ...block }) => (title && about ? { ...block, title } : block)),
+      .map(({ title, ...block }) => ({
+        ...(block.type === "photos" ? blockWithPhotos(block, there, about) : block),
+        ...(title && about ? { title } : {}),
+      })),
   };
 }
 
 // Everything the player wrote on a page, for staff who look at a report; and the page without it.
-export const wordsOfPage = (page) => (page ? [page.headline, page.line, page.status, ...page.links, ...page.blocks.flatMap((block) => [block.title, block.text])].filter(Boolean) : []);
-export const pageWithoutWords = (page) => ({ ...page, status: "", links: [], headline: "", line: "", blocks: page.blocks.map(({ title, text, ...block }) => block) });
+export const wordsOfPage = (page) => (page ? [page.headline, page.line, page.status, ...page.links, ...page.blocks.flatMap((block) => [block.title, block.text, ...Object.values(block.captions || {})])].filter(Boolean) : []);
+export const pageWithoutWords = (page) => ({ ...page, status: "", links: [], headline: "", line: "", blocks: page.blocks.map(({ title, text, captions, ...block }) => block) });

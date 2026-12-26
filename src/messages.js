@@ -137,6 +137,7 @@ export const MESSAGES = Object.freeze({
   you_already_reported_this_page: "You already reported this page.",
   you_cant_report_your_own_page: "You can't report your own page.",
   profile_page_part_invalid: "This page can't be saved: one of its parts isn't allowed or is too long.",
+  staff_removed_this_photo: "Staff removed this photo from your profile.",
   profile_page_photo_gone: "That photo isn't on your profile any more.",
   profile_not_found: "Profile not found.",
   profile_numbers_are_sent_by_the_desktop_app: "Profile numbers are sent by the desktop app from the game's Profile screen.",

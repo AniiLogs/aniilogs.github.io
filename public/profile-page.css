@@ -135,6 +135,23 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-aniimo-art.is-head img { width: 132px; height: 132px; margin: 0; border-radius: 50%; background: color-mix(in srgb, var(--pp-me) 25%, #fffaf0); object-fit: cover; -webkit-mask-image: none; mask-image: none; }
 @container (max-width: 330px) { .pp-aniimo { grid-template-columns: 1fr; } .pp-aniimo-art img { width: 80%; max-height: 260px; } }
 
+.pp-photo-hint { margin: 0 0 12px; color: var(--ink-soft); font-size: 0.84rem; }
+.pp .profile-photo { position: relative; align-content: start; min-width: 0; }
+.pp .profile-photo-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+.pp .profile-photo.is-cover { grid-column: 1 / -1; }
+.pp p.pp-caption { margin: 0; color: var(--ink); font-size: 0.95rem; line-height: 1.4; overflow-wrap: anywhere; }
+.pp .is-cover p.pp-caption { font-size: 1.08rem; }
+.pp-photo-remove { justify-self: start; min-height: 32px; padding: 4px 10px; font-size: 0.8rem; }
+.pp-photo-tools { position: absolute; z-index: 3; top: 8px; right: 8px; display: flex; max-width: calc(100% - 16px); overflow: hidden; border-radius: 8px; background: #f4bd4f; color: #2b1d00; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.pp-photo-tools > * { display: grid; flex: 0 1 36px; min-width: 22px; min-height: 34px; padding: 0; border: 0; border-left: 1px solid rgba(0, 0, 0, 0.18); place-items: center; background: transparent; color: #2b1d00; font: 700 0.95rem/1 var(--pp-sans); cursor: pointer; }
+.pp-photo-tools > :first-child { border-left: 0; }
+.pp-photo-tools > .pp-handle { cursor: grab; }
+.pp-photo-tools button:disabled { cursor: default; opacity: 0.35; }
+.pp-photo-tools button:is(:hover, :focus-visible):not(:disabled) { outline: none; background: rgba(255, 255, 255, 0.5); }
+.pp-photo-tools [aria-pressed="true"] { background: #2b1d00; color: #f4bd4f; }
+.pp-photo-tools [aria-pressed="true"]:is(:hover, :focus-visible):not(:disabled) { background: #4a3300; }
+.pp .profile-photo.is-dragging { opacity: 0.35; }
+
 .pp-start { margin: 0 0 18px; padding: 16px; border: 1px solid color-mix(in srgb, var(--pp-me) 55%, transparent); border-radius: 12px; background: var(--cream); color: var(--ink); }
 .pp-start[hidden] { display: none; }
 .pp-start h3 { margin: 0; font-size: 1.1rem; }
@@ -203,7 +220,10 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { displa
 @container (max-width: 340px) { .pp-tools :is([data-tool="hide"], [data-tool="remove"]) { font-size: 0; } .pp-tools :is([data-tool="hide"], [data-tool="remove"])::before { content: "✕"; font-size: 0.9rem; } }
 .pp-handle { display: grid; place-items: center; font-size: 1.1rem !important; cursor: grab; touch-action: none; user-select: none; }
 .pp-grip { position: absolute; z-index: 4; right: -11px; bottom: -11px; display: grid; width: 26px; height: 26px; place-items: center; border-radius: 7px; background: #f4bd4f; color: #2b1d00; font-weight: 800; cursor: ew-resize; touch-action: none; user-select: none; }
-.pp-drop { display: grid; min-height: 56px; place-items: center; border: 2px dashed #f4bd4f; border-radius: 10px; background: rgba(20, 16, 4, 0.55); color: #f4bd4f; font-weight: 750; }
+/* while dragging: the line where it will go. Outside the grid's cells, so that nothing moves under the pointer */
+.pp :is(.profile-overview-grid, .profile-photo-grid) { position: relative; }
+.pp :is(.profile-overview-grid, .profile-photo-grid) > .pp-drop { position: absolute; z-index: 5; grid-area: auto; height: 4px; margin: -2px 0 0; border-radius: 2px; background: #f4bd4f; box-shadow: 0 0 0 1px rgba(20, 16, 4, 0.55); pointer-events: none; }
+.pp :is(.profile-overview-grid, .profile-photo-grid) > .pp-drop.is-upright { width: 4px; margin: 0 0 0 -2px; }
 
 .pp-dialog { width: min(720px, 94vw); max-height: 84vh; padding: 0 18px 18px; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--cream); color: var(--ink); }
 .pp-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }

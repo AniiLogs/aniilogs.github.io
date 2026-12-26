@@ -37,6 +37,7 @@
  "api.photos_are_uploaded_as_webp": "As fotos são enviadas em WebP.",
  "api.profile_fields_are_invalid": "Os campos do perfil são inválidos.",
  "api.profile_page_part_invalid": "Esta página não pode ser guardada: uma das partes não é permitida ou é demasiado longa.",
+ "api.staff_removed_this_photo": "A moderação removeu esta foto do seu perfil.",
  "api.profile_page_photo_gone": "Essa foto já não está no seu perfil.",
  "api.profile_not_found": "Perfil não encontrado.",
  "api.progress_changed_during_the_save_try_again": "O progresso mudou durante a gravação. Tente novamente.",

@@ -1,7 +1,7 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
 import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
-import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, storedProfilePage, wordsOfPage } from "./profile-page.js";
+import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
 import { profileReportsApi } from "./profile-reports.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
@@ -3002,17 +3002,17 @@ async function saveProfilePage(request, env) {
   if (!account) return json({ error: "Authentication required." }, 401);
   let body;
   try {
-    body = await readJsonBody(request, 64 * 1024);
+    body = await readJsonBody(request, 192 * 1024);
   } catch (error) {
     return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
   }
-  const page = cleanProfilePage(body);
+  let page = cleanProfilePage(body);
   const bio = body?.bio === undefined ? null : String(body.bio || "").trim();
   if (!page || (bio !== null && bio.length > 500)) return json({ error: "This page can't be saved: one of its parts isn't allowed or is too long." }, 400);
   const photo = backgroundPhoto(page);
-  if (photo && !await env.DB.prepare("SELECT 1 AS ok FROM profile_photos WHERE photo_id = ? AND discord_id = ?").bind(photo, account.discordId).first()) {
-    return json({ error: "That photo isn't on your profile any more." }, 400);
-  }
+  const photoIds = await photoIdsOf(env, account.discordId);
+  if (photo && !photoIds.includes(photo)) return json({ error: "That photo isn't on your profile any more." }, 400);
+  page = pageWithPhotos(page, photoIds);
   const now = Math.floor(Date.now() / 1000);
   const pageJson = JSON.stringify(page);
   const layout = layoutOfPage(page);
@@ -3134,6 +3134,7 @@ async function publicProfile(request, env, id) {
     const hidden = new Set(storedHiddenTrophies(profile.prefs));
     trophies = hiddenCards.has("trophies") ? null : trophies.filter((trophy) => !hidden.has(trophy.id));
   }
+  const photos = photosPublic(1, profile.prefs) ? await profilePhotos(env, profile.discordId, false) : [];
   return json({
     // the display name only when its owner lets players find them by it; otherwise their main character's name
     // or their Discord name (marked) when they picked it
@@ -3144,12 +3145,12 @@ async function publicProfile(request, env, id) {
     ...(viewer?.discordId === profile.discordId ? { own: true } : {}),
     parts,                                 // the parts this profile shows (the page leaves out the rest)
     layout,
-    page: pageForVisitor(storedProfilePage(profile.prefs), { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden }),
+    page: pageForVisitor(storedProfilePage(profile.prefs), { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden, photoIds: photos.map((photo) => photo.id) }),
     characters: shows("about") ? (characters.results || []).map((row) => ({ name: row.name, ...characterDetails(row) })) : [],
     presence: await profilePresence(env, profile.discordId),
     leaderboards,
     trophies,
-    photos: photosPublic(1, profile.prefs) ? await profilePhotos(env, profile.discordId, false) : [],
+    photos,
     gameStats: shows("collection") && !hiddenCards.has("collection") ? await characterStats(env, main) : null,
     collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges) : null,
   });
@@ -3213,6 +3214,10 @@ async function uploadProfilePhoto(request, env) {
     "SELECT photo_id AS id FROM profile_photos WHERE discord_id = ? AND game_photo_id = ?",
   ).bind(account.discordId, meta.gamePhotoId).first();
   if (existing) return json({ ok: true, id: existing.id, duplicate: true });
+  // staff took it off (profile-reports.js): the app sends new photos by itself, so it would be back at once
+  if (await env.DB.prepare("SELECT 1 AS ok FROM profile_photo_removals WHERE discord_id = ? AND game_photo_id = ?").bind(account.discordId, meta.gamePhotoId).first()) {
+    return json({ error: "Staff removed this photo from your profile." }, 403);
+  }
   const { count } = await env.DB.prepare("SELECT COUNT(*) AS count FROM profile_photos WHERE discord_id = ?").bind(account.discordId).first();
   if (Number(count) >= PHOTOS_PER_ACCOUNT) return json({ error: `A profile holds up to ${PHOTOS_PER_ACCOUNT} photos: delete some first.` }, 409);
 
@@ -3256,6 +3261,23 @@ async function listOwnPhotos(request, env) {
   return json({ photos: await profilePhotos(env, account.discordId, true) });
 }
 
+const photoIdsOf = async (env, discordId) => (await env.DB.prepare("SELECT photo_id AS id FROM profile_photos WHERE discord_id = ?").bind(discordId).all()).results.map((row) => row.id);
+
+// One photo gone for good: its file, its row, and what the player's page says about it (cover, place, caption,
+// background). photo: { id, discordId, photoKey }; also: more statements for the same batch.
+async function dropPhoto(env, photo, also = []) {
+  await env.EVIDENCE?.delete(photo.photoKey);
+  const profile = await env.DB.prepare("SELECT preferences_json AS prefs FROM profiles WHERE discord_id = ?").bind(photo.discordId).first();
+  const page = storedProfilePage(profile?.prefs);
+  const left = page ? (await photoIdsOf(env, photo.discordId)).filter((id) => id !== photo.id) : [];
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM profile_photos WHERE photo_id = ?").bind(photo.id),
+    ...(page ? [env.DB.prepare("UPDATE profiles SET preferences_json = json_set(preferences_json, '$.profilePage', json(?)) WHERE discord_id = ?")
+      .bind(JSON.stringify(pageWithPhotos(page, left)), photo.discordId)] : []),
+    ...also,
+  ]);
+}
+
 async function deleteProfilePhoto(request, env, photoId) {
   const account = await leaderboardAccount(request, env);
   if (!account) return json({ error: "Authentication required." }, 401);
@@ -3263,8 +3285,7 @@ async function deleteProfilePhoto(request, env, photoId) {
   const row = await env.DB.prepare("SELECT discord_id AS discordId, photo_key AS photoKey FROM profile_photos WHERE photo_id = ?").bind(photoId).first();
   if (!row) return json({ error: "Photo not found." }, 404);
   if (row.discordId !== account.discordId && !account.developerModeAvailable) return json({ error: "You can only delete your own photos." }, 403);
-  await env.EVIDENCE?.delete(row.photoKey);
-  await env.DB.prepare("DELETE FROM profile_photos WHERE photo_id = ?").bind(photoId).run();
+  await dropPhoto(env, { ...row, id: photoId });
   return json({ ok: true });
 }
 
@@ -10965,7 +10986,7 @@ async function api(request, env) {
   if (url.pathname === "/api/profiles/directory" && request.method === "GET") return profilesDirectory(env);
   if (url.pathname === "/api/profile/layout" && request.method === "PUT") return saveProfileLayout(request, env);
   if (url.pathname === "/api/profile/page" && request.method === "PUT") return saveProfilePage(request, env);
-  const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords });
+  const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords, dropPhoto });
   if (profileReports) return profileReports;
   if (url.pathname === "/api/profile/trophies" && request.method === "PUT") return saveHiddenTrophies(request, env);
   if (url.pathname === "/api/profile/history" && request.method === "GET") return ownBattleHistory(request, env);
