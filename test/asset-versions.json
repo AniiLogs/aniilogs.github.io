@@ -84,8 +84,8 @@
     "sha256": "bd3f8f61c4b141bb50257a8728072504e94ae453d05b80fd677f128e04497a3e"
   },
   "explorer/localization.js": {
-    "tag": "0.7.79-area-names",
-    "sha256": "a9813324959e91e363ad6c416920cd15020659f6f0a62b78815356074c26e3a9"
+    "tag": "0.7.80-home-intro",
+    "sha256": "43a84079a17ac4e555204b8b7d903c9d0a56c071f7d21f46c0c0a1df2084f4eb"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -160,8 +160,8 @@
     "sha256": "033e65d6c0cf7a4656c5d5879b5a3b9c619683e37baef245903136cb837c3c8b"
   },
   "home-community.js": {
-    "tag": "0.1.1",
-    "sha256": "7bf4ab242b3641cc0c146fbc7c47572c0444d5b7b25d4b7573a4127893de61d4"
+    "tag": "0.1.2",
+    "sha256": "4d5b871815133c5b758bb6498c6919c26552e4b635c53a210c3e94c0f91703b4"
   },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",
