@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 // The Checklists page's rows: where a pin is in words (never its raw coordinate key), the count in the settings, and ticks
 // carried over from a row's old id.
 const code = readFileSync(new URL("../public/explorer/checklist.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const part = (start, text = code) => {
   const from = text.indexOf(start);
   assert.ok(from >= 0, start);
@@ -42,17 +43,38 @@ test("the settings' count of checklist entries has every category", () => {
   assert.equal(count([CHEST]), 1);
 });
 
-test("a tick under a row's old id moves to the new one, and an untick since then stays", () => {
-  const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
-  const run = (completed, completedChanges) => {
+test("a tick under a row's old id moves to the new one, and an untick since then stays and clears the old id", () => {
+  const run = (completed, completedChanges, then = () => {}) => {
     const state = { completed: new Set(completed), completedChanges };
-    new Function("state", "window", "persistLocalTracking", `${part("function migrateChecklistCompletionIds", app)}; return migrateChecklistCompletionIds;`)(
-      state, {}, () => {})({ entries: [{ completion_states: [{ id: "new", legacy_completion_ids: ["old"] }] }] });
-    return [state.completed.has("new"), state.completedChanges.new];
+    let saves = 0;
+    const { load, set } = new Function("state", "window", "persistLocalTracking", `${app.match(/^const OLD_COMPLETION_IDS = .*$/mu)[0]}
+${part("function migrateChecklistCompletionIds", app)}${part("function setCompletion", app)}; return { load: migrateChecklistCompletionIds, set: setCompletion };`)(
+      state, {}, () => { saves += 1; });
+    load({ entries: [{ completion_states: [{ id: "new", legacy_completion_ids: ["old", " "] }] }, { completion_states: [{ id: "plain" }] }] });
+    then(set);
+    return [[...state.completed].sort(), state.completedChanges, saves];
   };
-  assert.deepEqual(run(["old"], {}), [true, undefined]);
-  assert.deepEqual(run(["old"], { old: [1, 5] }), [true, [1, 5]]);
-  assert.deepEqual(run(["old"], { old: [1, 5], new: [0, 9] }), [false, [0, 9]]);
-  assert.deepEqual(run(["old"], { old: [1, 9], new: [0, 5] }), [true, [1, 9]]);
-  assert.deepEqual(run([], { old: [0, 9] }), [false, undefined]);
+  assert.deepEqual(run(["old"], {}), [["new", "old"], {}, 1]);
+  assert.deepEqual(run(["old"], { old: [1, 5] }), [["new", "old"], { old: [1, 5], new: [1, 5] }, 1]);
+  assert.deepEqual(run(["old"], { old: [1, 9], new: [0, 5] }), [["new", "old"], { old: [1, 9], new: [1, 9] }, 1]);
+  assert.deepEqual(run([], { old: [0, 9] }), [[], { old: [0, 9] }, 0]);
+  // an untick from before old ids were cleared with it: the old one goes now, at that untick's time
+  assert.deepEqual(run(["old"], { old: [1, 5], new: [0, 9] }), [[], { old: [0, 9], new: [0, 9] }, 1]);
+  // an untick now clears both, each with its time, and a tick sets the current id alone
+  const [left, changes] = run(["old", "plain"], { old: [1, 5] }, (set) => set("new", false));
+  assert.deepEqual(left, ["plain"]);
+  assert.ok(changes.old[0] === 0 && changes.old[1] > 5 && changes.new[1] === changes.old[1]);
+  assert.deepEqual(run([], {}, (set) => set("new", true))[0], ["new"]);
+  assert.deepEqual(run(["old", "plain"], {}, (set) => set("plain", false))[0], ["new", "old"]);
+});
+
+test("no row's old id is another row's current one: clearing it would take that row's tick", () => {
+  const window = {};
+  new Function("window", readFileSync(new URL("../public/explorer/lumin-routes.js", import.meta.url), "utf8"))(window);
+  const states = [...window.ANIILOGS_SANCTUM_LUMIN, ...window.ANIILOGS_MORPHLING_LUMIN].flatMap((entry) => entry.completion_states);
+  const current = new Set(states.map((completionState) => completionState.id));
+  const old = states.flatMap((completionState) => completionState.legacy_completion_ids || []);
+  assert.ok(old.length > 0);
+  assert.equal(new Set(old).size, old.length);
+  assert.deepEqual(old.filter((id) => current.has(id)), []);
 });

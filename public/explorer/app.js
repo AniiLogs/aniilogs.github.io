@@ -2153,6 +2153,9 @@ function followOtherTabs(event) {
   }
 }
 
+// The ids an entry had before (legacy_completion_ids), by its current one. Filled as the checklist loads.
+const OLD_COMPLETION_IDS = new Map();
+
 function migrateChecklistCompletionIds(checklistData) {
   let changed = false;
   const entries = [
@@ -2164,15 +2167,24 @@ function migrateChecklistCompletionIds(checklistData) {
   entries.forEach((entry) => {
     (entry?.completion_states || []).forEach((completionState) => {
       const currentId = String(completionState?.id || "").trim();
+      const legacyIds = (completionState?.legacy_completion_ids || []).map((legacyId) => String(legacyId || "").trim()).filter(Boolean);
+      if (currentId && legacyIds.length) OLD_COMPLETION_IDS.set(currentId, legacyIds);
       if (!currentId || state.completed.has(currentId)) return;
-      const completedLegacyIds = (completionState?.legacy_completion_ids || [])
-        .map((legacyId) => String(legacyId || "").trim()).filter((legacyId) => state.completed.has(legacyId));
+      const completedLegacyIds = legacyIds.filter((legacyId) => state.completed.has(legacyId));
       if (!completedLegacyIds.length) return;
       // The old id keeps its tick, so an untick of the new one since then has to win, or it would come back here at
-      // every load. The tick carried over keeps the old one's time.
+      // every load. The old id is cleared with it, at that untick's time: the desktop app sees the ids without times.
+      // The tick carried over keeps the old one's time.
       const tickedAt = Math.max(...completedLegacyIds.map((legacyId) => state.completedChanges[legacyId]?.[1] || 0));
       const lastChange = state.completedChanges[currentId];
-      if (lastChange?.[0] === 0 && lastChange[1] >= tickedAt) return;
+      if (lastChange?.[0] === 0 && lastChange[1] >= tickedAt) {
+        completedLegacyIds.forEach((legacyId) => {
+          state.completed.delete(legacyId);
+          state.completedChanges[legacyId] = [0, lastChange[1]];
+        });
+        changed = true;
+        return;
+      }
       state.completed.add(currentId);
       if (tickedAt) state.completedChanges[currentId] = [1, tickedAt];
       changed = true;
@@ -2193,12 +2205,20 @@ function cloudProgressPayload() {
 }
 
 // Sets or clears one completion flag and logs when, so the newest change wins when devices and the desktop app merge.
+// Clearing one clears the entry's old ids too: whoever reads those as well would still take it as done.
 function setCompletion(id, completed) {
   const completionId = String(id || "").trim();
   if (!completionId) return;
-  if (completed) state.completed.add(completionId);
-  else state.completed.delete(completionId);
-  state.completedChanges[completionId] = [completed ? 1 : 0, Date.now()];
+  const now = Date.now();
+  if (completed) {
+    state.completed.add(completionId);
+    state.completedChanges[completionId] = [1, now];
+    return;
+  }
+  [completionId, ...(OLD_COMPLETION_IDS.get(completionId) || [])].forEach((clearedId) => {
+    state.completed.delete(clearedId);
+    state.completedChanges[clearedId] = [0, now];
+  });
 }
 
 function authSessionToken() {
