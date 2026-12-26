@@ -28,8 +28,8 @@
     "sha256": "4eaaf9a251add923f5dbde4a643ed3da0be4172026936e7bd0ca25be9ef97227"
   },
   "companion/companion.css": {
-    "tag": "0.3.0-pictures",
-    "sha256": "5b2e57950bf11b4fa3a83ade26cbdf9ffcb24720c3a12b8c1ffe78c237e38466"
+    "tag": "0.3.1-pictures",
+    "sha256": "8f4b8acfe6ef49178fbd82b66d05955b5d9963f195deca04f0e05fc360333b83"
   },
   "companion/companion.js": {
     "tag": "2",
