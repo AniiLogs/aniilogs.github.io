@@ -185,11 +185,12 @@ test("View all on a phone: a block per team, the run's values stacked on the rig
   // top to bottom: score and stars on one line, team DPS, the outcome, when it was submitted, then the tag and icons
   assert.match(boards, /el\("span", \{ class: "lb-stack-score" \}, el\("b", \{ text: number\(lead\.score\) \}\), stars\(lead\.stars\)\),\s*el\("span", \{ class: "lb-stack-teamdps" \}[^\n]*\n\s*el\("span", \{ class: "lb-stack-outcome", text \}\),\s*el\("span", \{ class: "lb-stack-when" \}[^\n]*\n\s*el\("span", \{ class: "lb-stack-icons" \}, tag, checkBadge\(rowCheck\(lead, ladder\)\), proof, link\)\)/u);
   // the table hides for the stack from 1200px down; the visitor's name in the pill's colour there; names keep their full
-  // text on hover; a 360px screen scrolls a little rather than cutting names further
+  // text on hover; the list always fits its frame, down to a 360px screen: a long name takes a second line there
   assert.match(css, /@media \(max-width: 1200px\) \{\s*\.lb-table-wrap\.has-stack \.lb-table \{ display: none; \}/u);
   assert.match(css, /\.lb-stack \.lb-you \{ display: none; \}\s*\.lb-stack \.is-own-name > \.lb-name \{ color: var\(--accent-2\); \}/u);
   assert.match(boards, /function fullTitle\(node\)/u);
-  assert.match(css, /min-width: 366px;/u);
+  assert.match(css, /\.lb-stack \{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*\}/u);
+  assert.doesNotMatch(css, /\.lb-stack \{[^}]*min-width/u);
   // the column lines: before Avg DPS, BREAK, Healing and the run, the same strength, through the labels
   assert.match(css, /--stack-line: 1px solid color-mix\(in srgb, var\(--line\) 68%, transparent\);/u);
   assert.match(css, /\.lb-stack-runhead \{ padding-right: 0\.1rem; border-left: var\(--stack-line\);/u);

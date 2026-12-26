@@ -3,6 +3,7 @@ import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
 import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
 import { profileReportsApi } from "./profile-reports.js";
+import { LINK_STANDS, playerLinksApi } from "./player-links.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
@@ -1606,6 +1607,60 @@ async function releaseChecklist(env) {
   });
 }
 
+// The lists the game itself keeps (checklist_collections.json), as the profile counts them: only ids, and for clothes
+// whose character wears them and their Style Points. The file is 440 KB with every name and picture; this is kept instead.
+const collectionListsCache = new WeakMap();
+const COLLECTION_LISTS = [
+  ["badges", ["badge"]], ["titles", ["title"]], ["egg-showcase", ["egg"]], ["home-index", ["home"]], ["wardrobe", ["wear"]],
+  ["avatars", ["avatar", "frame", "card"]], ["journal", ["page"]],
+];
+
+export function collectionLists(data) {
+  if (!Array.isArray(data?.entries)) return null;
+  const listOf = new Map(COLLECTION_LISTS.flatMap(([id, kinds]) => kinds.map((kind) => [kind, id])));
+  const lists = Object.fromEntries(COLLECTION_LISTS.map(([id]) => [id, new Map()]));
+  for (const entry of data.entries) {
+    const id = String(entry?.id || "");
+    lists[listOf.get(id.split(":", 1)[0])]?.set(id, { id, body: entry.body || "", points: Number(entry.points) || 0 });
+  }
+  return Object.fromEntries(Object.entries(lists).map(([id, rows]) => [id, [...rows.values()]]));
+}
+
+async function releaseCollections(env) {
+  if (String(env.CONTENT_RELEASE_ENABLED || "").toLowerCase() !== "true" || !env.CONTENT) return null;
+  return keptForFileVersion(collectionListsCache, env, "data/checklist_collections.json", async () => {
+    const object = await env.CONTENT.get(`releases/${CONTENT_RELEASE}/data/checklist_collections.json`)
+      || await env.CONTENT.get(`releases/${ASSET_FALLBACK_RELEASE}/data/checklist_collections.json`);
+    return object ? collectionLists(await new Response(object.body).json()) : null;
+  });
+}
+
+// How much of each list is ticked, in the Checklists page's order. Ids no list has don't count. A piece of clothing is for
+// a female character, a male one or both: the pieces for both count, and those of the side with more ticks (none: the larger).
+function collectionListTotals(completed, checklist, lists, changes) {
+  const has = (row) => completed.has(row.id);
+  const sum = (rows) => rows.reduce((total, row) => total + row.points, 0);
+  const journal = new Map();
+  for (const entry of checklist.entries) {
+    if (entry?.category !== "journal" || entry.counts_toward_total === false) continue;
+    for (const state of entry.completion_states || []) {
+      const id = String(state?.id || "").trim();
+      if (id && state.counts_toward_total !== false && !journal.has(id)) journal.set(id, completionStateDone(state, id, completed, changes));
+    }
+  }
+  return COLLECTION_LISTS.map(([id]) => {
+    let rows = lists[id];
+    if (id === "wardrobe") {
+      const sides = ["f", "m"].map((body) => rows.filter((row) => row.body === body))
+        .sort((a, b) => b.filter(has).length - a.filter(has).length || b.length - a.length);
+      rows = [...rows.filter((row) => row.body !== "f" && row.body !== "m"), ...sides[0]];
+      return { id, done: rows.filter(has).length, total: rows.length, points: sum(rows.filter(has)), pointsTotal: sum(rows) };
+    }
+    const pinned = id === "journal" ? [...journal.values()] : [];
+    return { id, done: rows.filter(has).length + pinned.filter(Boolean).length, total: rows.length + pinned.length };
+  });
+}
+
 function completionQuantity(state) {
   const value = Number(state?.quantity ?? 1);
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 1;
@@ -1623,8 +1678,8 @@ function completionStateDone(state, id, completed, changes) {
 }
 
 // Collection progress from completion flags: Aniilog standard/sparkling, special records, Lumens and map pins.
-// changes: the change log kept with them (completedChanges).
-export function collectionSummary(completedIds, checklist = null, changes = {}) {
+// changes: the change log kept with them (completedChanges). lists: collectionLists; without it the summary has no `lists`.
+export function collectionSummary(completedIds, checklist = null, changes = {}, lists = null) {
   const completed = new Set(completedIds || []);
   const flagged = (pattern) => [...completed].filter((id) => pattern.test(id)).length;
   const summary = {
@@ -1677,6 +1732,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
     lumens.total += Math.min(region.total, cap);
   }
   summary.lumens = lumens;
+  if (lists) summary.lists = collectionListTotals(completed, checklist, lists, changes || {});
   return summary;
 }
 
@@ -1835,7 +1891,7 @@ async function ownProfileOverview(request, env) {
     trophies,
     photos: await profilePhotos(env, account.discordId, true),
     gameStats: await characterStats(env, main),
-    collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges),
+    collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)),
     progressUpdatedAt: ownProgress ? Number(ownProgress.updatedAt) : null,
   });
 }
@@ -3154,7 +3210,7 @@ async function publicProfile(request, env, id) {
     trophies,
     photos,
     gameStats: shows("collection") && !hiddenCards.has("collection") ? await characterStats(env, main) : null,
-    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges) : null,
+    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)) : null,
   });
 }
 
@@ -4813,7 +4869,7 @@ async function sightingNotes(env, group) {
   try {
     ({ results } = await env.DB.prepare(
       `SELECT DISTINCT s.game_uid AS gameUid, s.character_name AS name, s.skeleton FROM player_sightings s
-       WHERE s.seen_by IN (${marks(accounts)}) AND s.skeleton IN (${marks(skeletons)}) AND s.first_seen_at <= ? AND s.last_seen_at >= ?
+       WHERE s.seen_by IN (${marks(accounts)}) AND s.skeleton IN (${marks(skeletons)}) AND s.first_seen_at <= ? AND s.last_seen_at >= ? AND ${LINK_STANDS}
          AND NOT EXISTS (SELECT 1 FROM game_characters gc WHERE gc.game_uid = s.game_uid AND gc.verified_at IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM character_names cn WHERE cn.game_uid = s.game_uid AND cn.skeleton = s.skeleton))
        ORDER BY s.game_uid, s.character_name`,
@@ -4900,7 +4956,7 @@ async function lineupUids(env, lineups) {
   if (names.length) {
     const marks = names.map(() => "?").join(", ");
     for (const sql of [
-      `SELECT DISTINCT lower(character_name) AS name, game_uid AS gameUid FROM player_sightings WHERE lower(character_name) IN (${marks})`,
+      `SELECT DISTINCT lower(s.character_name) AS name, s.game_uid AS gameUid FROM player_sightings s WHERE lower(s.character_name) IN (${marks}) AND ${LINK_STANDS}`,
       `SELECT DISTINCT lower(character_name) AS name, game_uid AS gameUid FROM character_names WHERE verified = 1 AND lower(character_name) IN (${marks})`,
     ]) {
       try {
@@ -4950,7 +5006,11 @@ async function saveSightings(request, env) {
   }
   const { results: own } = await env.DB.prepare("SELECT game_uid AS gameUid FROM game_characters WHERE discord_id = ?").bind(account.discordId).all();
   const mine = new Set((own || []).map((row) => String(row.gameUid)));
-  const kept = clean.filter((one) => !mine.has(one.gameUid));
+  // nor a link staff or the player took off (player-links.js)
+  const { results: refused } = await env.DB.prepare(`SELECT game_uid AS gameUid, skeleton FROM refused_player_links WHERE game_uid IN (${clean.map(() => "?").join(", ")})`)
+    .bind(...clean.map((one) => one.gameUid)).all();
+  const off = new Set((refused || []).map((row) => `${row.gameUid} ${row.skeleton}`));
+  const kept = clean.filter((one) => !mine.has(one.gameUid) && !off.has(`${one.gameUid} ${nameSkeleton(one.name)}`));
   if (kept.length) {
     await env.DB.batch(kept.map((one) => env.DB.prepare(
       `INSERT INTO player_sightings (game_uid, character_name, skeleton, seen_by, source, first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, 'profile', ?, ?)
@@ -10990,6 +11050,8 @@ async function api(request, env) {
   if (url.pathname === "/api/profile/page" && request.method === "PUT") return saveProfilePage(request, env);
   const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords, dropPhoto });
   if (profileReports) return profileReports;
+  const playerLinks = playerLinksApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, nameSkeleton, corroborateRun });
+  if (playerLinks) return playerLinks;
   if (url.pathname === "/api/profile/trophies" && request.method === "PUT") return saveHiddenTrophies(request, env);
   if (url.pathname === "/api/profile/history" && request.method === "GET") return ownBattleHistory(request, env);
   if (url.pathname === "/api/admin/run-outcomes" && request.method === "POST") return backfillRunOutcomes(request, env);

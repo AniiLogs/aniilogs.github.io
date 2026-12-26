@@ -82,6 +82,11 @@
 
   // --- Formatting ---------------------------------------------------------------------------------
 
+  // Lines put together from several texts are translated piece by piece here: the page's own translator only knows
+  // whole texts. word: one name, label or text; say: a text with {values}.
+  const word = (text) => window.AniipediaI18n?.translate?.(String(text ?? "")) ?? String(text ?? "");
+  const say = (text, values = {}) => window.AniipediaI18n?.format?.(text, values) ?? text.replace(/\{(\w+)\}/gu, (_, key) => String(values[key] ?? ""));
+
   function el(tag, className = "", text = "") {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -334,7 +339,7 @@
     const attackerMods = { ...(scenario.attackerMods || {}) };
     if (scenario.broken && scenario.brokenBonus) attackerMods.dmg_break_add_ratio = (attackerMods.dmg_break_add_ratio || 0) + scenario.brokenBonus;
     const type = attack.group === "Normal" ? "basic" : attack.group === "Ultimate" ? "ultimate" : "skill";
-    const result = model.hit(side(attacker, attackerMods), side(defender, scenario.defenderMods || {}), {
+    const result = model.hit(side(attacker, attackerMods), side(defender, addModifiers(attacker.onTarget, scenario.defenderMods)), {
       might: attack.might,
       // BREAK (formula 3023): the skill's Might times its bpRate; tpPower only drains toughness.
       breakRate: attack.breakRate,
@@ -425,6 +430,8 @@
       elements: entry ? entryElementIds(data, entry) : [],
       // Damage bonuses the build itself carries (held item, Star-Up, personality), beside the picked buffs.
       modifiers: totals?.modifiers || {},
+      // What its held item does to the enemy it hits.
+      onTarget: totals?.target || {},
     };
   }
 
@@ -548,8 +555,8 @@
       // Role and the ATK its hits use (roleAttack), when the role changes it.
       const used = roleAttack(model);
       if (used.role) {
-        const roleLine = el("p", "duel-note", `Role: ${used.role.label}.`);
-        if (Math.round(used.atk) !== Math.round(used.base)) roleLine.textContent += ` Its hits use ATK ${whole(used.atk)} (formula ${used.role.formula}${used.basis === "inferred" ? ", not verified: inferred" : ""}).`;
+        const roleLine = el("p", "duel-note", say("Role: {label}.", { label: word(used.role.label) }));
+        if (Math.round(used.atk) !== Math.round(used.base)) roleLine.textContent += ` ${say("Its hits use ATK {atk} (formula {formula}{value}).", { atk: whole(used.atk), formula: used.role.formula, value: used.basis === "inferred" ? word(", not verified: inferred") : "" })}`;
         card.append(roleLine);
       }
     }
@@ -620,7 +627,10 @@
     const range = el("p", "duel-plan-range");
     range.textContent = `No crits: ${normal.ko ? `${normal.hits} hits, ${seconds(normal.time)}` : "no KO"} · Every hit crits: ${crit.ko ? `${crit.hits} hits, ${seconds(crit.time)}` : "no KO"}`;
     const used = el("p", "duel-plan-used");
-    used.textContent = `Uses ${[...average.used].map(([name, count]) => `${name} ×${count}`).join(", ")}${average.ep ? ` · spends ${whole(average.ep)} EP (EP isn’t limited here)` : ""}`;
+    used.textContent = say("Uses {value}{value2}", {
+      value: [...average.used].map(([name, count]) => `${word(name)} ×${count}`).join(", "),
+      value2: average.ep ? ` ${say("· spends {ep} EP (EP isn’t limited here)", { ep: whole(average.ep) })}` : "",
+    });
     box.append(head, range, used);
     if (result.breakWindow) {
       const window = el("p", "duel-plan-break");
@@ -744,13 +754,13 @@
       section.append(el("p", "duel-note", "Pick both Aniimo to see the numbers."));
       return section;
     }
-    const target = settings.startHp < 100 ? ` from ${percent(settings.startHp, 0)} HP` : "";
-    section.append(planSummary(result, `(${whole(result.startHp)} HP${target}, average with crits)`));
+    const target = settings.startHp < 100 ? ` ${say("from {value} HP", { value: percent(settings.startHp, 0) })}` : "";
+    section.append(planSummary(result, say("({startHp} HP{target}, average with crits)", { startHp: whole(result.startHp), target })));
     section.append(renderAttackTable(options, result, rerender));
     const bar = window.AniilogsDamage?.breakBar?.(options.data, result.defender.side.level);
     if (Number.isFinite(bar)) {
       const line = el("p", "duel-dev");
-      line.append(el("span", "duel-dev-badge", "Not verified"), ` * The opponent's BREAK bar at Lv ${result.defender.side.level} is ${whole(bar)} (formula 3110). Hits to BREAK counts one attack over and over (average BREAK with crits). Not yet checked in the game: use one attack on a same-level Aniimo until it’s BREAKed, then compare the count with this column.`);
+      line.append(el("span", "duel-dev-badge", "Not verified"), ` * ${say("The opponent's BREAK bar at Lv {level} is {bar} (formula 3110). Hits to BREAK counts one attack over and over (average BREAK with crits). Not yet checked in the game: use one attack on a same-level Aniimo until it’s BREAKed, then compare the count with this column.", { level: result.defender.side.level, bar: whole(bar) })}`);
       section.append(line);
     }
     return section;
@@ -803,7 +813,7 @@
         effect = {
           ...raw,
           values: Number.isFinite(value) ? [value] : [],
-          scaledNote: range ? `scales with ${raw.scaling.stat}` : "",
+          scaledNote: range ? say("scales with {stat}", { stat: word(raw.scaling.stat) }) : "",
         };
       }
       effects.push(effect);
@@ -840,7 +850,7 @@
     return `${value >= 0 ? "+" : ""}${amount}`;
   }
 
-  const WHO_LABELS = Object.freeze({ self: "self", ally: "team", player: "team", "active Aniimo": "active Aniimo", enemy: "enemy" });
+  const WHO_LABELS = Object.freeze({ self: "Self", ally: "Allies", player: "Allies", "active Aniimo": "Active Aniimo", enemy: "Enemies", target: "Affected targets" });
 
   function renderBuffs(options, effects, rerender) {
     const section = el("section", "duel-buffs");
@@ -872,8 +882,8 @@
         const copy = el("span", "duel-buff-copy");
         const entry = (options.aniilog.entries || []).find((row) => String(row.form_id) === String(effect.form_id));
         copy.append(
-          el("strong", "", `${effect.label} ${formatEffect(effect, value)}`),
-          el("small", "", [`${effect.source?.name || effect.name}${effect.source?.kind === "upgrade" ? " (upgraded)" : ""}`, entry?.name, WHO_LABELS[effect.who] || effect.who, effect.scaledNote, effect.basis === "inferred" ? "not verified: inferred" : effect.basis === "by-name" ? "not verified: matched by name" : effect.basis !== "exact" ? effect.basis : ""].filter(Boolean).join(" · ")),
+          el("strong", "", `${word(effect.label)} ${word(formatEffect(effect, value))}`),
+          el("small", "", [`${word(effect.source?.name || effect.name)}${effect.source?.kind === "upgrade" ? ` ${word("(upgraded)")}` : ""}`, entry?.name && word(entry.name), word(WHO_LABELS[effect.who] || effect.who), effect.scaledNote, effect.basis === "inferred" ? word("not verified: inferred") : effect.basis === "by-name" ? word("not verified: matched by name") : effect.basis !== "exact" ? effect.basis : ""].filter(Boolean).join(" · ")),
         );
         label.append(check, copy);
         item.append(label);

@@ -93,6 +93,13 @@ test("dates and numbers follow the site's language", () => {
   assert.match(read("public/comments.js"), /new Intl\.RelativeTimeFormat\(window\.AniipediaI18n\?\.intlLocale/u);
 });
 
+test("a number written with a space (Russian, French) fits a number's place in a sentence", () => {
+  const [, literal] = read("public/explorer/localization.js").match(/NUMERIC\.test\(slot\[1\]\) \? ("(?:[^"\\]|\\.)*")/u);
+  const place = new RegExp(`^team score ${JSON.parse(literal)}$`, "u");
+  for (const number of ["7", "21,647", "21 647", "21\u00a0647", "1 234 567", "88.9"]) assert.match(`team score ${number}`, place);
+  for (const other of ["21 6", "21 6470", "21 dps"]) assert.doesNotMatch(`team score ${other}`, place);
+});
+
 test("API errors carry a stable code (and values) next to the English; every code a person sees is in the catalogue", () => {
   assert.deepEqual(withMessageCode({ error: "Sign in first." }), { error: "Sign in first.", code: "sign_in_first" });
   assert.deepEqual(withMessageCode({ error: "A comment can be at most 500 characters." }),
