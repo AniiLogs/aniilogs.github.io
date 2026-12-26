@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.94-season-2-words",
-    "sha256": "800e6664f0689c5a36fc83b679947d63892ea73dad7e79d5a31eebd2e0f9d85d"
+    "tag": "0.7.95-starfrost-flower",
+    "sha256": "478975a7b37e95e65b3e741c97081d55b0edc4f391bcc44337d739c4221d6010"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
