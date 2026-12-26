@@ -666,7 +666,7 @@ details.guide-toc summary {
 .skill-tag {
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: transparent;
+  background: rgb(var(--panel-rgb));
   color: var(--text);
   cursor: pointer;
   font: inherit;
@@ -697,7 +697,7 @@ details.guide-toc summary {
 .skill-tab[aria-pressed="true"],
 .skill-tag[aria-pressed="true"] {
   border-color: var(--accent);
-  background: rgba(var(--accent-rgb), 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, rgb(var(--panel-rgb)));
   color: var(--accent);
 }
 

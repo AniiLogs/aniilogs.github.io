@@ -132,8 +132,8 @@
     "sha256": "a2161cefd62033378a1694983cf5cabc0096c5b017dca7f7a205fcd1c758ec8a"
   },
   "guides/guides.css": {
-    "tag": "0.8.9-solid-boxes",
-    "sha256": "95e86ccbbd695abe5f4f1937a3e5ca9c30e6d11139ef0d5238e81b7597d763a7"
+    "tag": "0.8.10-solid-boxes",
+    "sha256": "a703ab41d1b8329075cfcccec76f849c38c6f3e8209c10345e8f7a133e30049b"
   },
   "guides/guides.js": {
     "tag": "0.8.2-guide-phrases",
