@@ -53,3 +53,12 @@ test("every find is in one group and has one number, by group and from north to 
   assert.deepEqual([...numbers("20300")], expected);
   assert.deepEqual([...page({ completed: ["tick:north", "tick:old"] }).numbers("20300")], expected);
 });
+
+test("the server hands out every data file the Checklists page asks for", () => {
+  const server = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  const from = server.indexOf("const PUBLIC_RELEASE_DATA");
+  const allowed = server.slice(from, server.indexOf("]);", from));
+  const asked = [...code.matchAll(/contentUrl\("\.\/data\/([\w-]+\.json)"\)/gu)].map((match) => match[1]);
+  assert.ok(asked.includes("checklist_areas.json"));
+  asked.forEach((name) => assert.ok(allowed.includes(`"${name}"`), name));
+});
