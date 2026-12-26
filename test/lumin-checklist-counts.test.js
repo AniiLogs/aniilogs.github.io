@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 // The Lumin checklist counts each find once (game build 3857679): the Blessed Wisptis Themed Puzzle and its Amber are
-// linked, 13 Themed Puzzles that give no Amber are listed as such, and app.js leaves both kinds out of the totals.
+// linked, 13 Themed Puzzles that give no Amber are listed as such, and checklist.js leaves both kinds out of the totals.
 const window = {};
 vm.runInNewContext(readFileSync(new URL("../public/explorer/lumin-routes.js", import.meta.url), "utf8"), { window });
-const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8");
+const app = ["checklist.js", "app.js"].map((file) => readFileSync(new URL(`../public/explorer/${file}`, import.meta.url), "utf8")).join("");
 
 test("Blessed Wisptis Themed Puzzle and its Amber are one find", () => {
   const puzzle = "amber:lumin_marking:country-of-time:3000:CURRENT_N774_11_1328_83:collected";
