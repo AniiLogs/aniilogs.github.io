@@ -52,8 +52,8 @@
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/checklist-collections.js": {
-    "tag": "0.1.2-collections",
-    "sha256": "29410d68eb6b179158959a858c356a9d5622519c35e8766447810bb16501ce56"
+    "tag": "0.1.3-pictures",
+    "sha256": "118473692d3bd3d2953967c05b7a5445c33d04a7d4bdda5d1e140f9c440285ca"
   },
   "explorer/checklist.js": {
     "tag": "0.3.1-collections",

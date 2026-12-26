@@ -121,7 +121,12 @@ function checklistPiece(entry) {
   piece.dataset.checklistEntryId = entry.id;
   piece.classList.toggle("is-done", done);
   if (entry.quality) piece.dataset.quality = entry.quality;
-  if (entry.icon || entry.tile !== undefined) piece.append(checklistPicture("checklist-icon", entry));
+  if (entry.icon || entry.tile !== undefined) {
+    const picture = checklistPicture("checklist-icon", entry);
+    // (one that isn't there leaves its place to the name, like an entry the game has no picture for)
+    picture.addEventListener("error", () => picture.remove(), { once: true });
+    piece.append(picture);
+  }
   const text = checklistElement("span", "checklist-text");
   text.append(checklistGameElement("strong", "", entry.text), ...(entry.how || []).map((line) => checklistGameElement("small", "", line)));
   if (entry.title) {
