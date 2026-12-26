@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../public/profile-faces.js", import.meta.url), "utf8");
 const module = { exports: {} };
 vm.runInNewContext(source, { module });
-const { BOSS_FORMS, trialPoster, betterPlace, pickBest } = module.exports;
+const { BOSS_FORMS, trialPoster, trialOf, betterPlace, pickBest } = module.exports;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const trophy = (id, mode, position, players) => ({ id, mode, placement: position ? { position, players } : null });
 
@@ -31,4 +31,8 @@ test("a boss's picture is the form the game gives it, and a training's the one o
   assert.equal(trialPoster(table, { cycle: "3", trial: "Fire", difficulty: "Trial" }), "boss-2");
   assert.equal(trialPoster(table, { cycle: "4", trial: "Fire", difficulty: "Trial" }), "");
   assert.equal(trialPoster(null), "");
+  assert.equal(trialOf(table, { cycle: "3", trialName: "Fire Training" }), "Fire");
+  assert.equal(trialOf(table, { cycle: "3", trialName: "Training of Fire" }), "Fire");
+  assert.equal(trialOf(table, { cycle: "3", trialName: "Rock-Breaking Training" }), "");
+  assert.equal(trialOf(null, {}), "");
 });

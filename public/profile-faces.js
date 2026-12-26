@@ -16,6 +16,8 @@ const AniiProfileFaces = (() => {
   });
   // a Sim trophy's training: { cycle, trial, difficulty } -> its picture's name in the game's own table
   const trialPoster = (table, { cycle, trial, difficulty } = {}) => (table?.[cycle]?.[trial] || []).find((level) => level.difficulty === difficulty)?.poster || "";
+  // a run names its training only ("Fire Training"): the one of the table's trainings that name has in it
+  const trialOf = (table, { cycle, trialName }) => Object.keys(table?.[cycle] || {}).find((trial) => String(trialName || "").split(" ").includes(trial)) || "";
 
   // the better of two places ({ position, players }): the higher one, then the more others on that ladder; a place
   // nobody else is on comes last
@@ -28,7 +30,7 @@ const AniiProfileFaces = (() => {
     const first = ["interlink", "sim", "eggheist"].map((mode) => ranked.find((trophy) => trophy.mode === mode)).filter(Boolean);
     return [...first, ...ranked.filter((trophy) => !first.includes(trophy))].slice(0, count).sort(better);
   }
-  return { BOSS_FORMS, trialPoster, betterPlace, pickBest };
+  return { BOSS_FORMS, trialPoster, trialOf, betterPlace, pickBest };
 })();
 if (typeof module !== "undefined") module.exports = AniiProfileFaces;
 
@@ -67,6 +69,26 @@ function bossFace(bossId) {
   const face = element("span", "pp-face");
   face.setAttribute("aria-hidden", "true");
   void faceList("/aniimo/icons").then((icons) => putPicture(face, [faceFile(icons?.forms?.[form])]));
+  return face;
+}
+
+// The face in front of a run: its boss, its training's final boss or its rank's badge; else the mark of its mode.
+function runFace(run) {
+  const face = element("span", `pp-face is-run is-${run.mode}`);
+  face.setAttribute("aria-hidden", "true");
+  const mark = () => { face.classList.add("is-mark"); return trophyIcon({ interlink: "score", sim: "time" }[run.mode] || "rank"); };
+  const form = AniiProfileFaces.BOSS_FORMS[run.boss?.id];
+  if (form) void faceList("/aniimo/icons").then((icons) => putPicture(face, [faceFile(icons?.forms?.[form])], mark));
+  else if (run.mode === "sim" && run.trialName) {
+    void faceList("/sim-art/index/trial-art.json").then((table) => {
+      const poster = AniiProfileFaces.trialPoster(table, { cycle: run.cycle, trial: AniiProfileFaces.trialOf(table, run), difficulty: run.difficulty });
+      face.classList.toggle("is-poster", Boolean(poster));
+      putPicture(face, [poster && `${API_URL}/sim-art/boss/${encodeURIComponent(poster)}.webp`], mark);
+    });
+  } else if (run.rank?.tier >= 1 && run.rank.tier <= 7) {
+    face.classList.add("is-badge");
+    putPicture(face, [faceFile(`assets/eggheist/rank-${run.rank.tier}-small.png`)], mark);
+  } else face.append(mark());
   return face;
 }
 
