@@ -2254,6 +2254,16 @@ test("the profile overview is owner-only, follows the leaderboard gate and count
   });
 });
 
+test("Lumin Amber: rows left out of the total don't count, and a region stops at its cap", () => {
+  const amber = (id, map, more = {}) => ({ category: "ambers", map_id: map, completion_states: [{ id: `amber:${id}:collected`, quantity: 2 }], ...more });
+  const entries = [amber("a", "north"), amber("b", "north"), amber("c", "north", { counts_toward_total: false }), amber("d", "south", { counts_toward_total: true })];
+  const done = ["a", "b", "c", "d"].map((id) => `amber:${id}:collected`);
+  assert.deepEqual(collectionSummary(done, { entries }).lumens, { sources: 3, sourceTotal: 3, collected: 6, total: 6 });
+  const capped = { entries, lumin_region_caps: { north: 3 } };
+  assert.deepEqual(collectionSummary(done, capped).lumens, { sources: 3, sourceTotal: 3, collected: 5, total: 5 });
+  assert.equal(collectionSummary(done.slice(0, 1), capped).lumens.collected, 2);
+});
+
 test("special records: a choose-one group is one record, however many of it are ticked", () => {
   const special = (id, group) => ({ id, ...(group ? { choice_group: group } : {}), completion_states: [{ id: `${id}:seen` }] });
   const checklist = { entries: [], special_entries: [

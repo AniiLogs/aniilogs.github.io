@@ -1645,20 +1645,30 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
     summary.aniilog.specialTotal = new Set(checklist.special_entries.map(record)).size;
   }
   const seen = new Set();
+  // Lumin Amber as the Checklists page counts it: a row the file leaves out of the total (a puzzle without Amber, a
+  // find listed twice) isn't counted, and a region stops at the game's own cap (Breezy Plains: 200)
   const lumens = { sources: 0, sourceTotal: 0, collected: 0, total: 0 };
+  const regions = new Map();
   for (const entry of checklist.entries) {
-    if (entry?.category !== "ambers") continue;
+    if (entry?.category !== "ambers" || entry.counts_toward_total === false) continue;
+    const region = regions.get(entry.map_id) || { collected: 0, total: 0 };
+    regions.set(entry.map_id, region);
     for (const state of entry.completion_states || []) {
       const id = String(state?.id || "").trim();
       if (!id || seen.has(id)) continue;
       seen.add(id);
       lumens.sourceTotal += 1;
-      lumens.total += completionQuantity(state);
+      region.total += completionQuantity(state);
       if (completionStateDone(state, id, completed, changes)) {
         lumens.sources += 1;
-        lumens.collected += completionQuantity(state);
+        region.collected += completionQuantity(state);
       }
     }
+  }
+  for (const [map, region] of regions) {
+    const cap = checklist.lumin_region_caps?.[map] ?? Infinity;
+    lumens.collected += Math.min(region.collected, cap);
+    lumens.total += Math.min(region.total, cap);
   }
   summary.lumens = lumens;
   return summary;
