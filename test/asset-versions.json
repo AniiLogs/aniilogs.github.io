@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.120-sync-notice",
-    "sha256": "f691555f233c465eeed0abbf9729bb8579a4cdb48901eb1a39ae6d7f1793bb7a"
+    "tag": "0.20.121-game-details",
+    "sha256": "dc183af9c0260aea45df02cd3cdeae6b85efb538d7540703a3ca3ac2fa0896f0"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -96,8 +96,8 @@
     "sha256": "cfd3d9f51eba0fbaffd367188da1cbc409152e6ddc258e811c6821e322f6b5cd"
   },
   "explorer/localization.js": {
-    "tag": "0.8.22-boss-screen",
-    "sha256": "2d7cf8ec2301112be88e5e58aacaed41fa3947b1a4c330e64f612e3425ec93ee"
+    "tag": "0.8.23-game-details",
+    "sha256": "19186253ea798a4b648299b20864ed1e0643242797f3695a5211be386c0175c9"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -116,8 +116,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.84-game-counts",
-    "sha256": "804c8ef29108f2e5fa098e52df10665430c0d3fe1cecdb2de55dd98da7ace203"
+    "tag": "0.21.85-game-details",
+    "sha256": "d2b20843858c97ac2f963521bc745e5aca8ec9d624be44aa570e78abac966682"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.31-held-triggers",
