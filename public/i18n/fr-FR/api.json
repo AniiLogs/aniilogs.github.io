@@ -57,6 +57,8 @@
  "api.sign_in_to_alogs_first": "Connectez-vous d’abord à aLogs.",
  "api.sign_in_to_comment": "Connectez-vous pour commenter.",
  "api.sign_in_to_report_a_comment": "Connectez-vous pour signaler un commentaire.",
+ "api.sign_in_to_report_a_page": "Connectez-vous pour signaler une page.",
+ "api.staff_still_have_to_look_at_your": "L’équipe de modération doit encore examiner vos autres signalements. Réessayez plus tard.",
  "api.sign_in_to_upload_photos": "Connectez-vous pour envoyer des photos.",
  "api.sign_in_with_discord_to_create_a_short": "Connectez-vous avec Discord pour créer un lien court.",
  "api.sign_in_code_expired_or_was_already_used": "Le code de connexion a expiré ou a déjà été utilisé. Essayez de vous reconnecter.",
@@ -94,8 +96,10 @@
  "api.write_something_first": "Écrivez d’abord quelque chose.",
  "api.you_already_posted_this_comment": "Vous avez déjà publié ce commentaire.",
  "api.you_already_reported_this_comment": "Vous avez déjà signalé ce commentaire.",
+ "api.you_already_reported_this_page": "Vous avez déjà signalé cette page.",
  "api.you_can_only_delete_your_own_comments": "Vous ne pouvez supprimer que vos propres commentaires.",
  "api.you_can_only_delete_your_own_photos": "Vous ne pouvez supprimer que vos propres photos.",
  "api.you_cant_report_your_own_comment": "Vous ne pouvez pas signaler votre propre commentaire.",
+ "api.you_cant_report_your_own_page": "Vous ne pouvez pas signaler votre propre page.",
  "api.you_dont_follow_this_thread": "Vous ne suivez pas cette discussion."
 }
