@@ -198,6 +198,10 @@ test("a wrong link: only staff or the verified player take it off; it stays off,
   sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run(STRANGER);
   sqlite.prepare("DELETE FROM character_names WHERE game_uid = ?").run(STRANGER);
   assert.deepEqual(await list(delph), [{ gameUid: STRANGER, name: "Delph", linked: true }]);
+  // stopped halfway (8 runs, 6 a request): the button stays and a new start does the rest
+  assert.ok((await (await change(delph, false)).json()).next);
+  assert.equal(linked(), 2);
+  assert.deepEqual(await list(delph), [{ gameUid: STRANGER, name: "Delph", linked: true }]);
   await all(delph, false);
   assert.equal(linked(), 0);
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM player_sightings").get().n, 1);        // refused, not deleted
@@ -211,8 +215,11 @@ test("a wrong link: only staff or the verified player take it off; it stays off,
   assert.deepEqual(await list(boss, staffEnv), [{ gameUid: STRANGER, name: "Delph", linked: false }]);
   // the character is unproven again: a proven one whose names lack this one links nothing anyway (sightingNotes)
   sqlite.prepare("UPDATE game_characters SET verified_at = NULL WHERE game_uid = ?").run(STRANGER);
+  assert.ok((await (await change(boss, true, {}, staffEnv)).json()).next);
+  assert.deepEqual(await list(boss, staffEnv), [{ gameUid: STRANGER, name: "Delph", linked: false }]);   // halfway back too
   await all(boss, true, staffEnv);
   assert.equal(linked(), 8);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM refused_player_links").get().n, 0);
   // a name the player proved isn't such a link
   sqlite.prepare("INSERT INTO character_names (game_uid, character_name, skeleton, verified, first_seen_at, last_seen_at) VALUES (?, 'Delph', 'delph', 1, 1, 1)").run(STRANGER);
   assert.deepEqual(await list(boss, staffEnv), []);

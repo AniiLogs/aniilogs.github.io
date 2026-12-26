@@ -228,12 +228,12 @@
     "sha256": "23c98f03845acd356a927c3f7f436da0df5542427fb5a1431e39206b2ecd2704"
   },
   "proof-viewer.css": {
-    "tag": "0.2.16-links",
-    "sha256": "6e4faeb5cd3dbdc3952d9c91f8a52cc51fdedebbbdda78b16b0e227756299026"
+    "tag": "0.2.17-links",
+    "sha256": "7cb8412906deaa74a19261e3deab3fb7e78638f951b988cf153bbdb9133f1ad7"
   },
   "proof-viewer.js": {
-    "tag": "0.2.30-links",
-    "sha256": "f2c7a55317cfab8d1c3a4daf594aef6933d00b757175276973a931f9abeece04"
+    "tag": "0.2.31-links",
+    "sha256": "dd62ba93fa9136d8e951af709939f32e0c26006b05f7c66ae6e37ccd204fad49"
   },
   "run-checks.css": {
     "tag": "0.1.0",

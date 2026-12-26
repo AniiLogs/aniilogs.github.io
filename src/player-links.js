@@ -8,7 +8,9 @@ const isStaff = (account) => Boolean(account && STAFF_ROLES.has(account.role));
 const RUNS_AT_ONCE = 6;           // settled per request; the answer's `next` asks for the rest
 
 // For a query on player_sightings s: the pairs nobody took off
-export const LINK_STANDS = "NOT EXISTS (SELECT 1 FROM refused_player_links r WHERE r.game_uid = s.game_uid AND r.skeleton = s.skeleton)";
+export const LINK_STANDS = "NOT EXISTS (SELECT 1 FROM refused_player_links r WHERE r.game_uid = s.game_uid AND r.skeleton = s.skeleton AND r.refused = 1)";
+// ... as its button shows it: a change that stopped halfway still shows the button that finishes it
+const SHOWN_LINKED = "NOT EXISTS (SELECT 1 FROM refused_player_links r WHERE r.game_uid = s.game_uid AND r.skeleton = s.skeleton AND r.refused = r.settled)";
 // ... and the ones that aren't a name proven for that UID
 const NOT_PROVEN = "NOT EXISTS (SELECT 1 FROM character_names n WHERE n.game_uid = s.game_uid AND n.skeleton = s.skeleton AND n.verified = 1)";
 const OWN = "s.game_uid IN (SELECT game_uid FROM game_characters WHERE discord_id = ? AND verified_at IS NOT NULL)";
@@ -27,8 +29,8 @@ async function linksOfRun(request, env, deps, id) {
   const skeletons = [...new Set(names)].slice(0, 12);
   if (!skeletons.length) return deps.json({ links: [] });
   const { results } = await env.DB.prepare(
-    `SELECT s.game_uid AS gameUid, MIN(s.character_name) AS name, CASE WHEN ${LINK_STANDS} THEN 1 ELSE 0 END AS linked
-     FROM player_sightings s WHERE s.skeleton IN (${skeletons.map(() => "?").join(", ")}) AND ${NOT_PROVEN}${staff ? "" : ` AND ${OWN} AND ${LINK_STANDS}`}
+    `SELECT s.game_uid AS gameUid, MIN(s.character_name) AS name, CASE WHEN ${SHOWN_LINKED} THEN 1 ELSE 0 END AS linked
+     FROM player_sightings s WHERE s.skeleton IN (${skeletons.map(() => "?").join(", ")}) AND ${NOT_PROVEN}${staff ? "" : ` AND ${OWN} AND ${SHOWN_LINKED}`}
      GROUP BY s.game_uid, s.skeleton ORDER BY name, s.game_uid LIMIT 20`,
   ).bind(...skeletons, ...(staff ? [] : [account.discordId])).all();
   return deps.json({ links: (results || []).map((row) => ({ gameUid: String(row.gameUid), name: row.name, linked: Number(row.linked) === 1 })) });
@@ -36,6 +38,7 @@ async function linksOfRun(request, env, deps, id) {
 
 // POST /api/leaderboard/player-links {gameUid, name, linked, next?}: linked false takes the link off, true (staff) puts it
 // back. The runs it credited are settled again, newest first, RUNS_AT_ONCE a request: send the answer's next until it is null.
+// Stopped before that, the pair keeps its button (SHOWN_LINKED) and a new start goes through the runs that are left.
 async function setLink(request, env, deps) {
   if (!deps.browserWriteAllowed(request, env)) return deps.json({ error: "Cross-origin request denied." }, 403);
   const account = await deps.currentAccount(request, env);
@@ -55,8 +58,11 @@ async function setLink(request, env, deps) {
   const { results: seen } = await env.DB.prepare(`SELECT seen_by AS seenBy FROM player_sightings s WHERE s.game_uid = ? AND s.skeleton = ? AND ${NOT_PROVEN} LIMIT 40`).bind(gameUid, skeleton).all();
   if (!seen?.length) return deps.json({ error: "There is no such link." }, 404);
   await (linked
-    ? env.DB.prepare("DELETE FROM refused_player_links WHERE game_uid = ? AND skeleton = ?").bind(gameUid, skeleton)
-    : env.DB.prepare("INSERT OR IGNORE INTO refused_player_links (game_uid, skeleton, refused_by, refused_at) VALUES (?, ?, ?, ?)")
+    ? env.DB.prepare("UPDATE refused_player_links SET refused = 0, settled = 0 WHERE game_uid = ? AND skeleton = ?").bind(gameUid, skeleton)
+    : env.DB.prepare(`INSERT INTO refused_player_links (game_uid, skeleton, refused_by, refused_at) VALUES (?, ?, ?, ?)
+        ON CONFLICT (game_uid, skeleton) DO UPDATE SET refused = 1, settled = 0,
+          refused_by = CASE WHEN refused = 1 THEN refused_by ELSE excluded.refused_by END,
+          refused_at = CASE WHEN refused = 1 THEN refused_at ELSE excluded.refused_at END`)
       .bind(gameUid, skeleton, account.discordId, Math.floor(Date.now() / 1000))).run();
   // off: the seats that got this UID from a link; back: the open seats of that name on runs of the accounts that saw it
   const accounts = [...new Set(seen.map((row) => row.seenBy))];
@@ -78,7 +84,12 @@ async function setLink(request, env, deps) {
     for (const member of [id, ...members]) done.add(member);
   }
   const last = runs.at(-1);
-  return deps.json({ ok: true, next: runs.length === RUNS_AT_ONCE ? `${last.at}:${last.id}` : null });
+  const more = runs.length === RUNS_AT_ONCE;
+  if (!more) {
+    await env.DB.prepare(linked ? "DELETE FROM refused_player_links WHERE game_uid = ? AND skeleton = ? AND refused = 0"
+      : "UPDATE refused_player_links SET settled = 1 WHERE game_uid = ? AND skeleton = ? AND refused = 1").bind(gameUid, skeleton).run();
+  }
+  return deps.json({ ok: true, next: more ? `${last.at}:${last.id}` : null });
 }
 
 // The answer to a request about such links, or null when it is about something else.

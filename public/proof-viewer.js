@@ -688,7 +688,8 @@
   }
   // A name linked to a UID from a player card somebody opened: staff see every such link on the run, a player the ones to
   // their own verified character, each with a button that takes a wrong one off (the API says which: player-links.js)
-  async function drawLinks(dialog, submissionId) {
+  // Several are folded, so the run's picture keeps its room.
+  async function drawLinks(dialog, submissionId, open = false) {
     dialog.querySelector(".lb-proof-links")?.remove();
     if (!sessionToken()) return;
     const path = `/leaderboard/submissions/${encodeURIComponent(submissionId)}/player-links`;
@@ -697,26 +698,30 @@
     if (!links.length || !dialog.open || proofOpenFor !== submissionId || dialog.querySelector(".lb-proof-links")) return;
     const change = async (link) => {
       let next = null;
+      let failed = 0;
       do {
         const answer = await apiFetch("/leaderboard/player-links", { method: "POST", headers: { "content-type": "application/json" },
           body: JSON.stringify({ gameUid: link.gameUid, name: link.name, linked: !link.linked, next }) }).catch(() => null);
-        if (!answer?.ok) return false;
-        ({ next } = await answer.json());
-      } while (next);
+        if (answer?.ok) { ({ next } = await answer.json()); failed = 0; continue; }
+        failed += 1;
+        if ((answer && answer.status < 500) || failed > 2) return false;
+        await new Promise((resolve) => setTimeout(resolve, 1000 * failed));
+      } while (next || failed);
       return true;
     };
-    const box = el("div", { class: "lb-proof-links" }, el("strong", { text: "Names linked from player cards" }), el("ul", {}, links.map((link) => {
+    const box = el("details", { class: "lb-proof-links" }, el("summary", {}, el("strong", { text: "Names linked from player cards" }), el("span", { text: String(links.length) })), el("ul", {}, links.map((link) => {
       const button = el("button", { type: "button", class: "secondary-button", text: link.linked ? "Remove link" : "Put back", onclick: async () => {
         if (link.linked && !window.confirm(`Remove the link between ${link.name} and UID ${link.gameUid}? Runs credited through it are worked out again. Only staff can put it back.`)) return;
         button.disabled = true;
         const done = await change(link);
         proofLists.delete(submissionId);
         if (!done) window.alert("Could not change this link. Try again.");
-        if (proofOpenFor === submissionId) void drawLinks(dialog, submissionId);
+        if (proofOpenFor === submissionId) void drawLinks(dialog, submissionId, box.open);
       } });
       return el("li", { class: link.linked ? null : "is-off" }, el("span", { "data-i18n-skip": "", text: link.name }), el("span", { text: `UID ${link.gameUid}` }),
         link.linked ? null : el("em", { text: "Link removed" }), button);
     })));
+    box.open = open || links.length === 1;
     const actions = dialog.querySelector(".lb-proof-actions");
     if (actions) actions.before(box); else dialog.append(box);
   }
