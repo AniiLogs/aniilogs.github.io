@@ -104,8 +104,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.77-aniilog-stat-names",
-    "sha256": "974a845c0c7d258d1daad01a219d3121c2be5732d5f826961288f0736559b7f2"
+    "tag": "0.21.78-aniilog-long-tags",
+    "sha256": "a7c5082a210a96a3796a8b0d1c6a0afe8971e6a5df795678d7686c56a0b73499"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.29-team-wording",
