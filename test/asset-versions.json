@@ -56,8 +56,8 @@
     "sha256": "223cfd1de39d867c5b5f47c65f6b482fc2cb321aacd1fd84769155c46f6f8879"
   },
   "explorer/damage-guide.js": {
-    "tag": "0.1.17-build4157649",
-    "sha256": "903630746dd50b1ad6c0d4e168a80cccb738afa4f7037e174a9cb2104d25f508"
+    "tag": "0.1.19-build4238634",
+    "sha256": "3287cd90da335972ada6c842e352773338c1cbb1cb88f392abc549924988a49a"
   },
   "explorer/damage-model.js": {
     "tag": "0.1.16-build4238634",
@@ -68,16 +68,16 @@
     "sha256": "f8d4f3388681695caef65c0263f7fe8ba9412a7cba4a464f5ef7f2d5a263afcf"
   },
   "explorer/guide-page.js": {
-    "tag": "0.7.0-parts",
-    "sha256": "5b5ebd2de3001c61735236b2df37750a6b8c3f553d6924a612628960977a7324"
+    "tag": "0.7.2-own-rule",
+    "sha256": "1ea4858780b670f6c022b82935fab6c3e3a4cccbe8e2566c187c5e99d362975c"
   },
   "explorer/held-item-picker.js": {
     "tag": "0.4.1-build4238634",
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.48-checklist-by-area",
-    "sha256": "eace4eb5b7312711e9569f5dc32ecd5b615ba41ce075f4b15bec19d2c6371417"
+    "tag": "0.7.50-checklist-by-area",
+    "sha256": "d3057ba2eaf5ef48dcc90fef061ac65664e49bcde55b2bb78d70c83d78586b8a"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -124,24 +124,24 @@
     "sha256": "a2161cefd62033378a1694983cf5cabc0096c5b017dca7f7a205fcd1c758ec8a"
   },
   "guides/guides.css": {
-    "tag": "0.8.6-full-text",
-    "sha256": "af1c55b94af1e72210badb54e8f78b83cf7db8b4496766544c621f8e2715d7ab"
+    "tag": "0.8.8-own-rule",
+    "sha256": "190f9f5b0ced093124a6002320ced6dcbaefcec4ecf06e16ca9a7763ccc26761"
   },
   "guides/guides.js": {
     "tag": "0.8.2-guide-phrases",
     "sha256": "0a2f52517d4f2a6ce652be6006052c28f8efc9189f78c152e2e8436d7fac1a9b"
   },
   "guides/interlink-guide.js": {
-    "tag": "0.1.4-build4047363",
-    "sha256": "9053de9f984cda9eaa756b55e80bf037e0baaf640e4ddc95b9948e9b9f8e41ac"
+    "tag": "0.1.6-build4238634",
+    "sha256": "9c0f680385744b3c41ca7c58c61b8bb43c0f350bd09ea0127eee5147031857c1"
   },
   "guides/linked-guides.js": {
     "tag": "0.3.0-starfrost",
     "sha256": "b2be9bf682f7ee7ab19bc0e473e9d9a4317e448654875b390ac4a08d2e4b9668"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.9-support-share",
-    "sha256": "7249f1947428b0e788e374e2d171d008e62e5496030f91f331adc5979f8c3fa0"
+    "tag": "0.2.11-own-rule",
+    "sha256": "42ba31600f3f82f95dd51ac906ac486235968c582c3807081ebbad34433a93ed"
   },
   "guides/skill-list.js": {
     "tag": "0.4.4-multi-search",
