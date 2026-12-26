@@ -1279,6 +1279,8 @@ function renderAreaBorders() {
   const show = Boolean(els.showAreaBordersInput?.checked) && areas.length > 0 && map?.width && map?.height;
   layer.toggleAttribute("hidden", !show); // SVG elements have no .hidden property
   areaLabels = [];
+  areaLabelsMeasured = false;
+  areaLabelScale = 0;
   if (!show) {
     layer.replaceChildren();
     return;
@@ -1310,11 +1312,13 @@ function renderAreaBorders() {
   layer.replaceChildren(...shapes);
   areaLabels = labels.sort((a, b) => b.size - a.size);
   // (once their names are in the page's language)
-  window.setTimeout(measureAreaLabels, 0);
+  window.setTimeout(renewAreaLabels, 0);
 }
 
-// The names of the areas on the map, the largest area's first, and the zoom they were last laid out for.
+// The names of the areas on the map, the largest area's first, whether their widths are known, and the zoom they were
+// last laid out for.
 let areaLabels = [];
+let areaLabelsMeasured = false;
 let areaLabelScale = 0;
 
 function polygonSize(points) {
@@ -1325,13 +1329,20 @@ function polygonSize(points) {
 }
 
 // How wide each area's name is on screen, the same at every zoom (styles.css keeps the letters' size). Measured once
-// after the names are made, so zooming and moving the map measure nothing.
+// after the names are made, so zooming and moving the map measure nothing. While another page (Item Log, Aniilog) is
+// shown instead of the map nothing on it has a width: then they are measured when the map appears (scheduleMapViewportFit).
 function measureAreaLabels() {
   const scale = state.scale || 1;
   areaLabels.forEach((area) => {
     area.nameWidth = area.name.getComputedTextLength() * scale;
     area.levelWidth = area.level.getComputedTextLength() * scale;
   });
+  areaLabelsMeasured = areaLabels.some((area) => area.nameWidth > 0);
+}
+
+// New names, or the same in another language: measured and placed again.
+function renewAreaLabels() {
+  areaLabelsMeasured = false;
   areaLabelScale = 0;
   placeAreaLabels();
 }
@@ -1369,7 +1380,9 @@ function layoutAreaLabels(areas, width, height) {
 function placeAreaLabels() {
   const map = currentMap();
   const scale = state.scale || 1;
-  if (!areaLabels.length || !map || scale === areaLabelScale || !(areaLabels[0].nameWidth >= 0)) return;
+  if (!areaLabels.length || !map || scale === areaLabelScale) return;
+  if (!areaLabelsMeasured) measureAreaLabels();
+  if (!areaLabelsMeasured) return;
   areaLabelScale = scale;
   const onScreen = areaLabels.map((area) => ({ ...area, x: area.x * scale, y: area.y * scale }));
   layoutAreaLabels(onScreen, map.width * scale, map.height * scale).forEach((place, index) => {
@@ -12087,8 +12100,8 @@ function scheduleMapViewportFit() {
     state.viewportFitFrame = 0;
     if (!state.data) return;
     const rect = els.mapViewport.getBoundingClientRect();
-    if (!mapViewportSizeChanged(rect)) return;
-    refitMapView();
+    if (mapViewportSizeChanged(rect)) refitMapView();
+    placeAreaLabels();      // (the map may be back at the size it had, with names that were made while it was away)
   });
 }
 
@@ -16620,7 +16633,7 @@ function bindEvents() {
     renderAreaBorders();
   });
   // A language file that comes after the map changes the names' lengths.
-  window.addEventListener("aniilogs:i18nready", measureAreaLabels);
+  window.addEventListener("aniilogs:i18nready", renewAreaLabels);
   els.showCollectedInput.checked = Boolean(state.preferences.showCollected);
   els.showCollectedInput.addEventListener("change", () => {
     state.preferences.showCollected = els.showCollectedInput.checked;

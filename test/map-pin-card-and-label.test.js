@@ -323,8 +323,54 @@ test("area names: whole at the picture's edge, none on another, and still while 
     seen.forEach((a, i) => seen.slice(i + 1).forEach((b) => assert.ok(Math.abs(a.x - b.x) >= 140 || Math.abs(a.y - b.y) >= 13, `zoom ${zoom}`)));
   }
   assert.match(appFunction("applyTransform"), /placeAreaLabels\(\);/u);
-  assert.match(app, /addEventListener\("aniilogs:i18nready", measureAreaLabels\)/u);              // a language that comes late
+  assert.match(app, /addEventListener\("aniilogs:i18nready", renewAreaLabels\)/u);                // a language that comes late
   const place = appFunction("placeAreaLabels");
   assert.doesNotMatch(place + appFunction("layoutAreaLabels"), /panX|panY|viewport/u);            // dragging the map moves no name on it
   assert.doesNotMatch(place, /getComputedTextLength|getBoundingClientRect|querySelector/u);      // and measures nothing
+});
+
+test("area names: right too when they were made while another page was shown instead of the map", () => {
+  // the page's own functions, with a map that has no size (nor its names a width) while it is hidden
+  const page = new Function(`
+    const seen = { map: false, measured: 0, letters: 10 };
+    const state = { scale: 0.1, data: {}, viewportWidth: 0, viewportHeight: 0, viewportFitFrame: 0 };
+    const map = { width: 3270, height: 2500 };
+    const window = { requestAnimationFrame: (draw) => { draw(); return 0; } };
+    const els = { mapViewport: { getBoundingClientRect: () => (seen.map ? { width: 327, height: 250 } : { width: 0, height: 0 }) } };
+    const currentMap = () => map, isCatalogView = () => !seen.map;
+    const refitMapView = () => { state.viewportWidth = 327; state.viewportHeight = 250; placeAreaLabels(); };
+    let areaLabels = [], areaLabelsMeasured = false, areaLabelScale = 0;
+    const text = (length) => {
+      const own = {};
+      return { own, setAttribute: (name, value) => { own[name] = value; },
+        getComputedTextLength: () => { seen.measured += 1; return seen.map ? length * seen.letters / state.scale : 0; } };
+    };
+    ${["layoutAreaLabels", "measureAreaLabels", "renewAreaLabels", "placeAreaLabels", "mapViewportSizeChanged", "scheduleMapViewportFit"].map(appFunction).join("\n")}
+    return { seen, state, renewAreaLabels, placeAreaLabels, scheduleMapViewportFit,
+      make: (...places) => { areaLabels = places.map(([x, y]) => ({ label: text(0), name: text(14), level: text(5), x, y })); renewAreaLabels(); return areaLabels.map((area) => area.label.own); } };
+  `)();
+  // Item Log first: the names are made, and placed anew, in a map without a size
+  const [edge, second] = page.make([260, 1000], [1600, 1000]);
+  page.placeAreaLabels();
+  assert.deepEqual(edge, {});
+  // then the map: the name at the edge moves in, whole
+  page.seen.map = true;
+  page.scheduleMapViewportFit();
+  assert.deepEqual([Number(edge.x), Number(second.x)], [740, 1600]);
+  // from there on zooming measures nothing
+  const { measured } = page.seen;
+  page.state.scale = 0.2;
+  page.placeAreaLabels();
+  assert.equal(Number(edge.x), 370);
+  assert.equal(page.seen.measured, measured);
+
+  // another language while the Checklist is shown; the map comes back at the size it had
+  page.state.scale = 0.1;
+  page.placeAreaLabels();
+  page.seen.map = false;
+  page.seen.letters = 12;
+  page.renewAreaLabels();
+  page.seen.map = true;
+  page.scheduleMapViewportFit();
+  assert.equal(Number(edge.x), 880);
 });
