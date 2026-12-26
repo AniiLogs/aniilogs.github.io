@@ -14288,6 +14288,15 @@ details.guide-toc summary {
     grid-auto-flow: row;
     width: 100%;
   }
+
+  /* a long name takes two lines instead of leaving its tab */
+  .team-header-controls .team-mode-button {
+    padding-inline: 6px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-align: center;
+    white-space: normal;
+  }
 }
 
 /* Team Builder: what a skill's or trait's game text leaves out (from the Try-Hard Guide). */

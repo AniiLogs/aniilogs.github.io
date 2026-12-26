@@ -76,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.51-team-notes",
-    "sha256": "0faf240ea6afff9151fd5501dbd785e608dd5770badcee009a91d6111e620ebd"
+    "tag": "0.7.52-import-words",
+    "sha256": "15bb91b402844cf1b815fd60ddcb1d04ab25cf277576b6e9e03203a5b4a6be4b"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -96,12 +96,12 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.57-game-team-rows",
-    "sha256": "b0c0e064053f20c964b873ec93b1e2dab420f75416baa1d3a162856b9a9718aa"
+    "tag": "0.21.58-team-tabs-wrap",
+    "sha256": "9133aa87608e5048d64c362a25b4b2e30fceb2ebd49cd7397dc5c447f6861e4a"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.27-personality-note",
-    "sha256": "cd74040bb702992614a924bc8eae2197d7183c066376e87012afb3bf696944d5"
+    "tag": "0.9.28-import-words",
+    "sha256": "b99c282cf9856418fc600d4bb745420e566f6aaf8c9d78601c709919562bbb52"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",
