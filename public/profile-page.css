@@ -100,10 +100,12 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-aniimo h4 a:hover, .pp-aniimo h4 a:focus-visible { text-decoration: underline; }
 .pp-aniimo small { color: var(--ink-soft); font-size: 0.82rem; }
 .pp-aniimo-words > p { margin-top: 0.6rem; color: var(--ink); font-size: 0.98rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.pp-aniimo-art { display: grid; justify-items: center; }
-.pp-aniimo-art img { width: 100%; max-height: 310px; margin-top: -44px; object-fit: contain; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.5)); }
-.pp-aniimo-art.is-head img { width: 132px; height: 132px; margin: 0; border-radius: 50%; background: color-mix(in srgb, var(--pp-me) 25%, #fffaf0); object-fit: cover; filter: none; }
-@container (max-width: 330px) { .pp-aniimo { grid-template-columns: 1fr; } .pp-aniimo-art { order: -1; } .pp-aniimo-art img { width: 70%; margin-top: 0; } }
+/* the game's picture ends at its right and bottom edge: it stands in the block's corner */
+.pp-aniimo-art { display: grid; align-self: end; justify-items: end; margin: 0 -16px -16px 0; }
+.pp-aniimo-art img { display: block; width: 100%; max-height: 300px; border-radius: 0 0 11px; object-fit: contain; object-position: right bottom; -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%); mask-image: linear-gradient(90deg, transparent, #000 15%); }
+.pp-aniimo-art.is-head { align-self: center; justify-items: center; margin: 0; }
+.pp-aniimo-art.is-head img { width: 132px; height: 132px; margin: 0; border-radius: 50%; background: color-mix(in srgb, var(--pp-me) 25%, #fffaf0); object-fit: cover; -webkit-mask-image: none; mask-image: none; }
+@container (max-width: 330px) { .pp-aniimo { grid-template-columns: 1fr; } .pp-aniimo-art img { width: 80%; max-height: 260px; } }
 
 .pp-start { margin: 0 0 18px; padding: 16px; border: 1px solid color-mix(in srgb, var(--pp-me) 55%, transparent); border-radius: 12px; background: var(--cream); color: var(--ink); }
 .pp-start[hidden] { display: none; }
