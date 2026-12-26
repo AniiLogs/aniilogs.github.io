@@ -1082,9 +1082,8 @@ function renderChecklistFindsPage() {
     list.push(overview);
   }
   const all = areas.reduce((sum, candidate) => sum + candidate.total, 0);
-  const cap = LUMIN_REGION_CAPS[mapId];
-  if (state.checklistCategory === "ambers" && all > cap) {
-    list.push(checklistElement("p", "checklist-cap", `The game counts up to ${formatNumber(cap)} here; ${formatNumber(all)} can be found.`));
+  if (state.checklistCategory === "ambers" && LUMIN_GOALS[mapId]) {
+    list.push(renderChecklistLuminGoals(LUMIN_GOALS[mapId], areas.reduce((sum, candidate) => sum + candidate.completed, 0), all));
   }
 
   if (state.checklistCategory === "journal") list.push(renderChecklistJournalParts(finds));
@@ -1117,6 +1116,23 @@ function renderChecklistFindsPage() {
   const guide = state.checklistCategory === "ambers" ? renderLuminGuide() : null;
   if (guide) list.push(guide);
   return list;
+}
+
+// What a world's Lumin are for: the Branch's levels and the gold badge, by the game's names (its text ids), and how many can be found.
+const LUMIN_GOALS = Object.freeze({
+  "country-of-time": [[["Breezy Plains Branch", "1930054698"], 150], [["Breezy Sentinel", "1888220400"], 200]],
+  "whisperwake-isles": [[["Whisperwake Isles Branch", "1238346477"], 100], [["Tide-Song Herald", "2089714099"], 100]],
+});
+
+function renderChecklistLuminGoals([branch, badge], collected, all) {
+  const line = checklistElement("p", "checklist-cap checklist-facts");
+  const goal = ([name, amount], kind) => {
+    const fact = checklistFact("", Math.min(collected, amount), amount);
+    fact.firstChild.replaceWith(...(kind ? [checklistElement("span", "", kind), " "] : []), checklistGameElement("span", "", name));
+    return fact;
+  };
+  line.append(goal(branch), goal(badge, "Badge:"), checklistElement("span", "checklist-fact", `${formatNumber(all)} can be found.`));
+  return line;
 }
 
 // The Journal's three parts with their pages everywhere, as the game's own Journal counts them.

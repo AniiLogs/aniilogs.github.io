@@ -203,3 +203,15 @@ test("a save the account refuses for its size is said where the page says where 
   const server = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
   assert.match(server, /413/u);
 });
+
+test("under a world's Lumin stands what they are for; more than a goal asks for still reads as the goal", () => {
+  const element = (tag, className, text) => ({ text, className, children: [], append(...more) { this.children.push(...more); } });
+  const at = code.indexOf("const LUMIN_GOALS");
+  const { goals, draw } = new Function("checklistElement", "checklistGameElement", "checklistFact", "formatNumber",
+    `${code.slice(at, code.indexOf("\n});\n", at) + 5)}${block("function renderChecklistLuminGoals")}return { goals: LUMIN_GOALS, draw: renderChecklistLuminGoals };`)(
+    element, (tag, className, [text]) => element(tag, className, text),
+    (label, completed, total) => ({ parts: [], firstChild: { replaceWith(...parts) { this.parts = parts; } }, count: `${completed} / ${total}` }), String);
+  const line = draw(goals["country-of-time"], 170, 202).children;
+  assert.deepEqual([line[0].count, line[1].count, line[2].text], ["150 / 150", "170 / 200", "202 can be found."]);
+  assert.deepEqual(Object.values(goals).map((pair) => pair.map(([, amount]) => amount)), [[150, 200], [100, 100]]);
+});

@@ -56,8 +56,8 @@
     "sha256": "c488c9675efae0ab1addcc7556a8d5daa968a9880fce7f31bd14cb04e868787b"
   },
   "explorer/checklist.js": {
-    "tag": "0.3.2-game-counts",
-    "sha256": "50c13a8f52de3d7f4204c6ed43b3708fad420365469dfa76685516201aea335d"
+    "tag": "0.3.3-lumin-goals",
+    "sha256": "dec31e646a6c7c24d4f6eb043b4367dddb61a5e84cf39f908065b4f8cc62f757"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.21-break-damage",
@@ -96,8 +96,8 @@
     "sha256": "cfd3d9f51eba0fbaffd367188da1cbc409152e6ddc258e811c6821e322f6b5cd"
   },
   "explorer/localization.js": {
-    "tag": "0.8.19-game-counts",
-    "sha256": "247b96f8d780815867022ce61deaa075c5457c7c8cbdac5688ffae3a53614b9d"
+    "tag": "0.8.20-lumin-goals",
+    "sha256": "180326529d9309fd5bf961061d58cfb80c7ed0d230fead740d4a266159513443"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
