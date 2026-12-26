@@ -1970,5 +1970,8 @@
  "explorer.random_of_n": "zufällig aus {n}",
  "explorer.cleared": "Geschafft",
  "explorer.aniimo_alpha": "Alpha-Aniimo",
- "explorer.journal": "Reisetagebuch"
+ "explorer.journal": "Reisetagebuch",
+ "explorer.eggs": "Eier",
+ "explorer.map_height": "Höhe",
+ "explorer.contains": "Enthält"
 }

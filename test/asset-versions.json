@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.108-reset-tabs",
-    "sha256": "8cec71da20e77be7297e87f5dabf8bad5e6091c82a0eb0d42e1caeda354c0609"
+    "tag": "0.20.109-map-words",
+    "sha256": "b94abf630764f29b456c54cfefb810431a30192c11416a2fb813f4a6f80e051c"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.103-season-2-lists",
-    "sha256": "47ca6ddc3fd1068bfa29a21bce4b915012238538b12360ce103dd2a3bd8f9245"
+    "tag": "0.7.104-map-words",
+    "sha256": "a35ab5e7dbbceccc5a1f73c6a4a10bf5d5a50a5e7d3646644827e51cd13dd877"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -104,8 +104,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.75-team-phones",
-    "sha256": "3374e64b802527f6dc0c5664f887ae4fc94e1d23dde48d4a963024189c6a2a29"
+    "tag": "0.21.76-filter-tabs-fit",
+    "sha256": "896076ce12b8a5da510766b3b5b637a0e99eafef3b81fa08c549876ba0838101"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.29-team-wording",
