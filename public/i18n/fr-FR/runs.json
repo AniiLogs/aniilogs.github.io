@@ -180,5 +180,11 @@
  "runs.the_result_screen_s_total_damage_dealt": "Le Total de dégâts infligés de ce joueur sur l’écran de résultats : le chiffre du jeu lui-même",
  "runs.estimated_the_player_s_avg_dps_x": "Estimé : le DPS moyen du joueur x la durée du combat. L’écran de résultats n’a pas affiché le Total de dégâts infligés de ce joueur",
  "runs.picked": "Choisi",
- "runs.name_lv_level": "{name} Niv. {level}"
+ "runs.name_lv_level": "{name} Niv. {level}",
+ "runs.names_linked_from_player_cards": "Noms associés par les cartes de joueur",
+ "runs.remove_link": "Retirer l’association",
+ "runs.put_link_back": "Rétablir",
+ "runs.link_removed": "Association retirée",
+ "runs.could_not_change_this_link": "Impossible de modifier cette association. Réessayez.",
+ "runs.remove_the_link_between": "Retirer l’association entre {name} et l’UID {gameUid} ? Les parties attribuées grâce à elle sont recalculées. Seule l’équipe d’AniiLogs peut la rétablir."
 }

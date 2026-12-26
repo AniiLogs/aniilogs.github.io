@@ -180,5 +180,11 @@
  "runs.the_result_screen_s_total_damage_dealt": "El Daño infligido total de este jugador en la pantalla de resultados: el número del propio juego",
  "runs.estimated_the_player_s_avg_dps_x": "Estimado: el DPS medio del jugador x el tiempo del combate. La pantalla de resultados no mostró el Daño infligido total de este jugador",
  "runs.picked": "Elegida",
- "runs.name_lv_level": "{name} Nv. {level}"
+ "runs.name_lv_level": "{name} Nv. {level}",
+ "runs.names_linked_from_player_cards": "Nombres vinculados por tarjetas de jugador",
+ "runs.remove_link": "Quitar vínculo",
+ "runs.put_link_back": "Restaurar",
+ "runs.link_removed": "Vínculo quitado",
+ "runs.could_not_change_this_link": "No se pudo cambiar este vínculo. Inténtalo de nuevo.",
+ "runs.remove_the_link_between": "¿Quitar el vínculo entre {name} y el UID {gameUid}? Las partidas atribuidas por él se calculan de nuevo. Solo el equipo de AniiLogs puede restaurarlo."
 }
