@@ -1398,8 +1398,8 @@ async function loadHiddenPicture(picture) {
     picture.dispatchEvent(new Event("error"));
   }
 }
-function historyRow(run, { open = false } = {}) {
-  const item = element("li", "history-run");
+function historyRow(run, { open = false, face = false } = {}) {
+  const item = element("li", `history-run${face ? " has-face" : ""}`);
   item.id = `run-${run.submissionId}`;
   const details = element("details");
   const summary = element("summary");
@@ -1411,6 +1411,7 @@ function historyRow(run, { open = false } = {}) {
   const numbers = element("span", "history-numbers", historyNumbers(run));
   const chips = element("span", "history-chips");
   chips.append(...historyChips(run));
+  if (face) summary.append(runFace(run));          // profile-faces.js
   summary.append(title, numbers, chips);
   details.append(summary);
   disclosure(details);
@@ -1449,7 +1450,7 @@ async function loadHistoryCard() {
     const { runs = [] } = await fetchHistory(new URLSearchParams({ limit: "5" }));
     if (!runs.length) { body.replaceChildren(element("p", "", "No runs captured yet. aLogs adds every run it sees here.")); return; }
     const list = element("ol", "profile-history-list is-compact");
-    list.append(...runs.map((run) => historyRow(run)));
+    list.append(...runs.map((run) => historyRow(run, { face: true })));
     const more = element("a", "history-see-all", historyPath === "/profile/history" ? "See all my runs" : "See all recent runs");
     more.href = historyLink(true);
     body.replaceChildren(list, more);
