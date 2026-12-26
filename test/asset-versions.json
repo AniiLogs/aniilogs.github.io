@@ -44,20 +44,20 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.121-game-details",
-    "sha256": "f42087a5313886d725ece39a8ba2d2ac86a0eaa70b62ccdd8628ebef818dbc22"
+    "tag": "0.20.123-game-details",
+    "sha256": "2d42db261e70e3a83e8c9871544595e0cdebdf9e69a23534f6857ef72cd4b492"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/checklist-collections.js": {
-    "tag": "0.1.4-game-counts",
-    "sha256": "c488c9675efae0ab1addcc7556a8d5daa968a9880fce7f31bd14cb04e868787b"
+    "tag": "0.1.5-wearer-words",
+    "sha256": "7069907ea38f53db4177e4db45bae4cf734462ce28da6bf3693ab7adbdbb2fa0"
   },
   "explorer/checklist.js": {
-    "tag": "0.3.2-game-counts",
-    "sha256": "50c13a8f52de3d7f4204c6ed43b3708fad420365469dfa76685516201aea335d"
+    "tag": "0.3.3-lumin-goals",
+    "sha256": "656b0cd88bcc1d0fb49550e33cfe8d29578ae6362a74f5d1533e89046ab03cec"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.21-break-damage",
@@ -92,12 +92,16 @@
     "sha256": "cf6a4a525f1b330b39d6ac58f28a73176cac5d74b68a65d5abab6c984949a8ab"
   },
   "explorer/itemlog-sources.js": {
+    "tag": "0.1.1",
+    "sha256": "683ce7e57c2b3943d505efd9f08d6889e0931d175fedfeb762cf4e672d738e64"
+  },
+  "explorer/itemlog-uses.js": {
     "tag": "0.1.0",
-    "sha256": "cfd3d9f51eba0fbaffd367188da1cbc409152e6ddc258e811c6821e322f6b5cd"
+    "sha256": "616e24e7528db7e74ef5347afbe5ba8954838c0a6a72a1c525807ee4bef45ff1"
   },
   "explorer/localization.js": {
-    "tag": "0.8.23-game-details",
-    "sha256": "19186253ea798a4b648299b20864ed1e0643242797f3695a5211be386c0175c9"
+    "tag": "0.8.26-game-details",
+    "sha256": "50e1a09c62e5e9a5e1224a74aded545a138e1991283407547ed4a751ee6ccd8f"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -116,8 +120,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.85-game-details",
-    "sha256": "d2b20843858c97ac2f963521bc745e5aca8ec9d624be44aa570e78abac966682"
+    "tag": "0.21.87-game-details",
+    "sha256": "785cae86cb977249450edeaf55dc89cf7a771c08f59c4db57b3205b72987b0da"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.31-held-triggers",
@@ -144,8 +148,8 @@
     "sha256": "a2161cefd62033378a1694983cf5cabc0096c5b017dca7f7a205fcd1c758ec8a"
   },
   "guides/guides.css": {
-    "tag": "0.8.12-readable-green",
-    "sha256": "31c903d84d66427c5b8cc8f64ea94aca19af94ee7db811ecbde37834110f882f"
+    "tag": "0.8.13-text-only",
+    "sha256": "cb45ec2bbc04ce88a9e47406ad74383369350ceb9b23142435e7e36db9b76df3"
   },
   "guides/guides.js": {
     "tag": "0.8.2-guide-phrases",
@@ -164,8 +168,8 @@
     "sha256": "b21967fa2db88827e2af56999358560ae78d628fafd0662c1bcb1a3dc91ee065"
   },
   "guides/skill-list.js": {
-    "tag": "0.4.5-names-by-id",
-    "sha256": "85e707d4d24c8cd0269399664a8ff3995bf3b17586d77c1ba0358702829e7ab1"
+    "tag": "0.4.6-text-only",
+    "sha256": "9af40fa807021fc00ef0ffb55aeb0827c2d1a018532e298d6442ec31ca562eb2"
   },
   "home-community.css": {
     "tag": "0.1.0",

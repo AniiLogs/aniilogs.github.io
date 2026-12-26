@@ -6849,6 +6849,45 @@ html[data-theme="pawney"] .catalog-record {
   gap: 8px;
 }
 
+.catalog-use-row {
+  display: grid;
+  gap: 3px;
+}
+
+.catalog-use-row small,
+.catalog-progression-use-card > small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.catalog-use-row small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.catalog-progression-use-card details[open] > :not(summary) {
+  margin-top: 7px;
+}
+
+.catalog-swap-notice {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  border-left: 3px solid rgba(var(--accent-rgb), 0.58);
+  border-radius: 7px;
+  background: rgba(var(--panel-rgb), 0.52);
+  padding: 10px 11px;
+}
+
+.catalog-swap-notice p {
+  margin: 0;
+}
+
+.catalog-swap-notice .catalog-item-reference {
+  width: auto;
+}
+
 .catalog-item-reference-grid--costs {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
 }
