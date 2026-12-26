@@ -456,5 +456,15 @@
  "leaderboard.own_defense": "Défense",
  "leaderboard.gizmo_resonance_knuckles_plus": "Poings de Résonance Plus",
  "leaderboard.gizmo_resonance_knuckles_max": "Poings de Résonance Max",
- "leaderboard.week_days_differ": "Chaque serveur ouvre et ferme la semaine à sa propre heure. Choisis ton serveur pour voir ses jours."
+ "leaderboard.week_days_differ": "Chaque serveur ouvre et ferme la semaine à sa propre heure. Choisis ton serveur pour voir ses jours.",
+ "leaderboard.week_brief": "Cette semaine en jeu : astuces, Aniimo veinard et bonus",
+ "leaderboard.lucky_aniimo": "Aniimo veinard",
+ "leaderboard.lucky_credits": "Battez l’Alpha avec son Aniimo veinard pour obtenir 10 000 Crédits.",
+ "leaderboard.recommended_elements": "Éléments recommandés",
+ "leaderboard.tips": "Astuces",
+ "leaderboard.different_skills": "Compétences différentes",
+ "leaderboard.element_earth": "Terre",
+ "leaderboard.element_wind": "Vent",
+ "leaderboard.element_dark": "Obscurité",
+ "leaderboard.damage_taken": "Dégâts subis"
 }

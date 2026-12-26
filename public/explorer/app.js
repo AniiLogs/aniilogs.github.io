@@ -1298,7 +1298,7 @@ function renderAreaBorders() {
     label.setAttribute("x", String(lx * map.width));
     label.setAttribute("y", String(ly * map.height));
     const name = document.createElementNS(SVG_NS, "tspan");
-    name.textContent = area.name || "";
+    name.textContent = window.AniipediaI18n.translateUid(area.name_uid, area.name || "");
     const level = document.createElementNS(SVG_NS, "tspan");
     level.setAttribute("class", "map-area-level");
     level.setAttribute("x", String(lx * map.width));
@@ -1698,11 +1698,8 @@ function locateItemlogEntry(entry, chosenTarget = null) {
 }
 
 function applyBossLocate(boss, finalAttempt = false) {
-  const item = activeMapItems().find((candidate) => (
-    candidate.item_id === boss?.item_id
-    && candidate.is_aniimo
-    && String(candidate.special_type || "").toLowerCase() === String(boss?.tier || "").toLowerCase()
-  ));
+  // (An Omega of the Whisperwake Isles has no Aniimo pin, only the pin of its first-clear reward.)
+  const item = activeMapItems().find((candidate) => candidate.item_id === boss?.item_id);
   if (!item) {
     if (finalAttempt) {
       state.pendingBossLocate = null;
@@ -1715,8 +1712,8 @@ function applyBossLocate(boss, finalAttempt = false) {
   activeMapItems().filter((candidate) => candidate.is_aniimo).forEach((candidate) => {
     state.enabled.delete(candidate.item_id);
   });
-  state.enabled.add(item.item_id);
-  state.activeLayer = "aniimo";
+  setItemSelection(item.item_id, true);
+  state.activeLayer = item.is_aniimo ? "aniimo" : item.layer_id;
   state.search = [];
   els.searchInput.value = "";
   renderItems();
@@ -1821,6 +1818,13 @@ function areaDetailValue(spawn) {
     spawn.large_area_name || spawn.level_area_name || spawn.area_name || "",
     spawn.form_label,
   );
+}
+
+// The area's name in the page's language, by the text id the game gives the area (its English alone can be another
+// text's too). areaDetailValue stays the English name: saved tracking entries and comparisons use it.
+function areaShownName(spawn) {
+  const name = areaDetailValue(spawn);
+  return name && name === spawn.large_area_name ? window.AniipediaI18n.translateUid(spawn.large_area_name_uid, name) : name;
 }
 
 function trackingEntryForSpawn(spawn, item) {
@@ -4836,6 +4840,13 @@ function itemlogQualityRank(quality) {
   return ITEMLOG_QUALITY_RANK.get(String(quality || "").trim().toLowerCase()) || 0;
 }
 
+// The game's own word for a rarity, by the text id its quality table has. By the English word alone "Uncommon" came out
+// as the word for Rare in most languages.
+function itemlogQualityName(quality) {
+  const uid = state.itemlogData?.quality_uids?.[quality];
+  return uid ? window.AniipediaI18n.translateUid(uid, quality) : window.AniipediaI18n?.translate(quality) || quality;
+}
+
 function compareItemlogVariants(left, right) {
   return compareText(left?.name, right?.name)
     || itemlogQualityRank(left?.quality) - itemlogQualityRank(right?.quality)
@@ -4885,7 +4896,7 @@ function itemlogMethodSourceOptions(entries = allCatalogEntriesForView("itemlog"
   // Rarity filters follow the tier order (lowest to highest) after the alphabetical source filters.
   const qualityOptions = [...qualityCounts]
     .sort(([left], [right]) => itemlogQualityRank(left) - itemlogQualityRank(right))
-    .map(([quality, count]) => ({ id: `quality:${quality}`, label: quality, count }));
+    .map(([quality, count]) => ({ id: `quality:${quality}`, label: itemlogQualityName(quality), count }));
   return [...[...options, ...methods.values()].sort((left, right) => compareText(left.label, right.label)), ...qualityOptions];
 }
 
@@ -5188,7 +5199,7 @@ function catalogEntrySearchText(entry) {
     catalogAbilitySearchTerms(entry?.ultimates),
     catalogAbilitySearchTerms(entry?.traits),
     catalogAbilitySearchTerms(entry?.aniilog_research),
-    catalogAbilitySearchTerms(entry?.mobility_skills),
+    catalogAbilitySearchTerms(afpExploreAbilities(entry || {})),
     entry?.exploration?.flatMap((ability) => [ability?.name, ability?.description, ability?.level]),
     entry?.homeland?.flatMap((ability) => [
       gameTextPart(ability, "name"),
@@ -5438,7 +5449,7 @@ function collectAniilogFilterOptions(entries) {
       const option = aniilogHomelandOption(ability);
       homeland.set(option.id, option);
     });
-    (entry?.mobility_skills || []).forEach((skill) => {
+    afpExploreAbilities(entry).forEach((skill) => {
       const option = aniilogSkillFilterOption(skill);
       if (option.id !== "skill:") mobility.set(option.id, option);
     });
@@ -5543,7 +5554,7 @@ function aniilogEntryMatchesFilters(entry) {
     if (rule.comparator !== "<" && rule.comparator !== "=" && !(value > threshold)) return false;
   }
 
-  if (!aniilogSkillFilterMatches(entry?.mobility_skills, filters.mobility)) return false;
+  if (!aniilogSkillFilterMatches(afpExploreAbilities(entry || {}), filters.mobility)) return false;
   if (!aniilogSkillFilterMatches(entry?.exploration, filters.exploration)) return false;
 
   const hasCoreSkill = (entry?.skills || []).some((skill) => Boolean(skill?.core));
@@ -6785,9 +6796,26 @@ function abilityExplanation(kind, id) {
   return window.AniilogsGuide.explanationFor(kind, id, entry?.form_id);
 }
 
+// The words of a card's text that the game explains when they are tapped, each with its explanation.
+function renderExplainedWords(ids) {
+  const words = (ids || []).map((id) => state.aniilogData?.explained_words?.[id]).filter(Boolean);
+  if (!words.length) return null;
+  const list = document.createElement("div");
+  list.className = "catalog-explained-words";
+  words.forEach((word) => {
+    const details = document.createElement("details");
+    const text = document.createElement("p");
+    appendGameRichText(text, word.text);
+    if (!text.childElementCount && word.text_uid) text.dataset.textId = word.text_uid;
+    details.append(gameTextNode(document.createElement("summary"), word.word, word.word_uid), text);
+    list.append(details);
+  });
+  return list;
+}
+
 function renderCatalogAbilitySection(title, abilities, emptyText = "No data available.") {
   const section = createCatalogSection(title);
-  const compact = title === "Ultimate" || title === "Traits" || title === "Aniilog Research" || title === "Mobility skills";
+  const compact = title === "Ultimate" || title === "Traits" || title === "Aniilog Research";
   if (compact) section.classList.add("catalog-section--compact");
   if (!Array.isArray(abilities) || !abilities.length) {
     const empty = document.createElement("p");
@@ -6891,6 +6919,12 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         coreBadge.append(coreLabel);
         heading.append(coreBadge);
       }
+      if (displayed.rare) {
+        const rare = document.createElement("span");
+        rare.className = "catalog-rare-trait-badge";
+        rare.textContent = "Rare trait";
+        heading.append(rare);
+      }
       headerCopy.append(heading);
 
       if (ability.upgrade) {
@@ -6961,6 +6995,8 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         if (!description.childElementCount && displayed.localization_uids?.description) description.dataset.textId = displayed.localization_uids.description;
         copy.append(description);
       }
+      const words = renderExplainedWords((showUpgrade && ability.upgrade ? ability.upgrade : ability).words);
+      if (words) copy.append(words);
       // Stat-scaled values show as a range; the game's formula tooltip explains it.
       const scaling = showUpgrade && ability.upgrade ? ability.upgrade.scaling : ability.scaling;
       if (Array.isArray(scaling) && scaling.length) {
@@ -7012,6 +7048,12 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           difference.append(hint);
         }
         copy.append(difference);
+        if (ability.upgrade.cost) {
+          const cost = document.createElement("div");
+          cost.className = "catalog-skill-upgrade-cost";
+          cost.append(gameTextNode(document.createElement("strong"), "Upgrade Cost", "1714855486"), renderItemlogReference(ability.upgrade.cost));
+          copy.append(cost);
+        }
       }
       if (displayed.objective) {
         const objective = document.createElement("div");
@@ -7050,6 +7092,14 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         requirement.append(unlockIcons, requirementText);
         copy.append(requirement);
       }
+      if (displayed.unlock_quest) {
+        const requirement = document.createElement("div");
+        requirement.className = "catalog-skill-unlock";
+        const text = document.createElement("span");
+        text.append("Unlock with the quest", ": ", gameTextNode(document.createElement("span"), displayed.unlock_quest.name, displayed.unlock_quest.uid));
+        requirement.append(text);
+        copy.append(requirement);
+      }
       if (!combat) {
         const meta = [];
         if (displayed.group && displayed.group !== "Ultimate") meta.push(displayed.group);
@@ -7072,11 +7122,16 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
 function renderCatalogLocations(entry) {
   const section = createCatalogSection("Known locations");
   section.classList.add("catalog-location-section");
+  const unpinned = document.createElement("p");
+  unpinned.className = "catalog-empty-detail";
+  unpinned.append("Also lives here, without a pin on the map", ": ", afpPieces((entry.areas_without_pin || [])
+    .map((area) => [gameTextNode(document.createElement("span"), area.name, area.uid)])));
   if (!Array.isArray(entry.locations) || !entry.locations.length) {
     const empty = document.createElement("p");
     empty.className = "catalog-empty-detail";
     empty.textContent = "No overworld location is currently confirmed for this form.";
     section.append(empty);
+    if (entry.areas_without_pin) section.append(unpinned);
     return section;
   }
   const list = document.createElement("div");
@@ -7116,6 +7171,7 @@ function renderCatalogLocations(entry) {
     list.append(locationEntry);
   });
   section.append(list);
+  if (entry.areas_without_pin) section.append(unpinned);
   return section;
 }
 
@@ -7211,7 +7267,8 @@ function createEvolutionNode(node, label, isCurrent = false) {
     requirements.className = "catalog-evolution-requirements";
     node.requirements.forEach((requirement) => {
       const row = document.createElement("li");
-      gameTextNode(row, requirement, node.text_uids?.[requirement]);
+      if (requirement.alternative) row.append(requirement.text, " ", "or", " ", requirement.alternative);
+      else gameTextNode(row, requirement, node.text_uids?.[requirement]);
       requirements.append(row);
     });
     card.append(requirements);
@@ -7481,43 +7538,23 @@ function renderAniimoResearch(entry, researchData) {
 }
 
 function renderBossRewardTier(tier) {
-  const block = document.createElement("section");
-  block.className = "catalog-boss-tier";
-
-  if (tier.label) {
-    const label = document.createElement("h5");
-    label.className = "catalog-boss-tier-label";
-    label.textContent = tier.label;
-    block.append(label);
-  }
-
-  const drops = Array.isArray(tier.drops) ? tier.drops : [];
-  if (!drops.length) {
-    const empty = document.createElement("p");
-    empty.className = "catalog-empty-detail";
-    empty.textContent = "No repeatable reward entries are configured for this tier.";
-    block.append(empty);
-    return block;
-  }
-
   const grid = document.createElement("div");
   grid.className = "catalog-boss-drop-grid";
-  drops.forEach((drop) => {
+  (tier?.drops || []).forEach(([id, amount, chance]) => {
+    const item = state.aniilogData?.boss_items?.[id] || {};
     const reward = document.createElement("article");
     reward.className = "catalog-boss-drop";
-    const icon = makeIcon("catalog-boss-drop-icon", drop.icon);
-    if (drop.icon) icon.alt = drop.name ? `${drop.name} icon` : "Reward icon";
+    const icon = makeIcon("catalog-boss-drop-icon", item.icon);
+    icon.alt = "";
     const copy = document.createElement("div");
-    const name = document.createElement("strong");
-    name.textContent = drop.name || "Unknown reward";
-    const quantity = document.createElement("span");
-    quantity.textContent = `x${drop.quantity ?? 1}`;
-    copy.append(name, quantity);
+    const kind = document.createElement("small");
+    kind.className = `is-${normalizeFilterKey(item.quality)}`;
+    kind.append(item.quality || "", ...(chance ? [" · ", gameTextNode(document.createElement("span"), "Chance", "1618771704")] : []));
+    copy.append(renderItemlogReference({ item_id: id, name: item.name, amount }, "catalog-boss-drop-name"), kind);
     reward.append(icon, copy);
     grid.append(reward);
   });
-  block.append(grid);
-  return block;
+  return grid;
 }
 
 function renderAniilogBossVariants(bossVariants) {
@@ -7526,7 +7563,7 @@ function renderAniilogBossVariants(bossVariants) {
   const section = createCatalogSection("Boss variants");
   const note = document.createElement("p");
   note.className = "catalog-boss-section-note";
-  note.textContent = "Repeatable encounter rewards only. First-clear rewards are intentionally excluded.";
+  note.textContent = "What you can claim after a win, for the title you hold. First-clear rewards are not listed.";
   const grid = document.createElement("div");
   grid.className = "catalog-boss-grid";
 
@@ -7545,16 +7582,13 @@ function renderAniilogBossVariants(bossVariants) {
     name.textContent = boss.name || "Boss variant";
     const meta = document.createElement("div");
     meta.className = "catalog-boss-meta";
-    const location = [boss.map_label, boss.area_name].filter(Boolean).join(" - ");
-    if (location) {
-      const locationItem = document.createElement("span");
-      locationItem.textContent = location;
-      meta.append(locationItem);
-    }
-    if (Number(boss.refresh_seconds) > 0) {
-      const refresh = document.createElement("span");
-      refresh.textContent = `Refresh: ${boss.refresh_seconds} sec`;
-      meta.append(refresh);
+    const location = document.createElement("span");
+    location.append(boss.map_label, ...(boss.area_name ? [" · ", gameTextNode(document.createElement("span"), boss.area_name, boss.area_uid)] : []));
+    meta.append(location);
+    if (boss.cost) {
+      const cost = document.createElement("span");
+      cost.append(gameTextNode(document.createElement("span"), "Cost", "1445282064"), ": ", renderItemlogReference(boss.cost, "catalog-boss-drop-name"));
+      meta.append(cost);
     }
     copy.append(eyebrow, name, meta);
     const locate = document.createElement("button");
@@ -7566,32 +7600,34 @@ function renderAniilogBossVariants(bossVariants) {
     header.append(icon, copy, locate);
     card.append(header);
 
-    const rewardTiers = Array.isArray(boss.reward_tiers) ? boss.reward_tiers : [];
-    if (!rewardTiers.length) {
-      const empty = document.createElement("p");
-      empty.className = "catalog-empty-detail";
-      empty.textContent = "Repeatable reward data is not currently available for this encounter.";
-      card.append(empty);
-    } else {
+    // The reward grows with the player's title; the chosen title counts for every boss of the visit.
+    const tiers = boss.reward_tiers || [];
+    if (tiers.length) {
+      const chosen = () => tiers.find((tier) => tier.title === state.aniilogBossTitle) || tiers[0];
       const rewards = document.createElement("div");
       rewards.className = "catalog-boss-rewards";
-      const heading = document.createElement("p");
-      heading.className = "catalog-boss-reward-heading";
-      heading.textContent = "Repeatable drops";
-      rewards.append(heading, renderBossRewardTier(rewardTiers[0]));
+      const label = document.createElement("label");
+      label.className = "catalog-sort-label";
+      label.append("Your title");
+      const select = document.createElement("select");
+      select.className = "aniilog-filter-select";
+      tiers.forEach((tier) => {
+        const option = document.createElement("option");
+        option.value = tier.title;
+        option.textContent = tier.title;
+        option.selected = tier === chosen();
+        select.append(option);
+      });
+      label.append(select);
+      let drops = renderBossRewardTier(chosen());
+      select.addEventListener("change", () => {
+        state.aniilogBossTitle = select.value;
+        const next = renderBossRewardTier(chosen());
+        drops.replaceWith(next);
+        drops = next;
+      });
+      rewards.append(...(tiers.length > 1 ? [label] : []), drops);
       card.append(rewards);
-
-      if (rewardTiers.length > 1) {
-        const details = document.createElement("details");
-        details.className = "catalog-boss-tier-details";
-        const summary = document.createElement("summary");
-        summary.textContent = `View all ${rewardTiers.length} configured reward tiers`;
-        const tierList = document.createElement("div");
-        tierList.className = "catalog-boss-tier-list";
-        rewardTiers.slice(1).forEach((tier) => tierList.append(renderBossRewardTier(tier)));
-        details.append(summary, tierList);
-        card.append(details);
-      }
     }
 
     grid.append(card);
@@ -8651,18 +8687,18 @@ function renderAfpKit(entry) {
   const traits = renderCatalogAbilitySection("Traits", entry.traits, "No trait is listed for this form.");
   traits.classList.add("afp-traits");
   body.append(ultimate, traits);
-  if (Array.isArray(entry.mobility_skills) && entry.mobility_skills.length) {
-    body.append(renderCatalogAbilitySection("Mobility skills", entry.mobility_skills));
-  }
   const exploration = renderCatalogLevels("Exploration", entry.exploration, "None", { compact: true });
   const exploreAbilities = afpExploreAbilities(entry).map((exploreAbility) => {
     const ability = document.createElement("div");
     ability.className = "catalog-level-card afp-explore-ability";
     const name = document.createElement("strong");
-    name.textContent = exploreAbility.name;
+    gameTextNode(name, exploreAbility.name, exploreAbility.localization_uids?.name);
     const label = document.createElement("span");
-    label.textContent = "Exploration ability";
+    gameTextNode(label, "Mobility Skill", "1273945648");
     ability.append(name, label);
+    if (exploreAbility.description) {
+      ability.append(gameTextNode(document.createElement("p"), exploreAbility.description, exploreAbility.localization_uids?.description));
+    }
     return ability;
   });
   if (exploreAbilities.length) {
@@ -8732,17 +8768,19 @@ function afpPieces(rows) {
 function renderAfpProfile(entry) {
   const profile = entry.profile || {};
   const cry = profile.cries?.happy || null;
-  const { section, body } = afpPanel("afp-profile", "Profile", cry ? afpQuoted(cry) : null);
+  const said = (text) => gameTextNode(document.createElement("span"), text, entry.text_uids?.[text]);
+  const { section, body } = afpPanel("afp-profile", "Profile", cry ? afpQuoted(said(cry)) : null);
   if (profile.tagline) {
     const quote = document.createElement("p");
     quote.className = "afp-quote";
-    quote.append(afpQuoted(profile.tagline));
+    quote.append(afpQuoted(said(profile.tagline)));
     body.append(quote);
   }
   if (entry.description) {
     const description = document.createElement("p");
     description.className = "afp-description";
     appendGameRichText(description, entry.description);
+    if (!description.childElementCount && entry.text_uids?.[entry.description]) description.dataset.textId = entry.text_uids[entry.description];
     body.append(description);
   }
   const facts = document.createElement("dl");
@@ -8774,9 +8812,15 @@ function renderAfpProfile(entry) {
     afpFact(facts, "Base Sparkling odds", profile.shiny.one_in ? `1 in ${formatNumber(profile.shiny.one_in, 0)} (base rate)` : "Can't be Sparkling",
       afpInfo(profile.shiny.note || "Base rate from the game tables; server-side bonuses may apply."));
   }
+  if (profile.umbral) {
+    const tips = window.AniipediaI18n.translateUid("1127261776", "Affected by concentrated Vein energy, Innate Potential is always Perfect. After evolution or transformation, the Umbral appearance disappears.");
+    const fact = afpFact(facts, "Umbral", `1 in ${formatNumber(profile.umbral.one_in, 0)} (base rate)`,
+      afpInfo(afpTranslated([tips, "Base rate from the game tables; server-side bonuses may apply."], " ")));
+    fact.firstElementChild.firstChild.replaceWith(gameTextNode(document.createElement("span"), "Umbral", "1936122399"));
+  }
   if (profile.cries) {
     const cries = [["Happy", profile.cries.happy], ["Alert", profile.cries.alert], ["Angry", profile.cries.angry]].filter(([, text]) => text);
-    if (cries.length) afpFact(facts, "Cries", afpPieces(cries.map(([mood, text]) => [mood, ": ", text])));
+    if (cries.length) afpFact(facts, "Cries", afpPieces(cries.map(([mood, text]) => [mood, ": ", said(text)])));
   }
   const details = developerModeEnabled() ? afpDeveloperDetails(entry) : null;
   if (details) {
@@ -8803,7 +8847,9 @@ function afpRequirementLines(requirement) {
   if (!requirement) return [];
   return [
     requirement.level ? `Level ${requirement.level}` : "",
-    ...(requirement.items || []).map((item) => `${item.name} ×${item.amount ?? 1}`),
+    ...(requirement.items || []).map((item) => (item.alternative
+      ? { text: `${item.name} ×${item.amount ?? 1}`, alternative: `${item.alternative.name} ×${item.alternative.amount ?? 1}` }
+      : `${item.name} ×${item.amount ?? 1}`)),
     ...(requirement.conditions || []).filter((text) => !/^aniimo level \d+$/iu.test(text) && !/level/iu.test(text.split(" ")[0] || "")),
   ].filter(Boolean);
 }
@@ -8850,6 +8896,28 @@ function renderAfpResearchTab(entry) {
   box.className = "afp-tab-stack";
   const research = renderAniimoResearch(entry, state.aniilogData?.aniimo_research);
   if (research) box.append(research);
+  const percents = (list) => afpPieces(list.map((bonus) => [bonus.label, ` +${formatNumber(bonus.percent, 2)}%`]));
+  const catching = entry.catch_points;
+  if (catching?.all_forms) {
+    const row = document.createElement("p");
+    row.className = "afp-inline-row";
+    row.append("Research points for the first catch", ": ", afpPieces([
+      [entry.form_label, ` ${formatNumber(catching.form, 0)}`],
+      ...(catching.sparkling ? [["Sparkling", ` ${formatNumber(catching.sparkling, 0)}`]] : []),
+      ...(catching.forms > 1 ? [["All forms together", ` ${formatNumber(catching.all_forms + catching.all_sparklings, 0)}`]] : []),
+    ]));
+    box.append(row);
+  }
+  if (entry.research_bonus_all) {
+    const row = document.createElement("p");
+    row.className = "afp-inline-row";
+    const own = entry.research_bonus ? [[entry.form_label, " ", percents([entry.research_bonus])]] : [];
+    const line = document.createElement("span"); // one piece: the row is a flex box
+    line.append(gameTextNode(document.createElement("span"), "Form Research Bonus", "1366856432"), ": ",
+      afpPieces([...own, ["All forms together", " ", percents(entry.research_bonus_all)]]));
+    row.append(line);
+    box.append(row);
+  }
   const points = entry.research_points;
   if (points?.per_level?.length) {
     const row = document.createElement("p");
@@ -8869,6 +8937,9 @@ function renderAfpResearchTab(entry) {
   return box;
 }
 
+// The game's own headings of the spawn lines, with their text ids.
+const SPAWN_LINE_KINDS = { condition: ["Requirements", "1660492992"], clue: ["Clue", "1175752658"], rules: ["Spawn Rules", "1523917937"] };
+
 function renderAfpHabitatTab(entry) {
   const box = document.createElement("div");
   box.className = "afp-tab-stack";
@@ -8887,13 +8958,15 @@ function renderAfpHabitatTab(entry) {
     list.className = "catalog-requirement-list";
     entry.spawn_requirements.forEach((requirement) => {
       const row = document.createElement("li");
-      gameTextNode(row, requirement, entry.text_uids?.[requirement]);
+      const kind = SPAWN_LINE_KINDS[entry.spawn_kinds?.[requirement]];
+      if (kind) row.append(gameTextNode(document.createElement("strong"), ...kind), ": ");
+      row.append(gameTextNode(document.createElement("span"), requirement, entry.text_uids?.[requirement]));
       list.append(row);
     });
     requirements.append(list);
     box.append(requirements);
   }
-  const bosses = renderAniilogBossVariants(entry.boss_variants);
+  const bosses = renderAniilogBossVariants(state.aniilogData?.boss_variants?.[entry.base_id]);
   if (bosses) box.append(bosses);
   return box;
 }
@@ -8986,22 +9059,12 @@ function renderAfpBuildTab(entry) {
   }
   const heldItems = renderAfpHeldItems(entry);
   if (heldItems) box.append(heldItems);
-  const presets = recommended.attribute_presets || [];
-  if (presets.length) {
-    const section = createCatalogSection("Attribute point presets");
-    const list = document.createElement("div");
-    list.className = "catalog-requirements-list";
-    presets.forEach((preset) => {
-      const row = document.createElement("div");
-      row.className = "catalog-requirement-row";
-      const title = document.createElement("strong");
-      title.append(preset.title, ...(preset.default ? [" ", document.createTextNode("· default")] : []));
-      const detail = document.createElement("p");
-      [preset.summary, preset.allocation].filter(Boolean).forEach((text, index) => detail.append(...(index ? [". "] : []), text));
-      row.append(title, detail);
-      list.append(row);
-    });
-    section.append(list);
+  if (recommended.attributes?.length) {
+    const section = createCatalogSection("Recommended Attributes");
+    gameTextNode(section.querySelector("h3"), "Recommended Attributes", "1085538532");
+    const line = document.createElement("p");
+    line.append(afpPieces(recommended.attributes.map((name) => [name])));
+    section.append(line);
     box.append(section);
   }
   if (!box.childElementCount) box.append(afpNone("No recommended build is listed for this form."));
@@ -9303,13 +9366,37 @@ function renderItemLogRequirements(requirements) {
   return section;
 }
 
-function renderItemLogObtainMethods(methods) {
+// A currency that the game turns into this season's own while the season runs: { from, to } in seconds.
+function itemlogSwapNotice(entry) {
+  const other = entry?.converted_to || entry?.converted_from;
+  if (!other || other.to * 1000 < Date.now()) return null;
+  const i18n = window.AniipediaI18n;
+  const name = (itemId, fallback) => {
+    const linked = itemlogEntryForItemId(itemId);
+    return linked ? itemlogName(linked) : i18n.translate(fallback);
+  };
+  const names = [name(entry.item_id, entry.name), name(other.item_id, other.name)];
+  const [before, after] = entry.converted_to ? names : names.reverse();
+  const day = (seconds) => new Date(seconds * 1000).toLocaleDateString(i18n.intlLocale, { dateStyle: "medium" });
+  const note = document.createElement("div");
+  note.className = "catalog-swap-notice";
+  const text = document.createElement("p");
+  setTranslatedText(text, i18n.format("From {from} to {to}, everything that gives {old} gives {new} instead.", { from: day(other.from), to: day(other.to), old: before, new: after }));
+  note.append(text, renderItemlogReference({ item_id: other.item_id, name: other.name, icon: other.icon }));
+  return note;
+}
+
+function renderItemLogObtainMethods(methods, entry) {
+  // a line that holds only while a currency is swapped goes with the season
   const usableMethods = Array.isArray(methods)
-    ? methods.filter((method) => method && (method.label || method.detail))
+    ? methods.filter((method) => method && (method.label || method.detail)
+      && !(method.while_converted && method.while_converted * 1000 < Date.now()))
     : [];
   if (!usableMethods.length) return null;
 
   const section = createCatalogSection("How to obtain");
+  const swap = itemlogSwapNotice(entry);
+  if (swap) section.append(swap);
   const list = document.createElement("div");
   list.className = "catalog-obtain-list";
   // Methods of one kind (e.g. several chests) share a single row under that kind's label.
@@ -9321,7 +9408,8 @@ function renderItemLogObtainMethods(methods) {
       row = document.createElement("div");
       row.className = "catalog-obtain-row";
       const label = document.createElement("strong");
-      label.textContent = labelText;
+      if (method.label_uid) setTranslatedText(label, window.AniipediaI18n.translateUid(method.label_uid, labelText));
+      else label.textContent = labelText;
       // The game-table join behind this kind of source, for auditing.
       const chain = state.itemlogData?.obtain_source_chains?.[labelText];
       if (chain) label.title = `Source tables: ${chain}`;
@@ -9331,7 +9419,8 @@ function renderItemLogObtainMethods(methods) {
     }
     if (method?.detail) {
       const detail = document.createElement("p");
-      setTranslatedText(detail, window.AniilogsItemSources.text(labelText, method.detail, window.AniipediaI18n, method.detail_uid, method.name_uids));
+      setTranslatedText(detail, window.AniilogsItemSources.text(labelText, method.detail, window.AniipediaI18n, method.detail_uid, method.name_uids)
+        + window.AniilogsItemSources.possible(method.possible_results, window.AniipediaI18n));
       row.append(detail);
     }
     appendSourceProof(row, method?.chain);
@@ -9470,7 +9559,8 @@ function renderItemLogPackContents(packContents) {
       const row = document.createElement("div");
       row.className = `catalog-quality-rate catalog-quality-rate--${qualityClassName(rate?.quality)}`;
       const label = document.createElement("strong");
-      label.textContent = rate?.quality || "Unknown quality";
+      if (rate?.quality) setTranslatedText(label, itemlogQualityName(rate.quality));
+      else label.textContent = "Unknown quality";
       const chance = document.createElement("span");
       chance.textContent = `${formatNumber(Number(rate?.chance_percent) || 0)}%`;
       row.append(label, chance);
@@ -9502,8 +9592,18 @@ function renderItemLogShopListings(shopListings, uids) {
     card.append(heading, output, costs);
     if (Number(listing?.purchase_limit) > 0) {
       const limit = document.createElement("small");
-      limit.textContent = `Configured purchase limit: ${formatNumber(Number(listing.purchase_limit))}`;
+      const text = window.AniilogsItemUses.limitText(Number(listing.purchase_limit), listing.limit_period, window.AniipediaI18n);
+      if (text) setTranslatedText(limit, text);
+      else limit.textContent = `Configured purchase limit: ${formatNumber(Number(listing.purchase_limit))}`;
       card.append(limit);
+    }
+    if (listing?.condition?.text) {
+      const needed = document.createElement("small");
+      const { uid, text } = listing.condition;
+      setTranslatedText(needed, window.AniipediaI18n.format("Unlock: {condition}", {
+        condition: window.AniilogsItemSources.sentence(window.AniipediaI18n.translateUid(uid, text), text).replace(/[.。]$/u, ""),
+      }));
+      card.append(needed);
     }
     list.append(card);
   });
@@ -9662,6 +9762,7 @@ function renderItemLogBuys(entry) {
 function renderItemLogProgressionUses(progressionUses) {
   const uses = Array.isArray(progressionUses) ? progressionUses.filter(Boolean) : [];
   if (!uses.length) return null;
+  const i18n = window.AniipediaI18n;
   const section = createCatalogSection("Progression uses");
   const grid = document.createElement("div");
   grid.className = "catalog-progression-use-grid";
@@ -9669,12 +9770,23 @@ function renderItemLogProgressionUses(progressionUses) {
     const card = document.createElement("article");
     card.className = "catalog-progression-use-card";
     const heading = document.createElement("strong");
-    heading.textContent = use?.role || "Aniimo progression";
+    if (use?.role === "Star Up") setTranslatedText(heading, i18n.translateUid("1115907054", "Star Up"));
+    else heading.textContent = use?.role || "Aniimo progression";
     const names = Array.isArray(use?.aniimo_names) ? use.aniimo_names.filter(Boolean) : [];
     const count = Number(use?.aniimo_count) || names.length;
     const summary = document.createElement("span");
-    summary.textContent = `${formatNumber(count)} Aniimo`;
+    if (use?.element) {
+      setTranslatedText(summary, i18n.format("Every {element} Aniimo ({count} forms)", { element: i18n.translateUid(use.element_uid, use.element), count: formatNumber(count) }));
+    } else summary.textContent = `${formatNumber(count)} Aniimo`;
     card.append(heading, summary);
+    // what each step asks for: "Level 60 → 61: 5x", "Stage 2: 2x"
+    (Array.isArray(use?.steps) ? use.steps : []).forEach((step) => {
+      const line = document.createElement("p");
+      setTranslatedText(line, step.stage
+        ? i18n.format("Stage {stage}: {count}x", { stage: step.stage, count: formatNumber(step.amount) })
+        : i18n.format("Level {from} → {to}: {count}x", { from: step.from_level, to: step.to_level, count: formatNumber(step.amount) }));
+      card.append(line);
+    });
     if (names.length) {
       const details = document.createElement("details");
       const detailsSummary = document.createElement("summary");
@@ -9936,13 +10048,20 @@ function renderItemLogClientReferences(entry) {
     const row = document.createElement("div");
     row.className = "catalog-requirement-row";
     const label = document.createElement("strong");
-    label.textContent = `Unlock · ${unlock.label || unlock.detail}`;
+    if (unlock.text_uids?.length) setTranslatedText(label, `${window.AniipediaI18n.translate("Unlock")} · ${itemlogUnlockText(unlock)}`);
+    else label.textContent = `Unlock · ${unlock.label || unlock.detail}`;
     row.append(label);
     if (unlock.source_id) appendSourceProof(row, [`${unlock.source_table} #${unlock.source_id}`]);
     list.append(row);
   }
   if (list.childElementCount) section.append(list);
   return section;
+}
+
+// Where a recipe is made and what unlocks it, "Simmering Pot (Level 6) · Reach RV Level 18": sentences of the game's own.
+function itemlogUnlockText(unlock) {
+  const english = String(unlock.text || unlock.label || "").split(" · ");
+  return unlock.text_uids.map((uid, index) => window.AniipediaI18n.translateUid(uid, english[index]).replace(/[.。]$/u, "")).join(" · ");
 }
 
 function renderRvProgression(details) {
@@ -9973,8 +10092,14 @@ function renderRvProgression(details) {
       const card = document.createElement("article");
       card.className = "catalog-rv-production-card";
       const row = document.createElement("strong");
-      row.textContent = entry?.text || "Configured production unlock";
+      if (entry?.text_uids?.length) setTranslatedText(row, itemlogUnlockText(entry));
+      else row.textContent = entry?.text || "Configured production unlock";
       card.append(row);
+      if (entry?.note) {
+        const needed = document.createElement("small");
+        needed.textContent = "Recipe note needed";
+        card.append(needed, renderItemlogReference(entry.note));
+      }
       const productionFacts = document.createElement("small");
       const productionFactParts = [];
       if (Number(entry?.output_amount) > 0) {
@@ -10545,6 +10670,15 @@ function itemlogName(entry) {
   return window.AniipediaI18n.translateUid(entry.localization_uids?.name, entry.name);
 }
 
+// A fact whose value is written here in the reader's language: whom clothes fit, a length of time, a date.
+function itemlogFactText(fact) {
+  const i18n = window.AniipediaI18n;
+  if (fact?.label === "Body") return window.AniilogsItemSources.body(fact.value, i18n);
+  if (fact?.seconds) return formatRespawnDuration(fact.seconds);
+  if (fact?.until) return i18n.format("Expires {date}", { date: new Date(fact.until * 1000).toLocaleString(i18n.intlLocale, { dateStyle: "medium", timeStyle: "short" }) });
+  return "";
+}
+
 function renderItemLogCatalogRecord(entry) {
   const record = document.createElement("article");
   record.className = `catalog-record catalog-itemlog-record catalog-itemlog-record--tier-${catalogItemTier(entry.quality)}`;
@@ -10594,7 +10728,7 @@ function renderItemLogCatalogRecord(entry) {
   if (entry.quality) {
     const quality = document.createElement("span");
     quality.className = `catalog-quality catalog-quality--${qualityClassName(entry.quality)}`;
-    quality.textContent = entry.quality_display || entry.quality;
+    setTranslatedText(quality, itemlogQualityName(entry.quality_display || entry.quality));
     eyebrow.append(quality);
   }
   const placesWorld = itemPlacesWorld(entry);
@@ -10655,13 +10789,16 @@ function renderItemLogCatalogRecord(entry) {
   detailFacts
     .filter((fact) => !(["Category", "Inventory", "Quality"].includes(fact?.label)
       && heroValues.has(String(fact?.value || "").toLowerCase())))
-    .forEach((fact) => appendCatalogFact(facts, fact?.label, fact?.label === "Body"
-      ? window.AniilogsItemSources.body(fact.value, window.AniipediaI18n) : fact?.value, fact?.label === "Body"));
+    .forEach((fact) => {
+      const own = itemlogFactText(fact);
+      appendCatalogFact(facts, fact?.label, own || fact?.value, Boolean(own));
+    });
   if (facts.childElementCount) {
     details.append(facts);
     record.append(details);
   }
-  const availability = renderItemLogAvailability(entry.availability);
+  // "nothing leads to it" would contradict a place shown above it
+  const availability = itemPlacesWorld(entry) ? null : renderItemLogAvailability(entry.availability);
   if (availability) record.append(availability);
   const places = renderItemLogPlaces(entry);
   if (places) record.append(places);
@@ -10676,8 +10813,13 @@ function renderItemLogCatalogRecord(entry) {
   if (shopListings) record.append(shopListings);
   const crafting = renderItemLogCrafting(entry.crafted_from, entry.used_in);
   if (crafting) record.append(crafting);
+  const useOptions = { i18n: window.AniipediaI18n, section: createCatalogSection, reference: renderItemlogReference, own: setTranslatedText };
+  const related = window.AniilogsItemUses.renderRelated(entry, useOptions);
+  if (related) record.append(related);
   const buys = renderItemLogBuys(entry);
   if (buys) record.append(buys);
+  const otherUses = window.AniilogsItemUses.render(entry, useOptions);
+  if (otherUses) record.append(otherUses);
   const progressionUses = renderItemLogProgressionUses(entry.progression_uses);
   if (progressionUses) record.append(progressionUses);
   const rvProgression = renderRvProgression(entry.rv_details);
@@ -10697,6 +10839,7 @@ function renderItemLogCatalogRecord(entry) {
     Array.isArray(entry.obtain_methods)
       ? entry.obtain_methods.filter((method) => method?.label !== "RV Park Expedition")
       : [],
+    entry,
   );
   if (obtainMethods) record.append(obtainMethods);
   const carriedEffects = renderCarriedItemEffects(entry.carried_effects);
@@ -14351,7 +14494,7 @@ function itemRowName(item) {
   if (item.is_aniimo) return aniimoListName(item);
   if (item.teleport_type === "nurture" || item.teleport_type === "vein_abundance") {
     const spawn = activeMapSpawnEntries(item.item_id)[0]?.spawn;
-    return areaDetailValue(spawn)
+    return areaShownName(spawn)
       || item.area_names?.find(Boolean)
       || item.region_name
       || item.display_name;
@@ -14584,7 +14727,7 @@ function spawnChildDisplayParts(spawn, siblings = [], siblingIndex = 0) {
   }
   if (spawn.marker_type === "treasure_chest") {
     return {
-      name: areaDetailValue(spawn) || mapRegionForSpawn(spawn),
+      name: areaShownName(spawn) || mapRegionForSpawn(spawn),
       sequence,
       typeLabel: window.AniipediaI18n.translate(spawn.display_type_label || "Chest"),
     };
@@ -14642,7 +14785,7 @@ function createSpawnChildRow(entry, siblings = [], siblingIndex = 0) {
   }
   strong.title = spawn.display_name;
   const small = document.createElement("small");
-  const area = spawn.marker_type === "treasure_chest" ? "" : areaDetailValue(spawn) || mapRegionForSpawn(spawn);
+  const area = spawn.marker_type === "treasure_chest" ? "" : areaShownName(spawn) || mapRegionForSpawn(spawn);
   small.textContent = [display.typeLabel, area].filter(Boolean).join(" \u2022 ");
   small.title = `${spawn.display_name} - ${small.textContent}`;
   text.append(strong, small);
@@ -14996,6 +15139,7 @@ const LUMIN_AMBER_KIND_LABELS = Object.freeze({
   marking: "Lumin Marking",
   runaway: "Runaway Amber",
   migration: "Migration",
+  help: "Help the Aniimo",
 });
 // Breezy Plains' Ambers, by coordinate_key (lumin-routes.js): not every pin there carries a record id.
 const LUMIN_AMBER_KINDS_BY_KEY = window.ANIILOGS_LUMIN_KINDS || {};
@@ -15020,35 +15164,96 @@ const LUMIN_AMBER_KINDS = Object.freeze({
   "91258720": ["guarded", "Defeat the Aniimo guarding it (Salabask); the Amber is released after."],
   "91309108": ["blessing", "Find Blessed Salabask here and finish its event; the Amber is its reward."],
   "91310360": ["blessing", "Find Blessed Sugarfish here and finish its event; the Amber is its reward."],
+  "91324162": ["blend_in", "Twine as Puffby and join the group; the Amber appears after."],
   "91332947": ["blessing", "Find Blessed Popapus here and finish its event; the Amber is its reward."],
   "91342330": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91346967": ["collection", "Start the timed run at its marker and collect 9 Lumin energy within 100 s; the Amber appears when you finish."],
+  "91346975": ["collection", "Start the timed run at its marker and collect 9 Lumin energy within 40 s; the Amber appears when you finish."],
+  "91346997": ["runaway", "Chase the Runaway Amber along its flight (25 s); it lands where this pin is."],
+  "91354871": ["puzzle", "Defeat the Tressixes to open the real chest."],
+  "91357542": ["guarded", "Defeat the Aniimo guarding it (Coinwisp); the Amber is released after."],
+  "91357563": ["guarded", "Defeat the Aniimo guarding it (Reefish); the Amber is released after."],
+  "91357579": ["guarded", "Defeat the Aniimo guarding it (Tressix, Stashix); the Amber is released after."],
+  "91357592": ["guarded", "Defeat the Aniimo guarding it (Eko); the Amber is released after."],
   "91363818": ["collection", "Start the timed run at its marker and collect 8 Lumin energy within 35 s; this Amber waits up high near the end."],
   "91363980": ["collection", "Start the timed run at its marker and collect 8 Lumin energy within 99 s; the Amber appears when you finish."],
   "91364317": ["collection", "Start the timed run at its marker and collect 26 Lumin energy within 60 s; the Amber appears when you finish."],
   "91364872": ["collection", "Placed up high, but no Lumin collection or other event in the game starts it yet."],
+  "91367314": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91369843": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
   "91371046": ["collection", "Start the timed run at its marker and collect 14 Lumin energy within 90 s; the Amber appears when you finish."],
+  "91371964": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
   "91381593": ["guarded", "Defeat the Aniimo guarding it (Eko); the Amber is released after."],
+  "91392259": ["guarded", "Defeat the Aniimo guarding it (Sugarfish); the Amber is released after."],
+  "91393436": ["guarded", "Defeat the Aniimo guarding it (Squarrel); the Amber is released after."],
+  "91393901": ["guarded", "Defeat the Aniimo guarding it (Popapus); the Amber is released after."],
   "91399363": ["blend_in", "Twine as Prawnch near the group, then talk to them; the Amber appears after."],
   "91418260": ["puzzle", "Finish this spot's puzzle (involves Octopus at Work); the Amber appears after."],
   "91418724": ["blessing", "Find Blessed Jeglid here and finish its event; the Amber is its reward."],
+  "91421131": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91446661": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91453985": ["blend_in", "Twine as Jarley and join the group; the Amber appears after."],
   "91469641": ["collection", "Start the timed run at its marker and collect 9 Lumin energy within 45 s; the Amber appears when you finish."],
+  "91499127": ["free", "No puzzle here: reach it and open it."],
   "91506775": ["blessing", "Find Blessed Prawnch, Puzzled Prawnch here and finish its event; the Amber is its reward."],
+  "91508291": ["free", "No puzzle here: reach it and open it."],
   "91513222": ["guarded", "Defeat the Aniimo guarding it (Sugarfish, Sugarslime); the Amber is released after."],
   "91514615": ["guarded", "Defeat the Aniimo guarding it (Prawnch, Jabster); the Amber is released after."],
   "91529069": ["blessing", "Find Blessed Hypnowl here and finish its event; the Amber is its reward."],
-  "91530189": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
+  "91530189": ["free", "No puzzle here: reach it and open it."],
   "91532100": ["collection", "Start the timed run at its marker and collect 17 Lumin energy within 50 s; the Amber appears when you finish."],
   "91532442": ["collection", "Collect the scattered Lumin energy; the Amber appears when you finish."],
   "91535345": ["collection", "Start the timed run at its marker and collect 11 Lumin energy within 45 s; the Amber appears when you finish."],
+  "91548194": ["blessing", "Find the Blessed Tressix here and finish its event; the Amber is its reward."],
+  "91558483": ["blessing", "Find the Blessed Reefish here and finish its event; the Amber is its reward."],
+  "91559669": ["blessing", "Find the Blessed Tempecho here and finish its event; the Amber is its reward."],
+  "91563057": ["blessing", "Find the Blessed Coinwisp here and finish its event; the Amber is its reward."],
   "91567937": ["blessing", "Find Blessed Eko here and finish its event; the Amber is its reward."],
-  "91571077": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91594942": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600466": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600476": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600485": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600500": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600538": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600540": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
+  "91571077": ["free", "No puzzle here: reach it and open it."],
+  "91594942": ["free", "No puzzle here: reach it and open it."],
+  "91596448": ["blend_in", "Twine as Reefish and join the group; the Amber appears after."],
+  "91599361": ["blend_in", "Twine as Tempecho and join the group; the Amber appears after."],
+  "91600466": ["free", "No puzzle here: reach it and open it."],
+  "91600476": ["free", "No puzzle here: reach it and open it."],
+  "91600485": ["free", "No puzzle here: reach it and open it."],
+  "91600500": ["free", "No puzzle here: reach it and open it."],
+  "91600538": ["free", "No puzzle here: reach it and open it."],
+  "91600540": ["free", "No puzzle here: reach it and open it."],
+  "91626108": ["collection", "Start the timed run at its marker and collect 16 Lumin energy within 50 s; the Amber appears when you finish."],
+  "91636875": ["blend_in", "Twine as Popapus and join the group; the Amber appears after."],
+  "91641261": ["blessing", "Find the Blessed Coinwisp here and finish its event; the Amber is its reward."],
+  "91653848": ["free", "No puzzle here: reach it and open it."],
+  "91655618": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91655721": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91657063": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91676657": ["blessing", "Find the Blessed Dewlop here and finish its event; the Amber is its reward."],
+  "91679841": ["blessing", "Find the Blessed Cheekie here and finish its event; the Amber is its reward."],
+  "91679901": ["free", "It lies under fragile ice: break the ice, then open it."],
+  "91681721": ["free", "No puzzle here: reach it and open it."],
+  "91682648": ["free", "No puzzle here: reach it and open it."],
+  "91682873": ["collection", "Start the timed run at its marker and collect 7 Lumin energy within 31 s; the Amber appears when you finish."],
+  "91684086": ["free", "No puzzle here: reach it and open it."],
+  "91684472": ["guarded", "Defeat the Aniimo guarding it (Cheekie, Wavwal); the Amber is released after."],
+  "91685182": ["free", "No puzzle here: reach it and open it."],
+  "91693156": ["blessing", "Find the Blessed Stroop here and finish its event; the Amber is its reward."],
+  "91698404": ["blessing", "Dig the Blessed Sugarfish out of the mound here; the Amber is its reward."],
+  "91698712": ["blend_in", "Twine as Coinwisp and bury yourself in the sand with the group; the Amber appears after."],
+  "91702037": ["blend_in", "Twine as Squarrel, bring a Toughnut and join the circle; the Amber appears after."],
+  "91719316": ["free", "No puzzle here: reach it and open it."],
+  "91719328": ["free", "No puzzle here: reach it and open it."],
+  "91719332": ["free", "No puzzle here: reach it and open it."],
+  "91719339": ["free", "No puzzle here: reach it and open it."],
+  "91719348": ["free", "No puzzle here: reach it and open it."],
+  "91719375": ["free", "No puzzle here: reach it and open it."],
+  "91719396": ["free", "No puzzle here: reach it and open it."],
+  "91719409": ["free", "No puzzle here: reach it and open it."],
+  "91721635": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91722324": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91724914": ["help", "Help Squarrel find the missing Toughnuts; the Amber is your thanks."],
+  "91731349": ["free", "No puzzle here: reach it and open it."],
+  "91911169": ["help", "Help Jarley fire up the kiln; the Amber is your thanks."],
+  "91926014": ["blessing", "Set the Blessed Jarley's jars upright; the Amber is its reward."],
+  "91927014": ["blessing", "Help the Blessed Squarrel tidy up its crates; the Amber is its reward."],
 });
 
 function luminMapMetadata(spawn) {
@@ -15091,7 +15296,7 @@ function luminMapMetadata(spawn) {
     }
     return {
       source: "Map-marked Amber",
-      guide: "The in-game map marks this Amber; what unlocks it isn't read from the game files yet.",
+      guide: "The in-game map marks this Amber.",
     };
   }
   if (spawn.marker_type === "lumin_marking") {
@@ -15551,7 +15756,7 @@ function createMarkerPin(entry) {
   setPinScreenPosition(pin, spawn);
   pin.setAttribute(
     "aria-label",
-    `${spawn.display_name} ${areaDetailValue(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn)} ${formatCoordinate(spawn.x)} ${formatCoordinate(spawn.y)}${spawn.is_underground ? " underground" : ""}${availabilityLabelForSpawn(spawn) ? ` ${availabilityLabelForSpawn(spawn)}` : ""}`,
+    `${spawn.display_name} ${areaShownName(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn)} ${formatCoordinate(spawn.x)} ${formatCoordinate(spawn.y)}${spawn.is_underground ? " underground" : ""}${availabilityLabelForSpawn(spawn) ? ` ${availabilityLabelForSpawn(spawn)}` : ""}`,
   );
 
   const iconSource = spawn.icon || item.icon;
@@ -15653,7 +15858,8 @@ function buildCanvasHitGrid(entries) {
   state.canvasHitGrid = grid;
 }
 
-function findCanvasHit(clientX, clientY) {
+// The pin at this place on the map: the nearest, or `preferred` (a pin's index) wherever that one is within reach.
+function findCanvasHit(clientX, clientY, preferred = null) {
   if (!state.canvasMode) return null;
   const point = screenToImagePoint(clientX, clientY);
   const hitRadius = pinHitSize() / 2 / state.scale;
@@ -15665,6 +15871,7 @@ function findCanvasHit(clientX, clientY) {
   const maxDistance = hitRadius * hitRadius;
   let closest = null;
   let closestDistance = maxDistance;
+  let preferredHit = null;
 
   for (let cellY = minCellY; cellY <= maxCellY; cellY += 1) {
     for (let cellX = minCellX; cellX <= maxCellX; cellX += 1) {
@@ -15673,6 +15880,7 @@ function findCanvasHit(clientX, clientY) {
         const dx = point.x - candidate.x;
         const dy = point.y - candidate.y;
         const distance = dx * dx + dy * dy;
+        if (distance < maxDistance && candidate.entry.index === preferred) preferredHit = candidate.entry;
         if (distance < closestDistance) {
           closestDistance = distance;
           closest = candidate.entry;
@@ -15680,7 +15888,20 @@ function findCanvasHit(clientX, clientY) {
       });
     }
   }
-  return closest;
+  return preferredHit || closest;
+}
+
+// The pin a right click means. Where several lie under the pointer it is the chosen one, whose card is open, not
+// whichever is drawn on top (a gold chest in Blitzwood stands right over a blue one).
+function pinUnderPointer(event) {
+  const chosen = state.selectedSpawnIndex;
+  const indexOf = (element) => Number(element.closest?.(".pin")?.dataset.spawnIndex ?? NaN);
+  const top = event.target instanceof Element ? indexOf(event.target) : NaN;
+  const hit = findCanvasHit(event.clientX, event.clientY, chosen);
+  if (!Number.isInteger(top) || (hit && hit.index === chosen)) return hit;
+  const chosenIsThere = document.elementsFromPoint(event.clientX, event.clientY).some((element) => indexOf(element) === chosen);
+  const index = chosenIsThere ? chosen : top;
+  return { spawn: state.data?.spawns[index], index };
 }
 
 // The label at a pin: its name, its area, where it is, and when it is there, in the page's language. The name is the
@@ -15690,7 +15911,7 @@ function findCanvasHit(clientX, clientY) {
 function pinLabelText(spawn) {
   const i18n = window.AniipediaI18n;
   const name = localizedSpawnTitle(spawn);
-  const areaLabel = areaDetailValue(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn);
+  const areaLabel = areaShownName(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn);
   const availabilityLabel = availabilityLabelForSpawn(spawn);
   // (a no-break space, so the two numbers stay on one line where the label wraps)
   const place = `${Math.round(spawn.x)},\u00a0${Math.round(spawn.y)}`;
@@ -15732,6 +15953,20 @@ function scheduleCanvasRender() {
     state.canvasFrame = 0;
     renderCanvasPins();
   });
+}
+
+// A small picture in a dark circle at a pin's corner, around this middle.
+function drawCanvasBadge(context, picture, x, y, edge) {
+  context.save();
+  context.beginPath();
+  context.arc(x, y, 9, 0, Math.PI * 2);
+  context.fillStyle = "rgba(52, 57, 67, 0.96)";
+  context.fill();
+  context.strokeStyle = edge;
+  context.lineWidth = 1;
+  context.stroke();
+  context.restore();
+  context.drawImage(picture, x - 7, y - 7, 14, 14);
 }
 
 function renderCanvasPins() {
@@ -15817,7 +16052,8 @@ function renderCanvasPins() {
 
     if (spawn.is_underground && state.data.underground_badge_icon) {
       const badge = canvasIcon(state.data.underground_badge_icon);
-      if (badge) context.drawImage(badge, x + size / 2 - 16, y - size / 2 - 4, 18, 18);
+      // (where .pin-underground-badge sits on a pin that is an element)
+      if (badge) drawCanvasBadge(context, badge, x + size / 2 - 5, y - size / 2 + 5, "rgba(176, 181, 191, 0.92)");
     }
     const specialBadge = canvasIcon(specialBadgeSource(spawn, item));
     if (specialBadge) {
@@ -15826,20 +16062,7 @@ function renderCanvasPins() {
     const foldedAmber = state.foldedLuminEvents?.get(index);
     const amberBadge = foldedAmber
       ? canvasIcon(foldedAmber.icon || state.data.itemsById.get(foldedAmber.item_id)?.icon) : null;
-    if (amberBadge) {
-      const bx = x - size / 2 - 3;
-      const by = y - size / 2 - 3;
-      context.save();
-      context.beginPath();
-      context.arc(bx + 8, by + 8, 9, 0, Math.PI * 2);
-      context.fillStyle = "rgba(52, 57, 67, 0.96)";
-      context.fill();
-      context.strokeStyle = "rgba(255, 206, 110, 0.95)";
-      context.lineWidth = 1;
-      context.stroke();
-      context.restore();
-      context.drawImage(amberBadge, bx + 1, by + 1, 14, 14);
-    }
+    if (amberBadge) drawCanvasBadge(context, amberBadge, x - size / 2 + 5, y - size / 2 + 5, "rgba(255, 206, 110, 0.95)");
     if (spawnCollected(spawn)) {
       const badgeRadius = Math.max(5, Math.min(6.5, size * 0.2));
       const badgeX = x + size * 0.34;
@@ -16115,7 +16338,7 @@ function renderSelectionDetail(detail, spawn, item) {
     : "";
   const subtitle = [
     subtitleFormLabel,
-    areaDetailValue(spawn) || mapRegionForSpawn(spawn) || markerTypeLabel(spawn.marker_type),
+    areaShownName(spawn) || mapRegionForSpawn(spawn) || markerTypeLabel(spawn.marker_type),
   ].filter(Boolean).join(" - ");
   if (subtitle) {
     const subtitleText = document.createElement("span");
@@ -16161,7 +16384,7 @@ function renderSelectionDetail(detail, spawn, item) {
   grid.className = "detail-grid";
   const typeLabel = spawn.display_type_label || item.display_type_label || markerTypeLabel(spawn.marker_type);
   const trackable = isTrackableOverworldItem(spawn, item);
-  const areaValue = areaDetailValue(spawn);
+  const areaValue = areaShownName(spawn);
   const formValue = spawn.form_label || item.form_label;
   const regionValue = regionDetailValue(spawn);
   const gateRows = luminGateRows(spawn);
@@ -16833,8 +17056,11 @@ function bindEvents() {
     }
     renderAreaBorders();
   });
-  // A language file that comes after the map changes the names' lengths.
-  window.addEventListener("aniilogs:i18nready", renewAreaLabels);
+  // A language file that comes after the map: the areas' names by their text ids, and their new lengths.
+  window.addEventListener("aniilogs:i18nready", () => {
+    renderAreaBorders();
+    refreshSelectionDetails();
+  });
   els.showCollectedInput.checked = Boolean(state.preferences.showCollected);
   els.showCollectedInput.addEventListener("change", () => {
     state.preferences.showCollected = els.showCollectedInput.checked;
@@ -16903,11 +17129,7 @@ function bindEvents() {
     zoomAt(event.clientX, event.clientY, state.scale * factor);
   }, { passive: false });
   els.mapViewport.addEventListener("contextmenu", (event) => {
-    const pin = event.target instanceof Element ? event.target.closest(".pin") : null;
-    const pinIndex = Number(pin?.dataset.spawnIndex);
-    const entry = Number.isInteger(pinIndex)
-      ? { spawn: state.data?.spawns[pinIndex], index: pinIndex }
-      : findCanvasHit(event.clientX, event.clientY);
+    const entry = pinUnderPointer(event);
     if (!entry?.spawn) return;
     event.preventDefault();
     event.stopPropagation();
