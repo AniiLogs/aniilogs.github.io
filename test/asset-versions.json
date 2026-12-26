@@ -75,6 +75,10 @@
     "tag": "0.4.2-team-words",
     "sha256": "67deca77bfac229bd46cb0fddbca3c13a1cfecfa073dbb899bdcdb7e2c77bc30"
   },
+  "explorer/holo-sim.js": {
+    "tag": "0.1.0",
+    "sha256": "779032c9e01e6cd1dcfdbd038907af640897bfa609b8bcd4b50db5932d49866b"
+  },
   "explorer/itemlog-places.css": {
     "tag": "0.1.0",
     "sha256": "e884073f1be11e33c800b69163ebe70839a46a96b26bbd13b8870110ae85788a"
@@ -84,8 +88,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.5-aniilog-all-texts",
-    "sha256": "fa51f7df815f50f505f3e242d08742f1e388499c4d827267d53904a46fa04b77"
+    "tag": "0.8.6-holo-sim",
+    "sha256": "477130886b3ae14b405984658a9e9891e2a424da64e48f7d143f1f7ed64f9ad4"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -104,12 +108,12 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.77-aniilog-stat-names",
-    "sha256": "974a845c0c7d258d1daad01a219d3121c2be5732d5f826961288f0736559b7f2"
+    "tag": "0.21.78-holo-sim",
+    "sha256": "d1ea60272c5bbfe80fed306cd6e51c8d18fbca00e366048a87d3251931e83e46"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.29-team-wording",
-    "sha256": "00972aa8bad25f7ff0e8dd5316ed57a4faa8342a982124c3f5cda2c9022eb0af"
+    "tag": "0.9.30-holo-sim",
+    "sha256": "a708a7c81a9ef53512bebb10643e69263a243122d2a55da23c09e4a23f827b9e"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",
