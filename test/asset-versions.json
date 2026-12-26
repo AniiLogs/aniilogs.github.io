@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.94-checklist-own-file",
-    "sha256": "5ad3682ffed44c4dd308e58432f62b84299c91428fc5d9e830a770eab36be031"
+    "tag": "0.20.95-checklist-own-file",
+    "sha256": "8f285bd6461794d059b08d5a31557866547fe3417b38318b19ade4e783411280"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -76,8 +76,8 @@
     "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
   },
   "explorer/localization.js": {
-    "tag": "0.7.39-journal-checklist",
-    "sha256": "d601fc654492f89251bff6e512e9c023e6fadf71db959c6f2735651b1093c714"
+    "tag": "0.7.40-december-notes",
+    "sha256": "d5e85b72e3937b1dff5283508e6e36e07d41c218a49320b8aa34db5e17e4c6e2"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",

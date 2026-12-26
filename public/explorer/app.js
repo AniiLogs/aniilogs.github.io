@@ -10061,6 +10061,14 @@ function renderHoloBattleGizmoProgression(gizmo) {
   return section;
 }
 
+// The entry's text in the site's language, by the game's own text id where the data has it: a text with inline tags
+// can't be found by its English (the page translates it piece by piece), and two items can share an English text that
+// other languages word differently.
+function itemlogGameText(entry, field) {
+  const uid = entry.localization_uids?.[field];
+  return uid ? window.AniipediaI18n.translateUid(uid, entry[field]) : entry[field];
+}
+
 function renderItemLogCatalogRecord(entry) {
   const record = document.createElement("article");
   record.className = `catalog-record catalog-itemlog-record catalog-itemlog-record--tier-${catalogItemTier(entry.quality)}`;
@@ -10124,7 +10132,7 @@ function renderItemLogCatalogRecord(entry) {
   if (entry.description) {
     const description = document.createElement("p");
     description.className = "catalog-description";
-    appendGameRichText(description, entry.description);
+    appendGameRichText(description, itemlogGameText(entry, "description"));
     hero.append(description);
   }
   // The game's "use" text, shown under the description (it carries the same rich-text tags).
@@ -10134,7 +10142,7 @@ function renderItemLogCatalogRecord(entry) {
     const label = document.createElement("strong");
     label.textContent = "Use: ";
     use.append(label);
-    appendGameRichText(use, entry.use_text);
+    appendGameRichText(use, itemlogGameText(entry, "use_text"));
     hero.append(use);
   }
 
