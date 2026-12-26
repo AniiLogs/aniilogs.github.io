@@ -1,4 +1,4 @@
-// game-audit: 1.1.4057889 2026-12-05 team damage boosts (value, seconds, element, who they reach) from the skills' data and code
+// game-audit: 1.2.4238634 2026-12-25 team damage boosts (value, seconds, element, who they reach) from the skills' data and code
 // The supports' share of damage caused (the owner, 5 Dec): a support whose skill raises teammates' damage is credited
 // with the damage that boost added, and the boosted teammates give it up, so the team's total stays the same (as BREAK's
 // share does, interlink-rating.js). From the skill uses aLogs reads off the HUD (skillUses, aLogs B3+), each skill's
@@ -15,6 +15,9 @@ export const TEAM_DAMAGE_BOOSTS = Object.freeze({
   10900260: { name: "Nimbi Burst", boost: 0.30, seconds: 20, element: null },         // with Shrouded in Mist
   10300011: { name: "Water Orb", boost: 0.15, seconds: 20, element: null },
   10900200: { name: "Wind Tackle", boost: 0.15, seconds: 20, element: null },
+  // +14% more for a boosted Aniimo while it has a shield: left out, as nothing says when it had one
+  10200410: { name: "Winter's Howl", boost: 0.28, seconds: 30, element: "Ice" },
+  10500720: { name: "Keep the Fire Bolt Going!", boost: 0.30, seconds: 30, element: "Fire" },
 });
 
 // One fight's transfers. seats: [{ key, avgDps, elements: [label] }] (every seat, bots too: a boosted bot's damage was

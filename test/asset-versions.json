@@ -84,8 +84,8 @@
     "sha256": "bd3f8f61c4b141bb50257a8728072504e94ae453d05b80fd677f128e04497a3e"
   },
   "explorer/localization.js": {
-    "tag": "0.7.73-held-items",
-    "sha256": "e19fe6f2f9e20308d655d188f2a1524a1aef82838f759645e40475f2c4786565"
+    "tag": "0.7.78-held-items",
+    "sha256": "c9afe43933a39192e14d9c7fd2091827a013bbcfc01036cdeffb1d9536f333a7"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -148,8 +148,8 @@
     "sha256": "b2be9bf682f7ee7ab19bc0e473e9d9a4317e448654875b390ac4a08d2e4b9668"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.12-no-wip",
-    "sha256": "cf246e9d43abd65885cce56bb79c53d2731d709dd2b3f36c1d51434a3b7a8490"
+    "tag": "0.2.13-eight-skills",
+    "sha256": "ef55d67347fe6cf979c50c9a967d45b771aa420791b17fb26aa8baad743fd1a7"
   },
   "guides/skill-list.js": {
     "tag": "0.4.4-multi-search",
