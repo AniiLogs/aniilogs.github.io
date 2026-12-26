@@ -510,5 +510,6 @@
  "team.held_bonuses": "Bonificaciones de daño de esta configuración",
  "team.held_note": "No se cuentan: golpes adicionales, daño aleatorio, críticos garantizados, escudos, curación, PE ni puntos de definitiva.",
  "team.held_less_physical": "Reducción de daño físico",
- "team.held_less_magic": "Reducción de daño mágico"
+ "team.held_less_magic": "Reducción de daño mágico",
+ "team.held_support_slot": "“Aniimo de soporte” se refiere aquí al que ocupa un puesto de soporte y solo entra para usar su habilidad básica. Los Aniimo con el rol Ayuda sí reciben este efecto."
 }

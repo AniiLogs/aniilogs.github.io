@@ -510,5 +510,6 @@
  "team.held_bonuses": "Damage bonuses of this build",
  "team.held_note": "Not counted: extra hits, random damage, guaranteed crits, shields, healing, EP and Ultimate Points.",
  "team.held_less_physical": "Physical Damage Reduction",
- "team.held_less_magic": "Magic Damage Reduction"
+ "team.held_less_magic": "Magic Damage Reduction",
+ "team.held_support_slot": "“Support Aniimo” here means one in a support slot, which only comes in for its core skill. Aniimo with the Support role do get this effect."
 }

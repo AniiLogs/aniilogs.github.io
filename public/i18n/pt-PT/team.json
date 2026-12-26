@@ -510,5 +510,6 @@
  "team.held_bonuses": "Bônus de dano desta build",
  "team.held_note": "Não contam: golpes extras, dano aleatório, críticos garantidos, escudos, cura, PE e pontos de supremo.",
  "team.held_less_physical": "Redução de dano físico",
- "team.held_less_magic": "Redução de dano mágico"
+ "team.held_less_magic": "Redução de dano mágico",
+ "team.held_support_slot": "“Aniimos de apoio” refere-se aqui aos que estão num espaço de apoio e só entram para usar a habilidade principal. Os aniimos com a função Apoio recebem este efeito."
 }

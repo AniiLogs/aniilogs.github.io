@@ -510,5 +510,6 @@
  "team.held_bonuses": "Schadensboni dieses Builds",
  "team.held_note": "Nicht mitgezählt: Zusatztreffer, zufälliger Schaden, garantierte Krits, Schilde, Heilung, EP und Ultimativpunkte.",
  "team.held_less_physical": "Physische Schadensverringerung",
- "team.held_less_magic": "Magische Schadensverringerung"
+ "team.held_less_magic": "Magische Schadensverringerung",
+ "team.held_support_slot": "„Unterstützer-Aniimo“ meint hier eines auf einem Unterstützungsplatz, das nur für seine Kernfähigkeit eingewechselt wird. Aniimo mit der Rolle Unterstützer erhalten diesen Effekt."
 }

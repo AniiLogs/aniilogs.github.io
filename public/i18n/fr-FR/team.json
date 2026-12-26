@@ -510,5 +510,6 @@
  "team.held_bonuses": "Bonus de dégâts de ce build",
  "team.held_note": "Non comptés : coups supplémentaires, dégâts aléatoires, critiques garantis, boucliers, soins, PE et points d'ultime.",
  "team.held_less_physical": "Réduction des dégâts physiques",
- "team.held_less_magic": "Réduction des dégâts magiques"
+ "team.held_less_magic": "Réduction des dégâts magiques",
+ "team.held_support_slot": "« Aniimo de Soutien » désigne ici celui d’un emplacement de soutien, qui n’entre que pour sa compétence principale. Les Aniimo ayant le rôle Assistance reçoivent bien cet effet."
 }

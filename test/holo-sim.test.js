@@ -90,3 +90,16 @@ test("crit rate past 100% becomes crit damage only with the item that says so", 
   assert.ok(Math.abs(crit({}) - 1.5) < 1e-9);
   assert.ok(Math.abs(crit({ instant_over_crit_rate_to_crit_dmg: 1 }) - 1.8) < 1e-9);
 });
+
+test("Supreme Elixir's Support Aniimo is a support slot: the page says so once, and the Support role counts", () => {
+  const plainElement = (tag) => ({ tag, className: "", textContent: "", children: [], setAttribute() {}, addEventListener() {}, append(...nodes) { this.children.push(...nodes); } });
+  const before = context.document;
+  context.document = { createElement: plainElement };
+  try {
+    const row = { id: 1, text: "x", triggered: [{ key: "final_taken_dmg_inc_rate_v", value: 0.5 }] };
+    const notes = (rows) => H.heldTriggerField({ held_item_catalog: { 9: { core_buffs: rows, tiers: [] } } }, { itemId: "9", level: 0, timed: true }, () => {})
+      .children.filter((node) => node.tag === "small").length;
+    assert.equal(notes([{ ...row, support_slot: true }, { ...row, support_slot: true }]), 1);
+    assert.equal(notes([row]), 0);
+  } finally { context.document = before; }
+});

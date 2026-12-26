@@ -510,5 +510,6 @@
  "team.held_bonuses": "この構成のダメージボーナス",
  "team.held_note": "含まないもの：追加ヒット、ランダムなダメージ、確定会心、シールド、回復、EP、必殺技ポイント。",
  "team.held_less_physical": "物攻ダメージ軽減",
- "team.held_less_magic": "魔攻ダメージ軽減"
+ "team.held_less_magic": "魔攻ダメージ軽減",
+ "team.held_support_slot": "ここでの「支援アニモ」は、コアスキルを使うためだけに登場する支援枠のアニモのことです。役割が「サポーター」のアニモにはこの効果が適用されます。"
 }

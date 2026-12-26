@@ -510,5 +510,6 @@
  "team.held_bonuses": "Bonus damage build ini",
  "team.held_note": "Tidak dihitung: serangan tambahan, damage acak, crit pasti, perisai, pemulihan, EP, dan Poin Ultimate.",
  "team.held_less_physical": "Reduksi Damage Physical",
- "team.held_less_magic": "Reduksi Damage Magic"
+ "team.held_less_magic": "Reduksi Damage Magic",
+ "team.held_support_slot": "“Aniimo Support” di sini berarti aniimo di slot support, yang hanya masuk untuk skill intinya. Aniimo dengan peran Support tetap mendapat efek ini."
 }

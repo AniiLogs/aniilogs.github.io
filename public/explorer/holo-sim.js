@@ -184,6 +184,10 @@
       list.append(line);
     });
     box.append(label, list);
+    // the game means the slot (an Aniimo that jumps in for its core skill), never the role of the same name
+    if (rows.some((row) => row.support_slot)) {
+      box.append(el("small", "team-condition", text("team.held_support_slot", "“Support Aniimo” here means one in a support slot, which only comes in for its core skill. Aniimo with the Support role do get this effect.")));
+    }
     return box;
   }
 

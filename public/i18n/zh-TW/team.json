@@ -510,5 +510,6 @@
  "team.held_bonuses": "此配置的傷害加成",
  "team.held_note": "未計入：額外攻擊、隨機傷害、必定暴擊、護盾、治療、EP和終結技點數。",
  "team.held_less_physical": "物理減傷",
- "team.held_less_magic": "魔法減傷"
+ "team.held_less_magic": "魔法減傷",
+ "team.held_support_slot": "這裡的「支援伊莫」是指支援位上、只為施放核心技能而登場的伊莫。定位為「輔助」的伊莫可以獲得此效果。"
 }

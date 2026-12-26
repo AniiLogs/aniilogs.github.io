@@ -76,8 +76,8 @@
     "sha256": "0bedc5df928d0b6f7a92c5739fb654f99ce7d2c2b8263e302acc199847ebc2b4"
   },
   "explorer/holo-sim.js": {
-    "tag": "0.2.0",
-    "sha256": "5d6ad87fe84de9c23a285d288eb8b780a9d720ae5bd7fdd7ed6b9b438dd97bd0"
+    "tag": "0.2.1",
+    "sha256": "27177b626f026649862c2f4751557f11ff8feb86aeb0340c307c646dfc521241"
   },
   "explorer/itemlog-places.css": {
     "tag": "0.1.0",
@@ -88,8 +88,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.101-held-triggers",
-    "sha256": "0a529b4f276560b99f180ac6728aaf1ccb29f2b7cbc7c9c83c7668123899305d"
+    "tag": "0.7.102-held-triggers",
+    "sha256": "e6e62b5792c3c1b5298952b37009ee6bdff5bb442f663a3e35237c0d6c162bc0"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",

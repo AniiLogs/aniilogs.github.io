@@ -510,5 +510,6 @@
  "team.held_bonuses": "Thưởng sát thương của bộ này",
  "team.held_note": "Không tính: đòn đánh thêm, sát thương ngẫu nhiên, bạo kích chắc chắn, khiên, hồi máu, EP và điểm Tuyệt Kỹ.",
  "team.held_less_physical": "Giảm Sát Thương Vật Lý",
- "team.held_less_magic": "Giảm Sát Thương Phép"
+ "team.held_less_magic": "Giảm Sát Thương Phép",
+ "team.held_support_slot": "“Aniimo Hỗ Trợ” ở đây là aniimo ở ô hỗ trợ, chỉ vào sân để dùng kỹ năng cốt lõi. Aniimo có vai trò Hỗ Trợ vẫn nhận hiệu ứng này."
 }
