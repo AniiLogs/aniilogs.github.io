@@ -372,7 +372,7 @@ test("an Aniimo link in another language: the game's own words in the preview, <
     try { return new Response(readFileSync(new URL(`.${new URL(request.url).pathname}`, PUBLIC))); } catch { return new Response("Not found", { status: 404 }); }
   } };
   const files = {
-    [`releases/${RELEASE}/data/i18n/ja.json`]: gameText("ja", { Samplepup: "テストパップ", "Basic Form": "基本形態", Fire: "火", DPS: "アタッカー", Idyll: "イディル", "A made-up Aniimo for the tests.": "テスト用の架空のアニモ。" }),
+    [`releases/${RELEASE}/data/i18n/ja.json`]: gameText("ja", { Samplepup: "テストパップ", "Basic Form": "基本フォーム", Fire: "火", DPS: "アタッカー", Idyll: "イディル", "A made-up Aniimo for the tests.": "テスト用の架空のアニモ。" }),
     [`releases/${RELEASE}/data/i18n/fr-FR.json`]: gameText("fr-FR", { "Basic Form": "Forme de base", Fire: "Feu", Idyll: "Idylle", "A made-up Aniimo for the tests.": "Un Aniimo inventé pour les tests." }),
   };
   const content = env.CONTENT;
@@ -383,7 +383,7 @@ test("an Aniimo link in another language: the game's own words in the preview, <
   const japanese = await (await call(env, "/a/samplepup?lang=ja", { ua: DISCORD_UA })).text();
   assert.match(japanese, /<html lang="ja">/u);
   assert.equal(meta(japanese, "og:title"), "テストパップ");
-  assert.equal(meta(japanese, "og:description"), "火 · アタッカー · 基本形態 · アニモノート #900。 テスト用の架空のアニモ。");
+  assert.equal(meta(japanese, "og:description"), "火 · アタッカー · 基本フォーム · アニモノート #900。 テスト用の架空のアニモ。");
   assert.equal(meta(japanese, "og:url"), "https://aniilogs.app/a/samplepup?lang=ja");
   assert.match(japanese, /<title>テストパップ - アニモのステータス・スキル・生息地 · AniiLogs<\/title>/u);
   // the search entry stays the English page: a link in another language is a preview only
