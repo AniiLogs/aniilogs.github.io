@@ -19,8 +19,8 @@ const AniiProfileEdit = (() => {
   function readyPage(page, key, isOwn) {
     if (!READY_PAGES[key]) return page;
     const { look } = READY_PAGES[key];
-    const placed = readyParts(key).flatMap(({ id, size }) => (id === "own" ? page.blocks.filter(isOwn)
-      : page.blocks.filter((block) => block.id === id).map((block) => ({ ...block, size }))));
+    const placed = readyParts(key).flatMap(({ id, size }) => (id === "own" ? page.blocks.filter(isOwn).map(({ column, ...block }) => block)
+      : page.blocks.filter((block) => block.id === id).map(({ column, ...block }) => ({ ...block, size }))));
     const named = new Set(placed.map((block) => block.id));
     // their own photo stays behind the page
     const background = /^photo:/u.test(page.look.background) ? page.look.background : look.background;
@@ -146,6 +146,7 @@ function pickPart(id) {
   edit.picked = id;
   markPicked();
   drawPartsTab();
+  syncSteps();
 }
 for (const type of ["pointerdown", "focusin"]) pageGrid.addEventListener(type, (event) => {
   if (!ownPage.edit || ownPage.edit.peeking) return;
@@ -173,6 +174,23 @@ pageGrid.addEventListener("click", (event) => {
   if (ownPage.edit && !ownPage.edit.peeking && event.target.closest(".profile-photo > a")) event.preventDefault();
 });
 
+// ---- up and down: past the next part that makes a difference to see. With parts on both sides the next one in the
+// order is often on the other side, and nothing would move.
+function stepPart(id, by, skip) {
+  const { page } = ownPage.edit;
+  const to = fitStep(id, by);                     // profile-fit.js; undefined where the parts stand one under the other
+  if (to === undefined) return AniiProfilePage.moveBlock(page, id, { step: by, skip });
+  return to ? AniiProfilePage.placeBlock(page, id, to) : page;
+}
+function syncSteps() {
+  const picked = pickedPart()?.id;
+  for (const [tool, by] of [["up", -1], ["down", 1]]) {
+    const set = (box, id) => { const button = box?.querySelector(`[data-tool="${tool}"]`); const to = button && fitStep(id, by); if (to !== undefined && button) button.disabled = !to; };
+    for (const panel of pageGrid.querySelectorAll(":scope > [data-block]")) set(panel.querySelector(":scope > .pp-tools"), panel.dataset.block);
+    if (picked) set(pagePart("part-tools"), picked);
+  }
+}
+
 // ---- the Parts tab: the page as a small map, the tools of the picked part, and what can be added
 const partName = (block) => {
   // a text without a title goes by its first words
@@ -196,9 +214,10 @@ function drawPartsTab() {
       grid: map,
       others: ":scope > [data-part]:not(.is-dragging)",
       scroller: pagePart("panel"),
-      drop: (before) => {
+      plan: fitPlan(block.id, event, map),
+      drop: (to) => {
         edit.picked = block.id;
-        commit(AniiProfilePage.moveBlock(edit.page, block.id, { before: before?.dataset.part || "" }));
+        commit(to.columns ? AniiProfilePage.placeBlock(edit.page, block.id, to) : AniiProfilePage.moveBlock(edit.page, block.id, to));
       },
     });
     const handle = element("span", "pp-handle", "⠿");
@@ -217,6 +236,7 @@ function drawPartsTab() {
     tile.append(handle, name);
     return tile;
   }));
+  fitTiles(map);                                  // profile-fit.js: each on the side it has on the page
   const tools = pagePart("part-tools");
   tools.hidden = !picked;
   if (!picked) return;
@@ -226,7 +246,7 @@ function drawPartsTab() {
   const step = (by, tool) => {
     const skip = edit.page.blocks.filter((block) => !shown.includes(block)).map((block) => block.id);
     edit.picked = picked.id;
-    commit(AniiProfilePage.moveBlock(edit.page, picked.id, { step: by, skip }));
+    commit(stepPart(picked.id, by, skip));
     again(tool);
   };
   const name = element("strong");
@@ -291,6 +311,7 @@ function drawEditAround() {
   drawReadyTab();
   drawPartsTab();
   markPicked();
+  syncSteps();
   pagePart("press-hint").hidden = Boolean(ownPage.edit.pressed);
 }
 const changePicture = () => pickAniimo((form) => {

@@ -212,8 +212,8 @@
     "sha256": "0b1ecc725369efbd235b1272c2ec74fd5a6788e4178858ce7103a13ed330c8ec"
   },
   "profile-edit.js": {
-    "tag": "0.1.1-in-sight",
-    "sha256": "5dab83e5091a2edacd0cf8ea4464c21728dc60cd4cf859948b3dd658aeed2cfe"
+    "tag": "0.1.2-side-kept",
+    "sha256": "09fceaa6bfb1762e1f0acf0a84a95a63cd2497e189e02154b8200f0c18de0ec7"
   },
   "profile-faces.js": {
     "tag": "0.1.3-collection-lists",
@@ -224,16 +224,16 @@
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-fit.js": {
-    "tag": "0.1.0-closing-up",
-    "sha256": "3de1e526ca719de9b3045f7ae4c4a21b6aa2d87866e671d3ac2dd7d1e04dfb62"
+    "tag": "0.1.1-side-kept",
+    "sha256": "be7e99a4110ff6918773bb431d4abc505dbc539721fb39d20e0468b6c4f2d01e"
   },
   "profile-page.css": {
-    "tag": "0.3.8-collection-lists",
-    "sha256": "0eb5b9f9b2469213249ef87eb0fcec7d6adb395362eee2baa2788f6496430deb"
+    "tag": "0.3.9-side-kept",
+    "sha256": "4754cdd6feffa08f73c8053606b60dd646550fd7f712809ca536a002ef00fc9e"
   },
   "profile-page.js": {
-    "tag": "0.3.9-collection-lists",
-    "sha256": "ad4e3391ab4d24f92f6bffb31a48f06b227ad3ee049e249ba5f4822fe4540071"
+    "tag": "0.3.10-side-kept",
+    "sha256": "01717b79639b6ffbe040c275f0b0f00a51363271f1e599452a3505eeaebf59ad"
   },
   "profile-report.js": {
     "tag": "0.1.1-photo-removal",

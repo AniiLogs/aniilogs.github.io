@@ -9,6 +9,7 @@ const AniiProfilePage = (() => {
   const OWN_BLOCKS = ["text", "aniimo"];
   const OWN_BLOCKS_MAX = 12;
   const SIZES = ["third", "half", "wide", "full"];
+  const COLUMNS = { third: [0, 2, 4], half: [0, 3], wide: [0, 2], full: [] };      // where on the row's six a part may start
   const HEIGHTS = ["", "short", "medium", "tall"];
   // the site's own page: what everyone starts with
   const SITE_SIZES = { interlink: "half", sim: "half", eggheist: "half", collection: "half" };
@@ -35,7 +36,18 @@ const AniiProfilePage = (() => {
     if (!saved) for (const block of page.blocks) if (layout?.hidden?.includes(block.id)) block.hidden = true;
     return page;
   }
-  const change = (page, id, values) => ({ ...page, blocks: page.blocks.map((block) => (block.id === id ? { ...block, ...values } : block)) });
+  const change = (page, id, values) => ({ ...page, blocks: page.blocks.map((block) => (block.id === id ? sided({ ...block, ...values }) : block)) });
+  // a part whose side is kept, with another width: the nearest place that width has
+  function sided({ column, ...block }) {
+    const places = COLUMNS[block.size] || [];
+    if (!Number.isInteger(column) || !places.length) return block;
+    return { ...block, column: places.reduce((best, at) => (Math.abs(at - column) < Math.abs(best - column) ? at : best)) };
+  }
+  // where a drag ended: the part in front of `before` ("" = last), on the side it keeps (columns: its id -> column)
+  function placeBlock(page, id, { before, columns }) {
+    const moved = moveBlock(page, id, { before });
+    return { ...moved, blocks: moved.blocks.map((block) => (Object.hasOwn(columns, block.id) ? sided({ ...block, column: columns[block.id] }) : block)) };
+  }
   const removeBlock = (page, id) => ({ ...page, blocks: page.blocks.filter((block) => block.id !== id) });
   // step: -1 or +1 among the blocks that show (skip: ids of cards with nothing to show); before: the id it goes in
   // front of ("" = last)
@@ -122,7 +134,7 @@ const AniiProfilePage = (() => {
     }
     return null;
   }
-  return { PHOTO_ORDER_MAX, CAPTIONS_MAX, photoOrder, movePhoto, coverPhoto, LINKS_MAX, linkOf, SITE_BLOCKS, SIZES, HEIGHTS, OWN_BLOCKS_MAX, isOwn, defaultPage, pageOf, change, removeBlock, moveBlock, addBlock, sizeAt };
+  return { PHOTO_ORDER_MAX, CAPTIONS_MAX, photoOrder, movePhoto, coverPhoto, LINKS_MAX, linkOf, SITE_BLOCKS, SIZES, HEIGHTS, OWN_BLOCKS_MAX, COLUMNS, isOwn, defaultPage, pageOf, change, removeBlock, moveBlock, placeBlock, addBlock, sizeAt };
 })();
 window.AniiProfilePage = AniiProfilePage;
 
@@ -557,7 +569,7 @@ function photoTools(id, isCover, index, count) {
     node: handle.closest("figure"),
     grid: handle.closest(".profile-photo-grid"),
     others: ":scope > [data-photo]:not(.is-cover):not(.is-dragging)",
-    drop: (before) => move({ before: before?.dataset.photo || "" }, "cover"),
+    drop: ({ before }) => move({ before }, "cover"),
   }));
   tools.append(
     handle, star,
@@ -637,6 +649,7 @@ function drawBlocks(page, editing) {
     panel.dataset.block = block.id;
     panel.classList.toggle("is-arranged-off", Boolean(block.hidden));
     panel.dataset.size = block.size;
+    panel.dataset.column = block.column ?? "";
     panel.dataset.height = block.height || "";
     // an empty text or Aniimo block is only something to its owner while they edit
     if (AniiProfilePage.isOwn(block)) panel.hidden = !editing && !block.text && !block.form;
@@ -673,6 +686,8 @@ function drawPage() {
   const editing = Boolean(ownPage.edit) && !ownPage.edit.peeking;
   const page = ownPage.edit?.page || ownPage.page;
   hideEmptyCards(ownPage);
+  if (ownPage.drawnEditing !== editing) fitAfresh();     // the fields are longer than what they hold (profile-fit.js)
+  ownPage.drawnEditing = editing;
   pageRoot.classList.toggle("is-editing", editing);
   document.body.classList.toggle("is-editing-page", Boolean(ownPage.edit));
   void drawLook(page.look);
@@ -752,12 +767,14 @@ function blockTools(block, index, count, skip) {
     grid: pageGrid,
     others: ":scope > [data-block]:not(.is-arranged-off):not([hidden]):not(.is-dragging)",
     // hidden blocks keep their place in the list; "last" means after everything
-    drop: (before) => commit(AniiProfilePage.moveBlock(ownPage.edit.page, block.id, { before: before?.dataset.block || "" }), block.id),
+    plan: fitPlan(block.id, event),               // profile-fit.js; none where the parts stand one under the other
+    drop: (to) => commit(to.columns ? AniiProfilePage.placeBlock(ownPage.edit.page, block.id, to)
+      : AniiProfilePage.moveBlock(ownPage.edit.page, block.id, { before: to.before }), block.id),
   }));
   tools.append(
     handle,
-    toolButton("up", "↑", "Move up", () => commit(AniiProfilePage.moveBlock(ownPage.edit.page, block.id, { step: -1, skip }), block.id, "up"), index === 0),
-    toolButton("down", "↓", "Move down", () => commit(AniiProfilePage.moveBlock(ownPage.edit.page, block.id, { step: 1, skip }), block.id, "down"), index === count - 1),
+    toolButton("up", "↑", "Move up", () => commit(stepPart(block.id, -1, skip), block.id, "up"), index === 0),
+    toolButton("down", "↓", "Move down", () => commit(stepPart(block.id, 1, skip), block.id, "down"), index === count - 1),
     widthButtons(block, (values, tool) => commit(AniiProfilePage.change(ownPage.edit.page, block.id, values), block.id, tool)),     // profile-edit.js
     own ? toolButton("remove", "Remove", "Remove this part", () => commit(AniiProfilePage.removeBlock(ownPage.edit.page, block.id)))
       : toolButton("hide", "Hide", "Take this part off your page", () => commit(AniiProfilePage.change(ownPage.edit.page, block.id, { hidden: true }))),
@@ -766,10 +783,11 @@ function blockTools(block, index, count, skip) {
 }
 
 // Drag a block or a photo by its handle, with a mouse, a pen or a finger: a line shows where it will go. node: what is
-// dragged, in grid; others: the selector of what it can go between; drop(before): done, null = last.
+// dragged, in grid; others: the selector of what it can go between; drop({ before: id, "" = last }): done.
+// plan: instead of the line, the parts themselves show how they will stand (fitPlan); drop gets its answer.
 // scroller: what scrolls along at its edges, when it isn't the page.
 // The line takes no part in the grid: nothing may move under the pointer, or the target would move with it.
-function dragItem(event, { node: panel, grid, others, drop, scroller: inner = null }) {
+function dragItem(event, { node: panel, grid, others, drop, plan = null, scroller: inner = null }) {
   if (event.button) return;
   event.preventDefault();
   const line = element("div", "pp-drop");
@@ -779,6 +797,7 @@ function dragItem(event, { node: panel, grid, others, drop, scroller: inner = nu
   let y = event.clientY;
   let frame = 0;
   const place = (x) => {
+    if (plan) { before = plan.show(x, y); return; }
     const panels = [...grid.querySelectorAll(others)];
     const boxes = [panel, ...panels].map((node) => {
       const box = node.getBoundingClientRect();
@@ -824,12 +843,15 @@ function dragItem(event, { node: panel, grid, others, drop, scroller: inner = nu
   const move = (next) => { if (next.pointerId !== pointer) return; ({ clientX: x, clientY: y } = next); place(x); };
   const end = (next) => {
     if (next.pointerId !== undefined && next.pointerId !== pointer) return;
-    if (next.type === "pointerup") { ({ clientX: x, clientY: y } = next); place(x); }     // where it is let go, not where it last moved
+    // where it is let go, not where it last moved; a plan already shows it, and what it shows is what counts
+    if (next.type === "pointerup" && !(plan && next.clientX === x && next.clientY === y)) { ({ clientX: x, clientY: y } = next); place(x); }
     cancelAnimationFrame(frame);
     for (const [name, listener] of listeners) window.removeEventListener(name, listener);
     line.remove();
     panel.classList.remove("is-dragging");
-    if (next.type === "pointerup" && before !== undefined) drop(before);
+    const dropped = next.type === "pointerup" && before !== undefined;
+    plan?.end(dropped);
+    if (dropped) drop(plan ? before : { before: before?.dataset.block || before?.dataset.part || before?.dataset.photo || "" });
   };
   const escape = (key) => { if (key.key === "Escape") end({ type: "cancel" }); };
   const listeners = [["pointermove", move], ["pointerup", end], ["pointercancel", end], ["keydown", escape]];

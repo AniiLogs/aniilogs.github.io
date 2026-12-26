@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../public/profile-fit.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const context = { window: {} };
 vm.runInNewContext(source.split("const fitted = ")[0], context);
-const { pack, ROW, STRETCH } = context.window.AniiProfileFit;
+const { pack, ROW, STRETCH, ways } = context.window.AniiProfileFit;
 const at = (parts) => JSON.parse(JSON.stringify(pack(parts, 0)));
 const end = (placed) => Math.max(...placed.map((part) => part.top + part.rows)) * ROW;
 
@@ -49,6 +49,27 @@ test("columns that are kept stay, whatever grows", () => {
   parts[0].height = 1400;
   assert.notDeepEqual(at(parts).map((part) => part.column), kept);
   assert.deepEqual(JSON.parse(JSON.stringify(pack(parts, 0, kept))).map((part) => part.column), kept);
+});
+
+test("a part with a side of its own keeps it, whatever is long beside it", () => {
+  const placed = at([{ span: 3, height: 900, column: 3 }, { span: 3, height: 100, column: 3 }, { span: 2, height: 100, column: 3 }]);
+  assert.deepEqual(placed.map((part) => part.column), [3, 3, 2]);          // two wide has no place 3: the nearest
+  assert.equal(at([{ span: 6, height: 100, column: 3 }])[0].column, 0);
+});
+
+test("every way a part can go: each looks different, and stands the same once it is kept", () => {
+  const parts = [{ span: 6, height: 300 }, { span: 3, height: 250 }, { span: 3, height: 400 }, { span: 2, height: 150 }, { span: 4, height: 90 }];
+  const now = at(parts).map((part) => part.column);
+  for (let from = 0; from < parts.length; from += 1) {
+    const all = JSON.parse(JSON.stringify(ways(parts, now, 20, from)));
+    assert.deepEqual(all[0].order, [0, 1, 2, 3, 4]);                        // how it is now comes first
+    assert.equal(new Set(all.map((way) => way.placed.map((part, index) => [way.order[index], part.column, part.top]).sort().join())).size, all.length);
+    for (const way of all) {
+      if (way === all[0]) continue;
+      const again = JSON.parse(JSON.stringify(pack(way.order.map((index) => (index === from ? { ...parts[index], column: way.mine.column } : parts[index])), 20)));
+      assert.deepEqual(again, way.placed);
+    }
+  }
 });
 
 test("a page with many parts in a group is placed too", () => {
