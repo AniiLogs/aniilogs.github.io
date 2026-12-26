@@ -3787,6 +3787,12 @@ test("the proof viewer's line over the pictures: which fight the run is, for eve
   assert.deepEqual(menuBest, {
     mode: "interlink", kind: "interlink_best", title: "Omega Infergon", level: 60, week: { start: week.start, end: week.end }, stars: 35, score: 35000 });
   assert.deepEqual(menuBuffs, runBuffs);
+  // the week by the run's own server's days, as the boards show them: Asia first, Europe 8 and Americas 12 hours later
+  const days = async (id, server, mark) => (await fightOf(run(id, { server, score: 20000 + mark, clearTimeS: 187 }), mark)).week;
+  assert.deepEqual(await days("il-as", "Aniimo-Apac", 11), { start: week.start, end: week.end - 12 * 3600 });
+  assert.deepEqual(await days("il-eu", "Aniimo-Europe", 12), { start: week.start + 8 * 3600, end: week.end - 4 * 3600 });
+  assert.deepEqual(await days("il-us", "Aniimo-Americas", 13), { start: week.start + 12 * 3600, end: week.end });
+  assert.deepEqual(await days("il-other", "Elsewhere", 14), { start: week.start, end: week.end });
   // the Per Boss board's card shows the same two for its boss
   const boards = await (await call(env, "/api/leaderboard/interlink?cycle=3005")).json();
   assert.deepEqual(boards.bosses.find((boss) => boss.id === "80000107").weekBuffs, runBuffs);

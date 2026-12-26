@@ -256,8 +256,8 @@
     "sha256": "1943361c9a706f254ec05ea5b91dfea388e44db34158c18bb56a8afc2e876c3f"
   },
   "profile.js": {
-    "tag": "0.2.10-collection-lists",
-    "sha256": "c8b9d1edc5f9795fd5fff710d5a410b622ca53ecc40583226a5f331cad927deb"
+    "tag": "0.2.11-server-week",
+    "sha256": "13b4c058983f3bde8bd3829486e0891074d00ba80157f852345ff14c72dbfb77"
   },
   "proof-viewer.css": {
     "tag": "0.2.17-links",
