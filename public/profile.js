@@ -2,7 +2,6 @@
 // apiFetch, PROFILE_VIEW, PUBLIC_PROFILE_ID, siteConfig); app.js calls back into it once the page is ready.
 const profileEditor = document.querySelector("[data-profile-editor]");
 const profileDisplayName = document.querySelector("[data-profile-display-name]");
-const profileBio = document.querySelector("[data-profile-bio]");
 const profileSaveButton = document.querySelector("[data-profile-save]");
 const profileStatus = document.querySelector("[data-profile-status]");
 const profileOverview = document.querySelector("[data-profile-overview]");
@@ -70,7 +69,6 @@ async function loadPrivateProfile(fallbackName = "") {
     const payload = await response.json();
     const profile = payload.profile || {};
     profileDisplayName.value = String(profile.displayName || fallbackName).slice(0, 80);
-    profileBio.value = String(profile.bio || "").slice(0, 500);
     showVisibility(profile);
   } catch {
     profileEditor.hidden = true;
@@ -537,7 +535,7 @@ function trophyIcon(unit) {
   return icon;
 }
 // what the card shows and, for its owner, which trophies visitors don't see (saved to /api/profile/trophies)
-const trophyCard = { list: [], hidden: new Set(), owner: false, editing: false, draft: null, saving: false, message: "" };
+const trophyCard = { list: [], hidden: new Set(), owner: false, editing: false, draft: null };
 function trophyTile(trophy) {
   const editing = trophyCard.editing;
   const hidden = (editing ? trophyCard.draft : trophyCard.hidden).has(trophy.id);
@@ -596,68 +594,52 @@ function trophyTile(trophy) {
   if (foot.childElementCount) tile.append(foot);
   return tile;
 }
-// the owner's bar over the tiles: how many visitors see, and Choose trophies (Save / Cancel / Show all while choosing)
+// the owner's line over the tiles while they edit their page: how many visitors see, and Show all
 function renderTrophyToolbar() {
   const panel = profileOverview.querySelector('[data-overview-panel="trophies"]');
   let bar = panel.querySelector(".trophy-toolbar");
-  if (!trophyCard.owner) { bar?.remove(); return; }
+  if (!trophyCard.owner || !trophyCard.editing) { bar?.remove(); return; }
   if (!bar) {
     bar = element("div", "trophy-toolbar");
-    panel.querySelector("h3").after(bar);
+    panel.querySelector("[data-overview-body]").before(bar);
   }
-  const set = trophyCard.editing ? trophyCard.draft : trophyCard.hidden;
   const total = trophyCard.list.length;
-  const shown = trophyCard.list.filter((trophy) => !set.has(trophy.id)).length;
-  const summary = element("span", "trophy-summary", trophyCard.message
-    || (trophyCard.editing ? "Tick the trophies visitors see." : shown === total ? `All ${total} shown to visitors` : `${shown} of ${total} shown to visitors`));
+  const shown = trophyCard.list.filter((trophy) => !trophyCard.draft.has(trophy.id)).length;
+  const summary = element("span", "trophy-summary", shown === total ? `All ${total} shown to visitors` : `${shown} of ${total} shown to visitors`);
   summary.setAttribute("role", "status");
-  const button = (label, className, onClick, extra = {}) => {
-    const node = element("button", `profile-tool-button ${className}`, label);
-    node.type = "button";
-    node.disabled = trophyCard.saving;
-    node.addEventListener("click", onClick);
-    for (const [key, value] of Object.entries(extra)) node.setAttribute(key, value);
-    return node;
-  };
-  const actions = element("span", "trophy-actions");
-  if (trophyCard.editing) {
-    actions.append(
-      button("Show all", "is-quiet", () => { trophyCard.draft = new Set([...trophyCard.draft].filter((key) => !trophyCard.list.some((trophy) => trophy.id === key))); drawTrophies(); }),
-      button("Cancel", "is-quiet", () => { trophyCard.editing = false; trophyCard.draft = null; trophyCard.message = ""; drawTrophies(); }),
-      button(trophyCard.saving ? "Saving…" : "Save", "is-primary", () => void saveTrophyChoice()),
-    );
-  } else {
-    actions.append(button("Choose trophies", "", () => {
-      trophyCard.editing = true;
-      trophyCard.draft = new Set(trophyCard.hidden);
-      trophyCard.message = "";
-      drawTrophies();
-      panel.querySelector("[data-trophy-key]")?.focus();
-    }, { "data-trophy-edit": "", "aria-pressed": "false" }));
-  }
-  bar.replaceChildren(summary, actions);
+  const all = element("button", "profile-tool-button is-quiet", "Show all");
+  all.type = "button";
+  all.disabled = shown === total;
+  all.addEventListener("click", () => {
+    trophyCard.draft = new Set([...trophyCard.draft].filter((key) => !trophyCard.list.some((trophy) => trophy.id === key)));
+    drawTrophies();
+  });
+  bar.replaceChildren(summary, all);
 }
+// the page's edit mode: on with the saved choice as its draft, off without it
+function chooseTrophies(on) {
+  if (!trophyCard.owner) return;
+  trophyCard.editing = on;
+  trophyCard.draft = on ? new Set(trophyCard.hidden) : null;
+  drawTrophies();
+}
+// true when the choice is saved (or wasn't changed)
 async function saveTrophyChoice() {
-  trophyCard.saving = true;
-  renderTrophyToolbar();
+  const { draft, hidden } = trophyCard;
+  if (!draft || (draft.size === hidden.size && [...draft].every((key) => hidden.has(key)))) return true;
   try {
     const response = await apiFetch("/profile/trophies", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ hidden: [...trophyCard.draft] }),
+      body: JSON.stringify({ hidden: [...draft] }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok || !Array.isArray(payload.hidden)) throw new Error(window.AniipediaI18n?.serverMessage(payload, `HTTP ${response.status}`) || payload.error || `HTTP ${response.status}`);
+    if (!response.ok || !Array.isArray(payload.hidden)) return false;
     trophyCard.hidden = new Set(payload.hidden);
-    trophyCard.editing = false;
-    trophyCard.draft = null;
-    trophyCard.message = "";
+    return true;
   } catch {
-    trophyCard.message = "Couldn't save. Nothing changed.";
-  } finally {
-    trophyCard.saving = false;
+    return false;
   }
-  drawTrophies();
 }
 function drawTrophies() {
   const body = overviewBody("trophies");
@@ -674,7 +656,7 @@ function drawTrophies() {
     grid.append(...own.map(trophyTile));
     nodes.push(head, grid);
   }
-  if (!nodes.length && owner) nodes.push(element("p", "history-empty", "Every trophy is hidden from visitors. Choose trophies to show some again."));
+  if (!nodes.length && owner) nodes.push(element("p", "history-empty", "Every trophy is hidden from visitors. Show some again in Edit profile."));
   body.replaceChildren(...nodes);
   body.classList.toggle("is-choosing", editing);
   renderTrophyToolbar();
@@ -683,7 +665,7 @@ function renderTrophies(trophies, { owner = false, hidden = [] } = {}) {
   const panel = profileOverview.querySelector('[data-overview-panel="trophies"]');
   const list = Array.isArray(trophies) ? trophies : [];
   panel.hidden = !list.length;
-  Object.assign(trophyCard, { list, owner: owner && list.length > 0, hidden: new Set(Array.isArray(hidden) ? hidden : []), editing: false, draft: null, message: "" });
+  Object.assign(trophyCard, { list, owner: owner && list.length > 0, hidden: new Set(Array.isArray(hidden) ? hidden : []), editing: false, draft: null });
   drawTrophies();
 }
 
@@ -919,6 +901,7 @@ async function loadProfileOverview(publicId = "") {
       const isPrivate = (await response.json().catch(() => ({}))).private === true;
       for (const panel of profileOverview.querySelectorAll("[data-overview-panel]")) panel.hidden = true;
       profileOverview.querySelector("[data-overview-name]").textContent = isPrivate ? "This profile is private" : "Profile not found";
+      profileOverview.querySelector("[data-page]").classList.add("is-gone");       // only the line about it (profile-page.css)
       overviewStatus.textContent = isPrivate ? "Its owner keeps this profile private." : "This profile is private or doesn't exist.";
       describeForSearch({ title: isPrivate ? "AniiLogs — Private profile" : "AniiLogs — Profile not found", noindex: true });
       return;
@@ -929,14 +912,10 @@ async function loadProfileOverview(publicId = "") {
       showAsOwner();
       return loadProfileOverview();
     }
-    const avatar = profileOverview.querySelector("[data-overview-avatar]");
-    avatar.hidden = !overview.profile?.avatarUrl;
-    if (overview.profile?.avatarUrl) avatar.src = overview.profile.avatarUrl;
     profileOverview.querySelector("[data-overview-name]").replaceChildren(shownName(overview.profile?.displayName || "My profile", overview.profile?.nameSource));
     profileOverview.querySelector("[data-overview-visibility]").textContent = publicId ? "Public profile"
       : overview.profile?.visibility === "custom" ? "Custom · anyone with your link sees the parts you picked"
         : overview.profile?.isPublic ? "Public · anyone with your link can see this" : "Private · only you can see this";
-    profileOverview.querySelector("[data-overview-bio]").textContent = overview.profile?.bio || "";
     if (publicId) void menuTrustSwitch(publicId);
     if (publicId) {
       const who = overview.profile?.displayName || "Pathfinder";
@@ -954,35 +933,6 @@ async function loadProfileOverview(publicId = "") {
     presence.hidden = !label;
     presence.dataset.state = overview.presence || "";
     presence.textContent = label || "";
-    const mainName = overview.main?.name;
-    const characterLine = profileOverview.querySelector("[data-overview-characters]");
-    characterLine.replaceChildren();
-    (overview.characters || []).forEach((character, index) => {
-      // name, gender mark, level (with the EXP into it, from the game's EXP card) and server, as far as the desktop
-      // app has seen them
-      const name = `${character.name || `UID ${character.gameUid}`}${{ female: " ♀", male: " ♂" }[character.gender] || ""}`;
-      const entry = element("span", "profile-character");
-      entry.append(document.createTextNode(index ? ", " : "Characters: "), document.createTextNode(name));
-      if (Number.isInteger(character.level)) entry.append(document.createTextNode(` · Lv ${character.level}`));
-      if (Number.isInteger(character.exp) && character.expNeeded > 0) {
-        const exp = element("span", "profile-exp");
-        const bar = element("span", "profile-exp-bar");
-        bar.setAttribute("role", "progressbar");
-        bar.setAttribute("aria-label", `EXP toward level ${(character.level || 0) + 1}`);
-        bar.setAttribute("aria-valuemin", "0");
-        bar.setAttribute("aria-valuemax", String(character.expNeeded));
-        bar.setAttribute("aria-valuenow", String(character.exp));
-        const fill = element("span");
-        fill.style.width = `${Math.min(100, (character.exp / character.expNeeded) * 100).toFixed(1)}%`;
-        bar.append(fill);
-        exp.append(bar, element("span", "", `${numberFormat.format(character.exp)} / ${numberFormat.format(character.expNeeded)} EXP`));
-        entry.append(exp);
-      }
-      if (character.server) entry.append(document.createTextNode(` · ${character.server}`));
-      if (mainName && character.name === mainName) entry.append(document.createTextNode(" (main)"));
-      characterLine.append(entry);
-    });
-    if (!characterLine.childNodes.length && !publicId) characterLine.textContent = "No game characters linked yet. The desktop app links yours when it sees you in game.";
     // Board standing follows the leaderboard gate; the server sends none while the owner can't read the boards.
     for (const panel of ["interlink", "sim", "eggheist"]) {
       profileOverview.querySelector(`[data-overview-panel="${panel}"]`).hidden = !overview.leaderboards;
@@ -1005,11 +955,11 @@ async function loadProfileOverview(publicId = "") {
       if (parts) profileOverview.querySelector(`[data-overview-panel="${panel}"]`).hidden = !parts.includes(part);
     }
     renderPhotos(overview.photos, Boolean(publicId));
-    applyCardLayout(overview.layout);
     showProfileLink(publicId, overview.profile);
     runsArePublic = Boolean(overview.profile?.runsPublic);
     if (!parts || parts.includes("history")) showBattleHistory(publicId);
-    profileOverview.querySelector("[data-profile-arrange]").hidden = Boolean(publicId);
+    // the player's own page around the cards: its look, its blocks and, for its owner, Edit profile (profile-page.js)
+    showProfilePage(overview, publicId);
     overviewStatus.textContent = overview.leaderboards ? "" : "Leaderboard standing appears here once leaderboards open.";
     // The section was hidden when the page loaded, so a #my-profile link could not land on it then.
     if (!PROFILE_VIEW && window.location.hash === "#my-profile") profileOverview.scrollIntoView({ behavior: "instant" });
@@ -1018,14 +968,13 @@ async function loadProfileOverview(publicId = "") {
   }
 }
 
-profileEditor.addEventListener("submit", async (event) => {
-  event.preventDefault();
+// The name and who can see the page: saved together with the page (Save in its edit mode). true when it's saved.
+async function saveProfileForm() {
   const displayName = profileDisplayName.value.trim();
-  const bio = profileBio.value.trim();
   if (!displayName) {
     profileStatus.textContent = "Enter a display name.";
     profileDisplayName.focus();
-    return;
+    return false;
   }
   profileSaveButton.disabled = true;
   profileStatus.textContent = "Saving…";
@@ -1040,21 +989,25 @@ profileEditor.addEventListener("submit", async (event) => {
     const response = await apiFetch("/profile", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ displayName, bio, ...visibility, ...(profileNameShownRow.hidden ? {} : { nameShown: profileNameShown.value }) }),
+      body: JSON.stringify({ displayName, ...visibility, ...(profileNameShownRow.hidden ? {} : { nameShown: profileNameShown.value }) }),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || !payload.profile) throw new Error(window.AniipediaI18n?.serverMessage(payload, `HTTP ${response.status}`) || payload.error || `HTTP ${response.status}`);
     profileDisplayName.value = payload.profile.displayName;
-    profileBio.value = payload.profile.bio || "";
     accountButton.textContent = payload.profile.displayName;
     showVisibility(payload.profile);
     profileStatus.textContent = `Saved · ${profileStatus.textContent}`;
-    if (!profileOverview.hidden && (!PUBLIC_PROFILE_ID || ownAtLink)) void loadProfileOverview();
+    return true;
   } catch {
     profileStatus.textContent = "Could not save. Nothing changed.";
+    return false;
   } finally {
     profileSaveButton.disabled = false;
   }
+}
+profileEditor.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void saveOwnPage();
 });
 
 // ---------------------------------------------------------------- the profile page
@@ -1172,186 +1125,6 @@ function showAsOwner() {
   document.querySelector("[data-profile-back]").hidden = true;
   document.querySelector("[data-profile-edit]").hidden = false;
 }
-
-// ---------------------------------------------------------------- the profile's cards (Arrange cards)
-// The cards are the grid's [data-overview-panel] articles: one added to the page joins the arrangement by itself.
-const cardGrid = profileOverview.querySelector(".profile-overview-grid");
-const arrangeBar = profileOverview.querySelector("[data-profile-arrange-bar]");
-const cardPanel = (id) => cardGrid.querySelector(`:scope > [data-overview-panel="${id}"]`);
-// the site's own order, as the page lists the cards (read once: arranging moves them)
-const siteCards = [...cardGrid.querySelectorAll(":scope > [data-overview-panel]")]
-  .map((panel) => ({ id: panel.dataset.overviewPanel, title: panel.querySelector("h3")?.textContent || panel.dataset.overviewPanel }));
-let savedLayout = { order: [], hidden: [] };
-let draftCards = null;
-
-function placeCards(list) {
-  for (const card of list) {
-    const panel = cardPanel(card.id);
-    panel.classList.toggle("is-arranged-off", card.hidden);
-    for (const width of window.AniiProfileCards.WIDTHS) panel.classList.toggle(`card-w${width}`, card.width === width && width > 1);
-    for (const height of window.AniiProfileCards.HEIGHTS) if (height) panel.classList.toggle(`card-h-${height}`, card.height === height);
-    cardGrid.append(panel);
-  }
-  fitCardHeights();
-}
-// By default no card is taller than the Collection card: its content's height (not the row's) caps the others.
-const HEIGHT_REFERENCE = "collection";
-function fitCardHeights() {
-  const reference = cardPanel(HEIGHT_REFERENCE);
-  const shown = reference && !reference.hidden && !reference.classList.contains("is-arranged-off") && reference.offsetParent;
-  if (!shown) { cardGrid.style.removeProperty("--profile-card-max"); return; }
-  const last = [...reference.children].filter((node) => node.offsetParent).at(-1);
-  if (!last) return;
-  const pad = parseFloat(getComputedStyle(reference).paddingBottom) || 0;
-  const height = Math.ceil(last.getBoundingClientRect().bottom - reference.getBoundingClientRect().top + reference.scrollTop + pad);
-  if (height > 120) cardGrid.style.setProperty("--profile-card-max", `${height}px`);
-}
-if (cardPanel(HEIGHT_REFERENCE)) {
-  const reference = cardPanel(HEIGHT_REFERENCE);
-  reference.classList.add("is-height-reference");
-  new ResizeObserver(() => fitCardHeights()).observe(reference.querySelector("[data-overview-body]"));
-  window.addEventListener("resize", () => fitCardHeights());
-}
-function applyCardLayout(layout) {
-  savedLayout = layout || { order: [], hidden: [] };
-  if (!draftCards) placeCards(window.AniiProfileCards.arrangeCards(siteCards, savedLayout));
-}
-
-function arrangeTools(card, index, count) {
-  const tools = element("div", "profile-card-tools");
-  tools.dataset.cardTools = "";
-  const handle = element("span", "profile-card-handle", "⠿");
-  handle.title = "Drag to move";
-  handle.setAttribute("aria-hidden", "true");
-  const button = (label, text, action, disabled = false) => {
-    const node = element("button", "profile-tool-button", text);
-    node.type = "button";
-    node.setAttribute("aria-label", `${label}: ${card.title}`);
-    node.disabled = disabled;
-    node.addEventListener("click", action);
-    return node;
-  };
-  const toggle = button(card.hidden ? "Show" : "Hide", card.hidden ? "Show" : "Hide", () => {
-    draftCards = draftCards.map((item) => (item.id === card.id ? { ...item, hidden: !item.hidden } : item));
-    renderDraft(card.id);
-  });
-  toggle.setAttribute("aria-pressed", String(card.hidden));
-  const choice = (label, value, options, change) => {
-    const select = element("select", "profile-card-size");
-    select.setAttribute("aria-label", `${label}: ${card.title}`);
-    select.title = label;
-    for (const [optionValue, text] of options) {
-      const option = element("option", "", text);
-      option.value = String(optionValue);
-      option.selected = optionValue === value;
-      select.append(option);
-    }
-    select.addEventListener("change", () => {
-      draftCards = draftCards.map((item) => (item.id === card.id ? change(item, select.value) : item));
-      renderDraft();
-      cardPanel(card.id).querySelector(`[data-card-tools] select[title="${label}"]`)?.focus();
-    });
-    return select;
-  };
-  const isReference = card.id === HEIGHT_REFERENCE;
-  const width = choice("Width", card.width, [[1, "1 column"], [2, "2 columns"], [3, "3 columns"]],
-    (item, value) => ({ ...item, width: Number(value) }));
-  const height = choice("Max height", card.height, [["", isReference ? "Height: fits (sets the others)" : "Height: like Collection"],
-    ["short", "Height: short"], ["medium", "Height: medium"], ["tall", "Height: tall"], ["none", "Height: no limit"]],
-    (item, value) => ({ ...item, height: value }));
-  tools.append(handle,
-    button("Move up", "↑", () => { draftCards = window.AniiProfileCards.moveCard(draftCards, card.id, { step: -1 }); renderDraft(card.id, "up"); }, index === 0),
-    button("Move down", "↓", () => { draftCards = window.AniiProfileCards.moveCard(draftCards, card.id, { step: 1 }); renderDraft(card.id, "down"); }, index === count - 1),
-    toggle, width, height);
-  if (card.hidden) tools.append(element("span", "profile-card-hidden-label", "Hidden"));
-  return tools;
-}
-// keeps focus on the button that was used (or its neighbour when it's now disabled at an end)
-function renderDraft(focusId = "", which = "") {
-  placeCards(draftCards);
-  draftCards.forEach((card, index) => {
-    const panel = cardPanel(card.id);
-    panel.querySelector("[data-card-tools]")?.remove();
-    panel.prepend(arrangeTools(card, index, draftCards.length));
-  });
-  if (focusId) {
-    const buttons = [...cardPanel(focusId).querySelectorAll("[data-card-tools] button")];
-    const wanted = { up: buttons[0], down: buttons[1] }[which] || buttons[2];
-    (wanted && !wanted.disabled ? wanted : buttons.find((node) => !node.disabled))?.focus();
-  }
-}
-function setArranging(on) {
-  cardGrid.classList.toggle("is-arranging", on);
-  arrangeBar.hidden = !on;
-  profileOverview.querySelector("[data-profile-arrange]").hidden = on;
-  for (const panel of cardGrid.querySelectorAll(":scope > [data-overview-panel]")) {
-    panel.draggable = on;
-    if (!on) panel.querySelector("[data-card-tools]")?.remove();
-  }
-}
-profileOverview.querySelector("[data-profile-arrange]").addEventListener("click", () => {
-  draftCards = window.AniiProfileCards.arrangeCards(siteCards, savedLayout);
-  arrangeBar.querySelector("[data-arrange-status]").textContent = "";
-  setArranging(true);
-  renderDraft();
-  arrangeBar.scrollIntoView({ block: "nearest", behavior: "smooth" });
-});
-arrangeBar.querySelector("[data-arrange-reset]").addEventListener("click", () => {
-  draftCards = window.AniiProfileCards.arrangeCards(siteCards, null);
-  renderDraft();
-});
-arrangeBar.querySelector("[data-arrange-cancel]").addEventListener("click", () => {
-  draftCards = null;
-  setArranging(false);
-  applyCardLayout(savedLayout);
-});
-arrangeBar.querySelector("[data-arrange-save]").addEventListener("click", async (event) => {
-  const status = arrangeBar.querySelector("[data-arrange-status]");
-  const save = event.currentTarget;
-  save.disabled = true;
-  status.textContent = "Saving…";
-  try {
-    const response = await apiFetch("/profile/layout", {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(window.AniiProfileCards.layoutOf(draftCards, siteCards)),
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok || !payload.layout) throw new Error(window.AniipediaI18n?.serverMessage(payload, `HTTP ${response.status}`) || payload.error || `HTTP ${response.status}`);
-    draftCards = null;
-    setArranging(false);
-    applyCardLayout(payload.layout);
-    profileOverview.querySelector("[data-overview-status]").textContent = "Your profile's cards are saved.";
-  } catch {
-    status.textContent = "Could not save. Nothing changed.";
-  } finally {
-    save.disabled = false;
-  }
-});
-// drag and drop (a mouse); the arrows do the same on touch and keyboards
-let draggedCard = "";
-cardGrid.addEventListener("dragstart", (event) => {
-  const panel = event.target.closest?.("[data-overview-panel]");
-  if (!draftCards || !panel) return;
-  draggedCard = panel.dataset.overviewPanel;
-  panel.classList.add("is-dragging");
-  event.dataTransfer.effectAllowed = "move";
-  event.dataTransfer.setData("text/plain", draggedCard);
-});
-cardGrid.addEventListener("dragover", (event) => {
-  if (draftCards && draggedCard) event.preventDefault();
-});
-cardGrid.addEventListener("drop", (event) => {
-  const target = event.target.closest?.("[data-overview-panel]");
-  if (!draftCards || !draggedCard || !target) return;
-  event.preventDefault();
-  draftCards = window.AniiProfileCards.moveCard(draftCards, draggedCard, { to: draftCards.findIndex((card) => card.id === target.dataset.overviewPanel) });
-  renderDraft();
-});
-cardGrid.addEventListener("dragend", () => {
-  cardGrid.querySelector(".is-dragging")?.classList.remove("is-dragging");
-  draggedCard = "";
-});
 
 // ---------------------------------------------------------------- Battle History
 // Every run aLogs captured for this player (and runs a teammate's app captured with them in the party), newest first:
