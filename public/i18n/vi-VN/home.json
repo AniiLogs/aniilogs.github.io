@@ -272,7 +272,7 @@
  "home.skill_texts": "Văn bản kỹ năng:",
  "home.18_texts_on_69_aniimo_forms": "18 văn bản trên 69 hình thái Aniimo được viết lại, chỉ thay câu chữ (ví dụ \"Max HP\" nay là \"max HP\").",
  "home.coraliz": "Coraliz:",
- "home.rock_element_level_1_3_water": "Cấp Nguyên Tố Đá 1 → 3, Thủy 1 → 2, và cấp Năng Lực Gia Viên cao hơn.",
+ "home.rock_element_level_1_3_water": "Cấp Nguyên Tố Thổ 1 → 3, Thủy 1 → 2, và cấp Năng Lực Gia Viên cao hơn.",
  "home.gets_a_limited_time_whirlbite_reset": "được Đặt Lại Whirlbite có thời hạn đến 27/11.",
  "home.aniimo_affinity_new": "Độ Thân Mật Với Aniimo (mới):",
  "home.4_affinity_levels_100_500_and": "4 cấp Thân Mật (100, 500 và 1,200 điểm Thân Mật cho cấp 2, 3 và 4), với giới hạn ngày và tuần cho mỗi cách kiếm.",
@@ -500,7 +500,7 @@
  "home.racing_items_the_mass_slow_item": "<strong>Vật phẩm đua:</strong> vật phẩm Giảm Tốc Hàng Loạt làm chậm 50% thay vì 20% nhưng chỉ trong 3 s thay vì 10 s, và Choáng khi đua kéo dài 1.5 s thay vì 2 s. Chỉ đua mới dùng Choáng này; hiệu ứng choáng từ kỹ năng Aniimo không đổi.",
  "home.aniimo_skills_crocobask_s_deepwater_croc": "<strong>Kỹ năng Aniimo:</strong> Vua Cá Sấu Nước Sâu của Crocobask đánh 5 lần thay vì 3, Giọt Sương Nước Xiết của Dewlop và Dewple rút 10 Năng Lượng mỗi giây thay vì 100 (đúng như văn bản của nó; cả hai cần kiểm chứng), và Nguyền Rủa cùng Không Gian Hố Đen của Hexxin được làm lại.",
  "home.skill_texts_18_texts_on_69": "<strong>Văn bản kỹ năng:</strong> 18 văn bản trên 69 hình thái Aniimo được viết lại, chỉ thay câu chữ (ví dụ \"Max HP\" nay là \"max HP\").",
- "home.coraliz_rock_element_level_1_3": "<strong>Coraliz:</strong> Cấp Nguyên Tố Đá 1 → 3, Thủy 1 → 2, và cấp Năng Lực Gia Viên cao hơn. <strong>Whirlbite</strong> được Đặt Lại Whirlbite có thời hạn đến 27/11.",
+ "home.coraliz_rock_element_level_1_3": "<strong>Coraliz:</strong> Cấp Nguyên Tố Thổ 1 → 3, Thủy 1 → 2, và cấp Năng Lực Gia Viên cao hơn. <strong>Whirlbite</strong> được Đặt Lại Whirlbite có thời hạn đến 27/11.",
  "home.aniimo_affinity_new_4_affinity_levels": "<strong>Độ Thân Mật Với Aniimo (mới):</strong> 4 cấp Thân Mật (100, 500 và 1,200 điểm Thân Mật cho cấp 2, 3 và 4), với giới hạn ngày và tuần cho mỗi cách kiếm.",
  "home.operation_egg_heist_two_random_maps": "<strong>Chiến Dịch Trộm Trứng:</strong> hai bản đồ ngẫu nhiên rời khỏi vòng xoay, đối thủ trong Chế Độ Đội Nhóm bị giới hạn ở cấp 55 (60 ở độ khó 5), và Cường Hóa của Ưu Tú trong Trộm Trứng cộng dồn đến 7 thay vì 5.",
  "home.items_27_new_15_renamed_bud": "<strong>Vật phẩm:</strong> 27 mới, 15 đổi tên (Vé Nụ Hoa nay là Sao Nguyện Ước, Cỏ Fallsplash nay là Cỏ Thác Đổ), 14 có nguồn mới và 3 có độ hiếm mới.",
@@ -628,5 +628,10 @@
  "home.game_update_build_4168523_with_the": "Cập nhật game: bản dựng 4168523, kèm ghi chú Mùa 2 đã đính chính",
  "home.december_11_2026": "11 tháng 12 năm 2026",
  "home.today": "Hôm nay",
- "home.corrected": "Đã đính chính"
+ "home.corrected": "Đã đính chính",
+ "home.holiday_sale_one_day_offers": "<strong>Khuyến Mãi Đặc Biệt Lễ Hội:</strong> ưu đãi trong một ngày bằng Tín Chỉ tại Thương Nhân Bí Ẩn, từ ngày 24 tháng 12 đến ngày 3 tháng 1, ví dụ Trứng Prismana vào ngày 31 tháng 12.",
+ "home.own_normal": "Thường",
+ "home.own_hard": "Khó",
+ "home.own_challenge": "Khiêu Chiến",
+ "home.own_defense": "Phòng Thủ"
 }

@@ -449,5 +449,22 @@
  "leaderboard.center_boss": "Center boss",
  "leaderboard.center_bosses": "Center bosses",
  "leaderboard.right_boss": "Right boss",
- "leaderboard.right_bosses": "Right bosses"
+ "leaderboard.right_bosses": "Right bosses",
+ "leaderboard.own_normal": "Normal",
+ "leaderboard.own_hard": "Hard",
+ "leaderboard.own_challenge": "Challenge",
+ "leaderboard.own_defense": "Defense",
+ "leaderboard.gizmo_resonance_knuckles_plus": "Resonance Knuckles Plus",
+ "leaderboard.gizmo_resonance_knuckles_max": "Resonance Knuckles Max",
+ "leaderboard.week_days_differ": "Each server opens and closes a week at its own time. Pick your server for its days.",
+ "leaderboard.week_brief": "This week in the game: tips, Lucky Aniimo and buffs",
+ "leaderboard.lucky_aniimo": "Lucky Aniimo",
+ "leaderboard.lucky_credits": "Defeat the Alpha with its Lucky Aniimo for 10,000 Credits.",
+ "leaderboard.recommended_elements": "Recommended Elements",
+ "leaderboard.tips": "Tips",
+ "leaderboard.different_skills": "Different Skills",
+ "leaderboard.element_earth": "Earth",
+ "leaderboard.element_wind": "Wind",
+ "leaderboard.element_dark": "Dark",
+ "leaderboard.damage_taken": "Damage Taken"
 }

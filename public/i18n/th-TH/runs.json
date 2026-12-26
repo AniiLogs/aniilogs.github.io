@@ -137,7 +137,7 @@
  "runs.strike_and_move": "โจมตีแล้วถอย",
  "runs.basic_attack_enhancement": "เสริม​พลัง​โจมตี​ปกติ",
  "runs.battlebond": "สายใยร่วมสู้",
- "runs.resurgence": "พลังคืนชีพ",
+ "runs.resurgence": "ฟื้นตัว",
  "runs.overflowing_power": "พลังเอ่อล้น",
  "runs.breaking_force": "ค่าพลังทําลาย",
  "runs.elemental_concerto": "คอนแชร์โต​ธาตุ",
@@ -169,7 +169,7 @@
  "runs.volt_surge": "พลังพลุ่งพล่าน",
  "runs.reversal_strike": "พลิก​สถานการณ์",
  "runs.grenadier": "พลทหารระเบิด",
- "runs.rolling_aniipod": "แอนีพ็อด​กลิ้ง",
+ "runs.rolling_aniipod": "แอนีพ็อดกลิ้ง",
  "runs.season_buff": "บัฟ​ฤดูกาล",
  "runs.special_offering": "ข้อเสนอ​พิเศษ",
  "runs.assist": "ช่วยเหลือ",
@@ -191,5 +191,7 @@
  "runs.put_link_back": "คืนค่า",
  "runs.link_removed": "ยกเลิกการเชื่อมแล้ว",
  "runs.could_not_change_this_link": "เปลี่ยนการเชื่อมนี้ไม่ได้ ลองอีกครั้ง",
- "runs.remove_the_link_between": "ยกเลิกการเชื่อมระหว่าง {name} กับ UID {gameUid} หรือไม่ รอบที่นับให้ผ่านการเชื่อมนี้จะถูกคำนวณใหม่ มีเพียงทีมงานเท่านั้นที่คืนค่าได้"
+ "runs.remove_the_link_between": "ยกเลิกการเชื่อมระหว่าง {name} กับ UID {gameUid} หรือไม่ รอบที่นับให้ผ่านการเชื่อมนี้จะถูกคำนวณใหม่ มีเพียงทีมงานเท่านั้นที่คืนค่าได้",
+ "runs.hide_this_run_as_cheated": "ซ่อนรอบนี้ในฐานะการโกงหรือไม่? รอบนี้จะหายไปจากทุกบอร์ด อันดับ และโปรไฟล์ พร้อมสำเนาอื่นของทีม ทีมงานสามารถแสดงอีกครั้งได้",
+ "runs.hide_this_run_as_invalid": "ซ่อนรอบนี้ในฐานะไม่ถูกต้องหรือไม่? รอบนี้จะหายไปจากทุกบอร์ด อันดับ และโปรไฟล์ พร้อมสำเนาอื่นของทีม ทีมงานสามารถแสดงอีกครั้งได้"
 }

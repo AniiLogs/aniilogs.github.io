@@ -7,14 +7,28 @@ import { LINK_STANDS, playerLinksApi } from "./player-links.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
+import { INTERLINK_WEEK_ADVICE } from "./interlink-week-advice.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
 import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
 import { supportShares } from "./support-share.js";
 import { fightKey, fightMenu, fightsOf, fightSql, secondOf } from "./interlink-fights.js";
 import { EXCLUDED_FIGHTS } from "./interlink-excluded-fights.js";
-import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
+import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT, INTERLINK_BUFF_TEXT_BY_ID } from "./interlink-buff-text.js";
 import { withMessageCode } from "./messages.js";
 import { searchParts } from "./multi-search.js";
+// A buff whose name another buff has today (Resurgence: 109 up to week 3005, 113 after it): its id, by the stored id or,
+// for a run stored without one, by its week; null for every other buff
+function interlinkSharedNameId(buff, cycle) {
+  const id = buff?.id === undefined || buff?.id === null ? "" : String(buff.id);
+  if (id) return INTERLINK_BUFF_TEXT_BY_ID[id] ? id : null;
+  return interlinkBuffName(buff) === "Resurgence" && Number(cycle) < 4000 ? "109" : null;
+}
+// A shown Interlink buff's full text, and its id when its name alone doesn't say which buff it is
+function interlinkBuffFacts(buff, cycle) {
+  const id = interlinkSharedNameId(buff, cycle);
+  const desc = id ? INTERLINK_BUFF_TEXT_BY_ID[id] : interlinkBuffText(interlinkBuffName(buff), buff.level);
+  return { ...(id ? { id } : {}), ...(desc ? { desc } : {}) };
+}
 // A stored Interlink buff's name: the current name of the id the app matched, else the name it sent
 function interlinkBuffName(buff) {
   const id = buff?.id === undefined || buff?.id === null ? "" : String(buff.id);
@@ -32,6 +46,16 @@ function interlinkBuffText(name, level = null) {
   const parts = String(name || "").split(/ or /u).map((part) => [part.trim(), one(part)]).filter(([, text]) => text);
   if (!parts.length) return null;
   return parts.length === 1 ? parts[0][1] : parts.map(([part, text]) => `${part}: ${text}`).join("\n");
+}
+// What the game's boss screen says about this week and the known weeks to come (interlink-week-advice.js), each buff with
+// its full text; null when the week shown is over
+function interlinkAdvice(list, cycle, now = Date.now() / 1000) {
+  if (!cycle || cycle.end < now) return null;
+  const weeks = Object.fromEntries(list.filter((week) => week.end >= now && INTERLINK_WEEK_ADVICE[week.id])
+    .map((week) => [week.id, INTERLINK_WEEK_ADVICE[week.id]]));
+  if (!Object.keys(weeks).length) return null;
+  const names = new Set(Object.values(weeks).flatMap((week) => [...week.offers, ...week.assists]));
+  return { weeks, buffs: Object.fromEntries([...names].map((name) => [name, interlinkBuffText(name) || ""])) };
 }
 // A boss's fixed buffs in an Interlink week (INTERLINK_WEEK_BUFFS: its effect and arena mechanic), each with its full
 // text; slot: the boss's place in the week (0 left, 1 center, 2 right). A week without one of them leaves it out; null
@@ -1640,12 +1664,15 @@ async function releaseCollections(env) {
 function collectionListTotals(completed, checklist, lists, changes) {
   const has = (row) => completed.has(row.id);
   const sum = (rows) => rows.reduce((total, row) => total + row.points, 0);
+  // the Journal counts pages, as the game does: a find can hold several, and one page can lie in several places
   const journal = new Map();
   for (const entry of checklist.entries) {
     if (entry?.category !== "journal" || entry.counts_toward_total === false) continue;
     for (const state of entry.completion_states || []) {
       const id = String(state?.id || "").trim();
-      if (id && state.counts_toward_total !== false && !journal.has(id)) journal.set(id, completionStateDone(state, id, completed, changes));
+      if (!id || state.counts_toward_total === false) continue;
+      const done = completionStateDone(state, id, completed, changes);
+      for (const page of entry.journal_pages?.length ? entry.journal_pages : [id]) journal.set(page, journal.get(page) || done);
     }
   }
   return COLLECTION_LISTS.map(([id]) => {
@@ -9187,7 +9214,7 @@ async function interlinkAniimoBoard(request, env) {
         partySize: row.partySize,
         buffs: shownBuffs("interlink_run", row.runId, row.buffsJson, extras.get(row.runId)?.sharedRun, copiesOf).slice(0, 12).filter((buff) => buff?.name)
           .map((buff) => ({ name: interlinkBuffName(buff).slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
-            ...(interlinkBuffText(interlinkBuffName(buff), buff.level) ? { desc: interlinkBuffText(interlinkBuffName(buff), buff.level) } : {}) })),
+            ...interlinkBuffFacts(buff, row.cycle) })),
         weekBuffs: interlinkWeekBuffs(row.cycle, slot),
         // the kill time (a cleared run's time on the result screen) and the team's Avg DPS (Battle Data)
         killTimeS: Number.isFinite(row.killTimeS) ? row.killTimeS : null,
@@ -9702,6 +9729,8 @@ async function interlinkBoards(request, env, internal = false) {
     rules: { slots: INTERLINK_RULES.slots, slotsConfirmed: INTERLINK_RULES.slotsConfirmed, starCaps: caps,
       clearStars: interlinkStarRule(cycle.id).clear, ladders: Object.keys(INTERLINK_LADDERS) },
   };
+  const advice = internal ? null : interlinkAdvice(list, cycle);
+  if (advice) payload.advice = advice;
   return internal ? payload : json(payload);
 }
 
@@ -10215,7 +10244,7 @@ async function submissionEvidence(request, env, submissionId) {
         const name = row.kind === "interlink_run" ? interlinkBuffName(buff) : String(buff.name);
         return { name: name.slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
           ...(Number.isInteger(buff.floor) ? { floor: buff.floor } : {}),
-          ...(row.kind === "interlink_run" && interlinkBuffText(name, buff.level) ? { desc: interlinkBuffText(name, buff.level) } : {}) };
+          ...(row.kind === "interlink_run" ? interlinkBuffFacts(buff, row.cycle) : {}) };
       });
     // A best sent from the game's menu is proof of the score only: its picture is the menu, and the viewer shows it beside
     // the pictures of the player's best run of that boss and week (the owner, 7 Nov: the menu proof is added, it doesn't

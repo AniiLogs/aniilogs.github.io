@@ -449,5 +449,22 @@
  "leaderboard.center_boss": "Centro",
  "leaderboard.center_bosses": "Centro",
  "leaderboard.right_boss": "Derecha",
- "leaderboard.right_bosses": "Derecha"
+ "leaderboard.right_bosses": "Derecha",
+ "leaderboard.own_normal": "Normal",
+ "leaderboard.own_hard": "Difícil",
+ "leaderboard.own_challenge": "Desafío",
+ "leaderboard.own_defense": "Defensa",
+ "leaderboard.gizmo_resonance_knuckles_plus": "Nudilleras de resonancia plus",
+ "leaderboard.gizmo_resonance_knuckles_max": "Nudilleras de resonancia máx.",
+ "leaderboard.week_days_differ": "Cada servidor abre y cierra la semana a su propia hora. Elige tu servidor para ver sus días.",
+ "leaderboard.week_brief": "Esta semana en el juego: consejos, Aniimo de la suerte y potenciadores",
+ "leaderboard.lucky_aniimo": "Aniimo de la suerte",
+ "leaderboard.lucky_credits": "Derrota al alfa con su Aniimo de la suerte para conseguir 10 000 Créditos.",
+ "leaderboard.recommended_elements": "Elementos recomendados",
+ "leaderboard.tips": "Consejos",
+ "leaderboard.different_skills": "Habilidades distintas",
+ "leaderboard.element_earth": "Tierra",
+ "leaderboard.element_wind": "Viento",
+ "leaderboard.element_dark": "Oscuridad",
+ "leaderboard.damage_taken": "Daño recibido"
 }

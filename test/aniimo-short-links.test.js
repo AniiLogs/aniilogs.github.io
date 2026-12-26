@@ -383,7 +383,8 @@ test("an Aniimo link in another language: the game's own words in the preview, <
   const japanese = await (await call(env, "/a/samplepup?lang=ja", { ua: DISCORD_UA })).text();
   assert.match(japanese, /<html lang="ja">/u);
   assert.equal(meta(japanese, "og:title"), "テストパップ");
-  assert.equal(meta(japanese, "og:description"), "火 · アタッカー · 基本形態 · アニモノート #900。 テスト用の架空のアニモ。");
+  // the form's word is the site's own (names.json), which goes before the game text file's
+  assert.equal(meta(japanese, "og:description"), "火 · アタッカー · 基本フォーム · アニモノート #900。 テスト用の架空のアニモ。");
   assert.equal(meta(japanese, "og:url"), "https://aniilogs.app/a/samplepup?lang=ja");
   assert.match(japanese, /<title>テストパップ - アニモのステータス・スキル・生息地 · AniiLogs<\/title>/u);
   // the search entry stays the English page: a link in another language is a preview only
