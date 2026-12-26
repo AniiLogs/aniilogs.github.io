@@ -14050,6 +14050,12 @@ function spawnSelectionId(spawn) {
   return [spawn.map_id, spawn.item_id, spawn.coordinate_key, spawn.display_name].join("::");
 }
 
+// The same without the pin's name: a game update can give a pin another name, and links shared before still have the old
+// one. Map, item and place name exactly one pin.
+function spawnPlaceId(selectionId) {
+  return selectionId.split("::", 3).join("::");
+}
+
 function sharedPinSelectionForActiveMap() {
   if (!state.data) return null;
   const groups = [];
@@ -14229,11 +14235,12 @@ function applySharedPinSelection(selection) {
     if (!item) return;
     const entries = activeMapSpawnEntries(item.item_id);
     if (!entries.length) return;
-    const requestedIds = new Set(group.spawnIds);
+    const requestedPlaces = new Set(group.spawnIds.map(spawnPlaceId));
+    const requested = ({ spawn }) => requestedPlaces.has(spawnPlaceId(spawnSelectionId(spawn)));
     const selectedEntries = group.mode === "s"
-      ? entries.filter(({ spawn }) => requestedIds.has(spawnSelectionId(spawn)))
+      ? entries.filter(requested)
       : group.mode === "x"
-        ? entries.filter(({ spawn }) => !requestedIds.has(spawnSelectionId(spawn)))
+        ? entries.filter((entry) => !requested(entry))
         : entries;
     if (!selectedEntries.length) return;
 
