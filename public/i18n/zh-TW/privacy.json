@@ -62,5 +62,6 @@
  "privacy.while_signed_in_choose_delete_account": "登入時，選擇<strong>刪除帳號</strong>並輸入 <strong>DELETE</strong>。這會永久移除你的帳號身分、個人檔案及其設定、雲端進度、工作階段、待處理的登入交接、有效的地圖分享、排行榜項目及其截圖、已連結的角色及其等級、狀態和蒐集數字，以及你上傳的照片、你在對局上的留言和你的通知設定。問題回報不會綁定帳號；它們會依上述方式刪除。僅存在瀏覽器中的進度會保留在該裝置上，直到你在 AniiLogs 設定中重設瀏覽器資料。",
  "privacy.the_public_source_is_available_on_2": "公開的原始碼可在 <a>GitHub</a> 上取得。",
  "privacy.aniilogs_unofficial_and_independent_not_affiliated": "<a>AniiLogs <span>✦</span></a> <span>非官方且獨立。與 Aniimo 及其開發商無關。</span> <span><a>地圖</a><a>GitHub</a></span>",
- "privacy.when_you_open_another_players_profile": "當你在 aLogs 執行並已連結的情況下，在 Aniimo 中開啟其他玩家的個人資料時，應用程式會傳送該資料顯示的名字和 UID（不傳送其他內容）。它們只用於記錄歸屬：在你傳送的紀錄中，若你在該局前後 7 天內看過這個名字和這個 UID，隊友的位置就會得到該 UID，這樣當對方連結角色時，這些紀錄已經屬於他們。這些資訊從不列出、顯示或傳送給任何人，並會隨你的帳號一起刪除。"
+ "privacy.when_you_open_another_players_profile": "當你在 aLogs 執行並已連結角色的情況下，在 Aniimo 中開啟其他玩家的個人資訊時，應用程式會傳送該個人資訊顯示的名稱和 UID（不會傳送其中的其他內容）。它們只用於確定對局的歸屬：如果你在某場對局前後 7 天內看過該名稱與該 UID 一起出現，你傳送的這場對局中該隊友的位置就會得到這個 UID，這樣當對方連結角色時，這場對局就已經屬於對方。以這種方式取得對局歸屬的 UID，可能會與該對局一起顯示在排行榜上（當有人指向或長按該玩家的名稱時），與其他已記錄的 UID 一樣；絕不會顯示是誰看到的。你所看到內容的記錄會隨你的帳號一起刪除。",
+ "privacy.while_sending_is_on_the_app": "在傳送功能開啟期間，應用程式也會傳送你自己的全像訓練隊伍，也就是每個關卡各個位置上的 Aniimo（只包含種類，從遊戲的訓練詳情畫面得知；絕不傳送遊戲為你的 Aniimo 設定的 ID）。只有你登入後才能看到它們，用於將隊伍匯入隊伍建立器；應用程式每次傳送時都會取代它們，它們也會隨你的帳號一起刪除。"
 }

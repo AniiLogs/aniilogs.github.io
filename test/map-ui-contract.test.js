@@ -414,16 +414,17 @@ test("the checklist is its own top-level section with unchanged completion ids",
   assert.match(explorerStyles, /\.checklist-panel \.checklist-section-rows \{[^}]*grid-template-columns: repeat\(auto-fill/u);
 });
 
-test("Aniimo checklist rows have a column per rarity, and the rare ones stay out of every total", () => {
-  // One row per form; Dazzling and Shadow (counts_toward_total false) are tracked but never counted.
-  assert.match(explorer, /if \(visibleEntries\.length && state\.checklistCategory === "aniimo"\) \{\s*fragment\.append\(renderChecklistAniimoTable\(visibleEntries, entries\)\);/u);
+test("Aniimo checklist cards have a tick per rarity, and the rare ones stay out of every total", () => {
+  // One card per form; Types I-X, Dazzling and Shadow (counts_toward_total false) are tracked but never counted.
+  assert.match(explorer, /cards\.append\(\.\.\.shown\.map\(checklistCard\)\);/u);
+  assert.match(explorer, /const extras = states\.filter\(\(\{ completionState \}\) => !checklistStateCounts\(completionState\)\);/u);
   assert.match(explorer, /function checklistStateCounts\(completionState\) \{\s*return completionState\?\.counts_toward_total !== false;/u);
   assert.match(explorer, /\(entry\?\.completion_states \|\| \[\]\)\.filter\(checklistStateCounts\)\.forEach\(\(completionState\) => \{\s*const id = String\(completionState\?\.id \|\| ""\)\.trim\(\);\s*if \(!id \|\| seen\.has\(id\)\) return;/u);
   // A rare Sparkling is a Sparkling: ticking one ticks the form's Sparkling too.
   assert.match(explorer, /if \(checked && !checklistStateCounts\(completionState\) && sparklingId && !state\.completed\.has\(sparklingId\)\) \{\s*setCompletion\(sparklingId, true\);/u);
   // One box narrows the list: the one above it.
   assert.doesNotMatch(explorerHtml + explorer, /checklistSearchInput/u);
-  assert.match(explorerHtml, /<input id="checklistFilterInput" class="search" type="search"[^>]*>\s*<\/div>\s*<div id="checklistList"/u);
+  assert.match(explorerHtml, /<input id="checklistFilterInput" class="search" type="search"[^>]*>\s*<\/div>\s*<\/div>\s*<div id="checklistList"/u);
   assert.match(explorer, /els\.checklistFilterInput\.addEventListener\("input"/u);
 });
 
@@ -443,7 +444,7 @@ test("Team Builder mounts the skill and synergy builder from reviewed release da
   assert.match(teamBuilder, /\["types", "Type matchups"\]/u);
   assert.match(teamBuilder, /function formsWithTypes\(types\)/u);
   assert.doesNotMatch(teamBuilder, /2×|½×/u);
-  assert.match(explorerHtml, /styles\.css\?v=0.21.58-team-tabs-wrap/u);
+  assert.match(explorerHtml, /styles\.css\?v=0.21.61-team-tabs-wrap/u);
   assert.match(teamBuilder, /matchups\.groups\(matchups\.row\(data\.elements, types, mode\)\)/u);
   // Recommended partners strip, Skills | Build | Stats member tabs; stats use duel.js's grownStat on the
   // Aniilog's stat_growth, and unreleased partners or items only come from the Developer Mode overlay.
