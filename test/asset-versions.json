@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.15.0-profile-file",
-    "sha256": "a9e4dea1d577c76668bd1d5af047926ba3ff8b4113177b687f1c2ead4ffa61bf"
+    "tag": "0.15.1-sign-out",
+    "sha256": "f9e90371e1577c133d00265fdf2d3db01a38446fe7f4233d6641f84e7998fad1"
   },
   "buff-info.css": {
     "tag": "0.1.0",
@@ -76,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.47-own-page",
-    "sha256": "9640638f1081b31fec06940f0e6ea40c131d3b395c9d21513e0435090170d4f7"
+    "tag": "0.7.48-trophy-titles",
+    "sha256": "7db259d2228921b23648e8f9bf4961716d88b5930c168c4985f4a90ea4300582"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -191,17 +191,21 @@
     "tag": "0.1.3-store-leads",
     "sha256": "f6d72a9a315ca00d608fdca9793fb3aa0f610fe4a276a734de99c4c2b8df1a38"
   },
-  "profile-page.css": {
+  "profile-first.js": {
     "tag": "0.1.0",
-    "sha256": "3a454a5d5e1db06908547755a965a5e91cb8dc372e90a5d9518278e2225fe567"
+    "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
+  },
+  "profile-page.css": {
+    "tag": "0.1.1",
+    "sha256": "5de16b0a9450c5b20d175516aecfcad7f2849bb3d1b2cb29b76341baa5483a5c"
   },
   "profile-page.js": {
     "tag": "0.1.0",
     "sha256": "9b07a34197fadca589944c69369dae911fde3ae1aacedcc3dc1596fbe05dd351"
   },
   "profile.js": {
-    "tag": "0.2.0-own-page",
-    "sha256": "0b64725b5da8690f70f6593fb99ecd88dd67d7d262ba0a3e0ac102617a56c4eb"
+    "tag": "0.2.1",
+    "sha256": "515d51aa0201ca8b2e088cd4c2df2046afb7800bfbb854b204dd39a519e56da2"
   },
   "proof-viewer.css": {
     "tag": "0.2.15-share-darker",

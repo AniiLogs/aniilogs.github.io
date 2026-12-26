@@ -1626,6 +1626,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
       standard: flagged(/^aniimo:[^:]+:standard$/u),
       sparkling: flagged(/^aniimo:[^:]+:sparkling$/u),
       forms: null,
+      sparklingForms: null,                  // fewer: some forms have no Sparkling
       special: flagged(/^aniimo-special:[^:]+:seen$/u),
       specialTotal: null,
     },
@@ -1635,6 +1636,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
   if (!checklist || !Array.isArray(checklist.entries)) return summary;
   const forms = checklist.entries.filter((entry) => entry?.category === "aniimo" && entry.counts_toward_total !== false);
   summary.aniilog.forms = forms.length;
+  summary.aniilog.sparklingForms = forms.filter((entry) => (entry.completion_states || []).some((state) => /:sparkling$/u.test(state?.id))).length;
   // a "choose one" group (Lunara or Helion) is one record, as on the Checklists page
   if (Array.isArray(checklist.special_entries)) {
     const record = (entry) => entry.choice_group || entry.id;
@@ -2721,7 +2723,9 @@ async function publicBattleHistory(request, env, id) {
   const resolved = await resolveProfileId(env, id);
   if (resolved.private) return json({ error: "This profile is private.", private: true }, 404);
   const profile = await env.DB.prepare("SELECT discord_id AS discordId, preferences_json AS prefs FROM profiles WHERE public_id = ? AND is_public = 1").bind(resolved.publicId).first();
-  if (!profile || !profileVisibility(1, profile.prefs).parts.includes("history")) return json({ error: "Profile not found." }, 404);
+  // My runs open to visitors, and the Battle History block not hidden: a hidden block is never sent to anyone else
+  if (!profile || !profileVisibility(1, profile.prefs).parts.includes("history")
+    || storedProfileLayout(profile.prefs).hidden.includes("history")) return json({ error: "Profile not found." }, 404);
   if (!leaderboardPublic(env)) return json({ runs: [], next: null, filters: { modes: [], bosses: [], weeks: [] } });
   return json(await battleHistory(env, profile.discordId, new URL(request.url).searchParams, { owner: false }));
 }
@@ -3088,11 +3092,11 @@ async function publicProfile(request, env, id) {
   if (!profile) return json({ error: "Profile not found." }, 404);
   // the owner opening their own link: the page shows them their own profile (with Edit) at this address
   const viewer = bearerToken(request) ? await currentAccount(request, env).catch(() => null) : null;
-  const { parts } = profileVisibility(1, profile.prefs);
-  const shows = (part) => parts.includes(part);
-  // the cards the owner hid (Arrange cards) never leave the server: the page only gets the ids, to leave them out
+  // the blocks the owner hid never leave the server: the page only gets the ids, to leave them out
   const layout = storedProfileLayout(profile.prefs);
   const hiddenCards = new Set(layout.hidden);
+  const parts = profileVisibility(1, profile.prefs).parts.filter((part) => part !== "history" || !hiddenCards.has("history"));
+  const shows = (part) => parts.includes(part);
   const [characters, main] = await Promise.all([
     env.DB.prepare(`SELECT character_name AS name, json_extract(stats_json, '$.level') AS level, json_extract(stats_json, '$.exp') AS exp,
          json_extract(stats_json, '$.expNeeded') AS expNeeded,

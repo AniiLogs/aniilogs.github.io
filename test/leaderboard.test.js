@@ -2168,7 +2168,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   const checklist = {
     entries: [
       { category: "aniimo", completion_states: [{ id: "aniimo:1:standard" }, { id: "aniimo:1:sparkling" }] },
-      { category: "aniimo", completion_states: [{ id: "aniimo:2:standard" }, { id: "aniimo:2:sparkling" }] },
+      { category: "aniimo", completion_states: [{ id: "aniimo:2:standard" }] },
       { category: "aniimo", counts_toward_total: false, completion_states: [{ id: "aniimo:3:standard" }] },
       { category: "ambers", completion_states: [{ id: "amber:overworld:a:collected", quantity: 1 }] },
       { category: "ambers", completion_states: [{ id: "amber:quest:b:collected", quantity: 3 }] },
@@ -2228,7 +2228,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   assert.equal(afterLoss.leaderboards.eggheist_season[0].seasonProgress.lastGain, -12);
 
   assert.deepEqual(overview.collection, {
-    aniilog: { standard: 2, sparkling: 1, forms: 2, special: 1, specialTotal: 1 },
+    aniilog: { standard: 2, sparkling: 1, forms: 2, sparklingForms: 1, special: 1, specialTotal: 1 },
     lumens: { sources: 1, sourceTotal: 2, collected: 3, total: 4 },
     pins: { collected: 2 },
   });
@@ -2248,7 +2248,7 @@ test("the profile overview is owner-only, follows the leaderboard gate and count
   const overview = await (await call(env, "/api/profile/overview", { session: SESSIONS.user })).json();
   assert.equal(overview.leaderboards, null);
   assert.deepEqual(overview.collection, {
-    aniilog: { standard: 0, sparkling: 1, forms: null, special: 0, specialTotal: null },
+    aniilog: { standard: 0, sparkling: 1, forms: null, sparklingForms: null, special: 0, specialTotal: null },
     lumens: { sources: 1, sourceTotal: null, collected: null, total: null },
     pins: { collected: 0 },
   });
