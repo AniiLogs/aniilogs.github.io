@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.109-starfrost-flower",
-    "sha256": "1e737b9b5953e76315ede2cbf8d0c3f55a2109788ce15233f526d03c968ebb53"
+    "tag": "0.7.110-date-order",
+    "sha256": "0938d2148f2f5cf657b66f7e078d14233d772168cfb708c1a1798a34c5e5f9db"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -172,8 +172,8 @@
     "sha256": "4dc3971acf159947f46a16e9a38fc220fe4fccf3ca5d3e182d676391b5575caa"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.86-words",
-    "sha256": "37dd99d3457e6a9c49267823d2aef6978503178b030a585e89e41997beb0555a"
+    "tag": "0.3.87-date-order",
+    "sha256": "dda39a1e120ac088affed1e8ed297d94eb4674ebed94d80047694e8b49334bc5"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
