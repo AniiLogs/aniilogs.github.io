@@ -136,13 +136,26 @@ function boardLink(entry, kind) {
   return link;
 }
 
-// One row per board entry: label, position link to the board, and a detail line.
+// Several facts on one line, each in its own element: the translator reads each by itself. Joined to one text, two of
+// them can fit one sentence's pattern together, and come out in the wrong order.
+function facts(list) {
+  return list.filter(Boolean).flatMap((fact, index) => [index ? " · " : "", typeof fact === "string" ? element("span", "", fact) : fact]);
+}
+// a character's name: never translated
+function characterName(name) {
+  const node = element("span", "", name);
+  node.dataset.i18nSkip = "";
+  return node;
+}
+
+// One row per board entry: label (a text, or its parts), position link to the board, and a detail line.
 function standingRow(label, entry, kind, detail, withStars = false) {
   const row = element("li");
-  row.append(element("span", "", label), boardLink(entry, kind));
-  const extra = [`of ${numberFormat.format(entry.players)}`, ...detail.filter(Boolean)];
-  if (entry.character) extra.push(entry.character);
-  const small = element("small", "", extra.join(" · "));
+  const heading = element("span");
+  heading.append(...facts([].concat(label)));
+  row.append(heading, boardLink(entry, kind));
+  const small = element("small");
+  small.append(...facts([`of ${numberFormat.format(entry.players)}`, ...detail, entry.character && characterName(entry.character)]));
   if (withStars && entry.stars != null) {                   // challenge-rating stars on that boss
     const stars = element("span", "profile-stars");
     stars.append(starIcon(), element("span", "", numberFormat.format(entry.stars)));
@@ -192,14 +205,14 @@ function interlinkStars(value) {
   stars.append(starIcon(), element("span", "", numberFormat.format(value || 0)));
   return stars;
 }
-// "Boss Killed 1:40", "Early Exit 2:31", "Timed Out" (as the boards say it)
+// "Boss Killed 1:40", "Early Exit 2:31", "Timed Out" (as the boards say it), as nodes: the words and the time apart
 function interlinkEnding(boss) {
   const time = boss.runTimeS ?? boss.clearTimeS;
-  if (boss.outcome === "unconfirmed") return time != null ? clockTime(time) : "";
+  if (boss.outcome === "unconfirmed") return [time != null ? clockTime(time) : ""];
   const killed = boss.second ? "Both Killed" : "Boss Killed";     // a two-boss fight (the API sends its second boss)
   const ending = boss.outcome === "ended-early" ? "Early Exit" : boss.outcome === "cleared" ? killed
     : boss.outcome === "time-up" ? "Timed Out" : boss.clearTimeS != null ? killed : time != null ? "Timed Out" : "Menu best";
-  return time != null && ending !== "Timed Out" && ending !== "Menu best" ? `${ending} ${clockTime(time)}` : ending;
+  return [element("span", "", ending), time != null && ending !== "Timed Out" && ending !== "Menu best" ? ` ${clockTime(time)}` : ""];
 }
 function interlinkPartLine(part, { current = false, publicId = null, runsOpen = false } = {}) {
   const line = element(current ? "div" : "li", current ? "interlink-part is-current" : "interlink-part");
@@ -266,7 +279,7 @@ function interlinkWeek(week, { publicId, runsOpen }) {
   const details = element("details");
   details.open = week.current;
   const summary = element("summary");
-  const label = week.start ? `Week of ${shortDate(week.start)}${week.end ? ` – ${shortDate(week.end)}` : ""}` : `Week ${week.cycle}`;
+  const label = !week.start ? `Week ${week.cycle}` : week.end ? `Week of ${shortDate(week.start)} – ${shortDate(week.end)}` : `Week of ${shortDate(week.start)}`;
   const title = element("span", "interlink-week-name", label);
   if (week.current) title.append(element("span", "history-chip is-current", "This week"));
   const figures = element("span", "interlink-week-figures");
@@ -279,7 +292,9 @@ function interlinkWeek(week, { publicId, runsOpen }) {
     const row = element("li", "interlink-boss");
     const line = element("span", "interlink-boss-line");
     const name = element("span", "interlink-boss-name");
-    name.append(element("strong", "", boss.name || "Boss"), element("small", "", interlinkEnding(boss)));
+    const ending = element("small");
+    ending.append(...interlinkEnding(boss));
+    name.append(element("strong", "", boss.name || "Boss"), ending);
     const score = element("span", "interlink-boss-figures");
     score.append(element("strong", "", `${numberFormat.format(boss.score || 0)} pts`), " ", interlinkStars(boss.stars));
     line.append(name, score);
@@ -343,8 +358,9 @@ async function renderRating({ publicId = null } = {}) {
   title.href = `/leaderboard/?mode=interlink&kind=interlink_ladder&view=points${data.season != null ? `&season=${encodeURIComponent(data.season)}` : ""}`;
   title.title = "Open the Season Ladder's AniiPoints";
   const figure = element("span", "profile-rating-figure");
-  figure.append(element("strong", "", one(entry.points)),
-    element("small", "", `#${entry.rank} of ${(data.standings || []).length} · avg Parse`),
+  const place = element("small", "", `#${entry.rank} `);
+  place.append(...facts([`of ${(data.standings || []).length}`, "avg Parse"]));
+  figure.append(element("strong", "", one(entry.points)), place,
     badge(entry.avgParse, "The average of the Parses on the fights played (the middle fight counts double)"));
   head.append(title, figure);
   const nodes = [head];
@@ -409,10 +425,10 @@ function renderInterlink(boards, { publicId = null, runsOpen = false } = {}) {
 function renderSim(boards) {
   const body = overviewBody("sim");
   const rows = (boards.sim_run || []).map((entry) => standingRow(
-    `Best clear ${clockTime(entry.clearTimeS)}`,
+    entry.trialName ? [entry.trialName, clockTime(entry.clearTimeS)] : `Best clear ${clockTime(entry.clearTimeS)}`,
     entry,
     "sim_run",
-    [entry.floors != null ? `${entry.floors} floors` : "", entry.partySize ? `party of ${entry.partySize}` : ""],
+    [entry.difficulty, entry.floors != null ? `${entry.floors} floors` : "", entry.partySize ? `party of ${entry.partySize}` : ""],
   ));
   if (!rows.length) body.replaceChildren(element("p", "", "No Holo-Battle Sim clears yet."));
   else body.replaceChildren(standingList("Fastest clear", rows));
@@ -470,7 +486,7 @@ function renderEggHeist(boards) {
     const emperor = entry.seasonRank?.tier === 7;
     const progress = entry.seasonProgress || {};
     const row = standingRow(
-      entry.cycle ? `${entry.cycle} · ${rank}` : rank,
+      [entry.cycle, rank],
       entry,
       "eggheist_season",
       [
@@ -485,8 +501,10 @@ function renderEggHeist(boards) {
     const icon = eggRankIcon(entry.seasonRank?.tier);
     if (icon) {
       const label = row.firstElementChild;
+      const words = element("span");                // one item beside the icon
+      words.append(...label.childNodes);
       label.classList.add("profile-rank");
-      label.prepend(icon);
+      label.append(icon, words);
     }
     if (!emperor && entry.score != null && progress.nextRankAt) {
       const meter = element("span", "profile-meter");
@@ -517,7 +535,7 @@ function trophyContext(trophy) {
   const season = context.seasonLabel || (context.season ? `Season ${context.season}` : "");
   const points = trophy.points != null ? `${numberFormat.format(trophy.points)} rank points` : trophy.mode === "eggheist" && trophy.stars != null ? `${numberFormat.format(trophy.stars)} eggs` : "";
   const played = trophy.playedAt && !week ? shortDate(trophy.playedAt) : "";
-  return [context.boss?.name, week, context.difficulty, season, points, played].filter(Boolean).join(" · ");
+  return facts([context.boss?.name, week, context.difficulty, season, points, played]);
 }
 // The tile's mark: what kind of figure it is (a cup for a score, a clock for a time, a bolt for a number, a medal for
 // a rank), in its mode's colour (styles.css)
@@ -568,7 +586,11 @@ function trophyTile(trophy) {
   if (trophy.mode === "interlink" && trophy.stars != null) value.append(interlinkStars(trophy.stars));
   tile.append(value);
   const context = trophyContext(trophy);
-  if (context) tile.append(element("small", "trophy-context", context));
+  if (context.length) {
+    const line = element("small", "trophy-context");
+    line.append(...context);
+    tile.append(line);
+  }
   const foot = element("div", "trophy-foot");
   const place = trophy.placement;
   if (place?.position) {
@@ -1356,8 +1378,9 @@ function historyRow(run, { open = false } = {}) {
   const summary = element("summary");
   const title = element("span", "history-title");
   title.append(element("strong", "", historyTitle(run)));
-  const when = [weekLabel(run.week), run.playedAt ? new Date(run.playedAt * 1000).toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""].filter(Boolean).join(" · ");
-  title.append(element("small", "", when));
+  const when = element("small");
+  when.append(...facts([weekLabel(run.week), run.playedAt ? new Date(run.playedAt * 1000).toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""]));
+  title.append(when);
   const numbers = element("span", "history-numbers", historyNumbers(run));
   const chips = element("span", "history-chips");
   chips.append(...historyChips(run));
