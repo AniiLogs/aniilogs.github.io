@@ -33,6 +33,34 @@
   };
   const embedLanguage = pageParams.get("lang");
   if (embedded && LANGUAGES.includes(embedLanguage) && storedLanguage() !== embedLanguage) storeLanguage(embedLanguage);
+
+  // The page is served in English, and localization.js, which runs after the page's styles and scripts, puts it into
+  // the reader's language once that language's files are here. They are asked for now, at the very start, so the page is
+  // in English for a shorter time: localization.js asks for the same addresses and gets these answers. Which ones the
+  // page needs is in its <meta name="aniilogs-i18n"> (the catalogues' version, then the areas), which
+  // `node scripts/i18n.mjs --write` keeps like localization.js and its tag. English needs none.
+  const readerLanguage = () => {
+    const wanted = String(storedLanguage() || window.navigator?.language || "en").trim().replaceAll("_", "-").toLowerCase();
+    if (/^zh-(?:tw|hk|mo|hant|hant-tw)$/u.test(wanted)) return "zh-TW";
+    return LANGUAGES.find((code) => code.toLowerCase() === wanted)
+      || LANGUAGES.find((code) => code.split("-")[0] === wanted.split("-")[0]) || "en";
+  };
+  const askForTexts = () => {
+    const [version, ...areas] = String(document.querySelector('meta[name="aniilogs-i18n"]')?.content || "").split(" ").filter(Boolean);
+    const language = readerLanguage();
+    if (!version || language === "en") return;
+    for (const folder of ["en", language]) {
+      for (const area of areas) {
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "fetch";
+        link.crossOrigin = "anonymous";   // as fetch() asks, or the browser would load the file twice
+        link.href = `/i18n/${folder}/${area}.json?v=${version}`;
+        document.head.append(link);
+      }
+    }
+  };
+  askForTexts();
   if (embedded) {
     document.documentElement.dataset.embed = "app";
     // "Open in browser": the page as it is now, without the app's own parameters (the app opens target="_blank"

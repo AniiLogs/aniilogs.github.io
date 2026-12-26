@@ -8,6 +8,11 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
+# The language files (public/i18n): kept by the browser for four hours, like scripts and pictures. Their address changes
+# with their content (?v=, localization.js's CATALOGUE_VERSION), so a changed text is there on the next page.
+/i18n/*
+  Cache-Control: public, max-age=14400
+
 # The API's own host serves the same files: search engines index the site on https://aniilogs.app only.
 https://aniilogs-api.pages.dev/*
   X-Robots-Tag: noindex
