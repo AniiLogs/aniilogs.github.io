@@ -52,12 +52,12 @@
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/checklist-collections.js": {
-    "tag": "0.1.4-game-counts",
-    "sha256": "c488c9675efae0ab1addcc7556a8d5daa968a9880fce7f31bd14cb04e868787b"
+    "tag": "0.1.5-wearer-words",
+    "sha256": "7069907ea38f53db4177e4db45bae4cf734462ce28da6bf3693ab7adbdbb2fa0"
   },
   "explorer/checklist.js": {
-    "tag": "0.3.2-game-counts",
-    "sha256": "50c13a8f52de3d7f4204c6ed43b3708fad420365469dfa76685516201aea335d"
+    "tag": "0.3.3-lumin-goals",
+    "sha256": "656b0cd88bcc1d0fb49550e33cfe8d29578ae6362a74f5d1533e89046ab03cec"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.21-break-damage",
@@ -96,8 +96,8 @@
     "sha256": "683ce7e57c2b3943d505efd9f08d6889e0931d175fedfeb762cf4e672d738e64"
   },
   "explorer/localization.js": {
-    "tag": "0.8.23-rating-guide",
-    "sha256": "47ac43d16231eb5c7f0d8d59d0bf205f8c3ffd655f31b81cb7b6c1f5e5efd314"
+    "tag": "0.8.24-lumin-goals",
+    "sha256": "e13d55d717c025c70d0c8954d1cedb02df49ca3c40fb204f6effea8ac3d836bf"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
