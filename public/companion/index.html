@@ -24,14 +24,14 @@
     <meta property="og:image:alt" content="AniiLogs: competitive Aniimo leaderboards and an ad-free DPS meter">
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"aLogs","alternateName":"Aniiloger's Companion App","operatingSystem":"Windows 10, Windows 11","applicationCategory":"GameApplication","description":"aLogs, a free, open-source and ad-free Windows app for Aniimo: a boss DPS meter, an Egg Heist overlay (Sanctum Helper), a live map of the open world (Idyll Helper) and more plug-ins, with your results saved and your leaderboard records sent with proof.","url":"https://aniilogs.app/companion/","downloadUrl":"https://github.com/AniiLogs/aniilogs.github.io/releases/latest/download/AniiLogs-Companion-Setup.exe","image":"https://aniilogs.app/icons/og-card.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-    <link rel="stylesheet" href="/styles.css?v=0.17.13-own-page">
-    <link rel="stylesheet" href="/companion/companion.css?v=0.2.0-alogs">
-    <link rel="stylesheet" href="/site-chrome.css?v=0.1.7-topbar-fits">
+    <link rel="stylesheet" href="/styles.css?v=0.17.91-nine-cards">
+    <link rel="stylesheet" href="/companion/companion.css?v=0.2.1-last-row">
+    <link rel="stylesheet" href="/site-chrome.css?v=0.1.8-tab-names">
     <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.7.61-aniilog-pieces" data-auto-start="true" data-i18n-areas="companion" defer></script>
+    <script src="/explorer/localization.js?v=0.7.68-aniilog-pieces" data-auto-start="true" data-i18n-areas="companion" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
@@ -223,12 +223,26 @@
 
       <section class="cp-fair">
         <h2>Fair play</h2>
-        <p>The app looks at screen pixels, using Windows' own screen capture, and reads the game's own text log. On Windows 10,
-          Windows shows a yellow border around the game for the few seconds a run is recorded, and whenever aLogs captures if
-          you turn on "Capture only the game window". During a boss fight it listens to Aniimo's audio only (nothing else on
-          your PC) for the kill sound, and never records it. It never reads or changes the game's memory, never injects
-          anything and never modifies the game's files. From your own game install it reads the HUD font, the weekly boss
-          schedule and your saved photos, and from the game's settings the server you play on.</p>
+        <p>The app looks at screen pixels, using Windows' own screen capture, and reads the game's own text log.
+          During a boss fight it listens to Aniimo's audio only (nothing else on your PC) for the kill sound, and
+          never records it. It never reads or changes the game's memory, never injects anything and never modifies the
+          game's files.</p>
+        <p>On Windows 10, Windows draws a yellow border around the game while aLogs takes control to record a run, and
+          while another window covers the game and aLogs is still reading it. If you turn on "Capture only the game
+          window", the border shows whenever aLogs captures. On PCs where Windows gives aLogs only a black picture
+          without the border, it also shows while aLogs reads a result or menu screen. On Windows 11 there is no
+          border.</p>
+        <p>What aLogs also reads from the game on your PC:</p>
+        <ul>
+          <li>The installed game: its font, icons and words, its boss and level data with the weekly boss schedule,
+            and your saved photos. Sanctum Helper and Idyll Helper also build their maps from it.</li>
+          <li>The game's settings: the server you play on, the language and the graphics settings. If you send a log
+            report, it also contains your screen, sound and control settings.</li>
+          <li>What the game saves in the Windows registry for the character you're playing, for plug-ins such as
+            Aniimo Outings. You can turn this off with "Read the game's saved data on this PC" in General Settings ›
+            Account.</li>
+          <li>Your Holo-Battle Sim teams that the game saves on this PC, when you open a level's team there.</li>
+        </ul>
         <p class="cp-small">An unofficial, independent community project, not affiliated with Aniimo or its developers. See the
           <a href="/privacy.html">privacy policy</a> for what AniiLogs stores.</p>
       </section>

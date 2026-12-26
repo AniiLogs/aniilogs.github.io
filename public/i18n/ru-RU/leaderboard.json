@@ -265,6 +265,8 @@
  "leaderboard.center": "Середина",
  "leaderboard.right": "Справа",
  "leaderboard.infergon": "Горнинг",
+ "leaderboard.also_place": "({place}-й)",
+ "leaderboard.ranked_in_place_with_another_run": "{place}-е место с другим забегом.",
  "leaderboard.1st": "(1-й)",
  "leaderboard.omega_jeburst": "Омега-волнопрыск",
  "leaderboard.trial": "Испытание",
