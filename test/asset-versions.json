@@ -44,16 +44,16 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.102-aniilog-locate",
-    "sha256": "32e7c15e64af7754d28e69315081bdf46969aa621bd83609994097f399cd7f40"
+    "tag": "0.20.103-tabs-agree",
+    "sha256": "faa0fdfa4050057291be2c71f9d49aa5ca5c5ffb918ed3b14a9c164869717801"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/checklist.js": {
-    "tag": "0.2.1-stays-put",
-    "sha256": "bd8e5681cd8fb2c05241a83694a02f6a43a69755727077653d8e0f266081a0ae"
+    "tag": "0.2.2-stays-put",
+    "sha256": "cabf485103200376e917ed5d77ea6f6f71f195d309b4e78c44407bb4a579164c"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.19-build4238634",
@@ -84,8 +84,8 @@
     "sha256": "bd3f8f61c4b141bb50257a8728072504e94ae453d05b80fd677f128e04497a3e"
   },
   "explorer/localization.js": {
-    "tag": "0.7.72-profile-links",
-    "sha256": "9d142711af5606e311b18adf6277e7a353e0c0a4e11ef6d7453c85d3c9a9f0c2"
+    "tag": "0.7.74-already-ticked",
+    "sha256": "3ac734575f5d5718586a9c0f068240fd74b2949a9615de74b60f1f404bb9adf6"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -104,8 +104,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.70-stays-put",
-    "sha256": "5b5045719d732636ee70883a72b6db84d4b010725c6adb1889251361e6b73460"
+    "tag": "0.21.71-stays-put",
+    "sha256": "05d3ef97281505a0f6541e4844c42c701d0820558b1613c4dc8019245368afff"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.28-import-words",
@@ -148,8 +148,8 @@
     "sha256": "b2be9bf682f7ee7ab19bc0e473e9d9a4317e448654875b390ac4a08d2e4b9668"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.12-no-wip",
-    "sha256": "cf246e9d43abd65885cce56bb79c53d2731d709dd2b3f36c1d51434a3b7a8490"
+    "tag": "0.2.13-eight-skills",
+    "sha256": "ef55d67347fe6cf979c50c9a967d45b771aa420791b17fb26aa8baad743fd1a7"
   },
   "guides/skill-list.js": {
     "tag": "0.4.4-multi-search",
