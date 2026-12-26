@@ -953,7 +953,9 @@ function renderChecklistFind(entry, { number = 0, withPlace = false } = {}) {
   input.type = "checkbox";
   input.checked = done;
   input.dataset.checklistKey = `find:${entry.id}`;
-  input.setAttribute("aria-label", [completionState.label, entry.name, number ? `#${number}` : ""].filter(Boolean).join(" · "));
+  // (each part by itself: a name with a colon in it isn't translated inside a longer text)
+  input.setAttribute("aria-label", [completionState.label, entry.name].map((text) => text && window.AniipediaI18n.translate(text))
+    .concat(number ? `#${number}` : "").filter(Boolean).join(" · "));
   input.addEventListener("change", () => updateChecklistCompletion(entry, completionState, input.checked));
   control.append(text, input);
   row.append(control);

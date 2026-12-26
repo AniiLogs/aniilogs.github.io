@@ -2056,5 +2056,8 @@
  "explorer.next_reward_at": "รางวัลถัดไปเมื่อครบ {count}:",
  "explorer.next_reward_at_beyond": "รางวัลถัดไปเมื่อครบ {count} ซึ่งมากกว่าที่มีในเกมตอนนี้:",
  "explorer.too_much_progress_to_sync": "ความคืบหน้ามีมากเกินกว่าจะซิงก์กับบัญชีของคุณได้ เครื่องหมายใหม่จะอยู่ในเบราว์เซอร์นี้เท่านั้น",
- "explorer.the_game_counts_each_area_on_its_own": "เกมนับแอนีโมของแต่ละพื้นที่แยกกัน"
+ "explorer.the_game_counts_each_area_on_its_own": "เกมนับแอนีโมของแต่ละพื้นที่แยกกัน",
+ "explorer.or": "หรือ",
+ "explorer.catch_any_one_to_unlock": "จับตัวใดตัวหนึ่งเพื่อปลดล็อก",
+ "explorer.training_substitute": "วัตถุดิบทดแทนฝึกฝน"
 }

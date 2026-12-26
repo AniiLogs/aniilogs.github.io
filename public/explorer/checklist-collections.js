@@ -308,7 +308,10 @@ function renderChecklistCollectionPage(list, more = []) {
   if ((checklistCollections.byList.get(list.id) || []).some((entry) => entry.body)) {
     const wearer = checklistElement("div", "checklist-wearer");
     wearer.setAttribute("role", "group");
-    wearer.append(...renderChecklistChips([{ id: "", label: "All" }, { id: "f", label: "Female" }, { id: "m", label: "Male" }],
+    // (people: not the words the page has for an Aniimo's sex)
+    const body = (text, id) => (window.AniipediaI18n.locale === "en" ? text : window.AniipediaI18n.t(id));
+    wearer.append(...renderChecklistChips([{ id: "", label: "All" }, { id: "f", label: body("Female", "explorer.outfit_female") },
+      { id: "m", label: body("Male", "explorer.outfit_male") }],
       checklistWearer(), setChecklistWearer));
     bar.push(wearer);
   }

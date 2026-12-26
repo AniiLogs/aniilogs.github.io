@@ -2056,5 +2056,8 @@
  "explorer.next_reward_at": "Prochaine récompense à {count} :",
  "explorer.next_reward_at_beyond": "Prochaine récompense à {count}, plus que ce que le jeu contient pour l’instant :",
  "explorer.too_much_progress_to_sync": "Trop de progression pour être synchronisée avec votre compte. Les nouvelles coches restent dans ce navigateur.",
- "explorer.the_game_counts_each_area_on_its_own": "Le jeu compte les Aniimo de chaque zone séparément."
+ "explorer.the_game_counts_each_area_on_its_own": "Le jeu compte les Aniimo de chaque zone séparément.",
+ "explorer.or": "ou",
+ "explorer.catch_any_one_to_unlock": "Capturez l’un d’eux pour débloquer",
+ "explorer.training_substitute": "Substitut d’entraînement"
 }

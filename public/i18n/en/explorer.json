@@ -519,9 +519,9 @@
  "explorer.gender": "Gender",
  "explorer.genderless": "Genderless",
  "explorer.natures": "Natures",
- "explorer.base_shiny_odds": "Base shiny odds",
+ "explorer.base_shiny_odds": "Base Sparkling odds",
  "explorer.1_in_value_base_rate": "1 in {value} (base rate)",
- "explorer.can_t_be_shiny": "Can't be shiny",
+ "explorer.can_t_be_shiny": "Can't be Sparkling",
  "explorer.base_rate_from_the_game_tables": "Base rate from the game tables; server-side bonuses may apply.",
  "explorer.happy": "Happy",
  "explorer.alert": "Alert",
@@ -2056,5 +2056,8 @@
  "explorer.next_reward_at": "Next reward at {count}:",
  "explorer.next_reward_at_beyond": "Next reward at {count}, more than the game has so far:",
  "explorer.too_much_progress_to_sync": "Too much progress for your account to sync. New ticks stay in this browser.",
- "explorer.the_game_counts_each_area_on_its_own": "The game counts the Aniimo of each area on their own."
+ "explorer.the_game_counts_each_area_on_its_own": "The game counts the Aniimo of each area on their own.",
+ "explorer.or": "or",
+ "explorer.catch_any_one_to_unlock": "Catch any one of these to unlock",
+ "explorer.training_substitute": "Training substitute"
 }

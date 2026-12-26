@@ -2056,5 +2056,8 @@
  "explorer.next_reward_at": "次の報酬（{count}で）：",
  "explorer.next_reward_at_beyond": "次の報酬は{count}で（現在ゲーム内にある数より多い）：",
  "explorer.too_much_progress_to_sync": "進行データが多すぎてアカウントと同期できません。新しいチェックはこのブラウザにだけ保存されます。",
- "explorer.the_game_counts_each_area_on_its_own": "ゲームではエリアごとに別々にアニモを集計します。"
+ "explorer.the_game_counts_each_area_on_its_own": "ゲームではエリアごとに別々にアニモを集計します。",
+ "explorer.or": "または",
+ "explorer.catch_any_one_to_unlock": "いずれか1体を捕獲すると解放",
+ "explorer.training_substitute": "トレーニング代替素材"
 }
