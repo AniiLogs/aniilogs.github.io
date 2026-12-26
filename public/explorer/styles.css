@@ -16538,6 +16538,11 @@ div.team-holo-card {
   overflow-x: auto;
 }
 
+/* Names and headings stay on one line (Japanese and Korean break after any letter); the box scrolls sideways. */
+.team-holo-scroll th {
+  white-space: nowrap;
+}
+
 .team-holo-scroll small {
   display: block;
   color: var(--accent);
