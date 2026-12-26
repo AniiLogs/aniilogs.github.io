@@ -400,6 +400,7 @@
  "team.takes_more_from_more": "Nhận nhiều hơn từ {more}.",
  "team.takes_less_from_less": "Nhận ít hơn từ {less}.",
  "team.takes_more": "nhận nhiều hơn",
+ "team.takes_normal": "bình thường",
  "team.takes_less": "nhận ít hơn",
  "team.damage_taken_from": "Sát thương nhận từ",
  "team.team_value_2": "Đội {value}",

@@ -31,8 +31,24 @@ function runs(html) {
   return found;
 }
 
+// lists that compare English names or texts stay in English (data-i18n-skip on a ul or div)
+const withoutSkipped = (html) => {
+  let out = html;
+  for (let start = out.search(/<(?:ul|div)[^>]*data-i18n-skip/u); start >= 0; start = out.search(/<(?:ul|div)[^>]*data-i18n-skip/u)) {
+    const tag = out.slice(start).match(/^<(ul|div)/u)[1];
+    let depth = 0;
+    let end = out.length;
+    for (const match of out.slice(start).matchAll(new RegExp(`<(/?)${tag}\\b[^>]*>`, "gu"))) {
+      depth += match[1] ? -1 : 1;
+      if (!depth) { end = start + match.index + match[0].length; break; }
+    }
+    out = out.slice(0, start) + out.slice(end);
+  }
+  return out;
+};
+
 function untranslated(html, areaNames) {
-  const english = Object.assign({}, ...["common", "names", ...areaNames].map((area) => catalogue("en", area)));
+  const english = Object.assign({}, ...["common", ...areaNames].map((area) => catalogue("en", area)));
   const exact = new Set(Object.values(english).map(plain));
   const has = (text) => exact.has(plain(text));
   const nothingToTranslate = (text) => !/\p{L}{2}/u.test(text);
@@ -79,7 +95,7 @@ test("the home notes and the update pages are translated", () => {
       const texts = catalogue(language, area);
       assert.deepEqual(english.filter((id) => !texts[id]), [], `${language}/${area}.json`);
     }
-    // The pages before 4192295 have long lists of item and file names that are not texts of their own.
-    if (Number(build) >= 4192295) assert.deepEqual(untranslated(html.slice(html.indexOf("<main"), html.indexOf("</main>")), pageAreas(html)), [], build);
+    // The pages before Season 2 (4157649) have long lists of item and file names that are not texts of their own.
+    if (Number(build) >= 4157649) assert.deepEqual(untranslated(withoutSkipped(html.slice(html.indexOf("<main"), html.indexOf("</main>"))), pageAreas(html)), [], build);
   }
 });
