@@ -2618,6 +2618,19 @@ ul.team-skill-operations .team-skill-operation {
   background: color-mix(in srgb, var(--muted) 26%, transparent);
 }
 
+.checklist-progress-bar {
+  position: relative;
+}
+
+/* (a count that brings a reward) */
+.checklist-progress-bar > i {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--panel);
+}
+
 .checklist-progress-bar > span {
   display: block;
   width: 0;
@@ -2731,6 +2744,50 @@ ul.team-skill-operations .team-skill-operation {
 .checklist-cap {
   margin: 0;
   color: var(--muted);
+}
+
+.checklist-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+
+.checklist-facts:empty {
+  display: none;
+}
+
+.checklist-fact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.checklist-fact b,
+.checklist-steps .is-done {
+  color: var(--text);
+}
+
+.checklist-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.checklist-steps b {
+  color: var(--accent);
+}
+
+.checklist-steps .is-done::after {
+  color: var(--accent);
+  content: " ✓";
+}
+
+.sync-too-big {
+  color: var(--text) !important;
 }
 
 .checklist-elsewhere {
@@ -7783,7 +7840,9 @@ select option:hover {
 
 .catalog-identity-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
 }
@@ -12759,6 +12818,14 @@ html[data-embed="app"] body > footer { display: none !important; }
   color: var(--muted);
   font-size: 11px;
   line-height: 1;
+}
+
+/* "84/105/126", "12/Segment": smaller, and on two lines where it must */
+.afp-skill-numbers .is-text {
+  display: block;
+  font-size: 11px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .afp-skill-detail {

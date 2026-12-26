@@ -63,5 +63,6 @@
  "buffs.unstoppable_momentum": "For the first 60s of battle, all Pathfinders deal 60% increased damage.",
  "buffs.vein_resonance": "When an Aniimo is on terrain matching its own element, it gains Vein Resonance, increasing damage dealt by 15%. This effect persists for 5s after leaving the terrain. When not on elemental terrain or when the terrain does not match its element, it gains Vein Rejection, reducing damage dealt by 10%. Vein Rejection cannot be gained while Vein Resonance is active.",
  "buffs.volt_surge": "When the Alpha takes Lightning Damage, it gains a small number of Lightning Debuff stacks. When the Alpha's Lightning Debuff exceeds 10 stack(s), it consumes 10 stack(s) of Lightning Debuff to empower nearby Pathfinders. While empowered, Pathfinders gain 10% Crit Rate and 40% Crit Damage. This effect can trigger at most once every 20s.",
- "buffs.water_reservoir": "Upon gaining a Shield, restores 20 Energy and increases Magical Damage by 50% for 5s."
+ "buffs.water_reservoir": "Upon gaining a Shield, restores 20 Energy and increases Magical Damage by 50% for 5s.",
+ "buffs.resurgence_109": "Upon being defeated for the first time, revives with 30% HP."
 }

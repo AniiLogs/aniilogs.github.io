@@ -63,5 +63,6 @@
  "buffs.unstoppable_momentum": "Pendant les 60 premières secondes du combat, tous les Nomades infligent 60 % de dégâts en plus.",
  "buffs.vein_resonance": "Quand un Aniimo se trouve sur un terrain qui correspond à son propre élément, il gagne Résonance de veine : les dégâts infligés augmentent de 15 %. L'effet persiste pendant 5 s après avoir quitté le terrain. Quand il n'est pas sur un terrain de son élément ou que le terrain ne correspond pas à son élément, il gagne Rejet de veine, réduisant les dégâts infligés de 10 %. La compétence Rejet de veine ne peut pas être obtenue pendant que Résonance de veine est active.",
  "buffs.volt_surge": "Lorsque l'Alpha subit des dégâts de foudre, il accumule un petit nombre de charges de malus de foudre. Lorsque le malus de foudre de l'Alpha dépasse 10 charge(s), il consomme 10 charge(s) de malus de foudre pour renforcer les Nomades à proximité. Pendant qu'ils sont renforcés, les Nomades gagnent 10 % de taux de CRIT et 40 % de dégâts de CRIT. Cet effet ne peut se déclencher qu'une fois toutes les 20 s maximum.",
- "buffs.water_reservoir": "Lorsque vous obtenez un bouclier, restaure 20 d'énergie et augmente les dégâts magiques de 50 % pendant 5 s."
+ "buffs.water_reservoir": "Lorsque vous obtenez un bouclier, restaure 20 d'énergie et augmente les dégâts magiques de 50 % pendant 5 s.",
+ "buffs.resurgence_109": "Après la première défaite, revient à la vie avec 30 % de PV."
 }

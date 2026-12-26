@@ -629,5 +629,9 @@
  "home.december_11_2026": "December 11, 2026",
  "home.today": "Today",
  "home.corrected": "Corrected",
- "home.holiday_sale_one_day_offers": "<strong>Holiday Sale:</strong> one-day offers for Credits at the Mysterious Vendor, December 24 to January 3, such as a Prismana Egg on December 31."
+ "home.holiday_sale_one_day_offers": "<strong>Holiday Sale:</strong> one-day offers for Credits at the Mysterious Vendor, December 24 to January 3, such as a Prismana Egg on December 31.",
+ "home.own_normal": "Normal",
+ "home.own_hard": "Hard",
+ "home.own_challenge": "Challenge",
+ "home.own_defense": "Defense"
 }

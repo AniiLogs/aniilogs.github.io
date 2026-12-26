@@ -629,5 +629,9 @@
  "home.december_11_2026": "11 Desember 2026",
  "home.today": "Hari ini",
  "home.corrected": "Dikoreksi",
- "home.holiday_sale_one_day_offers": "<strong>Promo Hari Libur:</strong> penawaran satu hari dengan Kredit di Vendor Misterius, 24 Desember hingga 3 Januari, misalnya Telur Prismana pada 31 Desember."
+ "home.holiday_sale_one_day_offers": "<strong>Promo Hari Libur:</strong> penawaran satu hari dengan Kredit di Vendor Misterius, 24 Desember hingga 3 Januari, misalnya Telur Prismana pada 31 Desember.",
+ "home.own_normal": "Normal",
+ "home.own_hard": "Sulit",
+ "home.own_challenge": "Tantangan",
+ "home.own_defense": "Pertahanan"
 }

@@ -629,5 +629,9 @@
  "home.december_11_2026": "2026年12月11日",
  "home.today": "今日",
  "home.corrected": "訂正",
- "home.holiday_sale_one_day_offers": "<strong>祝日セール：</strong>謎の商人でクレジットコインで買える1日限定の品。12月24日～1月3日で、12月31日には虹色アニモのタマゴもあります。"
+ "home.holiday_sale_one_day_offers": "<strong>祝日セール：</strong>謎の商人でクレジットコインで買える1日限定の品。12月24日～1月3日で、12月31日には虹色アニモのタマゴもあります。",
+ "home.own_normal": "ノーマル",
+ "home.own_hard": "ハード",
+ "home.own_challenge": "挑戦",
+ "home.own_defense": "鉄壁"
 }

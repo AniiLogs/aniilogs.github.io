@@ -629,5 +629,9 @@
  "home.december_11_2026": "11 de dezembro de 2026",
  "home.today": "Hoje",
  "home.corrected": "Corrigido",
- "home.holiday_sale_one_day_offers": "<strong>Promoção de Feriado:</strong> ofertas de um só dia em troca de Créditos no Comerciante Misterioso, de 24 de dezembro a 3 de janeiro, como um Ovo de Prismana a 31 de dezembro."
+ "home.holiday_sale_one_day_offers": "<strong>Promoção de Feriado:</strong> ofertas de um só dia em troca de Créditos no Comerciante Misterioso, de 24 de dezembro a 3 de janeiro, como um Ovo de Prismana a 31 de dezembro.",
+ "home.own_normal": "Normal",
+ "home.own_hard": "Difícil",
+ "home.own_challenge": "Desafio",
+ "home.own_defense": "Defesa"
 }

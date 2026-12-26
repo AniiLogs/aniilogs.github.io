@@ -629,5 +629,9 @@
  "home.december_11_2026": "11 de diciembre de 2026",
  "home.today": "Hoy",
  "home.corrected": "Corregido",
- "home.holiday_sale_one_day_offers": "<strong>Ofertas festivas:</strong> ofertas de un solo día a cambio de Créditos con el Comerciante misterioso, del 24 de diciembre al 3 de enero, como un Huevo prismana el 31 de diciembre."
+ "home.holiday_sale_one_day_offers": "<strong>Ofertas festivas:</strong> ofertas de un solo día a cambio de Créditos con el Comerciante misterioso, del 24 de diciembre al 3 de enero, como un Huevo prismana el 31 de diciembre.",
+ "home.own_normal": "Normal",
+ "home.own_hard": "Difícil",
+ "home.own_challenge": "Desafío",
+ "home.own_defense": "Defensa"
 }

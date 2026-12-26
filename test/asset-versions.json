@@ -12,8 +12,8 @@
     "sha256": "4e75a589063fe04c0daac1e9fc4a6f587d9f87c752b6b26a93806b4fd0afb4a9"
   },
   "buff-info.js": {
-    "tag": "0.1.2",
-    "sha256": "4f83ede6428535aa29ff549f744ee2fc9024848a8eea9955dbc363c72805a534"
+    "tag": "0.1.3",
+    "sha256": "29dab8635b1b5a3de3997080d80ace6439e03242a387e00ff47db8d67824b840"
   },
   "carry-in.js": {
     "tag": "0.1.0",
@@ -44,20 +44,20 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.116-aniilog-locate",
-    "sha256": "483d83bf1d7205dce6a498c636ba88240d2f34daf6b4317d2d7b7a206af53910"
+    "tag": "0.20.120-sync-notice",
+    "sha256": "f691555f233c465eeed0abbf9729bb8579a4cdb48901eb1a39ae6d7f1793bb7a"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/checklist-collections.js": {
-    "tag": "0.1.3-pictures",
-    "sha256": "118473692d3bd3d2953967c05b7a5445c33d04a7d4bdda5d1e140f9c440285ca"
+    "tag": "0.1.4-game-counts",
+    "sha256": "c488c9675efae0ab1addcc7556a8d5daa968a9880fce7f31bd14cb04e868787b"
   },
   "explorer/checklist.js": {
-    "tag": "0.3.1-collections",
-    "sha256": "c350bf39bbed586884a59ba46e73b5d009739e062f945fdedb97482e7f4f2df2"
+    "tag": "0.3.2-game-counts",
+    "sha256": "50c13a8f52de3d7f4204c6ed43b3708fad420365469dfa76685516201aea335d"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.21-break-damage",
@@ -96,8 +96,8 @@
     "sha256": "cfd3d9f51eba0fbaffd367188da1cbc409152e6ddc258e811c6821e322f6b5cd"
   },
   "explorer/localization.js": {
-    "tag": "0.8.16-audit-update-page",
-    "sha256": "58aa1081151e9707ad7ddb89895d2d2fd5b9bfdbe756ccd2b0c4d691961ba2cf"
+    "tag": "0.8.21-audit-update-page",
+    "sha256": "26f2a128c74007876966b7f0b38ea90154198ad1b6fffdad38cd3bd1215f873c"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -116,8 +116,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.82-team-tabs-wrap",
-    "sha256": "a28da5c5c1ca10a6b8e5e821cf0e5e58adc40c0d1ee8a6ed5048aa88d74c8c0c"
+    "tag": "0.21.84-game-counts",
+    "sha256": "804c8ef29108f2e5fa098e52df10665430c0d3fe1cecdb2de55dd98da7ace203"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.31-held-triggers",
@@ -152,8 +152,8 @@
     "sha256": "0a2f52517d4f2a6ce652be6006052c28f8efc9189f78c152e2e8436d7fac1a9b"
   },
   "guides/interlink-guide.js": {
-    "tag": "0.1.9-second-alpha",
-    "sha256": "1d2073150d3280ff11a326a21d2898b999b991909222369073cb426f352c5b46"
+    "tag": "0.1.10-team-revives",
+    "sha256": "db875dcfeba149ed79a0b6bc858516228e2bfad711411da6e94caaa680c5b542"
   },
   "guides/linked-guides.js": {
     "tag": "0.3.0-starfrost",
@@ -164,8 +164,8 @@
     "sha256": "b21967fa2db88827e2af56999358560ae78d628fafd0662c1bcb1a3dc91ee065"
   },
   "guides/skill-list.js": {
-    "tag": "0.4.4-multi-search",
-    "sha256": "e264f96c8e90e8ad8b0562a4d6d166ca712d092359531e8f469d2c6d5d5d23ed"
+    "tag": "0.4.5-names-by-id",
+    "sha256": "85e707d4d24c8cd0269399664a8ff3995bf3b17586d77c1ba0358702829e7ab1"
   },
   "home-community.css": {
     "tag": "0.1.0",
@@ -180,12 +180,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.88-phone-list",
-    "sha256": "345fc694b43d32bb4992be31a132d55950277aab831848c9982dcfe85452e106"
+    "tag": "0.3.89-game-words",
+    "sha256": "1365c40f80a85f785458b28eb5850cc80d9d760882253f300ea8a51c18afd15e"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.88-phone-list",
-    "sha256": "613065c7e147bc7c608488bd0c2e85988df6048b17c27307bbdbc0ca9b204d22"
+    "tag": "0.3.89-game-words",
+    "sha256": "3418558389b38a34df5a95df771a1e3b5360907baac605b37e02466f4eb704dc"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -248,8 +248,8 @@
     "sha256": "7cb8412906deaa74a19261e3deab3fb7e78638f951b988cf153bbdb9133f1ad7"
   },
   "proof-viewer.js": {
-    "tag": "0.2.31-links",
-    "sha256": "dd62ba93fa9136d8e951af709939f32e0c26006b05f7c66ae6e37ccd204fad49"
+    "tag": "0.2.32-game-words",
+    "sha256": "4d21243e23758c188b3078d58c4f3941e5282eeb1a848c86c76c16a64760b699"
   },
   "run-checks.css": {
     "tag": "0.1.0",

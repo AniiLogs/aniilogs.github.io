@@ -449,5 +449,12 @@
  "leaderboard.center_boss": "中路",
  "leaderboard.center_bosses": "中路",
  "leaderboard.right_boss": "右路",
- "leaderboard.right_bosses": "右路"
+ "leaderboard.right_bosses": "右路",
+ "leaderboard.own_normal": "普通",
+ "leaderboard.own_hard": "困難",
+ "leaderboard.own_challenge": "挑戰",
+ "leaderboard.own_defense": "鐵壁",
+ "leaderboard.gizmo_resonance_knuckles_plus": "共振指虎·改",
+ "leaderboard.gizmo_resonance_knuckles_max": "共振指虎·極",
+ "leaderboard.week_days_differ": "每個伺服器的週開始和結束時間不同。選擇你的伺服器即可查看對應日期。"
 }

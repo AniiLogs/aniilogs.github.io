@@ -629,5 +629,9 @@
  "home.december_11_2026": "2026년 12월 11일",
  "home.today": "오늘",
  "home.corrected": "정정",
- "home.holiday_sale_one_day_offers": "<strong>축제 특가:</strong> 신비한 상인에게서 크레딧으로 사는 하루 한정 상품, 12월 24일~1월 3일. 예: 12월 31일의 천휘 애니모 알."
+ "home.holiday_sale_one_day_offers": "<strong>축제 특가:</strong> 신비한 상인에게서 크레딧으로 사는 하루 한정 상품, 12월 24일~1월 3일. 예: 12월 31일의 천휘 애니모 알.",
+ "home.own_normal": "일반",
+ "home.own_hard": "어려움",
+ "home.own_challenge": "도전",
+ "home.own_defense": "철벽"
 }

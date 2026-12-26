@@ -435,7 +435,7 @@
  "leaderboard.gizmo_guarded_strikes": "Удары из-под защиты",
  "leaderboard.gizmo_on_a_roll": "В ударе",
  "leaderboard.gizmo_collateral_damage": "Сопутствующий урон",
- "leaderboard.gizmo_resonance_knuckles": "Кулаки резонанса",
+ "leaderboard.gizmo_resonance_knuckles": "Резонансные кастеты",
  "leaderboard.gizmo_energizing_bracer_final": "Бодрящий наруч (высшая форма)",
  "leaderboard.gizmo_surge_engine_final": "Двигатель натиска (высшая форма)",
  "leaderboard.gizmo_reflective_barrier_final": "Отражающий барьер (высшая форма)",
@@ -449,5 +449,12 @@
  "leaderboard.center_boss": "Середина",
  "leaderboard.center_bosses": "Середина",
  "leaderboard.right_boss": "Справа",
- "leaderboard.right_bosses": "Справа"
+ "leaderboard.right_bosses": "Справа",
+ "leaderboard.own_normal": "Обычно",
+ "leaderboard.own_hard": "Сложно",
+ "leaderboard.own_challenge": "Вызов",
+ "leaderboard.own_defense": "Защита",
+ "leaderboard.gizmo_resonance_knuckles_plus": "Кулаки резонанса-плюс",
+ "leaderboard.gizmo_resonance_knuckles_max": "Кулаки резонанса-макс",
+ "leaderboard.week_days_differ": "На каждом сервере неделя начинается и заканчивается в своё время. Выберите свой сервер, чтобы увидеть его дни."
 }

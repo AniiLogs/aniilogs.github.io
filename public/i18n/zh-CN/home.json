@@ -629,5 +629,9 @@
  "home.december_11_2026": "2026年12月11日",
  "home.today": "今日",
  "home.corrected": "更正",
- "home.holiday_sale_one_day_offers": "<strong>节日特卖：</strong>神秘商人处以信用币购买的单日特卖，12月24日至1月3日，例如12月31日的虹光伊莫蛋。"
+ "home.holiday_sale_one_day_offers": "<strong>节日特卖：</strong>神秘商人处以信用币购买的单日特卖，12月24日至1月3日，例如12月31日的虹光伊莫蛋。",
+ "home.own_normal": "普通",
+ "home.own_hard": "困难",
+ "home.own_challenge": "挑战",
+ "home.own_defense": "铁壁"
 }

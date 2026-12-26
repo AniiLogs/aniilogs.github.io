@@ -2046,5 +2046,20 @@
  "explorer.for_each_count_stat_grants": "За каждые {count} ({stat}) дополнительно дается {amount}, максимально до {max}.",
  "explorer.season_1_keepsakes": "Сувениры 1-го сезона",
  "explorer.quick_formula_pearl": "Быстрая формула «Жемчужина»",
- "explorer.talk_to_velouria": "Поговорите с Велурией"
+ "explorer.talk_to_velouria": "Поговорите с Велурией",
+ "explorer.by_area": "По зонам",
+ "explorer.forms_label": "Формы",
+ "explorer.prismana": "Призмана",
+ "explorer.gives_colon": "Даёт:",
+ "explorer.chests_in_sanctums": "Сундуки в святилищах",
+ "explorer.n_chests": "{n, plural, one {# сундук} few {# сундука} many {# сундуков} other {# сундука}}",
+ "explorer.one_chest": "1 сундук",
+ "explorer.n_pages": "{n, plural, one {# страница} few {# страницы} many {# страниц} other {# страницы}}",
+ "explorer.next_reward_at": "Следующая награда при {count}:",
+ "explorer.next_reward_at_beyond": "Следующая награда при {count} — больше, чем пока есть в игре:",
+ "explorer.too_much_progress_to_sync": "Прогресса слишком много для синхронизации с аккаунтом. Новые отметки остаются в этом браузере.",
+ "explorer.the_game_counts_each_area_on_its_own": "Игра считает анимо каждой зоны отдельно.",
+ "explorer.or": "или",
+ "explorer.catch_any_one_to_unlock": "Поймайте любого из них, чтобы разблокировать",
+ "explorer.training_substitute": "Замена материала тренировки"
 }

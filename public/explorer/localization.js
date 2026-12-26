@@ -18,7 +18,7 @@
   const AUTO_START = document.currentScript?.dataset.autoStart === "true";
   const SCRIPT = document.currentScript;
   // written by `node scripts/i18n.mjs --write` from the catalogues' contents: a change gets a new URL
-  const CATALOGUE_VERSION = "4f64f7c050bf";
+  const CATALOGUE_VERSION = "0b6176a61461";
 
   const ASSET_VERSION = String(window.ANIILOGS_CONFIG?.contentRevision || "20260915-build3509129-eggs-traits-video-r3");
   const CONTENT_BASE_URL = String(window.ANIILOGS_CONFIG?.contentBaseUrl || ".").replace(/\/+$/u, "");
@@ -660,10 +660,33 @@
     return translate(englishText);
   }
 
+  // "{playerGender, select, female{Maestra} other{Maestro}}": the page doesn't know the player, so both, as in the
+  // Item Log and the checklists: "Maestro / Maestra", or "(a)" where only one of them has something
+  function bothForms(text) {
+    return text.includes("{playerGender")
+      ? text.replace(/\{\s*playerGender\s*,\s*select\s*,\s*female\s*\{([^{}]*)\}\s*other\s*\{([^{}]*)\}\s*\}/gu, (_, female, other) => (
+        female === other ? other : other && female ? `${other} / ${female}` : `(${other || female})`))
+      : text;
+  }
+
   function translateUid(uid, fallback = "") {
     const source = String(fallback ?? "");
     if (activeLocale === "en") return source;
-    return payload?.texts?.[String(uid ?? "")] || translate(source);
+    return bothForms(payload?.texts?.[String(uid ?? "")] || "") || translate(source);
+  }
+
+  // The game's text with this id as plain words; "" when there is none, or when the game fills values into it (those
+  // texts go by their English, which has the values). Two texts can share their English and differ in another language:
+  // "Meteor Shower" is a skill and an item. An element that shows a text of the game says which one with data-text-id
+  // (its English inside, as everywhere), and gets this instead of what the English alone would find.
+  const GAME_TAG = /<\/?\s*(?:style|customRichText|color|u|link|sprite|b|i|br|size|quality)(?=[\s=(/>])[^>]*>/giu;
+  function gameTextById(uid) {
+    const raw = uid ? payload?.texts?.[uid] : "";
+    if (!raw || /<customRichText|<eval|<timeAutoChangeServer/iu.test(raw)) return "";
+    const text = bothForms(raw).replace(GAME_TAG, "").replace(/\\n|\s+/gu, " ").trim();
+    if (/\{[^}]*\}/u.test(text)) return "";
+    // the game's line-break marks: only Thai needs them
+    return activeLocale === "th-TH" ? text : text.replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/gu, "");
   }
 
   // ------------------------------------------------------------------ the page
@@ -679,7 +702,7 @@
     const source = node.nodeValue || "";
     const trimmed = source.trim();
     if (!trimmed) return;
-    const translated = translate(trimmed);
+    const translated = gameTextById(node.parentElement?.dataset?.textId) || translate(trimmed);
     if (translated === trimmed) return;
     const start = source.indexOf(trimmed);
     own.add(node);
@@ -804,7 +827,7 @@
           }
         } else if (/\{[A-Za-z_]\w*\}/u.test(form)) {
           addTemplate(compileTemplate(id, form));
-        } else if (!englishIndex.has(form)) {
+        } else if (!englishIndex.has(form) || id.includes(".own_")) {     // an area's own word for its pages, over the shared one
           englishIndex.set(form, id);
         }
       }
@@ -927,9 +950,9 @@
     window.dispatchEvent(new CustomEvent("aniilogs:i18nready", { detail: { locale: activeLocale } }));
   }
 
-  function searchAlias(value) {
+  function searchAlias(value, uid = "") {
     const source = String(value ?? "");
-    const localizedText = translate(source);
+    const localizedText = gameTextById(uid) || translate(source);
     return localizedText && localizedText !== source ? `${source} ${localizedText}` : source;
   }
 

@@ -629,5 +629,9 @@
  "home.december_11_2026": "11 décembre 2026",
  "home.today": "Aujourd’hui",
  "home.corrected": "Corrigé",
- "home.holiday_sale_one_day_offers": "<strong>Promos des vacances :</strong> offres d’un jour contre des Crédits chez le Vendeur mystérieux, du 24 décembre au 3 janvier, comme un Œuf prismana le 31 décembre."
+ "home.holiday_sale_one_day_offers": "<strong>Promos des vacances :</strong> offres d’un jour contre des Crédits chez le Vendeur mystérieux, du 24 décembre au 3 janvier, comme un Œuf prismana le 31 décembre.",
+ "home.own_normal": "Normal",
+ "home.own_hard": "Difficile",
+ "home.own_challenge": "Défi",
+ "home.own_defense": "Défense"
 }

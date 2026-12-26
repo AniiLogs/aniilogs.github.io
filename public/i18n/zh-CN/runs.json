@@ -191,5 +191,7 @@
  "runs.put_link_back": "恢复",
  "runs.link_removed": "已解除关联",
  "runs.could_not_change_this_link": "无法更改此关联，请重试。",
- "runs.remove_the_link_between": "解除 {name} 与 UID {gameUid} 的关联？通过它计入的对局将重新计算。只有工作人员可以恢复。"
+ "runs.remove_the_link_between": "解除 {name} 与 UID {gameUid} 的关联？通过它计入的对局将重新计算。只有工作人员可以恢复。",
+ "runs.hide_this_run_as_cheated": "将此记录作为作弊隐藏？它会连同队伍的其他副本从所有榜单、排行和个人资料中消失。管理员可以重新显示。",
+ "runs.hide_this_run_as_invalid": "将此记录作为无效隐藏？它会连同队伍的其他副本从所有榜单、排行和个人资料中消失。管理员可以重新显示。"
 }

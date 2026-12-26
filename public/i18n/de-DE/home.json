@@ -629,5 +629,9 @@
  "home.december_11_2026": "11. Dezember 2026",
  "home.today": "Heute",
  "home.corrected": "Korrigiert",
- "home.holiday_sale_one_day_offers": "<strong>Festtags-Sonderangebot:</strong> Angebote für je einen Tag gegen Credits beim Mysteriösen Verkäufer, 24. Dezember bis 3. Januar, zum Beispiel ein Prismana-Ei am 31. Dezember."
+ "home.holiday_sale_one_day_offers": "<strong>Festtags-Sonderangebot:</strong> Angebote für je einen Tag gegen Credits beim Mysteriösen Verkäufer, 24. Dezember bis 3. Januar, zum Beispiel ein Prismana-Ei am 31. Dezember.",
+ "home.own_normal": "Normal",
+ "home.own_hard": "Schwer",
+ "home.own_challenge": "Herausforderung",
+ "home.own_defense": "Verteidigung"
 }
