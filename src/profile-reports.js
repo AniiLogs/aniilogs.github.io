@@ -1,7 +1,7 @@
 // Reports of a player's page. A signed-in visitor reports a public profile once, with an optional reason; staff
 // (administrator, owner) see the reported pages on the Profile page and either take the player's own words off the page
-// or close the reports. The player isn't told who reported.
-import { storedProfilePage, wordsOfPage, pageWithoutWords } from "./profile-page.js";
+// or close the reports. The player isn't told who reported. The build takes no import here (scripts/build-pages-api.mjs):
+// index.js hands over what is needed as deps, the page's own functions (profile-page.js) included.
 
 const REASON_MAX = 200;
 const OPEN_PER_ACCOUNT = 20;
@@ -46,7 +46,7 @@ async function list(request, env, deps) {
   return deps.json({ pages: (results || []).map((row) => ({
     id: row.id, name: row.characterName || row.displayName || "Pathfinder", reports: Number(row.reports), lastAt: Number(row.lastAt),
     reasons: JSON.parse(row.reasons || "[]").filter(Boolean).slice(0, 10),
-    words: [...wordsOfPage(storedProfilePage(row.prefs)), ...(row.bio ? [row.bio] : [])],
+    words: [...deps.wordsOfPage(deps.storedProfilePage(row.prefs)), ...(row.bio ? [row.bio] : [])],
   })) });
 }
 
@@ -62,11 +62,11 @@ async function settle(request, env, deps, id) {
   if (!profile) return deps.json({ error: "Profile not found." }, 404);
   const done = [env.DB.prepare("DELETE FROM profile_reports WHERE discord_id = ?").bind(profile.discordId)];
   if (body.remove) {
-    const page = storedProfilePage(profile.prefs);
+    const page = deps.storedProfilePage(profile.prefs);
     done.push(env.DB.prepare("UPDATE profiles SET bio = NULL, updated_at = ? WHERE discord_id = ?").bind(Math.floor(Date.now() / 1000), profile.discordId));
     if (page) {
       done.push(env.DB.prepare("UPDATE profiles SET preferences_json = json_set(preferences_json, '$.profilePage', json(?)) WHERE discord_id = ?")
-        .bind(JSON.stringify(pageWithoutWords(page)), profile.discordId));
+        .bind(JSON.stringify(deps.pageWithoutWords(page)), profile.discordId));
     }
   }
   await env.DB.batch(done);
