@@ -110,14 +110,17 @@ window.AniiProfileFit = AniiProfileFit;
 const fitted = new Set();
 // The watcher only tells of a height that differs from the last one it saw: a part drawn anew, measured short and long
 // again a moment later would go unnoticed. So every fitting starts the watch afresh, and what it reports first is
-// compared with the heights the parts were left with.
+// compared with the heights the parts were left with. What a part holds is watched too: in a part stretched to fill its
+// place, something longer or shorter doesn't change the part itself, yet the page would now stand differently.
 const fitWatch = new ResizeObserver(() => { if (!fitIsSame()) fitBlocks(); });
 let fitLeft = null;                               // what the last fitting left: { width, heights: node -> px }
+let fitWatched = [];
 const fitHeight = (node) => node.getBoundingClientRect().height;
+const fitInner = (part) => [...part.children].filter((node) => getComputedStyle(node).position !== "absolute");
 function fitIsSame() {
   if (fitPaused) return true;
   return Boolean(fitLeft) && Math.abs(fitLeft.width - pageGrid.clientWidth) < 1
-    && [...fitted].every((node) => Math.abs((fitLeft.heights.get(node) ?? -1) - fitHeight(node)) < 1);
+    && [...fitted].flatMap((part) => [part, ...fitInner(part)]).every((node) => Math.abs((fitLeft.heights.get(node) ?? -1) - fitHeight(node)) < 1);
 }
 // Once somebody presses something in a part, the parts keep their columns: opening a run or "Show all" makes a part
 // longer, and nothing may jump to the other side then. Another order or another width starts over.
@@ -160,8 +163,11 @@ function fitBlocks() {
     fitAreas(parts, placed, gap);
     fitNow = { nodes: parts, sizes, columns: fitColumns.kept, gap, column };
   }
-  fitLeft = { width: pageGrid.clientWidth, heights: new Map(parts.map((node) => [node, fitHeight(node)])) };
-  for (const node of parts) { fitWatch.unobserve(node); fitted.add(node); fitWatch.observe(node); }
+  for (const node of fitWatched) fitWatch.unobserve(node);
+  fitWatched = parts.flatMap((part) => [part, ...fitInner(part)]);
+  fitLeft = { width: pageGrid.clientWidth, heights: new Map(fitWatched.map((node) => [node, fitHeight(node)])) };
+  for (const node of parts) fitted.add(node);
+  for (const node of fitWatched) fitWatch.observe(node);
   if (ownPage.edit && !ownPage.edit.peeking) window.fitTold?.();     // the small map and the arrows (profile-edit.js)
 }
 // what a part holds changes its height, and so does the window's width

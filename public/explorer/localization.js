@@ -18,7 +18,7 @@
   const AUTO_START = document.currentScript?.dataset.autoStart === "true";
   const SCRIPT = document.currentScript;
   // written by `node scripts/i18n.mjs --write` from the catalogues' contents: a change gets a new URL
-  const CATALOGUE_VERSION = "b7fee1bb80af";
+  const CATALOGUE_VERSION = "a97e9a98bbd0";
 
   const ASSET_VERSION = String(window.ANIILOGS_CONFIG?.contentRevision || "20260915-build3509129-eggs-traits-video-r3");
   const CONTENT_BASE_URL = String(window.ANIILOGS_CONFIG?.contentBaseUrl || ".").replace(/\/+$/u, "");
@@ -540,6 +540,51 @@
     return result;
   }
 
+  // A date as the site's data writes it, and nothing else in the text: "10 Dec 2026", "18 Dec 2026 10:00 server time",
+  // "20 Jan 2027 23:59 UTC", "21–28 Dec 2026", "28 Dec 2026 – 4 Jan 2027", "22 to 29/30 Nov 2026" (its last day is the
+  // 29th or the 30th, by server). The browser writes it as the language does.
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const DATE = new RegExp(`^(\\d{1,2})(/\\d{1,2})?(?: (${MONTHS.join("|")}))?(?: (\\d{4}))?(?: (\\d{1,2}:\\d{2}))?$`, "u");
+  let dateFormat = null;
+
+  function dateText(source) {
+    if (source.length > 60 || !/^\d{1,2}(?:[ –/]|$)/u.test(source)) return "";
+    const zone = source.match(/ (server time|UTC)$/u);
+    const parts = (zone ? source.slice(0, zone.index) : source).split(/\s?–\s?| to /u).map((part) => part.match(DATE));
+    const last = parts.at(-1);
+    if (parts.length > 2 || parts.some((part) => !part) || !last[3] || !last[4]) return "";
+    if (dateFormat?.locale !== activeLocale) {
+      dateFormat = {
+        locale: activeLocale,
+        day: new Intl.DateTimeFormat(SUPPORTED_LANGUAGES[activeLocale].htmlLang, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
+      };
+    }
+    // ("21–28 Dec 2026": the first day has the second's month and year)
+    const [first, second] = parts.map((part) => new Date(Date.UTC(
+      Number(part[4] || last[4]), MONTHS.indexOf(part[3] || last[3]), Number(part[1]))));
+    // (Chinese and Japanese write a range with slashes, "2026/9/27 – 2026/10/4", where a second last day would read as
+    // part of the date: there the two days are written out)
+    const pieces = !second ? dateFormat.day.formatToParts(first)
+      : last[2] && /^(ja|zh)/u.test(activeLocale)
+        ? [...dateFormat.day.formatToParts(first), { type: "literal", value: "–" }, ...dateFormat.day.formatToParts(second)]
+        : dateFormat.day.formatRangeToParts(first, second);
+    const lastDay = pieces.findLastIndex((piece) => piece.type === "day");
+    const days = pieces.map((piece, index) => (index === lastDay ? `${piece.value}${last[2] || ""}` : piece.value)).join("");
+    const time = [last[5], zone?.[1] === "server time" ? lookup("server time") || zone[1] : zone?.[1]].filter(Boolean).join(" ");
+    return time ? `${days}${/^(ja|zh|ko)/u.test(activeLocale) ? " " : ", "}${time}` : days;
+  }
+
+  // names the catalogue or the game has, every one of them: "Sunny or Thunder", "Fire, Wind, Dark", "Agent / Envoy"
+  function namesText(source) {
+    if (source.length > 300) return "";
+    const joint = [" or ", " / ", ", "].find((text) => source.includes(text));
+    if (!joint) return "";
+    const names = source.split(joint).map((name) => lookup(name) || (sameInLanguage(name) ? name : ""));
+    if (names.some((name) => !name)) return "";
+    if (joint === " or ") return new Intl.ListFormat(SUPPORTED_LANGUAGES[activeLocale].htmlLang, { type: "disjunction" }).format(names);
+    return joint === ", " ? joinNames(names) : names.join(joint);
+  }
+
   function findTranslation(source, depth) {
     const trimmed = source.trim();
     if (!trimmed || !/\p{L}/u.test(trimmed)) return source;
@@ -555,7 +600,7 @@
       const inner = translate(collapsed, depth);
       return inner === collapsed ? source : inner;
     }
-    const direct = lookup(source);
+    const direct = lookup(source) || dateText(source) || namesText(source);
     if (direct) return direct;
     const templated = matchTemplates(source, depth) || translateGameTemplate(source);
     if (templated) return templated;
