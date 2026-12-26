@@ -123,3 +123,18 @@ test("without the lists' file, or the checklist's, the summary has no lists at a
   assert.equal(collectionLists({}), null);
   assert.equal("lists" in collectionSummary(["badge:1"], JOURNAL), false);
 });
+
+test("a picture that isn't there leaves its place to the name", () => {
+  const listeners = {};
+  const made = (tag) => ({ tag, classList: { toggle() {} }, dataset: {}, children: [], append(...parts) { this.children.push(...parts); },
+    addEventListener(name, run) { (listeners[tag] ||= {})[name] = run; }, remove() { this.gone = true; } });
+  const { run } = collections();
+  const piece = run("(stubs) => { Object.assign(globalThis, stubs); return checklistPiece; }")({
+    checklistEntryDone: () => false, checklistElement: made, makeIcon: () => made("img"), updateChecklistCompletion() {}, checklistGameElement: made });
+  const entry = (more) => ({ id: "home:" + JSON.stringify(more), text: ["A speaker", "1"], completion_states: [{ id: "home:1" }], ...more });
+  const [icon] = piece(entry({ icon: "assets/gone.png" })).children;
+  assert.equal(icon.tag, "img");
+  listeners.img.error();
+  assert.equal(icon.gone, true);
+  assert.deepEqual(piece(entry({})).children.map((child) => child.tag), ["span", "input"]);
+});
