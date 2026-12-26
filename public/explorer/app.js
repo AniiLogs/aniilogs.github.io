@@ -277,6 +277,9 @@ const PIN_CANVAS_THRESHOLD = 450;
 // with a few pixels of air to the map's edge that is PIN_LABEL_REACH.
 const PIN_LABEL_MAX_WIDTH = 180;
 const PIN_LABEL_REACH = 26;
+const INTERIOR_MAPS_ICON = "assets/map-runtime-3528012/UI_Icon_MarkPoint_Cave.png";
+// A filter tab's column (styles.css, .layer-tabs) is at least this wide.
+const LAYER_TAB_MIN_WIDTH = 88;
 const CANVAS_HIT_CELL_SIZE = 128;
 const SHARED_PINS_PARAM = "pins";
 const SHARED_PINS_VERSION = 1;
@@ -365,6 +368,10 @@ const ANIILOG_STAT_CONFIG = Object.freeze([
   { sourceLabel: "Magic Defense", label: "M.DEF", id: "magic-defense", color: "#6fa8ff" },
   { sourceLabel: "Break", label: "BREAK", id: "break", color: "#b678f4" },
 ]);
+
+function aniilogStatLabel(sourceLabel) {
+  return ANIILOG_STAT_CONFIG.find((stat) => stat.sourceLabel === sourceLabel)?.label || sourceLabel;
+}
 
 // An entry’s stats as the game shows them: the six, in order, each with its game label.
 function aniilogGameStats(entry) {
@@ -576,6 +583,7 @@ const state = {
   tileMapId: null,
   tileFrame: 0,
   viewportFitFrame: 0,
+  layerTabFitTimer: 0,
   viewportWidth: 0,
   pinLabelMaxWidth: 0, // what --pin-label-max was last set to
   viewportHeight: 0,
@@ -7021,7 +7029,7 @@ function createEvolutionNode(node, label, isCurrent = false) {
   button.type = "button";
   button.className = "catalog-evolution-link";
   const icon = makeIcon("catalog-evolution-icon", node.icon);
-  icon.alt = `${node.name} icon`;
+  if (node.icon) icon.alt = `${node.name} icon`;
   const copy = document.createElement("span");
   const name = document.createElement("strong");
   name.textContent = node.name;
@@ -7079,7 +7087,8 @@ function createProgressionMaterialChip(material, quantity, qualifier = "") {
   const chip = document.createElement("span");
   chip.className = "catalog-progression-material-chip";
   const icon = makeIcon("catalog-progression-material-icon", material?.icon);
-  icon.alt = material?.name ? `${material.name} icon` : "Progression material icon";
+  // without a picture there is nothing to describe: a browser would draw its broken-picture sign for the text
+  if (material?.icon) icon.alt = material.name ? `${material.name} icon` : "Progression material icon";
   const copy = document.createElement("span");
   const name = document.createElement("strong");
   name.textContent = material?.name || "Unknown material";
@@ -7203,9 +7212,10 @@ function renderAniimoProgression(entry, progression) {
         level.textContent = `Level ${step.level}`;
         const gains = document.createElement("span");
         const statGains = Array.isArray(step.stat_gains) ? step.stat_gains : [];
-        gains.textContent = statGains.length
-          ? statGains.map((gain) => `${gain.label} +${gain.value}`).join(" · ")
-          : "Configured stat gain";
+        // the stats by the names of the Stats panel (the data says "Attack", the game's card ATK)
+        gains.append(statGains.length
+          ? afpPieces(statGains.map((gain) => [aniilogStatLabel(gain.label), ` +${gain.value}`]))
+          : "Configured stat gain");
         row.append(level, gains, renderProgressionCosts(step.costs, materials));
         rows.append(row);
       });
@@ -7283,7 +7293,7 @@ function renderAniimoResearch(entry, researchData) {
         const bonus = document.createElement("span");
         bonus.className = "catalog-research-bonus";
         const bonusIcon = makeIcon("catalog-research-bonus-icon", milestone.bonus.item.icon);
-        bonusIcon.alt = `${milestone.bonus.item.name} icon`;
+        if (milestone.bonus.item.icon) bonusIcon.alt = `${milestone.bonus.item.name} icon`;
         const bonusName = document.createElement("span");
         bonusName.textContent = `${milestone.bonus.item.name} x${milestone.bonus.quantity ?? 1}`;
         bonus.append(bonusIcon, bonusName);
@@ -8664,7 +8674,7 @@ function renderAfpResearchTab(entry) {
   if (points?.per_level?.length) {
     const row = document.createElement("p");
     row.className = "afp-inline-row";
-    row.textContent = `Research points per level: ${points.per_level.map((value, index) => `Lv ${index + 1} ${formatNumber(value, 0)}`).join(" · ")}`;
+    row.append("Research points per level", ": ", afpPieces(points.per_level.map((value, index) => [`Lv ${index + 1}`, ` ${formatNumber(value, 0)}`])));
     box.append(row);
     if (points.completion_reward) {
       const reward = document.createElement("div");
@@ -8759,9 +8769,9 @@ function renderAfpHeldItems(entry) {
       const stats = (tier.stats || []).map((stat) => {
         const value = Number(stat.value);
         const amount = Number.isFinite(value) && Math.abs(value) < 1 ? `+${Math.round(value * 1000) / 10}%` : `+${stat.value}`;
-        return `${stat.label} ${amount}`;
-      }).join(" · ");
-      row.append(label, ` ${stats}`);
+        return [stat.label, ` ${amount}`];
+      });
+      row.append(label, " ", afpPieces(stats));
       tiers.append(row);
     });
     if (tiers.childElementCount) copy.append(tiers);
@@ -8805,9 +8815,9 @@ function renderAfpBuildTab(entry) {
       const row = document.createElement("div");
       row.className = "catalog-requirement-row";
       const title = document.createElement("strong");
-      title.textContent = `${preset.title}${preset.default ? " · default" : ""}`;
+      title.append(preset.title, ...(preset.default ? [" ", document.createTextNode("· default")] : []));
       const detail = document.createElement("p");
-      detail.textContent = [preset.summary, preset.allocation].filter(Boolean).join(". ");
+      [preset.summary, preset.allocation].filter(Boolean).forEach((text, index) => detail.append(...(index ? [". "] : []), text));
       row.append(title, detail);
       list.append(row);
     });
@@ -12611,9 +12621,10 @@ function updateUndergroundMapLayerVisibility() {
   els.undergroundLayerToggle.setAttribute("aria-label", label);
   els.undergroundLayerToggle.title = label;
   if (layer) {
-    const caveIcon = state.data?.itemsById?.get("current-poi-10600")?.icon;
-    if (caveIcon) els.undergroundLayerToggleIcon.src = contentUrl(caveIcon);
-    else els.undergroundLayerToggleIcon.removeAttribute("src");
+    // the game's cave mark: only Breezy Plains has cave entrances among its pins, the button is on every map with
+    // interior maps (on Whisperwake Isles it was an empty box)
+    const caveIcon = state.data?.itemsById?.get("current-poi-10600")?.icon || INTERIOR_MAPS_ICON;
+    els.undergroundLayerToggleIcon.src = contentUrl(caveIcon);
   }
 }
 
@@ -15112,6 +15123,37 @@ function renderItems() {
 
     els.itemList.append(section);
   });
+  scheduleLayerTabFit();
+}
+
+// The filter tabs share their row in equal columns. A column is at least as wide as the longest tab's word, so no
+// word is cut; a row too short for that takes fewer columns. ("アニモのタマゴ" lost its last letter in the 105px
+// columns of a phone.) styles.css reads the width as --layer-tab-min. Measured right after the tabs are made, when
+// their words are in the page's language, and again when the row comes on screen or changes size.
+function fitLayerTabColumns() {
+  const labels = [...els.layerTabs.querySelectorAll(".layer-tab:not([hidden]) > span:first-child")];
+  // (the word's own width, not its box's: the box is as wide as the tab, and a cut word's box is narrower than the word)
+  const range = document.createRange();
+  const widest = Math.max(0, ...labels.map((label) => {
+    range.selectNodeContents(label);
+    return range.getBoundingClientRect().width;
+  }));
+  if (!widest) return; // not on screen (another view is open): the size watcher measures it when it is
+  // What a tab has around its word (padding and border; a "1px" border is 0.67px on a screen scaled 150%), and the
+  // column to the hundredth of a pixel: a word that fits its column today by less than a pixel keeps it.
+  const around = labels[0].parentElement.getBoundingClientRect().width - labels[0].getBoundingClientRect().width;
+  const min = `${Math.max(LAYER_TAB_MIN_WIDTH, Math.ceil((widest + around) * 100) / 100)}px`;
+  if (els.layerTabs.style.getPropertyValue("--layer-tab-min") !== min) els.layerTabs.style.setProperty("--layer-tab-min", min);
+}
+
+function scheduleLayerTabFit() {
+  if (state.layerTabFitTimer) return;
+  // (a timer, not a frame: it runs once the tabs' words have been put into the page's language, also in a tab that is
+  // not in front and draws no frames)
+  state.layerTabFitTimer = window.setTimeout(() => {
+    state.layerTabFitTimer = 0;
+    fitLayerTabColumns();
+  }, 0);
 }
 
 // A treasure chest's outline, by how it looks in the game (its model): Basic blue, Exquisite purple, Magnificent gold.
@@ -15645,6 +15687,13 @@ function spawnDetailRows(spawn) {
 }
 
 // Compact title-row coordinates shown when the selection panel is minimized.
+// How high a pin lies. English has one word for that and for an Aniimo's height (explorer.height, "身長"), so this one
+// is asked for by its id: by its English it would get the Aniimo's.
+function mapHeightLabel() {
+  const i18n = window.AniipediaI18n;
+  return i18n.locale === "en" ? "Height" : i18n.t("explorer.map_height");
+}
+
 function selectionMinimizedCoordinates(coordinates) {
   const minimizedCoordinates = document.createElement("div");
   minimizedCoordinates.className = "selection-minimized-coordinates";
@@ -15823,7 +15872,7 @@ function renderSelectionDetail(detail, spawn, item) {
   const minimizedCoordinates = selectionMinimizedCoordinates([
     ["X", formatCoordinate(spawn.x), true],
     ["Y", formatCoordinate(spawn.y), true],
-    ["Height", formatNumber(spawn.height_y, 2), false],
+    [mapHeightLabel(), formatNumber(spawn.height_y, 2), false],
   ]);
   title.append(icon, titleText, minimizedCoordinates);
 
@@ -15859,7 +15908,7 @@ function renderSelectionDetail(detail, spawn, item) {
     spawn.spawn_mechanism ? ["Trigger", spawn.spawn_mechanism] : null,
     ["X", formatCoordinate(spawn.x), formatCoordinate(spawn.x)],
     ["Y", formatCoordinate(spawn.y), formatCoordinate(spawn.y)],
-    ["Height", formatNumber(spawn.height_y, 2)],
+    [mapHeightLabel(), formatNumber(spawn.height_y, 2)],
     areaValue ? ["Area", areaValue] : null,
     regionValue ? ["Region", regionValue] : null,
   ].filter((row) => row && row[1]);
@@ -16666,7 +16715,9 @@ function bindEvents() {
   if ("ResizeObserver" in window) {
     state.viewportResizeObserver = new ResizeObserver(scheduleMapViewportFit);
     state.viewportResizeObserver.observe(els.mapViewport);
+    new ResizeObserver(scheduleLayerTabFit).observe(els.layerTabs);
   }
+  document.fonts?.ready.then(scheduleLayerTabFit);
   window.addEventListener("resize", scheduleMapViewportFit, { passive: true });
   window.addEventListener("resize", scheduleMobileCatalogStickyIdentity, { passive: true });
   window.addEventListener("resize", applyDesktopSelectionFloatingPosition, { passive: true });

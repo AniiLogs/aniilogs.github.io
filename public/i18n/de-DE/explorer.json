@@ -537,6 +537,7 @@
  "explorer.this_form_doesn_t_evolve_and": "Diese Form entwickelt sich nicht und entsteht auch nicht durch Entwicklung.",
  "explorer.change_into_this_form": "In diese Form wechseln:",
  "explorer.lv_value_value2_2": "Lv {value} {value2}",
+ "explorer.research_points_per_level": "Forschungspunkte pro Level",
  "explorer.research_points_per_level_value": "Forschungspunkte pro Level: {value}",
  "explorer.completion_reward": "Abschlussbelohnung:",
  "explorer.no_aniilog_research_entry_is_currently": "Für diese Form ist derzeit kein Eintrag in der Aniilog-Forschung vorhanden.",
@@ -1597,6 +1598,12 @@
  "explorer.special_basic_form": "Spezial – Grundform",
  "explorer.highland": "Hochland",
  "explorer.timberline": "Waldrand",
+ "explorer.focuses_on_quickly_reducing_the_target": "Konzentriert sich darauf, die BRUCH-Anzeige des Ziels schnell zu senken, damit es früher in den BRUCH gerät.",
+ "explorer.provides_allies_with_various_damage_buffs": "Gibt Verbündeten verschiedene Schadens-Buffs oder belegt Ziele mit Debuffs und verbessert so die Kampfleistung der Gruppe.",
+ "explorer.increases_the_team_s_regen_rate": "Erhöht die REGEN-Rate des Teams, sodass alle ihre Fähigkeiten öfter einsetzen können.",
+ "explorer.excels_at_restoring_hp_for_the": "Hervorragend darin, die HP der ganzen Gruppe wiederherzustellen und alle zu schützen.",
+ "explorer.legendary_starter": "Legendärer Starter",
+ "explorer.enters_hustle_state_increasing_movement_speed": "Wechselt in den Hetzen-Zustand und erhöht das Bewegungstempo unter Verbrauch von Ausdauer.",
  "explorer.focuses_on_dealing_heavy_hp_damage": "· Konzentriert sich auf hohen HP-Schaden. Am besten eingewechselt, während das Ziel im BRUCH ist.",
  "explorer.4_skills_select_one_for_details": "4 Fähigkeiten · wähle eine für Details",
  "explorer.3_empty_skill_slots": "3 leere Fähigkeitsplätze",
@@ -1970,5 +1977,8 @@
  "explorer.random_of_n": "zufällig aus {n}",
  "explorer.cleared": "Geschafft",
  "explorer.aniimo_alpha": "Alpha-Aniimo",
- "explorer.journal": "Reisetagebuch"
+ "explorer.journal": "Reisetagebuch",
+ "explorer.eggs": "Eier",
+ "explorer.map_height": "Höhe",
+ "explorer.contains": "Enthält"
 }

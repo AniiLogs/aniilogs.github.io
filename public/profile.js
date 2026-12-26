@@ -365,19 +365,28 @@ async function renderRating({ publicId = null } = {}) {
   head.append(title, figure);
   const nodes = [head];
   if (entry.mains?.length) {
-    const mains = element("p", "profile-rating-mains");
-    mains.append(element("span", "", "By Aniimo: "),
-      ...entry.mains.slice(0, 6).flatMap((main, index) => [index ? ", " : "", element("b", "", main.name), ` ${one(main.points)}`]));
+    const mains = element("ul", "profile-rating-mains");
+    mains.setAttribute("aria-label", "By Aniimo:");
+    mains.append(...entry.mains.slice(0, 6).map((main) => {
+      const item = element("li");
+      const words = element("span");
+      words.append(element("b", "", main.name), element("small", "", one(main.points)));
+      item.append(aniimoFace(main.icon), words);
+      return item;
+    }));
     nodes.push(mains);
+    mostUsedAniimo(entry.mains[0]);                // profile-page.js: their picture while they picked none
   }
   const list = element("ul", "profile-rating-fights");
   for (const fight of entry.fights || []) {
     const item = element("li");
     const what = element("span", "profile-rating-fight");
+    const face = bossFace(fight.boss?.id);
     what.append(element("span", "", `${fight.boss?.name || "Boss"}${fight.slot === 1 ? " (×2)" : ""}`),
       element("small", "", [fight.main, fight.partySize ? (fight.partySize === 4 ? "team of 4" : fight.partySize === 1 ? "solo" : `team of ${fight.partySize}`) : ""].filter(Boolean).join(" · ")));
     const right = element("span", "profile-rating-score");
     right.append(badge(fight.parse, `Parse ${fight.parse}: beat or tied ${fight.parse}% of the others on that fight`), element("b", "", one(fight.points)));
+    if (face) item.append(face);
     item.append(what, right);
     list.append(item);
   }
@@ -422,16 +431,22 @@ function renderInterlink(boards, { publicId = null, runsOpen = false } = {}) {
   body.replaceChildren(...nodes);
 }
 
+const SIM_ROWS = 5;
 function renderSim(boards) {
   const body = overviewBody("sim");
-  const rows = (boards.sim_run || []).map((entry) => standingRow(
+  // the best places first; a player with every training has more of them than the card needs to show at once
+  const runs = [...(boards.sim_run || [])].sort(AniiProfileFaces.betterPlace);
+  const rows = runs.map((entry) => standingRow(
     entry.trialName ? [entry.trialName, clockTime(entry.clearTimeS)] : `Best clear ${clockTime(entry.clearTimeS)}`,
     entry,
     "sim_run",
     [entry.difficulty, entry.floors != null ? `${entry.floors} floors` : "", entry.partySize ? `party of ${entry.partySize}` : ""],
   ));
   if (!rows.length) body.replaceChildren(element("p", "", "No Holo-Battle Sim clears yet."));
-  else body.replaceChildren(standingList("Fastest clear", rows));
+  else {
+    body.replaceChildren(standingList("Fastest clear", rows));
+    if (rows.length > SIM_ROWS + 2) body.append(foldButton(body.querySelector(".profile-rows"), SIM_ROWS, `Show all ${rows.length}`));
+  }
 }
 
 // The game's badge for an Egg Heist rank (1 Rookie Egg Hunter ... 7 Egg Emperor), from the reviewed content release.
@@ -553,10 +568,10 @@ function trophyIcon(unit) {
 }
 // what the card shows and, for its owner, which trophies visitors don't see (saved to /api/profile/trophies)
 const trophyCard = { list: [], hidden: new Set(), owner: false, editing: false, draft: null };
-function trophyTile(trophy) {
+function trophyTile(trophy, best = false) {
   const editing = trophyCard.editing;
   const hidden = (editing ? trophyCard.draft : trophyCard.hidden).has(trophy.id);
-  const tile = element("li", `trophy-tile is-${trophy.mode}${hidden ? " is-hidden" : ""}`);
+  const tile = element("li", `trophy-tile is-${trophy.mode}${hidden ? " is-hidden" : ""}${best ? " is-best" : ""}`);
   tile.dataset.trophy = trophy.id;
   const top = element("div", "trophy-top");
   top.append(trophyIcon(trophy.unit), element("span", "trophy-title", trophy.label));
@@ -579,7 +594,9 @@ function trophyTile(trophy) {
   }
   tile.append(top);
   const value = element("strong", "trophy-value", trophyValue(trophy));
-  if (trophy.unit === "rank") {
+  const art = best ? trophyArt(trophy) : null;     // profile-faces.js
+  if (art) tile.prepend(art);
+  if (trophy.unit === "rank" && !art) {
     const icon = eggRankIcon(trophy.rank?.tier);
     if (icon) value.prepend(icon);
   }
@@ -662,20 +679,32 @@ async function saveTrophyChoice() {
     return false;
   }
 }
+const TROPHY_LINES = 6;
 function drawTrophies() {
   const body = overviewBody("trophies");
   const { list, owner, editing } = trophyCard;
   // visitors only get the shown ones from the server; the owner sees what visitors see, or everything while choosing
   const visible = editing ? list : list.filter((trophy) => !trophyCard.hidden.has(trophy.id));
   const nodes = [];
-  for (const [mode, label] of TROPHY_MODES) {
+  if (editing) for (const [mode, label] of TROPHY_MODES) {
     const own = visible.filter((trophy) => trophy.mode === mode);
     if (!own.length) continue;
     const head = element("h4", `trophy-group is-${mode}`);
     head.append(element("span", "", label), element("small", "", String(own.length)));
     const grid = element("ul", "trophy-grid");
-    grid.append(...own.map(trophyTile));
+    grid.append(...own.map((trophy) => trophyTile(trophy)));
     nodes.push(head, grid);
+  } else if (visible.length) {
+    // the best three large, with their picture; the others one line each, in the order of the modes
+    const best = AniiProfileFaces.pickBest(visible);
+    const shelf = element("ul", `trophy-shelf has-${best.length}`);
+    shelf.append(...best.map((trophy) => trophyTile(trophy, true)));
+    const rest = TROPHY_MODES.flatMap(([mode]) => visible.filter((trophy) => trophy.mode === mode && !best.includes(trophy)));
+    const lines = element("ul", "trophy-lines");
+    lines.append(...rest.map((trophy) => trophyTile(trophy)));
+    if (best.length) nodes.push(shelf);
+    if (rest.length) nodes.push(lines);
+    if (rest.length > TROPHY_LINES + 2) nodes.push(foldButton(lines, TROPHY_LINES, `Show all ${visible.length}`));
   }
   if (!nodes.length && owner) nodes.push(element("p", "history-empty", "Every trophy is hidden from visitors. Show some again in Edit profile."));
   body.replaceChildren(...nodes);
@@ -820,25 +849,23 @@ function progressRow(label, done, total) {
 
 function renderCollection(collection, publicView = false) {
   const { aniilog = {}, lumens = {}, pins = {} } = collection || {};
-  const aniilogRows = [
-    progressRow("Standard", aniilog.standard || 0, aniilog.forms),
-    progressRow("Sparkling", aniilog.sparkling || 0, aniilog.sparklingForms ?? aniilog.forms),
-  ];
-  if (aniilog.specialTotal) aniilogRows.push(progressRow("Special records", aniilog.special || 0, aniilog.specialTotal));
-  const lumenRow = lumens.collected != null
-    ? progressRow("Lumin Amber collected", lumens.collected, lumens.total)
-    : progressRow("Lumin Amber spots collected", lumens.sources || 0, lumens.sourceTotal);
+  // a visitor gets the rows with something in them: a 0 mostly means the app hasn't sent that yet
+  const row = (label, done, total) => (publicView && !done ? null : progressRow(label, done || 0, total));
+  const group = (heading, rows) => { const shown = rows.filter(Boolean); return shown.length ? [element("h4", "", heading), rowList(shown)] : []; };
   const note = element("p", "", publicView ? "Counted from the AniiLogs map checklist and desktop app. " : "Counted from your map checklist and the desktop app. ");
   const mapLink = element("a", "profile-position", "Open the map");
   mapLink.href = "/explorer/";
   note.append(mapLink);
   overviewBody("collection").replaceChildren(
-    element("h4", "", "Aniilog"),
-    rowList(aniilogRows),
-    element("h4", "", "Lumin Amber"),
-    rowList([lumenRow]),
-    element("h4", "", "Map"),
-    rowList([progressRow("Pins collected", pins.collected || 0, null)]),
+    ...group("Aniilog", [
+      row("Standard", aniilog.standard, aniilog.forms),
+      row("Sparkling", aniilog.sparkling, aniilog.sparklingForms ?? aniilog.forms),
+      aniilog.specialTotal ? row("Special records", aniilog.special, aniilog.specialTotal) : null,
+    ]),
+    ...group("Lumin Amber", [lumens.collected != null
+      ? row("Lumin Amber collected", lumens.collected, lumens.total)
+      : row("Lumin Amber spots collected", lumens.sources, lumens.sourceTotal)]),
+    ...group("Map", [row("Pins collected", pins.collected, null)]),
     note,
   );
 }

@@ -537,6 +537,7 @@
  "explorer.this_form_doesn_t_evolve_and": "이 형태는 진화하지 않으며, 다른 형태에서 진화해 오지도 않습니다.",
  "explorer.change_into_this_form": "이 형태로 변신:",
  "explorer.lv_value_value2_2": "Lv {value} {value2}",
+ "explorer.research_points_per_level": "레벨당 연구 포인트",
  "explorer.research_points_per_level_value": "레벨당 연구 포인트: {value}",
  "explorer.completion_reward": "완료 보상:",
  "explorer.no_aniilog_research_entry_is_currently": "이 형태에는 현재 연구 수첩 연구 항목이 없습니다.",
@@ -1597,6 +1598,12 @@
  "explorer.special_basic_form": "특수 - 기본 형태",
  "explorer.highland": "고지",
  "explorer.timberline": "산림",
+ "explorer.focuses_on_quickly_reducing_the_target": "대상의 무력화 게이지를 빠르게 깎아 무력화 상태를 더 빨리 유발하는 데 특화되어 있습니다.",
+ "explorer.provides_allies_with_various_damage_buffs": "아군에게 다양한 피해 버프를 주거나 대상에게 디버프를 걸어 파티의 전투력을 높입니다.",
+ "explorer.increases_the_team_s_regen_rate": "팀의 에너지 회복을 높여 모두가 스킬을 더 자주 쓸 수 있게 합니다.",
+ "explorer.excels_at_restoring_hp_for_the": "파티 전체의 HP를 회복하는 데 뛰어나 모두를 더 안전하게 지킵니다.",
+ "explorer.legendary_starter": "레전더리 스타터",
+ "explorer.enters_hustle_state_increasing_movement_speed": "가속 상태에 들어가 스태미나를 소모해 이동 속도를 높입니다.",
  "explorer.focuses_on_dealing_heavy_hp_damage": "· 높은 HP 피해를 주는 데 특화되어 있습니다. 대상이 BREAK 상태일 때 교체해 투입하면 가장 효과적입니다.",
  "explorer.4_skills_select_one_for_details": "스킬 4개 · 선택하면 상세 정보 표시",
  "explorer.3_empty_skill_slots": "빈 스킬 슬롯 3개",
@@ -1970,5 +1977,8 @@
  "explorer.random_of_n": "{n}종 중 무작위",
  "explorer.cleared": "클리어",
  "explorer.aniimo_alpha": "엘리트 애니모",
- "explorer.journal": "여정 기록"
+ "explorer.journal": "여정 기록",
+ "explorer.eggs": "애니모 알",
+ "explorer.map_height": "높이",
+ "explorer.contains": "내용물"
 }
