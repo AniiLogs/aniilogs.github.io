@@ -9370,6 +9370,7 @@ function renderItemLogPlaces(entry) {
     i18n: window.AniipediaI18n,
     icon: makeIcon,
     collected: (id) => state.completed.has(id),
+    ownIcon: entry.icon,
     canLocate: mapCanBeOpened,
     onLocate: locateItemPlaces,
     onLocateTarget: (target) => locateItemlogEntry({ map_targets: [target] }),
