@@ -141,6 +141,7 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp .profile-photo.is-cover { grid-column: 1 / -1; }
 .pp p.pp-caption { margin: 0; color: var(--ink); font-size: 0.95rem; line-height: 1.4; overflow-wrap: anywhere; }
 .pp .is-cover p.pp-caption { font-size: 1.08rem; }
+.pp-photo-remove { justify-self: start; min-height: 32px; padding: 4px 10px; font-size: 0.8rem; }
 .pp-photo-tools { position: absolute; z-index: 3; top: 8px; right: 8px; display: flex; max-width: calc(100% - 16px); overflow: hidden; border-radius: 8px; background: #f4bd4f; color: #2b1d00; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
 .pp-photo-tools > * { display: grid; flex: 0 1 36px; min-width: 22px; min-height: 34px; padding: 0; border: 0; border-left: 1px solid rgba(0, 0, 0, 0.18); place-items: center; background: transparent; color: #2b1d00; font: 700 0.95rem/1 var(--pp-sans); cursor: pointer; }
 .pp-photo-tools > :first-child { border-left: 0; }

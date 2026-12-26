@@ -533,7 +533,8 @@ const DEFAULT_PREFERENCES = Object.freeze({
   developerMode: false,
   // Settings > Show beta items: the July playtest archive (runes, their slots and roll pools) in the Item-log.
   showBetaItems: false,
-  language: "en",
+  // "" until somebody picks one: the page then follows the browser's language, like every other page
+  language: "",
   theme: "default",
   mapSelectionPlacement: "floating",
   mapSelectionPopupVersion: 2,
@@ -1797,6 +1798,14 @@ function showCollectedPreference(preferences) {
   return Number(preferences?.showCollectedVersion) >= 2 ? Boolean(preferences.showCollected) : true;
 }
 
+function pickedLanguage(preferences) {
+  return preferences?.language ? window.AniipediaI18n.normalizeLocale(preferences.language) : "";
+}
+
+function shownLanguage() {
+  return state.preferences.language || window.AniipediaI18n.readPreferredLocale();
+}
+
 function defaultPreferences() {
   return {
     ...DEFAULT_PREFERENCES,
@@ -1924,7 +1933,7 @@ function loadLocalTracking() {
       showCollectedVersion: 2,
       developerMode: Boolean(preferences?.developerMode),
       showBetaItems: Boolean(preferences?.showBetaItems),
-      language: window.AniipediaI18n.normalizeLocale(preferences?.language),
+      language: pickedLanguage(preferences),
       theme: normalizeThemeId(preferences?.theme),
       mapSelectionPlacement: normalizedSelectionPlacementPreference(preferences),
       mapSelectionPopupVersion: 2,
@@ -1969,9 +1978,20 @@ function persistLocalTracking({ sync = true } = {}) {
 
 // Each save writes all of this tab's progress, so a tab has to know what another one saved, or it would undo it.
 function followOtherTabs(event) {
-  const { tracking, completedChanges } = PROGRESS_STORAGE_KEYS.current;
-  if (event.newValue === null || ![tracking, completedChanges].includes(event.key)) return;
+  const { tracking, completed, completedChanges } = PROGRESS_STORAGE_KEYS.current;
+  if (![tracking, completed, completedChanges].includes(event.key)) return;
+  // (only a reset takes a list away; kept here, the next save would bring it back)
+  const reset = event.newValue === null;
+  if (event.key === completed && !reset) return;
   try {
+    if (reset && event.key !== tracking) {
+      state.completed = new Set();
+      state.completedChanges = {};
+      forgetChecklistTicks();
+      refreshLuminCompletionViews();
+      if (state.data) refreshVisibility();
+      return;
+    }
     const saved = window.AniiLogsProgressStorage.readLocalSnapshot(window.localStorage, PROGRESS_STORAGE_KEYS);
     if (event.key === tracking) {
       state.tracking = new Map(saved.tracking.map(normalizeTrackingEntry).filter(Boolean).map((entry) => [entry.id, entry]));
@@ -2669,7 +2689,7 @@ function applyCloudProgress(progress, mergeLocal) {
     showCollectedVersion: 2,
     developerMode: Boolean(preferredPreferences.developerMode),
     showBetaItems: Boolean(preferredPreferences.showBetaItems),
-    language: window.AniipediaI18n.normalizeLocale(preferredPreferences.language),
+    language: pickedLanguage(preferredPreferences) || pickedLanguage(progress?.preferences) || state.preferences.language,
     theme: normalizeThemeId(preferredPreferences.theme),
     mapSelectionPlacement: normalizedSelectionPlacementPreference(preferredPreferences),
     mapSelectionPopupVersion: 2,
@@ -2835,9 +2855,7 @@ function resetLocalData() {
     state.tracking = new Map();
     state.completed = new Set();
     state.completedChanges = {};
-    checklistView.bulk = null;
-    checklistView.kept.clear();
-    checklistView.sparklingByType.clear();
+    forgetChecklistTicks();
     state.preferences = defaultPreferences();
     applyThemePreference();
     state.settingsThemeDraft = themeDraftFromPreferences();
@@ -4000,7 +4018,7 @@ function renderSettings() {
     option.dataset.i18nSkip = "";
     languageSelect.append(option);
   });
-  languageSelect.value = state.preferences.language;
+  languageSelect.value = shownLanguage();
   languageSelect.addEventListener("change", () => {
     state.preferences.language = window.AniipediaI18n.setPreferredLocale(languageSelect.value, { reload: false });
     persistLocalTracking();
@@ -16997,10 +17015,10 @@ async function init() {
   applyThemePreference();
   syncDesktopSelectionPlacement();
   try {
-    await window.AniipediaI18n.load(state.preferences.language);
+    await window.AniipediaI18n.load(shownLanguage());
   } catch (error) {
+    // English for this visit only: the picked language stays saved
     console.error(error);
-    state.preferences.language = "en";
     await window.AniipediaI18n.load("en");
   }
   window.AniipediaI18n.start();
