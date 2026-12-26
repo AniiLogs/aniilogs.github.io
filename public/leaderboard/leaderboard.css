@@ -209,6 +209,7 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-show { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--ink-soft); font-size: 0.85rem; font-weight: 700; }
 .lb-show[hidden] { display: none; }
 .lb-show .lb-seg { flex: none; }
+.lb-show .lb-seg button { flex: 1 0 auto; white-space: nowrap; }
 
 
 
@@ -283,10 +284,10 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-cap .lb-stars { color: var(--text); font-size: 1rem; font-weight: 900; }
 /* under a board's boss: its effect and arena mechanic that week, each with its icon, the full text on hover or a tap */
 .lb-week-buffs { display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; margin-top: 0.35rem; font-size: 0.8rem; }
-.lb-week-buff { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; }
-.lb-week-buff .buff-icon { margin-right: 0; }
+/* running text, so "Effect" follows the last word of a name on two lines */
+.lb-week-buff { min-width: 0; line-height: 1.4; }
 .lb-week-buff .buff-label-name { font-weight: 650; text-decoration: underline dotted; text-underline-offset: 3px; }
-.lb-week-buff i { color: var(--muted); font-style: normal; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.lb-week-buff i { margin-left: 0.3rem; color: var(--muted); font-style: normal; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .lb-pair-note { flex-basis: 100%; }
 .lb-ladder { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.75rem; font-weight: 750; }
 .lb-interlink .lb-ladder select { flex: 1 1 0; width: 100%; min-width: 0; }

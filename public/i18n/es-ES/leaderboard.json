@@ -265,6 +265,8 @@
  "leaderboard.center": "Centro",
  "leaderboard.right": "Derecha",
  "leaderboard.infergon": "Infergon",
+ "leaderboard.also_place": "({place}.º)",
+ "leaderboard.ranked_in_place_with_another_run": "Clasificado {place}.º con otra partida.",
  "leaderboard.1st": "(1.º)",
  "leaderboard.omega_jeburst": "Jeburst omega",
  "leaderboard.trial": "Prueba",
