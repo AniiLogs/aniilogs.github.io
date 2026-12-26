@@ -682,6 +682,7 @@
  "explorer.fact_style": "风尚值",
  "explorer.role_recommended": "推荐给",
  "explorer.word_yes": "是",
+ "explorer.uses_with": "一起使用的道具",
  "explorer.source_left_over": "结束时每剩余1个{name}",
  "explorer.source_collected": "已收集{count}种",
  "explorer.source_entries": "{count}个条目",

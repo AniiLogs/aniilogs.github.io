@@ -22,6 +22,7 @@
     talent: ["Talents", "1124889478"],
     open_chest: ["Opening chests"],
     open_item: ["Needed to open"],
+    used_with: ["Used together with"],
     aniimo_exchange: ["Aniimo Exchange", "1192837197"],
     redesign: ["Changing your look"],
     stands_in: ["Can stand in for"],

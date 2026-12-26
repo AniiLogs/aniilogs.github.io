@@ -682,6 +682,7 @@
  "explorer.fact_style": "Style Points",
  "explorer.role_recommended": "Recommended for",
  "explorer.word_yes": "Yes",
+ "explorer.uses_with": "Used together with",
  "explorer.source_left_over": "for each {name} left over at the end",
  "explorer.source_collected": "{count} collected",
  "explorer.source_entries": "{count} entries",

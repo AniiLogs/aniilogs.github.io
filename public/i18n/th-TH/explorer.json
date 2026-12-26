@@ -682,6 +682,7 @@
  "explorer.fact_style": "แต้มสไตล์",
  "explorer.role_recommended": "แนะนำสำหรับ",
  "explorer.word_yes": "ใช่",
+ "explorer.uses_with": "ใช้ร่วมกับ",
  "explorer.source_left_over": "ต่อ {name} ที่เหลือเมื่อสิ้นสุด 1 ชิ้น",
  "explorer.source_collected": "สะสมแล้ว {count}",
  "explorer.source_entries": "{count} รายการ",

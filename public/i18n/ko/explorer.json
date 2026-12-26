@@ -682,6 +682,7 @@
  "explorer.fact_style": "스타일 포인트",
  "explorer.role_recommended": "추천 애니모",
  "explorer.word_yes": "예",
+ "explorer.uses_with": "함께 사용하는 아이템",
  "explorer.source_left_over": "종료 시 남은 {name} 1개당",
  "explorer.source_collected": "{count}종 수집",
  "explorer.source_entries": "{count}개 등록",

@@ -682,6 +682,7 @@
  "explorer.fact_style": "Điểm Phong Cách",
  "explorer.role_recommended": "Đề xuất cho",
  "explorer.word_yes": "Có",
+ "explorer.uses_with": "Dùng cùng với",
  "explorer.source_left_over": "cho mỗi {name} còn lại khi kết thúc",
  "explorer.source_collected": "đã thu thập {count}",
  "explorer.source_entries": "{count} mục",

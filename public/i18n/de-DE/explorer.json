@@ -682,6 +682,7 @@
  "explorer.fact_style": "Stilpunkte",
  "explorer.role_recommended": "Empfohlen für",
  "explorer.word_yes": "Ja",
+ "explorer.uses_with": "Wird zusammen verwendet mit",
  "explorer.source_left_over": "für jedes am Ende übrige Stück: {name}",
  "explorer.source_collected": "{count} gesammelt",
  "explorer.source_entries": "{count} Einträge",

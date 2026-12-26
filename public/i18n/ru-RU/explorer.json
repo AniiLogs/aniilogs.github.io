@@ -682,6 +682,7 @@
  "explorer.fact_style": "Очки стиля",
  "explorer.role_recommended": "Рекомендуется для",
  "explorer.word_yes": "Да",
+ "explorer.uses_with": "Используется вместе с",
  "explorer.source_left_over": "за каждый оставшийся в конце предмет: {name}",
  "explorer.source_collected": "собрано: {count}",
  "explorer.source_entries": "записей: {count}",

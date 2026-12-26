@@ -682,6 +682,7 @@
  "explorer.fact_style": "トレンド",
  "explorer.role_recommended": "おすすめのアニモ",
  "explorer.word_yes": "はい",
+ "explorer.uses_with": "一緒に使うアイテム",
  "explorer.source_left_over": "終了時に残った{name}1個につき",
  "explorer.source_collected": "{count}種収集",
  "explorer.source_entries": "{count}件登録",

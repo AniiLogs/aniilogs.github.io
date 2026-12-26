@@ -682,6 +682,7 @@
  "explorer.fact_style": "Poin Gaya",
  "explorer.role_recommended": "Direkomendasikan untuk",
  "explorer.word_yes": "Ya",
+ "explorer.uses_with": "Digunakan bersama",
  "explorer.source_left_over": "untuk setiap {name} yang tersisa di akhir",
  "explorer.source_collected": "{count} terkumpul",
  "explorer.source_entries": "{count} entri",
