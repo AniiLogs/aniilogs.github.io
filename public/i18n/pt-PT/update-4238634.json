@@ -153,11 +153,14 @@
  "update-4238634.item_log_and_aniilog": "Registo de itens e Aniilog",
  "update-4238634.item_log_updated_to_this_build": "<strong>Registo de itens:</strong> atualizado para esta versão: dez itens novos, 50 nomes novos e onde obter mais dez itens.",
  "update-4238634.aniilog_updated_to_this_build_malevseras": "<strong>Aniilog:</strong> atualizado para esta versão: os valores de RUPTURA da Malevsera e do Malanjo, o nível de Transporte do Marchavap, onde aparecem o Lupeco e os Aniimo dos Baixios do Entardecer, e as habilidades reformuladas.",
+ "update-4238634.where_to_find_it_december_25": "<strong>Onde encontrar (25 de dezembro):</strong> a página de um item lista os seus locais por mundo e área, e mostra exatamente esses marcadores no mapa.",
  "update-4238634.astra_15_new_pins_the_guess": "<strong>Astra:</strong> 15 marcadores novos: o teletransporte de Adivinhe o Aniimo e os 14 locais de Caixa de Presente de Comemoração. Os nove desafiantes do Convite Estrelagélido aparecem no dia em que cada um chega.",
  "update-4238634.whisperwake_isles_six_sugarfish_spawns_that": "<strong>Ilhas Sussurrantes:</strong> seis aparecimentos de Peixeçúcar que o jogo removeu desapareceram, e cinco marcadores passaram para os seus novos locais.",
  "update-4238634.crystal_cavern_ten_layouts_of_the": "<strong>Caverna de Cristal:</strong> dez disposições do Santuário Perdido (Modo Equipe, as duas dificuldades mais altas) com 696 marcadores: baús, Ninhos de Ovos, Salas da Chave Dourada e entradas.",
  "update-4238634.map_list_four_choices_breezy_plains": "<strong>Lista de mapas:</strong> quatro opções: Planícies Ventosas, Ilhas Sussurrantes, Astra e Santuários.",
  "update-4238634.checklists_one_journey_journal_page_has": "<strong>Listas de verificação:</strong> uma página do Diário da Jornada tem o novo nome do jogo, «Como conquistar o coração de Velança».",
+ "update-4238634.checklists_december_25_chests_lumin": "<strong>Listas de verificação (25 de dezembro):</strong> baús, Âmbar lúmino e páginas do Diário da Jornada área por área, cada área com o seu próprio mapa numerado.",
  "update-4238634.team_builder_and_guides": "Criador de equipa e Guias",
- "update-4238634.team_builder_and_guides_the_data": "<strong>Criador de equipa e Guias:</strong> os dados desta versão."
+ "update-4238634.team_builder_and_guides_the_data": "<strong>Criador de equipa e Guias:</strong> os dados desta versão.",
+ "update-4238634.our_guides_december_25_checked_against": "<strong>Os nossos guias (25 de dezembro):</strong> verificados com esta versão, com correções no guia do dano. Novo da comunidade: Calendário de eventos e Festival do Gelo Estelar."
 }
