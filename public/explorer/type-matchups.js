@@ -1,4 +1,4 @@
-// game-audit: 1.1.4047363 2026-11-26 real_element_against values and getElementAgainstValue; duel buff 11158 (sys_config DUEL_ELEMENT_RESIST_V) for the PvP values, which are expected, not seen in play
+// game-audit: 1.2.4238634 2026-12-25 real_element_against values and getElementAgainstValue; duel buff 11158 (sys_config DUEL_ELEMENT_RESIST_V) for the PvP values, which are expected, not seen in play
 (() => {
   "use strict";
 
