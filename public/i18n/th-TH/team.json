@@ -321,6 +321,7 @@
  "team.opponent": "คู่ต่อสู้",
  "team.you_opponent": "คุณ → คู่ต่อสู้",
  "team.opponent_you": "คู่ต่อสู้ → คุณ",
+ "team.personality_traits_rolled_at_random": "บุคลิกลักษณะของแอนีโมจะสุ่มมา ที่แสดงอยู่นี้คือบุคลิกลักษณะทั้งหมดในตารางข้อมูลของเกม",
  "team.personality_name": "บุคลิกลักษณะ: {name}",
  "team.held_item_name": "ไอเทมพกติดตัว: {name}",
  "team.form_research_form_id": "การค้นคว้ารูปแบบ: {form_id}",

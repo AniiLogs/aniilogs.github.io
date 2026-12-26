@@ -5,8 +5,8 @@ name: New guides from sargeeva
 # opens an issue that links it. Nothing goes live from here: someone rewrites the summary, adds `ends` for an event
 # guide, and opens the pull request once the owner says publish. GitHub Actions can't open pull requests in this
 # repository, and a branch it pushes starts no workflows, so the checks run when that pull request is opened.
-# It also opens an issue when a card's guide is gone from sargeeva's site. Each find gets one issue, open or closed:
-# the issue's title is what tells a find that was reported from one that wasn't.
+# It also opens an issue when a card's guide is gone from sargeeva's site. Each guide is reported once: the ids
+# in the issues' titles, open or closed, tell a guide that was reported from one that wasn't.
 
 on:
   schedule:
@@ -25,6 +25,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      NEW_TITLE: "New guides from sargeeva: "
+      GONE_TITLE: "Guides gone from sargeeva's site: "
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,16 +36,20 @@ jobs:
       - name: Look for new guides, and cards whose guide is gone
         id: look
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          node scripts/sarg-guides.mjs > "$RUNNER_TEMP/new.json"
-          node scripts/sarg-guides.mjs --gone > "$RUNNER_TEMP/gone.json"
+          gh issue list --state all --limit 1000 --json title > "$RUNNER_TEMP/issues.json"
+          node scripts/sarg-guides.mjs > "$RUNNER_TEMP/new-all.json"
+          node scripts/sarg-guides.mjs --gone > "$RUNNER_TEMP/gone-all.json"
+          node scripts/sarg-guides.mjs --unreported "$RUNNER_TEMP/new-all.json" "$RUNNER_TEMP/issues.json" "$NEW_TITLE" > "$RUNNER_TEMP/new.json"
+          node scripts/sarg-guides.mjs --unreported "$RUNNER_TEMP/gone-all.json" "$RUNNER_TEMP/issues.json" "$GONE_TITLE" > "$RUNNER_TEMP/gone.json"
           ids=$(jq -r 'map(.id) | join(" ")' "$RUNNER_TEMP/new.json")
           gone=$(jq -r 'map(.id) | join(" ")' "$RUNNER_TEMP/gone.json")
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
           echo "gone=$gone" >> "$GITHUB_OUTPUT"
-          echo "New guides: ${ids:-none}"
-          echo "Cards whose guide is gone: ${gone:-none}"
+          echo "New guides: $(jq length "$RUNNER_TEMP/new-all.json"), not reported yet: ${ids:-none}"
+          echo "Cards whose guide is gone: $(jq length "$RUNNER_TEMP/gone-all.json"), not reported yet: ${gone:-none}"
       - name: Draft the new guides' cards on a branch and open an issue
         if: steps.look.outputs.ids != ''
         env:
@@ -50,17 +57,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IDS: ${{ steps.look.outputs.ids }}
         run: |
-          title="New guides from sargeeva: $IDS"
-          reported=$(gh issue list --state all --limit 1000 --json title | jq --arg title "$title" 'any(.[]; .title == $title)')
-          if [ "$reported" = "true" ]; then
-            echo "Reported already; nothing to do"
-            exit 0
-          fi
           branch="bot/sarg-guides-$(echo "$IDS" | tr ' ' '_')"
           if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
             echo "$branch is there already; only the issue is missing"
           else
-            node scripts/sarg-guides.mjs --write > /dev/null
+            node scripts/sarg-guides.mjs --write $IDS > /dev/null
             git config user.name "github-actions[bot]"
             git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
             git switch -c "$branch"
@@ -69,18 +70,12 @@ jobs:
             git push origin "$branch"
           fi
           node scripts/sarg-guides.mjs --issue-new "$RUNNER_TEMP/new.json" "$branch" "https://github.com/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1" > "$RUNNER_TEMP/new.md"
-          gh issue create --title "$title" --body-file "$RUNNER_TEMP/new.md"
+          gh issue create --title "$NEW_TITLE$IDS" --body-file "$RUNNER_TEMP/new.md"
       - name: Open an issue for cards whose guide is gone
         if: ${{ !cancelled() && steps.look.outputs.gone != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GONE: ${{ steps.look.outputs.gone }}
         run: |
-          title="Guides gone from sargeeva's site: $GONE"
-          reported=$(gh issue list --state all --limit 1000 --json title | jq --arg title "$title" 'any(.[]; .title == $title)')
-          if [ "$reported" = "true" ]; then
-            echo "Reported already; nothing to do"
-            exit 0
-          fi
           node scripts/sarg-guides.mjs --issue-gone "$RUNNER_TEMP/gone.json" > "$RUNNER_TEMP/gone.md"
-          gh issue create --title "$title" --body-file "$RUNNER_TEMP/gone.md"
+          gh issue create --title "$GONE_TITLE$GONE" --body-file "$RUNNER_TEMP/gone.md"
