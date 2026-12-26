@@ -1,0 +1,213 @@
+// The map's pin card on a phone, the three filter buttons, and the label at a pin: each has to hold words of any
+// length (13 languages) and stay where it belongs.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+// (a Windows checkout has \r\n line ends)
+const read = async (path) => (await readFile(new URL(path, import.meta.url), "utf8")).replace(/\r\n/gu, "\n");
+const app = await read("../public/explorer/app.js");
+const html = await read("../public/explorer/index.html");
+const styles = await read("../public/explorer/styles.css");
+
+// the declarations of one rule, by its exact selector
+function rule(selector, source = styles) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&").replace(/\s+/gu, "\\s+");
+  const found = new RegExp(`(?:^|\\})\\s*(?:/\\*[\\s\\S]*?\\*/\\s*)?${escaped}\\s*\\{([^}]*)\\}`, "u").exec(source);
+  assert.ok(found, `styles.css has a rule for ${selector}`);
+  return found[1];
+}
+
+// one @media block, from where it starts to its closing brace
+function mediaBlockAt(start) {
+  let depth = 0;
+  for (let index = styles.indexOf("{", start); index < styles.length; index += 1) {
+    if (styles[index] === "{") depth += 1;
+    if (styles[index] === "}" && (depth -= 1) === 0) return styles.slice(start, index + 1);
+  }
+  throw new Error("an @media block is not closed");
+}
+
+// every @media block with this condition, joined
+function mediaBlocks(condition) {
+  const blocks = [];
+  for (let at = styles.indexOf(`@media ${condition} {`); at >= 0; at = styles.indexOf(`@media ${condition} {`, at + 1)) {
+    blocks.push(mediaBlockAt(at));
+  }
+  assert.ok(blocks.length, `styles.css has @media ${condition}`);
+  return blocks.join("\n");
+}
+
+// the stylesheet without its @media blocks: what holds on every screen
+function outsideMedia() {
+  let rest = "";
+  let at = 0;
+  for (let start = styles.indexOf("@media "); start >= 0; start = styles.indexOf("@media ", at)) {
+    rest += styles.slice(at, start);
+    at = start + mediaBlockAt(start).length;
+  }
+  return rest + styles.slice(at);
+}
+
+function appFunction(name) {
+  const found = new RegExp(`\\nfunction ${name}\\([^\\n]*\\) \\{\\n[\\s\\S]*?\\n\\}`, "u").exec(app);
+  assert.ok(found, `app.js has ${name}`);
+  return found[0];
+}
+
+function appNumber(name) {
+  const found = new RegExp(`\\nconst ${name} = (\\d+);`, "u").exec(app);
+  assert.ok(found, `app.js has ${name}`);
+  return Number(found[1]);
+}
+
+test("All, Reset and Share are each as wide as their word, and wrap where a row cannot hold the three", () => {
+  const row = rule(".map-filter-actions");
+  assert.match(row, /display: flex/u);
+  assert.match(row, /flex-wrap: wrap/u);
+  // fixed shares of the row cut "Zurücksetzen" off and ran it into "Teilen"
+  assert.doesNotMatch(row, /grid-template-columns/u);
+  const buttons = rule(".map-filter-actions .toolbar button,\n.map-filter-actions .share-pins-button");
+  assert.match(buttons, /flex: 1 1 auto/u);
+  assert.match(buttons, /min-width: min-content/u);
+  assert.match(buttons, /white-space: nowrap/u);
+  assert.doesNotMatch(rule(".map-filter-actions .share-pins-button"), /min-width: 0/u);
+});
+
+test("the small pin card on a phone keeps the name, \"Open in ...\" and its two buttons apart", () => {
+  // the old way: the whole top row lay over the card, with a fixed width kept free for it
+  assert.doesNotMatch(styles, /padding-right: 228px/u);
+  assert.doesNotMatch(styles, /\.is-minimized \.mobile-selection-heading \{[^}]*position: absolute/u);
+
+  assert.match(
+    rule(".mobile-selection-panel.is-minimized .mobile-selection-heading,\n.mobile-selection-panel.is-minimized .mobile-selection-actions"),
+    /display: contents/u,
+  );
+  const name = rule(".mobile-selection-panel.is-minimized .selection");
+  assert.match(name, /flex: 1 1 auto/u);
+  assert.match(name, /order: 1/u);
+  assert.match(name, /min-width: 0/u);
+  assert.match(name, /min-height: 44px/u);
+  const shortcut = rule(".mobile-selection-panel.is-minimized .selection-catalog-shortcut");
+  assert.match(shortcut, /order: 2/u);
+  assert.match(shortcut, /min-width: 0/u);
+  assert.match(shortcut, /white-space: normal/u);
+
+  // the two buttons: 44 wide each, 7 apart, 12 from the card's edge; the card keeps 12 + 95 + 7 free for them
+  assert.match(
+    rule(".mobile-selection-panel.is-minimized .mobile-selection-toggle,\n.mobile-selection-panel.is-minimized .mobile-selection-close-button"),
+    /position: absolute;\s*top: 10px/u,
+  );
+  assert.match(rule(".mobile-selection-panel.is-minimized .mobile-selection-toggle"), /right: 63px/u);
+  assert.match(rule(".mobile-selection-panel.is-minimized .mobile-selection-close-button"), /right: 12px/u);
+  // the two screens that show this card: a phone held upright, and one held sideways
+  for (const condition of ["(max-width: 820px)", "(min-width: 821px) and (max-height: 540px) and (pointer: coarse)"]) {
+    const block = mediaBlocks(condition);
+    const card = /\n  \.mobile-selection-panel\.is-minimized \{([^}]*)\}/u.exec(block)?.[1];
+    assert.ok(card, `@media ${condition} lays the small card out`);
+    assert.match(card, /display: flex/u);
+    assert.match(card, /flex-wrap: wrap/u);
+    assert.match(card, /padding: 10px 114px 10px 12px/u);
+    assert.match(block, /\.mobile-selection-toggle[^{]*\{[^}]*min-width: 44px/u);
+    assert.match(block, /\.mobile-selection-close-button[^{]*\{[^}]*min-width: 44px/u);
+  }
+
+  // a name that is one long word breaks in its column
+  assert.match(rule(".mobile-selection-panel .selection-title"), /grid-template-columns: 36px minmax\(0, 1fr\)/u);
+  assert.match(rule(".mobile-selection-panel .selection-title-copy"), /overflow-wrap: anywhere/u);
+});
+
+test("the opened pin card's top row wraps instead of pushing its buttons out of the card", () => {
+  assert.match(rule(".mobile-selection-panel:not(.is-minimized) .mobile-selection-actions"), /flex-flow: row-reverse wrap/u);
+  // filled from the right: close, then the toggle, then "Open in ...", which is the one that wraps
+  assert.match(rule(".mobile-selection-panel:not(.is-minimized) .mobile-selection-close-button"), /order: 1/u);
+  assert.match(rule(".mobile-selection-panel:not(.is-minimized) .mobile-selection-toggle"), /order: 2/u);
+  assert.match(rule(".mobile-selection-panel:not(.is-minimized) .selection-catalog-shortcut"), /order: 3/u);
+  assert.match(rule(".mobile-selection-panel:not(.is-minimized) .mobile-selection-heading h2"), /flex: 0 0 auto/u);
+  // in the page the three still come in reading order
+  assert.match(
+    html,
+    /class="mobile-selection-actions">\s*<button id="mobileSelectionCatalogShortcut"[\s\S]*?<button id="mobileSelectionToggle"[\s\S]*?<button id="mobileSelectionCloseButton"/u,
+  );
+  // On a desktop the card is display: none. No rule that holds on every screen may show it.
+  assert.match(rule(".mobile-selection-panel", outsideMedia()), /display: none/u);
+  assert.doesNotMatch(outsideMedia(), /\.mobile-selection-panel(?:\.is-minimized|:not\(\.is-minimized\)) \{[^}]*display:/u);
+});
+
+test("the label at a pin is in the page's language, with the name the pin's card shows", () => {
+  const words = { "Azure Grass": "Azurgras", "Sea of Flowers": "Blumenmeer", "Breezy Plains": "Luftige Ebene", "At night": "Nachts" };
+  const translate = (text) => words[text] || text;
+  const make = (language) => new Function(
+    "window", "localizedSpawnTitle", "areaDetailValue", "mapRegionForSpawn", "regionDetailValue", "availabilityLabelForSpawn",
+    `${appFunction("pinLabelText")}\nreturn pinLabelText;`,
+  )(
+    { AniipediaI18n: { translate: language === "en" ? (text) => text : translate } },
+    (spawn) => (language === "en" ? spawn.display_name : translate(spawn.display_name)),
+    (spawn) => spawn.area_name || "",
+    (spawn) => spawn.map_label || "",
+    () => "",
+    (spawn) => spawn.availability?.label || "",
+  );
+  const grass = { display_name: "Azure Grass", area_name: "Sea of Flowers", x: -366.4, y: 1136.6 };
+  assert.equal(make("de")(grass), "Azurgras (Blumenmeer) -366, 1137");
+  assert.equal(make("en")(grass), "Azure Grass (Sea of Flowers) -366, 1137");   // English reads as it always did
+  // no area of its own: the map's; with a time it is there: that too
+  assert.equal(make("de")({ display_name: "Azure Grass", map_label: "Breezy Plains", x: 1, y: 2, availability: { label: "At night" } }),
+    "Azurgras (Luftige Ebene) 1, 2 - Nachts");
+  assert.equal(make("de")({ display_name: "Azure Grass", x: 1, y: 2 }), "Azurgras 1, 2");
+
+  // both places that show it use it, and the translator leaves the finished text alone
+  assert.match(app, /label\.className = "pin-label";\s*label\.setAttribute\("data-i18n-skip", ""\);\s*label\.textContent = pinLabelText\(spawn\);/u);
+  assert.match(app, /const text = pinLabelText\(spawn\);\s*if \(els\.pinTooltip\.textContent !== text\) els\.pinTooltip\.textContent = text;/u);
+  assert.match(html, /<div id="pinTooltip" class="pin-tooltip" data-i18n-skip hidden><\/div>/u);
+  assert.doesNotMatch(app, /\$\{spawn\.display_name\} \(\$\{areaLabel\}\)/u);
+});
+
+test("the label at a pin stays inside the map: it sits left of a pin whose right side would cut it off", () => {
+  const maxWidth = appNumber("PIN_LABEL_MAX_WIDTH");
+  const reach = appNumber("PIN_LABEL_REACH");
+  assert.equal(maxWidth, 180);
+  assert.match(rule(".pin-label"), /max-width: var\(--pin-label-max, 180px\)/u);
+  assert.match(rule(".pin.pin-label-left .pin-label"), /left: auto;\s*right: calc\(50% \+ var\(--pin-label-offset\)\)/u);
+  // the label starts at most this far from the pin's centre (the widest --pin-label-offset), plus air
+  const offsets = [...styles.matchAll(/--pin-label-offset: (\d+)px/gu)].map((match) => Number(match[1]));
+  assert.ok(Math.max(...offsets) + 4 <= reach, "PIN_LABEL_REACH covers the widest label offset");
+
+  const state = { viewportWidth: 0, scale: 1, panX: 0, panY: 0 };
+  const map = { width: 1000, height: 1000 };
+  const { pinLabelMaxWidth, setPinScreenPosition } = new Function(
+    "state", "currentMap", "pinHitSize", "PIN_LABEL_MAX_WIDTH", "PIN_LABEL_REACH",
+    `${appFunction("pinLabelMaxWidth")}\n${appFunction("setPinScreenPosition")}\nreturn { pinLabelMaxWidth, setPinScreenPosition };`,
+  )(state, () => map, () => 44, maxWidth, reach);
+  const side = (centre) => {
+    const pin = { style: {}, classList: { toggle(name, on) { assert.equal(name, "pin-label-left"); this.left = on; } } };
+    setPinScreenPosition(pin, { normalized: { x: centre / map.width, y: 0.5 } });
+    assert.equal(pin.style.left, `${Math.round(centre - 22)}px`);
+    return pin.classList.left ? "left" : "right";
+  };
+
+  // before the map is measured: as it always was
+  assert.equal(pinLabelMaxWidth(), 180);
+  assert.equal(side(990), "right");
+
+  // a desktop map 744 wide: the label is 180 wide and flips where 26 + 180 no longer fit
+  state.viewportWidth = 744;
+  assert.equal(pinLabelMaxWidth(), 180);
+  assert.equal(side(100), "right");
+  assert.equal(side(538), "right");
+  assert.equal(side(539), "left");
+
+  // a phone held upright: neither side of a pin in the middle has 180, so the label is narrower, and one side fits
+  for (const width of [320, 360, 375, 412, 430, 744]) {
+    state.viewportWidth = width;
+    const max = pinLabelMaxWidth();
+    assert.equal(max, Math.min(180, Math.floor(width / 2) - reach - 4), `${width}: how wide the label may be`);
+    assert.equal(max < 180, width < 420, `${width}: narrower only where 180 fits neither side`);
+    for (let centre = 0; centre <= width; centre += 1) {
+      const fits = side(centre) === "right" ? centre + reach + max <= width : centre - reach - max >= 0;
+      assert.ok(fits, `${width} wide, pin at ${centre}: the label is inside the map`);
+    }
+  }
+  assert.match(app, /state\.viewportWidth = rect\.width;\s*state\.viewportHeight = rect\.height;\s*syncPinLabelRoom\(\);/u);
+  assert.match(appFunction("syncPinLabelRoom"), /els\.pinLayer\.style\.setProperty\("--pin-label-max", `\$\{pinLabelMaxWidth\(\)\}px`\)/u);
+});
