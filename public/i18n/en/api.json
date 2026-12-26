@@ -37,6 +37,7 @@
  "api.photos_are_uploaded_as_webp": "Photos are uploaded as WebP.",
  "api.profile_fields_are_invalid": "Profile fields are invalid.",
  "api.profile_page_part_invalid": "This page can't be saved: one of its parts isn't allowed or is too long.",
+ "api.staff_removed_this_photo": "Staff removed this photo from your profile.",
  "api.profile_page_photo_gone": "That photo isn't on your profile any more.",
  "api.profile_not_found": "Profile not found.",
  "api.progress_changed_during_the_save_try_again": "Progress changed during the save. Try again.",

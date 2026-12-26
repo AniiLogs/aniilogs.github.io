@@ -153,11 +153,14 @@
  "update-4238634.item_log_and_aniilog": "Catatan item dan Aniilog",
  "update-4238634.item_log_updated_to_this_build": "<strong>Catatan item:</strong> diperbarui ke build ini: sepuluh item baru, 50 nama baru, dan tempat mendapatkan sepuluh item lagi.",
  "update-4238634.aniilog_updated_to_this_build_malevseras": "<strong>Aniilog:</strong> diperbarui ke build ini: nilai BREAK Malevsera dan Malangel, level Pengangkutan Streap, tempat munculnya Eklue dan Aniimo Batu Karang Sunset, serta skill yang diubah susunan katanya.",
+ "update-4238634.where_to_find_it_december_25": "<strong>Tempat menemukannya (25 Desember):</strong> halaman item mencantumkan tempatnya menurut dunia dan area, dan menampilkan tepat pin itu di peta.",
  "update-4238634.astra_15_new_pins_the_guess": "<strong>Astra:</strong> 15 pin baru: teleportasi Tebak Aniimo dan 14 titik Kotak Hadiah Festival. Sembilan penantang Undangan Embun Bintang muncul pada hari kedatangan masing-masing.",
  "update-4238634.whisperwake_isles_six_sugarfish_spawns_that": "<strong>Kepulauan Whisperwake:</strong> enam spawn Sugarfish yang dihapus game sudah tidak ada, dan lima pin pindah ke tempat barunya.",
  "update-4238634.crystal_cavern_ten_layouts_of_the": "<strong>Gua Kristal:</strong> sepuluh tata letak Suaka yang Hilang (Mode Tim, dua tingkat kesulitan tertinggi) dengan 696 pin: peti, Sarang Telur, Ruang Kunci Emas, dan pintu masuk.",
  "update-4238634.map_list_four_choices_breezy_plains": "<strong>Daftar peta:</strong> empat pilihan: Dataran Berangin, Kepulauan Whisperwake, Astra, dan Suaka.",
  "update-4238634.checklists_one_journey_journal_page_has": "<strong>Daftar periksa:</strong> satu halaman Jurnal Perjalanan memakai nama baru dari game, “Cara Memenangkan Hati Skiffspear”.",
+ "update-4238634.checklists_december_25_chests_lumin": "<strong>Daftar periksa (25 Desember):</strong> peti, Amber Lumin, dan halaman Jurnal Perjalanan area demi area, tiap area dengan peta bernomornya sendiri.",
  "update-4238634.team_builder_and_guides": "Penyusun tim dan Panduan",
- "update-4238634.team_builder_and_guides_the_data": "<strong>Penyusun tim dan Panduan:</strong> data build ini."
+ "update-4238634.team_builder_and_guides_the_data": "<strong>Penyusun tim dan Panduan:</strong> data build ini.",
+ "update-4238634.our_guides_december_25_checked_against": "<strong>Panduan kami (25 Desember):</strong> dicocokkan dengan build ini, dengan koreksi pada panduan damage. Baru dari komunitas: Kalender Event dan Festival Embun Bintang."
 }

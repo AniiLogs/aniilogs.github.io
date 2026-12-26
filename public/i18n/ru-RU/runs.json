@@ -178,5 +178,7 @@
  "runs.joint_defense": "Совместная оборона",
  "runs.total_damage": "Общий урон",
  "runs.the_result_screen_s_total_damage_dealt": "«Общий нанесенный урон» этого игрока на экране результатов: число самой игры",
- "runs.estimated_the_player_s_avg_dps_x": "Оценка: средний DPS игрока x время боя. Экран результатов не показал «Общий нанесенный урон» этого игрока"
+ "runs.estimated_the_player_s_avg_dps_x": "Оценка: средний DPS игрока x время боя. Экран результатов не показал «Общий нанесенный урон» этого игрока",
+ "runs.picked": "Выбрано",
+ "runs.name_lv_level": "{name} Ур. {level}"
 }

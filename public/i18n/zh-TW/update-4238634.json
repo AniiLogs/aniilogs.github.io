@@ -153,11 +153,14 @@
  "update-4238634.item_log_and_aniilog": "物品日誌與研究手冊",
  "update-4238634.item_log_updated_to_this_build": "<strong>物品日誌：</strong>已更新至此版本：十個新道具、50 個新名稱，以及另外十個道具的取得地點。",
  "update-4238634.aniilog_updated_to_this_build_malevseras": "<strong>研究手冊：</strong>已更新至此版本：魔海蝶與海神魔的擊破數值、烈行龜的搬運等級、偵探蝠與夕陽海原伊莫的出現地點，以及被改寫的技能。",
+ "update-4238634.where_to_find_it_december_25": "<strong>取得地點（12月25日）：</strong>道具頁面按世界和區域列出取得地點，並可在地圖上只顯示這些標記。",
  "update-4238634.astra_15_new_pins_the_guess": "<strong>星之都：</strong>15 個新標記：伊莫猜猜猜傳送點與 14 個慶典禮盒地點。九位星霜邀約挑戰者會在各自到來的當天出現。",
  "update-4238634.whisperwake_isles_six_sugarfish_spawns_that": "<strong>潮音群島：</strong>移除了遊戲已刪除的六個甜甜魚出現點，五個標記移到了新位置。",
  "update-4238634.crystal_cavern_ten_layouts_of_the": "<strong>晶岩地穴：</strong>失落地宮（小隊摸蛋，最高兩個難度）的十種配置，共 696 個標記：寶箱、蛋巢、金鑰匙房間與入口。",
  "update-4238634.map_list_four_choices_breezy_plains": "<strong>地圖清單：</strong>四個選項：風吻平原、潮音群島、星之都與地宮。",
  "update-4238634.checklists_one_journey_journal_page_has": "<strong>檢查清單：</strong>一個旅途札記頁面採用了遊戲中的新名稱：「如何獲得鋒帆魚的歡心」。",
+ "update-4238634.checklists_december_25_chests_lumin": "<strong>檢查清單（12月25日）：</strong>按區域列出寶箱、輝耀琥珀和旅途札記頁面，每個區域都有自己的編號地圖。",
  "update-4238634.team_builder_and_guides": "隊伍建立器與攻略",
- "update-4238634.team_builder_and_guides_the_data": "<strong>隊伍建立器與攻略：</strong>此版本的資料。"
+ "update-4238634.team_builder_and_guides_the_data": "<strong>隊伍建立器與攻略：</strong>此版本的資料。",
+ "update-4238634.our_guides_december_25_checked_against": "<strong>我們的攻略（12月25日）：</strong>已與此版本核對，並修正了傷害攻略。社群新攻略：活動日曆、星霜節。"
 }

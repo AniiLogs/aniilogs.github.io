@@ -250,7 +250,9 @@ function drawPlaces({ overview }) {
     const mark = element("span", `pp-mark is-${mode}`, icon ? "" : { interlink: "IL", sim: "SIM", eggheist: "EH" }[mode]);
     if (icon) mark.append(icon); else mark.setAttribute("aria-hidden", "true");
     const text = element("span", "pp-place-text");
-    text.append(element("strong", "", label), element("small", "", detail));
+    const line = element("small");
+    line.append(...facts(detail));                 // profile.js
+    text.append(element("strong", "", label), line);
     const place = element("a", "pp-place", `#${numberFormat.format(position)}`);
     place.href = href;
     place.append(element("small", "", `of ${numberFormat.format(players)}`));
@@ -258,12 +260,12 @@ function drawPlaces({ overview }) {
     rows.push(row);
   };
   const season = boards.interlinkParts?.current || (boards.interlinkSeason ? { ...boards.interlinkSeason, label: `Season ${boards.interlinkSeason.season}` } : null);
-  if (season?.rank) add("interlink", "Holo-Battle Interlink", `${season.label} · ${numberFormat.format(season.stars || 0)} stars`, season.rank, season.players, "/leaderboard/?mode=interlink");
+  if (season?.rank) add("interlink", "Holo-Battle Interlink", [season.label, `${numberFormat.format(season.stars || 0)} stars`], season.rank, season.players, "/leaderboard/?mode=interlink");
   const best = (rowsOf) => (rowsOf || []).filter((entry) => entry.position).sort((a, b) => a.position - b.position)[0];
   const sim = best(boards.sim_run);
-  if (sim) add("sim", "Holo-Battle Sim", `Best clear ${clockTime(sim.clearTimeS)}`, sim.position, sim.players, boardLink(sim, "sim_run").href);
+  if (sim) add("sim", "Holo-Battle Sim", sim.trialName ? [sim.trialName, clockTime(sim.clearTimeS)] : [`Best clear ${clockTime(sim.clearTimeS)}`], sim.position, sim.players, boardLink(sim, "sim_run").href);
   const heist = (boards.eggheist_season || []).find((entry) => entry.position);
-  if (heist) add("eggheist", "Egg Heist", heist.seasonRank?.name || "Unranked", heist.position, heist.players, boardLink(heist, "eggheist_season").href, eggRankIcon(heist.seasonRank?.tier));
+  if (heist) add("eggheist", "Egg Heist", [heist.seasonRank?.name || "Unranked"], heist.position, heist.players, boardLink(heist, "eggheist_season").href, eggRankIcon(heist.seasonRank?.tier));
   const part = pagePart("places");
   part.querySelector("ul").replaceChildren(...rows);
   part.hidden = !rows.length;
@@ -482,10 +484,16 @@ function drawPhotos(page, editing) {
   const ids = (ownPage.overview.photos || []).map((photo) => String(photo.id));
   const { cover, list } = AniiProfilePage.photoOrder(ids, choice);
   const captions = choice.captions || {};
-  const full = Object.values(captions).filter((text) => text.trim()).length >= AniiProfilePage.CAPTIONS_MAX;
   const figures = new Map([...grid.querySelectorAll(":scope > [data-photo]")].map((figure) => [figure.dataset.photo, figure]));
-  grid.parentElement.querySelector(".pp-photo-hint")?.remove();
-  if (editing) grid.before(element("p", "pp-photo-hint", "New photos come after the ones you placed."));
+  for (const old of grid.parentElement.querySelectorAll(".pp-photo-hint")) old.remove();
+  const fullHint = element("p", "pp-photo-hint", "You have 200 captions. Empty one to write another.");
+  if (editing) grid.before(element("p", "pp-photo-hint", "New photos come after the ones you placed."), fullHint);
+  // with every caption used, the empty fields close until one is emptied
+  const syncRoom = (written) => {
+    const full = ids.filter((id) => written[id]?.trim()).length >= AniiProfilePage.CAPTIONS_MAX;
+    fullHint.hidden = !full;
+    for (const field of grid.querySelectorAll("input.pp-caption")) field.disabled = full && !field.value.trim();
+  };
   for (const [index, id] of [...(cover ? [cover] : []), ...list].entries()) {
     const figure = figures.get(id);
     if (!figure) continue;
@@ -498,13 +506,15 @@ function drawPhotos(page, editing) {
       figure.prepend(photoTools(id, id === cover, index - (cover ? 1 : 0), list.length));
       const field = writingField({ value: text, max: 120, label: "Caption", placeholder: "Write a caption", className: "pp-caption", put: (written) => {
         const block = ownPage.edit.page.blocks.find((item) => item.id === "photos");
-        putBlock("photos", { captions: { ...block.captions, [id]: written } });
+        const all = Object.entries({ ...block.captions, [id]: written }).filter(([photo, words]) => ids.includes(photo) && words.trim());
+        putBlock("photos", { captions: Object.fromEntries(all) });
+        syncRoom(Object.fromEntries(all));
       } });
-      field.disabled = full && !text.trim();
       caption.prepend(field);
     } else if (text) caption.prepend(playerText("p", "pp-caption", text));
     if (grid.children[index] !== figure) grid.insertBefore(figure, grid.children[index] || null);
   }
+  if (editing) syncRoom(captions);
 }
 function photoTools(id, isCover, index, count) {
   const ids = ownPage.overview.photos.map((photo) => String(photo.id));
