@@ -68,13 +68,16 @@
 
     const since = Date.now() / 1000 - WEEK_S;
     const joined = recent.filter((row) => row.joinedAt > since);
-    count("joined", Number(counts.joinedThisWeek) || joined.length);
-    body("joined").replaceChildren(joined.length ? list(joined.slice(0, SHOWN).map((row) => {
+    // Those the list can't name (no name yet) or has no room for are counted under it, as in the online list.
+    const joinedTotal = Math.max(Number(counts.joinedThisWeek) || 0, joined.length);
+    const more = joinedTotal - Math.min(joined.length, SHOWN);
+    count("joined", joinedTotal);
+    body("joined").replaceChildren(...(joined.length ? [list(joined.slice(0, SHOWN).map((row) => {
       const item = player(row.name, row.nameSource, row.publicId);
       item.append(element("small", "site-player-when",
         new Date(row.joinedAt * 1000).toLocaleDateString(locale(), { month: "short", day: "numeric" })));
       return item;
-    })) : note("No new public profiles this week."));
+    })), ...(more > 0 ? [note(`And ${number(more)} more.`)] : [])] : [note("No new public profiles this week.")]));
   }
 
   // The numbers the last card can show. Each is exactly what this week's boards hold; none is worth showing at 0 or 1.
