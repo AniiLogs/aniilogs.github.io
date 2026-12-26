@@ -15284,7 +15284,8 @@ function pinLabelText(spawn) {
   const name = localizedSpawnTitle(spawn);
   const areaLabel = areaDetailValue(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn);
   const availabilityLabel = availabilityLabelForSpawn(spawn);
-  const place = `${Math.round(spawn.x)}, ${Math.round(spawn.y)}`;
+  // (a no-break space, so the two numbers stay on one line where the label wraps)
+  const place = `${Math.round(spawn.x)},\u00a0${Math.round(spawn.y)}`;
   return `${areaLabel ? `${name} (${i18n.translate(areaLabel)})` : name} ${place}${availabilityLabel ? ` - ${i18n.translate(availabilityLabel)}` : ""}`;
 }
 

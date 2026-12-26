@@ -149,12 +149,12 @@ test("the label at a pin is in the page's language, with the name the pin's card
     (spawn) => spawn.availability?.label || "",
   );
   const grass = { display_name: "Azure Grass", area_name: "Sea of Flowers", x: -366.4, y: 1136.6 };
-  assert.equal(make("de")(grass), "Azurgras (Blumenmeer) -366, 1137");
-  assert.equal(make("en")(grass), "Azure Grass (Sea of Flowers) -366, 1137");   // English reads as it always did
+  assert.equal(make("de")(grass), "Azurgras (Blumenmeer) -366,\u00a01137");   // the two numbers never part
+  assert.equal(make("en")(grass), "Azure Grass (Sea of Flowers) -366,\u00a01137");   // English reads as it always did
   // no area of its own: the map's; with a time it is there: that too
   assert.equal(make("de")({ display_name: "Azure Grass", map_label: "Breezy Plains", x: 1, y: 2, availability: { label: "At night" } }),
-    "Azurgras (Luftige Ebene) 1, 2 - Nachts");
-  assert.equal(make("de")({ display_name: "Azure Grass", x: 1, y: 2 }), "Azurgras 1, 2");
+    "Azurgras (Luftige Ebene) 1,\u00a02 - Nachts");
+  assert.equal(make("de")({ display_name: "Azure Grass", x: 1, y: 2 }), "Azurgras 1,\u00a02");
 
   // both places that show it use it, and the translator leaves the finished text alone
   assert.match(app, /label\.className = "pin-label";\s*label\.setAttribute\("data-i18n-skip", ""\);\s*label\.textContent = pinLabelText\(spawn\);/u);
