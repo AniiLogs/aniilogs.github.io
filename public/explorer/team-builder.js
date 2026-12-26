@@ -2401,7 +2401,7 @@
       list.append(card);
     });
     if (traits.length) section.append(list);
-    if (data?.personality?.note) section.append(el("p", "team-data-note", data.personality.note));
+    if (traits.length) section.append(el("p", "team-data-note", "An Aniimo’s personality traits are rolled at random. These are all the traits in the game’s tables."));
     const natures = entry?.profile?.natures || [];
     if (natures.length) {
       section.append(el("p", "team-stats-natures", `Natures: ${natures.map((nature) => `${nature.name} ${nature.percent}%`).join(" · ")}`),

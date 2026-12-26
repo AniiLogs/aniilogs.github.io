@@ -321,6 +321,7 @@
  "team.opponent": "Gegner",
  "team.you_opponent": "Du → Gegner",
  "team.opponent_you": "Gegner → Du",
+ "team.personality_traits_rolled_at_random": "Die Persönlichkeitsmerkmale eines Aniimo werden zufällig ausgewürfelt. Das hier sind alle Merkmale aus den Tabellen des Spiels.",
  "team.personality_name": "Persönlichkeit: {name}",
  "team.held_item_name": "Getragener Gegenstand: {name}",
  "team.form_research_form_id": "Formforschung: {form_id}",

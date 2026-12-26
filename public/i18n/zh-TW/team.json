@@ -321,6 +321,7 @@
  "team.opponent": "對手",
  "team.you_opponent": "你 → 對手",
  "team.opponent_you": "對手 → 你",
+ "team.personality_traits_rolled_at_random": "伊莫的性格是隨機決定的。這裡列出了遊戲資料表中的所有性格。",
  "team.personality_name": "性格：{name}",
  "team.held_item_name": "攜帶物：{name}",
  "team.form_research_form_id": "型態研究：{form_id}",
