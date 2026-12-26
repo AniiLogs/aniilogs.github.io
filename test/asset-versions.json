@@ -76,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.45-companion-text",
-    "sha256": "6a16013669af18c753da1f581d5b791c535ae7b90d7136f0c7df310e0e697b69"
+    "tag": "0.7.46-companion-today",
+    "sha256": "0c4ba44400f0228a3dcfedd62fac76214aa2290df2ad792431789abde12affcf"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
