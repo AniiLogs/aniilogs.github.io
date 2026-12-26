@@ -60,52 +60,52 @@
     "sha256": "903630746dd50b1ad6c0d4e168a80cccb738afa4f7037e174a9cb2104d25f508"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.15-build4157649",
-    "sha256": "bab89d9a150433acb897d12cb990b976a3339397433bb8493c82177974526e7e"
+    "tag": "0.1.16-build4238634",
+    "sha256": "015268aef9ce4dcd81404111975a6b1b3bce0f7ae20b69403b7e836389671110"
   },
   "explorer/duel.js": {
-    "tag": "0.6.14-build4157649",
-    "sha256": "94b85f4a3eb0e88af6f5dbe5a47589823053e54db768712e5503e8c77872b9df"
+    "tag": "0.6.15-build4238634",
+    "sha256": "f8d4f3388681695caef65c0263f7fe8ba9412a7cba4a464f5ef7f2d5a263afcf"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.0-parts",
     "sha256": "5b5ebd2de3001c61735236b2df37750a6b8c3f553d6924a612628960977a7324"
   },
   "explorer/held-item-picker.js": {
-    "tag": "0.4.0-held-item-level",
-    "sha256": "332099bf6c10c0e61f2f56ad34c2f62a7f7af8a9367faeece8471dcd66630637"
+    "tag": "0.4.1-build4238634",
+    "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.43-checklist-lede",
-    "sha256": "6afaea8e075fc82b773bad368094521bc354965d8c7c7a427b972e31bf722ba2"
+    "tag": "0.7.44-team-share-note",
+    "sha256": "ef98d5770a28e48e5d42c0b401309aa97796516b0b12eb4bc5edd54b912d501b"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
     "sha256": "8f24b67d5b3ee966f81055317a9a228905762a47a65c03dec3ad4c1b6c33767d"
   },
   "explorer/potential-editor.js": {
-    "tag": "0.1.8-held-item-level",
-    "sha256": "cfb2cb89ee512c711460b6ba00f611500a3f5e7de21b89c6b67ba4b9e14509e0"
+    "tag": "0.1.9-build4238634",
+    "sha256": "38109464032240e3073d69c85abead963c5573c7325af68ab0deafc9b97528d7"
   },
   "explorer/progress-storage.js": {
     "tag": "0.2.0",
     "sha256": "bd47000c39ae6c343956b4c37e988d8ac7d4c8a3c921c7f02d470de1f4076fae"
   },
   "explorer/skill-tags.js": {
-    "tag": "0.2.1-support-json",
-    "sha256": "fdb168a54e70988f42f6c658c8b84c203bbf854aa5cf50d0b3c035b2c42fcfbe"
+    "tag": "0.2.2-build4238634",
+    "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
     "tag": "0.21.56-view-model-own-space",
     "sha256": "7bd10e4c7131c3344900dade156fa027b89c7a279bd34cbb35f05c37ab3684ba"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.25-sim-import",
-    "sha256": "d374bfc4ff82daf21914147515141d91f48f995732d2566d9ed5189ee02256c7"
+    "tag": "0.9.26-basic-form",
+    "sha256": "2ad2080203447a4f503dfb09525529d003ba17bc355b39cbc188c8938ed40161"
   },
   "explorer/type-matchups.js": {
-    "tag": "0.2.1-build4047363",
-    "sha256": "e23ab948bb9b12198bbfc0dd625bcbda85e11c9c6c310d2ff5a0c0e080a80f58"
+    "tag": "0.2.2-build4238634",
+    "sha256": "031aa1c22f72d11e9b84b43067b43c9692c51c9ea98869eda05f85a1cf9f79ce"
   },
   "explorer/view-model-catalog.js": {
     "tag": "0.3.2-new-forms-1-2",

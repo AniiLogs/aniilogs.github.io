@@ -1,4 +1,4 @@
-// game-audit: unaudited held-item catalog and top levels per rarity (core_carry_level_data needQuality)
+// game-audit: 1.2.4238634 2026-12-25 the 93 held items' names, rarities, base stats, buff ids and tiers (core_carry_data) and top level per rarity (core_carry_level_data needQuality)
 // The held-item dropdown shared by the Team Builder (Build tab, 1v1 sides) and the Aniilog page's Growth table:
 // every held item an Aniimo can equip (team_builder_data.json held_item_catalog), each rarity at its own top
 // level, with a remembered "Legendary only" toggle. Type-to-filter through aniimo-picker.js; the items the game
