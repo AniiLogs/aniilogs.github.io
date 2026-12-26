@@ -224,7 +224,9 @@
       && (!note.forms || note.forms.includes(Number(formId)))) || null;
     // what a support skill's description gets wrong about who it helps (support-skills.json)
     const wrong = kind === "skill" ? window.AniilogsSkillTags?.misleading?.(id) : "";
-    return wrong ? { kind, id: Number(id), basis: "exact", ...found, text: [wrong, found?.text].filter(Boolean).join(" ") } : found;
+    // two texts in one: each is translated before they are joined
+    const text = [wrong, found?.text].filter(Boolean).map((part) => window.AniipediaI18n?.translate?.(part) || part).join(" ");
+    return wrong ? { kind, id: Number(id), basis: "exact", ...found, text } : found;
   }
 
   window.AniilogsGuide = Object.freeze({ title: TITLE, sections: SECTIONS, explanations: EXPLANATIONS, explanationFor });

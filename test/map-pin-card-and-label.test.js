@@ -223,3 +223,81 @@ test("the label at a pin stays inside the map: it sits left of a pin whose right
   syncPinLabelRoom();
   assert.deepEqual(written, ["--pin-label-max: 157px", "--pin-label-max: 180px"]);
 });
+
+test("the map's Eggs filter has the game's word in every language", async () => {
+  // The filter names are looked up by their English. "Eggs" reached the page only through the game's texts, and
+  // Japanese had none: the game's two "Eggs" texts differ there by a line break ("アニモの\nタマゴ"), so the release's
+  // language file left the word out. The site's own list holds it now (the game's text 1766344680 in each language).
+  assert.match(app, /\{ id: "eggs", label: "Eggs" \}/u);
+  const languages = ["en", "de-DE", "es-ES", "fr-FR", "id-ID", "ja", "ko", "pt-PT", "ru-RU", "th-TH", "vi-VN", "zh-CN", "zh-TW"];
+  const words = {};
+  for (const language of languages) {
+    words[language] = JSON.parse(await read(`../public/i18n/${language}/explorer.json`))["explorer.eggs"];
+    assert.ok(words[language], `${language} has a word for the Eggs filter`);
+    assert.doesNotMatch(words[language], /[\s\u200b\u200c\u200d\u2060\ufeff\u00ad]{2,}|\n/u);
+  }
+  assert.equal(words.en, "Eggs");
+  assert.equal(words.ja, "アニモのタマゴ");
+  assert.equal(words.ko, "애니모 알");
+  assert.equal(words["de-DE"], "Eier");
+  assert.equal(languages.filter((language) => language !== "en" && words[language] === "Eggs").length, 0);
+});
+
+test("a filter tab's column is as wide as the longest tab's word, so no word is cut", () => {
+  assert.match(rule(".layer-tabs"), /grid-template-columns: repeat\(auto-fit, minmax\(var\(--layer-tab-min, 88px\), 1fr\)\)/u);
+  assert.equal(appNumber("LAYER_TAB_MIN_WIDTH"), 88);
+  // measured once the tabs are made (their words are in the page's language by then), and when the row changes size
+  assert.match(appFunction("renderItems"), /scheduleLayerTabFit\(\);\n\}$/u);
+  assert.match(app, /new ResizeObserver\(scheduleLayerTabFit\)\.observe\(els\.layerTabs\);/u);
+  assert.match(appFunction("scheduleLayerTabFit"), /window\.setTimeout\(/u);
+
+  // tabs as the page has them: a word (its own width), in a box (the tab's inner width), in a tab (the column)
+  const fit = (wordWidths, column, around = 21.33) => {
+    const set = [];
+    const labels = wordWidths.map((word) => {
+      const label = { word, getBoundingClientRect: () => ({ width: column ? column - around : 0 }) };
+      label.parentElement = { getBoundingClientRect: () => ({ width: column }) };
+      return label;
+    });
+    const els = { layerTabs: {
+      querySelectorAll: (selector) => { assert.equal(selector, ".layer-tab:not([hidden]) > span:first-child"); return labels; },
+      style: { value: "", getPropertyValue() { return this.value; }, setProperty(name, value) { assert.equal(name, "--layer-tab-min"); this.value = value; set.push(value); } },
+    } };
+    const document = { createRange: () => {
+      let at = null;
+      return { selectNodeContents: (label) => { at = label; }, getBoundingClientRect: () => ({ width: column ? at.word : 0 }) };
+    } };
+    const run = new Function("els", "document", "LAYER_TAB_MIN_WIDTH", `${appFunction("fitLayerTabColumns")}\nreturn fitLayerTabColumns;`)(els, document, 88);
+    run();
+    run();   // a second look changes nothing
+    return set;
+  };
+  // Japanese on a phone: "アニモのタマゴ" is 84px, its tab was 104.67px with 83.33px inside: one letter was cut
+  assert.deepEqual(fit([48, 12, 24, 36, 84, 24], 104.67), ["105.33px"]);
+  // Vietnamese: "Nguyên Quang" is 82.7px and fits those 83.33px: the column it asks for is under 104.67px, so three stay
+  assert.deepEqual(fit([52.71, 47.99, 82.7, 39.13, 31.81, 54.77], 104.67), ["104.03px"]);
+  // short words: the 88px the row always had
+  assert.deepEqual(fit([30, 35, 33, 40, 28, 44], 104.67), ["88px"]);
+  // not on screen (another view is open): nothing is measured, nothing set
+  assert.deepEqual(fit([30, 84], 0), []);
+});
+
+test("a pin's Height is a place's height, not a body's, and the interior-maps button has its picture on every map", async () => {
+  // both places on the pin card ask by id: by its English the word would be the Aniimo's (ja 身長, ru Рост)
+  assert.equal([...app.matchAll(/\[mapHeightLabel\(\), formatNumber\(spawn\.height_y, 2\)/gu)].length, 2);
+  const label = (locale) => new Function("window", `${appFunction("mapHeightLabel")}\nreturn mapHeightLabel();`)(
+    { AniipediaI18n: { locale, t: (id) => `text of ${id}` } });
+  assert.equal(label("en"), "Height");
+  assert.equal(label("ja"), "text of explorer.map_height");
+  for (const [language, place] of [["ja", "高度"], ["ko", "높이"], ["zh-CN", "高度"], ["zh-TW", "高度"], ["ru-RU", "Высота"], ["de-DE", "Höhe"], ["fr-FR", "Altitude"]]) {
+    const words = JSON.parse(await read(`../public/i18n/${language}/explorer.json`));
+    assert.equal(words["explorer.map_height"], place);
+    assert.notEqual(words["explorer.map_height"], words["explorer.height"], `${language}: a body's height is another word`);
+  }
+  // the first id of an English text is the one it is looked up by: the Aniimo's height keeps "Height"
+  const ids = Object.entries(JSON.parse(await read("../public/i18n/en/explorer.json"))).filter(([, text]) => text === "Height").map(([id]) => id);
+  assert.deepEqual(ids, ["explorer.height", "explorer.map_height"]);
+
+  assert.match(app, /get\("current-poi-10600"\)\?\.icon \|\| INTERIOR_MAPS_ICON/u);
+  assert.match(app, /const INTERIOR_MAPS_ICON = "assets\/map-runtime-3528012\/UI_Icon_MarkPoint_Cave\.png";/u);
+});
