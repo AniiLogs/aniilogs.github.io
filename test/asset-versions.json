@@ -12,8 +12,8 @@
     "sha256": "4e75a589063fe04c0daac1e9fc4a6f587d9f87c752b6b26a93806b4fd0afb4a9"
   },
   "buff-info.js": {
-    "tag": "0.1.2",
-    "sha256": "4f83ede6428535aa29ff549f744ee2fc9024848a8eea9955dbc363c72805a534"
+    "tag": "0.1.3",
+    "sha256": "29dab8635b1b5a3de3997080d80ace6439e03242a387e00ff47db8d67824b840"
   },
   "carry-in.js": {
     "tag": "0.1.0",
@@ -92,8 +92,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.14-linked-names",
-    "sha256": "3fbb7712f198c5ac1fcdaede99d533390069f72a01efde026938f7c29528956a"
+    "tag": "0.8.15-game-words",
+    "sha256": "7b5688376c683ea7b5bcf88d74243d0e4b15043859a2156fb1e51429bc2a2ec6"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -176,12 +176,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.88-phone-list",
-    "sha256": "345fc694b43d32bb4992be31a132d55950277aab831848c9982dcfe85452e106"
+    "tag": "0.3.89-game-words",
+    "sha256": "1365c40f80a85f785458b28eb5850cc80d9d760882253f300ea8a51c18afd15e"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.88-phone-list",
-    "sha256": "613065c7e147bc7c608488bd0c2e85988df6048b17c27307bbdbc0ca9b204d22"
+    "tag": "0.3.89-game-words",
+    "sha256": "3418558389b38a34df5a95df771a1e3b5360907baac605b37e02466f4eb704dc"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -244,8 +244,8 @@
     "sha256": "7cb8412906deaa74a19261e3deab3fb7e78638f951b988cf153bbdb9133f1ad7"
   },
   "proof-viewer.js": {
-    "tag": "0.2.31-links",
-    "sha256": "dd62ba93fa9136d8e951af709939f32e0c26006b05f7c66ae6e37ccd204fad49"
+    "tag": "0.2.32-game-words",
+    "sha256": "4d21243e23758c188b3078d58c4f3941e5282eeb1a848c86c76c16a64760b699"
   },
   "run-checks.css": {
     "tag": "0.1.0",

@@ -836,6 +836,7 @@
   // in whole weeks since it ended, so a week that ended stops calling itself "this week" even before the next one is known.
   function weekAgo(week, now = Date.now() / 1000) {
     if (!week) return "this week";
+    week = serverWeek(week);
     if (now < week.start) return "upcoming";
     if (now <= week.end) return "this week";
     const weeks = Math.max(1, Math.ceil((now - week.end) / (7 * 86400)));
@@ -902,6 +903,21 @@
   function shortDate(unix) {
     return new Date(unix * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric" });
   }
+  // An Interlink week opens and closes at another time on each server: the API's start is the first one's (Asia) and its
+  // end the last one's (Americas). In every week since week 3000 Europe is 8 hours and Americas 12 hours after Asia, at
+  // both ends (bossrush_cycle_data begDayTime/endDayTime); earlier weeks had other gaps and keep their one window. With a
+  // server chosen, its own days; without one, the whole window and a line that says the days differ (weekNav).
+  const SERVER_WEEKS_FROM = 1790193600;
+  const SERVER_HOURS = Object.freeze({ "Aniimo-Apac": 0, "Aniimo-Europe": 8, "Aniimo-Americas": 12 });
+  function serverWeek(week, server = state.server) {
+    const hours = SERVER_HOURS[server];
+    if (hours == null || !week || week.start < SERVER_WEEKS_FROM) return week;
+    return { ...week, start: week.start + hours * 3600, end: week.end - (12 - hours) * 3600 };
+  }
+  function weekDays(week) {
+    const own = serverWeek(week);
+    return `${shortDate(own.start)} – ${shortDate(own.end)}`;
+  }
   // A two-boss fight (weeks 4003-4005's center: the second boss comes when the first dies, in the same run) is named by
   // both bosses: "Alpha Blazen + Omega Tucking", on its tab "Blazen + Tucking".
   function bossName(boss) {
@@ -931,7 +947,7 @@
     return parts;
   }
   function weekRange(week) {
-    return `Week of ${shortDate(week.start)} – ${shortDate(week.end)}`;
+    return `Week of ${weekDays(week)}`;
   }
   // When the newest run on these boards reached AniiLogs
   function agoText(unix) {
@@ -1248,17 +1264,20 @@
     const at = weeks.findIndex((week) => week.id === data.cycle.id);
     const go = (week) => { state.push = true; state.week = week.id; state.ladders = {}; state.viewBoss = ""; state.offset = 0; void loadEntries(); };
     const when = weekAgo(data.cycle);
-    return el("div", { class: "lb-week-nav" },
+    const differ = SERVER_HOURS[state.server] == null && data.cycle.start >= SERVER_WEEKS_FROM;
+    return el("div", { class: "lb-week-pick" }, el("div", { class: "lb-week-nav" },
       el("button", { type: "button", "aria-label": "Previous week", text: "‹", disabled: at <= 0, onclick: () => go(weeks[at - 1]) }),
       el("span", {}, weekRange(data.cycle), el("small", { text: ` · ${when}` })),
-      el("button", { type: "button", "aria-label": "Next week", text: "›", disabled: at < 0 || at >= weeks.length - 1, onclick: () => go(weeks[at + 1]) }));
+      el("button", { type: "button", "aria-label": "Next week", text: "›", disabled: at < 0 || at >= weeks.length - 1, onclick: () => go(weeks[at + 1]) })),
+      differ ? el("p", { class: "lb-week-note", text: "Each server opens and closes a week at its own time. Pick your server for its days." }) : null);
   }
   // A week's heading over its boards when two weeks show: this (or the coming) week, then last week.
   function weekHead(data, dates = true) {
     const now = Date.now() / 1000;
-    const label = data.cycle.start > now ? `Next week · starts ${shortDate(data.cycle.start)}` : data.cycle.end >= now ? "This week" : "Last week";
+    const { start, end } = serverWeek(data.cycle);
+    const label = start > now ? `Next week · starts ${shortDate(start)}` : end >= now ? "This week" : "Last week";
     return el("div", { class: "lb-week-head" }, el("h3", { text: label }), dates ? el("span", { text: weekRange(data.cycle) }) : null,
-      data.cycle.start <= now ? updatedLine(data.updatedAt) : null);
+      start <= now ? updatedLine(data.updatedAt) : null);
   }
   // the marks on the boards' rows, said once beside the week menu
   function marksLegend() {
@@ -1481,7 +1500,7 @@
       void loadEntries();
     } }, ...[...data.seasons].sort((a, b) => b.end - a.end).flatMap((season) => [
       ...[...season.splits].reverse().map((split) => el("option", { value: `${season.season}|${split.id}`,
-        text: `${season.label || `Season ${season.season}`} · ${split.label} (${shortDate(split.start)} – ${shortDate(split.end)})` })),
+        text: `${season.label || `Season ${season.season}`} · ${split.label} (${weekDays(split)})` })),
       el("option", { value: `${season.season}|all`, text: `${season.label || `Season ${season.season}`} · whole season` }),
     ]));
     pick.value = `${data.season}|${data.split ?? "all"}`;
@@ -1627,7 +1646,7 @@
       void loadEntries();
     } }, ...[...(data.seasons || [])].reverse().flatMap((season) => [
       ...[...(season.splits || [])].reverse().map((split) => el("option", { value: `${season.season}|${split.id}`,
-        text: `${season.label || `Season ${season.season}`} · ${split.label} (${shortDate(split.start)} – ${shortDate(split.end)})` })),
+        text: `${season.label || `Season ${season.season}`} · ${split.label} (${weekDays(split)})` })),
       el("option", { value: `${season.season}|all`, text: `${season.label || `Season ${season.season}`} · whole season` }),
     ]));
     pick.value = `${data.season}|${data.split ?? "all"}`;
@@ -1641,7 +1660,7 @@
     const points = (values) => i18n?.format("{points} points · {figure}", values) ?? `${values.points} points · ${values.figure}`;
     const boss = fight.boss?.name || "Boss";
     const title = () => [
-      `${say(boss)} · ${fight.week ? `${shortDate(fight.week.start)} – ${shortDate(fight.week.end)}` : say(`Week ${fight.cycle}`)}${fight.slot === 1 ? ` ${say("(middle: counts double)")}` : ""}`,
+      `${say(boss)} · ${fight.week ? weekDays(fight.week) : say(`Week ${fight.cycle}`)}${fight.slot === 1 ? ` ${say("(middle: counts double)")}` : ""}`,
       [fight.main, fight.partySize ? (fight.partySize === 4 ? "team of 4" : fight.partySize === 1 ? "Solo" : `team of ${fight.partySize}`) : ""].filter(Boolean).map(say).join(" · "),
       points({ points: points1(fight.points), figure: figure.map(say).join(" · ") }),
       say(`Parse ${fight.parse}: beat or tied ${fight.parse}% of ${number(Math.max(0, fight.players - 1))} other${fight.players === 2 ? "" : "s"}`),
@@ -1825,7 +1844,7 @@
     const weeks = [...(state.weekList || [])].sort((a, b) => b.start - a.start);
     const pickWeek = el("select", { "aria-label": "Week", onchange: (event) => { state.week = event.target.value; state.aniimoBoss = ""; void loadEntries(); } },
       el("option", { value: "", text: "All weeks" }),
-      ...weeks.map((week) => el("option", { value: week.id, text: `${shortDate(week.start)} – ${shortDate(week.end)}` })));
+      ...weeks.map((week) => el("option", { value: week.id, text: weekDays(week) })));
     pickWeek.value = state.week;
     // each fight once, by the name of its week: a boss alone and the same boss in a pair are two (the API's fight).
     // Weeks that haven't started have no runs to show.
@@ -1887,7 +1906,7 @@
       el("td", { class: "lb-rank", text: String(entry.rank) }),
       el("td", { class: "lb-over-name" }, el("span", { class: "lb-aniimo-name" }, aniimoIcon(entry.name, entry.icon), el("b", { text: entry.name }))),
       labelled(el("td", { class: `lb-dps lb-over-best${byDamage ? "" : " is-ranked"}` }, el("span", { text: number(entry.avgDps) }),
-        el("small", { class: "lb-sub", text: [entry.boss?.name || "—", entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : ""].filter(Boolean).join(" · ") })), "Best Avg DPS"),
+        el("small", { class: "lb-sub", text: [entry.boss?.name || "—", entry.week ? weekDays(entry.week) : ""].filter(Boolean).join(" · ") })), "Best Avg DPS"),
       labelled(damageCell(entry, byDamage), "Total damage"),
       labelled(killCell(entry), "Kill time"),
       labelled(el("td", { class: "lb-player" }, playerName(entry)), "Best player"),
@@ -1929,16 +1948,16 @@
     // the game's words: the team is the players, a player's party is their Aniimo
     els.head.replaceChildren(el("tr", {}, ["#", "Player", `Avg DPS${byDamage ? "" : " ▼"}`, `Total damage${byDamage ? " ▼" : ""}`, "Kill time", "Boss · week", "Buffs", "Party", "Team"]
       .map((text) => el("th", { scope: "col", text }))));
-    const weekLabel = (entry) => (entry.week ? `${shortDate(entry.week.start)} – ${shortDate(entry.week.end)}` : `Week ${entry.cycle}`);
+    const weekLabel = (entry) => (entry.week ? weekDays(entry.week) : `Week ${entry.cycle}`);
     // a buff chip: its icon and name, its kind after it, and its full text on hover or a tap (buff-info.js)
-    const buffChip = (name, kind, { level = null, desc = "", note = "" } = {}) => {
+    const buffChip = (name, kind, { level = null, id = null, desc = "", note = "" } = {}) => {
       const buffs = window.AniilogsBuffs;
       const tag = el("i", { text: { picked: "Picked", effect: "Effect", mechanic: "Mechanic" }[kind] });
       if (!buffs) {
         return el("span", { class: `lb-buff-chip is-${kind}`, title: `${desc}${desc ? "\n\n" : ""}${note}` },
           el("span", { text: `${name}${level ? ` Lv ${level}` : ""}` }), tag);
       }
-      const chip = buffs.label(name, { level, kind: kind === "picked" ? null : kind, desc, note, className: `lb-buff-chip is-${kind}` });
+      const chip = buffs.label(name, { level, id, kind: kind === "picked" ? null : kind, desc, note, className: `lb-buff-chip is-${kind}` });
       chip.append(tag);
       return chip;
     };
@@ -1947,7 +1966,7 @@
     const rows = entries.map((entry) => {
       // hovering (or tapping) a buff shows its full description (the game's text, numbers filled in)
       const picked = (entry.buffs || []).map((buff) => buffChip(buff.name, "picked",
-        { level: buff.level, desc: buff.desc || "", note: "Picked by the team on the Party screen." }));
+        { level: buff.level, id: buff.id ?? null, desc: buff.desc || "", note: "Picked by the team on the Party screen." }));
       const fixed = ["effect", "mechanic"].filter((kind) => entry.weekBuffs?.[kind]?.name).map((kind) => buffChip(entry.weekBuffs[kind].name, kind,
         { desc: entry.weekBuffs[kind].desc || entry.weekBuffs[kind].short || "", note: WEEK_BUFF_NOTES[kind] }));
       // the party as pictures (each Aniimo's name on hover), to keep the rows narrow

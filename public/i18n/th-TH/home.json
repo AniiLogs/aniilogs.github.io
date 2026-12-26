@@ -628,5 +628,9 @@
  "home.game_update_build_4168523_with_the": "อัปเดตเกม: บิลด์ 4168523 พร้อมบันทึกซีซัน 2 ที่แก้ไขแล้ว",
  "home.december_11_2026": "11 ธันวาคม 2026",
  "home.today": "วันนี้",
- "home.corrected": "แก้ไขแล้ว"
+ "home.corrected": "แก้ไขแล้ว",
+ "home.own_normal": "ปกติ",
+ "home.own_hard": "ยาก",
+ "home.own_challenge": "การท้าทาย",
+ "home.own_defense": "ป้องกัน"
 }

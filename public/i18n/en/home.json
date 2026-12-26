@@ -628,5 +628,9 @@
  "home.game_update_build_4168523_with_the": "Game update: build 4168523, with the Season 2 notes corrected",
  "home.december_11_2026": "December 11, 2026",
  "home.today": "Today",
- "home.corrected": "Corrected"
+ "home.corrected": "Corrected",
+ "home.own_normal": "Normal",
+ "home.own_hard": "Hard",
+ "home.own_challenge": "Challenge",
+ "home.own_defense": "Defense"
 }
