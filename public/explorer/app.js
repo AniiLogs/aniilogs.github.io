@@ -9124,7 +9124,7 @@ function renderItemLogObtainMethods(methods) {
     }
     if (method?.detail) {
       const detail = document.createElement("p");
-      detail.textContent = window.AniilogsItemSources.text(labelText, method.detail, window.AniipediaI18n, method.detail_uid, method.name_uids);
+      setTranslatedText(detail, window.AniilogsItemSources.text(labelText, method.detail, window.AniipediaI18n, method.detail_uid, method.name_uids));
       row.append(detail);
     }
     appendSourceProof(row, method?.chain);
@@ -9191,7 +9191,7 @@ function renderItemlogReference(item, className = "catalog-item-reference") {
   if (amount > 0) {
     const amountLabel = document.createElement("span");
     amountLabel.className = "catalog-item-reference-amount";
-    amountLabel.textContent = `${amount.toLocaleString(window.AniipediaI18n?.intlLocale)}x`;
+    setTranslatedText(amountLabel, `${amount.toLocaleString(window.AniipediaI18n?.intlLocale)}x`); // "15x" alone is a text of the game: 15倍
     labels.push(amountLabel);
   }
   const nameLabel = document.createElement("span");
@@ -9283,7 +9283,8 @@ function renderItemLogShopListings(shopListings, uids) {
     const card = document.createElement("article");
     card.className = "catalog-shop-card";
     const heading = document.createElement("strong");
-    heading.textContent = listing?.shop ? window.AniilogsItemSources.shopName(listing.shop, window.AniipediaI18n, uids) : "Item Shop";
+    if (listing?.shop) setTranslatedText(heading, window.AniilogsItemSources.shopName(listing.shop, window.AniipediaI18n, uids));
+    else heading.textContent = "Item Shop";
     const output = document.createElement("p");
     const quantity = Math.max(1, Number(listing?.item_quantity) || 1);
     output.textContent = `Receives ${quantity.toLocaleString(window.AniipediaI18n?.intlLocale)} item${quantity === 1 ? "" : "s"}`;
@@ -9385,17 +9386,24 @@ function itemlogBoughtWith(itemId) {
   return itemlogBuys.byCost.get(String(itemId)) || [];
 }
 
+// A text that is already in the reader's language. The page translates whatever English it finds, and would do that to
+// this one again: "Preço: 800 deste item" became "Item Preço: 800 deste".
+function setTranslatedText(element, text) {
+  element.textContent = text;
+  element.setAttribute("data-i18n-skip", "");
+}
+
 const ITEMLOG_BUYS_SHOWN = 60;
 
 function renderItemLogBuys(entry) {
   const buys = itemlogBoughtWith(entry.item_id);
   if (!buys.length) return null;
   const i18n = window.AniipediaI18n;
-  const section = createCatalogSection(i18n.format("What it buys"));
+  const section = createCatalogSection("What it buys");
   const details = document.createElement("details");
   details.className = "catalog-used-in";
   const summary = document.createElement("summary");
-  summary.textContent = i18n.format("Shop offers: {count}", { count: formatNumber(buys.length) });
+  setTranslatedText(summary, i18n.format("Shop offers: {count}", { count: formatNumber(buys.length) }));
   details.append(summary);
   // Home Coins buy over a thousand things: the rows are made when the list is opened, and only the first ones.
   const fill = () => {
@@ -9407,9 +9415,10 @@ function renderItemLogBuys(entry) {
       row.className = "catalog-used-in-row";
       const shop = document.createElement("strong");
       const uids = bought.obtain_methods?.find((method) => method?.label === "Shop")?.name_uids;
-      shop.textContent = listing.shop ? window.AniilogsItemSources.shopName(listing.shop, i18n, uids) : "Item Shop";
+      if (listing.shop) setTranslatedText(shop, window.AniilogsItemSources.shopName(listing.shop, i18n, uids));
+      else shop.textContent = "Item Shop";
       const cost = document.createElement("small");
-      cost.textContent = i18n.format("Price: {count} of this item", { count: formatNumber(amount) });
+      setTranslatedText(cost, i18n.format("Price: {count} of this item", { count: formatNumber(amount) }));
       row.append(shop, renderItemlogReference({ item_id: bought.item_id, name: bought.name, amount: Number(listing.item_quantity) || 1 }), cost);
       list.append(row);
     });
@@ -9417,7 +9426,7 @@ function renderItemLogBuys(entry) {
     if (buys.length > ITEMLOG_BUYS_SHOWN) {
       const more = document.createElement("p");
       more.className = "catalog-description";
-      more.textContent = i18n.format("…and {count} more", { count: formatNumber(buys.length - ITEMLOG_BUYS_SHOWN) });
+      setTranslatedText(more, i18n.format("…and {count} more", { count: formatNumber(buys.length - ITEMLOG_BUYS_SHOWN) }));
       details.append(more);
     }
   };
@@ -10389,6 +10398,7 @@ function renderItemLogCatalogRecord(entry) {
     const description = document.createElement("p");
     description.className = "catalog-description";
     appendGameRichText(description, itemlogGameText(entry, "description"));
+    if (itemlogGameText(entry, "description") !== entry.description) description.setAttribute("data-i18n-skip", "");
     hero.append(description);
   }
   // The game's "use" text, shown under the description (it carries the same rich-text tags).
@@ -10397,8 +10407,10 @@ function renderItemLogCatalogRecord(entry) {
     use.className = "catalog-description catalog-use-text";
     const label = document.createElement("strong");
     label.textContent = "Use: ";
-    use.append(label);
-    appendGameRichText(use, itemlogGameText(entry, "use_text"));
+    const useText = document.createElement("span");
+    appendGameRichText(useText, itemlogGameText(entry, "use_text"));
+    if (itemlogGameText(entry, "use_text") !== entry.use_text) useText.setAttribute("data-i18n-skip", "");
+    use.append(label, useText);
     hero.append(use);
   }
 
