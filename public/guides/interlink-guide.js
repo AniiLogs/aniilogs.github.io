@@ -1,4 +1,4 @@
-// game-audit: 1.2.4238634 2026-12-25 star thresholds, star caps, the buffs an Alpha gets per star, fight time and revives, buffs on offer, season-star buffs, weekly star rewards, assist gifts (bossrush_grade_data, buff_calc_value_data 4000002 and 4000003 with their buff scripts, formula 3008, sys_config_data, bossrush_cycle_data, bossrush_buff_data, bossrush_season_reward_data, bossrush_reward_data)
+// game-audit: 1.2.4238634 2026-12-26 star thresholds, star caps, the buffs an Alpha gets per star, fight time and revives, buffs on offer, season-star buffs, weekly star rewards, assist gifts (bossrush_grade_data, buff_calc_value_data 4000002 and 4000003 with their buff scripts, formula 3008, sys_config_data, bossrush_cycle_data, bossrush_buff_data, bossrush_season_reward_data, bossrush_reward_data; level, revives, claiming, leaderboards, season end and season stamps: bossrush_cycle_data bossLv and isRankView, DeadPanelCtrl, BossRushRewardCtrl, BossRushUtils.isRankOpen, bossrush_season_data, item_condition_convert_data 1013)
 // The Interlink guide: how stars and score work, what the game files prove, and what only the server knows.
 // Same shape as damage-guide.js; guides.js lists it on the Guides page as "interlink".
 (() => {
@@ -42,7 +42,7 @@
       basis: "exact",
       paragraphs: [
         "The share of the Alpha's max HP your team has to remove for each star. The first stars come quickly; the last few need big chunks. 20 stars on a single Alpha is half its HP, and Eliminate is the kill.",
-        "Fights with two Alphas use their own columns: the first Alpha needs much more of its HP (95% for 20 stars), the second much less (about 40%).",
+        "In a middle fight with two Alphas, the second one appears only after you've defeated the first. Each has its own column: the first gives all 20 stars at 95% of its HP, the second at about 40%.",
       ],
       table: {
         columns: ["Stars", "One Alpha", "Two Alphas: first", "Two Alphas: second"],
@@ -77,7 +77,8 @@
       title: "What real scores look like",
       basis: "measured",
       paragraphs: [
-        "From real results read by the aLogs meter: a score sits in its stars' thousand, about 1,000 per star (12,058 is 12 stars). Once you have all 20 stars it keeps rising until time runs out, and a kill adds more on top (21,519 on a 20-star Alpha). The middle Alpha's score looks doubled, like its stars.",
+        "From real results read by the aLogs meter: a score sits in its stars' thousand, about 1,000 per star (12,058 is 12 stars). Once you have all 20 stars it keeps rising until time runs out (21,519 is 20 stars without a kill). In every run we have since late October, a kill scored 25,000 or more. The middle Alpha's score is doubled, like its stars, so a kill there scored 50,000 or more.",
+        "That's for a fight with one Alpha. A middle fight with two Alphas isn't doubled: each Alpha gives up to 20 stars, and they're added up (one run ended on 33). It also scores much more. In the two-Alpha weeks from 19 November to 7 December 2026, all 40 stars without defeating the second Alpha gave about 123,000 to 128,000, and defeating both gave more than 138,000.",
         "We compared 366 runs in early December, before Season 2. Three things explained the score: how much HP the team took off, the kill, and how fast the kill came. Nothing else we looked at changed it.",
       ],
     },
@@ -87,8 +88,10 @@
       basis: "exact",
       paragraphs: [
         "Your week's score is your best score on each Alpha, added up. Your week's stars work the same way. Each route keeps its own best, so a bad run never lowers what you already have.",
-        "Season stars are your best stars on every Alpha of every week of the season, added up. They unlock buffs (next section), so going back for stars on an earlier week still pays off while the season lasts.",
-        "The game's own leaderboards: one personal board, ranked by your best total score this period, and a team board per route, ranked by best result. Trophies go to ranks 1–2, 3–10, 11–30 and 31–100.",
+        "Season stars are your best stars on every Alpha of every week of the season, added up. They unlock buffs (next section). You can only fight the current week's Alphas, so stars you miss are gone once the week ends.",
+        "Interlink is open from Thursday 4:00 to Monday 3:59, server time. The first week of a season opens later that Thursday, after the update.",
+        "When a season ends, your season stars and season buffs start again from zero. The season that began on 10 December 2026 ends on 21 January 2027 at 10:00 server time. Its last Interlink week closes on 18 January.",
+        "The game's files also hold leaderboards and trophies for Interlink, but no week in them switches the leaderboards on, so you can't open them in the game yet.",
       ],
     },
     {
@@ -98,6 +101,7 @@
       paragraphs: [
         "Season stars unlock two buffs that apply on their own in every Interlink fight. They take turns levelling up: Joint Defense at 16 season stars, Coordinated Offensive at 24, then each again every 16 stars, up to level 7 at 112 and 120.",
         "Coordinated Offensive: +2% damage per level (+14% at level 7), and the same again against elements you counter. Joint Defense: 1% less damage taken per level (7% at level 7), again with extra against elements you counter.",
+        "In a team, everyone gets the team leader's season buffs, not their own. Only the leader picks the battle buff, and it counts for everyone too.",
       ],
       table: {
         columns: ["Season stars", "Unlocks"],
@@ -115,9 +119,9 @@
       basis: "exact",
       paragraphs: [
         "Each fight lasts 180 seconds. The Overtime buff adds 60.",
-        "You can respawn 4 times, 5 seconds each. The Resurgence buff gives the team 4 more revives.",
+        "The team shares 4 revives in each fight, 5 seconds each. The Resurgence buff gives the team 4 more revives.",
         "Which buffs you can pick changes with the Interlink season. From December 2026 to January 2027, Overtime is on offer and Resurgence isn't.",
-        "A team is four players; empty slots are filled with bots. The Alpha takes the highest level on the team, and its stats grow with the whole team's Aniimo Rating. The files say so but give no numbers.",
+        "A team is four players; empty slots are filled with bots. Every Alpha in Interlink is level 60, whoever is on the team.",
         "Each week sets an environment rule and a hazard for each side, and a recommended Aniimo for each Alpha.",
       ],
     },
@@ -126,17 +130,19 @@
       title: "Weekly star rewards",
       basis: "exact",
       paragraphs: [
-        "Your week's stars (out of 80) unlock these. They're handed out when you leave Interlink.",
+        "Your week's stars (out of 80) unlock these. Claim them on Interlink's reward screen.",
+        "Season stamps change with the season. From December 2026 to January 2027 they're Azure Stamps.",
+        "If you leave a fight your team is still playing, you get no star rewards for it. Rewards you haven't collected come by mail after the week ends.",
         "Assist Gifts: if a run doesn't raise your own best, you get 1 Assist Gift for every 5 stars gained by the teammate who improved the most, rounded up, up to 12.",
       ],
       table: {
         columns: ["Week stars", "Reward"],
         rows: [
           ["4", "Sparkling Crystal ×20 and a Gift of Encounter"],
-          ["8 to 28", "Sparkling Crystal ×20 every 4 stars (plus Windborn Stamps ×50 at 20 and 28)"],
-          ["32 and 36", "Sparkling Crystal ×30 (plus Windborn Stamps ×50 at 36)"],
-          ["40, 44, 52, 56, 60", "Starcryst Essence ×1 (plus Windborn Stamps ×50 at 44)"],
-          ["48", "Wonder Egg and Windborn Stamps ×100"],
+          ["8 to 28", "Sparkling Crystal ×20 every 4 stars (plus season stamps ×50 at 20 and 28)"],
+          ["32 and 36", "Sparkling Crystal ×30 (plus season stamps ×50 at 36)"],
+          ["40, 44, 52, 56, 60", "Starcryst Essence ×1 (plus season stamps ×50 at 44)"],
+          ["48", "Wonder Egg and season stamps ×100"],
           ["66", "Advanced Held Item Core ×2"],
           ["72 and 80", "Tumbler ×2"],
         ],

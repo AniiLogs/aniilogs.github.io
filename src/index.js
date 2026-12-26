@@ -3,17 +3,32 @@ import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
 import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
 import { profileReportsApi } from "./profile-reports.js";
+import { LINK_STANDS, playerLinksApi } from "./player-links.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
+import { INTERLINK_WEEK_ADVICE } from "./interlink-week-advice.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
 import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
 import { supportShares } from "./support-share.js";
 import { fightKey, fightMenu, fightsOf, fightSql, secondOf } from "./interlink-fights.js";
 import { EXCLUDED_FIGHTS } from "./interlink-excluded-fights.js";
-import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
+import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT, INTERLINK_BUFF_TEXT_BY_ID } from "./interlink-buff-text.js";
 import { withMessageCode } from "./messages.js";
 import { searchParts } from "./multi-search.js";
+// A buff whose name another buff has today (Resurgence: 109 up to week 3005, 113 after it): its id, by the stored id or,
+// for a run stored without one, by its week; null for every other buff
+function interlinkSharedNameId(buff, cycle) {
+  const id = buff?.id === undefined || buff?.id === null ? "" : String(buff.id);
+  if (id) return INTERLINK_BUFF_TEXT_BY_ID[id] ? id : null;
+  return interlinkBuffName(buff) === "Resurgence" && Number(cycle) < 4000 ? "109" : null;
+}
+// A shown Interlink buff's full text, and its id when its name alone doesn't say which buff it is
+function interlinkBuffFacts(buff, cycle) {
+  const id = interlinkSharedNameId(buff, cycle);
+  const desc = id ? INTERLINK_BUFF_TEXT_BY_ID[id] : interlinkBuffText(interlinkBuffName(buff), buff.level);
+  return { ...(id ? { id } : {}), ...(desc ? { desc } : {}) };
+}
 // A stored Interlink buff's name: the current name of the id the app matched, else the name it sent
 function interlinkBuffName(buff) {
   const id = buff?.id === undefined || buff?.id === null ? "" : String(buff.id);
@@ -31,6 +46,16 @@ function interlinkBuffText(name, level = null) {
   const parts = String(name || "").split(/ or /u).map((part) => [part.trim(), one(part)]).filter(([, text]) => text);
   if (!parts.length) return null;
   return parts.length === 1 ? parts[0][1] : parts.map(([part, text]) => `${part}: ${text}`).join("\n");
+}
+// What the game's boss screen says about this week and the known weeks to come (interlink-week-advice.js), each buff with
+// its full text; null when the week shown is over
+function interlinkAdvice(list, cycle, now = Date.now() / 1000) {
+  if (!cycle || cycle.end < now) return null;
+  const weeks = Object.fromEntries(list.filter((week) => week.end >= now && INTERLINK_WEEK_ADVICE[week.id])
+    .map((week) => [week.id, INTERLINK_WEEK_ADVICE[week.id]]));
+  if (!Object.keys(weeks).length) return null;
+  const names = new Set(Object.values(weeks).flatMap((week) => [...week.offers, ...week.assists]));
+  return { weeks, buffs: Object.fromEntries([...names].map((name) => [name, interlinkBuffText(name) || ""])) };
 }
 // A boss's fixed buffs in an Interlink week (INTERLINK_WEEK_BUFFS: its effect and arena mechanic), each with its full
 // text; slot: the boss's place in the week (0 left, 1 center, 2 right). A week without one of them leaves it out; null
@@ -62,7 +87,8 @@ const AUTH_HANDOFF_LIFETIME_SECONDS = 5 * 60;
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 const SHARE_LIFETIME_SECONDS = 3 * 60 * 60;
 const SHARE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-const MAX_PROGRESS_BYTES = 512 * 1024;
+// (a player who ticked everything needs some 700 KB; a D1 row holds 2 MB)
+const MAX_PROGRESS_BYTES = 1024 * 1024;
 const CONTENT_RELEASE = "3535596";
 const ASSET_FALLBACK_RELEASE = "3509129";
 const CONTENT_PATH_PREFIX = `/api/content/releases/${CONTENT_RELEASE}/`;
@@ -72,6 +98,7 @@ const PUBLIC_RELEASE_DATA = new Set([
   "aniilog_media.json",
   // the areas' borders for the Checklists page's maps (public/explorer/checklist.js)
   "checklist_areas.json",
+  "checklist_collections.json", // the lists the game itself keeps (public/explorer/checklist-collections.js)
   "checklist_data.json",
   "item_places.json", // where items are found (public/explorer/itemlog-places.js)
   "itemlog_data.json",
@@ -1604,6 +1631,63 @@ async function releaseChecklist(env) {
   });
 }
 
+// The lists the game itself keeps (checklist_collections.json), as the profile counts them: only ids, and for clothes
+// whose character wears them and their Style Points. The file is 440 KB with every name and picture; this is kept instead.
+const collectionListsCache = new WeakMap();
+const COLLECTION_LISTS = [
+  ["badges", ["badge"]], ["titles", ["title"]], ["egg-showcase", ["egg"]], ["home-index", ["home"]], ["wardrobe", ["wear"]],
+  ["avatars", ["avatar", "frame", "card"]], ["journal", ["page"]],
+];
+
+export function collectionLists(data) {
+  if (!Array.isArray(data?.entries)) return null;
+  const listOf = new Map(COLLECTION_LISTS.flatMap(([id, kinds]) => kinds.map((kind) => [kind, id])));
+  const lists = Object.fromEntries(COLLECTION_LISTS.map(([id]) => [id, new Map()]));
+  for (const entry of data.entries) {
+    const id = String(entry?.id || "");
+    lists[listOf.get(id.split(":", 1)[0])]?.set(id, { id, body: entry.body || "", points: Number(entry.points) || 0 });
+  }
+  return Object.fromEntries(Object.entries(lists).map(([id, rows]) => [id, [...rows.values()]]));
+}
+
+async function releaseCollections(env) {
+  if (String(env.CONTENT_RELEASE_ENABLED || "").toLowerCase() !== "true" || !env.CONTENT) return null;
+  return keptForFileVersion(collectionListsCache, env, "data/checklist_collections.json", async () => {
+    const object = await env.CONTENT.get(`releases/${CONTENT_RELEASE}/data/checklist_collections.json`)
+      || await env.CONTENT.get(`releases/${ASSET_FALLBACK_RELEASE}/data/checklist_collections.json`);
+    return object ? collectionLists(await new Response(object.body).json()) : null;
+  });
+}
+
+// How much of each list is ticked, in the Checklists page's order. Ids no list has don't count. A piece of clothing is for
+// a female character, a male one or both: the pieces for both count, and those of the side with more ticks (none: the larger).
+function collectionListTotals(completed, checklist, lists, changes) {
+  const has = (row) => completed.has(row.id);
+  const sum = (rows) => rows.reduce((total, row) => total + row.points, 0);
+  // the Journal counts pages, as the game does: a find can hold several, and one page can lie in several places
+  const journal = new Map();
+  for (const entry of checklist.entries) {
+    if (entry?.category !== "journal" || entry.counts_toward_total === false) continue;
+    for (const state of entry.completion_states || []) {
+      const id = String(state?.id || "").trim();
+      if (!id || state.counts_toward_total === false) continue;
+      const done = completionStateDone(state, id, completed, changes);
+      for (const page of entry.journal_pages?.length ? entry.journal_pages : [id]) journal.set(page, journal.get(page) || done);
+    }
+  }
+  return COLLECTION_LISTS.map(([id]) => {
+    let rows = lists[id];
+    if (id === "wardrobe") {
+      const sides = ["f", "m"].map((body) => rows.filter((row) => row.body === body))
+        .sort((a, b) => b.filter(has).length - a.filter(has).length || b.length - a.length);
+      rows = [...rows.filter((row) => row.body !== "f" && row.body !== "m"), ...sides[0]];
+      return { id, done: rows.filter(has).length, total: rows.length, points: sum(rows.filter(has)), pointsTotal: sum(rows) };
+    }
+    const pinned = id === "journal" ? [...journal.values()] : [];
+    return { id, done: rows.filter(has).length + pinned.filter(Boolean).length, total: rows.length + pinned.length };
+  });
+}
+
 function completionQuantity(state) {
   const value = Number(state?.quantity ?? 1);
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 1;
@@ -1621,8 +1705,8 @@ function completionStateDone(state, id, completed, changes) {
 }
 
 // Collection progress from completion flags: Aniilog standard/sparkling, special records, Lumens and map pins.
-// changes: the change log kept with them (completedChanges).
-export function collectionSummary(completedIds, checklist = null, changes = {}) {
+// changes: the change log kept with them (completedChanges). lists: collectionLists; without it the summary has no `lists`.
+export function collectionSummary(completedIds, checklist = null, changes = {}, lists = null) {
   const completed = new Set(completedIds || []);
   const flagged = (pattern) => [...completed].filter((id) => pattern.test(id)).length;
   const summary = {
@@ -1675,6 +1759,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
     lumens.total += Math.min(region.total, cap);
   }
   summary.lumens = lumens;
+  if (lists) summary.lists = collectionListTotals(completed, checklist, lists, changes || {});
   return summary;
 }
 
@@ -1833,7 +1918,7 @@ async function ownProfileOverview(request, env) {
     trophies,
     photos: await profilePhotos(env, account.discordId, true),
     gameStats: await characterStats(env, main),
-    collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges),
+    collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)),
     progressUpdatedAt: ownProgress ? Number(ownProgress.updatedAt) : null,
   });
 }
@@ -3152,7 +3237,7 @@ async function publicProfile(request, env, id) {
     trophies,
     photos,
     gameStats: shows("collection") && !hiddenCards.has("collection") ? await characterStats(env, main) : null,
-    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges) : null,
+    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)) : null,
   });
 }
 
@@ -4811,7 +4896,7 @@ async function sightingNotes(env, group) {
   try {
     ({ results } = await env.DB.prepare(
       `SELECT DISTINCT s.game_uid AS gameUid, s.character_name AS name, s.skeleton FROM player_sightings s
-       WHERE s.seen_by IN (${marks(accounts)}) AND s.skeleton IN (${marks(skeletons)}) AND s.first_seen_at <= ? AND s.last_seen_at >= ?
+       WHERE s.seen_by IN (${marks(accounts)}) AND s.skeleton IN (${marks(skeletons)}) AND s.first_seen_at <= ? AND s.last_seen_at >= ? AND ${LINK_STANDS}
          AND NOT EXISTS (SELECT 1 FROM game_characters gc WHERE gc.game_uid = s.game_uid AND gc.verified_at IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM character_names cn WHERE cn.game_uid = s.game_uid AND cn.skeleton = s.skeleton))
        ORDER BY s.game_uid, s.character_name`,
@@ -4898,7 +4983,7 @@ async function lineupUids(env, lineups) {
   if (names.length) {
     const marks = names.map(() => "?").join(", ");
     for (const sql of [
-      `SELECT DISTINCT lower(character_name) AS name, game_uid AS gameUid FROM player_sightings WHERE lower(character_name) IN (${marks})`,
+      `SELECT DISTINCT lower(s.character_name) AS name, s.game_uid AS gameUid FROM player_sightings s WHERE lower(s.character_name) IN (${marks}) AND ${LINK_STANDS}`,
       `SELECT DISTINCT lower(character_name) AS name, game_uid AS gameUid FROM character_names WHERE verified = 1 AND lower(character_name) IN (${marks})`,
     ]) {
       try {
@@ -4948,7 +5033,11 @@ async function saveSightings(request, env) {
   }
   const { results: own } = await env.DB.prepare("SELECT game_uid AS gameUid FROM game_characters WHERE discord_id = ?").bind(account.discordId).all();
   const mine = new Set((own || []).map((row) => String(row.gameUid)));
-  const kept = clean.filter((one) => !mine.has(one.gameUid));
+  // nor a link staff or the player took off (player-links.js)
+  const { results: refused } = await env.DB.prepare(`SELECT game_uid AS gameUid, skeleton FROM refused_player_links WHERE game_uid IN (${clean.map(() => "?").join(", ")})`)
+    .bind(...clean.map((one) => one.gameUid)).all();
+  const off = new Set((refused || []).map((row) => `${row.gameUid} ${row.skeleton}`));
+  const kept = clean.filter((one) => !mine.has(one.gameUid) && !off.has(`${one.gameUid} ${nameSkeleton(one.name)}`));
   if (kept.length) {
     await env.DB.batch(kept.map((one) => env.DB.prepare(
       `INSERT INTO player_sightings (game_uid, character_name, skeleton, seen_by, source, first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, 'profile', ?, ?)
@@ -9125,7 +9214,7 @@ async function interlinkAniimoBoard(request, env) {
         partySize: row.partySize,
         buffs: shownBuffs("interlink_run", row.runId, row.buffsJson, extras.get(row.runId)?.sharedRun, copiesOf).slice(0, 12).filter((buff) => buff?.name)
           .map((buff) => ({ name: interlinkBuffName(buff).slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
-            ...(interlinkBuffText(interlinkBuffName(buff), buff.level) ? { desc: interlinkBuffText(interlinkBuffName(buff), buff.level) } : {}) })),
+            ...interlinkBuffFacts(buff, row.cycle) })),
         weekBuffs: interlinkWeekBuffs(row.cycle, slot),
         // the kill time (a cleared run's time on the result screen) and the team's Avg DPS (Battle Data)
         killTimeS: Number.isFinite(row.killTimeS) ? row.killTimeS : null,
@@ -9640,6 +9729,8 @@ async function interlinkBoards(request, env, internal = false) {
     rules: { slots: INTERLINK_RULES.slots, slotsConfirmed: INTERLINK_RULES.slotsConfirmed, starCaps: caps,
       clearStars: interlinkStarRule(cycle.id).clear, ladders: Object.keys(INTERLINK_LADDERS) },
   };
+  const advice = internal ? null : interlinkAdvice(list, cycle);
+  if (advice) payload.advice = advice;
   return internal ? payload : json(payload);
 }
 
@@ -10153,7 +10244,7 @@ async function submissionEvidence(request, env, submissionId) {
         const name = row.kind === "interlink_run" ? interlinkBuffName(buff) : String(buff.name);
         return { name: name.slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
           ...(Number.isInteger(buff.floor) ? { floor: buff.floor } : {}),
-          ...(row.kind === "interlink_run" && interlinkBuffText(name, buff.level) ? { desc: interlinkBuffText(name, buff.level) } : {}) };
+          ...(row.kind === "interlink_run" ? interlinkBuffFacts(buff, row.cycle) : {}) };
       });
     // A best sent from the game's menu is proof of the score only: its picture is the menu, and the viewer shows it beside
     // the pictures of the player's best run of that boss and week (the owner, 7 Nov: the menu proof is added, it doesn't
@@ -10988,6 +11079,8 @@ async function api(request, env) {
   if (url.pathname === "/api/profile/page" && request.method === "PUT") return saveProfilePage(request, env);
   const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords, dropPhoto });
   if (profileReports) return profileReports;
+  const playerLinks = playerLinksApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, nameSkeleton, corroborateRun });
+  if (playerLinks) return playerLinks;
   if (url.pathname === "/api/profile/trophies" && request.method === "PUT") return saveHiddenTrophies(request, env);
   if (url.pathname === "/api/profile/history" && request.method === "GET") return ownBattleHistory(request, env);
   if (url.pathname === "/api/admin/run-outcomes" && request.method === "POST") return backfillRunOutcomes(request, env);

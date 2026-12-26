@@ -114,7 +114,7 @@ const guidesHtml = await readFile(new URL("../public/guides/index.html", import.
 const guidesJs = await readFile(new URL("../public/guides/guides.js", import.meta.url), "utf8");
 
 test("the 1v1 uses the damage model, the team's buffs and debuffs, and shows how a hit was worked out", () => {
-  assert.match(source, /model\.hit\(side\(attacker, attackerMods\), side\(defender, scenario\.defenderMods \|\| \{\}\)/u);
+  assert.match(source, /model\.hit\(side\(attacker, attackerMods\), side\(defender, addModifiers\(attacker\.onTarget, scenario\.defenderMods\)\)/u);
   assert.match(source, /model\.options\(options\.data, formIds\)/u);
   // A teammate's own self buffs don't reach the Aniimo you attack with.
   assert.match(source, /if \(String\(raw\.form_id\) !== you && !TEAM_WIDE\.has\(raw\.who\)\) continue;/u);
@@ -186,4 +186,45 @@ test("the held item picked on each side counts in the 1v1, beside the picked buf
   near(hits(2).Skill, plain.Skill);
   // The opponent's item protects it.
   near(hits(null, 3).Skill, plain.Skill * 0.9);
+});
+
+test("a ticked buff counts once however many skills give it, with its strongest amount", () => {
+  const row = (id, who, value, source, extra = {}) => ({ id, buff_id: 9161303, key: "bp_add_ratio", who, values: [value], stacks: 1, form_id: 1, source: { name: source }, ...extra });
+  const rows = duel.mergedEffects([row("a:self", "self", 0.7, "One"), row("a:self", "self", 0.7, "Two"), row("a:ally", "ally", 0.8, "Three")]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].from.length, 3);
+  // a tick saved under any of its old ids still counts, once
+  assert.deepEqual({ ...duel.pickedModifiers(rows, { "a:self": 1, "a:ally": 1 }).you }, { bp_add_ratio: 0.8 });
+  // the same buff on the opponent is a row of its own
+  assert.equal(duel.mergedEffects([row("a:self", "self", 0.7, "One"), row("a:enemy", "enemy", 0.7, "One")]).length, 2);
+});
+
+test("two amounts that replace each other can't both be ticked; one that comes on top can", () => {
+  const row = (id, nth, value, instead) => ({ id, nth, instead, buff_id: 9136101, key: "final_taken_dmg_inc_rate_v", who: "self", values: [value], stacks: 1, form_id: 1, source: { name: "Solar Grace" } });
+  const either = duel.mergedEffects([row("s", 1, 0.3, false), row("s:2", 2, 0.15, true)]);
+  const picks = { s: 1 };
+  duel.unpick(either[1], either, picks);
+  picks[either[1].id] = 1;
+  assert.deepEqual({ ...duel.pickedModifiers(either, picks).you }, { final_taken_dmg_inc_rate_v: 0.15 });
+  const both = duel.mergedEffects([row("w", 1, 0.2, false), row("w:2", 2, 0.1, false)]);
+  const kept = { w: 1 };
+  duel.unpick(both[1], both, kept);
+  kept[both[1].id] = 1;
+  assert.ok(Math.abs(duel.pickedModifiers(both, kept).you.final_taken_dmg_inc_rate_v - 0.3) < 1e-9);
+});
+
+test("an old tick of the 1v1 moves with its buff once, and doesn't come back when taken out", () => {
+  const window = { localStorage: { getItem: () => null, setItem: () => {} } };
+  const context = { window, document: {} };
+  vm.runInNewContext(damageModel, context);
+  vm.runInNewContext(source, context);
+  const options = { data: { buffs: { 9168302: { name: "Gold Rush", attributes: [{ key: "bp_add_ratio", label: "B", values: [0.08] }] } },
+    forms: { 1068300: { skills: [], traits: [{ id: 168301, name: "Gold Rush", buffs: [9168302], buff_on: { 9168302: "ally" } }] } } } };
+  const effects = window.AniilogsDuel.mergedEffects(window.AniilogsDamage.options(options.data, ["1068300"]));
+  const picks = { "9168302:bp_add_ratio:self": 1 };
+  assert.equal(window.AniilogsDuel.carryPicks(options, effects, picks), true);
+  assert.deepEqual(picks, { "9168302:bp_add_ratio:ally": 1 });
+  window.AniilogsDuel.unpick(effects[0], effects, picks);
+  assert.equal(window.AniilogsDuel.carryPicks(options, effects, picks), false);
+  assert.deepEqual(picks, {});
 });

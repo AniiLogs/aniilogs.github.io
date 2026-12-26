@@ -33,7 +33,7 @@ test("chest marks are filled blue, purple, gold or red by tier; outlined white, 
 test("a chest checklist row says what it pays, can Locate its pin, and ticks the pin with it", () => {
   assert.match(app, /entry\?\.kind === "treasure_chest" && entry\.rewards/u);
   assert.match(app, /return isLuminChecklistEntry\(entry\) \|\| entry\?\.kind === "treasure_chest" \|\| entry\?\.kind === "journal_page";/u);
-  assert.match(app, /if \(isMapPinChecklistEntry\(entry\) && entry\?\.map_id/u);
+  assert.match(app, /const pin = entry\.sanctum \|\| entry;.*\r?\n  if \(isMapPinChecklistEntry\(pin\) && pin\?\.map_id/u);
   assert.match(app, /if \(isMapPinChecklistEntry\(entry\)\) \{\r?\n    refreshLuminCompletionViews\(\);/u);
 });
 
@@ -42,7 +42,7 @@ test("the chests come in groups, on the Checklists page and in the map's filter:
   // a tier tab lists that tier's modern chests; Ancient lists every Ancient chest
   assert.match(app, /tab\.tier \? entry\?\.chest_tier === tab\.tier && !isAncientChest\(entry\) : isAncientChest\(entry\)/u);
   // the same groups on the Checklists page: an area's chests come in one group per tier
-  assert.match(app, /if \(category === "finds"\) return \[\.\.\.parts\("chests"\), whole\("ambers", "Lumin"\), whole\("journal", "Journey Journal"\)\];/u);
+  assert.match(app, /if \(category === "finds"\) return \[\.\.\.parts\("chests"\), sanctums, whole\("ambers", "Lumin"\), whole\("journal", "Journey Journal"\)\];/u);
 });
 
 test("the map's Chests filter opens into tier groups, each with its own + and select-all, its chests by area", () => {

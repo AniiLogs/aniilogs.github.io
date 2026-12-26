@@ -10,6 +10,11 @@
   color: var(--text);
 }
 
+/* The light theme's mint is too pale for text (links, pressed filters, pills), so this page uses its dark green. */
+:root[data-color-mode="light"] .guides-main {
+  --accent: #176b5b;
+}
+
 .guides-head h1 {
   margin: 0 0 0.35rem;
   font-size: clamp(1.8rem, 4vw, 2.6rem);
@@ -38,10 +43,11 @@
 
 .guides-card {
   display: grid;
+  align-content: start;
   gap: 6px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(var(--panel-rgb), 0.75);
+  background: rgb(var(--panel-rgb));
   color: var(--text);
   padding: 16px 18px;
   text-decoration: none;
@@ -140,7 +146,7 @@
   gap: 8px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.7);
+  background: rgb(var(--panel-rgb));
   padding: 12px 14px;
 }
 
@@ -203,7 +209,7 @@ details.guide-toc summary {
   gap: 8px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.55);
+  background: rgb(var(--panel-rgb));
   padding: 14px 18px;
   scroll-margin-top: 16px;
 }
@@ -324,20 +330,20 @@ details.guide-toc summary {
 .guide-basis.is-by-name {
   border-color: #f2a93b;
   background: rgba(242, 169, 59, 0.12);
-  color: #f2a93b;
+  color: light-dark(#855200, #f2a93b);
 }
 
 /* Interlink guide: worked out on the game's server (not in the files), and measured from real results. */
 .guide-basis.is-server {
   border-color: #e0697a;
   background: rgba(224, 105, 122, 0.12);
-  color: #f0909c;
+  color: light-dark(#a83246, #f0909c);
 }
 
 .guide-basis.is-measured {
   border-color: #4fb6d8;
   background: rgba(79, 182, 216, 0.12);
-  color: #7fd0ea;
+  color: light-dark(#1a6480, #7fd0ea);
 }
 
 @container (max-width: 760px) {
@@ -380,7 +386,7 @@ details.guide-toc summary {
 .guide-basis.is-ours {
   border-color: #f48972;
   background: rgba(244, 137, 114, 0.12);
-  color: #f48972;
+  color: light-dark(#a6402a, #f48972);
 }
 
 /* Formula cards (formula-cards.js): line colours 1 to 4 are checked for colour-blind readers in both themes. */
@@ -399,7 +405,7 @@ details.guide-toc summary {
   margin-bottom: 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.6);
+  background: rgb(var(--panel-rgb));
   padding: 14px 16px;
   break-inside: avoid;
 }
@@ -665,7 +671,7 @@ details.guide-toc summary {
 .skill-tag {
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: transparent;
+  background: rgb(var(--panel-rgb));
   color: var(--text);
   cursor: pointer;
   font: inherit;
@@ -696,7 +702,7 @@ details.guide-toc summary {
 .skill-tab[aria-pressed="true"],
 .skill-tag[aria-pressed="true"] {
   border-color: var(--accent);
-  background: rgba(var(--accent-rgb), 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, rgb(var(--panel-rgb)));
   color: var(--accent);
 }
 
@@ -718,7 +724,7 @@ details.guide-toc summary {
   min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(var(--panel-rgb), 0.7);
+  background: rgb(var(--panel-rgb));
   color: inherit;
   font: inherit;
   padding: 0 14px;
@@ -769,12 +775,13 @@ details.guide-toc summary {
 
 .skill-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 8px;
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.6);
+  background: rgb(var(--panel-rgb));
   color: var(--text);
   cursor: pointer;
   font: inherit;
@@ -789,8 +796,10 @@ details.guide-toc summary {
   outline: none;
 }
 
+/* A long word in the name (German) sends the pill to a line of its own instead of past the card's edge. */
 .skill-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -805,7 +814,8 @@ details.guide-toc summary {
 .skill-title {
   flex: 1;
   display: grid;
-  min-width: 0;
+  min-width: min-content;
+  overflow-wrap: break-word;
   line-height: 1.3;
 }
 
@@ -829,12 +839,13 @@ details.guide-toc summary {
 }
 
 .skill-kind.is-ultimate {
-  color: #e8b84a;
+  color: light-dark(#7d5a00, #e8b84a);
 }
 
 /* Who a skill reaches, as a pill like the tag filters above the list. */
 .skill-reach {
   flex: none;
+  margin-left: auto;
   align-self: start;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -945,8 +956,14 @@ details.guide-toc summary {
 
 /* An effect's restriction (only on Grass attacks, against bosses...): its own colour, never cut off before it */
 .skill-line .skill-if {
-  color: #e8b84a;
+  color: light-dark(#7d5a00, #e8b84a);
   font-weight: 600;
+}
+
+.skill-line-text {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.35;
 }
 
 .skill-lines .skill-rest {
@@ -961,7 +978,7 @@ details.guide-toc summary {
   gap: 18px 28px;
   border: 1px solid var(--accent);
   border-radius: 12px;
-  background: rgba(var(--panel-rgb), 0.95);
+  background: rgb(var(--panel-rgb));
   padding: 16px 18px;
 }
 

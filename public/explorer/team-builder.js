@@ -63,7 +63,7 @@
     "Not traced": "Its effects run through something the game tables don't describe (such as spawned pickups). See the game description.",
   });
   // Attribute keys ending like these hold fractions; everything else is a plain amount.
-  const PERCENT_KEY = /(?:_rate|_ratio|_p)(?:_v)?$|_rate_|_ratio_/u;
+  const PERCENT_KEY = /(?:_rate|_ratio|_p)(?:_v)?$|_rate_|_ratio_|crit_dmg_v$/u;
 
   let host = null;
   let aniilog = null;
@@ -225,6 +225,7 @@
       if (level !== undefined && level !== null && level !== "" && Number.isFinite(Number(level))) {
         member.heldItem.level = Math.max(0, Math.round(Number(level)));
       }
+      if (value.heldItem.timed === true) member.heldItem.timed = true;
     } else if (value?.heldItem === null) {
       // "No held item" picked on purpose; unset means the default (held-item-picker.js defaultFor).
       member.heldItem = null;
@@ -245,6 +246,8 @@
       activeSlot: Math.min(slotCount(mode) - 1, Math.max(0, Math.round(Number(value.activeSlot) || 0))),
       members,
       scenario,
+      // Holo-Battle Sim: Gizmos held and Sim talents (holo-sim.js); null when none is on.
+      sim: window.AniilogsHoloSim?.normalize(value.sim) ?? null,
     };
   }
 
@@ -381,6 +384,7 @@
     return {
       m: MODES.find((mode) => mode.id === model.mode)?.share || "s",
       t: model.members.slice(0, slotCount()).map((member) => [member.formId, ...member.activeSkills]),
+      ...(model.mode === "holosim" && model.sim ? { g: model.sim } : {}),
     };
   }
 
@@ -392,6 +396,7 @@
         formId: row[0],
         activeSkills: [row[1], row[2]],
       } : {})),
+      sim: payload.g,
     });
   }
 
@@ -485,6 +490,15 @@
   const say = (text, values = {}) => window.AniipediaI18n?.format?.(text, values) ?? text.replace(/\{(\w+)\}/gu, (_, key) => String(values[key] ?? ""));
   // a trial, an Aniimo or an Aniimo with its form ("Name · Form") in the page's language
   const gameName = (text) => String(text).split(" · ").map((part) => window.AniipediaI18n?.translate?.(part) ?? part).join(" · ");
+  // one name, label or short text of the site or the game in the page's language. Lines put together from several of
+  // them are translated piece by piece here: the page's own translator only knows whole texts.
+  const word = (text) => window.AniipediaI18n?.translate?.(String(text ?? "")) ?? String(text ?? "");
+  // the Aniilog's roles are in capitals ("HEALER"); the game's text for them isn't
+  const roleWord = (text) => {
+    const plain = { HEALER: "Healer", SUPPORT: "Support" }[text];
+    const shown = plain ? word(plain) : word(text);
+    return shown === plain ? text : shown;
+  };
   const gameTeamTitle = (team) => [team.trial ? gameName(team.trial) : team.levelId ? say("Sim level {id}", { id: team.levelId }) : gameName("Holo-Battle Sim"),
     team.level ? say("Level {level}", { level: team.level }) : ""].filter(Boolean).join(" · ");
 
@@ -607,7 +621,7 @@
     }));
     (form?.traits || []).forEach((trait) => {
       add("Trait", trait.name);
-      links.push(...(trait.buffs || []).map((id) => ({ id, on: "self" })));
+      links.push(...traitLinks(trait));
     });
     links.filter((link) => !isInternal(link.id))
       .forEach((link) => add(link.on === "enemy" ? "Debuff" : "Buff", buff(link.id)?.name));
@@ -726,13 +740,38 @@
     const count = operation.count;
     if (count == null) return "";
     switch (operation.count_basis) {
-      case "max": return count > 1 ? `up to ${count} hits` : "";
-      case "per_trigger": return `${count} per trigger`;
-      case "per_tick": return `${count} per tick`;
-      case "per_check": return `${count} per check`;
+      case "max": return count > 1 ? say("up to {count} hits", { count }) : "";
+      case "per_trigger": return say("{count} per trigger", { count });
+      case "per_tick": return say("{count} per tick", { count });
+      case "per_check": return say("{count} per check", { count });
       case "not_counted": return "";
-      default: return count > 1 ? `${count} hits` : "";
+      default: return count > 1 ? say("{count} hits", { count }) : "";
     }
+  }
+
+  // "caster's HP Limit at cast × 0.02" and "runtime value × 0.3": the words around the numbers translated.
+  function formulaText(formula) {
+    return String(formula)
+      .replace(/caster's ([A-Za-z.][A-Za-z._ ]*?)( at cast)?(?= [×+−-]|$)/gu, (_, stat, atCast) => (
+        atCast ? say("caster's {stat} at cast", { stat: word(stat) }) : say("caster's {stat}", { stat: word(stat) })))
+      .replace(/scales with ([A-Za-z.]+)/gu, (_, stat) => say("scales with {stat}", { stat: word(stat) }))
+      .replace(/runtime value/gu, () => word("runtime value"));
+  }
+
+  // An attribute's or operation's amounts and formulas on one line.
+  const valueText = (row) => [formatValues(row.key, row.values), ...(row.formulas || []).map((formula) => healShare(row, formula) ?? formulaText(formula))]
+    .filter(Boolean).join(" · ");
+
+  // A heal of a share of max HP that grows with a count kept in play, in words: Nightmare Devourer's
+  // "0.05 + runtime value × 0.02" is "5% · +2% per stack"; Surge's "0.04 × 1 + runtime value" (4% again for each puddle,
+  // as its description says) is the 4% it starts from.
+  function healShare(row, formula) {
+    if (row.key !== "add_cur_hp_max_p") return null;
+    const grows = /^([\d.]+) \+ runtime value × ([\d.]+)$/u.exec(formula);
+    if (grows) return `${formatValues(row.key, [Number(grows[1])])} · +${formatValues(row.key, [Number(grows[2])])} ${word("per stack")}`;
+    const base = /^([\d.]+) × 1 \+ runtime value$/u.exec(formula);
+    if (!base) return null;
+    return (row.values || []).includes(Number(base[1])) ? "" : formatValues(row.key, [Number(base[1])]);
   }
 
   function formatValues(key, values) {
@@ -800,6 +839,10 @@
 
   // --- How a skill works ----------------------------------------------------------------------
 
+  // A trait's buffs with who they land on (damage-model.js, from the data's buff_on).
+  const skillLinks = (mechanics) => window.AniilogsDamage?.skillLinks?.(mechanics) ?? (mechanics.buffs || []);
+  const traitLinks = (trait) => window.AniilogsDamage?.traitLinks?.(trait) ?? (trait.buffs || []).map((id) => ({ id, on: "self" }));
+
   // Unnamed buffs that change no stat are internal states (dodge windows, hit checks).
   function isInternal(id) {
     const detail = buff(id);
@@ -825,7 +868,12 @@
     return [...(appliersIndex.get(String(id)) || [])];
   }
 
-  const CONDITION_HOLDERS = Object.freeze({ self: "this Aniimo", target: "the target", player: "the player", enemy: "the enemy" });
+  // Whole texts, not pieces: where the name goes and how "doesn't have" is said differs per language.
+  const CONDITION_TEXTS = Object.freeze({
+    self: ["this Aniimo has {name}", "this Aniimo doesn't have {name}"],
+    target: ["the target has {name}", "the target doesn't have {name}"],
+    player: ["the player has {name}", "the player doesn't have {name}"],
+  });
 
   // "Only while this Aniimo has Shrouded in Mist" — the buff checks on the path to an effect. A check
   // for an unnamed buff that no skill or trait in the game files applies is shown as a special state.
@@ -837,16 +885,18 @@
     const parts = known.map((item) => {
       const detail = buff(item.buff);
       const from = appliers(item.buff);
-      const name = detail?.name || `the state from ${from.slice(0, 2).join(" / ")}`;
-      return `${CONDITION_HOLDERS[item.on] || item.on} ${item.holds ? "has" : "doesn't have"} ${name}`;
+      const name = detail?.name ? word(detail.name) : say("the state from {value}", { value: from.slice(0, 2).map(word).join(" / ") });
+      const texts = CONDITION_TEXTS[item.on] || CONDITION_TEXTS.target;
+      return say(item.holds ? texts[0] : texts[1], { name });
     });
     const sentences = [];
-    if (parts.length) sentences.push(`Only while ${parts.join(" and ")}.`);
+    if (parts.length === 1) sentences.push(say("Only while {value}.", { value: parts[0] }));
+    else if (parts.length) sentences.push(say("Only while {first} and {second}.", { first: parts.slice(0, -1).join(", "), second: parts[parts.length - 1] }));
     if (special.some((item) => item.holds)) {
       const ids = special.filter((item) => item.holds).map((item) => item.buff).join(", ");
-      sentences.push(`Only in a special state (unnamed buff ${ids}, which no skill in the game files applies).`);
+      sentences.push(say("Only in a special state (unnamed buff {ids}, which no skill in the game files applies).", { ids }));
     } else if (special.length) {
-      sentences.push("Normal case (without that special state).");
+      sentences.push(word("Normal case (without that special state)."));
     }
     return sentences.join(" ");
   }
@@ -866,28 +916,36 @@
     return { ...member, heldItem: heldItemOf(member) };
   }
 
-  function memberCardStats(member) {
+  // extra: bonuses from outside the build ({ key, value, source } rows, damage-model.js statTotals)
+  function memberCardStats(member, extra = []) {
     const damage = window.AniilogsDamage;
     const growth = aniilog?.stat_growth;
     if (!damage?.statTotals || !growth || !member?.formId) return null;
     const cap = Number(growth.level_cap) || 70;
     const editor = window.AniilogsPotentialEditor;
     const options = editor ? editor.totalsOptions(memberBuild(member), cap, data) : { level: member.level ?? cap, potential: member.potential ?? 0 };
-    return damage.statTotals(data, aniilog, member.formId, options)?.total || null;
+    return damage.statTotals(data, aniilog, member.formId, { ...options, extra })?.total || null;
   }
   // " At this build's 929 ATK: 33.4%." after a scaling note, or "" without the member's stats.
   function scalingSuffix(note) {
     const result = scalingStats && window.AniilogsDamage?.scalingNote?.(note, scalingStats);
     if (!result) return "";
     const shown = result.value.toFixed(Math.max(result.decimals, result.percent ? 1 : 2));
-    return ` At this build's ${Math.round(result.statValue).toLocaleString(window.AniipediaI18n?.intlLocale)} ${result.stat}: ${shown}${result.percent ? "%" : ""}.`;
+    return ` ${say("At this build's {value} {stat}: {shown}{value2}.", { value: Math.round(result.statValue).toLocaleString(window.AniipediaI18n?.intlLocale), stat: word(result.stat), shown, value2: result.percent ? "%" : "" })}`;
+  }
+  // "101%, plus an additional 2% for every 100 ATK, up to a total maximum of 150%." in the page's language.
+  function scalingText(note) {
+    const match = /^(\S+?),? plus an additional (\S+) for every (\S+) (\S+), up to a total maximum of ([\d.,]*\d%?)\.?$/u.exec(String(note).trim());
+    if (!match) return note;
+    const [, value, step, per, stat, max] = match;
+    return say("{value}, plus an additional {step} for every {per} {stat}, up to a total maximum of {max}.", { value, step, per, stat: word(stat), max });
   }
 
   function renderBuffLine(link, fallbackName = "Unnamed effect") {
     const detail = buff(link.id);
     const item = el("li", "team-buff");
     const title = el("div", "team-buff-title");
-    title.append(el("strong", "", detail?.name || fallbackName), pill(`On ${WHO_LABELS[link.on] || link.on}`, "scope"));
+    title.append(el("strong", "", detail?.name || fallbackName), pill(say("On {on}", { on: word(WHO_LABELS[link.on] || link.on) }), "scope"));
     const duration = link.duration ?? detail?.duration;
     if (Number(duration) > 0) title.append(pill(`${formatNumber(duration)}s`));
     if (link.stacks) title.append(pill(`${link.stacks} stacks`));
@@ -904,13 +962,13 @@
         const scaled = attribute.scaling && scalingStats && window.AniilogsDamage?.scaledValue
           ? window.AniilogsDamage.scaledValue(attribute.scaling, scalingStats, attribute.scaling.bases?.length || 1) : null;
         const atStat = Number.isFinite(scaled)
-          ? `${formatValues(attribute.key, [scaled])} at this build's ${Math.round(scalingStats[attribute.scaling.stat]).toLocaleString(window.AniipediaI18n?.intlLocale)} ${attribute.scaling.stat}` : "";
-        const value = [formatValues(attribute.key, attribute.values), atStat, attribute.formula].filter(Boolean).join(" · ");
+          ? say("{value} at this build's {value2} {stat}", { value: formatValues(attribute.key, [scaled]), value2: Math.round(scalingStats[attribute.scaling.stat]).toLocaleString(window.AniipediaI18n?.intlLocale), stat: word(attribute.scaling.stat) }) : "";
+        const value = [formatValues(attribute.key, attribute.values), atStat, attribute.formula ? formulaText(attribute.formula) : ""].filter(Boolean).join(" · ");
         // A row that only applies in a state ("While holding 3 Movements") says so beside its label.
-        const dd = el("dd", "", `${value}${attribute.per_stack ? " per stack" : ""}`);
+        const dd = el("dd", "", `${value}${attribute.per_stack ? ` ${word("per stack")}` : ""}`);
         // A value the game doesn't apply right now ("bugged": what it does instead) is shown, with that beside it.
-        if (attribute.bugged) dd.append(el("span", "team-bugged", ` Bugged in the game right now: ${attribute.bugged}.`));
-        list.append(el("dt", "", attribute.condition ? `${attribute.label} (${attribute.condition.replace(/^./u, (c) => c.toLowerCase())})` : attribute.label), dd);
+        if (attribute.bugged) dd.append(el("span", "team-bugged", ` ${say("Bugged in the game right now: {bugged}.", { bugged: word(attribute.bugged) })}`));
+        list.append(el("dt", "", attribute.condition ? `${word(attribute.label)} (${word(attribute.condition).replace(/^./u, (c) => c.toLowerCase())})` : attribute.label), dd);
       });
       item.append(list);
     }
@@ -948,10 +1006,10 @@
       const operations = el("ul", "team-skill-operations");
       mechanics.operations.forEach((operation) => {
         const row = el("li", "team-skill-operation");
-        const value = [formatValues(operation.key, operation.values), ...(operation.formulas || [])].filter(Boolean).join(" · ");
+        const value = valueText(operation);
         row.append(
           el("strong", "", operation.label),
-          el("span", "", ` → ${WHO_LABELS[operation.on] || operation.on}`),
+          el("span", "", ` → ${word(WHO_LABELS[operation.on] || operation.on)}`),
           el("small", "", [value, countText(operation)].filter(Boolean).join(" · ")),
         );
         // How the count is reached (count_note, from the game's blueprints), on hover.
@@ -1062,8 +1120,8 @@
     if (meta) copy.append(meta);
     if (skill.core) copy.append(el("small", "team-skill-behavior", "Core skill"));
     if (skill.unlock_forms?.length) {
-      const forms = skill.unlock_forms.map((formId) => formLabel(entryForForm(formId), data.forms[formId])).join(", ");
-      copy.append(el("small", "team-skill-behavior", `Unlocks with: ${forms}`));
+      const forms = skill.unlock_forms.map((formId) => gameName(formLabel(entryForForm(formId), data.forms[formId]))).join(", ");
+      copy.append(el("small", "team-skill-behavior", say("Unlocks with: {forms}", { forms })));
     }
     const how = el("details", "team-skill-how");
     how.open = true;
@@ -1072,7 +1130,7 @@
     if (skill.description) {
       const description = el("details", "team-skill-description");
       description.append(el("summary", "", "Game description"), el("p", "", skill.description));
-      skill.scaling?.forEach((note) => description.append(el("p", "team-skill-caveat", note + scalingSuffix(note))));
+      skill.scaling?.forEach((note) => description.append(el("p", "team-skill-caveat", scalingText(note) + scalingSuffix(note))));
       copy.append(description);
     }
     if (skill.upgrade) copy.append(renderUpgrade(skill, skill.upgrade));
@@ -1126,10 +1184,11 @@
 
   function compareEffects(base, upgrade, change) {
     const opKey = (operation) => `${operation.key}|${operation.on}|${requiresKey(operation.requires)}`;
-    const opValue = (operation) => [formatValues(operation.key, operation.values), ...(operation.formulas || [])].filter(Boolean).join(" · ") || "runtime value";
+    const opValue = (operation) => valueText(operation) || word("runtime value");
     // Rows name their condition; an upgrade effect that only adds "doesn't have X" is compared with the
     // normal version's unconditional one (e.g. Tail Flick Combo's plain hits vs its Elasticity Burst hits).
-    const when = (requires) => (requires?.length ? ` (${conditionText(requires).replace(/\.$/u, "").replace(/^Only/u, "only")})` : "");
+    const when = (requires) => (requires?.length ? ` (${conditionText(requires).replace(/[.。]$/u, "").replace(/^Only/u, "only")})` : "");
+    const opName = (operation) => `${word(operation.label)} → ${word(WHO_LABELS[operation.on] || operation.on)}${when(operation.requires)}`;
     const baseOps = new Map((base.mechanics?.operations || []).map((operation) => [opKey(operation), operation]));
     const upgradeOps = new Map((upgrade.mechanics?.operations || []).map((operation) => [opKey(operation), operation]));
     const matchedBase = new Set();
@@ -1141,7 +1200,7 @@
       }
       const before = beforeKey ? baseOps.get(beforeKey) : null;
       if (beforeKey) matchedBase.add(beforeKey);
-      const where = `${operation.label} → ${WHO_LABELS[operation.on] || operation.on}${when(operation.requires)}`;
+      const where = opName(operation);
       if (!before) change(where, "not in the normal version", opValue(operation));
       else if (opValue(before) !== opValue(operation) || before.count !== operation.count) {
         const times = (row) => (row.count == null ? "" : ` (${row.count}×)`);
@@ -1150,12 +1209,12 @@
     });
     baseOps.forEach((operation, key) => {
       if (!upgradeOps.has(key) && !matchedBase.has(key)) {
-        change(`${operation.label} → ${WHO_LABELS[operation.on] || operation.on}${when(operation.requires)}`, opValue(operation), "removed");
+        change(opName(operation), opValue(operation), "removed");
       }
     });
     const linkKey = (link) => `${link.id}|${link.on}|${requiresKey(link.requires)}`;
-    const linkValue = (link) => [link.duration ? `${formatNumber(link.duration)}s` : "", link.stacks ? `${link.stacks} stacks` : ""].filter(Boolean).join(", ") || "applied";
-    const linkName = (link) => `${buff(link.id)?.name || "Unnamed effect"} on ${WHO_LABELS[link.on] || link.on}${when(link.requires)}`;
+    const linkValue = (link) => [link.duration ? `${formatNumber(link.duration)}s` : "", link.stacks ? say("{stacks} stacks", { stacks: link.stacks }) : ""].filter(Boolean).join(", ") || "applied";
+    const linkName = (link) => say("{value} on {on}{requires}", { value: word(buff(link.id)?.name || "Unnamed effect"), on: word(WHO_LABELS[link.on] || link.on), requires: when(link.requires) });
     const visible = (links) => (links || []).filter((link) => !isInternal(link.id));
     const baseLinks = new Map(visible(base.mechanics?.buffs).map((link) => [linkKey(link), link]));
     const upgradeLinks = new Map(visible(upgrade.mechanics?.buffs).map((link) => [linkKey(link), link]));
@@ -1194,9 +1253,9 @@
           }));
       };
       memberSkills(member, index).forEach(({ skill, slot }) => {
-        if (skill.mechanics) consider(skill, slot, skill.mechanics.buffs, skill.mechanics.operations);
+        if (skill.mechanics) consider(skill, slot, skillLinks(skill.mechanics), skill.mechanics.operations);
       });
-      (form.traits || []).forEach((trait) => consider(trait, "Trait", trait.buffs.map((id) => ({ id, on: "self" }))));
+      (form.traits || []).forEach((trait) => consider(trait, "Trait", traitLinks(trait)));
     });
     return effects;
   }
@@ -1213,13 +1272,14 @@
   function renderScenario() {
     const section = el("section", "team-scenario");
     const effects = synergyEffects();
+    if (window.AniilogsDamage?.carryTicks?.(model.scenario, effects.map((effect) => effect.key))) persist();
     const enabled = effects.filter((effect) => model.scenario[effect.key]);
     const heading = el("div", "team-section-heading");
     heading.append(el("div", "", "Team synergy"), el("small", "", `${enabled.length} of ${effects.length} on`));
     section.append(heading);
     const roster = battleMembers();
     section.append(el("p", "team-section-copy", roster.length
-      ? `Every effect your ${model.mode === "holosim" ? "four Aniimo in battle" : "team"} puts out from its picked skills, Ultimates and traits. Switch on the ones active in the fight you want to model.`
+      ? `Every effect your team puts out from its picked skills, Ultimates and traits. Switch on the ones active in the fight you want to model.`
       : "Add Aniimo to your team to see the effects they share."));
     if (roster.length) {
       const counts = el("div", "team-type-quick");
@@ -1265,19 +1325,19 @@
     );
     copy.append(title);
     if (effect.detail) {
-      const facts = [effect.link.on === "self" ? `On ${effect.source}` : `On ${WHO_LABELS[effect.link.on] || effect.link.on}`];
+      const facts = [say("On {on}", { on: effect.link.on === "self" ? gameName(effect.source) : word(WHO_LABELS[effect.link.on] || effect.link.on) })];
       const duration = effect.link.duration ?? effect.detail.duration;
       if (Number(duration) > 0) facts.push(`${formatNumber(duration)}s`);
-      if (effect.detail.carries_over_on_switch) facts.push("Carries over on switch");
+      if (effect.detail.carries_over_on_switch) facts.push(word("Carries over on switch"));
       copy.append(el("span", "team-synergy-scope", facts.join(" · ")));
       if (effect.link.requires?.length) copy.append(el("span", "team-condition", conditionText(effect.link.requires)));
       if (effect.detail.description) copy.append(el("span", "team-synergy-description", effect.detail.description));
-      const values = effect.detail.attributes.filter((attribute) => attribute.values?.length)
-        .map((attribute) => `${attribute.label} ${formatValues(attribute.key, attribute.values)}${attribute.per_stack ? " per stack" : ""}${attribute.bugged ? ` (bugged in the game right now: ${attribute.bugged})` : ""}`);
+      const values = effect.detail.attributes.map((attribute) => ({ attribute, amounts: attributeAmounts(attribute, effect) })).filter((row) => row.amounts.length)
+        .map(({ attribute, amounts }) => `${word(attribute.label)} ${formatValues(attribute.key, amounts)}${attribute.condition ? ` (${word(attribute.condition).replace(/^./u, (c) => c.toLowerCase())})` : ""}${attribute.per_stack ? ` ${word("per stack")}` : ""}${attribute.bugged ? ` ${say("(bugged in the game right now: {bugged})", { bugged: word(attribute.bugged) })}` : ""}`);
       if (values.length) copy.append(el("span", "team-synergy-note", values.join(" · ")));
     } else {
-      const value = [formatValues(effect.operation.key, effect.operation.values), ...(effect.operation.formulas || [])].filter(Boolean).join(" · ");
-      copy.append(el("span", "team-synergy-scope", `On ${WHO_LABELS[effect.operation.on] || effect.operation.on}`));
+      const value = valueText(effect.operation);
+      copy.append(el("span", "team-synergy-scope", say("On {on}", { on: word(WHO_LABELS[effect.operation.on] || effect.operation.on) })));
       if (effect.operation.requires?.length) copy.append(el("span", "team-condition", conditionText(effect.operation.requires)));
       if (value) copy.append(el("span", "team-synergy-note", value));
     }
@@ -1285,20 +1345,40 @@
     return label;
   }
 
+  // An attribute's amounts: as listed, or worked out from the stats of the Aniimo that gives it (its stat card).
+  function attributeAmounts(attribute, effect) {
+    if (attribute.values?.length || !attribute.scaling) return attribute.values || [];
+    const scaled = window.AniilogsDamage?.scaledValue?.(attribute.scaling, memberCardStats(model.members[effect.slot]), attribute.scaling.bases?.length || 1);
+    return Number.isFinite(scaled) ? [Number(scaled.toFixed(PERCENT_KEY.test(attribute.key) ? 3 : 1))] : [];
+  }
+
   // Sum of switched-on configured values per game attribute (first level, one stack). Shared effects
   // are added together; each Aniimo's own buffs are added per Aniimo, since they only reach it.
-  function sumAttributes(effects) {
-    const totals = new Map();
+  // A buff counts once however many skills give it (its strongest amount). Of two amounts of one attribute only the
+  // first counts: the second has a condition of its own. unknown: collects the buffs without an amount.
+  function sumAttributes(effects, unknown = new Set()) {
+    const rows = new Map();
     effects.forEach((effect) => {
+      const seen = new Set();
       (effect.detail?.attributes || []).forEach((attribute) => {
+        if (seen.has(attribute.key)) return;
+        seen.add(attribute.key);
         // A bugged value counts as what the game does now (0), not what its text promises.
-        const value = attribute.bugged ? 0 : Number(attribute.values?.[0]);
-        if (!Number.isFinite(value)) return;
-        const current = totals.get(attribute.key) || { label: attribute.label, key: attribute.key, value: 0, perStack: false };
-        current.value += value;
-        current.perStack ||= Boolean(attribute.per_stack);
-        totals.set(attribute.key, current);
+        const value = attribute.bugged ? 0 : Number(attributeAmounts(attribute, effect)[0]);
+        if (!Number.isFinite(value)) {
+          unknown.add(effect.detail.name || effect.origin);
+          return;
+        }
+        const id = `${effect.link.id}:${attribute.key}`;
+        if (!rows.has(id) || Math.abs(value) > Math.abs(rows.get(id).value)) rows.set(id, { attribute, value });
       });
+    });
+    const totals = new Map();
+    rows.forEach(({ attribute, value }) => {
+      const current = totals.get(attribute.key) || { label: attribute.label, key: attribute.key, value: 0, perStack: false };
+      current.value += value;
+      current.perStack ||= Boolean(attribute.per_stack);
+      totals.set(attribute.key, current);
     });
     return totals;
   }
@@ -1307,7 +1387,7 @@
     const list = el("dl", "team-skill-coefficients");
     totals.forEach((total) => list.append(
       el("dt", "", total.label),
-      el("dd", "", `${formatValues(total.key, [total.value])}${total.perStack ? " (one stack each)" : ""}`),
+      el("dd", "", `${formatValues(total.key, [total.value])}${total.perStack ? ` ${word("(one stack each)")}` : ""}`),
     ));
     return list;
   }
@@ -1316,19 +1396,25 @@
     const section = el("div", "team-damage-preview");
     section.append(el("p", "team-eyebrow", "Switched-on modifiers"));
     const shared = REACH_GROUPS.filter((group) => group.shared).map((group) => group.id);
-    const sharedTotals = sumAttributes(enabled.filter((effect) => shared.includes(effect.reach)));
+    const unknown = new Set();
+    const sharedTotals = sumAttributes(enabled.filter((effect) => shared.includes(effect.reach) && effect.reach !== "enemy"), unknown);
+    const enemyTotals = sumAttributes(enabled.filter((effect) => effect.reach === "enemy"), unknown);
     const groups = [];
     if (sharedTotals.size) groups.push(["Shared by the team", sharedTotals]);
+    if (enemyTotals.size) groups.push(["Enemies", enemyTotals]);
     battleMembers().forEach(({ member, index, form }) => {
-      const own = sumAttributes(enabled.filter((effect) => effect.reach === "self" && effect.slot === index));
+      const own = sumAttributes(enabled.filter((effect) => effect.reach === "self" && effect.slot === index), unknown);
       if (own.size) groups.push([`${entryForForm(member.formId)?.name || form.name} only`, own]);
     });
+    const missing = unknown.size ? el("p", "", say("No amount known for: {names}.", { names: [...unknown].map(word).join(", ") })) : null;
     if (!groups.length) {
-      section.append(el("p", "", "The switched-on effects have no configured stat values (heals and timed effects are listed above)."));
+      if (missing) section.append(missing);
+      else section.append(el("p", "", "The switched-on effects have no configured stat values (heals and timed effects are listed above)."));
       return section;
     }
     groups.forEach(([label, totals]) => section.append(el("div", "team-subsection-heading", label), totalsList(totals)));
-    section.append(el("p", "", "Added up per stat as configured; whether they stack in combat is up to the game."));
+    if (missing) section.append(missing);
+    section.append(el("p", "", "Added up per stat. The same buff counts once, and a second amount with its own condition isn’t added. Whether different buffs stack in combat is up to the game."));
     return section;
   }
 
@@ -1654,7 +1740,7 @@
       if (trait.description) copy.append(el("small", "", trait.description));
       if (trait.buffs.length) {
         const list = el("ul", "team-buff-list");
-        trait.buffs.forEach((id) => list.append(renderBuffLine({ id, on: "self" }, `${trait.name || "Trait"} effect`)));
+        traitLinks(trait).forEach((link) => list.append(renderBuffLine(link, `${trait.name || "Trait"} effect`)));
         copy.append(list);
       }
       card.append(copy);
@@ -1709,7 +1795,7 @@
     copy.append(
       el("p", "team-eyebrow", slotRole(index)),
       withLink(el("h2", "", entry?.name || form.name), aniimoLink(member.formId, entry, form)),
-      el("p", "team-member-meta", [entry?.form_label, entry?.role].filter((part) => typeof part === "string" && part).join(" · ")),
+      el("p", "team-member-meta", [entry?.form_label, entry?.role].filter((part) => typeof part === "string" && part).map(roleWord).join(" · ")),
     );
     if (form.elements?.length) {
       const chips = el("div", "team-type-chips");
@@ -1744,6 +1830,27 @@
     main.append(renderMember(model.members[model.activeSlot], model.activeSlot));
     columns.append(main, renderScenario());
     return columns;
+  }
+
+  // The Gizmos and Sim talents of a Holo-Battle Sim run (holo-sim.js); which groups are open lasts until a reload.
+  const openHoloGroups = new Map();
+  function renderHoloSim() {
+    const holo = window.AniilogsHoloSim;
+    if (!holo || !data?.holo_sim) return null;
+    const { extra } = holo.totals(data.holo_sim, model.sim);
+    return holo.render({
+      holo: data.holo_sim,
+      sim: model.sim,
+      onChange: (sim) => { model.sim = sim; persist(); render(); },
+      assetUrl: (path) => host.contentUrl(path),
+      rows: extra.length ? battleMembers().map(({ member, form }) => ({
+        name: gameName(entryForForm(member.formId)?.name || form.name), stats: memberCardStats(member), withSim: memberCardStats(member, extra),
+      })).filter((row) => row.stats && row.withSim) : [],
+      statNames: CARD_STATS,
+      stat: word,
+      isOpen: (id) => openHoloGroups.get(id),
+      onToggle: (id, open) => openHoloGroups.set(id, open),
+    });
   }
 
   // --- Recommended partners, build and stats ---------------------------------------------------
@@ -1936,8 +2043,8 @@
     }
     const tiers = el("ul", "team-build-tiers");
     (item.tiers || []).forEach((tier) => {
-      const stats = (tier.stats || []).map((stat) => `${stat.label || `Stat ${stat.stat}`} +${percentText(stat.value)}`).join(", ");
-      tiers.append(el("li", "", `${tier.quality_label || `Quality ${tier.quality}`}: ${stats || "no base stat"}`));
+      const stats = (tier.stats || []).map((stat) => `${word(stat.label || `Stat ${stat.stat}`)} +${percentText(stat.value)}`).join(", ");
+      tiers.append(el("li", "", `${word(tier.quality_label || `Quality ${tier.quality}`)}: ${stats || "no base stat"}`));
     });
     copy.append(name, tiers);
     card.append(copy);
@@ -1952,25 +2059,9 @@
     const heldItems = [...(recommended.held_items || []), ...developerAdditions(member.formId, "held_items")];
     if (!heldItems.length) items.append(el("p", "team-empty-copy", "The game recommends no held items for this Aniimo."));
     heldItems.forEach((item) => items.append(renderHeldItem(item)));
-    items.append(el("p", "team-data-note", "Base stats come from the game’s held-item table. The Build tab also counts the always-on stat bonuses the site has worked out. Effects that only trigger in battle aren’t counted; the Item-log has each item’s full text. The game data also names recommended gems, but nothing in the game reads them, so they aren’t shown."));
+    items.append(el("p", "team-data-note", "Base stats come from the game’s held-item table. The Build tab also counts the always-on stat bonuses the site has worked out. Effects that only trigger in battle count there once you switch them on; the Item-log has each item’s full text. The game data also names recommended gems, but nothing in the game reads them, so they aren’t shown."));
 
-    const presets = el("section", "team-config-section");
-    presets.append(sectionHeading("Attribute point presets", "The game’s recommended splits"));
-    const rows = recommended.attribute_presets || [];
-    if (!rows.length) presets.append(el("p", "team-empty-copy", "The game has no attribute presets for this Aniimo."));
-    rows.forEach((preset) => {
-      const card = el("article", "team-build-preset");
-      const top = el("div", "team-skill-top");
-      top.append(el("strong", "", preset.title || "Preset"));
-      if (preset.default) top.append(pill("Default"));
-      if (preset.percent !== null && preset.percent !== undefined) top.append(el("span", "team-build-percent", `${preset.percent}%`));
-      card.append(top);
-      if (preset.summary) card.append(el("p", "", preset.summary));
-      if (preset.allocation) card.append(el("small", "", preset.allocation));
-      presets.append(card);
-    });
-    if (rows.length) presets.append(el("p", "team-data-note", "The percentage is the one the game shows on each preset."));
-    wrap.append(items, presets, renderPersonality(entry));
+    wrap.append(items, renderPersonality(entry));
     return wrap;
   }
 
@@ -2336,9 +2427,19 @@
       cp.append(el("strong", "", "CP "), totals.cp.toLocaleString(window.AniipediaI18n?.intlLocale));
       box.append(cp);
     }
+    const bonuses = window.AniilogsHoloSim?.buildBonuses?.(totals);
+    if (bonuses) box.append(bonuses);
     box.append(el("p", "team-data-note", "Card total = (base + Star-Up flat stats) × (1 + potential, personality, Star-Up, held-item and Form Research percentages) + flat bonuses, as the game adds them up, rounded up. The held item counts at the level you pick (up to Rare 5, Epic 10, Legendary 15). Not included: held-item talents, which are rolled on each item."));
     if (Number.isFinite(totals.cp)) box.append(el("p", "team-data-note", "CP is the game's formula: species stats and level, your own potential, Star-Up, the held item, an enhanced Core skill, and the forms and Prismana forms you have caught."));
     return box;
+  }
+
+  // An Aniimo can't be trained past the player's level (Utils.isPetLevelLimited, player_level_data controlLevel);
+  // the first levels (15) are free of it.
+  function pathfinderNote(level) {
+    const free = Number(data?.pathfinder_levels?.free_up_to);
+    if (!free || level <= free) return null;
+    return el("p", "team-data-note", say("Training an Aniimo to this level takes Pathfinder Level {level}.", { level }));
   }
 
   function renderStatTable(member, entry) {
@@ -2353,6 +2454,8 @@
       const inputs = el("div", "team-stats-inputs");
       inputs.append(numberField(`Level (1–${cap})`, level, 1, cap, (next) => { member.level = next; persist(); render(); }));
       section.append(inputs);
+      const pathfinder = pathfinderNote(level);
+      if (pathfinder) section.append(pathfinder);
       const card = renderCardCalculator(member, entry);
       if (card) {
         section.append(card);
@@ -2410,7 +2513,7 @@
     if (traits.length) section.append(el("p", "team-data-note", "An Aniimo’s personality traits are rolled at random. These are all the traits in the game’s tables."));
     const natures = entry?.profile?.natures || [];
     if (natures.length) {
-      section.append(el("p", "team-stats-natures", `Natures: ${natures.map((nature) => `${nature.name} ${nature.percent}%`).join(" · ")}`),
+      section.append(el("p", "team-stats-natures", say("Natures: {value}", { value: natures.map((nature) => `${word(nature.name)} ${nature.percent}%`).join(" · ") })),
         el("p", "team-data-note", "Natures are flavour only: the game gives them no stat change."));
     }
     return section;
@@ -2917,7 +3020,11 @@
     panel.append(header);
     if (typesPage) panel.append(renderTypesPage());
     else if (duelPage) panel.append(renderDuelPage());
-    else panel.append(renderOverview(), renderTeamPage());
+    else {
+      panel.append(renderOverview(), renderTeamPage());
+      const holo = model.mode === "holosim" ? renderHoloSim() : null;
+      if (holo) panel.append(holo);
+    }
   }
 
   function renderDuelPage() {

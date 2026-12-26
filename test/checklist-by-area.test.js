@@ -8,7 +8,8 @@ const code = readFileSync(new URL("../public/explorer/checklist.js", import.meta
 const block = (start) => {
   const from = code.indexOf(start);
   assert.ok(from >= 0, start);
-  return code.slice(from, code.indexOf("\n}\n", from) + 3);
+  // (a one-line arrow function ends with its line)
+  return start.startsWith("const ") ? code.slice(from, code.indexOf("\n", from) + 1) : code.slice(from, code.indexOf("\n}\n", from) + 3);
 };
 const tables = code.slice(code.indexOf("const LUMIN_CHECKLIST_TABS"), code.indexOf("\n});\n", code.indexOf("const CHECKLIST_SUB_TABS")) + 5);
 
@@ -24,10 +25,10 @@ const FINDS = [
 
 function page({ areas = null, completed = [] } = {}) {
   const state = { completed: new Set(completed), checklistCategory: "finds" };
-  const names = ["function checklistEntryDone", "function checklistFindProgress", "function checklistFinds", "function checklistFindGroups",
+  const names = ["function checklistCompletionStateQuantity", "const checklistPages", "let checklistSamePages", "function checklistEntryDone", "function checklistFindProgress", "function checklistFinds", "function checklistFindGroups",
     "function checklistAreaKey", "function checklistAreas", "function checklistMapLabel", "function checklistNumberedFinds"];
   return new Function("state", "checklistView", "checklistEntriesForCategory", "checklistAreaName", "isAncientChest", "isDeveloperOverlayEntry",
-    `${tables}const CHECKLIST_OTHER_AREA = "other";\n${names.map(block).join("")}
+    `${tables}const CHECKLIST_OTHER_AREA = "other"; const CHECKLIST_NO_PLACE = "no-place"; const CHECKLIST_FIND_KINDS = ["chests", "ambers", "journal"];\n${names.map(block).join("")}
     return { areas: () => checklistAreas("country-of-time", checklistFinds()), numbers: (area) => checklistNumberedFinds("country-of-time", area), groups: checklistFindGroups };`)(
     state, { areas }, (category) => FINDS.filter((entry) => entry.category === category), (entry) => entry.area_name || "",
     (entry) => entry.chest_style === "ancient", () => false);
@@ -91,6 +92,13 @@ test("a redraw leaves the cards that stay where they are, and what was clicked a
   top = 430;
   back();
   assert.equal(panel.scrollTop, 930);
+  // on a large screen the panel is zoomed: 39 on the screen are 30 in it
+  Object.assign(panel, { scrollTop: 900, currentCSSZoom: 1.3 });
+  top = 400;
+  const backZoomed = hold("state:x");
+  top = 439;
+  backZoomed();
+  assert.equal(Math.round(panel.scrollTop), 930);
 });
 
 test("a type ticked by mistake takes the Sparkling it brought with it again; one ticked for itself stays", () => {
@@ -100,7 +108,7 @@ test("a type ticked by mistake takes the Sparkling it brought with it again; one
   const entry = { completion_states: [{ id: "standard" }, { id: "sparkling" }, { id: "type-1", counts_toward_total: false }, { id: "type-2", counts_toward_total: false }] };
   const update = new Function("state", "checklistView", "setCompletion", "setLinkedCompletion", "checklistSparklingStateId", "checklistStateCounts",
     "persistLocalTracking", "isMapPinChecklistEntry", "refreshLuminCompletionViews", "renderChecklist", "renderSettings",
-    `${block("function updateChecklistCompletion")}return updateChecklistCompletion;`)(
+    `const checklistSamePageIds = () => [];\n${block("function updateChecklistCompletion")}return updateChecklistCompletion;`)(
     { completed }, view, set, set, () => "sparkling", (one) => one.counts_toward_total !== false, () => {}, () => false, () => {}, () => {}, () => {});
   const tick = (index, on) => { update(entry, entry.completion_states[index], on); return [...completed].sort(); };
   assert.deepEqual(tick(2, true), ["sparkling", "type-1"]);
@@ -132,10 +140,78 @@ test("a tab takes over what another tab saved, so its next save doesn't undo it"
   window.localStorage = { getItem: (key) => stored[key] ?? null, setItem() {} };
   const keys = { current: { tracking: "t", completed: "c", preferences: "p", completedChanges: "d" }, legacy: { tracking: "lt", completed: "lc", preferences: "lp" } };
   const state = { completed: new Set(["mine-old", "mine", "gone"]), completedChanges: { mine: [1, 25], gone: [1, 10] } };
-  const follow = new Function("window", "PROGRESS_STORAGE_KEYS", "state", "refreshLuminCompletionViews", "refreshVisibility", `${source}return followOtherTabs;`)(
-    window, keys, state, () => {}, () => {});
-  follow({ key: "d", newValue: null });
+  const follow = new Function("window", "PROGRESS_STORAGE_KEYS", "state", "refreshLuminCompletionViews", "refreshVisibility", "forgetChecklistTicks", `${source}return followOtherTabs;`)(
+    window, keys, state, () => {}, () => {}, () => {});
+  follow({ key: "p", newValue: null });
   assert.equal(state.completed.size, 3);
   follow({ key: "d", newValue: stored.d });
   assert.deepEqual([...state.completed].sort(), ["mine", "mine-old", "theirs"]);
+  // a reset in the other tab empties this one too
+  follow({ key: "c", newValue: null });
+  assert.deepEqual([state.completed.size, state.completedChanges], [0, {}]);
+});
+
+test("an area counts Lumin, not finds: an Omega's first clear is 2, as in the tile's number", () => {
+  const progress = new Function("isDeveloperOverlayEntry", "checklistEntryDone", "checklistCompletionStateQuantity",
+    `${block("const checklistPages")}${block("function checklistFindProgress")}return checklistFindProgress;`)(() => false, (entry) => entry.done, (one) => one.quantity ?? 1);
+  const find = (category, quantity, done) => ({ category, done, completion_states: [{ quantity }] });
+  assert.deepEqual(progress([find("ambers", 2, true), find("ambers", undefined, false), find("chests", 5, true)]), { completed: 3, total: 4 });
+  // a Sanctum's row stands for all its chests
+  assert.deepEqual(progress([{ ...find("chests", 4, true), kind: "sanctum_chests" }, find("chests", undefined, false)]), { completed: 4, total: 5 });
+  // the Journal counts pages: a find with three is 3, and a page that lies in two places is one
+  const page = (pages, done) => ({ ...find("journal", undefined, done), journal_pages: pages });
+  assert.deepEqual(progress([page([1, 2, 3], true), page([7], false), page([7], true), { ...find("journal", undefined, true), id: "page:9" }]), { completed: 5, total: 5 });
+});
+
+test("a Journal page that lies in several places is done with one tick, and open again with one untick", () => {
+  const row = (id, pages) => ({ category: "journal", journal_pages: pages, completion_states: [{ id }] });
+  const [here, there, other] = [row("a", [7]), row("b", [7]), row("c", [7, 8])];
+  const completed = new Set();
+  const set = (id, on) => (on ? completed.add(id) : completed.delete(id));
+  const { done, update } = new Function("state", "checklistView", "setLinkedCompletion", "checklistSparklingStateId", "checklistStateCounts",
+    "persistLocalTracking", "isMapPinChecklistEntry", "refreshLuminCompletionViews",
+    `${block("const checklistPages")}${block("let checklistSamePages")}${block("function checklistEntryDone")}${block("function updateChecklistCompletion")}
+    return { done: checklistEntryDone, update: updateChecklistCompletion };`)(
+    { completed, checklistData: { entries: [here, there, other] } }, { kept: new Set(), sparklingByType: new Set() }, set, () => "", () => true, () => {}, () => true, () => {});
+  update(here, here.completion_states[0], true);
+  assert.deepEqual([here, there, other].map(done), [true, true, false]);
+  assert.deepEqual([...completed], ["a"]);
+  update(there, there.completion_states[0], false);
+  assert.deepEqual([[here, there, other].map(done), completed.size], [[false, false, false], 0]);
+});
+
+test("a chest's contents write their numbers the language's way", () => {
+  const contents = new Function("window", "formatNumber", `${block("function checklistContents")}return checklistContents;`)(
+    { AniipediaI18n: { translate: (text) => text } }, (value) => Number(value).toLocaleString("de-DE"));
+  assert.equal(contents("15,000\u00d7 Credits, 4\u00d7 Growth Bud"), "15.000\u00d7 Credits, 4\u00d7 Growth Bud");
+});
+
+test("a save the account refuses for its size is said where the page says where progress is kept, until a save fits again", () => {
+  const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const part = (start) => app.slice(app.indexOf(start), app.indexOf("\n}\n", app.indexOf(start)) + 3);
+  const state = { cloudSyncTooBig: false };
+  let drawn = 0;
+  const { status, note } = new Function("state", "renderSettings", "renderChecklistHubStatus",
+    `${part("function cloudSyncStatus")}${part("function noteCloudSyncTooBig")}return { status: cloudSyncStatus, note: noteCloudSyncTooBig };`)(state, () => { drawn += 1; }, () => {});
+  assert.equal(status(), "Synced with your account");
+  note(true); note(true);
+  assert.match(status(), /^Too much progress/u);
+  note(false);
+  assert.deepEqual([status(), drawn], ["Synced with your account", 2]);
+  assert.match(app, /else noteCloudSyncTooBig\(response\.status === 413\);/u);
+  // both the server's own limits answer 413
+  const server = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  assert.match(server, /413/u);
+});
+
+test("under a world's Lumin stands what they are for; more than a goal asks for still reads as the goal", () => {
+  const element = (tag, className, text) => ({ text, className, children: [], append(...more) { this.children.push(...more); } });
+  const at = code.indexOf("const LUMIN_GOALS");
+  const { goals, draw } = new Function("checklistElement", "checklistGameElement", "checklistFact", "formatNumber",
+    `${code.slice(at, code.indexOf("\n});\n", at) + 5)}${block("function renderChecklistLuminGoals")}return { goals: LUMIN_GOALS, draw: renderChecklistLuminGoals };`)(
+    element, (tag, className, [text]) => element(tag, className, text),
+    (label, completed, total) => ({ parts: [], firstChild: { replaceWith(...parts) { this.parts = parts; } }, count: `${completed} / ${total}` }), String);
+  const line = draw(goals["country-of-time"], 170, 202).children;
+  assert.deepEqual([line[0].count, line[1].count, line[2].text], ["150 / 150", "170 / 200", "202 can be found."]);
+  assert.deepEqual(Object.values(goals).map((pair) => pair.map(([, amount]) => amount)), [[150, 200], [100, 100]]);
 });

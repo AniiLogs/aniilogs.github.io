@@ -113,6 +113,11 @@
  "runs.alogs_didn_t_read_this_level": "aLogs 未读取到此关的用时",
  "runs.menu_best": "菜单最佳",
  "runs.could_not_show_this_what_again": "无法重新显示此{what}。",
+ "runs.delete_this_run": "删除此对局",
+ "runs.delete_this_run_from_the_leaderboards": "从排行榜删除此对局及其图片？此操作无法撤销。",
+ "runs.could_not_delete_this_run": "无法删除此对局。",
+ "runs.could_not_hide_this_run": "无法隐藏此对局。",
+ "runs.could_not_show_this_run_again": "无法重新显示此对局。",
  "runs.delete_this_what": "删除此{what}",
  "runs.delete_this_what_from_the_leaderboards": "从排行榜删除此{what}及其图片？此操作无法撤销。",
  "runs.could_not_delete_this_what": "无法删除此{what}。",
@@ -178,5 +183,15 @@
  "runs.joint_defense": "联合防卫",
  "runs.total_damage": "总伤害",
  "runs.the_result_screen_s_total_damage_dealt": "结算界面上该玩家的“造成总伤害”：游戏本身的数值",
- "runs.estimated_the_player_s_avg_dps_x": "估算值：该玩家的平均 DPS × 战斗时间。结算界面没有显示该玩家的“造成总伤害”"
+ "runs.estimated_the_player_s_avg_dps_x": "估算值：该玩家的平均 DPS × 战斗时间。结算界面没有显示该玩家的“造成总伤害”",
+ "runs.picked": "已选",
+ "runs.name_lv_level": "{name} Lv. {level}",
+ "runs.names_linked_from_player_cards": "通过玩家名片关联的名字",
+ "runs.remove_link": "解除关联",
+ "runs.put_link_back": "恢复",
+ "runs.link_removed": "已解除关联",
+ "runs.could_not_change_this_link": "无法更改此关联，请重试。",
+ "runs.remove_the_link_between": "解除 {name} 与 UID {gameUid} 的关联？通过它计入的对局将重新计算。只有工作人员可以恢复。",
+ "runs.hide_this_run_as_cheated": "将此记录作为作弊隐藏？它会连同队伍的其他副本从所有榜单、排行和个人资料中消失。管理员可以重新显示。",
+ "runs.hide_this_run_as_invalid": "将此记录作为无效隐藏？它会连同队伍的其他副本从所有榜单、排行和个人资料中消失。管理员可以重新显示。"
 }

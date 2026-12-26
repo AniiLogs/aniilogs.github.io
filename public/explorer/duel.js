@@ -82,6 +82,11 @@
 
   // --- Formatting ---------------------------------------------------------------------------------
 
+  // Lines put together from several texts are translated piece by piece here: the page's own translator only knows
+  // whole texts. word: one name, label or text; say: a text with {values}.
+  const word = (text) => window.AniipediaI18n?.translate?.(String(text ?? "")) ?? String(text ?? "");
+  const say = (text, values = {}) => window.AniipediaI18n?.format?.(text, values) ?? text.replace(/\{(\w+)\}/gu, (_, key) => String(values[key] ?? ""));
+
   function el(tag, className = "", text = "") {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -226,6 +231,7 @@
           breakPower: Number.isFinite(tpPower) ? tpPower : null,
           cooldown: Math.max(Number(combat.cooldown) || 0, 0),
           epCost: Number(combat.ep_cost) || 0,
+          sureCrit: Boolean(teamSkill?.sure_crit),
           rates,
         });
       }
@@ -321,12 +327,14 @@
   function modelHit(attacker, defender, attack, scenario) {
     const model = window.AniilogsDamage;
     if (!model?.hit) return null;
-    const used = roleAttack(attacker);
+    // Picked flat BREAK (Guardbreak Resonance) is part of the attacker's BREAK stat, which its ATK may use too.
+    const stats = { ...attacker.stats, Break: (attacker.stats.Break || 0) + (Number(scenario.attackerMods?.bp_atk_fix) || 0) };
+    const used = roleAttack({ ...attacker, stats });
     const side = (model, picked) => ({
       atk: model === attacker ? used.atk : model.stats.Attack || 0,
       pdef: model.stats.Defense || 0,
       mdef: model.stats["Magic Defense"] || 0,
-      breakAtk: model.stats.Break || 0,
+      breakAtk: (model === attacker ? stats : model.stats).Break || 0,
       breakDef: 0,
       elements: model.elements,
       modifiers: addModifiers(model.modifiers, picked),
@@ -334,7 +342,7 @@
     const attackerMods = { ...(scenario.attackerMods || {}) };
     if (scenario.broken && scenario.brokenBonus) attackerMods.dmg_break_add_ratio = (attackerMods.dmg_break_add_ratio || 0) + scenario.brokenBonus;
     const type = attack.group === "Normal" ? "basic" : attack.group === "Ultimate" ? "ultimate" : "skill";
-    const result = model.hit(side(attacker, attackerMods), side(defender, scenario.defenderMods || {}), {
+    const result = model.hit(side(attacker, attackerMods), side(defender, addModifiers(attacker.onTarget, scenario.defenderMods)), {
       might: attack.might,
       // BREAK (formula 3023): the skill's Might times its bpRate; tpPower only drains toughness.
       breakRate: attack.breakRate,
@@ -342,6 +350,7 @@
       category: attack.category === "Magic" ? "Magical" : "Physical",
       type,
       hitShare: chosenRate(attack),
+      sureCrit: attack.sureCrit,
     }, {
       elements: scenario.data?.elements,
       sameElementBonus: scenario.data?.combat?.same_element_bonus,
@@ -362,15 +371,17 @@
     const rows = attacks(data, attacker.entry).map((attack) => {
       const result = modelHit(attacker, defender, attack, scenario);
       if (result) {
+        // A hit that always crits has no lower "no crit" value.
+        const sure = result.critChance >= 1;
         return {
           attack,
-          normal: result.hit,
+          normal: sure ? result.crit : result.hit,
           crit: result.crit,
           average: result.average,
           // Toughness: how much of the target's toughness (stagger) gauge one hit drains, before the level gap.
           toughness: attack.breakPower === null || !window.AniilogsDamage?.toughnessDrain
             ? NaN : window.AniilogsDamage.toughnessDrain(attack.breakPower, { hitShare: chosenRate(attack) }),
-          breakNormal: result.break,
+          breakNormal: sure ? result.breakCrit ?? result.break : result.break,
           breakAverage: result.break + (result.critChance || 0) * ((result.breakCrit ?? result.break) - result.break),
           hitsToBreak: window.AniilogsDamage?.hitsToBreak
             ? window.AniilogsDamage.hitsToBreak(scenario.data, defender.side.level, result.break + (result.critChance || 0) * ((result.breakCrit ?? result.break) - result.break))
@@ -425,6 +436,8 @@
       elements: entry ? entryElementIds(data, entry) : [],
       // Damage bonuses the build itself carries (held item, Star-Up, personality), beside the picked buffs.
       modifiers: totals?.modifiers || {},
+      // What its held item does to the enemy it hits.
+      onTarget: totals?.target || {},
     };
   }
 
@@ -548,8 +561,8 @@
       // Role and the ATK its hits use (roleAttack), when the role changes it.
       const used = roleAttack(model);
       if (used.role) {
-        const roleLine = el("p", "duel-note", `Role: ${used.role.label}.`);
-        if (Math.round(used.atk) !== Math.round(used.base)) roleLine.textContent += ` Its hits use ATK ${whole(used.atk)} (formula ${used.role.formula}${used.basis === "inferred" ? ", not verified: inferred" : ""}).`;
+        const roleLine = el("p", "duel-note", say("Role: {label}.", { label: word(used.role.label) }));
+        if (Math.round(used.atk) !== Math.round(used.base)) roleLine.textContent += ` ${say("Its hits use ATK {atk} (formula {formula}{value}).", { atk: whole(used.atk), formula: used.role.formula, value: used.basis === "inferred" ? word(", not verified: inferred") : "" })}`;
         card.append(roleLine);
       }
     }
@@ -620,7 +633,10 @@
     const range = el("p", "duel-plan-range");
     range.textContent = `No crits: ${normal.ko ? `${normal.hits} hits, ${seconds(normal.time)}` : "no KO"} · Every hit crits: ${crit.ko ? `${crit.hits} hits, ${seconds(crit.time)}` : "no KO"}`;
     const used = el("p", "duel-plan-used");
-    used.textContent = `Uses ${[...average.used].map(([name, count]) => `${name} ×${count}`).join(", ")}${average.ep ? ` · spends ${whole(average.ep)} EP (EP isn’t limited here)` : ""}`;
+    used.textContent = say("Uses {value}{value2}", {
+      value: [...average.used].map(([name, count]) => `${word(name)} ×${count}`).join(", "),
+      value2: average.ep ? ` ${say("· spends {ep} EP (EP isn’t limited here)", { ep: whole(average.ep) })}` : "",
+    });
     box.append(head, range, used);
     if (result.breakWindow) {
       const window = el("p", "duel-plan-break");
@@ -744,13 +760,13 @@
       section.append(el("p", "duel-note", "Pick both Aniimo to see the numbers."));
       return section;
     }
-    const target = settings.startHp < 100 ? ` from ${percent(settings.startHp, 0)} HP` : "";
-    section.append(planSummary(result, `(${whole(result.startHp)} HP${target}, average with crits)`));
+    const target = settings.startHp < 100 ? ` ${say("from {value} HP", { value: percent(settings.startHp, 0) })}` : "";
+    section.append(planSummary(result, say("({startHp} HP{target}, average with crits)", { startHp: whole(result.startHp), target })));
     section.append(renderAttackTable(options, result, rerender));
     const bar = window.AniilogsDamage?.breakBar?.(options.data, result.defender.side.level);
     if (Number.isFinite(bar)) {
       const line = el("p", "duel-dev");
-      line.append(el("span", "duel-dev-badge", "Not verified"), ` * The opponent's BREAK bar at Lv ${result.defender.side.level} is ${whole(bar)} (formula 3110). Hits to BREAK counts one attack over and over (average BREAK with crits). Not yet checked in the game: use one attack on a same-level Aniimo until it’s BREAKed, then compare the count with this column.`);
+      line.append(el("span", "duel-dev-badge", "Not verified"), ` * ${say("The opponent's BREAK bar at Lv {level} is {bar} (formula 3110). Hits to BREAK counts one attack over and over (average BREAK with crits). Not yet checked in the game: use one attack on a same-level Aniimo until it’s BREAKed, then compare the count with this column.", { level: result.defender.side.level, bar: whole(bar) })}`);
       section.append(line);
     }
     return section;
@@ -803,31 +819,82 @@
         effect = {
           ...raw,
           values: Number.isFinite(value) ? [value] : [],
-          scaledNote: range ? `scales with ${raw.scaling.stat}` : "",
+          scaledNote: range ? say("scales with {stat}", { stat: word(raw.scaling.stat) }) : "",
         };
       }
       effects.push(effect);
     }
-    return effects;
+    return mergedEffects(effects);
+  }
+
+  const sideOf = (effect) => (effect.who === "enemy" ? "foe" : "you");
+
+  // A buff is on an Aniimo once, however many skills give it: one row per buff, amount and side, with the strongest
+  // amount. `ids`: every id it had as a row of its own (a saved tick can name any of them); `from`: what gives it.
+  function mergedEffects(effects) {
+    const rows = new Map();
+    const strength = (effect) => Math.abs(Number(effect.values?.[effect.values.length - 1]) || 0);
+    for (const effect of effects) {
+      const swap = `${sideOf(effect)}|${effect.buff_id}|${effect.key}`;
+      const key = `${swap}|${effect.nth || 1}`;
+      const row = rows.get(key);
+      const best = !row || strength(effect) > strength(row) ? effect : row;
+      rows.set(key, { ...best, swap, id: row?.id || effect.id, ids: [...new Set([...(row?.ids || []), effect.id])],
+        stacks: Math.max(row?.stacks || 1, effect.stacks || 1), from: [...(row?.from || []), effect] });
+    }
+    return [...rows.values()];
+  }
+
+  // The stacks picked of an effect, 0 when it is off.
+  function pickedStacks(effect, picks = settings.buffs) {
+    return (effect.ids || [effect.id]).map((id) => Number(picks[id]) || 0).find(Boolean) || 0;
+  }
+
+  // Off for this effect and, when it is one of two amounts that replace each other, for the other one.
+  function unpick(effect, effects, picks = settings.buffs) {
+    for (const row of effects) {
+      if (row === effect || (row.swap === effect.swap && (row.instead || effect.instead))) row.ids.forEach((id) => delete picks[id]);
+    }
+  }
+
+  // Every id a buff has in the data, on any Aniimo: a saved tick that isn't among them is from before the buff moved.
+  let dataIds = { data: null, ids: null };
+  function carryPicks(options, effects, picks = settings.buffs) {
+    const model = window.AniilogsDamage;
+    if (!model?.carryTicks || !Object.keys(picks).length) return false;
+    if (dataIds.data !== options.data) {
+      dataIds = { data: options.data, ids: new Set(model.options(options.data, Object.keys(options.data?.forms || {})).map((row) => row.id)) };
+    }
+    const moved = model.carryTicks(picks, effects.flatMap((effect) => effect.ids), (key) => dataIds.ids.has(key));
+    // Of two amounts that replace each other only one stays picked.
+    if (moved) {
+      for (const effect of effects) {
+        const stacks = effect.instead ? pickedStacks(effect, picks) : 0;
+        if (!stacks) continue;
+        unpick(effect, effects, picks);
+        picks[effect.id] = stacks;
+      }
+    }
+    return moved;
   }
 
   // The strongest listed level of an effect, times the stacks picked.
-  function effectValue(effect) {
+  function effectValue(effect, picks = settings.buffs) {
     const values = (effect.values || []).map(Number).filter(Number.isFinite);
     if (!values.length) return null;
     const value = values[values.length - 1];
-    const stacks = Math.min(Math.max(Number(settings.buffs[effect.id]) || 1, 1), effect.stacks || 1);
+    const stacks = Math.min(Math.max(pickedStacks(effect, picks), 1), effect.stacks || 1);
     return value * stacks;
   }
 
   // Picked effects summed per holder: your side (self, ally, player, active Aniimo) and the opponent (enemy).
-  function pickedModifiers(effects) {
+  function pickedModifiers(effects, picks = settings.buffs) {
     const mods = { you: {}, foe: {} };
     for (const effect of effects) {
-      if (!settings.buffs[effect.id]) continue;
-      const value = effectValue(effect);
+      if (!pickedStacks(effect, picks)) continue;
+      const value = effectValue(effect, picks);
       if (value === null) continue;
-      const side = effect.who === "enemy" ? mods.foe : mods.you;
+      const side = mods[sideOf(effect)];
       side[effect.key] = (side[effect.key] || 0) + value;
     }
     return mods;
@@ -837,10 +904,10 @@
     if (value === null) return "(amount not in the data)";
     const percent = PERCENT_KEY.test(effect.key) || Math.abs(value) < 1;
     const amount = percent ? `${Math.round(value * 1000) / 10}%` : `${Math.round(value * 10) / 10}`;
-    return `${value >= 0 ? "+" : ""}${amount}`;
+    return `${value >= 0 && effect.key !== "crit_rate_v_force_set" ? "+" : ""}${amount}`;
   }
 
-  const WHO_LABELS = Object.freeze({ self: "self", ally: "team", player: "team", "active Aniimo": "active Aniimo", enemy: "enemy" });
+  const WHO_LABELS = Object.freeze({ self: "Self", ally: "Allies", player: "Allies", "active Aniimo": "Active Aniimo", enemy: "Enemies", target: "Affected targets" });
 
   function renderBuffs(options, effects, rerender) {
     const section = el("section", "duel-buffs");
@@ -863,32 +930,37 @@
         const label = el("label", "duel-buff-label");
         const check = el("input");
         check.type = "checkbox";
-        check.checked = Boolean(settings.buffs[effect.id]);
+        check.checked = pickedStacks(effect) > 0;
         check.disabled = value === null;
         check.addEventListener("change", change(rerender, (target) => {
+          unpick(effect, effects);
           if (target.checked) settings.buffs[effect.id] = 1;
-          else delete settings.buffs[effect.id];
         }));
         const copy = el("span", "duel-buff-copy");
-        const entry = (options.aniilog.entries || []).find((row) => String(row.form_id) === String(effect.form_id));
+        const entries = [...new Set(effect.from.map((row) => String(row.form_id)))]
+          .map((id) => (options.aniilog.entries || []).find((row) => String(row.form_id) === id)).filter(Boolean);
+        const list = (names) => [...new Set(names)].join(", ");
         copy.append(
-          el("strong", "", `${effect.label} ${formatEffect(effect, value)}`),
-          el("small", "", [`${effect.source?.name || effect.name}${effect.source?.kind === "upgrade" ? " (upgraded)" : ""}`, entry?.name, WHO_LABELS[effect.who] || effect.who, effect.scaledNote, effect.basis === "inferred" ? "not verified: inferred" : effect.basis === "by-name" ? "not verified: matched by name" : effect.basis !== "exact" ? effect.basis : ""].filter(Boolean).join(" · ")),
+          el("strong", "", `${word(effect.label)} ${word(formatEffect(effect, value))}`),
+          el("small", "", [list(effect.from.map((row) => `${word(row.source?.name || row.name)}${row.source?.kind === "upgrade" ? ` ${word("(upgraded)")}` : ""}`)), list(entries.map((entry) => word(entry.name))), list(effect.from.map((row) => word(WHO_LABELS[row.who] || row.who))), effect.condition && word(effect.condition), effect.scaledNote, effect.basis === "inferred" ? word("not verified: inferred") : effect.basis === "by-name" ? word("not verified: matched by name") : effect.basis !== "exact" ? effect.basis : ""].filter(Boolean).join(" · ")),
         );
         label.append(check, copy);
         item.append(label);
         // Outside the label, so opening the Aniimo's page doesn't tick the buff.
-        const source = entry && window.AniilogsAniimoLink?.create(String(entry.form_id), entry.name);
-        if (source) item.append(source);
-        if ((effect.stacks || 1) > 1 && settings.buffs[effect.id]) {
+        for (const entry of entries) {
+          const source = window.AniilogsAniimoLink?.create(String(entry.form_id), entry.name);
+          if (source) item.append(source);
+        }
+        if ((effect.stacks || 1) > 1 && pickedStacks(effect)) {
           const stacks = el("label", "duel-buff-stacks");
           const input = el("input");
           input.type = "number";
           input.min = "1";
           input.max = String(effect.stacks);
-          input.value = String(settings.buffs[effect.id]);
+          input.value = String(pickedStacks(effect));
           input.setAttribute("aria-label", `${effect.label} stacks`);
           input.addEventListener("change", change(rerender, (target) => {
+            unpick(effect, effects);
             settings.buffs[effect.id] = Math.round(clamp(target.value, 1, effect.stacks, 1));
           }));
           stacks.append(input, el("small", "", `of ${effect.stacks} stacks`));
@@ -928,12 +1000,13 @@
     const rerender = options.rerender;
     const banner = el("p", "duel-banner");
     const strong = el("strong", "", "Assumes every attack lands.");
-    banner.append(strong, ` No dodges, misses or blocks, and no buffs or team effects. Crits use the game's base ${Math.round(RULES.critRate * 100)}% chance for ${1 + RULES.critDamage}× damage; "Average" mixes them in, and the KO plan shows the no-crit and all-crit range too.`);
+    banner.append(strong, ` No dodges, misses or blocks, and only the buffs and debuffs you tick below. Crits use the game's base ${Math.round(RULES.critRate * 100)}% chance for ${1 + RULES.critDamage}× damage; "Average" mixes them in, and the KO plan shows the no-crit and all-crit range too.`);
     root.append(banner);
     const setup = el("div", "duel-setup");
     setup.append(renderSide(options, "you", "Your Aniimo", rerender), renderScenario(options, rerender), renderSide(options, "foe", "Opponent", rerender));
     root.append(setup);
     const effects = teamEffects(options);
+    if (carryPicks(options, effects)) saveSettings();
     const mods = pickedModifiers(effects);
     root.append(renderBuffs(options, effects, rerender));
     const scenario = {
@@ -956,10 +1029,10 @@
     );
     root.append(results);
     const sources = el("p", "duel-sources");
-    sources.textContent = "From the game's own scripts: HP damage formula 3001 (ATK − DEF, at least 10% of ATK, × Might ÷ 10), BREAK damage formula 3023, crits and elements from the combat code. The ATK that goes in depends on the attacker's role, as the game's role-trait tooltips say: DPS uses ATK; BREAK uses formula 3512, ATK + 0.42 × (BREAK − half of ATK), with BREAK counted up to 2.2× ATK; Support, REGEN and Heal use formula 3513, 7 × level (up to Lv 60) + 0.3 × ATK, when that is more than ATK (the “when more” part is inferred from the tooltip, not read from the game). Two elements multiply (1.6 × 1.6 = 2.56×). With PvP ticked, matchups use the expected PvP values (×1.44 and ×0.69; ×2.3 and ×0.43 with two elements) and 50 points of Counter Boost and Resistance Boost from gear are left out: the game files hold a duel-only effect that does this, but no mode uses it yet, so it isn't confirmed in play. Same-element attacks get +10%. BREAK dmg is formula 3023: BREAK stat × Might ÷ 10 × the skill’s BREAK rate, and it can crit. Hits to BREAK divides the opponent’s BREAK bar by it and isn’t checked in the game yet. Toughness (a separate stagger gauge) is in each attack’s working. Physical skills hit P.DEF and magic skills M.DEF, both with the role's ATK. Stats and damage bonuses include each side’s level, potential, Star-Up, personality and held item. EP isn't limited, and buffs, traits and skill effects beyond damage aren't included.";
+    sources.textContent = "From the game's own scripts: HP damage formula 3001 (ATK − DEF, at least 10% of ATK, × Might ÷ 10), BREAK damage formula 3023, crits and elements from the combat code. The ATK that goes in depends on the attacker's role, as the game's role-trait tooltips say: DPS uses ATK; BREAK uses formula 3512, ATK + 0.42 × (BREAK − half of ATK), with BREAK counted up to 2.2× ATK; Support, REGEN and Heal use formula 3513, 7 × level (up to Lv 60) + 0.3 × ATK, when that is more than ATK (the “when more” part is inferred from the tooltip, not read from the game). Two elements multiply (1.6 × 1.6 = 2.56×). With PvP ticked, matchups use the expected PvP values (×1.44 and ×0.69; ×2.3 and ×0.43 with two elements) and 50 points of Counter Boost and Resistance Boost from gear are left out: the game files hold a duel-only effect that does this, but no mode uses it yet, so it isn't confirmed in play. Same-element attacks get +10%. BREAK dmg is formula 3023: BREAK stat × Might ÷ 10 × the skill’s BREAK rate, and it can crit. Hits to BREAK divides the opponent’s BREAK bar by it and isn’t checked in the game yet. Toughness (a separate stagger gauge) is in each attack’s working. Physical skills hit P.DEF and magic skills M.DEF, both with the role's ATK. Stats and damage bonuses include each side’s level, potential, Star-Up, personality and held item. EP isn't limited. Of buffs, debuffs and traits, only what you tick counts; other skill effects beyond damage aren't included.";
     root.append(sources);
     return root;
   }
 
-  window.AniilogsDuel = Object.freeze({ render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat, matchup });
+  window.AniilogsDuel = Object.freeze({ render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat, matchup, mergedEffects, unpick, pickedModifiers, carryPicks });
 })();

@@ -58,6 +58,8 @@
     skill_crit_dmg_dec_rate_v: { bracket: "crit_damage", side: "defender", basis: "exact", only: "skill" },
     ultimate_crit_dmg_v: { bracket: "crit_damage", side: "attacker", basis: "exact", only: "ultimate" },
     ultimate_crit_dec_dmg_v: { bracket: "crit_damage", side: "defender", basis: "exact", only: "ultimate" },
+    // CombatActionTool.getCriticalDamageRatio: above 0, it IS the crit rate (Tempestra's Tidal Rhythm: 20%).
+    crit_rate_v_force_set: { bracket: "crit_force", side: "attacker", basis: "exact" },
     break_crit_dmg_v: { bracket: "crit_damage", side: "attacker", basis: "by-name", whenBroken: true },
     taken_normal_attack_dmg_inc_rate_v: { bracket: "type", side: "attacker", basis: "inferred", only: "basic" },
     taken_skill_dmg_inc_rate_v: { bracket: "type", side: "attacker", basis: "inferred", only: "skill" },
@@ -78,6 +80,8 @@
     pvp_taken_dmg_inc_rate_v: { bracket: "pvp", side: "attacker", basis: "by-name" },
     pvp_taken_dmg_dec_rate_v: { bracket: "pvp", side: "defender", basis: "by-name" },
   });
+  // Breathbinder Sash: crit rate past 100% becomes crit damage (exact, CombatActionTool.getCriticalDamageRatio).
+  const OVER_CRIT = "instant_over_crit_rate_to_crit_dmg";
   const ELEMENT_KEY = /^dmg_([a-z]+)_(add|dec)_ratio$/u;
   const STAT_KEY_BY_ATTR = Object.freeze(Object.fromEntries(Object.entries(STAT_KEYS)
     .flatMap(([stat, keys]) => Object.entries(keys).map(([part, key]) => [key, { stat, part }]))));
@@ -123,7 +127,7 @@
   // site has no owned pets, so pet_data's are the default (as on the Aniimo page) and useTemplate adds
   // the template bonus.
   // options: { level, potential: number | {stat: own points}, personality: [letter], starUp: { stage, level },
-  //            heldItems: [{ itemId, level }], species: {stat: points}, useTemplate, extra: [{ key, value, source }],
+  //            heldItems: [{ itemId, level, timed }], species: {stat: points}, useTemplate, extra: [{ key, value, source }],
   //            coreUpgraded, formsCollected, rainbowForms }  (the last three only feed CP)
   // Returns { level, base, total, potential: {stat: { own, star_up, held_items, other, total }}, bonus,
   //           modifiers: {combat attribute: value} from those sources, cp }.
@@ -141,6 +145,10 @@
     const potential = Object.fromEntries(STATS.map((stat) => [stat, { own: ownPotential(stat), star_up: 0, held_items: 0, other: 0 }]));
     const conditional = [];
     const modifiers = {};
+    // Held-item effects on trigger: on the enemy hit, from the finished stats, and a max HP they set.
+    const target = {};
+    const fromStats = [];
+    let forcedHp = null;
     const wearerRole = roleOf(entry.role)?.key || null;
     const activeOnce = new Set();
     // Where an attribute lands: a stat part, a stat's extra potential, or a combat modifier.
@@ -166,7 +174,7 @@
     });
     const star = data.star_up?.[options.starUp?.stage]?.[options.starUp?.level ?? 0];
     star?.stats.forEach((stat) => stat.keys.forEach((key) => add(key, stat.value, `Star-Up ${options.starUp.stage}`, "star_up")));
-    (options.heldItems || []).forEach(({ itemId, level: itemLevel }) => {
+    (options.heldItems || []).forEach(({ itemId, level: itemLevel, timed }) => {
       const item = data.held_item_catalog?.[itemId];
       if (!item) return;
       const levelNumber = Number(itemLevel) || 0;
@@ -203,6 +211,14 @@
         }
         add(attribute.key, attribute.value, source, "held_items");
       }));
+      // `triggered`: what the item adds once its trigger is met, at full stacks. Only when the player asks (timed).
+      if (timed) gated.forEach((buffRow) => (buffRow.triggered || []).forEach((effect) => {
+        if (effect.on === "target") target[effect.key] = (target[effect.key] || 0) + effect.value;
+        else if (effect.from) fromStats.push(effect);
+        else if (effect.key === "hp_force_set") forcedHp = effect.value;
+        else if (effect.key === OVER_CRIT) modifiers[OVER_CRIT] = effect.value;
+        else add(effect.key, effect.value, source, "held_items");
+      }));
     });
     // Form Research: options.formResearch lists the researched form ids (PetAttributeCalcUtils.getFormCollectEntryAttributeMap).
     (options.formResearch || []).forEach((researched) => {
@@ -216,7 +232,7 @@
       const total = parts ? parts.own + parts.star_up + parts.held_items + parts.other : 0;
       add(attribute.key, total > attribute.potential_over.over ? attribute.potential_over.value : attribute.value, source, "held_items");
     }
-    const result = { level, base: {}, total: {}, potential: {}, bonus, modifiers, template_species: template };
+    const result = { level, base: {}, total: {}, potential: {}, bonus, modifiers, target, template_species: template };
     STATS.forEach((stat) => {
       const points = Number.isFinite(options.species?.[stat]) ? options.species[stat] : (species[stat] ?? NaN) + (template[stat] || 0);
       const parts = potential[stat];
@@ -232,6 +248,12 @@
       result.total[stat] = base === null ? null
         : Math.ceil((base + b.v) * (1 + potentialPercent + b.p) + b.fix + b.conv - 1e-9);
     });
+    // Supreme Elixir: final damage by max HP (before the item sets it to 1) and by both defences, each capped.
+    fromStats.forEach((effect) => {
+      const points = effect.from.reduce((sum, stat) => sum + (result.total[stat] || 0), 0);
+      modifiers[effect.key] = (modifiers[effect.key] || 0) + Math.min(effect.max, points / effect.every * effect.value);
+    });
+    if (forcedHp !== null) result.total.HP = forcedHp;
     // CP counts only your own potential (Utils.getCpValue reads indLv) and the Star-Up step's CP.
     result.cp = combatPower(data, form, species, level, Object.fromEntries(STATS.map((stat) => [stat, potential[stat].own])),
       { ...options, resonanceCp: star?.cp ?? options.resonanceCp });
@@ -355,7 +377,7 @@
 
   // One hit of a skill. attacker / defender: { atk, pdef, mdef, breakAtk, breakDef, elements: [id],
   // critRate, critDamage (totals, base included), modifiers: { attributeKey: value } }; skill: { might,
-  // breakRate, element, category: "Physical" | "Magical", type: "basic" | "skill" | "ultimate", hitShare }.
+  // breakRate, element, category: "Physical" | "Magical", type: "basic" | "skill" | "ultimate", hitShare, sureCrit }.
   // might = ability_param_data.power. BREAK damage (formula 3023) also scales with `power`: its separate
   // bpPower and dmgPercent inputs have no effect (checked by running the formula). breakRate =
   // ability_param_data.bpRate (1 when unset, 0 = no BREAK). tpPower is only for toughness, see
@@ -408,8 +430,11 @@
     // Crit (exact, CombatActionTool 1098-1137): rate from both sides; x(1 + crit damage), capped at 4x (formulas
     // 3001/3023/3067 since build 4157649; 3x before). The CP modifiers 3001/3023 gained in that build are set by the
     // server (formulas 3530/3531), so they are not modelled here.
-    const rate = Math.max(0, (attacker.critRate ?? 0.1) + (atk.crit_rate || 0) - (def.crit_rate || 0));
-    const multiplier = Math.min(4, Math.max(1, 1 + (attacker.critDamage ?? 0.5) + (atk.crit_damage || 0) - (def.crit_damage || 0)));
+    // A forced rate replaces it; a skill with a sure crit (sureCrit) forces 100%.
+    const forced = skill.sureCrit ? Math.max(1, atk.crit_force || 0) : atk.crit_force || 0;
+    const rate = forced > 0 ? forced : Math.max(0, (attacker.critRate ?? 0.1) + (atk.crit_rate || 0) - (def.crit_rate || 0));
+    const multiplier = Math.min(4, Math.max(1, 1 + (attacker.critDamage ?? 0.5) + (atk.crit_damage || 0) - (def.crit_damage || 0)
+      + Math.max(0, rate - 1) * (attacker.modifiers?.[OVER_CRIT] || 0)));
     const chance = Math.min(1, rate);
 
     // BREAK damage (formula 3023, exact): (BREAK - target's BREAK DEF) x hit share x Might / 10 x bpRate
@@ -495,13 +520,25 @@
 
   // Every damage-relevant effect the forms' skills, upgrades, Ultimates, traits and recommended held
   // items can apply. Rows with `scaling` and no `values` get their number from the caster's stat
-  // (scaledValue). who: self / ally / enemy / player / active Aniimo (as traced); trait effects are
-  // listed on self because trait logic is not in the tables.
+  // (scaledValue). who: self / ally / enemy / player / active Aniimo (as traced); a trait's buffs land
+  // on the Aniimo itself unless its `buff_on` says otherwise (read from the game's blueprints).
+  // A buff can hold two amounts of one attribute: the second has nth 2 and its `condition`; with `instead` it
+  // replaces the first, otherwise it comes on top.
+  const traitLinks = (trait) => (trait?.buffs || []).map((id) => ({ id, on: trait.buff_on?.[id] || "self" }));
+
+  // A skill's buffs with the side they are on. "target": what the skill hits, so the opponent (Hypnotic Cloud Shot's
+  // Nightmare), unless the same skill names your side for that buff too (Ethereal Light Wave passes through teammates).
+  function skillLinks(mechanics) {
+    const links = mechanics?.buffs || [];
+    const ours = new Set(links.filter((link) => ["ally", "active Aniimo", "self"].includes(link.on)).map((link) => link.id));
+    return links.filter((link) => link.on !== "target" || !ours.has(link.id)).map((link) => (link.on === "target" ? { ...link, on: "enemy" } : link));
+  }
+
   function options(data, formIds) {
     const rows = [];
     const seen = new Set();
     const push = (row) => {
-      const key = `${row.form_id}|${row.source.kind}|${row.source.id}|${row.buff_id ?? ""}|${row.who}|${row.key}`;
+      const key = `${row.form_id}|${row.source.kind}|${row.source.id}|${row.buff_id ?? ""}|${row.who}|${row.key}|${row.nth || 1}`;
       if (seen.has(key)) return;
       seen.add(key);
       rows.push(row);
@@ -512,16 +549,19 @@
       const sources = [
         ...form.skills.map((skill) => [skill.type === "ultimate" ? "ultimate" : "skill", skill]),
         ...form.skills.filter((skill) => skill.upgrade).map((skill) => ["upgrade", skill.upgrade]),
-        ...form.traits.map((trait) => ["trait", { id: trait.id, name: trait.name, mechanics: { buffs: trait.buffs.map((id) => ({ id, on: "self" })) } }]),
+        ...form.traits.map((trait) => ["trait", { id: trait.id, name: trait.name, mechanics: { buffs: traitLinks(trait) } }]),
       ];
       for (const [kind, source] of sources) {
-        for (const link of source.mechanics?.buffs || []) {
+        for (const link of skillLinks(source.mechanics)) {
           const buff = data.buffs?.[link.id];
+          const times = {};
           for (const attribute of buff?.attributes || []) {
+            const nth = times[attribute.key] = (times[attribute.key] || 0) + 1;
             const info = bracketOf(attribute.key);
             if (!info) continue;
             push({
-              form_id: Number(formId), id: `${link.id}:${attribute.key}:${link.on}`, buff_id: Number(link.id), name: buff.name || null,
+              form_id: Number(formId), id: `${link.id}:${attribute.key}:${link.on}${nth > 1 ? `:${nth}` : ""}`, buff_id: Number(link.id), name: buff.name || null,
+              nth, instead: Boolean(attribute.instead), condition: attribute.condition || null,
               source: { kind, id: Number(source.id) || null, name: source.name || null },
               // Whole-team buffs (addTeamBuff) are traced by name only, so they can't be surer than that.
               who: link.on, key: attribute.key, label: attribute.label, bracket: info.bracket,
@@ -556,7 +596,34 @@
     return rows;
   }
 
+  // Saved buff ticks name the side a buff lands on ("91173102:dmg_water_add_ratio:self"). When the data moves a buff to
+  // another side, the old key fits nothing: its tick goes over to the same buff (and amount) where it is now, and the
+  // old key goes, so a tick the player takes out later stays out. ticks: { key: value }, changed in place; ids: the
+  // keys on the page now; current(key): the data still has that key, only not on this page. True when any moved.
+  const TICK_SIDE = /:(self|ally|player|active Aniimo|enemy|target)(?=$|:\d+$)/u;
+  function carryTicks(ticks, ids, current = () => false) {
+    const known = new Set(ids);
+    const byBuff = new Map();
+    for (const id of known) {
+      const buff = id.replace(TICK_SIDE, "");
+      byBuff.set(buff, [...(byBuff.get(buff) || []), id]);
+    }
+    const onFoe = (key) => ["enemy", "target"].includes(TICK_SIDE.exec(key)?.[1]);
+    let moved = false;
+    for (const key of Object.keys(ticks || {})) {
+      if (!ticks[key] || known.has(key) || !TICK_SIDE.test(key) || current(key)) continue;
+      const now = byBuff.get(key.replace(TICK_SIDE, ""));
+      if (!now) continue;
+      const id = now.find((row) => onFoe(row) === onFoe(key)) || now[0];
+      // A choice already made under the new key stands.
+      if (!Object.hasOwn(ticks, id)) ticks[id] = ticks[key];
+      delete ticks[key];
+      moved = true;
+    }
+    return moved;
+  }
+
   window.AniilogsDamage = Object.freeze({
-    STATS, STAT_ALIASES, BRACKETS, ROLES, bracketOf, roleOf, roleAttack, baseValue, statTotals, combatPower, elementMatchup, duelBoost, hit, toughnessDrain, breakBar, hitsToBreak, scaledValue, scaledRange, scalingNote, options,
+    STATS, STAT_ALIASES, BRACKETS, ROLES, bracketOf, roleOf, roleAttack, baseValue, statTotals, combatPower, elementMatchup, duelBoost, hit, toughnessDrain, breakBar, hitsToBreak, scaledValue, scaledRange, scalingNote, traitLinks, skillLinks, options, carryTicks,
   });
 })();
