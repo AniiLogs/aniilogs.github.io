@@ -50,3 +50,11 @@ test("every word of the file that isn't the game's is in the site's English cata
   assert.ok(own.length > 25);
   assert.deepEqual(own.filter((text) => !known.has(text)), []);
 });
+
+test("a special crop's chance at each level of the module, in the reader's numbers", () => {
+  const { chanceTexts, filled } = context.window.AniilogsItemUses;
+  const crop = { chances: [{ level: 0, percent: "0.05%" }, { level: 3, percent: "0.00375%" }] };
+  assert.equal(chanceTexts(crop, i18n).join(" | "), "Without the module · 0,05% | Level 3 · 0,00375%");
+  assert.equal(chanceTexts(undefined, i18n).length, 0);
+  assert.equal(filled("+<customRichText(a, 1,x,%d)>% speed, <customRichText(b)>", { "a,1,x,%d": "35" }), "+35% speed, ?");
+});

@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.124-map-unlocks",
-    "sha256": "ab1a3bac776f9c061a76daa97ffc9d59afdd799f0c1641039e2278080c75b5ca"
+    "tag": "0.20.125-map-unlocks",
+    "sha256": "130e5250b1abc5c22673335f7499eb01be19cf39a696690b8ea0338e0240d5b9"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -92,16 +92,16 @@
     "sha256": "cf6a4a525f1b330b39d6ac58f28a73176cac5d74b68a65d5abab6c984949a8ab"
   },
   "explorer/itemlog-sources.js": {
-    "tag": "0.1.1",
-    "sha256": "683ce7e57c2b3943d505efd9f08d6889e0931d175fedfeb762cf4e672d738e64"
+    "tag": "0.1.2",
+    "sha256": "98f4687289db9228d9ca9451011cb87427aed19a5cd8595c7e5e51ca537e20bd"
   },
   "explorer/itemlog-uses.js": {
-    "tag": "0.1.0",
-    "sha256": "616e24e7528db7e74ef5347afbe5ba8954838c0a6a72a1c525807ee4bef45ff1"
+    "tag": "0.1.1",
+    "sha256": "10e0d5bfabfd03b92f5d70b07170b3c7e6b0d2d406cfcbd2ba9673046e94e25d"
   },
   "explorer/localization.js": {
-    "tag": "0.8.28-team-buffs",
-    "sha256": "c3b46f83561f4ce384689d53e1e19848480102374cf68234501a3e4a7d17e554"
+    "tag": "0.8.29-map-unlocks-2",
+    "sha256": "227cddfcdbb286b8b1da46b4d39bbc14be95ac20ef33f68fa9012d3016cc3c01"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",

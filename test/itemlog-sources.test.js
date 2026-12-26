@@ -21,12 +21,18 @@ const i18n = {
   intlLocale: "de",
   translate: (value) => known[value] || value,
   translateUid: (uid, fallback) => ({ 1532944981: "Holo-Laden", 1131197568: "Baupunkte", 77: "Kiesel sammeln" })[uid] || fallback,
+  format: (sentence, values) => german[Object.keys(english).find((id) => english[id] === sentence)].replace(/\{(\w+)\}/gu, (_, name) => values[name]),
   t: (id, values = {}) => (german[id] ?? id).replace(/\{(\w+)\}/gu, (whole, name) => values[name] ?? whole),
 };
 
 test("a line is put together again from its translated pieces", () => {
   const lines = [
     ["Alpha Challenge", "Alpha Pebble (Held Item) levels 4–6 · 1x, 75% chance", "Alpha-Kiesel (Getragen) · Level 4–6 · 1x, 75 % Chance"],
+    ["Interlink", "4, 8 stars · 20x", "Sterne: 4, 8 · 20x"],
+    ["Sim", "1, 5 weekly bosses defeated · 200x", "Besiegte Wochenbosse: 1, 5 · 200x"],
+    ["Sim", "Pebble, Agave: Meadow, Season 1 (first clear) · 50x", "Kiesel, Agavenblatt: Wiese, Saison 1 · Erstabschluss · 50x"],
+    ["Area", "Meadow, Pebble: 40%, 70% of the Aniimo collected · 5x", "Wiese, Kiesel: 40%, 70% der Aniimo gesammelt · 5x"],
+    ["Full Set Rewards", "Pebble, Agave · 20x", "Kiesel, Agavenblatt · 20x"],
     ["Alpha Challenge", "Alpha Pebble (Held Item) (first clear) · 1,500x", "Alpha-Kiesel (Getragen) · Erstabschluss · 1.500x"],
     ["Pathfinder duel", "First win vs Pebble Queen · 2–5x", "Erster Sieg gegen Kieselkönigin · 2–5x"],
     ["Quest reward", "…and 116 more quest reward sources", "… und 116 weitere"],
