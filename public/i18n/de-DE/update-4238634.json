@@ -153,11 +153,14 @@
  "update-4238634.item_log_and_aniilog": "Gegenstandslog und Aniilog",
  "update-4238634.item_log_updated_to_this_build": "<strong>Gegenstandslog:</strong> auf diesen Build aktualisiert: zehn neue Gegenstände, 50 neue Namen und die Fundorte von zehn weiteren Gegenständen.",
  "update-4238634.aniilog_updated_to_this_build_malevseras": "<strong>Aniilog:</strong> auf diesen Build aktualisiert: die BRUCH-Werte von Dämogel und Dämengel, das Transportieren-Level von Strotz, wo Flederschall und die Aniimo im Abendflutsaum erscheinen, und die umformulierten Fähigkeiten.",
+ "update-4238634.where_to_find_it_december_25": "<strong>Fundorte (25. Dezember):</strong> Die Seite eines Gegenstands listet seine Orte nach Welt und Gebiet auf und zeigt genau diese Markierungen auf der Karte.",
  "update-4238634.astra_15_new_pins_the_guess": "<strong>Astra:</strong> 15 neue Pins: der Teleporter zum Aniimo-Ratespiel und die 14 Orte mit einer Fest-Geschenkbox. Die neun Herausforderer der Sternenfrost-Einladung erscheinen an dem Tag, an dem sie jeweils ankommen.",
  "update-4238634.whisperwake_isles_six_sugarfish_spawns_that": "<strong>Inseln des Flüsterns:</strong> Sechs Glukofisch-Spawns, die das Spiel entfernt hat, sind weg, und fünf Pins sind an ihre neuen Orte gewandert.",
  "update-4238634.crystal_cavern_ten_layouts_of_the": "<strong>Kristallhöhle:</strong> zehn Layouts des Verlorenen Heiligtums (Teammodus, die zwei höchsten Schwierigkeitsgrade) mit 696 Pins: Truhen, Eiernester, Räume „Goldenes Schlüsselzimmer“ und Eingänge.",
  "update-4238634.map_list_four_choices_breezy_plains": "<strong>Kartenliste:</strong> vier Auswahlmöglichkeiten: Luftige Ebene, Inseln des Flüsterns, Astra und Heiligtümer.",
  "update-4238634.checklists_one_journey_journal_page_has": "<strong>Checklisten:</strong> Eine Seite im Reisetagebuch trägt den neuen Namen aus dem Spiel, „Wie du das Herz von Fächerspeer gewinnst“.",
+ "update-4238634.checklists_december_25_chests_lumin": "<strong>Checklisten (25. Dezember):</strong> Truhen, Lumin-Bernstein und Seiten des Reisetagebuchs Gebiet für Gebiet, jedes Gebiet mit eigener nummerierter Karte.",
  "update-4238634.team_builder_and_guides": "Teamplaner und Guides",
- "update-4238634.team_builder_and_guides_the_data": "<strong>Teamplaner und Guides:</strong> die Daten dieses Builds."
+ "update-4238634.team_builder_and_guides_the_data": "<strong>Teamplaner und Guides:</strong> die Daten dieses Builds.",
+ "update-4238634.our_guides_december_25_checked_against": "<strong>Unsere Guides (25. Dezember):</strong> mit diesem Build abgeglichen, mit Korrekturen am Schadens-Guide. Neu aus der Community: Event-Kalender und Sternenfrost-Festival."
 }
