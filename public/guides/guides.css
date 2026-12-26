@@ -960,6 +960,12 @@ details.guide-toc summary {
   font-weight: 600;
 }
 
+.skill-line-text {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
 .skill-lines .skill-rest {
   display: block;
   padding-left: 11px;
