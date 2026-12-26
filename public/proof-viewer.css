@@ -165,5 +165,14 @@
 .lb-proof-record-list li { margin: 2px 0; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .lb-fight-log-figures { grid-template-columns: 1fr 1fr; } }
 /* the owner and administrators: delete the run, under its pictures */
+/* the names linked from player cards, for staff and the player concerned */
+.lb-proof-links { padding: 0 12px 12px; font-size: 0.85rem; }
+.lb-proof-links summary { cursor: pointer; }
+.lb-proof-links summary span { margin-left: 8px; color: var(--muted); }
+.lb-proof-links ul { display: grid; gap: 6px; max-height: min(9rem, 20vh); margin: 6px 0 0; padding: 0; overflow: auto; list-style: none; }
+.lb-proof-links li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.lb-proof-links li > span + span, .lb-proof-links em { color: var(--muted); font-style: normal; }
+.lb-proof-links li.is-off > span:first-child { text-decoration: line-through; }
+.lb-proof-links button { margin-left: auto; min-height: 0; padding: 0.3rem 0.8rem; font-size: 0.8rem; }
 .lb-proof-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 12px 12px; }
 .lb-proof-hidden { margin-right: auto; color: #ffb4a4; font-size: 0.9rem; }

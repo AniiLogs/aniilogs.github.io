@@ -583,6 +583,12 @@ function hideEmptyCards({ overview, publicId }) {
   };
   for (const [id, none] of Object.entries(empty)) if (none) sitePanel(id).hidden = true;
 }
+// Recent runs come after the rest of the page: without any, a visitor doesn't get that card either
+window.hideEmptyRuns = (none) => {
+  if (!ownPage.publicId || sitePanel("history").hidden === none) return;
+  sitePanel("history").hidden = none;
+  drawBlocks(ownPage.page, false);
+};
 // The site's own arrangement, on a page nobody has arranged yet: Interlink on the left with the other half cards under
 // each other beside it (else a short one leaves a hole beside a long one), and a half card with nothing beside it takes
 // the whole row.
@@ -802,12 +808,13 @@ function dragItem(event, { node: panel, grid, others, drop }) {
   const scroller = getComputedStyle(document.body).position === "fixed" ? document.body : document.scrollingElement;
   const scroll = () => {
     const step = y < 150 ? -14 : y > window.innerHeight - 90 ? 14 : 0;
-    if (step) { scroller.scrollTop += step; place(x); }
+    if (step) { scroller.scrollBy({ top: step, behavior: "instant" }); place(x); }     // the site scrolls smoothly: late for place()
     frame = requestAnimationFrame(scroll);
   };
   const move = (next) => { if (next.pointerId !== pointer) return; ({ clientX: x, clientY: y } = next); place(x); };
   const end = (next) => {
     if (next.pointerId !== undefined && next.pointerId !== pointer) return;
+    if (next.type === "pointerup") { ({ clientX: x, clientY: y } = next); place(x); }     // where it is let go, not where it last moved
     cancelAnimationFrame(frame);
     for (const [name, listener] of listeners) window.removeEventListener(name, listener);
     line.remove();
