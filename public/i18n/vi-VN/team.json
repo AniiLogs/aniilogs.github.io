@@ -321,6 +321,7 @@
  "team.opponent": "Đối thủ",
  "team.you_opponent": "Bạn → Đối thủ",
  "team.opponent_you": "Đối thủ → Bạn",
+ "team.personality_traits_rolled_at_random": "Đặc điểm tính cách của Aniimo được chọn ngẫu nhiên. Đây là toàn bộ đặc điểm có trong bảng dữ liệu của game.",
  "team.personality_name": "Tính Cách: {name}",
  "team.held_item_name": "Hành Trang: {name}",
  "team.form_research_form_id": "Nghiên Cứu Hình Thái: {form_id}",

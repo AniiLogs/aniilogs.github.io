@@ -160,6 +160,26 @@ test("saving the page: signed in only, checked, with the About me text; visitors
   assert.ok(!JSON.stringify(less).includes("Two\\nlines") && !JSON.stringify(less).includes("Seen on the way"));
 });
 
+test("a hidden Battle History sends no runs to visitors, though My runs is public", async () => {
+  const { sqlite, call } = await setup();
+  sqlite.prepare("UPDATE profiles SET preferences_json = '{\"runsPublic\":true}' WHERE discord_id = ?").run(OWNER);
+  const seen = async () => [(await call("/api/profiles/pubpubpub1/history")).status, (await call("/api/profiles/pubpubpub1")).body.parts.includes("history")];
+  assert.deepEqual(await seen(), [200, true]);
+  const history = (hidden) => ({ ...PAGE, blocks: [...PAGE.blocks, { id: "history", type: "history", ...(hidden ? { hidden } : {}) }] });
+  assert.equal((await call("/api/profile/page", { as: OWNER, method: "PUT", body: history(true) })).status, 200);
+  assert.deepEqual(await seen(), [404, false]);
+  assert.equal((await call("/api/profile/history", { as: OWNER })).status, 200);
+  await call("/api/profile/page", { as: OWNER, method: "PUT", body: history(false) });
+  assert.deepEqual(await seen(), [200, true]);
+});
+
+test("every trophy's title is in the catalogue the profile page loads", () => {
+  const texts = new Set(Object.values(JSON.parse(read("public/i18n/en/home.json"))));
+  const labels = [...read("src/index.js").matchAll(/label: "((?:Best|Fastest) [^"]+)"/gu)].map((match) => match[1]);
+  assert.ok(labels.length >= 7);
+  for (const label of [...labels, "Fastest {trial}"]) assert.ok(texts.has(label), label);
+});
+
 test("the name form saves without touching the About me text", async () => {
   const { call } = await setup();
   const saved = await call("/api/profile", { as: OWNER, method: "PATCH", body: { displayName: "Name 1" } });
