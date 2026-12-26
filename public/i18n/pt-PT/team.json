@@ -400,6 +400,7 @@
  "team.takes_more_from_more": "Recebe mais de {more}.",
  "team.takes_less_from_less": "Recebe menos de {less}.",
  "team.takes_more": "recebe mais",
+ "team.takes_normal": "normal",
  "team.takes_less": "recebe menos",
  "team.damage_taken_from": "Dano recebido de",
  "team.team_value_2": "Equipa {value}",

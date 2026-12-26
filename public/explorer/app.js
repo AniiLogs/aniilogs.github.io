@@ -369,6 +369,10 @@ const ANIILOG_STAT_CONFIG = Object.freeze([
   { sourceLabel: "Break", label: "BREAK", id: "break", color: "#b678f4" },
 ]);
 
+function aniilogStatLabel(sourceLabel) {
+  return ANIILOG_STAT_CONFIG.find((stat) => stat.sourceLabel === sourceLabel)?.label || sourceLabel;
+}
+
 // An entry’s stats as the game shows them: the six, in order, each with its game label.
 function aniilogGameStats(entry) {
   const rows = Array.isArray(entry?.stats) ? entry.stats : [];
@@ -7008,7 +7012,7 @@ function createEvolutionNode(node, label, isCurrent = false) {
   button.type = "button";
   button.className = "catalog-evolution-link";
   const icon = makeIcon("catalog-evolution-icon", node.icon);
-  icon.alt = `${node.name} icon`;
+  if (node.icon) icon.alt = `${node.name} icon`;
   const copy = document.createElement("span");
   const name = document.createElement("strong");
   name.textContent = node.name;
@@ -7066,7 +7070,8 @@ function createProgressionMaterialChip(material, quantity, qualifier = "") {
   const chip = document.createElement("span");
   chip.className = "catalog-progression-material-chip";
   const icon = makeIcon("catalog-progression-material-icon", material?.icon);
-  icon.alt = material?.name ? `${material.name} icon` : "Progression material icon";
+  // without a picture there is nothing to describe: a browser would draw its broken-picture sign for the text
+  if (material?.icon) icon.alt = material.name ? `${material.name} icon` : "Progression material icon";
   const copy = document.createElement("span");
   const name = document.createElement("strong");
   name.textContent = material?.name || "Unknown material";
@@ -7190,9 +7195,10 @@ function renderAniimoProgression(entry, progression) {
         level.textContent = `Level ${step.level}`;
         const gains = document.createElement("span");
         const statGains = Array.isArray(step.stat_gains) ? step.stat_gains : [];
-        gains.textContent = statGains.length
-          ? statGains.map((gain) => `${gain.label} +${gain.value}`).join(" · ")
-          : "Configured stat gain";
+        // the stats by the names of the Stats panel (the data says "Attack", the game's card ATK)
+        gains.append(statGains.length
+          ? afpPieces(statGains.map((gain) => [aniilogStatLabel(gain.label), ` +${gain.value}`]))
+          : "Configured stat gain");
         row.append(level, gains, renderProgressionCosts(step.costs, materials));
         rows.append(row);
       });
@@ -7270,7 +7276,7 @@ function renderAniimoResearch(entry, researchData) {
         const bonus = document.createElement("span");
         bonus.className = "catalog-research-bonus";
         const bonusIcon = makeIcon("catalog-research-bonus-icon", milestone.bonus.item.icon);
-        bonusIcon.alt = `${milestone.bonus.item.name} icon`;
+        if (milestone.bonus.item.icon) bonusIcon.alt = `${milestone.bonus.item.name} icon`;
         const bonusName = document.createElement("span");
         bonusName.textContent = `${milestone.bonus.item.name} x${milestone.bonus.quantity ?? 1}`;
         bonus.append(bonusIcon, bonusName);
@@ -8651,7 +8657,7 @@ function renderAfpResearchTab(entry) {
   if (points?.per_level?.length) {
     const row = document.createElement("p");
     row.className = "afp-inline-row";
-    row.textContent = `Research points per level: ${points.per_level.map((value, index) => `Lv ${index + 1} ${formatNumber(value, 0)}`).join(" · ")}`;
+    row.append("Research points per level", ": ", afpPieces(points.per_level.map((value, index) => [`Lv ${index + 1}`, ` ${formatNumber(value, 0)}`])));
     box.append(row);
     if (points.completion_reward) {
       const reward = document.createElement("div");
@@ -8746,9 +8752,9 @@ function renderAfpHeldItems(entry) {
       const stats = (tier.stats || []).map((stat) => {
         const value = Number(stat.value);
         const amount = Number.isFinite(value) && Math.abs(value) < 1 ? `+${Math.round(value * 1000) / 10}%` : `+${stat.value}`;
-        return `${stat.label} ${amount}`;
-      }).join(" · ");
-      row.append(label, ` ${stats}`);
+        return [stat.label, ` ${amount}`];
+      });
+      row.append(label, " ", afpPieces(stats));
       tiers.append(row);
     });
     if (tiers.childElementCount) copy.append(tiers);
@@ -8792,9 +8798,9 @@ function renderAfpBuildTab(entry) {
       const row = document.createElement("div");
       row.className = "catalog-requirement-row";
       const title = document.createElement("strong");
-      title.textContent = `${preset.title}${preset.default ? " · default" : ""}`;
+      title.append(preset.title, ...(preset.default ? [" ", document.createTextNode("· default")] : []));
       const detail = document.createElement("p");
-      detail.textContent = [preset.summary, preset.allocation].filter(Boolean).join(". ");
+      [preset.summary, preset.allocation].filter(Boolean).forEach((text, index) => detail.append(...(index ? [". "] : []), text));
       row.append(title, detail);
       list.append(row);
     });

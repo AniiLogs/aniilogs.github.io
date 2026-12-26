@@ -400,6 +400,7 @@
  "team.takes_more_from_more": "受到{more}的傷害較多。",
  "team.takes_less_from_less": "受到{less}的傷害較少。",
  "team.takes_more": "受到較多",
+ "team.takes_normal": "正常",
  "team.takes_less": "受到較少",
  "team.damage_taken_from": "受到傷害來源",
  "team.team_value_2": "隊伍 {value}",
