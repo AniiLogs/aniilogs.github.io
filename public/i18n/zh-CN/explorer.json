@@ -612,7 +612,7 @@
  "explorer.natures": "天性",
  "explorer.base_shiny_odds": "基础闪耀概率",
  "explorer.1_in_value_base_rate": "{value} 分之 1（基础概率）",
- "explorer.can_t_be_shiny": "不会出现闪耀",
+ "explorer.only_through_aniimo_transmog": "只能通过伊莫幻化获得",
  "explorer.base_rate_from_the_game_tables": "基础概率来自游戏数据表；服务器端可能有额外加成。",
  "explorer.happy": "开心",
  "explorer.alert": "警觉",

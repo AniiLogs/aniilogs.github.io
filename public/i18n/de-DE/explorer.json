@@ -612,7 +612,7 @@
  "explorer.natures": "Wesen",
  "explorer.base_shiny_odds": "Grundchance auf Funkeln",
  "explorer.1_in_value_base_rate": "1 zu {value} (Grundrate)",
- "explorer.can_t_be_shiny": "Kann nicht funkelnd sein",
+ "explorer.only_through_aniimo_transmog": "Nur über das Aniimo-Transmog",
  "explorer.base_rate_from_the_game_tables": "Grundrate aus den Spieltabellen; serverseitige Boni können dazukommen.",
  "explorer.happy": "Fröhlich",
  "explorer.alert": "Wachsamkeit",

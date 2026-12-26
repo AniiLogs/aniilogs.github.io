@@ -31,6 +31,14 @@
     ["HP", "HP"], ["Attack", "ATK"], ["Defense", "P.DEF"], ["EP Regen", "REGEN"], ["Magic Defense", "M.DEF"], ["Break", "BREAK"],
   ]);
 
+  // Modes where the game puts its own build on every Aniimo (damage-model.js fixedBuild): [name, the Bonuses that count].
+  const FIXED_RULES = Object.freeze({ fair: ["Fair Match", "pvpfair"], eggheist: ["Egg Heist PvP", "eggheistpvp"] });
+  // The picker shows an empty value as "nothing chosen", so "Your own builds" has a value there. Saved as "".
+  const OWN_BUILDS = "own";
+  const rulePicks = () => [[OWN_BUILDS, "Your own builds"], ...Object.entries(FIXED_RULES).map(([id, [name]]) => [id, name])];
+  const rulesPick = (saved) => (FIXED_RULES[saved] ? saved : OWN_BUILDS);
+  const rulesOf = (picked) => (FIXED_RULES[picked] ? picked : "");
+
   let settings = loadSettings();
 
   function loadSettings() {
@@ -41,6 +49,7 @@
       broken: false,
       brokenBonus: 0,
       pvp: false,
+      rules: "",
       actionSeconds: 1,
       rates: {},
       off: {},
@@ -55,6 +64,7 @@
           ...saved,
           you: { ...defaults.you, ...saved.you },
           foe: { ...defaults.foe, ...saved.foe },
+          rules: rulesOf(saved.rules),
           rates: { ...saved.rates },
           off: { ...saved.off },
           buffs: { ...saved.buffs },
@@ -144,13 +154,19 @@
     return stats;
   }
 
-  // A side's build (level, per-stat potential, Star-Up, held item, personality) through statTotals.
-  function sideTotals(aniilog, data, entry, side) {
+  // A side's build (level, per-stat potential, Star-Up, held item, personality) through statTotals. fight: { rules,
+  // extra }: a mode's fixed build instead of its own, and bonuses from outside the build (bonuses.js).
+  function buildOptions(aniilog, data, entry, side, fight = {}) {
+    const cap = aniilog.stat_growth?.level_cap || 70;
+    const own = window.AniilogsPotentialEditor?.totalsOptions(side, cap, data) || { level: side.level ?? cap, potential: side.potential ?? 0 };
+    const build = fight.rules ? window.AniilogsDamage?.fixedBuild?.(data, fight.rules, entry.form_id, entry.role, own) || own : own;
+    return { ...build, extra: [...(build.extra || []), ...(fight.extra || [])] };
+  }
+
+  function sideTotals(aniilog, data, entry, side, fight = {}) {
     const model = window.AniilogsDamage;
     if (!model?.statTotals || !data?.forms?.[String(entry?.form_id)]) return null;
-    const cap = aniilog.stat_growth?.level_cap || 70;
-    const options = window.AniilogsPotentialEditor?.totalsOptions(side, cap, data) || { level: side.level, potential: side.potential };
-    return model.statTotals(data, aniilog, String(entry.form_id), options);
+    return model.statTotals(data, aniilog, String(entry.form_id), buildOptions(aniilog, data, entry, side, fight));
   }
 
   // A team member's Stats-tab build, copied onto a 1v1 side.
@@ -253,7 +269,7 @@
   function roleAttack(attacker) {
     const stats = attacker.stats || {};
     const model = window.AniilogsDamage;
-    if (model?.roleAttack) return model.roleAttack(attacker.entry?.role, stats.Attack, stats.Break, attacker.side?.level);
+    if (model?.roleAttack) return model.roleAttack(attacker.entry?.role, stats.Attack, stats.Break, attacker.level ?? attacker.side?.level);
     const atk = Math.max(stats.Attack || 0, 0);
     return { atk, base: atk, role: null, formula: null, basis: "exact", slope: 1, note: "" };
   }
@@ -363,11 +379,14 @@
     return result;
   }
 
+  const hitsFor = (bar, breakPerHit) => (bar && breakPerHit > 0 ? Math.ceil(bar / breakPerHit) : null);
+
   function matchup(aniilog, data, attackerSide, defenderSide, scenario) {
-    const attacker = sideModel(aniilog, data, attackerSide);
-    const defender = sideModel(aniilog, data, defenderSide);
+    const attacker = sideModel(aniilog, data, attackerSide, { rules: scenario.rules, extra: scenario.attackerExtra });
+    const defender = sideModel(aniilog, data, defenderSide, { rules: scenario.rules, extra: scenario.defenderExtra });
     if (!attacker.entry || !defender.entry) return null;
     const maxHp = defender.stats.HP || 0;
+    const breakBar = defender.breakBar ?? window.AniilogsDamage?.breakBar?.(data, defender.level) ?? null;
     const rows = attacks(data, attacker.entry).map((attack) => {
       const result = modelHit(attacker, defender, attack, scenario);
       if (result) {
@@ -383,9 +402,7 @@
             ? NaN : window.AniilogsDamage.toughnessDrain(attack.breakPower, { hitShare: chosenRate(attack) }),
           breakNormal: sure ? result.breakCrit ?? result.break : result.break,
           breakAverage: result.break + (result.critChance || 0) * ((result.breakCrit ?? result.break) - result.break),
-          hitsToBreak: window.AniilogsDamage?.hitsToBreak
-            ? window.AniilogsDamage.hitsToBreak(scenario.data, defender.side.level, result.break + (result.critChance || 0) * ((result.breakCrit ?? result.break) - result.break))
-            : null,
+          hitsToBreak: hitsFor(breakBar, result.break + (result.critChance || 0) * ((result.breakCrit ?? result.break) - result.break)),
           critChance: result.critChance,
           critMultiplier: result.critMultiplier,
           steps: result.steps || [],
@@ -416,6 +433,7 @@
       defender,
       maxHp,
       startHp,
+      breakBar,
       rows,
       average: plan("average"),
       normal: plan("normal"),
@@ -426,12 +444,16 @@
     };
   }
 
-  function sideModel(aniilog, data, side) {
+  function sideModel(aniilog, data, side, fight = {}) {
     const entry = (aniilog?.entries || []).find((row) => String(row.form_id) === String(side.formId)) || null;
-    const totals = entry ? sideTotals(aniilog, data, entry, side) : null;
+    const totals = entry ? sideTotals(aniilog, data, entry, side, fight) : null;
+    const fixed = entry && fight.rules ? window.AniilogsDamage?.fixedBuild?.(data, fight.rules, entry.form_id, entry.role) : null;
     return {
       entry,
       side,
+      fixed,
+      level: totals?.level ?? side.level,
+      breakBar: fixed?.breakBar ?? null,
       stats: entry ? sideStats(aniilog, data, entry, side, totals) : {},
       elements: entry ? entryElementIds(data, entry) : [],
       // Damage bonuses the build itself carries (held item, Star-Up, personality), beside the picked buffs.
@@ -503,9 +525,26 @@
     return window.AniilogsPicker?.enhance(select, { placeholder: "Type a name, form or element", emptyText: "No Aniimo match" })?.wrap || select;
   }
 
+  // What counts for one side of this fight: the mode's fixed builds, and your own Bonuses on your side.
+  function fightOf(options, key) {
+    const mode = FIXED_RULES[settings.rules]?.[1] || "duel";
+    return { rules: settings.rules, extra: key === "you" ? window.AniilogsBonuses?.extra?.(options.data, mode) || [] : [] };
+  }
+
+  // "Lv 60 · Star-Up 5-2 · Potential: HP 8, ATK 16, ..." of a fixed build, in the page's language.
+  function renderFixedBuild(data, fixed) {
+    const line = el("p", "duel-note duel-fixed-build");
+    line.dataset.i18nSkip = "";
+    line.textContent = [say("Fixed build: Lv {level}", { level: fixed.level }),
+      fixed.starUp ? `${word("Star-Up")} ${fixed.starUp.stage}-${fixed.starUp.level}` : say("no Star-Up"),
+      `${word("Potential")}: ${Object.entries(fixed.potential).map(([stat, points]) => `${word(stat)} ${points}`).join(", ")}`].join(" · ");
+    return line;
+  }
+
   function renderSide(options, key, title, rerender) {
     const side = settings[key];
-    const model = sideModel(options.aniilog, options.data, side);
+    const fight = fightOf(options, key);
+    const model = sideModel(options.aniilog, options.data, side, fight);
     const card = el("section", `duel-side is-${key}`);
     const head = el("header", "duel-side-head");
     head.append(el("h3", "", title));
@@ -520,17 +559,22 @@
       head.prepend(icon);
     }
     card.append(head, aniimoSelect(options, side, rerender, title));
+    if (model.fixed) card.append(renderFixedBuild(options.data, model.fixed));
+    else if (fight.rules && model.entry) card.append(el("p", "duel-note", say("The game has no fixed build for {name}, so its own build counts.", { name: word(model.entry.name) })));
+    // A fixed build leaves only the held item and the personality to you: your own build folds away.
+    const own = model.fixed ? el("details", "duel-own-build") : card;
+    if (model.fixed) own.append(el("summary", "", "Your own build: only the held item’s effects and the personality count"));
     const fields = el("div", "duel-side-fields");
     fields.append(
       numberField("Level", side.level, { min: 1, max: options.aniilog.stat_growth?.level_cap || 70 }, change(rerender, (target) => {
         side.level = Math.round(clamp(target.value, 1, options.aniilog.stat_growth?.level_cap || 70, 70));
       })),
     );
-    card.append(fields);
+    own.append(fields);
     // Per-stat potential, Star-Up and held item (potential-editor.js).
     const editor = window.AniilogsPotentialEditor;
     if (editor && model.entry) {
-      card.append(editor.render({
+      own.append(editor.render({
         data: options.data, aniilog: options.aniilog, formId: String(side.formId), build: side,
         totals: sideTotals(options.aniilog, options.data, model.entry, side),
         onChange: (next) => {
@@ -541,6 +585,7 @@
         },
       }));
     }
+    if (own !== card) card.append(own);
     if (model.entry) {
       const chips = el("div", "duel-elements");
       for (const id of model.elements) {
@@ -573,6 +618,20 @@
     const box = el("section", "duel-scenario");
     box.append(el("h3", "", "Scenario"));
     const fields = el("div", "duel-scenario-fields");
+    if (options.data.pvp?.rules) {
+      const rules = el("label", "duel-field duel-rules");
+      const pick = el("select", "team-select");
+      rulePicks().forEach(([id, name]) => {
+        const option = el("option", "", name);
+        option.value = id;
+        option.selected = rulesPick(settings.rules) === id;
+        pick.append(option);
+      });
+      pick.setAttribute("aria-label", "Builds");
+      pick.addEventListener("change", change(rerender, (target) => { settings.rules = rulesOf(target.value); }));
+      rules.append(el("span", "", "Builds"), window.AniilogsPicker?.enhance(pick, { placeholder: "Type to filter", emptyText: "No matches" })?.wrap || pick);
+      fields.append(rules);
+    }
     fields.append(numberField("Opponent starts at", settings.startHp, { min: 1, max: 100, suffix: "% HP" }, change(rerender, (target) => {
       settings.startHp = clamp(target.value, 1, 100, 100);
     })));
@@ -593,7 +652,8 @@
     const pvp = el("label", "duel-check");
     const pvpInput = el("input");
     pvpInput.type = "checkbox";
-    pvpInput.checked = settings.pvp;
+    pvpInput.checked = settings.pvp || Boolean(settings.rules);
+    pvpInput.disabled = Boolean(settings.rules);
     pvpInput.addEventListener("change", change(rerender, (target) => {
       settings.pvp = target.checked;
     }));
@@ -607,6 +667,12 @@
       ? "Each enemy sets its own bonus for being broken (bosses show it on their BREAK bar), so enter it if you know it. 0% means no bonus."
       : "Time per attack is how long one attack takes before the next. Animation times aren't in the game data, so 1 s is a stand-in.";
     box.append(notes);
+    if (settings.rules) {
+      box.append(el("p", "duel-note", settings.rules === "fair"
+        ? "In a Fair Match every Aniimo gets the game’s fixed build, plus extra ATK, Crit Rate and Final Damage, and more by role. Your held item’s stats, Form Research and upgraded skills don’t count."
+        : "In Egg Heist against players every Aniimo gets the game’s fixed build, plus extra HP, ATK and Crit Rate, and more by role. Your held item’s stats, Form Research and upgraded skills don’t count."),
+      el("p", "duel-note", "These values are from the game’s own tables. They haven’t been compared with a real match."));
+    }
     return box;
   }
 
@@ -763,10 +829,10 @@
     const target = settings.startHp < 100 ? ` ${say("from {value} HP", { value: percent(settings.startHp, 0) })}` : "";
     section.append(planSummary(result, say("({startHp} HP{target}, average with crits)", { startHp: whole(result.startHp), target })));
     section.append(renderAttackTable(options, result, rerender));
-    const bar = window.AniilogsDamage?.breakBar?.(options.data, result.defender.side.level);
+    const bar = result.breakBar;
     if (Number.isFinite(bar)) {
       const line = el("p", "duel-dev");
-      line.append(el("span", "duel-dev-badge", "Not verified"), ` * ${say("The opponent's BREAK bar at Lv {level} is {bar} (formula 3110). Hits to BREAK counts one attack over and over (average BREAK with crits). Not yet checked in the game: use one attack on a same-level Aniimo until it’s BREAKed, then compare the count with this column.", { level: result.defender.side.level, bar: whole(bar) })}`);
+      line.append(el("span", "duel-dev-badge", "Not verified"), ` * ${say("The opponent's BREAK bar at Lv {level} is {bar} (formula 3110). Hits to BREAK counts one attack over and over (average BREAK with crits). Not yet checked in the game: use one attack on a same-level Aniimo until it’s BREAKed, then compare the count with this column.", { level: result.defender.level, bar: whole(bar) })}`);
       section.append(line);
     }
     return section;
@@ -798,19 +864,20 @@
     // Effects whose amount scales with the caster's stat (e.g. "+28–49% depending on ATK") get it from that
     // caster's card stats: your Aniimo at its 1v1 level and potential, a teammate at its Stats-tab settings.
     const casterStats = new Map();
+    const fight = { rules: options.data.pvp?.rules ? settings.rules : "" };
     const statsFor = (formId) => {
       const key = String(formId);
       if (!casterStats.has(key)) {
-        const cap = options.aniilog.stat_growth?.level_cap || 70;
         const source = key === you ? settings.you : options.memberStats?.[key] || {};
-        const build = window.AniilogsPotentialEditor?.totalsOptions(source, cap, options.data) || { level: source.level ?? cap, potential: source.potential ?? 0 };
-        const totals = model.statTotals?.(options.data, options.aniilog, key, build);
+        const entry = (options.aniilog.entries || []).find((row) => String(row.form_id) === key);
+        const totals = entry ? sideTotals(options.aniilog, options.data, entry, source, key === you ? fightOf(options, "you") : fight) : null;
         casterStats.set(key, totals?.total || null);
       }
       return casterStats.get(key);
     };
     for (const raw of model.options(options.data, formIds)) {
       if (raw.source?.kind === "held item") continue;
+      if (fight.rules && raw.source?.kind === "upgrade") continue;
       if (String(raw.form_id) !== you && !TEAM_WIDE.has(raw.who)) continue;
       let effect = raw;
       if (raw.scaling && !(raw.values || []).length && model.scaledValue) {
@@ -827,6 +894,8 @@
     return mergedEffects(effects);
   }
 
+  // The attribute a picked effect adds to, with the element it is limited to ("crit_dmg_v@6", damage-model.js).
+  const pickedKey = (effect) => (effect.element ? `${effect.key}@${effect.element}` : effect.key);
   const sideOf = (effect) => (effect.who === "enemy" ? "foe" : "you");
 
   // A buff is on an Aniimo once, however many skills give it: one row per buff, amount and side, with the strongest
@@ -895,7 +964,8 @@
       const value = effectValue(effect, picks);
       if (value === null) continue;
       const side = mods[sideOf(effect)];
-      side[effect.key] = (side[effect.key] || 0) + value;
+      const key = pickedKey(effect);
+      side[key] = (side[key] || 0) + value;
     }
     return mods;
   }
@@ -994,7 +1064,10 @@
     return box;
   }
 
+  let bonusesOpen = false;
+
   function render(options) {
+    if (!options.data.pvp?.rules) settings.rules = "";
     defaultYourAniimo(options);
     const root = el("div", "duel");
     const rerender = options.rerender;
@@ -1005,6 +1078,9 @@
     const setup = el("div", "duel-setup");
     setup.append(renderSide(options, "you", "Your Aniimo", rerender), renderScenario(options, rerender), renderSide(options, "foe", "Opponent", rerender));
     root.append(setup);
+    const bonuses = window.AniilogsBonuses?.render?.({ data: options.data, mode: FIXED_RULES[settings.rules]?.[1] || "duel", onChange: rerender,
+      isOpen: bonusesOpen, onToggle: (open) => { bonusesOpen = open; } });
+    if (bonuses) root.append(bonuses);
     const effects = teamEffects(options);
     if (carryPicks(options, effects)) saveSettings();
     const mods = pickedModifiers(effects);
@@ -1014,12 +1090,14 @@
       startHp: settings.startHp,
       broken: settings.broken,
       brokenBonus: settings.broken ? settings.brokenBonus : 0,
-      pvp: settings.pvp,
+      pvp: settings.pvp || Boolean(settings.rules),
+      rules: settings.rules,
       actionSeconds: settings.actionSeconds,
     };
-    const youHit = matchup(options.aniilog, options.data, settings.you, settings.foe, { ...scenario, attackerMods: mods.you, defenderMods: mods.foe });
+    const yours = fightOf(options, "you").extra;
+    const youHit = matchup(options.aniilog, options.data, settings.you, settings.foe, { ...scenario, attackerExtra: yours, attackerMods: mods.you, defenderMods: mods.foe });
     // The opponent's attack back on you always starts from your full HP and isn't broken.
-    const foeHit = matchup(options.aniilog, options.data, settings.foe, settings.you, { ...scenario, startHp: 100, broken: false, brokenBonus: 0, attackerMods: mods.foe, defenderMods: mods.you });
+    const foeHit = matchup(options.aniilog, options.data, settings.foe, settings.you, { ...scenario, startHp: 100, broken: false, brokenBonus: 0, defenderExtra: yours, attackerMods: mods.foe, defenderMods: mods.you });
     const verdict = verdictText(youHit, foeHit);
     if (verdict) root.append(el("p", "duel-verdict", verdict));
     const results = el("div", "duel-results");
@@ -1034,5 +1112,5 @@
     return root;
   }
 
-  window.AniilogsDuel = Object.freeze({ render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat, matchup, mergedEffects, unpick, pickedModifiers, carryPicks });
+  window.AniilogsDuel = Object.freeze({ render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat, matchup, mergedEffects, unpick, pickedModifiers, carryPicks, rulePicks, rulesPick, rulesOf });
 })();

@@ -612,7 +612,7 @@
  "explorer.natures": "Watak",
  "explorer.base_shiny_odds": "Peluang Sparkling dasar",
  "explorer.1_in_value_base_rate": "1 dari {value} (peluang dasar)",
- "explorer.can_t_be_shiny": "Tidak bisa Sparkling",
+ "explorer.only_through_aniimo_transmog": "Hanya lewat Perubahan Penampilan Total Aniimo",
  "explorer.base_rate_from_the_game_tables": "Peluang dasar dari tabel game; bonus dari sisi server mungkin berlaku.",
  "explorer.happy": "Senang",
  "explorer.alert": "Waspada",

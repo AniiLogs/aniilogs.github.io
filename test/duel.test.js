@@ -59,7 +59,7 @@ test("the attacker's role sets the ATK that goes into formula 3001 (formula_data
   // Game role keys work too (pet_data.functionId).
   assert.ok(Math.abs(duel.roleAttack(side("HEAL", 70, 300, 0)).atk - 510) < 1e-9);
   // duel.js uses the damage model's helper; without the model loaded it falls back to ATK.
-  assert.match(source, /model\.roleAttack\(attacker\.entry\?\.role, stats\.Attack, stats\.Break, attacker\.side\?\.level\)/u);
+  assert.match(source, /model\.roleAttack\(attacker\.entry\?\.role, stats\.Attack, stats\.Break, attacker\.level \?\? attacker\.side\?\.level\)/u);
   assert.equal(loadDuel({ withModel: false }).roleAttack(side("HEALER", 70, 300, 0)).atk, 300);
   // hpDamage uses it.
   const healer = { ...side("HEALER", 70, 300, 0), elements: [] };
@@ -99,7 +99,7 @@ test("the page says every number assumes the attacks land, covers crits, and mar
   assert.match(source, /"Assumes every attack lands\."/u);
   assert.match(source, /Crits use the game's base/u);
   assert.match(source, /No crits: .*Every hit crits:/u);
-  assert.match(source, /window\.AniilogsDamage\?\.breakBar\?\.\(options\.data, result\.defender\.side\.level\)/u);
+  assert.match(source, /const bar = result\.breakBar;/u);
   assert.match(source, /"Not verified"/u);
 });
 
