@@ -166,7 +166,7 @@
  "team.no_base_stat": "không có chỉ số gốc",
  "team.base_stat_at_each_quality": "Chỉ số gốc theo từng chất lượng",
  "team.the_game_recommends_no_held_items": "Game không đề xuất Hành Trang nào cho Aniimo này.",
- "team.base_stats_come_from_the_games": "Chỉ số gốc lấy từ bảng Hành Trang của game. Thẻ Xây Dựng cũng tính các thưởng chỉ số luôn có hiệu lực mà trang đã xác định được. Hiệu ứng chỉ kích hoạt trong chiến đấu không được tính; nội dung đầy đủ của từng vật phẩm có trong Nhật ký vật phẩm. Dữ liệu game cũng ghi tên các loại đá quý đề xuất, nhưng không có gì trong game đọc chúng nên chúng không được hiển thị.",
+ "team.base_stats_come_from_the_games": "Chỉ số gốc lấy từ bảng Hành Trang của game. Thẻ Xây Dựng cũng tính các thưởng chỉ số luôn có hiệu lực mà trang đã xác định được. Hiệu ứng chỉ kích hoạt trong chiến đấu được tính ở đó khi bạn bật chúng; nội dung đầy đủ của từng vật phẩm có trong Nhật ký vật phẩm. Dữ liệu game cũng ghi tên các loại đá quý đề xuất, nhưng không có gì trong game đọc chúng nên chúng không được hiển thị.",
  "team.the_games_recommended_splits": "Cách phân bổ game đề xuất",
  "team.the_game_has_no_attribute_presets": "Game không có mục đặt sẵn thuộc tính nào cho Aniimo này.",
  "team.preset": "Mục Đặt Sẵn",
@@ -503,5 +503,14 @@
  "team.holo_ultimate_break": "Sát thương Phá Công Tuyệt Kỹ",
  "team.holo_core_crit_rate": "Tỷ lệ bạo kích Gizmo Lõi",
  "team.holo_core_crit_damage": "Sát thương bạo kích Gizmo Lõi",
- "team.pathfinder_level": "Luyện Aniimo đến cấp này cần Cấp Người Dẫn Đường {level}."
+ "team.pathfinder_level": "Luyện Aniimo đến cấp này cần Cấp Người Dẫn Đường {level}.",
+ "team.held_break": "Sát thương PHÁ CHƯỚNG",
+ "team.held_all_elements": "Cường Hóa Nguyên Tố Toàn Diện",
+ "team.held_target_final": "Sát Thương Cuối mục tiêu phải chịu",
+ "team.held_target_water": "Kháng Thủy của mục tiêu",
+ "team.held_bonuses": "Thưởng sát thương của bộ này",
+ "team.held_note": "Không tính: đòn đánh thêm, sát thương ngẫu nhiên, bạo kích chắc chắn, khiên, hồi máu, EP và điểm Tuyệt Kỹ.",
+ "team.held_less_physical": "Giảm Sát Thương Vật Lý",
+ "team.held_less_magic": "Giảm Sát Thương Phép",
+ "team.held_support_slot": "“Aniimo Hỗ Trợ” ở đây là aniimo ở ô hỗ trợ, chỉ vào sân để dùng kỹ năng cốt lõi. Aniimo có vai trò Hỗ Trợ vẫn nhận hiệu ứng này."
 }

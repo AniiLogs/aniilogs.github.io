@@ -114,7 +114,7 @@ const guidesHtml = await readFile(new URL("../public/guides/index.html", import.
 const guidesJs = await readFile(new URL("../public/guides/guides.js", import.meta.url), "utf8");
 
 test("the 1v1 uses the damage model, the team's buffs and debuffs, and shows how a hit was worked out", () => {
-  assert.match(source, /model\.hit\(side\(attacker, attackerMods\), side\(defender, scenario\.defenderMods \|\| \{\}\)/u);
+  assert.match(source, /model\.hit\(side\(attacker, attackerMods\), side\(defender, addModifiers\(attacker\.onTarget, scenario\.defenderMods\)\)/u);
   assert.match(source, /model\.options\(options\.data, formIds\)/u);
   // A teammate's own self buffs don't reach the Aniimo you attack with.
   assert.match(source, /if \(String\(raw\.form_id\) !== you && !TEAM_WIDE\.has\(raw\.who\)\) continue;/u);

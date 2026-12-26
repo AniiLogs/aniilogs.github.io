@@ -166,7 +166,7 @@
  "team.no_base_stat": "无基础属性",
  "team.base_stat_at_each_quality": "各品质的基础属性",
  "team.the_game_recommends_no_held_items": "游戏没有为这只伊莫推荐携带物。",
- "team.base_stats_come_from_the_games": "基础属性来自游戏的携带物数据表。“配装”标签页还会计入本站已查明的常驻属性加成。仅在战斗中触发的效果不计入；各道具的完整说明见道具图鉴。游戏数据中也列出了推荐宝石，但游戏中没有任何地方读取它们，因此不予显示。",
+ "team.base_stats_come_from_the_games": "基础属性来自游戏的携带物数据表。“配装”标签页还会计入本站已查明的常驻属性加成。仅在战斗中触发的效果，在该页开启后也会计入；各道具的完整说明见道具图鉴。游戏数据中也列出了推荐宝石，但游戏中没有任何地方读取它们，因此不予显示。",
  "team.the_games_recommended_splits": "游戏推荐的属性分配",
  "team.the_game_has_no_attribute_presets": "游戏没有为这只伊莫提供属性方案。",
  "team.preset": "方案",
@@ -503,5 +503,14 @@
  "team.holo_ultimate_break": "终结技击破伤害",
  "team.holo_core_crit_rate": "核心回路暴击率",
  "team.holo_core_crit_damage": "核心回路暴击伤害",
- "team.pathfinder_level": "将伊莫培养到该等级需要联结者等级{level}。"
+ "team.pathfinder_level": "将伊莫培养到该等级需要联结者等级{level}。",
+ "team.held_break": "击破伤害",
+ "team.held_all_elements": "全元素强化",
+ "team.held_target_final": "目标受到的最终伤害",
+ "team.held_target_water": "目标的水元素抗性",
+ "team.held_bonuses": "此配置的伤害加成",
+ "team.held_note": "未计入：额外攻击、随机伤害、必定暴击、护盾、治疗、EP和终结技点数。",
+ "team.held_less_physical": "物理减伤",
+ "team.held_less_magic": "魔法减伤",
+ "team.held_support_slot": "这里的“支援伊莫”是指支援位上、只为释放核心技能而登场的伊莫。定位为“辅助”的伊莫可以获得此效果。"
 }

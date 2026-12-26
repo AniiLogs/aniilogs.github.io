@@ -64,24 +64,24 @@
     "sha256": "a3f9127c3a3c17e225fff40f3ae02b28a8be05e96aba494e6987145b952b3632"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.17-held-items",
-    "sha256": "15818ca8de259a76f86321802e55b38b59ab509c9386e791ee2601871b468afc"
+    "tag": "0.1.18-held-triggers",
+    "sha256": "6da1db4b8e4dce97451a3ad10cebeeaa4288a5fe154c0a5d34de441a2f5e8229"
   },
   "explorer/duel.js": {
-    "tag": "0.6.17-team-words",
-    "sha256": "9a517d0abcfd33464005b2ce240a429938ec91273b8046646a6d36ee793fcd2e"
+    "tag": "0.6.18-held-triggers",
+    "sha256": "8934ffacb6b4a0072b4c53b93bd1d2d8a4ea218698a87cadd52d9e058127d846"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.2-own-rule",
     "sha256": "1ea4858780b670f6c022b82935fab6c3e3a4cccbe8e2566c187c5e99d362975c"
   },
   "explorer/held-item-picker.js": {
-    "tag": "0.4.2-team-words",
-    "sha256": "67deca77bfac229bd46cb0fddbca3c13a1cfecfa073dbb899bdcdb7e2c77bc30"
+    "tag": "0.4.3-held-triggers",
+    "sha256": "0bedc5df928d0b6f7a92c5739fb654f99ce7d2c2b8263e302acc199847ebc2b4"
   },
   "explorer/holo-sim.js": {
-    "tag": "0.1.0",
-    "sha256": "779032c9e01e6cd1dcfdbd038907af640897bfa609b8bcd4b50db5932d49866b"
+    "tag": "0.2.1",
+    "sha256": "27177b626f026649862c2f4751557f11ff8feb86aeb0340c307c646dfc521241"
   },
   "explorer/itemlog-places.css": {
     "tag": "0.1.0",
@@ -92,16 +92,16 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.12-phone-list",
-    "sha256": "1983642eaa9ecccb257c95b4632ad232e6c94b9e5e186196ed34d6566048ca43"
+    "tag": "0.8.13-held-triggers",
+    "sha256": "d2f93dcf45a863c73ece9219105d0782afb8da5d904e73b0db5984d28cb968a3"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
     "sha256": "fce25ad5e491c658d674300ab1eb9acca12491200ffedd159223999c2116252f"
   },
   "explorer/potential-editor.js": {
-    "tag": "0.1.10-team-words",
-    "sha256": "2afaaec44020846f75d97dc942fb4a66854ef0ce0c859322446a54c5bf6b26f6"
+    "tag": "0.1.11-held-triggers",
+    "sha256": "a72ec641a988ae4b19d3b5e4c1fa7f408ce37d95ba77aaa7c39f0ce208462267"
   },
   "explorer/progress-storage.js": {
     "tag": "0.2.0",
@@ -112,12 +112,12 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.80-collections",
-    "sha256": "1fdd8d4ad1701964c8acf9d84b13e0c5be1ead1b3895ec660953911b69b250f6"
+    "tag": "0.21.81-held-triggers",
+    "sha256": "2ca55fa39668c76b0e65c08cf192ec6a447da05e17c7a45750e6d2f4f4bd421f"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.30-holo-sim",
-    "sha256": "a708a7c81a9ef53512bebb10643e69263a243122d2a55da23c09e4a23f827b9e"
+    "tag": "0.9.31-held-triggers",
+    "sha256": "14553e10ed83cab3c208c072e621f97f32cce3e62c8c10732cc4cc3dc5d97446"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",

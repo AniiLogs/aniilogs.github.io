@@ -225,6 +225,7 @@
       if (level !== undefined && level !== null && level !== "" && Number.isFinite(Number(level))) {
         member.heldItem.level = Math.max(0, Math.round(Number(level)));
       }
+      if (value.heldItem.timed === true) member.heldItem.timed = true;
     } else if (value?.heldItem === null) {
       // "No held item" picked on purpose; unset means the default (held-item-picker.js defaultFor).
       member.heldItem = null;
@@ -2014,7 +2015,7 @@
     const heldItems = [...(recommended.held_items || []), ...developerAdditions(member.formId, "held_items")];
     if (!heldItems.length) items.append(el("p", "team-empty-copy", "The game recommends no held items for this Aniimo."));
     heldItems.forEach((item) => items.append(renderHeldItem(item)));
-    items.append(el("p", "team-data-note", "Base stats come from the game’s held-item table. The Build tab also counts the always-on stat bonuses the site has worked out. Effects that only trigger in battle aren’t counted; the Item-log has each item’s full text. The game data also names recommended gems, but nothing in the game reads them, so they aren’t shown."));
+    items.append(el("p", "team-data-note", "Base stats come from the game’s held-item table. The Build tab also counts the always-on stat bonuses the site has worked out. Effects that only trigger in battle count there once you switch them on; the Item-log has each item’s full text. The game data also names recommended gems, but nothing in the game reads them, so they aren’t shown."));
 
     const presets = el("section", "team-config-section");
     presets.append(sectionHeading("Attribute point presets", "The game’s recommended splits"));
@@ -2398,6 +2399,8 @@
       cp.append(el("strong", "", "CP "), totals.cp.toLocaleString(window.AniipediaI18n?.intlLocale));
       box.append(cp);
     }
+    const bonuses = window.AniilogsHoloSim?.buildBonuses?.(totals);
+    if (bonuses) box.append(bonuses);
     box.append(el("p", "team-data-note", "Card total = (base + Star-Up flat stats) × (1 + potential, personality, Star-Up, held-item and Form Research percentages) + flat bonuses, as the game adds them up, rounded up. The held item counts at the level you pick (up to Rare 5, Epic 10, Legendary 15). Not included: held-item talents, which are rolled on each item."));
     if (Number.isFinite(totals.cp)) box.append(el("p", "team-data-note", "CP is the game's formula: species stats and level, your own potential, Star-Up, the held item, an enhanced Core skill, and the forms and Prismana forms you have caught."));
     return box;

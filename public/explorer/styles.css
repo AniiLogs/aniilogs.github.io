@@ -1054,6 +1054,19 @@ a.team-mode-button:focus-visible {
   white-space: nowrap;
 }
 
+/* On a phone a long skill name goes on the next line instead of being cut. */
+@media (max-width: 760px) {
+  .team-skill-summary .team-skill-top {
+    flex-wrap: wrap;
+  }
+
+  .team-skill-summary .team-skill-top strong,
+  button.duel-attack strong {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
 .team-skill-copy small {
   color: var(--muted);
 }
@@ -16792,6 +16805,24 @@ div.team-holo-card {
   margin: 12px 0;
   font-size: 13px;
   cursor: pointer;
+}
+
+.held-item-triggers .team-holo-timed {
+  margin: 10px 0 6px;
+}
+
+.held-item-effects {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.held-item-effects small {
+  display: block;
 }
 
 .team-holo-timed input {

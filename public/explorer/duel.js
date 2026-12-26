@@ -339,7 +339,7 @@
     const attackerMods = { ...(scenario.attackerMods || {}) };
     if (scenario.broken && scenario.brokenBonus) attackerMods.dmg_break_add_ratio = (attackerMods.dmg_break_add_ratio || 0) + scenario.brokenBonus;
     const type = attack.group === "Normal" ? "basic" : attack.group === "Ultimate" ? "ultimate" : "skill";
-    const result = model.hit(side(attacker, attackerMods), side(defender, scenario.defenderMods || {}), {
+    const result = model.hit(side(attacker, attackerMods), side(defender, addModifiers(attacker.onTarget, scenario.defenderMods)), {
       might: attack.might,
       // BREAK (formula 3023): the skill's Might times its bpRate; tpPower only drains toughness.
       breakRate: attack.breakRate,
@@ -430,6 +430,8 @@
       elements: entry ? entryElementIds(data, entry) : [],
       // Damage bonuses the build itself carries (held item, Star-Up, personality), beside the picked buffs.
       modifiers: totals?.modifiers || {},
+      // What its held item does to the enemy it hits.
+      onTarget: totals?.target || {},
     };
   }
 
