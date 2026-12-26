@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.118-area-names-room",
-    "sha256": "839a34b13c920187e1b40965050dc031cbebb419f099cd23ff873dd77f3bacf6"
+    "tag": "0.20.119-map-unlocks",
+    "sha256": "dfb478d9316300b597fe0fc37f4f115b85b503e0f7c60edb100dd87d6cd08eab"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -96,12 +96,12 @@
     "sha256": "cfd3d9f51eba0fbaffd367188da1cbc409152e6ddc258e811c6821e322f6b5cd"
   },
   "explorer/localization.js": {
-    "tag": "0.8.18-interlink-rules",
-    "sha256": "22be9ab3b49e14e5d0bc05679411b893b32ead8bbaaa04e17f5ae0a5cdcdd41e"
+    "tag": "0.8.19-map-unlocks",
+    "sha256": "79ff6ba4b9aae0fa8868fa72637041cfa3afdb600b5b31438506ef41977586df"
   },
   "explorer/lumin-routes.js": {
-    "tag": "0.5.8-sanctum-floors",
-    "sha256": "fce25ad5e491c658d674300ab1eb9acca12491200ffedd159223999c2116252f"
+    "tag": "0.5.9-map-unlocks",
+    "sha256": "ffce908e559b4c01246445641b104380a65aaf75d76709424d2ed7a366d0a61e"
   },
   "explorer/potential-editor.js": {
     "tag": "0.1.11-held-triggers",

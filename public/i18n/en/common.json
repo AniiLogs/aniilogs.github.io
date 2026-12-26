@@ -241,7 +241,7 @@
  "common.share": "Share",
  "common.solve_the_totem_ruin_puzzle_here": "Solve the totem ruin puzzle here; the Amber appears when it's done.",
  "common.collect_the_scattered_lumin_energy_the": "Collect the scattered Lumin energy; the Amber appears when you finish.",
- "common.the_game_files_list_it_as": "The game files list it as a plain reward spot with no puzzle: reach it and open it.",
+ "common.the_game_files_list_it_as": "No puzzle here: reach it and open it.",
  "common.reward": "Reward",
  "common.collected": "Collected",
  "common.holo_sim": "Holo-Sim",

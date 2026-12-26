@@ -241,7 +241,7 @@
  "common.share": "Partager",
  "common.solve_the_totem_ruin_puzzle_here": "Résolvez ici l’énigme des ruines du totem ; l’Ambre apparaît une fois l’énigme résolue.",
  "common.collect_the_scattered_lumin_energy_the": "Collectez l’énergie lumine dispersée ; l’Ambre apparaît quand vous avez terminé.",
- "common.the_game_files_list_it_as": "Les fichiers du jeu l’indiquent comme un simple point de récompense sans énigme : atteignez-le et ouvrez-le.",
+ "common.the_game_files_list_it_as": "Pas d’énigme ici : atteignez-le et ouvrez-le.",
  "common.reward": "Récompense",
  "common.collected": "Collecté",
  "common.holo_sim": "Simulateur",
