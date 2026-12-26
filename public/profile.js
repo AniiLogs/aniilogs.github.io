@@ -311,7 +311,7 @@ function interlinkWeek(week, { publicId, runsOpen }) {
   item.append(details);
   return item;
 }
-// Interlink points (WIP, the owner, 2 Dec; leaderboard.js has the boards): this player's season
+// AniiPoints (leaderboard.js has the boards): this player's season
 // points, place and average Parse, their points with each Aniimo, and each fight's Parse and points, at the top of the
 // Interlink card. Nothing when they have none. publicId: the public profile shown; none: your own (the row marked own).
 const RATING_PARSE_TIERS = Object.freeze([[100, "gold"], [99, "pink"], [95, "orange"], [75, "purple"], [50, "blue"], [25, "green"], [0, "grey"]]);
@@ -342,12 +342,11 @@ async function renderRating({ publicId = null } = {}) {
   const title = element("a", "profile-rating-title", "AniiPoints");
   title.href = `/leaderboard/?mode=interlink&kind=interlink_ladder&view=points${data.season != null ? `&season=${encodeURIComponent(data.season)}` : ""}`;
   title.title = "Open the Season Ladder's AniiPoints";
-  const wip = element("span", "profile-rating-wip", "WIP");
   const figure = element("span", "profile-rating-figure");
   figure.append(element("strong", "", one(entry.points)),
     element("small", "", `#${entry.rank} of ${(data.standings || []).length} · avg Parse`),
     badge(entry.avgParse, "The average of the Parses on the fights played (the middle fight counts double)"));
-  head.append(title, wip, figure);
+  head.append(title, figure);
   const nodes = [head];
   if (entry.mains?.length) {
     const mains = element("p", "profile-rating-mains");
@@ -369,7 +368,7 @@ async function renderRating({ publicId = null } = {}) {
   const note = element("p", "profile-rating-note");
   const guide = element("a", "", "How AniiPoints work");
   guide.href = "/guides/?guide=rating";
-  note.append(`Work in progress: ${entry.played} of ${data.fights} fights this season. `, guide);
+  note.append(`Played ${entry.played} of ${data.fights} fights this season. `, guide);
   nodes.push(list, note);
   box.append(...nodes);
   body.prepend(box);

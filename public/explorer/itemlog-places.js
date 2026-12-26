@@ -6,7 +6,9 @@
 // ticks {map: {pin number: completion id}} (only where it isn't the usual one; "" = can't be marked collected) and
 // items {item id: rows}. A row: map, kind, label (instead of the kind's), pins (how many), min / max (amount each),
 // again ("once", seconds, "unknown", or {value: pins}), sure ("certain", ... or {value: pins}), one_of (one of so many
-// things comes), hint [{text, uid}] (what the game itself says about getting it there, by its text id) and areas [[area id, [pin numbers]]]. A row without areas has location_count and opens as a map target.
+// things comes), hint [{text, uid}] (what the game itself says about getting it there, by its text id) and areas [[area id, [pin numbers]]]. A row without areas has location_count and opens as a map target,
+// or has spots [[area id, [[x, y]]]]: places the map has no pin for, shown as dots (a shopkeeper, an Aniipod lying around).
+// sold: 1 = one buys it there. uid: the label's text id. grid {map: [k, c, k, c]}: the map picture's x = k * x + c, then the same for y.
 (() => {
   "use strict";
 
@@ -35,7 +37,7 @@
   // The rows with their areas cut down to the pins still to collect. Pins that can't be marked always stay.
   function withLeftOnly(data, rows, collected) {
     return rows.map((row) => {
-      if (!row.areas || row.hint) return row; // a shop's stand is nothing one collects
+      if (!row.areas || row.hint || row.sold) return row; // a shop's stand is nothing one collects
       const areas = row.areas
         .map(([area, pins]) => [area, pins.filter((pin) => {
           const id = tickId(data, row.map, pin);
@@ -43,11 +45,11 @@
         })])
         .filter(([, pins]) => pins.length);
       return { ...row, areas, pins: areas.reduce((sum, [, pins]) => sum + pins.length, 0) };
-    }).filter((row) => !row.areas || row.hint || row.pins);
+    }).filter((row) => !row.areas || row.hint || row.sold || row.pins);
   }
 
   function markable(data, rows) {
-    return rows.some((row) => !row.hint && (row.areas || []).some(([, pins]) => pins.some((pin) => tickId(data, row.map, pin))));
+    return rows.some((row) => !row.hint && !row.sold && (row.areas || []).some(([, pins]) => pins.some((pin) => tickId(data, row.map, pin))));
   }
 
   function pinKeys(data, row, areaId = null) {
@@ -57,6 +59,14 @@
   }
 
   // One pin can be in two rows of a world (a boss with two rewards): counted and shown once.
+  // The spots of a row, all or one area's, as the map takes them.
+  function spotsOf(data, row, area) {
+    const [kx, cx, ky, cy] = data.grid?.[row.map] || [];
+    if (!Number.isFinite(cy)) return [];
+    return (row.spots || []).filter(([id]) => area === undefined || id === area)
+      .flatMap(([, spots]) => spots.map(([x, y]) => ({ x, y, normalized: { x: kx * x + cx, y: ky * y + cy }, label: row.label })));
+  }
+
   function distinctPins(data, rows) {
     return new Set(rows.flatMap((row) => pinKeys(data, row).map((key) => `${row.map} ${key}`))).size
       + rows.filter((row) => !row.areas).reduce((sum, row) => sum + (Number(row.location_count) || 0), 0);
@@ -78,6 +88,7 @@
     } else if (row.kind === "alpha" || row.kind === "omega") {
       list.push(i18n.translate("Reward for the fight"));
     }
+    if (row.sold) list.push(i18n.translate("Sold here"));
     (row.hint || []).forEach(({ text, uid }) => list.push(i18n.translateUid(uid, text)));
     if (row.one_of) list.push(i18n.format("one of {count} possible rewards", { count: number(row.one_of) }));
     const again = row.again && typeof row.again === "object" ? Object.keys(row.again) : [row.again];
@@ -122,7 +133,7 @@
    * The section, or null when the file has no place for the item.
    * itemId; data: the file; i18n: AniipediaI18n; icon(className, path) -> <img>; collected(id) -> marked collected?;
    * ownIcon: the item's own picture, for a place that has none; canLocate(mapId): false for a map the site does not show, whose rows get no button;
-   * onLocate({ mapId, pins }): show exactly these pins; onLocateTarget(target): a row without exact pins.
+   * onLocate({ mapId, pins, spots }): show exactly these pins and spots; onLocateTarget(target): a row without exact pins.
    */
   function render({ itemId, data, i18n, icon, collected, ownIcon = "", canLocate = () => true, onLocate, onLocateTarget }) {
     const all = rowsFor(data, itemId);
@@ -166,7 +177,10 @@
         const world = element("div", "item-places-world");
         const head = element("div", "item-places-world-head");
         head.append(element("strong", "", worldName(mapId)), element("span", "", places(distinctPins(data, mine))));
-        if (exact.length && mine.length > 1 && canLocate(mapId)) head.append(button("item-places-all", "Show all on Map", () => onLocate({ mapId, pins: exact })));
+        const spots = mine.flatMap((row) => spotsOf(data, row));
+        if (exact.length + spots.length && mine.length > 1 && canLocate(mapId)) {
+          head.append(button("item-places-all", "Show all on Map", () => onLocate({ mapId, pins: exact, spots })));
+        }
         world.append(head);
         mine.forEach((row) => world.append(renderRow(row, mapId)));
         section.append(world);
@@ -175,7 +189,7 @@
 
     function renderRow(row, mapId) {
       const kind = data.kinds[row.kind] || {};
-      const label = row.label || kind.label || "";
+      const label = (row.uid ? i18n.translateUid(row.uid, row.label) : row.label) || kind.label || "";
       const key = `${itemId} ${mapId} ${row.kind || row.map_item_id} ${label}`;
       const count = row.areas ? row.pins : Number(row.location_count) || 0;
       const line = element("div", "item-places-row");
@@ -192,13 +206,15 @@
       if (about.childNodes.length) text.append(about);
       line.append(picture, text);
 
-      const named = (row.areas || []).filter(([area]) => data.areas?.[area]);
-      const locate = () => (row.areas ? onLocate({ mapId, pins: pinKeys(data, row) }) : onLocateTarget(row));
+      const groups = row.areas || row.spots || [];
+      const named = groups.filter(([area]) => data.areas?.[area]);
+      const showOnMap = (area) => onLocate({ mapId, pins: pinKeys(data, row, area), spots: spotsOf(data, { ...row, label }, area) });
+      const locate = () => (groups.length ? showOnMap() : onLocateTarget(row));
       const open = canLocate(mapId) ? button("catalog-locate-button", "Locate on Map", locate) : "";
       if (named.length < 2 || !open) {
         const where = element("span", "item-places-count");
         where.append(element("span", "", places(count)));
-        if (named.length === 1 && row.areas.length === 1) where.append(element("small", "", data.areas[named[0][0]]));
+        if (named.length === 1 && groups.length === 1) where.append(element("small", "", data.areas[named[0][0]]));
         line.append(where, open);
         return line;
       }
@@ -219,8 +235,8 @@
         chips.hidden = !isOpen;
         if (!isOpen || chips.childElementCount) return;
         chips.append(element("p", "", "By area. Pick one to see only those on the map."));
-        row.areas.forEach(([area, pins]) => {
-          const chip = button("", "", () => onLocate({ mapId, pins: pinKeys(data, row, area) }));
+        groups.forEach(([area, pins]) => {
+          const chip = button("", "", () => showOnMap(area));
           chip.append(element("span", "", data.areas[area] || "Elsewhere"), element("b", "", pins.length.toLocaleString(i18n.intlLocale)));
           chips.append(chip);
         });
@@ -234,5 +250,5 @@
     return section;
   }
 
-  window.AniilogsItemPlaces = Object.freeze({ valid, rowsFor, tickId, withLeftOnly, pinKeys, distinctPins, facts, placesText, render });
+  window.AniilogsItemPlaces = Object.freeze({ valid, rowsFor, tickId, withLeftOnly, pinKeys, spotsOf, distinctPins, facts, placesText, render });
 })();
