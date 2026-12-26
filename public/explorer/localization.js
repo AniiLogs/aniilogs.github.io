@@ -497,6 +497,11 @@
     return text !== "" && sameNames.has(text);
   }
 
+  // "15,000× " as the language writes the number ("15.000× " in German, where 15,000 would read as fifteen)
+  function localCount(count) {
+    return count.replace(/\d{1,3}(?:,\d{3})+/u, (number) => Number(number.replaceAll(",", "")).toLocaleString(SUPPORTED_LANGUAGES[activeLocale].htmlLang));
+  }
+
   // names put together again as the language writes a list
   function joinNames(names) {
     return names.join(/^(ja|zh)/u.test(activeLocale) ? "、" : ", ");
@@ -567,7 +572,9 @@
       const leading = /^\d/u.test(counted[1]);
       const name = leading ? counted[2] : counted[1];
       const inner = translate(name, depth + 1);
-      if (inner !== name) return leading ? `${counted[1]}${inner}` : `${inner}${counted[2]}`;
+      const count = leading ? counted[1] : counted[2];
+      const written = name.includes("×") ? count : localCount(count);      // (one item: in a longer text its other counts would stay)
+      if (inner !== name || written !== count) return leading ? `${written}${inner}` : `${inner}${written}`;
     }
     // a sort arrow after the words ("Battle time ▲")
     const arrow = source.match(/^(.+?)(\s+[▲▼↑↓]+)$/u);
@@ -826,6 +833,7 @@
             throw new Error(`The game's text in ${activeLocale} has an invalid format`);
           }
           payload = data;
+          sameNames = null;        // (a text may have been asked for before the file was here)
           gameTemplateMatchers = compileGameTemplates(data.templates, data.template_orders);
         })().catch((error) => console.error(error)));
       }
