@@ -3,11 +3,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { UPDATE_PAGES } from "./update-page-list.js";
 
 const read = (path) => readFileSync(new URL(`../public/${path}`, import.meta.url), "utf8");
 const PAGES = ["index.html", "companion/index.html", "guides/index.html", "leaderboard/index.html", "explorer/index.html",
-  "updates/3934365/index.html", "updates/3973445/index.html", "updates/3989635/index.html",
-  "updates/4047363/index.html", "updates/4157649/index.html", "updates/4168523/index.html", "updates/4192295/index.html", "updates/4238634/index.html"];
+  ...UPDATE_PAGES];
 
 test("every page with the account menu loads notifications.js and its styles once", () => {
   for (const page of PAGES) {
@@ -19,7 +19,7 @@ test("every page with the account menu loads notifications.js and its styles onc
   // the pages with the run viewer load its Comments tab and the site's loader
   for (const page of ["index.html", "leaderboard/index.html"]) {
     const html = read(page);
-    assert.match(html, /href="\/comments\.css\?v=0\.1\.1-steady-viewer"/u, page);
+    assert.match(html, /href="\/comments\.css\?v=0\.1\.2-links"/u, page);
     assert.match(html, /src="\/icons\/alogs-loader\.js\?v=0\.4\.0"/u, page);
   }
 });

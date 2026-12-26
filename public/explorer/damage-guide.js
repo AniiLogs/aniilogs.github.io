@@ -114,6 +114,7 @@
       basis: "exact",
       paragraphs: [
         "The BREAK bar over a target is its BREAK points. Every hit takes BREAK damage off it, and at zero the target is in BREAK. Pets stay in BREAK for 6s.",
+        "A target in BREAK takes more damage: a multiplier of its own, on top of every other boost. The boss's bar shows how much. The Alphas in Interlink show 250%.",
         "BREAK damage uses your BREAK stat: (your BREAK − the target's BREAK defence) × the hit's share × the skill's Might ÷ 10. Some skills add their own BREAK multiplier; most don't. It can crit like normal damage (up to ×4). A countering element raises it (×1.6, and Counter Boost on top), but a bad element matchup never lowers it. Elemental Boost, minus the target's resistance to that element, counts as it does for a hit's damage. Damage Amp, Final Damage and the same-element bonus don't affect it. BREAK Efficiency and \"BREAK damage taken\" on the target do.",
         "A pet's BREAK bar grows with its level: about 27,900 at Lv 50 and 52,800 at Lv 70 (formula 3110). Pets have no BREAK defence of their own. So against a pet, hits to BREAK ≈ its BREAK bar ÷ your BREAK damage per hit.",
         "Example: a Lv 50 Flameruff with 20 BREAK potential has BREAK 209. Fire Kick (Might 72) deals about 209 × 7.2 ≈ 1,500 BREAK damage, so about 19 Fire Kicks to BREAK a Lv 50 pet without any BREAK Efficiency.",
@@ -223,7 +224,9 @@
       && (!note.forms || note.forms.includes(Number(formId)))) || null;
     // what a support skill's description gets wrong about who it helps (support-skills.json)
     const wrong = kind === "skill" ? window.AniilogsSkillTags?.misleading?.(id) : "";
-    return wrong ? { kind, id: Number(id), basis: "exact", ...found, text: [wrong, found?.text].filter(Boolean).join(" ") } : found;
+    // two texts in one: each is translated before they are joined
+    const text = [wrong, found?.text].filter(Boolean).map((part) => window.AniipediaI18n?.translate?.(part) || part).join(" ");
+    return wrong ? { kind, id: Number(id), basis: "exact", ...found, text } : found;
   }
 
   window.AniilogsGuide = Object.freeze({ title: TITLE, sections: SECTIONS, explanations: EXPLANATIONS, explanationFor });

@@ -113,6 +113,11 @@
  "runs.alogs_didn_t_read_this_level": "aLogs ไม่ได้อ่านเวลาของด่านนี้",
  "runs.menu_best": "ดีที่สุดในเมนู",
  "runs.could_not_show_this_what_again": "แสดง{what}นี้อีกครั้งไม่ได้",
+ "runs.delete_this_run": "ลบรอบนี้",
+ "runs.delete_this_run_from_the_leaderboards": "ลบรอบนี้ออกจากกระดานจัดอันดับ พร้อมรูปภาพหรือไม่? การกระทำนี้ย้อนกลับไม่ได้",
+ "runs.could_not_delete_this_run": "ลบรอบนี้ไม่ได้",
+ "runs.could_not_hide_this_run": "ซ่อนรอบนี้ไม่ได้",
+ "runs.could_not_show_this_run_again": "แสดงรอบนี้อีกครั้งไม่ได้",
  "runs.delete_this_what": "ลบ{what}นี้",
  "runs.delete_this_what_from_the_leaderboards": "ลบ{what}นี้ออกจากกระดานจัดอันดับ พร้อมรูปภาพหรือไม่? การกระทำนี้ย้อนกลับไม่ได้",
  "runs.could_not_delete_this_what": "ลบ{what}นี้ไม่ได้",
@@ -178,5 +183,13 @@
  "runs.joint_defense": "ป้องกันร่วมกัน",
  "runs.total_damage": "ดาเมจรวม",
  "runs.the_result_screen_s_total_damage_dealt": "“ดาเมจที่สร้างได้ทั้งหมด” ของผู้เล่นนี้ในหน้าจอผลลัพธ์: ตัวเลขจากเกมเอง",
- "runs.estimated_the_player_s_avg_dps_x": "ค่าประมาณ: DPS เฉลี่ยของผู้เล่น x เวลาการต่อสู้ หน้าจอผลลัพธ์ไม่ได้แสดง “ดาเมจที่สร้างได้ทั้งหมด” ของผู้เล่นนี้"
+ "runs.estimated_the_player_s_avg_dps_x": "ค่าประมาณ: DPS เฉลี่ยของผู้เล่น x เวลาการต่อสู้ หน้าจอผลลัพธ์ไม่ได้แสดง “ดาเมจที่สร้างได้ทั้งหมด” ของผู้เล่นนี้",
+ "runs.picked": "เลือกแล้ว",
+ "runs.name_lv_level": "{name} Lv. {level}",
+ "runs.names_linked_from_player_cards": "ชื่อที่เชื่อมจากการ์ดผู้เล่น",
+ "runs.remove_link": "ยกเลิกการเชื่อม",
+ "runs.put_link_back": "คืนค่า",
+ "runs.link_removed": "ยกเลิกการเชื่อมแล้ว",
+ "runs.could_not_change_this_link": "เปลี่ยนการเชื่อมนี้ไม่ได้ ลองอีกครั้ง",
+ "runs.remove_the_link_between": "ยกเลิกการเชื่อมระหว่าง {name} กับ UID {gameUid} หรือไม่ รอบที่นับให้ผ่านการเชื่อมนี้จะถูกคำนวณใหม่ มีเพียงทีมงานเท่านั้นที่คืนค่าได้"
 }

@@ -113,6 +113,11 @@
  "runs.alogs_didn_t_read_this_level": "aLogs chưa đọc được thời gian của cấp này",
  "runs.menu_best": "kỷ lục trong menu",
  "runs.could_not_show_this_what_again": "Không thể hiện lại {what} này.",
+ "runs.delete_this_run": "Xóa lượt chơi này",
+ "runs.delete_this_run_from_the_leaderboards": "Xóa lượt chơi này khỏi bảng xếp hạng, cùng các ảnh của nó? Không thể hoàn tác.",
+ "runs.could_not_delete_this_run": "Không thể xóa lượt chơi này.",
+ "runs.could_not_hide_this_run": "Không thể ẩn lượt chơi này.",
+ "runs.could_not_show_this_run_again": "Không thể hiện lại lượt chơi này.",
  "runs.delete_this_what": "Xóa {what} này",
  "runs.delete_this_what_from_the_leaderboards": "Xóa {what} này khỏi bảng xếp hạng, cùng các ảnh của nó? Không thể hoàn tác.",
  "runs.could_not_delete_this_what": "Không thể xóa {what} này.",
@@ -178,5 +183,13 @@
  "runs.joint_defense": "Liên Hợp Phòng Thủ",
  "runs.total_damage": "Tổng sát thương",
  "runs.the_result_screen_s_total_damage_dealt": "Tổng Sát Thương Gây Ra của người chơi này trên màn hình kết quả: con số của chính trò chơi",
- "runs.estimated_the_player_s_avg_dps_x": "Ước tính: DPS TB của người chơi x thời gian trận. Màn hình kết quả không hiển thị Tổng Sát Thương Gây Ra của người chơi này"
+ "runs.estimated_the_player_s_avg_dps_x": "Ước tính: DPS TB của người chơi x thời gian trận. Màn hình kết quả không hiển thị Tổng Sát Thương Gây Ra của người chơi này",
+ "runs.picked": "Đã chọn",
+ "runs.name_lv_level": "{name} Lv. {level}",
+ "runs.names_linked_from_player_cards": "Tên được liên kết từ thẻ người chơi",
+ "runs.remove_link": "Gỡ liên kết",
+ "runs.put_link_back": "Khôi phục",
+ "runs.link_removed": "Đã gỡ liên kết",
+ "runs.could_not_change_this_link": "Không thể thay đổi liên kết này. Hãy thử lại.",
+ "runs.remove_the_link_between": "Gỡ liên kết giữa {name} và UID {gameUid}? Các lượt được tính nhờ liên kết này sẽ được tính lại. Chỉ đội ngũ AniiLogs mới có thể khôi phục."
 }

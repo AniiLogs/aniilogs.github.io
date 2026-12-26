@@ -6,7 +6,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 import worker from "../src/index.js";
-import { cleanLink, cleanProfilePage, layoutOfPage, pageForVisitor, SITE_BLOCKS, storedProfilePage } from "../src/profile-page.js";
+import { CAPTIONS_MAX, cleanLink, cleanProfilePage, layoutOfPage, pageForVisitor, PHOTO_ORDER_MAX, SITE_BLOCKS, storedProfilePage } from "../src/profile-page.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const script = read("public/profile-page.js");
@@ -117,6 +117,46 @@ test("links: only five sites, rebuilt from what was typed, and the page and the 
   const seen = (about) => { const { status, links } = pageForVisitor(page, { about, photos: true }); return [status, links]; };
   assert.deepEqual(seen(true), ["Up late", ["https://x.com/name"]]);
   assert.deepEqual(seen(false), ["", []]);
+});
+
+test("photos: a cover, the placed ones, then the rest as they come", () => {
+  const ids = ["p6", "p5", "p4", "p3", "p2", "p1"];                    // newest first
+  const shown = (choice) => { const { cover, list } = pages.photoOrder(ids, choice); return [cover, ...list].filter(Boolean).join(" "); };
+  const move = (choice, id, where) => pages.movePhoto(ids, choice, id, where);
+  assert.equal(shown({}), "p6 p5 p4 p3 p2 p1");
+  assert.equal(shown({ cover: "p1", order: ["p3", "gone", "p1"] }), "p1 p3 p6 p5 p4 p2");
+  // one step from anywhere, to the front, in front of another, last: exactly what was asked is what shows
+  for (const choice of [{}, { order: ["p3", "p2"] }, { cover: "p4", order: ["p1"] }]) {
+    const { list } = pages.photoOrder(ids, choice);
+    for (const id of list) for (const where of [{ step: -1 }, { step: 1 }, ...list.filter((other) => other !== id).map((before) => ({ before })), { before: "" }]) {
+      const rest = list.filter((other) => other !== id);
+      const at = where.step ? list.indexOf(id) + where.step : where.before ? rest.indexOf(where.before) : rest.length;
+      const order = move(choice, id, where);
+      if (at < 0 || at > rest.length || at === list.indexOf(id)) { assert.equal(order, null); continue; }
+      const want = [...rest.slice(0, at), id, ...rest.slice(at)];
+      assert.deepEqual(pages.photoOrder(ids, { ...choice, order }).list, want, JSON.stringify([choice, id, where]));
+    }
+  }
+  assert.deepEqual(move({}, "p4", { before: "p6" }), ["p4"], "only what was placed is kept: new photos come right after it");
+  assert.equal(move({ cover: "p6" }, "p6", { step: 1 }), null);
+  const many = Array.from({ length: 90 }, (_, index) => `m${index}`);
+  assert.equal(pages.movePhoto(many, {}, "m80", { step: 1 }), null);
+  assert.equal(pages.movePhoto(many, { order: many.slice(0, 60) }, "m80", { before: "m0" }).length, 60);
+  assert.deepEqual(pages.coverPhoto(ids, { cover: "p1", order: ["p3", "p2"] }, "p3"), { cover: "p3", order: ["p1", "p2"] });
+  assert.deepEqual(pages.coverPhoto(ids, { cover: "p1", order: ["p3"] }, "p1"), { cover: "", order: ["p1", "p3"] });
+
+  const photos = (values) => cleanProfilePage({ ...PAGE, blocks: [{ id: "photos", type: "photos", ...values }] });
+  const page = photos({ cover: "p1", order: ["p2", "p1", "p2", "p3"], captions: { p1: " Hello\nthere ", p2: "", p3: "Gone soon" } });
+  assert.deepEqual(page.blocks[0], { id: "photos", type: "photos", size: "full", cover: "p1", order: ["p2", "p3"], captions: { p1: "Hello there", p3: "Gone soon" } });
+  for (const bad of [{ cover: "../x" }, { order: "p1" }, { order: [1] }, { order: Array(61).fill("p1") }, { captions: [] }, { captions: { p1: 1 } }, { captions: { "a b": "x" } }, { captions: { p1: "x".repeat(121) } }]) assert.equal(photos(bad), null, JSON.stringify(bad));
+  assert.equal(photos({ captions: Object.fromEntries(Array.from({ length: 201 }, (_, index) => [`c${index}`, "x"])) }), null);
+  // visitors: nothing of a photo that is gone, no caption while About me is private
+  const [seen] = pageForVisitor(page, { about: true, photos: true, photoIds: ["p1", "p2"] }).blocks;
+  assert.deepEqual([seen.cover, seen.order, seen.captions], ["p1", ["p2"], { p1: "Hello there" }]);
+  const [less] = pageForVisitor(page, { about: false, photos: true, photoIds: ["p2"] }).blocks;
+  assert.deepEqual([less.cover, less.order, less.captions], [undefined, ["p2"], undefined]);
+  // the page's limits are the server's
+  assert.deepEqual([pages.PHOTO_ORDER_MAX, pages.CAPTIONS_MAX], [PHOTO_ORDER_MAX, CAPTIONS_MAX]);
 });
 
 test("a visitor gets no hidden block, no words while About me is private, no photo while the photos are", () => {
@@ -251,6 +291,13 @@ test("every trophy's title is in the catalogue the profile page loads", () => {
   const labels = [...read("src/index.js").matchAll(/label: "((?:Best|Fastest) [^"]+)"/gu)].map((match) => match[1]);
   assert.ok(labels.length >= 7);
   for (const label of [...labels, "Fastest {trial}"]) assert.ok(texts.has(label), label);
+  // every training's name too: "Training of Fire" without its own entry is read as "{value} of {value2}"
+  for (const text of Object.values(JSON.parse(read("public/i18n/en/names.json")))) texts.add(text);
+  const names = [...read("src/index.js").matchAll(/name: "([^"]*\{element\}[^"]*)"/gu)].map((match) => match[1]);
+  assert.ok(names.length >= 3);
+  for (const name of new Set(names)) for (const element of ["Fire", "Water", "Grass"]) assert.ok(texts.has(name.replace("{element}", element)), `${name}, ${element}`);
+  // two values side by side can't be told apart: "Week of 12월 16일" came out as "1 주2월 16일"
+  assert.ok(!texts.has("Week of {start}{value}") && texts.has("Week of {start} – {end}"));
 });
 
 test("the name form saves without touching the About me text", async () => {
@@ -265,7 +312,7 @@ test("the page's script: the player's words are drawn as text and never translat
   assert.match(script, /const playerText = \(tag, className, text\) => \{\n\s+const node = element\(tag, className, text\);\n\s+node\.dataset\.i18nSkip = "";/u);
   assert.match(script, /field\.placeholder = tall \? pageText\(placeholder\)/u, "a textarea's hint is translated here: the site's translator skips it");
   const home = read("public/index.html");
-  assert.match(home, /<script src="\/profile\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-page\.js\?v=[^"]+" defer><\/script>/u);
+  assert.match(home, /<script src="\/profile\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-faces\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-page\.js\?v=[^"]+" defer><\/script>/u);
   // the page offers exactly what the server takes
   const names = (source, name) => [...new RegExp(`const ${name} = [^;]*;`, "u").exec(source)[0].matchAll(/\["([a-z]+)",/gu)].map((match) => match[1]);
   for (const color of names(script, "PAGE_COLORS")) assert.ok(cleanProfilePage({ ...PAGE, look: { ...PAGE.look, color } }), color);

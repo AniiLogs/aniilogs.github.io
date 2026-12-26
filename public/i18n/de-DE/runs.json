@@ -113,6 +113,11 @@
  "runs.alogs_didn_t_read_this_level": "aLogs hat die Zeit dieses Levels nicht gelesen",
  "runs.menu_best": "Menü-Bestwert",
  "runs.could_not_show_this_what_again": "Konnte {what} nicht wieder anzeigen.",
+ "runs.delete_this_run": "Durchlauf löschen",
+ "runs.delete_this_run_from_the_leaderboards": "Durchlauf samt Bildern aus den Bestenlisten löschen? Das kann nicht rückgängig gemacht werden.",
+ "runs.could_not_delete_this_run": "Der Durchlauf konnte nicht gelöscht werden.",
+ "runs.could_not_hide_this_run": "Der Durchlauf konnte nicht ausgeblendet werden.",
+ "runs.could_not_show_this_run_again": "Der Durchlauf konnte nicht wieder angezeigt werden.",
  "runs.delete_this_what": "{what} löschen",
  "runs.delete_this_what_from_the_leaderboards": "{what} samt Bildern aus den Bestenlisten löschen? Das kann nicht rückgängig gemacht werden.",
  "runs.could_not_delete_this_what": "Konnte {what} nicht löschen.",
@@ -178,5 +183,13 @@
  "runs.joint_defense": "Gemeinsame Verteidigung",
  "runs.total_damage": "Gesamtschaden",
  "runs.the_result_screen_s_total_damage_dealt": "„Verursachter Gesamtschaden“ dieses Spielers auf dem Ergebnisbildschirm: die Zahl des Spiels",
- "runs.estimated_the_player_s_avg_dps_x": "Geschätzt: Durchschn. DPS des Spielers × die Kampfzeit. Der Ergebnisbildschirm zeigte für diesen Spieler keinen „Verursachter Gesamtschaden“"
+ "runs.estimated_the_player_s_avg_dps_x": "Geschätzt: Durchschn. DPS des Spielers × die Kampfzeit. Der Ergebnisbildschirm zeigte für diesen Spieler keinen „Verursachter Gesamtschaden“",
+ "runs.picked": "Gewählt",
+ "runs.name_lv_level": "{name} Lv. {level}",
+ "runs.names_linked_from_player_cards": "Über Spielerkarten verknüpfte Namen",
+ "runs.remove_link": "Verknüpfung entfernen",
+ "runs.put_link_back": "Wiederherstellen",
+ "runs.link_removed": "Verknüpfung entfernt",
+ "runs.could_not_change_this_link": "Diese Verknüpfung konnte nicht geändert werden. Versuche es erneut.",
+ "runs.remove_the_link_between": "Verknüpfung zwischen {name} und UID {gameUid} entfernen? Damit zugeordnete Durchläufe werden neu berechnet. Nur das Team von AniiLogs kann sie wiederherstellen."
 }

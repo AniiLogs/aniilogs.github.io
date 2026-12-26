@@ -8,7 +8,7 @@
 .cm-tab-count[hidden] { display: none; }
 /* the Comments tab: the party table and the staff's Delete run stay with the pictures */
 .lb-proof-dialog.is-comments .lb-proof-party,
-.lb-proof-dialog.is-comments .lb-proof-actions { display: none; }
+.lb-proof-dialog.is-comments .lb-proof-actions, .lb-proof-dialog.is-comments .lb-proof-links { display: none; }
 /* the window keeps its size (proof-viewer.css); the comments in a readable column in the middle of it */
 .lb-proof-dialog.is-comments .lb-proof-body { display: block; }
 .lb-proof-dialog.is-comments .cm-panel { max-width: 760px; margin: 0 auto; }

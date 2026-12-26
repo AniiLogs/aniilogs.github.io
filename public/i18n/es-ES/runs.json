@@ -113,6 +113,11 @@
  "runs.alogs_didn_t_read_this_level": "aLogs no leyó el tiempo de este nivel",
  "runs.menu_best": "mejor del menú",
  "runs.could_not_show_this_what_again": "No se ha podido volver a mostrar: {what}.",
+ "runs.delete_this_run": "Eliminar esta partida",
+ "runs.delete_this_run_from_the_leaderboards": "¿Eliminar esta partida de las clasificaciones, con sus imágenes? No se puede deshacer.",
+ "runs.could_not_delete_this_run": "No se ha podido eliminar esta partida.",
+ "runs.could_not_hide_this_run": "No se ha podido ocultar esta partida.",
+ "runs.could_not_show_this_run_again": "No se ha podido volver a mostrar esta partida.",
  "runs.delete_this_what": "Eliminar: {what}",
  "runs.delete_this_what_from_the_leaderboards": "¿Eliminar de las clasificaciones, con sus imágenes: {what}? No se puede deshacer.",
  "runs.could_not_delete_this_what": "No se ha podido eliminar: {what}.",
@@ -178,5 +183,13 @@
  "runs.joint_defense": "Defensa conjunta",
  "runs.total_damage": "Daño total",
  "runs.the_result_screen_s_total_damage_dealt": "El Daño infligido total de este jugador en la pantalla de resultados: el número del propio juego",
- "runs.estimated_the_player_s_avg_dps_x": "Estimado: el DPS medio del jugador x el tiempo del combate. La pantalla de resultados no mostró el Daño infligido total de este jugador"
+ "runs.estimated_the_player_s_avg_dps_x": "Estimado: el DPS medio del jugador x el tiempo del combate. La pantalla de resultados no mostró el Daño infligido total de este jugador",
+ "runs.picked": "Elegida",
+ "runs.name_lv_level": "{name} Nv. {level}",
+ "runs.names_linked_from_player_cards": "Nombres vinculados por tarjetas de jugador",
+ "runs.remove_link": "Quitar vínculo",
+ "runs.put_link_back": "Restaurar",
+ "runs.link_removed": "Vínculo quitado",
+ "runs.could_not_change_this_link": "No se pudo cambiar este vínculo. Inténtalo de nuevo.",
+ "runs.remove_the_link_between": "¿Quitar el vínculo entre {name} y el UID {gameUid}? Las partidas atribuidas por él se calculan de nuevo. Solo el equipo de AniiLogs puede restaurarlo."
 }

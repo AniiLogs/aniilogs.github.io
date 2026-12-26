@@ -1,6 +1,7 @@
-// Reporting a player's page to staff, and what staff see of it: the reported pages, on their own Profile page. The server
+// Reporting a player's page to staff, and what staff see of it: the reported pages, on their own Profile page, and
+// "Remove this photo" under each photo of a player's page. The server
 // decides who is staff (src/profile-reports.js). Loaded after profile-page.js and shares its names (element, pagePart,
-// playerText, pickerDialog, pageText, accountMenu, apiFetch, profileHref, viewerPermissions).
+// playerText, pickerDialog, pageText, accountMenu, apiFetch, profileHref, viewerPermissions, ownPage).
 const reportAnswer = async (response, failed) => {
   const payload = await response?.json().catch(() => ({}));
   return window.AniipediaI18n?.serverMessage(payload || {}, failed) || payload?.error || failed;
@@ -9,7 +10,7 @@ const reportAnswer = async (response, failed) => {
 function drawReporting(publicId) {
   const button = pagePart("report");
   button.hidden = !publicId || VISITOR_PREVIEW;
-  if (publicId) button.onclick = () => reportPage(publicId);
+  if (publicId) { button.onclick = () => reportPage(publicId); drawPhotoRemoval(); }
   else void drawReportedPages();
 }
 
@@ -29,7 +30,7 @@ function reportPage(publicId) {
   const send = element("button", "profile-tool-button is-primary", "Send report");
   const note = element("p", "pp-dialog-note");
   note.setAttribute("role", "status");
-  form.append(element("p", "", "Staff look at the texts and links on this page. The player isn't told who reported it."), reason, send, note);
+  form.append(element("p", "", "Staff look at the texts, links and photos on this page. The player isn't told who reported it."), reason, send, note);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     send.disabled = true;
@@ -41,6 +42,34 @@ function reportPage(publicId) {
   });
   dialog.append(form);
   reason.focus();
+}
+
+// Also called once the visitor is signed in (app.js): the page and the account come in either order.
+function drawPhotoRemoval() {
+  if (VISITOR_PREVIEW || !viewerPermissions.includes("accounts.transfer")) return;
+  for (const figure of document.querySelectorAll('[data-overview-panel="photos"] [data-photo]')) {
+    if (figure.querySelector(".pp-photo-remove")) continue;
+    const button = element("button", "profile-tool-button pp-photo-remove", "Remove this photo");
+    button.type = "button";
+    const note = element("small");
+    note.setAttribute("role", "status");
+    button.addEventListener("click", async () => {
+      if (!window.confirm(pageText("Remove this photo from the player's profile? The aLogs app can't send it again. This can't be undone."))) return;
+      button.disabled = true;
+      const { photo } = figure.dataset;
+      const sent = await apiFetch(`/admin/profile-photos/${encodeURIComponent(photo)}/remove`, { method: "POST" }).catch(() => null);
+      if (!sent?.ok) {
+        note.textContent = await reportAnswer(sent, "Could not save. Try again.");
+        button.disabled = false;
+      } else if (ownPage.page.look.background === `photo:${photo}`) window.location.reload();
+      else {
+        const panel = figure.closest("[data-overview-panel]");
+        figure.remove();
+        panel.hidden = !panel.querySelector("[data-photo]");
+      }
+    });
+    figure.append(button, note);
+  }
 }
 
 async function drawReportedPages() {
@@ -73,6 +102,6 @@ async function drawReportedPages() {
     item.append(settle("Remove the texts", true), settle("Nothing wrong", false), note);
     return item;
   }));
-  box.replaceChildren(element("h3", "", "Reported pages"), element("p", "", "Only staff see this box."), list);
+  box.replaceChildren(element("h3", "", "Reported pages"), element("p", "", "Only staff see this box. To remove a photo, open the player's page."), list);
   box.hidden = !pages.length;
 }

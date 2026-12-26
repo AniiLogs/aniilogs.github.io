@@ -1,8 +1,9 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
 import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
-import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, storedProfilePage, wordsOfPage } from "./profile-page.js";
+import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
 import { profileReportsApi } from "./profile-reports.js";
+import { LINK_STANDS, playerLinksApi } from "./player-links.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
@@ -62,7 +63,8 @@ const AUTH_HANDOFF_LIFETIME_SECONDS = 5 * 60;
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 const SHARE_LIFETIME_SECONDS = 3 * 60 * 60;
 const SHARE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-const MAX_PROGRESS_BYTES = 512 * 1024;
+// (a player who ticked everything needs some 700 KB; a D1 row holds 2 MB)
+const MAX_PROGRESS_BYTES = 1024 * 1024;
 const CONTENT_RELEASE = "3535596";
 const ASSET_FALLBACK_RELEASE = "3509129";
 const CONTENT_PATH_PREFIX = `/api/content/releases/${CONTENT_RELEASE}/`;
@@ -72,6 +74,7 @@ const PUBLIC_RELEASE_DATA = new Set([
   "aniilog_media.json",
   // the areas' borders for the Checklists page's maps (public/explorer/checklist.js)
   "checklist_areas.json",
+  "checklist_collections.json", // the lists the game itself keeps (public/explorer/checklist-collections.js)
   "checklist_data.json",
   "item_places.json", // where items are found (public/explorer/itemlog-places.js)
   "itemlog_data.json",
@@ -1604,6 +1607,60 @@ async function releaseChecklist(env) {
   });
 }
 
+// The lists the game itself keeps (checklist_collections.json), as the profile counts them: only ids, and for clothes
+// whose character wears them and their Style Points. The file is 440 KB with every name and picture; this is kept instead.
+const collectionListsCache = new WeakMap();
+const COLLECTION_LISTS = [
+  ["badges", ["badge"]], ["titles", ["title"]], ["egg-showcase", ["egg"]], ["home-index", ["home"]], ["wardrobe", ["wear"]],
+  ["avatars", ["avatar", "frame", "card"]], ["journal", ["page"]],
+];
+
+export function collectionLists(data) {
+  if (!Array.isArray(data?.entries)) return null;
+  const listOf = new Map(COLLECTION_LISTS.flatMap(([id, kinds]) => kinds.map((kind) => [kind, id])));
+  const lists = Object.fromEntries(COLLECTION_LISTS.map(([id]) => [id, new Map()]));
+  for (const entry of data.entries) {
+    const id = String(entry?.id || "");
+    lists[listOf.get(id.split(":", 1)[0])]?.set(id, { id, body: entry.body || "", points: Number(entry.points) || 0 });
+  }
+  return Object.fromEntries(Object.entries(lists).map(([id, rows]) => [id, [...rows.values()]]));
+}
+
+async function releaseCollections(env) {
+  if (String(env.CONTENT_RELEASE_ENABLED || "").toLowerCase() !== "true" || !env.CONTENT) return null;
+  return keptForFileVersion(collectionListsCache, env, "data/checklist_collections.json", async () => {
+    const object = await env.CONTENT.get(`releases/${CONTENT_RELEASE}/data/checklist_collections.json`)
+      || await env.CONTENT.get(`releases/${ASSET_FALLBACK_RELEASE}/data/checklist_collections.json`);
+    return object ? collectionLists(await new Response(object.body).json()) : null;
+  });
+}
+
+// How much of each list is ticked, in the Checklists page's order. Ids no list has don't count. A piece of clothing is for
+// a female character, a male one or both: the pieces for both count, and those of the side with more ticks (none: the larger).
+function collectionListTotals(completed, checklist, lists, changes) {
+  const has = (row) => completed.has(row.id);
+  const sum = (rows) => rows.reduce((total, row) => total + row.points, 0);
+  const journal = new Map();
+  for (const entry of checklist.entries) {
+    if (entry?.category !== "journal" || entry.counts_toward_total === false) continue;
+    for (const state of entry.completion_states || []) {
+      const id = String(state?.id || "").trim();
+      if (id && state.counts_toward_total !== false && !journal.has(id)) journal.set(id, completionStateDone(state, id, completed, changes));
+    }
+  }
+  return COLLECTION_LISTS.map(([id]) => {
+    let rows = lists[id];
+    if (id === "wardrobe") {
+      const sides = ["f", "m"].map((body) => rows.filter((row) => row.body === body))
+        .sort((a, b) => b.filter(has).length - a.filter(has).length || b.length - a.length);
+      rows = [...rows.filter((row) => row.body !== "f" && row.body !== "m"), ...sides[0]];
+      return { id, done: rows.filter(has).length, total: rows.length, points: sum(rows.filter(has)), pointsTotal: sum(rows) };
+    }
+    const pinned = id === "journal" ? [...journal.values()] : [];
+    return { id, done: rows.filter(has).length + pinned.filter(Boolean).length, total: rows.length + pinned.length };
+  });
+}
+
 function completionQuantity(state) {
   const value = Number(state?.quantity ?? 1);
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 1;
@@ -1621,8 +1678,8 @@ function completionStateDone(state, id, completed, changes) {
 }
 
 // Collection progress from completion flags: Aniilog standard/sparkling, special records, Lumens and map pins.
-// changes: the change log kept with them (completedChanges).
-export function collectionSummary(completedIds, checklist = null, changes = {}) {
+// changes: the change log kept with them (completedChanges). lists: collectionLists; without it the summary has no `lists`.
+export function collectionSummary(completedIds, checklist = null, changes = {}, lists = null) {
   const completed = new Set(completedIds || []);
   const flagged = (pattern) => [...completed].filter((id) => pattern.test(id)).length;
   const summary = {
@@ -1675,6 +1732,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}) 
     lumens.total += Math.min(region.total, cap);
   }
   summary.lumens = lumens;
+  if (lists) summary.lists = collectionListTotals(completed, checklist, lists, changes || {});
   return summary;
 }
 
@@ -1833,7 +1891,7 @@ async function ownProfileOverview(request, env) {
     trophies,
     photos: await profilePhotos(env, account.discordId, true),
     gameStats: await characterStats(env, main),
-    collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges),
+    collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)),
     progressUpdatedAt: ownProgress ? Number(ownProgress.updatedAt) : null,
   });
 }
@@ -3002,17 +3060,17 @@ async function saveProfilePage(request, env) {
   if (!account) return json({ error: "Authentication required." }, 401);
   let body;
   try {
-    body = await readJsonBody(request, 64 * 1024);
+    body = await readJsonBody(request, 192 * 1024);
   } catch (error) {
     return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
   }
-  const page = cleanProfilePage(body);
+  let page = cleanProfilePage(body);
   const bio = body?.bio === undefined ? null : String(body.bio || "").trim();
   if (!page || (bio !== null && bio.length > 500)) return json({ error: "This page can't be saved: one of its parts isn't allowed or is too long." }, 400);
   const photo = backgroundPhoto(page);
-  if (photo && !await env.DB.prepare("SELECT 1 AS ok FROM profile_photos WHERE photo_id = ? AND discord_id = ?").bind(photo, account.discordId).first()) {
-    return json({ error: "That photo isn't on your profile any more." }, 400);
-  }
+  const photoIds = await photoIdsOf(env, account.discordId);
+  if (photo && !photoIds.includes(photo)) return json({ error: "That photo isn't on your profile any more." }, 400);
+  page = pageWithPhotos(page, photoIds);
   const now = Math.floor(Date.now() / 1000);
   const pageJson = JSON.stringify(page);
   const layout = layoutOfPage(page);
@@ -3134,6 +3192,7 @@ async function publicProfile(request, env, id) {
     const hidden = new Set(storedHiddenTrophies(profile.prefs));
     trophies = hiddenCards.has("trophies") ? null : trophies.filter((trophy) => !hidden.has(trophy.id));
   }
+  const photos = photosPublic(1, profile.prefs) ? await profilePhotos(env, profile.discordId, false) : [];
   return json({
     // the display name only when its owner lets players find them by it; otherwise their main character's name
     // or their Discord name (marked) when they picked it
@@ -3144,14 +3203,14 @@ async function publicProfile(request, env, id) {
     ...(viewer?.discordId === profile.discordId ? { own: true } : {}),
     parts,                                 // the parts this profile shows (the page leaves out the rest)
     layout,
-    page: pageForVisitor(storedProfilePage(profile.prefs), { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden }),
+    page: pageForVisitor(storedProfilePage(profile.prefs), { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden, photoIds: photos.map((photo) => photo.id) }),
     characters: shows("about") ? (characters.results || []).map((row) => ({ name: row.name, ...characterDetails(row) })) : [],
     presence: await profilePresence(env, profile.discordId),
     leaderboards,
     trophies,
-    photos: photosPublic(1, profile.prefs) ? await profilePhotos(env, profile.discordId, false) : [],
+    photos,
     gameStats: shows("collection") && !hiddenCards.has("collection") ? await characterStats(env, main) : null,
-    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges) : null,
+    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)) : null,
   });
 }
 
@@ -3213,6 +3272,10 @@ async function uploadProfilePhoto(request, env) {
     "SELECT photo_id AS id FROM profile_photos WHERE discord_id = ? AND game_photo_id = ?",
   ).bind(account.discordId, meta.gamePhotoId).first();
   if (existing) return json({ ok: true, id: existing.id, duplicate: true });
+  // staff took it off (profile-reports.js): the app sends new photos by itself, so it would be back at once
+  if (await env.DB.prepare("SELECT 1 AS ok FROM profile_photo_removals WHERE discord_id = ? AND game_photo_id = ?").bind(account.discordId, meta.gamePhotoId).first()) {
+    return json({ error: "Staff removed this photo from your profile." }, 403);
+  }
   const { count } = await env.DB.prepare("SELECT COUNT(*) AS count FROM profile_photos WHERE discord_id = ?").bind(account.discordId).first();
   if (Number(count) >= PHOTOS_PER_ACCOUNT) return json({ error: `A profile holds up to ${PHOTOS_PER_ACCOUNT} photos: delete some first.` }, 409);
 
@@ -3256,6 +3319,23 @@ async function listOwnPhotos(request, env) {
   return json({ photos: await profilePhotos(env, account.discordId, true) });
 }
 
+const photoIdsOf = async (env, discordId) => (await env.DB.prepare("SELECT photo_id AS id FROM profile_photos WHERE discord_id = ?").bind(discordId).all()).results.map((row) => row.id);
+
+// One photo gone for good: its file, its row, and what the player's page says about it (cover, place, caption,
+// background). photo: { id, discordId, photoKey }; also: more statements for the same batch.
+async function dropPhoto(env, photo, also = []) {
+  await env.EVIDENCE?.delete(photo.photoKey);
+  const profile = await env.DB.prepare("SELECT preferences_json AS prefs FROM profiles WHERE discord_id = ?").bind(photo.discordId).first();
+  const page = storedProfilePage(profile?.prefs);
+  const left = page ? (await photoIdsOf(env, photo.discordId)).filter((id) => id !== photo.id) : [];
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM profile_photos WHERE photo_id = ?").bind(photo.id),
+    ...(page ? [env.DB.prepare("UPDATE profiles SET preferences_json = json_set(preferences_json, '$.profilePage', json(?)) WHERE discord_id = ?")
+      .bind(JSON.stringify(pageWithPhotos(page, left)), photo.discordId)] : []),
+    ...also,
+  ]);
+}
+
 async function deleteProfilePhoto(request, env, photoId) {
   const account = await leaderboardAccount(request, env);
   if (!account) return json({ error: "Authentication required." }, 401);
@@ -3263,8 +3343,7 @@ async function deleteProfilePhoto(request, env, photoId) {
   const row = await env.DB.prepare("SELECT discord_id AS discordId, photo_key AS photoKey FROM profile_photos WHERE photo_id = ?").bind(photoId).first();
   if (!row) return json({ error: "Photo not found." }, 404);
   if (row.discordId !== account.discordId && !account.developerModeAvailable) return json({ error: "You can only delete your own photos." }, 403);
-  await env.EVIDENCE?.delete(row.photoKey);
-  await env.DB.prepare("DELETE FROM profile_photos WHERE photo_id = ?").bind(photoId).run();
+  await dropPhoto(env, { ...row, id: photoId });
   return json({ ok: true });
 }
 
@@ -4790,7 +4869,7 @@ async function sightingNotes(env, group) {
   try {
     ({ results } = await env.DB.prepare(
       `SELECT DISTINCT s.game_uid AS gameUid, s.character_name AS name, s.skeleton FROM player_sightings s
-       WHERE s.seen_by IN (${marks(accounts)}) AND s.skeleton IN (${marks(skeletons)}) AND s.first_seen_at <= ? AND s.last_seen_at >= ?
+       WHERE s.seen_by IN (${marks(accounts)}) AND s.skeleton IN (${marks(skeletons)}) AND s.first_seen_at <= ? AND s.last_seen_at >= ? AND ${LINK_STANDS}
          AND NOT EXISTS (SELECT 1 FROM game_characters gc WHERE gc.game_uid = s.game_uid AND gc.verified_at IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM character_names cn WHERE cn.game_uid = s.game_uid AND cn.skeleton = s.skeleton))
        ORDER BY s.game_uid, s.character_name`,
@@ -4877,7 +4956,7 @@ async function lineupUids(env, lineups) {
   if (names.length) {
     const marks = names.map(() => "?").join(", ");
     for (const sql of [
-      `SELECT DISTINCT lower(character_name) AS name, game_uid AS gameUid FROM player_sightings WHERE lower(character_name) IN (${marks})`,
+      `SELECT DISTINCT lower(s.character_name) AS name, s.game_uid AS gameUid FROM player_sightings s WHERE lower(s.character_name) IN (${marks}) AND ${LINK_STANDS}`,
       `SELECT DISTINCT lower(character_name) AS name, game_uid AS gameUid FROM character_names WHERE verified = 1 AND lower(character_name) IN (${marks})`,
     ]) {
       try {
@@ -4927,7 +5006,11 @@ async function saveSightings(request, env) {
   }
   const { results: own } = await env.DB.prepare("SELECT game_uid AS gameUid FROM game_characters WHERE discord_id = ?").bind(account.discordId).all();
   const mine = new Set((own || []).map((row) => String(row.gameUid)));
-  const kept = clean.filter((one) => !mine.has(one.gameUid));
+  // nor a link staff or the player took off (player-links.js)
+  const { results: refused } = await env.DB.prepare(`SELECT game_uid AS gameUid, skeleton FROM refused_player_links WHERE game_uid IN (${clean.map(() => "?").join(", ")})`)
+    .bind(...clean.map((one) => one.gameUid)).all();
+  const off = new Set((refused || []).map((row) => `${row.gameUid} ${row.skeleton}`));
+  const kept = clean.filter((one) => !mine.has(one.gameUid) && !off.has(`${one.gameUid} ${nameSkeleton(one.name)}`));
   if (kept.length) {
     await env.DB.batch(kept.map((one) => env.DB.prepare(
       `INSERT INTO player_sightings (game_uid, character_name, skeleton, seen_by, source, first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, 'profile', ?, ?)
@@ -10965,8 +11048,10 @@ async function api(request, env) {
   if (url.pathname === "/api/profiles/directory" && request.method === "GET") return profilesDirectory(env);
   if (url.pathname === "/api/profile/layout" && request.method === "PUT") return saveProfileLayout(request, env);
   if (url.pathname === "/api/profile/page" && request.method === "PUT") return saveProfilePage(request, env);
-  const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords });
+  const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords, dropPhoto });
   if (profileReports) return profileReports;
+  const playerLinks = playerLinksApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, nameSkeleton, corroborateRun });
+  if (playerLinks) return playerLinks;
   if (url.pathname === "/api/profile/trophies" && request.method === "PUT") return saveHiddenTrophies(request, env);
   if (url.pathname === "/api/profile/history" && request.method === "GET") return ownBattleHistory(request, env);
   if (url.pathname === "/api/admin/run-outcomes" && request.method === "POST") return backfillRunOutcomes(request, env);
