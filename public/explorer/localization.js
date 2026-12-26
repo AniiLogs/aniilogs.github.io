@@ -443,19 +443,33 @@
       if (matcher.prefix && !text.startsWith(matcher.prefix)) continue;
       const match = text.match(matcher.pattern);
       if (!match) continue;
-      let valueIndex = 1;
-      return matcher.target.replace(/\{value\}/gu, () => match[valueIndex++] || "");
+      let place = 0;
+      return matcher.target.replace(/\{value\}/gu, () => {
+        place += 1;
+        return match[matcher.order ? matcher.order[place - 1] : place] || "";
+      });
     }
     return "";
   }
 
-  function compileGameTemplates(source) {
+  // `orders` (template_orders in the language file) names the templates whose translation has its numbers in another order:
+  // for each place of the translation, which number of the English goes there (1 = its first). "25% for 30s" is
+  // "für 30 Sek. um 25 %" in German: [2, 1]. Without an entry, or with one that doesn't fit, the English order stays.
+  function gameTemplateOrder(order, englishText, target) {
+    const values = englishText.split("{value}").length - 1;
+    const places = target.split("{value}").length - 1;
+    return Array.isArray(order) && order.length === places
+      && order.every((number) => Number.isInteger(number) && number >= 1 && number <= values) ? order : null;
+  }
+
+  function compileGameTemplates(source, orders) {
     return Object.entries(source || {}).map(([englishText, target]) => {
       const segments = englishText.split("{value}").map((segment) => escapePattern(segment).replace(/\s+/gu, "\\s*"));
       return {
         pattern: new RegExp(`^${segments.join("([+-]?\\d+(?:\\.\\d+)?)")}$`, "u"),
         prefix: englishText.split("{value}", 1)[0],
         target,
+        order: gameTemplateOrder(orders?.[englishText], englishText, target),
       };
     });
   }
@@ -767,7 +781,7 @@
             throw new Error(`The game's text in ${activeLocale} has an invalid format`);
           }
           payload = data;
-          gameTemplateMatchers = compileGameTemplates(data.templates);
+          gameTemplateMatchers = compileGameTemplates(data.templates, data.template_orders);
         })().catch((error) => console.error(error)));
       }
     }

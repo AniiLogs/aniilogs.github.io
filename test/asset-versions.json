@@ -84,8 +84,8 @@
     "sha256": "bd3f8f61c4b141bb50257a8728072504e94ae453d05b80fd677f128e04497a3e"
   },
   "explorer/localization.js": {
-    "tag": "0.7.77-eight-skills",
-    "sha256": "1afeb80525b70162278fd0880b2a619d2eef6c81550940b164445d599559decb"
+    "tag": "0.7.78-number-order",
+    "sha256": "873a1ba2e1d683fdc6c8e189ac7dac6b91ff42e11afdbd79aaa9555d45f7f5c8"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
