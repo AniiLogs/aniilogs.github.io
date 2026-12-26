@@ -48,7 +48,7 @@ const withoutSkipped = (html) => {
 };
 
 function untranslated(html, areaNames) {
-  const english = Object.assign({}, ...["common", "names", ...areaNames].map((area) => catalogue("en", area)));
+  const english = Object.assign({}, ...["common", ...areaNames].map((area) => catalogue("en", area)));
   const exact = new Set(Object.values(english).map(plain));
   const has = (text) => exact.has(plain(text));
   const nothingToTranslate = (text) => !/\p{L}{2}/u.test(text);

@@ -245,6 +245,8 @@
       activeSlot: Math.min(slotCount(mode) - 1, Math.max(0, Math.round(Number(value.activeSlot) || 0))),
       members,
       scenario,
+      // Holo-Battle Sim: Gizmos held and Sim talents (holo-sim.js); null when none is on.
+      sim: window.AniilogsHoloSim?.normalize(value.sim) ?? null,
     };
   }
 
@@ -381,6 +383,7 @@
     return {
       m: MODES.find((mode) => mode.id === model.mode)?.share || "s",
       t: model.members.slice(0, slotCount()).map((member) => [member.formId, ...member.activeSkills]),
+      ...(model.mode === "holosim" && model.sim ? { g: model.sim } : {}),
     };
   }
 
@@ -392,6 +395,7 @@
         formId: row[0],
         activeSkills: [row[1], row[2]],
       } : {})),
+      sim: payload.g,
     });
   }
 
@@ -894,14 +898,15 @@
     return { ...member, heldItem: heldItemOf(member) };
   }
 
-  function memberCardStats(member) {
+  // extra: bonuses from outside the build ({ key, value, source } rows, damage-model.js statTotals)
+  function memberCardStats(member, extra = []) {
     const damage = window.AniilogsDamage;
     const growth = aniilog?.stat_growth;
     if (!damage?.statTotals || !growth || !member?.formId) return null;
     const cap = Number(growth.level_cap) || 70;
     const editor = window.AniilogsPotentialEditor;
     const options = editor ? editor.totalsOptions(memberBuild(member), cap, data) : { level: member.level ?? cap, potential: member.potential ?? 0 };
-    return damage.statTotals(data, aniilog, member.formId, options)?.total || null;
+    return damage.statTotals(data, aniilog, member.formId, { ...options, extra })?.total || null;
   }
   // " At this build's 929 ATK: 33.4%." after a scaling note, or "" without the member's stats.
   function scalingSuffix(note) {
@@ -1782,6 +1787,27 @@
     return columns;
   }
 
+  // The Gizmos and Sim talents of a Holo-Battle Sim run (holo-sim.js); which groups are open lasts until a reload.
+  const openHoloGroups = new Map();
+  function renderHoloSim() {
+    const holo = window.AniilogsHoloSim;
+    if (!holo || !data?.holo_sim) return null;
+    const { extra } = holo.totals(data.holo_sim, model.sim);
+    return holo.render({
+      holo: data.holo_sim,
+      sim: model.sim,
+      onChange: (sim) => { model.sim = sim; persist(); render(); },
+      assetUrl: (path) => host.contentUrl(path),
+      rows: extra.length ? battleMembers().map(({ member, form }) => ({
+        name: gameName(entryForForm(member.formId)?.name || form.name), stats: memberCardStats(member), withSim: memberCardStats(member, extra),
+      })).filter((row) => row.stats && row.withSim) : [],
+      statNames: CARD_STATS,
+      stat: word,
+      isOpen: (id) => openHoloGroups.get(id),
+      onToggle: (id, open) => openHoloGroups.set(id, open),
+    });
+  }
+
   // --- Recommended partners, build and stats ---------------------------------------------------
   // From pet_data's recommend* fields (team_builder_data.json `recommended`), the Aniilog's stat_growth
   // through duel.js's grownStat, and pet_talent_data personality traits (`personality`).
@@ -2377,6 +2403,14 @@
     return box;
   }
 
+  // An Aniimo can't be trained past the player's level (Utils.isPetLevelLimited, player_level_data controlLevel);
+  // the first levels (15) are free of it.
+  function pathfinderNote(level) {
+    const free = Number(data?.pathfinder_levels?.free_up_to);
+    if (!free || level <= free) return null;
+    return el("p", "team-data-note", say("Training an Aniimo to this level takes Pathfinder Level {level}.", { level }));
+  }
+
   function renderStatTable(member, entry) {
     const section = el("section", "team-config-section");
     const growth = aniilog?.stat_growth;
@@ -2389,6 +2423,8 @@
       const inputs = el("div", "team-stats-inputs");
       inputs.append(numberField(`Level (1–${cap})`, level, 1, cap, (next) => { member.level = next; persist(); render(); }));
       section.append(inputs);
+      const pathfinder = pathfinderNote(level);
+      if (pathfinder) section.append(pathfinder);
       const card = renderCardCalculator(member, entry);
       if (card) {
         section.append(card);
@@ -2953,7 +2989,11 @@
     panel.append(header);
     if (typesPage) panel.append(renderTypesPage());
     else if (duelPage) panel.append(renderDuelPage());
-    else panel.append(renderOverview(), renderTeamPage());
+    else {
+      panel.append(renderOverview(), renderTeamPage());
+      const holo = model.mode === "holosim" ? renderHoloSim() : null;
+      if (holo) panel.append(holo);
+    }
   }
 
   function renderDuelPage() {
