@@ -423,3 +423,41 @@ test("the owner arranges the profile's cards; a card added later shows up withou
   assert.deepEqual((await overview()).layout, { order: [], hidden: [] });
   assert.equal(JSON.parse(sqlite.prepare("SELECT preferences_json FROM profiles WHERE discord_id = ?").get(IDS.owner).preferences_json).theme.id, "pawney");
 });
+
+test("the title, avatar frame and badges the character wears: kept beside the numbers, a bad one left out", async () => {
+  const { env, sqlite } = await setup();
+  const token = await appToken(env, SESSIONS.owner);
+  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("300000000042");
+  const send = async (stats) => (await app(env, token, "/api/leaderboard/characters/stats", { gameUid: "300000000042", stats })).status;
+  const own = async () => (await site(env, "/api/profile/overview", { session: SESSIONS.owner })).json();
+  assert.equal(await send({ ...STATS, level: 64, gender: "female" }), 200);
+  assert.equal((await own()).worn, null);
+  assert.equal(await send({ titles: [1001, 1002], headFrame: 38, shownBadges: [101004, 0, 0, 101021] }), 200);
+  const worn = { titles: [1001, 1002], gender: "female", headFrame: 38, shownBadges: [101004, 101021] };
+  let page = await own();
+  assert.deepEqual(page.worn, worn);
+  assert.equal(page.gameStats.stylePoints, 6115);                                      // the numbers stayed
+  assert.equal(page.gameStats.titles, undefined);
+  // a bad title: the frame beside it still counts, and the title from before stays
+  assert.equal(await send({ titles: ["x"], headFrame: 5 }), 200);
+  assert.deepEqual((await own()).worn, { ...worn, headFrame: 5 });
+  assert.equal(await send({ titles: ["x"] }), 400);                                    // nothing left to keep
+  // taken off again
+  assert.equal(await send({ titles: [], headFrame: 1, shownBadges: [0, 0, 0, 0] }), 200);
+  assert.equal((await own()).worn, null);
+
+  // visitors: with "About me, characters and badges"
+  assert.equal(await send({ titles: [1001, 1002], headFrame: 38, shownBadges: [101004, 0, 0, 101021] }), 200);
+  const visitor = async (parts) => {
+    sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pub12345', preferences_json = ? WHERE discord_id = ?")
+      .run(parts ? JSON.stringify({ visibility: { mode: "custom", parts } }) : null, IDS.owner);
+    return (await site(env, "/api/profiles/pub12345")).json();
+  };
+  assert.deepEqual((await visitor()).worn, worn);
+  page = await visitor(["collection"]);
+  assert.equal(page.worn, null);
+  // and the numbers come without what belongs to the characters
+  assert.deepEqual({ ...page.gameStats, seenAt: undefined }, { ...STATS, seenAt: undefined });
+  page = await visitor(["about"]);
+  assert.deepEqual([page.worn, page.gameStats], [worn, null]);
+});
