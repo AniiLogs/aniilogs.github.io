@@ -216,20 +216,20 @@
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-page.css": {
-    "tag": "0.3.4-photos-runs",
-    "sha256": "898152c8059568584393aa93337031adacefc5fcbeaa47fb981f5fd27d593ad3"
+    "tag": "0.3.5-small-repairs",
+    "sha256": "683e7eacc01a5e5137f60ddfda29831ab8bdfb11b681f71302ea0f4d80f1c148"
   },
   "profile-page.js": {
-    "tag": "0.3.5-photos-runs",
-    "sha256": "60ac11661f128c35b86402ef0470ea61429c5a25d7a7748e2aff5c50a4404bc7"
+    "tag": "0.3.6-small-repairs",
+    "sha256": "6bc46b0e7baf7d1aae397d8ea653b304a9eae3043547af728002f0570b14a157"
   },
   "profile-report.js": {
     "tag": "0.1.1-photo-removal",
     "sha256": "1943361c9a706f254ec05ea5b91dfea388e44db34158c18bb56a8afc2e876c3f"
   },
   "profile.js": {
-    "tag": "0.2.8-photos-runs",
-    "sha256": "dcfe89ae40d1dcf7a44f1f905f78e9c142b55bf878f260e6e9ab7601682d8e56"
+    "tag": "0.2.9-small-repairs",
+    "sha256": "ef683fa9fc215ec846d0635fc4243c18b421c767a352e289e58d323d34ebb689"
   },
   "proof-viewer.css": {
     "tag": "0.2.15-share-darker",
