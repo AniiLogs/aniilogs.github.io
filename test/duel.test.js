@@ -212,3 +212,19 @@ test("two amounts that replace each other can't both be ticked; one that comes o
   kept[both[1].id] = 1;
   assert.ok(Math.abs(duel.pickedModifiers(both, kept).you.final_taken_dmg_inc_rate_v - 0.3) < 1e-9);
 });
+
+test("an old tick of the 1v1 moves with its buff once, and doesn't come back when taken out", () => {
+  const window = { localStorage: { getItem: () => null, setItem: () => {} } };
+  const context = { window, document: {} };
+  vm.runInNewContext(damageModel, context);
+  vm.runInNewContext(source, context);
+  const options = { data: { buffs: { 9168302: { name: "Gold Rush", attributes: [{ key: "bp_add_ratio", label: "B", values: [0.08] }] } },
+    forms: { 1068300: { skills: [], traits: [{ id: 168301, name: "Gold Rush", buffs: [9168302], buff_on: { 9168302: "ally" } }] } } } };
+  const effects = window.AniilogsDuel.mergedEffects(window.AniilogsDamage.options(options.data, ["1068300"]));
+  const picks = { "9168302:bp_add_ratio:self": 1 };
+  assert.equal(window.AniilogsDuel.carryPicks(options, effects, picks), true);
+  assert.deepEqual(picks, { "9168302:bp_add_ratio:ally": 1 });
+  window.AniilogsDuel.unpick(effects[0], effects, picks);
+  assert.equal(window.AniilogsDuel.carryPicks(options, effects, picks), false);
+  assert.deepEqual(picks, {});
+});

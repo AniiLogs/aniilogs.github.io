@@ -628,5 +628,9 @@
  "home.game_update_build_4168523_with_the": "Pembaruan game: build 4168523, dengan catatan Musim 2 yang dikoreksi",
  "home.december_11_2026": "11 Desember 2026",
  "home.today": "Hari ini",
- "home.corrected": "Dikoreksi"
+ "home.corrected": "Dikoreksi",
+ "home.own_normal": "Normal",
+ "home.own_hard": "Sulit",
+ "home.own_challenge": "Tantangan",
+ "home.own_defense": "Pertahanan"
 }

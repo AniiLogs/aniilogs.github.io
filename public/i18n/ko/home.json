@@ -628,5 +628,9 @@
  "home.game_update_build_4168523_with_the": "게임 업데이트: 빌드 4168523, S2 시즌 업데이트 노트 정정 포함",
  "home.december_11_2026": "2026년 12월 11일",
  "home.today": "오늘",
- "home.corrected": "정정"
+ "home.corrected": "정정",
+ "home.own_normal": "일반",
+ "home.own_hard": "어려움",
+ "home.own_challenge": "도전",
+ "home.own_defense": "철벽"
 }

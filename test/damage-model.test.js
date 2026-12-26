@@ -323,3 +323,40 @@ test("options: a trait's buff lands where the data says, and a second amount of 
   assert.deepEqual(Array.from(D.options(data, ["7"]), (row) => [row.id, row.who, row.nth]),
     [["1:dmg_ice_add_ratio:enemy", "enemy", 1], ["1:dmg_ice_add_ratio:enemy:2", "enemy", 2], ["2:dmg_ice_add_ratio:self", "self", 1]]);
 });
+
+test("a saved buff tick follows its buff to the side it is on now", () => {
+  // keys as the page saved them before the sides were corrected -> the key the same buff has now
+  const moved = {
+    "0:Trait:11431:91143011:self": "0:Trait:11431:91143011:ally",                    // Arc Surge
+    "1:Trait:168301:9168302:self": "1:Trait:168301:9168302:ally",                    // Gold Rush
+    "2:Active:10900570:9161303:ally": "2:Active:10900570:9161303:self",              // Power Release
+    "3:Trait:11731:91173101:self": "3:Trait:11731:91173101:ally",                    // Radiant Charm
+    "0:Trait:6999301:96999302:self": "0:Trait:6999301:96999302:ally",                // Reliable Fire Companion
+    "1:Trait:126301:2126304:self": "1:Trait:126301:2126304:enemy",                   // Nightmare from Counting Sheep
+    "9168302:bp_add_ratio:self": "9168302:bp_add_ratio:ally",                        // Gold Rush in the 1v1
+  };
+  for (const [old, now] of Object.entries(moved)) {
+    const ticks = { [old]: 1 };
+    assert.equal(D.carryTicks(ticks, [now]), true, old);
+    assert.deepEqual(ticks, { [now]: 1 }, old);
+    // taken out by the player: it stays out, whichever way the page notes that
+    delete ticks[now];
+    assert.equal(D.carryTicks(ticks, [now]), false);
+    assert.deepEqual(ticks, {});
+    ticks[now] = false;
+    assert.equal(D.carryTicks(ticks, [now]), false);
+    assert.deepEqual(ticks, { [now]: false });
+  }
+});
+
+test("a saved tick that has nowhere to go, or still has its own key, is left alone", () => {
+  const kept = { "0:Trait:1:5:self": true, "0:Trait:1:6:self": true, "0:Trait:1:7:self": false };
+  assert.equal(D.carryTicks(kept, ["0:Trait:1:5:self", "0:Trait:1:5:ally", "0:Trait:1:7:ally", "1:Trait:1:6:ally"]), false);
+  assert.equal(Object.keys(kept).length, 3);
+  // still in the data, only not on this page
+  assert.equal(D.carryTicks({ "5:a_v:self": 1 }, ["5:a_v:ally"], (key) => key === "5:a_v:self"), false);
+  // the second amount goes to the second amount, stacks come along, and a choice under the new key stands
+  const ticks = { "5:a_v:self:2": 3, "6:a_v:enemy": 1, "6:a_v:self": 2 };
+  D.carryTicks(ticks, ["5:a_v:ally", "5:a_v:ally:2", "6:a_v:self"]);
+  assert.deepEqual(ticks, { "5:a_v:ally:2": 3, "6:a_v:self": 2 });
+});

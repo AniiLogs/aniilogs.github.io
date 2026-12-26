@@ -63,5 +63,6 @@
  "buffs.unstoppable_momentum": "Durante los primeros 60 s de la batalla, los excursionistas infligen un 60 % más de daño.",
  "buffs.vein_resonance": "Cuando un Aniimo está en un terreno de su mismo elemento, obtiene resonancia de nervadura, lo que aumenta un 15 % el daño infligido. El efecto se mantiene durante 5 s tras dejar el terreno. Si no está en un terreno elemental o no es de su mismo elemento, obtiene rechazo de nervadura, lo que reduce un 10 % el daño infligido. El rechazo de nervadura no se puede obtener al mismo tiempo que está activa la resonancia de nervadura.",
  "buffs.volt_surge": "Cuando el alfa recibe daño de electricidad, obtiene una pequeña cantidad de acumulaciones de despotenciador de electricidad. Cuando el despotenciador de electricidad del alfa supera 10 acumulación/es, consume 10 acumulación/es de despotenciador de electricidad para potenciar a los trotamundos cercanos. Mientras están potenciados, los trotamundos obtienen un 10 % de tasa de crítico y un 40 % de daño crítico. Este efecto puede activarse como máximo una vez cada 20 s.",
- "buffs.water_reservoir": "Al obtener un escudo, restaura 20 puntos de energía y aumenta el daño mágico en un 50 % durante 5 s."
+ "buffs.water_reservoir": "Al obtener un escudo, restaura 20 puntos de energía y aumenta el daño mágico en un 50 % durante 5 s.",
+ "buffs.resurgence_109": "Al ser derrotado por primera vez, revive con el 30 % de los PS."
 }

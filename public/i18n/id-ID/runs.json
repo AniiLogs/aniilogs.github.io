@@ -137,7 +137,7 @@
  "runs.strike_and_move": "Serang dan Serbu",
  "runs.basic_attack_enhancement": "Peningkatan Serangan Dasar",
  "runs.battlebond": "Ikatan Pertempuran",
- "runs.resurgence": "Tenaga Bangkit",
+ "runs.resurgence": "Kebangkitan",
  "runs.overflowing_power": "Kekuatan Meluap",
  "runs.breaking_force": "Kekuatan Break",
  "runs.elemental_concerto": "Concerto Elemental",
@@ -168,7 +168,7 @@
  "runs.cold_snap": "Radang Dingin",
  "runs.volt_surge": "Lonjakan Kekuatan",
  "runs.reversal_strike": "Membalikkan Keadaan",
- "runs.grenadier": "Grenadier",
+ "runs.grenadier": "Grenadir",
  "runs.rolling_aniipod": "Aniipod Bergulir",
  "runs.season_buff": "Buff Musim",
  "runs.special_offering": "Penawaran Spesial",
@@ -191,5 +191,7 @@
  "runs.put_link_back": "Pulihkan",
  "runs.link_removed": "Tautan dihapus",
  "runs.could_not_change_this_link": "Tautan ini tidak dapat diubah. Coba lagi.",
- "runs.remove_the_link_between": "Hapus tautan antara {name} dan UID {gameUid}? Run yang dikreditkan melalui tautan ini dihitung ulang. Hanya staf yang dapat memulihkannya."
+ "runs.remove_the_link_between": "Hapus tautan antara {name} dan UID {gameUid}? Run yang dikreditkan melalui tautan ini dihitung ulang. Hanya staf yang dapat memulihkannya.",
+ "runs.hide_this_run_as_cheated": "Sembunyikan run ini sebagai curang? Run ini hilang dari semua papan, peringkat, dan profil, beserta salinan lain dari timnya. Staf dapat menampilkannya lagi.",
+ "runs.hide_this_run_as_invalid": "Sembunyikan run ini sebagai tidak valid? Run ini hilang dari semua papan, peringkat, dan profil, beserta salinan lain dari timnya. Staf dapat menampilkannya lagi."
 }

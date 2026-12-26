@@ -857,6 +857,27 @@
     }
   }
 
+  // Every id a buff has in the data, on any Aniimo: a saved tick that isn't among them is from before the buff moved.
+  let dataIds = { data: null, ids: null };
+  function carryPicks(options, effects, picks = settings.buffs) {
+    const model = window.AniilogsDamage;
+    if (!model?.carryTicks || !Object.keys(picks).length) return false;
+    if (dataIds.data !== options.data) {
+      dataIds = { data: options.data, ids: new Set(model.options(options.data, Object.keys(options.data?.forms || {})).map((row) => row.id)) };
+    }
+    const moved = model.carryTicks(picks, effects.flatMap((effect) => effect.ids), (key) => dataIds.ids.has(key));
+    // Of two amounts that replace each other only one stays picked.
+    if (moved) {
+      for (const effect of effects) {
+        const stacks = effect.instead ? pickedStacks(effect, picks) : 0;
+        if (!stacks) continue;
+        unpick(effect, effects, picks);
+        picks[effect.id] = stacks;
+      }
+    }
+    return moved;
+  }
+
   // The strongest listed level of an effect, times the stacks picked.
   function effectValue(effect, picks = settings.buffs) {
     const values = (effect.values || []).map(Number).filter(Number.isFinite);
@@ -985,6 +1006,7 @@
     setup.append(renderSide(options, "you", "Your Aniimo", rerender), renderScenario(options, rerender), renderSide(options, "foe", "Opponent", rerender));
     root.append(setup);
     const effects = teamEffects(options);
+    if (carryPicks(options, effects)) saveSettings();
     const mods = pickedModifiers(effects);
     root.append(renderBuffs(options, effects, rerender));
     const scenario = {
@@ -1012,5 +1034,5 @@
     return root;
   }
 
-  window.AniilogsDuel = Object.freeze({ render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat, matchup, mergedEffects, unpick, pickedModifiers });
+  window.AniilogsDuel = Object.freeze({ render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat, matchup, mergedEffects, unpick, pickedModifiers, carryPicks });
 })();

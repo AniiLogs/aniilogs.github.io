@@ -449,5 +449,12 @@
  "leaderboard.center_boss": "Mitte",
  "leaderboard.center_bosses": "Mitte",
  "leaderboard.right_boss": "Rechts",
- "leaderboard.right_bosses": "Rechts"
+ "leaderboard.right_bosses": "Rechts",
+ "leaderboard.own_normal": "Normal",
+ "leaderboard.own_hard": "Schwer",
+ "leaderboard.own_challenge": "Herausforderung",
+ "leaderboard.own_defense": "Verteidigung",
+ "leaderboard.gizmo_resonance_knuckles_plus": "Resonanz-Schlagring α",
+ "leaderboard.gizmo_resonance_knuckles_max": "Resonanz-Schlagring Ω",
+ "leaderboard.week_days_differ": "Jeder Server öffnet und schließt eine Woche zu seiner eigenen Zeit. Wähle deinen Server für seine Tage."
 }

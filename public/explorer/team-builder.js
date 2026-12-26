@@ -1258,6 +1258,7 @@
   function renderScenario() {
     const section = el("section", "team-scenario");
     const effects = synergyEffects();
+    if (window.AniilogsDamage?.carryTicks?.(model.scenario, effects.map((effect) => effect.key))) persist();
     const enabled = effects.filter((effect) => model.scenario[effect.key]);
     const heading = el("div", "team-section-heading");
     heading.append(el("div", "", "Team synergy"), el("small", "", `${enabled.length} of ${effects.length} on`));

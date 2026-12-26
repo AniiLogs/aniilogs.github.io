@@ -588,7 +588,34 @@
     return rows;
   }
 
+  // Saved buff ticks name the side a buff lands on ("91173102:dmg_water_add_ratio:self"). When the data moves a buff to
+  // another side, the old key fits nothing: its tick goes over to the same buff (and amount) where it is now, and the
+  // old key goes, so a tick the player takes out later stays out. ticks: { key: value }, changed in place; ids: the
+  // keys on the page now; current(key): the data still has that key, only not on this page. True when any moved.
+  const TICK_SIDE = /:(self|ally|player|active Aniimo|enemy|target)(?=$|:\d+$)/u;
+  function carryTicks(ticks, ids, current = () => false) {
+    const known = new Set(ids);
+    const byBuff = new Map();
+    for (const id of known) {
+      const buff = id.replace(TICK_SIDE, "");
+      byBuff.set(buff, [...(byBuff.get(buff) || []), id]);
+    }
+    const onFoe = (key) => TICK_SIDE.exec(key)?.[1] === "enemy";
+    let moved = false;
+    for (const key of Object.keys(ticks || {})) {
+      if (!ticks[key] || known.has(key) || !TICK_SIDE.test(key) || current(key)) continue;
+      const now = byBuff.get(key.replace(TICK_SIDE, ""));
+      if (!now) continue;
+      const id = now.find((row) => onFoe(row) === onFoe(key)) || now[0];
+      // A choice already made under the new key stands.
+      if (!Object.hasOwn(ticks, id)) ticks[id] = ticks[key];
+      delete ticks[key];
+      moved = true;
+    }
+    return moved;
+  }
+
   window.AniilogsDamage = Object.freeze({
-    STATS, STAT_ALIASES, BRACKETS, ROLES, bracketOf, roleOf, roleAttack, baseValue, statTotals, combatPower, elementMatchup, duelBoost, hit, toughnessDrain, breakBar, hitsToBreak, scaledValue, scaledRange, scalingNote, traitLinks, options,
+    STATS, STAT_ALIASES, BRACKETS, ROLES, bracketOf, roleOf, roleAttack, baseValue, statTotals, combatPower, elementMatchup, duelBoost, hit, toughnessDrain, breakBar, hitsToBreak, scaledValue, scaledRange, scalingNote, traitLinks, options, carryTicks,
   });
 })();
