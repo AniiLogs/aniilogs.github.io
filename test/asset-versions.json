@@ -208,28 +208,28 @@
     "sha256": "f6d72a9a315ca00d608fdca9793fb3aa0f610fe4a276a734de99c4c2b8df1a38"
   },
   "profile-faces.js": {
-    "tag": "0.1.1",
-    "sha256": "ff4ca2fa5143e1ecef290a088d32421dd32118ef6cc3299ec0725f6db4e01a50"
+    "tag": "0.1.2-photos-runs",
+    "sha256": "5352a2dc2cdb92323350424a00166effa34f0faa4d3b57dd73da993067f23898"
   },
   "profile-first.js": {
     "tag": "0.1.0",
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-page.css": {
-    "tag": "0.3.3-default-look",
-    "sha256": "adbbed1356e8e1cc47ad6ca90ab90b69c212772a7d22820966a8599d4cdb8ad7"
+    "tag": "0.3.4-photos-runs",
+    "sha256": "898152c8059568584393aa93337031adacefc5fcbeaa47fb981f5fd27d593ad3"
   },
   "profile-page.js": {
-    "tag": "0.3.4-default-look",
-    "sha256": "d2a641e7cf2e7f29cdde3ab1e157a480eb62857b60ad8e565d33358eabd95493"
+    "tag": "0.3.5-photos-runs",
+    "sha256": "60ac11661f128c35b86402ef0470ea61429c5a25d7a7748e2aff5c50a4404bc7"
   },
   "profile-report.js": {
     "tag": "0.1.1-photo-removal",
     "sha256": "1943361c9a706f254ec05ea5b91dfea388e44db34158c18bb56a8afc2e876c3f"
   },
   "profile.js": {
-    "tag": "0.2.7-default-look",
-    "sha256": "039362c25062102759c1e7980cf0294cbfaba8aa84575448c5f9998b45f2c205"
+    "tag": "0.2.8-photos-runs",
+    "sha256": "dcfe89ae40d1dcf7a44f1f905f78e9c142b55bf878f260e6e9ab7601682d8e56"
   },
   "proof-viewer.css": {
     "tag": "0.2.15-share-darker",

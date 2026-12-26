@@ -139,6 +139,11 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp .profile-photo { position: relative; align-content: start; min-width: 0; }
 .pp .profile-photo-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
 .pp .profile-photo-grid:has(> .profile-photo:only-child) { grid-template-columns: 1fr; }
+/* on a phone two beside each other; one while editing: the tools need the room */
+@container (max-width: 520px) {
+  .pp:not(.is-editing) .profile-photo-grid:has(> .profile-photo:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+  .pp:not(.is-editing) .profile-photo:not(.is-cover, :only-child) > a { border-radius: 10px; }
+}
 .pp .profile-photo.is-cover { grid-column: 1 / -1; }
 .pp p.pp-caption { margin: 0; color: var(--ink); font-size: 0.95rem; line-height: 1.4; overflow-wrap: anywhere; }
 .pp .is-cover p.pp-caption { font-size: 1.08rem; }
@@ -175,6 +180,23 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 
 /* ---- pictures (profile-faces.js) */
 .pp-face { display: block; flex: none; width: 36px; height: 36px; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--pp-me) 24%, #fffaf0); }
+/* in front of a run */
+.pp-face.is-run { width: 42px; height: 42px; background: color-mix(in srgb, var(--pp-me, var(--teal)) 24%, #fffaf0); }
+.pp-face.is-run:is(.is-mark, .is-badge, .is-poster) { border-radius: 10px; background: color-mix(in srgb, var(--teal) 16%, transparent); color: var(--teal); }
+.pp-face.is-run.is-sim:is(.is-mark, .is-poster) { background: color-mix(in srgb, var(--lavender, #a99cf0) 20%, transparent); color: var(--lavender, #a99cf0); }
+.pp-face.is-run.is-eggheist:is(.is-mark, .is-badge) { background: color-mix(in srgb, #f5b942 16%, transparent); color: #f5b942; }
+.pp-face.is-run .trophy-icon { width: 100%; height: 100%; background: none; color: inherit; }
+.pp-face.is-run .trophy-icon svg { width: 22px; height: 22px; }
+.pp-face.is-run:is(.is-badge, .is-poster) img { object-fit: contain; }
+.pp .profile-history-list .history-run.has-face summary { grid-template-columns: auto auto minmax(0, 1fr); }
+.pp .history-run.has-face summary > .pp-face { grid-row: 1 / span 2; grid-column: 2; }
+.pp .history-run.has-face summary > :is(.history-title, .history-numbers, .history-chips) { grid-column: 3; }
+@container (min-width: 560px) {
+  .pp .profile-history-list .history-run.has-face summary { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .pp .history-run.has-face summary > .history-title { grid-row: 1; }
+  .pp .history-run.has-face summary > .history-numbers { grid-row: 1; grid-column: 4; max-width: 24rem; text-align: right; }
+  .pp .history-run.has-face summary > .history-chips { grid-column: 3 / -1; }
+}
 .pp-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pp-mark .trophy-icon { width: 100%; height: 100%; background: none; color: inherit; }
 .pp-mark .trophy-icon svg { width: 21px; height: 21px; }
@@ -203,6 +225,9 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp .trophy-art.is-mark .trophy-icon { display: grid; width: 104px; height: 104px; margin-right: 6px; background: none; opacity: 0.32; }
 .pp .trophy-art.is-mark svg { width: 100%; height: 100%; stroke-width: 1.2; }
 .pp .is-best .trophy-foot .trophy-proof { background: color-mix(in srgb, var(--paper) 82%, transparent); }
+/* the blank between the place and "of" is lost between two flex items; a fact breaks as a whole */
+.pp .trophy-place { gap: 0.28em; }
+.pp .trophy-context > span { display: inline-block; }
 /* the other trophies: one line each, two beside each other where there is room */
 .trophy-lines { gap: 0 26px; margin-top: 12px; }
 .pp .trophy-lines .trophy-tile { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 36px; gap: 0 10px; align-items: center; min-height: 54px; padding: 7px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
