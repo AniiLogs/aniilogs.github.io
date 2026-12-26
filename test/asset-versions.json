@@ -96,8 +96,8 @@
     "sha256": "cfd3d9f51eba0fbaffd367188da1cbc409152e6ddc258e811c6821e322f6b5cd"
   },
   "explorer/localization.js": {
-    "tag": "0.8.19-map-unlocks",
-    "sha256": "79ff6ba4b9aae0fa8868fa72637041cfa3afdb600b5b31438506ef41977586df"
+    "tag": "0.8.19-map-unlocks-2",
+    "sha256": "be3f7ca05e6450b454accf7c85701230753c04bda89098672286e6db11fde47a"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",

@@ -2057,5 +2057,16 @@
  "explorer.twine_as_squarrel_bring_a": "Kết Linh thành Squarrel, mang theo một Hạt Cứng rồi vào vòng tròn; Hổ Phách xuất hiện sau đó.",
  "explorer.help_squarrel_find_the_missing": "Giúp Squarrel tìm những Hạt Cứng bị mất; Hổ Phách là lời cảm ơn.",
  "explorer.help_jarley_fire_up_the_kiln": "Giúp Jarley nhóm lò nung; Hổ Phách là lời cảm ơn.",
- "explorer.it_lies_under_fragile_ice": "Nó nằm dưới lớp băng mỏng: phá băng rồi mở nó."
+ "explorer.it_lies_under_fragile_ice": "Nó nằm dưới lớp băng mỏng: phá băng rồi mở nó.",
+ "explorer.on_the_game_s_map": "Trên bản đồ trong game",
+ "explorer.in_game_map": "Bản đồ trong game",
+ "explorer.not_shown_dig_spots_have_no_mark": "Không hiển thị: điểm đào không có dấu trên bản đồ, nên hãy đánh dấu ở đây.",
+ "explorer.not_shown_the_game_keeps_them_off": "Không hiển thị: game có ghi lại các nơi này nhưng không đưa lên bản đồ, nên hãy đánh dấu ở đây.",
+ "explorer.not_shown_the_journal_s_pages": "Không hiển thị: các trang của Nhật Ký Hành Trình không có dấu trên bản đồ, nên hãy đánh dấu ở đây.",
+ "explorer.not_shown_find_it_at_this_spot": "Không hiển thị; nằm ở điểm này",
+ "explorer.mounds_of_earth_with_a_reward": "Những ụ đất có rương thưởng chôn bên trong. Bản đồ trong game không hiển thị chúng.",
+ "explorer.from_a_quest_where_it_begins": "Từ nhiệm vụ: bắt đầu hoặc hoàn thành ở đây",
+ "explorer.a_tide_pearl_the_tide_recedes": "Ngọc Thủy Triều: thủy triều rút sớm hơn",
+ "explorer.count_first_fight_re_challenge": "{count} (trận đầu + khiêu chiến lại)",
+ "explorer.stage_count_cleared": "Đã vượt qua giai đoạn {count}"
 }

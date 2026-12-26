@@ -2057,5 +2057,16 @@
  "explorer.twine_as_squarrel_bring_a": "Use Interconexão como Socauda, leve uma Noz-Dura e junte-se à roda; o Âmbar aparece a seguir.",
  "explorer.help_squarrel_find_the_missing": "Ajude Socauda a encontrar as Nozes-Duras desaparecidas; o Âmbar é o agradecimento.",
  "explorer.help_jarley_fire_up_the_kiln": "Ajude Potijar a acender o forno; o Âmbar é o agradecimento.",
- "explorer.it_lies_under_fragile_ice": "Está debaixo de gelo frágil: parta o gelo e depois abra-o."
+ "explorer.it_lies_under_fragile_ice": "Está debaixo de gelo frágil: parta o gelo e depois abra-o.",
+ "explorer.on_the_game_s_map": "No mapa do jogo",
+ "explorer.in_game_map": "Mapa do jogo",
+ "explorer.not_shown_dig_spots_have_no_mark": "Não aparecem: os locais de escavação não têm marca no mapa, por isso marque-os aqui.",
+ "explorer.not_shown_the_game_keeps_them_off": "Não aparecem: o jogo regista estes lugares, mas não os mostra no mapa, por isso marque-os aqui.",
+ "explorer.not_shown_the_journal_s_pages": "Não aparecem: as páginas do Diário da Jornada não têm marca no mapa, por isso marque-as aqui.",
+ "explorer.not_shown_find_it_at_this_spot": "Não aparece; está neste ponto",
+ "explorer.mounds_of_earth_with_a_reward": "Montes de terra com um baú de recompensa enterrado. O mapa do jogo não os mostra.",
+ "explorer.from_a_quest_where_it_begins": "De uma missão: começa ou termina aqui",
+ "explorer.a_tide_pearl_the_tide_recedes": "Uma Pérola da Maré: a maré baixa mais cedo",
+ "explorer.count_first_fight_re_challenge": "{count} (primeiro combate + novo desafio)",
+ "explorer.stage_count_cleared": "Fase {count} concluída"
 }
