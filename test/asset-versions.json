@@ -108,8 +108,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.78-holo-sim",
-    "sha256": "d1ea60272c5bbfe80fed306cd6e51c8d18fbca00e366048a87d3251931e83e46"
+    "tag": "0.21.79-aniilog-long-tags",
+    "sha256": "420eabaf3e6c476f123476547e66d2d858b366f0eb786e124b15d54442675e23"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.30-holo-sim",
