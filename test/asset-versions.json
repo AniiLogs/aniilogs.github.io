@@ -84,8 +84,8 @@
     "sha256": "ec3933dc1d5f671e2f9281d6b43002dc18e3941c7a448cdc1c6fff524ab27194"
   },
   "explorer/localization.js": {
-    "tag": "0.7.66-community",
-    "sha256": "496e5bff74035b5a5e4d40d48a6b6399018b82e67651125026959e4f2e11de2b"
+    "tag": "0.7.67-checklists-card",
+    "sha256": "18f35e22c5a024158419f9309a1448e42480be7e1d9d5db498650ad4528af347"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -256,8 +256,8 @@
     "sha256": "dd7127a719d56d771dcfe2f2589e6cf381c91f98dfbf74a39c2a66dd43be4272"
   },
   "styles.css": {
-    "tag": "0.17.13-own-page",
-    "sha256": "4d77b9f0341d79d186df1dbe5a2839237ebd921d4d50ec776a7539c588523257"
+    "tag": "0.17.91-nine-cards",
+    "sha256": "5ad5d2e4201a0767f15c947e5a6db42a5281b21efc312605237fdf0039ea25d8"
   },
   "table-sort.js": {
     "tag": "0.1.0-languages",
