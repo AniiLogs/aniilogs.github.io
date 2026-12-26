@@ -3002,7 +3002,7 @@ async function saveProfilePage(request, env) {
   if (!account) return json({ error: "Authentication required." }, 401);
   let body;
   try {
-    body = await readJsonBody(request, 64 * 1024);
+    body = await readJsonBody(request, 192 * 1024);
   } catch (error) {
     return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
   }
@@ -3134,6 +3134,7 @@ async function publicProfile(request, env, id) {
     const hidden = new Set(storedHiddenTrophies(profile.prefs));
     trophies = hiddenCards.has("trophies") ? null : trophies.filter((trophy) => !hidden.has(trophy.id));
   }
+  const photos = photosPublic(1, profile.prefs) ? await profilePhotos(env, profile.discordId, false) : [];
   return json({
     // the display name only when its owner lets players find them by it; otherwise their main character's name
     // or their Discord name (marked) when they picked it
@@ -3144,12 +3145,12 @@ async function publicProfile(request, env, id) {
     ...(viewer?.discordId === profile.discordId ? { own: true } : {}),
     parts,                                 // the parts this profile shows (the page leaves out the rest)
     layout,
-    page: pageForVisitor(storedProfilePage(profile.prefs), { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden }),
+    page: pageForVisitor(storedProfilePage(profile.prefs), { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden, photoIds: photos.map((photo) => photo.id) }),
     characters: shows("about") ? (characters.results || []).map((row) => ({ name: row.name, ...characterDetails(row) })) : [],
     presence: await profilePresence(env, profile.discordId),
     leaderboards,
     trophies,
-    photos: photosPublic(1, profile.prefs) ? await profilePhotos(env, profile.discordId, false) : [],
+    photos,
     gameStats: shows("collection") && !hiddenCards.has("collection") ? await characterStats(env, main) : null,
     collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges) : null,
   });
