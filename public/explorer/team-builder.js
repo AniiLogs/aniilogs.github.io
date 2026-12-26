@@ -485,6 +485,15 @@
   const say = (text, values = {}) => window.AniipediaI18n?.format?.(text, values) ?? text.replace(/\{(\w+)\}/gu, (_, key) => String(values[key] ?? ""));
   // a trial, an Aniimo or an Aniimo with its form ("Name · Form") in the page's language
   const gameName = (text) => String(text).split(" · ").map((part) => window.AniipediaI18n?.translate?.(part) ?? part).join(" · ");
+  // one name, label or short text of the site or the game in the page's language. Lines put together from several of
+  // them are translated piece by piece here: the page's own translator only knows whole texts.
+  const word = (text) => window.AniipediaI18n?.translate?.(String(text ?? "")) ?? String(text ?? "");
+  // the Aniilog's roles are in capitals ("HEALER"); the game's text for them isn't
+  const roleWord = (text) => {
+    const plain = { HEALER: "Healer", SUPPORT: "Support" }[text];
+    const shown = plain ? word(plain) : word(text);
+    return shown === plain ? text : shown;
+  };
   const gameTeamTitle = (team) => [team.trial ? gameName(team.trial) : team.levelId ? say("Sim level {id}", { id: team.levelId }) : gameName("Holo-Battle Sim"),
     team.level ? say("Level {level}", { level: team.level }) : ""].filter(Boolean).join(" · ");
 
@@ -726,14 +735,26 @@
     const count = operation.count;
     if (count == null) return "";
     switch (operation.count_basis) {
-      case "max": return count > 1 ? `up to ${count} hits` : "";
-      case "per_trigger": return `${count} per trigger`;
-      case "per_tick": return `${count} per tick`;
-      case "per_check": return `${count} per check`;
+      case "max": return count > 1 ? say("up to {count} hits", { count }) : "";
+      case "per_trigger": return say("{count} per trigger", { count });
+      case "per_tick": return say("{count} per tick", { count });
+      case "per_check": return say("{count} per check", { count });
       case "not_counted": return "";
-      default: return count > 1 ? `${count} hits` : "";
+      default: return count > 1 ? say("{count} hits", { count }) : "";
     }
   }
+
+  // "caster's HP Limit at cast × 0.02" and "runtime value × 0.3": the words around the numbers translated.
+  function formulaText(formula) {
+    return String(formula)
+      .replace(/caster's ([A-Za-z.][A-Za-z._ ]*?)( at cast)?(?= [×+−-]|$)/gu, (_, stat, atCast) => (
+        atCast ? say("caster's {stat} at cast", { stat: word(stat) }) : say("caster's {stat}", { stat: word(stat) })))
+      .replace(/scales with ([A-Za-z.]+)/gu, (_, stat) => say("scales with {stat}", { stat: word(stat) }))
+      .replace(/runtime value/gu, () => word("runtime value"));
+  }
+
+  // An attribute's or operation's amounts and formulas on one line.
+  const valueText = (row) => [formatValues(row.key, row.values), ...(row.formulas || []).map(formulaText)].filter(Boolean).join(" · ");
 
   function formatValues(key, values) {
     const unique = [...new Set(values || [])];
@@ -825,7 +846,12 @@
     return [...(appliersIndex.get(String(id)) || [])];
   }
 
-  const CONDITION_HOLDERS = Object.freeze({ self: "this Aniimo", target: "the target", player: "the player", enemy: "the enemy" });
+  // Whole texts, not pieces: where the name goes and how "doesn't have" is said differs per language.
+  const CONDITION_TEXTS = Object.freeze({
+    self: ["this Aniimo has {name}", "this Aniimo doesn't have {name}"],
+    target: ["the target has {name}", "the target doesn't have {name}"],
+    player: ["the player has {name}", "the player doesn't have {name}"],
+  });
 
   // "Only while this Aniimo has Shrouded in Mist" — the buff checks on the path to an effect. A check
   // for an unnamed buff that no skill or trait in the game files applies is shown as a special state.
@@ -837,16 +863,18 @@
     const parts = known.map((item) => {
       const detail = buff(item.buff);
       const from = appliers(item.buff);
-      const name = detail?.name || `the state from ${from.slice(0, 2).join(" / ")}`;
-      return `${CONDITION_HOLDERS[item.on] || item.on} ${item.holds ? "has" : "doesn't have"} ${name}`;
+      const name = detail?.name ? word(detail.name) : say("the state from {value}", { value: from.slice(0, 2).map(word).join(" / ") });
+      const texts = CONDITION_TEXTS[item.on] || CONDITION_TEXTS.target;
+      return say(item.holds ? texts[0] : texts[1], { name });
     });
     const sentences = [];
-    if (parts.length) sentences.push(`Only while ${parts.join(" and ")}.`);
+    if (parts.length === 1) sentences.push(say("Only while {value}.", { value: parts[0] }));
+    else if (parts.length) sentences.push(say("Only while {first} and {second}.", { first: parts.slice(0, -1).join(", "), second: parts[parts.length - 1] }));
     if (special.some((item) => item.holds)) {
       const ids = special.filter((item) => item.holds).map((item) => item.buff).join(", ");
-      sentences.push(`Only in a special state (unnamed buff ${ids}, which no skill in the game files applies).`);
+      sentences.push(say("Only in a special state (unnamed buff {ids}, which no skill in the game files applies).", { ids }));
     } else if (special.length) {
-      sentences.push("Normal case (without that special state).");
+      sentences.push(word("Normal case (without that special state)."));
     }
     return sentences.join(" ");
   }
@@ -880,14 +908,21 @@
     const result = scalingStats && window.AniilogsDamage?.scalingNote?.(note, scalingStats);
     if (!result) return "";
     const shown = result.value.toFixed(Math.max(result.decimals, result.percent ? 1 : 2));
-    return ` At this build's ${Math.round(result.statValue).toLocaleString(window.AniipediaI18n?.intlLocale)} ${result.stat}: ${shown}${result.percent ? "%" : ""}.`;
+    return ` ${say("At this build's {value} {stat}: {shown}{value2}.", { value: Math.round(result.statValue).toLocaleString(window.AniipediaI18n?.intlLocale), stat: word(result.stat), shown, value2: result.percent ? "%" : "" })}`;
+  }
+  // "101%, plus an additional 2% for every 100 ATK, up to a total maximum of 150%." in the page's language.
+  function scalingText(note) {
+    const match = /^(\S+?),? plus an additional (\S+) for every (\S+) (\S+), up to a total maximum of ([\d.,]*\d%?)\.?$/u.exec(String(note).trim());
+    if (!match) return note;
+    const [, value, step, per, stat, max] = match;
+    return say("{value}, plus an additional {step} for every {per} {stat}, up to a total maximum of {max}.", { value, step, per, stat: word(stat), max });
   }
 
   function renderBuffLine(link, fallbackName = "Unnamed effect") {
     const detail = buff(link.id);
     const item = el("li", "team-buff");
     const title = el("div", "team-buff-title");
-    title.append(el("strong", "", detail?.name || fallbackName), pill(`On ${WHO_LABELS[link.on] || link.on}`, "scope"));
+    title.append(el("strong", "", detail?.name || fallbackName), pill(say("On {on}", { on: word(WHO_LABELS[link.on] || link.on) }), "scope"));
     const duration = link.duration ?? detail?.duration;
     if (Number(duration) > 0) title.append(pill(`${formatNumber(duration)}s`));
     if (link.stacks) title.append(pill(`${link.stacks} stacks`));
@@ -904,13 +939,13 @@
         const scaled = attribute.scaling && scalingStats && window.AniilogsDamage?.scaledValue
           ? window.AniilogsDamage.scaledValue(attribute.scaling, scalingStats, attribute.scaling.bases?.length || 1) : null;
         const atStat = Number.isFinite(scaled)
-          ? `${formatValues(attribute.key, [scaled])} at this build's ${Math.round(scalingStats[attribute.scaling.stat]).toLocaleString(window.AniipediaI18n?.intlLocale)} ${attribute.scaling.stat}` : "";
-        const value = [formatValues(attribute.key, attribute.values), atStat, attribute.formula].filter(Boolean).join(" · ");
+          ? say("{value} at this build's {value2} {stat}", { value: formatValues(attribute.key, [scaled]), value2: Math.round(scalingStats[attribute.scaling.stat]).toLocaleString(window.AniipediaI18n?.intlLocale), stat: word(attribute.scaling.stat) }) : "";
+        const value = [formatValues(attribute.key, attribute.values), atStat, attribute.formula ? formulaText(attribute.formula) : ""].filter(Boolean).join(" · ");
         // A row that only applies in a state ("While holding 3 Movements") says so beside its label.
-        const dd = el("dd", "", `${value}${attribute.per_stack ? " per stack" : ""}`);
+        const dd = el("dd", "", `${value}${attribute.per_stack ? ` ${word("per stack")}` : ""}`);
         // A value the game doesn't apply right now ("bugged": what it does instead) is shown, with that beside it.
-        if (attribute.bugged) dd.append(el("span", "team-bugged", ` Bugged in the game right now: ${attribute.bugged}.`));
-        list.append(el("dt", "", attribute.condition ? `${attribute.label} (${attribute.condition.replace(/^./u, (c) => c.toLowerCase())})` : attribute.label), dd);
+        if (attribute.bugged) dd.append(el("span", "team-bugged", ` ${say("Bugged in the game right now: {bugged}.", { bugged: word(attribute.bugged) })}`));
+        list.append(el("dt", "", attribute.condition ? `${word(attribute.label)} (${word(attribute.condition).replace(/^./u, (c) => c.toLowerCase())})` : attribute.label), dd);
       });
       item.append(list);
     }
@@ -948,10 +983,10 @@
       const operations = el("ul", "team-skill-operations");
       mechanics.operations.forEach((operation) => {
         const row = el("li", "team-skill-operation");
-        const value = [formatValues(operation.key, operation.values), ...(operation.formulas || [])].filter(Boolean).join(" · ");
+        const value = valueText(operation);
         row.append(
           el("strong", "", operation.label),
-          el("span", "", ` → ${WHO_LABELS[operation.on] || operation.on}`),
+          el("span", "", ` → ${word(WHO_LABELS[operation.on] || operation.on)}`),
           el("small", "", [value, countText(operation)].filter(Boolean).join(" · ")),
         );
         // How the count is reached (count_note, from the game's blueprints), on hover.
@@ -1062,8 +1097,8 @@
     if (meta) copy.append(meta);
     if (skill.core) copy.append(el("small", "team-skill-behavior", "Core skill"));
     if (skill.unlock_forms?.length) {
-      const forms = skill.unlock_forms.map((formId) => formLabel(entryForForm(formId), data.forms[formId])).join(", ");
-      copy.append(el("small", "team-skill-behavior", `Unlocks with: ${forms}`));
+      const forms = skill.unlock_forms.map((formId) => gameName(formLabel(entryForForm(formId), data.forms[formId]))).join(", ");
+      copy.append(el("small", "team-skill-behavior", say("Unlocks with: {forms}", { forms })));
     }
     const how = el("details", "team-skill-how");
     how.open = true;
@@ -1072,7 +1107,7 @@
     if (skill.description) {
       const description = el("details", "team-skill-description");
       description.append(el("summary", "", "Game description"), el("p", "", skill.description));
-      skill.scaling?.forEach((note) => description.append(el("p", "team-skill-caveat", note + scalingSuffix(note))));
+      skill.scaling?.forEach((note) => description.append(el("p", "team-skill-caveat", scalingText(note) + scalingSuffix(note))));
       copy.append(description);
     }
     if (skill.upgrade) copy.append(renderUpgrade(skill, skill.upgrade));
@@ -1126,10 +1161,11 @@
 
   function compareEffects(base, upgrade, change) {
     const opKey = (operation) => `${operation.key}|${operation.on}|${requiresKey(operation.requires)}`;
-    const opValue = (operation) => [formatValues(operation.key, operation.values), ...(operation.formulas || [])].filter(Boolean).join(" · ") || "runtime value";
+    const opValue = (operation) => valueText(operation) || word("runtime value");
     // Rows name their condition; an upgrade effect that only adds "doesn't have X" is compared with the
     // normal version's unconditional one (e.g. Tail Flick Combo's plain hits vs its Elasticity Burst hits).
-    const when = (requires) => (requires?.length ? ` (${conditionText(requires).replace(/\.$/u, "").replace(/^Only/u, "only")})` : "");
+    const when = (requires) => (requires?.length ? ` (${conditionText(requires).replace(/[.。]$/u, "").replace(/^Only/u, "only")})` : "");
+    const opName = (operation) => `${word(operation.label)} → ${word(WHO_LABELS[operation.on] || operation.on)}${when(operation.requires)}`;
     const baseOps = new Map((base.mechanics?.operations || []).map((operation) => [opKey(operation), operation]));
     const upgradeOps = new Map((upgrade.mechanics?.operations || []).map((operation) => [opKey(operation), operation]));
     const matchedBase = new Set();
@@ -1141,7 +1177,7 @@
       }
       const before = beforeKey ? baseOps.get(beforeKey) : null;
       if (beforeKey) matchedBase.add(beforeKey);
-      const where = `${operation.label} → ${WHO_LABELS[operation.on] || operation.on}${when(operation.requires)}`;
+      const where = opName(operation);
       if (!before) change(where, "not in the normal version", opValue(operation));
       else if (opValue(before) !== opValue(operation) || before.count !== operation.count) {
         const times = (row) => (row.count == null ? "" : ` (${row.count}×)`);
@@ -1150,12 +1186,12 @@
     });
     baseOps.forEach((operation, key) => {
       if (!upgradeOps.has(key) && !matchedBase.has(key)) {
-        change(`${operation.label} → ${WHO_LABELS[operation.on] || operation.on}${when(operation.requires)}`, opValue(operation), "removed");
+        change(opName(operation), opValue(operation), "removed");
       }
     });
     const linkKey = (link) => `${link.id}|${link.on}|${requiresKey(link.requires)}`;
-    const linkValue = (link) => [link.duration ? `${formatNumber(link.duration)}s` : "", link.stacks ? `${link.stacks} stacks` : ""].filter(Boolean).join(", ") || "applied";
-    const linkName = (link) => `${buff(link.id)?.name || "Unnamed effect"} on ${WHO_LABELS[link.on] || link.on}${when(link.requires)}`;
+    const linkValue = (link) => [link.duration ? `${formatNumber(link.duration)}s` : "", link.stacks ? say("{stacks} stacks", { stacks: link.stacks }) : ""].filter(Boolean).join(", ") || "applied";
+    const linkName = (link) => say("{value} on {on}{requires}", { value: word(buff(link.id)?.name || "Unnamed effect"), on: word(WHO_LABELS[link.on] || link.on), requires: when(link.requires) });
     const visible = (links) => (links || []).filter((link) => !isInternal(link.id));
     const baseLinks = new Map(visible(base.mechanics?.buffs).map((link) => [linkKey(link), link]));
     const upgradeLinks = new Map(visible(upgrade.mechanics?.buffs).map((link) => [linkKey(link), link]));
@@ -1219,7 +1255,7 @@
     section.append(heading);
     const roster = battleMembers();
     section.append(el("p", "team-section-copy", roster.length
-      ? `Every effect your ${model.mode === "holosim" ? "four Aniimo in battle" : "team"} puts out from its picked skills, Ultimates and traits. Switch on the ones active in the fight you want to model.`
+      ? `Every effect your team puts out from its picked skills, Ultimates and traits. Switch on the ones active in the fight you want to model.`
       : "Add Aniimo to your team to see the effects they share."));
     if (roster.length) {
       const counts = el("div", "team-type-quick");
@@ -1265,19 +1301,19 @@
     );
     copy.append(title);
     if (effect.detail) {
-      const facts = [effect.link.on === "self" ? `On ${effect.source}` : `On ${WHO_LABELS[effect.link.on] || effect.link.on}`];
+      const facts = [say("On {on}", { on: effect.link.on === "self" ? gameName(effect.source) : word(WHO_LABELS[effect.link.on] || effect.link.on) })];
       const duration = effect.link.duration ?? effect.detail.duration;
       if (Number(duration) > 0) facts.push(`${formatNumber(duration)}s`);
-      if (effect.detail.carries_over_on_switch) facts.push("Carries over on switch");
+      if (effect.detail.carries_over_on_switch) facts.push(word("Carries over on switch"));
       copy.append(el("span", "team-synergy-scope", facts.join(" · ")));
       if (effect.link.requires?.length) copy.append(el("span", "team-condition", conditionText(effect.link.requires)));
       if (effect.detail.description) copy.append(el("span", "team-synergy-description", effect.detail.description));
       const values = effect.detail.attributes.filter((attribute) => attribute.values?.length)
-        .map((attribute) => `${attribute.label} ${formatValues(attribute.key, attribute.values)}${attribute.per_stack ? " per stack" : ""}${attribute.bugged ? ` (bugged in the game right now: ${attribute.bugged})` : ""}`);
+        .map((attribute) => `${word(attribute.label)} ${formatValues(attribute.key, attribute.values)}${attribute.per_stack ? ` ${word("per stack")}` : ""}${attribute.bugged ? ` ${say("(bugged in the game right now: {bugged})", { bugged: word(attribute.bugged) })}` : ""}`);
       if (values.length) copy.append(el("span", "team-synergy-note", values.join(" · ")));
     } else {
-      const value = [formatValues(effect.operation.key, effect.operation.values), ...(effect.operation.formulas || [])].filter(Boolean).join(" · ");
-      copy.append(el("span", "team-synergy-scope", `On ${WHO_LABELS[effect.operation.on] || effect.operation.on}`));
+      const value = valueText(effect.operation);
+      copy.append(el("span", "team-synergy-scope", say("On {on}", { on: word(WHO_LABELS[effect.operation.on] || effect.operation.on) })));
       if (effect.operation.requires?.length) copy.append(el("span", "team-condition", conditionText(effect.operation.requires)));
       if (value) copy.append(el("span", "team-synergy-note", value));
     }
@@ -1709,7 +1745,7 @@
     copy.append(
       el("p", "team-eyebrow", slotRole(index)),
       withLink(el("h2", "", entry?.name || form.name), aniimoLink(member.formId, entry, form)),
-      el("p", "team-member-meta", [entry?.form_label, entry?.role].filter((part) => typeof part === "string" && part).join(" · ")),
+      el("p", "team-member-meta", [entry?.form_label, entry?.role].filter((part) => typeof part === "string" && part).map(roleWord).join(" · ")),
     );
     if (form.elements?.length) {
       const chips = el("div", "team-type-chips");
@@ -1936,8 +1972,8 @@
     }
     const tiers = el("ul", "team-build-tiers");
     (item.tiers || []).forEach((tier) => {
-      const stats = (tier.stats || []).map((stat) => `${stat.label || `Stat ${stat.stat}`} +${percentText(stat.value)}`).join(", ");
-      tiers.append(el("li", "", `${tier.quality_label || `Quality ${tier.quality}`}: ${stats || "no base stat"}`));
+      const stats = (tier.stats || []).map((stat) => `${word(stat.label || `Stat ${stat.stat}`)} +${percentText(stat.value)}`).join(", ");
+      tiers.append(el("li", "", `${word(tier.quality_label || `Quality ${tier.quality}`)}: ${stats || "no base stat"}`));
     });
     copy.append(name, tiers);
     card.append(copy);
@@ -2410,7 +2446,7 @@
     if (traits.length) section.append(el("p", "team-data-note", "An Aniimo’s personality traits are rolled at random. These are all the traits in the game’s tables."));
     const natures = entry?.profile?.natures || [];
     if (natures.length) {
-      section.append(el("p", "team-stats-natures", `Natures: ${natures.map((nature) => `${nature.name} ${nature.percent}%`).join(" · ")}`),
+      section.append(el("p", "team-stats-natures", say("Natures: {value}", { value: natures.map((nature) => `${word(nature.name)} ${nature.percent}%`).join(" · ") })),
         el("p", "team-data-note", "Natures are flavour only: the game gives them no stat change."));
     }
     return section;
