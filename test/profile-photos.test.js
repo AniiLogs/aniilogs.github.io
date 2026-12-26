@@ -118,6 +118,25 @@ test("photos follow the profile: owner only while private, everyone once public,
   assert.ok(!("gameUid" in shown.photos[0]) && !("gamePhotoId" in shown.photos[0]));
 });
 
+test("a photo's own address closes with the Photos part (Custom) or the hidden Photos card, not for its owner", async () => {
+  const { env, sqlite } = await setup();
+  const token = await appToken(env, SESSIONS.owner);
+  const { id } = await (await app(env, token, "/api/profile/photos", { method: "POST", form: photoForm() })).json();
+  const status = async (session) => (await site(env, `/api/photos/${id}`, { session })).status;
+  const prefs = (value) => sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pubpubpub1', preferences_json = ? WHERE discord_id = ?").run(JSON.stringify(value), IDS.owner);
+  const listed = async () => (await (await site(env, "/api/profiles/pubpubpub1")).json()).photos.length;
+  for (const [value, open] of [
+    [{ visibility: { mode: "custom", parts: ["photos"] } }, true],
+    [{ visibility: { mode: "custom", parts: ["about"] } }, false],
+    [{ profileLayout: { order: [], hidden: ["photos"] } }, false],
+    [{}, true],
+  ]) {
+    prefs(value);
+    assert.deepEqual([await status(), await status(SESSIONS.other), await listed()], open ? [200, 200, 1] : [404, 404, 0]);
+    assert.equal(await status(SESSIONS.owner), 200);
+  }
+});
+
 test("owners delete their photos; others can't", async () => {
   const { env, objects } = await setup();
   const token = await appToken(env, SESSIONS.owner);

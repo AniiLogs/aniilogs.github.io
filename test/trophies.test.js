@@ -218,7 +218,7 @@ test("the owner picks which trophies visitors see: all by default, hidden ones n
 test("the Trophies card: a profile panel of tiles, placement linking to the board, the shared proof viewer", () => {
   const read = (path) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replaceAll("\r\n", "\n");
   const home = read("public/index.html");
-  const app = read("public/app.js");
+  const app = read("public/app.js") + read("public/profile.js");
   const viewer = read("public/proof-viewer.js");
   // one of the grid's cards (so Arrange cards takes it in), hidden until there is a trophy
   assert.match(home, /<div class="profile-overview-grid">\s*<article class="profile-panel profile-trophies" data-overview-panel="trophies" hidden>/u);

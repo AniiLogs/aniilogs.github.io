@@ -274,6 +274,8 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   border-radius: 14px; background: color-mix(in srgb, var(--panel-2) 55%, transparent); padding: 0.75rem; }
 .lb-boss-head, .lb-full-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.6rem; min-width: 0; }
 .lb-boss-head > div:first-child, .lb-full-head > div:first-child { min-width: 0; }
+/* a long line under the boss breaks in its own place; "Max stars" stays beside it (a two-boss fight's effect and mechanic) */
+.lb-boss-head { flex-wrap: nowrap; }
 .lb-slot { color: var(--slot, var(--accent)); font-size: 0.7rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; }
 .lb-boss h3, .lb-full-head h3 { margin: 0; font-size: 1.05rem; line-height: 1.2; }
 .lb-boss h3 small, .lb-full-head h3 small { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
