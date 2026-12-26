@@ -13736,6 +13736,17 @@ html[data-embed="app"] #topbarLogoutButton {
   width: 92px;
 }
 
+/* Builds: a row of its own, so the longest name can be read in every language. */
+.duel-rules {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.duel-rules input,
+.duel-rules select {
+  width: 100%;
+}
+
 .duel-field small {
   font-size: 12px;
 }

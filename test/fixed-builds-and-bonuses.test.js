@@ -60,3 +60,19 @@ test("Team Builder's names go by the game's text id, and the notes on hover are 
   assert.match(team, /count_note\)\.split\(/u);
   assert.doesNotMatch(team, /unnamed buff \{ids\}|\(WIP\)/u);
 });
+
+test("1v1 Builds: every choice has a value the picker can show, and own builds stay saved as empty", async () => {
+  vm.runInNewContext(await read("duel.js"), context);
+  const { rulePicks, rulesPick, rulesOf } = window.AniilogsDuel;
+  const picks = plain(rulePicks());
+  assert.deepEqual(picks.map(([, name]) => name), ["Your own builds", "Fair Match", "Egg Heist PvP"]);
+  assert.ok(picks.every(([id]) => id));
+  // Saved before this, never saved, or unknown: your own builds are shown as chosen.
+  for (const saved of ["", undefined, "gone"]) assert.equal(rulesPick(saved), picks[0][0]);
+  assert.equal(rulesOf(picks[0][0]), "");
+  for (const [id] of picks.slice(1)) assert.deepEqual([rulesPick(id), rulesOf(id)], [id, id]);
+  // The field takes a row of its own instead of the 92 px of the number fields.
+  const css = await read("styles.css");
+  assert.match(css, /\.duel-rules \{\s+flex: 1 0 100%;/u);
+  assert.match(css, /\.duel-rules input,\s+\.duel-rules select \{\s+width: 100%;/u);
+});

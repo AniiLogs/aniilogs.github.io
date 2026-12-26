@@ -72,8 +72,8 @@
     "sha256": "a1cf582fdbaa19f2c31b6d4e1fc81673fc8b1ffdf3b0554ae759522762fc31cf"
   },
   "explorer/duel.js": {
-    "tag": "0.6.21-fixed-builds",
-    "sha256": "d6bbfaaaaaa1ff090a847f622cb5c0dff9f62c4ab8111b5ffbf64e3adb0a04a5"
+    "tag": "0.6.22-builds-row",
+    "sha256": "f91e149fd5fae22eabda7b930300eaabea691f525c446c7a2208432e5759e3bd"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.2-own-rule",
@@ -124,8 +124,8 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.21.88-element-picks",
-    "sha256": "9a0c54e006273c842f98a681efa04729a72e3545ed125ac0c6a5cfc522955a20"
+    "tag": "0.21.89-builds-row",
+    "sha256": "49787c2d590334de9cfe34677be1baa870a67377a85d366cebe75cefe8dfc227"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.35-names-and-bonuses",

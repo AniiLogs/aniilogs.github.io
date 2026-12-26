@@ -33,6 +33,11 @@
 
   // Modes where the game puts its own build on every Aniimo (damage-model.js fixedBuild): [name, the Bonuses that count].
   const FIXED_RULES = Object.freeze({ fair: ["Fair Match", "pvpfair"], eggheist: ["Egg Heist PvP", "eggheistpvp"] });
+  // The picker shows an empty value as "nothing chosen", so "Your own builds" has a value there. Saved as "".
+  const OWN_BUILDS = "own";
+  const rulePicks = () => [[OWN_BUILDS, "Your own builds"], ...Object.entries(FIXED_RULES).map(([id, [name]]) => [id, name])];
+  const rulesPick = (saved) => (FIXED_RULES[saved] ? saved : OWN_BUILDS);
+  const rulesOf = (picked) => (FIXED_RULES[picked] ? picked : "");
 
   let settings = loadSettings();
 
@@ -59,7 +64,7 @@
           ...saved,
           you: { ...defaults.you, ...saved.you },
           foe: { ...defaults.foe, ...saved.foe },
-          rules: FIXED_RULES[saved.rules] ? saved.rules : "",
+          rules: rulesOf(saved.rules),
           rates: { ...saved.rates },
           off: { ...saved.off },
           buffs: { ...saved.buffs },
@@ -616,14 +621,14 @@
     if (options.data.pvp?.rules) {
       const rules = el("label", "duel-field duel-rules");
       const pick = el("select", "team-select");
-      [["", "Your own builds"], ...Object.entries(FIXED_RULES).map(([id, [name]]) => [id, name])].forEach(([id, name]) => {
+      rulePicks().forEach(([id, name]) => {
         const option = el("option", "", name);
         option.value = id;
-        option.selected = settings.rules === id;
+        option.selected = rulesPick(settings.rules) === id;
         pick.append(option);
       });
       pick.setAttribute("aria-label", "Builds");
-      pick.addEventListener("change", change(rerender, (target) => { settings.rules = target.value; }));
+      pick.addEventListener("change", change(rerender, (target) => { settings.rules = rulesOf(target.value); }));
       rules.append(el("span", "", "Builds"), window.AniilogsPicker?.enhance(pick, { placeholder: "Type to filter", emptyText: "No matches" })?.wrap || pick);
       fields.append(rules);
     }
@@ -1107,5 +1112,5 @@
     return root;
   }
 
-  window.AniilogsDuel = Object.freeze({ render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat, matchup, mergedEffects, unpick, pickedModifiers, carryPicks });
+  window.AniilogsDuel = Object.freeze({ render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat, matchup, mergedEffects, unpick, pickedModifiers, carryPicks, rulePicks, rulesPick, rulesOf });
 })();
