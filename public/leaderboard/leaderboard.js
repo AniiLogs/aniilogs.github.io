@@ -1243,7 +1243,7 @@
     const when = weekAgo(data.cycle);
     return el("div", { class: "lb-week-nav" },
       el("button", { type: "button", "aria-label": "Previous week", text: "‹", disabled: at <= 0, onclick: () => go(weeks[at - 1]) }),
-      el("span", {}, weekRange(data.cycle), el("small", { text: ` · ${when === "this week" ? "current" : when}` })),
+      el("span", {}, weekRange(data.cycle), el("small", { text: ` · ${when}` })),
       el("button", { type: "button", "aria-label": "Next week", text: "›", disabled: at < 0 || at >= weeks.length - 1, onclick: () => go(weeks[at + 1]) }));
   }
   // A week's heading over its boards when two weeks show: this (or the coming) week, then last week.

@@ -73,6 +73,7 @@
  "leaderboard.view_profile": "Ver perfil",
  "leaderboard.no_records_match_these_filters_yet": "Aún no hay resultados que coincidan con estos filtros.",
  "leaderboard.submitted_value_unix": "Enviado {value} ({unix})",
+ "leaderboard.upcoming": "próximamente",
  "leaderboard.this_week": "esta semana",
  "leaderboard.last_week": "la semana pasada",
  "leaderboard.weeks_weeks_ago": "hace {weeks} semanas",

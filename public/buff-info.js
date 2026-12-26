@@ -125,6 +125,29 @@
     shownFor = null;
     pinned = false;
   }
+  // The game's full texts in the page's language (public/i18n/<language>/buffs.json), loaded when the first pop-up opens
+  let texts = null;
+  function loadTexts() {
+    const i18n = window.AniipediaI18n;
+    if (!i18n?.useAreas || i18n.locale === "en") return;
+    texts ||= i18n.useAreas("buffs").then(() => {
+      if (!shownFor) return;
+      fill(shownFor);
+      place(shownFor);
+    }, () => { texts = null; });
+  }
+  // "Name: text" (a read the app couldn't settle, "A or B", has a part for each) is put together from both halves
+  function inLanguage(text) {
+    const translate = (value) => window.AniipediaI18n?.translate(value) || value;
+    const parts = [];
+    for (const line of text.split("\n")) {
+      const name = line.slice(0, Math.max(0, line.indexOf(": ")));
+      if (Object.hasOwn(ICONS, name)) parts.push({ name, text: line.slice(name.length + 2) });
+      else if (parts.length) parts.at(-1).text += `\n${line}`;
+      else parts.push({ name: "", text: line });
+    }
+    return parts.map((part) => `${part.name ? `${translate(part.name)}: ` : ""}${translate(part.text)}`).join("\n");
+  }
   function show(node) {
     if (shownFor === node) return;
     hide();
@@ -134,12 +157,21 @@
       box.id = "buff-tip";
       box.setAttribute("role", "tooltip");
     }
+    fill(node);
+    (node.closest("dialog[open]") || document.body).append(box);
+    shownFor = node;
+    node.setAttribute("aria-expanded", "true");
+    node.setAttribute("aria-describedby", box.id);
+    place(node);
+    loadTexts();
+  }
+  function fill(node) {
     const parts = [];
     const head = document.createElement("strong");
     head.className = "buff-tip-title";
     head.textContent = node.dataset.buffTipTitle || "";
     if (head.textContent) parts.push(head);
-    for (const line of String(node.dataset.buffTip || "").split("\n")) {
+    for (const line of inLanguage(node.dataset.buffTip || "").split("\n")) {
       if (!line.trim()) continue;
       const p = document.createElement("p");
       p.textContent = line;
@@ -152,11 +184,6 @@
       parts.push(p);
     }
     box.replaceChildren(...parts);
-    (node.closest("dialog[open]") || document.body).append(box);
-    shownFor = node;
-    node.setAttribute("aria-expanded", "true");
-    node.setAttribute("aria-describedby", box.id);
-    place(node);
   }
   function place(node) {
     const gap = 6;

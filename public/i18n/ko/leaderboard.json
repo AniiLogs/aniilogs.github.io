@@ -73,6 +73,7 @@
  "leaderboard.view_profile": "프로필 보기",
  "leaderboard.no_records_match_these_filters_yet": "아직 이 필터에 맞는 기록이 없습니다.",
  "leaderboard.submitted_value_unix": "제출: {value} ({unix})",
+ "leaderboard.upcoming": "예정",
  "leaderboard.this_week": "이번 주",
  "leaderboard.last_week": "지난주",
  "leaderboard.weeks_weeks_ago": "{weeks}주 전",

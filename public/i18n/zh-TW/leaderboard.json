@@ -73,6 +73,7 @@
  "leaderboard.view_profile": "查看個人檔案",
  "leaderboard.no_records_match_these_filters_yet": "目前沒有符合這些篩選條件的紀錄。",
  "leaderboard.submitted_value_unix": "提交於 {value}（{unix}）",
+ "leaderboard.upcoming": "即將開始",
  "leaderboard.this_week": "本週",
  "leaderboard.last_week": "上週",
  "leaderboard.weeks_weeks_ago": "{weeks} 週前",
