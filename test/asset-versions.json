@@ -12,8 +12,8 @@
     "sha256": "4e75a589063fe04c0daac1e9fc4a6f587d9f87c752b6b26a93806b4fd0afb4a9"
   },
   "buff-info.js": {
-    "tag": "0.1.0",
-    "sha256": "e65f2918f184a547d4471090bfbabd10f49b9e291f8b7dcd05d6f6168365e91c"
+    "tag": "0.1.1",
+    "sha256": "14b7c44b9c00497c916fd100e9e75de693ccca6070771f3f44f2fa7f2f4dda1c"
   },
   "carry-in.js": {
     "tag": "0.1.0",
@@ -76,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.46-companion-today",
-    "sha256": "0c4ba44400f0228a3dcfedd62fac76214aa2290df2ad792431789abde12affcf"
+    "tag": "0.7.47-season2",
+    "sha256": "6ccede596325b0cd5b66efa0af5e3d375816d4cfb4c223346a5ccca4633a03c1"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
