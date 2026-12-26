@@ -5,7 +5,7 @@ import vm from "node:vm";
 import { SEARCH_PARTS_MAX, searchParts } from "../src/multi-search.js";
 
 const read = async (path) => (await readFile(new URL(`../${path}`, import.meta.url), "utf8")).replaceAll("\r\n", "\n");
-const explorer = await read("public/explorer/app.js");
+const explorer = await read("public/explorer/checklist.js") + await read("public/explorer/app.js");
 
 // the browser's helper, with a document that keeps its listeners
 async function browser() {

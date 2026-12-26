@@ -5,6 +5,8 @@ name: New guides from sargeeva
 # opens an issue that links it. Nothing goes live from here: someone rewrites the summary, adds `ends` for an event
 # guide, and opens the pull request once the owner says publish. GitHub Actions can't open pull requests in this
 # repository, and a branch it pushes starts no workflows, so the checks run when that pull request is opened.
+# It also opens an issue when a card's guide is gone from sargeeva's site. Each find gets one issue, open or closed:
+# the issue's title is what tells a find that was reported from one that wasn't.
 
 on:
   schedule:
@@ -28,45 +30,57 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Look for new guides
+      - name: Look for new guides, and cards whose guide is gone
         id: look
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node scripts/sarg-guides.mjs > "$RUNNER_TEMP/new.json"
-          ids=$(node -e 'const g=require(process.argv[1]); process.stdout.write(g.map((x)=>x.id).join(" "))' "$RUNNER_TEMP/new.json")
+          node scripts/sarg-guides.mjs --gone > "$RUNNER_TEMP/gone.json"
+          ids=$(jq -r 'map(.id) | join(" ")' "$RUNNER_TEMP/new.json")
+          gone=$(jq -r 'map(.id) | join(" ")' "$RUNNER_TEMP/gone.json")
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          echo "gone=$gone" >> "$GITHUB_OUTPUT"
           echo "New guides: ${ids:-none}"
-      - name: Draft their cards on a branch and open an issue
+          echo "Cards whose guide is gone: ${gone:-none}"
+      - name: Draft the new guides' cards on a branch and open an issue
         if: steps.look.outputs.ids != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IDS: ${{ steps.look.outputs.ids }}
         run: |
-          branch="bot/sarg-guides-$(echo "$IDS" | tr ' ' '_')"
-          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
-            echo "$branch is there already; nothing to do"
+          title="New guides from sargeeva: $IDS"
+          reported=$(gh issue list --state all --limit 1000 --json title | jq --arg title "$title" 'any(.[]; .title == $title)')
+          if [ "$reported" = "true" ]; then
+            echo "Reported already; nothing to do"
             exit 0
           fi
-          node scripts/sarg-guides.mjs --write > "$RUNNER_TEMP/added.json"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
-          git add public/guides/linked-guides.js public/guides/index.html test/asset-versions.json release-review.json
-          git commit -m "Guides page: cards drafted for sargeeva's new guides ($IDS)"
-          git push origin "$branch"
-          node -e '
-            const added = require(process.argv[1]);
-            const lines = added.map((g) => `- **${g.title}**: ${g.url}\n  Drafted summary (from the page; rewrite it in our words): ${g.summary}`);
-            process.stdout.write([
-              "sargeeva added guides the Guides page does not list yet:",
-              "",
-              ...lines,
-              "",
-              `Their cards are drafted on branch \`${process.argv[2]}\`: ${process.argv[3]}`,
-              "",
-              "Before publishing: rewrite each summary, and give an event guide `ends` from the game's event table, then open the pull request from the branch.",
-            ].join("\n"));
-          ' "$RUNNER_TEMP/added.json" "$branch" "https://github.com/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1" > "$RUNNER_TEMP/body.md"
-          gh issue create --title "New guides from sargeeva: $IDS" --body-file "$RUNNER_TEMP/body.md"
+          branch="bot/sarg-guides-$(echo "$IDS" | tr ' ' '_')"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "$branch is there already; only the issue is missing"
+          else
+            node scripts/sarg-guides.mjs --write > /dev/null
+            git config user.name "github-actions[bot]"
+            git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+            git switch -c "$branch"
+            git add public/guides/linked-guides.js public/guides/index.html test/asset-versions.json release-review.json
+            git commit -m "Guides page: cards drafted for sargeeva's new guides ($IDS)"
+            git push origin "$branch"
+          fi
+          node scripts/sarg-guides.mjs --issue-new "$RUNNER_TEMP/new.json" "$branch" "https://github.com/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1" > "$RUNNER_TEMP/new.md"
+          gh issue create --title "$title" --body-file "$RUNNER_TEMP/new.md"
+      - name: Open an issue for cards whose guide is gone
+        if: ${{ !cancelled() && steps.look.outputs.gone != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GONE: ${{ steps.look.outputs.gone }}
+        run: |
+          title="Guides gone from sargeeva's site: $GONE"
+          reported=$(gh issue list --state all --limit 1000 --json title | jq --arg title "$title" 'any(.[]; .title == $title)')
+          if [ "$reported" = "true" ]; then
+            echo "Reported already; nothing to do"
+            exit 0
+          fi
+          node scripts/sarg-guides.mjs --issue-gone "$RUNNER_TEMP/gone.json" > "$RUNNER_TEMP/gone.md"
+          gh issue create --title "$title" --body-file "$RUNNER_TEMP/gone.md"
