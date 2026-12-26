@@ -76,5 +76,5 @@ test("ids the list doesn't have yet are not shown, nor half a title", () => {
 test("each tier has its word in the site's catalogue", () => {
   const texts = new Set(Object.values(JSON.parse(read("public/i18n/en/home.json"))));
   assert.deepEqual(Object.keys(TIERS), ["1", "2", "3", "4"]);
-  for (const word of [...Object.values(TIERS), "Badges", "About me, characters, title and badges"]) assert.ok(texts.has(word), word);
+  for (const word of [...Object.values(TIERS), "Badges", "About me, characters and badges"]) assert.ok(texts.has(word), word);
 });

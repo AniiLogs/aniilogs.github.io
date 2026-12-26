@@ -446,7 +446,7 @@ test("the title, avatar frame and badges the character wears: kept beside the nu
   assert.equal(await send({ titles: [], headFrame: 1, shownBadges: [0, 0, 0, 0] }), 200);
   assert.equal((await own()).worn, null);
 
-  // visitors: with "About me, characters, title and badges"
+  // visitors: with "About me, characters and badges"
   assert.equal(await send({ titles: [1001, 1002], headFrame: 38, shownBadges: [101004, 0, 0, 101021] }), 200);
   const visitor = async (parts) => {
     sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pub12345', preferences_json = ? WHERE discord_id = ?")
