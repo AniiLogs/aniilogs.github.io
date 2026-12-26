@@ -77,7 +77,7 @@
       title: "What real scores look like",
       basis: "measured",
       paragraphs: [
-        "From real results read by the aLogs meter: a score sits in its stars' thousand, about 1,000 per star (12,058 is 12 stars). Once you have all 20 stars it keeps rising until time runs out, and a kill adds more on top (21,519 on a 20-star Alpha). The middle Alpha's score looks doubled, like its stars.",
+        "From real results read by the aLogs meter: a score sits in its stars' thousand, about 1,000 per star (12,058 is 12 stars). Once you have all 20 stars it keeps rising until time runs out (21,519 is 20 stars without a kill). In every run we have since late October, a kill scored 25,000 or more. The middle Alpha's score is doubled, like its stars, so a kill there scored 50,000 or more.",
         "We compared 366 runs in early December, before Season 2. Three things explained the score: how much HP the team took off, the kill, and how fast the kill came. Nothing else we looked at changed it.",
       ],
     },

@@ -2702,6 +2702,11 @@ ul.team-skill-operations .team-skill-operation {
   padding: 10px 0;
 }
 
+.checklist-cap {
+  margin: 0;
+  color: var(--muted);
+}
+
 .checklist-elsewhere {
   display: flex;
   flex-wrap: wrap;
@@ -4519,7 +4524,8 @@ html[data-theme="pawney"] .sidebar {
 
 .layer-tabs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  /* app.js sets --layer-tab-min: 88px, and more where the longest tab's word needs it */
+  grid-template-columns: repeat(auto-fit, minmax(var(--layer-tab-min, 88px), 1fr));
   gap: 6px;
   margin-bottom: 10px;
 }
@@ -13807,7 +13813,9 @@ html[data-embed="app"] #topbarLogoutButton {
 
 .team-member-tab {
   min-height: 36px;
+  padding: 4px;
   border: 0;
+  line-height: 1.2;
   background: transparent;
   color: var(--muted);
   font-weight: 800;
@@ -13954,6 +13962,15 @@ html[data-embed="app"] #topbarLogoutButton {
 }
 
 @container team-panel (max-width: 560px) {
+  /* each tab as wide as its name asks for: "Recommended" is longer than "Build" */
+  .team-member-tabs {
+    grid-template-columns: repeat(3, auto);
+  }
+
+  .team-member-tab {
+    font-size: 13px;
+  }
+
   .team-stats-inputs {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -14970,6 +14987,7 @@ html[data-embed="app"] .open-in-browser-link svg { width: 17px; height: 17px; }
 /* ---- Potential, Star Up and held item editor (potential-editor.js), Team Builder Stats and 1v1 sides. */
 .potential-editor {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   min-width: 0;
 }
@@ -15055,6 +15073,27 @@ html[data-embed="app"] .open-in-browser-link svg { width: 17px; height: 17px; }
   line-height: 1.45;
 }
 
+/* Phones: long column names ("Повышение звездного уровня") break instead of widening the page. */
+@media (max-width: 560px) {
+  .potential-table th,
+  .potential-table td {
+    padding-inline: 3px;
+  }
+
+  .potential-table thead th {
+    font-size: 11px;
+  }
+
+  .potential-table thead th:first-child {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .potential-table .potential-number {
+    width: 3.6em;
+  }
+}
+
 @media (pointer: coarse) {
   .potential-number,
   .potential-select {
@@ -15125,6 +15164,16 @@ html[data-embed="app"] .open-in-browser-link svg { width: 17px; height: 17px; }
   border-radius: 8px;
   background: rgba(var(--background-rgb), 0.36);
   padding: 8px 10px;
+}
+
+/* The skill's whole name, on two lines when it has to be; its slot ("Ultimate") stays beside it. */
+.team-build-skill .team-skill-top strong {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.team-build-skill .team-skill-top .team-pill {
+  flex: none;
 }
 
 .team-build-skill .team-skill-copy {
