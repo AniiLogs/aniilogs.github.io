@@ -96,8 +96,8 @@
     "sha256": "cfd3d9f51eba0fbaffd367188da1cbc409152e6ddc258e811c6821e322f6b5cd"
   },
   "explorer/localization.js": {
-    "tag": "0.8.20-game-counts",
-    "sha256": "edc29ea2a0ed2faef8b965a00cc915d95fe95c07aead5c6d1705264456152294"
+    "tag": "0.8.21-audit-update-page",
+    "sha256": "26f2a128c74007876966b7f0b38ea90154198ad1b6fffdad38cd3bd1215f873c"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
