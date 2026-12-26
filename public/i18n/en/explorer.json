@@ -1962,5 +1962,6 @@
  "explorer.cleared": "Cleared",
  "explorer.aniimo_alpha": "Aniimo Alpha",
  "explorer.journal": "Journal",
- "explorer.eggs": "Eggs"
+ "explorer.eggs": "Eggs",
+ "explorer.map_height": "Height"
 }

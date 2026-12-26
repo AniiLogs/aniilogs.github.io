@@ -1962,5 +1962,6 @@
  "explorer.cleared": "クリア済み",
  "explorer.aniimo_alpha": "アルファ級アニモ",
  "explorer.journal": "旅路メモ",
- "explorer.eggs": "アニモのタマゴ"
+ "explorer.eggs": "アニモのタマゴ",
+ "explorer.map_height": "高度"
 }

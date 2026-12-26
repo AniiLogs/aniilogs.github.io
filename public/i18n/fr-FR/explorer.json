@@ -1962,5 +1962,6 @@
  "explorer.cleared": "Vaincu",
  "explorer.aniimo_alpha": "Aniimo Alpha",
  "explorer.journal": "Journal de voyage",
- "explorer.eggs": "Œufs"
+ "explorer.eggs": "Œufs",
+ "explorer.map_height": "Altitude"
 }

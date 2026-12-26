@@ -281,3 +281,23 @@ test("a filter tab's column is as wide as the longest tab's word, so no word is 
   // not on screen (another view is open): nothing is measured, nothing set
   assert.deepEqual(fit([30, 84], 0), []);
 });
+
+test("a pin's Height is a place's height, not a body's, and the interior-maps button has its picture on every map", async () => {
+  // both places on the pin card ask by id: by its English the word would be the Aniimo's (ja 身長, ru Рост)
+  assert.equal([...app.matchAll(/\[mapHeightLabel\(\), formatNumber\(spawn\.height_y, 2\)/gu)].length, 2);
+  const label = (locale) => new Function("window", `${appFunction("mapHeightLabel")}\nreturn mapHeightLabel();`)(
+    { AniipediaI18n: { locale, t: (id) => `text of ${id}` } });
+  assert.equal(label("en"), "Height");
+  assert.equal(label("ja"), "text of explorer.map_height");
+  for (const [language, place] of [["ja", "高度"], ["ko", "높이"], ["zh-CN", "高度"], ["zh-TW", "高度"], ["ru-RU", "Высота"], ["de-DE", "Höhe"], ["fr-FR", "Altitude"]]) {
+    const words = JSON.parse(await read(`../public/i18n/${language}/explorer.json`));
+    assert.equal(words["explorer.map_height"], place);
+    assert.notEqual(words["explorer.map_height"], words["explorer.height"], `${language}: a body's height is another word`);
+  }
+  // the first id of an English text is the one it is looked up by: the Aniimo's height keeps "Height"
+  const ids = Object.entries(JSON.parse(await read("../public/i18n/en/explorer.json"))).filter(([, text]) => text === "Height").map(([id]) => id);
+  assert.deepEqual(ids, ["explorer.height", "explorer.map_height"]);
+
+  assert.match(app, /get\("current-poi-10600"\)\?\.icon \|\| INTERIOR_MAPS_ICON/u);
+  assert.match(app, /const INTERIOR_MAPS_ICON = "assets\/map-runtime-3528012\/UI_Icon_MarkPoint_Cave\.png";/u);
+});

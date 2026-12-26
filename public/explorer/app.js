@@ -277,6 +277,7 @@ const PIN_CANVAS_THRESHOLD = 450;
 // with a few pixels of air to the map's edge that is PIN_LABEL_REACH.
 const PIN_LABEL_MAX_WIDTH = 180;
 const PIN_LABEL_REACH = 26;
+const INTERIOR_MAPS_ICON = "assets/map-runtime-3528012/UI_Icon_MarkPoint_Cave.png";
 // A filter tab's column (styles.css, .layer-tabs) is at least this wide.
 const LAYER_TAB_MIN_WIDTH = 88;
 const CANVAS_HIT_CELL_SIZE = 128;
@@ -12579,9 +12580,10 @@ function updateUndergroundMapLayerVisibility() {
   els.undergroundLayerToggle.setAttribute("aria-label", label);
   els.undergroundLayerToggle.title = label;
   if (layer) {
-    const caveIcon = state.data?.itemsById?.get("current-poi-10600")?.icon;
-    if (caveIcon) els.undergroundLayerToggleIcon.src = contentUrl(caveIcon);
-    else els.undergroundLayerToggleIcon.removeAttribute("src");
+    // the game's cave mark: only Breezy Plains has cave entrances among its pins, the button is on every map with
+    // interior maps (on Whisperwake Isles it was an empty box)
+    const caveIcon = state.data?.itemsById?.get("current-poi-10600")?.icon || INTERIOR_MAPS_ICON;
+    els.undergroundLayerToggleIcon.src = contentUrl(caveIcon);
   }
 }
 
@@ -15644,6 +15646,13 @@ function spawnDetailRows(spawn) {
 }
 
 // Compact title-row coordinates shown when the selection panel is minimized.
+// How high a pin lies. English has one word for that and for an Aniimo's height (explorer.height, "身長"), so this one
+// is asked for by its id: by its English it would get the Aniimo's.
+function mapHeightLabel() {
+  const i18n = window.AniipediaI18n;
+  return i18n.locale === "en" ? "Height" : i18n.t("explorer.map_height");
+}
+
 function selectionMinimizedCoordinates(coordinates) {
   const minimizedCoordinates = document.createElement("div");
   minimizedCoordinates.className = "selection-minimized-coordinates";
@@ -15822,7 +15831,7 @@ function renderSelectionDetail(detail, spawn, item) {
   const minimizedCoordinates = selectionMinimizedCoordinates([
     ["X", formatCoordinate(spawn.x), true],
     ["Y", formatCoordinate(spawn.y), true],
-    ["Height", formatNumber(spawn.height_y, 2), false],
+    [mapHeightLabel(), formatNumber(spawn.height_y, 2), false],
   ]);
   title.append(icon, titleText, minimizedCoordinates);
 
@@ -15858,7 +15867,7 @@ function renderSelectionDetail(detail, spawn, item) {
     spawn.spawn_mechanism ? ["Trigger", spawn.spawn_mechanism] : null,
     ["X", formatCoordinate(spawn.x), formatCoordinate(spawn.x)],
     ["Y", formatCoordinate(spawn.y), formatCoordinate(spawn.y)],
-    ["Height", formatNumber(spawn.height_y, 2)],
+    [mapHeightLabel(), formatNumber(spawn.height_y, 2)],
     areaValue ? ["Area", areaValue] : null,
     regionValue ? ["Region", regionValue] : null,
   ].filter((row) => row && row[1]);

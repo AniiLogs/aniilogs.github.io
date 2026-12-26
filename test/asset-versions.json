@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.107-filter-tabs-fit",
-    "sha256": "19e45bf501611bb7305dc835796976ce3a7474e34d8056b36c294c421ad06748"
+    "tag": "0.20.108-map-words",
+    "sha256": "1fd728f79536ba94cfb61a43934a17b657990bb3fa0f8c2f5ea090fe9ff61061"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.89-eggs-word",
-    "sha256": "6fc65146eb567e8d18d1ca7a829789ff39004f0b51057474eb4e89c41217291b"
+    "tag": "0.7.90-map-words",
+    "sha256": "4c0f05d127684b1bdd2e37aabc11907fd5ca6cdf18ae4bc4bdde0941e70271de"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",

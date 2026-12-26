@@ -1962,5 +1962,6 @@
  "explorer.cleared": "Пройдено",
  "explorer.aniimo_alpha": "Альфа-анимо",
  "explorer.journal": "Дневник путешествий",
- "explorer.eggs": "Яйца"
+ "explorer.eggs": "Яйца",
+ "explorer.map_height": "Высота"
 }
