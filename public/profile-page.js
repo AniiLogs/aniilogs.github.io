@@ -482,10 +482,16 @@ function drawPhotos(page, editing) {
   const ids = (ownPage.overview.photos || []).map((photo) => String(photo.id));
   const { cover, list } = AniiProfilePage.photoOrder(ids, choice);
   const captions = choice.captions || {};
-  const full = Object.values(captions).filter((text) => text.trim()).length >= AniiProfilePage.CAPTIONS_MAX;
   const figures = new Map([...grid.querySelectorAll(":scope > [data-photo]")].map((figure) => [figure.dataset.photo, figure]));
-  grid.parentElement.querySelector(".pp-photo-hint")?.remove();
-  if (editing) grid.before(element("p", "pp-photo-hint", "New photos come after the ones you placed."));
+  for (const old of grid.parentElement.querySelectorAll(".pp-photo-hint")) old.remove();
+  const fullHint = element("p", "pp-photo-hint", "You have 200 captions. Empty one to write another.");
+  if (editing) grid.before(element("p", "pp-photo-hint", "New photos come after the ones you placed."), fullHint);
+  // with every caption used, the empty fields close until one is emptied
+  const syncRoom = (written) => {
+    const full = ids.filter((id) => written[id]?.trim()).length >= AniiProfilePage.CAPTIONS_MAX;
+    fullHint.hidden = !full;
+    for (const field of grid.querySelectorAll("input.pp-caption")) field.disabled = full && !field.value.trim();
+  };
   for (const [index, id] of [...(cover ? [cover] : []), ...list].entries()) {
     const figure = figures.get(id);
     if (!figure) continue;
@@ -498,13 +504,15 @@ function drawPhotos(page, editing) {
       figure.prepend(photoTools(id, id === cover, index - (cover ? 1 : 0), list.length));
       const field = writingField({ value: text, max: 120, label: "Caption", placeholder: "Write a caption", className: "pp-caption", put: (written) => {
         const block = ownPage.edit.page.blocks.find((item) => item.id === "photos");
-        putBlock("photos", { captions: { ...block.captions, [id]: written } });
+        const all = Object.entries({ ...block.captions, [id]: written }).filter(([photo, words]) => ids.includes(photo) && words.trim());
+        putBlock("photos", { captions: Object.fromEntries(all) });
+        syncRoom(Object.fromEntries(all));
       } });
-      field.disabled = full && !text.trim();
       caption.prepend(field);
     } else if (text) caption.prepend(playerText("p", "pp-caption", text));
     if (grid.children[index] !== figure) grid.insertBefore(figure, grid.children[index] || null);
   }
+  if (editing) syncRoom(captions);
 }
 function photoTools(id, isCover, index, count) {
   const ids = ownPage.overview.photos.map((photo) => String(photo.id));
