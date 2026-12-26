@@ -301,3 +301,21 @@ test("a pin's Height is a place's height, not a body's, and the interior-maps bu
   assert.match(app, /get\("current-poi-10600"\)\?\.icon \|\| INTERIOR_MAPS_ICON/u);
   assert.match(app, /const INTERIOR_MAPS_ICON = "assets\/map-runtime-3528012\/UI_Icon_MarkPoint_Cave\.png";/u);
 });
+
+test("an area's name moves in from the map's edge just as far as it needs", () => {
+  const shift = new Function(`${appFunction("areaLabelShift")}\nreturn areaLabelShift;`)();
+  assert.equal(shift(188, 140, 0, 375), 0);         // room on both sides: where it always was
+  assert.equal(shift(50, 140, 0, 375), 24);         // 20 of its 70 px were cut on the left; 4 px of air
+  assert.equal(shift(340, 140, 0, 375), -39);       // and on the right
+  assert.equal(shift(60, 140, 24, 351), 38);        // the whole map on a phone: the picture's edge, not the screen's
+  assert.equal(shift(20, 140, 24, 351), 0);         // its place cannot be seen: left alone, no name sticks to the edge
+  assert.equal(shift(380, 140, 0, 375), 0);
+  assert.equal(shift(100, 370, 0, 375), 0);         // too wide for the map: nothing helps
+  assert.equal(shift(50, NaN, 0, 375), 0);          // not measured yet
+  for (let centre = 24; centre <= 351; centre += 1) {
+    const at = centre + shift(centre, 140, 24, 351);
+    assert.ok(at - 70 >= 28 && at + 70 <= 347, `a name at ${centre} is inside`);
+  }
+  assert.match(appFunction("applyTransform"), /keepAreaLabelsInView\(\);/u);
+  assert.doesNotMatch(appFunction("keepAreaLabelsInView"), /getComputedTextLength|getBoundingClientRect/u);   // moving the map measures nothing
+});
