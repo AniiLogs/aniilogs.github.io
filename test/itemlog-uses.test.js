@@ -22,6 +22,8 @@ test("a row says its level or stage and the amount in the reader's numbers", () 
   assert.equal(rowText({ amounts: [4, 9] }, i18n), "4–9x");
   assert.equal(rowText({ amounts: [4, 4] }, i18n), "4x");
   assert.equal(rowText({ levels: [1, 4], amount: 10 }, i18n), "Levels 1–4 · 10x");
+  assert.equal(rowText({ amounts: [4, 9], per: "order" }, i18n), "4–9x per order");
+  assert.match(rowText({ text: "Pebble Yard", uid: "9", amount: 3, votes: 12 }, i18n), /^Kieselplatz · 3x · .*vote/u);
 });
 
 test("the levels of one item stand together", () => {
