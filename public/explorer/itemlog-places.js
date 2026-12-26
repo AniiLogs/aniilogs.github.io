@@ -122,6 +122,13 @@
     return node;
   }
 
+  // A text already in the reader's language: the page must not translate it once more, that mixes up the words.
+  function translated(tag, className, text) {
+    const node = element(tag, className, text);
+    node.setAttribute("data-i18n-skip", "");
+    return node;
+  }
+
   function button(className, text, onClick) {
     const node = element("button", className, text);
     node.type = "button";
@@ -150,9 +157,9 @@
 
       const summary = element("p", "item-places-summary");
       const total = distinctPins(data, rows);
-      summary.append(element("span", "", places(total)));
+      summary.append(translated("span", "", places(total)));
       if (worlds.length > 1) {
-        summary.append(element("span", "", i18n.format("in {count, plural, one {# world} other {# worlds}}", { count: worlds.length })));
+        summary.append(translated("span", "", i18n.format("in {count, plural, one {# world} other {# worlds}}", { count: worlds.length })));
       }
       section.append(summary);
 
@@ -176,7 +183,7 @@
         const exact = [...new Set(mine.flatMap((row) => pinKeys(data, row)))];
         const world = element("div", "item-places-world");
         const head = element("div", "item-places-world-head");
-        head.append(element("strong", "", worldName(mapId)), element("span", "", places(distinctPins(data, mine))));
+        head.append(element("strong", "", worldName(mapId)), translated("span", "", places(distinctPins(data, mine))));
         const spots = mine.flatMap((row) => spotsOf(data, row));
         if (exact.length + spots.length && mine.length > 1 && canLocate(mapId)) {
           head.append(button("item-places-all", "Show all on Map", () => onLocate({ mapId, pins: exact, spots })));
@@ -202,8 +209,8 @@
       const about = element("p");
       // the dot belongs to the fact before it, so it never starts or fills a line of its own
       facts(row, i18n).forEach((fact, index, all) => {
-        const piece = element("span", "", fact);
-        if (index < all.length - 1) piece.append(" ·"); // a text of its own: "{range}x each" is translated on the page
+        const piece = translated("span", "", fact);
+        if (index < all.length - 1) piece.append(" ·");
         about.append(piece, " ");
       });
       if (about.childNodes.length) text.append(about);
@@ -216,7 +223,7 @@
       const open = canLocate(mapId) ? button("catalog-locate-button", "Locate on Map", locate) : "";
       if (named.length < 2 || !open) {
         const where = element("span", "item-places-count");
-        where.append(element("span", "", places(count)));
+        where.append(translated("span", "", places(count)));
         if (named.length === 1 && groups.length === 1) where.append(element("small", "", data.areas[named[0][0]]));
         line.append(where, open);
         return line;
@@ -229,7 +236,7 @@
         else view.open.add(key);
         show();
       });
-      toggle.append(element("span", "", places(count)));
+      toggle.append(translated("span", "", places(count)));
       toggle.setAttribute("aria-controls", chips.id);
       function show() {
         const isOpen = view.open.has(key);
