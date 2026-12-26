@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.8.3-two-alphas" data-auto-start="true" data-i18n-areas="companion" defer></script>
+    <script src="/explorer/localization.js?v=0.8.4-companion-second-read" data-auto-start="true" data-i18n-areas="companion" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
@@ -142,7 +142,7 @@
         <h2 id="cp-app">In the app</h2>
         <div class="cp-grid">
           <article class="cp-card">
-            <div class="cp-art cp-top"><img src="/companion/img/dps-meter.webp" alt="" width="480" height="240" loading="lazy" decoding="async"></div>
+            <div class="cp-art cp-top"><img src="/companion/img/dps-meter.webp?v=2" alt="" width="510" height="251" loading="lazy" decoding="async"></div>
             <h3>Boss DPS meter</h3>
             <p>Team DPS, the last five seconds and team damage while you fight, with the boss's HP and BREAK gauge on
               its bar.</p>
@@ -150,9 +150,9 @@
           <article class="cp-card">
             <div class="cp-art"><img src="/companion/img/interlink.webp" alt="" width="480" height="210" loading="lazy" decoding="async"></div>
             <h3>Results and leaderboards</h3>
-            <p>Every Holo-Battle result and Battle Data screen is saved with its numbers. The app can open View
-              Battle Data for you. Opt in, and your Interlink, Sim and Egg Heist records go to the <a
-              href="/leaderboard/">leaderboards</a>. AI teammates are marked.</p>
+            <p>Every Holo-Battle result and Battle Data screen is saved with its numbers. Opt in, and your
+              Interlink, Sim and Egg Heist records go to the <a href="/leaderboard/">leaderboards</a>. AI teammates
+              are marked. Your Sim teams can be brought into the Team Builder with <strong>Import from game</strong>.</p>
           </article>
           <article class="cp-card">
             <div class="cp-art cp-icons"><img data-content-src="assets/profile/aniimo-point.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/profile/sparkling-aniimo.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/profile/prismana-aniimo.png" alt="" loading="lazy" decoding="async"></div>
@@ -174,6 +174,19 @@
               install them with a click, or tick Auto update. Something wrong? <strong>Report a problem</strong> on its
               Dashboard sends your logs (and screenshots, if you add some) to the developers.</p>
           </article>
+          <article class="cp-card cp-text">
+            <h3>Over the game</h3>
+            <p>The aLogs button beside the game's Chat icon, or the Ins key, turns the plug-ins you choose off and
+              back on. Your ping shows at the bottom left. A notice appears if you lose HP while you're in another
+              window. You choose whether the overlays show in recordings and screenshots.</p>
+          </article>
+          <article class="cp-card cp-text">
+            <h3>Proof for the leaderboards</h3>
+            <p>The screenshots a run was read from go with it, and anyone can open them on the leaderboards; you can
+              switch that off. If you turn on <strong>Automation</strong>, aLogs takes control for a short while when
+              a run ends, to open View Battle Data or read your gizmos. Ctrl+Shift+F12 gives you control back at
+              once.</p>
+          </article>
         </div>
       </section>
 
@@ -186,7 +199,8 @@
             <p class="cp-badge">Comes with aLogs</p>
             <h3>Sanctum Helper</h3>
             <p>Egg Heist, by sargeeva: the whole Lost Sanctum on your map, with egg nests, key rooms and where you
-              are. The map also opens in your browser, or on a phone on the same network.</p>
+              are. With the game's map closed, a small map or a compass strip can follow you. The map also opens in
+              your browser, or on a phone on the same network.</p>
             <a class="cp-source" href="https://github.com/AniiLogs/SanctumHelper">Source code</a>
           </article>
           <article class="cp-card">
@@ -194,8 +208,10 @@
             <p class="cp-badge cp-badge-add">One click to install</p>
             <h3>Idyll Helper</h3>
             <p>A live map over the game with where you are and the pins of the AniiLogs map around you, and the same
-              pins on the game's full map. Choose what to collect and it leads you from one to the next. Signed in,
-              what you mark as collected is ticked in your checklist on this site too, and the other way round.</p>
+              pins on the game's full map. Choose what to collect and it leads you from one to the next. What you pick
+              up is marked by itself, and so is what has a green check mark on the game's full map when you open it.
+              Signed in, what you mark as collected is ticked in your checklist on this site too, and the other way
+              round.</p>
             <a class="cp-source" href="https://github.com/AniiLogs/OverworldMap">Source code</a>
           </article>
           <article class="cp-card">
