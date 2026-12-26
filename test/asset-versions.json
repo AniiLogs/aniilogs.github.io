@@ -28,8 +28,8 @@
     "sha256": "4eaaf9a251add923f5dbde4a643ed3da0be4172026936e7bd0ca25be9ef97227"
   },
   "companion/companion.css": {
-    "tag": "0.3.1-pictures",
-    "sha256": "8f4b8acfe6ef49178fbd82b66d05955b5d9963f195deca04f0e05fc360333b83"
+    "tag": "0.3.2-boss-name",
+    "sha256": "3ca8a86b3bd675d326cb64c68b6f36cf86eb69be08cd226eb2ff388ce7dc7d1c"
   },
   "companion/companion.js": {
     "tag": "2",
@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.96-companion-look",
-    "sha256": "a65eba6fa9cde95c1f7cc237497d9c060db0d76a532f6e13344cd62eae366141"
+    "tag": "0.7.97-companion-look",
+    "sha256": "c9e65b2d1ade27382c960e952f4b564d0b96e9bd2c29d9b07cbe7494504b4657"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",

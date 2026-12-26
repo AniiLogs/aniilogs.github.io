@@ -29,6 +29,8 @@
   background: color-mix(in srgb, var(--teal) 14%, var(--cream)); }
 .cp-pair .cp-art { height: 230px; }
 .cp-art img { width: 100%; height: 100%; object-fit: cover; object-position: 0 50%; }
+/* the boss's name is at the top of this one */
+.cp-top img { object-position: 0 0; }
 /* rows of text and items: the whole picture, on its own dark ground */
 .cp-whole { background: #15161b; }
 .cp-whole img { object-fit: contain; object-position: 50% 50%; }

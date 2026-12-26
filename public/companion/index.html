@@ -25,13 +25,13 @@
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"aLogs","alternateName":"Aniiloger's Companion App","operatingSystem":"Windows 10, Windows 11","applicationCategory":"GameApplication","description":"aLogs, a free, open-source and ad-free Windows app for Aniimo: a boss DPS meter, an Egg Heist overlay (Sanctum Helper), a live map of the open world (Idyll Helper) and more plug-ins, with your results saved and your leaderboard records sent with proof.","url":"https://aniilogs.app/companion/","downloadUrl":"https://github.com/AniiLogs/aniilogs.github.io/releases/latest/download/AniiLogs-Companion-Setup.exe","image":"https://aniilogs.app/icons/og-card.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
     <link rel="stylesheet" href="/styles.css?v=0.17.91-nine-cards">
-    <link rel="stylesheet" href="/companion/companion.css?v=0.3.1-pictures">
+    <link rel="stylesheet" href="/companion/companion.css?v=0.3.2-boss-name">
     <link rel="stylesheet" href="/site-chrome.css?v=0.1.8-tab-names">
     <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.7.96-companion-look" data-auto-start="true" data-i18n-areas="companion" defer></script>
+    <script src="/explorer/localization.js?v=0.7.97-companion-look" data-auto-start="true" data-i18n-areas="companion" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
@@ -142,7 +142,7 @@
         <h2 id="cp-app">In the app</h2>
         <div class="cp-grid">
           <article class="cp-card">
-            <div class="cp-art"><img src="/companion/img/dps-meter.webp" alt="" width="480" height="240" loading="lazy" decoding="async"></div>
+            <div class="cp-art cp-top"><img src="/companion/img/dps-meter.webp" alt="" width="480" height="240" loading="lazy" decoding="async"></div>
             <h3>Boss DPS meter</h3>
             <p>Team DPS, the last five seconds and team damage while you fight, with the boss's HP and BREAK gauge on
               its bar.</p>
@@ -150,14 +150,16 @@
           <article class="cp-card">
             <div class="cp-art"><img src="/companion/img/interlink.webp" alt="" width="480" height="210" loading="lazy" decoding="async"></div>
             <h3>Results and leaderboards</h3>
-            <p>Every Holo-Battle result and Battle Data screen is saved with its numbers. Opt in, and your Interlink,
-              Sim and Egg Heist records go to the <a href="/leaderboard/">leaderboards</a>.</p>
+            <p>Every Holo-Battle result and Battle Data screen is saved with its numbers. The app can open View
+              Battle Data for you. Opt in, and your Interlink, Sim and Egg Heist records go to the <a
+              href="/leaderboard/">leaderboards</a>. AI teammates are marked.</p>
           </article>
           <article class="cp-card">
             <div class="cp-art cp-icons"><img data-content-src="assets/profile/aniimo-point.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/profile/sparkling-aniimo.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/profile/prismana-aniimo.png" alt="" loading="lazy" decoding="async"></div>
             <h3>Your AniiLogs profile</h3>
             <p>Your character, your Collection Progress, your Egg Heist rank and the photos you choose. Your <a
-              href="/?view=profile">profile</a> is public unless you set it to Custom or Private.</p>
+              href="/?view=profile">profile</a> is public unless you set it to Custom or Private. It shows Online or
+              AFK while you play.</p>
           </article>
         </div>
         <div class="cp-grid cp-pair">
@@ -199,9 +201,12 @@
             <div class="cp-art cp-whole"><img src="/companion/img/pickup-feed.webp" alt="" width="442" height="288" loading="lazy" decoding="async"></div>
             <p class="cp-badge cp-badge-add">One click to install</p>
             <h3>Pickup Feed</h3>
-            <p>When a map covers the game's messages, it shows what you pick up and catch again where you can read it.
-              On Windows 10 it works with Idyll Helper's map; for any other window there, turn on "Capture only the
-              game window". New: tried so far only on Windows 10 and 16:9 screens.</p>
+            <p>When a map of aLogs covers the game's messages at the bottom left, it shows them again where you can
+              read them: what you pick up, what you catch, and other messages such as a friend coming online or an
+              invitation. On Windows 10 it works with Idyll Helper's map, which then stays out of screenshots and
+              recordings; for any other window there, turn on "Capture only the game window". New: tried so far only
+              on Windows 10 and 16:9 screens, and messages other than pickups and catches haven't been seen in play
+              yet.</p>
             <a class="cp-source" href="https://github.com/AniiLogs/PickupFeed">Source code</a>
           </article>
           <article class="cp-card">
@@ -232,9 +237,10 @@
           <li><strong>Play Aniimo in Borderless or Windowed mode.</strong> The meter appears with a boss's HP bar and
             hides again after the fight. It reads 16:9 and ultrawide (21:9) screens; on even wider ones, such as 32:9,
             it may still miss things at the edges.</li>
-          <li><strong>Link your character.</strong> Open the game menu (Esc) once while aLogs is running: it reads
-            your name with your UID, which proves the character is yours. Renamed? Use <em>Link character</em> in
-            General Settings › Account.</li>
+          <li><strong>Link your character.</strong> Open the game menu (Esc) or your Profile (Esc › Profile) once
+              while aLogs is running: it reads your name with your UID, which proves the character is yours. Opening
+              your Profile also sends its Collection Progress. Renamed? Use <em>Link character</em> in General
+              Settings › Account.</li>
           <li><strong>Optional: photos.</strong> Set the game's Settings › Storage to Local (or Local and cloud), then pick
             photos on the app's Photos page to put on your profile.</li>
         </ol>
