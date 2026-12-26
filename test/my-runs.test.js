@@ -6,7 +6,7 @@ import test from "node:test";
 const read = (path) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replaceAll("\r\n", "\n");
 const home = read("public/index.html");
 const boards = read("public/leaderboard/index.html");
-const app = read("public/app.js");
+const app = read("public/app.js") + read("public/profile.js");
 const viewer = read("public/proof-viewer.js");
 const viewerStyles = read("public/proof-viewer.css");
 const leaderboard = read("public/leaderboard/leaderboard.js");

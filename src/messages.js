@@ -132,6 +132,8 @@ export const MESSAGES = Object.freeze({
   players_must_be_a_list_of_up_to: "players must be a list of up to 4.",
   preview_handoff_already_used: "Preview handoff already used.",
   profile_fields_are_invalid: "Profile fields are invalid.",
+  profile_page_part_invalid: "This page can't be saved: one of its parts isn't allowed or is too long.",
+  profile_page_photo_gone: "That photo isn't on your profile any more.",
   profile_not_found: "Profile not found.",
   profile_numbers_are_sent_by_the_desktop_app: "Profile numbers are sent by the desktop app from the game's Profile screen.",
   progress_changed_during_the_save_try_again: "Progress changed during the save. Try again.",
