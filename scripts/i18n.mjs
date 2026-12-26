@@ -1,8 +1,10 @@
 // The site's translations (public/i18n/<language>/<area>.json; docs/i18n.md says how they work).
 //   node scripts/i18n.mjs                 checks them (test/i18n.test.js runs this): every English id in every
 //                                         language, the same {placeholders} and the same tags, nothing empty, plural
-//                                         forms that parse, and localization.js's CATALOGUE_VERSION up to date
-//   node scripts/i18n.mjs --write         writes CATALOGUE_VERSION (the catalogues' hash) into localization.js
+//                                         forms that parse, and localization.js's CATALOGUE_VERSION and every
+//                                         page's <meta name="aniilogs-i18n"> up to date
+//   node scripts/i18n.mjs --write         writes CATALOGUE_VERSION (the catalogues' hash) into localization.js, and
+//                                         into every page's <meta name="aniilogs-i18n"> with the page's areas
 //   node scripts/i18n.mjs --missing <language> [area]   lists the ids a language still lacks, with their English
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -62,6 +64,37 @@ export function version() {
   return hash.digest("hex").slice(0, 12);
 }
 
+// the pages (public/**/*.html)
+function pages() {
+  const found = [];
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).forEach((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) { if (entry.name !== "i18n") walk(path); } else if (entry.name.endsWith(".html")) found.push(path);
+  });
+  walk(join(ROOT, "public"));
+  return found;
+}
+
+// What theme-shell.js asks for at a page's start: the version, then the areas localization.js loads there ("common" and
+// "api" always, then its tag's data-i18n-areas). null for a page without localization.js.
+const EARLY = /^[ \t]*<meta name="aniilogs-i18n" content="[^"]*">\r?\n/mu;
+export function earlyMeta(html, current = version()) {
+  const tag = html.match(/<script\b[^>]*\/localization\.js\b[^>]*>/u)?.[0];
+  if (!tag) return null;
+  const named = (tag.match(/data-i18n-areas="([^"]*)"/u)?.[1] || "").split(/\s+/u).filter(Boolean);
+  return `<meta name="aniilogs-i18n" content="${[current, ...new Set(["common", "api", ...named])].join(" ")}">`;
+}
+
+// a page with that line in its place: before carry-in.js and theme-shell.js, which run before the rest is read
+export function withEarlyMeta(html, current = version()) {
+  const line = earlyMeta(html, current);
+  const plain = html.replace(EARLY, "");
+  if (!line) return plain;
+  const at = plain.search(/^[ \t]*(?:<!-- Not deferred, [^\n]*\r?\n[ \t]*)?<script src="\/carry-in\.js/mu);
+  if (at < 0) throw new Error("a page with localization.js has no carry-in.js");
+  return `${plain.slice(0, at)}    ${line}${/\r\n/u.test(plain) ? "\r\n" : "\n"}${plain.slice(at)}`;
+}
+
 export function problems() {
   const found = [];
   for (const area of areas()) {
@@ -90,16 +123,13 @@ export function problems() {
   const written = engine.match(/const CATALOGUE_VERSION = "([0-9a-f]+)";/u)?.[1];
   if (written !== version()) found.push(`localization.js CATALOGUE_VERSION is ${written}, the catalogues are ${version()}: run node scripts/i18n.mjs --write (and give localization.js a new ?v= tag)`);
   // every area a page asks for exists
-  const pages = [];
-  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).forEach((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) { if (entry.name !== "i18n") walk(path); } else if (entry.name.endsWith(".html")) pages.push(path);
-  });
-  walk(join(ROOT, "public"));
   const known = new Set(areas());
-  for (const page of pages) {
-    const named = readFileSync(page, "utf8").match(/data-i18n-areas="([^"]*)"/u)?.[1] || "";
+  const now = version();
+  for (const page of pages()) {
+    const html = readFileSync(page, "utf8");
+    const named = html.match(/data-i18n-areas="([^"]*)"/u)?.[1] || "";
     for (const area of named.split(/\s+/u).filter(Boolean)) if (!known.has(area)) found.push(`${page}: area ${area} has no public/i18n/en/${area}.json`);
+    if (html !== withEarlyMeta(html, now)) found.push(`${page}: its <meta name="aniilogs-i18n"> isn't up to date: run node scripts/i18n.mjs --write`);
   }
   return found;
 }
@@ -109,7 +139,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (args[0] === "--write") {
     const engine = readFileSync(ENGINE, "utf8");
     writeFileSync(ENGINE, engine.replace(/const CATALOGUE_VERSION = "[0-9a-f]*";/u, `const CATALOGUE_VERSION = "${version()}";`));
-    console.log(`CATALOGUE_VERSION = ${version()}`);
+    const now = version();
+    let changed = 0;
+    for (const page of pages()) {
+      const html = readFileSync(page, "utf8");
+      const wanted = withEarlyMeta(html, now);
+      if (wanted !== html) { writeFileSync(page, wanted); changed += 1; }
+    }
+    console.log(`CATALOGUE_VERSION = ${now}${changed ? `, written into ${changed} pages` : ""}`);
   } else if (args[0] === "--missing") {
     const [, language, only] = args;
     for (const area of areas().filter((name) => !only || name === only)) {

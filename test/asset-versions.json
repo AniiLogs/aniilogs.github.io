@@ -304,8 +304,8 @@
     "sha256": "f7006073e2577ba2179ee6f9fc0d3c1b513926cc0ed3eb1949adb42e79cb5135"
   },
   "theme-shell.js": {
-    "tag": "0.3.6-languages",
-    "sha256": "f276ef0491a4aebd5617c8798280fbb2f237b759e17d5d95e1fdbafabfc10638"
+    "tag": "0.3.7-texts-sooner",
+    "sha256": "6c2542774f4e8b21be95a21ae8f55eb499df0444d7f41b90c13aac987a9bb69f"
   },
   "updates/updates.css": {
     "tag": "0.2.1",
