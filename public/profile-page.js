@@ -155,7 +155,13 @@ function aniimoForms() {
   return pageAniimo;
 }
 
-// the Aniimo they picked, else their Discord picture, else their name's first letter
+// The Aniimo they picked, else their Discord picture, else the Aniimo they earn the most AniiPoints with, else their
+// name's first letter
+function mostUsedAniimo(main) {
+  if (!main?.icon || !ownPage.overview) return;
+  ownPage.mostUsed = main;
+  drawPicture((ownPage.edit?.page || ownPage.page).look.picture);
+}
 function drawPicture(form) {
   const holder = pagePart("picture");
   const name = String(ownPage.overview?.profile?.displayName || "?");
@@ -169,6 +175,11 @@ function drawPicture(form) {
     picture.addEventListener("error", () => picture.replaceWith(letter), { once: true });
     picture.src = avatar;
     holder.replaceChildren(picture);
+  } else if (!form && ownPage.mostUsed) {
+    const picture = element("img");
+    picture.alt = ownPage.mostUsed.name;
+    picture.addEventListener("load", () => { if (letter.isConnected) holder.replaceChildren(picture); }, { once: true });
+    picture.src = contentFile(ownPage.mostUsed.icon);
   }
   if (!form) return;
   void aniimoForms().then((forms) => {
@@ -247,8 +258,9 @@ function drawPlaces({ overview }) {
   const rows = [];
   const add = (mode, label, detail, position, players, href, icon = null) => {
     const row = element("li");
-    const mark = element("span", `pp-mark is-${mode}`, icon ? "" : { interlink: "IL", sim: "SIM", eggheist: "EH" }[mode]);
-    if (icon) mark.append(icon); else mark.setAttribute("aria-hidden", "true");
+    const mark = element("span", `pp-mark is-${mode}`);
+    mark.setAttribute("aria-hidden", "true");
+    mark.append(icon || trophyIcon({ interlink: "score", sim: "time", eggheist: "rank" }[mode]));
     const text = element("span", "pp-place-text");
     const line = element("small");
     line.append(...facts(detail));                 // profile.js
@@ -261,7 +273,7 @@ function drawPlaces({ overview }) {
   };
   const season = boards.interlinkParts?.current || (boards.interlinkSeason ? { ...boards.interlinkSeason, label: `Season ${boards.interlinkSeason.season}` } : null);
   if (season?.rank) add("interlink", "Holo-Battle Interlink", [season.label, `${numberFormat.format(season.stars || 0)} stars`], season.rank, season.players, "/leaderboard/?mode=interlink");
-  const best = (rowsOf) => (rowsOf || []).filter((entry) => entry.position).sort((a, b) => a.position - b.position)[0];
+  const best = (rowsOf) => (rowsOf || []).filter((entry) => entry.position).sort(AniiProfileFaces.betterPlace)[0];
   const sim = best(boards.sim_run);
   if (sim) add("sim", "Holo-Battle Sim", sim.trialName ? [sim.trialName, clockTime(sim.clearTimeS)] : [`Best clear ${clockTime(sim.clearTimeS)}`], sim.position, sim.players, boardLink(sim, "sim_run").href);
   const heist = (boards.eggheist_season || []).find((entry) => entry.position);
@@ -551,6 +563,41 @@ function photoTools(id, isCover, index, count) {
   return tools;
 }
 
+// a visitor doesn't get the cards with nothing in them; the owner does: they say how to fill them
+function hideEmptyCards({ overview, publicId }) {
+  if (!publicId) return;
+  const boards = overview.leaderboards || {};
+  const parts = boards.interlinkParts;
+  const { aniilog = {}, lumens = {}, pins = {} } = overview.collection || {};
+  const empty = {
+    interlink: !boards.interlinkSeason?.total && !parts?.current?.weeksPlayed && !parts?.previous?.length,
+    sim: !boards.sim_run?.length,
+    eggheist: !boards.eggheist_season?.length,
+    collection: ![aniilog.standard, aniilog.sparkling, aniilog.special, lumens.collected, lumens.sources, pins.collected].some((count) => count > 0),
+  };
+  for (const [id, none] of Object.entries(empty)) if (none) sitePanel(id).hidden = true;
+}
+// The site's own arrangement, on a page nobody has arranged yet: Interlink on the left with the other half cards under
+// each other beside it (else a short one leaves a hole beside a long one), and a half card with nothing beside it takes
+// the whole row.
+function arrangeUntouched(shown, untouched) {
+  const halves = untouched ? shown.filter((block) => block.size === "half") : [];
+  const beside = halves.some((block) => block.id === "interlink") ? halves.filter((block) => block.id !== "interlink") : [];
+  const alone = !beside.length && halves.length % 2 ? halves.at(-1).id : "";
+  for (const block of shown) {
+    const { dataset } = blockNode(block);
+    delete dataset.beside;
+    if (block.id === alone) dataset.size = "full";
+    else if (beside.length && block.size === "half") dataset.beside = block.id === "interlink" ? "left" : "right";
+  }
+  // the last row beside it takes the height that is left, so the cards stay close together
+  const before = shown.findIndex((block) => block.id === "interlink");
+  pageGrid.classList.toggle("has-beside", beside.length > 0);
+  pageGrid.style.setProperty("--pp-beside", String(beside.length || 1));
+  pageGrid.style.setProperty("--pp-rows", beside.length ? `${"auto ".repeat(before + beside.length - 1)}1fr` : "none");
+}
+const blockNode = (block) => pageGrid.querySelector(`:scope > [data-block="${block.id}"]`);
+
 function drawBlocks(page, editing) {
   for (const panel of pageGrid.querySelectorAll(":scope > [data-own-block]")) panel.remove();
   drawAbout(editing);
@@ -581,6 +628,17 @@ function drawBlocks(page, editing) {
     if (editing && !block.hidden) panel.append(blockTools(block, shown.indexOf(block), shown.length, skip), sizeGrip(block));
     pageGrid.append(panel);
   }
+  arrangeUntouched(shown, !ownPage.edit && !ownPage.overview.page && !ownPage.overview.layout?.order?.length);
+  drawNothingYet(!editing && Boolean(ownPage.publicId) && !shown.length);
+}
+
+// a visitor on a page with no card to show
+function drawNothingYet(on) {
+  pageGrid.querySelector(":scope > .pp-nothing")?.remove();
+  if (!on) return;
+  const box = element("section", "profile-panel pp-nothing");
+  box.append(element("strong", "", "Nothing here yet"), element("p", "", "Trophies, records and photos show up here once there are some."));
+  pageGrid.append(box);
 }
 
 function drawPage() {
@@ -599,6 +657,7 @@ function drawPage() {
 function showProfilePage(overview, publicId = "") {
   if (ownPage.edit) return;                      // a reload under an open edit would throw it away
   Object.assign(ownPage, { overview, publicId, page: AniiProfilePage.pageOf(overview.page, overview.layout) });
+  hideEmptyCards(ownPage);
   drawFacts(ownPage);
   drawPlaces(ownPage);
   siteTitles.set("history", publicId ? "Recent runs" : "My runs");

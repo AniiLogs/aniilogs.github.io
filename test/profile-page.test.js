@@ -312,7 +312,7 @@ test("the page's script: the player's words are drawn as text and never translat
   assert.match(script, /const playerText = \(tag, className, text\) => \{\n\s+const node = element\(tag, className, text\);\n\s+node\.dataset\.i18nSkip = "";/u);
   assert.match(script, /field\.placeholder = tall \? pageText\(placeholder\)/u, "a textarea's hint is translated here: the site's translator skips it");
   const home = read("public/index.html");
-  assert.match(home, /<script src="\/profile\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-page\.js\?v=[^"]+" defer><\/script>/u);
+  assert.match(home, /<script src="\/profile\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-faces\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-page\.js\?v=[^"]+" defer><\/script>/u);
   // the page offers exactly what the server takes
   const names = (source, name) => [...new RegExp(`const ${name} = [^;]*;`, "u").exec(source)[0].matchAll(/\["([a-z]+)",/gu)].map((match) => match[1]);
   for (const color of names(script, "PAGE_COLORS")) assert.ok(cleanProfilePage({ ...PAGE, look: { ...PAGE.look, color } }), color);

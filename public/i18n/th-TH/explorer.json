@@ -537,6 +537,7 @@
  "explorer.this_form_doesn_t_evolve_and": "รูปแบบนี้ไม่วิวัฒนาการ และไม่ได้วิวัฒนาการมาจากรูปแบบอื่น",
  "explorer.change_into_this_form": "เปลี่ยนเป็นรูปแบบนี้:",
  "explorer.lv_value_value2_2": "Lv {value} {value2}",
+ "explorer.research_points_per_level": "แต้มค้นคว้าต่อเลเวล",
  "explorer.research_points_per_level_value": "แต้มค้นคว้าต่อเลเวล: {value}",
  "explorer.completion_reward": "รางวัลเมื่อสำเร็จ:",
  "explorer.no_aniilog_research_entry_is_currently": "ยังไม่มีรายการการค้นคว้าแอนีล็อกสำหรับรูปแบบนี้",
@@ -1597,6 +1598,12 @@
  "explorer.special_basic_form": "พิเศษ - รูปแบบพื้นฐาน",
  "explorer.highland": "ที่สูง",
  "explorer.timberline": "แนวขอบป่า",
+ "explorer.focuses_on_quickly_reducing_the_target": "เน้นลดเกจทำลายของเป้าหมายอย่างรวดเร็ว ช่วยให้เข้าสู่สถานะทำลายได้เร็วขึ้น",
+ "explorer.provides_allies_with_various_damage_buffs": "มอบบัฟเพิ่มดาเมจหลายแบบให้พันธมิตร หรือใส่ดีบัฟให้เป้าหมาย ช่วยให้ทีมสู้ได้ดีขึ้น",
+ "explorer.increases_the_team_s_regen_rate": "เพิ่มอัตราฟื้นฟูพลังงานของทีม ให้ทุกคนใช้สกิลได้บ่อยขึ้น",
+ "explorer.excels_at_restoring_hp_for_the": "เชี่ยวชาญการฟื้นฟู HP ให้ทั้งทีม ช่วยให้ทุกคนปลอดภัยขึ้น",
+ "explorer.legendary_starter": "ตัวเริ่มต้นระดับตำนาน",
+ "explorer.enters_hustle_state_increasing_movement_speed": "เข้าสู่สถานะรีบเร่ง เพิ่มความเร็วการเคลื่อนที่โดยใช้พลังกาย",
  "explorer.focuses_on_dealing_heavy_hp_damage": "· เน้นสร้างดาเมจ HP อย่างหนัก ได้ผลดีที่สุดเมื่อสลับเข้ามาขณะเป้าหมายอยู่ในสถานะทำลาย",
  "explorer.4_skills_select_one_for_details": "4 สกิล · เลือกเพื่อดูรายละเอียด",
  "explorer.3_empty_skill_slots": "ช่องสกิลว่าง 3 ช่อง",
@@ -1970,5 +1977,8 @@
  "explorer.random_of_n": "สุ่มจาก {n}",
  "explorer.cleared": "ผ่านแล้ว",
  "explorer.aniimo_alpha": "แอนีโมอัลฟา",
- "explorer.journal": "บันทึกการเดินทาง"
+ "explorer.journal": "บันทึกการเดินทาง",
+ "explorer.eggs": "ไข่",
+ "explorer.map_height": "ความสูง",
+ "explorer.contains": "ประกอบด้วย"
 }

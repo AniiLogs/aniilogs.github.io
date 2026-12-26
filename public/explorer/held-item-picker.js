@@ -116,21 +116,25 @@
     hp_max_conv: "HP", atk_conv: "ATK", def_conv: "P.DEF", def_mag_conv: "M.DEF", ep_regen_force_conv: "REGEN", bp_atk_conv: "BREAK",
   });
 
+  // One label, or a text with {values}, in the page's language: the list's lines are put together from several of them.
+  const word = (text) => window.AniipediaI18n?.translate?.(String(text ?? "")) ?? String(text ?? "");
+  const say = (text, values = {}) => window.AniipediaI18n?.format?.(text, values) ?? text.replace(/\{(\w+)\}/gu, (_, key) => String(values[key] ?? ""));
+
   // What the item shows in the list and searches by, at its top level: stats (x (1 + enhance ratio)),
   // per-level gains and the potential its tiers add.
   function describe(item, data = null) {
     const level = data ? maxLevel(data, item.quality) : 0;
     const ratio = data?.held_item_levels?.[level]?.enhance_ratio || 0;
-    const parts = item.stats.map((stat) => `${stat.label} +${Math.round(stat.value * (1 + ratio) * 1000) / 10}%`);
+    const parts = item.stats.map((stat) => `${word(stat.label)} +${Math.round(stat.value * (1 + ratio) * 1000) / 10}%`);
     for (const row of item.conversions || []) {
-      if (row.from === "level" && CONVERSION_LABELS[row.key]) parts.push(`${CONVERSION_LABELS[row.key]} +${row.rate} per level`);
+      if (row.from === "level" && CONVERSION_LABELS[row.key]) parts.push(say("{value} +{rate} per level", { value: word(CONVERSION_LABELS[row.key]), rate: row.rate }));
     }
     for (const tier of item.tiers || []) {
       if (data && (tier.level > level || tier.need_energy)) continue;
       for (const buff of tier.buffs || []) {
         for (const attribute of buff.attributes || []) {
           if (!attribute.key.startsWith("pet_individual_point_") || !attribute.value) continue;
-          const label = /potential/iu.test(attribute.label) ? attribute.label : `${attribute.label} potential`;
+          const label = say("{stat} potential", { stat: word(attribute.label.replace(/\s*potential\s*/iu, "")) });
           parts.push(`${label} +${attribute.value}`);
         }
       }
@@ -157,7 +161,9 @@
         option.value = id;
         const rarity = item.quality_label || `quality ${item.quality}`;
         const effect = describe(item, data);
-        option.textContent = `${item.name} (${rarity}, up to Lv ${maxLevel(data, item.quality)})${effect ? ` · ${effect}` : ""}`;
+        option.textContent = say("{name} ({rarity}, up to Lv {quality}){value}", {
+          name: word(item.name), rarity: word(rarity), quality: maxLevel(data, item.quality), value: effect ? ` · ${effect}` : "",
+        });
         option.dataset.search = item.stats.map((stat) => stat.label).join(" ");
         group.append(option);
       }
