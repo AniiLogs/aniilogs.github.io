@@ -45,7 +45,7 @@
   },
   "explorer/app.js": {
     "tag": "0.20.111-area-names-still",
-    "sha256": "b7e8b712b8096dfef95fa8cc45b1f3c74e1f3d748fd85bfc1da649c15062576f"
+    "sha256": "a47577e00adf4839c27e2d591f573caf28ad16c3f80f405b611bb7c3acc6f996"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
