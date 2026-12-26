@@ -73,7 +73,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.7.41-own-page",
-    "sha256": "a1b76ee2400de5c75e4d32821bbb3ce72c5c37dded6718b5ad06ab0fe7eb6044"
+    "sha256": "418b9442b6569d736f7bad9618b6ce242d061ca645ac881833c061545f1ff115"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
