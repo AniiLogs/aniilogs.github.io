@@ -1806,6 +1806,22 @@ function pickedLanguage(preferences) {
   return preferences?.language ? window.AniipediaI18n.normalizeLocale(preferences.language) : "";
 }
 
+// saved since this page loaded, perhaps: picked in the header, or brought from the account (theme-shell.js, which then
+// reloads the page). It wins over what this page read at its start and over the progress on the account.
+function savedLanguage() {
+  try {
+    return pickedLanguage(JSON.parse(window.localStorage.getItem(PROGRESS_STORAGE_KEYS.current.preferences) || "{}"));
+  } catch {
+    return "";
+  }
+}
+
+// English in an older saved progress was no pick: every first visit used to save it
+function progressLanguage(progress) {
+  const language = pickedLanguage(progress?.preferences);
+  return language === "en" ? "" : language;
+}
+
 function shownLanguage() {
   return state.preferences.language || window.AniipediaI18n.readPreferredLocale();
 }
@@ -1958,6 +1974,7 @@ function loadLocalTracking() {
 }
 
 function persistLocalTracking({ sync = true } = {}) {
+  state.preferences.language = savedLanguage() || state.preferences.language;
   try {
     window.AniiLogsProgressStorage.writeLocalSnapshot(
       window.localStorage,
@@ -2693,7 +2710,7 @@ function applyCloudProgress(progress, mergeLocal) {
     showCollectedVersion: 2,
     developerMode: Boolean(preferredPreferences.developerMode),
     showBetaItems: Boolean(preferredPreferences.showBetaItems),
-    language: pickedLanguage(preferredPreferences) || pickedLanguage(progress?.preferences) || state.preferences.language,
+    language: savedLanguage() || progressLanguage(progress) || state.preferences.language,
     theme: normalizeThemeId(preferredPreferences.theme),
     mapSelectionPlacement: normalizedSelectionPlacementPreference(preferredPreferences),
     mapSelectionPopupVersion: 2,
@@ -7132,7 +7149,7 @@ function renderAniimoProgression(entry, progression) {
     const card = document.createElement("article");
     card.className = "catalog-progression-material";
     const icon = makeIcon("catalog-progression-material-icon", material.icon);
-    icon.alt = `${material.name} icon`;
+    if (material.icon) icon.alt = `${material.name} icon`;
     const copy = document.createElement("div");
     const role = document.createElement("small");
     role.textContent = label;
@@ -7333,7 +7350,7 @@ function renderBossRewardTier(tier) {
     const reward = document.createElement("article");
     reward.className = "catalog-boss-drop";
     const icon = makeIcon("catalog-boss-drop-icon", drop.icon);
-    icon.alt = drop.name ? `${drop.name} icon` : "Reward icon";
+    if (drop.icon) icon.alt = drop.name ? `${drop.name} icon` : "Reward icon";
     const copy = document.createElement("div");
     const name = document.createElement("strong");
     name.textContent = drop.name || "Unknown reward";
