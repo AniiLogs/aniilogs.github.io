@@ -7,7 +7,7 @@ import vm from "node:vm";
 const read = (path) => readFileSync(new URL(`../public/${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const context = { window: {}, Intl };
 vm.runInNewContext(read("explorer/itemlog-sources.js"), context);
-const { text, possible, sentence, shopName, body, factText, variantLabel, path } = context.window.AniilogsItemSources;
+const { text, possible, sentence, shopName, body, factText, variantLabel, path, dates } = context.window.AniilogsItemSources;
 
 const known = {
   "Alpha Pebble (Held Item)": "Alpha-Kiesel (Getragen)", "First Clear": "Erstabschluss", "Pebble Queen": "Kieselkönigin", Agave: "Agavenblatt",
@@ -91,6 +91,49 @@ test("a name with two meanings gets the text the file names, only where it stand
 
 test("a shop's dates stay in one piece", () => {
   assert.equal(text("Shop", "Sale (Here 1/2, There 3/4), Corner Shop", i18n), "Sale (Here 1/2, There 3/4), Eckladen");
+});
+
+const servers = (from, to, end) => ["Europe", "Americas", "Apac"].map((name, index) => `Aniimo-${name} ${from}-${to[index] ?? to[0]} UTC${["+0", "-4", "+8"][index]}`).join(", ") + (end || "");
+const at = (text) => Date.parse(text);
+const plain = (value) => value.replace(/[\u00a0\u202f\u2009]/gu, " ");
+
+test("dates: one for all servers, and whether it is over goes by today", () => {
+  const same = servers("12/17/2026 10:00", ["01/08/2027 09:59:59"]);
+  assert.equal(plain(dates(same, i18n, at("2026-12-01T00:00Z"))), "17. Dez. 2026, 10:00 Serverzeit – 8. Jan. 2027, 9:59 Serverzeit");
+  assert.equal(plain(dates(same, i18n, at("2026-12-26T00:00Z"))), "bis 8. Jan. 2027, 9:59 Serverzeit");
+  assert.match(plain(dates(same, i18n, at("2027-01-08T13:00Z"))), /^bis /u); // the last server is still open
+  assert.equal(plain(dates(same, i18n, at("2027-01-08T14:00Z"))), "beendet, 17. Dez. 2026 – 8. Jan. 2027");
+  assert.equal(plain(dates(servers("11/13/2026 10:00", [""]), i18n, at("2026-12-26T00:00Z"))), "seit 13. Nov. 2026");
+  assert.equal(plain(dates(servers("11/13/2026 10:00", [""]), i18n, at("2026-11-01T00:00Z"))), "ab 13. Nov. 2026, 10:00 Serverzeit");
+});
+
+test("dates: one moment for everybody is written in the reader's own time zone", () => {
+  const moment = dates(servers("12/18/2026 10:00", ["01/20/2027 23:59:59", "01/20/2027 19:59:59", "01/21/2027 07:59:59"]), i18n, at("2026-12-26T00:00Z"));
+  const own = new Intl.DateTimeFormat("de", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(at("2027-01-20T23:59:59Z"));
+  assert.equal(moment, `bis ${own}`);
+  assert.equal(dates("12/18/2026 10:00-01/20/2027 23:59:59 UTC+0", i18n, at("2026-12-26T00:00Z")), `bis ${own}`);
+});
+
+test("dates that fit neither stay as the file has them", () => {
+  const odd = servers("12/18/2026 10:00", ["01/20/2027 23:59", "01/20/2027 22:00", "01/21/2027 07:59"]);
+  assert.equal(dates(odd, i18n, at("2026-12-26T00:00Z")), odd);
+});
+
+test("a name is looked up without its dates", () => {
+  const over = `(Ended, ${servers("09/30/2020 10:00", ["10/29/2020 09:59:59"])})`;
+  const written = "beendet, 30. Sept. – 29. Okt. 2020";
+  assert.equal(plain(text("Lightweave", `Pebble ${over}: every 5th draw · 100x`, i18n)), `Kiesel (${written}): alle 5 Ziehungen · 100x`);
+  assert.equal(plain(text("Shop", `Pebble ${over}, Corner Shop`, i18n)), `Kiesel (${written}), Eckladen`);
+  assert.equal(plain(text("Season", "Pebble (Ended, 09/15/2020 20:00-10/28/2020 23:59:59 UTC+0) · 3x", i18n)), "Kiesel (beendet, 15. Sept. – 28. Okt. 2020) · 3x");
+  assert.equal(plain(shopName(`Corner Shop ${over}`, i18n)), `Eckladen (${written})`);
+  assert.match(text("Shop", `Pebble ${over}`, { ...i18n, locale: "en", intlLocale: "en", format: (sentence, values) => sentence.replace(/\{(\w+)\}/gu, (_, name) => values[name]) }), /^Pebble \(ended, Sep 30\s–\sOct 29, 2020\)$/u);
+});
+
+test("a label that only says its own kind twice is left out", () => {
+  const entry = { variant_label: "Pebble: Pebble", variant_facts: [{ label: "Source", value: "Pebble: Pebble" }] };
+  assert.equal(variantLabel(entry, i18n), "");
+  assert.equal(variantLabel(entry, { ...i18n, locale: "en" }), "");
+  assert.equal(factText(entry.variant_facts[0], { ...i18n, locale: "en" }, entry), "Source: Pebble");
 });
 
 test("every text the file asks for by its id is there in all languages", () => {
