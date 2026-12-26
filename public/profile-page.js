@@ -16,7 +16,7 @@ const AniiProfilePage = (() => {
 
   const siteBlock = (id) => ({ id, type: id, size: SITE_SIZES[id] || "full" });
   function defaultPage() {
-    return { look: { background: "plains", color: "mint", font: "classic" }, headline: "", line: "", blocks: SITE_BLOCKS.map(siteBlock) };
+    return { look: { background: "plains", color: "mint", font: "classic" }, status: "", links: [], headline: "", line: "", blocks: SITE_BLOCKS.map(siteBlock) };
   }
   // the page to draw: the saved one, else the site's with the cards as they were arranged before (1 column was about
   // half of this page's width, 2 and 3 all of it). A card the page doesn't name goes last, shown.
@@ -67,7 +67,37 @@ const AniiProfilePage = (() => {
     const parts = { third: 1 / 3, half: 1 / 2, wide: 2 / 3, full: 1 };
     return SIZES.reduce((best, size) => (Math.abs(parts[size] - share) < Math.abs(parts[best] - share) ? size : best), "full");
   }
-  return { SITE_BLOCKS, SIZES, HEIGHTS, OWN_BLOCKS_MAX, isOwn, defaultPage, pageOf, change, removeBlock, moveBlock, addBlock, sizeAt };
+  // where a link may go, as the server has it (src/profile-page.js cleanLink): the site, the address kept, and the name
+  // in it to show ("" when it is only a code)
+  const LINKS_MAX = 5;
+  const LINK_SITES = [
+    ["discord", "Discord", /^(?:discord\.gg|discord(?:app)?\.com\/invite)\/([A-Za-z0-9-]{2,64})$/u, "https://discord.gg/", () => ""],
+    ["youtube", "YouTube", /^youtube\.com\/((?:@|c\/|user\/)[\p{L}\p{M}\p{N}._·-]{1,60}|channel\/UC[A-Za-z0-9_-]{22})$/u, "https://www.youtube.com/", (at) => (at.startsWith("channel/") ? "" : at.replace(/^(?:c|user)\//u, ""))],
+    ["youtube", "YouTube", /^(?:youtube\.com\/(?:watch|shorts|live)|youtu\.be)\/([A-Za-z0-9_-]{11})$/u, "https://www.youtube.com/watch?v=", () => ""],
+    ["twitch", "Twitch", /^twitch\.tv\/([A-Za-z0-9_]{3,25})$/u, "https://www.twitch.tv/", (at) => at],
+    ["x", "X", /^(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})$/u, "https://x.com/", (at) => `@${at}`],
+    ["steam", "Steam", /^steamcommunity\.com\/(id\/[A-Za-z0-9_-]{2,32}|profiles\/\d{17})$/u, "https://steamcommunity.com/", (at) => (at.startsWith("id/") ? at.slice(3) : "")],
+  ];
+  function linkOf(raw) {
+    const text = String(raw || "").trim();
+    if (!text || text.length > 300) return null;
+    let place;
+    try {
+      const url = new URL(/^https?:\/\//iu.test(text) ? text : `https://${text}`);
+      if (url.username || url.password || url.port) return null;
+      const host = url.hostname.replace(/^(?:www|m|music)\./u, "");
+      const path = decodeURIComponent(url.pathname).replace(/\/+$/u, "");
+      place = `${host}${path}${host === "youtube.com" && path === "/watch" ? `/${url.searchParams.get("v") || ""}` : ""}`;
+    } catch {
+      return null;
+    }
+    for (const [site, name, pattern, start, handle] of LINK_SITES) {
+      const found = pattern.exec(place);
+      if (found) return { site, name, url: encodeURI(`${start}${found[1]}`), handle: handle(found[1]) };
+    }
+    return null;
+  }
+  return { LINKS_MAX, linkOf, SITE_BLOCKS, SIZES, HEIGHTS, OWN_BLOCKS_MAX, isOwn, defaultPage, pageOf, change, removeBlock, moveBlock, addBlock, sizeAt };
 })();
 window.AniiProfilePage = AniiProfilePage;
 
@@ -222,8 +252,9 @@ function writingField({ value, max, label, placeholder = "", lines = false, wrap
   if (!tall) field.type = "text";
   field.value = value;
   field.maxLength = max;
-  field.placeholder = placeholder;
-  field.setAttribute("aria-label", label);
+  // the translator leaves a textarea alone, its hint included
+  field.placeholder = tall ? pageText(placeholder) : placeholder;
+  field.setAttribute("aria-label", tall ? pageText(label) : label);
   const fit = () => { if (tall) { field.style.height = "auto"; field.style.height = `${field.scrollHeight + 2}px`; } };
   if (tall) { field.rows = lines ? 3 : 1; requestAnimationFrame(fit); }
   if (wraps) field.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.isComposing) event.preventDefault(); });
@@ -258,6 +289,89 @@ function drawHeadline(page, editing) {
   box.hidden = !box.childElementCount;
 }
 
+// the status under the name, and the player's links: a button each, to the few sites the server lets through
+const LINK_ICONS = {
+  discord: () => document.querySelector("svg[data-discord-icon]")?.querySelector("path")?.getAttribute("d"),
+  youtube: () => "M4.5 5h15A2.5 2.5 0 0 1 22 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5v-9A2.5 2.5 0 0 1 4.5 5ZM10 8.5v7l6-3.5Z",
+  twitch: () => "M5 2h16v12l-5 5h-4l-3 3H7v-3H3V6ZM6 4v12h4v2.5L12.5 16H16l3-3V4ZM10.5 7h2v5h-2ZM15 7h2v5h-2Z",
+  x: () => "M3 3h5.6l4.5 6.1L18.3 3H21l-6.7 7.8L21.7 21h-5.6l-4.9-6.7L5.4 21H2.7l7.2-8.5ZM6.5 4.8 17 19.2h1.5L8 4.8Z",
+  steam: () => "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM15 6a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Zm0 1.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM3.5 12.5l5 2.1a2.5 2.5 0 0 1 1.6-.3L12.2 12l1.6 1.6-1.5 2a2.6 2.6 0 1 1-5 .9L4 15Z",
+};
+function linkIcon(site) {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  path.setAttribute("fill", "currentColor");
+  path.setAttribute("fill-rule", "evenodd");
+  path.setAttribute("d", LINK_ICONS[site]?.() || "");
+  icon.append(path);
+  return icon;
+}
+function linkRow(text, index) {
+  const row = element("li", "pp-link-row");
+  const mark = element("span", "pp-link-mark");
+  const note = element("small");
+  const show = (value) => {
+    const link = AniiProfilePage.linkOf(value);
+    mark.replaceChildren(...(link ? [linkIcon(link.site)] : []));
+    note.textContent = link || !value.trim() ? "" : "Only Discord, YouTube, Twitch, X and Steam links work here.";
+  };
+  const field = writingField({ value: text, max: 300, label: "Link", placeholder: "youtube.com/@name", className: "is-link", put: (value) => {
+    const { page } = ownPage.edit;
+    ownPage.edit.page = { ...page, links: page.links.map((link, at) => (at === index ? value : link)) };
+    show(value);
+  } });
+  field.inputMode = "url";
+  field.dataset.i18nSkip = "";
+  const remove = element("button", "profile-tool-button", "✕");
+  remove.type = "button";
+  remove.title = "Remove this link";
+  remove.setAttribute("aria-label", "Remove this link");
+  remove.addEventListener("click", () => { const { page } = ownPage.edit; commit({ ...page, links: page.links.filter((link, at) => at !== index) }); });
+  show(text);
+  row.append(mark, field, remove, note);
+  return row;
+}
+function drawSocial(page, editing) {
+  const box = pagePart("social");
+  const links = page.links || [];
+  box.replaceChildren();
+  if (editing) {
+    box.append(writingField({ value: page.status || "", max: 80, label: "Status", placeholder: "What are you up to?", className: "is-status", wraps: true, put: (text) => { ownPage.edit.page.status = text; } }));
+    const list = element("ul", "pp-link-rows");
+    list.append(...links.map(linkRow));
+    const add = element("button", "profile-tool-button pp-add", "Link");
+    add.type = "button";
+    add.title = "Discord, YouTube, Twitch, X or Steam";
+    add.disabled = links.length >= AniiProfilePage.LINKS_MAX;
+    add.addEventListener("click", () => {
+      const { page: now } = ownPage.edit;               // with what was typed since this was drawn
+      commit({ ...now, links: [...(now.links || []), ""] });
+      pagePart("social").querySelector("li:last-child input")?.focus();
+    });
+    box.append(list, add);
+  } else {
+    if (page.status) box.append(playerText("p", "pp-status", page.status));
+    const list = element("ul", "pp-links");
+    for (const link of links.map(AniiProfilePage.linkOf).filter(Boolean)) {
+      const item = element("li");
+      const button = element("a", "pp-link");
+      button.href = link.url;
+      button.target = "_blank";
+      button.rel = "noopener noreferrer nofollow ugc";
+      button.dataset.i18nSkip = "";
+      button.title = link.handle ? `${link.name}: ${link.handle}` : link.name;
+      button.setAttribute("aria-label", button.title);
+      button.append(linkIcon(link.site), element("span", "", link.handle || link.name));
+      item.append(button);
+      list.append(item);
+    }
+    if (list.childElementCount) box.append(list);
+  }
+  box.hidden = !box.childElementCount;
+}
+
 // what a new page's owner can do first; only they see it, until they save a page
 function drawStart(show) {
   const box = pagePart("start");
@@ -266,6 +380,7 @@ function drawStart(show) {
   const steps = [
     ["Choose a picture and a background", "Any Aniimo, a place in the game or your own photo.", "Choose", () => startEditing("looks")],
     ["Write a line about you", "It shows at the top of your page.", "Write", () => startEditing("headline")],
+    ["Add a status and your links", "What you're up to, and your Discord, YouTube, Twitch, X or Steam.", "Add", () => startEditing("status")],
     ["Show an Aniimo", "Pick one and say why.", "Pick", () => startEditing("aniimo")],
     ["Get aLogs", "It fills in your level, runs, places and photos while you play.", "Get it", "/companion/"],
   ].map(([title, text, action, target], index) => {
@@ -371,6 +486,7 @@ function drawPage() {
   document.body.classList.toggle("is-editing-page", Boolean(ownPage.edit));
   void drawLook(page.look);
   drawPicture(page.look.picture);
+  drawSocial(page, editing);
   drawHeadline(page, editing);
   drawBlocks(page, editing);
   drawStart(!ownPage.publicId && !ownPage.edit && !ownPage.overview.page);
@@ -383,6 +499,7 @@ function showProfilePage(overview, publicId = "") {
   drawPlaces(ownPage);
   siteTitles.set("history", publicId ? "Recent runs" : "My runs");
   pagePart("open").hidden = Boolean(publicId);
+  drawReporting(publicId);                       // profile-report.js
   drawPage();
 }
 
@@ -726,7 +843,7 @@ function startEditing(first = "") {
   pagePart("edit").hidden = false;
   pagePart("status").textContent = "";
   drawEditing();
-  if (first === "headline") pagePart("headline").querySelector("input")?.focus();
+  if (first === "headline" || first === "status") pagePart(first === "status" ? "social" : first).querySelector("textarea")?.focus();
   else if (first === "aniimo") addOwnBlock("aniimo");
   else pagePart("edit").scrollIntoView({ block: "start", behavior: "smooth" });
 }
@@ -761,6 +878,12 @@ async function saveOwnPage() {
   if (!edit || edit.saving) return;
   if (edit.peeking) peekAsVisitor(false);
   const note = pagePart("status");
+  const links = (edit.page.links || []).map((link) => link.trim()).filter(Boolean);
+  if (!links.every(AniiProfilePage.linkOf)) {
+    note.textContent = "Only Discord, YouTube, Twitch, X and Steam links work here.";
+    [...pagePart("social").querySelectorAll(".is-link")].find((field) => field.value.trim() && !AniiProfilePage.linkOf(field.value))?.focus();
+    return;
+  }
   edit.saving = true;
   syncEditBar();
   note.textContent = "Saving…";
@@ -781,7 +904,7 @@ async function saveOwnPage() {
     const response = await apiFetch("/profile/page", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...edit.page, ...(edit.bio === (ownPage.overview.profile?.bio || "") ? {} : { bio: edit.bio }) }),
+      body: JSON.stringify({ ...edit.page, links, ...(edit.bio === (ownPage.overview.profile?.bio || "") ? {} : { bio: edit.bio }) }),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || !payload.page) {

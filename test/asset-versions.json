@@ -84,8 +84,8 @@
     "sha256": "bd3f8f61c4b141bb50257a8728072504e94ae453d05b80fd677f128e04497a3e"
   },
   "explorer/localization.js": {
-    "tag": "0.7.75-eight-skills",
-    "sha256": "a37666b3acd97b12d3b3bae837fe66f7b59c6bf033c2bd694728d1acfbb15625"
+    "tag": "0.7.76-eight-skills",
+    "sha256": "2e11f5a556918db82eac4275d8ad86fcfee47dae8031ec118d8ad83e211ed1ed"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -212,12 +212,16 @@
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-page.css": {
-    "tag": "0.1.1",
-    "sha256": "5de16b0a9450c5b20d175516aecfcad7f2849bb3d1b2cb29b76341baa5483a5c"
+    "tag": "0.2.0",
+    "sha256": "cb5445919564946fb8b4b462f0ae0c357020ddf6e0991d3b7b5b47d4e579fc98"
   },
   "profile-page.js": {
+    "tag": "0.2.0",
+    "sha256": "a0def9828a7dec59491384481b2be1d91723478d74594bd60faeddb66e5b476d"
+  },
+  "profile-report.js": {
     "tag": "0.1.0",
-    "sha256": "9b07a34197fadca589944c69369dae911fde3ae1aacedcc3dc1596fbe05dd351"
+    "sha256": "d88b31b1f2a048e7da504e9a747940d173bd6ffe3f9aba050f7939be2d427472"
   },
   "profile.js": {
     "tag": "0.2.2-local-search",
