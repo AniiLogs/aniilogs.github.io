@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.99-editing",
-    "sha256": "50884699efeece8ed079cdebdc95858bb8f7f8120757cc377a41569e870b1e9f"
+    "tag": "0.7.100-collection-lists",
+    "sha256": "fbc9642f24bb8e17b2c62ae0786f97d8775a3b5cfdcd5aa7940926b4bc003268"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -207,13 +207,17 @@
     "tag": "0.1.3-store-leads",
     "sha256": "f6d72a9a315ca00d608fdca9793fb3aa0f610fe4a276a734de99c4c2b8df1a38"
   },
+  "profile-collection.js": {
+    "tag": "0.1.0-collection-lists",
+    "sha256": "0b1ecc725369efbd235b1272c2ec74fd5a6788e4178858ce7103a13ed330c8ec"
+  },
   "profile-edit.js": {
     "tag": "0.1.0-editing",
     "sha256": "2d28c508eacf416bc93f7cbfb327e9d70ca340fce35a830beb5167fe05cab34d"
   },
   "profile-faces.js": {
-    "tag": "0.1.2-photos-runs",
-    "sha256": "5352a2dc2cdb92323350424a00166effa34f0faa4d3b57dd73da993067f23898"
+    "tag": "0.1.3-collection-lists",
+    "sha256": "309072c5dffec739813f2256fdd1e258f0216e212012fd2d013eaffbad7f6ab6"
   },
   "profile-first.js": {
     "tag": "0.1.0",
@@ -224,20 +228,20 @@
     "sha256": "3de1e526ca719de9b3045f7ae4c4a21b6aa2d87866e671d3ac2dd7d1e04dfb62"
   },
   "profile-page.css": {
-    "tag": "0.3.7-closing-up",
-    "sha256": "f6d4a1f9555f6df796c0d170cd5feb537a3669e35644010abaf885c04a2f0d1f"
+    "tag": "0.3.8-collection-lists",
+    "sha256": "04544f3b309311fab9d5395f7e070d8b3344bb73569950e82369797244312d8d"
   },
   "profile-page.js": {
-    "tag": "0.3.8-closing-up",
-    "sha256": "a6e855773e801a1d7eb3c901e95c63e648292014406419caaa0f65daadcb9016"
+    "tag": "0.3.9-collection-lists",
+    "sha256": "f7764958e8e6e5eccf20680650d162c5007ea7de6234eaf6f69d3b5dc852a934"
   },
   "profile-report.js": {
     "tag": "0.1.1-photo-removal",
     "sha256": "1943361c9a706f254ec05ea5b91dfea388e44db34158c18bb56a8afc2e876c3f"
   },
   "profile.js": {
-    "tag": "0.2.9-small-repairs",
-    "sha256": "ef683fa9fc215ec846d0635fc4243c18b421c767a352e289e58d323d34ebb689"
+    "tag": "0.2.10-collection-lists",
+    "sha256": "c8b9d1edc5f9795fd5fff710d5a410b622ca53ecc40583226a5f331cad927deb"
   },
   "proof-viewer.css": {
     "tag": "0.2.15-share-darker",

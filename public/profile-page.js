@@ -144,7 +144,7 @@ const contentFile = (path) => {
 const pageText = (english) => window.AniipediaI18n?.translate(english) || english;
 
 // what is on screen: the profile as the server sent it, the page drawn from it, and the edit while there is one
-const ownPage = { overview: null, publicId: "", page: null, edit: null };
+const ownPage = { overview: null, publicId: "", page: null, edit: null, noRuns: false, previewed: null };
 
 // every Aniimo by its form id: { id, name, icon, label }
 let pageAniimo = null;
@@ -480,7 +480,7 @@ const blockTitle = (block) => ({ text: "Text", aniimo: "Aniimo" })[block.type] |
 function drawAbout(editing) {
   const panel = sitePanel("about");
   const bio = editing ? ownPage.edit.bio : ownPage.edit?.bio ?? ownPage.overview.profile?.bio ?? "";
-  panel.hidden = !bio && !editing;
+  panel.hidden = !editing && (!bio || Boolean(ownPage.edit?.peeking && keptPrivate().about));
   overviewBody("about").replaceChildren(editing
     ? writingField({ value: bio, max: 500, lines: true, label: "About me", placeholder: "A little about your Aniimo adventure…", put: (text) => { ownPage.edit.bio = text; } })
     : playerText("p", "pp-text", bio));
@@ -568,9 +568,29 @@ function photoTools(id, isCover, index, count) {
   return tools;
 }
 
-// a visitor doesn't get the cards with nothing in them; the owner does: they say how to fill them
-function hideEmptyCards({ overview, publicId }) {
-  if (!publicId) return;
+// a visitor doesn't get the cards with nothing in them; the owner does: they say how to fill them. In Preview the owner
+// sees what a visitor gets.
+// what the owner's own choice (Name and privacy) keeps from visitors; only Preview has to work it out itself
+function keptPrivate() {
+  const custom = profilePublic.value === "custom";
+  const kept = (part) => custom && !profileParts.querySelector(`input[value="${part}"]`)?.checked;
+  const standings = kept("standings");
+  return { interlink: standings, sim: standings, eggheist: standings, trophies: standings, about: kept("about"), photos: kept("photos"), collection: kept("collection"),
+    history: document.querySelector("[data-profile-runs-public]").value !== "public" };
+}
+function hideEmptyCards({ overview, publicId, edit, noRuns, previewed }) {
+  const asVisitor = Boolean(publicId || edit?.peeking);
+  if (!publicId) {
+    if (asVisitor === Boolean(previewed)) return;
+    renderCollection(overview.collection, asVisitor);                 // profile-collection.js
+    for (const panel of previewed || []) panel.hidden = false;        // only what the preview hid
+    ownPage.previewed = asVisitor ? [] : null;
+    siteTitles.set("history", asVisitor ? "Recent runs" : "My runs");
+    const runs = sitePanel("history");
+    if (!runs.querySelector("h3 input, h3[data-named]")) runs.querySelector("h3").textContent = siteTitles.get("history");
+    runs.querySelector("[data-history-visibility]")?.toggleAttribute("hidden", asVisitor);
+  }
+  if (!asVisitor) return;
   const boards = overview.leaderboards || {};
   const parts = boards.interlinkParts;
   const { aniilog = {}, lumens = {}, pins = {} } = overview.collection || {};
@@ -578,12 +598,22 @@ function hideEmptyCards({ overview, publicId }) {
     interlink: !boards.interlinkSeason?.total && !parts?.current?.weeksPlayed && !parts?.previous?.length,
     sim: !boards.sim_run?.length,
     eggheist: !boards.eggheist_season?.length,
-    collection: ![aniilog.standard, aniilog.sparkling, aniilog.special, lumens.collected, lumens.sources, pins.collected].some((count) => count > 0),
+    collection: ![aniilog.standard, aniilog.sparkling, aniilog.special, lumens.collected, lumens.sources, pins.collected].some((count) => count > 0)
+      && !collectionListsShown(overview.collection?.lists, true).length,
+    trophies: trophyCard.list.every((trophy) => trophyCard.hidden.has(trophy.id)),
+    history: Boolean(noRuns),
   };
-  for (const [id, none] of Object.entries(empty)) if (none) sitePanel(id).hidden = true;
+  const kept = publicId ? {} : keptPrivate();
+  for (const id of new Set([...Object.keys(empty), ...Object.keys(kept)])) {
+    const panel = sitePanel(id);
+    if ((!empty[id] && !kept[id]) || panel.hidden) continue;
+    panel.hidden = true;
+    ownPage.previewed?.push(panel);
+  }
 }
 // Recent runs come after the rest of the page: without any, a visitor doesn't get that card either
 window.hideEmptyRuns = (none) => {
+  ownPage.noRuns = none;
   if (!ownPage.publicId || sitePanel("history").hidden === none) return;
   sitePanel("history").hidden = none;
   drawBlocks(ownPage.page, false);
@@ -626,7 +656,7 @@ function drawBlocks(page, editing) {
     pageGrid.append(panel);
   }
   arrangeUntouched(shown, !ownPage.edit && !ownPage.overview.page && !ownPage.overview.layout?.order?.length);
-  drawNothingYet(!editing && Boolean(ownPage.publicId) && !shown.length);
+  drawNothingYet(!editing && Boolean(ownPage.publicId || ownPage.edit?.peeking) && !shown.length);
   window.fitBlocks?.();                          // profile-fit.js
 }
 
@@ -642,6 +672,7 @@ function drawNothingYet(on) {
 function drawPage() {
   const editing = Boolean(ownPage.edit) && !ownPage.edit.peeking;
   const page = ownPage.edit?.page || ownPage.page;
+  hideEmptyCards(ownPage);
   pageRoot.classList.toggle("is-editing", editing);
   document.body.classList.toggle("is-editing-page", Boolean(ownPage.edit));
   void drawLook(page.look);
@@ -655,7 +686,6 @@ function drawPage() {
 function showProfilePage(overview, publicId = "") {
   if (ownPage.edit) return;                      // a reload under an open edit would throw it away
   Object.assign(ownPage, { overview, publicId, page: AniiProfilePage.pageOf(overview.page, overview.layout) });
-  hideEmptyCards(ownPage);
   drawFacts(ownPage);
   drawPlaces(ownPage);
   siteTitles.set("history", publicId ? "Recent runs" : "My runs");

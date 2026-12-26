@@ -847,29 +847,6 @@ function progressRow(label, done, total) {
   return row;
 }
 
-function renderCollection(collection, publicView = false) {
-  const { aniilog = {}, lumens = {}, pins = {} } = collection || {};
-  // a visitor gets the rows with something in them: a 0 mostly means the app hasn't sent that yet
-  const row = (label, done, total) => (publicView && !done ? null : progressRow(label, done || 0, total));
-  const group = (heading, rows) => { const shown = rows.filter(Boolean); return shown.length ? [element("h4", "", heading), rowList(shown)] : []; };
-  const note = element("p", "", publicView ? "Counted from the AniiLogs map checklist and desktop app. " : "Counted from your map checklist and the desktop app. ");
-  const mapLink = element("a", "profile-position", "Open the map");
-  mapLink.href = "/explorer/";
-  note.append(mapLink);
-  overviewBody("collection").replaceChildren(
-    ...group("Aniilog", [
-      row("Standard", aniilog.standard, aniilog.forms),
-      row("Sparkling", aniilog.sparkling, aniilog.sparklingForms ?? aniilog.forms),
-      aniilog.specialTotal ? row("Special records", aniilog.special, aniilog.specialTotal) : null,
-    ]),
-    ...group("Lumin Amber", [lumens.collected != null
-      ? row("Lumin Amber collected", lumens.collected, lumens.total)
-      : row("Lumin Amber spots collected", lumens.sources, lumens.sourceTotal)]),
-    ...group("Map", [row("Pins collected", pins.collected, null)]),
-    note,
-  );
-}
-
 function setHeadTag(selector, create, attribute, value) {
   let tag = document.head.querySelector(selector);
   if (!value) { tag?.remove(); return; }
@@ -997,7 +974,7 @@ async function loadProfileOverview(publicId = "") {
     // with the standing: the server sends none while that part is private or the boards are closed
     renderTrophies(overview.leaderboards ? overview.trophies : null, { owner: !publicId, hidden: overview.hiddenTrophies });
     renderGameStats(overview.gameStats);
-    renderCollection(overview.collection, Boolean(publicId));
+    renderCollection(overview.collection, Boolean(publicId));   // profile-collection.js
     // someone else's profile shows only its public parts (Custom); the server sends nothing for the others
     const parts = publicId && Array.isArray(overview.parts) ? overview.parts : null;
     for (const [panel, part] of [["collection", "collection"], ["history", "history"]]) {
