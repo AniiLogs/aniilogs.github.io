@@ -793,6 +793,15 @@
  "explorer.loading_checklist_data": "Chargement des données de la liste...",
  "explorer.no_matching_checklist_entries": "Aucune entrée de liste correspondante",
  "explorer.everything_found_here_is_already_ticked": "Tout ce qui a été trouvé ici est déjà coché",
+ "explorer.the_game_counts_up_to_count_here": "Le jeu compte ici jusqu’à {count} ; on peut en trouver {total}.",
+ "explorer.water_reflections": "Reflets aquatiques",
+ "explorer.bonesky_family_research_report": "Rapport de recherche sur la famille des Osky",
+ "explorer.perfumers_memoirs": "Mémoires d'un parfumeur",
+ "explorer.farewell_my_companion": "Adieu, camarade",
+ "explorer.view_from_the_lighthouse": "Vue depuis le phare",
+ "explorer.watch_sunia_create_the_aeon_incense": "Regardez Sunia créer l'encens pour Aeon.",
+ "explorer.obtain_the_eye_stone": "Obtenir la Pierre de l'Œil.",
+ "explorer.obtain_the_heartstring": "Obtenir la Corde du Cœur.",
  "explorer.no_checklist_entries_available": "Aucune entrée de liste disponible",
  "explorer.map_tracking": "Carte · Suivi",
  "explorer.label_is_listed_but_the_current": "{label} est listé, mais la version actuelle du jeu n’inclut pas encore d’image de carte vérifiée.",
@@ -1968,5 +1977,8 @@
  "explorer.random_of_n": "au hasard parmi {n}",
  "explorer.cleared": "Vaincu",
  "explorer.aniimo_alpha": "Aniimo Alpha",
- "explorer.journal": "Journal de voyage"
+ "explorer.journal": "Journal de voyage",
+ "explorer.eggs": "Œufs",
+ "explorer.map_height": "Altitude",
+ "explorer.contains": "Contient"
 }

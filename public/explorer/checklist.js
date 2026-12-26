@@ -457,10 +457,17 @@ function appendChecklistAniimoLink(name, entry) {
 const checklistView = {
   map: "", area: "", region: "", missing: { finds: true, aniimo: false }, kept: new Set(), bulk: null,
   openTypes: new Set(), areas: null, areasRequest: null, worlds: new Map(), closeUp: null, cards: new Map(), regions: new Map(),
-  areasSettled: false, sparklingByType: new Set(), status: null,
+  areasSettled: false, sparklingByType: new Set(), status: null, pressed: "",
 };
 const CHECKLIST_OTHER_AREA = "other";
 const CHECKLIST_PIN_COLORS = Object.freeze({ ambers: "#ffd36b", journal: "#f4f4e9" });
+
+// After a reset nothing that was ticked before can be undone.
+function forgetChecklistTicks() {
+  checklistView.bulk = null;
+  checklistView.kept.clear();
+  checklistView.sparklingByType.clear();
+}
 
 function changeChecklistView(changes = {}) {
   Object.assign(checklistView, changes);
@@ -480,7 +487,11 @@ function checklistButton(className, text, onClick, key) {
   const button = checklistElement("button", className, text);
   button.type = "button";
   if (key) button.dataset.checklistKey = key;       // (finds the button again after a redraw, to give the focus back)
-  button.addEventListener("click", onClick);
+  button.addEventListener("click", () => {
+    checklistView.pressed = key || "";             // (a tap on an iPhone gives a button no focus)
+    onClick();
+    checklistView.pressed = "";
+  });
   return button;
 }
 
@@ -526,9 +537,12 @@ function checklistEntryDone(entry) {
   return state.completed.has(String(entry?.completion_states?.[0]?.id || ""));
 }
 
+// (an Omega's first clear gives 2 Lumin, and counts as 2 in the tile's number too)
 function checklistFindProgress(entries) {
+  const amount = (entry) => (entry.category === "ambers" ? checklistCompletionStateQuantity(entry.completion_states[0]) : 1);
   const counted = entries.filter((entry) => !isDeveloperOverlayEntry(entry));
-  return { completed: counted.filter(checklistEntryDone).length, total: counted.length };
+  const sum = (list) => list.reduce((all, entry) => all + amount(entry), 0);
+  return { completed: sum(counted.filter(checklistEntryDone)), total: sum(counted) };
 }
 
 // Every find of the open category (all of them: "finds"), and the groups an area's finds come in: a chest tier each,
@@ -828,7 +842,8 @@ function checklistContents(line) {
   const { translate } = window.AniipediaI18n;
   return line.split("; ").map((part) => {
     const [, chest = "", items] = /^(?:(.+?) contains: )?(.+)$/u.exec(part);
-    return `${chest ? `${translate(chest)}: ` : ""}${items.split(", ").map((item) => translate(item)).join(", ")}`;
+    return `${chest ? `${translate(chest)}: ` : ""}${items.split(", ")
+      .map((item) => translate(item).replace(/\d+(?:,\d{3})+/u, (number) => formatNumber(number.replaceAll(",", "")))).join(", ")}`;
   }).join(" · ");
 }
 
@@ -993,6 +1008,11 @@ function renderChecklistFindsPage() {
     else overview.classList.add("has-no-map");
     overview.append(names);
     list.push(overview);
+  }
+  const all = areas.reduce((sum, candidate) => sum + candidate.total, 0);
+  const cap = LUMIN_REGION_CAPS[mapId];
+  if (state.checklistCategory === "ambers" && all > cap) {
+    list.push(checklistElement("p", "checklist-cap", `The game counts up to ${formatNumber(cap)} here; ${formatNumber(all)} can be found.`));
   }
 
   const numbers = checklistNumberedFinds(mapId, area.id);
@@ -1290,7 +1310,8 @@ function holdChecklistPlace(key) {
   return () => {
     if (scroller.scrollTop !== from) scroller.scrollTop = from;
     const now = key && top !== undefined ? checklistKeyed(key)?.getBoundingClientRect().top : undefined;
-    if (now !== undefined && now !== top) scroller.scrollTop += now - top;
+    // (on a large screen the panel is zoomed: a step on the screen is a smaller one in it)
+    if (now !== undefined && now !== top) scroller.scrollTop += (now - top) / (scroller.currentCSSZoom || 1);
   };
 }
 
@@ -1318,7 +1339,7 @@ function renderChecklist() {
   // (a page nobody looks at is drawn when it opens; a tick on the map would otherwise redraw it each time)
   if (state.sidebarView !== "checklist") return;
   const focused = els.checklistPanel.contains(document.activeElement) ? document.activeElement.dataset.checklistKey : "";
-  const keepPlace = holdChecklistPlace(focused);
+  const keepPlace = holdChecklistPlace(focused || checklistView.pressed);
 
   const categories = Array.isArray(state.checklistData.categories) ? state.checklistData.categories : [];
   if (state.checklistCategory !== "finds" && !categories.some((category) => category?.id === state.checklistCategory)) {

@@ -1,0 +1,105 @@
+// game-audit: 1.2.4238634 2026-12-25 puppet_data petPrototypeId (Interlink boss -> Aniimo form)
+// The pictures on a profile's cards: an Aniimo's face, an Interlink boss, a Sim training's final boss. All of them are on
+// the site already: the Aniilog's icons (/api/aniimo/icons), the profile art of the content release and the boards'
+// Sim art (/api/sim-art). Loaded after profile.js and shares its names (element, siteConfig, API_URL, clockTime).
+
+const AniiProfileFaces = (() => {
+  // Interlink boss -> the form it is, from the game's puppet_data (petPrototypeId), build 4238634. Most are the basic
+  // form, two are Prismana ones, so the name alone doesn't say it. The Omegas that can't be caught have no Aniilog entry.
+  const BOSS_FORMS = Object.freeze({
+    80000095: "1016300", 80000096: "1028500", 80000097: "1018700", 80000098: "1005300", 80000099: "1021200",
+    80000101: "1045400", 80000102: "1017400", 80000103: "1014300", 80000104: "1022200", 80000105: "1019400",
+    80000106: "1050300", 80000108: "1002700", 80000109: "1019400", 80000111: "1028301", 80000112: "1058300",
+    80000113: "1058300", 80000115: "1040300", 80000116: "1059400", 80000117: "1059403", 80000120: "1022200",
+    80000121: "1040300", 80000122: "1058300", 80000124: "1050300", 80000125: "1067400", 80000126: "1068300",
+    80000127: "1066400", 80000128: "1066400",
+  });
+  // a Sim trophy's training: { cycle, trial, difficulty } -> its picture's name in the game's own table
+  const trialPoster = (table, { cycle, trial, difficulty } = {}) => (table?.[cycle]?.[trial] || []).find((level) => level.difficulty === difficulty)?.poster || "";
+
+  // the better of two places ({ position, players }): the higher one, then the more others on that ladder; a place
+  // nobody else is on comes last
+  const betterPlace = (a, b) => (a.players < 2) - (b.players < 2) || a.position - b.position || b.players - a.players;
+  // The trophies to put first: the best of each mode, then the next best, at most `count`. In the order of their places.
+  function pickBest(trophies, count = 3) {
+    const placed = trophies.filter((trophy) => trophy.placement?.position);
+    const better = (a, b) => betterPlace(a.placement, b.placement);
+    const ranked = [...placed].sort(better);
+    const first = ["interlink", "sim", "eggheist"].map((mode) => ranked.find((trophy) => trophy.mode === mode)).filter(Boolean);
+    return [...first, ...ranked.filter((trophy) => !first.includes(trophy))].slice(0, count).sort(better);
+  }
+  return { BOSS_FORMS, trialPoster, betterPlace, pickBest };
+})();
+if (typeof module !== "undefined") module.exports = AniiProfileFaces;
+
+const faceFile = (path) => {
+  const base = String(siteConfig.contentBaseUrl || "").replace(/\/+$/u, "");
+  return base && path ? `${base}/${path}` : "";
+};
+const faceLists = new Map();
+function faceList(path) {
+  if (!faceLists.has(path)) faceLists.set(path, fetch(`${API_URL}${path}`).then((response) => (response.ok ? response.json() : null)).catch(() => null));
+  return faceLists.get(path);
+}
+// tries each address in turn; when none is there the holder goes away, or gets what `instead` makes
+function putPicture(holder, sources, instead = null) {
+  const left = sources.filter(Boolean);
+  const picture = element("img");
+  picture.alt = "";
+  picture.loading = "lazy";
+  picture.decoding = "async";
+  const next = () => { const source = left.shift(); if (source) picture.src = source; else if (instead) picture.replaceWith(instead()); else holder.remove(); };
+  picture.addEventListener("error", next);
+  holder.append(picture);
+  next();
+}
+
+// a round face: an Aniimo by its icon's path, or an Interlink boss by its id. Decoration: the name stands beside it.
+function aniimoFace(path) {
+  const face = element("span", "pp-face");
+  face.setAttribute("aria-hidden", "true");
+  putPicture(face, [faceFile(path)]);
+  return face;
+}
+function bossFace(bossId) {
+  const form = AniiProfileFaces.BOSS_FORMS[bossId];
+  if (!form) return null;
+  const face = element("span", "pp-face");
+  face.setAttribute("aria-hidden", "true");
+  void faceList("/aniimo/icons").then((icons) => putPicture(face, [faceFile(icons?.forms?.[form])]));
+  return face;
+}
+
+// a trophy's big picture: the boss, the training's final boss or the rank's badge; for the others its mark, large
+function trophyArt(trophy) {
+  const art = element("span", "trophy-art");
+  art.setAttribute("aria-hidden", "true");
+  const mark = () => { art.classList.add("is-mark"); return trophyIcon(trophy.unit); };
+  const form = AniiProfileFaces.BOSS_FORMS[trophy.context?.boss?.id];
+  if (form) {
+    void faceList("/aniimo/icons").then((icons) => putPicture(art, [faceFile(`assets/profile/aniimo/${form}.webp`), faceFile(icons?.forms?.[form])], mark));
+  } else if (trophy.mode === "sim" && trophy.context?.trial) {
+    void faceList("/sim-art/index/trial-art.json").then((table) => {
+      const poster = AniiProfileFaces.trialPoster(table, { cycle: trophy.context.season, trial: trophy.context.trial, difficulty: trophy.context.difficulty });
+      putPicture(art, [poster && `${API_URL}/sim-art/boss/${encodeURIComponent(poster)}.webp`], mark);
+    });
+  } else if (trophy.unit === "rank" && trophy.rank?.tier >= 1 && trophy.rank.tier <= 7) {
+    art.classList.add("is-badge");
+    putPicture(art, [faceFile(`assets/eggheist/rank-${trophy.rank.tier}-small.png`)], mark);
+  } else art.append(mark());
+  return art;
+}
+
+// "Show all 16" under a long list: one press brings out what is past `count`
+function foldButton(list, count, label) {
+  const button = element("button", "profile-tool-button pp-unfold", label);
+  button.type = "button";
+  [...list.children].forEach((item, index) => { if (index >= count) item.dataset.folded = ""; });
+  button.addEventListener("click", () => {
+    const first = list.querySelector("[data-folded]");
+    for (const item of list.children) delete item.dataset.folded;
+    button.remove();
+    first?.querySelector("a, button")?.focus({ preventScroll: true });
+  });
+  return button;
+}

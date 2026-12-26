@@ -178,5 +178,7 @@
  "runs.joint_defense": "Joint Defense",
  "runs.total_damage": "Total Damage",
  "runs.the_result_screen_s_total_damage_dealt": "The result screen's Total Damage Dealt for this player: the game's own number",
- "runs.estimated_the_player_s_avg_dps_x": "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt"
+ "runs.estimated_the_player_s_avg_dps_x": "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt",
+ "runs.picked": "Picked",
+ "runs.name_lv_level": "{name} Lv {level}"
 }
