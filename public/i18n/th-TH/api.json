@@ -36,6 +36,8 @@
  "api.photo_uploads_are_unavailable": "ไม่สามารถอัปโหลดรูปภาพได้",
  "api.photos_are_uploaded_as_webp": "รูปภาพจะอัปโหลดเป็น WebP",
  "api.profile_fields_are_invalid": "ข้อมูลโปรไฟล์ไม่ถูกต้อง",
+ "api.profile_page_part_invalid": "บันทึกหน้านี้ไม่ได้: มีบางส่วนที่ไม่อนุญาตหรือยาวเกินไป",
+ "api.profile_page_photo_gone": "รูปนั้นไม่อยู่ในโปรไฟล์ของคุณแล้ว",
  "api.profile_not_found": "ไม่พบโปรไฟล์",
  "api.progress_changed_during_the_save_try_again": "ความคืบหน้าเปลี่ยนไประหว่างบันทึก โปรดลองอีกครั้ง",
  "api.progress_payload_is_too_large": "ข้อมูลความคืบหน้ามีขนาดใหญ่เกินไป",

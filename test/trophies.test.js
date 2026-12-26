@@ -220,14 +220,14 @@ test("the Trophies card: a profile panel of tiles, placement linking to the boar
   const home = read("public/index.html");
   const app = read("public/app.js") + read("public/profile.js");
   const viewer = read("public/proof-viewer.js");
-  // one of the grid's cards (so Arrange cards takes it in), hidden until there is a trophy
-  assert.match(home, /<div class="profile-overview-grid">\s*<article class="profile-panel profile-trophies" data-overview-panel="trophies" hidden>/u);
+  // one of the page's blocks, hidden until there is a trophy
+  assert.match(home, /<article class="profile-panel profile-trophies" data-overview-panel="trophies" hidden>/u);
   assert.match(app, /renderTrophies\(overview\.leaderboards \? overview\.trophies : null, \{ owner: !publicId, hidden: overview\.hiddenTrophies \}\);/u);
-  // the owner's Choose trophies: a switch per tile, saved to /api/profile/trophies; visitors get no toolbar
+  // Edit profile: a switch per tile, saved to /api/profile/trophies; visitors get no toolbar
   assert.match(app, /apiFetch\("\/profile\/trophies", \{\s*method: "PUT",/u);
-  assert.match(app, /body: JSON\.stringify\(\{ hidden: \[\.\.\.trophyCard\.draft\] \}\)/u);
+  assert.match(app, /body: JSON\.stringify\(\{ hidden: \[\.\.\.draft\] \}\)/u);
   assert.match(app, /box\.dataset\.trophyKey = trophy\.id;/u);
-  assert.match(app, /if \(!trophyCard\.owner\) \{ bar\?\.remove\(\); return; \}/u);
+  assert.match(app, /if \(!trophyCard\.owner \|\| !trophyCard\.editing\) \{ bar\?\.remove\(\); return; \}/u);
   assert.match(app, /panel\.hidden = !list\.length;/u);
   assert.match(app, /link\.href = `\/leaderboard\/\?\$\{new URLSearchParams\(trophy\.board \|\| \{\}\)\}`;/u);
   assert.match(app, /window\.AniilogsProof\.button\(proof\.id, proof\.check \|\| null, proof\.menuId \|\| null, \{ shot: proof\.shot, note \}\)/u);

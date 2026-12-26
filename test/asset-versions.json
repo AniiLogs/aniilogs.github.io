@@ -56,8 +56,8 @@
     "sha256": "a28841297dfc0c58609a0e001eecda080e9ee28a85d553e1964a714bded3f471"
   },
   "explorer/damage-guide.js": {
-    "tag": "0.1.17-build4157649",
-    "sha256": "903630746dd50b1ad6c0d4e168a80cccb738afa4f7037e174a9cb2104d25f508"
+    "tag": "0.1.19-build4238634",
+    "sha256": "3287cd90da335972ada6c842e352773338c1cbb1cb88f392abc549924988a49a"
   },
   "explorer/damage-model.js": {
     "tag": "0.1.16-build4238634",
@@ -68,16 +68,16 @@
     "sha256": "f8d4f3388681695caef65c0263f7fe8ba9412a7cba4a464f5ef7f2d5a263afcf"
   },
   "explorer/guide-page.js": {
-    "tag": "0.7.0-parts",
-    "sha256": "5b5ebd2de3001c61735236b2df37750a6b8c3f553d6924a612628960977a7324"
+    "tag": "0.7.2-own-rule",
+    "sha256": "1ea4858780b670f6c022b82935fab6c3e3a4cccbe8e2566c187c5e99d362975c"
   },
   "explorer/held-item-picker.js": {
     "tag": "0.4.1-build4238634",
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.46-guide-cards",
-    "sha256": "0483bc18356dc3c869f00f0a4c1f8698671b95346a4fe23a3850c043fad96936"
+    "tag": "0.7.51-team-notes",
+    "sha256": "0faf240ea6afff9151fd5501dbd785e608dd5770badcee009a91d6111e620ebd"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -96,12 +96,12 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.56-view-model-own-space",
-    "sha256": "7bd10e4c7131c3344900dade156fa027b89c7a279bd34cbb35f05c37ab3684ba"
+    "tag": "0.21.57-game-team-rows",
+    "sha256": "b0c0e064053f20c964b873ec93b1e2dab420f75416baa1d3a162856b9a9718aa"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.26-basic-form",
-    "sha256": "2ad2080203447a4f503dfb09525529d003ba17bc355b39cbc188c8938ed40161"
+    "tag": "0.9.27-personality-note",
+    "sha256": "cd74040bb702992614a924bc8eae2197d7183c066376e87012afb3bf696944d5"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",
@@ -124,24 +124,24 @@
     "sha256": "a2161cefd62033378a1694983cf5cabc0096c5b017dca7f7a205fcd1c758ec8a"
   },
   "guides/guides.css": {
-    "tag": "0.8.6-full-text",
-    "sha256": "af1c55b94af1e72210badb54e8f78b83cf7db8b4496766544c621f8e2715d7ab"
+    "tag": "0.8.8-own-rule",
+    "sha256": "190f9f5b0ced093124a6002320ced6dcbaefcec4ecf06e16ca9a7763ccc26761"
   },
   "guides/guides.js": {
     "tag": "0.8.2-guide-phrases",
     "sha256": "0a2f52517d4f2a6ce652be6006052c28f8efc9189f78c152e2e8436d7fac1a9b"
   },
   "guides/interlink-guide.js": {
-    "tag": "0.1.4-build4047363",
-    "sha256": "9053de9f984cda9eaa756b55e80bf037e0baaf640e4ddc95b9948e9b9f8e41ac"
+    "tag": "0.1.6-build4238634",
+    "sha256": "9c0f680385744b3c41ca7c58c61b8bb43c0f350bd09ea0127eee5147031857c1"
   },
   "guides/linked-guides.js": {
     "tag": "0.3.0-starfrost",
     "sha256": "b2be9bf682f7ee7ab19bc0e473e9d9a4317e448654875b390ac4a08d2e4b9668"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.9-support-share",
-    "sha256": "7249f1947428b0e788e374e2d171d008e62e5496030f91f331adc5979f8c3fa0"
+    "tag": "0.2.11-own-rule",
+    "sha256": "42ba31600f3f82f95dd51ac906ac486235968c582c3807081ebbad34433a93ed"
   },
   "guides/skill-list.js": {
     "tag": "0.4.4-multi-search",
@@ -191,13 +191,17 @@
     "tag": "0.1.3-store-leads",
     "sha256": "f6d72a9a315ca00d608fdca9793fb3aa0f610fe4a276a734de99c4c2b8df1a38"
   },
-  "profile-cards.js": {
+  "profile-page.css": {
     "tag": "0.1.0",
-    "sha256": "b8be926fe679fc50616b7ba4e56232bb0c685cf4b9639212ba48ce19b7849761"
+    "sha256": "3a454a5d5e1db06908547755a965a5e91cb8dc372e90a5d9518278e2225fe567"
+  },
+  "profile-page.js": {
+    "tag": "0.1.0",
+    "sha256": "9b07a34197fadca589944c69369dae911fde3ae1aacedcc3dc1596fbe05dd351"
   },
   "profile.js": {
-    "tag": "0.1.1",
-    "sha256": "f98e36c33af2917210586164e92bc5eb39ff3d42065a7b5c349ecdb26690030d"
+    "tag": "0.2.0-own-page",
+    "sha256": "0b64725b5da8690f70f6593fb99ecd88dd67d7d262ba0a3e0ac102617a56c4eb"
   },
   "proof-viewer.css": {
     "tag": "0.2.15-share-darker",
@@ -232,8 +236,8 @@
     "sha256": "dd7127a719d56d771dcfe2f2589e6cf381c91f98dfbf74a39c2a66dd43be4272"
   },
   "styles.css": {
-    "tag": "0.17.12-runs-total",
-    "sha256": "71fcc8e08cb11174c0152e01faaced14c7b4ee042c3d34037254c3ce25e1ba5e"
+    "tag": "0.17.13-own-page",
+    "sha256": "4d77b9f0341d79d186df1dbe5a2839237ebd921d4d50ec776a7539c588523257"
   },
   "table-sort.js": {
     "tag": "0.1.0-languages",
