@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.100-aniilog-locate",
-    "sha256": "7a9fe060d1030666084e414e1e65e0e533e30b061b8154f9fb8618a751ee25ae"
+    "tag": "0.20.101-aniilog-pieces",
+    "sha256": "1065a9e88bc52cbeaeedfcf4da12858523fa7b5bda15ce85ae1f777c09bc9338"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -84,8 +84,8 @@
     "sha256": "ec3933dc1d5f671e2f9281d6b43002dc18e3941c7a448cdc1c6fff524ab27194"
   },
   "explorer/localization.js": {
-    "tag": "0.7.67-checklists-card",
-    "sha256": "18f35e22c5a024158419f9309a1448e42480be7e1d9d5db498650ad4528af347"
+    "tag": "0.7.68-aniilog-pieces",
+    "sha256": "a557060ddceb0c4bddde6b13710652fc05ca445a17a29b426e3a919ae4c2568f"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -104,8 +104,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.59-tab-names",
-    "sha256": "63a62971ad67e5559d48664d00f449a974982f33034eb4729dde2c17f046524d"
+    "tag": "0.21.60-aniilog-phone",
+    "sha256": "dea6cf9da208f29840bb47a2c107c4e585609b567190c81ac1ff190e9560b2b8"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.27-personality-note",

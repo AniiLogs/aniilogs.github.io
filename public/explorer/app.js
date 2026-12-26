@@ -8451,14 +8451,28 @@ function afpFact(list, label, value, extra = null) {
   return row;
 }
 
+// Each text is a piece of its own, apart from the quote marks, numbers and separators around it: the translator matches
+// whole pieces, so "“…”" or "Cheerful 50% · Gentle 30%" in one piece would stay English.
+function afpQuoted(text) {
+  const quote = document.createDocumentFragment();
+  quote.append("“", text, "”");
+  return quote;
+}
+
+function afpPieces(rows) {
+  const line = document.createDocumentFragment();
+  rows.forEach((pieces, index) => line.append(...(index ? [" · "] : []), ...pieces));
+  return line;
+}
+
 function renderAfpProfile(entry) {
   const profile = entry.profile || {};
   const cry = profile.cries?.happy || null;
-  const { section, body } = afpPanel("afp-profile", "Profile", cry ? document.createTextNode(`“${cry}”`) : null);
+  const { section, body } = afpPanel("afp-profile", "Profile", cry ? afpQuoted(cry) : null);
   if (profile.tagline) {
     const quote = document.createElement("p");
     quote.className = "afp-quote";
-    quote.textContent = `“${profile.tagline}”`;
+    quote.append(afpQuoted(profile.tagline));
     body.append(quote);
   }
   if (entry.description) {
@@ -8488,7 +8502,7 @@ function renderAfpProfile(entry) {
     }
   }
   if (Array.isArray(profile.natures) && profile.natures.length) {
-    afpFact(facts, "Natures", profile.natures.map((nature) => `${nature.name} ${formatNumber(nature.percent, 1)}%`).join(" · "));
+    afpFact(facts, "Natures", afpPieces(profile.natures.map((nature) => [nature.name, ` ${formatNumber(nature.percent, 1)}%`])));
   }
   if (profile.shiny) {
     afpFact(facts, "Base shiny odds", profile.shiny.one_in ? `1 in ${formatNumber(profile.shiny.one_in, 0)} (base rate)` : "Can't be shiny",
@@ -8496,7 +8510,7 @@ function renderAfpProfile(entry) {
   }
   if (profile.cries) {
     const cries = [["Happy", profile.cries.happy], ["Alert", profile.cries.alert], ["Angry", profile.cries.angry]].filter(([, text]) => text);
-    if (cries.length) afpFact(facts, "Cries", cries.map(([mood, text]) => `${mood}: ${text}`).join(" · "));
+    if (cries.length) afpFact(facts, "Cries", afpPieces(cries.map(([mood, text]) => [mood, ": ", text])));
   }
   const details = developerModeEnabled() ? afpDeveloperDetails(entry) : null;
   if (details) {
@@ -8548,7 +8562,7 @@ function renderAfpEvolutionTab(entry) {
   flavours.forEach((text) => {
     const line = document.createElement("p");
     line.className = "afp-quote";
-    line.textContent = `“${text}”`;
+    line.append(afpQuoted(text));
     box.append(line);
   });
   if (entry.form_change_cost) {
