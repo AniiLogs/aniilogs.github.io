@@ -220,7 +220,10 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .trophy-art { position: absolute; z-index: 0; top: 0; right: 0; bottom: 0; display: flex; width: 50%; justify-content: flex-end; align-items: center; }
 /* the pictures end at their own left edge: that side fades */
 .trophy-art img { display: block; width: auto; max-width: 100%; height: 100%; object-fit: cover; object-position: right center; -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%); mask-image: linear-gradient(90deg, transparent, #000 35%); }
-.trophy-art.is-badge { padding: 12px 10px 12px 0; }
+.trophy-art.is-badge { width: 94px; padding: 12px 10px 12px 0; }
+/* a rank's name is longer than a figure: smaller letters, and never over its badge */
+.pp .is-best:has(> .trophy-art.is-badge) > :is(.trophy-title, .trophy-value, .trophy-context) { max-width: calc(100% - 84px); }
+.pp .is-best:has(> .trophy-art.is-badge) > .trophy-value { font-size: 1.35rem; line-height: 1.2; overflow-wrap: anywhere; }
 .trophy-art.is-badge img { height: auto; max-height: 100%; -webkit-mask-image: none; mask-image: none; }
 .pp .trophy-art.is-mark .trophy-icon { display: grid; width: 104px; height: 104px; margin-right: 6px; background: none; opacity: 0.32; }
 .pp .trophy-art.is-mark svg { width: 100%; height: 100%; stroke-width: 1.2; }

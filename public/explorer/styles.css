@@ -16458,3 +16458,113 @@ body.aniilog-model-mode .catalog-mobile-sticky-aniilog .afp-forms {
   .app-topbar-actions { gap: 6px; }
   .app-topbar-brand-name { display: none; }
 }
+
+.team-holo {
+  margin-top: 16px;
+}
+
+.team-holo .team-section-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.team-holo-group {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 10px;
+}
+
+.team-holo-group > summary {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.team-holo-group > summary small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.team-holo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 9px;
+  margin: 4px 0 10px;
+}
+
+div.team-holo-card {
+  cursor: default;
+}
+
+.team-holo-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.team-holo-name img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.team-holo-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.team-holo-button {
+  min-width: 30px;
+  min-height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 9px;
+}
+
+.team-holo-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.2);
+}
+
+.team-holo-timed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.team-holo-timed input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
+.team-holo-scroll {
+  overflow-x: auto;
+}
+
+/* Names and headings stay on one line (Japanese and Korean break after any letter); the box scrolls sideways. */
+.team-holo-scroll th {
+  white-space: nowrap;
+}
+
+.team-holo-scroll small {
+  display: block;
+  color: var(--accent);
+}

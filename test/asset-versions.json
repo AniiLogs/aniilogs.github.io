@@ -20,8 +20,8 @@
     "sha256": "afd6f2c5ba082b55536721fe32f49f59bb9aaf90242ed7dffb95fa3e7d3420c5"
   },
   "comments.css": {
-    "tag": "0.1.1-steady-viewer",
-    "sha256": "0bfd57622a6b8df8733c64a786e3d408d1c6b2feeac9d51bb45fef60abe3bf93"
+    "tag": "0.1.2-links",
+    "sha256": "c21db9f46c38e075d3959ac2041b339c4de2dae121a2cedb061aa5b061ff4726"
   },
   "comments.js": {
     "tag": "0.1.0-languages",
@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.113-account-language",
-    "sha256": "fa55ec34824ec07c8a56b403dd44f41d594ae66c4d40efc3f07c6c07220c0428"
+    "tag": "0.20.115-aniilog-all-texts",
+    "sha256": "e717be8f244f50841d832366937c0f12f9fb354ec78ee7717d98268eb288df48"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -56,8 +56,8 @@
     "sha256": "32c4b2911de447f64810a31f3ae02ca647ec132ab7404d8d805d710e1c115ad6"
   },
   "explorer/damage-guide.js": {
-    "tag": "0.1.19-build4238634",
-    "sha256": "3287cd90da335972ada6c842e352773338c1cbb1cb88f392abc549924988a49a"
+    "tag": "0.1.20-translated",
+    "sha256": "a34657406d4d202edc0767ab5049a7da303a0f4b70e45b2ecd7af04eff2c0413"
   },
   "explorer/damage-model.js": {
     "tag": "0.1.17-held-items",
@@ -75,6 +75,10 @@
     "tag": "0.4.2-team-words",
     "sha256": "67deca77bfac229bd46cb0fddbca3c13a1cfecfa073dbb899bdcdb7e2c77bc30"
   },
+  "explorer/holo-sim.js": {
+    "tag": "0.1.0",
+    "sha256": "779032c9e01e6cd1dcfdbd038907af640897bfa609b8bcd4b50db5932d49866b"
+  },
   "explorer/itemlog-places.css": {
     "tag": "0.1.0",
     "sha256": "e884073f1be11e33c800b69163ebe70839a46a96b26bbd13b8870110ae85788a"
@@ -84,8 +88,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.3-two-alphas",
-    "sha256": "c83581e9086e15acda214cd620b64319500df1868c7afbcc23782ca0bd99f61e"
+    "tag": "0.8.8-fast-search",
+    "sha256": "1aa26c6dacb791e265fc9d029cf072af2489277dca6bc461c2a7bb48aac82f30"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -104,12 +108,12 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.78-aniilog-long-tags",
-    "sha256": "a7c5082a210a96a3796a8b0d1c6a0afe8971e6a5df795678d7686c56a0b73499"
+    "tag": "0.21.79-aniilog-long-tags",
+    "sha256": "420eabaf3e6c476f123476547e66d2d858b366f0eb786e124b15d54442675e23"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.29-team-wording",
-    "sha256": "00972aa8bad25f7ff0e8dd5316ed57a4faa8342a982124c3f5cda2c9022eb0af"
+    "tag": "0.9.30-holo-sim",
+    "sha256": "a708a7c81a9ef53512bebb10643e69263a243122d2a55da23c09e4a23f827b9e"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",
@@ -216,28 +220,28 @@
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-page.css": {
-    "tag": "0.3.4-photos-runs",
-    "sha256": "898152c8059568584393aa93337031adacefc5fcbeaa47fb981f5fd27d593ad3"
+    "tag": "0.3.5-small-repairs",
+    "sha256": "683e7eacc01a5e5137f60ddfda29831ab8bdfb11b681f71302ea0f4d80f1c148"
   },
   "profile-page.js": {
-    "tag": "0.3.5-photos-runs",
-    "sha256": "60ac11661f128c35b86402ef0470ea61429c5a25d7a7748e2aff5c50a4404bc7"
+    "tag": "0.3.6-small-repairs",
+    "sha256": "6bc46b0e7baf7d1aae397d8ea653b304a9eae3043547af728002f0570b14a157"
   },
   "profile-report.js": {
     "tag": "0.1.1-photo-removal",
     "sha256": "1943361c9a706f254ec05ea5b91dfea388e44db34158c18bb56a8afc2e876c3f"
   },
   "profile.js": {
-    "tag": "0.2.8-photos-runs",
-    "sha256": "dcfe89ae40d1dcf7a44f1f905f78e9c142b55bf878f260e6e9ab7601682d8e56"
+    "tag": "0.2.9-small-repairs",
+    "sha256": "ef683fa9fc215ec846d0635fc4243c18b421c767a352e289e58d323d34ebb689"
   },
   "proof-viewer.css": {
-    "tag": "0.2.15-share-darker",
-    "sha256": "77a6dfa072cb6ce62ef6910833356e2cff5f30d7e89cef016e823e81ca89721e"
+    "tag": "0.2.17-links",
+    "sha256": "7cb8412906deaa74a19261e3deab3fb7e78638f951b988cf153bbdb9133f1ad7"
   },
   "proof-viewer.js": {
-    "tag": "0.2.29-breaks",
-    "sha256": "cfb02b1f39ffca7ddfab50aea24148c1c2a367996c6ae4aa5bfff492f46f5188"
+    "tag": "0.2.31-links",
+    "sha256": "dd62ba93fa9136d8e951af709939f32e0c26006b05f7c66ae6e37ccd204fad49"
   },
   "run-checks.css": {
     "tag": "0.1.0",

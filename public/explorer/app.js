@@ -6759,7 +6759,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           badge.className = `catalog-ability-badge catalog-ability-badge--${type}`;
           if (type === "type") {
             badge.type = "button";
-            badge.title = [window.AniilogsSkillTags.note(label), `Show every Aniimo with a ${label} skill`].filter(Boolean).join(" ");
+            badge.title = afpTranslated([window.AniilogsSkillTags.note(label), `Show every Aniimo with a ${label} skill`], " ");
             badge.addEventListener("click", () => showAniimoWithSkillTag(label));
           }
           if (color) badge.style.setProperty("--catalog-ability-element-color", color);
@@ -6881,9 +6881,9 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           formIcon.setAttribute("aria-hidden", "true");
           unlockIcons.append(formIcon);
         });
-        const labels = displayed.unlock_forms.map((form) => `${form.name} (${form.form_label})`);
         const requirementText = document.createElement("span");
-        requirementText.textContent = `Unlock by obtaining ${labels.join(" and ")}`;
+        requirementText.append("Unlock by obtaining", ": ");
+        displayed.unlock_forms.forEach((form, index) => requirementText.append(...(index ? [" + "] : []), form.name, " (", form.form_label, ")"));
         requirement.append(unlockIcons, requirementText);
         copy.append(requirement);
       }
@@ -6965,11 +6965,11 @@ function renderResearchGuide(research) {
   const where = guide.where;
   if (where?.map_id) {
     const row = document.createElement("p");
-    row.textContent = [
-      where.place || where.marker?.label || "",
-      where.region,
-      `${where.map_label || where.map_id} X ${where.x}, Y ${where.y}`,
-    ].filter(Boolean).join(" · ");
+    row.append(afpPieces([
+      [where.place || where.marker?.label || ""],
+      [where.region || ""],
+      [where.map_label || where.map_id, ` X ${where.x}, Y ${where.y}`],
+    ].filter(([name]) => name)));
     const locate = document.createElement("button");
     locate.type = "button";
     locate.className = "catalog-locate-button";
@@ -7149,7 +7149,7 @@ function renderAniimoProgression(entry, progression) {
     const card = document.createElement("article");
     card.className = "catalog-progression-material";
     const icon = makeIcon("catalog-progression-material-icon", material.icon);
-    icon.alt = `${material.name} icon`;
+    if (material.icon) icon.alt = `${material.name} icon`;
     const copy = document.createElement("div");
     const role = document.createElement("small");
     role.textContent = label;
@@ -7350,7 +7350,7 @@ function renderBossRewardTier(tier) {
     const reward = document.createElement("article");
     reward.className = "catalog-boss-drop";
     const icon = makeIcon("catalog-boss-drop-icon", drop.icon);
-    icon.alt = drop.name ? `${drop.name} icon` : "Reward icon";
+    if (drop.icon) icon.alt = drop.name ? `${drop.name} icon` : "Reward icon";
     const copy = document.createElement("div");
     const name = document.createElement("strong");
     name.textContent = drop.name || "Unknown reward";
@@ -7904,6 +7904,17 @@ function afpRoleExplanation(entry) {
   return state.aniilogData?.role_explanations?.[AFP_ROLE_KEYS[String(entry.role || "").toUpperCase()]] || null;
 }
 
+// A tooltip made of several texts: each is translated before they are joined (a new language loads the page again).
+function afpTranslated(texts, separator = "") {
+  return texts.filter(Boolean).map((text) => window.AniipediaI18n?.translate(text) || text).join(separator);
+}
+
+// A role's name: the game's own for the site's language, when the data carries it.
+function afpRoleName(entry) {
+  const role = afpRoleExplanation(entry);
+  return role?.labels?.[window.AniipediaI18n?.locale] || role?.label || entry.role;
+}
+
 function afpPanel(className, title, aside = null) {
   const section = document.createElement("section");
   section.className = `afp-panel ${className}`;
@@ -8129,7 +8140,7 @@ function renderAfpStats(entry) {
       label.className = "afp-stat-label";
       label.textContent = stat.display;
       const explanation = explanations[AFP_STAT_KEYS[stat.label]];
-      if (explanation?.text) label.append(" ", afpInfo(`${stat.display}: ${explanation.text}`));
+      if (explanation?.text) label.append(" ", afpInfo(afpTranslated([stat.display, ": ", explanation.text])));
       const bar = document.createElement("span");
       bar.className = "afp-stat-bar";
       const fill = document.createElement("i");
@@ -8153,8 +8164,11 @@ function renderAfpStats(entry) {
       const line = document.createElement("p");
       line.className = "afp-role-line";
       const name = document.createElement("strong");
-      name.textContent = role.label || entry.role;
-      line.append(name, ` · ${role.text}`);
+      name.textContent = afpRoleName(entry);
+      name.dataset.i18nSkip = "";
+      const text = document.createElement("span");
+      text.textContent = role.text;
+      line.append(name, " · ", text);
       body.append(line);
     }
     return section;
@@ -8332,7 +8346,8 @@ function renderAfpStats(entry) {
       const pointsList = values.map((value, index) => `${(index / (cap - 1)) * 100},${30 - (value / top) * 28}`).join(" ");
       const [x, y] = pointsList.split(" ")[level - 1].split(",");
       curveCell.innerHTML = `<svg viewBox="-2 0 104 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pointsList}"/><circle cx="${x}" cy="${y}" r="2.6"/></svg>`;
-      curveCell.title = AFP_KEY_LEVELS.filter((value) => value <= cap).map((value) => `Lv ${value}: ${formatNumber(values[value - 1], 0)}`).join(" · ");
+      curveCell.title = afpTranslated(AFP_KEY_LEVELS.filter((value) => value <= cap)
+        .map((value) => `Lv ${value}: ${formatNumber(values[value - 1], 0)}`), " · ");
       const valueCell = document.createElement("td");
       valueCell.className = "is-current";
       valueCell.textContent = formatNumber(values[level - 1], 0);
@@ -9040,9 +9055,14 @@ function renderAniilogCatalogRecord(entry) {
   tags.className = "catalog-tags";
   if (entry.role) {
     const roleMeta = catalogRoleMeta(entry.role);
-    const roleTag = createCatalogTag(`Class: ${entry.role}`, `catalog-role-tag role-${roleMeta.slug}`, roleMeta);
     const role = afpRoleExplanation(entry);
-    if (role?.text) roleTag.title = `${role.label || entry.role}: ${role.text}`;
+    // the name is the game's already: not translated a second time ("Support" is a word of the site too)
+    const roleName = afpRoleName(entry);
+    const i18n = window.AniipediaI18n;   // English texts aren't loaded, so t() is for the other languages
+    const roleText = i18n && i18n.locale !== "en" ? i18n.t("explorer.class_role", { role: roleName }) : `Class: ${roleName}`;
+    const roleTag = createCatalogTag(roleText, `catalog-role-tag role-${roleMeta.slug}`, roleMeta);
+    roleTag.dataset.i18nSkip = "";
+    if (role?.text) roleTag.title = `${roleName}: ${afpTranslated([role.text])}`;
     tags.append(roleTag);
   }
   (entry.elements || []).forEach((element) => {

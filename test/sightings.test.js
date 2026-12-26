@@ -166,3 +166,62 @@ test("a name in a run's Party lineup shows the UID it is known by, Egg Heist inc
   const [again] = (await (await call(env, "/api/leaderboard/entries?kind=eggheist_match")).json()).entries;
   assert.equal(again.extra.lineup.find((item) => item.name === "Ansel").uid, p.Ansel.gameUid);   // a name its player proved
 });
+
+test("a wrong link: only staff or the verified player take it off; it stays off, its runs are settled again, staff put it back", async () => {
+  const { env, sqlite, p } = await team();
+  const boss = await player(env, sqlite, "Staffer");
+  const delph = await player(env, sqlite, "Someone");
+  sqlite.prepare("UPDATE game_characters SET game_uid = ? WHERE game_uid = ?").run(STRANGER, delph.gameUid);
+  for (let i = 0; i < 8; i += 1) await send(env, p.Briar, `run-${i}`, { cards: CARDS, instanceId: `inst-${i}`, score: 20000 + i, at: i * 900 });
+  const seen = [{ gameUid: STRANGER, name: "Delph", seenAt: now() - 60 }];
+  for (let i = 0; i < 2; i += 1) await sight(env, p.Briar, seen);
+  const linked = () => Array.from({ length: 8 }, (_, i) => seatOf(stored(sqlite, `run-${i}`), STRANGER) === 3).filter(Boolean).length;
+  assert.equal(linked(), 8);
+  const staffEnv = { ...env, ADMIN_DISCORD_IDS: boss.discordId };
+  const id = sqlite.prepare("SELECT submission_id AS id FROM leaderboard_submissions WHERE client_run_id = 'run-0'").get().id;
+  const list = async (who, e = env) => (await (await call(e, `/api/leaderboard/submissions/${id}/player-links`, { session: who.session })).json()).links;
+  const change = (who, value, extra = {}, e = env) => call(e, "/api/leaderboard/player-links", { session: who.session, method: "POST",
+    body: { gameUid: STRANGER, name: "Delph", linked: value, ...extra } });
+  const all = async (who, value, e = env) => {
+    for (let next = null, i = 0; i < 9; i += 1) {
+      const answer = await change(who, value, { next }, e);
+      assert.equal(answer.status, 200);
+      ({ next } = await answer.json());
+      if (!next) return;
+    }
+    assert.fail("never done");
+  };
+  // not somebody else, not the holder of an unproven character
+  assert.deepEqual(await list(p.Ansel), []);
+  assert.equal((await change(p.Ansel, false)).status, 403);
+  assert.equal((await change(delph, false)).status, 403);
+  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run(STRANGER);
+  sqlite.prepare("DELETE FROM character_names WHERE game_uid = ?").run(STRANGER);
+  assert.deepEqual(await list(delph), [{ gameUid: STRANGER, name: "Delph", linked: true }]);
+  // stopped halfway (8 runs, 6 a request): the button stays and a new start does the rest
+  assert.ok((await (await change(delph, false)).json()).next);
+  assert.equal(linked(), 2);
+  assert.deepEqual(await list(delph), [{ gameUid: STRANGER, name: "Delph", linked: true }]);
+  await all(delph, false);
+  assert.equal(linked(), 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM player_sightings").get().n, 1);        // refused, not deleted
+  assert.deepEqual(await (await sight(env, p.Briar, seen)).json(), { ok: true, kept: 0 });      // the app sends it again
+  assert.equal(linked(), 0);
+  const details = await (await call(env, `/api/leaderboard/submissions/${id}/evidence?list=1`)).text();
+  assert.equal(details.includes(STRANGER), false);
+  // the player can't put it back, staff can
+  assert.deepEqual(await list(delph), []);
+  assert.equal((await change(delph, true)).status, 403);
+  assert.deepEqual(await list(boss, staffEnv), [{ gameUid: STRANGER, name: "Delph", linked: false }]);
+  // the character is unproven again: a proven one whose names lack this one links nothing anyway (sightingNotes)
+  sqlite.prepare("UPDATE game_characters SET verified_at = NULL WHERE game_uid = ?").run(STRANGER);
+  assert.ok((await (await change(boss, true, {}, staffEnv)).json()).next);
+  assert.deepEqual(await list(boss, staffEnv), [{ gameUid: STRANGER, name: "Delph", linked: false }]);   // halfway back too
+  await all(boss, true, staffEnv);
+  assert.equal(linked(), 8);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM refused_player_links").get().n, 0);
+  // a name the player proved isn't such a link
+  sqlite.prepare("INSERT INTO character_names (game_uid, character_name, skeleton, verified, first_seen_at, last_seen_at) VALUES (?, 'Delph', 'delph', 1, 1, 1)").run(STRANGER);
+  assert.deepEqual(await list(boss, staffEnv), []);
+  assert.equal((await change(boss, false, {}, staffEnv)).status, 404);
+});
