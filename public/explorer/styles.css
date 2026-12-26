@@ -2702,6 +2702,11 @@ ul.team-skill-operations .team-skill-operation {
   padding: 10px 0;
 }
 
+.checklist-cap {
+  margin: 0;
+  color: var(--muted);
+}
+
 .checklist-elsewhere {
   display: flex;
   flex-wrap: wrap;
