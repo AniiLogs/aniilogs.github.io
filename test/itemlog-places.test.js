@@ -139,3 +139,14 @@ test("the API serves every data file the page asks for", async () => {
     assert.equal(response.status, 200, `${name} is on the list in src/index.js`);
   }
 });
+
+test("a map the site keeps back gets no button", () => {
+  const context = { state: { data: { mapsById: new Map([["meadow", {}]]) } } };
+  vm.runInNewContext(`${functionSource("mapCanBeOpened")}\nthis.can = mapCanBeOpened;`, context);
+  assert.equal(context.can("meadow"), true);
+  assert.equal(context.can("egg-heist"), false);
+  context.state.data = null;
+  assert.equal(context.can("egg-heist"), true, "before the maps are loaded nothing is held back");
+  assert.match(functionSource("renderItemLogMapTargets"), /if \(mapCanBeOpened\(target\.map_id\)\) row\.append\(locate\);/u);
+  assert.match(functionSource("renderItemLogPlaces"), /canLocate: mapCanBeOpened,/u);
+});

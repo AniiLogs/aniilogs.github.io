@@ -34,6 +34,34 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-names .profile-presence { padding-left: 0.15rem; background: none; }
 .pp-visibility { margin: 0.35rem 0 0; color: var(--ink-soft); font-size: 0.8rem; line-height: 1.4; }
 .pp-names label { display: block; margin-top: 0.5rem; font-size: 0.8rem; }
+.pp-social { padding: 0 18px 16px; }
+.pp-status { margin: 0; padding: 9px 12px; border-radius: 4px 12px 12px; background: color-mix(in srgb, var(--pp-me) 20%, transparent); font-size: 0.95rem; line-height: 1.4; overflow-wrap: anywhere; }
+.pp-links { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.pp-status + .pp-links { margin-top: 10px; }
+.pp-links li { max-width: 100%; }
+.pp-link { display: flex; gap: 7px; align-items: center; min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 19px; color: var(--ink); font-size: 0.88rem; font-weight: 650; text-decoration: none; }
+.pp-link:is(:hover, :focus-visible) { border-color: var(--pp-me); background: color-mix(in srgb, var(--pp-me) 16%, transparent); }
+.pp-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-social svg { flex: none; width: 18px; height: 18px; }
+.pp-link-rows { display: grid; gap: 8px; margin: 10px 0; padding: 0; list-style: none; }
+.pp-link-rows:empty { margin: 5px 0; }
+.pp-link-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 4px 7px; align-items: center; }
+.pp-link-mark { display: grid; place-items: center; }
+.pp-link-row small { grid-column: 2 / -1; font-size: 0.78rem; line-height: 1.35; }
+.pp-link-row small:empty { display: none; }
+.pp-link-row .profile-tool-button { min-width: 38px; min-height: 38px; padding: 0; }
+.pp-report { grid-column: 1 / -1; justify-self: start; min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: 0.8rem; text-decoration: underline; cursor: pointer; }
+.pp-report[hidden], .pp-reports[hidden] { display: none; }
+.pp-report:is(:hover, :focus-visible) { color: var(--ink); }
+.pp-report-form { display: grid; gap: 12px; justify-items: start; }
+.pp-report-form p { margin: 0; }
+.pp-reports { margin: 0 0 18px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); color: var(--ink); }
+.pp-reports h3, .pp-reports p { margin: 0; }
+.pp-reports ul { display: grid; gap: 14px; margin: 12px 0 0; padding: 0; list-style: none; }
+.pp-reports li { padding-top: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.pp-reports li > .profile-tool-button { margin: 10px 8px 0 0; }
+.pp-reports .pp-words { margin-top: 5px; padding-left: 10px; border-left: 3px solid var(--line); white-space: pre-wrap; }
+.pp-reports .pp-reason { margin-top: 5px; color: var(--ink-soft); }
 .pp-part { margin: 0; padding: 14px 18px; border-top: 1px solid var(--line); }
 .pp-part > h3 { margin: 0 0 0.5rem; color: var(--ink-soft); font-size: 0.88rem; font-weight: 650; }
 .pp-part.profile-share { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -195,11 +223,11 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { displa
 
 /* a private profile, or none: its name line alone */
 .pp.is-gone { grid-template-columns: minmax(0, 34rem); }
-.pp.is-gone :is(.pp-picture, .pp-visibility, .pp-main, .pp-more, .pp-share) { display: none; }
+.pp.is-gone :is(.pp-picture, .pp-visibility, .pp-social, .pp-main, .pp-more, .pp-share) { display: none; }
 
 /* ---- the full list of runs (?history=1): the player's name over it, nothing else of the page */
 body.profile-history-view .pp { grid-template-columns: 1fr; margin-bottom: 20px; }
-body.profile-history-view :is(.pp-main, .pp-more, .pp-share, .pp-wall, .pp-edit) { display: none; }
+body.profile-history-view :is(.pp-social, .pp-reports, .pp-main, .pp-more, .pp-share, .pp-wall, .pp-edit) { display: none; }
 body.profile-history-view .pp-who { display: flex; align-items: center; }
 body.profile-history-view .pp-picture { width: 104px; height: 104px; }
 body.profile-history-view .pp-picture > * { width: 76px; height: 76px; }
@@ -210,11 +238,12 @@ body.profile-history-view .pp-letter { font-size: 2.2rem; }
   .pp { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .pp-side { display: contents; }
   .pp-who, .pp-more, .pp-share { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); }
-  .pp-who.profile-overview-header { display: flex; align-items: center; }
+  .pp-who.profile-overview-header { display: flex; flex-wrap: wrap; align-items: center; }
+  .pp-social { flex: 1 0 100%; padding: 12px 14px; border-top: 1px solid var(--line); }
   .pp-picture { flex: none; width: 118px; height: auto; min-height: 118px; align-self: stretch; }
   .pp-picture > * { width: 88px; height: 88px; }
   .pp-letter { font-size: 2.6rem; }
-  .pp-names { min-width: 0; padding: 12px 14px; }
+  .pp-names { flex: 1; min-width: 0; padding: 12px 14px; }
   .pp-names h2 { font-size: 1.45rem; }
   .pp-main { order: 1; }
   .pp-more { order: 2; }
