@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 // The Checklists page's Journey Journal: its rows are the map's Journal pins (checklist_data.json, category "journal"),
 // so a tick here is the pin's tick; one tab per part, named as the game names them.
-const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+const app = readFileSync(new URL("../public/explorer/checklist.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const words = (language) => JSON.parse(readFileSync(new URL(`../public/i18n/${language}/explorer.json`, import.meta.url), "utf8"));
 
 function journalTabs(entries) {

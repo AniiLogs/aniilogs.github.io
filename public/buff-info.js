@@ -1,4 +1,4 @@
-// game-audit: 1.1.4057889 2026-12-02 bossrush_buff_data buffIcon / buffType / buffName (text_en)
+// game-audit: 1.2.4238634 2026-12-25 bossrush_buff_data buffIcon / buffType / buffName (text_en)
 // Interlink buffs on the site: each buff's game icon and the pop-up with its full text, shared by the boards, the run
 // viewer and Battle History. window.AniilogsBuffs:
 //   icon(name, { fallback }) - the buff's icon (an <img> from the content store, assets/ui/bossrush/<icon>.webp), or a
@@ -40,6 +40,7 @@
     "Chainbot": ["ui_icon_bossrush_env_305", "mechanic"],
     "Bubble": ["ui_icon_bossrush_env_306", "mechanic"],
     "One-after-one": ["ui_icon_bossrush_env_307", "mechanic"],
+    "Giltressix": ["ui_icon_bossrush_env_308", "mechanic"],
     "Magical Shell": ["ui_icon_gamemodboss_icon_environment2", "effect"],
     "Frequency Overload": ["ui_icon_gamemodboss_icon_environment2", "effect"],
     "Reflective Field": ["ui_icon_gamemodboss_icon_environment2", "effect"],
@@ -50,7 +51,7 @@
     "Multi-Cast": ["ui_icon_bossrush_env_408", "effect"],
     "Kinetic Recovery": ["ui_icon_bossrush_env_409", "effect"],
     "BREAK Crit": ["ui_icon_bossrush_env_410", "effect"],
-    "Water Pressure Imbalance": ["ui_icon_bossrush_env_411", "effect"],
+    "Hydraulic Imbalance": ["ui_icon_bossrush_env_411", "effect"],
     "Unscathed": ["ui_icon_bossrush_env_412", "effect"],
     "Cold Snap": ["ui_icon_bossrush_env_413", "effect"],
     "Volt Surge": ["ui_icon_bossrush_env_414", "effect"],
@@ -58,6 +59,10 @@
     "BREAK Pursuit": ["ui_icon_bossrush_env_416", "effect"],
     "Magical Missile": ["ui_icon_bossrush_env_417", "effect"],
     "High Energy Ahead": ["ui_icon_bossrush_env_418", "effect"],
+    "Water Reservoir": ["ui_icon_bossrush_env_419", "effect"],
+    "Medley": ["ui_icon_bossrush_env_420", "effect"],
+    "Berserker": ["ui_icon_bossrush_env_421", "effect"],
+    "Charge Crit": ["ui_icon_bossrush_env_422", "effect"],
     "Grenadier": ["ui_img_skill_icon_buff_fire", "assist"],
     "Rolling Aniipod": ["ui_img_skill_icon_buff_03", "assist"],
     "Coordinated Offensive": ["ui_icon_bossrush_affix_204", "season"],

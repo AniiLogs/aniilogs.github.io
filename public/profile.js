@@ -717,12 +717,24 @@ async function photoLookups() {
   return { aniimo, places };
 }
 
-async function photoImage(photo, publicView) {
-  const url = `${API_URL.replace(/\/api$/u, "")}${photo.url}`;
-  if (publicView) return url;
-  // your own profile while it's private: the picture needs your sign-in, which an <img> can't send
-  const response = await apiFetch(photo.url.replace(/^\/api/u, ""));
-  return response.ok ? URL.createObjectURL(await response.blob()) : "";
+// Your own photos need your sign-in, which an <img> can't send: each is fetched once, when it comes near the screen
+// (the browser does the same by itself for a visitor's, which have a plain address).
+const ownPhotoUrls = new Map();
+async function ownPhotoUrl(photo) {
+  if (!ownPhotoUrls.has(photo.id)) {
+    const response = await apiFetch(photo.url.replace(/^\/api/u, ""));
+    if (!response.ok) return "";
+    ownPhotoUrls.set(photo.id, URL.createObjectURL(await response.blob()));
+  }
+  return ownPhotoUrls.get(photo.id);
+}
+let ownPhotoWatch = null;
+function showPhotoImage(photo, figure, publicView) {
+  const link = figure.querySelector("a");
+  const show = (src) => { link.querySelector("img").src = src; link.href = src; };
+  if (publicView) { show(`${API_URL.replace(/\/api$/u, "")}${photo.url}`); return; }
+  figure.loadPhoto = () => ownPhotoUrl(photo).then((src) => { if (src) show(src); else figure.remove(); }, () => {});
+  ownPhotoWatch.observe(figure);
 }
 
 function renderPhotos(photos, publicView = false) {
@@ -731,19 +743,28 @@ function renderPhotos(photos, publicView = false) {
   panel.hidden = !photos?.length;
   if (!photos?.length) { body.replaceChildren(); return; }
   const grid = element("div", "profile-photo-grid");
+  ownPhotoWatch?.disconnect();
+  ownPhotoWatch = new IntersectionObserver((entries, watch) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      watch.unobserve(target);
+      void target.loadPhoto();
+    }
+  }, { rootMargin: "400px" });
   const captions = [];
   for (const photo of photos) {
     const figure = element("figure", "profile-photo");
     const link = element("a");
     link.target = "_blank"; link.rel = "noopener";
+    link.style.aspectRatio = "16 / 9";                      // keeps its place before the picture is there, so only near ones load
     const img = element("img");
     img.alt = ""; img.loading = "lazy";
     link.append(img);
-    void photoImage(photo, publicView).then((src) => { if (src) { img.src = src; link.href = src; } else figure.remove(); });
     const caption = element("figcaption");
     const when = photo.takenAt ? new Date(photo.takenAt * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { dateStyle: "medium" }) : "";
     caption.append(element("span", "profile-photo-when", [when, photo.character].filter(Boolean).join(" · ")));
     figure.append(link, caption);
+    showPhotoImage(photo, figure, publicView);
     grid.append(figure);
     captions.push([photo, caption]);
   }
@@ -969,7 +990,8 @@ async function loadProfileOverview(publicId = "") {
     if (overview.leaderboards) {
       renderInterlink(overview.leaderboards, { publicId,
         runsOpen: !publicId || (Array.isArray(overview.parts) && overview.parts.includes("history")) });
-      void renderRating({ publicId });
+      // a card its owner hid comes without its data; the AniiPoints in it aren't asked for either
+      if (!publicId || !overview.layout?.hidden?.includes("interlink")) void renderRating({ publicId });
       renderSim(overview.leaderboards);
       renderEggHeist(overview.leaderboards);
     }

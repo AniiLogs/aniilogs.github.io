@@ -1,4 +1,4 @@
-// game-audit: unaudited skill tag labels (combat.types) read from the game-derived release data
+// game-audit: 1.2.4238634 2026-12-25 skill tags of all 330 forms (ability_param_data tags, skill_tag_data); who a support skill reaches (support-skills.json) not compared again
 (() => {
   "use strict";
 
