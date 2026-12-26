@@ -250,7 +250,9 @@ function drawPlaces({ overview }) {
     const mark = element("span", `pp-mark is-${mode}`, icon ? "" : { interlink: "IL", sim: "SIM", eggheist: "EH" }[mode]);
     if (icon) mark.append(icon); else mark.setAttribute("aria-hidden", "true");
     const text = element("span", "pp-place-text");
-    text.append(element("strong", "", label), element("small", "", detail));
+    const line = element("small");
+    line.append(...facts(detail));                 // profile.js
+    text.append(element("strong", "", label), line);
     const place = element("a", "pp-place", `#${numberFormat.format(position)}`);
     place.href = href;
     place.append(element("small", "", `of ${numberFormat.format(players)}`));
@@ -258,12 +260,12 @@ function drawPlaces({ overview }) {
     rows.push(row);
   };
   const season = boards.interlinkParts?.current || (boards.interlinkSeason ? { ...boards.interlinkSeason, label: `Season ${boards.interlinkSeason.season}` } : null);
-  if (season?.rank) add("interlink", "Holo-Battle Interlink", `${season.label} · ${numberFormat.format(season.stars || 0)} stars`, season.rank, season.players, "/leaderboard/?mode=interlink");
+  if (season?.rank) add("interlink", "Holo-Battle Interlink", [season.label, `${numberFormat.format(season.stars || 0)} stars`], season.rank, season.players, "/leaderboard/?mode=interlink");
   const best = (rowsOf) => (rowsOf || []).filter((entry) => entry.position).sort((a, b) => a.position - b.position)[0];
   const sim = best(boards.sim_run);
-  if (sim) add("sim", "Holo-Battle Sim", `Best clear ${clockTime(sim.clearTimeS)}`, sim.position, sim.players, boardLink(sim, "sim_run").href);
+  if (sim) add("sim", "Holo-Battle Sim", sim.trialName ? [sim.trialName, clockTime(sim.clearTimeS)] : [`Best clear ${clockTime(sim.clearTimeS)}`], sim.position, sim.players, boardLink(sim, "sim_run").href);
   const heist = (boards.eggheist_season || []).find((entry) => entry.position);
-  if (heist) add("eggheist", "Egg Heist", heist.seasonRank?.name || "Unranked", heist.position, heist.players, boardLink(heist, "eggheist_season").href, eggRankIcon(heist.seasonRank?.tier));
+  if (heist) add("eggheist", "Egg Heist", [heist.seasonRank?.name || "Unranked"], heist.position, heist.players, boardLink(heist, "eggheist_season").href, eggRankIcon(heist.seasonRank?.tier));
   const part = pagePart("places");
   part.querySelector("ul").replaceChildren(...rows);
   part.hidden = !rows.length;
