@@ -759,7 +759,20 @@
   }
 
   // An attribute's or operation's amounts and formulas on one line.
-  const valueText = (row) => [formatValues(row.key, row.values), ...(row.formulas || []).map(formulaText)].filter(Boolean).join(" · ");
+  const valueText = (row) => [formatValues(row.key, row.values), ...(row.formulas || []).map((formula) => healShare(row, formula) ?? formulaText(formula))]
+    .filter(Boolean).join(" · ");
+
+  // A heal of a share of max HP that grows with a count kept in play, in words: Nightmare Devourer's
+  // "0.05 + runtime value × 0.02" is "5% · +2% per stack"; Surge's "0.04 × 1 + runtime value" (4% again for each puddle,
+  // as its description says) is the 4% it starts from.
+  function healShare(row, formula) {
+    if (row.key !== "add_cur_hp_max_p") return null;
+    const grows = /^([\d.]+) \+ runtime value × ([\d.]+)$/u.exec(formula);
+    if (grows) return `${formatValues(row.key, [Number(grows[1])])} · +${formatValues(row.key, [Number(grows[2])])} ${word("per stack")}`;
+    const base = /^([\d.]+) × 1 \+ runtime value$/u.exec(formula);
+    if (!base) return null;
+    return (row.values || []).includes(Number(base[1])) ? "" : formatValues(row.key, [Number(base[1])]);
+  }
 
   function formatValues(key, values) {
     const unique = [...new Set(values || [])];
@@ -827,6 +840,7 @@
   // --- How a skill works ----------------------------------------------------------------------
 
   // A trait's buffs with who they land on (damage-model.js, from the data's buff_on).
+  const skillLinks = (mechanics) => window.AniilogsDamage?.skillLinks?.(mechanics) ?? (mechanics.buffs || []);
   const traitLinks = (trait) => window.AniilogsDamage?.traitLinks?.(trait) ?? (trait.buffs || []).map((id) => ({ id, on: "self" }));
 
   // Unnamed buffs that change no stat are internal states (dodge windows, hit checks).
@@ -1239,7 +1253,7 @@
           }));
       };
       memberSkills(member, index).forEach(({ skill, slot }) => {
-        if (skill.mechanics) consider(skill, slot, skill.mechanics.buffs, skill.mechanics.operations);
+        if (skill.mechanics) consider(skill, slot, skillLinks(skill.mechanics), skill.mechanics.operations);
       });
       (form.traits || []).forEach((trait) => consider(trait, "Trait", traitLinks(trait)));
     });
@@ -1373,7 +1387,7 @@
     const list = el("dl", "team-skill-coefficients");
     totals.forEach((total) => list.append(
       el("dt", "", total.label),
-      el("dd", "", `${formatValues(total.key, [total.value])}${total.perStack ? " (one stack each)" : ""}`),
+      el("dd", "", `${formatValues(total.key, [total.value])}${total.perStack ? ` ${word("(one stack each)")}` : ""}`),
     ));
     return list;
   }

@@ -526,6 +526,14 @@
   // replaces the first, otherwise it comes on top.
   const traitLinks = (trait) => (trait?.buffs || []).map((id) => ({ id, on: trait.buff_on?.[id] || "self" }));
 
+  // A skill's buffs with the side they are on. "target": what the skill hits, so the opponent (Hypnotic Cloud Shot's
+  // Nightmare), unless the same skill names your side for that buff too (Ethereal Light Wave passes through teammates).
+  function skillLinks(mechanics) {
+    const links = mechanics?.buffs || [];
+    const ours = new Set(links.filter((link) => ["ally", "active Aniimo", "self"].includes(link.on)).map((link) => link.id));
+    return links.filter((link) => link.on !== "target" || !ours.has(link.id)).map((link) => (link.on === "target" ? { ...link, on: "enemy" } : link));
+  }
+
   function options(data, formIds) {
     const rows = [];
     const seen = new Set();
@@ -544,7 +552,7 @@
         ...form.traits.map((trait) => ["trait", { id: trait.id, name: trait.name, mechanics: { buffs: traitLinks(trait) } }]),
       ];
       for (const [kind, source] of sources) {
-        for (const link of source.mechanics?.buffs || []) {
+        for (const link of skillLinks(source.mechanics)) {
           const buff = data.buffs?.[link.id];
           const times = {};
           for (const attribute of buff?.attributes || []) {
@@ -600,7 +608,7 @@
       const buff = id.replace(TICK_SIDE, "");
       byBuff.set(buff, [...(byBuff.get(buff) || []), id]);
     }
-    const onFoe = (key) => TICK_SIDE.exec(key)?.[1] === "enemy";
+    const onFoe = (key) => ["enemy", "target"].includes(TICK_SIDE.exec(key)?.[1]);
     let moved = false;
     for (const key of Object.keys(ticks || {})) {
       if (!ticks[key] || known.has(key) || !TICK_SIDE.test(key) || current(key)) continue;
@@ -616,6 +624,6 @@
   }
 
   window.AniilogsDamage = Object.freeze({
-    STATS, STAT_ALIASES, BRACKETS, ROLES, bracketOf, roleOf, roleAttack, baseValue, statTotals, combatPower, elementMatchup, duelBoost, hit, toughnessDrain, breakBar, hitsToBreak, scaledValue, scaledRange, scalingNote, traitLinks, options, carryTicks,
+    STATS, STAT_ALIASES, BRACKETS, ROLES, bracketOf, roleOf, roleAttack, baseValue, statTotals, combatPower, elementMatchup, duelBoost, hit, toughnessDrain, breakBar, hitsToBreak, scaledValue, scaledRange, scalingNote, traitLinks, skillLinks, options, carryTicks,
   });
 })();

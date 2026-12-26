@@ -360,3 +360,12 @@ test("a saved tick that has nowhere to go, or still has its own key, is left alo
   D.carryTicks(ticks, ["5:a_v:ally", "5:a_v:ally:2", "6:a_v:self"]);
   assert.deepEqual(ticks, { "5:a_v:ally:2": 3, "6:a_v:self": 2 });
 });
+
+test("a skill's debuff on what it hits is on the opponent, unless the same skill gives it to your side", () => {
+  const links = (buffs) => JSON.parse(JSON.stringify(D.skillLinks({ buffs })));
+  assert.deepEqual(links([{ id: 2126304, on: "target" }]), [{ id: 2126304, on: "enemy" }]); // Hypnotic Cloud Shot
+  assert.deepEqual(links([{ id: 2123311, on: "ally" }, { id: 2123311, on: "target" }]), [{ id: 2123311, on: "ally" }]); // Ethereal Light Wave
+  const ticks = { "2126304:dmg_dark_dec_ratio:target": 1 };
+  D.carryTicks(ticks, ["2126304:dmg_dark_dec_ratio:enemy"]);
+  assert.deepEqual(ticks, { "2126304:dmg_dark_dec_ratio:enemy": 1 });
+});

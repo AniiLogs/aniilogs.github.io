@@ -64,8 +64,8 @@
     "sha256": "a3f9127c3a3c17e225fff40f3ae02b28a8be05e96aba494e6987145b952b3632"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.20-sides-and-sure-crits",
-    "sha256": "68b3975b79eb34a09e01e63bc182d4d583ef5ed63438142cc0b47958a70ceea1"
+    "tag": "0.1.21-sides-and-sure-crits",
+    "sha256": "63a907db185acef77dc78e6093f7a2bece8bb3397f056bc2dcc5dd05f798e580"
   },
   "explorer/duel.js": {
     "tag": "0.6.20-one-buff-once",
@@ -120,8 +120,8 @@
     "sha256": "804c8ef29108f2e5fa098e52df10665430c0d3fe1cecdb2de55dd98da7ace203"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.33-buff-amounts",
-    "sha256": "8e294e7d5ecf562fc913f71095b8a0c996ace2b9a57b6c6bfacd09bdea3d373e"
+    "tag": "0.9.34-buff-amounts",
+    "sha256": "4eb4e0dd0837cee6d7ce01961ca2302aec89dac4c59c527bca27824f61161227"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",
