@@ -5,7 +5,7 @@ import vm from "node:vm";
 import { SEARCH_PARTS_MAX, searchParts } from "../src/multi-search.js";
 
 const read = async (path) => (await readFile(new URL(`../${path}`, import.meta.url), "utf8")).replaceAll("\r\n", "\n");
-const explorer = await read("public/explorer/app.js");
+const explorer = await read("public/explorer/checklist.js") + await read("public/explorer/app.js");
 
 // the browser's helper, with a document that keeps its listeners
 async function browser() {
@@ -81,7 +81,7 @@ test("every search box of the site splits what is typed", async () => {
   assert.doesNotMatch(explorer, /includes\(state\.(?:search|checklistSearch)\)/u);
   assert.match(explorer, /AniilogsSearch\.parts\(catalogSearchForView\(view\)\.toLowerCase\(\)\)/u);
   assert.match(explorer, /AniilogsSearch\.parts\(state\.developerAccountSearch/u);
-  for (const file of ["public/app.js", "public/explorer/aniimo-picker.js", "public/guides/skill-list.js"]) assert.match(await read(file), /window\.AniilogsSearch\.parts\(/u, file);
+  for (const file of ["public/profile.js", "public/explorer/aniimo-picker.js", "public/guides/skill-list.js"]) assert.match(await read(file), /window\.AniilogsSearch\.parts\(/u, file);
 });
 
 test("an empty search box says how while the cursor is in it, and gets its own placeholder back", async () => {

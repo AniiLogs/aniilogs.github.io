@@ -7,7 +7,7 @@ import test from "node:test";
 
 import { gizmoArts } from "../src/picture-reader.js";
 import { blank, madeUpFont, png, portrait } from "./made-up-art.js";
-import worker, { cardTotalDamage, clientVersionRank, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
+import worker, { cardTotalDamage, clientVersionRank, collectionSummary, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
 
 const ORIGIN = "https://aniilogs.github.io";
 const IDS = { dev: "111111111111111111", dev2: "333333333333333333", user: "222222222222222222" };
@@ -2173,7 +2173,7 @@ test("the profile overview gathers the owner's characters, board positions and c
       { category: "ambers", completion_states: [{ id: "amber:overworld:a:collected", quantity: 1 }] },
       { category: "ambers", completion_states: [{ id: "amber:quest:b:collected", quantity: 3 }] },
     ],
-    special_entries: [{ id: "aniimo-special:9" }],
+    special_entries: [{ id: "aniimo-special:9", completion_states: [{ id: "aniimo-special:9:seen" }] }],
   };
   const CONTENT = {
     async get(key) {
@@ -2199,7 +2199,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   await call(env, "/api/progress/completed", {
     token: devToken,
     method: "PATCH",
-    body: { set: ["aniimo:1:standard", "aniimo:1:sparkling", "aniimo:2:standard", "amber:quest:b:collected", "pin:m:1:c:collected", "pin:m:2:c:collected"] },
+    body: { set: ["aniimo:1:standard", "aniimo:1:sparkling", "aniimo:2:standard", "amber:quest:b:collected", "pin:m:1:c:collected", "pin:m:2:c:collected", "aniimo-special:9:seen"] },
   });
 
   const response = await call(env, "/api/profile/overview", { session: SESSIONS.dev });
@@ -2228,7 +2228,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   assert.equal(afterLoss.leaderboards.eggheist_season[0].seasonProgress.lastGain, -12);
 
   assert.deepEqual(overview.collection, {
-    aniilog: { standard: 2, sparkling: 1, forms: 2, special: 0, specialTotal: 1 },
+    aniilog: { standard: 2, sparkling: 1, forms: 2, special: 1, specialTotal: 1 },
     lumens: { sources: 1, sourceTotal: 2, collected: 3, total: 4 },
     pins: { collected: 2 },
   });
@@ -2252,6 +2252,40 @@ test("the profile overview is owner-only, follows the leaderboard gate and count
     lumens: { sources: 1, sourceTotal: null, collected: null, total: null },
     pins: { collected: 0 },
   });
+});
+
+test("special records: a choose-one group is one record, however many of it are ticked", () => {
+  const special = (id, group) => ({ id, ...(group ? { choice_group: group } : {}), completion_states: [{ id: `${id}:seen` }] });
+  const checklist = { entries: [], special_entries: [
+    special("aniimo-special:1", "starter"), special("aniimo-special:2"), special("aniimo-special:3", "starter"), special("aniimo-special:4"),
+  ] };
+  const count = (...ids) => {
+    const { aniilog } = collectionSummary(ids.map((id) => `aniimo-special:${id}:seen`), checklist);
+    return [aniilog.special, aniilog.specialTotal];
+  };
+  assert.deepEqual(count(), [0, 3]);
+  assert.deepEqual(count(3), [1, 3]);
+  assert.deepEqual(count(1, 3), [1, 3]);
+  assert.deepEqual(count(1, 2, 4), [3, 3]);
+});
+
+test("a Lumin ticked under an id it had before counts, unless the new id was unticked since", () => {
+  const checklist = { entries: [
+    { category: "ambers", completion_states: [{ id: "amber:quest:new:collected", quantity: 2, legacy_completion_ids: ["pin:m:boss:c:collected"] }] },
+    { category: "ambers", completion_states: [{ id: "amber:quest:other:collected" }] },
+  ] };
+  const lumens = (completed, changes) => {
+    const { sources, collected } = collectionSummary(completed, checklist, changes).lumens;
+    return [sources, collected];
+  };
+  const old = "pin:m:boss:c:collected";
+  const now = "amber:quest:new:collected";
+  assert.deepEqual(lumens([]), [0, 0]);
+  assert.deepEqual(lumens([old]), [1, 2]);
+  assert.deepEqual(lumens([old, now]), [1, 2], "both ids: once");
+  assert.deepEqual(lumens([old], { [old]: [1, 100], [now]: [0, 200] }), [0, 0], "unticked since");
+  assert.deepEqual(lumens([old], { [now]: [0, 200] }), [0, 0], "the old tick has no time");
+  assert.deepEqual(lumens([old], { [old]: [1, 300], [now]: [0, 200] }), [1, 2], "ticked again under the old id");
 });
 
 test("profiles are public only by opt-in; leaderboard entries show either way and link public profiles", async () => {
@@ -3368,6 +3402,28 @@ test("runs stored before outcomes were kept get theirs by themselves: the first 
     [["old-kill", "cleared"], ["old-quit", "invalid"]]);
 });
 
+test("a card the owner hid is left out of the public answer; the owner still gets it", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const token = await namedToken(env, SESSIONS.dev);
+  await sendRun(env, token, run("h1"));
+  await sendRun(env, token, { kind: "sim_run", clientRunId: "h2", clearTimeS: 1800, cleared: true, floors: 16 });
+  const { publicId } = (await (await call(env, "/api/profile", { session: SESSIONS.dev, method: "PATCH", body: { displayName: "Dev", bio: "", visibility: "public" } })).json()).profile;
+  const view = async () => (await call(env, `/api/profiles/${publicId}`)).json();
+  const hide = (hidden) => call(env, "/api/profile/layout", { session: SESSIONS.dev, method: "PUT", body: { order: [], hidden } });
+  const before = await view();
+  assert.ok(before.leaderboards.interlink_run.length && before.leaderboards.sim_run.length && before.leaderboards.interlinkParts);
+  assert.ok(before.trophies.length && before.collection);
+  assert.equal((await hide(["interlink", "trophies", "collection"])).status, 200);
+  const after = await view();
+  assert.deepEqual([after.leaderboards.interlink_run, after.leaderboards.interlink_week, after.leaderboards.interlink_best], [[], [], []]);
+  assert.deepEqual([after.leaderboards.interlinkSeason, after.leaderboards.interlinkParts, after.trophies, after.collection, after.gameStats], [null, null, null, null, null]);
+  assert.deepEqual(after.leaderboards.sim_run, before.leaderboards.sim_run);     // a card still shown keeps its data
+  const own = await (await call(env, "/api/profile/overview", { session: SESSIONS.dev })).json();
+  assert.ok(own.leaderboards.interlink_run.length && own.trophies.length && own.collection);
+  await hide([]);
+  assert.deepEqual((await view()).leaderboards, before.leaderboards);
+});
+
 test("profile visibility: Public shows every part, Custom only the ticked ones, Private nothing - the owner always sees all", async () => {
   const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
   const token = await namedToken(env, SESSIONS.dev);
@@ -4174,7 +4230,7 @@ test("the boards page: the rules line under a two-boss week says only what live 
     "Max stars 20 / 40 / 20", "A kill is 20 stars on the Left and Right", "The Center is two bosses in one run: Alpha Blazen, then Omega Tucking. [own line]"]);
   assert.doesNotMatch(page, /unconfirmed\)|twoBossStarsConfirmed|How its stars add up/u);
   // the profile's week tree says "Both Killed" for a two-boss fight, as the boards do
-  const app = readFileSync(resolve(import.meta.dirname, "..", "public", "app.js"), "utf8");
+  const app = readFileSync(resolve(import.meta.dirname, "..", "public", "profile.js"), "utf8");
   assert.match(app, /const killed = boss\.second \? "Both Killed" : "Boss Killed";/u);
   assert.match(page, /const killed = boss\?\.second \? "Both Killed" : "Boss Killed";/u);
   // "View all"'s crumb: "Center bosses" on a two-boss board, "Left boss" on the others
@@ -4195,7 +4251,28 @@ test("a boss is named by both only where a week pairs it: an id a week lists alo
   }
   const history = await historyOf(env, "/api/profile/history?page=1", SESSIONS.dev);
   assert.deepEqual(history.runs.map((r) => [r.cycle, r.boss.second?.name ?? null]).sort(), [["4003", "Omega Three"], ["4004", null]]);
-  assert.deepEqual(history.filters.bosses.map((b) => b.name), ["Alpha Two"]);           // one menu entry for both weeks
+  // each fight is an entry of its own, and picking one (or searching for the second boss) gives its week's run only
+  assert.deepEqual(history.filters.bosses, [{ id: "80000150", name: "Alpha Two", count: 1 }, { id: "80000150-80000151", name: "Alpha Two + Omega Three", count: 1 }]);
+  const cyclesOf = async (query) => (await historyOf(env, `/api/profile/history?page=1&${query}`, SESSIONS.dev)).runs.map((r) => r.cycle);
+  assert.deepEqual(await cyclesOf("boss=80000150"), ["4004"]);
+  assert.deepEqual(await cyclesOf("boss=80000150-80000151"), ["4003"]);
+  assert.deepEqual(await cyclesOf("q=three"), ["4003"]);
+  assert.deepEqual((await cyclesOf("q=two")).sort(), ["4003", "4004"]);
+  const facets = await (await call(env, "/api/leaderboard/facets?mode=interlink")).json();
+  assert.deepEqual(facets.bosses.map((b) => [b.id, b.name]), [["80000150", "Alpha Two"], ["80000150-80000151", "Alpha Two + Omega Three"]]);
+  const entries = async (boss) => (await (await call(env, `/api/leaderboard/entries?kind=interlink_run&boss=${boss}`)).json()).entries.map((e) => [e.cycle, e.boss.second?.name ?? null]);
+  assert.deepEqual(await entries("80000150"), [["4004", null]]);
+  assert.deepEqual(await entries("80000150-80000151"), [["4003", "Omega Three"]]);
+  // asked for with its week, the plain id is what the boss was in that week (the profile's card for a week, old links)
+  for (const week of ["4003", "4004"]) {
+    assert.deepEqual(await cyclesOf(`mode=interlink&boss=80000150&cycle=${week}`), [week]);
+    assert.deepEqual((await entries(`80000150&cycle=${week}`)).map(([cycle]) => cycle), [week]);
+  }
+  // the weeks say which fight of that boss each has (Per Aniimo's Boss menu)
+  const listed = (await (await call(env, "/api/leaderboard/interlink?limit=1")).json()).weeks;
+  const fightIn = (id) => listed.find((one) => one.id === id).bosses.map((boss) => boss.fight ?? null);
+  assert.deepEqual([fightIn("4003"), fightIn("4004")], [[null, "80000150-80000151", null], [null, null, null]]);
+  assert.equal((await call(env, "/api/leaderboard/interlink/aniimo?boss=80000150-80000151")).status, 200);
   const boards = await (await call(env, "/api/leaderboard/interlink?cycle=4004")).json();
   assert.equal(boards.bosses[1].second, undefined);
 });
