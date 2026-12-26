@@ -45,7 +45,7 @@
   },
   "explorer/app.js": {
     "tag": "0.20.121-game-details",
-    "sha256": "dc183af9c0260aea45df02cd3cdeae6b85efb538d7540703a3ca3ac2fa0896f0"
+    "sha256": "f42087a5313886d725ece39a8ba2d2ac86a0eaa70b62ccdd8628ebef818dbc22"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",

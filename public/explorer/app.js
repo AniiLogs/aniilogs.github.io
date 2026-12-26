@@ -8898,8 +8898,10 @@ function renderAfpResearchTab(entry) {
     const row = document.createElement("p");
     row.className = "afp-inline-row";
     const own = entry.research_bonus ? [[entry.form_label, " ", percents([entry.research_bonus])]] : [];
-    row.append(gameTextNode(document.createElement("span"), "Form Research Bonus", "1366856432"), ": ",
+    const line = document.createElement("span"); // one piece: the row is a flex box
+    line.append(gameTextNode(document.createElement("span"), "Form Research Bonus", "1366856432"), ": ",
       afpPieces([...own, ["All forms together", " ", percents(entry.research_bonus_all)]]));
+    row.append(line);
     box.append(row);
   }
   const points = entry.research_points;
