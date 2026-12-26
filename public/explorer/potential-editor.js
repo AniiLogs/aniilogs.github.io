@@ -1,4 +1,4 @@
-// game-audit: unaudited potential, Star-Up and held-item rules (pet_resonance_property_data, core_carry tables)
+// game-audit: 1.2.4238634 2026-12-25 Star-Up stats and CP (pet_resonance_property_data, pet_resonance_data), potential limits 20 + 10 (pet_prop_level_max, pet_config_data), held-item levels; "Perfect" quality stays inferred
 // Potential, Star-Up and held item for one Aniimo, shared by the Team Builder Build tab and the 1v1 sides.
 // A "build" is { level, potential: { HP, ATK, "P.DEF", REGEN, "M.DEF", BREAK } (or one number for all),
 // starUp: { stage, level } | null, heldItem: { itemId, level } | null, personality: [letters],

@@ -14,7 +14,8 @@ function load() {
   return window.AniilogsLinkedGuides;
 }
 
-const EVENT_END = "2026-12-09T23:59:59Z";
+// the Starfrost Festival and its Home Season end at one instant on every server (game_event_data 10000111, common time 13002)
+const STARFROST_END = "2027-01-20T23:59:59Z";
 // Resonance Fantasia ends latest on the Americas server (game_event_data 10000098)
 const FANTASIA_END = "2026-12-17T07:59:59Z";
 
@@ -33,15 +34,18 @@ test("the Guides page links each of sargeeva's guides directly", () => {
   for (const guide of guides.filter((entry) => entry.ends)) {
     assert.match(guide.ends, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/u, guide.id);
   }
-  for (const id of ["night-parade", "nighttime-gathering"]) {
-    assert.equal(guides.find((guide) => guide.id === id).ends, EVENT_END);
-  }
+  assert.equal(guides.find((guide) => guide.id === "starfrost-festival").ends, STARFROST_END);
+  assert.equal(guides.find((guide) => guide.id === "resonance-fantasia").ends, FANTASIA_END);
+  // the calendar covers every event, so it never ends
+  assert.equal(guides.find((guide) => guide.id === "events").ends, undefined);
+  // sargeeva took these down on 10 December: a card for them would open a page that isn't there
+  for (const id of ["night-parade", "nighttime-gathering"]) assert.equal(guides.some((guide) => guide.id === id), false, id);
 });
 
 test("an event guide is archived only after its end; a guide without an end never is", () => {
   const { guides, isArchived } = load();
-  const end = Date.parse(EVENT_END);
-  const event = guides.find((guide) => guide.id === "night-parade");
+  const end = Date.parse(STARFROST_END);
+  const event = guides.find((guide) => guide.id === "starfrost-festival");
   assert.equal(isArchived(event, end), false);
   assert.equal(isArchived(event, end + 1000), true);
   const lasting = guides.find((guide) => !guide.ends);

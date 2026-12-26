@@ -36,6 +36,8 @@
  "api.photo_uploads_are_unavailable": "照片上傳目前無法使用。",
  "api.photos_are_uploaded_as_webp": "照片以 WebP 格式上傳。",
  "api.profile_fields_are_invalid": "個人檔案欄位無效。",
+ "api.profile_page_part_invalid": "無法儲存此主頁：其中有部分不被允許或過長。",
+ "api.profile_page_photo_gone": "那張照片已不在你的個人檔案中。",
  "api.profile_not_found": "找不到個人檔案。",
  "api.progress_changed_during_the_save_try_again": "儲存期間進度已變更。請再試一次。",
  "api.progress_payload_is_too_large": "進度資料太大。",

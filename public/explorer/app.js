@@ -1467,9 +1467,18 @@ function aniilogItemMatches(item, entry) {
   );
 }
 
+// A species' Alpha and Omega are map items of their own (form_key "alpha" / "omega"). They have no Aniilog form: their
+// place counts as the Basic Form's, and for some species it is the only one. The form's own pins come first.
+function aniilogLocateItems(mapItems, entry) {
+  const own = mapItems.filter((item) => aniilogItemMatches(item, entry));
+  if (aniilogFormKey(entry?.form_key) !== "basic") return own;
+  return [...own, ...["alpha", "omega"].flatMap((tier) => (
+    mapItems.filter((item) => aniilogItemMatches(item, { ...entry, form_key: tier }))
+  ))];
+}
+
 function applyAniilogLocate(entry, finalAttempt = false) {
-  const mapItems = activeMapItems();
-  const matches = mapItems.filter((item) => aniilogItemMatches(item, entry));
+  const matches = aniilogLocateItems(activeMapItems(), entry);
   if (!matches.length) {
     if (finalAttempt) {
       state.pendingAniilogLocate = null;
@@ -1478,7 +1487,7 @@ function applyAniilogLocate(entry, finalAttempt = false) {
     return false;
   }
 
-  mapItems.filter((item) => item.is_aniimo).forEach((item) => state.enabled.delete(item.item_id));
+  activeMapItems().filter((item) => item.is_aniimo).forEach((item) => state.enabled.delete(item.item_id));
   matches.forEach((item) => state.enabled.add(item.item_id));
   state.activeLayer = "aniimo";
   state.search = [];
@@ -8371,6 +8380,13 @@ function renderAfpSkills(entry) {
 
 // ---- Ultimate, trait and field abilities.
 
+// `explore_abilities` lists all of them when a form has more than one (Jeburst); the rest carry `explore_ability` only.
+function afpExploreAbilities(entry) {
+  const all = Array.isArray(entry.explore_abilities) && entry.explore_abilities.length
+    ? entry.explore_abilities : [entry.explore_ability];
+  return all.filter((ability) => ability?.name);
+}
+
 function renderAfpKit(entry) {
   const { section, body } = afpPanel("afp-kit", "Ultimate · Trait · Field abilities");
   const ultimate = renderCatalogAbilitySection("Ultimate", entry.ultimates, "No Ultimate for this form.");
@@ -8382,21 +8398,24 @@ function renderAfpKit(entry) {
     body.append(renderCatalogAbilitySection("Mobility skills", entry.mobility_skills));
   }
   const exploration = renderCatalogLevels("Exploration", entry.exploration, "None", { compact: true });
-  if (entry.explore_ability?.name) {
+  const exploreAbilities = afpExploreAbilities(entry).map((exploreAbility) => {
     const ability = document.createElement("div");
     ability.className = "catalog-level-card afp-explore-ability";
     const name = document.createElement("strong");
-    name.textContent = entry.explore_ability.name;
+    name.textContent = exploreAbility.name;
     const label = document.createElement("span");
     label.textContent = "Exploration ability";
     ability.append(name, label);
+    return ability;
+  });
+  if (exploreAbilities.length) {
     const grid = exploration.querySelector(".catalog-level-grid");
     exploration.querySelector(".catalog-empty-detail")?.remove();
-    if (grid) grid.prepend(ability);
+    if (grid) grid.prepend(...exploreAbilities);
     else {
       const wrap = document.createElement("div");
       wrap.className = "catalog-level-grid catalog-level-grid--compact";
-      wrap.append(ability);
+      wrap.append(...exploreAbilities);
       exploration.append(wrap);
     }
   }

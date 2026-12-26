@@ -81,7 +81,7 @@ test("every search box of the site splits what is typed", async () => {
   assert.doesNotMatch(explorer, /includes\(state\.(?:search|checklistSearch)\)/u);
   assert.match(explorer, /AniilogsSearch\.parts\(catalogSearchForView\(view\)\.toLowerCase\(\)\)/u);
   assert.match(explorer, /AniilogsSearch\.parts\(state\.developerAccountSearch/u);
-  for (const file of ["public/app.js", "public/explorer/aniimo-picker.js", "public/guides/skill-list.js"]) assert.match(await read(file), /window\.AniilogsSearch\.parts\(/u, file);
+  for (const file of ["public/profile.js", "public/explorer/aniimo-picker.js", "public/guides/skill-list.js"]) assert.match(await read(file), /window\.AniilogsSearch\.parts\(/u, file);
 });
 
 test("an empty search box says how while the cursor is in it, and gets its own placeholder back", async () => {
