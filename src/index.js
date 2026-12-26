@@ -7,6 +7,7 @@ import { LINK_STANDS, playerLinksApi } from "./player-links.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
 import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, lettersOutside, MAP_BASE_SCALE, MAP_CARD_BOX, packBlocksFor } from "./placement-card.js";
 import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
+import { INTERLINK_WEEK_ADVICE } from "./interlink-week-advice.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
 import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
 import { supportShares } from "./support-share.js";
@@ -45,6 +46,16 @@ function interlinkBuffText(name, level = null) {
   const parts = String(name || "").split(/ or /u).map((part) => [part.trim(), one(part)]).filter(([, text]) => text);
   if (!parts.length) return null;
   return parts.length === 1 ? parts[0][1] : parts.map(([part, text]) => `${part}: ${text}`).join("\n");
+}
+// What the game's boss screen says about this week and the known weeks to come (interlink-week-advice.js), each buff with
+// its full text; null when the week shown is over
+function interlinkAdvice(list, cycle, now = Date.now() / 1000) {
+  if (!cycle || cycle.end < now) return null;
+  const weeks = Object.fromEntries(list.filter((week) => week.end >= now && INTERLINK_WEEK_ADVICE[week.id])
+    .map((week) => [week.id, INTERLINK_WEEK_ADVICE[week.id]]));
+  if (!Object.keys(weeks).length) return null;
+  const names = new Set(Object.values(weeks).flatMap((week) => [...week.offers, ...week.assists]));
+  return { weeks, buffs: Object.fromEntries([...names].map((name) => [name, interlinkBuffText(name) || ""])) };
 }
 // A boss's fixed buffs in an Interlink week (INTERLINK_WEEK_BUFFS: its effect and arena mechanic), each with its full
 // text; slot: the boss's place in the week (0 left, 1 center, 2 right). A week without one of them leaves it out; null
@@ -9715,6 +9726,8 @@ async function interlinkBoards(request, env, internal = false) {
     rules: { slots: INTERLINK_RULES.slots, slotsConfirmed: INTERLINK_RULES.slotsConfirmed, starCaps: caps,
       clearStars: interlinkStarRule(cycle.id).clear, ladders: Object.keys(INTERLINK_LADDERS) },
   };
+  const advice = internal ? null : interlinkAdvice(list, cycle);
+  if (advice) payload.advice = advice;
   return internal ? payload : json(payload);
 }
 

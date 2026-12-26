@@ -456,5 +456,15 @@
  "leaderboard.own_defense": "鐵壁",
  "leaderboard.gizmo_resonance_knuckles_plus": "共振指虎·改",
  "leaderboard.gizmo_resonance_knuckles_max": "共振指虎·極",
- "leaderboard.week_days_differ": "每個伺服器的週開始和結束時間不同。選擇你的伺服器即可查看對應日期。"
+ "leaderboard.week_days_differ": "每個伺服器的週開始和結束時間不同。選擇你的伺服器即可查看對應日期。",
+ "leaderboard.week_brief": "本週遊戲內資訊：提示、幸運伊莫和增益",
+ "leaderboard.lucky_aniimo": "幸運伊莫",
+ "leaderboard.lucky_credits": "出戰對應的幸運伊莫擊敗頭目，可獲得10,000信用幣。",
+ "leaderboard.recommended_elements": "戰鬥元素推薦",
+ "leaderboard.tips": "提示",
+ "leaderboard.different_skills": "不同技能",
+ "leaderboard.element_earth": "土",
+ "leaderboard.element_wind": "風",
+ "leaderboard.element_dark": "暗",
+ "leaderboard.damage_taken": "受傷"
 }

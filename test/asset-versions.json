@@ -92,8 +92,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.15-game-words",
-    "sha256": "7b5688376c683ea7b5bcf88d74243d0e4b15043859a2156fb1e51429bc2a2ec6"
+    "tag": "0.8.16-boss-screen",
+    "sha256": "0ef7c466abc7b7a07be394ec0b7b1fe8b56dbcb82a16ebbce0f29c470203ef29"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -176,12 +176,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.89-game-words",
-    "sha256": "1365c40f80a85f785458b28eb5850cc80d9d760882253f300ea8a51c18afd15e"
+    "tag": "0.3.90-boss-screen",
+    "sha256": "3cbc9cb57b2662e9c0341321d1b409c485eb4ce43d88645bcb3600d0214dc7a6"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.89-game-words",
-    "sha256": "3418558389b38a34df5a95df771a1e3b5360907baac605b37e02466f4eb704dc"
+    "tag": "0.3.90-boss-screen",
+    "sha256": "07769d306f09db0f4ea1c9bcc3f0acc30e6650e5d396cd4d8a952667e482c17b"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
