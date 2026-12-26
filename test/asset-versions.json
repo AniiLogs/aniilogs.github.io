@@ -29,7 +29,7 @@
   },
   "companion/companion.css": {
     "tag": "0.2.1-last-row",
-    "sha256": "38ea2b0d25111f0bc9cdea3a5522ca7e672f2e5315902c509a010abb6b438704"
+    "sha256": "3676e416fc0c774f336975a95d9bffe2643d638ec14656fdb29c221f329b5d51"
   },
   "companion/companion.js": {
     "tag": "1",
@@ -76,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.46-guide-cards",
-    "sha256": "0483bc18356dc3c869f00f0a4c1f8698671b95346a4fe23a3850c043fad96936"
+    "tag": "0.7.50-fair-play",
+    "sha256": "0f0707394fbcd55133a14521e6a7219e1f85ab3361a08d83826bf9c29b7f19e3"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
