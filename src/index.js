@@ -475,6 +475,13 @@ async function getPluginFile(request, env) {
   return new Response(request.method === "HEAD" ? null : object.body, { status: 200, headers });
 }
 
+// Whether the browser's kept copy is this version of the file (If-None-Match). Cloudflare compresses the answer on its
+// way out and marks its tag as weak (W/"…"), so the tags are compared without that mark.
+function hasThisVersion(request, tag) {
+  const bare = (value) => value.trim().replace(/^W\//u, "");
+  return Boolean(tag) && (request.headers.get("if-none-match") || "").split(",").some((value) => bare(value) === bare(tag));
+}
+
 async function getReleaseContent(request, env) {
   if (String(env.CONTENT_RELEASE_ENABLED || "").toLowerCase() !== "true") {
     return json({ error: "Release content is unavailable pending review." }, 404);
@@ -523,6 +530,13 @@ async function getReleaseContent(request, env) {
       ? "public, max-age=60, must-revalidate"
       : "public, max-age=31536000, immutable",
   );
+  // unchanged since the browser last had it: only say so. A language's game text is 8 MB, and every page after the
+  // first minute asked for it again.
+  if (hasThisVersion(request, object.httpEtag)) {
+    await object.body?.cancel?.();
+    headers.delete("content-length");
+    return new Response(null, { status: 304, headers });
+  }
   return new Response(request.method === "HEAD" ? null : object.body, { status: 200, headers });
 }
 
@@ -2636,7 +2650,7 @@ export function historyOrder(params) {
   const newest = sort === "played" ? [`at ${dir}`, `submission_id ${dir}`] : ["at DESC", "submission_id DESC"];
   return { sort, order: dir.toLowerCase(), sql: [...HISTORY_SORTS[sort].sql(dir), ...newest].join(", ") };
 }
-const HISTORY_COLUMNS = `c.submission_id, c.discord_id, c.kind, c.mode, c.cycle, c.boss_id, c.boss_name, c.boss_level, c.score, c.stars,
+const HISTORY_COLUMNS = `c.submission_id, c.discord_id, c.kind, c.mode, c.server, c.cycle, c.boss_id, c.boss_name, c.boss_level, c.score, c.stars,
   c.clear_time_s, c.cleared, c.floors, c.team_dps, c.party_size, c.difficulty, c.trial, c.rank_tier, c.rank_subtier, c.rank_name,
   c.players_json, c.buffs_json, c.extra_json, c.evidence_key, c.battle_evidence_key, c.proof_pruned_at, c.verify_state, c.status, c.played_at,
   c.created_at, COALESCE(c.played_at, c.created_at) AS at`;
@@ -2736,7 +2750,7 @@ async function battleHistory(env, discordId, params, { owner }) {
   }
   const profiles = await partyProfiles(env, rows);
   // a week's dates, for its label ("Week of Oct 28")
-  const weekDates = (id) => { const week = interlinkCycle(weekList, id); return week ? { start: week.start, end: week.end } : {}; };
+  const weekDates = (id, server) => { const week = interlinkCycle(weekList, id); return week ? serverWeekDays(week, server) : {}; };
   // the filter menus (first page only): what this player's record has
   let filters;
   if (wantsMenus) {
@@ -2772,7 +2786,7 @@ async function battleHistory(env, discordId, params, { owner }) {
         mode: row.mode,
         cycle: row.cycle,
         seasonLabel: row.kind === "sim_run" ? simSeasonLabel(row.cycle) : undefined,
-        week: row.cycle ? weekDates(row.cycle) : null,
+        week: row.cycle ? weekDates(row.cycle, row.server) : null,
         boss: row.boss_id ? { id: row.boss_id, name: row.boss_name, level: row.boss_level, ...pairField(weekList, row.boss_id, row.cycle) } : null,
         score: row.score,
         stars: row.stars,
@@ -2894,7 +2908,7 @@ async function pruneProofs(env, max) {
   try {
     // the whole screens and the fight's pictures after 7 days, a proof file in their place
     const full = (await env.DB.prepare(
-      `SELECT c.submission_id AS submissionId, c.discord_id AS discordId, c.extra_json AS extraJson, c.kind, c.cycle, c.boss_id AS bossId,
+      `SELECT c.submission_id AS submissionId, c.discord_id AS discordId, c.extra_json AS extraJson, c.kind, c.server, c.cycle, c.boss_id AS bossId,
          c.boss_name AS bossName, c.boss_level AS bossLevel, ${RUN_SCORE("c")} AS score, c.stars, c.clear_time_s AS clearTimeS, c.cleared,
          c.difficulty, c.trial, c.rank_name AS rankName, c.team_dps AS teamDps, c.players_json AS playersJson, c.verify_state AS verifyState,
          c.verify_json AS verifyJson, c.created_at AS createdAt, c.created_at < ? AS aged
@@ -8355,6 +8369,17 @@ function interlinkCycle(list, id) {
   return list.find((cycle) => cycle.id === String(id)) || null;
 }
 
+// A week's days on one server, as the boards show them (serverWeek in public/leaderboard/leaderboard.js): the list's
+// start is the first server's (Asia), its end the last one's (Americas); from week 3000 on Europe is 8 hours and
+// Americas 12 hours after Asia at both ends. No known server, or an earlier week: the whole window.
+const SERVER_WEEKS_FROM = 1790193600;
+const SERVER_HOURS = Object.freeze({ "Aniimo-Apac": 0, "Aniimo-Europe": 8, "Aniimo-Americas": 12 });
+function serverWeekDays(week, server) {
+  const hours = Object.hasOwn(SERVER_HOURS, server || "") ? SERVER_HOURS[server] : null;
+  if (hours === null || week.start < SERVER_WEEKS_FROM) return { start: week.start, end: week.end };
+  return { start: week.start + hours * 3600, end: week.end - (12 - hours) * 3600 };
+}
+
 // The second boss of a two-boss middle fight (weeks 4003 on): the one the weeks upload sent as `bosses2`, or else one
 // of the game's second middle bosses. Gives the week's middle boss when bossId is that second boss.
 const INTERLINK_SECOND_MIDDLE_IDS = Object.freeze(["80000119", "80000121", "80000123"]);
@@ -8475,7 +8500,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
   const oneBoard = bossId != null && cycles.length === 1;
   const narrow = oneBoard ? [cycles[0], bossId] : [];        // CREDITED_COPIES(true)'s binds, first in each query
   const bests = (kinds, proofOnly) => env.DB.prepare(
-    `SELECT s.who AS discordId, s.cycle, s.boss_id AS bossId, s.boss_name AS bossName, s.run_score AS score, s.stars,
+    `SELECT s.who AS discordId, s.server, s.cycle, s.boss_id AS bossId, s.boss_name AS bossName, s.run_score AS score, s.stars,
        CASE WHEN ${clearedSql("interlink_run", list)} AND s.cleared = 1 AND s.clear_time_s IS NOT NULL THEN s.clear_time_s END AS clearTimeS,
        s.p_dps AS avgDps, s.p_break AS breakValue, s.p_taken AS damageTaken, s.p_heal AS heal,
        s.team_dps AS teamDps, json_extract(s.extra_json, '$.starCap') AS sentCap,
@@ -8794,6 +8819,11 @@ function betterTrophy(candidate, best, ascending) {
 function interlinkTrophies(rows, list, discordId) {
   const mine = rows.filter((row) => row.discordId === discordId);
   if (!mine.length) return [];
+  // the week by the days of the server the player was on that week (more than one: the whole window)
+  const weekContext = (week) => {
+    const servers = new Set(mine.filter((row) => String(row.cycle) === week.id && row.server).map((row) => row.server));
+    return { cycle: week.id, ...serverWeekDays(week, servers.size === 1 ? [...servers][0] : null) };
+  };
   const boards = new Map();
   for (const row of rows) {
     const key = `${row.cycle}|${row.bossId}`;
@@ -8830,7 +8860,7 @@ function interlinkTrophies(rows, list, discordId) {
       id: trophy.id, mode: "interlink", label: trophy.label, unit: trophy.unit, value: best.value,
       ...(trophy.unit === "score" ? { stars: row.stars ?? null } : {}),
       context: { boss: { id: String(row.bossId), name: week ? bossLabel(week, row) : row.bossName || null },
-        week: week ? { cycle: week.id, start: week.start, end: week.end } : { cycle: row.cycle } },
+        week: week ? weekContext(week) : { cycle: row.cycle } },
       character: row.player || null,
       submissionId: row.figureRuns?.[trophy.proof] || row.runId,
       placement: { position: best.position, players: best.players, counts: best.counts },
@@ -8862,7 +8892,7 @@ function interlinkTrophies(rows, list, discordId) {
     const week = interlinkCycle(list, bestWeek.cycle);
     trophies.push({
       id: "interlink-week", mode: "interlink", label: "Best Interlink week", unit: "score", value: bestWeek.value, stars: bestWeek.stars,
-      context: { week: week ? { cycle: week.id, start: week.start, end: week.end } : { cycle: bestWeek.cycle } },
+      context: { week: week ? weekContext(week) : { cycle: bestWeek.cycle } },
       submissionId: null,                     // three bosses' runs: each boss's proof is on the Interlink card and the board
       placement: { position: bestWeek.position, players: bestWeek.players, counts: "players" },
       board: { mode: "interlink", kind: "interlink_boss", week: String(bestWeek.cycle) },
@@ -9556,7 +9586,7 @@ async function interlinkBoards(request, env, internal = false) {
   const runMemberUids = bests.runMemberUids || new Map();
   const rows = bests.map((row) => withOwnBest(row, asked));
   for (const row of rows) {                                  // the row's one run is the proof for every figure on it
-    const { runId, hasProof, figureRuns = {} } = row; delete row.runId; delete row.hasProof; delete row.figureRuns; delete row.kind; delete row.playedAt;
+    const { runId, hasProof, figureRuns = {} } = row; delete row.runId; delete row.hasProof; delete row.figureRuns; delete row.kind; delete row.playedAt; delete row.server;
     row.proofIds = Object.fromEntries(Object.entries(ROW_FIGURES).filter(([, figure]) => row[figure] != null)
       .map(([metric]) => [metric, metric in figureRuns ? figureRuns[metric] : (hasProof ? runId : null)]).filter(([, id]) => id));
     row.proofId = row.proofIds.score || null;
@@ -10163,7 +10193,7 @@ function runBreaks(extra) {
 async function submissionEvidence(request, env, submissionId) {
   const row = await env.DB.prepare(
     `SELECT discord_id AS discordId, evidence_key AS evidenceKey, battle_evidence_key AS battleKey, extra_json AS extraJson, status,
-       moderation_json AS moderationJson, buffs_json AS buffsJson, kind, cycle, boss_id AS bossId, boss_name AS bossName, boss_level AS bossLevel, ${RUN_SCORE("s")} AS score,
+       moderation_json AS moderationJson, buffs_json AS buffsJson, kind, server, cycle, boss_id AS bossId, boss_name AS bossName, boss_level AS bossLevel, ${RUN_SCORE("s")} AS score,
        stars, clear_time_s AS clearTimeS, cleared, difficulty, trial, rank_name AS rankName, team_dps AS teamDps, players_json AS playersJson
      FROM leaderboard_submissions s WHERE submission_id = ?`,
   ).bind(submissionId).first();
@@ -10345,7 +10375,7 @@ async function proofFight(env, row) {
     const week = row.cycle ? interlinkCycle(await interlinkCycles(env), row.cycle) : null;
     // a two-boss fight by both bosses
     fight = { mode, kind: row.kind, title: week ? interlinkBossName([week], row.bossId, row.bossName || null, week.id) : row.bossName || null, level: whole(row.bossLevel),
-      week: week ? { start: week.start, end: week.end } : undefined, stars: whole(row.stars), score: whole(row.score),
+      week: week ? serverWeekDays(week, row.server) : undefined, stars: whole(row.stars), score: whole(row.score),
       time: row.kind === "interlink_run" ? time : undefined,
       // the boss's effect and arena mechanic that week (the run viewer lists them with the run's buffs)
       weekBuffs: week ? interlinkWeekBuffs(week.id, week.bosses.findIndex((one) => one.id === String(row.bossId))) || undefined : undefined };

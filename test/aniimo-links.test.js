@@ -159,7 +159,7 @@ test("the take-me-there icon is next to every Aniimo the site names", () => {
   // 1v1: both sides' picks, their options, and the buff sources.
   assert.match(duel, /option\.dataset\.aniimoLink = formId;/u);
   assert.match(duel, /const link = model\.entry && window\.AniilogsAniimoLink\?\.create\(String\(model\.entry\.form_id\)/u);
-  assert.match(duel, /const source = entry && window\.AniilogsAniimoLink\?\.create/u);
+  assert.match(duel, /for \(const entry of entries\) \{\r?\n\s+const source = window\.AniilogsAniimoLink\?\.create/u);
   // The Try-Hard Guide links the Aniimo its text names.
   assert.match(guidePage, /node\.append\(linkedEl\("p", "", text\)\)/u);
   assert.match(guidePage, /line\.append\(linkedEl\(index === 0 \? "th" : "td", "", String\(cell\)\)\)/u);

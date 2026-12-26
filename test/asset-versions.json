@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.124-map-unlocks",
-    "sha256": "ab1a3bac776f9c061a76daa97ffc9d59afdd799f0c1641039e2278080c75b5ca"
+    "tag": "0.20.125-map-unlocks",
+    "sha256": "130e5250b1abc5c22673335f7499eb01be19cf39a696690b8ea0338e0240d5b9"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -64,12 +64,12 @@
     "sha256": "a3f9127c3a3c17e225fff40f3ae02b28a8be05e96aba494e6987145b952b3632"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.18-held-triggers",
-    "sha256": "6da1db4b8e4dce97451a3ad10cebeeaa4288a5fe154c0a5d34de441a2f5e8229"
+    "tag": "0.1.21-sides-and-sure-crits",
+    "sha256": "63a907db185acef77dc78e6093f7a2bece8bb3397f056bc2dcc5dd05f798e580"
   },
   "explorer/duel.js": {
-    "tag": "0.6.18-held-triggers",
-    "sha256": "8934ffacb6b4a0072b4c53b93bd1d2d8a4ea218698a87cadd52d9e058127d846"
+    "tag": "0.6.20-one-buff-once",
+    "sha256": "0db2c2d5036aacfb52273ec1b43bf035a030ec1ac9ea567e6b02466b9f63c430"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.2-own-rule",
@@ -92,16 +92,16 @@
     "sha256": "cf6a4a525f1b330b39d6ac58f28a73176cac5d74b68a65d5abab6c984949a8ab"
   },
   "explorer/itemlog-sources.js": {
-    "tag": "0.1.1",
-    "sha256": "683ce7e57c2b3943d505efd9f08d6889e0931d175fedfeb762cf4e672d738e64"
+    "tag": "0.1.2",
+    "sha256": "98f4687289db9228d9ca9451011cb87427aed19a5cd8595c7e5e51ca537e20bd"
   },
   "explorer/itemlog-uses.js": {
-    "tag": "0.1.0",
-    "sha256": "616e24e7528db7e74ef5347afbe5ba8954838c0a6a72a1c525807ee4bef45ff1"
+    "tag": "0.1.1",
+    "sha256": "10e0d5bfabfd03b92f5d70b07170b3c7e6b0d2d406cfcbd2ba9673046e94e25d"
   },
   "explorer/localization.js": {
-    "tag": "0.8.27-map-unlocks-2",
-    "sha256": "da05017d6062203df23dd182696e0c78e9f1b00676e7a2091875359696c3589b"
+    "tag": "0.8.29-map-unlocks-2",
+    "sha256": "227cddfcdbb286b8b1da46b4d39bbc14be95ac20ef33f68fa9012d3016cc3c01"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -116,16 +116,16 @@
     "sha256": "bd47000c39ae6c343956b4c37e988d8ac7d4c8a3c921c7f02d470de1f4076fae"
   },
   "explorer/skill-tags.js": {
-    "tag": "0.2.2-build4238634",
-    "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
+    "tag": "0.2.3-support-reach",
+    "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
     "tag": "0.21.87-game-details",
     "sha256": "785cae86cb977249450edeaf55dc89cf7a771c08f59c4db57b3205b72987b0da"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.31-held-triggers",
-    "sha256": "14553e10ed83cab3c208c072e621f97f32cce3e62c8c10732cc4cc3dc5d97446"
+    "tag": "0.9.34-buff-amounts",
+    "sha256": "4eb4e0dd0837cee6d7ce01961ca2302aec89dac4c59c527bca27824f61161227"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",
@@ -244,8 +244,8 @@
     "sha256": "1943361c9a706f254ec05ea5b91dfea388e44db34158c18bb56a8afc2e876c3f"
   },
   "profile.js": {
-    "tag": "0.2.9-small-repairs",
-    "sha256": "ef683fa9fc215ec846d0635fc4243c18b421c767a352e289e58d323d34ebb689"
+    "tag": "0.2.10-server-week",
+    "sha256": "b1adfcec51cc753e3b59da8e5c7222928670d81be2b57e2f3d8be6b4ea012135"
   },
   "proof-viewer.css": {
     "tag": "0.2.17-links",
