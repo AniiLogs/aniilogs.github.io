@@ -93,6 +93,13 @@ test("the card's sentences keep the game's name inside them whole", async () => 
   assert.equal(translate("Rewards at star title 10"), "Belohnungen bei Titel-Level 10");
 });
 
+test("a stage's place in its row is translated, a name with \"of\" in it is left alone", async () => {
+  const translate = await translator("de-DE");
+  assert.equal(translate("3 of 5"), "3 von 5");
+  assert.equal(translate("Book of Light"), "Book of Light");
+  assert.equal(translate("Sea of Flowers (169 metres on)"), "Sea of Flowers (169 metres on)");
+});
+
 function appFunction(name) {
   const found = new RegExp(`\\nfunction ${name}\\([^\\n]*\\) \\{\\n[\\s\\S]*?\\n\\}`, "u").exec(app);
   assert.ok(found, `app.js has ${name}`);
