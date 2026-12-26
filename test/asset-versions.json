@@ -84,8 +84,8 @@
     "sha256": "bd3f8f61c4b141bb50257a8728072504e94ae453d05b80fd677f128e04497a3e"
   },
   "explorer/localization.js": {
-    "tag": "0.7.71-alogs-card",
-    "sha256": "e9c4d05fdfc86110af0c250bccd646db3b3a2ee65b183db626f36842b8f7b562"
+    "tag": "0.7.72-alogs-card",
+    "sha256": "8d21aa205e809b234b7c8a2b4ad16660cf95cc7c37a3d98ee8f96754218ca9e5"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -148,8 +148,8 @@
     "sha256": "b2be9bf682f7ee7ab19bc0e473e9d9a4317e448654875b390ac4a08d2e4b9668"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.11-own-rule",
-    "sha256": "42ba31600f3f82f95dd51ac906ac486235968c582c3807081ebbad34433a93ed"
+    "tag": "0.2.12-no-wip",
+    "sha256": "cf246e9d43abd65885cce56bb79c53d2731d709dd2b3f36c1d51434a3b7a8490"
   },
   "guides/skill-list.js": {
     "tag": "0.4.4-multi-search",
