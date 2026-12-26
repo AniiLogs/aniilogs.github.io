@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
-import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT, INTERLINK_BUFF_TEXT_BY_ID } from "../src/interlink-buff-text.js";
+import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "../src/interlink-buff-text.js";
 import { INTERLINK_WEEK_BUFFS } from "../src/interlink-week-buffs.js";
 
 const read = (path) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replaceAll("\r\n", "\n");
@@ -69,11 +69,6 @@ test("buff pop-ups: every full text has its translation file entry, looked up as
   const known = new Set(Object.values(JSON.parse(read("public/i18n/en/buffs.json"))));
   for (const [name, text] of Object.entries(INTERLINK_BUFF_TEXT)) {
     for (const one of typeof text === "string" ? [text] : Object.values(text)) assert.ok(known.has(flat(one)), name);
-  }
-  // two buffs share the name Resurgence: the older one (109) has its own text
-  for (const [id, text] of Object.entries(INTERLINK_BUFF_TEXT_BY_ID)) {
-    assert.ok(known.has(flat(text)), id);
-    assert.notEqual(text, INTERLINK_BUFF_TEXT[INTERLINK_BUFF_NAMES[id]], id);
   }
   // loaded when a pop-up opens, not with the page
   assert.match(script, /useAreas\("buffs"\)/u);

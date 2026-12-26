@@ -12,7 +12,7 @@ import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints 
 import { supportShares } from "./support-share.js";
 import { fightKey, fightMenu, fightsOf, fightSql, secondOf } from "./interlink-fights.js";
 import { EXCLUDED_FIGHTS } from "./interlink-excluded-fights.js";
-import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT, INTERLINK_BUFF_TEXT_BY_ID } from "./interlink-buff-text.js";
+import { INTERLINK_BUFF_NAMES, INTERLINK_BUFF_TEXT } from "./interlink-buff-text.js";
 import { withMessageCode } from "./messages.js";
 import { searchParts } from "./multi-search.js";
 // A stored Interlink buff's name: the current name of the id the app matched, else the name it sent
@@ -21,10 +21,8 @@ function interlinkBuffName(buff) {
   return INTERLINK_BUFF_NAMES[id] || String(buff?.name || "");
 }
 // A buff's full description (the owner, 29 Nov: on hover). A picked buff's text is its level's; a name the app read as
-// "A or B" (it couldn't tell them apart) gets both texts. id: the buff's own, when the run has it (two buffs can share a name).
-function interlinkBuffText(name, level = null, id = null) {
-  const byId = INTERLINK_BUFF_TEXT_BY_ID[String(id ?? "")];
-  if (byId) return byId;
+// "A or B" (it couldn't tell them apart) gets both texts.
+function interlinkBuffText(name, level = null) {
   const one = (part) => {
     const text = INTERLINK_BUFF_TEXT[part.trim()];
     if (typeof text === "string") return text;
@@ -9189,7 +9187,7 @@ async function interlinkAniimoBoard(request, env) {
         partySize: row.partySize,
         buffs: shownBuffs("interlink_run", row.runId, row.buffsJson, extras.get(row.runId)?.sharedRun, copiesOf).slice(0, 12).filter((buff) => buff?.name)
           .map((buff) => ({ name: interlinkBuffName(buff).slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
-            ...(interlinkBuffText(interlinkBuffName(buff), buff.level, buff.id) ? { desc: interlinkBuffText(interlinkBuffName(buff), buff.level, buff.id) } : {}) })),
+            ...(interlinkBuffText(interlinkBuffName(buff), buff.level) ? { desc: interlinkBuffText(interlinkBuffName(buff), buff.level) } : {}) })),
         weekBuffs: interlinkWeekBuffs(row.cycle, slot),
         // the kill time (a cleared run's time on the result screen) and the team's Avg DPS (Battle Data)
         killTimeS: Number.isFinite(row.killTimeS) ? row.killTimeS : null,
@@ -10217,7 +10215,7 @@ async function submissionEvidence(request, env, submissionId) {
         const name = row.kind === "interlink_run" ? interlinkBuffName(buff) : String(buff.name);
         return { name: name.slice(0, 60), ...(Number.isInteger(buff.level) ? { level: buff.level } : {}),
           ...(Number.isInteger(buff.floor) ? { floor: buff.floor } : {}),
-          ...(row.kind === "interlink_run" && interlinkBuffText(name, buff.level, buff.id) ? { desc: interlinkBuffText(name, buff.level, buff.id) } : {}) };
+          ...(row.kind === "interlink_run" && interlinkBuffText(name, buff.level) ? { desc: interlinkBuffText(name, buff.level) } : {}) };
       });
     // A best sent from the game's menu is proof of the score only: its picture is the menu, and the viewer shows it beside
     // the pictures of the player's best run of that boss and week (the owner, 7 Nov: the menu proof is added, it doesn't
