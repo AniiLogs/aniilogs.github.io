@@ -92,8 +92,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.11-profile-totals",
-    "sha256": "42c5f069e30dce7b9842f5e9be0064f7429b880f7b3869a50baffa672a0de550"
+    "tag": "0.8.12-phone-list",
+    "sha256": "1983642eaa9ecccb257c95b4632ad232e6c94b9e5e186196ed34d6566048ca43"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -176,12 +176,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.87-heading",
-    "sha256": "4dc3971acf159947f46a16e9a38fc220fe4fccf3ca5d3e182d676391b5575caa"
+    "tag": "0.3.88-phone-list",
+    "sha256": "345fc694b43d32bb4992be31a132d55950277aab831848c9982dcfe85452e106"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.87-date-order",
-    "sha256": "dda39a1e120ac088affed1e8ed297d94eb4674ebed94d80047694e8b49334bc5"
+    "tag": "0.3.88-phone-list",
+    "sha256": "613065c7e147bc7c608488bd0c2e85988df6048b17c27307bbdbc0ca9b204d22"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
