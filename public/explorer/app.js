@@ -1798,6 +1798,22 @@ function pickedLanguage(preferences) {
   return preferences?.language ? window.AniipediaI18n.normalizeLocale(preferences.language) : "";
 }
 
+// saved since this page loaded, perhaps: picked in the header, or brought from the account (theme-shell.js, which then
+// reloads the page). It wins over what this page read at its start and over the progress on the account.
+function savedLanguage() {
+  try {
+    return pickedLanguage(JSON.parse(window.localStorage.getItem(PROGRESS_STORAGE_KEYS.current.preferences) || "{}"));
+  } catch {
+    return "";
+  }
+}
+
+// English in an older saved progress was no pick: every first visit used to save it
+function progressLanguage(progress) {
+  const language = pickedLanguage(progress?.preferences);
+  return language === "en" ? "" : language;
+}
+
 function shownLanguage() {
   return state.preferences.language || window.AniipediaI18n.readPreferredLocale();
 }
@@ -1950,6 +1966,7 @@ function loadLocalTracking() {
 }
 
 function persistLocalTracking({ sync = true } = {}) {
+  state.preferences.language = savedLanguage() || state.preferences.language;
   try {
     window.AniiLogsProgressStorage.writeLocalSnapshot(
       window.localStorage,
@@ -2685,7 +2702,7 @@ function applyCloudProgress(progress, mergeLocal) {
     showCollectedVersion: 2,
     developerMode: Boolean(preferredPreferences.developerMode),
     showBetaItems: Boolean(preferredPreferences.showBetaItems),
-    language: pickedLanguage(preferredPreferences) || pickedLanguage(progress?.preferences) || state.preferences.language,
+    language: savedLanguage() || progressLanguage(progress) || state.preferences.language,
     theme: normalizeThemeId(preferredPreferences.theme),
     mapSelectionPlacement: normalizedSelectionPlacementPreference(preferredPreferences),
     mapSelectionPopupVersion: 2,

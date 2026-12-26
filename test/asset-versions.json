@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.108-reset-tabs",
-    "sha256": "8cec71da20e77be7297e87f5dabf8bad5e6091c82a0eb0d42e1caeda354c0609"
+    "tag": "0.20.112-account-language",
+    "sha256": "3a7345c171609a95076cdb653b0ac9915c9a25bf450603a5d4dfe6d7925bd1c9"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
