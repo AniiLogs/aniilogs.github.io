@@ -790,6 +790,7 @@
  "explorer.saved_in_this_browser_sign_in": "Guardado en este navegador. Inicia sesión para conservarlo en tu cuenta.",
  "explorer.loading_checklist_data": "Cargando datos de la lista de control...",
  "explorer.no_matching_checklist_entries": "No hay entradas de la lista que coincidan",
+ "explorer.everything_found_here_is_already_ticked": "Todo lo encontrado aquí ya está marcado",
  "explorer.no_checklist_entries_available": "No hay entradas en la lista de control",
  "explorer.map_tracking": "Mapa · Seguimiento",
  "explorer.label_is_listed_but_the_current": "{label} aparece en la lista, pero la versión actual del juego aún no incluye una imagen de mapa verificada.",

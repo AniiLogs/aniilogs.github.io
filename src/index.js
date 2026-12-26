@@ -9243,11 +9243,11 @@ const byWeekThenSlot = (a, b) => a.week.start - b.week.start || a.slot - b.slot;
 //     damage player's team usually has three), or the result screen's Best Support title with a real count (the game shows
 //     each player one title, Best Support only when they earned no other; a count of 1 or 2 may be anyone).
 //     Most "whole team" boosts only reach the player's own Aniimo, so they're in their own DPS already; the ones that
-//     reach the others or weaken the boss for everyone: REACHING_BOOSTS (traced in the game's skill files, 4 Dec).
+//     reach the others or weaken the boss for everyone: REACHING_BOOSTS (traced in the game's skill files, 4 and 25 Dec).
 //   - a support with a Healer in the team may score on Healing per second.
 // Every run sets the mark for the support measures; only a support's own scores on them.
 const SUPPORT_CLASSES = new Set(["SUPPORT", "HEALER", "REGEN"]);
-const REACHING_BOOSTS = new Set(["leafy", "turbo", "eklue", "glameep", "rookey"]);
+const REACHING_BOOSTS = new Set(["leafy", "turbo", "eklue", "glameep", "rookey", "conchkid", "sparkelf"]);
 const SUPPORT_TITLE = "Most Support Provided";
 const SUPPORT_TITLE_MIN = 5;
 const ROLE_MIN_TIME_S = 60;                                    // a run given up on sooner is only its opening burst

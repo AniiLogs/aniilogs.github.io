@@ -790,6 +790,7 @@
  "explorer.saved_in_this_browser_sign_in": "บันทึกไว้ในเบราว์เซอร์นี้ เข้าสู่ระบบเพื่อเก็บไว้ในบัญชีของคุณ",
  "explorer.loading_checklist_data": "กำลังโหลดข้อมูลรายการตรวจสอบ...",
  "explorer.no_matching_checklist_entries": "ไม่มีรายการตรวจสอบที่ตรงกัน",
+ "explorer.everything_found_here_is_already_ticked": "รายการที่พบที่นี่ถูกทำเครื่องหมายครบแล้ว",
  "explorer.no_checklist_entries_available": "ไม่มีรายการตรวจสอบ",
  "explorer.map_tracking": "แผนที่ · การติดตาม",
  "explorer.label_is_listed_but_the_current": "{label} อยู่ในรายการ แต่บิลด์เกมปัจจุบันยังไม่มีภาพแผนที่ที่ยืนยันแล้ว",
