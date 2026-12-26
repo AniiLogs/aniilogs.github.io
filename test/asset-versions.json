@@ -45,7 +45,7 @@
   },
   "explorer/app.js": {
     "tag": "0.20.108-aniilog-all-texts",
-    "sha256": "b736be2bb29d4e0610999b4387e790b80ace76cb6c81cba02428d3c533328db8"
+    "sha256": "e5cd345685866a5d481fbbb52b0e085143468b85b8997b6591838d4528d794e8"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -85,7 +85,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.7.90-aniilog-all-texts",
-    "sha256": "41f1e33ca8f5c5efe8e03f5c959e56769f7a9cfd9deb268357a2de525cb18c8c"
+    "sha256": "77159a3e4592820e2aa99335265459aa3b06c281fbbeea12838737c0c181b119"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",

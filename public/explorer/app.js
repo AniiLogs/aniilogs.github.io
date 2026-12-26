@@ -8126,6 +8126,7 @@ function renderAfpStats(entry) {
       line.className = "afp-role-line";
       const name = document.createElement("strong");
       name.textContent = afpRoleName(entry);
+      name.dataset.i18nSkip = "";
       const text = document.createElement("span");
       text.textContent = role.text;
       line.append(name, " · ", text);
@@ -9016,8 +9017,13 @@ function renderAniilogCatalogRecord(entry) {
   if (entry.role) {
     const roleMeta = catalogRoleMeta(entry.role);
     const role = afpRoleExplanation(entry);
-    const roleTag = createCatalogTag(`Class: ${afpRoleName(entry)}`, `catalog-role-tag role-${roleMeta.slug}`, roleMeta);
-    if (role?.text) roleTag.title = `${afpRoleName(entry)}: ${afpTranslated([role.text])}`;
+    // the name is the game's already: not translated a second time ("Support" is a word of the site too)
+    const roleName = afpRoleName(entry);
+    const i18n = window.AniipediaI18n;   // English texts aren't loaded, so t() is for the other languages
+    const roleText = i18n && i18n.locale !== "en" ? i18n.t("explorer.class_role", { role: roleName }) : `Class: ${roleName}`;
+    const roleTag = createCatalogTag(roleText, `catalog-role-tag role-${roleMeta.slug}`, roleMeta);
+    roleTag.dataset.i18nSkip = "";
+    if (role?.text) roleTag.title = `${roleName}: ${afpTranslated([role.text])}`;
     tags.append(roleTag);
   }
   (entry.elements || []).forEach((element) => {
