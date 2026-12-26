@@ -152,11 +152,8 @@
     const endEdit = () => { if (editing && editor) editor.blur(); };
     // the box shows the choice in the site's language (an option's text may still be the English: localization.js)
     const selectedText = () => {
-      // an option made of several texts (held-item-picker.js) is translated text by text
-      return [...(select.selectedOptions[0]?.childNodes || [])].map((node) => {
-        const text = node.nodeValue || "";
-        return window.AniipediaI18n?.translate(text) ?? text;
-      }).join("");
+      const text = select.selectedOptions[0]?.textContent || "";
+      return window.AniipediaI18n?.translate(text) ?? text;
     };
     const showClear = () => { clear.hidden = !input.value || input.disabled; };
     const showSelected = () => { input.value = select.value ? selectedText() : ""; showClear(); };

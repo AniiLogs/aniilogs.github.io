@@ -36,8 +36,8 @@
     "sha256": "cf07f6e933765890982eddbf705c52303c516866ecbe4422b0a5bd0f3018e5a2"
   },
   "explorer/aniimo-picker.js": {
-    "tag": "0.1.7-translated",
-    "sha256": "8f9e54cd9960b5fa7fd22bf297f3c66d20aeb9da10b9fd24e66bf44dd21cf8dd"
+    "tag": "0.1.6-multi-search",
+    "sha256": "c0fadd8a106cef3ae7131246df3a3ef260a37685c77496b20d14e137fd54ebc1"
   },
   "explorer/app-config.js": {
     "tag": "20261224-build4238634-r111",
@@ -72,8 +72,8 @@
     "sha256": "1ea4858780b670f6c022b82935fab6c3e3a4cccbe8e2566c187c5e99d362975c"
   },
   "explorer/held-item-picker.js": {
-    "tag": "0.4.2-translated",
-    "sha256": "5670db54db0216c471c9252186c524a6e9c282c0a5bd5503aad552f5416de527"
+    "tag": "0.4.2-team-words",
+    "sha256": "67deca77bfac229bd46cb0fddbca3c13a1cfecfa073dbb899bdcdb7e2c77bc30"
   },
   "explorer/itemlog-places.css": {
     "tag": "0.1.0",
@@ -85,7 +85,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.7.90-aniilog-all-texts",
-    "sha256": "77159a3e4592820e2aa99335265459aa3b06c281fbbeea12838737c0c181b119"
+    "sha256": "3b60ec277e07e205b3d3af5606490a48af54db7c60ef2f1e837648e845d6cfa7"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",

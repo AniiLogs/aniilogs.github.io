@@ -45,12 +45,6 @@ test("every warning about a support skill's description is a text of the site", 
   for (const skill of JSON.parse(read("explorer/support-skills.json")).skills) if (skill.misleading) assert.ok(texts.has(skill.misleading), skill.misleading);
 });
 
-test("a held item in the list is made of texts that can be translated, and the box shows them joined", () => {
-  const list = read("explorer/held-item-picker.js");
-  assert.match(list, /option\.append\(item\.name, " \(", rarity, ", ", `up to Lv /u);
-  assert.match(read("explorer/aniimo-picker.js"), /selectedOptions\[0\]\?\.childNodes/u);
-});
-
 test("a stat gain has the name of the Stats panel", () => {
   const context = {};
   vm.runInNewContext(`const ANIILOG_STAT_CONFIG = [{ sourceLabel: "Attack", label: "ATK" }];\n${functionSource("aniilogStatLabel")}\nthis.label = aniilogStatLabel;`, context);
@@ -70,7 +64,7 @@ test("an item without a picture gets no text to draw a broken picture for", () =
 });
 
 test("every language has the texts", () => {
-  const ids = ["research_points_per_level", "up_to_lv_level", "only_helps_your_own_whatever", "for_each_count_stat_grants",
+  const ids = ["research_points_per_level", "only_helps_your_own_whatever", "for_each_count_stat_grants",
     "legendary_starter", "enters_hustle_state_increasing_movement_speed"];
   const english = JSON.parse(read("i18n/en/explorer.json"));
   for (const language of readdirSync(new URL("../public/i18n/", import.meta.url))) {

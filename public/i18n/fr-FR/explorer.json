@@ -1960,7 +1960,6 @@
  "explorer.cleared": "Vaincu",
  "explorer.aniimo_alpha": "Aniimo Alpha",
  "explorer.journal": "Journal de voyage",
- "explorer.up_to_lv_level": "jusqu’au Niv. {level}",
  "explorer.only_helps_your_own_whatever": "N’aide que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
  "explorer.only_heals_your_own_whatever": "Ne soigne que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
  "explorer.heals_and_boosts_only_your_own_whatever": "Ne soigne et ne renforce que vos propres Aniimo, pas ceux de vos coéquipiers, quoi qu’en dise la description.",
