@@ -44,3 +44,17 @@ test("a text already in the reader's language is kept out of the page's own tran
   assert.doesNotMatch(buys, /textContent = i18n\./u);
   assert.match(buys, /setTranslatedText\(cost, /u);
 });
+
+test("a rarity is named by the text id of its quality, not by the English word", () => {
+  const i18n = { translateUid: (uid, fallback) => ({ 2: "Ungewöhnlich" })[uid] || fallback, translate: (value) => ({ Uncommon: "Selten", Rare: "Selten" })[value] || value };
+  const page = { window: { AniipediaI18n: i18n }, state: { itemlogData: { quality_uids: { Uncommon: "2" } } } };
+  vm.runInNewContext(`${functionSource("itemlogQualityName")}\nthis.name = itemlogQualityName;`, page);
+  assert.equal(page.name("Uncommon"), "Ungewöhnlich");
+  assert.equal(page.name("Rare"), "Selten"); // an item file without the ids: as before
+});
+
+test("where a recipe is made and what unlocks it are the game's sentences", () => {
+  const page = { window: { AniipediaI18n: { translateUid: (uid, fallback) => ({ 5: "RV-Level 18 erreichen." })[uid] || fallback } } };
+  vm.runInNewContext(`${functionSource("itemlogUnlockText")}\nthis.unlock = itemlogUnlockText;`, page);
+  assert.equal(page.unlock({ text: "Pebble Pot (Level 6) · Reach RV Level 18 · Recipe Note: Pebbles", text_uids: ["4", "5"] }), "Pebble Pot (Level 6) · RV-Level 18 erreichen");
+});
