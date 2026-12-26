@@ -23,7 +23,8 @@ test("stat gains, held item stats, research points and presets are written piece
 
 test("where to find it, what unlocks a skill and the tooltips are translated text by text", () => {
   assert.match(functionSource("renderResearchGuide"), /row\.append\(afpPieces\(\[/u);
-  assert.match(app, /requirementText\.append\("Unlock by obtaining", ": "\);/u);
+  assert.match(app, /requirementText\.append\(displayed\.unlock_forms\.length > 1 \? "Catch any one of these to unlock" : "Unlock by obtaining", ": "\);/u);
+  assert.match(app, /index \? \[" ", "or", " "\] : \[\]/u);
   assert.match(app, /curveCell\.title = afpTranslated\(/u);
   assert.match(app, /badge\.title = afpTranslated\(/u);
   const context = { window: { AniipediaI18n: { translate: (text) => ({ Yes: "Ja", No: "Nein" })[text] || text } } };
@@ -77,4 +78,45 @@ test("every language has the texts", () => {
     }
     assert.ok(JSON.parse(read(`i18n/${language}/team.json`))["team.takes_normal"], language);
   }
+});
+
+test("a skill's Might and EP are written as on the game's skill card", () => {
+  const units = app.slice(app.indexOf("const ABILITY_NUMBER_UNITS"), app.indexOf("function abilityNumberText("));
+  const context = { window: { AniipediaI18n: { locale: "en", t: (id) => ({ "team.unit_segment": "Abschnitt", "team.unit_second": "s" })[id] || id } } };
+  vm.runInNewContext(`${units}\n${functionSource("abilityNumberText")}\nthis.text = abilityNumberText;`, context);
+  assert.equal(context.text("40/{SECOND}"), "40/s");
+  assert.equal(context.text("10+10/{PETSKILL_POWER_UNIT}"), "10+10/Segment");
+  assert.equal(context.text("84/105/126"), "84/105/126");
+  context.window.AniipediaI18n.locale = "de-DE";
+  assert.equal(context.text("12/{PETSKILL_POWER_UNIT}"), "12/Abschnitt");
+});
+
+test("the evolution stage filter has the game's four stages, and an entry goes by its own", () => {
+  const stages = app.slice(app.indexOf("const ANIILOG_EVOLUTION_STAGES"), app.indexOf("]);", app.indexOf("const ANIILOG_EVOLUTION_STAGES")) + 3);
+  const context = { normalizeFilterKey: (text) => String(text).toLowerCase() };
+  vm.runInNewContext(`${stages}\n${functionSource("aniilogEvolutionStage")}\nthis.stages = ANIILOG_EVOLUTION_STAGES; this.stage = aniilogEvolutionStage;`, context);
+  assert.deepEqual([...context.stages].map((stage) => stage.label), ["Lumin Stage", "Gamma Stage", "Nova Stage", "Legendary"]);
+  assert.equal(context.stage({ evolution_stage: { id: "legendary", label: "Legendary" }, evolution: { from: [], to: [] } }).id, "legendary");
+});
+
+function translator(texts, display = {}, locale = "de-DE") {
+  const code = read("explorer/localization.js");
+  const from = (start, end) => code.slice(code.indexOf(start), code.indexOf(end));
+  const context = {};
+  vm.runInNewContext(`let activeLocale = ${JSON.stringify(locale)}; const payload = ${JSON.stringify({ texts })}; const display = ${JSON.stringify(display)};
+    const translate = (text) => display[text] || text;
+    ${from("  function bothForms(", "  // ------------------------------------------------------------------ the page")}
+    this.byId = gameTextById; this.uid = translateUid;`, context);
+  return context;
+}
+
+test("two texts with the same English are told apart by the game's text id", () => {
+  const { byId, uid } = translator({ 1: "Meteoritenhagel", 2: "<style=Hint>Meteor</style> <Titel>\\nzwei", 3: "Zieht {0} ab", 4: "{playerGender, select, female{Maestra} other{Maestro}}" }, { "Meteor Shower": "Sternschnuppen" });
+  assert.equal(byId("1"), "Meteoritenhagel");
+  assert.equal(byId("2"), "Meteor <Titel> zwei", "tags go, a title in angle brackets stays");
+  assert.equal(byId("3"), "", "a text the game fills in goes by its English");
+  assert.equal(byId("4"), "Maestro / Maestra");
+  assert.equal(byId(undefined), "");
+  assert.equal(uid("4", "Maestro"), "Maestro / Maestra");
+  assert.equal(uid("9", "Meteor Shower"), "Sternschnuppen");
 });

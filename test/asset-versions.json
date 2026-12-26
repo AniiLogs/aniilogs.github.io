@@ -44,20 +44,20 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.115-aniilog-all-texts",
-    "sha256": "e717be8f244f50841d832366937c0f12f9fb354ec78ee7717d98268eb288df48"
+    "tag": "0.20.120-sync-notice",
+    "sha256": "f691555f233c465eeed0abbf9729bb8579a4cdb48901eb1a39ae6d7f1793bb7a"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/checklist-collections.js": {
-    "tag": "0.1.3-pictures",
-    "sha256": "118473692d3bd3d2953967c05b7a5445c33d04a7d4bdda5d1e140f9c440285ca"
+    "tag": "0.1.4-game-counts",
+    "sha256": "c488c9675efae0ab1addcc7556a8d5daa968a9880fce7f31bd14cb04e868787b"
   },
   "explorer/checklist.js": {
-    "tag": "0.3.1-collections",
-    "sha256": "c350bf39bbed586884a59ba46e73b5d009739e062f945fdedb97482e7f4f2df2"
+    "tag": "0.3.2-game-counts",
+    "sha256": "50c13a8f52de3d7f4204c6ed43b3708fad420365469dfa76685516201aea335d"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.21-break-damage",
@@ -84,16 +84,20 @@
     "sha256": "27177b626f026649862c2f4751557f11ff8feb86aeb0340c307c646dfc521241"
   },
   "explorer/itemlog-places.css": {
-    "tag": "0.1.0",
-    "sha256": "e884073f1be11e33c800b69163ebe70839a46a96b26bbd13b8870110ae85788a"
+    "tag": "0.1.1",
+    "sha256": "a85645cdc3337dfb35c24d4fec17bca94e2d6e5b4e362ec8bd891299c6c9e3a3"
   },
   "explorer/itemlog-places.js": {
-    "tag": "0.1.3",
-    "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
+    "tag": "0.1.4",
+    "sha256": "cf6a4a525f1b330b39d6ac58f28a73176cac5d74b68a65d5abab6c984949a8ab"
+  },
+  "explorer/itemlog-sources.js": {
+    "tag": "0.1.0",
+    "sha256": "cfd3d9f51eba0fbaffd367188da1cbc409152e6ddc258e811c6821e322f6b5cd"
   },
   "explorer/localization.js": {
-    "tag": "0.8.16-boss-screen",
-    "sha256": "0ef7c466abc7b7a07be394ec0b7b1fe8b56dbcb82a16ebbce0f29c470203ef29"
+    "tag": "0.8.22-boss-screen",
+    "sha256": "2d7cf8ec2301112be88e5e58aacaed41fa3947b1a4c330e64f612e3425ec93ee"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -112,8 +116,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.81-held-triggers",
-    "sha256": "2ca55fa39668c76b0e65c08cf192ec6a447da05e17c7a45750e6d2f4f4bd421f"
+    "tag": "0.21.84-game-counts",
+    "sha256": "804c8ef29108f2e5fa098e52df10665430c0d3fe1cecdb2de55dd98da7ace203"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.31-held-triggers",
@@ -148,8 +152,8 @@
     "sha256": "0a2f52517d4f2a6ce652be6006052c28f8efc9189f78c152e2e8436d7fac1a9b"
   },
   "guides/interlink-guide.js": {
-    "tag": "0.1.9-second-alpha",
-    "sha256": "1d2073150d3280ff11a326a21d2898b999b991909222369073cb426f352c5b46"
+    "tag": "0.1.10-team-revives",
+    "sha256": "db875dcfeba149ed79a0b6bc858516228e2bfad711411da6e94caaa680c5b542"
   },
   "guides/linked-guides.js": {
     "tag": "0.3.0-starfrost",
@@ -160,8 +164,8 @@
     "sha256": "b21967fa2db88827e2af56999358560ae78d628fafd0662c1bcb1a3dc91ee065"
   },
   "guides/skill-list.js": {
-    "tag": "0.4.4-multi-search",
-    "sha256": "e264f96c8e90e8ad8b0562a4d6d166ca712d092359531e8f469d2c6d5d5d23ed"
+    "tag": "0.4.5-names-by-id",
+    "sha256": "85e707d4d24c8cd0269399664a8ff3995bf3b17586d77c1ba0358702829e7ab1"
   },
   "home-community.css": {
     "tag": "0.1.0",

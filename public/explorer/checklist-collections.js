@@ -7,7 +7,7 @@ const CHECKLIST_NO_PLACE = "no-place";
 const CHECKLIST_WEARER_KEY = "aniilogs.checklist.wearer";
 // open: which groups are unfolded, kept while the page is open; pieces: what is drawn already, by id
 const checklistCollections = {
-  request: null, tiles: null, lists: [], byList: new Map(), pages: [], open: new Map(), pieces: new Map(), part: "", wearer: null,
+  request: null, tiles: null, lists: [], byList: new Map(), pages: [], areaList: null, worlds: [], prismana: new Set(), sanctums: [], open: new Map(), pieces: new Map(), part: "", wearer: null,
 };
 // A part with more than this starts with one group unfolded, a smaller one with all of them.
 const CHECKLIST_FOLD_FROM = 120;
@@ -23,6 +23,18 @@ function checklistGameText([text, uid] = []) {
 function checklistGameElement(tag, className, text) {
   const element = checklistElement(tag, className, checklistGameText(text));
   if (text?.[1]) element.dataset.i18nSkip = "";            // (in the site's language already)
+  return element;
+}
+
+// "500× Safaris, 1× Vein Essence", from [[500, text], ...]
+function checklistRewards(rewards) {
+  return rewards.map(([count, text]) => `${formatNumber(count)}× ${checklistGameText(text)}`).join(", ");
+}
+
+// How a thing is earned; a number behind the text is one the game asks for and doesn't say.
+function checklistHow(line) {
+  const element = checklistGameElement("small", "", line);
+  if (line[2]) element.textContent = `${element.textContent.replace(/[.。]\s*$/u, "")} (${formatNumber(line[2])})`;
   return element;
 }
 
@@ -46,7 +58,98 @@ function readChecklistCollections(data) {
       }));
     }
   });
-  Object.assign(checklistCollections, { tiles: data.tiles, lists: data.lists, byList, pages });
+  const areaList = data.areas ? readChecklistAreaAniimo(data.areas, entry) : null;
+  if (areaList) byList.set(areaList.id, areaList.entries);
+  Object.assign(checklistCollections, {
+    tiles: data.tiles, lists: data.lists, byList, pages, areaList,
+    worlds: data.worlds || [], prismana: new Set(data.prismana), sanctums: data.sanctum_chests || [],
+  });
+}
+
+// The Aniimo each area of a world counts. The game keeps a record of its own for each area, so an Aniimo caught
+// elsewhere is still missing there: these ticks are apart from the form's.
+function readChecklistAreaAniimo(areas, entry) {
+  const forms = new Map(checklistEntriesForCategory("aniimo").map((form) => [String(form.form_id), form]));
+  const known = areas.filter((area) => area.forms.every((id) => forms.has(id)));
+  if (!known.length) return null;
+  const parts = [...new Set(known.map((area) => area.world))].map((world) => ({
+    id: `areas-${world}`,
+    label: [forms.get(known.find((area) => area.world === world).forms[0]).research_country?.name || ""],
+    groups: known.filter((area) => area.world === world).map((area) => ({ id: `area-${area.id}`, label: area.name, steps: area.steps, area })),
+  }));
+  const list = { id: "area-aniimo", label: ["Aniimo"], parts, note: "The game counts the Aniimo of each area on their own." };
+  list.entries = parts.flatMap((part) => part.groups.flatMap((group) => group.area.forms.map((id) => {
+    const form = forms.get(id);
+    return entry({ id: `area-aniimo:${group.area.id}:${id}`, name: [form.name], how: [[form.form_label]], icon: form.icon },
+      { category: "aniimo", place: { list, part, group } });
+  })));
+  return list;
+}
+
+// The chests inside Sanctums, one row for each Sanctum: it stands where the Sanctum's own row does.
+function checklistSanctumChests() {
+  const rows = new Map(checklistCollections.sanctums.length
+    ? checklistEntriesForCategory("ambers").filter((entry) => entry.kind === "lumin_sanctum").map((entry) => [entry.id, entry]) : []);
+  return checklistCollections.sanctums.filter(({ at }) => rows.has(at)).map((row) => {
+    if (row.entry?.sanctum === rows.get(row.at)) return row.entry;
+    const sanctum = rows.get(row.at);
+    const { name, map_id, map_label, x, y, large_area_id, area_name, icon } = sanctum;
+    row.entry = {
+      id: row.id, category: "chests", kind: "sanctum_chests", sanctum, name, map_id, map_label, x, y, large_area_id, area_name, icon,
+      source_label: row.chests === 1 ? "1 chest" : `${row.chests} chests`, pays: row.rewards,
+      completion_states: [{ id: row.id, label: "Collected", quantity: row.chests }],
+    };
+    return row.entry;
+  });
+}
+
+function checklistByAreaChip() {
+  const chip = checklistButton("checklist-chip", "By area", () => {
+    const byArea = !checklistView.byArea;
+    if (byArea) checklistCollections.part = `areas-${checklistView.region}`;
+    else if (checklistCollections.part.startsWith("areas-")) checklistView.region = checklistCollections.part.slice("areas-".length);
+    changeChecklistView({ byArea });
+  }, "chip:by-area");
+  chip.setAttribute("aria-pressed", String(checklistView.byArea));
+  return chip;
+}
+
+// What a world's Aniilog counts (caught forms and species, as the game does), its Prismana, and the next reward of each.
+function renderChecklistWorldFacts(regionId, forms) {
+  const world = checklistCollections.worlds.find((candidate) => candidate.id === regionId);
+  const line = checklistElement("p", "checklist-cap checklist-facts");
+  const caught = forms.filter((entry) => entry.completion_states.some(({ id }) => state.completed.has(id)));
+  const species = (list) => new Set(list.map((entry) => entry.base_id)).size;
+  const fact = (label, done, total, steps = []) => {
+    const element = checklistFact(label, done, total);
+    const next = steps.find(([count]) => count > done);
+    if (next) {
+      const [count, rewards] = next;
+      element.append(checklistElement("small", "", count > total ? `Next reward at ${count}, more than the game has so far:` : `Next reward at ${count}:`));
+      const pays = checklistElement("small", "", checklistRewards(rewards));
+      pays.dataset.i18nSkip = "";
+      element.append(pays);
+    }
+    line.append(element);
+  };
+  if (!checklistCollections.worlds.length) return line;
+  fact("Forms", caught.length, forms.length, world?.forms);
+  if (world) fact("Species", species(caught), species(forms), world.species);
+  const prismana = forms.filter((entry) => checklistCollections.prismana.has(String(entry.form_id)));
+  if (prismana.length) fact("Prismana", prismana.filter((entry) => caught.includes(entry)).length, prismana.length);
+  return line;
+}
+
+// What a group's counts bring: "7 500× Safaris, 1× Vein Essence", one after the other.
+function renderChecklistSteps(steps, completed) {
+  const line = checklistElement("p", "checklist-steps");
+  line.dataset.i18nSkip = "";
+  line.append(...steps.map(([count, rewards]) => {
+    const step = checklistElement("span", completed >= count ? "is-done" : "");
+    step.append(checklistElement("b", "", formatNumber(count)), ` ${checklistRewards(rewards)}`);
+    return step;
+  }));
+  return line;
 }
 
 function loadChecklistCollections() {
@@ -95,7 +198,7 @@ function checklistCollectionEntries(id) {
 function checklistCollectionMatches(entry) {
   if (!state.checklistSearch.length) return true;
   const { list, part, group } = entry.place;
-  return searchHits(searchText([entry.text, ...(entry.how || []), entry.title, list.label, part.label, group.over, group.label]
+  return searchHits(searchText([entry.text, ...(entry.how || []), ...(entry.gives || []), entry.title, list.label, part.label, group.over, group.label]
     .filter(Boolean).flatMap((text) => [text[0], checklistGameText(text)])), state.checklistSearch);
 }
 
@@ -128,11 +231,16 @@ function checklistPiece(entry) {
     piece.append(picture);
   }
   const text = checklistElement("span", "checklist-text");
-  text.append(checklistGameElement("strong", "", entry.text), ...(entry.how || []).map((line) => checklistGameElement("small", "", line)));
+  text.append(checklistGameElement("strong", "", entry.text), ...(entry.how || []).map(checklistHow));
   if (entry.title) {
     const title = checklistElement("small", "checklist-piece-title");
     title.append(checklistElement("span", "", "Title:"), " ", checklistGameElement("b", "", entry.title));
     text.append(title);
+  }
+  if (entry.gives) {
+    const gives = checklistElement("small", "checklist-piece-gives");
+    gives.append(checklistElement("span", "", "Gives:"), ...entry.gives.flatMap((line) => [" ", checklistGameElement("span", "", line)]));
+    text.append(gives);
   }
   if (entry.points) text.append(checklistElement("small", "", `+${entry.points}`));
   const input = checklistElement("input");
@@ -159,7 +267,7 @@ function renderChecklistPieceGroup(group, entries, shown, foldable) {
       renderChecklist();
     }, `fold:${group.id}`);
     fold.setAttribute("aria-expanded", String(open));
-    fold.append(...name, checklistBar(completed, total));
+    fold.append(...name, checklistBar(completed, total, group.steps?.map(([count]) => count)));
     heading.append(fold);
   } else {
     heading.append(...name);
@@ -172,6 +280,7 @@ function renderChecklistPieceGroup(group, entries, shown, foldable) {
     heading.append(checklistElement("small", "checklist-group-complete", "Complete"));
   }
   section.append(heading);
+  if (open && group.steps) section.append(renderChecklistSteps(group.steps, completed));
   if (open && shown.length) {
     const pieces = checklistElement("div", `checklist-pieces${shown.some((entry) => entry.how) ? " has-words" : ""}`);
     pieces.append(...shown.map(checklistPiece));
@@ -180,7 +289,8 @@ function renderChecklistPieceGroup(group, entries, shown, foldable) {
   return section;
 }
 
-function renderChecklistCollectionPage(list) {
+// more: chips that stand behind the list's parts
+function renderChecklistCollectionPage(list, more = []) {
   const all = checklistCollectionEntries(list.id);
   const searching = state.checklistSearch.length > 0;
   const inPart = (part) => all.filter((entry) => entry.place.part === part);
@@ -202,7 +312,7 @@ function renderChecklistCollectionPage(list) {
       checklistWearer(), setChecklistWearer));
     bar.push(wearer);
   }
-  setChecklistBar(bar, "lists");
+  setChecklistBar([...bar, ...more], "lists");
 
   const isShown = (entry) => (!checklistView.missing.lists || !checklistEntryDone(entry) || checklistView.kept.has(entry.id))
     && checklistCollectionMatches(entry);
@@ -234,6 +344,7 @@ function renderChecklistCollectionPage(list) {
       }, "fold:all"));
     }
     out.push(heading);
+    if (list.note) out.push(checklistElement("p", "checklist-cap", list.note));
     if (list.points) {
       const points = (entries) => formatNumber(entries.reduce((sum, entry) => sum + (entry.points || 0), 0));
       const line = checklistElement("p", "checklist-cap");
