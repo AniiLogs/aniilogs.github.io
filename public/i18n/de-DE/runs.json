@@ -178,5 +178,7 @@
  "runs.joint_defense": "Gemeinsame Verteidigung",
  "runs.total_damage": "Gesamtschaden",
  "runs.the_result_screen_s_total_damage_dealt": "„Verursachter Gesamtschaden“ dieses Spielers auf dem Ergebnisbildschirm: die Zahl des Spiels",
- "runs.estimated_the_player_s_avg_dps_x": "Geschätzt: Durchschn. DPS des Spielers × die Kampfzeit. Der Ergebnisbildschirm zeigte für diesen Spieler keinen „Verursachter Gesamtschaden“"
+ "runs.estimated_the_player_s_avg_dps_x": "Geschätzt: Durchschn. DPS des Spielers × die Kampfzeit. Der Ergebnisbildschirm zeigte für diesen Spieler keinen „Verursachter Gesamtschaden“",
+ "runs.picked": "Gewählt",
+ "runs.name_lv_level": "{name} Lv. {level}"
 }

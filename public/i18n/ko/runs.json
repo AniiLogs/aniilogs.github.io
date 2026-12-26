@@ -178,5 +178,7 @@
  "runs.joint_defense": "트와인 방어",
  "runs.total_damage": "총 피해",
  "runs.the_result_screen_s_total_damage_dealt": "결과 화면에 표시된 이 플레이어의 총 피해: 게임의 실제 수치",
- "runs.estimated_the_player_s_avg_dps_x": "추정치: 플레이어의 평균 DPS x 전투 시간. 결과 화면에 이 플레이어의 총 피해가 표시되지 않았습니다"
+ "runs.estimated_the_player_s_avg_dps_x": "추정치: 플레이어의 평균 DPS x 전투 시간. 결과 화면에 이 플레이어의 총 피해가 표시되지 않았습니다",
+ "runs.picked": "선택",
+ "runs.name_lv_level": "{name} Lv. {level}"
 }
