@@ -65,3 +65,23 @@ test("an order that doesn't fit its text is left out", () => {
 test("the page hands the orders of its language file to the templates", () => {
   assert.match(source, /compileGameTemplates\(data\.templates, data\.template_orders\)/u);
 });
+
+test("a loose text of the site doesn't take a sentence the game has itself", () => {
+  const page = {};
+  const names = ["escapePattern", "gameTemplateOrder", "compileGameTemplates", "translateGameTemplate", "compileTemplate", "addTemplate", "fits", "unbalanced", "matchTemplates"];
+  vm.runInNewContext(`${source.match(/^  const NUMERIC = .*;$/mu)[0]}
+let gameTemplateMatchers = []; const templates = { prefix: new Map(), suffix: new Map(), loose: [] }; const localized = new Map([["range", "{a} bis {b}"], ["deals", "Verursacht {effect}"], ["level", "Stufe {value}"]]);
+const translate = (text) => text; const render = (message, values) => message.replace(/\\{(\\w+)\\}/gu, (whole, name) => values[name] ?? whole);
+${names.map(functionSource).join("\n")}
+addTemplate(compileTemplate("range", "{a} to {b}")); addTemplate(compileTemplate("deals", "Deals {effect}")); addTemplate(compileTemplate("level", "Level {value}"));
+gameTemplateMatchers = compileGameTemplates({ "Gains a Shield equal to {value}% of max HP every {value}s.": "Erhält alle {value} Sek. einen Schild in Höhe von {value} % der max. LP.",
+  "Deals damage {value} times over {value}s.": "Fügt in {value} Sek. {value}-mal Schaden zu.", "Level {value}": "Level der Spielfigur {value}" },
+  { "Gains a Shield equal to {value}% of max HP every {value}s.": [2, 1], "Deals damage {value} times over {value}s.": [2, 1] });
+this.match = matchTemplates;`, page);
+  assert.equal(page.match("Gains a Shield equal to 10% of max HP every 18s.", 0), "Erhält alle 18 Sek. einen Schild in Höhe von 10 % der max. LP.");
+  assert.equal(page.match("Deals damage 4 times over 9s.", 0), "Fügt in 9 Sek. 4-mal Schaden zu.");
+  // the site's own texts stay the site's: no sentence of the game, or one with no more words than the site's
+  assert.equal(page.match("Monday to Friday", 0), "Monday bis Friday");
+  assert.equal(page.match("Deals double damage", 0), "Verursacht double damage");
+  assert.equal(page.match("Level 5", 0), "Stufe 5");
+});

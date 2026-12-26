@@ -425,6 +425,10 @@
       if (matcher.weak && (text.length > 80 || match.slice(1).some(unbalanced))) continue;
       const message = localized.get(matcher.id);
       if (message == null) continue;
+      // "{a} to {b}" and "Deals {effect}" also fit a sentence of the game: when the game has all of it, with more words of
+      // its own than this text, the game's translation is the right one
+      const gameText = translateGameTemplate(source, matcher.weight);
+      if (gameText) return gameText;
       const values = {};
       const pluralValues = {};
       matcher.names.forEach((name, index) => {
@@ -438,8 +442,10 @@
   }
 
   // the game's own templates ("Increases ATK by {value}%") from its text
-  function translateGameTemplate(text) {
+  // `minimum`: only one with more characters of its own than that
+  function translateGameTemplate(text, minimum = 0) {
     for (const matcher of gameTemplateMatchers) {
+      if (matcher.weight <= minimum) continue;
       if (matcher.prefix && !text.startsWith(matcher.prefix)) continue;
       const match = text.match(matcher.pattern);
       if (!match) continue;
@@ -468,6 +474,7 @@
       return {
         pattern: new RegExp(`^${segments.join("([+-]?\\d+(?:\\.\\d+)?)")}$`, "u"),
         prefix: englishText.split("{value}", 1)[0],
+        weight: englishText.replaceAll("{value}", "").length,
         target,
         order: gameTemplateOrder(orders?.[englishText], englishText, target),
       };
