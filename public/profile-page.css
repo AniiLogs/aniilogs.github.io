@@ -150,6 +150,8 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-photo-tools [aria-pressed="true"] { background: #2b1d00; color: #f4bd4f; }
 .pp-photo-tools [aria-pressed="true"]:is(:hover, :focus-visible):not(:disabled) { background: #4a3300; }
 .pp .profile-photo.is-dragging { opacity: 0.35; }
+/* a row of its own: in one cell it would push the photo under the pointer away, and the target would jump */
+.pp .profile-photo-grid > .pp-drop { grid-column: 1 / -1; }
 
 .pp-start { margin: 0 0 18px; padding: 16px; border: 1px solid color-mix(in srgb, var(--pp-me) 55%, transparent); border-radius: 12px; background: var(--cream); color: var(--ink); }
 .pp-start[hidden] { display: none; }

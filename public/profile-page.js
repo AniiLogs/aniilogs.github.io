@@ -688,10 +688,16 @@ function dragItem(event, { node: panel, grid, others, drop }) {
   const marker = element("div", "pp-drop", "Drop it here");
   const pointer = event.pointerId;
   panel.classList.add("is-dragging");
-  let before;                                     // undefined until it was moved
+  let before;                                     // undefined: it stays where it is
   let y = event.clientY;
   let frame = 0;
   const place = (x) => {
+    const own = panel.getBoundingClientRect();
+    if (x > own.left && x < own.right && y > own.top && y < own.bottom) {      // still, or again, where it was: no move
+      marker.remove();
+      before = undefined;
+      return;
+    }
     const panels = [...grid.querySelectorAll(others)];
     const over = panels.find((node) => { const box = node.getBoundingClientRect(); return y < box.bottom && y > box.top && x > box.left && x < box.right; })
       || panels.find((node) => node.getBoundingClientRect().top > y);
