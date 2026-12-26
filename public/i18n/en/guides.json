@@ -296,6 +296,8 @@
  "guides.crits": "Crits",
  "guides.every_aniimo_starts_with_10_crit": "Every Aniimo starts with 10% Crit Rate and +50% Crit Damage.",
  "guides.crit_rate_adds_up_from_all": "Crit Rate adds up from all sources, including bonuses for basic attacks, skills or Ultimates, minus the target's crit resistance, including its resistance to that type of attack. At 100% or more every hit crits. Since Season 2 some effects simply set a hit's Crit Rate to 100%, for example some of Tempestra's skills. Then the target's crit resistance doesn't matter, and nothing goes over 100% to turn into Crit Damage.",
+ "guides.crit_rate_adds_up_from_all_2": "Crit Rate adds up from all sources, including bonuses for basic attacks, skills or Ultimates, minus the target's crit resistance, including its resistance to that type of attack. At 100% or more every hit crits. Since Season 2 some effects simply set a hit's Crit Rate to 100%, for example some of Tempestra",
+ "guides.s_skills_then_the_target_s": "'s skills. Then the target's crit resistance doesn't matter, and nothing goes over 100% to turn into Crit Damage.",
  "guides.the_crit_is_rolled_for_each": "The crit is rolled for each hit on its own, so a 3-hit skill can crit on some hits and not others.",
  "guides.a_crit_multiplies_the_hit_by": "A crit multiplies the hit by 1 + Crit Damage, capped at ×4 in total. Crit Damage adds up and subtracts the same way as Crit Rate.",
  "guides.crit_rate_over_100_is_normally": "Crit Rate over 100% is normally wasted. A few skills turn the part over 100% into extra Crit Damage, at their own rate.",
