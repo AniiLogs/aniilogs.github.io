@@ -1448,6 +1448,7 @@ async function loadHistoryCard() {
   body.replaceChildren(element("p", "", "Loading…"));
   try {
     const { runs = [] } = await fetchHistory(new URLSearchParams({ limit: "5" }));
+    window.hideEmptyRuns?.(!runs.length);            // profile-page.js
     if (!runs.length) { body.replaceChildren(element("p", "", "No runs captured yet. aLogs adds every run it sees here.")); return; }
     const list = element("ol", "profile-history-list is-compact");
     list.append(...runs.map((run) => historyRow(run, { face: true })));

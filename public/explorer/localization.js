@@ -18,7 +18,7 @@
   const AUTO_START = document.currentScript?.dataset.autoStart === "true";
   const SCRIPT = document.currentScript;
   // written by `node scripts/i18n.mjs --write` from the catalogues' contents: a change gets a new URL
-  const CATALOGUE_VERSION = "555fe0a60abc";
+  const CATALOGUE_VERSION = "ccbbb246c55a";
 
   const ASSET_VERSION = String(window.ANIILOGS_CONFIG?.contentRevision || "20260915-build3509129-eggs-traits-video-r3");
   const CONTENT_BASE_URL = String(window.ANIILOGS_CONFIG?.contentBaseUrl || ".").replace(/\/+$/u, "");
@@ -494,9 +494,29 @@
     if (debug && piece === result && /\p{L}/u.test(piece)) missing.add(piece.trim());
   }
 
+  // What a text became, by how deep inside another text it stood: a search or a redraw asks for the same thousands of
+  // texts again, and a text no catalogue has as it stands goes through hundreds of patterns each time.
+  // Forgotten whenever texts are added (forgetTranslations).
+  let translations = [];
+  const TRANSLATIONS_KEPT = 30000;
+
+  function forgetTranslations() {
+    translations = [];
+  }
+
   function translate(value, depth = 0) {
     const source = String(value ?? "");
     if (activeLocale === "en" || !source) return source;
+    const known = translations[depth] ||= new Map();
+    const before = known.get(source);
+    if (before !== undefined) return before;
+    const result = findTranslation(source, depth);
+    if (known.size >= TRANSLATIONS_KEPT) known.clear();
+    known.set(source, result);
+    return result;
+  }
+
+  function findTranslation(source, depth) {
     const trimmed = source.trim();
     if (!trimmed || !/\p{L}/u.test(trimmed)) return source;
     if (trimmed !== source) {
@@ -751,6 +771,7 @@
     for (const [id, text] of Object.entries(localizedEntries || {})) {
       if (typeof text === "string" && text) localized.set(id, text);
     }
+    forgetTranslations();
   }
 
   async function loadAreas(areas) {
@@ -779,6 +800,7 @@
     richTemplates = [];
     templates = { prefix: new Map(), suffix: new Map(), loose: [] };
     loadedAreas.clear();
+    forgetTranslations();
     const tasks = [];
     if (activeLocale !== "en") {
       tasks.push(loadAreas([...PAGE_AREAS, ...areas]).catch((error) => console.error(error)));
@@ -792,6 +814,7 @@
           }
           payload = data;
           gameTemplateMatchers = compileGameTemplates(data.templates, data.template_orders);
+          forgetTranslations();
         })().catch((error) => console.error(error)));
       }
     }
@@ -823,6 +846,7 @@
     Object.entries(additions).forEach(([source, target]) => {
       if (source && target) registeredDisplay.set(source, target);
     });
+    forgetTranslations();
     translateTree(document.body);
   }
 

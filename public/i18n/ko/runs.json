@@ -185,5 +185,11 @@
  "runs.the_result_screen_s_total_damage_dealt": "결과 화면에 표시된 이 플레이어의 총 피해: 게임의 실제 수치",
  "runs.estimated_the_player_s_avg_dps_x": "추정치: 플레이어의 평균 DPS x 전투 시간. 결과 화면에 이 플레이어의 총 피해가 표시되지 않았습니다",
  "runs.picked": "선택",
- "runs.name_lv_level": "{name} Lv. {level}"
+ "runs.name_lv_level": "{name} Lv. {level}",
+ "runs.names_linked_from_player_cards": "플레이어 카드로 연결된 이름",
+ "runs.remove_link": "연결 해제",
+ "runs.put_link_back": "되돌리기",
+ "runs.link_removed": "연결 해제됨",
+ "runs.could_not_change_this_link": "이 연결을 변경할 수 없습니다. 다시 시도하세요.",
+ "runs.remove_the_link_between": "{name}와(과) UID {gameUid}의 연결을 해제할까요? 이 연결로 인정된 플레이는 다시 계산됩니다. 스태프만 되돌릴 수 있습니다."
 }
