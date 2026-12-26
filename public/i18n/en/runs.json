@@ -113,6 +113,11 @@
  "runs.alogs_didn_t_read_this_level": "aLogs didn't read this level's time",
  "runs.menu_best": "menu best",
  "runs.could_not_show_this_what_again": "Could not show this {what} again.",
+ "runs.delete_this_run": "Delete this run",
+ "runs.delete_this_run_from_the_leaderboards": "Delete this run from the leaderboards, with its pictures? This can't be undone.",
+ "runs.could_not_delete_this_run": "Could not delete this run.",
+ "runs.could_not_hide_this_run": "Could not hide this run.",
+ "runs.could_not_show_this_run_again": "Could not show this run again.",
  "runs.delete_this_what": "Delete this {what}",
  "runs.delete_this_what_from_the_leaderboards": "Delete this {what} from the leaderboards, with its pictures? This can't be undone.",
  "runs.could_not_delete_this_what": "Could not delete this {what}.",
@@ -180,5 +185,11 @@
  "runs.the_result_screen_s_total_damage_dealt": "The result screen's Total Damage Dealt for this player: the game's own number",
  "runs.estimated_the_player_s_avg_dps_x": "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt",
  "runs.picked": "Picked",
- "runs.name_lv_level": "{name} Lv {level}"
+ "runs.name_lv_level": "{name} Lv {level}",
+ "runs.names_linked_from_player_cards": "Names linked from player cards",
+ "runs.remove_link": "Remove link",
+ "runs.put_link_back": "Put back",
+ "runs.link_removed": "Link removed",
+ "runs.could_not_change_this_link": "Could not change this link. Try again.",
+ "runs.remove_the_link_between": "Remove the link between {name} and UID {gameUid}? Runs credited through it are worked out again. Only staff can put it back."
 }

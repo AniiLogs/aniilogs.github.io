@@ -63,7 +63,7 @@ test("collected pins drop out, empty areas and rows with them", () => {
 test("the facts say how many, how often and how sure", () => {
   assert.deepEqual(plain(places.facts(data.items[7][0], i18n)), ["1–3x each", "can be collected once", "not fully confirmed for 1"]);
   assert.deepEqual(plain(places.facts(data.items[7][1], i18n)), ["Reward for the fight"]);
-  assert.deepEqual(plain(places.facts(data.items[8][0], i18n)), ["1x each", "back after 1 min to 15 min"]);
+  assert.deepEqual(plain(places.facts(data.items[8][0], i18n)), ["1x each", "back after 1 min to 15 min", "time not known for 1"]);
   assert.deepEqual(plain(places.facts({ min: 30, max: 50, again: 86400, sure: "likely", one_of: 6 }, i18n)),
     ["30–50x each", "one of 6 possible rewards", "back after 24 hr", "not fully confirmed"]);
 });
@@ -88,6 +88,8 @@ test("spots without a pin: where they are on the map's picture, all or one area'
   assert.deepEqual(plain(places.spotsOf(file, row, "")), [{ x: 0, y: 0, normalized: { x: 0.5, y: 0.25 }, label: "Aniipod" }]);
   assert.deepEqual(plain(places.spotsOf(file, row).map(({ normalized }) => normalized.x)), [0.6, 0.7, 0.5]);
   assert.equal(places.spotsOf(file, row, "a1").length, 2);
+  const [spot] = places.spotsOf({ ...file, areas: { a1: "Crescent Bay" }, kinds: { loose: { icon: "a.png" } } }, { ...row, kind: "loose" }, "a1");
+  assert.deepEqual([spot.label, spot.place, spot.icon], ["Aniipod", "Crescent Bay", "a.png"], "what its card on the map says");
   assert.deepEqual(plain(places.spotsOf({}, row)), [], "a file that says nothing about the map shows nothing");
 });
 
@@ -204,4 +206,12 @@ test("a map the site keeps back gets no button", () => {
   assert.equal(context.can("egg-heist"), true, "before the maps are loaded nothing is held back");
   assert.match(functionSource("renderItemLogMapTargets"), /if \(mapCanBeOpened\(target\.map_id\)\) row\.append\(locate\);/u);
   assert.match(functionSource("renderItemLogPlaces"), /canLocate: mapCanBeOpened,/u);
+});
+
+test("a dot opens a card with its name and coordinates, on a phone too", () => {
+  assert.match(functionSource("finishPointerInteraction"), /< 8\) tapLocatedPoint\(event\.clientX, event\.clientY\);/u, "the map takes every touch, so it hands a tap on");
+  assert.match(functionSource("showPointCard"), /dismissSelection\(\);\s*state\.locatedPoint = point;[^]*updateMobileSelectionPanel\(\);/u);
+  assert.match(functionSource("applyPendingPointLocate"), /showPointCard\(point\);/u);
+  assert.match(functionSource("updateMobileSelectionPanel"), /state\.selectedSpawnIndex !== null \|\| state\.locatedPoint !== null/u);
+  for (const name of ["dismissSelection", "selectSpawn"]) assert.match(functionSource(name), /state\.locatedPoint = null;/u, name);
 });

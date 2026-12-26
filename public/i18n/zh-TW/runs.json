@@ -113,6 +113,11 @@
  "runs.alogs_didn_t_read_this_level": "aLogs 沒有讀取到此關卡的時間",
  "runs.menu_best": "選單最佳",
  "runs.could_not_show_this_what_again": "無法重新顯示此{what}。",
+ "runs.delete_this_run": "刪除此對局",
+ "runs.delete_this_run_from_the_leaderboards": "要從排行榜刪除此對局及其圖片嗎？此動作無法復原。",
+ "runs.could_not_delete_this_run": "無法刪除此對局。",
+ "runs.could_not_hide_this_run": "無法隱藏此對局。",
+ "runs.could_not_show_this_run_again": "無法重新顯示此對局。",
  "runs.delete_this_what": "刪除此{what}",
  "runs.delete_this_what_from_the_leaderboards": "要從排行榜刪除此{what}及其圖片嗎？此動作無法復原。",
  "runs.could_not_delete_this_what": "無法刪除此{what}。",
@@ -180,5 +185,11 @@
  "runs.the_result_screen_s_total_damage_dealt": "結果畫面上該玩家的「造成總傷害」：遊戲本身的數值",
  "runs.estimated_the_player_s_avg_dps_x": "估算值：玩家的平均 DPS x 戰鬥時間。結果畫面沒有顯示該玩家的「造成總傷害」",
  "runs.picked": "已選",
- "runs.name_lv_level": "{name} Lv. {level}"
+ "runs.name_lv_level": "{name} Lv. {level}",
+ "runs.names_linked_from_player_cards": "透過玩家名片連結的名字",
+ "runs.remove_link": "解除連結",
+ "runs.put_link_back": "恢復",
+ "runs.link_removed": "已解除連結",
+ "runs.could_not_change_this_link": "無法變更此連結，請再試一次。",
+ "runs.remove_the_link_between": "解除 {name} 與 UID {gameUid} 的連結？透過它計入的對局將重新計算。只有工作人員可以恢復。"
 }
