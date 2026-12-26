@@ -1,5 +1,5 @@
-// game-audit: 1.1.4047363 2026-11-26 formula_data 3001 3003 3004 3007 3008 3018 3023 3100 3110 3512 3513 and 3025-3030/13025-13030/23025-23030, crit and element code, duel buff 11158 (PvP matchup values: expected, not seen in play), property_data crit/BREAK bar, Star-Up and held-item level tables, role ATK
-// Damage and stat model from the game's own scripts (build 3846247; re-checked against 1.1 builds 3857679, 3934365, 3973445, 3989635 and 4047363).
+// game-audit: 1.2.4238634 2026-12-25 code of formula_data 3001 3003 3004 3007 3008 3018 3023 3100 3110 3512 3513 and 3025-3030/13025-13030/23025-23030, crit and element code, duel buff 11158 (PvP matchup values: expected, not seen in play), crit rate and damage of all forms, Star-Up and held-item level tables; not in the model: 3001's and 3023's factors for CP against the recommended CP, stat changes for one skill only, a forced crit rate (all new since 1.1)
+// Damage and stat model from the game's own scripts (build 3846247; re-checked against builds 3857679 to 4047363 and 4238634).
 // Pure functions for the 1v1 tab, the Guide and the Team Builder Build tab; no DOM. Every rule says where it
 // comes from:
 //   exact   - read from the game's bytecode or tables;
