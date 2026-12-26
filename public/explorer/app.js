@@ -1350,21 +1350,26 @@ function renewAreaLabels() {
 // Where the areas' names stand on a map picture of this size on screen. A name stands at the middle of its area, and
 //   where the picture's edge would cut it, it moves in just as far as it needs. (On a phone "Die Silberne Meerenge" and
 //   "Zephyr-Landbrücke" lost letters there.)
-//   where it would stand on a larger area's name, it moves up or down, by one line at most; with no room there it is
-//   left out until the map is zoomed in. Its level is left out where another name stands.
+//   where it would stand on a larger area's name, it moves up or down by one line at most, or else a little aside
+//   ("Rừng Sương Mù"); with no room there either it is left out until the map is zoomed in. Its level is left out where
+//   another name stands.
 // All of it follows from the zoom alone, never from what part of the map is in view: dragging the map moves no name on it.
 function layoutAreaLabels(areas, width, height) {
   const meets = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  const steps = [[0, 0], [0, -7], [0, 7], [0, -13], [0, 13]];
+  [8, 16, 24].forEach((dx) => [0, 7, 13, 20].forEach((dy) => steps.push([-dx, -dy], [dx, -dy], [-dx, dy], [dx, dy])));
   const names = [];
   const placed = areas.map(({ x, y, nameWidth, levelWidth }) => {
     const half = Math.max(nameWidth, levelWidth) / 2 + 4;
-    const middle = half * 2 <= width ? Math.min(Math.max(x, half), width - half) : x;
-    const nameBox = (dy) => [middle - nameWidth / 2, middle + nameWidth / 2, y + dy - 10, y + dy + 3];
-    const free = (box) => box[2] >= 0 && box[3] <= height && !names.some((other) => meets(other, box));
-    const dy = [0, -7, 7, -13, 13].find((step) => free(nameBox(step)));
-    if (dy === undefined) return { x: middle, y, shown: false, level: false };
-    names.push(nameBox(dy));
-    return { x: middle, y: y + dy, shown: true, level: true };
+    const inside = (middle) => (half * 2 <= width ? Math.min(Math.max(middle, half), width - half) : middle);
+    for (const [dx, dy] of steps) {
+      const middle = inside(inside(x) + dx);
+      const box = [middle - nameWidth / 2, middle + nameWidth / 2, y + dy - 10, y + dy + 3];
+      if (box[2] < 0 || box[3] > height || names.some((other) => meets(other, box))) continue;
+      names.push(box);
+      return { x: middle, y: y + dy, shown: true, level: true };
+    }
+    return { x: inside(x), y, shown: false, level: false };
   });
   const taken = [...names];
   placed.forEach((place, index) => {

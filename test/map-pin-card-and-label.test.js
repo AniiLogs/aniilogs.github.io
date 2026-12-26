@@ -315,7 +315,9 @@ test("area names: whole at the picture's edge, none on another, and still while 
   assert.deepEqual([small.y, small.shown], [117, true]);                                        // the other goes down one line
   assert.equal(large.level, false);                                                             // its level is where that name stands now
   const crowd = at(area(160, 100), area(160, 100), area(160, 100), area(160, 100));
-  assert.deepEqual(crowd.map((place) => place.shown), [true, true, true, false]);               // no room within one line: left out
+  assert.deepEqual(crowd.map((place) => place.shown), [true, true, true, false]);               // no room near by: left out
+  const between = at(area(160, 100), area(160, 87), area(160, 113), area(70, 100, 60));
+  assert.deepEqual([between[3].x, between[3].y, between[3].shown], [54, 100, true]);             // no room above or below: a little aside
   // no two names meet, whatever the zoom
   const many = [area(40, 60), area(120, 62), area(200, 58), area(300, 70), area(60, 90), area(150, 95), area(250, 88), area(30, 120), area(310, 125)];
   for (let zoom = 1; zoom <= 4; zoom += 0.05) {
