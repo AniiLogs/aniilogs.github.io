@@ -57,6 +57,8 @@
  "api.sign_in_to_alogs_first": "請先登入 aLogs。",
  "api.sign_in_to_comment": "登入後即可留言。",
  "api.sign_in_to_report_a_comment": "登入後即可檢舉留言。",
+ "api.sign_in_to_report_a_page": "登入後即可檢舉主頁。",
+ "api.staff_still_have_to_look_at_your": "工作人員還需要處理你的其他檢舉。請稍後再試。",
  "api.sign_in_to_upload_photos": "登入後即可上傳照片。",
  "api.sign_in_with_discord_to_create_a_short": "使用 Discord 登入即可建立短連結。",
  "api.sign_in_code_expired_or_was_already_used": "登入代碼已過期或已被使用。請重新登入。",
@@ -94,8 +96,10 @@
  "api.write_something_first": "請先輸入內容。",
  "api.you_already_posted_this_comment": "你已經發表過這則留言。",
  "api.you_already_reported_this_comment": "你已經檢舉過這則留言。",
+ "api.you_already_reported_this_page": "你已經檢舉過此主頁。",
  "api.you_can_only_delete_your_own_comments": "你只能刪除自己的留言。",
  "api.you_can_only_delete_your_own_photos": "你只能刪除自己的照片。",
  "api.you_cant_report_your_own_comment": "你不能檢舉自己的留言。",
+ "api.you_cant_report_your_own_page": "你不能檢舉自己的主頁。",
  "api.you_dont_follow_this_thread": "你沒有追蹤這個討論串。"
 }

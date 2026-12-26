@@ -57,6 +57,8 @@
  "api.sign_in_to_alogs_first": "Masuk ke aLogs terlebih dahulu.",
  "api.sign_in_to_comment": "Masuk untuk berkomentar.",
  "api.sign_in_to_report_a_comment": "Masuk untuk melaporkan komentar.",
+ "api.sign_in_to_report_a_page": "Masuk untuk melaporkan halaman.",
+ "api.staff_still_have_to_look_at_your": "Staf masih harus memeriksa laporanmu yang lain. Coba lagi nanti.",
  "api.sign_in_to_upload_photos": "Masuk untuk mengunggah foto.",
  "api.sign_in_with_discord_to_create_a_short": "Masuk dengan Discord untuk membuat tautan pendek.",
  "api.sign_in_code_expired_or_was_already_used": "Kode masuk kedaluwarsa atau sudah dipakai. Coba masuk lagi.",
@@ -94,8 +96,10 @@
  "api.write_something_first": "Tulis sesuatu terlebih dahulu.",
  "api.you_already_posted_this_comment": "Kamu sudah memposting komentar ini.",
  "api.you_already_reported_this_comment": "Kamu sudah melaporkan komentar ini.",
+ "api.you_already_reported_this_page": "Kamu sudah melaporkan halaman ini.",
  "api.you_can_only_delete_your_own_comments": "Kamu hanya bisa menghapus komentarmu sendiri.",
  "api.you_can_only_delete_your_own_photos": "Kamu hanya bisa menghapus fotomu sendiri.",
  "api.you_cant_report_your_own_comment": "Kamu tidak bisa melaporkan komentarmu sendiri.",
+ "api.you_cant_report_your_own_page": "Kamu tidak bisa melaporkan halamanmu sendiri.",
  "api.you_dont_follow_this_thread": "Kamu tidak mengikuti utas ini."
 }

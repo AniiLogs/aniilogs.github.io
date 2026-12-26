@@ -57,6 +57,8 @@
  "api.sign_in_to_alogs_first": "Inicie sessão no aLogs primeiro.",
  "api.sign_in_to_comment": "Inicie sessão para comentar.",
  "api.sign_in_to_report_a_comment": "Inicie sessão para denunciar um comentário.",
+ "api.sign_in_to_report_a_page": "Inicie sessão para denunciar uma página.",
+ "api.staff_still_have_to_look_at_your": "A moderação ainda tem de analisar as suas outras denúncias. Tente novamente mais tarde.",
  "api.sign_in_to_upload_photos": "Inicie sessão para enviar fotos.",
  "api.sign_in_with_discord_to_create_a_short": "Inicie sessão com o Discord para criar uma ligação curta.",
  "api.sign_in_code_expired_or_was_already_used": "O código de início de sessão expirou ou já foi usado. Tente iniciar sessão novamente.",
@@ -94,8 +96,10 @@
  "api.write_something_first": "Escreva algo primeiro.",
  "api.you_already_posted_this_comment": "Já publicou este comentário.",
  "api.you_already_reported_this_comment": "Já denunciou este comentário.",
+ "api.you_already_reported_this_page": "Já denunciou esta página.",
  "api.you_can_only_delete_your_own_comments": "Só pode eliminar os seus próprios comentários.",
  "api.you_can_only_delete_your_own_photos": "Só pode eliminar as suas próprias fotos.",
  "api.you_cant_report_your_own_comment": "Não pode denunciar o seu próprio comentário.",
+ "api.you_cant_report_your_own_page": "Não pode denunciar a sua própria página.",
  "api.you_dont_follow_this_thread": "Não segue esta conversa."
 }
