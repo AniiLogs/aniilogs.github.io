@@ -182,6 +182,7 @@
           head.append(button("item-places-all", "Show all on Map", () => onLocate({ mapId, pins: exact, spots })));
         }
         world.append(head);
+        if (!canLocate(mapId)) world.append(element("p", "item-places-no-map", "The site has no map of this yet."));
         mine.forEach((row) => world.append(renderRow(row, mapId)));
         section.append(world);
       });
@@ -199,9 +200,11 @@
       const text = element("div", "item-places-text");
       text.append(element("strong", "", label));
       const about = element("p");
-      facts(row, i18n).forEach((fact, index) => {
-        if (index) about.append(" · ");
-        about.append(element("span", "", fact));
+      // the dot belongs to the fact before it, so it never starts or fills a line of its own
+      facts(row, i18n).forEach((fact, index, all) => {
+        const piece = element("span", "", fact);
+        if (index < all.length - 1) piece.append(" ·"); // a text of its own: "{range}x each" is translated on the page
+        about.append(piece, " ");
       });
       if (about.childNodes.length) text.append(about);
       line.append(picture, text);

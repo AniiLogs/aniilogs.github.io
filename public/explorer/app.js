@@ -9102,7 +9102,7 @@ function renderItemLogObtainMethods(methods) {
     }
     if (method?.detail) {
       const detail = document.createElement("p");
-      detail.textContent = method.detail;
+      detail.textContent = window.AniilogsItemSources.text(labelText, method.detail, window.AniipediaI18n);
       row.append(detail);
     }
     appendSourceProof(row, method?.chain);
@@ -9261,7 +9261,7 @@ function renderItemLogShopListings(shopListings) {
     const card = document.createElement("article");
     card.className = "catalog-shop-card";
     const heading = document.createElement("strong");
-    heading.textContent = listing?.shop || "Item Shop";
+    heading.textContent = listing?.shop ? window.AniilogsItemSources.shopName(listing.shop, window.AniipediaI18n) : "Item Shop";
     const output = document.createElement("p");
     const quantity = Math.max(1, Number(listing?.item_quantity) || 1);
     output.textContent = `Receives ${quantity.toLocaleString(window.AniipediaI18n?.intlLocale)} item${quantity === 1 ? "" : "s"}`;
