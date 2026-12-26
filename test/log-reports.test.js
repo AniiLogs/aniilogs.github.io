@@ -46,7 +46,7 @@ async function setup() {
 }
 
 // The app: no cookie, its own origin, the client address as Cloudflare passes it.
-function send(env, { uid = "302000105986", note = "HP number stuck", zip = ZIP, ip = "203.0.113.5", shots = [] } = {}) {
+function send(env, { uid = "300000000042", note = "HP number stuck", zip = ZIP, ip = "203.0.113.5", shots = [] } = {}) {
   const form = new FormData();
   if (uid !== null) form.set("uid", uid);
   if (note) form.set("note", note);
@@ -70,7 +70,7 @@ test("the app sends a log report: stored privately with the UID, note and time, 
   assert.equal(response.headers.get("access-control-allow-origin"), "*");
   const { reportId } = await response.json();
   const row = sqlite.prepare("SELECT * FROM log_reports WHERE report_id = ?").get(reportId);
-  assert.equal(row.game_uid, "302000105986");
+  assert.equal(row.game_uid, "300000000042");
   assert.equal(row.note, "HP number stuck");
   assert.equal(row.app_version, "0.1.28+rc.15");
   assert.ok(Math.abs(row.created_at - Date.now() / 1000) < 5);

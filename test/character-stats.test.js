@@ -32,7 +32,7 @@ async function setup() {
     sqlite.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?)").run(await tokenHash(SESSIONS[key]), discordId, now, now + 3600);
   }
   sqlite.prepare("INSERT INTO game_characters (game_uid, discord_id, character_name, source, linked_at, last_seen_at) VALUES (?, ?, ?, 'meter', ?, ?)")
-    .run("302000105986", IDS.owner, "MinMax", now, now);
+    .run("300000000042", IDS.owner, "MinMax", now, now);
   const objects = new Map();
   const EVIDENCE = {
     objects,
@@ -76,14 +76,14 @@ test("the meter's Profile screen numbers go on the profile, for a proven charact
   const { env, sqlite } = await setup();
   const token = await appToken(env, SESSIONS.owner);
   // linked but not proven yet: refused
-  assert.equal((await app(env, token, "/api/leaderboard/characters/stats", { gameUid: "302000105986", stats: STATS })).status, 409);
-  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("302000105986");
-  const sent = await app(env, token, "/api/leaderboard/characters/stats", { gameUid: "302000105986", stats: STATS });
+  assert.equal((await app(env, token, "/api/leaderboard/characters/stats", { gameUid: "300000000042", stats: STATS })).status, 409);
+  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("300000000042");
+  const sent = await app(env, token, "/api/leaderboard/characters/stats", { gameUid: "300000000042", stats: STATS });
   assert.equal(sent.status, 200);
-  assert.equal((await app(env, token, "/api/leaderboard/characters/stats", { gameUid: "302000105986", stats: { aniimoPoint: 2.5 } })).status, 400);
+  assert.equal((await app(env, token, "/api/leaderboard/characters/stats", { gameUid: "300000000042", stats: { aniimoPoint: 2.5 } })).status, 400);
   // someone else's character: refused
   const other = await appToken(env, SESSIONS.other);
-  assert.equal((await app(env, other, "/api/leaderboard/characters/stats", { gameUid: "302000105986", stats: STATS })).status, 409);
+  assert.equal((await app(env, other, "/api/leaderboard/characters/stats", { gameUid: "300000000042", stats: STATS })).status, 409);
   const own = await (await site(env, "/api/profile/overview", { session: SESSIONS.owner })).json();
   assert.deepEqual({ ...own.gameStats, seenAt: undefined }, { ...STATS, seenAt: undefined });
   assert.ok(own.gameStats.seenAt > 0);
@@ -96,8 +96,8 @@ test("the meter's Profile screen numbers go on the profile, for a proven charact
 test("the character's level (from the EXP card) is kept beside the Profile numbers and shown with the character", async () => {
   const { env, sqlite } = await setup();
   const token = await appToken(env, SESSIONS.owner);
-  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("302000105986");
-  const send = (stats) => app(env, token, "/api/leaderboard/characters/stats", { gameUid: "302000105986", stats });
+  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("300000000042");
+  const send = (stats) => app(env, token, "/api/leaderboard/characters/stats", { gameUid: "300000000042", stats });
   assert.equal((await send(STATS)).status, 200);
   assert.equal((await send({ level: 64 })).status, 200);
   assert.equal((await send({ level: 0 })).status, 400);
@@ -115,8 +115,8 @@ test("the character's level (from the EXP card) is kept beside the Profile numbe
 test("the EXP card's progress into the level (exp of expNeeded) goes with the level, only as a pair, and resets with a new level", async () => {
   const { env, sqlite } = await setup();
   const token = await appToken(env, SESSIONS.owner);
-  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("302000105986");
-  const send = (stats) => app(env, token, "/api/leaderboard/characters/stats", { gameUid: "302000105986", stats });
+  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("300000000042");
+  const send = (stats) => app(env, token, "/api/leaderboard/characters/stats", { gameUid: "300000000042", stats });
   const own = async () => (await (await site(env, "/api/profile/overview", { session: SESSIONS.owner })).json()).characters[0];
   assert.equal((await send({ level: 64, exp: 5085, expNeeded: 80000, server: "Aniimo-Americas" })).status, 200);
   assert.deepEqual([(await own()).level, (await own()).exp, (await own()).expNeeded], [64, 5085, 80000]);
@@ -139,8 +139,8 @@ test("the EXP card's progress into the level (exp of expNeeded) goes with the le
 test("the character's gender and server go beside it too; only female/male and a plain server name", async () => {
   const { env, sqlite } = await setup();
   const token = await appToken(env, SESSIONS.owner);
-  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("302000105986");
-  const send = (stats) => app(env, token, "/api/leaderboard/characters/stats", { gameUid: "302000105986", stats });
+  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("300000000042");
+  const send = (stats) => app(env, token, "/api/leaderboard/characters/stats", { gameUid: "300000000042", stats });
   assert.equal((await send({ ...STATS, gender: "female", server: "Aniimo-Americas" })).status, 200);
   assert.equal((await send({ level: 64, server: "Aniimo-Americas" })).status, 200);
   assert.equal((await send({ gender: "other" })).status, 400);
@@ -148,7 +148,7 @@ test("the character's gender and server go beside it too; only female/male and a
   assert.equal((await send({ server: "x".repeat(41) })).status, 400);
   const own = await (await site(env, "/api/profile/overview", { session: SESSIONS.owner })).json();
   assert.deepEqual({ ...own.characters[0], lastSeenAt: undefined },
-    { gameUid: "302000105986", name: "MinMax", lastSeenAt: undefined, level: 64, gender: "female", server: "Aniimo-Americas" });
+    { gameUid: "300000000042", name: "MinMax", lastSeenAt: undefined, level: 64, gender: "female", server: "Aniimo-Americas" });
   sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pub12345' WHERE discord_id = ?").run(IDS.owner);
   const shown = await (await site(env, "/api/profiles/pub12345")).json();
   assert.deepEqual(shown.characters, [{ name: "MinMax", level: 64, gender: "female", server: "Aniimo-Americas" }]);
@@ -157,10 +157,10 @@ test("the character's gender and server go beside it too; only female/male and a
 test("Online / AFK from the app shows on the profile for 5 minutes; offline, stale or unproven shows nothing", async () => {
   const { env, sqlite } = await setup();
   const token = await appToken(env, SESSIONS.owner);
-  const send = (state, gameUid = "302000105986") => app(env, token, "/api/leaderboard/characters/presence", { gameUid, state });
+  const send = (state, gameUid = "300000000042") => app(env, token, "/api/leaderboard/characters/presence", { gameUid, state });
   const presence = async () => (await (await site(env, "/api/profile/overview", { session: SESSIONS.owner })).json()).presence;
   assert.equal((await send("online")).status, 409);                // not proven yet
-  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("302000105986");
+  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("300000000042");
   assert.equal(await presence(), "offline");                        // a character, never heard from
   assert.equal((await send("online")).status, 200);
   assert.equal(await presence(), "online");
@@ -168,7 +168,7 @@ test("Online / AFK from the app shows on the profile for 5 minutes; offline, sta
   assert.equal(await presence(), "afk");
   assert.equal((await send("asleep")).status, 400);
   const other = await appToken(env, SESSIONS.other);
-  assert.equal((await app(env, other, "/api/leaderboard/characters/presence", { gameUid: "302000105986", state: "offline" })).status, 409);
+  assert.equal((await app(env, other, "/api/leaderboard/characters/presence", { gameUid: "300000000042", state: "offline" })).status, 409);
   assert.equal(await presence(), "afk");                            // someone else can't change it
   sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pub12345' WHERE discord_id = ?").run(IDS.owner);
   assert.equal((await (await site(env, "/api/profiles/pub12345")).json()).presence, "afk");
@@ -203,7 +203,7 @@ test("the site and the app share Show my online status and the theme, through th
       runsPublic: false, findableByName: false, listedInSearch: true });   // defaults
   assert.ok(["public", "private"].includes(defaults.visibility));
   sqlite.prepare("UPDATE game_characters SET verified_at = 1, presence_state = 'online', presence_at = ? WHERE game_uid = ?")
-    .run(Math.floor(Date.now() / 1000), "302000105986");
+    .run(Math.floor(Date.now() / 1000), "300000000042");
   assert.equal((await prefs({ showPresence: false })).showPresence, false);        // from the app
   assert.equal(sqlite.prepare("SELECT presence_state FROM game_characters").get().presence_state, null);
   assert.equal((await (await site(env, "/api/profile", { session: SESSIONS.owner })).json()).profile.showPresence, false);
@@ -359,7 +359,7 @@ test("Show me by: the in-game name by default, the Discord name only for a playe
     await (await site(env, "/api/profiles/search?q=minmax")).json(),
     await (await site(env, "/api/profiles/search?q=otherchar")).json(),
     await (await site(env, "/api/profiles/search?q=discord")).json(),
-    await (await site(env, "/api/profiles/302000105986")).json(),
+    await (await site(env, "/api/profiles/300000000042")).json(),
   ]);
   // the default: the in-game name, and no Discord name is ever sent
   assert.equal((await (await site(env, "/api/profile", { session: SESSIONS.owner })).json()).profile.nameShown, "game");
