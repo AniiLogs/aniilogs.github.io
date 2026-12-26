@@ -783,7 +783,6 @@ const els = {
   checklistCount: document.querySelector("#checklistCount"),
   checklistCategoryTabs: document.querySelector("#checklistCategoryTabs"),
   luminChecklistTabs: document.querySelector("#luminChecklistTabs"),
-  checklistSearchInput: document.querySelector("#checklistSearchInput"),
   checklistFilterInput: document.querySelector("#checklistFilterInput"),
   checklistList: document.querySelector("#checklistList"),
   checklistPanel: document.querySelector("#checklistPanel"),
@@ -1957,11 +1956,16 @@ function migrateChecklistCompletionIds(checklistData) {
     (entry?.completion_states || []).forEach((completionState) => {
       const currentId = String(completionState?.id || "").trim();
       if (!currentId || state.completed.has(currentId)) return;
-      const hasCompletedLegacyAlias = (completionState?.legacy_completion_ids || []).some((legacyId) => (
-        state.completed.has(String(legacyId || "").trim())
-      ));
-      if (!hasCompletedLegacyAlias) return;
+      const completedLegacyIds = (completionState?.legacy_completion_ids || [])
+        .map((legacyId) => String(legacyId || "").trim()).filter((legacyId) => state.completed.has(legacyId));
+      if (!completedLegacyIds.length) return;
+      // The old id keeps its tick, so an untick of the new one since then has to win, or it would come back here at
+      // every load. The tick carried over keeps the old one's time.
+      const tickedAt = Math.max(...completedLegacyIds.map((legacyId) => state.completedChanges[legacyId]?.[1] || 0));
+      const lastChange = state.completedChanges[currentId];
+      if (lastChange?.[0] === 0 && lastChange[1] >= tickedAt) return;
       state.completed.add(currentId);
+      if (tickedAt) state.completedChanges[currentId] = [1, tickedAt];
       changed = true;
     });
   });
@@ -12088,7 +12092,7 @@ function catalogSearchShortcutTarget() {
   const view = state.sidebarView;
   let node = null;
   if (view === "aniilog" || view === "itemlog") node = els.catalogSidebarContent?.querySelector(".catalog-search");
-  else if (view === "checklist") node = document.getElementById("checklistSearchInput");
+  else if (view === "checklist") node = els.checklistFilterInput;
   // On the Try-Hard Guide it goes back to the contents instead.
   else if (view === "team") node = document.getElementById("guide-contents") || document.querySelector("#teamSidebarContent .team-sidebar-heading");
   else node = document.getElementById("searchInput");
@@ -16260,14 +16264,10 @@ function bindEvents() {
     renderItems();
     refreshVisibility();
   });
-  // The side panel's search and the filter box above the list are one filter: typing in either updates both.
-  [els.checklistSearchInput, els.checklistFilterInput].forEach((input) => input.addEventListener("input", () => {
-    [els.checklistSearchInput, els.checklistFilterInput].forEach((other) => {
-      if (other !== input) other.value = input.value;
-    });
-    state.checklistSearch = normalizedSearch(input.value);
+  els.checklistFilterInput.addEventListener("input", () => {
+    state.checklistSearch = normalizedSearch(els.checklistFilterInput.value);
     renderChecklist();
-  }));
+  });
   els.selectAllButton.addEventListener("click", () => {
     clearLocatedSpawn();
     activeMapItems().forEach((item) => setItemSelection(item.item_id, true));
