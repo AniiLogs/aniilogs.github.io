@@ -85,3 +85,17 @@ this.match = matchTemplates;`, page);
   assert.equal(page.match("Deals double damage", 0), "Verursacht double damage");
   assert.equal(page.match("Level 5", 0), "Stufe 5");
 });
+
+test("format finds a text of the site that begins with a value", () => {
+  const page = {};
+  vm.runInNewContext(`const activeLocale = "ja"; const englishIndex = new Map([["Self", "self"]]);
+const messageIds = new Map([["{count} hits", "hits"], ["Self", "self"]]);
+const localized = new Map([["hits", "{count}ヒット"], ["self", "自身"]]);
+const render = (message, values) => message.replace(/\\{(\\w+)\\}/gu, (whole, name) => values[name] ?? whole);
+${functionSource("format")}
+this.format = format;`, page);
+  assert.equal(page.format("{count} hits", { count: 3 }), "3ヒット");
+  assert.equal(page.format("Self"), "自身");
+  assert.equal(page.format("{count} misses", { count: 2 }), "2 misses");
+  assert.match(source, /messageIds\.set\(text, id\)/u);
+});
