@@ -153,11 +153,14 @@
  "update-4238634.item_log_and_aniilog": "Item-log and Aniilog",
  "update-4238634.item_log_updated_to_this_build": "<strong>Item-log:</strong> updated to this build: ten new items, 50 new names, and where to get ten more items.",
  "update-4238634.aniilog_updated_to_this_build_malevseras": "<strong>Aniilog:</strong> updated to this build: Malevsera’s and Malangel’s BREAK values, Streap’s Hauling level, where Eklue and the Sunset Shoals Aniimo appear, and the reworded skills.",
+ "update-4238634.where_to_find_it_december_25": "<strong>Where to find it (December 25):</strong> an item’s page lists its places by world and area, and shows exactly those pins on the map.",
  "update-4238634.astra_15_new_pins_the_guess": "<strong>Astra:</strong> 15 new pins: the Guess That Aniimo teleport and the 14 Celebration Giftbox spots. The nine Starfrost Invitation challengers appear on the day each one arrives.",
  "update-4238634.whisperwake_isles_six_sugarfish_spawns_that": "<strong>Whisperwake Isles:</strong> six Sugarfish spawns that the game removed are gone, and five pins moved to their new places.",
  "update-4238634.crystal_cavern_ten_layouts_of_the": "<strong>Crystal Cavern:</strong> ten layouts of the Lost Sanctum (Team Mode, the two highest difficulties) with 696 pins: chests, Egg Nests, Gold Key Rooms and entrances.",
  "update-4238634.map_list_four_choices_breezy_plains": "<strong>Map list:</strong> four choices: Breezy Plains, Whisperwake Isles, Astra and Sanctums.",
  "update-4238634.checklists_one_journey_journal_page_has": "<strong>Checklists:</strong> one Journey Journal page has the game’s new name, “How to Win Over a Skiffspear”.",
+ "update-4238634.checklists_december_25_chests_lumin": "<strong>Checklists (December 25):</strong> chests, Lumin Amber and Journey Journal pages area by area, each area with its own numbered map.",
  "update-4238634.team_builder_and_guides": "Team Builder and Guides",
- "update-4238634.team_builder_and_guides_the_data": "<strong>Team Builder and Guides:</strong> the data of this build."
+ "update-4238634.team_builder_and_guides_the_data": "<strong>Team Builder and Guides:</strong> the data of this build.",
+ "update-4238634.our_guides_december_25_checked_against": "<strong>Our guides (December 25):</strong> checked against this build, with corrections to the damage guide. New from the community: Event Calendar and Starfrost Festival."
 }
