@@ -12,8 +12,8 @@
     "sha256": "4e75a589063fe04c0daac1e9fc4a6f587d9f87c752b6b26a93806b4fd0afb4a9"
   },
   "buff-info.js": {
-    "tag": "0.1.1",
-    "sha256": "14b7c44b9c00497c916fd100e9e75de693ccca6070771f3f44f2fa7f2f4dda1c"
+    "tag": "0.1.2",
+    "sha256": "4f83ede6428535aa29ff549f744ee2fc9024848a8eea9955dbc363c72805a534"
   },
   "carry-in.js": {
     "tag": "0.1.0",
@@ -28,8 +28,8 @@
     "sha256": "4eaaf9a251add923f5dbde4a643ed3da0be4172026936e7bd0ca25be9ef97227"
   },
   "companion/companion.css": {
-    "tag": "0.2.0-alogs",
-    "sha256": "38ea2b0d25111f0bc9cdea3a5522ca7e672f2e5315902c509a010abb6b438704"
+    "tag": "0.2.1-last-row",
+    "sha256": "3676e416fc0c774f336975a95d9bffe2643d638ec14656fdb29c221f329b5d51"
   },
   "companion/companion.js": {
     "tag": "1",
@@ -44,16 +44,16 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.98-aniilog-locate",
-    "sha256": "2e1a9cc9750259bfd586fa8afeb02e15d98986a4828f96986b63a2b407890e33"
+    "tag": "0.20.102-aniilog-locate",
+    "sha256": "32e7c15e64af7754d28e69315081bdf46969aa621bd83609994097f399cd7f40"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
     "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
   },
   "explorer/checklist.js": {
-    "tag": "0.1.1-small-faults",
-    "sha256": "a28841297dfc0c58609a0e001eecda080e9ee28a85d553e1964a714bded3f471"
+    "tag": "0.2.0-by-area",
+    "sha256": "223cfd1de39d867c5b5f47c65f6b482fc2cb321aacd1fd84769155c46f6f8879"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.19-build4238634",
@@ -75,13 +75,21 @@
     "tag": "0.4.1-build4238634",
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
+  "explorer/itemlog-places.css": {
+    "tag": "0.1.0",
+    "sha256": "e884073f1be11e33c800b69163ebe70839a46a96b26bbd13b8870110ae85788a"
+  },
+  "explorer/itemlog-places.js": {
+    "tag": "0.1.1",
+    "sha256": "bd3f8f61c4b141bb50257a8728072504e94ae453d05b80fd677f128e04497a3e"
+  },
   "explorer/localization.js": {
-    "tag": "0.7.60-upcoming",
-    "sha256": "cb19eeb65f138f76710daca1cf996f03ae94d50021cecfb4fd5600ac6a3f500d"
+    "tag": "0.7.70-upcoming",
+    "sha256": "1360a5b9268408e663ef93f28bc6fe2c31841ee0a48255d48e1d07f1a15e9443"
   },
   "explorer/lumin-routes.js": {
-    "tag": "0.5.7-sandbox-links",
-    "sha256": "8f24b67d5b3ee966f81055317a9a228905762a47a65c03dec3ad4c1b6c33767d"
+    "tag": "0.5.8-sanctum-floors",
+    "sha256": "fce25ad5e491c658d674300ab1eb9acca12491200ffedd159223999c2116252f"
   },
   "explorer/potential-editor.js": {
     "tag": "0.1.9-build4238634",
@@ -96,12 +104,12 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.57-game-team-rows",
-    "sha256": "b0c0e064053f20c964b873ec93b1e2dab420f75416baa1d3a162856b9a9718aa"
+    "tag": "0.21.61-team-tabs-wrap",
+    "sha256": "851fb76a52afc212bacded7c4c879fb4b67b694b4d6e18dc59f2a1f16cb5f9dd"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.27-personality-note",
-    "sha256": "cd74040bb702992614a924bc8eae2197d7183c066376e87012afb3bf696944d5"
+    "tag": "0.9.28-import-words",
+    "sha256": "b99c282cf9856418fc600d4bb745420e566f6aaf8c9d78601c709919562bbb52"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",
@@ -147,17 +155,25 @@
     "tag": "0.4.4-multi-search",
     "sha256": "e264f96c8e90e8ad8b0562a4d6d166ca712d092359531e8f469d2c6d5d5d23ed"
   },
+  "home-community.css": {
+    "tag": "0.1.0",
+    "sha256": "033e65d6c0cf7a4656c5d5879b5a3b9c619683e37baef245903136cb837c3c8b"
+  },
+  "home-community.js": {
+    "tag": "0.1.1",
+    "sha256": "7bf4ab242b3641cc0c146fbc7c47572c0444d5b7b25d4b7573a4127893de61d4"
+  },
   "icons/alogs-loader.js": {
     "tag": "0.4.0",
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.79-phone",
-    "sha256": "2e77cf9d062002ab2e29f4ee01e716b0c02987ea8c136fc8a5e3191d234ab7c0"
+    "tag": "0.3.81-languages",
+    "sha256": "15aeb074eb78552d76b2f4df8d92ee79d776ccc713f342698f37b8c08f3c427b"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.79-phone",
-    "sha256": "05c4181e74574c943aba2172788e713ef6cbf1b57b40f910f88e53dfb30da65c"
+    "tag": "0.3.81-languages",
+    "sha256": "0bfc70a510b53a69bd5d14d71641986495af76de81c3224392727631b264604d"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -224,8 +240,8 @@
     "sha256": "d952043601fcbf827fad0cf31e92c0b5be39e45c33afbf223e99775a04bc2004"
   },
   "site-chrome.css": {
-    "tag": "0.1.7-topbar-fits",
-    "sha256": "6199ea38472b5760c6f89827303719441dcca9dcc0aaa8a9318aed9e6adabd5c"
+    "tag": "0.1.8-tab-names",
+    "sha256": "ae8e7d168c9b7543d823631f63e3ce8f16a3add43259306b71ac498fa690de77"
   },
   "site-chrome.js": {
     "tag": "0.1.1-more-tab",
@@ -240,8 +256,8 @@
     "sha256": "dd7127a719d56d771dcfe2f2589e6cf381c91f98dfbf74a39c2a66dd43be4272"
   },
   "styles.css": {
-    "tag": "0.17.13-own-page",
-    "sha256": "4d77b9f0341d79d186df1dbe5a2839237ebd921d4d50ec776a7539c588523257"
+    "tag": "0.17.91-nine-cards",
+    "sha256": "5ad5d2e4201a0767f15c947e5a6db42a5281b21efc312605237fdf0039ea25d8"
   },
   "table-sort.js": {
     "tag": "0.1.0-languages",

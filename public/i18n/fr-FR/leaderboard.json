@@ -265,6 +265,8 @@
  "leaderboard.center": "Centre",
  "leaderboard.right": "Droite",
  "leaderboard.infergon": "Infergon",
+ "leaderboard.also_place": "({place}e)",
+ "leaderboard.ranked_in_place_with_another_run": "Classé {place}e avec une autre partie.",
  "leaderboard.1st": "(1er)",
  "leaderboard.omega_jeburst": "Jeyser Oméga",
  "leaderboard.trial": "Épreuve",

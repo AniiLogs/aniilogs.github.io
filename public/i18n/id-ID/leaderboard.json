@@ -265,6 +265,8 @@
  "leaderboard.center": "Tengah",
  "leaderboard.right": "Kanan",
  "leaderboard.infergon": "Infergon",
+ "leaderboard.also_place": "(ke-{place})",
+ "leaderboard.ranked_in_place_with_another_run": "Peringkat {place} dengan run lain.",
  "leaderboard.1st": "(ke-1)",
  "leaderboard.omega_jeburst": "Jeburst Omega",
  "leaderboard.trial": "Uji Coba",
