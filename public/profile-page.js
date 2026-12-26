@@ -67,6 +67,31 @@ const AniiProfilePage = (() => {
     const parts = { third: 1 / 3, half: 1 / 2, wide: 2 / 3, full: 1 };
     return SIZES.reduce((best, size) => (Math.abs(parts[size] - share) < Math.abs(parts[best] - share) ? size : best), "full");
   }
+  // the player's photos in their order: the cover, the ones they placed, then all others as they come (newest first).
+  // ids: every photo's id, newest first; choice: the photos' block ({ cover, order, captions })
+  const PHOTO_ORDER_MAX = 60;
+  const CAPTIONS_MAX = 200;
+  function photoOrder(ids, { cover = "", order = [] } = {}) {
+    const placed = order.filter((id) => id !== cover && ids.includes(id));
+    const known = new Set([cover, ...placed]);
+    return { cover: ids.includes(cover) ? cover : "", placed, list: [...placed, ...ids.filter((id) => !known.has(id))] };
+  }
+  // the order after moving one photo (not the cover) by a step, or in front of another ("" = last): all up to the last
+  // place that changed are placed from then on. null when nothing moves, or it is further down than an order is kept.
+  function movePhoto(ids, choice, id, { step = 0, before = null } = {}) {
+    const { placed, list } = photoOrder(ids, choice);
+    const from = list.indexOf(id);
+    const rest = list.filter((other) => other !== id);
+    const to = before === null ? from + step : before ? rest.indexOf(before) : rest.length;
+    if (from < 0 || to < 0 || to > rest.length || to === from || to >= PHOTO_ORDER_MAX) return null;
+    const count = from > to ? Math.max(to + 1, placed.length + (from >= placed.length ? 1 : 0)) : Math.max(to + 1, placed.length);
+    return [...rest.slice(0, to), id, ...rest.slice(to)].slice(0, Math.min(count, PHOTO_ORDER_MAX));
+  }
+  // the cover on or off; the one before goes to the front of the others
+  function coverPhoto(ids, choice, id) {
+    const { cover, placed } = photoOrder(ids, choice);
+    return { cover: cover === id ? "" : id, order: [...(cover ? [cover] : []), ...placed.filter((other) => other !== id)].slice(0, PHOTO_ORDER_MAX) };
+  }
   // where a link may go, as the server has it (src/profile-page.js cleanLink): the site, the address kept, and the name
   // in it to show ("" when it is only a code)
   const LINKS_MAX = 5;
@@ -97,7 +122,7 @@ const AniiProfilePage = (() => {
     }
     return null;
   }
-  return { LINKS_MAX, linkOf, SITE_BLOCKS, SIZES, HEIGHTS, OWN_BLOCKS_MAX, isOwn, defaultPage, pageOf, change, removeBlock, moveBlock, addBlock, sizeAt };
+  return { PHOTO_ORDER_MAX, CAPTIONS_MAX, photoOrder, movePhoto, coverPhoto, LINKS_MAX, linkOf, SITE_BLOCKS, SIZES, HEIGHTS, OWN_BLOCKS_MAX, isOwn, defaultPage, pageOf, change, removeBlock, moveBlock, addBlock, sizeAt };
 })();
 window.AniiProfilePage = AniiProfilePage;
 
@@ -448,9 +473,78 @@ function drawAbout(editing) {
     : playerText("p", "pp-text", bio));
 }
 
+// the photos' card (its pictures are renderPhotos's in profile.js): the player's cover, order and captions, and while
+// they edit, the tools for these on every photo
+function drawPhotos(page, editing) {
+  const grid = overviewBody("photos").querySelector(".profile-photo-grid");
+  const choice = page.blocks.find((block) => block.id === "photos");
+  if (!grid || !choice) return;
+  const ids = (ownPage.overview.photos || []).map((photo) => String(photo.id));
+  const { cover, list } = AniiProfilePage.photoOrder(ids, choice);
+  const captions = choice.captions || {};
+  const full = Object.values(captions).filter((text) => text.trim()).length >= AniiProfilePage.CAPTIONS_MAX;
+  const figures = new Map([...grid.querySelectorAll(":scope > [data-photo]")].map((figure) => [figure.dataset.photo, figure]));
+  grid.parentElement.querySelector(".pp-photo-hint")?.remove();
+  if (editing) grid.before(element("p", "pp-photo-hint", "New photos come after the ones you placed."));
+  for (const [index, id] of [...(cover ? [cover] : []), ...list].entries()) {
+    const figure = figures.get(id);
+    if (!figure) continue;
+    const text = Object.hasOwn(captions, id) ? captions[id] : "";
+    figure.classList.toggle("is-cover", id === cover);
+    figure.querySelector("a > img").alt = text;
+    for (const old of figure.querySelectorAll(".pp-caption, .pp-photo-tools")) old.remove();
+    const caption = figure.querySelector("figcaption");
+    if (editing) {
+      figure.prepend(photoTools(id, id === cover, index - (cover ? 1 : 0), list.length));
+      const field = writingField({ value: text, max: 120, label: "Caption", placeholder: "Write a caption", className: "pp-caption", put: (written) => {
+        const block = ownPage.edit.page.blocks.find((item) => item.id === "photos");
+        putBlock("photos", { captions: { ...block.captions, [id]: written } });
+      } });
+      field.disabled = full && !text.trim();
+      caption.prepend(field);
+    } else if (text) caption.prepend(playerText("p", "pp-caption", text));
+    if (grid.children[index] !== figure) grid.insertBefore(figure, grid.children[index] || null);
+  }
+}
+function photoTools(id, isCover, index, count) {
+  const ids = ownPage.overview.photos.map((photo) => String(photo.id));
+  const choice = () => ownPage.edit.page.blocks.find((block) => block.id === "photos");
+  const put = (values, tool) => {
+    if (!values) return;
+    commit(AniiProfilePage.change(ownPage.edit.page, "photos", values));
+    const tools = pageGrid.querySelector(`[data-photo="${id}"] .pp-photo-tools`);
+    (tools?.querySelector(`[data-tool="${tool}"]:not(:disabled)`) || tools?.querySelector("button"))?.focus({ preventScroll: true });
+  };
+  const move = (where, tool) => {
+    const order = AniiProfilePage.movePhoto(ids, choice(), id, where);
+    put(order && { order }, tool);
+  };
+  const tools = element("div", "pp-photo-tools");
+  const star = toolButton("cover", "★", "Cover: first and large", () => put(AniiProfilePage.coverPhoto(ids, choice(), id), "cover"));
+  star.setAttribute("aria-pressed", String(isCover));
+  if (isCover) { tools.append(star); return tools; }
+  const handle = element("span", "pp-handle", "⠿");
+  handle.title = "Drag to move";
+  handle.setAttribute("aria-hidden", "true");
+  handle.addEventListener("pointerdown", (event) => dragItem(event, {
+    node: handle.closest("figure"),
+    grid: handle.closest(".profile-photo-grid"),
+    others: ":scope > [data-photo]:not(.is-cover):not(.is-dragging)",
+    drop: (before) => move({ before: before?.dataset.photo || "" }, "cover"),
+  }));
+  tools.append(
+    handle, star,
+    toolButton("first", "⇤", "Move to the front", () => move({ before: AniiProfilePage.photoOrder(ids, choice()).list[0] }, "first"), index === 0),
+    toolButton("back", "←", "Move one forward", () => move({ step: -1 }, "back"), index === 0 || index > AniiProfilePage.PHOTO_ORDER_MAX),
+    toolButton("on", "→", "Move one back", () => move({ step: 1 }, "on"), index >= Math.min(count, AniiProfilePage.PHOTO_ORDER_MAX) - 1),
+  );
+  return tools;
+}
+
 function drawBlocks(page, editing) {
   for (const panel of pageGrid.querySelectorAll(":scope > [data-own-block]")) panel.remove();
   drawAbout(editing);
+  drawPhotos(page, editing);
   const skip = page.blocks.filter((block) => !AniiProfilePage.isOwn(block) && sitePanel(block.id).hidden).map((block) => block.id);
   const shown = page.blocks.filter((block) => !block.hidden && !skip.includes(block.id));
   for (const block of page.blocks) {
@@ -553,7 +647,13 @@ function blockTools(block, index, count, skip) {
   const handle = element("span", "pp-handle", "⠿");
   handle.title = "Drag to move";
   handle.setAttribute("aria-hidden", "true");
-  handle.addEventListener("pointerdown", (event) => dragBlock(event, block));
+  handle.addEventListener("pointerdown", (event) => dragItem(event, {
+    node: handle.closest("[data-block]"),
+    grid: pageGrid,
+    others: ":scope > [data-block]:not(.is-arranged-off):not([hidden]):not(.is-dragging)",
+    // hidden blocks keep their place in the list; "last" means after everything
+    drop: (before) => commit(AniiProfilePage.moveBlock(ownPage.edit.page, block.id, { before: before?.dataset.block || "" }), block.id),
+  }));
   const select = (label, value, options, put) => {
     const list = element("select");
     list.dataset.tool = label.toLowerCase();
@@ -580,26 +680,47 @@ function blockTools(block, index, count, skip) {
   return tools;
 }
 
-// Drag by the handle, with a mouse, a pen or a finger: a line shows where the block will go.
-function dragBlock(event, block) {
+// Drag a block or a photo by its handle, with a mouse, a pen or a finger: a line shows where it will go. node: what is
+// dragged, in grid; others: the selector of what it can go between; drop(before): done, null = last.
+// The line takes no part in the grid: nothing may move under the pointer, or the target would move with it.
+function dragItem(event, { node: panel, grid, others, drop }) {
   if (event.button) return;
   event.preventDefault();
-  const panel = pageGrid.querySelector(`:scope > [data-block="${block.id}"]`);
-  const marker = element("div", "pp-drop", "Drop it here");
+  const line = element("div", "pp-drop");
   const pointer = event.pointerId;
   panel.classList.add("is-dragging");
-  let before = null;
+  let before;                                     // undefined: it stays where it is
   let y = event.clientY;
   let frame = 0;
   const place = (x) => {
-    const panels = [...pageGrid.querySelectorAll(":scope > [data-block]:not(.is-arranged-off):not([hidden]):not(.is-dragging)")];
-    const over = panels.find((node) => { const box = node.getBoundingClientRect(); return y < box.bottom && y > box.top && x > box.left && x < box.right; })
-      || panels.find((node) => node.getBoundingClientRect().top > y);
-    const box = over?.getBoundingClientRect();
-    const after = over && (box.width < pageGrid.clientWidth * 0.7 ? x > box.left + box.width / 2 : y > box.top + box.height / 2) && y > box.top;
-    const target = after ? panels[panels.indexOf(over) + 1] : over;
-    before = target?.dataset.block || "";
-    if (target) target.before(marker); else pageGrid.append(marker);
+    const panels = [...grid.querySelectorAll(others)];
+    const boxes = [panel, ...panels].map((node) => {
+      const box = node.getBoundingClientRect();
+      return { node, box, dx: Math.max(box.left - x, 0, x - box.right), dy: Math.max(box.top - y, 0, y - box.bottom) };
+    });
+    // the one under the pointer, else the nearest beside it, else (between two rows) the nearest of all
+    const beside = boxes.filter(({ dy }) => dy === 0);
+    const { node: over, box } = (beside.length ? beside : boxes).reduce((best, next) => (Math.hypot(next.dx, next.dy) < Math.hypot(best.dx, best.dy) ? next : best));
+    const narrow = box.width < grid.clientWidth * 0.7;
+    const after = narrow ? x > box.left + box.width / 2 : y > box.top + box.height / 2;
+    const target = (after ? panels[panels.indexOf(over) + 1] : over) || null;
+    const next = panels.find((node) => panel.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) || null;
+    if (over === panel || target === next) {      // still, or again, where it was: no move
+      line.remove();
+      before = undefined;
+      return;
+    }
+    before = target;
+    const area = grid.getBoundingClientRect();
+    const gaps = getComputedStyle(grid);
+    const [left, top] = [box.left - area.left - grid.clientLeft, box.top - area.top - grid.clientTop];
+    const half = (parseFloat(narrow ? gaps.columnGap : gaps.rowGap) || 0) / 2;
+    line.classList.toggle("is-upright", narrow);
+    line.style.left = `${narrow ? left + (after ? box.width + half : -half) : left}px`;
+    line.style.top = `${narrow ? top : top + (after ? box.height + half : -half)}px`;
+    line.style.width = narrow ? "" : `${box.width}px`;
+    line.style.height = narrow ? `${box.height}px` : "";
+    if (!line.isConnected) grid.append(line);
   };
   let x = event.clientX;
   // near the window's edge the page scrolls along (on wide screens the body is what scrolls: site-chrome.css)
@@ -614,11 +735,9 @@ function dragBlock(event, block) {
     if (next.pointerId !== undefined && next.pointerId !== pointer) return;
     cancelAnimationFrame(frame);
     for (const [name, listener] of listeners) window.removeEventListener(name, listener);
-    marker.remove();
+    line.remove();
     panel.classList.remove("is-dragging");
-    if (next.type !== "pointerup" || before === null) return;
-    // hidden blocks keep their place in the list; "last" means after everything
-    commit(AniiProfilePage.moveBlock(ownPage.edit.page, block.id, { before }), block.id);
+    if (next.type === "pointerup" && before !== undefined) drop(before);
   };
   const escape = (key) => { if (key.key === "Escape") end({ type: "cancel" }); };
   const listeners = [["pointermove", move], ["pointerup", end], ["pointercancel", end], ["keydown", escape]];
