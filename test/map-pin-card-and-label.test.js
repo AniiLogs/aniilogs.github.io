@@ -302,20 +302,29 @@ test("a pin's Height is a place's height, not a body's, and the interior-maps bu
   assert.match(app, /const INTERIOR_MAPS_ICON = "assets\/map-runtime-3528012\/UI_Icon_MarkPoint_Cave\.png";/u);
 });
 
-test("an area's name moves in from the map's edge just as far as it needs", () => {
-  const shift = new Function(`${appFunction("areaLabelShift")}\nreturn areaLabelShift;`)();
-  assert.equal(shift(188, 140, 0, 375), 0);         // room on both sides: where it always was
-  assert.equal(shift(50, 140, 0, 375), 24);         // 20 of its 70 px were cut on the left; 4 px of air
-  assert.equal(shift(340, 140, 0, 375), -39);       // and on the right
-  assert.equal(shift(60, 140, 24, 351), 38);        // the whole map on a phone: the picture's edge, not the screen's
-  assert.equal(shift(20, 140, 24, 351), 0);         // its place cannot be seen: left alone, no name sticks to the edge
-  assert.equal(shift(380, 140, 0, 375), 0);
-  assert.equal(shift(100, 370, 0, 375), 0);         // too wide for the map: nothing helps
-  assert.equal(shift(50, NaN, 0, 375), 0);          // not measured yet
-  for (let centre = 24; centre <= 351; centre += 1) {
-    const at = centre + shift(centre, 140, 24, 351);
-    assert.ok(at - 70 >= 28 && at + 70 <= 347, `a name at ${centre} is inside`);
+test("area names: whole at the picture's edge, none on another, and still while the map is dragged", () => {
+  const layout = new Function(`${appFunction("layoutAreaLabels")}\nreturn layoutAreaLabels;`)();
+  const area = (x, y, nameWidth = 140) => ({ x, y, nameWidth, levelWidth: 50 });
+  const at = (...areas) => layout(areas, 327, 250);
+  assert.deepEqual(at(area(160, 100)), [{ x: 160, y: 100, shown: true, level: true }]);          // room: where it always was
+  assert.equal(at(area(26, 100))[0].x, 74);                                                     // moves in, 4 px of air
+  assert.equal(at(area(320, 100))[0].x, 253);
+  assert.equal(at(area(100, 100, 330))[0].x, 100);                                              // wider than the map: nothing helps
+  const [large, small] = at(area(160, 100), area(180, 104));
+  assert.deepEqual([large.y, large.shown], [100, true]);                                        // the larger area's name stays
+  assert.deepEqual([small.y, small.shown], [117, true]);                                        // the other goes down one line
+  assert.equal(large.level, false);                                                             // its level is where that name stands now
+  const crowd = at(area(160, 100), area(160, 100), area(160, 100), area(160, 100));
+  assert.deepEqual(crowd.map((place) => place.shown), [true, true, true, false]);               // no room within one line: left out
+  // no two names meet, whatever the zoom
+  const many = [area(40, 60), area(120, 62), area(200, 58), area(300, 70), area(60, 90), area(150, 95), area(250, 88), area(30, 120), area(310, 125)];
+  for (let zoom = 1; zoom <= 4; zoom += 0.05) {
+    const seen = layout(many.map((one) => ({ ...one, x: one.x * zoom, y: one.y * zoom })), 327 * zoom, 250 * zoom).filter((place) => place.shown);
+    seen.forEach((a, i) => seen.slice(i + 1).forEach((b) => assert.ok(Math.abs(a.x - b.x) >= 140 || Math.abs(a.y - b.y) >= 13, `zoom ${zoom}`)));
   }
-  assert.match(appFunction("applyTransform"), /keepAreaLabelsInView\(\);/u);
-  assert.doesNotMatch(appFunction("keepAreaLabelsInView"), /getComputedTextLength|getBoundingClientRect/u);   // moving the map measures nothing
+  assert.match(appFunction("applyTransform"), /placeAreaLabels\(\);/u);
+  assert.match(app, /addEventListener\("aniilogs:i18nready", measureAreaLabels\)/u);              // a language that comes late
+  const place = appFunction("placeAreaLabels");
+  assert.doesNotMatch(place + appFunction("layoutAreaLabels"), /panX|panY|viewport/u);            // dragging the map moves no name on it
+  assert.doesNotMatch(place, /getComputedTextLength|getBoundingClientRect|querySelector/u);      // and measures nothing
 });

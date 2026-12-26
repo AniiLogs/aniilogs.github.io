@@ -1278,11 +1278,13 @@ function renderAreaBorders() {
   const areas = state.mapAreas || [];
   const show = Boolean(els.showAreaBordersInput?.checked) && areas.length > 0 && map?.width && map?.height;
   layer.toggleAttribute("hidden", !show); // SVG elements have no .hidden property
+  areaLabels = [];
   if (!show) {
     layer.replaceChildren();
     return;
   }
   layer.setAttribute("viewBox", `0 0 ${map.width} ${map.height}`);
+  const labels = [];
   const shapes = areas.map((area) => {
     const group = document.createElementNS(SVG_NS, "g");
     const outline = document.createElementNS(SVG_NS, "polygon");
@@ -1291,7 +1293,6 @@ function renderAreaBorders() {
     const [lx, ly] = area.label_at || [0, 0];
     const label = document.createElementNS(SVG_NS, "text");
     label.setAttribute("class", "map-area-label");
-    label.dataset.x = String(lx * map.width);
     label.setAttribute("x", String(lx * map.width));
     label.setAttribute("y", String(ly * map.height));
     const name = document.createElementNS(SVG_NS, "tspan");
@@ -1303,42 +1304,82 @@ function renderAreaBorders() {
     level.textContent = area.level_label || "";
     label.append(name, level);
     group.append(outline, label);
+    labels.push({ label, name, level, x: lx * map.width, y: ly * map.height, size: polygonSize(area.points || []) });
     return group;
   });
   layer.replaceChildren(...shapes);
+  areaLabels = labels.sort((a, b) => b.size - a.size);
   // (once their names are in the page's language)
   window.setTimeout(measureAreaLabels, 0);
 }
 
+// The names of the areas on the map, the largest area's first, and the zoom they were last laid out for.
+let areaLabels = [];
+let areaLabelScale = 0;
+
+function polygonSize(points) {
+  return Math.abs(points.reduce((sum, [x, y], index) => {
+    const [nextX, nextY] = points[(index + 1) % points.length];
+    return sum + x * nextY - nextX * y;
+  }, 0)) / 2;
+}
+
 // How wide each area's name is on screen, the same at every zoom (styles.css keeps the letters' size). Measured once
-// after the names are made, so moving the map measures nothing.
+// after the names are made, so zooming and moving the map measure nothing.
 function measureAreaLabels() {
   const scale = state.scale || 1;
-  els.mapAreaBorderLayer.querySelectorAll(".map-area-label").forEach((label) => {
-    label.dataset.width = String(Math.max(0, ...[...label.children].map((line) => line.getComputedTextLength())) * scale);
+  areaLabels.forEach((area) => {
+    area.nameWidth = area.name.getComputedTextLength() * scale;
+    area.levelWidth = area.level.getComputedTextLength() * scale;
   });
-  keepAreaLabelsInView();
+  areaLabelScale = 0;
+  placeAreaLabels();
 }
 
-// An area's name stands at the middle of its area. Where the left or right edge would cut it (the map picture's, which
-// clips what is drawn on it, or the screen's), it moves in just as far as it needs, as long as that middle can be seen.
-// (On a phone "Die Silberne Meerenge" and "Zephyr-Landbrücke" lost letters at the picture's edges.)
-function areaLabelShift(centre, width, left, right) {
-  if (!(width > 0) || width + 8 > right - left || centre < left || centre > right) return 0;
-  return Math.min(Math.max(centre, left + width / 2 + 4), right - width / 2 - 4) - centre;
+// Where the areas' names stand on a map picture of this size on screen. A name stands at the middle of its area, and
+//   where the picture's edge would cut it, it moves in just as far as it needs. (On a phone "Die Silberne Meerenge" and
+//   "Zephyr-Landbrücke" lost letters there.)
+//   where it would stand on a larger area's name, it moves up or down, by one line at most; with no room there it is
+//   left out until the map is zoomed in. Its level is left out where another name stands.
+// All of it follows from the zoom alone, never from what part of the map is in view: dragging the map moves no name on it.
+function layoutAreaLabels(areas, width, height) {
+  const meets = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  const names = [];
+  const placed = areas.map(({ x, y, nameWidth, levelWidth }) => {
+    const half = Math.max(nameWidth, levelWidth) / 2 + 4;
+    const middle = half * 2 <= width ? Math.min(Math.max(x, half), width - half) : x;
+    const nameBox = (dy) => [middle - nameWidth / 2, middle + nameWidth / 2, y + dy - 10, y + dy + 3];
+    const free = (box) => box[2] >= 0 && box[3] <= height && !names.some((other) => meets(other, box));
+    const dy = [0, -7, 7, -13, 13].find((step) => free(nameBox(step)));
+    if (dy === undefined) return { x: middle, y, shown: false, level: false };
+    names.push(nameBox(dy));
+    return { x: middle, y: y + dy, shown: true, level: true };
+  });
+  const taken = [...names];
+  placed.forEach((place, index) => {
+    if (!place.shown) return;
+    const half = areas[index].levelWidth / 2;
+    const box = [place.x - half, place.x + half, place.y + 5, place.y + 16];
+    place.level = box[3] <= height && !taken.some((other) => meets(other, box));
+    if (place.level) taken.push(box);
+  });
+  return placed;
 }
 
-function keepAreaLabelsInView() {
-  if (!(state.viewportWidth > 0) || els.mapAreaBorderLayer.hasAttribute("hidden")) return;
+function placeAreaLabels() {
+  const map = currentMap();
   const scale = state.scale || 1;
-  const left = Math.max(0, state.panX);
-  const right = Math.min(state.viewportWidth, state.panX + (currentMap()?.width || 0) * scale);
-  els.mapAreaBorderLayer.querySelectorAll(".map-area-label").forEach((label) => {
-    const at = Number(label.dataset.x);
-    const x = String(at + areaLabelShift(at * scale + state.panX, Number(label.dataset.width), left, right) / scale);
-    if (label.getAttribute("x") === x) return;
+  if (!areaLabels.length || !map || scale === areaLabelScale || !(areaLabels[0].nameWidth >= 0)) return;
+  areaLabelScale = scale;
+  const onScreen = areaLabels.map((area) => ({ ...area, x: area.x * scale, y: area.y * scale }));
+  layoutAreaLabels(onScreen, map.width * scale, map.height * scale).forEach((place, index) => {
+    const { label, level } = areaLabels[index];
+    const x = String(place.x / scale);
     label.setAttribute("x", x);
-    label.lastElementChild?.setAttribute("x", x);
+    level.setAttribute("x", x);
+    label.setAttribute("y", String(place.y / scale));
+    label.setAttribute("visibility", place.shown ? "visible" : "hidden");
+    level.setAttribute("visibility", place.level ? "visible" : "hidden");
   });
 }
 
@@ -13180,7 +13221,7 @@ function applyTransform() {
   els.mapWorld.style.transform = `matrix(${state.scale}, 0, 0, ${state.scale}, ${state.panX}, ${state.panY})`;
   els.mapWorld.style.setProperty("--map-inverse-scale", String(1 / (state.scale || 1)));
   syncPinLabelRoom();
-  keepAreaLabelsInView();
+  placeAreaLabels();
   scheduleMapTileDetail();
   if (state.canvasMode) {
     scheduleCanvasRender();
@@ -16578,6 +16619,8 @@ function bindEvents() {
     }
     renderAreaBorders();
   });
+  // A language file that comes after the map changes the names' lengths.
+  window.addEventListener("aniilogs:i18nready", measureAreaLabels);
   els.showCollectedInput.checked = Boolean(state.preferences.showCollected);
   els.showCollectedInput.addEventListener("change", () => {
     state.preferences.showCollected = els.showCollectedInput.checked;

@@ -44,7 +44,7 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.111-area-names",
+    "tag": "0.20.111-area-names-still",
     "sha256": "b7e8b712b8096dfef95fa8cc45b1f3c74e1f3d748fd85bfc1da649c15062576f"
   },
   "explorer/build-card.js": {
