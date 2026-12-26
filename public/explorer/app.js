@@ -277,6 +277,8 @@ const PIN_CANVAS_THRESHOLD = 450;
 // with a few pixels of air to the map's edge that is PIN_LABEL_REACH.
 const PIN_LABEL_MAX_WIDTH = 180;
 const PIN_LABEL_REACH = 26;
+// A filter tab's column (styles.css, .layer-tabs) is at least this wide.
+const LAYER_TAB_MIN_WIDTH = 88;
 const CANVAS_HIT_CELL_SIZE = 128;
 const SHARED_PINS_PARAM = "pins";
 const SHARED_PINS_VERSION = 1;
@@ -575,6 +577,7 @@ const state = {
   tileMapId: null,
   tileFrame: 0,
   viewportFitFrame: 0,
+  layerTabFitTimer: 0,
   viewportWidth: 0,
   pinLabelMaxWidth: 0, // what --pin-label-max was last set to
   viewportHeight: 0,
@@ -15077,6 +15080,37 @@ function renderItems() {
 
     els.itemList.append(section);
   });
+  scheduleLayerTabFit();
+}
+
+// The filter tabs share their row in equal columns. A column is at least as wide as the longest tab's word, so no
+// word is cut; a row too short for that takes fewer columns. ("アニモのタマゴ" lost its last letter in the 105px
+// columns of a phone.) styles.css reads the width as --layer-tab-min. Measured right after the tabs are made, when
+// their words are in the page's language, and again when the row comes on screen or changes size.
+function fitLayerTabColumns() {
+  const labels = [...els.layerTabs.querySelectorAll(".layer-tab:not([hidden]) > span:first-child")];
+  // (the word's own width, not its box's: the box is as wide as the tab, and a cut word's box is narrower than the word)
+  const range = document.createRange();
+  const widest = Math.max(0, ...labels.map((label) => {
+    range.selectNodeContents(label);
+    return range.getBoundingClientRect().width;
+  }));
+  if (!widest) return; // not on screen (another view is open): the size watcher measures it when it is
+  // What a tab has around its word (padding and border; a "1px" border is 0.67px on a screen scaled 150%), and the
+  // column to the hundredth of a pixel: a word that fits its column today by less than a pixel keeps it.
+  const around = labels[0].parentElement.getBoundingClientRect().width - labels[0].getBoundingClientRect().width;
+  const min = `${Math.max(LAYER_TAB_MIN_WIDTH, Math.ceil((widest + around) * 100) / 100)}px`;
+  if (els.layerTabs.style.getPropertyValue("--layer-tab-min") !== min) els.layerTabs.style.setProperty("--layer-tab-min", min);
+}
+
+function scheduleLayerTabFit() {
+  if (state.layerTabFitTimer) return;
+  // (a timer, not a frame: it runs once the tabs' words have been put into the page's language, also in a tab that is
+  // not in front and draws no frames)
+  state.layerTabFitTimer = window.setTimeout(() => {
+    state.layerTabFitTimer = 0;
+    fitLayerTabColumns();
+  }, 0);
 }
 
 // A treasure chest's outline, by how it looks in the game (its model): Basic blue, Exquisite purple, Magnificent gold.
@@ -16631,7 +16665,9 @@ function bindEvents() {
   if ("ResizeObserver" in window) {
     state.viewportResizeObserver = new ResizeObserver(scheduleMapViewportFit);
     state.viewportResizeObserver.observe(els.mapViewport);
+    new ResizeObserver(scheduleLayerTabFit).observe(els.layerTabs);
   }
+  document.fonts?.ready.then(scheduleLayerTabFit);
   window.addEventListener("resize", scheduleMapViewportFit, { passive: true });
   window.addEventListener("resize", scheduleMobileCatalogStickyIdentity, { passive: true });
   window.addEventListener("resize", applyDesktopSelectionFloatingPosition, { passive: true });

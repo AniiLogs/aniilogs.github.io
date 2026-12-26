@@ -4519,7 +4519,8 @@ html[data-theme="pawney"] .sidebar {
 
 .layer-tabs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  /* app.js sets --layer-tab-min: 88px, and more where the longest tab's word needs it */
+  grid-template-columns: repeat(auto-fit, minmax(var(--layer-tab-min, 88px), 1fr));
   gap: 6px;
   margin-bottom: 10px;
 }
