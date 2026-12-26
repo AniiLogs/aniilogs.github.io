@@ -137,7 +137,7 @@
  "runs.strike_and_move": "Golpear y correr",
  "runs.basic_attack_enhancement": "Mejora de ataque básico",
  "runs.battlebond": "Vínculo de batalla",
- "runs.resurgence": "Poder de resurrección",
+ "runs.resurgence": "Resurgimiento",
  "runs.overflowing_power": "Poder rebosante",
  "runs.breaking_force": "Fuerza de quiebre",
  "runs.elemental_concerto": "Concierto elemental",
@@ -169,7 +169,7 @@
  "runs.volt_surge": "Sobrecarga de poder",
  "runs.reversal_strike": "Cambia la marea",
  "runs.grenadier": "Granadero",
- "runs.rolling_aniipod": "Aniipod rodante",
+ "runs.rolling_aniipod": "Aniicubo rodante",
  "runs.season_buff": "Ventaja de temporada",
  "runs.special_offering": "Oferta especial",
  "runs.assist": "Ayudar",
@@ -191,5 +191,7 @@
  "runs.put_link_back": "Restaurar",
  "runs.link_removed": "Vínculo quitado",
  "runs.could_not_change_this_link": "No se pudo cambiar este vínculo. Inténtalo de nuevo.",
- "runs.remove_the_link_between": "¿Quitar el vínculo entre {name} y el UID {gameUid}? Las partidas atribuidas por él se calculan de nuevo. Solo el equipo de AniiLogs puede restaurarlo."
+ "runs.remove_the_link_between": "¿Quitar el vínculo entre {name} y el UID {gameUid}? Las partidas atribuidas por él se calculan de nuevo. Solo el equipo de AniiLogs puede restaurarlo.",
+ "runs.hide_this_run_as_cheated": "¿Ocultar esta partida como trampa? Desaparece de todas las tablas, clasificaciones y perfiles, junto con las copias de su equipo. El personal puede volver a mostrarla.",
+ "runs.hide_this_run_as_invalid": "¿Ocultar esta partida como no válida? Desaparece de todas las tablas, clasificaciones y perfiles, junto con las copias de su equipo. El personal puede volver a mostrarla."
 }

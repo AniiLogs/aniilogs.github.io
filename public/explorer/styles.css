@@ -7034,20 +7034,6 @@ button.catalog-item-reference {
   gap: 0.75rem;
 }
 
-.catalog-held-item-scaling {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.7rem 0.85rem;
-  border-left: 3px solid rgba(var(--accent-2-rgb), 0.72);
-  background: color-mix(in srgb, var(--surface-raised) 72%, transparent);
-}
-
-.catalog-held-item-scaling p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
 .catalog-held-item-effect-card {
   display: grid;
   gap: 0.45rem;
@@ -7146,6 +7132,7 @@ button.catalog-item-reference {
 
 .catalog-rv-upgrade-card .catalog-rv-upgrade-effect {
   color: var(--text);
+  white-space: pre-line;
 }
 
 /* Keep native select popups readable in every theme. Chromium can otherwise
@@ -15864,6 +15851,24 @@ html[data-theme] .catalog-itemlog-record {
   font-size: clamp(22px, 2.4vw, 30px);
   font-weight: 700;
   letter-spacing: -0.01em;
+}
+
+.catalog-variant-name {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.catalog-mobile-sticky-identity.is-stuck .catalog-variant-name {
+  overflow: hidden;
+  margin-top: 0;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .catalog-itemlog-hero .catalog-subtitle {

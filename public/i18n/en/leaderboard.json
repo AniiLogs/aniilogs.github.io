@@ -449,5 +449,12 @@
  "leaderboard.center_boss": "Center boss",
  "leaderboard.center_bosses": "Center bosses",
  "leaderboard.right_boss": "Right boss",
- "leaderboard.right_bosses": "Right bosses"
+ "leaderboard.right_bosses": "Right bosses",
+ "leaderboard.own_normal": "Normal",
+ "leaderboard.own_hard": "Hard",
+ "leaderboard.own_challenge": "Challenge",
+ "leaderboard.own_defense": "Defense",
+ "leaderboard.gizmo_resonance_knuckles_plus": "Resonance Knuckles Plus",
+ "leaderboard.gizmo_resonance_knuckles_max": "Resonance Knuckles Max",
+ "leaderboard.week_days_differ": "Each server opens and closes a week at its own time. Pick your server for its days."
 }

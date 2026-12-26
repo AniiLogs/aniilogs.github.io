@@ -63,5 +63,6 @@
  "buffs.unstoppable_momentum": "Selama 60 dtk pertama pertempuran, semua Pathfinder memberikan 60% damage tambahan.",
  "buffs.vein_resonance": "Saat aniimo berada di medan yang elemennya sesuai dengan elemennya sendiri, aniimo memperoleh Resonansi Nadi, yang meningkatkan damage yang diberikan sebesar 15%. Efek ini berlangsung selama 5 detik setelah meninggalkan medan. Saat tidak berada di medan elemental atau saat elemen medan tidak sesuai dengan elemennya, aniimo memperoleh Penolakan Nadi, yang mengurangi damage yang diberikan sebesar 10%. Penolakan Nadi tidak dapat diperoleh selama Resonansi Nadi aktif.",
  "buffs.volt_surge": "Saat Alpha menerima Damage Kilat, ia mendapatkan sejumlah kecil tumpukan Debuff Kilat. Saat Debuff Kilat milik Alpha melebihi 10 tumpukan, ia akan menghabiskan 10 tumpukan Debuff Kilat untuk memperkuat Pathfinder di sekitarnya. Selama diperkuat, Pathfinder mendapatkan 10% Crit Rate dan 40% Damage Crit. Status diperkuat ini hanya dapat terpicu 1 kali setiap 20 detik.",
- "buffs.water_reservoir": "Setelah memperoleh Perisai, memulihkan 20 Energi, dan Damage Magical meningkat sebesar 5% selama 50 detik."
+ "buffs.water_reservoir": "Setelah memperoleh Perisai, memulihkan 20 Energi, dan Damage Magical meningkat sebesar 5% selama 50 detik.",
+ "buffs.resurgence_109": "Saat dikalahkan untuk pertama kalinya, bangkit dengan 30% HP."
 }

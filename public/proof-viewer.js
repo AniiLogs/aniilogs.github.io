@@ -129,8 +129,8 @@
     const interlink = details.fight ? details.fight.mode === "interlink"
       : buffs.some((b) => b.desc || window.AniilogsBuffs?.kind(b.name));
     const buffInfo = interlink ? window.AniilogsBuffs : null;
-    const buffName = (name, { level = null, kind = null, desc = "", note = "" } = {}) => (buffInfo
-      ? buffInfo.label(name, { level, kind, desc, note, className: "lb-buff-name" })
+    const buffName = (name, { level = null, kind = null, id = null, desc = "", note = "" } = {}) => (buffInfo
+      ? buffInfo.label(name, { level, kind, id, desc, note, className: "lb-buff-name" })
       : el("span", { class: desc ? "lb-buff-name has-desc" : "lb-buff-name", title: desc || null, text: `${name}${level ? ` Lv ${level}` : ""}` }));
     const WEEK_NOTES = { effect: "This boss's effect that week.", mechanic: "This boss's arena mechanic that week." };
     // the Avg DPS column only when the API says (an older API, or a board row's lineup, has none: the row's table shows it)
@@ -140,7 +140,7 @@
       teamDps ? el("span", { class: "lb-party-sum" }, el("span", { class: "lb-party-sum-label", text: "Team avg DPS" }), ` ${number(teamDps)}`) : null,
       // each buff with its full description on hover or a tap (Interlink: the game's text, with its icon)
       buffs.length ? el("span", { class: "lb-party-sum lb-party-buffs" }, el("span", { class: "lb-party-sum-label", text: "Buffs" }), " ",
-        buffs.flatMap((b, index) => [index ? " · " : null, buffName(b.name, { level: Number.isInteger(b.level) ? b.level : null, desc: b.desc || "",
+        buffs.flatMap((b, index) => [index ? " · " : null, buffName(b.name, { level: Number.isInteger(b.level) ? b.level : null, id: b.id ?? null, desc: b.desc || "",
           note: "Picked by the team on the Party screen." })]).filter(Boolean)) : null,
       // then the week's effect and mechanic, each under its own label
       ...weekBuffs.map((buff) => el("span", { class: "lb-party-sum lb-party-buffs" },

@@ -628,5 +628,9 @@
  "home.game_update_build_4168523_with_the": "Обновление игры: сборка 4168523, с исправленными заметками о 2-м сезоне",
  "home.december_11_2026": "11 декабря 2026 г.",
  "home.today": "Сегодня",
- "home.corrected": "Исправлено"
+ "home.corrected": "Исправлено",
+ "home.own_normal": "Обычно",
+ "home.own_hard": "Сложно",
+ "home.own_challenge": "Вызов",
+ "home.own_defense": "Защита"
 }

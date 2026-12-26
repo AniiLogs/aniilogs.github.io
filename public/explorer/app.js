@@ -620,6 +620,7 @@ const state = {
   selectedPin: null,
   selectedSpawnIndex: null,
   locatedSpawnIndex: null,
+  locatedPoint: null, // the place without a pin whose card is open
   mobileSelectionMinimized: true,
   desktopSelectionMinimized: false,
   desktopSelectionDrag: null,
@@ -923,11 +924,9 @@ function formatRespawnDuration(seconds) {
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const remainder = total % 60;
-  const parts = [];
-  if (hours) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
-  if (minutes) parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
-  if (remainder) parts.push(`${remainder} second${remainder === 1 ? "" : "s"}`);
-  return parts.join(" ") || "Unknown";
+  return [[hours, "hour"], [minutes, "minute"], [remainder, "second"]].filter(([value]) => value)
+    .map(([value, unit]) => new Intl.NumberFormat(window.AniipediaI18n?.intlLocale || "en", { style: "unit", unit, unitDisplay: "long" }).format(value))
+    .join(" ") || "Unknown";
 }
 
 function formatLocalReadyTime(timestamp) {
@@ -1279,11 +1278,15 @@ function renderAreaBorders() {
   const areas = state.mapAreas || [];
   const show = Boolean(els.showAreaBordersInput?.checked) && areas.length > 0 && map?.width && map?.height;
   layer.toggleAttribute("hidden", !show); // SVG elements have no .hidden property
+  areaLabels = [];
+  areaLabelsMeasured = false;
+  areaLabelScale = 0;
   if (!show) {
     layer.replaceChildren();
     return;
   }
   layer.setAttribute("viewBox", `0 0 ${map.width} ${map.height}`);
+  const labels = [];
   const shapes = areas.map((area) => {
     const group = document.createElementNS(SVG_NS, "g");
     const outline = document.createElementNS(SVG_NS, "polygon");
@@ -1303,9 +1306,99 @@ function renderAreaBorders() {
     level.textContent = area.level_label || "";
     label.append(name, level);
     group.append(outline, label);
+    labels.push({ label, name, level, x: lx * map.width, y: ly * map.height, size: polygonSize(area.points || []) });
     return group;
   });
   layer.replaceChildren(...shapes);
+  areaLabels = labels.sort((a, b) => b.size - a.size);
+  // (once their names are in the page's language)
+  window.setTimeout(renewAreaLabels, 0);
+}
+
+// The names of the areas on the map, the largest area's first, whether their widths are known, and the zoom they were
+// last laid out for.
+let areaLabels = [];
+let areaLabelsMeasured = false;
+let areaLabelScale = 0;
+
+function polygonSize(points) {
+  return Math.abs(points.reduce((sum, [x, y], index) => {
+    const [nextX, nextY] = points[(index + 1) % points.length];
+    return sum + x * nextY - nextX * y;
+  }, 0)) / 2;
+}
+
+// How wide each area's name is on screen, the same at every zoom (styles.css keeps the letters' size). Measured once
+// after the names are made, so zooming and moving the map measure nothing. While another page (Item Log, Aniilog) is
+// shown instead of the map nothing on it has a width: then they are measured when the map appears (scheduleMapViewportFit).
+function measureAreaLabels() {
+  const scale = state.scale || 1;
+  areaLabels.forEach((area) => {
+    area.nameWidth = area.name.getComputedTextLength() * scale;
+    area.levelWidth = area.level.getComputedTextLength() * scale;
+  });
+  areaLabelsMeasured = areaLabels.some((area) => area.nameWidth > 0);
+}
+
+// New names, or the same in another language: measured and placed again.
+function renewAreaLabels() {
+  areaLabelsMeasured = false;
+  areaLabelScale = 0;
+  placeAreaLabels();
+}
+
+// Where the areas' names stand on a map picture of this size on screen. A name stands at the middle of its area, and
+//   where the picture's edge would cut it, it moves in just as far as it needs. (On a phone "Die Silberne Meerenge" and
+//   "Zephyr-Landbrücke" lost letters there.)
+//   where it would stand on a larger area's name, it moves up or down by one line at most, or else a little aside
+//   ("Rừng Sương Mù"); with no room there either it is left out until the map is zoomed in. Its level is left out where
+//   another name stands.
+// All of it follows from the zoom alone, never from what part of the map is in view: dragging the map moves no name on it.
+function layoutAreaLabels(areas, width, height) {
+  const meets = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  const steps = [[0, 0], [0, -7], [0, 7], [0, -13], [0, 13]];
+  [8, 16, 24].forEach((dx) => [0, 7, 13, 20].forEach((dy) => steps.push([-dx, -dy], [dx, -dy], [-dx, dy], [dx, dy])));
+  const names = [];
+  const placed = areas.map(({ x, y, nameWidth, levelWidth }) => {
+    const half = Math.max(nameWidth, levelWidth) / 2 + 4;
+    const inside = (middle) => (half * 2 <= width ? Math.min(Math.max(middle, half), width - half) : middle);
+    for (const [dx, dy] of steps) {
+      const middle = inside(inside(x) + dx);
+      const box = [middle - nameWidth / 2, middle + nameWidth / 2, y + dy - 10, y + dy + 3];
+      if (box[2] < 0 || box[3] > height || names.some((other) => meets(other, box))) continue;
+      names.push(box);
+      return { x: middle, y: y + dy, shown: true, level: true };
+    }
+    return { x: inside(x), y, shown: false, level: false };
+  });
+  const taken = [...names];
+  placed.forEach((place, index) => {
+    if (!place.shown) return;
+    const half = areas[index].levelWidth / 2;
+    const box = [place.x - half, place.x + half, place.y + 5, place.y + 16];
+    place.level = box[3] <= height && !taken.some((other) => meets(other, box));
+    if (place.level) taken.push(box);
+  });
+  return placed;
+}
+
+function placeAreaLabels() {
+  const map = currentMap();
+  const scale = state.scale || 1;
+  if (!areaLabels.length || !map || scale === areaLabelScale) return;
+  if (!areaLabelsMeasured) measureAreaLabels();
+  if (!areaLabelsMeasured) return;
+  areaLabelScale = scale;
+  const onScreen = areaLabels.map((area) => ({ ...area, x: area.x * scale, y: area.y * scale }));
+  layoutAreaLabels(onScreen, map.width * scale, map.height * scale).forEach((place, index) => {
+    const { label, level } = areaLabels[index];
+    const x = String(place.x / scale);
+    label.setAttribute("x", x);
+    level.setAttribute("x", x);
+    label.setAttribute("y", String(place.y / scale));
+    label.setAttribute("visibility", place.shown ? "visible" : "hidden");
+    level.setAttribute("visibility", place.level ? "visible" : "hidden");
+  });
 }
 
 // A Lumin puzzle's way through (lumin-routes.js): a dotted line from its start, through each collectible or along the
@@ -1666,8 +1759,31 @@ function showLocatedPoints(points) {
     dot.dataset.normalizedX = String(point.normalized.x);
     dot.dataset.normalizedY = String(point.normalized.y);
     dot.title = point.label || "Location";
+    dot.locatedPoint = point;
     return dot;
   }));
+}
+
+// A tap on the map opens the card of the dot under it. The map itself takes every touch (to drag and pinch), so the
+// dots get none of their own.
+function tapLocatedPoint(clientX, clientY) {
+  let nearest = null;
+  let best = pinHitSize() / 2;
+  els.mapSectionShortcutLayer.querySelectorAll(".map-located-point").forEach((dot) => {
+    const box = dot.getBoundingClientRect();
+    const distance = Math.hypot(box.left + box.width / 2 - clientX, box.top + box.height / 2 - clientY);
+    if (distance < best) [nearest, best] = [dot.locatedPoint, distance];
+  });
+  if (nearest) showPointCard(nearest);
+}
+
+// The card of a place that is no pin: its name and coordinates.
+function showPointCard(point) {
+  dismissSelection();
+  state.locatedPoint = point;
+  [els.selectionDetail, els.mobileSelectionDetail].forEach((detail) => renderPointSelectionDetail(detail, point));
+  setDesktopSelectionVisible(true);
+  updateMobileSelectionPanel();
 }
 
 function applyPendingPointLocate() {
@@ -1675,9 +1791,7 @@ function applyPendingPointLocate() {
   if (!point || point.map_id !== state.activeMapId || !point.normalized) return false;
   showLocatedPoints([point]);
   focusSpawn({ normalized: point.normalized });
-  [els.selectionDetail, els.mobileSelectionDetail].forEach((detail) => renderPointSelectionDetail(detail, point));
-  updateSelectionCatalogShortcuts(null, null);
-  setDesktopSelectionVisible(true);
+  showPointCard(point);
   state.pendingPointLocate = null;
   return true;
 }
@@ -5432,14 +5546,15 @@ function aniilogEntryMatchesFilters(entry) {
   return true;
 }
 
-function appendCatalogFact(grid, label, value) {
+function appendCatalogFact(grid, label, value, translated = false) {
   if (value === null || value === undefined || value === "") return;
   const fact = document.createElement("div");
   fact.className = "catalog-fact";
   const term = document.createElement("dt");
   term.textContent = label;
   const description = document.createElement("dd");
-  description.textContent = String(value);
+  if (translated) setTranslatedText(description, String(value));
+  else description.textContent = String(value);
   fact.append(term, description);
   grid.append(fact);
 }
@@ -5592,7 +5707,8 @@ function createCatalogIndexRow(entry, selectedId, view, virtualIndex) {
   const copy = document.createElement("span");
   copy.className = "catalog-index-copy";
   const name = document.createElement("strong");
-  name.textContent = entry.name;
+  if (view === "itemlog") name.append(translatedSpan(itemlogName(entry)));
+  else name.textContent = entry.name;
   // Item-log rows add their own badge.
   const listBadge = view === "aniilog" ? developerAvailabilityBadge(entry.availability, entry.availability_note) : null;
   if (listBadge) name.append(" ", listBadge);
@@ -5616,9 +5732,12 @@ function createCatalogIndexRow(entry, selectedId, view, virtualIndex) {
   } else {
     const defaultSubtitle = entry.list_subtitle
       || [entry.type || "Item", entry.quality].filter(Boolean).join(" - ");
-    meta.textContent = entry.variant_label || defaultSubtitle;
-    if (entry.variant_label && defaultSubtitle) {
-      meta.title = `${defaultSubtitle} - ${entry.variant_label}`;
+    const variant = window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n);
+    if (variant) {
+      setTranslatedText(meta, variant);
+      if (defaultSubtitle) meta.title = `${window.AniipediaI18n?.translate(defaultSubtitle) || defaultSubtitle} - ${variant}`;
+    } else {
+      meta.textContent = defaultSubtitle;
     }
   }
   copy.append(name, meta);
@@ -9182,7 +9301,7 @@ function renderItemLogObtainMethods(methods) {
     }
     if (method?.detail) {
       const detail = document.createElement("p");
-      detail.textContent = method.detail;
+      setTranslatedText(detail, window.AniilogsItemSources.text(labelText, method.detail, window.AniipediaI18n, method.detail_uid, method.name_uids));
       row.append(detail);
     }
     appendSourceProof(row, method?.chain);
@@ -9249,12 +9368,13 @@ function renderItemlogReference(item, className = "catalog-item-reference") {
   if (amount > 0) {
     const amountLabel = document.createElement("span");
     amountLabel.className = "catalog-item-reference-amount";
-    amountLabel.textContent = `${amount.toLocaleString(window.AniipediaI18n?.intlLocale)}x`;
+    setTranslatedText(amountLabel, `${amount.toLocaleString(window.AniipediaI18n?.intlLocale)}x`); // "15x" alone is a text of the game: 15倍
     labels.push(amountLabel);
   }
   const nameLabel = document.createElement("span");
   nameLabel.className = "catalog-item-reference-name";
-  nameLabel.textContent = item?.name || "Unknown item";
+  if (linkedEntry && linkedEntry.name === item.name) setTranslatedText(nameLabel, itemlogName(linkedEntry));
+  else nameLabel.textContent = item?.name || "Unknown item";
   labels.push(nameLabel);
   if (!linkedEntry) {
     const text = document.createElement("span");
@@ -9331,7 +9451,7 @@ function renderItemLogPackContents(packContents) {
   return section;
 }
 
-function renderItemLogShopListings(shopListings) {
+function renderItemLogShopListings(shopListings, uids) {
   const listings = Array.isArray(shopListings) ? shopListings.filter(Boolean) : [];
   if (!listings.length) return null;
   const section = createCatalogSection("Shop listings");
@@ -9341,7 +9461,8 @@ function renderItemLogShopListings(shopListings) {
     const card = document.createElement("article");
     card.className = "catalog-shop-card";
     const heading = document.createElement("strong");
-    heading.textContent = listing?.shop || "Item Shop";
+    if (listing?.shop) setTranslatedText(heading, window.AniilogsItemSources.shopName(listing.shop, window.AniipediaI18n, uids));
+    else heading.textContent = "Item Shop";
     const output = document.createElement("p");
     const quantity = Math.max(1, Number(listing?.item_quantity) || 1);
     output.textContent = `Receives ${quantity.toLocaleString(window.AniipediaI18n?.intlLocale)} item${quantity === 1 ? "" : "s"}`;
@@ -9417,13 +9538,94 @@ function renderItemLogCrafting(craftedFrom, usedIn) {
         amount: use?.output_amount || 1,
       }));
       const cost = document.createElement("small");
-      cost.textContent = `Uses ${formatNumber(Number(use?.amount) || 1)} of this item${Number(use?.seconds) > 0 ? ` · ${formatRespawnDuration(use.seconds)}` : ""}${use?.high_speed ? " · High-speed formula" : ""}`;
+      const i18n = window.AniipediaI18n;
+      setTranslatedText(cost, [
+        i18n.format("Uses {n} of this item", { n: formatNumber(Number(use?.amount) || 1) }),
+        Number(use?.seconds) > 0 && formatRespawnDuration(use.seconds),
+        use?.high_speed && i18n.translate("High-speed formula"),
+      ].filter(Boolean).join(" · "));
       row.append(cost);
       list.append(row);
     });
     details.append(summary, list);
     section.append(details);
   }
+  return section;
+}
+
+// What an item buys: the shop listings of the other items that cost it, worked out once for each item file.
+let itemlogBuys = { data: null, byCost: new Map() };
+function itemlogBoughtWith(itemId) {
+  if (itemlogBuys.data !== state.itemlogData) {
+    const byCost = new Map();
+    (state.itemlogData?.entries || []).forEach((entry) => (entry.shop_listings || []).forEach((listing) => (listing?.costs || []).forEach((cost) => {
+      const id = String(cost?.item_id || "");
+      if (!id || !(Number(cost.amount) > 0)) return;
+      if (!byCost.has(id)) byCost.set(id, []);
+      byCost.get(id).push({ entry, listing, amount: Number(cost.amount) });
+    })));
+    itemlogBuys = { data: state.itemlogData, byCost };
+  }
+  return itemlogBuys.byCost.get(String(itemId)) || [];
+}
+
+// A text that is already in the reader's language. The page translates whatever English it finds, and would do that to
+// this one again: "Preço: 800 deste item" became "Item Preço: 800 deste".
+function setTranslatedText(element, text) {
+  element.textContent = text;
+  element.setAttribute("data-i18n-skip", "");
+}
+
+// The same as a piece of its own, where the element around it has a title or a badge the page still has to translate.
+function translatedSpan(text) {
+  const span = document.createElement("span");
+  setTranslatedText(span, text);
+  return span;
+}
+
+const ITEMLOG_BUYS_SHOWN = 60;
+
+function renderItemLogBuys(entry) {
+  const buys = itemlogBoughtWith(entry.item_id);
+  if (!buys.length) return null;
+  const i18n = window.AniipediaI18n;
+  const section = createCatalogSection("What it buys");
+  const details = document.createElement("details");
+  details.className = "catalog-used-in";
+  const summary = document.createElement("summary");
+  setTranslatedText(summary, i18n.format("Shop offers: {count}", { count: formatNumber(buys.length) }));
+  details.append(summary);
+  // Home Coins buy over a thousand things: the rows are made when the list is opened, and only the first ones.
+  const fill = () => {
+    if (details.childElementCount > 1) return;
+    const list = document.createElement("div");
+    list.className = "catalog-used-in-grid";
+    buys.slice(0, ITEMLOG_BUYS_SHOWN).forEach(({ entry: bought, listing, amount }) => {
+      const row = document.createElement("article");
+      row.className = "catalog-used-in-row";
+      const shop = document.createElement("strong");
+      const uids = bought.obtain_methods?.find((method) => method?.label === "Shop")?.name_uids;
+      if (listing.shop) setTranslatedText(shop, window.AniilogsItemSources.shopName(listing.shop, i18n, uids));
+      else shop.textContent = "Item Shop";
+      const cost = document.createElement("small");
+      setTranslatedText(cost, i18n.format("Price: {count} of this item", { count: formatNumber(amount) }));
+      row.append(shop, renderItemlogReference({ item_id: bought.item_id, name: bought.name, amount: Number(listing.item_quantity) || 1 }), cost);
+      list.append(row);
+    });
+    details.append(list);
+    if (buys.length > ITEMLOG_BUYS_SHOWN) {
+      const more = document.createElement("p");
+      more.className = "catalog-description";
+      setTranslatedText(more, i18n.format("…and {count} more", { count: formatNumber(buys.length - ITEMLOG_BUYS_SHOWN) }));
+      details.append(more);
+    }
+  };
+  details.addEventListener("toggle", fill);
+  if (buys.length <= 12) {
+    details.open = true;
+    fill();
+  }
+  section.append(details);
   return section;
 }
 
@@ -9448,7 +9650,8 @@ function renderItemLogProgressionUses(progressionUses) {
       const detailsSummary = document.createElement("summary");
       detailsSummary.textContent = "Show Aniimo";
       const list = document.createElement("p");
-      list.textContent = names.join(", ");
+      // "Bolty (Beach Form) → Hoptail (Beach Form)": each Aniimo by itself
+      setTranslatedText(list, names.map((name) => name.split(" → ").map((form) => window.AniipediaI18n.translate(form)).join(" → ")).join(", "));
       details.append(detailsSummary, list);
       card.append(details);
     }
@@ -9594,11 +9797,11 @@ function renderItemLogVariants(entry) {
   if (!siblings.length) return null;
   const section = createCatalogSection("Same-name variants");
   const facts = (Array.isArray(entry.variant_facts) ? entry.variant_facts : [])
-    .map((fact) => `${fact.label}: ${fact.value}`);
+    .map((fact) => window.AniilogsItemSources.factText(fact, window.AniipediaI18n, entry));
   if (facts.length) {
     const note = document.createElement("p");
     note.className = "catalog-description";
-    note.textContent = `This one · ${facts.join(" · ")}`;
+    setTranslatedText(note, window.AniipediaI18n.format("This one · {value}", { value: facts.join(" · ") }));
     section.append(note);
   }
   const list = document.createElement("div");
@@ -9609,13 +9812,13 @@ function renderItemLogVariants(entry) {
     const open = document.createElement("button");
     open.type = "button";
     open.className = "catalog-item-reference is-linked";
-    open.textContent = sibling.variant_label || `#${sibling.item_id}`;
+    open.append(translatedSpan(window.AniilogsItemSources.variantLabel(sibling, window.AniipediaI18n) || `#${sibling.item_id}`));
     open.title = `Open ${sibling.name} #${sibling.item_id} in the Item-log`;
     open.addEventListener("click", () => openItemlogReference(sibling.item_id));
     row.append(open);
     (Array.isArray(sibling.variant_facts) ? sibling.variant_facts : []).forEach((fact) => {
       const detail = document.createElement("p");
-      detail.textContent = `${fact.label}: ${fact.value}`;
+      setTranslatedText(detail, window.AniilogsItemSources.factText(fact, window.AniipediaI18n, sibling));
       row.append(detail);
     });
     list.append(row);
@@ -9670,18 +9873,22 @@ function renderItemLogClientReferences(entry) {
     row.className = "catalog-requirement-row";
     const label = document.createElement("strong");
     const referenceKind = source.source_table === "item_shop_data" ? "shop" : "source";
-    label.textContent = source.label || "Source";
+    if (source.label_uid) label.append(translatedSpan(window.AniipediaI18n.translateUid(source.label_uid, source.label)));
+    else label.textContent = source.label || "Source";
     label.title = `${referenceKind} #${source.source_id}`;
     row.append(label);
     // What the in-game link opens (screen, guide page, shop, place), when it adds to the label.
     if (source.target && source.target !== source.label) {
       const target = document.createElement("p");
-      target.textContent = source.target;
+      setTranslatedText(target, source.target_uid
+        ? window.AniipediaI18n.translateUid(source.target_uid, source.target)
+        : window.AniilogsItemSources.path(source.target, window.AniipediaI18n));
       row.append(target);
     }
     if (source.hint) {
       const hint = document.createElement("p");
-      appendGameRichText(hint, source.hint);
+      appendGameRichText(hint, source.hint_uid ? window.AniipediaI18n.translateUid(source.hint_uid, source.hint) : source.hint);
+      if (source.hint_uid) hint.setAttribute("data-i18n-skip", "");
       row.append(hint);
     }
     if (source.map_target?.map_id) {
@@ -9701,11 +9908,7 @@ function renderItemLogClientReferences(entry) {
     const label = document.createElement("strong");
     label.textContent = `Unlock · ${unlock.label || unlock.detail}`;
     row.append(label);
-    if (unlock.source_id) {
-      const detail = document.createElement("p");
-      detail.textContent = `${unlock.source_table} #${unlock.source_id}`;
-      row.append(detail);
-    }
+    if (unlock.source_id) appendSourceProof(row, [`${unlock.source_table} #${unlock.source_id}`]);
     list.append(row);
   }
   if (list.childElementCount) section.append(list);
@@ -9787,7 +9990,7 @@ function renderRvProgression(details) {
       const rvRequirement = (upgrade?.requirements || []).find((value) => /RV\s+(?:Lv\.?|Level|level)/u.test(value));
       if (rvRequirement) {
         const badge = document.createElement("span");
-        badge.textContent = rvRequirement.replace(/\.$/u, "");
+        badge.textContent = rvRequirement.replace(/\.$/u, "").replace("RV level", "RV Level");
         header.append(badge);
       }
       card.append(header);
@@ -9799,7 +10002,8 @@ function renderRvProgression(details) {
       if (upgrade?.effect) {
         const effect = document.createElement("p");
         effect.className = "catalog-rv-upgrade-effect";
-        appendGameRichText(effect, upgrade.effect);
+        appendGameRichText(effect, upgrade.effect_uid ? window.AniipediaI18n.translateUid(upgrade.effect_uid, upgrade.effect) : upgrade.effect);
+        if (upgrade.effect_uid) effect.setAttribute("data-i18n-skip", "");
         card.append(effect);
       }
       const remainingRequirements = (upgrade?.requirements || []).filter((value) => value !== rvRequirement);
@@ -9838,7 +10042,8 @@ function renderHeldItemDetails(details) {
     attributes.forEach((attribute) => appendCatalogFact(
       facts,
       "Base attribute",
-      `${attribute?.name || "Attribute"} +${attribute?.display_value || formatNumber(attribute?.amount || 0)}`,
+      `${attribute?.name ? window.AniipediaI18n.translateUid(attribute.name_uid, attribute.name) : "Attribute"} +${attribute?.display_value || formatNumber(attribute?.amount || 0)}`,
+      Boolean(attribute?.name),
     ));
     section.append(facts);
   }
@@ -9848,25 +10053,6 @@ function renderHeldItemDetails(details) {
     appendCatalogFact(progression, "Maximum enhancement", `Level ${formatNumber(details.enhancement.maximum_level)}`);
     appendCatalogFact(progression, "Base attributes at maximum", `+${details.enhancement.display_bonus}`);
     section.append(progression);
-  }
-
-  const scaling = Array.isArray(details.scaling) ? details.scaling.filter(Boolean) : [];
-  if (scaling.length) {
-    const scalingList = document.createElement("div");
-    scalingList.className = "catalog-held-item-scaling";
-    const heading = document.createElement("strong");
-    heading.textContent = "Per-level scaling";
-    scalingList.append(heading);
-    scaling.forEach((rule) => {
-      const row = document.createElement("p");
-      const amount = Number(rule?.amount_per_level);
-      const amountText = Number.isFinite(amount)
-        ? (Math.abs(amount) < 1 ? `${formatNumber(amount * 100)}%` : formatNumber(amount))
-        : "value";
-      row.textContent = `${rule?.source_property || "Source"} → ${rule?.target_property || "stat"}: +${amountText} per level`;
-      scalingList.append(row);
-    });
-    section.append(scalingList);
   }
 
   const effects = document.createElement("div");
@@ -9918,6 +10104,9 @@ function visibleRvExpeditionSources(entry) {
   ));
 }
 
+// The game has these words more than once ("camping" as what one does and as what is going on): the park's own.
+const RV_EXPEDITION_MODE_UIDS = { Hiking: "1743633950", Adventure: "1779738144", Camping: "1891095129" };
+
 function renderRvExpeditionSources(entry) {
   const sources = visibleRvExpeditionSources(entry);
   if (!sources.length) return null;
@@ -9933,7 +10122,7 @@ function renderRvExpeditionSources(entry) {
     park.textContent = source.park;
     const trip = document.createElement("span");
     trip.className = "catalog-expedition-trip";
-    trip.textContent = `${source.duration_hours}h ${source.mode}`;
+    setTranslatedText(trip, `${source.duration_hours}h ${window.AniipediaI18n.translateUid(RV_EXPEDITION_MODE_UIDS[source.mode], source.mode)}`);
     const kind = document.createElement("span");
     kind.className = "catalog-expedition-kind";
     kind.textContent = source.reward_component || source.reward_kind;
@@ -10318,7 +10507,12 @@ function renderHoloBattleGizmoProgression(gizmo) {
 // other languages word differently.
 function itemlogGameText(entry, field) {
   const uid = entry.localization_uids?.[field];
-  return uid ? window.AniipediaI18n.translateUid(uid, entry[field]) : entry[field];
+  return window.AniilogsItemSources.sentence(uid ? window.AniipediaI18n.translateUid(uid, entry[field]) : entry[field], entry[field]);
+}
+
+// The item's name: by its text id where English writes two items' names the same, else found as a whole.
+function itemlogName(entry) {
+  return window.AniipediaI18n.translateUid(entry.localization_uids?.name, entry.name);
 }
 
 function renderItemLogCatalogRecord(entry) {
@@ -10342,13 +10536,17 @@ function renderItemLogCatalogRecord(entry) {
   eyebrow.className = "catalog-eyebrow";
   eyebrow.textContent = entry.catalog_category || entry.type || "Item";
   const name = document.createElement("h2");
-  // Same-name variants carry the facets that tell them apart, e.g. "Alpha Egg - Nimbus Fields".
-  name.textContent = entry.variant_facts && entry.variant_label
-    ? `${entry.name} - ${entry.variant_label}`
-    : entry.name;
+  name.append(translatedSpan(itemlogName(entry)));
   const availabilityBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
   if (availabilityBadge) name.append(" ", availabilityBadge);
   if (isBetaItemlogEntry(entry)) name.append(" ", makeBetaItemBadge());
+  // Same-name variants carry the facets that tell them apart, on a line of their own: "Alpha Egg", "Nimbus Fields".
+  if (entry.variant_facts && entry.variant_label) {
+    const variant = document.createElement("small");
+    variant.className = "catalog-variant-name";
+    setTranslatedText(variant, window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n));
+    name.append(" ", variant);
+  }
   const subtitle = document.createElement("p");
   subtitle.className = "catalog-subtitle";
   // Inventory often repeats the category ("Home materials" / "Home Materials"); show it only when it adds something.
@@ -10386,6 +10584,7 @@ function renderItemLogCatalogRecord(entry) {
     const description = document.createElement("p");
     description.className = "catalog-description";
     appendGameRichText(description, itemlogGameText(entry, "description"));
+    if (itemlogGameText(entry, "description") !== entry.description) description.setAttribute("data-i18n-skip", "");
     hero.append(description);
   }
   // The game's "use" text, shown under the description (it carries the same rich-text tags).
@@ -10394,8 +10593,10 @@ function renderItemLogCatalogRecord(entry) {
     use.className = "catalog-description catalog-use-text";
     const label = document.createElement("strong");
     label.textContent = "Use: ";
-    use.append(label);
-    appendGameRichText(use, itemlogGameText(entry, "use_text"));
+    const useText = document.createElement("span");
+    appendGameRichText(useText, itemlogGameText(entry, "use_text"));
+    if (itemlogGameText(entry, "use_text") !== entry.use_text) useText.setAttribute("data-i18n-skip", "");
+    use.append(label, useText);
     hero.append(use);
   }
 
@@ -10424,7 +10625,8 @@ function renderItemLogCatalogRecord(entry) {
   detailFacts
     .filter((fact) => !(["Category", "Inventory", "Quality"].includes(fact?.label)
       && heroValues.has(String(fact?.value || "").toLowerCase())))
-    .forEach((fact) => appendCatalogFact(facts, fact?.label, fact?.value));
+    .forEach((fact) => appendCatalogFact(facts, fact?.label, fact?.label === "Body"
+      ? window.AniilogsItemSources.body(fact.value, window.AniipediaI18n) : fact?.value, fact?.label === "Body"));
   if (facts.childElementCount) {
     details.append(facts);
     record.append(details);
@@ -10440,10 +10642,12 @@ function renderItemLogCatalogRecord(entry) {
   if (gizmoProgression) record.append(gizmoProgression);
   const packContents = renderItemLogPackContents(entry.pack_contents);
   if (packContents) record.append(packContents);
-  const shopListings = renderItemLogShopListings(entry.shop_listings);
+  const shopListings = renderItemLogShopListings(entry.shop_listings, entry.obtain_methods?.find((method) => method?.label === "Shop")?.name_uids);
   if (shopListings) record.append(shopListings);
   const crafting = renderItemLogCrafting(entry.crafted_from, entry.used_in);
   if (crafting) record.append(crafting);
+  const buys = renderItemLogBuys(entry);
+  if (buys) record.append(buys);
   const progressionUses = renderItemLogProgressionUses(entry.progression_uses);
   if (progressionUses) record.append(progressionUses);
   const rvProgression = renderRvProgression(entry.rv_details);
@@ -12063,8 +12267,8 @@ function scheduleMapViewportFit() {
     state.viewportFitFrame = 0;
     if (!state.data) return;
     const rect = els.mapViewport.getBoundingClientRect();
-    if (!mapViewportSizeChanged(rect)) return;
-    refitMapView();
+    if (mapViewportSizeChanged(rect)) refitMapView();
+    placeAreaLabels();      // (the map may be back at the size it had, with names that were made while it was away)
   });
 }
 
@@ -12694,7 +12898,7 @@ function renderUndergroundMapLayer() {
 function updateMobileSelectionPanel() {
   const isMobile = MOBILE_LAYOUT_QUERY.matches;
   const minimized = isMobile && state.mobileSelectionMinimized;
-  const hasSelection = state.selectedSpawnIndex !== null;
+  const hasSelection = state.selectedSpawnIndex !== null || state.locatedPoint !== null;
   els.mobileSelectionPanel.hidden = !isMobile || !hasSelection;
   els.mobileSelectionPanel.classList.toggle("is-minimized", minimized);
   els.mobileSelectionToggle.textContent = minimized ? "+" : "-";
@@ -12881,6 +13085,7 @@ function dismissSelection() {
   const reopenFold = spawnOpensLuminFold(state.selectedSpawnIndex) || spawnOpensLuminFold(state.locatedSpawnIndex);
   state.selectedPin = null;
   state.selectedSpawnIndex = null;
+  state.locatedPoint = null;
   state.hoveredCanvasIndex = null;
   clearLocatedSpawn();
   if (reopenFold) refreshLuminFoldPins();
@@ -13197,6 +13402,7 @@ function applyTransform() {
   els.mapWorld.style.transform = `matrix(${state.scale}, 0, 0, ${state.scale}, ${state.panX}, ${state.panY})`;
   els.mapWorld.style.setProperty("--map-inverse-scale", String(1 / (state.scale || 1)));
   syncPinLabelRoom();
+  placeAreaLabels();
   scheduleMapTileDetail();
   if (state.canvasMode) {
     scheduleCanvasRender();
@@ -13417,7 +13623,9 @@ function finishPointerInteraction(event, cancelled = false) {
   }
 
   if (state.dragStart?.pointerId === event.pointerId || pointer) {
+    const { x, y } = state.dragStart || {};
     stopMapDrag();
+    if (!cancelled && Math.hypot(event.clientX - x, event.clientY - y) < 8) tapLocatedPoint(event.clientX, event.clientY);
   }
 }
 
@@ -15678,6 +15886,7 @@ function selectSpawn(index, anchor = null) {
   }
   const previousIndex = state.selectedSpawnIndex;
   state.selectedSpawnIndex = index;
+  state.locatedPoint = null;
   if (selectionChanged && (spawnOpensLuminFold(previousIndex) || spawnOpensLuminFold(index))) refreshLuminFoldPins();
   const pin = state.domPins.get(index) || null;
   if (pin) pin.classList.add("selected");
@@ -15805,7 +16014,7 @@ function renderPointSelectionDetail(detail, point) {
   const x = formatCoordinate(point.x);
   const y = formatCoordinate(point.y);
   title.append(
-    makeIcon("selection-portrait", ""),
+    makeIcon("selection-portrait", point.icon || ""),
     titleText,
     selectionMinimizedCoordinates([["X", x, true], ["Y", y, true]]),
   );
@@ -16594,6 +16803,8 @@ function bindEvents() {
     }
     renderAreaBorders();
   });
+  // A language file that comes after the map changes the names' lengths.
+  window.addEventListener("aniilogs:i18nready", renewAreaLabels);
   els.showCollectedInput.checked = Boolean(state.preferences.showCollected);
   els.showCollectedInput.addEventListener("change", () => {
     state.preferences.showCollected = els.showCollectedInput.checked;
@@ -16766,8 +16977,12 @@ function bindEvents() {
   }
 }
 
+// The heart a friendship level is drawn with. The pictures are numbered from 2, so number 5 is level 4.
+const FRIENDSHIP_LEVELS = { 2: "New Friend", 3: "Good Friend", 4: "Close Friend", 5: "Trusted Friend", 6: "Best Friend", 7: "Soulmate" };
+
 function appendGameRichText(element, value) {
-  const source = String(value || "");
+  const source = String(value || "").replace(/<sprite name="UI_Img_Likability_([2-7])">/gu, (_, picture) => (
+    `${picture - 1} (${window.AniipediaI18n?.translate(FRIENDSHIP_LEVELS[picture]) || FRIENDSHIP_LEVELS[picture]})`));
   const tokenPattern = /<style=([A-Za-z0-9_]+)>|<\/style>|<link="[^"]*">|<\/link>|<(u|b|i)>|<\/(u|b|i)>|<color=#[0-9A-Fa-f]{3,8}>|<\/color>/gu;
   const stack = [element];
   let cursor = 0;

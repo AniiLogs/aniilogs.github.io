@@ -64,7 +64,10 @@
     const [kx, cx, ky, cy] = data.grid?.[row.map] || [];
     if (!Number.isFinite(cy)) return [];
     return (row.spots || []).filter(([id]) => area === undefined || id === area)
-      .flatMap(([, spots]) => spots.map(([x, y]) => ({ x, y, normalized: { x: kx * x + cx, y: ky * y + cy }, label: row.label })));
+      .flatMap(([id, spots]) => spots.map(([x, y]) => ({
+        x, y, normalized: { x: kx * x + cx, y: ky * y + cy },
+        label: row.label, place: data.areas?.[id], icon: row.icon || data.kinds?.[row.kind]?.icon, // for its card on the map
+      })));
   }
 
   function distinctPins(data, rows) {
@@ -98,6 +101,7 @@
       const from = duration(times[0], i18n.intlLocale);
       const to = duration(times.at(-1), i18n.intlLocale);
       list.push(from === to ? i18n.format("back after {time}", { time: from }) : i18n.format("back after {from} to {to}", { from, to }));
+      if (row.again.unknown) list.push(i18n.format("time not known for {count}", { count: number(row.again.unknown) }));
     }
     if (row.sure && typeof row.sure === "object") {
       const open = Object.entries(row.sure).reduce((sum, [how, pins]) => sum + (how === "certain" ? 0 : pins), 0);
@@ -119,6 +123,13 @@
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  // A text already in the reader's language: the page must not translate it once more, that mixes up the words.
+  function translated(tag, className, text) {
+    const node = element(tag, className, text);
+    node.setAttribute("data-i18n-skip", "");
     return node;
   }
 
@@ -150,9 +161,9 @@
 
       const summary = element("p", "item-places-summary");
       const total = distinctPins(data, rows);
-      summary.append(element("span", "", places(total)));
+      summary.append(translated("span", "", places(total)));
       if (worlds.length > 1) {
-        summary.append(element("span", "", i18n.format("in {count, plural, one {# world} other {# worlds}}", { count: worlds.length })));
+        summary.append(translated("span", "", i18n.format("in {count, plural, one {# world} other {# worlds}}", { count: worlds.length })));
       }
       section.append(summary);
 
@@ -176,12 +187,13 @@
         const exact = [...new Set(mine.flatMap((row) => pinKeys(data, row)))];
         const world = element("div", "item-places-world");
         const head = element("div", "item-places-world-head");
-        head.append(element("strong", "", worldName(mapId)), element("span", "", places(distinctPins(data, mine))));
+        head.append(element("strong", "", worldName(mapId)), translated("span", "", places(distinctPins(data, mine))));
         const spots = mine.flatMap((row) => spotsOf(data, row));
         if (exact.length + spots.length && mine.length > 1 && canLocate(mapId)) {
           head.append(button("item-places-all", "Show all on Map", () => onLocate({ mapId, pins: exact, spots })));
         }
         world.append(head);
+        if (!canLocate(mapId)) world.append(element("p", "item-places-no-map", "The site has no map of this yet."));
         mine.forEach((row) => world.append(renderRow(row, mapId)));
         section.append(world);
       });
@@ -199,21 +211,23 @@
       const text = element("div", "item-places-text");
       text.append(element("strong", "", label));
       const about = element("p");
-      facts(row, i18n).forEach((fact, index) => {
-        if (index) about.append(" · ");
-        about.append(element("span", "", fact));
+      // the dot belongs to the fact before it, so it never starts or fills a line of its own
+      facts(row, i18n).forEach((fact, index, all) => {
+        const piece = translated("span", "", fact);
+        if (index < all.length - 1) piece.append(" ·");
+        about.append(piece, " ");
       });
       if (about.childNodes.length) text.append(about);
       line.append(picture, text);
 
       const groups = row.areas || row.spots || [];
       const named = groups.filter(([area]) => data.areas?.[area]);
-      const showOnMap = (area) => onLocate({ mapId, pins: pinKeys(data, row, area), spots: spotsOf(data, { ...row, label }, area) });
+      const showOnMap = (area) => onLocate({ mapId, pins: pinKeys(data, row, area), spots: spotsOf(data, { ...row, label, icon: image }, area) });
       const locate = () => (groups.length ? showOnMap() : onLocateTarget(row));
       const open = canLocate(mapId) ? button("catalog-locate-button", "Locate on Map", locate) : "";
       if (named.length < 2 || !open) {
         const where = element("span", "item-places-count");
-        where.append(element("span", "", places(count)));
+        where.append(translated("span", "", places(count)));
         if (named.length === 1 && groups.length === 1) where.append(element("small", "", data.areas[named[0][0]]));
         line.append(where, open);
         return line;
@@ -226,7 +240,7 @@
         else view.open.add(key);
         show();
       });
-      toggle.append(element("span", "", places(count)));
+      toggle.append(translated("span", "", places(count)));
       toggle.setAttribute("aria-controls", chips.id);
       function show() {
         const isOpen = view.open.has(key);

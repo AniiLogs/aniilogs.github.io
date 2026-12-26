@@ -168,8 +168,8 @@
  "runs.cold_snap": "凍傷",
  "runs.volt_surge": "トレノサージ",
  "runs.reversal_strike": "形勢逆転",
- "runs.grenadier": "グレネーダー",
- "runs.rolling_aniipod": "ローリングアニポッド",
+ "runs.grenadier": "擲弾兵",
+ "runs.rolling_aniipod": "アニポッド転がし",
  "runs.season_buff": "シーズンバフ",
  "runs.special_offering": "今期の特別提供",
  "runs.assist": "支援",
@@ -191,5 +191,7 @@
  "runs.put_link_back": "元に戻す",
  "runs.link_removed": "紐づけ解除済み",
  "runs.could_not_change_this_link": "この紐づけを変更できませんでした。もう一度お試しください。",
- "runs.remove_the_link_between": "{name}とUID {gameUid}の紐づけを解除しますか？これによって割り当てられたプレイは再計算されます。元に戻せるのはスタッフだけです。"
+ "runs.remove_the_link_between": "{name}とUID {gameUid}の紐づけを解除しますか？これによって割り当てられたプレイは再計算されます。元に戻せるのはスタッフだけです。",
+ "runs.hide_this_run_as_cheated": "この記録を不正として非表示にしますか？チームの他のコピーとともに、すべてのボード、ランキング、プロフィールから消えます。スタッフは再表示できます。",
+ "runs.hide_this_run_as_invalid": "この記録を無効として非表示にしますか？チームの他のコピーとともに、すべてのボード、ランキング、プロフィールから消えます。スタッフは再表示できます。"
 }

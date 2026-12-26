@@ -137,7 +137,7 @@
  "runs.strike_and_move": "Ataque e Movimento",
  "runs.basic_attack_enhancement": "Aprimoramento da ataque básico",
  "runs.battlebond": "Vínculo de Batalha",
- "runs.resurgence": "Poder de Reviver",
+ "runs.resurgence": "Ressurgimento",
  "runs.overflowing_power": "Poder Transbordante",
  "runs.breaking_force": "Força ruptora",
  "runs.elemental_concerto": "Concerto Elemental",
@@ -169,7 +169,7 @@
  "runs.volt_surge": "Surto de Força",
  "runs.reversal_strike": "Vire o jogo",
  "runs.grenadier": "Granadeiro",
- "runs.rolling_aniipod": "Aniipod Rolante",
+ "runs.rolling_aniipod": "Aniicápsula Rolante",
  "runs.season_buff": "Bônus da temporada",
  "runs.special_offering": "Oferta especial",
  "runs.assist": "Assistência",
@@ -191,5 +191,7 @@
  "runs.put_link_back": "Repor",
  "runs.link_removed": "Associação removida",
  "runs.could_not_change_this_link": "Não foi possível alterar esta associação. Tenta novamente.",
- "runs.remove_the_link_between": "Remover a associação entre {name} e o UID {gameUid}? As partidas atribuídas através dela são recalculadas. Só a equipa do AniiLogs a pode repor."
+ "runs.remove_the_link_between": "Remover a associação entre {name} e o UID {gameUid}? As partidas atribuídas através dela são recalculadas. Só a equipa do AniiLogs a pode repor.",
+ "runs.hide_this_run_as_cheated": "Ocultar esta partida como batota? Sai de todas as tabelas, classificações e perfis, com as outras cópias da equipa. A equipa do AniiLogs pode voltar a mostrá-la.",
+ "runs.hide_this_run_as_invalid": "Ocultar esta partida como inválida? Sai de todas as tabelas, classificações e perfis, com as outras cópias da equipa. A equipa do AniiLogs pode voltar a mostrá-la."
 }

@@ -628,5 +628,9 @@
  "home.game_update_build_4168523_with_the": "ゲームアップデート：ビルド 4168523、シーズン2のアップデートノートの訂正付き",
  "home.december_11_2026": "2026年12月11日",
  "home.today": "今日",
- "home.corrected": "訂正"
+ "home.corrected": "訂正",
+ "home.own_normal": "ノーマル",
+ "home.own_hard": "ハード",
+ "home.own_challenge": "挑戦",
+ "home.own_defense": "鉄壁"
 }
