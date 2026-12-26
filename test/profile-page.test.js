@@ -291,6 +291,13 @@ test("every trophy's title is in the catalogue the profile page loads", () => {
   const labels = [...read("src/index.js").matchAll(/label: "((?:Best|Fastest) [^"]+)"/gu)].map((match) => match[1]);
   assert.ok(labels.length >= 7);
   for (const label of [...labels, "Fastest {trial}"]) assert.ok(texts.has(label), label);
+  // every training's name too: "Training of Fire" without its own entry is read as "{value} of {value2}"
+  for (const text of Object.values(JSON.parse(read("public/i18n/en/names.json")))) texts.add(text);
+  const names = [...read("src/index.js").matchAll(/name: "([^"]*\{element\}[^"]*)"/gu)].map((match) => match[1]);
+  assert.ok(names.length >= 3);
+  for (const name of new Set(names)) for (const element of ["Fire", "Water", "Grass"]) assert.ok(texts.has(name.replace("{element}", element)), `${name}, ${element}`);
+  // two values side by side can't be told apart: "Week of 12월 16일" came out as "1 주2월 16일"
+  assert.ok(!texts.has("Week of {start}{value}") && texts.has("Week of {start} – {end}"));
 });
 
 test("the name form saves without touching the About me text", async () => {
