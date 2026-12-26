@@ -5394,14 +5394,15 @@ function aniilogEntryMatchesFilters(entry) {
   return true;
 }
 
-function appendCatalogFact(grid, label, value) {
+function appendCatalogFact(grid, label, value, translated = false) {
   if (value === null || value === undefined || value === "") return;
   const fact = document.createElement("div");
   fact.className = "catalog-fact";
   const term = document.createElement("dt");
   term.textContent = label;
   const description = document.createElement("dd");
-  description.textContent = String(value);
+  if (translated) setTranslatedText(description, String(value));
+  else description.textContent = String(value);
   fact.append(term, description);
   grid.append(fact);
 }
@@ -5554,7 +5555,8 @@ function createCatalogIndexRow(entry, selectedId, view, virtualIndex) {
   const copy = document.createElement("span");
   copy.className = "catalog-index-copy";
   const name = document.createElement("strong");
-  name.textContent = view === "itemlog" ? itemlogName(entry) : entry.name;
+  if (view === "itemlog") name.append(translatedSpan(itemlogName(entry)));
+  else name.textContent = entry.name;
   // Item-log rows add their own badge.
   const listBadge = view === "aniilog" ? developerAvailabilityBadge(entry.availability, entry.availability_note) : null;
   if (listBadge) name.append(" ", listBadge);
@@ -5579,9 +5581,11 @@ function createCatalogIndexRow(entry, selectedId, view, virtualIndex) {
     const defaultSubtitle = entry.list_subtitle
       || [entry.type || "Item", entry.quality].filter(Boolean).join(" - ");
     const variant = window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n);
-    meta.textContent = variant || defaultSubtitle;
-    if (variant && defaultSubtitle) {
-      meta.title = `${defaultSubtitle} - ${variant}`;
+    if (variant) {
+      setTranslatedText(meta, variant);
+      if (defaultSubtitle) meta.title = `${window.AniipediaI18n?.translate(defaultSubtitle) || defaultSubtitle} - ${variant}`;
+    } else {
+      meta.textContent = defaultSubtitle;
     }
   }
   copy.append(name, meta);
@@ -9195,7 +9199,8 @@ function renderItemlogReference(item, className = "catalog-item-reference") {
   }
   const nameLabel = document.createElement("span");
   nameLabel.className = "catalog-item-reference-name";
-  nameLabel.textContent = (linkedEntry && linkedEntry.name === item.name ? itemlogName(linkedEntry) : item?.name) || "Unknown item";
+  if (linkedEntry && linkedEntry.name === item.name) setTranslatedText(nameLabel, itemlogName(linkedEntry));
+  else nameLabel.textContent = item?.name || "Unknown item";
   labels.push(nameLabel);
   if (!linkedEntry) {
     const text = document.createElement("span");
@@ -9360,11 +9365,11 @@ function renderItemLogCrafting(craftedFrom, usedIn) {
       }));
       const cost = document.createElement("small");
       const i18n = window.AniipediaI18n;
-      cost.textContent = [
+      setTranslatedText(cost, [
         i18n.format("Uses {n} of this item", { n: formatNumber(Number(use?.amount) || 1) }),
         Number(use?.seconds) > 0 && formatRespawnDuration(use.seconds),
         use?.high_speed && i18n.translate("High-speed formula"),
-      ].filter(Boolean).join(" · ");
+      ].filter(Boolean).join(" · "));
       row.append(cost);
       list.append(row);
     });
@@ -9395,6 +9400,13 @@ function itemlogBoughtWith(itemId) {
 function setTranslatedText(element, text) {
   element.textContent = text;
   element.setAttribute("data-i18n-skip", "");
+}
+
+// The same as a piece of its own, where the element around it has a title or a badge the page still has to translate.
+function translatedSpan(text) {
+  const span = document.createElement("span");
+  setTranslatedText(span, text);
+  return span;
 }
 
 const ITEMLOG_BUYS_SHOWN = 60;
@@ -9465,7 +9477,7 @@ function renderItemLogProgressionUses(progressionUses) {
       detailsSummary.textContent = "Show Aniimo";
       const list = document.createElement("p");
       // "Bolty (Beach Form) → Hoptail (Beach Form)": each Aniimo by itself
-      list.textContent = names.map((name) => name.split(" → ").map((form) => window.AniipediaI18n.translate(form)).join(" → ")).join(", ");
+      setTranslatedText(list, names.map((name) => name.split(" → ").map((form) => window.AniipediaI18n.translate(form)).join(" → ")).join(", "));
       details.append(detailsSummary, list);
       card.append(details);
     }
@@ -9615,7 +9627,7 @@ function renderItemLogVariants(entry) {
   if (facts.length) {
     const note = document.createElement("p");
     note.className = "catalog-description";
-    note.textContent = window.AniipediaI18n.format("This one · {value}", { value: facts.join(" · ") });
+    setTranslatedText(note, window.AniipediaI18n.format("This one · {value}", { value: facts.join(" · ") }));
     section.append(note);
   }
   const list = document.createElement("div");
@@ -9626,13 +9638,13 @@ function renderItemLogVariants(entry) {
     const open = document.createElement("button");
     open.type = "button";
     open.className = "catalog-item-reference is-linked";
-    open.textContent = window.AniilogsItemSources.variantLabel(sibling, window.AniipediaI18n) || `#${sibling.item_id}`;
+    open.append(translatedSpan(window.AniilogsItemSources.variantLabel(sibling, window.AniipediaI18n) || `#${sibling.item_id}`));
     open.title = `Open ${sibling.name} #${sibling.item_id} in the Item-log`;
     open.addEventListener("click", () => openItemlogReference(sibling.item_id));
     row.append(open);
     (Array.isArray(sibling.variant_facts) ? sibling.variant_facts : []).forEach((fact) => {
       const detail = document.createElement("p");
-      detail.textContent = window.AniilogsItemSources.factText(fact, window.AniipediaI18n, sibling);
+      setTranslatedText(detail, window.AniilogsItemSources.factText(fact, window.AniipediaI18n, sibling));
       row.append(detail);
     });
     list.append(row);
@@ -9687,18 +9699,22 @@ function renderItemLogClientReferences(entry) {
     row.className = "catalog-requirement-row";
     const label = document.createElement("strong");
     const referenceKind = source.source_table === "item_shop_data" ? "shop" : "source";
-    label.textContent = source.label_uid ? window.AniipediaI18n.translateUid(source.label_uid, source.label) : source.label || "Source";
+    if (source.label_uid) label.append(translatedSpan(window.AniipediaI18n.translateUid(source.label_uid, source.label)));
+    else label.textContent = source.label || "Source";
     label.title = `${referenceKind} #${source.source_id}`;
     row.append(label);
     // What the in-game link opens (screen, guide page, shop, place), when it adds to the label.
     if (source.target && source.target !== source.label) {
       const target = document.createElement("p");
-      target.textContent = source.target_uid ? window.AniipediaI18n.translateUid(source.target_uid, source.target) : window.AniilogsItemSources.path(source.target, window.AniipediaI18n);
+      setTranslatedText(target, source.target_uid
+        ? window.AniipediaI18n.translateUid(source.target_uid, source.target)
+        : window.AniilogsItemSources.path(source.target, window.AniipediaI18n));
       row.append(target);
     }
     if (source.hint) {
       const hint = document.createElement("p");
       appendGameRichText(hint, source.hint_uid ? window.AniipediaI18n.translateUid(source.hint_uid, source.hint) : source.hint);
+      if (source.hint_uid) hint.setAttribute("data-i18n-skip", "");
       row.append(hint);
     }
     if (source.map_target?.map_id) {
@@ -9813,6 +9829,7 @@ function renderRvProgression(details) {
         const effect = document.createElement("p");
         effect.className = "catalog-rv-upgrade-effect";
         appendGameRichText(effect, upgrade.effect_uid ? window.AniipediaI18n.translateUid(upgrade.effect_uid, upgrade.effect) : upgrade.effect);
+        if (upgrade.effect_uid) effect.setAttribute("data-i18n-skip", "");
         card.append(effect);
       }
       const remainingRequirements = (upgrade?.requirements || []).filter((value) => value !== rvRequirement);
@@ -9852,6 +9869,7 @@ function renderHeldItemDetails(details) {
       facts,
       "Base attribute",
       `${attribute?.name ? window.AniipediaI18n.translateUid(attribute.name_uid, attribute.name) : "Attribute"} +${attribute?.display_value || formatNumber(attribute?.amount || 0)}`,
+      Boolean(attribute?.name),
     ));
     section.append(facts);
   }
@@ -9930,7 +9948,7 @@ function renderRvExpeditionSources(entry) {
     park.textContent = source.park;
     const trip = document.createElement("span");
     trip.className = "catalog-expedition-trip";
-    trip.textContent = `${source.duration_hours}h ${window.AniipediaI18n.translateUid(RV_EXPEDITION_MODE_UIDS[source.mode], source.mode)}`;
+    setTranslatedText(trip, `${source.duration_hours}h ${window.AniipediaI18n.translateUid(RV_EXPEDITION_MODE_UIDS[source.mode], source.mode)}`);
     const kind = document.createElement("span");
     kind.className = "catalog-expedition-kind";
     kind.textContent = source.reward_component || source.reward_kind;
@@ -10344,7 +10362,7 @@ function renderItemLogCatalogRecord(entry) {
   eyebrow.className = "catalog-eyebrow";
   eyebrow.textContent = entry.catalog_category || entry.type || "Item";
   const name = document.createElement("h2");
-  name.textContent = itemlogName(entry);
+  name.append(translatedSpan(itemlogName(entry)));
   const availabilityBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
   if (availabilityBadge) name.append(" ", availabilityBadge);
   if (isBetaItemlogEntry(entry)) name.append(" ", makeBetaItemBadge());
@@ -10352,7 +10370,7 @@ function renderItemLogCatalogRecord(entry) {
   if (entry.variant_facts && entry.variant_label) {
     const variant = document.createElement("small");
     variant.className = "catalog-variant-name";
-    variant.textContent = window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n);
+    setTranslatedText(variant, window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n));
     name.append(" ", variant);
   }
   const subtitle = document.createElement("p");
@@ -10434,7 +10452,7 @@ function renderItemLogCatalogRecord(entry) {
     .filter((fact) => !(["Category", "Inventory", "Quality"].includes(fact?.label)
       && heroValues.has(String(fact?.value || "").toLowerCase())))
     .forEach((fact) => appendCatalogFact(facts, fact?.label, fact?.label === "Body"
-      ? window.AniilogsItemSources.body(fact.value, window.AniipediaI18n) : fact?.value));
+      ? window.AniilogsItemSources.body(fact.value, window.AniipediaI18n) : fact?.value, fact?.label === "Body"));
   if (facts.childElementCount) {
     details.append(facts);
     record.append(details);
