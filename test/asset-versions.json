@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.92-boards",
-    "sha256": "0ea0f1a7562b4ea1b533265141fedece25d9b9b48a2c317de11cf4f9626ba17f"
+    "tag": "0.7.93-boards",
+    "sha256": "a226c107d0cf6fd924d7ea5b2827fbb2e048752caf27a49084426bcf7159fbe9"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -168,8 +168,8 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.83-filters",
-    "sha256": "9a429aa3a642be0255ab2fd9cd651aaaf31aa6c2cad06bc133a818aa058f01a8"
+    "tag": "0.3.87-heading",
+    "sha256": "4dc3971acf159947f46a16e9a38fc220fe4fccf3ca5d3e182d676391b5575caa"
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.3.86-words",

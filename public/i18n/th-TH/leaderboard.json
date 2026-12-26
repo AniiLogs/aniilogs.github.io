@@ -279,8 +279,6 @@
  "leaderboard.next": "ถัดไป →",
  "leaderboard.aniimo_leaderboards_holo_battle_and_egg": "กระดานจัดอันดับ Aniimo — ศึกโฮโลและขโมยไข่ พร้อมหลักฐาน · AniiLogs",
  "leaderboard.competitive_aniimo_leaderboards_every_record_backed": "กระดานจัดอันดับการแข่งขันของ Aniimo ทุกสถิติมีหลักฐานจากเกม: คะแนนและดาวของอินเตอร์ลิงก์ศึกโฮโล เวลาเคลียร์ของจำลองศึกโฮโล และแรงก์ประจำซีซันของขโมยไข่ แยกตามเซิร์ฟเวอร์",
- "leaderboard.holo_battle_records_2": "<span>✦</span> สถิติศึกโฮโล",
- "leaderboard.leader_boards": "กระดาน<span>จัดอันดับ</span>",
  "leaderboard.name_1st_ranked_with_another_run": "<span>ชื่อ (อันดับ 1)</span> ได้อันดับด้วยรอบอื่น",
  "leaderboard.verified_run_2": "<span>✓</span> รอบที่ยืนยันแล้ว",
  "leaderboard.team_score": "<span>#</span><span>ทีม</span><span>คะแนน</span>",
