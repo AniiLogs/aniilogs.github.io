@@ -37,6 +37,8 @@ test("an item without a picture gets no text to draw a broken picture for", () =
   context.chip({ name: "Stone", icon: "stone.png" }, 1);
   assert.equal(icon.alt, "Stone icon");
   assert.match(app, /if \(milestone\.bonus\.item\.icon\) bonusIcon\.alt/u);
+  assert.match(app, /if \(material\.icon\) icon\.alt = /u);
+  assert.match(app, /if \(drop\.icon\) icon\.alt = /u);
 });
 
 test("every language has the texts", () => {
