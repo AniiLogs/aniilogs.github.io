@@ -321,6 +321,7 @@
  "team.opponent": "상대",
  "team.you_opponent": "나 → 상대",
  "team.opponent_you": "상대 → 나",
+ "team.personality_traits_rolled_at_random": "애니모의 성격 특성은 무작위로 정해집니다. 여기에는 게임 테이블에 있는 모든 특성이 나와 있습니다.",
  "team.personality_name": "성격: {name}",
  "team.held_item_name": "장착 아이템: {name}",
  "team.form_research_form_id": "형태 연구: {form_id}",

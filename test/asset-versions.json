@@ -76,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.50-checklist-by-area",
-    "sha256": "d3057ba2eaf5ef48dcc90fef061ac65664e49bcde55b2bb78d70c83d78586b8a"
+    "tag": "0.7.60-checklist-by-area",
+    "sha256": "db8c14a3ac51c0de22dc149e429dce5f46e852626d4d2ba463452b582b69d4ff"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -96,12 +96,12 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.57-checklist-by-area",
-    "sha256": "67b2065ece23ae0bc9f09d305be78ea7f1510fb2a76e26fc99c12eab33ca0441"
+    "tag": "0.21.58-checklist-by-area",
+    "sha256": "1995c2ea72a3d76e81d5f67d566b1c9a50506078f8402d63ffcf5288f1b9f6e0"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.26-basic-form",
-    "sha256": "2ad2080203447a4f503dfb09525529d003ba17bc355b39cbc188c8938ed40161"
+    "tag": "0.9.27-personality-note",
+    "sha256": "cd74040bb702992614a924bc8eae2197d7183c066376e87012afb3bf696944d5"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",

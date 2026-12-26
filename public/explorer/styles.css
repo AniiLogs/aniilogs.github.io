@@ -497,7 +497,7 @@ button[aria-pressed="true"] {
 .team-loadout-actions > .team-loadout-action:nth-child(4) { grid-column: 1 / -1; }
 
 /* the Holo-Battle Sim levels aLogs sent: one button each, its trial and level over its Aniimo */
-.team-game-teams { display: grid; gap: 6px; margin-top: 8px; max-height: 320px; overflow-y: auto; }
+.team-game-teams { display: grid; grid-auto-rows: max-content; gap: 6px; margin-top: 8px; max-height: 320px; overflow-y: auto; }
 .team-game-team { display: grid; gap: 2px; min-width: 0; padding: 7px 9px; text-align: left; }
 .team-game-team strong { font-size: 12px; }
 .team-game-team small { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
