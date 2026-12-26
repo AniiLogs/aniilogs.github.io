@@ -1963,5 +1963,6 @@
  "explorer.aniimo_alpha": "Aniimo Alpha",
  "explorer.journal": "Jurnal Perjalanan",
  "explorer.eggs": "Telur",
- "explorer.map_height": "Tinggi"
+ "explorer.map_height": "Tinggi",
+ "explorer.contains": "Berisi"
 }

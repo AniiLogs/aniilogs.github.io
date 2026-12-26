@@ -1963,5 +1963,6 @@
  "explorer.aniimo_alpha": "엘리트 애니모",
  "explorer.journal": "여정 기록",
  "explorer.eggs": "애니모 알",
- "explorer.map_height": "높이"
+ "explorer.map_height": "높이",
+ "explorer.contains": "내용물"
 }

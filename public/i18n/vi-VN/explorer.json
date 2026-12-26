@@ -1963,5 +1963,6 @@
  "explorer.aniimo_alpha": "Aniimo Ưu Tú",
  "explorer.journal": "Nhật Ký Hành Trình",
  "explorer.eggs": "Trứng",
- "explorer.map_height": "Độ Cao"
+ "explorer.map_height": "Độ Cao",
+ "explorer.contains": "Bao gồm"
 }

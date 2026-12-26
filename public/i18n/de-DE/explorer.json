@@ -1963,5 +1963,6 @@
  "explorer.aniimo_alpha": "Alpha-Aniimo",
  "explorer.journal": "Reisetagebuch",
  "explorer.eggs": "Eier",
- "explorer.map_height": "Höhe"
+ "explorer.map_height": "Höhe",
+ "explorer.contains": "Enthält"
 }

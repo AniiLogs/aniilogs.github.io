@@ -1963,5 +1963,6 @@
  "explorer.aniimo_alpha": "Aniimo Alpha",
  "explorer.journal": "Journal",
  "explorer.eggs": "Eggs",
- "explorer.map_height": "Height"
+ "explorer.map_height": "Height",
+ "explorer.contains": "Contains"
 }

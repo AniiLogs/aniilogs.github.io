@@ -1963,5 +1963,6 @@
  "explorer.aniimo_alpha": "แอนีโมอัลฟา",
  "explorer.journal": "บันทึกการเดินทาง",
  "explorer.eggs": "ไข่",
- "explorer.map_height": "ความสูง"
+ "explorer.map_height": "ความสูง",
+ "explorer.contains": "ประกอบด้วย"
 }

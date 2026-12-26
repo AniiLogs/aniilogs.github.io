@@ -1963,5 +1963,6 @@
  "explorer.aniimo_alpha": "Aniimo Alfa",
  "explorer.journal": "Diário da Jornada",
  "explorer.eggs": "Ovos",
- "explorer.map_height": "Altura"
+ "explorer.map_height": "Altura",
+ "explorer.contains": "Contém"
 }

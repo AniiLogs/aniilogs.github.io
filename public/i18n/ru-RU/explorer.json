@@ -1963,5 +1963,6 @@
  "explorer.aniimo_alpha": "Альфа-анимо",
  "explorer.journal": "Дневник путешествий",
  "explorer.eggs": "Яйца",
- "explorer.map_height": "Высота"
+ "explorer.map_height": "Высота",
+ "explorer.contains": "Содержит"
 }
