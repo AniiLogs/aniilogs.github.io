@@ -64,16 +64,16 @@
     "sha256": "15818ca8de259a76f86321802e55b38b59ab509c9386e791ee2601871b468afc"
   },
   "explorer/duel.js": {
-    "tag": "0.6.16-held-items",
-    "sha256": "e0494c6a0c05829d88bbf0a0f2f63d121a04b0b76ae5cbe828824c96775a6bd6"
+    "tag": "0.6.17-team-words",
+    "sha256": "9a517d0abcfd33464005b2ce240a429938ec91273b8046646a6d36ee793fcd2e"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.2-own-rule",
     "sha256": "1ea4858780b670f6c022b82935fab6c3e3a4cccbe8e2566c187c5e99d362975c"
   },
   "explorer/held-item-picker.js": {
-    "tag": "0.4.1-build4238634",
-    "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
+    "tag": "0.4.2-team-words",
+    "sha256": "67deca77bfac229bd46cb0fddbca3c13a1cfecfa073dbb899bdcdb7e2c77bc30"
   },
   "explorer/itemlog-places.css": {
     "tag": "0.1.0",
@@ -84,16 +84,16 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.101-kill-score",
-    "sha256": "e8efdb7754a2bc15eaf43e816ebe624b743b3fd9b35892e750c2693718fc7588"
+    "tag": "0.7.102-team-wording",
+    "sha256": "241585b6551154b8a72a557a783112c16c00dd45d321bcc8b1705700212973ef"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
     "sha256": "fce25ad5e491c658d674300ab1eb9acca12491200ffedd159223999c2116252f"
   },
   "explorer/potential-editor.js": {
-    "tag": "0.1.9-build4238634",
-    "sha256": "38109464032240e3073d69c85abead963c5573c7325af68ab0deafc9b97528d7"
+    "tag": "0.1.10-team-words",
+    "sha256": "2afaaec44020846f75d97dc942fb4a66854ef0ce0c859322446a54c5bf6b26f6"
   },
   "explorer/progress-storage.js": {
     "tag": "0.2.0",
@@ -104,12 +104,12 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.74-lumin-count",
-    "sha256": "e52e193270f1ca7de12c69949ad30107ab41a9419051ca7a1d3d5e5137adf6e0"
+    "tag": "0.21.75-team-phones",
+    "sha256": "3374e64b802527f6dc0c5664f887ae4fc94e1d23dde48d4a963024189c6a2a29"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.28-import-words",
-    "sha256": "b99c282cf9856418fc600d4bb745420e566f6aaf8c9d78601c709919562bbb52"
+    "tag": "0.9.29-team-wording",
+    "sha256": "00972aa8bad25f7ff0e8dd5316ed57a4faa8342a982124c3f5cda2c9022eb0af"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.2-build4238634",
