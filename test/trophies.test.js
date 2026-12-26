@@ -238,3 +238,33 @@ test("the Trophies card: a profile panel of tiles, placement linking to the boar
   // no inline styles (CSP)
   assert.doesNotMatch(home.slice(home.indexOf('data-overview-panel="trophies"'), home.indexOf('data-overview-panel="interlink"')), /style=/u);
 });
+
+test("the checklist's totals reach a visitor only with the Collection card, and the files are read once", async () => {
+  const { env, sqlite } = await setup();
+  const files = {
+    "checklist_data.json": { entries: [] },
+    "checklist_collections.json": { entries: [{ id: "badge:1", name: ["A badge", "1"] }, { id: "badge:2", name: ["Another", "2"] }] },
+  };
+  const read = [];
+  const file = (key) => files[key.split("/").pop()];
+  env.CONTENT_RELEASE_ENABLED = "true";
+  env.CONTENT = {
+    head: async (key) => (file(key) ? { etag: "one" } : null),
+    get: async (key) => { read.push(key.split("/").pop()); return file(key) ? { body: JSON.stringify(file(key)) } : null; },
+  };
+  sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pubtroph1' WHERE discord_id = ?").run(IDS.alpha);
+  const prefs = (value) => sqlite.prepare("UPDATE profiles SET preferences_json = ? WHERE discord_id = ?").run(JSON.stringify(value), IDS.alpha);
+  const visitor = async () => (await call(env, "/api/profiles/pubtroph1")).json();
+  assert.deepEqual((await visitor()).collection.lists[0], { id: "badges", done: 0, total: 2 });
+  assert.deepEqual((await (await call(env, "/api/profile/overview", SESSIONS.alpha)).json()).collection.lists[0], { id: "badges", done: 0, total: 2 });
+  assert.equal(read.filter((name) => name === "checklist_collections.json").length, 1);
+  // the part not shared, and the card hidden: nothing of it is sent
+  prefs({ visibility: { mode: "custom", parts: ["about", "standings"] } });
+  let shown = await visitor();
+  assert.equal(shown.collection, null);
+  assert.equal(JSON.stringify(shown).includes("home-index"), false);
+  prefs({ profileLayout: { order: [], hidden: ["collection"] } });
+  shown = await visitor();
+  assert.equal(shown.collection, null);
+  assert.equal(JSON.stringify(shown).includes("home-index"), false);
+});

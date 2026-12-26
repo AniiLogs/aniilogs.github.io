@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { collectionLists, collectionSummary } from "../src/index.js";
 
 // The Checklists page's collections (public/explorer/checklist-collections.js): the lists of
 // data/checklist_collections.json beside the map's finds, and the Journal pages without a place on the map.
@@ -89,4 +90,36 @@ test("the server takes the progress of a player who ticked everything", () => {
   const progress = JSON.stringify({ completed: ids, completedChanges: Object.fromEntries(ids.map((id) => [id, [1, 1766712345678]])) });
   assert.ok(progress.length < limit, `${progress.length} of ${limit}`);
   assert.ok(limit < 2_000_000, "a D1 row holds 2 MB");
+});
+
+const LISTS = { entries: [
+  { id: "badge:1" }, { id: "badge:2" }, { id: "title:1" }, { id: "egg:1" }, { id: "home:1" }, { id: "avatar:1" }, { id: "frame:1" }, { id: "card:1" }, { id: "page:1" },
+  { id: "wear:both", points: 10 }, { id: "wear:f1", body: "f", points: 60 }, { id: "wear:f2", body: "f", points: 60 }, { id: "wear:m1", body: "m", points: 20 },
+  { id: "unheard:1" },
+] };
+const JOURNAL = { entries: [
+  { category: "journal", completion_states: [{ id: "pin:page-a:collected" }] },
+  { category: "journal", completion_states: [{ id: "pin:page-b:collected", legacy_completion_ids: ["pin:page-b-old:collected"] }] },
+] };
+const totals = (ticked, checklist = JOURNAL, lists = collectionLists(LISTS)) =>
+  collectionSummary(ticked, checklist, {}, lists).lists?.map(({ id, ...numbers }) => [id, ...Object.values(numbers)]);
+
+test("the profile's totals: every list in the page's order, only ids a list has, a Journal page also under its old id", () => {
+  assert.deepEqual(totals(["badge:1", "badge:999", "title:1", "frame:1", "card:1", "page:1", "pin:page-b-old:collected", "unheard:1"]), [
+    ["badges", 1, 2], ["titles", 1, 1], ["egg-showcase", 0, 1], ["home-index", 0, 1], ["wardrobe", 0, 3, 0, 130], ["avatars", 2, 3], ["journal", 2, 3],
+  ]);
+});
+
+test("the wardrobe's total: what both characters wear, and the side with more ticks; with none, the larger side", () => {
+  const wardrobe = (...ticked) => totals(ticked).find(([id]) => id === "wardrobe").slice(1);
+  assert.deepEqual(wardrobe(), [0, 3, 0, 130]);
+  assert.deepEqual(wardrobe("wear:m1", "wear:both"), [2, 2, 30, 30]);
+  assert.deepEqual(wardrobe("wear:f1", "wear:f2", "wear:m1"), [2, 3, 120, 130]);
+});
+
+test("without the lists' file, or the checklist's, the summary has no lists at all", () => {
+  assert.equal(totals(["badge:1"], JOURNAL, null), undefined);
+  assert.equal(totals(["badge:1"], null), undefined);
+  assert.equal(collectionLists({}), null);
+  assert.equal("lists" in collectionSummary(["badge:1"], JOURNAL), false);
 });
