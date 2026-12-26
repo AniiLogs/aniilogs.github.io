@@ -1447,7 +1447,7 @@
         el("button", { type: "button", class: "lb-stack-dir", title: `Now ${now}; press to reverse`, "aria-label": `Reverse the order (now ${now})`,
           text: ascending ? "▲" : "▼", onclick: () => sortBy(current) })),
       blocks.length ? el("div", { class: "lb-stack-head", "aria-hidden": "true" }, el("span", { text: "#" }),
-        el("div", { class: "lb-stack-line" }, el("span", { text: teams ? "Team" : "Player" }), el("span", { text: "Avg DPS" }), el("span", { text: "Break" }), el("span", { text: "Heal" })),
+        el("div", { class: "lb-stack-line" }, el("span", { text: teams ? "Team" : "Player" }), el("span", { text: "Avg DPS" }), el("span", { text: "Break" }), el("span", { text: "Healing" })),
         el("span", { class: "lb-stack-runhead", text: "Run" })) : null,
       blocks.length ? el("ol", { class: "lb-stack-list" }, blocks) : el("p", { class: "lb-empty", text: "No runs on this ladder yet." }));
   }

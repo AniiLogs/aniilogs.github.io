@@ -428,13 +428,13 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 
 /* View all up to 1200px wide (phones, tablets, small laptops: below that the regrouped table needs about 1010px and
    would scroll sideways; measured on a 25-team board): a block per team instead of the table (fullStack in leaderboard.js). The
-   columns are fixed widths so the figures line up from block to block; below about 380px the list scrolls sideways a
-   little inside the panel rather than cutting names further. */
+   columns are fixed widths so the figures line up from block to block. The list always fits its panel (the owner: whole
+   on a phone, down to 360px): only the names' column gives way, a long name takes a second line there. */
 .lb-stack { display: none; }
 @media (max-width: 1200px) {
   .lb-table-wrap.has-stack .lb-table { display: none; }
   .lb-table-wrap.has-stack { overflow-x: auto; margin: 0 -0.35rem; padding: 0; }
-  .lb-stack { --stack-run: 6.45rem; --stack-line: 1px solid color-mix(in srgb, var(--line) 68%, transparent); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; min-width: 366px; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+  .lb-stack { --stack-run: 6.45rem; --stack-line: 1px solid color-mix(in srgb, var(--line) 68%, transparent); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
   .lb-stack-sort { display: flex; align-items: end; gap: 0.4rem; }
   .lb-stack-sort label { display: grid; flex: 1 1 auto; gap: 0.25rem; color: var(--muted); font-size: 0.72rem; font-weight: 750; }
   .lb-stack-sort select { appearance: none; -webkit-appearance: none; width: 100%; min-height: 2.35rem; border: 1px solid var(--line); border-radius: 12px;
@@ -448,9 +448,9 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-stack-head { padding: 0 2px; color: var(--muted); font-size: 0.55rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
   .lb-stack-runhead { padding-right: 0.1rem; border-left: var(--stack-line); text-align: right; }
   .lb-stack-head .lb-stack-line > span:not(:first-child) { text-align: right; }
-  /* other languages' longer words: no capitals, and two lines where they need them */
-  :root:not(:lang(en)) .lb-stack-head { align-items: end; font-size: 0.5rem; letter-spacing: 0; line-height: 1.15; text-transform: none; white-space: normal; }
-  :root:not(:lang(en)) .lb-stack-head .lb-stack-line { align-items: end; }
+  /* narrow columns, long words in some languages: no capitals, and two lines where they need them */
+  .lb-stack-head { align-items: end; font-size: 0.5rem; letter-spacing: 0; line-height: 1.15; text-transform: none; white-space: normal; }
+  .lb-stack-head .lb-stack-line { align-items: end; }
   :root:lang(ru) .lb-stack-head { font-weight: 700; letter-spacing: -0.04em; }
   .lb-stack-list { display: grid; margin: 0; padding: 0; list-style: none; }
   .lb-stack-team { padding: 0 2px; border-bottom: 2px solid var(--line); }
@@ -477,7 +477,7 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-stack-score b { color: var(--accent); font-weight: 900; }
   .lb-stack-score .lb-stars { font-weight: 800; }
   .lb-stack-teamdps { color: var(--text); font-weight: 750; }
-  .lb-stack-teamdps, .lb-stack-outcome { line-height: 1.25; white-space: normal; }
+  .lb-stack-teamdps, .lb-stack-outcome, .lb-stack-when, .lb-stack-when * { line-height: 1.25; white-space: normal; }
   .lb-stack-teamdps small { color: var(--muted); font-size: 0.6rem; font-weight: 700; }
   .lb-stack-when .lb-when, .lb-stack-when time { display: inline; font-size: 0.66rem; }
   /* the icons: the tag and the check (not a button) close together on the left, the pictures and link buttons spread
@@ -487,6 +487,7 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-stack-icons .lb-party-tag { margin: 0 2px 0 0; font-size: 0.52rem; padding: 0 0.25rem; letter-spacing: 0.02em; }
   .lb-stack-icons > .lb-proof, .lb-stack-icons > .lb-link { width: 28px; height: 28px; min-width: 0; min-height: 0; padding: 0; }
   .lb-stack-icons > .lb-link { margin: 0 0 0 4px; }
+  .lb-stack-icons > * { flex: none; }
   .lb-stack-icons > .lb-proof svg, .lb-stack-icons > .lb-link svg { width: 0.9rem; height: 0.9rem; }
   .lb-stack-icons > .lb-check { margin: 0 2px 0 0; font-size: 0.72rem; }
   .lb-stack-icons > .lb-link { position: relative; justify-content: center; }
@@ -520,6 +521,21 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-row-icons > .lb-check { font-size: 0.72rem; }
 }
 
+/* phones: no room for Solo / Duo / Trio beside the check and two thumb-sized buttons: a line of its own above them */
+@media (max-width: 640px) {
+  .lb-stack-icons:has(> .lb-party-tag) { flex-wrap: wrap; }
+  .lb-stack-icons > .lb-party-tag { order: -1; margin-right: 0; }
+  .lb-stack-icons:has(> .lb-party-tag)::before { flex-basis: 100%; content: ""; }
+}
+
+/* the narrowest phones: a name in one boss's list may take two lines */
+@media (max-width: 389px) {
+  .lb-stack { --stack-run: 6.1rem; }
+  .lb-stack .lb-who-name { font-size: 11px; gap: 2px; letter-spacing: -0.01em; }
+  .lb-stack-run { padding-left: 0.15rem; }
+  .lb-stack .lb-who-name > .lb-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.15; overflow-wrap: anywhere; white-space: normal; }
+}
+
 /* phones: the page and its panel give their side room to the boards (a few pixels each side) */
 @media (max-width: 640px) {
   :root { --lb-page-width: calc(100vw - 12px); }
@@ -530,7 +546,7 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 @media (min-width: 641px) and (max-width: 1200px) {
   .lb-stack { --stack-run: 10rem; }
   .lb-stack-head, .lb-stack-team { grid-template-columns: 1.6rem minmax(0, 1fr) var(--stack-run); column-gap: 0.4rem; }
-  .lb-stack-head, :root:not(:lang(en)) .lb-stack-head { font-size: 0.66rem; }
+  .lb-stack-head { font-size: 0.66rem; }
   .lb-stack-line { grid-template-columns: minmax(0, 1fr) 6rem 6.5rem 4.5rem; }
   .lb-stack .lb-who-name { font-size: 0.9rem; line-height: 1.7rem; gap: 0.3rem; }
   .lb-stack .lb-seat { width: 1.6rem; height: 1.45rem; }
