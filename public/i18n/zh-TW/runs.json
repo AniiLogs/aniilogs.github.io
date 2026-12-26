@@ -178,5 +178,7 @@
  "runs.joint_defense": "聯合防衛",
  "runs.total_damage": "總傷害",
  "runs.the_result_screen_s_total_damage_dealt": "結果畫面上該玩家的「造成總傷害」：遊戲本身的數值",
- "runs.estimated_the_player_s_avg_dps_x": "估算值：玩家的平均 DPS x 戰鬥時間。結果畫面沒有顯示該玩家的「造成總傷害」"
+ "runs.estimated_the_player_s_avg_dps_x": "估算值：玩家的平均 DPS x 戰鬥時間。結果畫面沒有顯示該玩家的「造成總傷害」",
+ "runs.picked": "已選",
+ "runs.name_lv_level": "{name} Lv. {level}"
 }
