@@ -301,3 +301,78 @@ test("a pin's Height is a place's height, not a body's, and the interior-maps bu
   assert.match(app, /get\("current-poi-10600"\)\?\.icon \|\| INTERIOR_MAPS_ICON/u);
   assert.match(app, /const INTERIOR_MAPS_ICON = "assets\/map-runtime-3528012\/UI_Icon_MarkPoint_Cave\.png";/u);
 });
+
+test("area names: whole at the picture's edge, none on another, and still while the map is dragged", () => {
+  const layout = new Function(`${appFunction("layoutAreaLabels")}\nreturn layoutAreaLabels;`)();
+  const area = (x, y, nameWidth = 140) => ({ x, y, nameWidth, levelWidth: 50 });
+  const at = (...areas) => layout(areas, 327, 250);
+  assert.deepEqual(at(area(160, 100)), [{ x: 160, y: 100, shown: true, level: true }]);          // room: where it always was
+  assert.equal(at(area(26, 100))[0].x, 74);                                                     // moves in, 4 px of air
+  assert.equal(at(area(320, 100))[0].x, 253);
+  assert.equal(at(area(100, 100, 330))[0].x, 100);                                              // wider than the map: nothing helps
+  const [large, small] = at(area(160, 100), area(180, 104));
+  assert.deepEqual([large.y, large.shown], [100, true]);                                        // the larger area's name stays
+  assert.deepEqual([small.y, small.shown], [117, true]);                                        // the other goes down one line
+  assert.equal(large.level, false);                                                             // its level is where that name stands now
+  const crowd = at(area(160, 100), area(160, 100), area(160, 100), area(160, 100));
+  assert.deepEqual(crowd.map((place) => place.shown), [true, true, true, false]);               // no room near by: left out
+  const between = at(area(160, 100), area(160, 87), area(160, 113), area(70, 100, 60));
+  assert.deepEqual([between[3].x, between[3].y, between[3].shown], [54, 100, true]);             // no room above or below: a little aside
+  // no two names meet, whatever the zoom
+  const many = [area(40, 60), area(120, 62), area(200, 58), area(300, 70), area(60, 90), area(150, 95), area(250, 88), area(30, 120), area(310, 125)];
+  for (let zoom = 1; zoom <= 4; zoom += 0.05) {
+    const seen = layout(many.map((one) => ({ ...one, x: one.x * zoom, y: one.y * zoom })), 327 * zoom, 250 * zoom).filter((place) => place.shown);
+    seen.forEach((a, i) => seen.slice(i + 1).forEach((b) => assert.ok(Math.abs(a.x - b.x) >= 140 || Math.abs(a.y - b.y) >= 13, `zoom ${zoom}`)));
+  }
+  assert.match(appFunction("applyTransform"), /placeAreaLabels\(\);/u);
+  assert.match(app, /addEventListener\("aniilogs:i18nready", renewAreaLabels\)/u);                // a language that comes late
+  const place = appFunction("placeAreaLabels");
+  assert.doesNotMatch(place + appFunction("layoutAreaLabels"), /panX|panY|viewport/u);            // dragging the map moves no name on it
+  assert.doesNotMatch(place, /getComputedTextLength|getBoundingClientRect|querySelector/u);      // and measures nothing
+});
+
+test("area names: right too when they were made while another page was shown instead of the map", () => {
+  // the page's own functions, with a map that has no size (nor its names a width) while it is hidden
+  const page = new Function(`
+    const seen = { map: false, measured: 0, letters: 10 };
+    const state = { scale: 0.1, data: {}, viewportWidth: 0, viewportHeight: 0, viewportFitFrame: 0 };
+    const map = { width: 3270, height: 2500 };
+    const window = { requestAnimationFrame: (draw) => { draw(); return 0; } };
+    const els = { mapViewport: { getBoundingClientRect: () => (seen.map ? { width: 327, height: 250 } : { width: 0, height: 0 }) } };
+    const currentMap = () => map, isCatalogView = () => !seen.map;
+    const refitMapView = () => { state.viewportWidth = 327; state.viewportHeight = 250; placeAreaLabels(); };
+    let areaLabels = [], areaLabelsMeasured = false, areaLabelScale = 0;
+    const text = (length) => {
+      const own = {};
+      return { own, setAttribute: (name, value) => { own[name] = value; },
+        getComputedTextLength: () => { seen.measured += 1; return seen.map ? length * seen.letters / state.scale : 0; } };
+    };
+    ${["layoutAreaLabels", "measureAreaLabels", "renewAreaLabels", "placeAreaLabels", "mapViewportSizeChanged", "scheduleMapViewportFit"].map(appFunction).join("\n")}
+    return { seen, state, renewAreaLabels, placeAreaLabels, scheduleMapViewportFit,
+      make: (...places) => { areaLabels = places.map(([x, y]) => ({ label: text(0), name: text(14), level: text(5), x, y })); renewAreaLabels(); return areaLabels.map((area) => area.label.own); } };
+  `)();
+  // Item Log first: the names are made, and placed anew, in a map without a size
+  const [edge, second] = page.make([260, 1000], [1600, 1000]);
+  page.placeAreaLabels();
+  assert.deepEqual(edge, {});
+  // then the map: the name at the edge moves in, whole
+  page.seen.map = true;
+  page.scheduleMapViewportFit();
+  assert.deepEqual([Number(edge.x), Number(second.x)], [740, 1600]);
+  // from there on zooming measures nothing
+  const { measured } = page.seen;
+  page.state.scale = 0.2;
+  page.placeAreaLabels();
+  assert.equal(Number(edge.x), 370);
+  assert.equal(page.seen.measured, measured);
+
+  // another language while the Checklist is shown; the map comes back at the size it had
+  page.state.scale = 0.1;
+  page.placeAreaLabels();
+  page.seen.map = false;
+  page.seen.letters = 12;
+  page.renewAreaLabels();
+  page.seen.map = true;
+  page.scheduleMapViewportFit();
+  assert.equal(Number(edge.x), 880);
+});

@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.116-aniilog-locate",
-    "sha256": "483d83bf1d7205dce6a498c636ba88240d2f34daf6b4317d2d7b7a206af53910"
+    "tag": "0.20.118-area-names-room",
+    "sha256": "839a34b13c920187e1b40965050dc031cbebb419f099cd23ff873dd77f3bacf6"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
