@@ -73,6 +73,7 @@
  "leaderboard.view_profile": "ดูโปรไฟล์",
  "leaderboard.no_records_match_these_filters_yet": "ยังไม่มีผลการเล่นที่ตรงกับตัวกรองเหล่านี้",
  "leaderboard.submitted_value_unix": "ส่งเมื่อ {value} ({unix})",
+ "leaderboard.upcoming": "เร็ว ๆ นี้",
  "leaderboard.this_week": "สัปดาห์นี้",
  "leaderboard.last_week": "สัปดาห์ที่แล้ว",
  "leaderboard.weeks_weeks_ago": "{weeks} สัปดาห์ที่แล้ว",

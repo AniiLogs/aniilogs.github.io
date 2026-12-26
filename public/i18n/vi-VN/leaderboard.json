@@ -73,6 +73,7 @@
  "leaderboard.view_profile": "Xem hồ sơ",
  "leaderboard.no_records_match_these_filters_yet": "Chưa có thành tích nào khớp với các bộ lọc này.",
  "leaderboard.submitted_value_unix": "Đã gửi {value} ({unix})",
+ "leaderboard.upcoming": "sắp tới",
  "leaderboard.this_week": "tuần này",
  "leaderboard.last_week": "tuần trước",
  "leaderboard.weeks_weeks_ago": "{weeks} tuần trước",
