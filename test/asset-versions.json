@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.110-date-order",
-    "sha256": "0938d2148f2f5cf657b66f7e078d14233d772168cfb708c1a1798a34c5e5f9db"
+    "tag": "0.8.3-two-alphas",
+    "sha256": "c83581e9086e15acda214cd620b64319500df1868c7afbcc23782ca0bd99f61e"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -132,16 +132,16 @@
     "sha256": "a2161cefd62033378a1694983cf5cabc0096c5b017dca7f7a205fcd1c758ec8a"
   },
   "guides/guides.css": {
-    "tag": "0.8.8-own-rule",
-    "sha256": "190f9f5b0ced093124a6002320ced6dcbaefcec4ecf06e16ca9a7763ccc26761"
+    "tag": "0.8.10-solid-boxes",
+    "sha256": "a703ab41d1b8329075cfcccec76f849c38c6f3e8209c10345e8f7a133e30049b"
   },
   "guides/guides.js": {
     "tag": "0.8.2-guide-phrases",
     "sha256": "0a2f52517d4f2a6ce652be6006052c28f8efc9189f78c152e2e8436d7fac1a9b"
   },
   "guides/interlink-guide.js": {
-    "tag": "0.1.7-kill-score",
-    "sha256": "60b87e5dbd3c9e27eb9b281f1fcc8eae21a5f9d56a6646e3a399a95287f5fedd"
+    "tag": "0.1.8-two-alphas",
+    "sha256": "2706f708589ee5650139df31566a5dba939e601aba03e5b189b44dd9c02d80ae"
   },
   "guides/linked-guides.js": {
     "tag": "0.3.0-starfrost",
