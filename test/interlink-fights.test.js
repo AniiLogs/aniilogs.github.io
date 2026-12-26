@@ -23,6 +23,9 @@ test("Interlink fights: each one's runs", () => {
   assert.equal(fightSql(fights, "80000103"), "(boss_id = '80000103' AND COALESCE(cycle, '') NOT IN ('5003'))");
   assert.equal(fightSql(fights, "80000103-80000114"), "(boss_id = '80000103' AND cycle IN ('5003'))");
   assert.equal(fightSql(fights, "80000120", { boss: "r.boss_id", cycle: "r.cycle" }), "(r.boss_id = '80000120')");
+  // with its week, the plain id is what the boss was in that week (the profile's card and old links ask so)
+  assert.equal(fightSql(fights, "80000103", undefined, "5003"), "(boss_id = '80000103')");
+  assert.equal(fightSql(fights, "80000103-80000114", undefined, "5003"), "(boss_id = '80000103' AND cycle IN ('5003'))");
   assert.equal(fightSql(fights, "80000103-1"), "(boss_id = '80000103' AND cycle IN ())", "a pair no week has: no runs");
   for (const other of ["", null, "b1", "1' OR '1", "1-2-3", "1-"]) assert.equal(fightSql(fights, other), null);
 });

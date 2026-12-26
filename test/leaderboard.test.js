@@ -4207,6 +4207,11 @@ test("a boss is named by both only where a week pairs it: an id a week lists alo
   const entries = async (boss) => (await (await call(env, `/api/leaderboard/entries?kind=interlink_run&boss=${boss}`)).json()).entries.map((e) => [e.cycle, e.boss.second?.name ?? null]);
   assert.deepEqual(await entries("80000150"), [["4004", null]]);
   assert.deepEqual(await entries("80000150-80000151"), [["4003", "Omega Three"]]);
+  // asked for with its week, the plain id is what the boss was in that week (the profile's card for a week, old links)
+  for (const week of ["4003", "4004"]) {
+    assert.deepEqual(await cyclesOf(`mode=interlink&boss=80000150&cycle=${week}`), [week]);
+    assert.deepEqual((await entries(`80000150&cycle=${week}`)).map(([cycle]) => cycle), [week]);
+  }
   // the weeks say which fight of that boss each has (Per Aniimo's Boss menu)
   const listed = (await (await call(env, "/api/leaderboard/interlink?limit=1")).json()).weeks;
   const fightIn = (id) => listed.find((one) => one.id === id).bosses.map((boss) => boss.fight ?? null);

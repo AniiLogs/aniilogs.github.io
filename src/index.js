@@ -2558,11 +2558,11 @@ async function battleHistory(env, discordId, params, { owner }) {
     }
   }
   const boss = String(params.get("boss") || "");
-  const fight = fightSql(fightsOf(weekList), boss);              // a boss's id, or one of its two-boss fights
+  const cycle = /^[A-Za-z0-9_.-]{1,24}$/u.test(params.get("cycle") || "") ? params.get("cycle") : null;
+  const fight = fightSql(fightsOf(weekList), boss, undefined, cycle);   // a boss's id, or one of its two-boss fights
   if (fight) where.push(fight);
   else if (/^[A-Za-z0-9_-]{1,40}$/u.test(boss)) where.push(`boss_id = ?${binds.push(boss)}`);
-  const cycle = String(params.get("cycle") || "");
-  if (/^[A-Za-z0-9_.-]{1,24}$/u.test(cycle)) where.push(`cycle = ?${binds.push(cycle)}`);
+  if (cycle) where.push(`cycle = ?${binds.push(cycle)}`);
   // what this player's record has, in one search: the filter menus, and the total when nothing is filtered
   let tally = null;
   const tallied = async () => {
@@ -7426,7 +7426,7 @@ function leaderboardFilters(params, { includeHidden = false, weeks = [] } = {}) 
   for (const [name, column] of exact) {
     let value = String(params.get(name) || "").trim();
     if (name === "trial") value = simElement(value) || value;         // "Training of Water" or "Water"
-    const fight = name === "boss" && value ? fightSql(fightsOf(weeks), value, { boss: "s.boss_id", cycle: "s.cycle" }) : null;
+    const fight = name === "boss" && value ? fightSql(fightsOf(weeks), value, { boss: "s.boss_id", cycle: "s.cycle" }, params.get("cycle")) : null;
     if (fight) where.push(fight);
     else if (value && value.length <= 40) {
       where.push(`${column} = ?`);
@@ -8887,7 +8887,7 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
   let where = `r.kind = 'interlink_run' AND r.status = 'visible' AND COALESCE(r.outcome, '') <> 'invalid'
     AND r.boss_id IS NOT NULL AND r.cycle IS NOT NULL AND typeof(r.p_dps) IN ('integer', 'real') AND r.p_dps > 0 AND ${onBoards(unlinked, "r")}`;
   if (cycle) { where += " AND r.cycle = ?"; binds.push(cycle); }
-  if (boss) where += ` AND ${fightSql(fightsOf(list), boss, { boss: "r.boss_id", cycle: "r.cycle" }) || "0"}`;
+  if (boss) where += ` AND ${fightSql(fightsOf(list), boss, { boss: "r.boss_id", cycle: "r.cycle" }, cycle) || "0"}`;
   if (party) { where += " AND r.party_size = ?"; binds.push(party); }
   if (server) { where += " AND r.server = ?"; binds.push(server); }
   const { results } = await env.DB.prepare(

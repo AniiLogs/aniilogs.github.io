@@ -37,15 +37,16 @@ export function fightKey(fights, bossId, cycleId) {
   return id;
 }
 
-// The SQL for one fight's runs (null: not a fight's value). A plain id is the boss alone where the weeks know it both ways.
-export function fightSql(fights, key, columns = { boss: "boss_id", cycle: "cycle" }) {
+// The SQL for one fight's runs (null: not a fight's value). A plain id is the boss alone where the weeks know it both
+// ways; asked for together with a week (cycle), it is what the boss was in that week.
+export function fightSql(fights, key, columns = { boss: "boss_id", cycle: "cycle" }, cycle = null) {
   const [id, other, more] = String(key ?? "").split("-");
   if (!digits(id) || more !== undefined || (other !== undefined && !digits(other))) return null;
   const list = (weeks) => weeks.filter(digits).map((week) => `'${week}'`).join(", ");
   const kinds = fights.get(id);
   const boss = `${columns.boss} = '${id}'`;
   if (other !== undefined) return `(${boss} AND ${columns.cycle} IN (${list(kinds?.get(other)?.weeks || [])}))`;
-  if (!kinds?.has("") || kinds.size < 2) return `(${boss})`;
+  if (cycle || !kinds?.has("") || kinds.size < 2) return `(${boss})`;
   const paired = [...kinds].filter(([one]) => one).flatMap(([, { weeks }]) => weeks);
   return `(${boss} AND COALESCE(${columns.cycle}, '') NOT IN (${list(paired)}))`;
 }
