@@ -188,6 +188,13 @@
     if (shown.length > 2) {
       list.append(el("li", "skill-rest", say("{n, plural, one {+ # more effect, open the card for all} other {+ # more effects, open the card for all}}", { n: shown.length - 2 })));
     }
+    // nothing of its own to read a number from (it summons something, say): the game's own text instead
+    if (!shown.length && row.d) {
+      const local = own(group, row)?.d;
+      const text = el("li", "skill-line-text", local || row.d);
+      if (local) text.dataset.i18nSkip = "";
+      list.append(text);
+    }
     node.append(head, list);
     return node;
   }

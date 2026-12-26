@@ -144,8 +144,8 @@
     "sha256": "a2161cefd62033378a1694983cf5cabc0096c5b017dca7f7a205fcd1c758ec8a"
   },
   "guides/guides.css": {
-    "tag": "0.8.12-readable-green",
-    "sha256": "31c903d84d66427c5b8cc8f64ea94aca19af94ee7db811ecbde37834110f882f"
+    "tag": "0.8.13-text-only",
+    "sha256": "cb45ec2bbc04ce88a9e47406ad74383369350ceb9b23142435e7e36db9b76df3"
   },
   "guides/guides.js": {
     "tag": "0.8.2-guide-phrases",
@@ -164,8 +164,8 @@
     "sha256": "b21967fa2db88827e2af56999358560ae78d628fafd0662c1bcb1a3dc91ee065"
   },
   "guides/skill-list.js": {
-    "tag": "0.4.5-names-by-id",
-    "sha256": "85e707d4d24c8cd0269399664a8ff3995bf3b17586d77c1ba0358702829e7ab1"
+    "tag": "0.4.6-text-only",
+    "sha256": "9af40fa807021fc00ef0ffb55aeb0827c2d1a018532e298d6442ec31ca562eb2"
   },
   "home-community.css": {
     "tag": "0.1.0",
