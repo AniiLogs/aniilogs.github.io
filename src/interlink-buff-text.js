@@ -63,6 +63,11 @@ export const INTERLINK_BUFF_TEXT = Object.freeze({
 // Each Interlink buff's current name by its id (bossrush_buff_data). Runs keep the id the app matched, so a run sent
 // while the game's own text named a buff differently (id 6027, Joint Defense Lv 7, read "Twine Defense" from 5 to
 // 9 Nov 2026) shows today's name and description.
+// Two buffs can share a name: a buff of an earlier season whose text is another one than its name's above, by id
+// (109: weeks 1003 to 3005, 113: weeks 4000 to 4005).
+export const INTERLINK_BUFF_TEXT_BY_ID = Object.freeze({
+  "109": "Upon being defeated for the first time, revives with 30% HP.",
+});
 export const INTERLINK_BUFF_NAMES = Object.freeze({
   "101": "Element Affinity Field β",
   "102": "Charged Impact",

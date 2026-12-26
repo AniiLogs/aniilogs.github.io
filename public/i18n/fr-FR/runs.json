@@ -137,7 +137,7 @@
  "runs.strike_and_move": "Frappe et avance",
  "runs.basic_attack_enhancement": "Renforcement d'attaque de base",
  "runs.battlebond": "Lien de combat",
- "runs.resurgence": "Pouvoir de ranimation",
+ "runs.resurgence": "Résurgence",
  "runs.overflowing_power": "Pouvoir débordant",
  "runs.breaking_force": "Force de rupture",
  "runs.elemental_concerto": "Concerto élémentaire",
@@ -191,5 +191,7 @@
  "runs.put_link_back": "Rétablir",
  "runs.link_removed": "Association retirée",
  "runs.could_not_change_this_link": "Impossible de modifier cette association. Réessayez.",
- "runs.remove_the_link_between": "Retirer l’association entre {name} et l’UID {gameUid} ? Les parties attribuées grâce à elle sont recalculées. Seule l’équipe d’AniiLogs peut la rétablir."
+ "runs.remove_the_link_between": "Retirer l’association entre {name} et l’UID {gameUid} ? Les parties attribuées grâce à elle sont recalculées. Seule l’équipe d’AniiLogs peut la rétablir.",
+ "runs.hide_this_run_as_cheated": "Masquer cette partie comme triche ? Elle disparaît de tous les tableaux, classements et profils, avec les copies de son équipe. L’équipe d’AniiLogs peut la réafficher.",
+ "runs.hide_this_run_as_invalid": "Masquer cette partie comme non valide ? Elle disparaît de tous les tableaux, classements et profils, avec les copies de son équipe. L’équipe d’AniiLogs peut la réafficher."
 }

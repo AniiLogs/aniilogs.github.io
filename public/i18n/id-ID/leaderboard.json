@@ -449,5 +449,12 @@
  "leaderboard.center_boss": "Tengah",
  "leaderboard.center_bosses": "Tengah",
  "leaderboard.right_boss": "Kanan",
- "leaderboard.right_bosses": "Kanan"
+ "leaderboard.right_bosses": "Kanan",
+ "leaderboard.own_normal": "Normal",
+ "leaderboard.own_hard": "Sulit",
+ "leaderboard.own_challenge": "Tantangan",
+ "leaderboard.own_defense": "Pertahanan",
+ "leaderboard.gizmo_resonance_knuckles_plus": "Knuckle Resonansi α",
+ "leaderboard.gizmo_resonance_knuckles_max": "Knuckle Resonansi Ω",
+ "leaderboard.week_days_differ": "Setiap server membuka dan menutup minggu pada waktunya sendiri. Pilih servermu untuk melihat harinya."
 }
