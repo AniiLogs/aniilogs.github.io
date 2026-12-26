@@ -36,6 +36,8 @@
  "api.photo_uploads_are_unavailable": "Foto-Uploads sind nicht verfügbar.",
  "api.photos_are_uploaded_as_webp": "Fotos werden als WebP hochgeladen.",
  "api.profile_fields_are_invalid": "Die Profilfelder sind ungültig.",
+ "api.profile_page_part_invalid": "Diese Seite kann nicht gespeichert werden: Ein Teil ist nicht erlaubt oder zu lang.",
+ "api.profile_page_photo_gone": "Dieses Foto ist nicht mehr in deinem Profil.",
  "api.profile_not_found": "Profil nicht gefunden.",
  "api.progress_changed_during_the_save_try_again": "Der Fortschritt hat sich beim Speichern geändert. Versuch es erneut.",
  "api.progress_payload_is_too_large": "Die Fortschrittsdaten sind zu groß.",
