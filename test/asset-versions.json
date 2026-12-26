@@ -44,8 +44,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.127-map-cards",
-    "sha256": "d8ee96669d3a8c10e7d41d0bd05397bd7645840f37343c467f4f10302fb86dfe"
+    "tag": "0.20.129-transmog",
+    "sha256": "8fb157b641a85ae3222292dc91a4aaa7f7ef940647ac2d7298fbcf86a4dd9b63"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -104,8 +104,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.33-team-names",
-    "sha256": "967007e80c2c1f6bc91a87443a6f04b4120ef7bf550967a28c06c4897eaad893"
+    "tag": "0.8.34-transmog",
+    "sha256": "a102fa8a6d2245b725a9e5b914a3304fe730d20dab8a5b7aedd9fc0b53e5e602"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",

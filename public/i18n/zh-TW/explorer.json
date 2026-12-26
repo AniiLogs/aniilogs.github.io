@@ -612,7 +612,7 @@
  "explorer.natures": "性格",
  "explorer.base_shiny_odds": "基礎閃耀機率",
  "explorer.1_in_value_base_rate": "{value} 分之 1（基礎機率）",
- "explorer.can_t_be_shiny": "不會出現閃耀",
+ "explorer.only_through_aniimo_transmog": "只能透過伊莫幻化獲得",
  "explorer.base_rate_from_the_game_tables": "來自遊戲資料表的基礎機率；伺服器端可能另有加成。",
  "explorer.happy": "開心",
  "explorer.alert": "警戒",

@@ -612,7 +612,7 @@
  "explorer.natures": "Naturalezas",
  "explorer.base_shiny_odds": "Probabilidad base de brillante",
  "explorer.1_in_value_base_rate": "1 entre {value} (probabilidad base)",
- "explorer.can_t_be_shiny": "No puede ser brillante",
+ "explorer.only_through_aniimo_transmog": "Solo con la Transfiguración de Aniimo",
  "explorer.base_rate_from_the_game_tables": "Probabilidad base de las tablas del juego; pueden aplicarse bonificaciones del servidor.",
  "explorer.happy": "Feliz",
  "explorer.alert": "Alerta",

@@ -612,7 +612,7 @@
  "explorer.natures": "นิสัย",
  "explorer.base_shiny_odds": "โอกาสพื้นฐานเป็นร่างส่องประกาย",
  "explorer.1_in_value_base_rate": "1 ใน {value} (อัตราพื้นฐาน)",
- "explorer.can_t_be_shiny": "เป็นร่างส่องประกายไม่ได้",
+ "explorer.only_through_aniimo_transmog": "ได้จากการแปลงรูปลักษณ์แอนีโมเท่านั้น",
  "explorer.base_rate_from_the_game_tables": "อัตราพื้นฐานจากตารางข้อมูลเกม อาจมีโบนัสจากฝั่งเซิร์ฟเวอร์เพิ่มเติม",
  "explorer.happy": "มีความสุข",
  "explorer.alert": "การตื่นตัว",

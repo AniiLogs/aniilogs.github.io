@@ -612,7 +612,7 @@
  "explorer.natures": "Natures",
  "explorer.base_shiny_odds": "Chances de base d’être éclatant",
  "explorer.1_in_value_base_rate": "1 sur {value} (taux de base)",
- "explorer.can_t_be_shiny": "Ne peut pas être éclatant",
+ "explorer.only_through_aniimo_transmog": "Seulement par la Métamorphose d'Aniimo",
  "explorer.base_rate_from_the_game_tables": "Taux de base issu des tables du jeu ; des bonus côté serveur peuvent s’appliquer.",
  "explorer.happy": "Joyeux",
  "explorer.alert": "Alerte",
