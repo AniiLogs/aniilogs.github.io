@@ -12041,15 +12041,16 @@ html[data-embed="app"] body > footer { display: none !important; }
 
 .afp-skill-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   min-width: 0;
 }
 
+/* The name in full: the labels go below it when they don't fit beside it, and a longer name wraps. */
 .afp-skill-heading strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .afp-skill-kind {
@@ -13292,12 +13293,12 @@ html[data-embed="app"] #topbarLogoutButton {
     min-width: 0;
     min-height: 40px;
     border-radius: 10px;
-    padding: 0 8px;
+    padding: 4px 6px;
     font-size: 13px;
-    line-height: 1.1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    text-align: center;
+    white-space: normal;
   }
 
   /* The pinned copy: a 40px icon, the subtitle under the name, and no Selected Aniimo label or tags. */
