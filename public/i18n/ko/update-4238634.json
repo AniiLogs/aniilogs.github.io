@@ -153,11 +153,14 @@
  "update-4238634.item_log_and_aniilog": "아이템 도감과 연구 수첩",
  "update-4238634.item_log_updated_to_this_build": "<strong>아이템 도감:</strong> 이번 빌드로 업데이트했습니다: 새 아이템 10개, 새 이름 50개, 그리고 추가로 아이템 10개의 획득처.",
  "update-4238634.aniilog_updated_to_this_build_malevseras": "<strong>연구 수첩:</strong> 이번 빌드로 업데이트했습니다: 이블엔젤과 엔젤후드의 무력화 값, 로코부기의 운반 레벨, 디텍배트와 석양 해저 평원 애니모의 출현 장소, 문구가 수정된 스킬.",
+ "update-4238634.where_to_find_it_december_25": "<strong>획득처(12월 25일):</strong> 아이템 페이지에 획득 장소가 월드와 지역별로 나오고, 바로 그 핀들만 지도에 표시됩니다.",
  "update-4238634.astra_15_new_pins_the_guess": "<strong>아스트라:</strong> 새 핀 15개: 애니모 맞히기 퀴즈 텔레포트와 축제 선물 상자 지점 14곳. 별서리 초대의 도전자 9명은 각자 도착하는 날에 표시됩니다.",
  "update-4238634.whisperwake_isles_six_sugarfish_spawns_that": "<strong>웨이브 군도:</strong> 게임에서 삭제된 젤리피 스폰 지점 6곳이 사라졌고, 핀 5개가 새 위치로 이동했습니다.",
  "update-4238634.crystal_cavern_ten_layouts_of_the": "<strong>수정바위 동굴:</strong> 소실된 지하 궁전(팀 모드, 가장 높은 두 난이도)의 구조 10개와 핀 696개: 보물 상자, 알 둥지, 황금 열쇠 방, 입구.",
  "update-4238634.map_list_four_choices_breezy_plains": "<strong>지도 목록:</strong> 선택지 4개: 산들바람 평원, 웨이브 군도, 아스트라, 성소.",
  "update-4238634.checklists_one_journey_journal_page_has": "<strong>체크리스트:</strong> 여정 기록 페이지 하나에 게임의 새 이름 “파돛치의 마음을 얻는 방법”이 적용되었습니다.",
+ "update-4238634.checklists_december_25_chests_lumin": "<strong>체크리스트(12월 25일):</strong> 보물 상자, 광휘 앰버, 여정 기록 페이지를 지역별로 보여 주며, 지역마다 번호가 매겨진 지도가 있습니다.",
  "update-4238634.team_builder_and_guides": "팀 빌더와 가이드",
- "update-4238634.team_builder_and_guides_the_data": "<strong>팀 빌더와 가이드:</strong> 이번 빌드의 데이터."
+ "update-4238634.team_builder_and_guides_the_data": "<strong>팀 빌더와 가이드:</strong> 이번 빌드의 데이터.",
+ "update-4238634.our_guides_december_25_checked_against": "<strong>AniiLogs 가이드(12월 25일):</strong> 이 빌드와 대조했고, 피해 가이드를 바로잡았습니다. 커뮤니티의 새 가이드: 이벤트 달력, 별서리 축제."
 }

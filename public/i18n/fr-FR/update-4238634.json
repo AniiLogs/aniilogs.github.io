@@ -153,11 +153,14 @@
  "update-4238634.item_log_and_aniilog": "Journal d’objets et Aniimopédia",
  "update-4238634.item_log_updated_to_this_build": "<strong>Journal d’objets :</strong> mis à jour pour ce build : dix nouveaux objets, 50 nouveaux noms, et où obtenir dix objets de plus.",
  "update-4238634.aniilog_updated_to_this_build_malevseras": "<strong>Aniimopédia :</strong> mise à jour pour ce build : les valeurs de RUPTURE de Malaglace et de Malange, le niveau de Transport de Vaporail, où apparaissent Ekolombo et les Aniimo des Hauts-fonds du couchant, et les compétences reformulées.",
+ "update-4238634.where_to_find_it_december_25": "<strong>Où le trouver (25 décembre) :</strong> la page d’un objet liste ses emplacements par monde et par zone, et montre exactement ces repères sur la carte.",
  "update-4238634.astra_15_new_pins_the_guess": "<strong>Astra :</strong> 15 nouvelles épingles : le téléporteur de Devine cet Aniimo et les 14 emplacements de Coffret de célébration. Les neuf adversaires de l’Appel Givrastre apparaissent le jour où chacun arrive.",
  "update-4238634.whisperwake_isles_six_sugarfish_spawns_that": "<strong>Îles murmillon :</strong> six apparitions de Poissucre que le jeu a supprimées ont disparu, et cinq épingles ont rejoint leur nouvel emplacement.",
  "update-4238634.crystal_cavern_ten_layouts_of_the": "<strong>Caverne cristalline :</strong> dix dispositions du Sanctuaire perdu (Mode équipe, les deux plus hautes difficultés) avec 696 épingles : coffres, Nids d’œufs, Salles de la clé dorée et entrées.",
  "update-4238634.map_list_four_choices_breezy_plains": "<strong>Liste des cartes :</strong> quatre choix : Plaines venteuses, Îles murmillon, Astra et Sanctuaires.",
  "update-4238634.checklists_one_journey_journal_page_has": "<strong>Listes de contrôle :</strong> une page du Journal de voyage porte le nouveau nom du jeu, « Comment gagner le cœur du Lancesquif ».",
+ "update-4238634.checklists_december_25_chests_lumin": "<strong>Listes de contrôle (25 décembre) :</strong> coffres, ambres lumins et pages du Journal de voyage zone par zone, chaque zone avec sa propre carte numérotée.",
  "update-4238634.team_builder_and_guides": "Créateur d’équipe et Guides",
- "update-4238634.team_builder_and_guides_the_data": "<strong>Créateur d’équipe et Guides :</strong> les données de ce build."
+ "update-4238634.team_builder_and_guides_the_data": "<strong>Créateur d’équipe et Guides :</strong> les données de ce build.",
+ "update-4238634.our_guides_december_25_checked_against": "<strong>Nos guides (25 décembre) :</strong> vérifiés avec cette version, avec des corrections dans le guide des dégâts. Nouveau de la communauté : Calendrier des événements et Festival Givrastre."
 }
