@@ -109,7 +109,7 @@
   },
   "explorer/styles.css": {
     "tag": "0.21.76-held-triggers",
-    "sha256": "7da11b271d7f742f0a8c07ae8b61944cef34955da780561cfec82cc6c995e96f"
+    "sha256": "7de9bc7dcbb9ee8dbae36eeaf6fd62c0e623d02b25c8f2f65a0aa24d811ecbd8"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.31-held-triggers",
