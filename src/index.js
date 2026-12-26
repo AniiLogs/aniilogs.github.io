@@ -72,6 +72,7 @@ const PUBLIC_RELEASE_DATA = new Set([
   // the areas' borders for the Checklists page's maps (public/explorer/checklist.js)
   "checklist_areas.json",
   "checklist_data.json",
+  "item_places.json", // where items are found (public/explorer/itemlog-places.js)
   "itemlog_data.json",
   "map_site_data.json",
   // the Party screen's head portraits, tile by tile (assets/party-heads/heads.webp): the run viewer reads each
@@ -5653,7 +5654,8 @@ async function submitLeaderboardRecord(request, env) {
   // this run's pictures (the newest one waiting)
   if (env.waitUntil && pictureModule(env)) env.waitUntil(readWaitingPictures(env, 1).catch((error) => console.error("Reading a run's pictures failed", error)));
   const pruning = pruneProofs(env, 4).catch((error) => console.error("Picture retention failed", error))
-    .then(() => dropClips(env, "created_at < ? ORDER BY created_at LIMIT 12", now - CLIP.keepS)).catch((error) => console.error("Clip retention failed", error));
+    .then(() => dropClips(env, "created_at < ? ORDER BY created_at LIMIT 12", now - CLIP.keepS)).catch((error) => console.error("Clip retention failed", error))
+    .then(() => outings.prunePictures(env, 4)).catch((error) => console.error("Outing picture retention failed", error));
   if (env.waitUntil) env.waitUntil(pruning);
   else await pruning;
   // a run held back or hidden has no standing to tell; a failure here never fails the send (the record is stored)

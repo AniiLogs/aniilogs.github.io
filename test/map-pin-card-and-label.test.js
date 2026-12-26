@@ -208,6 +208,18 @@ test("the label at a pin stays inside the map: it sits left of a pin whose right
       assert.ok(fits, `${width} wide, pin at ${centre}: the label is inside the map`);
     }
   }
-  assert.match(app, /state\.viewportWidth = rect\.width;\s*state\.viewportHeight = rect\.height;\s*syncPinLabelRoom\(\);/u);
-  assert.match(appFunction("syncPinLabelRoom"), /els\.pinLayer\.style\.setProperty\("--pin-label-max", `\$\{pinLabelMaxWidth\(\)\}px`\)/u);
+  // the stylesheet hears of it on every move of the map, and is written only when the width changed
+  assert.match(appFunction("applyTransform"), /syncPinLabelRoom\(\);/u);
+  const written = [];
+  const els = { pinLayer: { style: { setProperty: (name, value) => written.push(`${name}: ${value}`) } } };
+  const syncPinLabelRoom = new Function(
+    "state", "els", "pinLabelMaxWidth",
+    `${appFunction("syncPinLabelRoom")}\nreturn syncPinLabelRoom;`,
+  )(state, els, pinLabelMaxWidth);
+  state.viewportWidth = 375;
+  syncPinLabelRoom();
+  syncPinLabelRoom();
+  state.viewportWidth = 744;
+  syncPinLabelRoom();
+  assert.deepEqual(written, ["--pin-label-max: 157px", "--pin-label-max: 180px"]);
 });

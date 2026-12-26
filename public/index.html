@@ -24,7 +24,7 @@
     <meta property="og:image:alt" content="AniiLogs: competitive Aniimo leaderboards and an ad-free DPS meter">
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AniiLogs","url":"https://aniilogs.app/","description":"AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter and Egg Heist overlay, a 3D Aniilog of every Aniimo, and player profiles built from your records."}</script>
-    <link rel="stylesheet" href="/styles.css?v=0.17.13-own-page">
+    <link rel="stylesheet" href="/styles.css?v=0.17.91-nine-cards">
     <link rel="stylesheet" href="/proof-viewer.css?v=0.2.15-share-darker">
     <link rel="stylesheet" href="/buff-info.css?v=0.1.0">
     <link rel="stylesheet" href="/site-chrome.css?v=0.1.7-topbar-fits">
@@ -36,14 +36,16 @@
     <link rel="stylesheet" href="/profile-page.css?v=0.1.1">
     <!-- not deferred: runs before the first paint -->
     <script src="/profile-first.js?v=0.1.0"></script>
+    <link rel="stylesheet" href="/home-community.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.7.71-fair-play" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
+    <script src="/explorer/localization.js?v=0.7.67-checklists-card" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
     <script src="/notifications.js?v=0.1.0-languages" defer></script>
     <script src="/run-checks.js?v=0.1.0-languages" defer></script>
     <script src="/site-sidebar.js?v=0.1.1-languages" defer></script>
+    <script src="/home-community.js?v=0.1.1" defer></script>
     <script src="/aniimo-link.js?v=0.1.2" defer></script>
     <script src="/multi-search.js?v=0.1.0" defer></script>
     <script src="/explorer/aniimo-picker.js?v=0.1.6-multi-search" defer></script>
@@ -171,6 +173,13 @@
             </a>
           </li>
           <li class="home-tool">
+            <a href="/explorer/?view=checklist">
+              <span class="home-tool-art"><span class="home-tool-icons"><img data-content-src="assets/icons/10181__UI_Icon_PlayerHead_10181__Sprite_867679712418300091.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/icons/UI_PetHead_1058301__Sprite_6313879244047964687.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/icons/10233__UI_Icon_PlayerHead_10233__Sprite_3131855429094027750.png" alt="" loading="lazy" decoding="async"></span></span>
+              <strong>Checklists</strong>
+              <span>Track what you've caught and collected.</span>
+            </a>
+          </li>
+          <li class="home-tool">
             <a href="/explorer/?view=team">
               <span class="home-tool-art"><span class="home-tool-icons"><img data-content-src="assets/icons/10052__UI_Icon_PlayerHead_10052__Sprite_8516703367405325771.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/icons/1019402__UI_Icon_PlayerHead_1019402__Sprite_6298652656631570041.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/icons/10011__UI_Icon_PlayerHead_10011__Sprite_8053425132958543335.png" alt="" loading="lazy" decoding="async"></span></span>
               <strong>Team Builder</strong>
@@ -207,6 +216,30 @@
           </li>
         </ul>
         <p class="status" data-auth-status role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="home-community" aria-labelledby="home-community-title" data-home-community>
+        <h2 id="home-community-title">Community</h2>
+        <div class="home-community-cards">
+          <div class="home-community-card" data-community-card="online">
+            <h3><span>Online now</span> <span data-community-count></span></h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+          </div>
+          <div class="home-community-card" data-community-card="joined">
+            <h3><span>Joined this week</span> <span data-community-count></span></h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+            <p class="home-community-more"><a href="/?view=profile">Find a player</a></p>
+          </div>
+          <div class="home-community-card" data-community-card="runs">
+            <h3>Best Interlink runs this week</h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+            <p class="home-community-more"><a href="/leaderboard/">Leaderboards</a></p>
+          </div>
+          <div class="home-community-card" data-community-card="number">
+            <h3>This week in numbers</h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+          </div>
+        </div>
       </section>
 
       <section class="patch-notes" aria-labelledby="patch-notes-title">
