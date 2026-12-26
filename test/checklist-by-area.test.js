@@ -140,12 +140,15 @@ test("a tab takes over what another tab saved, so its next save doesn't undo it"
   window.localStorage = { getItem: (key) => stored[key] ?? null, setItem() {} };
   const keys = { current: { tracking: "t", completed: "c", preferences: "p", completedChanges: "d" }, legacy: { tracking: "lt", completed: "lc", preferences: "lp" } };
   const state = { completed: new Set(["mine-old", "mine", "gone"]), completedChanges: { mine: [1, 25], gone: [1, 10] } };
-  const follow = new Function("window", "PROGRESS_STORAGE_KEYS", "state", "refreshLuminCompletionViews", "refreshVisibility", "forgetChecklistTicks", `${source}return followOtherTabs;`)(
-    window, keys, state, () => {}, () => {}, () => {});
+  let saves = 0;
+  const follow = new Function("window", "PROGRESS_STORAGE_KEYS", "state", "refreshLuminCompletionViews", "refreshVisibility", "forgetChecklistTicks",
+    "carryOldCompletionTicks", "persistLocalTracking", `${source}return followOtherTabs;`)(
+    window, keys, state, () => {}, () => {}, () => {}, () => state.completed.has("theirs") && Boolean(state.completed.add("theirs-now")), () => { saves += 1; });
   follow({ key: "p", newValue: null });
   assert.equal(state.completed.size, 3);
   follow({ key: "d", newValue: stored.d });
-  assert.deepEqual([...state.completed].sort(), ["mine", "mine-old", "theirs"]);
+  // (and a tick it saved under an old id is carried over and kept)
+  assert.deepEqual([[...state.completed].sort(), saves], [["mine", "mine-old", "theirs", "theirs-now"], 1]);
   // a reset in the other tab empties this one too
   follow({ key: "c", newValue: null });
   assert.deepEqual([state.completed.size, state.completedChanges], [0, {}]);
