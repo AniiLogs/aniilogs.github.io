@@ -92,8 +92,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.8.13-held-triggers",
-    "sha256": "d2f93dcf45a863c73ece9219105d0782afb8da5d904e73b0db5984d28cb968a3"
+    "tag": "0.8.14-linked-names",
+    "sha256": "3fbb7712f198c5ac1fcdaede99d533390069f72a01efde026938f7c29528956a"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
