@@ -240,12 +240,12 @@
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-fit.js": {
-    "tag": "0.1.2-full-height",
-    "sha256": "7575793baeef11a8af756d6acf02bfa51d8d5ad9731ffd6f49b028ae74ae30cf"
+    "tag": "0.1.3-after-save",
+    "sha256": "2ca93ac1a6c988933712dfa1742e5c0a6d54a8670924df96e3f147ed535e1b29"
   },
   "profile-page.css": {
-    "tag": "0.3.10-full-height",
-    "sha256": "b0ea76e85c1557be4615fbe4d4f258176c458a7145be5b7b5d55f0299e25531c"
+    "tag": "0.3.11-after-save",
+    "sha256": "a514d0e742d77a098c8a42ce28c63314a113aaf14eda337f419024fb709750ec"
   },
   "profile-page.js": {
     "tag": "0.3.11-full-height",
@@ -256,8 +256,8 @@
     "sha256": "1943361c9a706f254ec05ea5b91dfea388e44db34158c18bb56a8afc2e876c3f"
   },
   "profile.js": {
-    "tag": "0.2.11-server-week",
-    "sha256": "13b4c058983f3bde8bd3829486e0891074d00ba80157f852345ff14c72dbfb77"
+    "tag": "0.2.12-after-save",
+    "sha256": "acea5c1d2ff1b531075d22a3f7b3fb8d6a3a9092ec74f7bc37b8150ee9f80a09"
   },
   "proof-viewer.css": {
     "tag": "0.2.17-links",
