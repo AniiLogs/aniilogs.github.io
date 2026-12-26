@@ -7902,6 +7902,13 @@ select option:hover {
   pointer-events: none;
 }
 
+.map-located-point.is-one-of-many {
+  width: 11px;
+  height: 11px;
+  border-width: 2px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
+}
+
 .catalog-source-proof {
   margin-top: 2px;
   font-size: 11px;

@@ -613,6 +613,7 @@
  "explorer.places_show_all": "Tampilkan semua di Peta",
  "explorer.places_amount_each": "masing-masing {range}x",
  "explorer.places_reward_fight": "Hadiah pertarungan",
+ "explorer.places_sold_here": "Dijual di sini",
  "explorer.places_one_of": "salah satu dari {count} hadiah yang mungkin",
  "explorer.places_once": "hanya bisa dikumpulkan sekali",
  "explorer.places_back_after": "muncul lagi setelah {time}",

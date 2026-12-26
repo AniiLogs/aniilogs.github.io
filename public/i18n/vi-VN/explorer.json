@@ -613,6 +613,7 @@
  "explorer.places_show_all": "Hiện tất cả trên bản đồ",
  "explorer.places_amount_each": "mỗi nơi {range}x",
  "explorer.places_reward_fight": "Phần thưởng chiến đấu",
+ "explorer.places_sold_here": "Bán tại đây",
  "explorer.places_one_of": "một trong {count} phần thưởng có thể nhận",
  "explorer.places_once": "chỉ thu thập được một lần",
  "explorer.places_back_after": "xuất hiện lại sau {time}",

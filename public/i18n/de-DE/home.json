@@ -27,7 +27,7 @@
  "home.the_average_of_the_parses_on": "Der Durchschnitt der Parses in den gespielten Kämpfen (der mittlere Kampf zählt doppelt)",
  "home.by_aniimo": "Nach Aniimo:",
  "home.parse_parse_beat_or_tied_parse2": "Parse {parse}: besser als oder gleich auf mit {parse2} % der anderen in diesem Kampf",
- "home.work_in_progress_played_of_fights": "In Arbeit: {played} von {fights} Kämpfen in dieser Saison.",
+ "home.played_of_fights_this_season": "{played} von {fights} Kämpfen in dieser Saison gespielt.",
  "home.no_interlink_scores_yet_the_desktop": "Noch keine Interlink-Punktzahlen. Die Desktop-App sendet sie nach jedem Bosskampf.",
  "home.no_runs_in_label_yet": "Noch keine Durchläufe in {label}.",
  "home.earlier_seasons": "Frühere Saisons",

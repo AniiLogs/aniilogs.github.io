@@ -27,7 +27,7 @@
  "home.the_average_of_the_parses_on": "Trung bình Parse của các trận đã đánh (trận giữa tính gấp đôi)",
  "home.by_aniimo": "Theo Aniimo:",
  "home.parse_parse_beat_or_tied_parse2": "Parse {parse}: vượt hoặc bằng {parse2}% số người khác ở trận đó",
- "home.work_in_progress_played_of_fights": "Đang phát triển: đã đánh {played} trên {fights} trận trong mùa giải này.",
+ "home.played_of_fights_this_season": "Đã đánh {played} trên {fights} trận trong mùa giải này.",
  "home.no_interlink_scores_yet_the_desktop": "Chưa có điểm Liên Kết nào. Ứng dụng máy tính sẽ gửi điểm sau mỗi trận đánh Trùm.",
  "home.no_runs_in_label_yet": "Chưa có lượt nào trong {label}.",
  "home.earlier_seasons": "Các mùa giải trước",

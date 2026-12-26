@@ -613,6 +613,7 @@
  "explorer.places_show_all": "在地图上显示全部",
  "explorer.places_amount_each": "每处 {range} 个",
  "explorer.places_reward_fight": "战斗奖励",
+ "explorer.places_sold_here": "在此出售",
  "explorer.places_one_of": "{count} 种可能奖励之一",
  "explorer.places_once": "只能收集一次",
  "explorer.places_back_after": "{time}后刷新",
