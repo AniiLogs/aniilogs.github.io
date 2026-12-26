@@ -9346,6 +9346,12 @@ function itemPlacesData() {
   return state.itemPlaces;
 }
 
+// The site keeps some maps back (mapIsListed: Egg Heist): a button there would do nothing. Before the maps are loaded
+// every place counts as reachable.
+function mapCanBeOpened(mapId) {
+  return !state.data?.mapsById || state.data.mapsById.has(mapId);
+}
+
 function renderItemLogPlaces(entry) {
   const data = itemPlacesData();
   const section = data && window.AniilogsItemPlaces.render({
@@ -9354,6 +9360,7 @@ function renderItemLogPlaces(entry) {
     i18n: window.AniipediaI18n,
     icon: makeIcon,
     collected: (id) => state.completed.has(id),
+    canLocate: mapCanBeOpened,
     onLocate: locateItemPlaces,
     onLocateTarget: (target) => locateItemlogEntry({ map_targets: [target] }),
   });
@@ -9430,7 +9437,8 @@ function renderItemLogMapTargets(entry) {
     locate.className = "catalog-locate-button";
     locate.textContent = "Locate on Map";
     locate.addEventListener("click", () => locateItemlogEntry(entry, target));
-    row.append(label, detail, locate);
+    row.append(label, detail);
+    if (mapCanBeOpened(target.map_id)) row.append(locate);
     appendSourceProof(row, target.chain);
     list.append(row);
   });
@@ -10222,7 +10230,7 @@ function renderItemLogCatalogRecord(entry) {
     eyebrow.append(quality);
   }
   const placesWorld = itemPlacesWorld(entry);
-  if (placesWorld || (Array.isArray(entry.map_targets) && entry.map_targets.length)) {
+  if (placesWorld || (entry.map_targets || []).some((target) => mapCanBeOpened(target?.map_id))) {
     const locate = document.createElement("button");
     locate.type = "button";
     locate.className = "catalog-locate-button";

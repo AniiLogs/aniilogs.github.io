@@ -113,9 +113,10 @@
   /**
    * The section, or null when the file has no place for the item.
    * itemId; data: the file; i18n: AniipediaI18n; icon(className, path) -> <img>; collected(id) -> marked collected?;
+   * canLocate(mapId): false for a map the site does not show, whose rows get no button;
    * onLocate({ mapId, pins }): show exactly these pins; onLocateTarget(target): a row without exact pins.
    */
-  function render({ itemId, data, i18n, icon, collected, onLocate, onLocateTarget }) {
+  function render({ itemId, data, i18n, icon, collected, canLocate = () => true, onLocate, onLocateTarget }) {
     const all = rowsFor(data, itemId);
     if (!all) return null;
     const section = element("section", "catalog-section item-places");
@@ -157,7 +158,7 @@
         const world = element("div", "item-places-world");
         const head = element("div", "item-places-world-head");
         head.append(element("strong", "", worldName(mapId)), element("span", "", places(distinctPins(data, mine))));
-        if (exact.length && mine.length > 1) head.append(button("item-places-all", "Show all on Map", () => onLocate({ mapId, pins: exact })));
+        if (exact.length && mine.length > 1 && canLocate(mapId)) head.append(button("item-places-all", "Show all on Map", () => onLocate({ mapId, pins: exact })));
         world.append(head);
         mine.forEach((row) => world.append(renderRow(row, mapId)));
         section.append(world);
@@ -184,8 +185,8 @@
 
       const named = (row.areas || []).filter(([area]) => data.areas?.[area]);
       const locate = () => (row.areas ? onLocate({ mapId, pins: pinKeys(data, row) }) : onLocateTarget(row));
-      const open = button("catalog-locate-button", "Locate on Map", locate);
-      if (named.length < 2) {
+      const open = canLocate(mapId) ? button("catalog-locate-button", "Locate on Map", locate) : "";
+      if (named.length < 2 || !open) {
         const where = element("span", "item-places-count");
         where.append(element("span", "", places(count)));
         if (named.length === 1 && row.areas.length === 1) where.append(element("small", "", data.areas[named[0][0]]));
