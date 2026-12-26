@@ -219,13 +219,17 @@
     "tag": "0.1.0",
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
+  "profile-fit.js": {
+    "tag": "0.1.0-closing-up",
+    "sha256": "3de1e526ca719de9b3045f7ae4c4a21b6aa2d87866e671d3ac2dd7d1e04dfb62"
+  },
   "profile-page.css": {
-    "tag": "0.3.6-editing",
-    "sha256": "fdcb8aaaa19a168dff6526cc00951ffbe08202282cfb7228377acab35e5545a8"
+    "tag": "0.3.7-closing-up",
+    "sha256": "f6d4a1f9555f6df796c0d170cd5feb537a3669e35644010abaf885c04a2f0d1f"
   },
   "profile-page.js": {
-    "tag": "0.3.7-editing",
-    "sha256": "7762e6c884278c3d80c0d2c23f3462b528b728c6f735e57609c7d36f36223d0f"
+    "tag": "0.3.8-closing-up",
+    "sha256": "a6e855773e801a1d7eb3c901e95c63e648292014406419caaa0f65daadcb9016"
   },
   "profile-report.js": {
     "tag": "0.1.1-photo-removal",

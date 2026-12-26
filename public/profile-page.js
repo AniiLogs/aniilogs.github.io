@@ -588,24 +588,10 @@ window.hideEmptyRuns = (none) => {
   sitePanel("history").hidden = none;
   drawBlocks(ownPage.page, false);
 };
-// The site's own arrangement, on a page nobody has arranged yet: Interlink on the left with the other half cards under
-// each other beside it (else a short one leaves a hole beside a long one), and a half card with nothing beside it takes
-// the whole row.
+// On a page nobody has arranged yet, a half card with nothing beside it takes the whole row
 function arrangeUntouched(shown, untouched) {
-  const halves = untouched ? shown.filter((block) => block.size === "half") : [];
-  const beside = halves.some((block) => block.id === "interlink") ? halves.filter((block) => block.id !== "interlink") : [];
-  const alone = !beside.length && halves.length % 2 ? halves.at(-1).id : "";
-  for (const block of shown) {
-    const { dataset } = blockNode(block);
-    delete dataset.beside;
-    if (block.id === alone) dataset.size = "full";
-    else if (beside.length && block.size === "half") dataset.beside = block.id === "interlink" ? "left" : "right";
-  }
-  // the last row beside it takes the height that is left, so the cards stay close together
-  const before = shown.findIndex((block) => block.id === "interlink");
-  pageGrid.classList.toggle("has-beside", beside.length > 0);
-  pageGrid.style.setProperty("--pp-beside", String(beside.length || 1));
-  pageGrid.style.setProperty("--pp-rows", beside.length ? `${"auto ".repeat(before + beside.length - 1)}1fr` : "none");
+  const halves = shown.filter((block) => block.size === "half");
+  if (untouched && halves.length === 1) blockNode(halves[0]).dataset.size = "full";
 }
 const blockNode = (block) => pageGrid.querySelector(`:scope > [data-block="${block.id}"]`);
 
@@ -641,6 +627,7 @@ function drawBlocks(page, editing) {
   }
   arrangeUntouched(shown, !ownPage.edit && !ownPage.overview.page && !ownPage.overview.layout?.order?.length);
   drawNothingYet(!editing && Boolean(ownPage.publicId) && !shown.length);
+  window.fitBlocks?.();                          // profile-fit.js
 }
 
 // a visitor on a page with no card to show

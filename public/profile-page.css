@@ -168,12 +168,10 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-start li small { color: var(--ink-soft); font-size: 0.82rem; line-height: 1.4; }
 .pp-start .profile-tool-button { display: inline-grid; place-items: center; }
 
-/* a page nobody has arranged: Interlink left, the other half cards under each other beside it */
-@container (min-width: 600px) {
-  .pp .profile-overview-grid.has-beside { grid-template-rows: var(--pp-rows); }
-  .pp .profile-overview-grid > [data-beside="left"] { grid-column: 1 / span 3; grid-row: span var(--pp-beside); }
-  .pp .profile-overview-grid > [data-beside="right"] { grid-column: 4 / span 3; }
-}
+/* the parts closed up (profile-fit.js): thin rows, and each part says which of them are its own */
+.pp.pp .profile-overview-grid.is-fitted { row-gap: 0; grid-auto-rows: 2px; }
+.pp .profile-overview-grid.is-fitted > * { margin-bottom: var(--pp-gap, 18px); }
+.pp .profile-overview-grid.is-fitted > .pp-drop { margin-bottom: 0; }
 .pp .profile-overview-grid > .pp-nothing { padding-top: 16px; }
 .pp-nothing strong { font-size: 1.05rem; }
 .pp-nothing p { margin: 0.3rem 0 0; color: var(--ink-soft); }
