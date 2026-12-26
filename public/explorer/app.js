@@ -2146,6 +2146,7 @@ function followOtherTabs(event) {
       { completed: [...state.completed], completedChanges: state.completedChanges }, saved);
     state.completed = new Set(merged.completed);
     state.completedChanges = merged.completedChanges;
+    if (carryOldCompletionTicks()) persistLocalTracking();
     refreshLuminCompletionViews();
     if (state.data) refreshVisibility();
   } catch (error) {
@@ -2153,33 +2154,60 @@ function followOtherTabs(event) {
   }
 }
 
-function migrateChecklistCompletionIds(checklistData) {
+// The ids an entry or a map pin had before (legacy_completion_ids), by its current one. Filled as the checklist and each
+// map load.
+const OLD_COMPLETION_IDS = new Map();
+
+function rememberOldCompletionIds(id, oldIds) {
+  const currentId = String(id || "").trim();
+  const old = (Array.isArray(oldIds) ? oldIds : []).map((oldId) => String(oldId || "").trim()).filter((oldId) => oldId && oldId !== currentId);
+  // (a pin on a cave floor and its pin above name the same ones)
+  if (currentId && old.length) OLD_COMPLETION_IDS.set(currentId, [...new Set([...(OLD_COMPLETION_IDS.get(currentId) || []), ...old])]);
+}
+
+// Ticks kept under an old id move to the current one. Says whether anything changed; the caller saves.
+function carryOldCompletionTicks() {
   let changed = false;
-  const entries = [
+  OLD_COMPLETION_IDS.forEach((oldIds, currentId) => {
+    if (state.completed.has(currentId)) return;
+    const tickedOldIds = oldIds.filter((oldId) => state.completed.has(oldId));
+    if (!tickedOldIds.length) return;
+    // The old id keeps its tick, so an untick of the new one since then has to win, or it would come back here at
+    // every load. The old id is cleared with it, at that untick's time: the desktop app sees the ids without times.
+    // The tick carried over keeps the old one's time.
+    const tickedAt = Math.max(...tickedOldIds.map((oldId) => state.completedChanges[oldId]?.[1] || 0));
+    const lastChange = state.completedChanges[currentId];
+    if (lastChange?.[0] === 0 && lastChange[1] >= tickedAt) {
+      tickedOldIds.forEach((oldId) => {
+        state.completed.delete(oldId);
+        state.completedChanges[oldId] = [0, lastChange[1]];
+      });
+    } else {
+      state.completed.add(currentId);
+      if (tickedAt) state.completedChanges[currentId] = [1, tickedAt];
+    }
+    changed = true;
+  });
+  return changed;
+}
+
+function migrateChecklistCompletionIds(checklistData) {
+  [
     ...(Array.isArray(checklistData?.entries) ? checklistData.entries : []),
     ...(Array.isArray(checklistData?.special_entries) ? checklistData.special_entries : []),
     ...(window.ANIILOGS_SANCTUM_LUMIN || []),
     ...(window.ANIILOGS_MORPHLING_LUMIN || []),
-  ];
-  entries.forEach((entry) => {
-    (entry?.completion_states || []).forEach((completionState) => {
-      const currentId = String(completionState?.id || "").trim();
-      if (!currentId || state.completed.has(currentId)) return;
-      const completedLegacyIds = (completionState?.legacy_completion_ids || [])
-        .map((legacyId) => String(legacyId || "").trim()).filter((legacyId) => state.completed.has(legacyId));
-      if (!completedLegacyIds.length) return;
-      // The old id keeps its tick, so an untick of the new one since then has to win, or it would come back here at
-      // every load. The tick carried over keeps the old one's time.
-      const tickedAt = Math.max(...completedLegacyIds.map((legacyId) => state.completedChanges[legacyId]?.[1] || 0));
-      const lastChange = state.completedChanges[currentId];
-      if (lastChange?.[0] === 0 && lastChange[1] >= tickedAt) return;
-      state.completed.add(currentId);
-      if (tickedAt) state.completedChanges[currentId] = [1, tickedAt];
-      changed = true;
-    });
-  });
-  if (changed) persistLocalTracking();
-  return changed;
+  ].forEach((entry) => (entry?.completion_states || []).forEach((completionState) => (
+    rememberOldCompletionIds(completionState?.id, completionState?.legacy_completion_ids)
+  )));
+  if (carryOldCompletionTicks()) persistLocalTracking();
+}
+
+function migratePinCompletionIds(spawns) {
+  const pins = (Array.isArray(spawns) ? spawns : []).filter((spawn) => spawn?.legacy_completion_ids?.length);
+  if (!pins.length) return;
+  pins.forEach((spawn) => rememberOldCompletionIds(spawnCompletionId(spawn), spawn.legacy_completion_ids));
+  if (carryOldCompletionTicks()) persistLocalTracking();
 }
 
 function cloudProgressPayload() {
@@ -2193,12 +2221,20 @@ function cloudProgressPayload() {
 }
 
 // Sets or clears one completion flag and logs when, so the newest change wins when devices and the desktop app merge.
+// Clearing one clears the entry's old ids too: whoever reads those as well would still take it as done.
 function setCompletion(id, completed) {
   const completionId = String(id || "").trim();
   if (!completionId) return;
-  if (completed) state.completed.add(completionId);
-  else state.completed.delete(completionId);
-  state.completedChanges[completionId] = [completed ? 1 : 0, Date.now()];
+  const now = Date.now();
+  if (completed) {
+    state.completed.add(completionId);
+    state.completedChanges[completionId] = [1, now];
+    return;
+  }
+  [completionId, ...(OLD_COMPLETION_IDS.get(completionId) || [])].forEach((clearedId) => {
+    state.completed.delete(clearedId);
+    state.completedChanges[clearedId] = [0, now];
+  });
 }
 
 function authSessionToken() {
@@ -2924,7 +2960,8 @@ async function refreshCloudProgress() {
     if (!remote.progress) return;
     const before = [...state.completed].sort().join("\n");
     applyCloudProgress(remote.progress, true);
-    persistLocalTracking({ sync: false });
+    // (a tick an older desktop app set under an old id: the account gets the current one too)
+    persistLocalTracking({ sync: carryOldCompletionTicks() });
     if ([...state.completed].sort().join("\n") === before) return;
     refreshLuminCompletionViews();
     if (state.data) refreshVisibility();
@@ -16707,6 +16744,7 @@ async function loadMapData(mapId, token) {
     if (!response.ok) throw new Error(`Could not load marker data for ${map.label}`);
     const dataset = await response.json();
     state.mapDataCache.set(mapId, dataset);
+    migratePinCompletionIds(dataset.spawns);
     if (token !== state.mapLoadToken || mapId !== state.activeMapId) return;
     state.loadingMapId = null;
     useMapDataset(mapId, dataset);
