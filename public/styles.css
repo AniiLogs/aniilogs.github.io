@@ -238,7 +238,7 @@ h1 span { color: var(--coral); white-space: nowrap; }
 .home-banner-copy { position: relative; z-index: 1; padding: clamp(1.1rem, 3vw, 2rem); }
 .home-about h1 { margin: 0 0 0.4rem; color: var(--ink); font-size: clamp(2rem, 4vw, 2.8rem); }
 .home-about-intro { max-width: 46rem; margin: 0; color: var(--ink); font-size: 1.05rem; line-height: 1.6; }
-.home-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
+.home-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
 .home-tool a { display: grid; grid-template-rows: auto auto 1fr; gap: 0.35rem; height: 100%; padding: 0 0 1rem; overflow: hidden; color: inherit; text-decoration: none;
   border: 1px solid var(--line); border-radius: 20px; background: var(--cream); box-shadow: var(--shadow); transition: transform 140ms ease, border-color 140ms ease; }
 .home-tool a:hover, .home-tool a:focus-visible { transform: translateY(-2px); border-color: var(--teal); }
