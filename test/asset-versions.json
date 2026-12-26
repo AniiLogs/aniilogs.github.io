@@ -104,8 +104,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.35-title-badges",
-    "sha256": "04a67b2612eaf5034764f86f0238d62d0823d504c5f591a5f003263f62caf043"
+    "tag": "0.8.36-title-badges",
+    "sha256": "caf6d6137bf10f5ccb6cb7c04afc2a7c94edcaa9be1087d8d2d8e727d31f2882"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
