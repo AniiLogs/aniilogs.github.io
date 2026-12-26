@@ -57,6 +57,8 @@
  "api.sign_in_to_alogs_first": "먼저 aLogs에 로그인하세요.",
  "api.sign_in_to_comment": "댓글을 쓰려면 로그인하세요.",
  "api.sign_in_to_report_a_comment": "댓글을 신고하려면 로그인하세요.",
+ "api.sign_in_to_report_a_page": "페이지를 신고하려면 로그인하세요.",
+ "api.staff_still_have_to_look_at_your": "운영진이 아직 다른 신고를 확인하지 못했습니다. 나중에 다시 시도하세요.",
  "api.sign_in_to_upload_photos": "사진을 업로드하려면 로그인하세요.",
  "api.sign_in_with_discord_to_create_a_short": "짧은 링크를 만들려면 Discord로 로그인하세요.",
  "api.sign_in_code_expired_or_was_already_used": "로그인 코드가 만료되었거나 이미 사용되었습니다. 다시 로그인해 보세요.",
@@ -94,8 +96,10 @@
  "api.write_something_first": "먼저 내용을 입력하세요.",
  "api.you_already_posted_this_comment": "이미 게시한 댓글입니다.",
  "api.you_already_reported_this_comment": "이미 신고한 댓글입니다.",
+ "api.you_already_reported_this_page": "이미 신고한 페이지입니다.",
  "api.you_can_only_delete_your_own_comments": "내 댓글만 삭제할 수 있습니다.",
  "api.you_can_only_delete_your_own_photos": "내 사진만 삭제할 수 있습니다.",
  "api.you_cant_report_your_own_comment": "내 댓글은 신고할 수 없습니다.",
+ "api.you_cant_report_your_own_page": "내 페이지는 신고할 수 없습니다.",
  "api.you_dont_follow_this_thread": "이 스레드를 팔로우하고 있지 않습니다."
 }

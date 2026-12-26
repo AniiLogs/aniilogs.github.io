@@ -57,6 +57,8 @@
  "api.sign_in_to_alogs_first": "เข้าสู่ระบบ aLogs ก่อน",
  "api.sign_in_to_comment": "เข้าสู่ระบบเพื่อแสดงความคิดเห็น",
  "api.sign_in_to_report_a_comment": "เข้าสู่ระบบเพื่อรายงานความคิดเห็น",
+ "api.sign_in_to_report_a_page": "เข้าสู่ระบบเพื่อรายงานหน้า",
+ "api.staff_still_have_to_look_at_your": "ทีมงานยังต้องตรวจรายงานอื่นของคุณ โปรดลองอีกครั้งภายหลัง",
  "api.sign_in_to_upload_photos": "เข้าสู่ระบบเพื่ออัปโหลดรูปภาพ",
  "api.sign_in_with_discord_to_create_a_short": "เข้าสู่ระบบด้วย Discord เพื่อสร้างลิงก์สั้น",
  "api.sign_in_code_expired_or_was_already_used": "รหัสเข้าสู่ระบบหมดอายุหรือถูกใช้ไปแล้ว โปรดลองเข้าสู่ระบบอีกครั้ง",
@@ -94,8 +96,10 @@
  "api.write_something_first": "เขียนอะไรสักอย่างก่อน",
  "api.you_already_posted_this_comment": "คุณโพสต์ความคิดเห็นนี้ไปแล้ว",
  "api.you_already_reported_this_comment": "คุณรายงานความคิดเห็นนี้ไปแล้ว",
+ "api.you_already_reported_this_page": "คุณรายงานหน้านี้ไปแล้ว",
  "api.you_can_only_delete_your_own_comments": "คุณลบได้เฉพาะความคิดเห็นของตัวเอง",
  "api.you_can_only_delete_your_own_photos": "คุณลบได้เฉพาะรูปภาพของตัวเอง",
  "api.you_cant_report_your_own_comment": "คุณรายงานความคิดเห็นของตัวเองไม่ได้",
+ "api.you_cant_report_your_own_page": "คุณรายงานหน้าของตัวเองไม่ได้",
  "api.you_dont_follow_this_thread": "คุณไม่ได้ติดตามกระทู้นี้"
 }

@@ -1,6 +1,6 @@
 // The player's own page on their profile: what may be saved, and what a visitor gets of it. Kept in
 // profiles.preferences_json as $.profilePage:
-//   { look: { background, color, font, picture }, headline, line, blocks: [{ id, type, title, size, height, hidden, text, form }] }
+//   { look: { background, color, font, picture }, status, links: [address], headline, line, blocks: [{ id, type, title, size, height, hidden, text, form }] }
 // Everything the player writes is plain text; the page draws it as text, never as HTML.
 
 // the site's own blocks (one of each; their id is their type) and the player's (several of each, "text-1", "aniimo-2")
@@ -17,6 +17,38 @@ const FORM = /^\d{4,10}$/u;
 export const HEADLINE_MAX = 80;
 export const LINE_MAX = 120;
 export const TITLE_MAX = 40;
+export const STATUS_MAX = 80;
+export const LINKS_MAX = 5;
+
+// The only places a link may go: the pattern is matched against "host/path", and the address kept is rebuilt from what
+// it caught, so nothing else of what was typed stays. The page has the same list (public/profile-page.js linkOf); a
+// test holds the two together.
+const LINK_SITES = Object.freeze([
+  [/^(?:discord\.gg|discord(?:app)?\.com\/invite)\/([A-Za-z0-9-]{2,64})$/u, "https://discord.gg/"],
+  [/^youtube\.com\/((?:@|c\/|user\/)[\p{L}\p{M}\p{N}._·-]{1,60}|channel\/UC[A-Za-z0-9_-]{22})$/u, "https://www.youtube.com/"],
+  [/^(?:youtube\.com\/(?:watch|shorts|live)|youtu\.be)\/([A-Za-z0-9_-]{11})$/u, "https://www.youtube.com/watch?v="],
+  [/^twitch\.tv\/([A-Za-z0-9_]{3,25})$/u, "https://www.twitch.tv/"],
+  [/^(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})$/u, "https://x.com/"],
+  [/^steamcommunity\.com\/(id\/[A-Za-z0-9_-]{2,32}|profiles\/\d{17})$/u, "https://steamcommunity.com/"],
+]);
+export function cleanLink(raw) {
+  if (typeof raw !== "string" || raw.length > 300) return null;
+  let place;
+  try {
+    const url = new URL(/^https?:\/\//iu.test(raw.trim()) ? raw.trim() : `https://${raw.trim()}`);
+    if (url.username || url.password || url.port) return null;
+    const host = url.hostname.replace(/^(?:www|m|music)\./u, "");
+    const path = decodeURIComponent(url.pathname).replace(/\/+$/u, "");
+    place = `${host}${path}${host === "youtube.com" && path === "/watch" ? `/${url.searchParams.get("v") || ""}` : ""}`;
+  } catch {
+    return null;
+  }
+  for (const [pattern, start] of LINK_SITES) {
+    const found = pattern.exec(place);
+    if (found) return encodeURI(`${start}${found[1]}`);
+  }
+  return null;
+}
 
 // plain text without control characters; null when it isn't text or is too long. lines: line breaks stay.
 function words(value, max, lines = false) {
@@ -64,12 +96,15 @@ export function cleanProfilePage(raw) {
   if (!COLORS.includes(color) || !FONTS.includes(font) || (picture && !FORM.test(String(picture)))) return null;
   const headline = words(raw.headline, HEADLINE_MAX);
   const line = words(raw.line, LINE_MAX);
-  if (headline === null || line === null) return null;
+  const status = words(raw.status, STATUS_MAX);
+  if (headline === null || line === null || status === null) return null;
+  const links = raw.links === undefined ? [] : Array.isArray(raw.links) && raw.links.length <= LINKS_MAX ? raw.links.map(cleanLink) : [null];
+  if (links.includes(null)) return null;
   if (!Array.isArray(raw.blocks) || raw.blocks.length > SITE_BLOCKS.length + OWN_BLOCKS_MAX) return null;
   const blocks = raw.blocks.map(cleanBlock);
   if (blocks.includes(null) || new Set(blocks.map((block) => block.id)).size !== blocks.length) return null;
   if (blocks.filter((block) => Object.hasOwn(OWN_BLOCKS, block.type)).length > OWN_BLOCKS_MAX) return null;
-  return { look: { background, color, font, ...(picture ? { picture: String(picture) } : {}) }, headline, line, blocks };
+  return { look: { background, color, font, ...(picture ? { picture: String(picture) } : {}) }, status, links: [...new Set(links)], headline, line, blocks };
 }
 
 export function storedProfilePage(prefsJson) {
@@ -106,6 +141,8 @@ export function pageForVisitor(page, { about, photos, hidden = [] }) {
   const { background, ...look } = page.look;
   return {
     look: { ...look, background: backgroundPhoto(page) && !photos ? "plain" : background },
+    status: about ? page.status : "",
+    links: about ? page.links : [],
     headline: about ? page.headline : "",
     line: about ? page.line : "",
     blocks: page.blocks
@@ -113,3 +150,7 @@ export function pageForVisitor(page, { about, photos, hidden = [] }) {
       .map(({ title, ...block }) => (title && about ? { ...block, title } : block)),
   };
 }
+
+// Everything the player wrote on a page, for staff who look at a report; and the page without it.
+export const wordsOfPage = (page) => (page ? [page.headline, page.line, page.status, ...page.links, ...page.blocks.flatMap((block) => [block.title, block.text])].filter(Boolean) : []);
+export const pageWithoutWords = (page) => ({ ...page, status: "", links: [], headline: "", line: "", blocks: page.blocks.map(({ title, text, ...block }) => block) });
