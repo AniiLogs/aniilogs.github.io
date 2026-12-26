@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 const linkSource = await read("../public/aniimo-link.js");
-const app = await read("../public/explorer/app.js");
+const app = await read("../public/explorer/checklist.js") + await read("../public/explorer/app.js");
 const teamBuilder = await read("../public/explorer/team-builder.js");
 const guidesJs = await readFile(new URL("../public/guides/guides.js", import.meta.url), "utf8");
 const duel = await read("../public/explorer/duel.js");
