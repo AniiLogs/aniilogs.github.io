@@ -10,7 +10,7 @@ const home = read("public/index.html");
 const boards = read("public/leaderboard/index.html");
 const explorer = read("public/explorer/index.html");
 const leaderboard = read("public/leaderboard/leaderboard.js");
-const app = read("public/app.js");
+const app = read("public/app.js") + read("public/profile.js");
 const duel = read("public/explorer/duel.js");
 
 const context = { window: {}, Intl };
