@@ -76,8 +76,8 @@
     "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
   },
   "explorer/localization.js": {
-    "tag": "0.7.47-season2",
-    "sha256": "6ccede596325b0cd5b66efa0af5e3d375816d4cfb4c223346a5ccca4633a03c1"
+    "tag": "0.7.46-guide-cards",
+    "sha256": "0483bc18356dc3c869f00f0a4c1f8698671b95346a4fe23a3850c043fad96936"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.7-sandbox-links",
@@ -136,8 +136,8 @@
     "sha256": "9053de9f984cda9eaa756b55e80bf037e0baaf640e4ddc95b9948e9b9f8e41ac"
   },
   "guides/linked-guides.js": {
-    "tag": "0.2.0-resonance-fantasia",
-    "sha256": "68d7083a9b671a5621e47e4e0972d229ef8162960bdea6fbbefa3e239f21b1c2"
+    "tag": "0.3.0-starfrost",
+    "sha256": "b2be9bf682f7ee7ab19bc0e473e9d9a4317e448654875b390ac4a08d2e4b9668"
   },
   "guides/rating-guide.js": {
     "tag": "0.2.9-support-share",
