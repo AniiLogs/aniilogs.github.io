@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.93-boards",
-    "sha256": "a226c107d0cf6fd924d7ea5b2827fbb2e048752caf27a49084426bcf7159fbe9"
+    "tag": "0.7.94-boards",
+    "sha256": "e8b31aa157b89584c137b4faae84c92072543a9ba5acbc66e319e5d130f15dbf"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",
@@ -212,20 +212,20 @@
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-page.css": {
-    "tag": "0.2.0",
-    "sha256": "cb5445919564946fb8b4b462f0ae0c357020ddf6e0991d3b7b5b47d4e579fc98"
+    "tag": "0.3.1",
+    "sha256": "dfe692950f334ed18ef825ed2b4f5783f9f2f8910f6046fc00a6aa6d058d0587"
   },
   "profile-page.js": {
-    "tag": "0.2.0",
-    "sha256": "a0def9828a7dec59491384481b2be1d91723478d74594bd60faeddb66e5b476d"
+    "tag": "0.3.1",
+    "sha256": "c9074624abe3ce87076d4d15d18d194c3a5cacf2d1099da97ad1bc4382bc2b42"
   },
   "profile-report.js": {
     "tag": "0.1.0",
     "sha256": "d88b31b1f2a048e7da504e9a747940d173bd6ffe3f9aba050f7939be2d427472"
   },
   "profile.js": {
-    "tag": "0.2.3-no-wip",
-    "sha256": "34702b9bc19fdaf3588f566cdd83e68c9c533296985ba7bbd9dcc8be4978abde"
+    "tag": "0.2.5-photo-order",
+    "sha256": "23c98f03845acd356a927c3f7f436da0df5542427fb5a1431e39206b2ecd2704"
   },
   "proof-viewer.css": {
     "tag": "0.2.15-share-darker",
