@@ -96,8 +96,8 @@
     "sha256": "47668ad982dd2463bd10ce9ca8c2079856f9081ab4fd8d98b15dbd8f2b4f192b"
   },
   "explorer/styles.css": {
-    "tag": "0.21.57-game-team-rows",
-    "sha256": "b0c0e064053f20c964b873ec93b1e2dab420f75416baa1d3a162856b9a9718aa"
+    "tag": "0.21.58-tab-names",
+    "sha256": "23f8c44f78e3d84f7a303d2b83d81eb822374a5d158f679e56c980ae2a0f6a27"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.27-personality-note",
@@ -220,8 +220,8 @@
     "sha256": "d952043601fcbf827fad0cf31e92c0b5be39e45c33afbf223e99775a04bc2004"
   },
   "site-chrome.css": {
-    "tag": "0.1.7-topbar-fits",
-    "sha256": "6199ea38472b5760c6f89827303719441dcca9dcc0aaa8a9318aed9e6adabd5c"
+    "tag": "0.1.8-tab-names",
+    "sha256": "ae8e7d168c9b7543d823631f63e3ce8f16a3add43259306b71ac498fa690de77"
   },
   "site-chrome.js": {
     "tag": "0.1.1-more-tab",

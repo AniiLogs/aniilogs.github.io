@@ -12781,7 +12781,8 @@ html[data-embed="app"] #topbarLogoutButton {
     left: 0;
     z-index: 70;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    /* Five equal tabs; one whose name is longer in some language gets the room it needs, so names stay on one line. */
+    grid-template-columns: repeat(5, minmax(max-content, 1fr));
     border-top: 1px solid var(--line);
     background: rgba(var(--panel-rgb), 0.98);
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -12794,6 +12795,8 @@ html[data-embed="app"] #topbarLogoutButton {
     align-content: center;
     gap: 2px;
     min-height: 56px;
+    padding: 0;
+    white-space: nowrap;
     color: var(--muted);
     font-size: 11px;
     font-weight: 650;
