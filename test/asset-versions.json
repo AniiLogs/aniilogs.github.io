@@ -244,8 +244,8 @@
     "sha256": "1943361c9a706f254ec05ea5b91dfea388e44db34158c18bb56a8afc2e876c3f"
   },
   "profile.js": {
-    "tag": "0.2.9-small-repairs",
-    "sha256": "ef683fa9fc215ec846d0635fc4243c18b421c767a352e289e58d323d34ebb689"
+    "tag": "0.2.10-server-week",
+    "sha256": "b1adfcec51cc753e3b59da8e5c7222928670d81be2b57e2f3d8be6b4ea012135"
   },
   "proof-viewer.css": {
     "tag": "0.2.17-links",
