@@ -321,6 +321,7 @@
  "team.opponent": "Opponent",
  "team.you_opponent": "You → Opponent",
  "team.opponent_you": "Opponent → You",
+ "team.personality_traits_rolled_at_random": "An Aniimo’s personality traits are rolled at random. These are all the traits in the game’s tables.",
  "team.personality_name": "Personality: {name}",
  "team.held_item_name": "Held item: {name}",
  "team.form_research_form_id": "Form Research: {form_id}",

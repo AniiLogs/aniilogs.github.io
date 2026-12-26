@@ -321,6 +321,7 @@
  "team.opponent": "相手",
  "team.you_opponent": "あなた → 相手",
  "team.opponent_you": "相手 → あなた",
+ "team.personality_traits_rolled_at_random": "アニモの性格はランダムで決まります。ここにあるのは、ゲームのテーブルにあるすべての性格です。",
  "team.personality_name": "性格：{name}",
  "team.held_item_name": "携帯アイテム：{name}",
  "team.form_research_form_id": "フォーム研究：{form_id}",

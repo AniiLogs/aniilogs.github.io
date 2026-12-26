@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
-import { addCard, bumpTag, goneIds, goneIssueText, guideFolders, listedIds, newIssueText, pageFacts, releasePin } from "../scripts/sarg-guides.mjs";
+import { addCard, bumpTag, goneIds, goneIssueText, guideFolders, listedIds, newIssueText, pageFacts, releasePin, unreported } from "../scripts/sarg-guides.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 const source = await read("../public/guides/linked-guides.js");
@@ -69,10 +69,21 @@ test("a card is gone only when its folder is and its page answers not found", as
 test("the issues' texts name every guide", () => {
   const added = [{ id: "events", title: "Event Calendar", summary: "Every event's \"dates\".", url: "https://sargeeva.github.io/aniimo-guides/events/" }];
   const text = newIssueText(added, "bot/sarg-guides-events", "https://example.test/compare");
-  assert.match(text, /\*\*Event Calendar\*\*: https:\/\/sargeeva\.github\.io\/aniimo-guides\/events\//u);
+  assert.match(text, /`Event Calendar`: https:\/\/sargeeva\.github\.io\/aniimo-guides\/events\//u);
   assert.match(text, /Every event's "dates"\./u);
   assert.match(text, /`bot\/sarg-guides-events`: https:\/\/example\.test\/compare/u);
+  const odd = newIssueText([{ ...added[0], title: "By @someone", summary: "Ask `@someone` or [here](https://example.test)." }], "b", "c");
+  assert.match(odd, /`By @someone`/u);
+  assert.match(odd, /`Ask '@someone' or \[here\]\(https:\/\/example\.test\)\.`/u);
   assert.match(goneIssueText([{ id: "old-one", url: "https://sargeeva.github.io/aniimo-guides/old-one/" }]), /- old-one: https:/u);
+});
+
+test("a guide an issue named already isn't reported again, whatever it was named with", () => {
+  const guides = [{ id: "events" }, { id: "badges" }, { id: "events-two" }];
+  const start = "New guides from sargeeva: ";
+  const issues = [{ title: `${start}events resonance` }, { title: "badges look wrong" }, { title: "Guides gone from sargeeva's site: badges" }];
+  assert.deepEqual(unreported(guides, issues, start).map((guide) => guide.id), ["badges", "events-two"]);
+  assert.deepEqual(unreported(guides, [], start), guides);
 });
 
 // The texts come from the script: a sentence inside `node -e '...'` ended the shell's quote at its first apostrophe, and
@@ -82,7 +93,9 @@ test("the workflow runs no inline JavaScript and reports a find by its issue, no
   assert.doesNotMatch(workflow, /node -e/u);
   assert.match(workflow, /--issue-new/u);
   assert.match(workflow, /--issue-gone/u);
-  assert.equal((workflow.match(/any\(\.\[\]; \.title == \$title\)/gu) || []).length, 2);
+  assert.equal((workflow.match(/--unreported/gu) || []).length, 2);
+  // a list that fails to load stops the run: at the head of a pipe its failure would read as "nothing reported yet"
+  assert.match(workflow, /^ +gh issue list [^|\n]*> "\$RUNNER_TEMP\/issues\.json"$/mu);
 });
 
 // A Windows checkout writes public/_headers (no extension, so not counted as text) with CRLF; the pin is made on Linux.

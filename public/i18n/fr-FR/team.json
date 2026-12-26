@@ -321,6 +321,7 @@
  "team.opponent": "Adversaire",
  "team.you_opponent": "Vous → Adversaire",
  "team.opponent_you": "Adversaire → Vous",
+ "team.personality_traits_rolled_at_random": "Les traits de personnalité d’un Aniimo sont tirés au hasard. Voici tous les traits des tables du jeu.",
  "team.personality_name": "Personnalité : {name}",
  "team.held_item_name": "Objet porté : {name}",
  "team.form_research_form_id": "Recherche de formes : {form_id}",
