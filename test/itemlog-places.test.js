@@ -172,6 +172,12 @@ test("places without a pin are dots, alone or beside pins, and go again", () => 
   assert.match(app, /selectNoneButton\.addEventListener\("click", \(\) => \{\n\s*showLocatedPoints\(\[\]\);/u);
 });
 
+test("dots go when an Aniimo, an item or a boss is located on the same map", () => {
+  for (const name of ["applyAniilogLocate", "applyItemlogLocate", "applyBossLocate"]) {
+    assert.match(functionSource(name), /return false;\n  \}\n\n  showLocatedPoints\(\[\]\);/u, name);
+  }
+});
+
 test("without the file, or for an item it lacks, the entry's own map targets are shown", () => {
   assert.match(functionSource("renderItemLogPlaces"), /return section \|\| renderItemLogMapTargets\(entry\);/u);
   assert.match(functionSource("renderItemLogCatalogRecord"), /renderItemLogPlaces\(entry\)/u);

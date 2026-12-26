@@ -1479,6 +1479,7 @@ function applyAniilogLocate(entry, finalAttempt = false) {
     return false;
   }
 
+  showLocatedPoints([]);
   activeMapItems().filter((item) => item.is_aniimo).forEach((item) => state.enabled.delete(item.item_id));
   matches.forEach((item) => state.enabled.add(item.item_id));
   state.activeLayer = "aniimo";
@@ -1539,6 +1540,7 @@ function applyItemlogLocate(entry, finalAttempt = false) {
     return false;
   }
 
+  showLocatedPoints([]);
   activeMapItems()
     .filter((candidate) => candidate.layer_id === target.layer_id)
     .forEach((candidate) => setItemSelection(candidate.item_id, false));
@@ -1601,6 +1603,7 @@ function applyBossLocate(boss, finalAttempt = false) {
     return false;
   }
 
+  showLocatedPoints([]);
   activeMapItems().filter((candidate) => candidate.is_aniimo).forEach((candidate) => {
     state.enabled.delete(candidate.item_id);
   });
