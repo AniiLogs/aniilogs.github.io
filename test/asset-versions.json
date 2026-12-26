@@ -84,7 +84,7 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.88-egg-ranks",
+    "tag": "0.7.89-egg-ranks",
     "sha256": "aaf9d0120ce1930c508a9be0f27f202afde8b2af5982ac703fd878b5f7d9ad99"
   },
   "explorer/lumin-routes.js": {
