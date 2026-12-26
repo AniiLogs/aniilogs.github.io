@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.14.22-multi-search",
-    "sha256": "d58ddb0dd69122c822459c1d6d4ea40dad9805adf8f2c9d228544450bf8cc534"
+    "tag": "0.14.23-hidden-cards",
+    "sha256": "492c37a3efb7756d5005f7d8a51cdb990fa1a84be6443a28c6e4ed1a1fa76c6a"
   },
   "buff-info.css": {
     "tag": "0.1.0",

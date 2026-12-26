@@ -1601,8 +1601,20 @@ function completionQuantity(state) {
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 1;
 }
 
+// Is this checklist state done, by its id or by one it had before (legacy_completion_ids)? The explorer's own rule
+// (migrateChecklistCompletionIds): an untick of the new id made since the old one's tick wins.
+function completionStateDone(state, id, completed, changes) {
+  if (completed.has(id)) return true;
+  const old = (state.legacy_completion_ids || []).map((oldId) => String(oldId || "").trim()).filter((oldId) => completed.has(oldId));
+  if (!old.length) return false;
+  const tickedAt = Math.max(...old.map((oldId) => changes[oldId]?.[1] || 0));
+  const lastChange = changes[id];
+  return !(lastChange?.[0] === 0 && lastChange[1] >= tickedAt);
+}
+
 // Collection progress from completion flags: Aniilog standard/sparkling, special records, Lumens and map pins.
-export function collectionSummary(completedIds, checklist = null) {
+// changes: the change log kept with them (completedChanges).
+export function collectionSummary(completedIds, checklist = null, changes = {}) {
   const completed = new Set(completedIds || []);
   const flagged = (pattern) => [...completed].filter((id) => pattern.test(id)).length;
   const summary = {
@@ -1610,7 +1622,7 @@ export function collectionSummary(completedIds, checklist = null) {
       standard: flagged(/^aniimo:[^:]+:standard$/u),
       sparkling: flagged(/^aniimo:[^:]+:sparkling$/u),
       forms: null,
-      special: flagged(/^aniimo-special:[^:]+:recorded$/u),
+      special: flagged(/^aniimo-special:[^:]+:seen$/u),
       specialTotal: null,
     },
     lumens: { sources: flagged(/^amber:.+:collected$/u), sourceTotal: null, collected: null, total: null },
@@ -1619,7 +1631,13 @@ export function collectionSummary(completedIds, checklist = null) {
   if (!checklist || !Array.isArray(checklist.entries)) return summary;
   const forms = checklist.entries.filter((entry) => entry?.category === "aniimo" && entry.counts_toward_total !== false);
   summary.aniilog.forms = forms.length;
-  summary.aniilog.specialTotal = Array.isArray(checklist.special_entries) ? checklist.special_entries.length : null;
+  // a "choose one" group (Lunara or Helion) is one record, as on the Checklists page
+  if (Array.isArray(checklist.special_entries)) {
+    const record = (entry) => entry.choice_group || entry.id;
+    const done = checklist.special_entries.filter((entry) => (entry.completion_states || []).some((state) => completed.has(state.id)));
+    summary.aniilog.special = new Set(done.map(record)).size;
+    summary.aniilog.specialTotal = new Set(checklist.special_entries.map(record)).size;
+  }
   const seen = new Set();
   const lumens = { sources: 0, sourceTotal: 0, collected: 0, total: 0 };
   for (const entry of checklist.entries) {
@@ -1630,7 +1648,7 @@ export function collectionSummary(completedIds, checklist = null) {
       seen.add(id);
       lumens.sourceTotal += 1;
       lumens.total += completionQuantity(state);
-      if (completed.has(id)) {
+      if (completionStateDone(state, id, completed, changes)) {
         lumens.sources += 1;
         lumens.collected += completionQuantity(state);
       }
@@ -1737,6 +1755,15 @@ async function setMainCharacter(request, env) {
   return json({ ok: true, main: await mainCharacter(env, account.discordId) });
 }
 
+// The saved progress of a profileProgressRow; null when there is none or it can't be read.
+function savedProgress(row) {
+  try {
+    return row ? progressPayload(JSON.parse(row.dataJson)) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function ownProfileOverview(request, env) {
   const account = await currentAccount(request, env);
   if (!account) return json({ error: "Authentication required." }, 401);
@@ -1753,12 +1780,7 @@ async function ownProfileOverview(request, env) {
     mainCharacter(env, account.discordId),
   ]);
   const ownProgress = await profileProgressRow(env, account.discordId, main);
-  let completed = [];
-  try {
-    completed = ownProgress ? progressPayload(JSON.parse(ownProgress.dataJson))?.completed || [] : [];
-  } catch {
-    completed = [];
-  }
+  const progress = savedProgress(ownProgress);
   // Board positions follow the leaderboard gate: hidden while leaderboards are a preview the owner can't read.
   // Trophies (each personal best with its place on the board) go with the standing.
   let leaderboards = null;
@@ -1789,7 +1811,7 @@ async function ownProfileOverview(request, env) {
     trophies,
     photos: await profilePhotos(env, account.discordId, true),
     gameStats: await characterStats(env, main),
-    collection: collectionSummary(completed, await releaseChecklist(env)),
+    collection: collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges),
     progressUpdatedAt: ownProgress ? Number(ownProgress.updatedAt) : null,
   });
 }
@@ -3031,6 +3053,9 @@ async function publicProfile(request, env, id) {
   const viewer = bearerToken(request) ? await currentAccount(request, env).catch(() => null) : null;
   const { parts } = profileVisibility(1, profile.prefs);
   const shows = (part) => parts.includes(part);
+  // the cards the owner hid (Arrange cards) never leave the server: the page only gets the ids, to leave them out
+  const layout = storedProfileLayout(profile.prefs);
+  const hiddenCards = new Set(layout.hidden);
   const [characters, main] = await Promise.all([
     env.DB.prepare(`SELECT character_name AS name, json_extract(stats_json, '$.level') AS level, json_extract(stats_json, '$.exp') AS exp,
          json_extract(stats_json, '$.expNeeded') AS expNeeded,
@@ -3040,21 +3065,19 @@ async function publicProfile(request, env, id) {
     mainCharacter(env, profile.discordId),
   ]);
   const progressRow = await profileProgressRow(env, profile.discordId, main);
-  let completed = [];
-  try {
-    completed = progressRow ? progressPayload(JSON.parse(progressRow.dataJson))?.completed || [] : [];
-  } catch {
-    completed = [];
-  }
+  const progress = savedProgress(progressRow);
   // board standing and trophies: only with the "standings" part (Custom), never a UID
   let leaderboards = null;
   let trophies = null;
   if (leaderboardPublic(env) && shows("standings")) {
     ({ leaderboards, trophies } = await profileBoards(env, profile.discordId));
-    for (const kind of Object.keys(LEADERBOARD_KINDS)) leaderboards[kind] = leaderboards[kind].map(({ gameUid, ...entry }) => entry);
-    // the trophies the owner hid never leave the server
+    for (const [kind, card] of Object.entries(LEADERBOARD_KINDS)) {
+      leaderboards[kind] = hiddenCards.has(card) ? [] : leaderboards[kind].map(({ gameUid, ...entry }) => entry);
+    }
+    if (hiddenCards.has("interlink")) Object.assign(leaderboards, { interlinkSeason: null, interlinkParts: null });
+    // nor do the trophies the owner hid, one by one or with the whole card
     const hidden = new Set(storedHiddenTrophies(profile.prefs));
-    trophies = trophies.filter((trophy) => !hidden.has(trophy.id));
+    trophies = hiddenCards.has("trophies") ? null : trophies.filter((trophy) => !hidden.has(trophy.id));
   }
   return json({
     // the display name only when its owner lets players find them by it; otherwise their main character's name
@@ -3064,14 +3087,14 @@ async function publicProfile(request, env, id) {
     main: main?.name ? { name: main.name } : null,
     ...(viewer?.discordId === profile.discordId ? { own: true } : {}),
     parts,                                 // the parts this profile shows (the page leaves out the rest)
-    layout: storedProfileLayout(profile.prefs),
+    layout,
     characters: shows("about") ? (characters.results || []).map((row) => ({ name: row.name, ...characterDetails(row) })) : [],
     presence: await profilePresence(env, profile.discordId),
     leaderboards,
     trophies,
-    photos: shows("photos") ? await profilePhotos(env, profile.discordId, false) : [],
-    gameStats: shows("collection") ? await characterStats(env, main) : null,
-    collection: shows("collection") ? collectionSummary(completed, await releaseChecklist(env)) : null,
+    photos: photosPublic(1, profile.prefs) ? await profilePhotos(env, profile.discordId, false) : [],
+    gameStats: shows("collection") && !hiddenCards.has("collection") ? await characterStats(env, main) : null,
+    collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges) : null,
   });
 }
 
@@ -3188,14 +3211,19 @@ async function deleteProfilePhoto(request, env, photoId) {
   return json({ ok: true });
 }
 
-// The picture itself: for anyone while its profile is public, else for its owner (and developers) only.
+// Photos are for anyone while the profile shows them: public, with Photos ticked (Custom) and the card not hidden.
+function photosPublic(isPublic, prefsJson) {
+  return profileVisibility(isPublic, prefsJson).parts.includes("photos") && !storedProfileLayout(prefsJson).hidden.includes("photos");
+}
+
+// The picture itself: for anyone while its profile shows photos, else for its owner (and developers) only.
 async function profilePhotoImage(request, env, photoId) {
   const row = await env.DB.prepare(
-    `SELECT p.discord_id AS discordId, p.photo_key AS photoKey, COALESCE(pr.is_public, 0) AS isPublic
+    `SELECT p.discord_id AS discordId, p.photo_key AS photoKey, COALESCE(pr.is_public, 0) AS isPublic, pr.preferences_json AS prefs
      FROM profile_photos p LEFT JOIN profiles pr ON pr.discord_id = p.discord_id WHERE p.photo_id = ?`,
   ).bind(photoId).first();
   if (!row || !env.EVIDENCE) return json({ error: "Photo not found." }, 404);
-  const visible = Number(row.isPublic) === 1;
+  const visible = photosPublic(row.isPublic, row.prefs);
   if (!visible) {
     const account = await leaderboardAccount(request, env);
     if (!account || (account.discordId !== row.discordId && !account.developerModeAvailable)) return json({ error: "Photo not found." }, 404);
