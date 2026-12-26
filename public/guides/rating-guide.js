@@ -1,6 +1,6 @@
 // game-audit: n/a AniiLogs' Interlink AniiPoints and Parses, worked out from runs players send; no game rules of its own
-// The Interlink AniiPoints guide (WIP): how src/interlink-rating.js scores the Season Ladder's AniiPoints view and Per Aniimo's
-// AniiPoints (the owner, 2 Dec). guides.js marks the card and the page WIP (wip: true) and every
+// The Interlink AniiPoints guide: how src/interlink-rating.js scores the Season Ladder's AniiPoints view and Per Aniimo's
+// AniiPoints (the owner, 2 Dec). Every
 // section carries the "ours" badge. The developer-only team boards are left out until they are public.
 // Same shape as interlink-guide.js; guides.js lists it on the Guides page as "rating".
 (() => {
@@ -10,7 +10,7 @@
       title: "What this is",
       basis: "ours",
       paragraphs: [
-        "AniiPoints and Parses for Interlink. They show on the Season Ladder (Rank by: AniiPoints) and on Per Aniimo (pick an Aniimo, then AniiPoints). This is a work in progress: the numbers may still change, and nothing you play is lost or locked in.",
+        "AniiPoints and Parses for Interlink. They show on the Season Ladder (Rank by: AniiPoints) and on Per Aniimo (pick an Aniimo, then AniiPoints). The numbers may still change, and nothing you play is lost or locked in.",
         "Two words the game already uses stay the game's: Score is the number on the result screen and pts are your season points. Ours are called AniiPoints and Parse.",
       ],
     },
@@ -97,10 +97,9 @@
   window.AniilogsGuides = window.AniilogsGuides || [];
   window.AniilogsGuides.push(Object.freeze({
     id: "rating",
-    wip: true,
     title: "Interlink AniiPoints",
     summary: "How the Season Ladder's AniiPoints and Per Aniimo's AniiPoints are worked out: a Parse on each fight, and AniiPoints added up over the season.",
-    intro: "How Interlink AniiPoints and Parses work. On each fight, your best run gets a Parse (how many of the others you beat) and up to 120 AniiPoints, for your part and your team's result; your AniiPoints add up over the season and decide your place. This is a work in progress.",
+    intro: "How Interlink AniiPoints and Parses work. On each fight, your best run gets a Parse (how many of the others you beat) and up to 120 AniiPoints, for your part and your team's result; your AniiPoints add up over the season and decide your place.",
     sections: SECTIONS,
   }));
 })();
