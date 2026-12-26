@@ -36,16 +36,16 @@
     "sha256": "cf07f6e933765890982eddbf705c52303c516866ecbe4422b0a5bd0f3018e5a2"
   },
   "explorer/aniimo-picker.js": {
-    "tag": "0.1.6-multi-search",
-    "sha256": "c0fadd8a106cef3ae7131246df3a3ef260a37685c77496b20d14e137fd54ebc1"
+    "tag": "0.1.7-translated",
+    "sha256": "8f9e54cd9960b5fa7fd22bf297f3c66d20aeb9da10b9fd24e66bf44dd21cf8dd"
   },
   "explorer/app-config.js": {
     "tag": "20261224-build4238634-r111",
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.20.107-aniilog-texts",
-    "sha256": "09a990af27998f9bd840b08f281c6bd61b7368da0f9902fe2e956054d8105dbd"
+    "tag": "0.20.108-aniilog-all-texts",
+    "sha256": "b736be2bb29d4e0610999b4387e790b80ace76cb6c81cba02428d3c533328db8"
   },
   "explorer/build-card.js": {
     "tag": "0.2.7-enhanced-languages",
@@ -56,8 +56,8 @@
     "sha256": "cabf485103200376e917ed5d77ea6f6f71f195d309b4e78c44407bb4a579164c"
   },
   "explorer/damage-guide.js": {
-    "tag": "0.1.19-build4238634",
-    "sha256": "3287cd90da335972ada6c842e352773338c1cbb1cb88f392abc549924988a49a"
+    "tag": "0.1.20-translated",
+    "sha256": "a34657406d4d202edc0767ab5049a7da303a0f4b70e45b2ecd7af04eff2c0413"
   },
   "explorer/damage-model.js": {
     "tag": "0.1.17-held-items",
@@ -72,8 +72,8 @@
     "sha256": "1ea4858780b670f6c022b82935fab6c3e3a4cccbe8e2566c187c5e99d362975c"
   },
   "explorer/held-item-picker.js": {
-    "tag": "0.4.1-build4238634",
-    "sha256": "b5781db0b7a3c880302903ecf5107aa120da98de2ce5cfbd831f1aafd3e26e1f"
+    "tag": "0.4.2-translated",
+    "sha256": "5670db54db0216c471c9252186c524a6e9c282c0a5bd5503aad552f5416de527"
   },
   "explorer/itemlog-places.css": {
     "tag": "0.1.0",
@@ -84,8 +84,8 @@
     "sha256": "b2c411ded6ddaaac9c98ec32d943cda66e8ced6f7203ecb445abecd111c74d55"
   },
   "explorer/localization.js": {
-    "tag": "0.7.89-aniilog-texts",
-    "sha256": "48b588551e90d531431c58868759dafbe822b499be1bca4eb5eff65deb4ddf3b"
+    "tag": "0.7.90-aniilog-all-texts",
+    "sha256": "41f1e33ca8f5c5efe8e03f5c959e56769f7a9cfd9deb268357a2de525cb18c8c"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.8-sanctum-floors",

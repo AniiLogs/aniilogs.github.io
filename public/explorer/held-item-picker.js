@@ -119,11 +119,16 @@
   // What the item shows in the list and searches by, at its top level: stats (x (1 + enhance ratio)),
   // per-level gains and the potential its tiers add.
   function describe(item, data = null) {
+    return describeParts(item, data).map((part) => part.join("")).join(", ");
+  }
+
+  // The same, each part in pieces that are texts of their own, so a name is translated wherever it stands.
+  function describeParts(item, data = null) {
     const level = data ? maxLevel(data, item.quality) : 0;
     const ratio = data?.held_item_levels?.[level]?.enhance_ratio || 0;
-    const parts = item.stats.map((stat) => `${stat.label} +${Math.round(stat.value * (1 + ratio) * 1000) / 10}%`);
+    const parts = item.stats.map((stat) => [stat.label, ` +${Math.round(stat.value * (1 + ratio) * 1000) / 10}%`]);
     for (const row of item.conversions || []) {
-      if (row.from === "level" && CONVERSION_LABELS[row.key]) parts.push(`${CONVERSION_LABELS[row.key]} +${row.rate} per level`);
+      if (row.from === "level" && CONVERSION_LABELS[row.key]) parts.push([`${CONVERSION_LABELS[row.key]} +${row.rate} per level`]);
     }
     for (const tier of item.tiers || []) {
       if (data && (tier.level > level || tier.need_energy)) continue;
@@ -131,11 +136,11 @@
         for (const attribute of buff.attributes || []) {
           if (!attribute.key.startsWith("pet_individual_point_") || !attribute.value) continue;
           const label = /potential/iu.test(attribute.label) ? attribute.label : `${attribute.label} potential`;
-          parts.push(`${label} +${attribute.value}`);
+          parts.push([label, ` +${attribute.value}`]);
         }
       }
     }
-    return parts.join(", ");
+    return parts;
   }
 
   function buildPicker(data, formId, itemId, onlyLegendary, onChange, label) {
@@ -156,8 +161,8 @@
         const option = document.createElement("option");
         option.value = id;
         const rarity = item.quality_label || `quality ${item.quality}`;
-        const effect = describe(item, data);
-        option.textContent = `${item.name} (${rarity}, up to Lv ${maxLevel(data, item.quality)})${effect ? ` · ${effect}` : ""}`;
+        option.append(item.name, " (", rarity, ", ", `up to Lv ${maxLevel(data, item.quality)}`, ")");
+        describeParts(item, data).forEach((part, index) => option.append(index ? ", " : " · ", ...part));
         option.dataset.search = item.stats.map((stat) => stat.label).join(" ");
         group.append(option);
       }
