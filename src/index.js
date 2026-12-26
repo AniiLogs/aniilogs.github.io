@@ -68,6 +68,7 @@ const PUBLIC_RELEASE_DATA = new Set([
   "aniilog_data.json",
   "aniilog_media.json",
   "checklist_data.json",
+  "item_places.json", // where items are found (public/explorer/itemlog-places.js)
   "itemlog_data.json",
   "map_site_data.json",
   // the Party screen's head portraits, tile by tile (assets/party-heads/heads.webp): the run viewer reads each
