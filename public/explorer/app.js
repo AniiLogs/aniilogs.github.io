@@ -26,6 +26,7 @@ const CHECKLIST_URL = contentUrl("./data/checklist_data.json");
 const ITEMLOG_DATA_URL =
   SITE_CONFIG.itemDataUrl ||
   contentUrl("./data/itemlog_data.json");
+const ITEM_PLACES_URL = contentUrl("./data/item_places.json");
 const ANIILOG_DATA_URL = contentUrl("./data/aniilog_data.json");
 const ANIILOG_MEDIA_URL = contentUrl("./data/aniilog_media.json");
 const TEAM_BUILDER_DATA_URL = SITE_CONFIG.teamBuilderDataUrl || contentUrl("./data/team_builder_data.json");
@@ -1564,6 +1565,7 @@ function applyItemlogLocate(entry, finalAttempt = false) {
 
 function applyPendingItemlogLocate(finalAttempt = false) {
   if (!state.pendingItemlogLocate) return false;
+  if (state.pendingItemlogLocate.places) return applyItemPlacesLocate(state.pendingItemlogLocate.places);
   return applyItemlogLocate(state.pendingItemlogLocate, finalAttempt);
 }
 
@@ -9304,6 +9306,85 @@ function renderItemLogProgressionUses(progressionUses) {
   return section;
 }
 
+// Where items are found (itemlog-places.js draws it). Loaded once, beside the Item-log; without the file, or for an item
+// it doesn't hold, the entry's own map targets are shown as before.
+function itemPlacesData() {
+  if (state.itemPlaces === undefined) {
+    state.itemPlaces = null;
+    void fetch(ITEM_PLACES_URL)
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null)
+      .then((data) => {
+        if (!window.AniilogsItemPlaces.valid(data)) return;
+        state.itemPlaces = data;
+        if (state.sidebarView === "itemlog") renderCatalogPreview();
+      });
+  }
+  return state.itemPlaces;
+}
+
+function renderItemLogPlaces(entry) {
+  const data = itemPlacesData();
+  const section = data && window.AniilogsItemPlaces.render({
+    itemId: entry.item_id,
+    data,
+    i18n: window.AniipediaI18n,
+    icon: makeIcon,
+    collected: (id) => state.completed.has(id),
+    onLocate: locateItemPlaces,
+    onLocateTarget: (target) => locateItemlogEntry({ map_targets: [target] }),
+  });
+  return section || renderItemLogMapTargets(entry);
+}
+
+// All of an item's places in one world, for the button beside its name: the open map's, else the first world's.
+function itemPlacesWorld(entry) {
+  const data = itemPlacesData();
+  const rows = (data && window.AniilogsItemPlaces.rowsFor(data, entry.item_id) || []).filter((row) => row.areas);
+  if (!rows.length) return null;
+  const mapId = rows.some((row) => row.map === state.activeMapId) ? state.activeMapId : rows[0].map;
+  return { mapId, pins: rows.filter((row) => row.map === mapId).flatMap((row) => window.AniilogsItemPlaces.pinKeys(data, row)) };
+}
+
+// Shows exactly these pins ("item_id@coordinate_key") on their map, everything else off.
+function locateItemPlaces({ mapId, pins }) {
+  if (!state.data?.mapsById.has(mapId) || !pins.length) return;
+  state.pendingItemlogLocate = { places: { mapId, pins: new Set(pins) } };
+  setSidebarView("map");
+  if (mapId !== state.activeMapId) switchMap(mapId);
+  if (datasetForMap(mapId)) applyPendingItemlogLocate(true);
+}
+
+function applyItemPlacesLocate({ mapId, pins }) {
+  if (mapId !== state.activeMapId) return false;
+  const chosen = activeMapItems().map((item) => ({
+    item,
+    entries: activeMapSpawnEntries(item.item_id).filter(({ spawn }) => pins.has(`${spawn.item_id}@${spawn.coordinate_key}`)),
+  })).filter(({ entries }) => entries.length);
+  state.pendingItemlogLocate = null;
+  if (!chosen.length) {
+    clearSelectionDetails("These places are not on the map right now.");
+    return false;
+  }
+  activeMapItems().forEach((item) => setItemSelection(item.item_id, false));
+  chosen.forEach(({ item, entries }) => setSpawnEntriesSelection(item.item_id, entries, true));
+  state.activeLayer = chosen.reduce((most, one) => (one.entries.length > most.entries.length ? one : most)).item.layer_id || "items";
+  state.search = [];
+  els.searchInput.value = "";
+  renderItems();
+  refreshVisibility();
+  const entries = chosen.flatMap((one) => one.entries);
+  if (entries.length === 1) {
+    state.locatedSpawnIndex = entries[0].index;
+    selectSpawn(entries[0].index);
+    focusSpawn(entries[0].spawn);
+  } else {
+    dismissSelection();
+    fitMapToSpawns(entries.map(({ spawn }) => spawn));
+  }
+  return true;
+}
+
 function renderItemLogMapTargets(entry) {
   const targets = Array.isArray(entry.map_targets) ? entry.map_targets.filter((target) => target?.map_id) : [];
   if (!targets.length) return null;
@@ -10117,12 +10198,13 @@ function renderItemLogCatalogRecord(entry) {
     quality.textContent = entry.quality_display || entry.quality;
     eyebrow.append(quality);
   }
-  if (Array.isArray(entry.map_targets) && entry.map_targets.length) {
+  const placesWorld = itemPlacesWorld(entry);
+  if (placesWorld || (Array.isArray(entry.map_targets) && entry.map_targets.length)) {
     const locate = document.createElement("button");
     locate.type = "button";
     locate.className = "catalog-locate-button";
     locate.textContent = "Locate on Map";
-    locate.addEventListener("click", () => locateItemlogEntry(entry));
+    locate.addEventListener("click", () => (placesWorld ? locateItemPlaces(placesWorld) : locateItemlogEntry(entry)));
     actions.append(locate);
   }
   if (actions.childElementCount) identity.append(actions);
@@ -10178,8 +10260,8 @@ function renderItemLogCatalogRecord(entry) {
   }
   const availability = renderItemLogAvailability(entry.availability);
   if (availability) record.append(availability);
-  const mapTargets = renderItemLogMapTargets(entry);
-  if (mapTargets) record.append(mapTargets);
+  const places = renderItemLogPlaces(entry);
+  if (places) record.append(places);
   const variants = renderItemLogVariants(entry);
   if (variants) record.append(variants);
 
@@ -12772,7 +12854,8 @@ function refitMapView() {
   const rect = els.mapViewport.getBoundingClientRect();
   state.viewportWidth = rect.width;
   state.viewportHeight = rect.height;
-  focusSpawn(focus.spawn);
+  if (focus.spawns) fitMapToSpawns(focus.spawns);
+  else focusSpawn(focus.spawn);
   state.lastFocus = focus;
 }
 
@@ -13914,6 +13997,26 @@ function fitMap() {
   state.panX = (rect.width - width * state.scale) / 2;
   state.panY = (rect.height - height * state.scale) / 2;
   applyTransform();
+}
+
+// The part of the map that holds all of these pins, with some room around them.
+function fitMapToSpawns(spawns) {
+  state.lastFocus = { spawns, at: performance.now() };
+  const rect = els.mapViewport.getBoundingClientRect();
+  const map = currentMap();
+  const xs = spawns.map((spawn) => spawn.normalized.x * map.width);
+  const ys = spawns.map((spawn) => spawn.normalized.y * map.height);
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const room = 0.84;
+  const fit = Math.min(rect.width * room / Math.max(right - left, 1), rect.height * room / Math.max(bottom - top, 1));
+  state.scale = clamp(fit, mapFitScale(rect), 0.55);
+  state.panX = rect.width / 2 - (left + right) / 2 * state.scale;
+  state.panY = rect.height / 2 - (top + bottom) / 2 * state.scale;
+  clampPan();
+  applyTransform();
+  if (window.matchMedia(PHONE_CATALOG_QUERY).matches && rect.top < 0) {
+    els.mapViewport.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 function zoomAt(clientX, clientY, nextScale) {
