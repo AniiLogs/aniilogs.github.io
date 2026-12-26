@@ -152,12 +152,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.77-sim-alpha",
-    "sha256": "2cd187a5b6e19a1a9b60aafb963c9b8d53d21538fb0ac32378716794d75e6552"
+    "tag": "0.3.78-sim-alpha",
+    "sha256": "62bd937917a8365dd0285cb266cee83277b2891805fda9771e15de5d02edcf23"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.77-sim-alpha",
-    "sha256": "8e17a738773869c01f3de4394ca1e5463166fbb3e4639cf29e8ed11fc6f1e04d"
+    "tag": "0.3.78-fight-names",
+    "sha256": "34a93526ef4efa16b2de0008f07922ea4fa825fecac102615786bda0bc79c39e"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
