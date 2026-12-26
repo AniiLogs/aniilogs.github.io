@@ -264,11 +264,10 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 }
 
 /* ---- Edit profile */
-/* the bar stays in sight while the page scrolls; the choices under it scroll away with the page's top */
-.pp-edit { --edit: #f4bd4f; --edit-ink: #2b1d00; display: contents; }
+/* the bar and the open tab of choices stay in sight while the page scrolls */
+.pp-edit { --edit: #f4bd4f; --edit-ink: #2b1d00; position: sticky; z-index: 20; top: 6px; margin-bottom: 26px; }
 .pp-edit[hidden], .pp-edit-panel[hidden] { display: none; }
-.pp-edit-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; position: sticky; z-index: 20; top: 6px; padding: 9px 14px; border-radius: 12px; background: var(--edit); color: var(--edit-ink); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
-.pp-fold { display: none; }
+.pp-edit-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 9px 14px; border-radius: 12px; background: var(--edit); color: var(--edit-ink); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 .pp-edit-bar p { flex: 1 1 14rem; margin: 0; font-size: 0.92rem; font-weight: 650; }
 .pp-edit-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .pp-edit-bar .profile-tool-button { border-color: rgba(0, 0, 0, 0.22); border-radius: 8px; background: rgba(255, 255, 255, 0.42); color: var(--edit-ink); }
@@ -276,7 +275,60 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-edit-bar .profile-tool-button.is-primary, .pp-edit-bar .profile-tool-button.is-primary:is(:hover, :focus-visible):not(:disabled) { background: var(--edit-ink); color: #fff; }
 .pp-edit-status { flex-basis: 100%; font-size: 0.88rem; font-weight: 650; }
 .pp-edit-status:empty { display: none; }
-.pp-edit-panel { margin: 8px 0 26px; padding: 6px 16px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); color: var(--ink); }
+.pp-edit-panel { max-height: min(46vh, 380px); margin: 6px 0 0; padding: 0 16px 10px; overflow-y: auto; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35); border: 1px solid var(--line); border-radius: 12px; background: var(--cream); color: var(--ink); }
+.pp-tabs { position: sticky; z-index: 2; top: 0; display: flex; gap: 4px; margin: 0 -16px; padding: 6px 12px 0; overflow-x: auto; background: var(--cream); scrollbar-width: none; }
+.pp-tab { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink-soft); font: 700 0.9rem/1.2 var(--pp-sans); cursor: pointer; }
+.pp-tab:is(:hover, :focus-visible) { color: var(--ink); outline: none; border-bottom-color: var(--line); }
+.pp-tab[aria-expanded="true"] { border-bottom-color: var(--edit); color: var(--ink); }
+.pp-edit-panel[data-open=""] { padding-bottom: 6px; }
+.pp-tab-box { padding-top: 6px; }
+.pp-tab-box[hidden] { display: none; }
+.pp-tab-note.is-phone { display: none; }
+.pp-tab-note { margin: 4px 0 8px; color: var(--ink-soft); font-size: 0.84rem; }
+#pp-tab-who .profile-edit > summary { display: none; }
+/* the ready-made pages, drawn small */
+.pp-ready-row { display: flex; gap: 12px; padding: 4px 4px 6px; overflow-x: auto; }
+.pp-ready { display: grid; flex: none; width: 124px; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: 700 0.84rem/1.25 var(--pp-sans); text-align: center; cursor: pointer; }
+.pp-ready-page { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; align-content: start; height: 112px; padding: 9px 9px 0; overflow: hidden; border: 2px solid var(--line); border-radius: 10px; background: center / cover; }
+.pp-ready:is(:hover, :focus-visible) { outline: none; }
+.pp-ready:is(:hover, :focus-visible) .pp-ready-page { border-color: var(--edit); }
+.pp-ready-page i { height: 14px; border-top: 4px solid var(--pp-me); border-radius: 2px; background: rgba(16, 28, 32, 0.86); }
+.pp-ready-page i[data-kind="photos"] { height: 28px; background: linear-gradient(90deg, rgba(16, 28, 32, 0.86) 6%, #9fd0e8 6% 34%, rgba(16, 28, 32, 0.86) 34% 37%, #b7d89a 37% 64%, rgba(16, 28, 32, 0.86) 64% 67%, #d9b8e6 67% 94%, rgba(16, 28, 32, 0.86) 94%); }
+.pp-ready-page i[data-kind="trophies"] { height: 22px; background: linear-gradient(90deg, rgba(16, 28, 32, 0.86) 5%, #3f7a66 5% 34%, rgba(16, 28, 32, 0.86) 34% 36%, #5d5690 36% 65%, rgba(16, 28, 32, 0.86) 65% 67%, #8f7334 67% 95%, rgba(16, 28, 32, 0.86) 95%); }
+:is(.pp-ready-page i, .pp-tile)[data-size="third"] { grid-column: span 2; }
+:is(.pp-ready-page i, .pp-tile)[data-size="half"] { grid-column: span 3; }
+:is(.pp-ready-page i, .pp-tile)[data-size="wide"] { grid-column: span 4; }
+:is(.pp-ready-page i, .pp-tile)[data-size="full"] { grid-column: 1 / -1; }
+/* the Parts tab: the page as a small map */
+.pp-parts:not([hidden]) { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 4px 28px; }
+.pp-map { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.pp-tile { display: flex; min-width: 0; min-height: 34px; align-items: stretch; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); cursor: grab; }
+.pp-tile.is-picked { border-color: var(--edit); box-shadow: 0 0 0 1px var(--edit); }
+.pp-tile.is-dragging { opacity: 0.35; }
+.pp-tile .pp-handle { flex: none; width: 24px; color: var(--ink-soft); }
+.pp-tile button { flex: 1; min-width: 0; padding: 4px 6px 4px 0; overflow: hidden; border: 0; background: none; color: var(--ink); font: 650 0.8rem/1.2 var(--pp-sans); text-align: left; overflow-wrap: anywhere; cursor: inherit; }
+.pp-tile button:focus-visible { outline: 2px solid var(--edit); outline-offset: -2px; border-radius: 6px; }
+.pp-part-tools { margin-top: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.pp-part-tools[hidden] { display: none; }
+.pp-part-tools strong { display: block; overflow: hidden; font-size: 0.9rem; text-overflow: ellipsis; white-space: nowrap; }
+.pp-part-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pp-part-row > :is(button, select), .pp-part-row .pp-widths { min-width: 38px; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: 650 0.84rem/1 var(--pp-sans); }
+.pp-part-row > :is(button, select) { padding: 0 10px; }
+.pp-part-row button:not(:disabled) { cursor: pointer; }
+.pp-part-row > button:disabled { opacity: 0.4; }
+.pp-widths { display: flex; overflow: hidden; }
+.pp-widths button { display: grid; flex: 1; min-width: 30px; padding: 0 5px; border: 0; background: transparent; color: inherit; place-items: center; cursor: pointer; }
+.pp-widths i { display: block; position: relative; width: 20px; height: 12px; border: 1.5px solid currentColor; border-radius: 3px; }
+.pp-widths i::before { content: ""; position: absolute; inset: 1px auto 1px 1px; width: calc(33% - 1px); border-radius: 1px; background: currentColor; }
+.pp-widths [data-tool="width-half"] i::before { width: calc(50% - 1px); }
+.pp-widths [data-tool="width-wide"] i::before { width: calc(67% - 1px); }
+.pp-widths [data-tool="width-full"] i::before { width: calc(100% - 2px); }
+.pp-widths [aria-pressed="true"] { background: #2b1d00; color: #f4bd4f; }
+.pp-widths button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.pp-who { position: relative; }
+.pp-picture-change { position: absolute; z-index: 2; top: 198px; right: 10px; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: #f4bd4f; color: #2b1d00; font: 700 1.15rem/1 var(--pp-sans); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); cursor: pointer; }
+.pp-picture-change:is(:hover, :focus-visible) { outline: 3px solid var(--ink); outline-offset: 1px; }
+body.is-editing-page .pp:has(.pp-picture-change:not([hidden])) .pp-picture { cursor: pointer; }
 .pp-edit-looks { display: flex; flex-wrap: wrap; gap: 4px 30px; }
 .pp-edit-group { padding: 8px 0; }
 .pp-edit-group > h3 { margin: 0 0 7px; font-size: 0.86rem; font-weight: 750; }
@@ -305,13 +357,18 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-aniimo-words .pp-write { margin-top: 10px; }
 .pp-aniimo-words .profile-tool-button { display: block; margin-top: 8px; }
 .pp.is-editing .profile-overview-grid { gap: 38px 18px; padding-top: 18px; }
-.pp.is-editing .profile-overview-grid > .profile-panel { outline: 2px dashed rgba(244, 189, 79, 0.75); outline-offset: 4px; }
-.pp.is-editing .profile-overview-grid > .profile-panel:focus-within { outline: 3px solid #f4bd4f; }
+.pp.is-editing .profile-overview-grid > .profile-panel { outline: 1px dashed rgba(244, 189, 79, 0.6); outline-offset: 4px; }
+.pp.is-editing .profile-overview-grid > .profile-panel.is-picked { outline: 3px solid #f4bd4f; }
+/* tools only on the part or photo that is picked, under the mouse, or reached with the keyboard */
+.pp.is-editing :is(.profile-overview-grid > .profile-panel, .profile-photo):not(.is-picked, :focus-within, .is-dragging) > :is(.pp-tools, .pp-grip, .pp-photo-tools) { opacity: 0; pointer-events: none; }
+@media (hover: hover) { .pp.is-editing :is(.profile-overview-grid > .profile-panel, .profile-photo):hover > :is(.pp-tools, .pp-grip, .pp-photo-tools) { opacity: 1; pointer-events: auto; } }
+.pp.is-editing .profile-photo.is-picked > a { outline: 3px solid #f4bd4f; outline-offset: 2px; }
 .pp.is-editing .profile-overview-grid > .is-dragging { opacity: 0.35; }
 .pp-tools { position: absolute; z-index: 4; top: -26px; right: 6px; display: flex; max-width: calc(100% - 12px); overflow: hidden; border-radius: 8px; background: #f4bd4f; color: #2b1d00; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
 .pp-tools > * { min-width: 30px; min-height: 32px; padding: 0 8px; border: 0; border-left: 1px solid rgba(0, 0, 0, 0.18); background: transparent; color: #2b1d00; font: 700 0.8rem/1 var(--pp-sans); }
 .pp-tools > :first-child { border-left: 0; }
-.pp-tools select { min-width: 0; padding: 0 2px; flex: 0 1 auto; }
+.pp-tools > .pp-widths { padding: 0; }
+.pp-tools > .pp-widths button { min-width: 28px; min-height: 32px; padding: 0 3px; }
 body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { display: none !important; }
 .pp-tools option { background: #fff; color: #222; }
 .pp-tools button { cursor: pointer; }
@@ -323,8 +380,9 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { displa
 .pp-grip { position: absolute; z-index: 4; right: -11px; bottom: -11px; display: grid; width: 26px; height: 26px; place-items: center; border-radius: 7px; background: #f4bd4f; color: #2b1d00; font-weight: 800; cursor: ew-resize; touch-action: none; user-select: none; }
 /* while dragging: the line where it will go. Outside the grid's cells, so that nothing moves under the pointer */
 .pp :is(.profile-overview-grid, .profile-photo-grid) { position: relative; }
-.pp :is(.profile-overview-grid, .profile-photo-grid) > .pp-drop { position: absolute; z-index: 5; grid-area: auto; height: 4px; margin: -2px 0 0; border-radius: 2px; background: #f4bd4f; box-shadow: 0 0 0 1px rgba(20, 16, 4, 0.55); pointer-events: none; }
-.pp :is(.profile-overview-grid, .profile-photo-grid) > .pp-drop.is-upright { width: 4px; margin: 0 0 0 -2px; }
+/* the map too */
+.pp-map > .pp-drop, .pp :is(.profile-overview-grid, .profile-photo-grid) > .pp-drop { position: absolute; z-index: 5; grid-area: auto; height: 4px; margin: -2px 0 0; border-radius: 2px; background: #f4bd4f; box-shadow: 0 0 0 1px rgba(20, 16, 4, 0.55); pointer-events: none; }
+.pp-map > .pp-drop.is-upright, .pp :is(.profile-overview-grid, .profile-photo-grid) > .pp-drop.is-upright { width: 4px; margin: 0 0 0 -2px; }
 
 .pp-dialog { width: min(720px, 94vw); max-height: 84vh; padding: 0 18px 18px; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--cream); color: var(--ink); }
 .pp-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
@@ -375,17 +433,35 @@ body.profile-history-view .pp-letter { font-size: 2.2rem; }
   .pp-part.pp-share .profile-share-url:not(.is-note) { display: none; }
   .pp .profile-overview-grid { gap: 14px; }
   /* the edit bar stays at the top; its choices lie at the bottom like a sheet, in reach of the thumb */
-  .pp-edit-bar { top: 60px; margin-bottom: 16px; padding: 7px 9px; }
-  .pp-fold { display: inline-grid; place-items: center; }
-  .pp-fold[hidden], .is-folded .pp-edit-panel { display: none; }
+  .pp-edit { top: 60px; margin-bottom: 16px; scroll-margin-top: 66px; }
+  .pp-edit-bar { padding: 7px 9px; }
+  /* Undo and Redo as arrows (their names stay for screen readers) */
+  .pp-edit-bar .profile-tool-button.pp-undo { flex: 0 0 38px; font-size: 0; }
+  .pp-undo::before { content: "↶"; font-size: 1.25rem; line-height: 1; }
+  .pp-undo.is-redo::before { content: "↷"; }
+  .pp-tab { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: 0.82rem; }
+  .pp-edit .profile-editor :is(select, input, textarea, label, fieldset) { min-width: 0; max-width: 100%; }
+  /* the picked part's tools over the map, so both are in sight */
+  .pp-parts:not([hidden]) { display: flex; flex-direction: column; gap: 6px; }
+  .pp-parts > section { display: contents; }
+  .pp-parts .pp-tab-note { margin: 0; }
+  .pp-part-tools { order: -1; }
+  .pp-tab-note.is-phone { display: block; }
+  .pp-tile { min-height: 40px; }
+  .pp-tile .pp-handle { width: 32px; }
+  .pp-part-row > :is(button, select), .pp-part-row .pp-widths { min-height: 40px; }
+  .pp-picture-change { top: auto; right: auto; top: 72px; left: 72px; width: 40px; height: 40px; }
   .pp-edit-bar p { display: none; }
   .pp-edit-actions { flex: 1; justify-content: space-between; }
-  .pp-edit-bar .profile-tool-button { padding: 0.3rem 0.6rem; font-size: 0.82rem; }
-  .pp-edit-panel { position: fixed; z-index: 30; right: 0; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); left: 0; max-height: 34vh; margin: 0; padding: 6px 14px 14px; overflow-y: auto; border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.5); }
-  body.is-editing-page main { padding-bottom: 36vh; }
+  .pp-edit-actions { flex-wrap: nowrap; gap: 4px; }
+  .pp-edit-bar .profile-tool-button { min-width: 0; padding: 0.3rem 0.4rem; font-size: 0.78rem; }
+  .pp-edit-panel { position: fixed; z-index: 30; right: 0; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); left: 0; max-height: 38vh; margin: 0; padding: 0 14px 12px; overflow-y: auto; border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.5); }
+  .pp-tabs { margin: 0 -14px; padding: 6px 8px 0; }
+  .pp-edit-panel:is([data-open="parts"], [data-open="who"]) { max-height: 52vh; }
+  body.is-editing-page main { padding-bottom: 40vh; }
   .pp-tools > * { min-width: 34px; min-height: 36px; padding: 0 6px; }
   .pp-tools [data-tool="up"], .pp-tools [data-tool="down"] { min-width: 36px; }
-  .pp-grip, .pp-tools [data-tool="width"] { display: none; }
+  .pp-grip, .pp-tools > .pp-widths { display: none; }
   .pp-tools { top: -30px; }
 }
 /* before the scripts have started (profile-first.js) */

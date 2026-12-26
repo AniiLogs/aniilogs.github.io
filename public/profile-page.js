@@ -130,7 +130,6 @@ window.AniiProfilePage = AniiProfilePage;
 const PAGE_BACKGROUNDS = [["plains", "Meadow"], ["coral", "Coral bay"], ["night", "Night sky"], ["emblem", "Emblem"]];
 const PAGE_COLORS = [["mint", "Mint"], ["green", "Green"], ["gold", "Gold"], ["pink", "Pink"], ["violet", "Violet"], ["blue", "Blue"], ["coral", "Coral"]];
 const PAGE_FONTS = [["classic", "Classic"], ["bold", "Bold"], ["calm", "Calm"]];
-const PAGE_SIZE_NAMES = { third: "1/3", half: "1/2", wide: "2/3", full: "1/1" };
 const PAGE_HEIGHT_NAMES = { "": "Auto", short: "Short", medium: "Medium", tall: "Tall" };
 
 const pageRoot = profileOverview.querySelector("[data-page]");
@@ -684,6 +683,7 @@ const UNDO_STEPS = 50;
 const editSnapshot = () => ({ page: structuredClone(ownPage.edit.page), bio: ownPage.edit.bio });
 function noteStep() {
   const { undo } = ownPage.edit;
+  ownPage.edit.redo = [];
   undo.push(editSnapshot());
   if (undo.length > UNDO_STEPS) undo.shift();
 }
@@ -693,6 +693,7 @@ function commit(page, focusId = "", which = "") {
   if (page === ownPage.edit.page) return;
   noteStep();
   ownPage.edit.page = page;
+  if (focusId) ownPage.edit.picked = focusId;
   drawEditing();
   if (!focusId) return;
   const panel = pageGrid.querySelector(`:scope > [data-block="${focusId}"]`);
@@ -708,6 +709,7 @@ const editChanged = () => {
 function syncEditBar() {
   const { edit } = ownPage;
   pagePart("undo").disabled = !edit?.undo.length || edit.peeking || edit.saving;
+  pagePart("redo").disabled = !edit?.redo.length || edit.peeking || edit.saving;
   pagePart("save").disabled = pagePart("cancel").disabled = Boolean(edit?.saving);
 }
 
@@ -735,26 +737,11 @@ function blockTools(block, index, count, skip) {
     // hidden blocks keep their place in the list; "last" means after everything
     drop: (before) => commit(AniiProfilePage.moveBlock(ownPage.edit.page, block.id, { before: before?.dataset.block || "" }), block.id),
   }));
-  const select = (label, value, options, put) => {
-    const list = element("select");
-    list.dataset.tool = label.toLowerCase();
-    list.setAttribute("aria-label", label);
-    list.title = label;
-    for (const [key, text] of Object.entries(options)) {
-      const option = element("option", "", text);
-      option.value = key;
-      option.selected = key === value;
-      list.append(option);
-    }
-    list.addEventListener("change", () => commit(AniiProfilePage.change(ownPage.edit.page, block.id, put(list.value)), block.id));
-    return list;
-  };
   tools.append(
     handle,
     toolButton("up", "↑", "Move up", () => commit(AniiProfilePage.moveBlock(ownPage.edit.page, block.id, { step: -1, skip }), block.id, "up"), index === 0),
     toolButton("down", "↓", "Move down", () => commit(AniiProfilePage.moveBlock(ownPage.edit.page, block.id, { step: 1, skip }), block.id, "down"), index === count - 1),
-    select("Width", block.size, PAGE_SIZE_NAMES, (size) => ({ size })),
-    ...(own ? [] : [select("Height", block.height || "", PAGE_HEIGHT_NAMES, (height) => ({ height }))]),
+    widthButtons(block, (values, tool) => commit(AniiProfilePage.change(ownPage.edit.page, block.id, values), block.id, tool)),     // profile-edit.js
     own ? toolButton("remove", "Remove", "Remove this part", () => commit(AniiProfilePage.removeBlock(ownPage.edit.page, block.id)))
       : toolButton("hide", "Hide", "Take this part off your page", () => commit(AniiProfilePage.change(ownPage.edit.page, block.id, { hidden: true }))),
   );
@@ -763,8 +750,9 @@ function blockTools(block, index, count, skip) {
 
 // Drag a block or a photo by its handle, with a mouse, a pen or a finger: a line shows where it will go. node: what is
 // dragged, in grid; others: the selector of what it can go between; drop(before): done, null = last.
+// scroller: what scrolls along at its edges, when it isn't the page.
 // The line takes no part in the grid: nothing may move under the pointer, or the target would move with it.
-function dragItem(event, { node: panel, grid, others, drop }) {
+function dragItem(event, { node: panel, grid, others, drop, scroller: inner = null }) {
   if (event.button) return;
   event.preventDefault();
   const line = element("div", "pp-drop");
@@ -805,9 +793,14 @@ function dragItem(event, { node: panel, grid, others, drop }) {
   };
   let x = event.clientX;
   // near the window's edge the page scrolls along (on wide screens the body is what scrolls: site-chrome.css)
-  const scroller = getComputedStyle(document.body).position === "fixed" ? document.body : document.scrollingElement;
+  const scroller = inner || (getComputedStyle(document.body).position === "fixed" ? document.body : document.scrollingElement);
+  // the edges are where the page is still seen: under the bar and its choices, over the sheet on a phone
+  const sheet = pagePart("panel");
+  const isSheet = getComputedStyle(sheet).position === "fixed";
+  const upper = () => (inner ? inner.getBoundingClientRect().top + 60 : Math.max(150, pagePart("edit").getBoundingClientRect().bottom + 40));
+  const lower = () => (inner ? inner.getBoundingClientRect().bottom - 24 : isSheet ? sheet.getBoundingClientRect().top - 40 : window.innerHeight - 90);
   const scroll = () => {
-    const step = y < 150 ? -14 : y > window.innerHeight - 90 ? 14 : 0;
+    const step = (y < upper() ? -1 : y > lower() ? 1 : 0) * (inner ? 5 : 14);
     if (step) { scroller.scrollBy({ top: step, behavior: "instant" }); place(x); }     // the site scrolls smoothly: late for place()
     frame = requestAnimationFrame(scroll);
   };
@@ -908,6 +901,7 @@ function drawEditPanel() {
     choice.textContent = label;
     return choice;
   });
+  let character = [];
   const groups = [lookGroup("Background", ...backgrounds, own, plain), lookGroup("Picture", picture, noPicture), lookGroup("Colour", ...colors), lookGroup("Headline letters", ...fonts)];
   const characters = (ownPage.overview.characters || []).filter((character) => character.gameUid);
   if (characters.length > 1) {
@@ -920,9 +914,10 @@ function drawEditPanel() {
       select.append(option);
     }
     select.addEventListener("change", () => { ownPage.edit.main = select.value; });
-    groups.push(lookGroup("Main character", select));
+    character = [lookGroup("Main character", select)];
   }
   pagePart("looks").replaceChildren(...groups);
+  pagePart("character").replaceChildren(...character);
   // the player's parts, then the site's that aren't on the page
   const tray = [["text", "Text"], ["aniimo", "Aniimo"]].map(([type, label]) => {
     const button = element("button", "profile-tool-button pp-add", label);
@@ -934,7 +929,7 @@ function drawEditPanel() {
   for (const block of page.blocks.filter((item) => item.hidden && !AniiProfilePage.isOwn(item))) {
     const button = element("button", "profile-tool-button pp-add", blockTitle(block));
     button.type = "button";
-    button.addEventListener("click", () => commit(AniiProfilePage.change(AniiProfilePage.moveBlock(page, block.id, { before: page.blocks.find((item) => !item.hidden)?.id || "" }), block.id, { hidden: false }), block.id));
+    button.addEventListener("click", () => commit(AniiProfilePage.change(AniiProfilePage.moveBlock(page, block.id, { before: AniiProfileEdit.newPlace(page, ownPage.edit.picked, block.id) }), block.id, { hidden: false }), block.id));
     tray.push(button);
   }
   pagePart("tray").replaceChildren(...tray);
@@ -943,7 +938,8 @@ function addOwnBlock(type) {
   const add = (values) => {
     const added = AniiProfilePage.addBlock(ownPage.edit.page, type, values);
     if (!added) return;
-    commit(added.page);
+    commit(AniiProfilePage.moveBlock(added.page, added.id, { before: AniiProfileEdit.newPlace(added.page, ownPage.edit.picked, added.id) }));
+    pickPart(added.id);
     const panel = pageGrid.querySelector(`:scope > [data-block="${added.id}"]`);
     panel?.scrollIntoView({ block: "center", behavior: "smooth" });
     panel?.querySelector("textarea")?.focus({ preventScroll: true });
@@ -1032,15 +1028,19 @@ function pickPhoto(put) {
 function drawEditing() {
   drawPage();
   drawEditPanel();
+  drawEditAround();                              // profile-edit.js
   syncEditBar();
 }
 function startEditing(first = "") {
   if (ownPage.edit || ownPage.publicId || !ownPage.page) return;
   const page = structuredClone(ownPage.page);
   const bio = ownPage.overview.profile?.bio || "";
-  ownPage.edit = { page, bio, start: JSON.stringify([page, bio]), undo: [], peeking: false, saving: false, form: false,
+  ownPage.edit = { page, bio, start: JSON.stringify([page, bio]), undo: [], redo: [], picked: "", tab: "look", peeking: false, saving: false, form: false,
     main: ownPage.overview.main?.gameUid || "", trophies: null, trophiesSaved: new Set(trophyCard.hidden) };
   chooseTrophies(true);
+  // a first page starts with the ready-made ones; whoever came to write gets the room to write
+  if (first === "headline" || first === "status") ownPage.edit.tab = "";
+  else if (!first && !ownPage.overview.page) ownPage.edit.tab = "ready";
   pagePart("edit").hidden = false;
   pagePart("status").textContent = "";
   drawEditing();
@@ -1057,7 +1057,6 @@ function peekAsVisitor(on) {
   pagePart("peek").setAttribute("aria-pressed", String(on));
   pagePart("peek").textContent = on ? "Back to editing" : "Preview";
   pagePart("panel").hidden = on;
-  pagePart("fold").hidden = on;
   drawEditing();
 }
 function stopEditing() {
@@ -1067,8 +1066,8 @@ function stopEditing() {
   trophyCard.hidden = edit.trophiesSaved;
   chooseTrophies(false);
   pagePart("edit").hidden = true;
-  pagePart("panel").hidden = pagePart("fold").hidden = false;
-  pagePart("edit").classList.remove("is-folded");
+  pagePart("panel").hidden = false;
+  pagePart("picture-change").hidden = true;
   pagePart("peek").setAttribute("aria-pressed", "false");
   pagePart("peek").textContent = "Preview";
   if (edit.form) void loadPrivateProfile(profileDisplayName.value);     // the form's own changes go too
@@ -1122,11 +1121,6 @@ async function saveOwnPage() {
     if (ownPage.edit) { ownPage.edit.saving = false; syncEditBar(); }
   }
 }
-// on phones the choices lie over the bottom of the page: Options puts them away and back
-pagePart("fold").addEventListener("click", () => {
-  const folded = pagePart("edit").classList.toggle("is-folded");
-  pagePart("fold").setAttribute("aria-expanded", String(!folded));
-});
 pagePart("open").addEventListener("click", () => startEditing());
 pagePart("save").addEventListener("click", () => void saveOwnPage());
 pagePart("peek").addEventListener("click", () => peekAsVisitor(!ownPage.edit?.peeking));
@@ -1134,10 +1128,12 @@ pagePart("cancel").addEventListener("click", () => {
   if (editChanged() && !window.confirm(pageText("Leave without saving? Your changes will be lost."))) return;
   stopEditing();
 });
-pagePart("undo").addEventListener("click", () => {
-  const last = ownPage.edit?.undo.pop();
-  if (!last) return;
-  Object.assign(ownPage.edit, last);
+for (const [button, from, to] of [["undo", "undo", "redo"], ["redo", "redo", "undo"]]) pagePart(button).addEventListener("click", () => {
+  const { edit } = ownPage;
+  const step = edit?.[from].pop();
+  if (!step) return;
+  edit[to].push(editSnapshot());
+  Object.assign(edit, step);
   drawEditing();
 });
 profileEditor.addEventListener("input", () => { if (ownPage.edit) ownPage.edit.form = true; });

@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
+const context = { window: {}, structuredClone };
+vm.runInNewContext(read("public/profile-page.js").split("window.AniiProfilePage = AniiProfilePage;")[0] + "\nwindow.AniiProfilePage = AniiProfilePage;", context);
+vm.runInNewContext(read("public/profile-edit.js").split("window.AniiProfileEdit = AniiProfileEdit;")[0] + "\nwindow.AniiProfileEdit = AniiProfileEdit;", context);
+const { AniiProfilePage: page, AniiProfileEdit: edit } = context.window;
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test("a ready-made page changes the look, the order and the widths, never what the player wrote, picked or hid", () => {
+  let mine = page.defaultPage();
+  mine = page.addBlock(mine, "text", { text: "Hello", size: "third" }).page;
+  mine = page.change(page.change(mine, "sim", { hidden: true }), "photos", { cover: "p2", captions: { p1: "Us" }, height: "short" });
+  mine = { ...mine, headline: "Hi", look: { ...mine.look, picture: "1021204" } };
+  for (const key of Object.keys(edit.READY_PAGES)) {
+    const made = plain(edit.readyPage(mine, key, page.isOwn));
+    assert.deepEqual(made.blocks.map((block) => block.id).sort(), plain(mine).blocks.map((block) => block.id).sort(), key);
+    const of = (id) => made.blocks.find((block) => block.id === id);
+    assert.deepEqual(of("text-1"), { id: "text-1", type: "text", size: "third", text: "Hello" });
+    assert.equal(of("sim").hidden, true);
+    assert.deepEqual([of("photos").cover, of("photos").captions, of("photos").height], ["p2", { p1: "Us" }, "short"]);
+    assert.equal(made.headline, "Hi");
+    assert.equal(made.look.picture, "1021204");
+    assert.ok(made.blocks.every((block) => page.SIZES.includes(block.size)));
+  }
+  assert.equal(edit.readyPage(mine, "records", page.isOwn).blocks[0].id, "trophies");
+  assert.equal(edit.readyPage({ ...mine, look: { ...mine.look, background: "photo:p1" } }, "records", page.isOwn).look.background, "photo:p1");
+  assert.equal(edit.readyPage(mine, "none", page.isOwn), mine);
+});
+
+test("every ready-made page names each of the site's cards once, and has room for the player's own", () => {
+  for (const [key, { parts }] of Object.entries(edit.READY_PAGES)) {
+    const ids = plain(parts).map((part) => part.split(":")[0]);
+    assert.deepEqual([...ids].sort(), [...plain(page.SITE_BLOCKS), "own"].sort(), key);
+  }
+});
+
+test("a new part goes right after the picked one, or first when none is picked", () => {
+  const mine = page.change(page.defaultPage(), "about", { hidden: true });
+  assert.equal(edit.newPlace(mine, "photos"), "interlink");
+  assert.equal(edit.newPlace(mine, "history"), "");
+  assert.equal(edit.newPlace(mine, ""), "trophies");
+  assert.equal(edit.newPlace(mine, "trophies", "photos"), "interlink");
+});
+
+test("the editor's files load in order, and its tabs have a box each", () => {
+  const home = read("public/index.html");
+  assert.match(home, /src="\/profile-page\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-edit\.js\?v=[^"]+" defer>/u);
+  const tabs = [.../const EDIT_TABS = (.+);/u.exec(read("public/profile-edit.js"))[1].matchAll(/\["(\w+)", "[^"]+"\]/gu)].map(([, id]) => id);
+  assert.deepEqual(tabs.sort(), [...home.matchAll(/data-tab-box="(\w+)"/gu)].map(([, id]) => id).sort());
+});
