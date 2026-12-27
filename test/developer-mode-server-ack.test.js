@@ -113,5 +113,33 @@ test("settings invalidate ABA status and update immediately; public script ident
   assert(settings.indexOf("applyDeveloperVisibility();") < settings.indexOf("developerAccountWrites.setMode(selected)"));
   assert.match(settings, /developerAccountWrites\.modeChanged\(\)/u);
   const index = await readFile(new URL("../public/explorer/index.html", import.meta.url), "utf8");
-  assert.match(index, /app\.js\?v=0.21.1-aniilogs-repairs/u);
+  assert.match(index, /app\.js\?v=0.21.2-developer-mode/u);
+});
+
+test("the server's yes asks again for hidden entries it refused before; a late refusal changes nothing", async () => {
+  const asks = [], state = {}, developerEntries = { aniilog: [], checklist: [], aniilogPatches: [] };
+  const names = ["loadDeveloperOverlay", "reloadDeveloperOverlays", "refreshModuleDeveloperEntries"];
+  const code = [region("function validDeveloperOverlay(", "\n// <img>/<video>"), region("function resetDeveloperOverlays(", "\n// Applies overlay records"),
+    region("function applyDeveloperOverlay(", "\nfunction developerAvailabilityBadge("), region("async function loadModuleDeveloperPatches(", "\n// Overlay entries (availability"),
+    region("function reloadDeveloperOverlays(", "\nasync function logoutCloudAccount(")].join("\n");
+  const page = new Function("state", "developerEntries", "apiFetch", `let developerOverlayRound = 0; const developerOverlays = new Map(), developerAssetUrls = new Map();
+    const DEVELOPER_OVERLAY_SCHEMA = "s", DEVELOPER_AVAILABILITY = { unreleased: "Unreleased" };
+    const developerContentAllowed = () => true, resolveDeveloperAssets = async value => value, isCatalogView = () => false, renderCatalogPreview = () => {}, renderChecklist = () => {};
+    ${code}; return { ${names.join(", ")} };`)(state, developerEntries, path => { const answer = deferred(); asks.push({ path, ...answer }); return answer.promise; });
+  const yes = module => ({ ok: true, json: async () => ({ schema: "s", module, records: [{ op: "append", target: "entries", availability: "unreleased", value: { id: module } }] }) });
+  const settle = async () => { for (let i = 0; i < 4; i++) await turn(); };
+  page.reloadDeveloperOverlays();                                                   // ticked: the server doesn't know yet
+  const early = asks.splice(0);
+  assert.deepEqual(early.map(ask => ask.path).sort(), ["/dev-content/aniilog/overlay.json", "/dev-content/checklist/overlay.json"]);
+  state.itemlogOverlay = null;
+  page.reloadDeveloperOverlays();                                                   // its yes
+  assert.equal(state.itemlogOverlay, undefined);
+  for (const ask of asks) ask.resolve(yes(ask.path.split("/")[2]));
+  await settle();
+  assert.deepEqual([developerEntries.aniilog.length, developerEntries.checklist.length], [1, 1]);
+  for (const ask of early) ask.resolve({ ok: false, status: 403 });
+  await settle();
+  assert.deepEqual([developerEntries.aniilog.length, developerEntries.checklist.length], [1, 1]);
+  const settings = region("function renderDeveloperSettings(", "\nfunction ");
+  assert.match(settings, /setMode\(selected\)\.then\(\(\) => \{\s+if \(selected && token === authSessionToken\(\) && developerContentAllowed\(\)\) reloadDeveloperOverlays\(\);/u);
 });

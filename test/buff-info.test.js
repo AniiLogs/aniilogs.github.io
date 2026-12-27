@@ -59,7 +59,7 @@ test("buff pop-ups: text only, open on hover, focus and a tap (a phone has no ho
 
 test("the run viewer keeps one size on every tab", () => {
   const css = read("public/proof-viewer.css");
-  assert.match(css, /\.lb-proof-dialog \{ width: min\(1280px, 96vw\); max-width: none; height: min\(960px, 92vh\); height: min\(960px, 92dvh\);/u);
+  assert.match(css, /\.lb-proof-dialog \{ width: min\(1280px, 96vw \/ var\(--ui-scale, 1\)\); max-width: none; height: min\(960px, 92vh \/ var\(--ui-scale, 1\)\); height: min\(960px, 92dvh \/ var\(--ui-scale, 1\)\);/u);
   assert.match(css, /\.lb-proof-dialog > \.lb-proof-body \{[^}]*flex: 1 1 0;[^}]*overflow: auto;/u);
   // the Comments tab no longer narrows the window
   assert.doesNotMatch(read("public/comments.css"), /\.lb-proof-dialog\.is-comments \{[^}]*width/u);

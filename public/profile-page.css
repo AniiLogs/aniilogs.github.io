@@ -423,7 +423,7 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { displa
 .pp-map > .pp-drop, .pp :is(.profile-overview-grid, .profile-photo-grid) > .pp-drop { position: absolute; z-index: 5; grid-area: auto; height: 4px; margin: -2px 0 0; border-radius: 2px; background: #f4bd4f; box-shadow: 0 0 0 1px rgba(20, 16, 4, 0.55); pointer-events: none; }
 .pp-map > .pp-drop.is-upright, .pp :is(.profile-overview-grid, .profile-photo-grid) > .pp-drop.is-upright { width: 4px; margin: 0 0 0 -2px; }
 
-.pp-dialog { width: min(720px, 94vw); max-height: 84vh; padding: 0 18px 18px; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--cream); color: var(--ink); }
+.pp-dialog { width: min(720px, 94vw); max-height: calc(84vh / var(--ui-scale, 1)); padding: 0 18px 18px; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--cream); color: var(--ink); }
 .pp-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .pp-dialog-head { position: sticky; z-index: 1; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 0 10px; background: var(--cream); }
 .pp-dialog-head h3 { margin: 0; font-size: 1.1rem; }

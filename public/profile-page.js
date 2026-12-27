@@ -827,7 +827,8 @@ function dragItem(event, { node: panel, grid, others, drop, plan = null, scrolle
     // the one under the pointer, else the nearest beside it, else (between two rows) the nearest of all
     const beside = boxes.filter(({ dy }) => dy === 0);
     const { node: over, box } = (beside.length ? beside : boxes).reduce((best, next) => (Math.hypot(next.dx, next.dy) < Math.hypot(best.dx, best.dy) ? next : best));
-    const narrow = box.width < grid.clientWidth * 0.7;
+    const zoom = pageZoom();                       // profile-fit.js
+    const narrow = box.width < grid.clientWidth * zoom * 0.7;
     const after = narrow ? x > box.left + box.width / 2 : y > box.top + box.height / 2;
     const target = (after ? panels[panels.indexOf(over) + 1] : over) || null;
     const next = panels.find((node) => panel.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) || null;
@@ -839,13 +840,14 @@ function dragItem(event, { node: panel, grid, others, drop, plan = null, scrolle
     before = target;
     const area = grid.getBoundingClientRect();
     const gaps = getComputedStyle(grid);
-    const [left, top] = [box.left - area.left - grid.clientLeft, box.top - area.top - grid.clientTop];
+    const [left, top] = [(box.left - area.left) / zoom - grid.clientLeft, (box.top - area.top) / zoom - grid.clientTop];
+    const [width, height] = [box.width / zoom, box.height / zoom];
     const half = (parseFloat(narrow ? gaps.columnGap : gaps.rowGap) || 0) / 2;
     line.classList.toggle("is-upright", narrow);
-    line.style.left = `${narrow ? left + (after ? box.width + half : -half) : left}px`;
-    line.style.top = `${narrow ? top : top + (after ? box.height + half : -half)}px`;
-    line.style.width = narrow ? "" : `${box.width}px`;
-    line.style.height = narrow ? `${box.height}px` : "";
+    line.style.left = `${narrow ? left + (after ? width + half : -half) : left}px`;
+    line.style.top = `${narrow ? top : top + (after ? height + half : -half)}px`;
+    line.style.width = narrow ? "" : `${width}px`;
+    line.style.height = narrow ? `${height}px` : "";
     if (!line.isConnected) grid.append(line);
   };
   let x = event.clientX;
@@ -892,7 +894,7 @@ function sizeGrip(block) {
     const panel = grip.parentElement;
     let { size } = block;
     const move = (next) => {
-      size = AniiProfilePage.sizeAt((next.clientX - panel.getBoundingClientRect().left) / pageGrid.clientWidth);
+      size = AniiProfilePage.sizeAt((next.clientX - panel.getBoundingClientRect().left) / (pageGrid.clientWidth * pageZoom()));
       panel.dataset.size = size;
     };
     grip.addEventListener("pointermove", move);

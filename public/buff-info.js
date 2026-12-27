@@ -198,12 +198,13 @@
   function place(node) {
     const gap = 6;
     const rect = node.getBoundingClientRect();
-    const width = box.offsetWidth;
-    const height = box.offsetHeight;
+    const zoom = box.currentCSSZoom || 1;          // on big screens the box is drawn larger (site-chrome.css)
+    const width = box.offsetWidth * zoom;
+    const height = box.offsetHeight * zoom;
     const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
     const below = rect.bottom + gap + height <= window.innerHeight - 8 || rect.top - gap - height < 8;
-    box.style.left = `${Math.round(left)}px`;
-    box.style.top = `${Math.round(below ? rect.bottom + gap : rect.top - gap - height)}px`;
+    box.style.left = `${Math.round(left / zoom)}px`;
+    box.style.top = `${Math.round((below ? rect.bottom + gap : rect.top - gap - height) / zoom)}px`;
   }
   const target = (event) => (event.target instanceof Element ? event.target.closest(".has-buff-tip") : null);
   // a mouse or pen hovering shows it; touch has no hover (its tap is the click below)
