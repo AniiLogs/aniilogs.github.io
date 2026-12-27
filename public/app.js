@@ -29,6 +29,17 @@ function authSessionToken() {
   }
 }
 
+// Signing out also forgets the AniiLogs choices no account has taken yet (explorer/app.js): the next one to sign in on
+// this computer may be someone else.
+function signedOutByHand() {
+  clearAuthSession();
+  try {
+    window.localStorage.removeItem("aniilogs:aniilog:unsent:v1");
+  } catch {
+    // Nothing was kept then.
+  }
+}
+
 function clearAuthSession() {
   try {
     window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
@@ -177,7 +188,7 @@ logoutButton.addEventListener("click", async () => {
       body: "{}",
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    clearAuthSession();
+    signedOutByHand();
     if (PROFILE_VIEW) { window.location.reload(); return; }   // nothing of the account stays on the profile page
     showSignedOut("You are signed out.");
     accountMenu.open = false;
@@ -204,7 +215,7 @@ deleteAccountButton.addEventListener("click", async () => {
       body: JSON.stringify({ confirmation }),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    clearAuthSession();
+    signedOutByHand();
     const deleted = "Your cloud account and its saved data were deleted. Local browser progress was kept.";
     if (PROFILE_VIEW) { window.alert(deleted); window.location.assign("/"); return; }
     showSignedOut(deleted);

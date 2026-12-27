@@ -2310,5 +2310,6 @@
  "explorer.al_topics": "{count} chủ đề",
  "explorer.al_stages": "{count} giai đoạn",
  "explorer.al_must_have": "Phải có",
- "explorer.al_table": "Bảng"
+ "explorer.al_table": "Bảng",
+ "explorer.al_growth_in_all": "{parts}: tổng cộng {total}"
 }

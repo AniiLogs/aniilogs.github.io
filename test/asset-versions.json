@@ -4,8 +4,8 @@
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
   "app.js": {
-    "tag": "0.15.2-photo-removal",
-    "sha256": "159b26551eea9548c37ff6faea0e2c48fccd5145667f4d62864560bf882c5183"
+    "tag": "0.15.3-sign-out",
+    "sha256": "aeef1d38d4069a03d96b05fac7c978d603e5db84da0089ea464c4b71bc2dcfd4"
   },
   "buff-info.css": {
     "tag": "0.1.0",
@@ -36,12 +36,12 @@
     "sha256": "dac506ada814daa8b4ca3f99d996893ce4232798d14255b86476175c1f5cfcd9"
   },
   "explorer/aniilog-entry.css": {
-    "tag": "0.1.1",
-    "sha256": "17baedb642aa13af9f013a31530d9cee6b13851c0a2da498b57a0370e068ee9f"
+    "tag": "0.1.2",
+    "sha256": "5a1cffa12b61a13a85d97de7598e4d9620315f9482371aba4a8117a7ffc36c8c"
   },
   "explorer/aniilog-entry.js": {
-    "tag": "0.1.1",
-    "sha256": "7ed61d832bc47e2ab276f544e5a1c163b0443243a4c10992b07f091b85792f3b"
+    "tag": "0.1.2",
+    "sha256": "1981bbf8bdb0ea48fc6a0252fae25014631cb86718376c58ee353f98160636fc"
   },
   "explorer/aniilog-filters.js": {
     "tag": "0.1.1",
@@ -52,8 +52,8 @@
     "sha256": "c999b9b3c3be169ce9299c84f0e4b2567cec658d58da95877ffe5d576e88398d"
   },
   "explorer/aniilog-list.js": {
-    "tag": "0.1.1",
-    "sha256": "28741fa8731ffb22c2a7fac62b88e87467617d288edf7ed419412e56a1efe7c6"
+    "tag": "0.1.2",
+    "sha256": "91d8dff9e2bf9f928a4381794aed1949bca446dc9b486a32232cb896e41bbafd"
   },
   "explorer/aniilog-parts.js": {
     "tag": "0.1.0",
@@ -68,8 +68,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.21.2-developer-mode",
-    "sha256": "52723f56124301cc35175ddafe50633e7ab35d388d20228fe655274b69eb1287"
+    "tag": "0.21.3-aniilogs-repairs-2",
+    "sha256": "2e9ff8c6e47ea1ab2ee59fb62009c2984821c21202180505e34b7001bb1c1588"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -128,8 +128,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.39-aniilogs-repairs",
-    "sha256": "960532f55a36aea266586f868a1a86bea7836be0b91d7580cd904184afe93df1"
+    "tag": "0.8.40-growth-tip",
+    "sha256": "b276e74c8214743ffdc8b2ddcd2ef72c62fd2bd7c3e7be93c1318e1e3c0947e7"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -312,8 +312,8 @@
     "sha256": "f0f21346074c67ca7e45a318f673b3d2e7efe8b3e2b737ff9347462b4a771848"
   },
   "site-chrome.js": {
-    "tag": "0.1.1-more-tab",
-    "sha256": "84b4c82fb1526a0b96edbe147af3c46ca99a3f153c97184a1c237537694f33e6"
+    "tag": "0.1.2-sign-out",
+    "sha256": "b9e7940aa47d403656ecc551075a5464e25599501dd20892f5a702b1aefb6ec0"
   },
   "site-sidebar.css": {
     "tag": "0.1.3",

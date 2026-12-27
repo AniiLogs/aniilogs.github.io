@@ -667,7 +667,7 @@ const state = {
   },
   aniilogArea: "all",
   aniilogTab: REQUESTED_ANIIMO_KEY ? aniilogTabFromAddress(INITIAL_URL_PARAMS) : "overview",
-  aniilogListPlace: null,   // where the list stood when an Aniimo was opened from it
+  aniilogListPlaces: {},   // where each list (AniilogsList.number) stood when an Aniimo was opened from it
   aniilogGrowth: { level: 70, potentials: {}, heldItem: null, starUp: null },
   aniilogSeason: "all",
   aniilogShowcaseMode: REQUESTED_ANIIMO_ARTWORK && REQUESTED_WORKSPACE_VIEW === "aniilog" && !REQUESTED_VIEW_MODEL?.open,
@@ -1544,6 +1544,19 @@ function applyPendingAniilogLocate(finalAttempt = false) {
   return applyAniilogLocate(state.pendingAniilogLocate, finalAttempt);
 }
 
+// The map, from an Aniimo's or an item's "Locate": it gets an entry of its own in the history, so Back returns there.
+function openMapToLocate(mapId) {
+  if (state.sidebarView !== "map" && state.data?.mapsById.has(mapId)) {
+    const url = new URL(window.location.href);
+    for (const name of ["view", "aniimo", "tab"]) url.searchParams.delete(name);
+    VIEW_MODEL_LINK?.apply(url, { open: false });
+    url.searchParams.set("map", mapId);
+    pushAddress(url, { workspaceView: "map" });
+  }
+  setSidebarView("map");
+  if (mapId !== state.activeMapId) switchMap(mapId);
+}
+
 function locateAniilogEntry(entry) {
   if (!entry || !Array.isArray(entry.map_ids) || !entry.map_ids.length) return;
   state.pendingAniilogLocate = entry;
@@ -1554,16 +1567,7 @@ function locateAniilogEntry(entry) {
     state.pendingAniilogLocate = null;
     return;
   }
-  // the map gets an entry of its own in the history, so Back returns to the Aniimo
-  const url = new URL(window.location.href);
-  for (const name of ["view", "aniimo", "tab"]) url.searchParams.delete(name);
-  VIEW_MODEL_LINK?.apply(url, { open: false });
-  url.searchParams.set("map", mapId);
-  pushAddress(url, { workspaceView: "map" });
-  setSidebarView("map");
-  if (mapId !== state.activeMapId) {
-    switchMap(mapId);
-  }
+  openMapToLocate(mapId);
   if (datasetForMap(mapId)) applyPendingAniilogLocate(true);
 }
 
@@ -1627,10 +1631,7 @@ function locateItemlogEntry(entry, chosenTarget = null) {
     state.pendingItemlogLocate = null;
     return;
   }
-  setSidebarView("map");
-  if (target.map_id !== state.activeMapId) {
-    switchMap(target.map_id);
-  }
+  openMapToLocate(target.map_id);
   if (datasetForMap(target.map_id)) applyPendingItemlogLocate(true);
 }
 
@@ -1733,20 +1734,14 @@ function applyPendingPointLocate() {
 function locateMapPoint(point) {
   if (!point?.map_id || !point.normalized) return;
   state.pendingPointLocate = point;
-  setSidebarView("map");
-  if (point.map_id !== state.activeMapId) {
-    switchMap(point.map_id);
-  }
+  openMapToLocate(point.map_id);
   if (datasetForMap(point.map_id)) applyPendingPointLocate();
 }
 
 function locateBossVariant(boss) {
   if (!boss?.map_id || !boss?.item_id) return;
   state.pendingBossLocate = boss;
-  setSidebarView("map");
-  if (boss.map_id !== state.activeMapId) {
-    switchMap(boss.map_id);
-  }
+  openMapToLocate(boss.map_id);
   if (datasetForMap(boss.map_id)) applyPendingBossLocate(true);
 }
 
@@ -2727,6 +2722,7 @@ async function logoutCloudAccount() {
       body: "{}",
     });
     if (!response.ok) throw new Error(`Account logout returned ${response.status}`);
+    keepUnsentAniilogChoices([]);
     clearAuthSession();
     configureCloudSyncLink();
     els.topbarAccountMenu.open = false;
@@ -2749,6 +2745,7 @@ async function deleteCloudAccount() {
       body: JSON.stringify({ confirmation }),
     });
     if (!response.ok) throw new Error(`Account deletion returned ${response.status}`);
+    keepUnsentAniilogChoices([]);
     clearAuthSession();
     configureCloudSyncLink();
     els.topbarAccountMenu.open = false;
@@ -5005,11 +5002,20 @@ function catalogSearchTest(view, words) {
 // The element a search names on its own, matched against the element names and their display labels.
 // An element's or ability's name as the data has it, as the page says it, and in the language that is set.
 function aniilogSearchNames(one) {
+  return [typeof one === "string" ? one : one?.name, catalogElementLabel(one), aniilogNameByTextId(one)].map(aniilogSearchWord);
+}
+// Its name by the game's text id: two words can share their English ("Play") and differ in another language.
+function aniilogNameByTextId(one) {
   const label = catalogElementLabel(one);
-  return [typeof one === "string" ? one : one?.name, label, window.AniipediaI18n?.translate(label)].map((name) => String(name || "").toLowerCase());
+  const uid = one?.localization_uids?.name;
+  return (uid ? window.AniipediaI18n?.translateUid(uid, label) : window.AniipediaI18n?.translate(label)) || label;
+}
+// A word as it is compared: a full-width "３" is a 3, and the game's marks for line breaks inside a word don't count.
+function aniilogSearchWord(text) {
+  return String(text || "").normalize("NFKC").replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/gu, "").replace(/\s+/gu, " ").trim().toLowerCase();
 }
 function aniilogElementSearch(query) {
-  const wanted = query.replace(/\s+/gu, " ").trim();
+  const wanted = aniilogSearchWord(query);
   for (const entry of state.aniilogData?.entries || []) {
     for (const element of entry?.elements || []) {
       if (aniilogSearchNames(element).includes(wanted)) return catalogElementMeta(element).slug;
@@ -5019,13 +5025,12 @@ function aniilogElementSearch(query) {
 }
 
 function aniilogLevelSearch(query) {
-  const [, words, digit] = query.trim().match(/^(.+?)\s+(\d)$/u) || [];
+  const [, words, digit] = aniilogSearchWord(query).match(/^(.+?)\s*(\d)$/u) || [];   // Japanese and Chinese keyboards write "火３"
   if (!words) return null;
   const level = Number(digit);
   const slug = aniilogElementSearch(words);
   if (slug) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === slug && Number(element.level) === level);
-  const wanted = words.replace(/\s+/gu, " ");
-  const named = (ability) => aniilogSearchNames(ability?.name).includes(wanted);
+  const named = (ability) => Boolean(ability?.name) && aniilogSearchNames(ability).includes(words);
   if (!(state.aniilogData?.entries || []).some((entry) => (entry?.homeland || []).some(named))) return null;
   return (entry) => (entry?.homeland || []).some((ability) => named(ability) && Number(ability.level) === level);
 }
@@ -5499,7 +5504,6 @@ function showAniimoWithSkillTag(label) {
   const id = window.AniilogsSkillTags.key(label);
   if (!id) return;
   window.AniilogsList.showTag(id, aniilogPageApi);
-  state.aniilogListPlace = null;
   openAniilogList();
 }
 
@@ -7347,8 +7351,9 @@ function afpGrowth(entry) {
         const extra = document.createElement("span");
         extra.className = "afp-item-gain";
         extra.textContent = `+${fromStar + fromItem}`;
-        extra.title = [fromStar ? `${fromStar} from Star-Up` : "", fromItem ? `${fromItem} from the held item` : ""]
-          .filter(Boolean).join(", ") + `: ${points + fromStar + fromItem} in all`;
+        const say = aniilogPageApi.format;
+        const parts = [fromStar && say("{fromStar} from Star-Up", { fromStar }), fromItem && say("{fromItem} from the held item", { fromItem })];
+        extra.title = say("{parts}: {total} in all", { parts: parts.filter(Boolean).join(", "), total: points + fromStar + fromItem });
         potentialCell.append(extra);
       }
       const curveCell = document.createElement("td");
@@ -7810,26 +7815,47 @@ const aniilogChoice = (key) => readAniilogChoices()[key] || ANIILOG_CHOICES[key]
 function setAniilogChoice(key, value) {
   if (!ANIILOG_CHOICES[key]?.includes(value)) return;
   storeAniilogChoices({ ...readAniilogChoices(), [key]: value });
+  keepUnsentAniilogChoices([...unsentAniilogChoices(), key]);
   pressedAniilogChoices.add(key);
   sendAniilogChoices({ [key]: value });
 }
 const pressedAniilogChoices = new Set();   // since the page opened: they win over an answer that was already on its way
+// The ones picked here that no account has taken yet (signed out, offline, an error): only these are ever sent on, and
+// they win over the account's. Signing out forgets them (also in site-chrome.js and the start page's app.js): the next
+// one to sign in on this computer may be someone else.
+const ANIILOG_UNSENT_KEY = "aniilogs:aniilog:unsent:v1";
+function unsentAniilogChoices() {
+  try {
+    return JSON.parse(window.localStorage.getItem(ANIILOG_UNSENT_KEY) || "[]").filter((key) => Object.hasOwn(ANIILOG_CHOICES, key));
+  } catch {
+    return [];
+  }
+}
+function keepUnsentAniilogChoices(keys) {
+  try {
+    if (keys.length) window.localStorage.setItem(ANIILOG_UNSENT_KEY, JSON.stringify([...new Set(keys)]));
+    else window.localStorage.removeItem(ANIILOG_UNSENT_KEY);
+  } catch { /* not kept */ }
+}
 function sendAniilogChoices(choices) {
   if (!authSessionToken()) return;
   apiFetch("/account/preferences", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ aniilog: choices }),
+  }).then((response) => {
+    if (response.ok) keepUnsentAniilogChoices(unsentAniilogChoices().filter((key) => choices[key] !== readAniilogChoices()[key]));
   }).catch(() => { /* offline: this browser keeps it */ });
 }
-// The account's choices win over this browser's; what it has none for yet (picked before signing in) goes to it.
+// The account's choices win over this browser's, except what was picked here and never reached it: that goes to it now.
 function takeAccountAniilogChoices(preferences) {
   const mine = readAniilogChoices();
   const theirs = cleanAniilogChoices(preferences?.aniilog);
-  const missing = Object.keys(mine).filter((key) => !theirs[key] && !pressedAniilogChoices.has(key));
+  const unsent = unsentAniilogChoices().filter((key) => mine[key]);
+  const missing = unsent.filter((key) => !pressedAniilogChoices.has(key));
   if (missing.length) sendAniilogChoices(Object.fromEntries(missing.map((key) => [key, mine[key]])));
-  const next = { ...mine, ...Object.fromEntries(Object.entries(theirs).filter(([key]) => !pressedAniilogChoices.has(key))) };
+  const next = { ...mine, ...Object.fromEntries(Object.entries(theirs).filter(([key]) => !pressedAniilogChoices.has(key) && !unsent.includes(key))) };
   if (Object.keys(ANIILOG_CHOICES).every((key) => next[key] === mine[key])) return;
   storeAniilogChoices(next);
-  if (state.sidebarView === "aniilog" && state.catalogSelection.aniilog) renderCatalogPreview();
+  window.AniilogsEntry.redraw();   // (only the open tab: a search typed beside it stays)
 }
 window.addEventListener("aniilogs:accountpreferences", (event) => takeAccountAniilogChoices(event.detail));
 if (window.AniilogsAccountPreferences) takeAccountAniilogChoices(window.AniilogsAccountPreferences);
@@ -7866,7 +7892,8 @@ const aniilogPageApi = Object.freeze({
   badge: developerAvailabilityBadge, developerMode: developerModeEnabled, isGated: isDeveloperOverlayEntry,
 
   elementLabel: catalogElementLabel,
-  homelandLabel: (ability) => catalogElementLabel(ability.name),
+  homelandLabel: aniilogNameByTextId,
+  gameName: (one, fallback = "") => window.AniipediaI18n?.translateUid(one?.localization_uids?.name, one?.name || fallback) || one?.name || fallback,
   homelandInfo: aniilogHomelandInfo,
   ROLE_UID: "1689240145",
   roleName: afpRoleName, roleExplanation: afpRoleExplanation,
@@ -8484,8 +8511,7 @@ function locateItemPlaces({ mapId, pins, spots = [] }) {
     return;
   }
   state.pendingItemlogLocate = { places: { mapId, pins: new Set(pins), spots } };
-  setSidebarView("map");
-  if (mapId !== state.activeMapId) switchMap(mapId);
+  openMapToLocate(mapId);
   if (datasetForMap(mapId)) applyPendingItemlogLocate(true);
 }
 
@@ -11028,19 +11054,27 @@ function pushAddress(url, historyState = null) {
   if (next.href === window.location.href) return;
   window.clearTimeout(scrollLater);   // the next page starts at its top
   rememberScrollPosition();
-  if (state.sidebarView === "aniilog" && !aniilogSelectedEntry()) state.aniilogListPlace = window.history.state?.scroll || null;
-  window.history.pushState({ ...historyState, list: window.AniilogsList.number() }, "", next);
+  const list = window.AniilogsList.number();
+  if (state.sidebarView === "aniilog" && !aniilogSelectedEntry()) state.aniilogListPlaces[list] = window.history.state?.scroll || null;
+  window.history.pushState({ ...historyState, list }, "", next);
+}
+
+// The map in an address: none for the first one.
+function setMapParameter(url, mapId) {
+  if (mapId === state.data.maps[0].id) url.searchParams.delete("map");
+  else url.searchParams.set("map", mapId);
 }
 
 function showWorkspaceView(view, { replace = false } = {}) {
   const url = new URL(window.location.href);
   if (view === "map") url.searchParams.delete("view");
   else url.searchParams.set("view", view);
+  if (view === "map" && state.data) setMapParameter(url, state.activeMapId);   // (an Aniimo's address has lost it)
   // The Aniimo and the Team Builder tab belong to their own sections, which put them back as they render.
   url.searchParams.delete("aniimo");
   url.searchParams.delete("tab");
   VIEW_MODEL_LINK?.apply(url, { open: false });
-  if (replace) window.history.replaceState({ workspaceView: view }, "", url);
+  if (replace) window.history.replaceState({ workspaceView: view, list: window.AniilogsList.number() }, "", url);
   else pushAddress(url, { workspaceView: view });
   if (view === "aniilog") closeAniimoPage();
   setSidebarView(view);
@@ -11058,7 +11092,8 @@ function closeAniimoPage() {
 // "All Aniimo": the list with its search and filters, where it stood when the Aniimo was opened.
 function openAniilogList() {
   showWorkspaceView("aniilog");
-  if (state.aniilogListPlace) restoreScrollPosition(state.aniilogListPlace);
+  const place = state.aniilogListPlaces[window.AniilogsList.number()];
+  if (place) restoreScrollPosition(place);
   else if (MOBILE_LAYOUT_QUERY.matches) window.scrollTo(0, 0);
 }
 
@@ -11156,10 +11191,8 @@ function applyAddressFromHistory(event) {
   const key = String(params.get("aniimo") || "").trim();
   const requested = params.get("view") || (key ? "aniilog" : "map");
   const view = ENABLED_WORKSPACE_VIEWS.has(requested) ? requested : "map";
-  if (view === "aniilog" && !key) {
-    closeAniimoPage();
-    window.AniilogsList.goTo(event?.state?.list);
-  }
+  if (view === "aniilog" && !key) closeAniimoPage();
+  if (view === "aniilog") window.AniilogsList.goTo(event?.state?.list, aniilogPageApi);   // also on an Aniimo: "All Aniimo" leads to it
   if (view === "aniilog" && key) {
     selectAniimoFromAddress(key);
     state.aniilogTab = aniilogTabFromAddress(params);
@@ -11173,7 +11206,12 @@ function applyAddressFromHistory(event) {
   }
   if (view === "team") window.AniilogsTeamBuilder?.applyAddress?.();
   setSidebarView(view);
-  restoreScrollPosition(event?.state?.scroll || null);
+  if (view === "map" && state.data) {   // the map that address names, or the first one
+    const mapId = params.get("map") || state.data.maps[0].id;
+    if (mapId !== state.activeMapId) switchMap(mapId, true);
+  }
+  // An entry that was never left has no place yet: its page starts at its top, not where the page before stood.
+  restoreScrollPosition(event?.state?.scroll || { catalog: 0, page: 0 });
 }
 
 // Phones: a bottom tab bar replaces the top page links (the aLogs app shows its own tabs, so it has none): four tabs
@@ -15409,17 +15447,13 @@ function switchMap(mapId, preserveSharedPins = false) {
   if (dataset) applyPendingSharedPinSelection();
   updateMapTabs();
   const url = new URL(window.location.href);
-  if (mapId === state.data.maps[0].id) {
-    url.searchParams.delete("map");
-  } else {
-    url.searchParams.set("map", mapId);
-  }
+  setMapParameter(url, mapId);
   if (!preserveSharedPins) {
     url.searchParams.delete(SHARED_PINS_PARAM);
     url.searchParams.delete(SHORT_SHARE_PARAM);
     url.searchParams.delete(PIN_LINK_PARAM);
   }
-  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   state.selectedPin = null;
   state.selectedSpawnIndex = null;
   clearLocatedSpawn();
@@ -15799,8 +15833,7 @@ function collectRespawn(id) {
 // Opens the map on a tracked node: the spawn with the same tracking id, once that map's data is loaded.
 function locateRespawn(entry) {
   closeRespawnPanel();
-  setSidebarView("map");
-  if (entry.map_id !== state.activeMapId) switchMap(entry.map_id);
+  openMapToLocate(entry.map_id);
   let tries = 0;
   const attempt = () => {
     const spawn = datasetForMap(entry.map_id)?.spawns?.find((candidate) => trackingIdForSpawn(candidate) === entry.id);

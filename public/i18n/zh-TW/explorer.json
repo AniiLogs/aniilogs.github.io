@@ -2310,5 +2310,6 @@
  "explorer.al_topics": "{count} 個課題",
  "explorer.al_stages": "{count} 個階段",
  "explorer.al_must_have": "須具備",
- "explorer.al_table": "表格"
+ "explorer.al_table": "表格",
+ "explorer.al_growth_in_all": "{parts}：合計 {total}"
 }

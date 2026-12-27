@@ -114,7 +114,10 @@
       try {
         const response = await apiFetch("/auth/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
         if (response.ok) {
-          try { window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY); } catch { /* already signed out here */ }
+          try {
+            window.localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+            window.localStorage.removeItem("aniilogs:aniilog:unsent:v1");   // see explorer/app.js
+          } catch { /* already signed out here */ }
           window.location.reload();
         }
       } finally {

@@ -22,7 +22,7 @@
   let stand = null;        // the wall that is made: { entries, phone, root, filters, controls, … }
   let kept = null;         // what was picked, for a wall that has to be made anew: { filters, … }
   let pin = null;
-  let pinWatch = null;
+  let unwatch = null;      // ends what the slim line listens to
 
   const own = (node) => { node.dataset.i18nSkip = ""; return node; };
   const nameKey = (name) => String(name || "").trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
@@ -416,7 +416,7 @@
         api.open(form.id, first ? { tab: "skills" } : {});
       },
       // With skill tags chosen a card names the skill that has them ("Tail Slam +1" when more than one does, all in its title).
-      taggedNames: (form) => taggedSkills(form).map((one) => api.translate(one.name || "Skill")),
+      taggedNames: (form) => taggedSkills(form).map((one) => api.gameName(one, "Skill")),
       statSign() {
         const { stat } = sortOption();
         return stat && stat !== api.listStats()[0].id ? Parts.statIcon(stat) : "";   // the sum of all has none
@@ -455,7 +455,9 @@
       window.scrollTo(0, top());
     });
     const sheet = button("ap-filters", el("span", "", "Filters"));
-    sheet.addEventListener("click", () => controls.open());
+    // With few hits the line goes as the typing ends: the press must not end it before it has become a click.
+    sheet.addEventListener("mousedown", (event) => event.preventDefault());
+    sheet.addEventListener("click", () => { twin.blur(); controls.open(); });
     const tell = () => {
       sheet.querySelector("b")?.remove();
       if (filters.active()) sheet.append(own(el("b", "", String(filters.active()))));
@@ -476,36 +478,53 @@
       line.inert = !on;
     };
     twin.addEventListener("blur", () => requestAnimationFrame(set));
-    pinWatch = new IntersectionObserver(([seen]) => {
+    // But a finger that pulls the page back to its own search ends the typing: the line would cover the site's top bar.
+    let pulled = false;
+    const back = () => { if (pulled && !away && document.activeElement === twin) twin.blur(); };
+    for (const name of ["focus", "input"]) twin.addEventListener(name, () => { pulled = false; });
+    const pull = () => { pulled = true; back(); };
+    document.addEventListener("touchmove", pull, { passive: true });
+    const watch = new IntersectionObserver(([seen]) => {
       away = !seen.isIntersecting && seen.boundingClientRect.bottom < 200;
+      back();   // (let go, the page still rolls on)
       set();
     }, { rootMargin: "-64px 0px 0px 0px" });
-    pinWatch.observe(label);
+    watch.observe(label);
+    unwatch = () => { watch.disconnect(); document.removeEventListener("touchmove", pull); };
   }
 
   function leave() {
     stand?.controls.leave();
-    pinWatch?.disconnect();
-    pinWatch = null;
+    unwatch?.();
+    unwatch = null;
     pin?.remove();
     pin = null;
+    clearTimeout(noting);
+    cardInSight = "";
     document.querySelector(".af-sheet[open]")?.close();
     Parts.closeTips();
   }
   // Each list that a skill's tag opened is one of its own, with a number its entries in the history carry (app.js,
   // pushAddress): going back finds the list before as it was.
   const CHOICES = ["search", "area", "season", "sort"];
-  const picks = () => ({ filters: stand ? stand.filters.state() : kept?.filters, ...Object.fromEntries(CHOICES.map((name) => [name, api.listChoice(name)])) });
+  const picks = () => (!stand && !kept && lists.get(number))   // not opened since this page was made
+    || { filters: stand ? stand.filters.state() : kept?.filters, ...Object.fromEntries(CHOICES.map((name) => [name, api.listChoice(name)])) };
+  // They outlive the page: another page of the site in between, or a reload, makes this one anew.
   const lists = new Map();   // number -> what was picked there
+  try {
+    for (const [at, was] of JSON.parse(window.sessionStorage.getItem(KEPT) || "null")?.lists || []) if (Number.isInteger(at) && was) lists.set(at, was);
+  } catch { /* they start anew */ }
   let number = Number(window.history.state?.list) || 0;
-  function goTo(to) {
+  const choose = (was) => { for (const name of CHOICES) if (typeof was[name] === "string") api.setListChoice(name, was[name]); };
+  function goTo(to, helpers) {
     const next = Number(to) || 0;
     if (next === number) return;
-    if (api) lists.set(number, picks());
+    api = helpers;
+    lists.set(number, picks());
     number = next;
     const was = lists.get(next);
     if (!was) return;
-    for (const name of CHOICES) api.setListChoice(name, was[name]);
+    choose(was);
     drop();
     kept = { filters: was.filters };
   }
@@ -531,7 +550,7 @@
       if (stand.version) stand.release.textContent = stand.version.textContent;
       stand.controls.repaint();
     }
-    requestAnimationFrame(() => { if (stand?.phone && stand.root.isConnected && !pin) pinLine(); });
+    requestAnimationFrame(() => { if (stand?.phone && stand.root.isConnected && !pin) pinLine(); noteCard(); });
     return stand.root;
   }
 
@@ -558,17 +577,16 @@
     if (asked) return;
     asked = true;
     if (kept || window.performance.getEntriesByType("navigation")[0]?.type !== "back_forward") return;
-    try {
-      const was = JSON.parse(window.sessionStorage.getItem(KEPT) || "null");
-      if (!was) return;
-      kept = { filters: was.filters };
-      for (const name of CHOICES) if (typeof was[name] === "string") api.setListChoice(name, was[name]);
-    } catch { /* the list starts anew */ }
+    const was = lists.get(number);
+    if (!was) return;
+    kept = { filters: was.filters };
+    choose(was);
   }
   window.addEventListener("pagehide", () => {
-    if (!stand) return;
+    if (!api) return;
+    lists.set(number, picks());
     try {
-      window.sessionStorage.setItem(KEPT, JSON.stringify(picks()));
+      window.sessionStorage.setItem(KEPT, JSON.stringify({ lists: [...lists] }));
     } catch { /* not kept */ }
   });
   // The window crosses the phone's line (a tablet is turned): the list is made anew, with the card in sight before. That one

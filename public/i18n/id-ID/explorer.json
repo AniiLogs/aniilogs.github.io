@@ -2310,5 +2310,6 @@
  "explorer.al_topics": "{count} topik",
  "explorer.al_stages": "{count} tahap",
  "explorer.al_must_have": "Harus punya",
- "explorer.al_table": "Tabel"
+ "explorer.al_table": "Tabel",
+ "explorer.al_growth_in_all": "{parts}: total {total}"
 }
