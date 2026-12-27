@@ -4972,6 +4972,9 @@ function catalogSearchTest(view, words) {
     // Searching just an element name ("fire") lists every Aniimo of that element, not only text mentions of it.
     const elementQuery = view === "aniilog" ? aniilogElementSearch(query) : "";
     if (elementQuery) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === elementQuery);
+    // "hauling 4", "fire 3": the ability or element at that level.
+    const levelled = view === "aniilog" ? aniilogLevelSearch(query) : null;
+    if (levelled) return levelled;
     const terms = query.split(/\s+/).filter(Boolean);
     return (entry, text) => terms.every((term) => text().includes(term));
   });
@@ -4993,6 +4996,18 @@ function aniilogElementSearch(query) {
     }
   }
   return "";
+}
+
+function aniilogLevelSearch(query) {
+  const [, words, digit] = query.trim().match(/^(.+?)\s+(\d)$/u) || [];
+  if (!words) return null;
+  const level = Number(digit);
+  const slug = aniilogElementSearch(words);
+  if (slug) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === slug && Number(element.level) === level);
+  const wanted = words.replace(/\s+/gu, " ");
+  const named = (ability) => [ability?.name, catalogElementLabel(ability?.name)].some((name) => String(name || "").toLowerCase() === wanted);
+  if (!(state.aniilogData?.entries || []).some((entry) => (entry?.homeland || []).some(named))) return null;
+  return (entry) => (entry?.homeland || []).some((ability) => named(ability) && Number(ability.level) === level);
 }
 
 // The default: by UID, the game's form id (1001100, 1001200, ...), low to high.

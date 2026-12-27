@@ -33,8 +33,8 @@
     node.href = api.href(entry.form_id);
     return node;
   }
-  function backLink(words) {
-    const node = Parts.linkTo(el("a", "ab-back", words), () => api.back());
+  function backLink(...words) {
+    const node = Parts.linkTo(el("a", "ab-back", ...words), () => api.back());
     node.href = api.listHref();
     node.setAttribute("aria-label", "All Aniimo");
     return node;
@@ -142,7 +142,7 @@
   function allAniimo(entry, phone) {
     const cards = api.cards();
     const at = Math.max(0, cards.findIndex((one) => one.own.includes(entry)));
-    const bar = el("nav", "ab-strip ab-bar", backLink("‹ ", el("span", "", phone ? "All" : "All Aniimo")));
+    const bar = el("nav", "ab-strip ab-bar", backLink("‹", el("span", "", phone ? "All" : "All Aniimo")));
     bar.setAttribute("aria-label", "All Aniimo");
     const line = el("div", "ab-line");
     const walk = el("div", "ab-walk", line);

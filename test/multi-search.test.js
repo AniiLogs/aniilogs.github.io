@@ -39,7 +39,7 @@ test("the AniiLogs list what matches any search, once each; one search works as 
     catalogElementMeta: (element) => ({ slug: element.name.toLowerCase() }), catalogEntrySearchText: (one) => one.text,
     aniilogElementSearch: (query) => (["wind", "fire", "ice"].includes(query) ? query : ""),
   };
-  vm.runInNewContext(functionOf("catalogSearchTest"), context);
+  vm.runInNewContext(["catalogSearchTest", "aniilogLevelSearch"].map(functionOf).join("\n"), context);
   const find = (text) => entries.filter(context.catalogSearchTest("aniilog", text)).map((one) => one.name).join("");
   assert.equal(find(""), "ABCD");
   assert.equal(find("wind"), "A");                     // an element's name alone: that element, not texts naming it
@@ -64,6 +64,23 @@ test("an element's name alone, as the game or the site writes it, is that elemen
   for (const [name, slug] of names) assert.equal(context.aniilogElementSearch(name.toLowerCase()), slug, name);
   for (const [name, label] of Object.entries(labels)) assert.equal(context.aniilogElementSearch(label.toLowerCase()), name.toLowerCase(), label);
   assert.equal(context.aniilogElementSearch("gras"), "");
+});
+
+test("a name with a level finds that level of an element or a Homeland ability", () => {
+  const meta = explorer.match(/^const CATALOG_ELEMENT_META = [^]*?^\}\);/mu)[0];
+  const entries = [
+    { id: "A", elements: [{ name: "Rock", level: 3 }], homeland: [{ name: "Hauling", level: 4 }] },
+    { id: "B", elements: [{ name: "Rock", level: 1 }], homeland: [{ name: "Hauling", level: 3 }] },
+  ];
+  const context = { state: { aniilogData: { element_labels: { Rock: "Earth" }, entries } } };
+  vm.runInNewContext(`${meta}\n${["catalogElementMeta", "catalogElementLabel", "aniilogElementSearch", "aniilogLevelSearch"].map(functionOf).join("\n")}`, context);
+  const find = (query) => { const test = context.aniilogLevelSearch(query); return test && entries.filter(test).map(({ id }) => id).join(""); };
+  assert.equal(find("hauling 4"), "A");
+  assert.equal(find("hauling 3"), "B");
+  assert.equal(find("earth 3"), "A");
+  assert.equal(find("earth 2"), "");
+  assert.equal(find("form 2"), null);                  // neither: the words are looked for as they are
+  assert.equal(find("hauling"), null);
 });
 
 test("every search box of the site splits what is typed", async () => {

@@ -40,7 +40,7 @@ body.aniilog-page-open .app-shell { grid-template-columns: minmax(0, 1fr); }
 body.aniilog-page-open :is(#sidebar, .sidebar-collapse-button, .sidebar-restore-button) { display: none !important; }
 .ab-strip { display: grid; align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); background: var(--panel); padding: 0 34px; }
 .ab-strip :is(.ab-back, .catalog-search) { background: var(--background); }
-.ab-back { justify-self: start; display: inline-flex; align-items: center; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 16px; color: var(--text); font-size: 14px; font-weight: 650; text-decoration: none; white-space: nowrap; } .ab-back:hover { border-color: var(--accent); }
+.ab-back { gap: .4em; justify-self: start; display: inline-flex; align-items: center; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 16px; color: var(--text); font-size: 14px; font-weight: 650; text-decoration: none; white-space: nowrap; } .ab-back:hover { border-color: var(--accent); }
 .ab-one { display: flex; align-items: center; gap: 9px; border: 2px solid transparent; border-radius: 999px; color: var(--text); text-decoration: none; }
 .ab-one img { border-radius: 50%; } .ab-one:hover img { opacity: 1; }
 .ab-one[aria-current] { background: rgba(var(--accent-rgb), .14); padding-right: 16px !important; } .ab-one[aria-current] img { opacity: 1 !important; } .ab-one strong { font-size: 15px; }

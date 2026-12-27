@@ -124,7 +124,11 @@
     for (const tip of [...openTips]) if (!target || (!tip.of.contains(target) && !tip.box.contains(target))) tip.close();
   }
   document.addEventListener("pointerdown", (event) => closeTips(event.target), true);
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeTips(); });
+  document.addEventListener("keydown", (event) => {   // Escape closes the tooltip first, and only that
+    if (event.key !== "Escape" || !openTips.size) return;
+    event.preventDefault();
+    closeTips();
+  }, true);
   document.addEventListener("scroll", (event) => {
     if (![...openTips].some((tip) => tip.box.contains(event.target))) closeTips();
   }, { capture: true, passive: true });
