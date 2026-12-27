@@ -55,8 +55,8 @@ test("an element's name alone, as the game or the site writes it, is that elemen
   const meta = explorer.match(/^const CATALOG_ELEMENT_META = [^]*?^\}\);/mu)[0];
   // the game's names for its nine elements, with what the site shows for each
   const labels = { Fire: "Fire", Grass: "Grass", Water: "Water", Rock: "Earth", Electric: "Lightning", Ice: "Ice", Wind: "Wind", Dark: "Dark", Holy: "Light" };
-  const context = { state: { aniilogData: { element_labels: labels, entries: [] } } };
-  const functions = ["catalogElementMeta", "catalogElementLabel", "aniilogElementSearch"].map(functionOf).join("\n");
+  const context = { window: {}, state: { aniilogData: { element_labels: labels, entries: [] } } };
+  const functions = ["catalogElementMeta", "catalogElementLabel", "aniilogSearchNames", "aniilogElementSearch"].map(functionOf).join("\n");
   vm.runInNewContext(`${meta}\n${functions}\nthis.known = Object.entries(CATALOG_ELEMENT_META);`, context);
   // and every other name in the site's own table
   const names = [...Object.keys(labels).map((name) => [name, name.toLowerCase()]), ...[...context.known].map(([name, { slug }]) => [name, slug])];
@@ -72,8 +72,8 @@ test("a name with a level finds that level of an element or a Homeland ability",
     { id: "A", elements: [{ name: "Rock", level: 3 }], homeland: [{ name: "Hauling", level: 4 }] },
     { id: "B", elements: [{ name: "Rock", level: 1 }], homeland: [{ name: "Hauling", level: 3 }] },
   ];
-  const context = { state: { aniilogData: { element_labels: { Rock: "Earth" }, entries } } };
-  vm.runInNewContext(`${meta}\n${["catalogElementMeta", "catalogElementLabel", "aniilogElementSearch", "aniilogLevelSearch"].map(functionOf).join("\n")}`, context);
+  const context = { window: {}, state: { aniilogData: { element_labels: { Rock: "Earth" }, entries } } };
+  vm.runInNewContext(`${meta}\n${["catalogElementMeta", "catalogElementLabel", "aniilogSearchNames", "aniilogElementSearch", "aniilogLevelSearch"].map(functionOf).join("\n")}`, context);
   const find = (query) => { const test = context.aniilogLevelSearch(query); return test && entries.filter(test).map(({ id }) => id).join(""); };
   assert.equal(find("hauling 4"), "A");
   assert.equal(find("hauling 3"), "B");
