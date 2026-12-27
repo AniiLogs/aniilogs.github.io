@@ -69,7 +69,7 @@
   },
   "explorer/app.js": {
     "tag": "0.21.3-aniilogs-repairs-2",
-    "sha256": "8e48e145c1e4c2d337d8053c8c724916d64ab2195949c0ba81ec9d8ef5b3525a"
+    "sha256": "2e9ff8c6e47ea1ab2ee59fb62009c2984821c21202180505e34b7001bb1c1588"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",

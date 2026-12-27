@@ -39,7 +39,7 @@ test("the AniiLogs list what matches any search, once each; one search works as 
     catalogElementMeta: (element) => ({ slug: element.name.toLowerCase() }), catalogEntrySearchText: (one) => one.text,
     aniilogElementSearch: (query) => (["wind", "fire", "ice"].includes(query) ? query : ""),
   };
-  vm.runInNewContext(["catalogSearchTest", "aniilogLevelSearch"].map(functionOf).join("\n"), context);
+  vm.runInNewContext(["catalogSearchTest", "aniilogSearchWord", "aniilogLevelSearch"].map(functionOf).join("\n"), context);
   const find = (text) => entries.filter(context.catalogSearchTest("aniilog", text)).map((one) => one.name).join("");
   assert.equal(find(""), "ABCD");
   assert.equal(find("wind"), "A");                     // an element's name alone: that element, not texts naming it
