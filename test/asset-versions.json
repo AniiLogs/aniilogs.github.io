@@ -72,8 +72,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.21.5-one-list",
-    "sha256": "f724fc5689f5490866ead9381d4d16534656ea626193e98106940b629b9528e3"
+    "tag": "0.21.6-one-list",
+    "sha256": "09db419ecfa889fa9f07ec4723b9f14425fd06a3181552f9ce9efc346b4e0f37"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
