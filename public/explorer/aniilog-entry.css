@@ -14,13 +14,13 @@
 .as-box--y.slides > .as-line { mask-image: linear-gradient(180deg, transparent, #000 var(--a), #000 calc(100% - var(--z)), transparent); } .as-box--x.slides > .as-line { mask-image: linear-gradient(90deg, transparent, #000 var(--a), #000 calc(100% - var(--z)), transparent); }
 .as-box--y.more-before > .as-line { --a: 10px; } .as-box--y.more-after > .as-line { --z: 10px; } .as-box--x.more-before > .as-line { --a: 30px; } .as-box--x.more-after > .as-line { --z: 30px; }
 
-/* the game's icons, the labels in the head and their tooltip (extras.js) */
+/* the game's icons, the labels in the head and their tooltip */
 .aa-stat { display: inline-block; flex: none; width: 1.05em; height: 1.05em; background: currentColor; -webkit-mask: var(--pic) center / contain no-repeat; mask: var(--pic) center / contain no-repeat; vertical-align: -.15em; }
 .aa-ico { display: inline-grid; place-items: center; flex: none; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--ico); vertical-align: middle; }
 .aa-ico img { display: block; width: 68%; height: 68%; object-fit: contain; }
 .ae-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ae-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 11px 2px 3px; font-size: 13px; cursor: help; }
-/* role | elements | what it does in Homeland (the owner: "we can also have a separator between the role and elements too") */ .ae-tags { margin-left: -15px; clip-path: inset(-8px -8px -8px 9px); } .ae-taggroup { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: 15px; }
+/* role | elements | what it does in Homeland */ .ae-tags { margin-left: -15px; clip-path: inset(-8px -8px -8px 9px); } .ae-taggroup { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: 15px; }
 /* (the line before the first of a row is cut off, also where the labels need two rows) */ .ae-taggroup::before { content: ""; position: absolute; left: -12px; top: 4px; bottom: 4px; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--text) 34%, transparent); }
 .ae-chip-name { display: inline-flex; gap: 5px; } .ae-chip-name b { font-weight: 700; }
 .catalog-tags .ae-homeland-info { display: inline-flex; align-items: center; position: relative; margin: 0; }
@@ -86,7 +86,7 @@ body.aniilog-page-open :is(#sidebar, .sidebar-collapse-button, .sidebar-restore-
 .ae-switches { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .ae-match-chart[hidden], .ae-match-table[hidden] { display: none; }
 .ae-match-chart .matchup-radar { margin-inline: auto; }
-/* base stats as a chart (extras.js) */
+/* base stats as a chart */
 .ae-stat-chart[hidden], .ae-stat-bars[hidden] { display: none; }
 .ae-average { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .ae-average i { width: 22px; border-top: 1px dashed var(--muted); }
