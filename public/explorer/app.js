@@ -720,6 +720,7 @@ const els = {
   topNavTeam: document.querySelector("#topNavTeam"),
   topNavProfiles: document.querySelector("#topNavProfiles"),
   topbarContext: document.querySelector("#topbarContext"),
+  sidebarTitle: document.querySelector("#sidebarTitle"),
   topbarAccountMenu: document.querySelector("#topbarAccountMenu"),
   topbarAccountLabel: document.querySelector("#topbarAccountLabel"),
   topbarProfileLink: document.querySelector("#topbarProfileLink"),
@@ -10756,6 +10757,9 @@ function updateWorkspaceTabs() {
       itemlog: "Item-log",
       team: "Team",
     }[state.sidebarView] || "Map";
+  }
+  if (els.sidebarTitle) {
+    els.sidebarTitle.textContent = { aniilog: "AniiLogs", itemlog: "Item-Logs", team: "Team Builder" }[state.sidebarView] || "Interactive Map";
   }
   if (catalogView) {
     renderCatalogPreview();
