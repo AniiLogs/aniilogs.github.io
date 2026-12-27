@@ -445,6 +445,7 @@
     if (!source || isCalm()) return;
     const known = image.classList.contains("is-portrait") ? null : (await filmBounds())[String(formId)];
     if (!image.isConnected) return;
+    if (!known && !image.classList.contains("is-portrait")) return;   // where it stands in the film isn't known: the picture stays
     const video = el("video");
     video.crossOrigin = "anonymous";
     video.muted = video.loop = video.autoplay = video.playsInline = true;

@@ -249,7 +249,6 @@
     line.addEventListener("pointerleave", () => later(hide, 220));
     peek.addEventListener("pointerenter", () => clearTimeout(timer));
     peek.addEventListener("pointerleave", () => later(hide, 220));
-    peek.addEventListener("wheel", (event) => { if (!event.ctrlKey) event.preventDefault(); }, { passive: false });
     line.addEventListener("scroll", () => { if (!peek.hidden) hide(); }, { passive: true });
     line.addEventListener("pointerdown", () => { clearTimeout(timer); hide(); });
     line.addEventListener("focusin", (event) => {
@@ -269,7 +268,15 @@
       peek.querySelector("a")?.focus();
     });
     peek.addEventListener("focusout", (event) => { if (!peek.contains(event.relatedTarget)) later(hide, 100); });
-    peek.addEventListener("keydown", (event) => { if (event.key === "Escape") { focusQuietly(of); hide(); } });
+    peek.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") { focusQuietly(of); hide(); }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      const forms = [...peek.querySelectorAll("a")];
+      const next = forms.indexOf(document.activeElement) + (event.key === "ArrowDown" ? 1 : -1);
+      if (next < 0) focusQuietly(of);
+      else forms[next]?.focus();
+    });
     return peek;
   }
 
