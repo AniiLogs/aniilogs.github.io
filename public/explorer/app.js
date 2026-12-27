@@ -70,7 +70,6 @@ const APP_VERSION = GAME_BUILD
 const GITHUB_COMMITS_URL = "https://api.github.com/repos/AniiLogs/aniilogs.github.io/commits?sha=main&per_page=30";
 const CHANGELOG_INTERNAL_MARKER_RE = /\[(?:skip changelog|internal)\]/i;
 const CHANGELOG_PUBLIC_ENTRY_LIMIT = 12;
-const ANIILOG_EXPANDED_GROUPS_STORAGE_KEY = "aniilogs:aniilog:expanded-groups:v1";
 
 function approvedYawFrames(variant, entry, id) {
   const frames = variant?.turntable;
@@ -225,7 +224,6 @@ function retainedLiveViewerGender(options, selection) {
   return options.choices.some((choice) => choice.value === selection) ? selection : "male";
 }
 
-const LEGACY_ANIILOG_EXPANDED_GROUPS_STORAGE_KEY = "minmax-aniilog-expanded-groups-v1";
 const TRACKING_TICK_MS = 1000;
 // Which game character's checklists this page shows: progress is kept per character (UID), so characters on
 // different servers keep their own. Inside the AniiLogs Companion app the app says (?uid=, kept for the visit); in a
@@ -384,7 +382,7 @@ function aniilogGameStats(entry) {
   return ANIILOG_STAT_CONFIG
     .map((config) => {
       const row = rows.find((stat) => stat.label === config.sourceLabel);
-      return row ? { ...row, label: config.sourceLabel, display: config.label } : null;
+      return row ? { ...row, id: config.id, label: config.sourceLabel, display: config.label } : null;
     })
     .filter(Boolean);
 }
@@ -689,7 +687,6 @@ const state = {
     park: "all",
     tier: "all",
   },
-  aniilogFiltersOpen: false,
   aniilogArea: "all",
   aniilogTab: REQUESTED_ANIIMO_KEY ? aniilogTabFromAddress(INITIAL_URL_PARAMS) : "overview",
   aniilogListPlace: null,   // where the list stood when an Aniimo was opened from it
@@ -703,21 +700,6 @@ const state = {
   aniilogModelUmbral: {},
   aniilogModelGender: "",
   aniilogModelMotion: "",
-  aniilogFilterSectionsOpen: new Set(["classes"]),
-  aniilogFilterScroll: 0,
-  aniilogFilters: {
-    classes: new Set(),
-    elements: new Set(),
-    homeland: new Set(),
-    stages: new Set(),
-    forms: new Set(),
-    skillTags: new Set(),      // skill-tags.js ids, e.g. "control"
-    skillTagMatch: "same",     // "same": one skill has every chosen tag; "any": they may be on different skills
-    statRules: [],
-    mobility: "any",
-    exploration: "any",
-    coreSkill: "any",
-  },
   trackingTicker: 0,
   pendingTrackingIds: new Set(),
   pendingAniilogLocate: null,
@@ -4499,7 +4481,6 @@ function isFullPanelView(view = state.sidebarView) {
   return isCatalogView(view) || view === "team" || view === "checklist";
 }
 
-const ANIILOG_CLASS_ORDER = Object.freeze(["DPS", "REGEN", "BREAK", "HEALER", "SUPPORT"]);
 
 function ensureAniilogData() {
   if (state.aniilogData) return Promise.resolve(state.aniilogData);
@@ -4790,10 +4771,7 @@ function catalogSearchForView(view = state.sidebarView) {
   return String(state.catalogSearch[view] || "");
 }
 
-function catalogCategoryForEntry(entry, view = state.sidebarView) {
-  if (view === "aniilog") {
-    return String(entry?.role || "Other").trim() || "Other";
-  }
+function catalogCategoryForEntry(entry) {
   return String(entry?.catalog_category || entry?.type || "Other").trim() || "Other";
 }
 
@@ -4806,12 +4784,7 @@ function catalogCategoriesForView(view = state.sidebarView) {
     return ["all", ...new Set(ids)];
   }
   const entries = allCatalogEntriesForView(view);
-  const categories = [...new Set(entries.map((entry) => catalogCategoryForEntry(entry, view)))].sort(compareText);
-  if (view === "aniilog") {
-    const configuredClasses = ANIILOG_CLASS_ORDER.filter((role) => categories.includes(role));
-    const remainingClasses = categories.filter((role) => !configuredClasses.includes(role));
-    return ["all", ...configuredClasses, ...remainingClasses];
-  }
+  const categories = [...new Set(entries.map((entry) => catalogCategoryForEntry(entry)))].sort(compareText);
   return ["all", ...categories];
 }
 
@@ -4845,7 +4818,7 @@ function itemlogCategoryCollection(category) {
 function itemlogEntryMatchesCategory(entry, category) {
   if (category === "all") return true;
   const collection = itemlogCategoryCollection(category);
-  const entryCategory = catalogCategoryForEntry(entry, "itemlog");
+  const entryCategory = catalogCategoryForEntry(entry);
   return collection
     ? collection.categories.includes(entryCategory)
     : entryCategory === category;
@@ -5004,18 +4977,12 @@ function normalizeItemlogFilterForEntries(entries) {
 
 function catalogEntriesForView(view = state.sidebarView) {
   let entries = allCatalogEntriesForView(view);
-  if (view === "aniilog") {
-    entries = entries.filter(aniilogEntryMatchesArea).filter(aniilogEntryMatchesFilters);
-  } else if (isCatalogView(view)) {
+  if (view === "itemlog") {
     const category = state.catalogCategory[view] || "all";
-    entries = view === "itemlog"
-      ? entries.filter((entry) => itemlogEntryMatchesCategory(entry, category))
-      : entries.filter((entry) => category === "all" || catalogCategoryForEntry(entry, view) === category);
-    if (view === "itemlog") entries = entries.filter(itemlogEntryMatchesFilters);
+    entries = entries.filter((entry) => itemlogEntryMatchesCategory(entry, category)).filter(itemlogEntryMatchesFilters);
   }
   const words = catalogSearchForView(view);
   if (AniilogsSearch.parts(words.toLowerCase()).length) entries = entries.filter(catalogSearchTest(view, words));
-  if (view === "aniilog") return sortAniilogEntries(entries);
   if (view === "itemlog") {
     return [...entries].sort(compareItemlogVariants);
   }
@@ -5060,32 +5027,46 @@ function aniilogSortOptions() {
   return [
     ANIILOG_NUMBER_SORT_OPTION,
     ANIILOG_UID_SORT_OPTION,
-    {
-      ...ANIILOG_BASE_STAT_TOTAL_OPTION,
-      label: `${ANIILOG_BASE_STAT_TOTAL_OPTION.label} (high to low)`,
-    },
-    ...visibleAniilogStatConfig().map((stat) => ({
-      id: stat.id,
-      label: `${stat.label} (high to low)`,
-      sourceLabel: stat.sourceLabel,
-    })),
+    ...aniilogListStats().map((stat) => ({ id: stat.id, label: `${stat.label} (high to low)`, short: stat.label, stat: stat.id })),
   ];
 }
 
-function aniilogSortOption() {
-  const activeId = state.catalogSort.aniilog || ANIILOG_NUMBER_SORT_OPTION.id;
-  return aniilogSortOptions().find((option) => option.id === activeId) || ANIILOG_NUMBER_SORT_OPTION;
+// What the list can sort by and filter for: the sum of the base stats, then each of them.
+function aniilogListStats() {
+  return [ANIILOG_BASE_STAT_TOTAL_OPTION, ...visibleAniilogStatConfig()].map(({ id, label }) => ({ id, label }));
+}
+
+function aniilogListStatValue(entry, id) {
+  if (id === ANIILOG_BASE_STAT_TOTAL_OPTION.id) return aniilogBaseStatTotal(entry);
+  return aniilogStatValue(entry, ANIILOG_STAT_CONFIG.find((stat) => stat.id === id)?.sourceLabel);
+}
+
+// The area picked above the list as a test for an entry, or null with every area.
+function aniilogAreaTest() {
+  const [wanted, season] = [state.aniilogArea || "all", state.aniilogSeason || "all"];
+  if (wanted === "all") return null;
+  return (entry) => {
+    const area = aniilogArea(entry);
+    return area.id === wanted && (wanted !== "seasonal" || season === "all" || String(area.season) === season);
+  };
+}
+
+// What is chosen above the list: the search words, the area and its season, the order.
+function aniilogListChoice(name) {
+  if (name === "search") return catalogSearchForView("aniilog");
+  if (name === "sort") return state.catalogSort.aniilog || ANIILOG_NUMBER_SORT_OPTION.id;
+  return String(state[name === "area" ? "aniilogArea" : "aniilogSeason"] || "all");
+}
+function setAniilogListChoice(name, value) {
+  if (name === "search") state.catalogSearch.aniilog = value;
+  else if (name === "sort") state.catalogSort.aniilog = value;
+  else state[name === "area" ? "aniilogArea" : "aniilogSeason"] = value;
 }
 
 function aniilogStatValue(entry, sourceLabel) {
   const value = (entry?.stats || []).find((stat) => stat.label === sourceLabel)?.value;
   const numericValue = Number(value);
   return Number.isFinite(numericValue) ? numericValue : null;
-}
-
-function aniilogSortValue(entry, sort) {
-  if (sort?.id === ANIILOG_BASE_STAT_TOTAL_OPTION.id) return aniilogBaseStatTotal(entry);
-  return sort?.sourceLabel ? aniilogStatValue(entry, sort.sourceLabel) : null;
 }
 
 // Each region's Aniilog numbers start at 1, so entries are grouped by region first: Breezy Plains
@@ -5107,14 +5088,6 @@ function aniilogArea(entry) {
     || entry?.surface_label
     || "Other";
   return { id: label.toLowerCase().replace(/[^a-z0-9]+/gu, "-"), label, season: null };
-}
-
-function aniilogEntryMatchesArea(entry) {
-  const selected = state.aniilogArea || "all";
-  if (selected === "all") return true;
-  const area = aniilogArea(entry);
-  if (area.id !== selected) return false;
-  return selected !== "seasonal" || state.aniilogSeason === "all" || String(area.season) === state.aniilogSeason;
 }
 
 // With every area listed, a number needs its area: Breezy Plains #001 and Whisperwake Isles #001 differ.
@@ -5140,28 +5113,6 @@ function compareAniilogEntries(left, right) {
   const nameDifference = compareText(left?.name, right?.name);
   if (nameDifference !== 0) return nameDifference;
   return compareText(left?.form_label, right?.form_label);
-}
-
-function sortAniilogEntries(entries) {
-  const sort = aniilogSortOption();
-  const sorted = [...entries];
-  if (sort.id === ANIILOG_NUMBER_SORT_OPTION.id) return sorted.sort(compareAniilogEntries);
-  if (sort.id === ANIILOG_UID_SORT_OPTION.id) {
-    // An entry without a numeric form id goes last, in Aniilog order.
-    const uid = (entry) => (/^\d+$/u.test(String(entry?.form_id ?? "")) ? Number(entry.form_id) : Infinity);
-    return sorted.sort((left, right) => (uid(left) - uid(right)) || compareAniilogEntries(left, right));
-  }
-
-  return sorted.sort((left, right) => {
-    const leftValue = aniilogSortValue(left, sort);
-    const rightValue = aniilogSortValue(right, sort);
-    if (leftValue === null && rightValue !== null) return 1;
-    if (rightValue === null && leftValue !== null) return -1;
-    if (leftValue !== null && rightValue !== null && rightValue !== leftValue) {
-      return rightValue - leftValue;
-    }
-    return compareAniilogEntries(left, right);
-  });
 }
 
 // a text for searchText with the game's id of it, so it is found by the words the page shows
@@ -5251,121 +5202,6 @@ function normalizeFilterKey(value) {
     .replace(/^-+|-+$/g, "");
 }
 
-function aniilogFilterSet(name) {
-  const filters = state.aniilogFilters || {};
-  if (!(filters[name] instanceof Set)) {
-    filters[name] = new Set(Array.isArray(filters[name]) ? filters[name] : []);
-  }
-  return filters[name];
-}
-
-function aniilogFilterSectionSet() {
-  if (!(state.aniilogFilterSectionsOpen instanceof Set)) {
-    state.aniilogFilterSectionsOpen = new Set(Array.isArray(state.aniilogFilterSectionsOpen)
-      ? state.aniilogFilterSectionsOpen
-      : ["classes"]);
-  }
-  return state.aniilogFilterSectionsOpen;
-}
-
-function aniilogStatRules() {
-  const filters = state.aniilogFilters || {};
-  if (!Array.isArray(filters.statRules)) filters.statRules = [];
-  return filters.statRules;
-}
-
-function hasActiveAniilogFilters() {
-  const filters = state.aniilogFilters || {};
-  return ["classes", "elements", "homeland", "stages", "forms", "skillTags"].some((name) => aniilogFilterSet(name).size)
-    || aniilogStatRules().length > 0
-    || (filters.mobility && filters.mobility !== "any")
-    || (filters.exploration && filters.exploration !== "any")
-    || (filters.coreSkill && filters.coreSkill !== "any");
-}
-
-function resetAniilogFilters() {
-  ["classes", "elements", "homeland", "stages", "forms", "skillTags"].forEach((name) => aniilogFilterSet(name).clear());
-  state.aniilogFilters.statRules = [];
-  state.aniilogFilters.mobility = "any";
-  state.aniilogFilters.exploration = "any";
-  state.aniilogFilters.coreSkill = "any";
-  updateAniilogFilterResults();
-}
-
-function toggleAniilogFilter(name, id) {
-  const set = aniilogFilterSet(name);
-  if (set.has(id)) {
-    set.delete(id);
-  } else {
-    set.add(id);
-  }
-  updateAniilogFilterResults();
-}
-
-function addAniilogFilter(name, id) {
-  if (!id) return;
-  const set = aniilogFilterSet(name);
-  if (set.has(id)) return;
-  set.add(id);
-  updateAniilogFilterResults();
-}
-
-function addAniilogTierFilter(name, id) {
-  if (!id) return;
-  const set = aniilogFilterSet(name);
-  const separator = id.lastIndexOf(":");
-  const baseId = separator === -1 ? id : id.slice(0, separator);
-  const tier = separator === -1 ? "any" : id.slice(separator + 1);
-  [...set].forEach((activeId) => {
-    if (activeId === `${baseId}:any` || (tier === "any" && activeId.startsWith(`${baseId}:`))) {
-      set.delete(activeId);
-    }
-  });
-  if (!set.has(id)) set.add(id);
-  updateAniilogFilterResults();
-}
-
-function setAniilogScalarFilter(name, value) {
-  state.aniilogFilters[name] = value;
-  updateAniilogFilterResults();
-}
-
-function addAniilogStatRule(statId, comparator, rawValue) {
-  const value = Number(rawValue);
-  if (!statId || rawValue === "" || !Number.isFinite(value)) return;
-  const normalizedComparator = new Set([">", "=", "<"]).has(comparator) ? comparator : ">";
-  const rules = aniilogStatRules();
-  if (rules.some((rule) => (
-    rule.statId === statId
-    && rule.comparator === normalizedComparator
-    && Number(rule.value) === value
-  ))) return;
-  rules.push({ statId, comparator: normalizedComparator, value });
-  updateAniilogFilterResults();
-}
-
-function removeAniilogStatRule(index) {
-  const rules = aniilogStatRules();
-  if (index < 0 || index >= rules.length) return;
-  rules.splice(index, 1);
-  updateAniilogFilterResults();
-}
-
-function toggleAniilogFilterSection(id) {
-  const openSections = aniilogFilterSectionSet();
-  if (openSections.has(id)) {
-    openSections.delete(id);
-  } else {
-    openSections.add(id);
-  }
-  renderCatalogPreview();
-}
-
-function updateAniilogFilterResults() {
-  state.catalogIndexScroll.aniilog = 0;
-  renderCatalogPreview();
-}
-
 function aniilogEvolutionStage(entry) {
   const existing = entry?.evolution_stage;
   if (existing?.id || existing?.label) {
@@ -5382,137 +5218,8 @@ function aniilogEvolutionStage(entry) {
   return null;
 }
 
-function aniilogElementOption(element) {
-  const meta = catalogElementMeta(element);
-  const label = catalogElementLabel(element);
-  const level = Number(element?.level) || 0;
-  return {
-    id: `${meta.slug}:${level}`,
-    label: level ? `${label} ${level}` : label,
-    meta,
-    level,
-  };
-}
-
 function isElementalHomelandAbility(ability) {
   return HOMELAND_ELEMENT_IDS.has(String(ability?.id || ""));
-}
-
-function aniilogHomelandOption(ability) {
-  const meta = catalogHomelandMeta(ability);
-  const label = ability?.name || meta.label || meta.slug || "Home ability";
-  const level = Number(ability?.level) || 0;
-  return {
-    id: `${normalizeFilterKey(label)}:${level}`,
-    label: level ? `${label} ${level}` : label,
-    meta,
-    level,
-  };
-}
-
-function aniilogSkillFilterId(skill) {
-  return `skill:${normalizeFilterKey(skill?.name)}`;
-}
-
-function aniilogSkillFilterOption(skill) {
-  return {
-    id: aniilogSkillFilterId(skill),
-    label: skill?.name || "Unknown skill",
-  };
-}
-
-function sortedOptionValues(map) {
-  return [...map.values()].sort((left, right) => compareText(left.label, right.label));
-}
-
-function groupedAniilogTierOptions(options) {
-  const groups = new Map();
-  options.forEach((option) => {
-    const separator = option.id.lastIndexOf(":");
-    const id = separator === -1 ? option.id : option.id.slice(0, separator);
-    if (!groups.has(id)) {
-      groups.set(id, {
-        id,
-        label: option.level ? option.label.replace(/\s+\d+$/, "") : option.label,
-        meta: option.meta,
-        levels: [],
-      });
-    }
-    if (option.level && !groups.get(id).levels.includes(option.level)) {
-      groups.get(id).levels.push(option.level);
-    }
-  });
-  return [...groups.values()]
-    .map((group) => ({ ...group, levels: group.levels.sort((left, right) => left - right) }))
-    .sort((left, right) => compareText(left.label, right.label));
-}
-
-function aniilogTierFilterMatches(filters, option) {
-  const separator = option.id.lastIndexOf(":");
-  const baseId = separator === -1 ? option.id : option.id.slice(0, separator);
-  return filters.has(option.id) || filters.has(`${baseId}:any`);
-}
-
-function collectAniilogFilterOptions(entries) {
-  const classes = new Map();
-  const elements = new Map();
-  const homeland = new Map();
-  const mobility = new Map();
-  const exploration = new Map();
-  const stages = new Map(ANIILOG_EVOLUTION_STAGES.map((stage) => [stage.id, stage]));
-
-  entries.forEach((entry) => {
-    const role = String(entry?.role || "").trim();
-    if (role) {
-      const id = normalizeFilterKey(role);
-      classes.set(id, { id, label: role, meta: catalogRoleMeta(role), role });
-    }
-    (entry?.elements || []).forEach((element) => {
-      const option = aniilogElementOption(element);
-      elements.set(option.id, option);
-    });
-    (entry?.homeland || []).filter((ability) => !isElementalHomelandAbility(ability)).forEach((ability) => {
-      const option = aniilogHomelandOption(ability);
-      homeland.set(option.id, option);
-    });
-    afpExploreAbilities(entry).forEach((skill) => {
-      const option = aniilogSkillFilterOption(skill);
-      if (option.id !== "skill:") mobility.set(option.id, option);
-    });
-    (entry?.exploration || []).forEach((skill) => {
-      const option = aniilogSkillFilterOption(skill);
-      if (option.id !== "skill:") exploration.set(option.id, option);
-    });
-  });
-
-  const classOptions = [...classes.values()].sort((left, right) => {
-    const leftIndex = ANIILOG_CLASS_ORDER.indexOf(left.role);
-    const rightIndex = ANIILOG_CLASS_ORDER.indexOf(right.role);
-    if (leftIndex !== -1 || rightIndex !== -1) {
-      return (leftIndex === -1 ? 999 : leftIndex) - (rightIndex === -1 ? 999 : rightIndex);
-    }
-    return compareText(left.label, right.label);
-  });
-
-  return {
-    classes: classOptions,
-    elements: sortedOptionValues(elements),
-    homeland: sortedOptionValues(homeland),
-    mobility: sortedOptionValues(mobility),
-    exploration: sortedOptionValues(exploration),
-    stages: ANIILOG_EVOLUTION_STAGES.filter((stage) => stages.has(stage.id)),
-  };
-}
-
-function aniilogSkillFilterMatches(skills, filterValue) {
-  const skillsList = Array.isArray(skills) ? skills : [];
-  if (!filterValue || filterValue === "any") return true;
-  if (filterValue === "has") return skillsList.length > 0;
-  if (filterValue === "none") return skillsList.length === 0;
-  if (filterValue.startsWith("skill:")) {
-    return skillsList.some((skill) => aniilogSkillFilterId(skill) === filterValue);
-  }
-  return true;
 }
 
 const ANIILOG_BASE_STAT_TOTAL_OPTION = {
@@ -5534,60 +5241,6 @@ function aniilogBaseStatTotal(entry) {
   return visibleAniilogStatConfig()
     .filter((stat) => ANIILOG_BASE_STAT_IDS.has(stat.id))
     .reduce((total, stat) => total + (aniilogStatValue(entry, stat.sourceLabel) ?? 0), 0);
-}
-
-function aniilogEntryMatchesFilters(entry) {
-  const filters = state.aniilogFilters || {};
-  const classFilters = aniilogFilterSet("classes");
-  if (classFilters.size && !classFilters.has(normalizeFilterKey(entry?.role))) return false;
-
-  const elementFilters = aniilogFilterSet("elements");
-  if (elementFilters.size && !(entry?.elements || []).some((element) => aniilogTierFilterMatches(elementFilters, aniilogElementOption(element)))) {
-    return false;
-  }
-
-  const homelandFilters = aniilogFilterSet("homeland");
-  if (homelandFilters.size && !(entry?.homeland || [])
-    .filter((ability) => !isElementalHomelandAbility(ability))
-    .some((ability) => aniilogTierFilterMatches(homelandFilters, aniilogHomelandOption(ability)))) {
-    return false;
-  }
-
-  const stageFilters = aniilogFilterSet("stages");
-  if (stageFilters.size) {
-    const stage = aniilogEvolutionStage(entry);
-    if (!stage || !stageFilters.has(stage.id)) return false;
-  }
-
-  const formFilters = aniilogFilterSet("forms");
-  const formKey = normalizeFilterKey(entry?.form_key || entry?.form_label);
-  if (formFilters.size && !formFilters.has(formKey)) return false;
-
-  if (!window.AniilogsSkillTags.matches(entry, aniilogFilterSet("skillTags"), filters.skillTagMatch)) return false;
-
-  for (const rule of aniilogStatRules()) {
-    const stat = rule.statId === ANIILOG_BASE_STAT_TOTAL_OPTION.id
-      ? ANIILOG_BASE_STAT_TOTAL_OPTION
-      : ANIILOG_STAT_CONFIG.find((option) => option.id === rule.statId);
-    const threshold = Number(rule.value);
-    if (!stat || !Number.isFinite(threshold)) continue;
-    const value = stat.id === ANIILOG_BASE_STAT_TOTAL_OPTION.id
-      ? aniilogBaseStatTotal(entry)
-      : aniilogStatValue(entry, stat.sourceLabel);
-    if (value === null) return false;
-    if (rule.comparator === "<" && !(value < threshold)) return false;
-    if (rule.comparator === "=" && value !== threshold) return false;
-    if (rule.comparator !== "<" && rule.comparator !== "=" && !(value > threshold)) return false;
-  }
-
-  if (!aniilogSkillFilterMatches(afpExploreAbilities(entry || {}), filters.mobility)) return false;
-  if (!aniilogSkillFilterMatches(entry?.exploration, filters.exploration)) return false;
-
-  const hasCoreSkill = (entry?.skills || []).some((skill) => Boolean(skill?.core));
-  if (filters.coreSkill === "has" && !hasCoreSkill) return false;
-  if (filters.coreSkill === "none" && hasCoreSkill) return false;
-
-  return true;
 }
 
 function appendCatalogFact(grid, label, value, translated = false) {
@@ -5722,75 +5375,35 @@ function createCatalogIndexRow(entry, selectedId, view, virtualIndex) {
   button.className = "catalog-index-row";
   const isVirtual = Number.isInteger(virtualIndex);
   if (isVirtual) button.classList.add("catalog-index-row--virtual");
-  if (view === "itemlog") {
-    button.classList.add(
-      "catalog-index-row--tiered",
-      `catalog-index-row--tier-${catalogItemTier(entry.quality)}`,
-    );
-  }
+  button.classList.add("catalog-index-row--tiered", `catalog-index-row--tier-${catalogItemTier(entry.quality)}`);
   const selected = entry.id === selectedId;
   button.setAttribute("aria-pressed", String(selected));
   button.dataset.catalogEntryId = entry.id;
   if (isVirtual) button.style.transform = `translateY(${virtualIndex * CATALOG_INDEX_ROW_HEIGHT}px)`;
 
-  const icon = view === "itemlog" ? itemlogIcon("catalog-index-icon", entry) : makeIcon("catalog-index-icon", entry.icon);
-  if (view === "aniilog") {
-    icon.classList.add("catalog-aniimo-portrait");
-    if (String(entry.icon || "").toLowerCase().includes("ui_pethead_")) {
-      icon.classList.add("catalog-aniimo-portrait--full-body");
-    }
-  }
+  const icon = itemlogIcon("catalog-index-icon", entry);
   const copy = document.createElement("span");
   copy.className = "catalog-index-copy";
   const name = document.createElement("strong");
-  if (view === "itemlog") name.append(translatedSpan(itemlogName(entry)));
-  else gameTextNode(name, entry.name, entry.localization_uids?.name);
-  // Item-log rows add their own badge.
-  const listBadge = view === "aniilog" ? developerAvailabilityBadge(entry.availability, entry.availability_note) : null;
-  if (listBadge) name.append(" ", listBadge);
+  name.append(translatedSpan(itemlogName(entry)));
   const meta = document.createElement("small");
-  if (view === "aniilog") {
-    const sort = aniilogSortOption();
-    const statValue = aniilogSortValue(entry, sort);
-    // With skill tags chosen, the row names the skill that has them ("Tail Slam +1" when more than one does).
-    const tagged = window.AniilogsSkillTags.matchingSkills(entry, aniilogFilterSet("skillTags"), state.aniilogFilters.skillTagMatch);
-    meta.textContent = [
-      `${aniilogNumberLabel(entry)} - ${entry.form_label || "Basic Form"}`,
-      statValue === null ? "" : `${sort.label.replace(" (high to low)", "")} ${formatNumber(statValue, 0)}`,
-      tagged.length ? `${tagged[0].name || "Skill"}${tagged.length > 1 ? ` +${tagged.length - 1}` : ""}` : "",
-    ].filter(Boolean).join(" - ");
-    if (tagged.length) {
-      meta.title = tagged.map((ability) => ability.name).filter(Boolean).join(", ");
-      // Opening the Aniimo shows that skill first.
-      const first = tagged.find((ability) => ability.skill_id);
-      if (first) button.dataset.taggedSkillId = first.skill_id;
-    }
+  const defaultSubtitle = entry.list_subtitle
+    || [entry.type || "Item", entry.quality].filter(Boolean).join(" - ");
+  const variant = window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n);
+  if (variant) {
+    setTranslatedText(meta, variant);
+    if (defaultSubtitle) meta.title = `${window.AniipediaI18n?.translate(defaultSubtitle) || defaultSubtitle} - ${variant}`;
   } else {
-    const defaultSubtitle = entry.list_subtitle
-      || [entry.type || "Item", entry.quality].filter(Boolean).join(" - ");
-    const variant = window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n);
-    if (variant) {
-      setTranslatedText(meta, variant);
-      if (defaultSubtitle) meta.title = `${window.AniipediaI18n?.translate(defaultSubtitle) || defaultSubtitle} - ${variant}`;
-    } else {
-      meta.textContent = defaultSubtitle;
-    }
+    meta.textContent = defaultSubtitle;
   }
   copy.append(name, meta);
-  const availabilityBadge = view === "itemlog" ? developerAvailabilityBadge(entry.availability, entry.availability_note) : null;
+  const availabilityBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
   if (availabilityBadge) name.append(" ", availabilityBadge);
-  if (view === "itemlog" && isBetaItemlogEntry(entry)) name.append(" ", makeBetaItemBadge("Beta"));
+  if (isBetaItemlogEntry(entry)) name.append(" ", makeBetaItemBadge("Beta"));
   button.append(icon, copy);
   button.addEventListener("click", () => {
-    // An Aniimo is its own page (one Back step); an item just changes the selection.
-    if (view === "aniilog" && button.dataset.taggedSkillId) {
-      window.AniilogsEntry.showSkill(entry.id, button.dataset.taggedSkillId);
-    }
-    if (view === "aniilog") openAniimoPage(entry.id, { tab: button.dataset.taggedSkillId ? "skills" : "" });
-    else {
-      state.catalogSelection[view] = entry.id;
-      renderCatalogPreview();
-    }
+    state.catalogSelection[view] = entry.id;
+    renderCatalogPreview();
     // On phones the details sit below the list, so take the reader there (the search shortcut brings them back).
     if (window.matchMedia(PHONE_CATALOG_QUERY).matches) {
       window.requestAnimationFrame(() => els.catalogPanel.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -5850,7 +5463,7 @@ function renderCatalogSearch(view, existingLabel = null) {
   input.type = "search";
   input.autocomplete = "off";
   input.value = catalogSearchForView(view);
-  input.placeholder = view === "aniilog" ? "Aniimo, element, form, skill, or effect" : "Item, type, or source";
+  input.placeholder = "Item, type, or source";
   input.addEventListener("input", () => {
     const selectionStart = input.selectionStart;
     const selectionEnd = input.selectionEnd;
@@ -5868,503 +5481,22 @@ function renderCatalogSearch(view, existingLabel = null) {
   return label;
 }
 
-// Area picker: every area, one research area, or Seasonal Keepsakes with a season picker under it.
-function renderAniilogAreaControl(allEntries) {
-  const areas = new Map();
-  // Areas in Aniilog order: Breezy Plains, Whisperwake Isles, …, then Seasonal Keepsakes.
-  for (const entry of [...allEntries].sort(compareAniilogEntries)) {
-    if (isDeveloperOverlayEntry(entry)) continue;
-    const area = aniilogArea(entry);
-    const row = areas.get(area.id) || { label: area.label, count: 0, seasons: new Map() };
-    row.count += 1;
-    if (area.season) row.seasons.set(area.season, (row.seasons.get(area.season) || 0) + 1);
-    areas.set(area.id, row);
-  }
-  if (state.aniilogArea !== "all" && !areas.has(state.aniilogArea)) state.aniilogArea = "all";
-  const seasons = areas.get("seasonal")?.seasons || new Map();
-  if (state.aniilogSeason !== "all" && !seasons.has(Number(state.aniilogSeason))) state.aniilogSeason = "all";
-  const refresh = () => {
-    state.catalogIndexScroll.aniilog = 0;
-    renderCatalogPreview();
-  };
-  const picker = (text, ariaLabel, options, value, onChange) => {
-    const label = document.createElement("label");
-    label.className = "catalog-sort-label";
-    label.textContent = text;
-    const select = document.createElement("select");
-    select.className = "catalog-sort-select";
-    select.setAttribute("aria-label", ariaLabel);
-    for (const [optionValue, optionText] of options) {
-      const option = document.createElement("option");
-      option.value = optionValue;
-      option.textContent = optionText;
-      option.selected = optionValue === value;
-      select.append(option);
-    }
-    select.addEventListener("change", () => onChange(select.value));
-    label.append(select);
-    return label;
-  };
-  const fragment = document.createDocumentFragment();
-  fragment.append(picker("Area", "Aniilog area", [
-    ["all", `All areas (${formatNumber(countedEntries(allEntries))})`],
-    ...[...areas].map(([id, row]) => [id, `${row.label} (${formatNumber(row.count)})`]),
-  ], state.aniilogArea, (value) => {
-    state.aniilogArea = value;
-    state.aniilogSeason = "all";
-    refresh();
-  }));
-  if (state.aniilogArea === "seasonal" && seasons.size) {
-    fragment.append(picker("Season", "Seasonal Keepsakes season", [
-      ["all", `All seasons (${formatNumber(areas.get("seasonal").count)})`],
-      ...[...seasons].sort(([a], [b]) => a - b).map(([season, count]) => [String(season), `Season ${season} (${formatNumber(count)})`]),
-    ], state.aniilogSeason, (value) => {
-      state.aniilogSeason = value;
-      refresh();
-    }));
-  }
-  return fragment;
-}
-
-function renderAniilogSortControl() {
-  const label = document.createElement("label");
-  label.className = "catalog-sort-label";
-  label.textContent = "Sort";
-  const select = document.createElement("select");
-  select.className = "catalog-sort-select";
-  select.setAttribute("aria-label", "Sort Aniimo results");
-  const options = aniilogSortOptions();
-  const activeSort = aniilogSortOption().id;
-  options.forEach((option) => {
-    const element = document.createElement("option");
-    element.value = option.id;
-    element.textContent = option.label;
-    element.selected = option.id === activeSort;
-    select.append(element);
-  });
-  select.addEventListener("change", () => {
-    state.catalogSort.aniilog = select.value;
-    state.catalogIndexScroll.aniilog = 0;
-    renderCatalogPreview();
-  });
-  label.append(select);
-  return label;
-}
-
-function renderAniilogActiveRule(group, option) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "aniilog-filter-rule";
-  button.setAttribute("aria-label", `Remove ${option.label} filter`);
-  if (option.meta?.color) button.style.setProperty("--aniilog-filter-color", option.meta.color);
-  if (option.meta?.icon) {
-    const icon = document.createElement("img");
-    icon.className = "aniilog-filter-rule-icon";
-    icon.src = contentUrl(option.meta.icon);
-    icon.alt = "";
-    icon.setAttribute("aria-hidden", "true");
-    button.append(icon);
-  }
-  const text = document.createElement("span");
-  text.textContent = option.label;
-  const remove = document.createElement("span");
-  remove.className = "aniilog-filter-rule-remove";
-  remove.textContent = "x";
-  remove.setAttribute("aria-hidden", "true");
-  button.append(text, remove);
-  button.addEventListener("click", () => toggleAniilogFilter(group, option.id));
-  return button;
-}
-
-function renderAniilogFilterSection(id, title, children, activeCount = 0) {
-  const section = document.createElement("section");
-  section.className = "aniilog-filter-section";
-  const open = aniilogFilterSectionSet().has(id);
-  const toggle = document.createElement("button");
-  toggle.type = "button";
-  toggle.className = "aniilog-filter-section-toggle";
-  toggle.setAttribute("aria-expanded", String(open));
-  toggle.addEventListener("click", () => toggleAniilogFilterSection(id));
-
-  const label = document.createElement("span");
-  label.className = "aniilog-filter-section-title";
-  label.textContent = title;
-  const count = document.createElement("span");
-  count.className = "aniilog-filter-section-count";
-  count.textContent = activeCount ? String(activeCount) : "";
-  const symbol = document.createElement("span");
-  symbol.className = "aniilog-filter-section-symbol";
-  symbol.classList.toggle("is-open", open);
-  symbol.setAttribute("aria-hidden", "true");
-  toggle.append(label, count, symbol);
-  section.append(toggle);
-
-  if (open) {
-    const body = document.createElement("div");
-    body.className = "aniilog-filter-section-body";
-    body.append(...children);
-    section.append(body);
-  }
-  return section;
-}
-
-function renderAniilogActiveRules(group, options) {
-  const active = aniilogFilterSet(group);
-  const optionMap = new Map(options.map((option) => [option.id, option]));
-  const container = document.createElement("div");
-  container.className = "aniilog-filter-active-rules";
-  [...active].forEach((id) => {
-    const option = optionMap.get(id);
-    if (option) container.append(renderAniilogActiveRule(group, option));
-  });
-  return container;
-}
-
-function renderAniilogSimpleRuleBuilder(group, options, placeholder) {
-  const wrapper = document.createElement("div");
-  wrapper.className = "aniilog-filter-builder";
-  const row = document.createElement("div");
-  row.className = "aniilog-filter-add-row aniilog-filter-add-row--simple";
-  const select = document.createElement("select");
-  select.className = "aniilog-filter-select";
-  select.setAttribute("aria-label", placeholder);
-  const placeholderOption = document.createElement("option");
-  placeholderOption.value = "";
-  placeholderOption.textContent = placeholder;
-  select.append(placeholderOption);
-  options.forEach((option) => {
-    const item = document.createElement("option");
-    item.value = option.id;
-    item.textContent = option.label;
-    select.append(item);
-  });
-  const add = document.createElement("button");
-  add.type = "button";
-  add.className = "aniilog-filter-add";
-  add.textContent = "Add";
-  add.disabled = true;
-  select.addEventListener("change", () => { add.disabled = !select.value; });
-  add.addEventListener("click", () => addAniilogFilter(group, select.value));
-  row.append(select, add);
-  wrapper.append(row, renderAniilogActiveRules(group, options));
-  return wrapper;
-}
-
-function aniilogTierRuleOptions(groups) {
-  const options = [];
-  groups.forEach((group) => {
-    options.push({ id: `${group.id}:any`, label: `${group.label} - any tier`, meta: group.meta });
-    group.levels.forEach((level) => {
-      options.push({ id: `${group.id}:${level}`, label: `${group.label} - tier ${level}`, meta: group.meta });
-    });
-  });
-  return options;
-}
-
-function renderAniilogTierRuleBuilder(group, options, placeholder) {
-  const groups = groupedAniilogTierOptions(options);
-  const wrapper = document.createElement("div");
-  wrapper.className = "aniilog-filter-builder";
-  const row = document.createElement("div");
-  row.className = "aniilog-filter-add-row";
-  const typeSelect = document.createElement("select");
-  typeSelect.className = "aniilog-filter-select";
-  typeSelect.setAttribute("aria-label", placeholder);
-  const typePlaceholder = document.createElement("option");
-  typePlaceholder.value = "";
-  typePlaceholder.textContent = placeholder;
-  typeSelect.append(typePlaceholder);
-  groups.forEach((groupOption) => {
-    const item = document.createElement("option");
-    item.value = groupOption.id;
-    item.textContent = groupOption.label;
-    typeSelect.append(item);
-  });
-
-  const tierSelect = document.createElement("select");
-  tierSelect.className = "aniilog-filter-select";
-  tierSelect.setAttribute("aria-label", "Tier");
-  tierSelect.disabled = true;
-  const add = document.createElement("button");
-  add.type = "button";
-  add.className = "aniilog-filter-add";
-  add.textContent = "Add";
-  add.disabled = true;
-
-  const populateTiers = () => {
-    tierSelect.replaceChildren();
-    const selectedGroup = groups.find((groupOption) => groupOption.id === typeSelect.value);
-    if (!selectedGroup) {
-      tierSelect.disabled = true;
-      add.disabled = true;
-      return;
-    }
-    const anyTier = document.createElement("option");
-    anyTier.value = "any";
-    anyTier.textContent = "Any tier";
-    tierSelect.append(anyTier);
-    selectedGroup.levels.forEach((level) => {
-      const item = document.createElement("option");
-      item.value = String(level);
-      item.textContent = `Tier ${level}`;
-      tierSelect.append(item);
-    });
-    tierSelect.disabled = false;
-    add.disabled = false;
-  };
-  typeSelect.addEventListener("change", populateTiers);
-  add.addEventListener("click", () => {
-    if (typeSelect.value) addAniilogTierFilter(group, `${typeSelect.value}:${tierSelect.value || "any"}`);
-  });
-  row.append(typeSelect, tierSelect, add);
-  // Elements is the long list here: it gets the site's type-to-filter box (aniimo-picker.js); the select stays the
-  // source of truth and still fires "change". The short lists (classes, stages, skills, area) stay plain.
-  if (group === "elements") window.AniilogsPicker?.makeCombobox(typeSelect, { placeholder: "Element", emptyText: "No matches" });
-  wrapper.append(row, renderAniilogActiveRules(group, aniilogTierRuleOptions(groups)));
-  return wrapper;
-}
-
-function renderAniilogSkillSelect(name, labelText, options, labels = {}) {
-  const label = document.createElement("label");
-  label.className = "catalog-sort-label";
-  label.textContent = labelText;
-  const select = document.createElement("select");
-  select.className = "aniilog-filter-select";
-  select.value = state.aniilogFilters[name] || "any";
-  [
-    { id: "any", label: "Any" },
-    { id: "has", label: labels.has || "Has any" },
-    { id: "none", label: labels.none || "None" },
-    ...options,
-  ].forEach((option) => {
-    const item = document.createElement("option");
-    item.value = option.id;
-    item.textContent = option.label;
-    item.selected = item.value === select.value;
-    select.append(item);
-  });
-  select.addEventListener("change", () => setAniilogScalarFilter(name, select.value));
-  label.append(select);
-  return label;
-}
-
-function renderAniilogStatFilter() {
-  const wrapper = document.createElement("div");
-  wrapper.className = "aniilog-filter-builder";
-  const row = document.createElement("div");
-  row.className = "aniilog-filter-add-row aniilog-stat-filter-add-row";
-
-  const statSelect = document.createElement("select");
-  statSelect.className = "aniilog-filter-select";
-  statSelect.setAttribute("aria-label", "Base stat");
-  const anyOption = document.createElement("option");
-  anyOption.value = "";
-  anyOption.textContent = "Choose a base stat";
-  statSelect.append(anyOption);
-  [ANIILOG_BASE_STAT_TOTAL_OPTION, ...visibleAniilogStatConfig()].forEach((stat) => {
-    const option = document.createElement("option");
-    option.value = stat.id;
-    option.textContent = stat.label;
-    statSelect.append(option);
-  });
-
-  const comparator = document.createElement("select");
-  comparator.className = "aniilog-filter-select";
-  comparator.setAttribute("aria-label", "Stat comparison");
-  [
-    { value: ">", label: ">" },
-    { value: "=", label: "=" },
-    { value: "<", label: "<" },
-  ].forEach(({ value: comparatorValue, label }) => {
-    const option = document.createElement("option");
-    option.value = comparatorValue;
-    option.textContent = label;
-    comparator.append(option);
-  });
-
-  const value = document.createElement("input");
-  value.className = "aniilog-filter-input";
-  value.type = "number";
-  value.inputMode = "numeric";
-  value.placeholder = "Value";
-  value.setAttribute("aria-label", "Stat value");
-
-  const add = document.createElement("button");
-  add.type = "button";
-  add.className = "aniilog-filter-add";
-  add.textContent = "Add";
-  add.setAttribute("aria-label", "Add base stat rule");
-  add.disabled = true;
-
-  const refreshAddState = () => {
-    add.disabled = !statSelect.value || value.value === "" || !Number.isFinite(Number(value.value));
-  };
-  const submit = () => {
-    if (add.disabled) return;
-    addAniilogStatRule(statSelect.value, comparator.value, value.value);
-  };
-  statSelect.addEventListener("change", refreshAddState);
-  value.addEventListener("input", refreshAddState);
-  value.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    submit();
-  });
-  add.addEventListener("click", submit);
-
-  const activeRules = document.createElement("div");
-  activeRules.className = "aniilog-filter-active-rules";
-  aniilogStatRules().forEach((rule, index) => {
-    const stat = rule.statId === ANIILOG_BASE_STAT_TOTAL_OPTION.id
-      ? ANIILOG_BASE_STAT_TOTAL_OPTION
-      : ANIILOG_STAT_CONFIG.find((option) => option.id === rule.statId);
-    const label = `${stat?.label || rule.statId} ${rule.comparator || ">"} ${formatNumber(Number(rule.value), 0)}`;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "aniilog-filter-rule";
-    button.setAttribute("aria-label", `Remove ${label} filter`);
-    const text = document.createElement("span");
-    text.textContent = label;
-    const remove = document.createElement("span");
-    remove.className = "aniilog-filter-rule-remove";
-    remove.textContent = "x";
-    remove.setAttribute("aria-hidden", "true");
-    button.append(text, remove);
-    button.addEventListener("click", () => removeAniilogStatRule(index));
-    activeRules.append(button);
-  });
-
-  row.append(statSelect, comparator, value, add);
-  wrapper.append(row, activeRules);
-  return wrapper;
-}
-
-// From a skill's tag on an Aniimo page: the Aniilog list, filtered to that one tag, with the tag section open.
+// From a skill's tag on an Aniimo's page: the list with every Aniimo that has a skill with it.
 function showAniimoWithSkillTag(label) {
   const id = window.AniilogsSkillTags.key(label);
   if (!id) return;
-  const tags = aniilogFilterSet("skillTags");
-  tags.clear();
-  tags.add(id);
-  state.aniilogFiltersOpen = true;
-  aniilogFilterSectionSet().add("skillTags");
-  state.catalogIndexScroll.aniilog = 0;
-  showWorkspaceView("aniilog");
-  window.requestAnimationFrame(() => {
-    document.querySelector(".aniilog-skill-tag-chips")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-}
-
-// Skill tags: every tag the game puts on a skill, as a chip to switch on or off, with how many Aniimo have it.
-function renderAniilogSkillTagFilter(entries) {
-  const active = aniilogFilterSet("skillTags");
-  const wrapper = document.createElement("div");
-  wrapper.className = "aniilog-filter-builder aniilog-skill-tags";
-  const chips = document.createElement("div");
-  chips.className = "aniilog-skill-tag-chips";
-  window.AniilogsSkillTags.options(entries).forEach((option) => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "aniilog-skill-tag";
-    chip.setAttribute("aria-pressed", String(active.has(option.id)));
-    const label = document.createElement("span");
-    label.textContent = option.label;
-    const count = document.createElement("small");
-    count.textContent = String(option.count);
-    chip.title = `${option.count} Aniimo have a ${option.label} skill`;
-    chip.append(label, count);
-    chip.addEventListener("click", () => toggleAniilogFilter("skillTags", option.id));
-    chips.append(chip);
-  });
-  wrapper.append(chips);
-  if (active.size > 1) {
-    const mode = state.aniilogFilters.skillTagMatch === "any" ? "any" : "same";
-    const match = document.createElement("div");
-    match.className = "aniilog-skill-tag-match";
-    match.setAttribute("role", "group");
-    match.setAttribute("aria-label", "How the chosen tags must match");
-    [["same", "On one skill"], ["any", "Across its skills"]].forEach(([value, text]) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = text;
-      button.setAttribute("aria-pressed", String(mode === value));
-      button.addEventListener("click", () => setAniilogScalarFilter("skillTagMatch", value));
-      match.append(button);
-    });
-    wrapper.append(match);
-  }
-  return wrapper;
-}
-
-function renderAniilogFilters(allEntries) {
-  if (!state.aniilogFiltersOpen) return null;
-  const options = collectAniilogFilterOptions(allEntries);
-  const panel = document.createElement("div");
-  panel.className = "aniilog-filter-panel";
-
-  if (options.classes.length) {
-    panel.append(renderAniilogFilterSection("classes", "Classes", [
-      renderAniilogSimpleRuleBuilder("classes", options.classes, "Choose a class"),
-    ], aniilogFilterSet("classes").size));
-  }
-  if (options.elements.length) {
-    panel.append(renderAniilogFilterSection("elements", "Elements", [
-      renderAniilogTierRuleBuilder("elements", options.elements, "Choose an element"),
-    ], aniilogFilterSet("elements").size));
-  }
-  if (options.homeland.length) {
-    panel.append(renderAniilogFilterSection("homeland", "Homeland abilities", [
-      renderAniilogTierRuleBuilder("homeland", options.homeland, "Choose an ability"),
-    ], aniilogFilterSet("homeland").size));
-  }
-  panel.append(renderAniilogFilterSection("stages", "Evolution stage", [
-    renderAniilogSimpleRuleBuilder("stages", options.stages, "Choose a stage"),
-  ], aniilogFilterSet("stages").size));
-  panel.append(renderAniilogFilterSection("forms", "Special forms", [
-    renderAniilogSimpleRuleBuilder("forms", ANIILOG_SPECIAL_FORM_FILTERS, "Choose a form"),
-  ], aniilogFilterSet("forms").size));
-  panel.append(renderAniilogFilterSection("stats", "Base stat", [renderAniilogStatFilter()],
-    aniilogStatRules().length));
-  const skillFilterCount = ["mobility", "exploration", "coreSkill"]
-    .filter((name) => state.aniilogFilters[name] && state.aniilogFilters[name] !== "any").length;
-  panel.append(renderAniilogFilterSection("skills", "Skills", [
-    renderAniilogSkillSelect("mobility", "Mobility skill", options.mobility),
-    renderAniilogSkillSelect("exploration", "Exploration skill", options.exploration),
-    renderAniilogSkillSelect("coreSkill", "Core skill", [], {
-      has: "Has a core skill",
-      none: "No core skill",
-    }),
-  ], skillFilterCount));
-  panel.append(renderAniilogFilterSection("skillTags", "Skill tags", [renderAniilogSkillTagFilter(allEntries)],
-    aniilogFilterSet("skillTags").size));
-
-  if (hasActiveAniilogFilters()) {
-    const clear = document.createElement("button");
-    clear.type = "button";
-    clear.className = "aniilog-filter-clear";
-    clear.textContent = "Clear filters";
-    clear.addEventListener("click", resetAniilogFilters);
-    panel.append(clear);
-  }
-
-  panel.addEventListener("scroll", () => {
-    state.aniilogFilterScroll = panel.scrollTop;
-  }, { passive: true });
-  requestAnimationFrame(() => {
-    panel.scrollTop = Number(state.aniilogFilterScroll) || 0;
-  });
-
-  return panel;
+  window.AniilogsList.showTag(id, aniilogPageApi);
+  state.aniilogListPlace = null;
+  openAniilogList();
 }
 
 function renderCatalogCategoryToolbar(view) {
-  if (!isCatalogView(view)) return null;
-  if (view === "aniilog") return renderAniilogFilters(allCatalogEntriesForView(view));
+  if (view !== "itemlog") return null;
   const group = document.createElement("section");
   group.className = "catalog-category-group";
   const label = document.createElement("p");
   label.className = "catalog-category-label";
-  label.textContent = view === "aniilog" ? "Class" : "Category";
+  label.textContent = "Category";
   const activeCategory = state.catalogCategory[view] || "all";
   const categories = catalogCategoriesForView(view);
 
@@ -6534,41 +5666,7 @@ function renderCatalogCategoryToolbar(view) {
     return group;
   }
 
-  const toolbar = document.createElement("nav");
-  toolbar.className = "catalog-category-toolbar";
-  toolbar.setAttribute("aria-label", "Aniimo classes");
-
-  categories.forEach((category) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "catalog-category-button";
-    if (category === "all") {
-      button.textContent = "All";
-    } else {
-      const roleMeta = catalogRoleMeta(category);
-      const icon = document.createElement("img");
-      icon.className = "catalog-category-button-icon";
-      icon.src = contentUrl(roleMeta.icon);
-      icon.alt = "";
-      icon.setAttribute("aria-hidden", "true");
-      button.style.setProperty("--catalog-role-color", roleMeta.color);
-      button.append(icon, document.createTextNode(category));
-    }
-    button.setAttribute("aria-pressed", String(category === activeCategory));
-    button.addEventListener("click", () => {
-      state.catalogCategory[view] = category;
-      state.catalogIndexScroll[view] = 0;
-      const visibleEntries = catalogEntriesForView(view);
-      if (!visibleEntries.some((entry) => entry.id === state.catalogSelection[view])) {
-        state.catalogSelection[view] = visibleEntries[0]?.id || "";
-      }
-      renderCatalogPreview();
-    });
-    toolbar.append(button);
-  });
-
-  group.append(label, toolbar);
-  return group;
+  return null;
 }
 
 function elementClassName(element) {
@@ -8257,7 +7355,7 @@ function afpGrowth(entry) {
       const row = document.createElement("tr");
       const name = document.createElement("th");
       name.scope = "row";
-      name.textContent = stat.display;
+      name.append(window.AniilogsParts.statIcon(stat.id), translatedSpan(stat.display));
       const potentialCell = document.createElement("td");
       // The box is your own potential; Star-Up's and the held item's extra potential shows beside it (+N).
       const fromStar = item?.star || 0;
@@ -8752,6 +7850,22 @@ function takeAccountAniilogChoices(preferences) {
 window.addEventListener("aniilogs:accountpreferences", (event) => takeAccountAniilogChoices(event.detail));
 if (window.AniilogsAccountPreferences) takeAccountAniilogChoices(window.AniilogsAccountPreferences);
 
+// What the data has to say about itself, over the list; in Developer Mode also how much of everything there is.
+function aniilogListNotes() {
+  const notes = [state.aniilogData?.review_notice].filter(Boolean);
+  if (state.aniilogData?.totals && developerModeEnabled()) {
+    const totals = state.aniilogData.totals;
+    const specialSummary = Number(totals.starter_special_forms) > 0
+      ? ` · ${formatNumber(totals.starter_special_families)} Legendary starter families / ${formatNumber(totals.starter_special_forms)} forms`
+      : "";
+    const whisperwakeSummary = Number(totals.whisperwake_forms) > 0
+      ? ` · ${formatNumber(totals.whisperwake_species)} Whisperwake Isles species / ${formatNumber(totals.whisperwake_forms)} forms`
+      : "";
+    notes.push(`${formatNumber(totals.idyll_species)} Breezy Plains species / ${formatNumber(totals.idyll_forms)} forms${whisperwakeSummary} · ${formatNumber(totals.collection_species)} Seasonal Keepsakes species / ${formatNumber(totals.collection_forms)} forms${specialSummary} · ${formatNumber(totals.entries)} visible forms total`);
+  }
+  return notes;
+}
+
 const aniilogPageApi = Object.freeze({
   contentUrl, gameTextNode, makeIcon,
   translate: (text) => window.AniipediaI18n?.translate(text) || text,
@@ -8776,6 +7890,17 @@ const aniilogPageApi = Object.freeze({
   areaLabel(entry) {
     const area = aniilogArea(entry);
     return area.season ? `${area.label} S${area.season}` : area.label;
+  },
+
+  entries: () => allCatalogEntriesForView("aniilog"),
+  area: aniilogArea, areaTest: aniilogAreaTest, searchTest: (words) => catalogSearchTest("aniilog", words),
+  listNotes: aniilogListNotes, listChoice: aniilogListChoice, setListChoice: setAniilogListChoice, sortOptions: aniilogSortOptions,
+  listStats: aniilogListStats, listStatValue: aniilogListStatValue,
+  evolutionStage: aniilogEvolutionStage, isElementalHomeland: isElementalHomelandAbility, mobilitySkills: afpExploreAbilities,
+  specialForm(entry) {
+    const key = normalizeFilterKey(entry?.form_key || entry?.form_label);
+    const form = ANIILOG_SPECIAL_FORM_FILTERS.find((option) => option.id === key);
+    return form ? { key, name: form.label } : null;
   },
 
   cards: aniilogCards,
@@ -8808,12 +7933,12 @@ const aniilogPageApi = Object.freeze({
 
   href: (id) => window.AniilogsAniimoLink?.url(id) || `/explorer/?aniimo=${encodeURIComponent(id)}`,
   listHref: () => "/explorer/?view=aniilog",
-  open: (id) => openAniimoPage(id),
+  open: (id, options) => openAniimoPage(id, options),
   back: openAniilogList,
   locate: locateAniilogEntry,
   redraw: () => { if (state.sidebarView === "aniilog") renderCatalogPreview(); },
   scrollBy(distance) {
-    if (MOBILE_LAYOUT_QUERY.matches) window.scrollBy(0, distance);
+    if (window.AniilogsParts.isPhone()) window.scrollBy(0, distance);
     else els.catalogPanel.scrollTop += distance / (els.catalogPanel.currentCSSZoom || 1);
   },
   tab: () => state.aniilogTab,
@@ -10459,143 +9584,6 @@ function renderItemlogCategoryChips(allEntries) {
   return strip;
 }
 
-function getAniilogExpandedGroups() {
-  if (state.aniilogExpandedGroups instanceof Set) return state.aniilogExpandedGroups;
-
-  let saved = [];
-  try {
-    const current = localStorage.getItem(ANIILOG_EXPANDED_GROUPS_STORAGE_KEY);
-    const raw = current ?? localStorage.getItem(LEGACY_ANIILOG_EXPANDED_GROUPS_STORAGE_KEY);
-    saved = JSON.parse(raw || "[]");
-    if (current === null && raw !== null) {
-      localStorage.setItem(ANIILOG_EXPANDED_GROUPS_STORAGE_KEY, JSON.stringify(saved));
-    }
-  } catch {
-    saved = [];
-  }
-
-  state.aniilogExpandedGroups = new Set(
-    Array.isArray(saved) ? saved.filter((value) => typeof value === "string") : []
-  );
-  return state.aniilogExpandedGroups;
-}
-
-function persistAniilogExpandedGroups(expandedGroups) {
-  try {
-    localStorage.setItem(
-      ANIILOG_EXPANDED_GROUPS_STORAGE_KEY,
-      JSON.stringify([...expandedGroups])
-    );
-  } catch {
-    // Local storage can be unavailable in private browsing modes.
-  }
-}
-
-function getAniilogEntryName(entry) {
-  return String(entry?.name || entry?.displayName || entry?.title || "").trim();
-}
-
-function getAniilogEntryForm(entry) {
-  const direct = String(entry?.form || entry?.formName || entry?.variant || "").trim();
-  if (direct) return direct;
-
-  return String(entry?.subtitle || "")
-    .replace(/^#\d+\s*[-\u2022]\s*/u, "")
-    .trim();
-}
-
-function getAniilogEntryNumber(entry) {
-  const direct = String(
-    entry?.aniilogNumber
-      || entry?.aniilogNo
-      || entry?.aniilog_number
-      || entry?.number
-      || ""
-  ).trim();
-  if (direct) return direct.replace(/^#/, "");
-  return String(entry?.subtitle || "").match(/#?(\d{1,3})/)?.[1] || "";
-}
-
-function getAniilogGroupKey(entry) {
-  const familyId = String(entry?.family_id || "").trim().toLowerCase();
-  if (familyId) return `family::${familyId}`;
-  const number = getAniilogEntryNumber(entry).toLowerCase();
-  const fullName = getAniilogEntryName(entry).trim();
-  // "Unnamed (Jellyfish)": there the brackets hold the only name it has, not a form, so they stay.
-  const name = (/^unnamed\b/iu.test(fullName) ? fullName : fullName.replace(/\s+\([^)]+\)$/u, "")).trim().toLowerCase();
-  return `${number || "unknown"}::${name || String(entry?.id || "")}`;
-}
-
-function isAniilogBasicForm(entry) {
-  const form = getAniilogEntryForm(entry);
-  return /^(basic|basic form)$/i.test(form)
-    || /\((?:basic|basic form)\)$/i.test(getAniilogEntryName(entry));
-}
-
-function renderAniilogGroupedIndex(entries, selectedId) {
-  const index = document.createElement("div");
-  index.className = "catalog-index catalog-grouped-index";
-  const groups = new Map();
-
-  entries.forEach((entry) => {
-    const key = getAniilogGroupKey(entry);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(entry);
-  });
-
-  const expandedGroups = getAniilogExpandedGroups();
-  groups.forEach((groupEntries, groupKey) => {
-    const baseEntry = groupEntries.find(isAniilogBasicForm) || groupEntries[0];
-    const childEntries = groupEntries.filter((entry) => entry !== baseEntry);
-    const group = document.createElement("section");
-    group.className = "catalog-form-group";
-    group.dataset.aniilogGroup = groupKey;
-
-    const base = document.createElement("div");
-    base.className = "catalog-form-base";
-    const baseRow = createCatalogIndexRow(baseEntry, selectedId, "aniilog", null);
-    base.append(baseRow);
-    group.append(base);
-
-    if (childEntries.length) {
-      const expanded = expandedGroups.has(groupKey);
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "catalog-form-toggle";
-      toggle.setAttribute(
-        "aria-label",
-        `${expanded ? "Collapse" : "Expand"} ${getAniilogEntryName(baseEntry)} forms`
-      );
-      toggle.setAttribute("aria-expanded", String(expanded));
-      toggle.textContent = expanded ? "-" : "+";
-      toggle.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (expandedGroups.has(groupKey)) expandedGroups.delete(groupKey);
-        else expandedGroups.add(groupKey);
-        persistAniilogExpandedGroups(expandedGroups);
-        renderCatalogPreview();
-      });
-      base.append(toggle);
-
-      if (expanded) {
-        const children = document.createElement("div");
-        children.className = "catalog-form-children";
-        childEntries.forEach((childEntry) => {
-          const child = createCatalogIndexRow(childEntry, selectedId, "aniilog", null);
-          child.classList.add("catalog-form-child");
-          children.append(child);
-        });
-        group.append(children);
-      }
-    }
-
-    index.append(group);
-  });
-
-  return index;
-}
-
 function renderCatalogSidebar(view, title, allEntries, entries, selectedId, statusMessage = "", allowControls = true, options = {}) {
   const fragment = document.createDocumentFragment();
   let index = null;
@@ -10617,43 +9605,17 @@ function renderCatalogSidebar(view, title, allEntries, entries, selectedId, stat
   const headingActions = document.createElement("div");
   headingActions.className = "catalog-heading-actions";
   headingActions.append(count);
-  if (view === "aniilog" && allowControls) {
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "catalog-filter-toggle";
-    const toggleSymbol = document.createElement("span");
-    toggleSymbol.className = "catalog-filter-toggle-symbol";
-    toggleSymbol.classList.toggle("is-open", state.aniilogFiltersOpen);
-    toggleSymbol.setAttribute("aria-hidden", "true");
-    toggle.append(toggleSymbol);
-    toggle.setAttribute("aria-label", state.aniilogFiltersOpen ? "Collapse filters" : "Expand filters");
-    toggle.setAttribute("aria-expanded", String(state.aniilogFiltersOpen));
-    toggle.addEventListener("click", () => {
-      state.aniilogFiltersOpen = !state.aniilogFiltersOpen;
-      renderCatalogPreview();
-    });
-    headingActions.append(toggle);
-  }
   heading.append(name, headingActions);
   fragment.append(heading);
 
   if (allowControls) {
     const categoryToolbar = renderCatalogCategoryToolbar(view);
     if (categoryToolbar) fragment.append(categoryToolbar);
-    if (view === "aniilog") fragment.append(renderAniilogAreaControl(allEntries), renderAniilogSortControl());
     fragment.append(renderCatalogSearch(view, existingSearchLabel));
   }
 
   if (entries.length) {
-    const hasAniilogSearch = Boolean(
-      view === "aniilog" && AniilogsSearch.parts(state.catalogSearch?.aniilog).length
-    );
-    const shouldGroupAniilog = view === "aniilog"
-      && !hasAniilogSearch
-      && entries.length === allEntries.filter(aniilogEntryMatchesArea).length;
-    index = shouldGroupAniilog
-      ? renderAniilogGroupedIndex(entries, selectedId)
-      : renderCatalogIndex(entries, selectedId, view, title);
+    index = renderCatalogIndex(entries, selectedId, view, title);
     index.dataset.catalogView = view;
     index.addEventListener("scroll", () => {
       state.catalogIndexScroll[view] = index.scrollTop;
@@ -10689,8 +9651,14 @@ function renderCatalogPreview(options = {}) {
   if (!isCatalogView()) return;
   const view = state.sidebarView;
   window.AniilogsEntry.leave();
-  const title = view === "aniilog" ? "Aniilog" : "Item-log";
-  const sidebarTitle = view === "aniilog" ? "Filters" : "Items";
+  window.AniilogsList.leave();
+  // The AniiLogs have the whole page: the list's search and filters stand above it, not at its side. The list is not to
+  // be read out whole at every press; it says its own count.
+  document.body.classList.toggle("aniilog-page-open", view === "aniilog");
+  if (view === "aniilog") els.catalogPanel.removeAttribute("aria-live");
+  else els.catalogPanel.setAttribute("aria-live", "polite");
+  const title = view === "aniilog" ? "AniiLogs" : "Item-log";
+  const sidebarTitle = "Items";
   const currentIndex = els.catalogSidebarContent.querySelector(".catalog-index");
   if (currentIndex?.dataset.catalogView === view) state.catalogIndexScroll[view] = currentIndex.scrollTop;
   els.catalogPanel.querySelector(".catalog-aniimo-live-viewer")?.stop();
@@ -10708,13 +9676,6 @@ function renderCatalogPreview(options = {}) {
   headingCopy.append(name, subtitle);
   heading.append(headingCopy);
   els.catalogPanel.append(heading);
-
-  if (view === "aniilog" && state.aniilogData?.review_notice) {
-    const notice = document.createElement("p");
-    notice.className = "catalog-review-notice";
-    notice.textContent = state.aniilogData.review_notice;
-    els.catalogPanel.append(notice);
-  }
 
   const loadError = catalogLoadErrorForView(view);
   if (loadError) {
@@ -10750,30 +9711,21 @@ function renderCatalogPreview(options = {}) {
 
   if (view === "aniilog" && state.pendingAniimoName) resolvePendingAniimoName();
   const opened = view === "aniilog" ? aniilogSelectedEntry() : null;
-  document.body.classList.toggle("aniilog-entry-open", Boolean(opened));
+  if (view === "aniilog" && !opened) {   // the list
+    els.catalogSidebarContent.replaceChildren();
+    els.catalogPanel.replaceChildren(window.AniilogsList.render(aniilogPageApi));
+    return;
+  }
   const allEntries = allCatalogEntriesForView(view);
   const entries = catalogEntriesForView(view);
-  if (view === "aniilog" && state.aniilogData?.totals && developerModeEnabled()) {
-    const totals = state.aniilogData.totals;
-    const specialSummary = Number(totals.starter_special_forms) > 0
-      ? ` · ${formatNumber(totals.starter_special_families)} Legendary starter families / ${formatNumber(totals.starter_special_forms)} forms`
-      : "";
-    const whisperwakeSummary = Number(totals.whisperwake_forms) > 0
-      ? ` · ${formatNumber(totals.whisperwake_species)} Whisperwake Isles species / ${formatNumber(totals.whisperwake_forms)} forms`
-      : "";
-    subtitle.textContent = `${formatNumber(totals.idyll_species)} Breezy Plains species / ${formatNumber(totals.idyll_forms)} forms${whisperwakeSummary} · ${formatNumber(totals.collection_species)} Seasonal Keepsakes species / ${formatNumber(totals.collection_forms)} forms${specialSummary} · ${formatNumber(totals.entries)} visible forms total`;
-  } else if (view === "aniilog") {
+  if (view === "aniilog") {
     subtitle.textContent = "Current-build Aniimo records";
-  } else if (view === "itemlog" && allEntries.length) {
+  } else if (allEntries.length) {
     subtitle.textContent = `Showing ${formatNumber(countedEntries(entries))} of ${formatNumber(countedEntries(allEntries))} items`;
     headingCopy.append(renderItemlogCategoryChips(allEntries));
   }
   if (!entries.length && !opened) {
-    const entryLabel = view === "aniilog" ? "Aniimo" : "Item";
-    const noResultsFromFilters = view === "aniilog" && hasActiveAniilogFilters();
-    const noResultsMessage = noResultsFromFilters
-      ? "Those filters are too specific. Try fewer filters or a different combination."
-      : (catalogSearchForView(view) ? `No ${entryLabel} entries match that search.` : "No catalogue records are available.");
+    const noResultsMessage = catalogSearchForView(view) ? "No Item entries match that search." : "No catalogue records are available.";
     renderCatalogSidebar(
       view,
       sidebarTitle,
@@ -10791,10 +9743,6 @@ function renderCatalogPreview(options = {}) {
     return;
   }
 
-  if (view === "aniilog" && !opened) {   // the list
-    renderCatalogSidebar(view, sidebarTitle, allEntries, entries, "", "", true, options);
-    return;
-  }
   const selected = opened || entries.find((entry) => entry.id === state.catalogSelection[view]) || entries[0];
   state.catalogSelection[view] = selected.id;
   if (view === "aniilog") syncAniimoAddress(selected);
@@ -11793,7 +10741,8 @@ function scheduleMobileCatalogStickyIdentity() {
 
 function updateWorkspaceTabs() {
   if (!isCatalogView()) window.AniilogsEntry.leave();
-  if (state.sidebarView !== "aniilog") document.body.classList.remove("aniilog-entry-open");
+  if (!isCatalogView()) window.AniilogsList.leave();
+  if (state.sidebarView !== "aniilog") document.body.classList.remove("aniilog-page-open");
   const workspaces = {
     map: { tab: els.mapWorkspaceTab, panel: els.mapWorkspace },
     tracking: { tab: els.trackingWorkspaceTab, panel: els.trackingWorkspace },
@@ -12911,17 +11860,9 @@ function resolveItemlogEntryForSelection(spawn, item, entries) {
 function clearCatalogFiltersForShortcut(view) {
   state.catalogSearch[view] = "";
   state.catalogCategory[view] = "all";
-  if (view === "aniilog") {
-    ["classes", "elements", "homeland", "stages", "forms", "skillTags"].forEach((name) => aniilogFilterSet(name).clear());
-    state.aniilogFilters.statRules = [];
-    state.aniilogFilters.mobility = "any";
-    state.aniilogFilters.exploration = "any";
-    state.aniilogFilters.coreSkill = "any";
-  } else {
-    state.itemlogFilters.source = "all";
-    state.itemlogFilters.park = "all";
-    state.itemlogFilters.tier = "all";
-  }
+  state.itemlogFilters.source = "all";
+  state.itemlogFilters.park = "all";
+  state.itemlogFilters.tier = "all";
 }
 
 async function openSelectedMarkerCatalogEntry() {
@@ -16614,6 +15555,8 @@ function bindEvents() {
   });
   // A language file that comes after the map: the areas' names by their text ids, and their new lengths.
   window.addEventListener("aniilogs:i18nready", () => {
+    window.AniilogsList.drop();
+    if (state.sidebarView === "aniilog" && state.aniilogData) renderCatalogPreview();
     renderAreaBorders();
     refreshSelectionDetails();
   });

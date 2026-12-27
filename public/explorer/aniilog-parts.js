@@ -5,7 +5,7 @@
   "use strict";
 
   const NS = "http://www.w3.org/2000/svg";
-  const PHONE = "(max-width: 760px)";
+  const PHONE = "(max-width: 820px)";
   const CALM = "(prefers-reduced-motion: reduce)";
   let api = null;
 
@@ -68,6 +68,14 @@
     image.addEventListener("error", letter, { once: true });
     image.src = source;
     node.append(image);
+    return node;
+  }
+
+  // The game's sign for a base stat (assets/game-icons/stat-<id>.png: a white shape, here in the text's own colour).
+  function statIcon(id) {
+    const node = el("i", "aa-stat");
+    node.setAttribute("aria-hidden", "true");
+    node.style.setProperty("--pic", `url("${api.contentUrl(`assets/game-icons/stat-${id}.png`)}")`);
     return node;
   }
 
@@ -252,7 +260,12 @@
       node.setAttribute("aria-label", label);
       node.title = label;
     };
+    let sized = "";
     const measure = () => {
+      if (!view()) return;   // out of sight: it still has the size it had
+      const now = `${view()}|${whole()}|${line.childElementCount}`;
+      if (now === sized) return;
+      sized = now;
       const wide = box.classList.contains("slides") && across ? more.offsetWidth + (less?.offsetWidth || 0) + 8 : 0;
       const slides = whole() > view() + wide + 1;
       box.classList.toggle("slides", slides);
@@ -526,11 +539,22 @@
     }
     return list;
   }
+  // The plain click on a link inside the page: `open` instead of loading; a new tab, a copied link stay the browser's.
+  function linkTo(node, open) {
+    node.draggable = false;
+    node.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      open();
+    });
+    return node;
+  }
+
   // "Basic Form" as a form's short name: Basic.
   const formName = (entry) => String(entry?.form_label || "Basic Form").replace(/ Form$/u, "");
 
   window.AniilogsParts = Object.freeze({
     PHONE, use(helpers) { api = helpers; }, el, button, svg, isPhone, isCalm, zoomOf,
-    iconKey, iconColor, iconUrl, icon, levelIcon, art, artImage, tooltip, closeTips, homelandTip, roleTip, pill, slide, playFilm, cardsOf, inFormOrder, baseOf, formName,
+    iconKey, iconColor, iconUrl, icon, levelIcon, statIcon, art, artImage, tooltip, closeTips, homelandTip, roleTip, pill, slide, playFilm, cardsOf, inFormOrder, baseOf, formName, linkTo,
   });
 })();

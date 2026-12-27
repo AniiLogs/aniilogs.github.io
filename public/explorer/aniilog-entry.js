@@ -7,7 +7,7 @@
   "use strict";
 
   const Parts = window.AniilogsParts;
-  const { el, button, svg, icon, tooltip, slide } = Parts;
+  const { el, button, svg, icon, statIcon, tooltip, slide } = Parts;
 
   const TABS = Object.freeze([
     { id: "overview", name: "Overview", left: ["evolution"], right: ["profile"], phone: ["stats", "matchups", "evolution", "profile"] },
@@ -29,27 +29,15 @@
   const tabsFor = () => TABS.filter((tab) => !tab.gated || api.developerMode());
   const openTab = () => (tabsFor().some((tab) => tab.id === api.tab()) ? api.tab() : "overview");
 
-  // A link to an Aniimo's page: a plain click opens it in place, everything else (a new tab, a copied link) is the browser's.
   function aniimoLink(className, entry, ...kids) {
-    const node = el("a", className, ...kids);
+    const node = Parts.linkTo(el("a", className, ...kids), () => api.open(entry.id));
     node.href = api.href(entry.form_id);
-    node.draggable = false;
-    node.addEventListener("click", (event) => {
-      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      api.open(entry.id);
-    });
     return node;
   }
   function backLink(words) {
-    const node = el("a", "ab-back", words);
+    const node = Parts.linkTo(el("a", "ab-back", words), () => api.back());
     node.href = api.listHref();
     node.setAttribute("aria-label", "All Aniimo");
-    node.addEventListener("click", (event) => {
-      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      api.back();
-    });
     return node;
   }
   function portrait(entry, className = "", lazy = false) {
@@ -421,15 +409,19 @@
       chart.append(svg("line", { x1, y1, x2, y2, class: "matchup-radar-spoke" }));
     });
     chart.append(shape("matchup-radar-shape", (index) => radius(Number(rows[index].value) || 0)));
+    const names = el("div", "ae-statnames");   // the chart itself says them too (aria-label)
+    names.setAttribute("aria-hidden", "true");
     rows.forEach((row, index) => {
       const [cx, cy] = point(index, radius(Number(row.value) || 0));
       const [x, y] = point(index, RADAR.label).map(Number);
       const tone = Number(row.value) > (mean[row.label] || 0) ? "less" : "even";   // above the average: the accent
-      chart.append(svg("circle", { cx, cy, r: 4.5, class: `matchup-radar-dot matchup-tone-${tone}` }),
-        svg("text", { x, y: y - 4, class: "matchup-radar-name" }, row.display),
-        svg("text", { x, y: y + 11, class: `matchup-radar-value matchup-tone-${tone}` }, String(row.value)));
+      chart.append(svg("circle", { cx, cy, r: 4.5, class: `matchup-radar-dot matchup-tone-${tone}` }));
+      const said = el("span", "ae-statname", el("span", "", statIcon(row.id), el("span", "", row.display)), el("b", `matchup-tone-${tone}`, String(row.value)));
+      said.style.left = `${((x - 40) / 300) * 100}%`;
+      said.style.top = `${((y + 1 - 8) / 314) * 100}%`;
+      names.append(said);
     });
-    return el("div", "matchup-radar ae-statchart", chart, portrait(entry, "afp-form-icon matchup-radar-head"));
+    return el("div", "matchup-radar ae-statchart", chart, names, portrait(entry, "afp-form-icon matchup-radar-head"));
   }
 
   function stats(entry) {
@@ -437,7 +429,7 @@
     if (!rows.length) return card("stats", "Base stats", null, api.none("No stats are listed for this form."));
     const highest = Math.max(140, ...rows.map((row) => Number(row.value) || 0));
     const bars = el("div", "ae-stat-bars", ...rows.map((row) => {
-      const label = el("span", "afp-stat-label", el("span", "", row.display));
+      const label = el("span", "afp-stat-label", statIcon(row.id), el("span", "", row.display));
       const about = api.statExplanation(row);
       if (about) label.append(" ", api.info(about));
       const fill = el("i");
