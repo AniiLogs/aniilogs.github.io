@@ -29,10 +29,9 @@ function explorer({ browser, saved = {} }) {
   vm.runInContext(`${between(i18n, "const SUPPORTED_LANGUAGES", "  function normalizeLocale")}
     ${between(i18n, "  function normalizeLocale", "  // <html lang> at once")}
     window.AniipediaI18n = { normalizeLocale, readPreferredLocale };
-    const CHARACTER_STORAGE_SUFFIX = "";
-    ${between(page, "const LOCAL_TRACKING_STORAGE_KEY", "const PROGRESS_STORAGE_KEYS")}
-    ${between(page, "const PROGRESS_STORAGE_KEYS", "\n});")}
-});
+    ${between(page, "const LOCAL_TRACKING_STORAGE_KEY", "// each character's checklists are also kept apart")}
+    ${between(page, "const progressStorageKeys", "let PROGRESS_STORAGE_KEYS")}
+    const PROGRESS_STORAGE_KEYS = progressStorageKeys("");
     const state = { preferences: { language: "" }, tracking: new Map(), completed: new Set(), completedChanges: {} };
     const same = (value) => value, scheduleCloudProgressUpload = () => {}, updateLocalStorageError = (error) => { throw error; };
     const [showCollectedPreference, normalizeThemeId, normalizedSelectionPlacementPreference, normalizeSelectionDefaultState,

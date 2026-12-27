@@ -322,10 +322,10 @@ function syncLuminCompletionPins() {
   });
 }
 
-function refreshLuminCompletionViews() {
+function refreshLuminCompletionViews({ settings = true } = {}) {
   syncLuminCompletionPins();
   renderChecklist();
-  renderSettings();
+  if (settings) renderSettings();
 }
 
 function waitForActiveMapDataset(mapId, timeoutMs = 6000) {
@@ -1383,7 +1383,7 @@ function renderChecklistSpecialSection() {
 // The bell asks every second (updateRespawnBell); only what reads differently is written.
 function renderChecklistHubStatus() {
   const who = [
-    ACTIVE_CHARACTER ? `Progress for UID ${ACTIVE_CHARACTER}${ACTIVE_CHARACTER_FROM_APP ? " (from the aLogs app)" : ""}` : "",
+    ACTIVE_CHARACTER ? characterProgressText() : "",
     state.cloudSyncAuthenticated ? cloudSyncStatus() : "Saved in this browser. Sign in to keep it on your account.",
   ].filter(Boolean).join(" · ");
   const ready = respawnQueue().ready.length;
