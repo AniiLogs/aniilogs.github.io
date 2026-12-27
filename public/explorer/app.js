@@ -15516,9 +15516,9 @@ function bindEvents() {
   });
   // A language file that comes after the map: the areas' names by their text ids, and their new lengths.
   window.addEventListener("aniilogs:i18nready", () => {
+    renderAreaBorders();
     window.AniilogsList.drop();
     if (state.sidebarView === "aniilog" && state.aniilogData) renderCatalogPreview();
-    renderAreaBorders();
     refreshSelectionDetails();
   });
   els.showCollectedInput.checked = Boolean(state.preferences.showCollected);

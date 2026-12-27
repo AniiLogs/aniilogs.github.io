@@ -8,7 +8,7 @@ const context = { window: {} };
 vm.runInNewContext(await read("type-matchups.js"), context);
 const M = context.window.AniilogsMatchups;
 const teamBuilder = await read("team-builder.js");
-const explorer = await read("app.js");
+const aniilogEntry = await read("aniilog-entry.js");
 const page = await read("index.html");
 
 // Fire hits Ice and Grass hard and is resisted by Water and Fire; Water hits Fire hard and is resisted by Ice.
@@ -62,7 +62,7 @@ test("the radar puts bigger multipliers further out and keeps every mode's value
 
 test("both pages use the shared module, and the page loads it before them", () => {
   assert.ok(page.indexOf("type-matchups.js") > 0 && page.indexOf("type-matchups.js") < page.indexOf("team-builder.js"));
-  assert.match(explorer, /window\.AniilogsMatchups/u);
+  assert.match(aniilogEntry, /window\.AniilogsMatchups/u);
   assert.match(teamBuilder, /window\.AniilogsMatchups/u);
 });
 
