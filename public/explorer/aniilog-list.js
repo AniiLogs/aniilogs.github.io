@@ -34,6 +34,12 @@
     return said === label ? label.replace(/ Stage$/u, "") : said;
   }
 
+  // An element among the Homeland abilities is said by the element already, also one the site has no id for yet.
+  function homesOf(entry) {
+    const elements = new Set((entry.elements || []).map((one) => Parts.iconKey(one?.name)));
+    return (entry.homeland || []).filter((one) => one?.name && !api.isElementalHomeland(one) && !elements.has(Parts.iconKey(one.name)));
+  }
+
   // ---- What the filters ask about a form
   function factsOf(entry) {
     const skill = (one) => ({ key: nameKey(one?.name), name: one?.name });
@@ -43,7 +49,7 @@
       entry,
       counted: !api.isGated(entry),
       element: (entry.elements || []).filter((one) => one?.name).map((one) => ({ key: Parts.iconKey(one.name), name: api.elementLabel(one), level: Number(one.level) || 0 })),
-      home: (entry.homeland || []).filter((one) => one?.name && !api.isElementalHomeland(one)).map((one) => ({ key: Parts.iconKey(one.name), name: api.homelandLabel(one), level: Number(one.level) || 0 })),
+      home: homesOf(entry).map((one) => ({ key: Parts.iconKey(one.name), name: api.homelandLabel(one), level: Number(one.level) || 0 })),
       role: entry.role ? { key: Parts.iconKey(entry.role), name: entry.role } : null,
       stage: stage ? { key: stage.id, name: stageName(stage.label) } : null,
       form: api.specialForm(entry),
@@ -90,7 +96,7 @@
       node.dataset.key = Parts.iconKey(one.name);
       return node;
     }));
-    const home = (entry.homeland || []).filter((one) => one?.name && !api.isElementalHomeland(one));
+    const home = homesOf(entry);
     return el("span", "al-levelled", line("is-el", (entry.elements || []).filter((one) => one?.name), api.elementLabel), home.length ? line("is-home", home, api.homelandLabel) : null);
   }
 
@@ -111,7 +117,7 @@
     const formName = el("small", "al-form");
     const skill = own(el("small", "al-skill"));
     const value = own(el("span", "al-value"));
-    const badge = api.badge(card.face.availability, card.face.availability_note);
+    const badge = el("span", "al-badge");
     let shown = null;
     const drawn = new Map();   // form id -> { picture, levels }
     const parts = (form) => {
@@ -134,6 +140,7 @@
       const { picture, levels } = parts(form);
       floor.replaceChildren(picture);
       kinds.replaceChildren(levels);
+      badge.replaceChildren(...[api.badge(form.availability, form.availability_note)].filter(Boolean));
       const label = Parts.formName(form);
       formName.textContent = label === "Basic" ? "" : label;
       open.href = api.href(form.form_id);
@@ -143,11 +150,10 @@
     }
     // The skill with the chosen tags, and the stat the list is sorted by, of the form that is shown.
     node.tell = () => {
-      const tagged = stand?.taggedSkill(shown) || "";
-      if (skill.textContent !== tagged) {
-        skill.textContent = tagged;
-        node.classList.toggle("has-skill", Boolean(tagged));
-      }
+      const [first = "", ...others] = stand?.taggedNames(shown) || [];
+      skill.textContent = others.length ? `${first} +${others.length}` : first;
+      skill.title = [first, ...others].join(", ");
+      node.classList.toggle("has-skill", Boolean(first));
       const said = stand?.statOf(shown) || "";
       if (value.textContent === said) return;
       value.replaceChildren(...(said ? [stand.statSign(), said] : []));
@@ -180,10 +186,13 @@
       node.warm = true;
       for (const form of forms) if (!api.isGated(form)) new Image().src = Parts.art(form.form_id, "small");
     });
-    // the levels have their own titles, so they lie above the card's link and hand a press on to it
-    kinds.addEventListener("click", (event) => {
-      open.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey, altKey: event.altKey }));
-    });
+    // the levels and the skill have their own titles, so they lie above the card's link and hand a press on to it
+    const press = (keys) => open.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...keys }));
+    for (const strip of [kinds, skill]) {
+      strip.addEventListener("click", ({ ctrlKey, metaKey, shiftKey, altKey }) => press({ ctrlKey, metaKey, shiftKey, altKey }));
+      strip.addEventListener("mousedown", (event) => { if (event.button === 1) event.preventDefault(); });   // no autoscroll
+      strip.addEventListener("auxclick", (event) => { if (event.button === 1) press({ ctrlKey: true, metaKey: true }); });   // a new tab
+    }
 
     const role = card.face.role ? el("em", "", icon(card.face.role), own(el("span", "", api.roleName(card.face)))) : null;
     node.append(el("span", "al-top", card.number ? own(el("b", "", card.number)) : null, badge, value, role), floor,
@@ -406,11 +415,8 @@
         if (first) window.AniilogsEntry.showSkill(form.id, first.skill_id);
         api.open(form.id, first ? { tab: "skills" } : {});
       },
-      // With skill tags chosen a card names the skill that has them ("Tail Slam +1" when more than one does).
-      taggedSkill(form) {
-        const found = taggedSkills(form);
-        return found.length ? `${api.translate(found[0].name || "Skill")}${found.length > 1 ? ` +${found.length - 1}` : ""}` : "";
-      },
+      // With skill tags chosen a card names the skill that has them ("Tail Slam +1" when more than one does, all in its title).
+      taggedNames: (form) => taggedSkills(form).map((one) => api.translate(one.name || "Skill")),
       statSign() {
         const { stat } = sortOption();
         return stat && stat !== api.listStats()[0].id ? Parts.statIcon(stat) : "";   // the sum of all has none
@@ -463,21 +469,45 @@
     controls.onSheetClosed = () => { if (window.scrollY > top()) window.scrollTo(0, top()); };
     document.body.append(pin);
     const line = pin;
-    pinWatch = new IntersectionObserver(([seen]) => {
-      const on = !seen.isIntersecting && seen.boundingClientRect.bottom < 200;
+    let away = false;
+    const set = () => {   // never taken away while someone types in it: fewer hits can bring the page's own search back in sight
+      const on = away || document.activeElement === twin;
       line.classList.toggle("is-on", on);
       line.inert = !on;
+    };
+    twin.addEventListener("blur", () => requestAnimationFrame(set));
+    pinWatch = new IntersectionObserver(([seen]) => {
+      away = !seen.isIntersecting && seen.boundingClientRect.bottom < 200;
+      set();
     }, { rootMargin: "-64px 0px 0px 0px" });
     pinWatch.observe(label);
   }
 
   function leave() {
+    stand?.controls.leave();
     pinWatch?.disconnect();
     pinWatch = null;
     pin?.remove();
     pin = null;
     document.querySelector(".af-sheet[open]")?.close();
     Parts.closeTips();
+  }
+  // Each list that a skill's tag opened is one of its own, with a number its entries in the history carry (app.js,
+  // pushAddress): going back finds the list before as it was.
+  const CHOICES = ["search", "area", "season", "sort"];
+  const picks = () => ({ filters: stand ? stand.filters.state() : kept?.filters, ...Object.fromEntries(CHOICES.map((name) => [name, api.listChoice(name)])) });
+  const lists = new Map();   // number -> what was picked there
+  let number = Number(window.history.state?.list) || 0;
+  function goTo(to) {
+    const next = Number(to) || 0;
+    if (next === number) return;
+    if (api) lists.set(number, picks());
+    number = next;
+    const was = lists.get(next);
+    if (!was) return;
+    for (const name of CHOICES) api.setListChoice(name, was[name]);
+    drop();
+    kept = { filters: was.filters };
   }
   // Another language, other entries: the wall is made anew, with what was picked.
   function drop() {
@@ -508,6 +538,8 @@
   // From a skill's tag on an Aniimo's page: the list with every Aniimo that has a skill with it, and nothing else picked.
   function showTag(key, helpers) {
     api = helpers;
+    lists.set(number, picks());
+    number = Math.max(...lists.keys()) + 1;
     if (stand) {
       stand.clearAll();
       stand.filters.picked.tag.add(key);
@@ -530,18 +562,35 @@
       const was = JSON.parse(window.sessionStorage.getItem(KEPT) || "null");
       if (!was) return;
       kept = { filters: was.filters };
-      for (const name of ["search", "area", "season", "sort"]) if (typeof was[name] === "string") api.setListChoice(name, was[name]);
+      for (const name of CHOICES) if (typeof was[name] === "string") api.setListChoice(name, was[name]);
     } catch { /* the list starts anew */ }
   }
   window.addEventListener("pagehide", () => {
     if (!stand) return;
     try {
-      window.sessionStorage.setItem(KEPT, JSON.stringify({
-        filters: stand.filters.state(), ...Object.fromEntries(["search", "area", "season", "sort"].map((name) => [name, api.listChoice(name)])),
-      }));
+      window.sessionStorage.setItem(KEPT, JSON.stringify(picks()));
     } catch { /* not kept */ }
   });
-  window.matchMedia(Parts.PHONE).addEventListener("change", () => { if (stand?.root.isConnected) api.redraw(); });
+  // The window crosses the phone's line (a tablet is turned): the list is made anew, with the card in sight before. That one
+  // is noted while scrolling, the old place is gone when the change is told.
+  let cardInSight = "";
+  let noting = 0;
+  function noteCard() {
+    if (!stand?.root.isConnected) return;
+    const cards = [...stand.wall.children].filter((node) => !node.gone);
+    const scrolled = stand.wall.getBoundingClientRect().top < 100;
+    cardInSight = (scrolled && cards.find((node) => node.getBoundingClientRect().top >= 100)?.card.face.id) || "";
+  }
+  window.addEventListener("scroll", () => {
+    clearTimeout(noting);
+    noting = setTimeout(noteCard, 150);
+  }, { capture: true, passive: true });
+  window.matchMedia(Parts.PHONE).addEventListener("change", () => {
+    if (!stand?.root.isConnected) return;
+    const id = cardInSight;
+    api.redraw();
+    if (id) requestAnimationFrame(() => [...stand.wall.children].find((node) => node.card.face.id === id)?.scrollIntoView({ block: "center" }));
+  });
 
-  window.AniilogsList = Object.freeze({ render, leave, drop, showTag, current: () => stand });
+  window.AniilogsList = Object.freeze({ render, leave, drop, showTag, goTo, number: () => number, current: () => stand });
 })();

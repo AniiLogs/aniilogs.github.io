@@ -211,7 +211,7 @@ test("packed PetManual videos use their lower grayscale plane as transparency", 
 });
 
 test("Aniimo without verified wild locations do not offer Locate on Map", () => {
-  assert.match(aniilogEntry, /map_ids/u);
+  assert.match(aniilogEntry, /if \(entry\.map_ids\?\.length\) \{\s*const locate/u);
   assert.doesNotMatch(explorer, /locate\.disabled = !Array\.isArray\(entry\.map_ids\)/u);
 });
 
@@ -334,9 +334,11 @@ test("core skills swap in place with a reduced-motion safe comparison", () => {
   assert.match(explorerStyles, /\.catalog-trait-icon-fallback/u);
 });
 
-test("the shared shell uses the selected accent and Pathfinder terminology", () => {
+test("the shared shell uses the selected accent, and the sidebar's title is the page's", () => {
   assert.match(landingStyles, /:root:not\(\[data-color-mode="light"\]\) nav a:hover,[\s\S]*?rgba\(var\(--accent-rgb\), 0\.13\)/u);
-  assert.match(explorerHtml, /AniiLogs Pathfinder/u);
+  assert.match(explorerHtml, /<h1 id="sidebarTitle">Interactive Map<\/h1>/u);
+  assert.match(explorer, /els\.sidebarTitle\.textContent = \{ aniilog: "AniiLogs", itemlog: "Item-Logs", team: "Team Builder" \}/u);
+  assert.doesNotMatch(explorerHtml, /AniiLogs Pathfinder/u);
   assert.doesNotMatch(landingHtml, /Aniimo explorers|tools every explorer|Explorer profiles/iu);
 });
 
@@ -436,7 +438,7 @@ test("Team Builder mounts the skill and synergy builder from reviewed release da
   assert.match(teamBuilder, /\["types", "Type matchups"\]/u);
   assert.match(teamBuilder, /function formsWithTypes\(types\)/u);
   assert.doesNotMatch(teamBuilder, /2×|½×/u);
-  assert.match(explorerHtml, /styles\.css\?v=0.22.0-aniilogs-page/u);
+  assert.match(explorerHtml, /styles\.css\?v=0.22.1-aniilogs-repairs/u);
   assert.match(teamBuilder, /matchups\.groups\(matchups\.row\(data\.elements, types, mode\)\)/u);
   // Recommended partners strip, Skills | Build | Stats member tabs; stats use duel.js's grownStat on the
   // Aniilog's stat_growth, and unreleased partners or items only come from the Developer Mode overlay.

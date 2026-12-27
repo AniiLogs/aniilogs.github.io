@@ -7364,7 +7364,9 @@ async function accountPreferences(request, env) {
     if (aniilog === null) return json({ error: "aniilog must be { statView: chart or bars, matchupView: chart or table, matchupMode: pve or pvp }." }, 400);
     const now = Math.floor(Date.now() / 1000);
     if (aniilog) {   // the choices not sent stay as they are
-      await env.DB.prepare("UPDATE profiles SET preferences_json = json_patch(COALESCE(preferences_json, '{}'), ?), updated_at = ? WHERE discord_id = ?")
+      // (and with nothing new nothing is written: a changed profile has the boards worked out again, board_version)
+      await env.DB.prepare(`UPDATE profiles SET preferences_json = json_patch(COALESCE(preferences_json, '{}'), ?1), updated_at = ?2
+        WHERE discord_id = ?3 AND json_patch(COALESCE(preferences_json, '{}'), ?1) IS NOT preferences_json`)
         .bind(JSON.stringify({ aniilog }), now, account.discordId).run();
     }
     if (typeof body.showPresence === "boolean") {

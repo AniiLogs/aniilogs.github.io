@@ -339,6 +339,7 @@ html[data-color-mode="light"] .ae-floor { opacity: .45; }
   .ae .ae-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 12px; } .ae .ae-actions button { width: 100%; min-height: 42px; padding: 0 4px; font-size: 13px; }
   .ae-bandrow { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 8px; }
   .ae-bandrow .ae-bust { grid-row: auto; align-self: stretch; height: auto; min-height: 92px; border-radius: 12px; background: color-mix(in srgb, var(--el) 24%, var(--background)); } .ae-bandrow .ae-bust .ae-art { width: auto; max-width: none; height: 156px; filter: none; } .ae-bandrow .ae-bust { justify-items: center; overflow: hidden; padding-top: 8px; contain: size; }
+  .ae-bandrow .ae-bust .ae-art.is-portrait { height: 84px; margin: 0; }
   .ae .ae-band .ae-who { display: block; margin: 0; } .ae .ae-band h2.ae-name { font-size: 26px; } .ae .ae-band .catalog-tags { justify-content: flex-start; margin: 6px 0 0 -15px; }
   .ae-band { background: linear-gradient(180deg, color-mix(in srgb, var(--el) 14%, var(--background)), var(--background)) !important; }
   .ae-page { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 12px 24px; } #catalogPanel .ae .ae-page { padding-inline: 12px; }

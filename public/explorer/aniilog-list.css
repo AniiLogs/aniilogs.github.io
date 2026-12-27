@@ -170,9 +170,9 @@ body.aniilog-page-open .al-build { min-height: 0; min-width: 0; border: 0; backg
 .al-variant { display: block; box-sizing: border-box; overflow: hidden; } .al-art { max-width: none; } .al-art:not([style*="width"]):not(.is-portrait) { width: 1px; height: 1px; opacity: 0; }
 .aa-lv.is-asked .aa-ico { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
 /* with skill tags chosen: the skill that has them; sorted by a stat: its value, and the role keeps only its icon */
-.al-skill { overflow: hidden; color: var(--text); font-size: 12px; font-weight: 600; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; } .al-skill:empty, .al-value:empty { display: none; } .has-skill .al-label { gap: 0; }
+.al-skill { overflow: hidden; color: var(--text); font-size: 12px; font-weight: 600; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; } .has-skill .al-skill { position: relative; z-index: 2; } .al-skill:empty, .al-value:empty { display: none; } .has-skill .al-label { gap: 0; }
 .al-value { overflow: hidden; border-radius: 99px; background: color-mix(in srgb, var(--background) 72%, transparent); padding: 1px 8px; color: var(--text); font-size: 12px; font-weight: 700; text-overflow: ellipsis; } .has-value .al-top em span { display: none; }
-.al-top .availability-badge { margin: 0; }
+.al-badge { display: contents; } .al-top .availability-badge { margin: 0; }
 @media (min-width: 821px) { .al-selects.is-three { grid-template-columns: repeat(3, 1fr); } .al-bar.has-three { grid-template-columns: auto minmax(200px, 1fr) minmax(400px, 560px); } .al-bar .catalog-sort-label { min-width: 0; } .al-bar .catalog-sort-select { min-width: 0; width: 100%; } }
 @media (max-width: 820px) { .al { padding: 0 12px 20px; } .al-heading { display: flex; } .al-card { contain-intrinsic-size: auto 242px; } .al-selects.is-three > :last-child { grid-column: 1 / -1; } body.aniilog-page-open .al-build { display: block; margin: 18px auto 6px; text-align: center; } body.aniilog-page-open #catalogPanel.catalog-panel { min-height: calc(100dvh - 60px); } }
 #catalogPanel.is-aniilog-list { padding: 0; }
