@@ -739,7 +739,11 @@
       };
       const watch = new ResizeObserver(refit);
       watch.observe(bar);
-      const translated = new MutationObserver(refit);   // another language's words come a moment later
+      let soon = 0;
+      const translated = new MutationObserver(() => {   // another language's words come a moment later
+        cancelAnimationFrame(soon);
+        soon = requestAnimationFrame(refit);
+      });
       translated.observe(bar, { subtree: true, childList: true, characterData: true });
       ending.signal.addEventListener("abort", () => { watch.disconnect(); translated.disconnect(); });
       document.fonts?.ready.then(() => { last = ""; refit(); });

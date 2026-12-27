@@ -2306,5 +2306,6 @@
  "explorer.al_further_back": "앞에 애니모 {count}마리",
  "explorer.al_further_on": "뒤에 애니모 {count}마리",
  "explorer.al_topics": "주제 {count}개",
- "explorer.al_stages": "{count}단계"
+ "explorer.al_stages": "{count}단계",
+ "explorer.al_table": "표"
 }

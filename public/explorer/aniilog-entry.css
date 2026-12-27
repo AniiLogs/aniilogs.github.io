@@ -20,7 +20,8 @@
 .aa-ico img { display: block; width: 68%; height: 68%; object-fit: contain; }
 .ae-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ae-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 11px 2px 3px; font-size: 13px; cursor: help; }
-/* role | elements | what it does in Homeland (the owner: "we can also have a separator between the role and elements too") */ .ae-tags .starts { position: relative; margin-left: 15px; } .ae-tags .starts::before { content: ""; position: absolute; left: -12px; top: 4px; bottom: 4px; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--text) 34%, transparent); }
+/* role | elements | what it does in Homeland (the owner: "we can also have a separator between the role and elements too") */ .ae-tags { margin-left: -15px; clip-path: inset(-8px -8px -8px 9px); } .ae-taggroup { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: 15px; }
+/* (the line before the first of a row is cut off, also where the labels need two rows) */ .ae-taggroup::before { content: ""; position: absolute; left: -12px; top: 4px; bottom: 4px; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--text) 34%, transparent); }
 .ae-chip-name { display: inline-flex; gap: 5px; } .ae-chip-name b { font-weight: 700; }
 .catalog-tags .ae-homeland-info { display: inline-flex; align-items: center; position: relative; margin: 0; }
 .aa-tip { position: absolute; z-index: 60; box-sizing: border-box; width: min(320px, calc(100vw - 20px)); padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--panel-2) 96%, #000); color: var(--text); font-size: 14px; line-height: 1.45; box-shadow: 0 14px 40px rgba(0, 0, 0, .5); }
@@ -90,7 +91,7 @@ body.aniilog-page-open :is(#sidebar, .sidebar-collapse-button, .sidebar-restore-
 .ae-average { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .ae-average i { width: 22px; border-top: 1px dashed var(--muted); }
 .ae-card--stats .afp-aside:has(.afp-segmented) { display: flex; align-items: center; gap: 12px; }
-#catalogPanel.catalog-panel:has(.ae:not(.is-showcase)) { gap: 0; padding: 0; }
+#catalogPanel.is-aniilog-form:has(.ae:not(.is-showcase)) { gap: 0; padding: 0; }
 #catalogPanel .ae:not(.is-showcase) { display: block; border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0 0 14px; width: 100%; max-width: none; overflow: visible; container: ae / inline-size; }
 
 /* ---- the tabs: under the Aniimo's bar; when the bar has scrolled away they stay at the top edge */
@@ -298,7 +299,7 @@ html[data-color-mode="light"] .ae-floor { opacity: .45; }
 @media (max-width: 820px) {
   /* the page itself scrolls here: without this the body counts as the scroller and nothing sticks */
   body.aniilog-page-open { overflow: clip visible; }
-  #catalogPanel.catalog-panel:has(.ae:not(.is-showcase)) { padding: 0; overflow: visible; }
+  #catalogPanel.is-aniilog-form:has(.ae:not(.is-showcase)) { padding: 0; overflow: visible; }
   #catalogPanel .ae > .ae-tabline { top: 52px; }
   .ae .ae-tabs { grid-template-columns: repeat(var(--tabs, 4), auto); } .ae .ae-tab { min-height: 48px; padding: 0 6px; font-size: 13.5px; white-space: nowrap; }
   .ae .ae-stage.ae-stage { display: block; height: auto; padding: 8px 12px 14px; }
@@ -392,7 +393,7 @@ html[data-color-mode="light"] .ae-number { color: color-mix(in srgb, var(--accen
 .ap-pin .catalog-search { flex: 1; width: auto; min-width: 0; min-height: 40px; border-radius: 10px; background: var(--background); padding: 0 12px; font-size: 16px; } .ap-filters { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--background); padding: 0 14px; color: var(--text); font: inherit; font-size: 15px; font-weight: 650; } .ap-filters b { min-width: 20px; border-radius: 99px; background: var(--accent); padding: 1px 6px; color: var(--on-primary, #08110f); font-size: 12px; text-align: center; }
 
 /* ---- the page's own heading: the Aniimo's bar names it, so it's only read aloud (3D model and artwork show it) */
-.catalog-panel:has(.ae:not(.is-showcase)) > .catalog-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); border: 0; margin: 0; padding: 0; }
+.is-aniilog-form:has(.ae:not(.is-showcase)) > .catalog-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); border: 0; margin: 0; padding: 0; }
 .ae .catalog-ability-header.is-open-skill { display: block; margin: 0; }
 .ae .is-open-skill .catalog-ability-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .ae-partners { display: flex; flex-wrap: wrap; gap: 8px 14px; }

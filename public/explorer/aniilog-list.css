@@ -20,7 +20,7 @@ body.aniilog-page-open .catalog-search-label { font-size: 0; gap: 0; }
 .al-count b { color: var(--text); font-size: 18px; }
 .al-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
 .al-card { position: relative; display: grid; grid-template-rows: auto 1fr auto; height: 276px; min-width: 0; border: 1px solid color-mix(in srgb, var(--el) 38%, var(--line)); border-radius: 14px; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--el) 26%, var(--panel)) 0, color-mix(in srgb, var(--el) 50%, var(--panel)) 206px, var(--panel) 206px); transition: border-color .15s, transform .15s; }
-.al-card[hidden] { display: none; }
+.al-card.is-gone { display: none; }
 .al-card:is(:hover, :focus-within) { border-color: var(--el); transform: translateY(-3px); }
 .al-top { display: flex; align-items: center; gap: 8px; padding: 9px 10px 0 12px; font-size: 13px; color: color-mix(in srgb, var(--text) 78%, var(--el)); }
 .al-top b { color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -37,7 +37,7 @@ body.aniilog-page-open .catalog-search-label { font-size: 0; gap: 0; }
 .al-card .al-named .al-open { flex: none; min-height: 0; border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .al-open::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .al-open:focus-visible { outline: none; }
-.al-card:has(.al-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.al-card.is-focused { outline: 2px solid var(--accent); outline-offset: 2px; }
 .al-form { overflow: hidden; color: color-mix(in srgb, var(--text) 72%, var(--el)); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .al-kinds { display: block; min-height: 18px; }
 .al-variants { position: absolute; z-index: 2; top: 37px; right: 6px; }
@@ -171,10 +171,12 @@ body.aniilog-page-open .al-build { min-height: 0; min-width: 0; border: 0; backg
 .al-variant { display: block; box-sizing: border-box; overflow: hidden; } .al-art { max-width: none; } .al-art:not([style*="width"]):not(.is-portrait) { width: 1px; height: 1px; opacity: 0; }
 .aa-lv.is-asked .aa-ico { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
 /* with skill tags chosen: the skill that has them; sorted by a stat: its value, and the role keeps only its icon */
-.al-skill { overflow: hidden; color: var(--text); font-size: 12px; font-weight: 600; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; } .al-skill:empty, .al-value:empty { display: none; } .al-label:has(.al-skill:not(:empty)) { gap: 0; }
+.al-skill { overflow: hidden; color: var(--text); font-size: 12px; font-weight: 600; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; } .al-skill:empty, .al-value:empty { display: none; } .has-skill .al-label { gap: 0; }
 .al-value { overflow: hidden; border-radius: 99px; background: color-mix(in srgb, var(--background) 72%, transparent); padding: 1px 8px; color: var(--text); font-size: 12px; font-weight: 700; text-overflow: ellipsis; } .has-value .al-top em span { display: none; }
 .al-top .availability-badge { margin: 0; }
-@media (min-width: 821px) { .al-selects.is-three { grid-template-columns: repeat(3, 1fr); } .al-bar:has(.is-three) { grid-template-columns: auto minmax(200px, 1fr) minmax(400px, 560px); } .al-bar .catalog-sort-label { min-width: 0; } .al-bar .catalog-sort-select { min-width: 0; width: 100%; } }
+@media (min-width: 821px) { .al-selects.is-three { grid-template-columns: repeat(3, 1fr); } .al-bar.has-three { grid-template-columns: auto minmax(200px, 1fr) minmax(400px, 560px); } .al-bar .catalog-sort-label { min-width: 0; } .al-bar .catalog-sort-select { min-width: 0; width: 100%; } }
 @media (max-width: 820px) { .al { padding: 0 12px 20px; } .al-heading { display: flex; } .al-card { contain-intrinsic-size: auto 242px; } .al-selects.is-three > :last-child { grid-column: 1 / -1; } body.aniilog-page-open .al-build { display: block; margin: 18px auto 6px; text-align: center; } body.aniilog-page-open #catalogPanel.catalog-panel { min-height: calc(100dvh - 60px); } }
-#catalogPanel:has(> .al) { padding: 0; }
+#catalogPanel.is-aniilog-list { padding: 0; }
 .al-value .aa-stat { margin-right: 4px; } .has-value .al-value { display: inline-flex; align-items: center; } .al-value .aa-stat { font-size: 12px; }
+.al-wall { grid-auto-rows: 276px; } @media (max-width: 820px) { .al-wall { grid-auto-rows: 242px; } }   /* known rows: no card has to be measured for them */
+.al-selects .catalog-sort-label > span:first-child { white-space: nowrap; }   /* "区域" and "เรียงตาม" stay on one line */

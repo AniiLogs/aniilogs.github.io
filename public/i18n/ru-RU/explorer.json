@@ -2306,5 +2306,6 @@
  "explorer.al_further_back": "Анимо раньше: {count}",
  "explorer.al_further_on": "Анимо дальше: {count}",
  "explorer.al_topics": "{count, plural, one {# тема} few {# темы} many {# тем} other {# темы}}",
- "explorer.al_stages": "{count, plural, one {# этап} few {# этапа} many {# этапов} other {# этапа}}"
+ "explorer.al_stages": "{count, plural, one {# этап} few {# этапа} many {# этапов} other {# этапа}}",
+ "explorer.al_table": "Таблица"
 }

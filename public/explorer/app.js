@@ -386,14 +386,6 @@ function aniilogGameStats(entry) {
     })
     .filter(Boolean);
 }
-const CATALOG_ROLE_META = Object.freeze({
-  DPS: { slug: "dps", color: "#e76561" },
-  REGEN: { slug: "regen", color: "#58b7d9" },
-  BREAK: { slug: "break", color: "#ae7ee8" },
-  HEALER: { slug: "healer", color: "#65c889" },
-  SUPPORT: { slug: "support", color: "#e47fae" },
-  DEFENSE: { slug: "defense", color: "#d2aa54" },
-});
 const CATALOG_ELEMENT_META = Object.freeze({
   fire: { slug: "fire", color: "#e03d3d" },
   grass: { slug: "grass", color: "#43a061" },
@@ -413,21 +405,6 @@ const CATALOG_ELEMENT_META = Object.freeze({
   psychic: { slug: "psychic", color: "#ef65b0" },
   psychokinesis: { slug: "psychic", color: "#ef65b0" },
   normal: { slug: "normal", color: "#9faaad" },
-});
-const CATALOG_HOMELAND_META = Object.freeze({
-  1000: { ...CATALOG_ELEMENT_META.fire },
-  1001: { ...CATALOG_ELEMENT_META.grass },
-  1002: { ...CATALOG_ELEMENT_META.water },
-  1003: { ...CATALOG_ELEMENT_META.rock },
-  1004: { ...CATALOG_ELEMENT_META.electric },
-  1005: { ...CATALOG_ELEMENT_META.ice },
-  1006: { ...CATALOG_ELEMENT_META.wind },
-  1007: { ...CATALOG_ELEMENT_META.dark },
-  1008: { ...CATALOG_ELEMENT_META.holy },
-  1100: { slug: "carry", color: "#6285cc" },
-  1101: { slug: "artisanship", color: "#71b258" },
-  1102: { slug: "leisure", color: "#e77894" },
-  1103: { slug: "incense-making", color: "#b579dc" },
 });
 const HOMELAND_ELEMENT_IDS = new Set(["1000", "1001", "1002", "1003", "1004", "1005", "1006", "1007", "1008"]);
 const ANIILOG_SPECIAL_FORM_FILTERS = Object.freeze([
@@ -7857,7 +7834,7 @@ const aniilogPageApi = Object.freeze({
   numberLabel: (entry) => aniilogNumberLabel(entry, true),
   areaLabel(entry) {
     const area = aniilogArea(entry);
-    return area.season ? `${area.label} S${area.season}` : area.label;
+    return area.season ? `${window.AniipediaI18n?.translate(area.label) || area.label} S${area.season}` : area.label;
   },
 
   entries: () => allCatalogEntriesForView("aniilog"),
@@ -9631,7 +9608,7 @@ function renderCatalogPreview(options = {}) {
   if (currentIndex?.dataset.catalogView === view) state.catalogIndexScroll[view] = currentIndex.scrollTop;
   els.catalogPanel.querySelector(".catalog-aniimo-live-viewer")?.stop();
   els.catalogPanel.textContent = "";
-  els.catalogPanel.classList.remove("is-aniilog-form");
+  els.catalogPanel.classList.remove("is-aniilog-form", "is-aniilog-list");
   els.catalogPanel.setAttribute("aria-label", `${title} catalogue`);
 
   const heading = document.createElement("header");
@@ -9681,6 +9658,7 @@ function renderCatalogPreview(options = {}) {
   const opened = view === "aniilog" ? aniilogSelectedEntry() : null;
   if (view === "aniilog" && !opened) {   // the list
     els.catalogSidebarContent.replaceChildren();
+    els.catalogPanel.classList.add("is-aniilog-list");
     els.catalogPanel.replaceChildren(window.AniilogsList.render(aniilogPageApi));
     return;
   }

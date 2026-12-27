@@ -2306,5 +2306,6 @@
  "explorer.al_further_back": "{count} Aniimo avant",
  "explorer.al_further_on": "{count} Aniimo après",
  "explorer.al_topics": "{count, plural, one {# sujet} other {# sujets}}",
- "explorer.al_stages": "{count, plural, one {# étape} other {# étapes}}"
+ "explorer.al_stages": "{count, plural, one {# étape} other {# étapes}}",
+ "explorer.al_table": "Tableau"
 }

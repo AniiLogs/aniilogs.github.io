@@ -2306,5 +2306,6 @@
  "explorer.al_further_back": "前面還有 {count} 隻伊莫",
  "explorer.al_further_on": "後面還有 {count} 隻伊莫",
  "explorer.al_topics": "{count} 個課題",
- "explorer.al_stages": "{count} 個階段"
+ "explorer.al_stages": "{count} 個階段",
+ "explorer.al_table": "表格"
 }

@@ -80,8 +80,8 @@
   }
   function tags(entry) {
     const row = el("div", "catalog-tags ae-tags");
-    const group = (chips) => { chips[0]?.classList.add("starts"); row.append(...chips); };
-    if (entry.role) row.append(chip("catalog-role-tag", entry.role, asIs(el("span", "", api.roleName(entry))), "", Parts.roleTip(entry)));
+    const group = (chips) => { if (chips.length) row.append(el("span", "ae-taggroup", ...chips)); };
+    if (entry.role) group([chip("catalog-role-tag", entry.role, asIs(el("span", "", api.roleName(entry))), "", Parts.roleTip(entry))]);
     const elements = elementsOf(entry);
     const home = (entry.homeland || []).filter((ability) => ability?.name);
     group(elements.map((element) => chip("catalog-element-tag", element.name, api.elementLabel(element), element.level, home.length ? Parts.homelandTip(entry) : elementTip(entry))));
@@ -91,13 +91,11 @@
     if (home.length) {
       const about = api.homelandInfo();
       about.classList.add("ae-homeland-info");
-      const last = row.lastElementChild;
+      const last = row.lastElementChild.lastElementChild;   // the sign stays with the last label
       const together = el("span", "ae-home");
-      if (last.classList.contains("starts")) { last.classList.remove("starts"); together.classList.add("starts"); }
       last.replaceWith(together);
       together.append(last, about);
     }
-    if (row.firstElementChild?.classList.contains("starts")) row.firstElementChild.classList.remove("starts");
     return row;
   }
   const elementTip = (entry) => (box) => box.append(...elementsOf(entry).map((element) => Parts.pill(element.name, api.elementLabel(element), element.level ? ` ${element.level}` : "")));
@@ -145,7 +143,7 @@
   function allAniimo(entry, phone) {
     const cards = api.cards();
     const at = Math.max(0, cards.findIndex((one) => one.own.includes(entry)));
-    const bar = el("nav", "ab-strip ab-bar", backLink(phone ? "‹ All" : "‹ All Aniimo"));
+    const bar = el("nav", "ab-strip ab-bar", backLink("‹ ", el("span", "", phone ? "All" : "All Aniimo")));
     bar.setAttribute("aria-label", "All Aniimo");
     const line = el("div", "ab-line");
     const walk = el("div", "ab-walk", line);

@@ -34,3 +34,10 @@ test("the skill numbers' labels have texts of their own, not rows with fixed num
     assert.ok(!Object.values(texts).some((text) => /<b>\d+<\/b><small>/u.test(text)), language);
   }
 });
+
+test("a stat's icon is the game's own, by the stat's id", () => {
+  const parts = read("explorer/aniilog-parts.js");
+  assert.match(parts, /assets\/game-icons\/stat-\$\{id\}\.png/u);
+  const ids = Array.from(app.slice(app.indexOf("function aniilogGameStats")).matchAll(/id: "([a-z-]+)"/gu), ([, id]) => id);
+  for (const id of ["hp", "attack", "defense", "regen", "magic-defense", "break"]) assert.ok(ids.includes(id) || app.includes(`id: "${id}"`), id);
+});

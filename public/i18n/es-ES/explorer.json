@@ -2306,5 +2306,6 @@
  "explorer.al_further_back": "{count} Aniimo antes",
  "explorer.al_further_on": "{count} Aniimo después",
  "explorer.al_topics": "{count, plural, one {# tema} other {# temas}}",
- "explorer.al_stages": "{count, plural, one {# fase} other {# fases}}"
+ "explorer.al_stages": "{count, plural, one {# fase} other {# fases}}",
+ "explorer.al_table": "Tabla"
 }

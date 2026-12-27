@@ -94,6 +94,13 @@
     return el("span", "al-levelled", line("is-el", (entry.elements || []).filter((one) => one?.name), api.elementLabel), home.length ? line("is-home", home, api.homelandLabel) : null);
   }
 
+  const inSight = new IntersectionObserver((seen) => {
+    for (const { target, isIntersecting } of seen) {
+      target.inSight = isIntersecting;
+      if (isIntersecting) target.place();
+    }
+  });
+
   function makeCard(card, at, phone) {
     const { forms } = card;
     const many = forms.length > 1;
@@ -137,7 +144,10 @@
     // The skill with the chosen tags, and the stat the list is sorted by, of the form that is shown.
     node.tell = () => {
       const tagged = stand?.taggedSkill(shown) || "";
-      if (skill.textContent !== tagged) skill.textContent = tagged;
+      if (skill.textContent !== tagged) {
+        skill.textContent = tagged;
+        node.classList.toggle("has-skill", Boolean(tagged));
+      }
       const said = stand?.statOf(shown) || "";
       if (value.textContent === said) return;
       value.replaceChildren(...(said ? [stand.statSign(), said] : []));
@@ -185,8 +195,18 @@
       const form = node.best || card.face;
       if (shown === form) return;
       face(form);
-      row?.show(line.children[forms.indexOf(form)]);
+      node.unplaced = Boolean(row);
+      if (node.inSight) node.place();
     };
+    // A long column of forms shows the one the card stands for; measured only while the card is in sight.
+    node.place = () => {
+      if (!node.unplaced) return;
+      node.unplaced = false;
+      requestAnimationFrame(() => row.show(line.children[forms.indexOf(shown)]));
+    };
+    if (row) inSight.observe(node);
+    open.addEventListener("focus", () => node.classList.toggle("is-focused", open.matches(":focus-visible")));
+    open.addEventListener("blur", () => node.classList.remove("is-focused"));
     node.marks = [...line.children];
     node.asked = (isAsked) => {
       for (const { levels } of drawn.values()) for (const one of levels.querySelectorAll("[data-key]")) one.classList.toggle("is-asked", isAsked(one.dataset.key));
@@ -285,8 +305,9 @@
       for (const node of nodes) {
         const { card } = node;
         const fitting = some ? card.own.filter((form, i) => filters.fits(card.at[i])) : card.own;
-        node.hidden = !fitting.length;
-        if (node.hidden) continue;
+        node.gone = !fitting.length;
+        node.classList.toggle("is-gone", node.gone);   // (not the attribute: other styles of the site watch that one)
+        if (node.gone) continue;
         const best = sort.stat ? fitting.reduce((a, b) => ((valueOf(b) ?? -1) > (valueOf(a) ?? -1) ? b : a)) : some ? fitting[0] : card.face;
         node.best = best;
         node.value = valueOf(best);
@@ -335,11 +356,17 @@
     }
 
     // The filters stay in sight on a wide screen: changed further down, the list shows its hits from the first one on.
-    function fromFirst() {
-      if (phone || !controls.bar.isConnected) return;
+    let first = 0;
+    function fromFirst() {   // (measured once everything is changed, before it is painted)
+      if (phone) return;
+      cancelAnimationFrame(first);
+      first = requestAnimationFrame(toFirst);
+    }
+    function toFirst() {
+      if (!controls.bar.isConnected) return;
       const under = controls.bar.getBoundingClientRect().bottom + 14;
-      const first = wall.getBoundingClientRect().top;
-      if (first < under - 1) scroller().scrollTop += (first - under) / Parts.zoomOf(wall);
+      const top = wall.getBoundingClientRect().top;
+      if (top < under - 1) scroller().scrollTop += (top - under) / Parts.zoomOf(wall);
     }
 
     field.addEventListener("input", () => {
@@ -357,6 +384,7 @@
       selects.replaceChildren(...areaPickers(entries, again),
         picker("Sort", "Sort Aniimo results", options.map((option) => [option.id, option.label]), sortOption().id, (value) => { api.setListChoice("sort", value); show(); fromFirst(); }));
       selects.classList.toggle("is-three", selects.children.length > 2);
+      selects.parentElement?.classList.toggle("has-three", selects.children.length > 2);
       if (focused >= 0) selects.querySelectorAll("select")[focused]?.focus();
     }
     choices();
@@ -367,6 +395,7 @@
     release.addEventListener("click", () => version?.click());
     const heading = el("div", "al-heading", el("h1", "", "AniiLogs"), phone ? null : release);
     const head = el("header", "al-bar", heading, label, total, ...(phone ? [controls.bar, selects] : [selects]));
+    head.classList.toggle("has-three", selects.children.length > 2);
     wall.append(...nodes);
     root.append(head, ...api.listNotes().map((note) => el("p", "al-note", note)), ...(phone ? [] : [controls.bar]), wall, none, controls.status, ...(phone ? [release] : []));
 
