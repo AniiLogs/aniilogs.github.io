@@ -37,19 +37,19 @@
   },
   "explorer/aniilog-entry.css": {
     "tag": "0.1.0",
-    "sha256": "9d7f8faf651395126ac070d12274b4c430254df0d9788f932496feb32764c28d"
+    "sha256": "a3a7c896057bb699aa0db11a7a70a3ad04ab10e2b3a0f4fb9364ba70c57e8e4b"
   },
   "explorer/aniilog-entry.js": {
     "tag": "0.1.0",
-    "sha256": "075bb395390b7cfe8b5047e34605392b1a994fea3d707be504450bd262b9260c"
+    "sha256": "d9a58d9ba7d3c5db5df6544b7071c16496a804615d67d1249ff51945e9ec224d"
   },
   "explorer/aniilog-filters.js": {
     "tag": "0.1.0",
-    "sha256": "f11ccacd4a492ed1ba7bdf2edd60f3e54d4c6e05a2c183ed8ecfa7b80160cc97"
+    "sha256": "527b919b3e6e52e9da20964fb665b8fbe3457134eff10e9eb065bf1d1c23dcba"
   },
   "explorer/aniilog-list.css": {
     "tag": "0.1.0",
-    "sha256": "403c2fafe4d446db438391284ce01b7b93ae6b42755661e1bc62b136296af9d5"
+    "sha256": "2d45ce79fb1e36133adfa6cc61a4f4e1962fa5ce80ea3c2a4d03cae077870eaa"
   },
   "explorer/aniilog-list.js": {
     "tag": "0.1.0",
@@ -57,11 +57,11 @@
   },
   "explorer/aniilog-parts.js": {
     "tag": "0.1.0",
-    "sha256": "557e0508443a7fbf45acbcbfa3cbd01117218984a5806818a1bf249c4ddd59ac"
+    "sha256": "f21c2b088422a77c15d627e30e4bd7253c015b1da63b9f6d69f6c5059a00ae03"
   },
   "explorer/aniimo-picker.js": {
-    "tag": "0.1.7-names-in-both",
-    "sha256": "44b51792e8b44fe8bcf9dc65aa62d109b6a3fe4ad93ed2a6365926720f119595"
+    "tag": "0.1.8-one-listener",
+    "sha256": "d3d1425c17e68e8427dae772f08627db3896735485ad1961ff5fbc7cd667f850"
   },
   "explorer/app-config.js": {
     "tag": "20261224-build4238634-r111",
@@ -69,7 +69,7 @@
   },
   "explorer/app.js": {
     "tag": "0.21.0-aniilogs-page",
-    "sha256": "32df3ad066dd9ee887dd8cff7736d672153e0eb27e69c730f1e28217811c8073"
+    "sha256": "0f16519455c0ed786ec9e69ac8d6636114d09d20bfaf918e8db0958e94d99f62"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -129,7 +129,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.8.38-aniilogs-page",
-    "sha256": "ac42d70c5a03871dca8f94d2519a0ff5648e6f8547e9e3d19b18aa6c17bbc582"
+    "sha256": "a0cbedaee8a6fe7149e387ede5fd9b9e06b3d3cb34548095ca41802eadc9d346"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -149,7 +149,7 @@
   },
   "explorer/styles.css": {
     "tag": "0.22.0-aniilogs-page",
-    "sha256": "19cfb7f995a35e2484e134a5d87ff5f9bc59a84cce4d1b1855628f242c79dce9"
+    "sha256": "b5f86d18269d03a18dc3ccda9afe481145f154843082cdd4c68017db468a7672"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.36-letters",
