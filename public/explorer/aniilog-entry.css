@@ -412,3 +412,20 @@ html[data-color-mode="light"] .ae-number { color: color-mix(in srgb, var(--accen
 /* the Profile across the whole page: its facts in two columns */
 @container ae (min-width: 900px) { .ae-page:is(.is-wide, .is-single) .ae-card--profile .afp-facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; } .ae-page:is(.is-wide, .is-single) .ae-card--profile .afp-facts > div:nth-last-child(2):nth-child(odd) { border-bottom: 0; } }
 .ae-page.is-single { grid-template-columns: minmax(0, 1fr); }
+.ae .is-missing { visibility: hidden; }
+/* tablets: the Aniimo first, its two charts side by side under it; evolution in one column */
+@media (min-width: 761px) {
+  @container ae (max-width: 1020px) {
+    .ae .ae-overview.ae-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; } .ae-overview .ae-mid { grid-column: 1 / -1; grid-row: 1; } .ae .ae-overview .ae-art.ae-art { height: 300px; }
+    .ae-overview::before { bottom: auto; top: 190px; height: 170px; width: 70%; }
+    .ae .ae-stage .ae-free > header { flex-wrap: wrap; } .ae-right .matchup-radar { max-width: 340px; } .ae-stage .ae-statchart { max-width: 310px; }
+    .ae-band .ae-who { gap: 14px; } .ae .ae-band .catalog-tags { flex-wrap: nowrap; } .ae .ae-band h2.ae-name { font-size: 23px; } .ae-band .ae-chip { padding-right: 8px; font-size: 12px; }
+    #catalogPanel .ae .catalog-evolution-flow { grid-template-columns: minmax(0, 1fr); gap: 8px; } .ae .catalog-evolution-arrow.catalog-evolution-arrow { width: 88px; height: 22px; }
+  }
+}
+/* a light theme: the green and the red of the numbers are too pale on it */
+html[data-color-mode="light"] .ae :is(svg .matchup-tone-less:not(circle), .afp-growth-table td:last-child) { fill: color-mix(in srgb, var(--accent) 38%, var(--text)); color: color-mix(in srgb, var(--accent) 38%, var(--text)); }
+html[data-color-mode="light"] .ae svg .matchup-tone-more:not(circle) { fill: color-mix(in srgb, var(--danger) 62%, var(--text)); }
+@media (min-width: 761px) {
+  @container ae (max-width: 920px) { .ae-band .ae-who { grid-column: 2 / -1; } .ae .ae-band .ae-actions { grid-row: 2; align-self: start; } .ae .ae-band .ae-actions button { min-height: 34px; } }
+}
