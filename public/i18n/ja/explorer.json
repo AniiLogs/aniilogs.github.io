@@ -2307,5 +2307,6 @@
  "explorer.al_further_on": "後に{count}体のアニモ",
  "explorer.al_topics": "{count}テーマ",
  "explorer.al_stages": "{count}段階",
+ "explorer.al_must_have": "条件",
  "explorer.al_table": "表"
 }

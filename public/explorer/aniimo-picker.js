@@ -11,6 +11,16 @@
 // An option with data-aniimo-link (an Aniimo's form id) shows a link to that Aniimo's page beside its name.
 (() => {
   let nextId = 0;
+  // the site's language arrived after a box was filled (localization.js): show the choice in it. One listener for all
+  // boxes, which holds none of those that have gone from the page.
+  const boxes = new Set();
+  window.addEventListener("aniilogs:i18nready", () => {
+    for (const held of boxes) {
+      const wrap = held.deref();
+      if (wrap) wrap.pickerLanguageChanged();
+      else boxes.delete(held);
+    }
+  });
 
   const fold = (value) => String(value || "").normalize("NFD").replace(/[̀-ͯ]/gu, "").toLowerCase();
 
@@ -368,8 +378,8 @@
       }
     });
     showSelected();
-    // the site's language arrived after the box was filled (localization.js): show the choice in it
-    window.addEventListener("aniilogs:i18nready", () => { if (list.hidden && document.activeElement !== input) showSelected(); });
+    wrap.pickerLanguageChanged = () => { if (list.hidden && document.activeElement !== input) showSelected(); };
+    boxes.add(new WeakRef(wrap));
     // refresh(): re-read the select after its options or value changed in code (the "change" event isn't
     // fired for those), so the list and the box match it again.
     function refresh() {

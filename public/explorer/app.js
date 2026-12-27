@@ -6340,7 +6340,7 @@ function renderAniimoProgression(entry, progression) {
     if (Array.isArray(stage.advance_costs) && stage.advance_costs.length) {
       const advance = document.createElement("div");
       advance.className = "catalog-progression-advance";
-      const label = document.createElement("h5");
+      const label = document.createElement("h4");
       label.textContent = `Advance to Tier ${stage.stage}`;
       advance.append(label, renderProgressionCosts(stage.advance_costs, materials));
       body.append(advance);
@@ -6350,7 +6350,7 @@ function renderAniimoProgression(entry, progression) {
     if (trainingSteps.length) {
       const training = document.createElement("div");
       training.className = "catalog-progression-training";
-      const label = document.createElement("h5");
+      const label = document.createElement("h4");
       label.textContent = "Training levels";
       const rows = document.createElement("div");
       rows.className = "catalog-progression-training-rows";
@@ -7574,7 +7574,8 @@ function afpEvolution(entry) {
   return {
     from: entry.evolution?.from || [],
     to: (entry.evolution?.to || []).map((target) => ({
-      ...target, lines: afpRequirementLines(requirements.get(target.id)), uids: requirements.get(target.id)?.text_uids,
+      ...target, lines: requirements.has(target.id) ? afpRequirementLines(requirements.get(target.id)) : target.requirements || [],
+      uids: requirements.get(target.id)?.text_uids,
     })),
     reached: { lines: afpRequirementLines(reached), uids: reached?.text_uids },
     quotes: [reached, ...requirements.values()].filter((row) => row?.flavour),

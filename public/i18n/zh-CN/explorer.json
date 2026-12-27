@@ -2307,5 +2307,6 @@
  "explorer.al_further_on": "后面还有 {count} 只伊莫",
  "explorer.al_topics": "{count} 个课题",
  "explorer.al_stages": "{count} 个阶段",
+ "explorer.al_must_have": "须具备",
  "explorer.al_table": "表格"
 }

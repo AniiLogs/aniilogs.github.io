@@ -2307,5 +2307,6 @@
  "explorer.al_further_on": "แอนีโมถัดไป {count} ตัว",
  "explorer.al_topics": "{count} หัวข้อ",
  "explorer.al_stages": "{count} ขั้น",
+ "explorer.al_must_have": "ต้องมี",
  "explorer.al_table": "ตาราง"
 }

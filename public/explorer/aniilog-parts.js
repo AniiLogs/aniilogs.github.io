@@ -120,8 +120,10 @@
   // filters): only after resting on them, never on a press.
   let tipCount = 0;
   const openTips = new Set();
-  function closeTips(target = null) {
+  function closeTips(target = null) {   // says whether one was open
+    const were = openTips.size;
     for (const tip of [...openTips]) if (!target || (!tip.of.contains(target) && !tip.box.contains(target))) tip.close();
+    return were > openTips.size;
   }
   document.addEventListener("pointerdown", (event) => closeTips(event.target), true);
   document.addEventListener("keydown", (event) => {   // Escape closes the tooltip first, and only that
@@ -153,6 +155,8 @@
       (anchor.closest("dialog[open]") || document.body).append(box);   // over an open sheet it has to lie in it
       anchor.setAttribute("aria-describedby", box.id);
       openTips.add(tip);
+      box.addEventListener("pointerenter", () => clearTimeout(timer));   // a long one can be scrolled
+      box.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") later(); });
       if (isPhone()) return;
       const place = () => {
         if (!box.isConnected) return;
@@ -167,6 +171,7 @@
       requestAnimationFrame(place);   // another language's words may have changed its size
     };
     tip.close = close;
+    const later = () => { clearTimeout(timer); timer = setTimeout(close, 120); };
     if (delay) {
       anchor.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") { clearTimeout(timer); timer = setTimeout(open, delay); } });
       anchor.addEventListener("focus", () => { if (anchor.matches(":focus-visible")) timer = setTimeout(open, delay); });
@@ -174,8 +179,8 @@
       return anchor;
     }
     if (!anchor.matches("button, a, input")) anchor.tabIndex = 0;
-    anchor.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") open(); });
-    anchor.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") close(); });
+    anchor.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") { clearTimeout(timer); open(); } });
+    anchor.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") later(); });
     anchor.addEventListener("focus", open);
     anchor.addEventListener("click", open);
     anchor.addEventListener("blur", close);
@@ -376,7 +381,7 @@
           sum += wx * wy * texture2D(film, vec2(at.x, (at.y + down) * 0.5)).rgb; } }
       return clamp(sum, 0.0, 1.0); }
     float mask(vec2 u) { u = clamp(u, 0.5 / size, 1.0 - 0.5 / size); return texture2D(film, vec2(u.x, (u.y + 1.0) * 0.5)).r; }
-    void main() { vec2 d = 1.15 / size; float m = read(uv, 1.0).r;
+    void main() { if (mask(uv) < 0.008) { gl_FragColor = vec4(0.0); return; } vec2 d = 1.15 / size; float m = read(uv, 1.0).r;
       float n = min(min(mask(uv + vec2(d.x, 0.0)), mask(uv - vec2(d.x, 0.0))), min(mask(uv + vec2(0.0, d.y)), mask(uv - vec2(0.0, d.y))));
       float a = clamp((min(m, n) - 0.03) / 0.94, 0.0, 1.0); gl_FragColor = vec4(read(uv, 0.0) * a, a); }`;
 
@@ -450,8 +455,7 @@
     const size = known?.size || video.videoWidth;
     if (!size || !image.isConnected) return;
     const box = known?.box || [0, 0, size, size];
-    const margin = Math.ceil(Math.max(box[2] - box[0], box[3] - box[1]) * 0.05) + 4;
-    const crop = [Math.max(0, box[0] - margin), Math.max(0, box[1] - margin), Math.min(size, box[2] + margin), Math.min(size, box[3] + margin)];
+    const crop = [0, 0, size, size];   // the whole film: in it the Aniimo moves past the outline of its picture
     const canvas = filmCanvas(video, size, crop);
     if (!canvas) return;
     const host = image.parentElement;
@@ -485,8 +489,13 @@
     image.addEventListener("load", fit);
     fit();
     const calm = window.matchMedia(CALM);
+    let seen = true;
+    let resting = false;
+    const sight = new IntersectionObserver((rows) => { seen = rows[rows.length - 1].intersectionRatio > 0.12; }, { threshold: [0, 0.12, 0.2] });   // a strip behind the tabs is out of sight
+    sight.observe(host);
     const stop = () => {
       watch.disconnect();
+      sight.disconnect();
       video.pause();
       video.removeAttribute("src");
       video.load();
@@ -496,6 +505,16 @@
     };
     const draw = () => {
       if (!canvas.isConnected || calm.matches) { stop(); return; }
+      if (!seen) {   // out of sight nothing plays and nothing is drawn
+        resting = true;
+        video.pause();
+        setTimeout(draw, 200);
+        return;
+      }
+      if (resting) {
+        resting = false;
+        video.play().catch(() => {});
+      }
       if (video.readyState >= 2) {
         canvas.paint();
         if (canvas.style.opacity) {

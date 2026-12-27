@@ -2307,5 +2307,6 @@
  "explorer.al_further_on": "{count} Aniimo weiter hinten",
  "explorer.al_topics": "{count, plural, one {# Thema} other {# Themen}}",
  "explorer.al_stages": "{count, plural, one {# Phase} other {# Phasen}}",
+ "explorer.al_must_have": "Muss haben",
  "explorer.al_table": "Tabelle"
 }

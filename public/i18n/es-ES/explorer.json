@@ -2307,5 +2307,6 @@
  "explorer.al_further_on": "{count} Aniimo después",
  "explorer.al_topics": "{count, plural, one {# tema} other {# temas}}",
  "explorer.al_stages": "{count, plural, one {# fase} other {# fases}}",
+ "explorer.al_must_have": "Debe tener",
  "explorer.al_table": "Tabla"
 }

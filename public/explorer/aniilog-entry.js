@@ -13,7 +13,7 @@
     { id: "overview", name: "Overview", left: ["evolution"], right: ["profile"], phone: ["stats", "matchups", "evolution", "profile"] },
     { id: "skills", name: "Skills", left: ["skills"], right: ["ultimate", "traits", "exploration"], phone: ["skills", "ultimate", "traits", "exploration"] },
     { id: "build", name: "Build", left: ["growth", "held"], right: ["partners", "resonance"], phone: ["held", "partners", "growth", "resonance"] },
-    { id: "habitat", name: "Habitat & research", left: ["where", "bosses", "topics", "rewards"], right: ["odds", "stories"], phone: ["where", "odds", "bosses", "topics", "stories", "rewards"] },
+    { id: "habitat", name: "Habitat & research", left: ["where", "bosses", "topics", "rewards"], right: ["odds", "stories"], phone: ["where", "odds", "bosses", "topics", "stories", "rewards"], even: true },
     { id: "developer", name: "Developer", left: ["developer"], right: [], phone: ["developer"], gated: true },
   ]);
   const TAB_IDS = Object.freeze(TABS.map((tab) => tab.id));
@@ -88,8 +88,7 @@
     group(home.filter((ability) => !own.has(Parts.iconKey(ability.name)))
       .map((ability) => chip("catalog-homeland-tag", ability.name, api.homelandLabel(ability), ability.level, Parts.homelandTip(entry))));
     if (home.length) {
-      const about = api.homelandInfo();
-      about.classList.add("ae-homeland-info");
+      const about = homelandInfo();
       const last = row.lastElementChild.lastElementChild;   // the sign stays with the last label
       const together = el("span", "ae-home");
       last.replaceWith(together);
@@ -97,12 +96,23 @@
     }
     return row;
   }
+  // The "i" at the Homeland labels: the page's own tooltip with app.js's paragraphs.
+  function homelandInfo() {
+    const source = api.homelandInfo();
+    const sign = button("catalog-section-info-button ae-homeland-info", asIs(el("span", "", "i")));
+    sign.setAttribute("aria-label", source.querySelector("summary").getAttribute("aria-label"));
+    return tooltip(sign, (box) => {
+      box.classList.add("is-long");
+      box.append(...source.querySelector(".catalog-section-info-tooltip").cloneNode(true).childNodes);
+    });
+  }
   const elementTip = (entry) => (box) => box.append(...elementsOf(entry).map((element) => Parts.pill(element.name, api.elementLabel(element), element.level ? ` ${element.level}` : "")));
 
   // ---- The Aniimo's bar
 
   function title(entry) {
     const name = el("h2", "ae-name", text(entry.name, entry.localization_uids?.name));
+    name.tabIndex = -1;
     const badge = api.badge(entry.availability, entry.availability_note);
     if (badge) name.append(" ", badge);
     return el("div", "ae-title", el("p", "ae-number", api.numberLabel(entry), " - ", el("span", "", entry.form_label || "Basic Form")), name);
@@ -122,8 +132,25 @@
     line.setAttribute("aria-label", "Forms");
     const box = el("div", "ae-formsbox", line);
     const row = slide(box, line, "x");
-    requestAnimationFrame(() => row.show(line.querySelector("[aria-current]")));
+    box.showCurrent = () => row.show(line.querySelector("[aria-current]"));
+    requestAnimationFrame(box.showCurrent);
     return box;
+  }
+  // The forms stand beside the labels while they have room there (all of them, or 300 px), else in a line of their own.
+  function placeForms(node, forms) {
+    let known = "";
+    const place = () => {
+      const now = `${node.clientWidth}|${node.querySelector(".ae-who").textContent}|${node.querySelector(".ae-actions")?.offsetWidth}`;
+      if (now === known || !node.clientWidth) return;
+      known = now;
+      node.classList.remove("is-two");
+      const line = forms?.querySelector(".afp-forms");
+      const tight = line && forms.clientWidth < Math.min(300, line.scrollWidth);
+      node.classList.toggle("is-two", node.clientWidth <= 1250 || Boolean(tight));
+      forms?.showCurrent();
+    };
+    const watch = new ResizeObserver(place);
+    for (const part of [node, node.querySelector(".ae-who")]) watch.observe(part);
   }
 
   function actions(entry, modelButton) {
@@ -165,6 +192,19 @@
       return link;
     });
     const row = slide(walk, line, "x", { both: !phone, notch: 4, items: ".ab-one", noun: "Aniimo" });
+    // One Tab stop for the whole line; the arrow keys walk along it.
+    const stopAt = (link) => { for (const one of ones) one.tabIndex = one === link ? 0 : -1; };
+    stopAt(ones[at]);
+    line.addEventListener("focusin", (event) => { const link = event.target.closest(".ab-one"); if (link) stopAt(link); });
+    line.addEventListener("keydown", (event) => {
+      const now = ones.indexOf(event.target.closest(".ab-one"));
+      const to = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: ones.length - 1 }[event.key];
+      if (now < 0 || to === undefined) return;
+      event.preventDefault();
+      const next = ones[Math.max(0, Math.min(ones.length - 1, to))];
+      next.focus({ preventScroll: true });
+      row.show(next);
+    });
     requestAnimationFrame(() => row.show(ones[at], true));
     bar.append(walk);
     if (!phone) bar.append(...searchBox(cards, entry), peekBox(bar, walk, line, row, entry));
@@ -209,23 +249,27 @@
     line.addEventListener("pointerleave", () => later(hide, 220));
     peek.addEventListener("pointerenter", () => clearTimeout(timer));
     peek.addEventListener("pointerleave", () => later(hide, 220));
+    peek.addEventListener("wheel", (event) => { if (!event.ctrlKey) event.preventDefault(); }, { passive: false });
     line.addEventListener("scroll", () => { if (!peek.hidden) hide(); }, { passive: true });
     line.addEventListener("pointerdown", () => { clearTimeout(timer); hide(); });
     line.addEventListener("focusin", (event) => {
       const link = event.target.closest(".ab-one");
-      if (!link?.matches(":focus-visible")) return;
+      if (quietly || !link?.matches(":focus-visible")) return;
       row.show(link);
       later(() => show(link), 60);
     });
     line.addEventListener("focusout", (event) => { if (!peek.contains(event.relatedTarget)) later(hide, 100); });
     line.addEventListener("keydown", (event) => {
       if (event.key === "Escape") hide();
-      if (event.key !== "ArrowDown" || peek.hidden) return;
+      const link = event.target.closest(".ab-one");
+      if (event.key !== "ArrowDown" || !link) return;
       event.preventDefault();
+      clearTimeout(timer);
+      show(link);
       peek.querySelector("a")?.focus();
     });
     peek.addEventListener("focusout", (event) => { if (!peek.contains(event.relatedTarget)) later(hide, 100); });
-    peek.addEventListener("keydown", (event) => { if (event.key === "Escape") { of?.focus(); hide(); } });
+    peek.addEventListener("keydown", (event) => { if (event.key === "Escape") { focusQuietly(of); hide(); } });
     return peek;
   }
 
@@ -239,6 +283,10 @@
     const search = el("label", "ab-search", input);
     const none = el("p", "ab-none", "No Aniimo match.");
     const rows = el("div", "ab-rows");
+    rows.id = "aniilogFound";
+    rows.setAttribute("role", "listbox");
+    rows.setAttribute("aria-label", "All Aniimo");
+    for (const [name, value] of [["role", "combobox"], ["aria-autocomplete", "list"], ["aria-expanded", "false"], ["aria-controls", rows.id]]) input.setAttribute(name, value);
     const found = el("div", "ab-found", none, rows);
     found.hidden = true;
     let hits = null;      // the forms that match, or null without a word
@@ -250,6 +298,11 @@
       const marks = el("span", "ab-marks");
       const node = el("div", "ab-row", open, marks);
       node.card = one;
+      node.id = `aniilogFound-${one.face.form_id}`;
+      node.setAttribute("role", "option");
+      node.setAttribute("aria-label", api.translate(one.face.name));
+      node.setAttribute("aria-selected", "false");
+      open.tabIndex = -1;   // the field keeps the focus: arrow keys choose, Enter opens
       node.turn = (form) => {
         if (node.shown === form) return;
         node.shown = form;
@@ -263,6 +316,7 @@
         marks.append(...one.forms.map((form) => {
           const mark = tint(aniimoLink("ab-mark", form, portrait(form, "", true)), form);
           mark.form = form;
+          mark.tabIndex = -1;
           mark.title = `${api.translate(form.form_label || "Basic Form")} · ${elementsOf(form).map((element) => api.translate(api.elementLabel(element))).join(", ")}`;
           mark.setAttribute("aria-label", fullName(form));
           mark.addEventListener("pointerenter", () => node.turn(form));
@@ -282,14 +336,30 @@
     };
     const choose = (node, scroll) => {
       chosen?.classList.remove("is-chosen");
+      chosen?.setAttribute("aria-selected", "false");
       chosen = node || null;
       chosen?.classList.add("is-chosen");
+      chosen?.setAttribute("aria-selected", "true");
+      if (chosen) input.setAttribute("aria-activedescendant", chosen.id);
+      else input.removeAttribute("aria-activedescendant");
       if (scroll) chosen?.scrollIntoView({ block: "nearest" });
     };
     const visible = () => [...rows.children].filter((node) => !node.hidden);
+    // A name that is the word comes first, then one that begins with it, one with a word that does, one that has it
+    // anywhere, and then everyone found by something else; among equals the list's order stays.
+    const rank = (card, word) => Math.min(...[card.face.name, api.translate(card.face.name)].map((name) => {
+      const said = String(name).toLocaleLowerCase();
+      if (said === word) return 0;
+      if (said.startsWith(word)) return 1;
+      if (said.split(/[\s-]+/u).some((part) => part.startsWith(word))) return 2;
+      return said.includes(word) ? 3 : 4;
+    }));
+    let all = null;       // every row, in the list's order
     const look = () => {
-      if (!rows.childElementCount) rows.append(...cards.map(rowOf));
+      all ||= cards.map(rowOf);
       const word = input.value.trim();
+      const low = word.toLocaleLowerCase();
+      rows.replaceChildren(...(word ? all.map((node) => [rank(node.card, low), node]).sort((a, b) => a[0] - b[0]).map((pair) => pair[1]) : all));
       hits = word ? new Set(api.search(word)) : null;
       for (const node of rows.children) {
         node.hidden = Boolean(hits) && !node.card.own.some((form) => hits.has(form));
@@ -297,36 +367,44 @@
         node.rest();
         for (const mark of node.querySelectorAll(".ab-mark")) mark.classList.toggle("is-out", Boolean(hits) && !hits.has(mark.form));
       }
-      const all = visible();
-      none.hidden = all.length > 0;
-      choose(word ? all[0] : rows.querySelector("[aria-current]"));
+      const seen = visible();
+      none.hidden = seen.length > 0;
+      choose(word ? seen[0] : rows.querySelector("[aria-current]"));
       found.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      document.addEventListener("pointerdown", outside, true);
       if (word) found.scrollTop = 0;
       else if (chosen) found.scrollTop = chosen.offsetTop - found.clientHeight / 2;
     };
-    const shut = () => { found.hidden = true; };
+    const shut = () => {
+      found.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+      document.removeEventListener("pointerdown", outside, true);
+    };
     input.addEventListener("focus", look);
     input.addEventListener("pointerdown", () => { if (found.hidden && document.activeElement === input) look(); });
     input.addEventListener("input", look);
     input.addEventListener("keydown", (event) => {
-      const all = visible();
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const seen = visible();
         event.preventDefault();
         if (found.hidden) look();
-        else choose(all[Math.max(0, Math.min(all.length - 1, all.indexOf(chosen) + (event.key === "ArrowDown" ? 1 : -1)))], true);
+        else choose(seen[Math.max(0, Math.min(seen.length - 1, seen.indexOf(chosen) + (event.key === "ArrowDown" ? 1 : -1)))], true);
       } else if (event.key === "Enter" && chosen && !found.hidden) {
         event.preventDefault();
+        shut();
+        goOnAt("name");
         api.open(chosen.shown.id);
       } else if (event.key === "Escape") {
         event.preventDefault();
         if (input.value) { input.value = ""; look(); } else shut();
       }
     });
-    const outside = (event) => {
-      if (!found.isConnected) { document.removeEventListener("pointerdown", outside, true); return; }
-      if (!found.contains(event.target) && !search.contains(event.target)) shut();
-    };
-    document.addEventListener("pointerdown", outside, true);
+    function outside(event) {
+      if (!found.isConnected || (!found.contains(event.target) && !search.contains(event.target))) shut();
+    }
+    input.addEventListener("blur", (event) => { if (event.relatedTarget && !found.contains(event.relatedTarget)) shut(); });
     found.addEventListener("focusout", (event) => { if (event.relatedTarget && !found.contains(event.relatedTarget) && event.relatedTarget !== input) shut(); });
     return [search, found];
   }
@@ -337,7 +415,10 @@
     const who = el("div", "ae-who", title(entry), tags(entry));
     const forms = formsRow(entry);
     if (phone) node.append(allAniimo(entry, true), el("div", "ae-bandrow", bust, who), ...(forms ? [forms] : []));
-    else node.append(bust, who, forms || el("span"), actions(entry, modelButton));
+    else {
+      node.append(bust, who, forms || el("span"), actions(entry, modelButton));
+      placeForms(node, forms);
+    }
     return node;
   }
 
@@ -421,6 +502,22 @@
     return el("div", "matchup-radar ae-statchart", chart, names, portrait(entry, "afp-form-icon matchup-radar-head"));
   }
 
+  // Two views of one thing. On a phone only the chosen one stands; on a wider page both lie in the same place, so the
+  // stage keeps its height whichever is shown.
+  function views(...nodes) {
+    const box = el("div", "ae-views", ...nodes);
+    const one = Parts.isPhone();
+    box.pick = (chosen) => {
+      for (const node of nodes) {
+        const off = node !== chosen;
+        node.hidden = one && off;
+        node.inert = off;
+        node.classList.toggle("is-away", !one && off);
+      }
+    };
+    return box;
+  }
+
   function stats(entry) {
     const rows = api.stats(entry);
     if (!rows.length) return card("stats", "Base stats", null, api.none("No stats are listed for this form."));
@@ -435,14 +532,12 @@
     }));
     const average = el("p", "afp-matchups-note ae-average", el("i"), el("span", "", "average of all Aniimo"));
     const chart = el("div", "ae-stat-chart", statChart(entry, rows), average);
-    const show = (view) => {
-      chart.hidden = view !== "chart";
-      bars.hidden = view !== "bars";
-    };
-    const views = choice([["chart", "Chart"], ["bars", "Bars"]], api.choice("statView"), (view) => { api.setChoice("statView", view); show(view); }, "Stat view");
+    const both = views(chart, bars);
+    const show = (view) => both.pick(view === "bars" ? bars : chart);
+    const switched = choice([["chart", "Chart"], ["bars", "Bars"]], api.choice("statView"), (view) => { api.setChoice("statView", view); show(view); }, "Stat view");
     show(api.choice("statView"));
     const total = el("span", "ae-total", el("b", "", api.number(api.statTotal(entry), 0)), " ", el("span", "", "in total"));
-    return card("stats", "Base stats", [total, views], chart, bars, el("p", "afp-growth-note afp-base-note", "Base stats, before personality, held items and other bonuses."));
+    return card("stats", "Base stats", [total, switched], both, el("p", "afp-growth-note afp-base-note", "Base stats, before personality, held items and other bonuses."));
   }
 
   // A small switch: [[id, name], ...]; picks without drawing the page again.
@@ -509,16 +604,39 @@
       cell.scope = "col";
       head.append(cell);
     }
-    const node = el("table", `ae-forms${forms.length > 5 ? " is-many" : ""}`, head);
+    const node = el("table", "ae-forms", head);
     for (const id of Matchups.order(table)) {
       const name = el("th", "", el("span", "ae-element", icon(table[id].name), el("span", "", table[id].name || id)));
       name.scope = "row";
       node.append(el("tr", "", name, ...forms.map(({ defending }) => {
         const value = Matchups.net(table, defending, id, mode);
-        return el("td", `matchup-cell matchup-cell--${Matchups.cellLevel(value)}`, Matchups.format(value));
+        const said = Matchups.format(value);
+        return asIs(el("td", `matchup-cell matchup-cell--${Matchups.cellLevel(value)}`, said.startsWith("×") ? el("i", "ae-times", "×") : null, said.replace(/^×/u, "")));
       })));
     }
     return node;
+  }
+
+  // Makes the table fit its room, one step after the other: the forms' names upright, the numbers without their "×",
+  // smaller, the elements as icons only; if even that isn't enough, the table slides under the elements.
+  const TABLE_STEPS = ["is-upright", "is-bare", "is-small", "is-icons", "is-sliding"];
+  function fitTable(box) {
+    const table = box.firstElementChild;
+    if (!table || !box.clientWidth) return;
+    table.classList.remove(...TABLE_STEPS);
+    const range = document.createRange();
+    const over = (nodes) => nodes.some((node) => {
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect().width > node.getBoundingClientRect().width + 0.5;
+    });
+    const heads = [...table.rows[0].cells].slice(1);
+    const cells = [...table.querySelectorAll("td")];
+    const elements = [...table.rows].slice(1).map((row) => row.cells[0]);
+    if (over(heads)) table.classList.add("is-upright");
+    for (const step of TABLE_STEPS.slice(1)) {
+      if (!over(table.classList.contains("is-icons") ? cells : [...cells, ...elements])) return;
+      table.classList.add(step);
+    }
   }
 
   function matchups(entry) {
@@ -529,23 +647,33 @@
     if (!Matchups || !defending.length) return card("matchups", "Damage it takes", null, api.none("No matchup data is listed for this form."));
     let view = api.choice("matchupView") === "table" ? "table" : "chart";
     let mode = api.choice("matchupMode") === "pvp" ? "pvp" : "pve";
-    const summary = el("p", "ae-summary");
     const chart = el("div", "ae-match-chart");
     const table = el("div", "ae-match-table");
-    const note = el("p", "afp-matchups-note");
+    const both = views(chart, table);
+    const perMode = (className, words) => {   // the same line for PvE and for PvP
+      const lines = Matchups.MODES.map((item) => Object.assign(el("p", className, words(item.id)), { mode: item.id }));
+      const box = views(...lines);
+      box.classList.add("ae-lines");
+      box.pickMode = () => box.pick(lines.find((line) => line.mode === mode));
+      return box;
+    };
+    const summary = perMode("ae-summary", (id) => Matchups.sentence(Matchups.row(team.elements, defending, id)));
+    const note = perMode("afp-matchups-note", (id) => Matchups.note(id));
+    const show = () => both.pick(view === "table" ? table : chart);
     const draw = () => {
-      summary.textContent = Matchups.sentence(Matchups.row(team.elements, defending, mode));
-      note.textContent = Matchups.note(mode);
-      chart.hidden = view !== "chart";
-      table.hidden = view !== "table";
-      chart.replaceChildren(...(view === "chart" ? [matchupChart(entry, team.elements, defending, mode)] : []));
-      table.replaceChildren(...(view === "table" ? [matchupTable(entry, team.elements, mode)] : []));
+      summary.pickMode();
+      note.pickMode();
+      chart.replaceChildren(matchupChart(entry, team.elements, defending, mode));
+      table.replaceChildren(matchupTable(entry, team.elements, mode));
+      fitTable(table);
     };
     draw();
+    show();
+    new ResizeObserver(() => fitTable(table)).observe(table);
     const switches = el("span", "ae-switches",
-      choice([["chart", "Chart"], ["table", "Table"]], view, (picked) => { view = picked; api.setChoice("matchupView", picked); draw(); }, "View"),
+      choice([["chart", "Chart"], ["table", "Table"]], view, (picked) => { view = picked; api.setChoice("matchupView", picked); show(); }, "View"),
       choice(Matchups.MODES.map((item) => [item.id, item.label]), mode, (picked) => { mode = picked; api.setChoice("matchupMode", picked); draw(); }, "Matchup values"));
-    return card("matchups", "Damage it takes", switches, summary, chart, table, Matchups.renderLegend(), note);
+    return card("matchups", "Damage it takes", switches, summary, both, Matchups.renderLegend(), note);
   }
 
   // ---- Evolution: the Aniimo themselves, each with what it takes
@@ -558,7 +686,7 @@
       ? el("li", "", line.text, " ", "or", " ", line.alternative)
       : api.gameTextNode(el("li"), line, uids?.[line]))));
     return el("article", `catalog-evolution-node${current ? " is-current" : ""}`,
-      current ? el("div", "catalog-evolution-link", frame, copy) : aniimoLink("catalog-evolution-link", entry, frame, copy), requirements.length ? list : null);
+      current ? el("div", "ae-evohere", frame, copy) : aniimoLink("catalog-evolution-link", entry, frame, copy), requirements.length ? list : null);
   }
   function evolution(entry) {
     const { from, to, reached, quotes } = api.evolution(entry);
@@ -566,7 +694,7 @@
     const arrow = () => { const node = asIs(el("span", "catalog-evolution-arrow", "→")); node.setAttribute("aria-hidden", "true"); return node; };
     const now = evolutionNode("Current form", entry, reached.lines, reached.uids, true);
     const flow = el("div", "catalog-evolution-flow");
-    if (from.length) flow.append(...from.map((node) => evolutionNode("Evolved from", node, [], null, false)), arrow());
+    if (from.length) flow.append(...from.map((node) => evolutionNode("Evolved from", node, node.requirements || [], null, false)), arrow());
     if (to.length) flow.append(now, arrow(), el("div", "ae-next", ...to.map((node) => evolutionNode("Can evolve to", node, node.lines, node.uids, false))));
     else flow.append(el("div", "ae-next", now));
     const foot = el("div", "ae-evofoot", ...quotes.map((row) => el("p", "afp-quote", api.quoted(text(row.flavour, row.text_uids?.[row.flavour])))));
@@ -627,7 +755,14 @@
     const all = api.orderedSkills(entry);
     const aside = el("span", "", `${all.length} skill${all.length === 1 ? "" : "s"} · select one for details`);
     if (!all.length) return card("skills", "Skills", null, api.none("No combat skill data is currently available."));
+    api.teamData();   // what the numbers grow with comes from it
     const list = el("div", "afp-skill-slots");
+    // The numbers go under the names, in every row alike, as soon as a name would have to break inside a word.
+    const fit = () => {
+      list.classList.remove("is-under");
+      list.classList.toggle("is-under", [...list.querySelectorAll(".afp-skill-slot")].some((row) => row.scrollWidth > row.clientWidth + 1));
+    };
+    new ResizeObserver(fit).observe(list);
     const draw = () => {
       const picked = chosenSkill[entry.id];
       const at = Math.max(0, all.findIndex((skill) => skill.skill_id === picked?.id));
@@ -637,7 +772,14 @@
         const row = skillRow(skill, on, upgraded);
         row.setAttribute("aria-expanded", String(on));
         if (!on) {
-          row.addEventListener("click", () => { chosenSkill[entry.id] = { id: skill.skill_id }; draw(); list.querySelector(".ae-open > button")?.focus({ preventScroll: true }); });
+          row.addEventListener("click", () => {
+            const top = row.getBoundingClientRect().top;
+            chosenSkill[entry.id] = { id: skill.skill_id };
+            draw();
+            const opened = list.querySelector(".ae-open > button");
+            opened?.focus({ preventScroll: true });
+            if (opened) api.scrollBy(opened.getBoundingClientRect().top - top);   // the one above it has closed: it stays under the finger
+          });
           return el("div", "ae-skill", row);
         }
         const detail = api.skillDetail(skill, upgraded, (next) => {
@@ -649,6 +791,7 @@
       }));
       const empty = Math.max(0, 7 - all.length);   // the slots a form leaves unused: one quiet line for all of them
       if (empty) list.append(el("div", "afp-skill-slot is-empty", `${empty} empty skill slot${empty === 1 ? "" : "s"}`));
+      fit();
       requestAnimationFrame(() => api.refreshScaling(entry));
     };
     draw();
@@ -676,7 +819,9 @@
     const items = api.heldItems(entry);
     const attributes = entry.recommended?.attributes || [];
     if (!items && !attributes.length) return null;
-    const facts = attributes.length ? el("dl", "afp-facts ae-attributes", el("div", "", el("dt", "", text("Recommended Attributes", "1085538532")), el("dd", "", api.pieces(attributes.map((name) => [name]))))) : null;
+    const names = attributes.length ? api.pieces(attributes.map((name) => [name])) : null;
+    if (!items) return card("held", el("h3", "", text("Recommended Attributes", "1085538532")), null, el("div", "", names));
+    const facts = names ? el("dl", "afp-facts ae-attributes", el("div", "", el("dt", "", text("Recommended Attributes", "1085538532")), el("dd", "", names))) : null;
     return card("held", "Recommended held items", null, items, facts);
   }
   function partners(entry) {
@@ -719,20 +864,25 @@
     const facts = research.facts;
     return card("topics", "Research topics", aside, research.list, researchLevels(entry, research.rewards), facts.childElementCount ? facts : null);
   }
-  // What each research level takes and gives.
+  // What each research level takes and gives: a column per level, on a phone a row per level (long words need the room).
   function researchLevels(entry, rewards) {
     const points = entry.research_points?.per_level || [];
     const count = Math.max(points.length, ...rewards.map((reward) => Number(reward.level) || 0));
     if (!count) return null;
+    const head = (scope, words) => Object.assign(el("th", "", words), { scope });
     const levels = Array.from({ length: count }, (_, index) => index + 1);
-    const row = (label, cell) => el("tr", "", label ? Object.assign(el("th", "", label), { scope: "row" }) : el("td"), ...levels.map(cell));
-    const table = el("table", "ae-levels", row("", (level) => Object.assign(el("th", "", `Lv ${level}`), { scope: "col" })));
-    if (points.length) table.append(row("Research points", (level) => el("td", "", api.number(points[level - 1] ?? 0, 0))));
+    const facts = [];     // [name, what stands in a level's cell]
+    if (points.length) facts.push(["Research points", (level) => [api.number(points[level - 1] ?? 0, 0)]]);
     if (rewards.length) {
-      table.append(row("Rewards", (level) => el("td", "", ...rewards.filter((reward) => Number(reward.level) === level)
-        .map((reward) => el("span", "", el("span", "", reward.label), ` +${reward.quantity ?? 1}`)))));
+      facts.push(["Rewards", (level) => rewards.filter((reward) => Number(reward.level) === level)
+        .map((reward) => el("span", "", el("span", "", reward.label), ` +${reward.quantity ?? 1}`))]);
     }
-    return table;
+    if (Parts.isPhone()) {
+      return el("table", "ae-levels is-turned", el("tr", "", el("td"), ...facts.map(([name]) => head("col", name))),
+        ...levels.map((level) => el("tr", "", head("row", `Lv ${level}`), ...facts.map(([, cell]) => el("td", "", ...cell(level))))));
+    }
+    return el("table", "ae-levels", el("tr", "", el("td"), ...levels.map((level) => head("col", `Lv ${level}`))),
+      ...facts.map(([name, cell]) => el("tr", "", head("row", name), ...levels.map((level) => el("td", "", ...cell(level))))));
   }
   function stories(entry) {
     return entry.aniilog_research?.length ? card("stories", "Aniilog Research", null, api.abilities("Aniilog Research", entry.aniilog_research)) : null;
@@ -750,9 +900,6 @@
 
   function pageOf(entry, tab, phone) {
     const page = el("div", `ae-page ae-page--${tab.id}`);
-    page.id = "aniilogTabPanel";
-    page.setAttribute("role", "tabpanel");
-    page.setAttribute("aria-labelledby", `aniilogTab-${tab.id}`);
     const draw = (names) => names.map((name) => CARDS[name](entry)).filter(Boolean);
     if (phone) page.append(...draw(tab.phone));
     else {
@@ -763,6 +910,19 @@
     }
     if (!page.childElementCount) page.append(api.none("Nothing is listed here for this form."));
     return page;
+  }
+
+  // Each card into the column that is shorter so far (Habitat & research: which cards there are differs a lot).
+  function evenOut(page, tab) {
+    const columns = [...page.querySelectorAll(":scope > .ae-col")];
+    if (!tab.even || columns.length < 2) return;
+    const cards = tab.phone.map((name) => page.querySelector(`.ae-card--${name}`)).filter(Boolean).map((node) => [node, node.offsetHeight]);
+    const heights = [0, 0];
+    for (const [node, height] of cards) {
+      const at = heights[1] < heights[0] ? 1 : 0;
+      columns[at].append(node);
+      heights[at] += height + 16;
+    }
   }
 
   // ---- Phones: the site's top row scrolls away with the page; this slim line stays: back, the Aniimo, its forms. The
@@ -787,6 +947,7 @@
       requestAnimationFrame(() => row.show(line.querySelector("[aria-current]")));
     }
     node.inert = true;
+    node.addEventListener("click", noteFocus, true);
     document.body.append(node);
     pinWatch = new IntersectionObserver(([seen]) => {
       const on = !seen.isIntersecting && seen.boundingClientRect.bottom < 200;
@@ -794,6 +955,38 @@
       node.inert = !on;
     }, { rootMargin: "-104px 0px 0px 0px" });
     pinWatch.observe(end);
+  }
+  function tabFace(entry) {
+    const node = button("ae-tabface", portrait(entry), el("strong", "", text(entry.name, entry.localization_uids?.name)));
+    node.inert = true;
+    node.setAttribute("aria-label", api.format("{name}: back to the top", { name: api.translate(entry.name) }));
+    node.addEventListener("click", () => node.closest("#catalogPanel")?.scrollTo({ top: 0, behavior: Parts.isCalm() ? "auto" : "smooth" }));
+    return node;
+  }
+
+  // Another Aniimo or form opened with the keyboard: the focus goes on from the same place on the new page.
+  let focusNext = null;   // { to, time }
+  let quietly = false;   // the line opens no forms for a focus we set
+  function focusQuietly(node) {
+    quietly = true;
+    node?.focus({ preventScroll: true });
+    quietly = false;
+  }
+  function goOnAt(to) { focusNext = { to, time: performance.now() }; }
+  function noteFocus(event) {
+    if (event.detail || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;   // the mouse, or a new tab
+    const link = event.target.closest("a[href]");
+    if (link) goOnAt(link.closest(".ae-formsbox") ? "forms" : link.closest(".ab-walk, .ab-peek") ? "line" : link.closest(".ap-pin") ? "pin" : "name");
+  }
+  function restoreFocus(record) {
+    const to = focusNext && performance.now() - focusNext.time < 2000 ? focusNext.to : "";
+    focusNext = null;
+    if (!to) return;
+    queueMicrotask(() => {   // app.js puts the page in place right after render()
+      if (!record.isConnected || (document.activeElement && document.activeElement !== document.body)) return;
+      const place = { forms: ".ae-formsbox [aria-current]", line: ".ab-one[aria-current]" }[to];
+      focusQuietly((to === "pin" ? document.querySelector(".ap-pin:not([inert]) [aria-current]") : place && record.querySelector(place)) || record.querySelector(".ae-name"));
+    });
   }
   function unpin() {
     pinWatch?.disconnect();
@@ -810,12 +1003,15 @@
     const phone = Parts.isPhone();
     const record = el("article", `catalog-record catalog-aniilog-record ae${phone ? " is-phone" : ""}`);
     record.dataset.catalogEntryId = entry.id;
+    tint(record, entry);   // the tabs take its colours too
     const bar = band(entry, phone, modelButton);
     const tabs = el("div", "ae-tabs");
     tabs.setAttribute("role", "tablist");
     tabs.setAttribute("aria-label", "Form details");
-    const tabline = el("div", "ae-tabline", tabs);
+    const tabline = el("div", "ae-tabline", phone ? null : tabFace(entry), tabs);
     const contents = el("div", "ae-contents");
+    contents.id = "aniilogTabPanel";
+    contents.setAttribute("role", "tabpanel");
     const draw = () => {
       const tab = TABS.find((one) => one.id === openTab());
       for (const node of tabs.children) {
@@ -824,7 +1020,10 @@
         node.tabIndex = on ? 0 : -1;
       }
       Parts.closeTips();
-      contents.replaceChildren(...(tab.id === "overview" ? [stage(entry, phone, modelButton)] : []), pageOf(entry, tab, phone));
+      contents.setAttribute("aria-labelledby", `aniilogTab-${tab.id}`);
+      const page = pageOf(entry, tab, phone);
+      contents.replaceChildren(...(tab.id === "overview" ? [stage(entry, phone, modelButton)] : []), page);
+      if (!phone) requestAnimationFrame(() => { if (page.isConnected) evenOut(page, tab); });
       if (phone && modelButton && tab.id !== "overview") modelButton.remove();
       requestAnimationFrame(() => api.refreshScaling(entry));
     };
@@ -860,6 +1059,16 @@
     record.append(bar, tabline, contents);
     draw();
     if (phone) pin(entry, bar);
+    else {   // once the bar has scrolled away, the Aniimo's portrait takes its place beside the tabs
+      const face = tabline.firstElementChild;
+      new IntersectionObserver(([seen]) => {
+        const away = !seen.isIntersecting && seen.boundingClientRect.height > 0;
+        tabline.classList.toggle("is-stuck", away);
+        face.inert = !away;
+      }).observe(bar);
+    }
+    record.addEventListener("click", noteFocus, true);
+    restoreFocus(record);
     shown = { entry, record };
     return record;
   }

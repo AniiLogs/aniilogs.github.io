@@ -313,7 +313,7 @@
           const out = filters.trim(kind, filters.most[kind]);
           if (out.length) swapped = { kind, out };
         }
-      }, "Match");
+      }, "Must have");
       paint.push(() => {
         node.hidden = !filters.several();
         if (node.hidden) node.removeAttribute("title");
@@ -710,7 +710,7 @@
       controlsApi.toSwitch = (name) => (name === "any" ? bar.querySelectorAll(".af-row > .af-match button")[1] : more).focus();
 
       // The row fits itself: step by step (t1 to t7, aniilog-list.css) it gives up what is missed least, until everything
-      // stands in one line; if even that is not enough, it takes two. "Match", "Clear" and the number on "More filters"
+      // stands in one line; if even that is not enough, it takes two. "Must have", "Clear" and the number on "More filters"
       // always have their place in this, so nothing moves once something is picked. So it holds in every language, on every
       // screen and for every element still to come.
       const fit = () => {
@@ -789,6 +789,7 @@
       done.addEventListener("click", close);
       shut.addEventListener("click", close);
       dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });
+      dialog.addEventListener("cancel", (event) => { if (Parts.closeTips()) event.preventDefault(); });   // the way back closes a tooltip first
       dialog.addEventListener("close", () => {
         dialog.append(status);
         if (filters.state() !== was) controlsApi.onSheetClosed();

@@ -37,7 +37,7 @@ body.aniilog-page-open .catalog-search-label { font-size: 0; gap: 0; }
 .al-card .al-named .al-open { flex: none; min-height: 0; border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .al-open::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .al-open:focus-visible { outline: none; }
-.al-card.is-focused { outline: 2px solid var(--accent); outline-offset: 2px; }
+.al-card.is-focused { outline: 2px solid var(--text); outline-offset: 2px; }
 .al-form { overflow: hidden; color: color-mix(in srgb, var(--text) 72%, var(--el)); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .al-kinds { display: block; min-height: 18px; }
 .al-variants { position: absolute; z-index: 2; top: 37px; right: 6px; }
@@ -52,7 +52,6 @@ body.aniilog-page-open .catalog-search-label { font-size: 0; gap: 0; }
 .al-variant:hover { transform: scale(1.12); }
 .al-variant[data-on] { box-shadow: 0 0 0 2px var(--text); }
 .al-variant.is-out { filter: grayscale(1); opacity: .45; }
-.al-variant:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .al-card.has-forms .al-floor { margin-right: 38px; }
 @media (max-width: 1500px) and (min-width: 821px) {
   .al-bar { grid-template-columns: auto minmax(200px, 1fr) 400px; }
@@ -104,7 +103,7 @@ body.aniilog-page-open .catalog-search-label { font-size: 0; gap: 0; }
 /* the keyboard's ring, in the text's own colour: it shows in every theme (the browser's own is black on black here) */
 body.aniilog-page-open :is(.al-bar, .al-filters, .af-sheet, .af-none, .ap-pin) :is(button, select, input):focus-visible { outline: 2px solid var(--text); outline-offset: 1px; } body.aniilog-page-open .af-row .al-chip:focus-visible { z-index: 1; }
 /* what would leave nobody can still be pressed, so it stays readable */
-body.aniilog-page-open { --dim: .5; } html[data-color-mode="light"] body.aniilog-page-open { --dim: .64; } [data-color-mode="light"] .aa-ico { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ico, var(--el)) 62%, #000); }
+body.aniilog-page-open { --dim: .54; } html[data-color-mode="light"] body.aniilog-page-open { --dim: .74; } [data-color-mode="light"] .aa-ico { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ico, var(--el)) 62%, #000); }
 body.aniilog-page-open .catalog-search::placeholder { color: var(--muted); opacity: 1; }
 .af-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .af-group { display: flex; align-items: center; gap: 10px; min-width: 0; } .af-title { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--muted); font-size: 14px; font-weight: 600; } .af-group > .al-chips { flex-wrap: wrap; }

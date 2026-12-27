@@ -7,6 +7,7 @@ const styles = await readFile(new URL("../public/explorer/styles.css", import.me
 const themeShell = await readFile(new URL("../public/theme-shell.js", import.meta.url), "utf8");
 
 const page = await readFile(new URL("../public/explorer/aniilog-entry.js", import.meta.url), "utf8");
+const entryStyles = await readFile(new URL("../public/explorer/aniilog-entry.css", import.meta.url), "utf8");
 const list = await readFile(new URL("../public/explorer/aniilog-list.js", import.meta.url), "utf8");
 const filters = await readFile(new URL("../public/explorer/aniilog-filters.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../public/explorer/index.html", import.meta.url), "utf8");
@@ -142,4 +143,24 @@ test("the Item-log pins its header once it is scrolled past, and only the Item-l
   assert.equal(run({ top: 40, left: 0, width: 375, height: 120, bottom: 160 }), "removed");
   assert.equal(run({ top: -40, left: 0, width: 375, height: 120, bottom: 80 }, "aniilog"), "removed");   // that page has its own line
   assert.equal(run({ top: -40, left: 0, width: 375, height: 120, bottom: 80 }), "pinned");
+});
+
+test("the search beside the line puts the name that is typed first, then names that begin with it", () => {
+  const code = page.slice(page.indexOf("const rank = (card, word) =>"), page.indexOf("let all = null;"));
+  const rank = new Function("api", `${code} return rank;`)({ translate: (name) => name });
+  const found = ["Puffby", "Irisalis", "Great Iris", "Iris", "Miris"].map((name) => [rank({ face: { name } }, "iris"), name]);
+  assert.deepEqual(found.sort((a, b) => a[0] - b[0]).map((pair) => pair[1]), ["Iris", "Irisalis", "Great Iris", "Miris", "Puffby"]);
+});
+
+test("by keyboard: the line of all Aniimo is one Tab stop, the search a combobox, and the focus goes on after choosing", () => {
+  assert.match(page, /one\.tabIndex = one === link \? 0 : -1/u);
+  assert.match(page, /\["role", "combobox"\]/u);
+  assert.match(page, /setAttribute\("aria-activedescendant", chosen\.id\)/u);
+  assert.match(page, /open\.tabIndex = -1;/u);
+  assert.match(page, /restoreFocus\(record\);/u);
+  assert.match(entryStyles, /:focus-visible:not\(\.al-open\) \{ outline: 2px solid var\(--text\)/u);
+});
+
+test("every form shows how it is reached, also when only the form before it knows the way", () => {
+  assert.match(pageCode, /target\.requirements/u);
 });
