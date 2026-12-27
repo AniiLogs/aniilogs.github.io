@@ -50,7 +50,7 @@ async function site(accounts = { player: "222222222222222222" }) {
     };
     const { token } = await (await call("/leaderboard/tokens", { method: "POST", body: { label: "PC" } })).json();
     people[name] = {
-      call,
+      call, session, everyone: people,
       link: async (gameUid, character) => assert.ok((await call("/leaderboard/characters", { token, method: "POST", body: { gameUid, name: character } })).ok),
       // the desktop app, which always says whose ticks they are
       app: {
@@ -108,22 +108,93 @@ test("ticks a browser kept in the account's own list go into the main character'
   assert.deepEqual(listed(main), ["pin:game", "pin:web"], "the newest change of each tick wins, an untick too");
   assert.deepEqual([main.progress.tracking, main.progress.preferences.theme], [[{ id: "timer" }], "meadow"]);
   assert.deepEqual(await player.app.reads(MAIN), ["pin:game", "pin:web"], "the desktop app reads them as well");
-  // the account's own copy is as it was, and says nothing to the page of what it was joined with
+  // the account's own copy is as it was, and says nothing to the page of whose list it went into
   const own = await player.get();
-  assert.deepEqual([listed(own), own.progress.joinedCharacter, main.progress.joinedCharacter], [["pin:web"], undefined, undefined]);
+  assert.deepEqual([listed(own), own.progress.joined, main.progress.joined], [["pin:web"], undefined, undefined]);
+  const joined = () => JSON.parse(sqlite.prepare("SELECT data_json AS data FROM progress_snapshots").get().data).joined;
+  assert.deepEqual(joined(), { uid: MAIN, revision: own.revision });
 
-  // once: a timer that is gone doesn't come back, whatever writes to the account's own copy after that
+  // what a page open since before still ticks there comes along at the next visit; a timer that is gone doesn't
   await player.put({ ...main.progress, tracking: [] }, `?uid=${MAIN}`);
-  await player.put(ticks("pin:old-tab"));
-  assert.equal(JSON.parse(sqlite.prepare("SELECT data_json AS data FROM progress_snapshots").get().data).joinedCharacter, MAIN);
-  assert.deepEqual([(await player.get("?character=main")).progress.tracking, await player.app.reads(MAIN)], [[], ["pin:game", "pin:web"]]);
-  // another main character later gets none of it
+  await player.put({ ...ticks("pin:old-tab"), tracking: [{ id: "timer" }] });
+  assert.deepEqual([(await player.get("?character=main")).progress.tracking, await player.app.reads(MAIN)], [[], ["pin:game", "pin:old-tab", "pin:web"]]);
+  const settled = (await player.get("?character=main")).revision;
+  assert.equal((await player.get("?character=main")).revision, settled, "nothing new: nothing written");
+  // another main character later gets none of it, nor of what still comes
   assert.ok((await player.call("/profile/main", { method: "PUT", body: { gameUid: ALT } })).ok);
+  await player.put(ticks("pin:old-tab:2"));
   const alt = await player.get(`?character=main&uid=${MAIN}&since=1`);
   assert.deepEqual([alt.character.gameUid, listed(alt)], [ALT, ["pin:alt"]]);
-  // and a page can't say it was joined
-  await player.put({ ...ticks("pin:x"), joinedCharacter: OTHERS }, `?uid=${ALT}`);
-  assert.equal(JSON.parse(sqlite.prepare("SELECT data_json AS data FROM character_progress WHERE game_uid = ?").get(ALT).data).joinedCharacter, undefined);
+  assert.ok((await player.app.reads(MAIN)).includes("pin:old-tab:2"));
+  // and a page can't say whose it is
+  await player.put({ ...ticks("pin:x"), joined: { uid: OTHERS, revision: 1 } }, `?uid=${ALT}`);
+  await player.put({ ...ticks("pin:x"), joined: { uid: OTHERS, revision: 1 } });
+  assert.equal(JSON.parse(sqlite.prepare("SELECT data_json AS data FROM character_progress WHERE game_uid = ?").get(ALT).data).joined, undefined);
+  assert.equal(joined().uid, MAIN);
+});
+
+test("the first character's list starts as the account's own, the next one's with its settings only", async () => {
+  const { player } = await site();
+  await player.put({ ...ticks("pin:web"), preferences: { theme: "meadow" } });
+  await player.link(MAIN, "MainNA");
+  assert.deepEqual(await player.app.reads(MAIN), ["pin:web"]);
+  await player.link(ALT, "AltEU");
+  await player.app.marks(ALT, ["pin:eu"]);
+  const alt = await player.get(`?uid=${ALT}`);
+  assert.deepEqual([listed(alt), alt.progress.preferences], [["pin:eu"], { theme: "meadow" }]);
+});
+
+test("a character that went to another account: its list goes along, and the page that had it is told", async () => {
+  const { player, guest, sqlite } = await site({ player: "222222222222222222", guest: "333333333333333333" });
+  await player.link(MAIN, "MainNA");
+  await player.app.marks(MAIN, ["pin:game"]);
+  const { revision } = await player.get(`?uid=${MAIN}`);
+  sqlite.prepare("UPDATE game_characters SET discord_id = '333333333333333333' WHERE game_uid = ?").run(MAIN);
+  assert.equal((await player.call(`/progress?uid=${MAIN}&since=${revision}`)).status, 404);
+  assert.deepEqual(await guest.get(`?uid=${MAIN}&since=${revision}`), { revision, unchanged: true });
+  assert.deepEqual(listed(await guest.get("?character=main")), ["pin:game"]);
+});
+
+test("there is room for everything that can be collected, and aLogs keeps what has none", async () => {
+  const { player, sqlite } = await site();
+  await player.link(MAIN, "MainNA");
+  const now = Date.now(), id = (n) => `pin:country-of-time:journal_writings:CURRENT_${String(n).padStart(6, "0")}_067_854_006:collected`;
+  const many = (from, count) => {
+    const completed = Array.from({ length: count }, (_, n) => id(from + n));
+    return { tracking: [], completed, completedChanges: Object.fromEntries(completed.map((one) => [one, [1, now]])), preferences: {} };
+  };
+  await player.put(many(0, 4000));                                    // the account's own list …
+  await player.put(many(3000, 4000), `?uid=${MAIN}`);                 // … and the character's
+  assert.equal((await player.get("?character=main")).progress.completed.length, 7000);
+  assert.equal((await player.app.reads(MAIN)).length, 7000);
+  // over a million and a half bytes: the page is told so, and the app (which gives up what gets a 413) to try later
+  sqlite.prepare("UPDATE character_progress SET data_json = json_set(data_json, '$.preferences.filler', ?)").run("x".repeat(1572864 - 7000 * 165));
+  assert.equal((await player.call(`/progress?join=1&uid=${MAIN}`, { method: "PUT", body: { progress: many(9000, 3000) } })).status, 413);
+  const { token } = await (await player.call("/leaderboard/tokens", { method: "POST", body: { label: "PC 2" } })).json();
+  const sent = await player.call(`/progress/completed?uid=${MAIN}`, { token, method: "PATCH", body: { set: many(9000, 3000).completed } });
+  assert.deepEqual([sent.status, (await player.app.reads(MAIN)).length], [503, 7000]);
+});
+
+test("the tables with more room keep every row, their index, and that an account takes its lists along", () => {
+  const sqlite = new DatabaseSync(":memory:"), dir = resolve(import.meta.dirname, "..", "migrations");
+  const files = readdirSync(dir).filter((name) => name.endsWith(".sql")).sort(), run = (name) => sqlite.exec(readFileSync(resolve(dir, name), "utf8"));
+  const room = files.findIndex((name) => name.startsWith("0056_"));
+  files.slice(0, room).forEach(run);
+  for (const who of ["a", "b"]) {
+    sqlite.prepare("INSERT INTO users VALUES (?, ?, ?, NULL, 1, 1)").run(who, who, who);
+    sqlite.prepare("INSERT INTO progress_snapshots VALUES (?, 3, ?, 5, 6)").run(who, `{"of":"${who}"}`);
+    sqlite.prepare("INSERT INTO character_progress VALUES (?, ?, 7, ?, 8, 9)").run(who === "a" ? MAIN : ALT, who, `{"list":"${who}"}`);
+  }
+  const all = () => ["progress_snapshots", "character_progress"].map((table) => sqlite.prepare(`SELECT * FROM ${table} ORDER BY 1`).all().map((row) => ({ ...row })));
+  const before = all();
+  assert.throws(() => sqlite.prepare("UPDATE character_progress SET data_json = ?").run("x".repeat(600000)));
+  run(files[room]);
+  assert.deepEqual(all(), before);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'character_progress_owner_idx' AND tbl_name = 'character_progress'").get().n, 1);
+  sqlite.prepare("UPDATE character_progress SET data_json = ? WHERE discord_id = 'a'").run("x".repeat(1900000));
+  assert.throws(() => sqlite.prepare("UPDATE character_progress SET data_json = ? WHERE discord_id = 'a'").run("x".repeat(1900001)));
+  sqlite.prepare("DELETE FROM users WHERE discord_id = 'a'").run();
+  assert.deepEqual(all().map((rows) => rows.map((row) => row.discord_id)), [["b"], ["b"]]);
 });
 
 test("a character's list says whether Developer Mode is on for the account, not what it was when the list began", async () => {
@@ -144,7 +215,9 @@ function browser() {
     return { values, getItem: (key) => values.get(key) ?? null, setItem: (key, value) => void values.set(key, String(value)), removeItem: (key) => void values.delete(key) };
   };
   const [localStorage, tab] = [store(), store()];
-  const open = async (person, { search = "", api = person.call, app = false } = {}) => {
+  const signedIn = (person) => Object.values(person.everyone).find((one) => one.session === localStorage.getItem("aniilogs:auth:session:v1"));
+  const open = async (person, { search = "", api = (...asked) => signedIn(person).call(...asked), app = false } = {}) => {
+    localStorage.setItem("aniilogs:auth:session:v1", person.session);
     const asked = [], redraws = [];
     let reloaded = 0;
     const window = {
@@ -155,23 +228,27 @@ function browser() {
     const names = ["showCollectedPreference", "normalizeThemeId", "normalizedSelectionPlacementPreference", "normalizeSelectionDefaultState",
       "normalizeSelectionFloatingPosition", "normalizeThemeColors", "normalizeTrackingEntry"];
     const quiet = ["applyDeveloperVisibility", "applyBetaItemsVisibility", "configureTopbarAccount", "configureCloudSyncLink", "refreshAccountMenuCharacter",
-      "forgetChecklistTicks", "noteCloudSyncTooBig", "renderTracking", "refreshVisibility", "clearAuthSession", "consumeAuthHandoff"];
+      "forgetChecklistTicks", "noteCloudSyncTooBig", "renderTracking", "refreshAccountViews", "refreshVisibility", "clearAuthSession", "consumeAuthHandoff"];
     const explorer = new Function("window", "document", "apiFetch", "redraw", ...names, ...quiet, `
       const CLOUD_SYNC_ENABLED = true, els = {}, mainViewerResumeRequestV73604 = { hadRequest: false };
       const defaultPreferences = () => ({ language: "" }), savedLanguage = () => "", pickedLanguage = () => "", progressLanguage = () => "";
-      const authSessionToken = () => "signed-in", updateRespawnBell = () => {}, refreshLuminCompletionViews = redraw, updateLocalStorageError = (error) => { throw error; };
-      const state = { preferences: {}, tracking: new Map(), completed: new Set(), completedChanges: {}, data: {}, cloudRefreshedAt: 0, cloudNewsAt: 0, cloudRevision: 0 };
+      const AUTH_SESSION_STORAGE_KEY = "aniilogs:auth:session:v1", updateRespawnBell = () => {}, refreshLuminCompletionViews = redraw, updateLocalStorageError = (error) => { throw error; };
+      const state = { preferences: {}, tracking: new Map(), completed: new Set(), completedChanges: {}, data: {}, cloudRefreshedAt: 0, cloudNewsAt: 0, cloudRevision: 0,
+        cloudSession: "", trackingRemoved: new Map(), pendingTrackingIds: new Set() };
       ${between("const PICKED_CHARACTER_KEY", "const MIN_SCALE")}
       ${part("function createDeveloperModeAccountWrites")}
       ${between("const developerAccountWrites = ", "\n});\n")}
       });
       ${between("const OLD_COMPLETION_IDS", "\n")}
       ${["loadLocalTracking", "persistLocalTracking", "followOtherTabs", "carryOldCompletionTicks", "cloudProgressPayload", "setCompletion", "pickCharacter",
-      "clearLocalTracking"].map((name) => part(`function ${name}`)).join("")}
+      "clearLocalTracking", "authSessionToken", "timestampFor"].map((name) => part(`function ${name}`)).join("")}
+      ${["saveTrackingEntry", "removeTracking"].map((name) => part(`async function ${name}`)).join("")}
       ${between("async function uploadCloudProgress()", "\nfunction clearLocalTracking()")}
       return {
         state, hydrateCloudProgress, refreshCloudProgress, askForProgressNews, uploadCloudProgress, loadLocalTracking, pickCharacter, PROGRESS_NEWS_MS, PROGRESS_QUIET_MS,
-        shows: () => ACTIVE_CHARACTER, followOtherTabs,
+        shows: () => ACTIVE_CHARACTER, followOtherTabs, saveTrackingEntry, removeTracking,
+        // (a tick just before the tab is closed: kept in the browser, not sent any more)
+        tickAndClose(id) { setCompletion(id, true); persistLocalTracking(); },
         // (what Reset in the settings does)
         reset() { state.tracking = new Map(); state.completed = new Set(); state.completedChanges = {}; clearLocalTracking(); return uploadCloudProgress(); },
         tick(id, done = true) { setCompletion(id, done); persistLocalTracking(); return uploadCloudProgress(); },
@@ -251,13 +328,22 @@ test("an open page asks again every half minute, and every two when nothing came
   assert.deepEqual([map.PROGRESS_NEWS_MS, map.PROGRESS_QUIET_MS], [30000, 120000]);
   assert.deepEqual([await at(0, 20000), await at(0, 31000), await at(700000, 31000), await at(700000, 121000)], [0, 1, 0, 1]);
   assert.match(map.asked.at(-1), new RegExp(`^GET /progress\\?character=main&uid=${MAIN}&since=\\d+$`, "u"));
-  // an account without a character has nobody who sends ticks while it plays
+  // an account without a character: now and then only, which finds the one linked just now
   const { player: visitor } = await site();
   const plain = await browser().open(visitor);
-  plain.state.cloudRefreshedAt = 0;
-  const before = plain.asked.length;
-  plain.askForProgressNews();
-  assert.equal(plain.asked.length, before);
+  const asks = async (sinceAsked) => {
+    const before = plain.asked.length;
+    plain.state.cloudNewsAt = Date.now();
+    plain.state.cloudRefreshedAt = Date.now() - sinceAsked;
+    plain.askForProgressNews();
+    await new Promise((done) => setTimeout(done, 20));
+    return plain.asked.length - before;
+  };
+  assert.deepEqual([await asks(31000), await asks(121000), plain.shows()], [0, 1, ""]);
+  await visitor.link(MAIN, "NewNA");
+  await visitor.app.marks(MAIN, ["pin:first"]);
+  await asks(121000);
+  assert.deepEqual([plain.shows(), plain.ticked()], [MAIN, ["pin:first"]]);
 });
 
 test("two characters never mix: the page goes over to the new main one, and each keeps its own", async () => {
@@ -291,6 +377,92 @@ test("two characters never mix: the page goes over to the new main one, and each
   next.pickCharacter({ gameUid: OTHERS, main: false });
   next = await pc.open(player);
   assert.deepEqual([next.shows(), next.ticked()], [ALT, ["pin:eu", "pin:eu:web"]]);
+});
+
+test("two browsers with the same old list, and another character is the main one by the time the second is back", async () => {
+  const { player, sqlite } = await site();
+  const [phone, pc] = [browser(), browser()];
+  await (await phone.open(player)).tick("pin:web:1");
+  await (await pc.open(player)).tick("pin:web:2");
+  await phone.open(player);                                           // (both have both now)
+  await player.link(MAIN, "MainNA");
+  await player.app.marks(MAIN, ["pin:na"]);
+  assert.equal((await phone.open(player)).shows(), MAIN);
+  // another character is played: with none picked, the one seen last is the main one
+  await player.link(ALT, "AltEU");
+  await player.app.marks(ALT, ["pin:eu"]);
+  sqlite.prepare("UPDATE game_characters SET last_seen_at = last_seen_at + 60 WHERE game_uid = ?").run(ALT);
+  const map = await pc.open(player);
+  assert.deepEqual([map.shows(), map.ticked()], [ALT, ["pin:eu"]]);
+  assert.deepEqual([await player.app.reads(ALT), await player.app.reads(MAIN)], [["pin:eu"], ["pin:na", "pin:web:1", "pin:web:2"]]);
+  assert.equal([...pc.localStorage.values.keys()].some((key) => /(tracking|completed|completed-changes):v1$/u.test(key)), false, "moved, not kept");
+});
+
+test("ticks made in the account's own list later aren't lost: no character for a while, or a page open since before", async () => {
+  const { player } = await site();
+  await player.link(MAIN, "MainNA");
+  await player.app.marks(MAIN, ["pin:game"]);
+  const pc = browser();
+  await pc.open(player);
+  assert.ok((await player.call(`/leaderboard/characters/${MAIN}`, { method: "DELETE" })).ok);
+  let map = await pc.open(player);
+  assert.equal(map.shows(), "");
+  await map.tick("pin:while");
+  await player.link(MAIN, "MainNA");
+  map = await pc.open(player);
+  assert.deepEqual([map.shows(), map.ticked()], [MAIN, ["pin:game", "pin:while"]]);
+  // the page as it was before, still open in another tab: it writes there and into the browser's list without a character
+  pc.localStorage.setItem("aniilogs:explorer:completed:v1", JSON.stringify(["pin:old-tab"]));
+  await player.put(ticks("pin:old-tab", "pin:old-tab:2"));
+  map = await pc.open(player);
+  assert.deepEqual(map.ticked(), ["pin:game", "pin:old-tab", "pin:old-tab:2", "pin:while"]);
+  assert.ok((await player.app.reads(MAIN)).includes("pin:old-tab"));
+});
+
+test("a tick made just before the tab was closed goes to its own character, also when another is the main one by then", async () => {
+  const { player } = await site();
+  await player.link(MAIN, "MainNA");
+  await player.link(ALT, "AltEU");
+  await player.call("/profile/main", { method: "PUT", body: { gameUid: MAIN } });
+  const pc = browser();
+  (await pc.open(player)).tickAndClose("pin:na:late");
+  await player.call("/profile/main", { method: "PUT", body: { gameUid: ALT } });
+  const map = await pc.open(player);
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual([map.shows(), map.ticked(), await player.app.reads(MAIN), await player.app.reads(ALT)], [ALT, [], ["pin:na:late"], []]);
+});
+
+test("a timer taken off while news is on its way stays off, and one started again counts", async () => {
+  const { player } = await site();
+  await player.link(MAIN, "MainNA");
+  let hold = null;
+  const slow = async (path, init) => {
+    const answer = await player.call(path, init);
+    if (hold && !init.method) await hold;
+    return answer;
+  };
+  const map = await browser().open(player, { api: slow });
+  const timers = () => [...map.state.tracking.keys()], started = (ago) => new Date(Date.now() - ago).toISOString();
+  await map.saveTrackingEntry({ id: "pot", started_at: started(5000) });
+  await map.saveTrackingEntry({ id: "plant", started_at: null });
+  await map.uploadCloudProgress();
+  await player.app.marks(MAIN, ["pin:game"]);
+  let release;
+  hold = new Promise((done) => { release = done; });
+  const look = map.look();
+  await map.removeTracking("pot");
+  await map.removeTracking("plant");
+  release();
+  await look;
+  hold = null;
+  assert.deepEqual([timers(), map.ticked()], [[], ["pin:game"]]);
+  await map.uploadCloudProgress();
+  assert.deepEqual((await player.get(`?uid=${MAIN}`)).progress.tracking, []);
+  // started again on another device after that
+  const { progress } = await player.get(`?uid=${MAIN}`);
+  await player.put({ ...progress, tracking: [{ id: "pot", started_at: started(-1000) }] }, `?uid=${MAIN}`);
+  await map.look();
+  assert.deepEqual(timers(), ["pot"]);
 });
 
 test("after a reset the account's list comes back, in every open tab", async () => {
@@ -336,6 +508,32 @@ test("someone else signing in to the same browser gets their own list only", asy
   await guest.link(ALT, "GuestEU");
   map = await pc.open(guest);
   assert.deepEqual([map.shows(), map.ticked()], [ALT, ["pin:theirs"]]);
+});
+
+test("two people without a character in one browser each have their own list; what was ticked signed out goes to the first", async () => {
+  const { player, guest } = await site({ player: "222222222222222222", guest: "333333333333333333" });
+  const pc = browser();
+  pc.localStorage.setItem("aniilogs:explorer:completed:v1", JSON.stringify(["pin:signed-out"]));
+  await (await pc.open(player)).tick("pin:mine");
+  let map = await pc.open(guest);
+  assert.deepEqual(map.ticked(), []);
+  await map.tick("pin:theirs");
+  map = await pc.open(player);
+  assert.deepEqual(map.ticked(), ["pin:mine", "pin:signed-out"]);
+  assert.deepEqual([listed(await player.get()), listed(await guest.get())], [["pin:mine", "pin:signed-out"], ["pin:theirs"]]);
+});
+
+test("someone signs out, or in as someone else, in another tab: this one starts anew instead of mixing them", async () => {
+  const { player, guest } = await site({ player: "222222222222222222", guest: "333333333333333333" });
+  await guest.link(ALT, "GuestEU");
+  const pc = browser(), mine = await pc.open(player);
+  await mine.tick("pin:mine");
+  pc.localStorage.setItem("aniilogs:auth:session:v1", guest.session);
+  await mine.look();
+  assert.deepEqual([mine.reloads(), mine.shows(), await guest.app.reads(ALT)], [1, "", []]);
+  pc.localStorage.removeItem("aniilogs:auth:session:v1");
+  await mine.look();
+  assert.equal(mine.reloads(), 2);
 });
 
 test("inside aLogs the page shows the character being played, and an API from before still answers it", async () => {

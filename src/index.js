@@ -89,7 +89,9 @@ const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 const SHARE_LIFETIME_SECONDS = 3 * 60 * 60;
 const SHARE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 // (a player who ticked everything needs some 700 KB; a D1 row holds 2 MB)
-const MAX_PROGRESS_BYTES = 1024 * 1024;
+// One tick takes about 165 characters (its id in the list and again in the change log), and there are some 7,000 to make.
+// The tables take 1,900,000 characters (migrations/0056), D1 two million bytes.
+const MAX_PROGRESS_BYTES = 1536 * 1024;
 const CONTENT_RELEASE = "3535596";
 const ASSET_FALLBACK_RELEASE = "3509129";
 const CONTENT_PATH_PREFIX = `/api/content/releases/${CONTENT_RELEASE}/`;
@@ -1214,8 +1216,8 @@ export function progressPayload(value) {
     if (!changes) return null;
     if (Object.keys(changes).length) payload.completedChanges = changes;
   }
-  // (the account's own copy only: the character whose list it was joined with, see joinAccountProgress)
-  if (/^\d{1,24}$/u.test(value.joinedCharacter)) payload.joinedCharacter = value.joinedCharacter;
+  // (the account's own copy only: whose list it goes into, and which revision of it is in there; see joinAccountProgress)
+  if (/^\d{1,24}$/u.test(value.joined?.uid)) payload.joined = { uid: value.joined.uid, revision: Number(value.joined.revision) || 0 };
   return payload;
 }
 
@@ -1277,8 +1279,9 @@ async function storedProgressRow(env, scope) {
   ).bind(id).first();
 }
 
-// ?uid=<game UID>: that character's progress. It must be one of the account's linked characters; the first time, its
-// copy starts as the account's progress, so nothing tracked before is lost. No uid: the account's progress.
+// ?uid=<game UID>: that character's progress. It must be one of the account's linked characters. The first one's list
+// starts as the account's own, so nothing tracked before is lost; the next ones' start with its settings only.
+// No uid: the account's own progress.
 async function progressScope(request, env, account, uid = new URL(request.url).searchParams.get("uid")) {
   if (!uid) return { scope: account.discordId };
   if (!/^\d{1,24}$/u.test(uid)) return { error: json({ error: "uid must be a game UID." }, 400) };
@@ -1288,7 +1291,12 @@ async function progressScope(request, env, account, uid = new URL(request.url).s
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare(
     `INSERT OR IGNORE INTO character_progress (game_uid, discord_id, revision, data_json, created_at, updated_at)
-     SELECT ?, ?, 1, COALESCE((SELECT json_remove(data_json, '$.joinedCharacter') FROM progress_snapshots WHERE discord_id = ?),
+     SELECT ?, ?, 1, COALESCE((SELECT CASE
+           WHEN json_extract(data_json, '$.joined') IS NULL
+             AND NOT EXISTS (SELECT 1 FROM character_progress WHERE discord_id = own.discord_id) THEN data_json
+           ELSE json_object('schemaVersion', 1, 'tracking', json('[]'), 'completed', json('[]'),
+             'preferences', json(COALESCE(json_extract(data_json, '$.preferences'), '{}'))) END
+         FROM progress_snapshots own WHERE discord_id = ? AND json_valid(data_json)),
        '{"schemaVersion":1,"tracking":[],"completed":[],"preferences":{}}'), ?, ?`,
   ).bind(uid, account.discordId, account.discordId, now, now).run();
   return { scope: { uid, discordId: account.discordId } };
@@ -1309,8 +1317,8 @@ async function updateProgress(env, scope, change) {
     }
     const next = change(previous);
     // (a page never says this: what is stored stays)
-    delete next.joinedCharacter;
-    if (previous?.joinedCharacter) next.joinedCharacter = previous.joinedCharacter;
+    delete next.joined;
+    if (previous?.joined) next.joined = previous.joined;
     const encoded = JSON.stringify(next);
     if (encoder.encode(encoded).byteLength > MAX_PROGRESS_BYTES) return { error: "Progress payload is too large.", status: 413 };
     const now = Math.floor(Date.now() / 1000);
@@ -1335,29 +1343,41 @@ async function updateProgress(env, scope, change) {
   return { error: "Progress changed during the save. Try again.", status: 409 };
 }
 
-// A browser that wasn't told whose checklists to show kept its ticks in the account's own copy, although its menu named
-// the main character, whose list the desktop app fills. They belong in that list: joined once, the newest change of each
-// tick wins. The account's copy stays as it is and remembers the character, so another main later never gets them.
-async function joinAccountProgress(env, { uid, discordId }) {
+const joinTimers = (list, more) => {
+  const known = new Set(list.map((entry) => entry.id));
+  return [...list, ...more.filter((entry) => !known.has(entry.id))].slice(0, 5000);
+};
+
+// The account's own copy holds what browsers ticked before they knew of a character: they kept showing it although their
+// menu named the main character, whose list the desktop app fills. It goes into the list of the character that is the
+// main one the first time; that stays the one, so another main later never gets those ticks. What still comes into the
+// copy after that (a page open since before, a browser that wasn't back until now) follows into the same list. The
+// newest change of each tick wins, so joining it again changes nothing.
+async function joinAccountProgress(env, discordId) {
   const own = await env.DB.prepare(
     `SELECT revision, data_json AS dataJson FROM progress_snapshots
-      WHERE discord_id = ? AND json_extract(data_json, '$.joinedCharacter') IS NULL`,
+      WHERE discord_id = ? AND json_valid(data_json) AND json_extract(data_json, '$.joined.revision') IS NOT revision`,
   ).bind(discordId).first();
-  if (!own || (await mainCharacter(env, discordId))?.gameUid !== uid) return;
-  const before = progressPayload(JSON.parse(own.dataJson));
+  const before = own ? progressPayload(JSON.parse(own.dataJson)) : null;
   if (!before) return;
+  const uid = before.joined?.uid || (await mainCharacter(env, discordId))?.gameUid;
+  const linked = uid && await env.DB.prepare("SELECT 1 AS ok FROM game_characters WHERE game_uid = ? AND discord_id = ?")
+    .bind(uid, discordId).first();
+  if (!linked) return;
   const saved = await updateProgress(env, { uid, discordId }, (previous) => {
     const list = previous || { schemaVersion: 1, tracking: [], completed: [], preferences: {} };
-    const timers = new Set(list.tracking.map((entry) => entry.id));
-    const tracking = [...list.tracking, ...before.tracking.filter((entry) => !timers.has(entry.id))].slice(0, 5000);
-    // (what the browsers were set to: a new one starts with it, as before)
-    const preferences = { ...list.preferences, ...before.preferences };
-    return withCompletion({ ...list, tracking, preferences }, mergeCompletion(list, before));
+    const next = withCompletion(list, mergeCompletion(list, before));
+    // (its timers once: one that was taken off since doesn't come back. What the browsers were set to: as before, a new
+    // one starts with it)
+    return before.joined ? next : { ...next, tracking: joinTimers(list.tracking, before.tracking),
+      preferences: { ...list.preferences, ...before.preferences } };
   });
   // (too much for one list, or changed too often just now: both stay as they are, tried again at the next visit)
   if (saved.error) return;
   await env.DB.prepare(
-    "UPDATE progress_snapshots SET data_json = json_set(data_json, '$.joinedCharacter', ?) WHERE discord_id = ? AND revision = ?",
+    `UPDATE progress_snapshots SET revision = revision + 1,
+       data_json = json_set(data_json, '$.joined', json_object('uid', ?, 'revision', revision + 1))
+      WHERE discord_id = ? AND revision = ?`,
   ).bind(uid, discordId, Number(own.revision)).run();
 }
 
@@ -1374,24 +1394,26 @@ async function getProgress(request, env) {
   const whose = followsMain ? { character: main ? { gameUid: main.gameUid, name: main.name || null } : null } : {};
   const since = Number(query.get("since"));
   if (Number.isSafeInteger(since) && since > 0 && uid === (query.get("uid") || "")) {
-    const { table, key, id, owner } = progressTable(uid ? { uid, discordId: account.discordId } : account.discordId);
-    const now = await env.DB.prepare(`SELECT revision FROM ${table} WHERE ${key} = ? AND discord_id = ?`).bind(id, owner).first();
+    const now = await (uid
+      ? env.DB.prepare(`SELECT cp.revision FROM character_progress cp JOIN game_characters gc ON gc.game_uid = cp.game_uid
+          WHERE cp.game_uid = ? AND gc.discord_id = ?`).bind(uid, account.discordId)
+      : env.DB.prepare("SELECT revision FROM progress_snapshots WHERE discord_id = ?").bind(account.discordId)).first();
     if (Number(now?.revision) === since) return json({ revision: since, unchanged: true, ...whose });
   }
   const { scope, error } = await progressScope(request, env, account, uid);
   if (error) return error;
   if (uid) {
     try {
-      await joinAccountProgress(env, scope);
+      await joinAccountProgress(env, account.discordId);
     } catch (joinError) {
-      console.error("Could not join an account's own progress with its main character's", joinError);
+      console.error("Could not join an account's own progress with its character's", joinError);
     }
   }
   const row = await storedProgressRow(env, scope);
   if (!row) return json({ revision: 0, progress: null, updatedAt: null, ...whose });
   try {
     const progress = JSON.parse(row.dataJson);
-    delete progress.joinedCharacter;
+    delete progress.joined;
     if (uid) await tellDeveloperMode(env, account.discordId, progress);
     return json({ revision: Number(row.revision), progress, updatedAt: Number(row.updatedAt), ...whose });
   } catch {
@@ -1402,7 +1424,8 @@ async function getProgress(request, env) {
 // Developer Mode is switched for the account; a character's copy only has it as it was when that copy began.
 async function tellDeveloperMode(env, discordId, progress) {
   const own = await env.DB.prepare(
-    "SELECT json_extract(data_json, '$.preferences.developerMode') AS developerMode FROM progress_snapshots WHERE discord_id = ?",
+    `SELECT json_extract(data_json, '$.preferences.developerMode') AS developerMode FROM progress_snapshots
+      WHERE discord_id = ? AND json_valid(data_json)`,
   ).bind(discordId).first();
   progress.preferences = { ...progress.preferences };
   delete progress.preferences.developerMode;
@@ -1425,8 +1448,11 @@ async function putProgress(request, env) {
   if (error) return error;
   // Only the explicit owner mode endpoint may change this server-owned flag; an old tab's stale value is ignored.
   delete progress.preferences.developerMode;
+  // ?join=1: ticks and timers a browser kept for a list it doesn't show. They are added; what is there stays.
+  const joins = new URL(request.url).searchParams.get("join") === "1";
   const saved = await updateProgress(env, scope, (previous) => {
-    const next = withCompletion(progress, mergeCompletion(previous, progress));
+    const list = joins && previous ? { ...previous, tracking: joinTimers(previous.tracking, progress.tracking) } : progress;
+    const next = withCompletion(list, mergeCompletion(previous, progress));
     const developerMode = previous?.preferences?.developerMode;
     if (typeof developerMode === "boolean") next.preferences = { ...next.preferences, developerMode };
     return next;
@@ -1481,7 +1507,8 @@ async function patchCompletion(request, env) {
     previous || { schemaVersion: 1, tracking: [], completed: [], preferences: {} },
     mergeCompletion(previous, { completed: [], completedChanges: changes }),
   ));
-  if (saved.error) return json({ error: saved.error }, saved.status);
+  // (aLogs gives up what is answered with 413; what has no room yet it should keep and send again)
+  if (saved.error) return json({ error: saved.error }, saved.status === 413 ? 503 : saved.status);
   return json({ ok: true, revision: saved.revision, set: set.length, cleared: clear.length });
 }
 

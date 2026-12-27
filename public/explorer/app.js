@@ -264,7 +264,7 @@ const progressStorageKeys = (uid) => Object.freeze({
     preferences: LOCAL_PREFERENCES_STORAGE_KEY,
     completedChanges: LOCAL_COMPLETION_CHANGES_STORAGE_KEY + (uid ? `:uid:${uid}` : ""),
   }),
-  // (from before characters had their own: a character's list gets these with the rest, joinProgressFromBefore)
+  // (from before characters had their own: a character's list gets these with the rest, handOverOwnProgress)
   legacy: Object.freeze({
     tracking: uid ? `${LOCAL_TRACKING_STORAGE_KEY}:uid:${uid}` : LEGACY_LOCAL_TRACKING_STORAGE_KEY,
     completed: uid ? `${LOCAL_COMPLETION_STORAGE_KEY}:uid:${uid}` : LEGACY_LOCAL_COMPLETION_STORAGE_KEY,
@@ -272,8 +272,8 @@ const progressStorageKeys = (uid) => Object.freeze({
   }),
 });
 let PROGRESS_STORAGE_KEYS = progressStorageKeys(ACTIVE_CHARACTER);
-// Set once this browser's ticks from before it knew of a character went into that character's list.
-const PROGRESS_JOINED_KEY = "aniilogs:explorer:own-progress-joined:v1";
+// Whose the list without a character in this browser is: the account that was signed in with it last.
+const OWN_PROGRESS_ACCOUNT_KEY = "aniilogs:explorer:own-progress-account:v1";
 // How often an open page asks for new ticks while it is looked at: every half minute, every two when none came for ten.
 const PROGRESS_NEWS_MS = 30000;
 const PROGRESS_QUIET_MS = 120000;
@@ -633,6 +633,8 @@ const state = {
   cloudRefreshedAt: 0,
   cloudNewsAt: 0,                      // when something new came last, or the player came back to the page
   cloudRevision: 0,                    // of the account's list this page has; 0: none yet
+  cloudSession: "",                    // the sign-in this page was loaded with
+  trackingRemoved: new Map(),          // timers taken off on this page, and when
   checklistData: null,
   checklistLoadError: "",
   checklistCategory: "finds",          // or one of checklist_data.json's categories
@@ -2447,6 +2449,7 @@ const developerAccountWrites = createDeveloperModeAccountWrites({
   }),
   writeProgress: async current => {
     if (state.cloudSyncHydrating || !current()) return;
+    const whose = ACTIVE_CHARACTER, known = state.cloudRevision;
     const response = await apiFetch(progressPath("/progress"), { method: "PUT", headers: { "content-type": "application/json" },
       body: JSON.stringify({ progress: cloudProgressPayload() }) });
     if (!current()) return;
@@ -2454,9 +2457,9 @@ const developerAccountWrites = createDeveloperModeAccountWrites({
     else noteCloudSyncTooBig(response.status === 413);
     if (response.status !== 401 && !response.ok) throw Error(`Cloud progress returned ${response.status}`);
     if (!response.ok) return;
-    const known = state.cloudRevision, saved = await response.json().catch(() => null);
+    const saved = await response.json().catch(() => null);
     // (just one further than the list this page has: nobody else changed it in between, so there is nothing to read)
-    if (known && known === state.cloudRevision && saved?.revision === known + 1) state.cloudRevision = known + 1;
+    if (known && saved?.revision === known + 1 && whose === ACTIVE_CHARACTER && known === state.cloudRevision) state.cloudRevision = known + 1;
   },
 });
 
@@ -2863,7 +2866,9 @@ function applyCloudProgress(progress, mergeLocal) {
   );
   state.completedChanges = merged.completedChanges;
   const preferredPreferences = merged.preferences;
-  state.tracking = new Map(merged.tracking.map((entry) => [entry.id, entry]));
+  // (an answer from before the player took a timer off doesn't bring it back)
+  const takenOff = (entry) => state.trackingRemoved.has(entry.id) && (timestampFor(entry.started_at) || 0) <= state.trackingRemoved.get(entry.id);
+  state.tracking = new Map(merged.tracking.filter((entry) => !takenOff(entry)).map((entry) => [entry.id, entry]));
   state.completed = new Set(merged.completed);
   const betaItemsWereShown = Boolean(state.preferences?.showBetaItems);
   state.preferences = {
@@ -2898,57 +2903,91 @@ function progressReadPath(since = 0) {
   return asked ? `/progress?${asked}` : "/progress";
 }
 
+// What this page shows, as the server has it now ({ unchanged: true }: still the revision `since`).
+async function readCloudProgress(since = 0) {
+  let response = await apiFetch(progressReadPath(since));
+  if (response.status === 404 && CHARACTER_CHOICE.by === "player" && !followsMainCharacter) {
+    // the character picked in this browser isn't linked to this account (any more): back to the main one
+    window.localStorage.removeItem(PICKED_CHARACTER_KEY);
+    followsMainCharacter = true;
+    response = await apiFetch(progressReadPath());
+  }
+  if (response.status === 401) clearAuthSession();
+  if (!response.ok) throw new Error(`Cloud progress returned ${response.status}`);
+  const answer = await response.json();
+  // (only a page that follows the main character is told whose list it is, and only by an API that joins the rest to it)
+  return answer.character && await handOverOwnProgress() ? readCloudProgress() : answer;
+}
+
+// Adds ticks and timers to a list on the server, whether this page shows it or not: nothing there is replaced, and the
+// newest change of each tick wins.
+async function addToCloudProgress(uid, { tracking = [], completed, completedChanges, preferences = {} }) {
+  const response = await apiFetch(`/progress?join=1${uid ? `&uid=${encodeURIComponent(uid)}` : ""}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ progress: { schemaVersion: 1, tracking, completed, completedChanges, preferences } }),
+  });
+  return response.ok;
+}
+
+// (the settings are the browser's, whoever is signed in)
+function ownProgressKeys() {
+  const { current, legacy } = progressStorageKeys("");
+  return [current.tracking, current.completed, current.completedChanges, legacy.tracking, legacy.completed];
+}
+
+// The list this browser keeps without a character belongs to the account that used it last, which has it on the server:
+// someone else who signs in here starts without it. One made while nobody was signed in goes to whoever signs in first.
+function claimOwnProgress(account) {
+  const owner = window.localStorage.getItem(OWN_PROGRESS_ACCOUNT_KEY);
+  if (owner && owner !== account) {
+    ownProgressKeys().forEach((key) => window.localStorage.removeItem(key));
+    if (!ACTIVE_CHARACTER) loadLocalTracking();
+  }
+  window.localStorage.setItem(OWN_PROGRESS_ACCOUNT_KEY, account);
+}
+
+// What this browser kept without a character, from before it knew of one or while nobody was signed in, goes into the
+// account's own list. The server adds that to the right character's (joinAccountProgress), the same one for all of the
+// player's browsers. True if there was anything.
+async function handOverOwnProgress() {
+  const keys = ownProgressKeys();
+  const kept = () => JSON.stringify(keys.map((key) => window.localStorage.getItem(key)));
+  const before = kept();
+  const snapshot = window.AniiLogsProgressStorage.mergeSnapshots(null,
+    window.AniiLogsProgressStorage.readLocalSnapshot(window.localStorage, progressStorageKeys("")), { mergeLocal: true, normalizeTrackingEntry });
+  if (!snapshot.tracking.length && !snapshot.completed.length && !Object.keys(snapshot.completedChanges).length) return false;
+  if (!await addToCloudProgress("", snapshot)) return false;                  // (tried again the next time)
+  // (a tick made meanwhile: all of it once more)
+  if (kept() === before) keys.forEach((key) => window.localStorage.removeItem(key));
+  return true;
+}
+
 // `character`: whose list the server sent to a page that follows the main character (null: none is linked, the account's
 // own). Another one than so far: the page goes over to it, with what this browser keeps for that character. True if so.
-async function showMainCharacter(character) {
+function showMainCharacter(character) {
   if (!followsMainCharacter || character === undefined) return false;         // (an API from before this page doesn't say)
   const uid = /^\d{1,24}$/u.test(character?.gameUid || "") ? character.gameUid : "";
   if (uid === ACTIVE_CHARACTER) return false;
-  await uploadCloudProgress();                                                // the last ticks of the one shown so far
+  if (ACTIVE_CHARACTER) {
+    // (a tick made a moment ago may not have been sent yet: it still goes to the one it was made for)
+    addToCloudProgress(ACTIVE_CHARACTER, { completed: [...state.completed], completedChanges: state.completedChanges })
+      .catch((error) => console.error("Could not send the last ticks of the character shown before", error));
+  }
   window.clearTimeout(state.cloudSyncTimer);
   ACTIVE_CHARACTER = uid;
   PROGRESS_STORAGE_KEYS = progressStorageKeys(uid);
+  state.trackingRemoved.clear();
   loadLocalTracking();
   forgetChecklistTicks();
   try {
     if (uid) window.localStorage.setItem(MAIN_CHARACTER_KEY, uid);
     else window.localStorage.removeItem(MAIN_CHARACTER_KEY);
-    // (what this browser kept without a character is in that character's list by now: not the next one's)
-    if (!uid && window.localStorage.getItem(PROGRESS_JOINED_KEY)) {
-      state.tracking = new Map();
-      state.completed = new Set();
-      state.completedChanges = {};
-    }
   } catch (error) {
     console.error("Could not remember the main character", error);
   }
-  joinProgressFromBefore();
   refreshAccountMenuCharacter();
   return true;
-}
-
-// This browser's ticks and timers from before it knew of a character go into the main character's list, once: the newest
-// change of each tick wins.
-function joinProgressFromBefore() {
-  if (!followsMainCharacter || !ACTIVE_CHARACTER) return;
-  try {
-    if (window.localStorage.getItem(PROGRESS_JOINED_KEY)) return;
-    const before = window.AniiLogsProgressStorage.readLocalSnapshot(window.localStorage, progressStorageKeys(""));
-    if (before.tracking.length || before.completed.length || Object.keys(before.completedChanges).length) {
-      const merged = window.AniiLogsProgressStorage.mergeSnapshots(before, {
-        tracking: [...state.tracking.values()],
-        completed: [...state.completed],
-        completedChanges: state.completedChanges,
-      }, { mergeLocal: true, normalizeTrackingEntry });
-      state.tracking = new Map(merged.tracking.map((entry) => [entry.id, entry]));
-      state.completed = new Set(merged.completed);
-      state.completedChanges = merged.completedChanges;
-      if (!persistLocalTracking({ sync: false })) return;                     // (tried again at the next visit)
-    }
-    window.localStorage.setItem(PROGRESS_JOINED_KEY, ACTIVE_CHARACTER);
-  } catch (error) {
-    console.error("Could not join this browser's earlier progress", error);
-  }
 }
 
 async function hydrateCloudProgress() {
@@ -2967,6 +3006,7 @@ async function hydrateCloudProgress() {
       return;
     }
     state.cloudSyncAuthenticated = true;
+    state.cloudSession = authSessionToken();
     const accountIdentity = account.account || account;
     if (state.developerAccountsOwnerId !== String(accountIdentity.discordId || "")) {
       developerAccountWrites.invalidate();
@@ -2993,17 +3033,9 @@ async function hydrateCloudProgress() {
       els.cloudSyncLink.removeAttribute("href");
       applyDeveloperVisibility();
     }
-    let progressResponse = await apiFetch(progressReadPath());
-    if (progressResponse.status === 404 && CHARACTER_CHOICE.by === "player") {
-      // the character picked in this browser isn't linked to this account (any more): back to the main one
-      window.localStorage.removeItem(PICKED_CHARACTER_KEY);
-      followsMainCharacter = true;
-      progressResponse = await apiFetch(progressReadPath());
-    }
-    if (!progressResponse.ok) throw new Error(`Cloud progress returned ${progressResponse.status}`);
-    const remote = await progressResponse.json();
-    await showMainCharacter(remote.character);
-    joinProgressFromBefore();
+    claimOwnProgress(state.developerAccountsOwnerId);
+    const remote = await readCloudProgress();
+    showMainCharacter(remote.character);
     if (remote.progress) applyCloudProgress(remote.progress, state.localSnapshotPresent);
     state.cloudRevision = Number(remote.revision) || 0;
     state.cloudRefreshedAt = Date.now();
@@ -3018,14 +3050,17 @@ async function hydrateCloudProgress() {
 
 async function refreshCloudProgress() {
   if (!CLOUD_SYNC_ENABLED || !state.cloudSyncAuthenticated || state.cloudSyncHydrating) return;
+  if (authSessionToken() !== state.cloudSession) {
+    window.location.reload();                                                 // someone signed out, or in, in another tab
+    return;
+  }
   if (Date.now() - state.cloudRefreshedAt < 5000) return;
   state.cloudRefreshedAt = Date.now();
+  const asked = ACTIVE_CHARACTER;
   try {
-    const response = await apiFetch(progressReadPath(state.cloudRevision));
-    if (response.status === 401) clearAuthSession();
-    if (!response.ok) return;
-    const remote = await response.json();
-    const another = await showMainCharacter(remote.character);
+    const remote = await readCloudProgress(state.cloudRevision);
+    const another = showMainCharacter(remote.character);
+    if (remote.character === undefined && asked !== ACTIVE_CHARACTER) return;  // (a late answer about the one shown before)
     if (!another && (remote.unchanged || !remote.progress)) return;
     const ticks = () => [...state.completed].sort().join("\n"), timers = () => [...state.tracking.keys()].sort().join("\n");
     const [before, timersBefore] = [ticks(), timers()];
@@ -3045,10 +3080,11 @@ async function refreshCloudProgress() {
 }
 
 // aLogs sends what the player picks up within seconds, so a page that stays open beside the game asks for it by itself.
+// (Without a character nobody sends any; asked now and then all the same, so that it finds the one linked just now.)
 function askForProgressNews() {
-  if (document.hidden || !ACTIVE_CHARACTER) return;
-  const wait = Date.now() - state.cloudNewsAt < PROGRESS_QUIET_AFTER_MS ? PROGRESS_NEWS_MS : PROGRESS_QUIET_MS;
-  if (Date.now() - state.cloudRefreshedAt >= wait) void refreshCloudProgress();
+  if (document.hidden) return;
+  const lively = ACTIVE_CHARACTER && Date.now() - state.cloudNewsAt < PROGRESS_QUIET_AFTER_MS;
+  if (Date.now() - state.cloudRefreshedAt >= (lively ? PROGRESS_NEWS_MS : PROGRESS_QUIET_MS)) void refreshCloudProgress();
 }
 
 function cameBackToPage() {
@@ -3085,7 +3121,10 @@ async function saveTrackingEntry(entry) {
   renderTracking();
   try {
     const saved = normalizeTrackingEntry(entry);
-    if (saved) state.tracking.set(saved.id, saved);
+    if (saved) {
+      state.trackingRemoved.delete(saved.id);
+      state.tracking.set(saved.id, saved);
+    }
     persistLocalTracking();
   } finally {
     state.pendingTrackingIds.delete(entry.id);
@@ -3113,6 +3152,7 @@ async function removeTracking(id) {
   renderTracking();
   try {
     state.tracking.delete(id);
+    state.trackingRemoved.set(id, Date.now());
     persistLocalTracking();
   } finally {
     state.pendingTrackingIds.delete(id);
