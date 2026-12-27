@@ -69,7 +69,7 @@ test("developer-only details show only in Developer Mode, with Unverified badges
 
 test("in the aLogs app the site hides its theme picker and sign-in, and offers Open in browser", () => {
   assert.match(styles, /html\[data-embed="app"\] \.theme-picker-label,\s*html\[data-embed="app"\] #topbarSignInLink,\s*html\[data-embed="app"\] #topbarLogoutButton/u);
-  assert.match(themeShell, /\["embed", "uid", "theme", "v"\]\.forEach\(\(name\) => url\.searchParams\.delete\(name\)\)/u);
+  assert.match(themeShell, /\["embed", "bar", "uid", "theme", "lang", "alogs_account", "alogs_shared", "v"\]\.forEach\(\(name\) => url\.searchParams\.delete\(name\)\)/u);
   assert.match(themeShell, /link\.target = "_blank";/u);
 });
 
@@ -124,12 +124,13 @@ test("View Model: every released form has its Sparkling looks; Umbral is its own
 test("the Item-log pins its header once it is scrolled past, and only the Item-log", () => {
   const start = explorer.indexOf("function syncMobileCatalogStickyIdentity() {");
   const body = explorer.slice(start, explorer.indexOf("function scheduleMobileCatalogStickyIdentity() {", start));
-  const run = (rect, view = "itemlog") => {
+  const run = (rect, view = "itemlog", above = 0) => {
     const calls = [];
     const box = (r) => ({ getBoundingClientRect: () => r });
     const identity = { ...box(rect), closest: () => box({ top: 0, bottom: 800, width: 375, height: 800 }), dataset: {} };
     const fake = {
       state: { sidebarView: view },
+      window: { AniilogsParts: { barAbove: () => above } }, MOBILE_LAYOUT_QUERY: { matches: true },
       els: { catalogPanel: { hidden: false, querySelector: () => identity } },
       removeMobileCatalogStickyIdentity: () => calls.push("removed"),
       // reaching for the pinned copy means one would be made: stop there
@@ -143,6 +144,7 @@ test("the Item-log pins its header once it is scrolled past, and only the Item-l
   assert.equal(run({ top: 40, left: 0, width: 375, height: 120, bottom: 160 }), "removed");
   assert.equal(run({ top: -40, left: 0, width: 375, height: 120, bottom: 80 }, "aniilog"), "removed");   // that page has its own line
   assert.equal(run({ top: -40, left: 0, width: 375, height: 120, bottom: 80 }), "pinned");
+  assert.equal(run({ top: 40, left: 0, width: 375, height: 120, bottom: 160 }, "itemlog", 78), "pinned");   // under the bar inside aLogs
 });
 
 test("the search beside the line puts the name that is typed first, then names that begin with it", () => {

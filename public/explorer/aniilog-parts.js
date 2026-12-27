@@ -33,6 +33,9 @@
   const isPhone = () => matches(PHONE);
   const isCalm = () => matches(CALM);
   const zoomOf = (node) => node.currentCSSZoom || 1;
+  // Inside aLogs the site's bar holds the tabs and stays on top of a narrow window too (app-bar.css); on the website it
+  // scrolls away there. How much of the top it takes: what the phone's pages keep under the top starts below it.
+  const barAbove = () => (document.documentElement.dataset.embed === "app" && document.querySelector(".app-topbar")?.offsetHeight) || 0;
 
   // ---- The game's icons (assets/game-icons/<name>.png) and colours: elements, Homeland abilities, combat roles.
   // Keys are the data's English names; a kind the site has no icon for yet shows its first letter instead.
@@ -578,7 +581,7 @@
   const formName = (entry) => String(entry?.form_label || "Basic Form").replace(/ Form$/u, "");
 
   window.AniilogsParts = Object.freeze({
-    PHONE, use(helpers) { api = helpers; }, el, button, svg, isPhone, isCalm, zoomOf,
+    PHONE, use(helpers) { api = helpers; }, el, button, svg, isPhone, isCalm, zoomOf, barAbove,
     iconKey, iconColor, iconUrl, icon, levelIcon, statIcon, art, artImage, tooltip, closeTips, homelandTip, roleTip, pill, slide, playFilm, cardsOf, inFormOrder, baseOf, formName, linkTo,
   });
 })();
