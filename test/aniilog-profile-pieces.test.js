@@ -21,7 +21,7 @@ vm.runInNewContext(`${functionSource("afpQuoted")}\n${functionSource("afpPieces"
 test("quotes, natures and cries are separate pieces", () => {
   assert.deepEqual(Array.from(context.quoted("A line.").nodes), ["“", "A line.", "”"]);
   assert.deepEqual(Array.from(context.pieces([["One", " 50%"], ["Two", " 30%"]]).nodes), ["One", " 50%", " · ", "Two", " 30%"]);
-  const profile = functionSource("renderAfpProfile");
+  const profile = functionSource("afpProfile");
   assert.match(profile, /afpPieces\(profile\.natures\.map/u);
   assert.match(profile, /afpPieces\(cries\.map/u);
   assert.doesNotMatch(app, /`“\$\{/u);

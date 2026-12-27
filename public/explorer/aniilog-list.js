@@ -28,6 +28,12 @@
   const nameKey = (name) => String(name || "").trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
   const fullName = (entry) => [entry.name, entry.form_label].filter(Boolean).map((words) => api.translate(words)).join(", ");
 
+  // "Lumin" for "Lumin Stage"; another language keeps the game's whole word.
+  function stageName(label) {
+    const said = api.translate(label);
+    return said === label ? label.replace(/ Stage$/u, "") : said;
+  }
+
   // ---- What the filters ask about a form
   function factsOf(entry) {
     const skill = (one) => ({ key: nameKey(one?.name), name: one?.name });
@@ -39,7 +45,7 @@
       element: (entry.elements || []).filter((one) => one?.name).map((one) => ({ key: Parts.iconKey(one.name), name: api.elementLabel(one), level: Number(one.level) || 0 })),
       home: (entry.homeland || []).filter((one) => one?.name && !api.isElementalHomeland(one)).map((one) => ({ key: Parts.iconKey(one.name), name: api.homelandLabel(one), level: Number(one.level) || 0 })),
       role: entry.role ? { key: Parts.iconKey(entry.role), name: entry.role } : null,
-      stage: stage ? { key: stage.id, name: stage.label.replace(/ Stage$/u, "") } : null,
+      stage: stage ? { key: stage.id, name: stageName(stage.label) } : null,
       form: api.specialForm(entry),
       mobility: api.mobilitySkills(entry).map(skill).filter(named),
       exploration: (entry.exploration || []).map(skill).filter(named),

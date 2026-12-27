@@ -19,7 +19,7 @@ const configuredOrigin = (liveViewerOrigin) => new Function(
 );
 const validationSource = explorer.slice(
   explorer.indexOf("function approvedLiveViewer("),
-  explorer.indexOf("const LEGACY_ANIILOG_EXPANDED_GROUPS_STORAGE_KEY"),
+  explorer.indexOf("const TRACKING_TICK_MS ="),
 );
 const makeApproval = (allowedOrigin = origin) => new Function(
   "LIVE_VIEWER_ORIGIN", "CONTENT_PACKAGE_VERSION",
@@ -311,7 +311,7 @@ test("the live layer follows the existing mobile fullscreen and desktop index la
   assert.match(styles, /\.catalog-aniilog-record\.is-showcase \.catalog-aniimo-live-viewer\.is-ready \{[^}]*opacity: 1;/u);
   assert.match(styles, /\.catalog-aniilog-record\.is-live-ready \.catalog-aniimo-turntable,\s*\.catalog-aniilog-record\.is-live-ready \.catalog-aniimo-video-backdrop/u);
   assert.match(styles, /\.catalog-aniimo-live-viewer\.is-gender-selected:not\(\.is-ready\) \.catalog-aniimo-live-frame \{\s*opacity: 0;/u);
-  assert.match(styles, /body\.aniilog-artwork-mode \.app-shell:not\(\.is-sidebar-collapsed\) .catalog-aniimo-live-viewer \{\s*\/\*[^*]*\*\/\s*left: clamp\(280px, 21vw, 360px\);\s*right: 0;\s*width: auto;/u);
+  assert.doesNotMatch(styles, /aniilog-artwork-mode \.app-shell:not\(\.is-sidebar-collapsed\)/u);   // no list beside it any more: it has the whole width
   assert.match(explorer, /if \(state\.aniilogShowcaseMode\) liveViewer\?\.start\(\);\s*else liveViewer\?\.stop\(\);/u);
   assert.match(styles, /\.catalog-artwork-menu:nth-child\(even\) \.catalog-artwork-select-menu \{\s*right: 0;\s*left: auto;/u);
   assert.match(styles, /\.catalog-artwork-controls\.is-visible\.has-three-menus \{\s*display: grid;\s*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/u);

@@ -30,19 +30,17 @@ test("\"wind; fire\" is two searches, in the browser and the API alike; empty pa
   assert.equal(any([], () => false), true);            // nothing typed: everything
 });
 
-test("the Aniilog lists what matches any search, once each; one search works as it always did", async () => {
+test("the AniiLogs list what matches any search, once each; one search works as it always did", async () => {
   const { parts } = await browser();
   const entry = (name, element, text) => ({ name, elements: [{ name: element }], text });
   const entries = [entry("A", "Wind", "a wind breeze"), entry("B", "Fire", "b fire, strong against wind"), entry("C", "Ice", "c ice breeze cold"), entry("D", "Ice", "d ice")];
-  let typed = "";
   const context = {
-    AniilogsSearch: { parts }, catalogSearchForView: () => typed, allCatalogEntriesForView: () => entries,
-    aniilogEntryMatchesArea: () => true, aniilogEntryMatchesFilters: () => true, sortAniilogEntries: (list) => list,
+    AniilogsSearch: { parts }, allCatalogEntriesForView: () => entries,
     catalogElementMeta: (element) => ({ slug: element.name.toLowerCase() }), catalogEntrySearchText: (one) => one.text,
     aniilogElementSearch: (query) => (["wind", "fire", "ice"].includes(query) ? query : ""),
   };
-  vm.runInNewContext(functionOf("catalogEntriesForView"), context);
-  const find = (text) => { typed = text; return context.catalogEntriesForView("aniilog").map((one) => one.name).join(""); };
+  vm.runInNewContext(functionOf("catalogSearchTest"), context);
+  const find = (text) => entries.filter(context.catalogSearchTest("aniilog", text)).map((one) => one.name).join("");
   assert.equal(find(""), "ABCD");
   assert.equal(find("wind"), "A");                     // an element's name alone: that element, not texts naming it
   assert.equal(find("Wind; FIRE"), "AB");
@@ -79,7 +77,7 @@ test("every search box of the site splits what is typed", async () => {
   }
   // no search matches the typed text in one piece
   assert.doesNotMatch(explorer, /includes\(state\.(?:search|checklistSearch)\)/u);
-  assert.match(explorer, /AniilogsSearch\.parts\(catalogSearchForView\(view\)\.toLowerCase\(\)\)/u);
+  assert.match(explorer, /AniilogsSearch\.parts\(String\(words \|\| ""\)\.toLowerCase\(\)\)/u);
   assert.match(explorer, /AniilogsSearch\.parts\(state\.developerAccountSearch/u);
   for (const file of ["public/profile.js", "public/explorer/aniimo-picker.js", "public/guides/skill-list.js"]) assert.match(await read(file), /window\.AniilogsSearch\.parts\(/u, file);
 });

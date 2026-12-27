@@ -4998,6 +4998,7 @@ function catalogSearchTest(view, words) {
     const terms = query.split(/\s+/).filter(Boolean);
     return (entry, text) => terms.every((term) => text().includes(term));
   });
+  if (!searches.length) return () => true;   // nothing typed, or only a ";"
   return (entry) => {
     let searchable = null;
     const text = () => (searchable ??= catalogEntrySearchText(entry));
@@ -5669,10 +5670,6 @@ function renderCatalogCategoryToolbar(view) {
   return null;
 }
 
-function elementClassName(element) {
-  return catalogElementMeta(element).slug;
-}
-
 function catalogElementMeta(element) {
   const name = typeof element === "string" ? element : element?.name;
   const key = String(name || "unknown").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -5682,33 +5679,6 @@ function catalogElementMeta(element) {
 function catalogElementLabel(element) {
   const name = typeof element === "string" ? element : element?.name;
   return state.aniilogData?.element_labels?.[name] || catalogElementMeta(element).label || name || "Unknown";
-}
-
-function catalogRoleMeta(role) {
-  const key = String(role || "").trim().toUpperCase();
-  return CATALOG_ROLE_META[key] || { slug: key.toLowerCase() || "unknown", icon: "", color: "#7fc6b2" };
-}
-
-function catalogHomelandMeta(entry) {
-  return CATALOG_HOMELAND_META[String(entry?.id || "")] || catalogElementMeta(entry?.name);
-}
-
-function createCatalogTag(text, className = "", meta = null) {
-  const tag = document.createElement("span");
-  tag.className = `catalog-tag ${className}`.trim();
-  if (meta?.color) tag.style.setProperty("--catalog-tag-color", meta.color);
-  if (meta?.icon) {
-    const icon = document.createElement("img");
-    icon.className = "catalog-tag-icon";
-    icon.src = contentUrl(meta.icon);
-    icon.alt = "";
-    icon.setAttribute("aria-hidden", "true");
-    tag.append(icon);
-  }
-  const label = document.createElement("span");
-  label.textContent = text;
-  tag.append(label);
-  return tag;
 }
 
 function renderCatalogLevels(entries) {
@@ -7030,9 +7000,7 @@ const AFP_STAT_KEYS = Object.freeze({
   HP: "hp_max_cur", Attack: "atk_cur", "Magic Attack": "atk_cur", Defense: "def_cur",
   "Magic Defense": "def_mag_cur", "EP Regen": "ep_regen_force_cur", Break: "bp_atk_cur",
 });
-const AFP_TABS = Object.freeze(["Evolution", "Research", "Habitat", "Resonance", "Build", "Matchups", "Rewards"]);
 const AFP_KEY_LEVELS = Object.freeze([1, 20, 40, 60, 70]);
-const AFP_SKILL_SLOTS = 7;
 
 function afpRoleExplanation(entry) {
   return state.aniilogData?.role_explanations?.[AFP_ROLE_KEYS[String(entry.role || "").toUpperCase()]] || null;

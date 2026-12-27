@@ -14,11 +14,10 @@ function functionSource(name) {
   return app.slice(start, app.indexOf("\n}\n", start) + 3);
 }
 
-test("stat gains, held item stats, research points and presets are written piece by piece", () => {
+test("stat gains, held item stats and research points are written piece by piece", () => {
   assert.match(app, /afpPieces\(statGains\.map\(\(gain\) => \[aniilogStatLabel\(gain\.label\), /u);
-  assert.match(functionSource("renderAfpHeldItems"), /afpPieces\(stats\)/u);
-  assert.match(functionSource("renderAfpResearchTab"), /row\.append\("Research points per level", ": ", afpPieces\(/u);
-  assert.doesNotMatch(functionSource("renderAfpBuildTab"), /preset\.allocation\]\.filter\(Boolean\)\.join/u);
+  assert.match(functionSource("afpHeldItems"), /afpPieces\(stats\)/u);
+  assert.match(functionSource("afpResearch"), /afpFact\(facts, "Research points for the first catch", afpPieces\(/u);
 });
 
 test("where to find it, what unlocks a skill and the tooltips are translated text by text", () => {
