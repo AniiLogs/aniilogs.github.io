@@ -1550,7 +1550,7 @@ function openMapToLocate(mapId) {
     const url = new URL(window.location.href);
     for (const name of ["view", "aniimo", "tab"]) url.searchParams.delete(name);
     VIEW_MODEL_LINK?.apply(url, { open: false });
-    setMapParameter(url, mapId);
+    url.searchParams.set("map", mapId);
     pushAddress(url, { workspaceView: "map" });
   }
   setSidebarView("map");
