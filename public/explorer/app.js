@@ -227,45 +227,57 @@ function retainedLiveViewerGender(options, selection) {
 const TRACKING_TICK_MS = 1000;
 // Which game character's checklists this page shows: progress is kept per character (UID), so characters on
 // different servers keep their own. Inside the AniiLogs Companion app the app says (?uid=, kept for the visit); in a
-// browser it is the one picked in Settings > Linked characters; with none, the account's own progress (as before).
-const ACTIVE_CHARACTER = (() => {
+// browser it is the one picked in Settings > Linked characters. With none picked it is the account's main character,
+// whose list the desktop app fills and the profile shows: the server says who that is (showMainCharacter), and it is
+// remembered for the next visit. An account without a linked character has one list of its own.
+const PICKED_CHARACTER_KEY = "aniilogs:active-character";
+const MAIN_CHARACTER_KEY = "aniilogs:main-character";
+const CHARACTER_CHOICE = (() => {
   try {
     const fromApp = new URLSearchParams(window.location.search).get("uid");
-    if (fromApp && /^\d{1,24}$/u.test(fromApp)) {
-      window.sessionStorage.setItem("aniilogs:embed-uid", fromApp);
-      return fromApp;
-    }
-    return window.sessionStorage.getItem("aniilogs:embed-uid") || window.localStorage.getItem("aniilogs:active-character") || "";
+    if (fromApp && /^\d{1,24}$/u.test(fromApp)) window.sessionStorage.setItem("aniilogs:embed-uid", fromApp);
+    const playing = window.sessionStorage.getItem("aniilogs:embed-uid");
+    if (playing) return { uid: playing, by: "app" };
+    const picked = window.localStorage.getItem(PICKED_CHARACTER_KEY);
+    if (picked) return { uid: picked, by: "player" };
+    return { uid: window.localStorage.getItem(MAIN_CHARACTER_KEY) || "", by: "main" };
   } catch {
-    return "";
+    return { uid: "", by: "main" };
   }
 })();
-const ACTIVE_CHARACTER_FROM_APP = (() => {
-  try { return Boolean(ACTIVE_CHARACTER) && window.sessionStorage.getItem("aniilogs:embed-uid") === ACTIVE_CHARACTER; } catch { return false; }
-})();
-// each character's checklists are also kept apart in this browser, so switching never mixes two characters' marks
-const CHARACTER_STORAGE_SUFFIX = ACTIVE_CHARACTER ? `:uid:${ACTIVE_CHARACTER}` : "";
+let ACTIVE_CHARACTER = CHARACTER_CHOICE.uid;
+let followsMainCharacter = CHARACTER_CHOICE.by === "main";
+const ACTIVE_CHARACTER_FROM_APP = CHARACTER_CHOICE.by === "app";
 const progressPath = (path) => (ACTIVE_CHARACTER ? `${path}?uid=${encodeURIComponent(ACTIVE_CHARACTER)}` : path);
-const LOCAL_TRACKING_STORAGE_KEY = "aniilogs:explorer:tracking:v1" + CHARACTER_STORAGE_SUFFIX;
-const LOCAL_COMPLETION_STORAGE_KEY = "aniilogs:explorer:completed:v1" + CHARACTER_STORAGE_SUFFIX;
-const LOCAL_COMPLETION_CHANGES_STORAGE_KEY = "aniilogs:explorer:completed-changes:v1" + CHARACTER_STORAGE_SUFFIX;
+const LOCAL_TRACKING_STORAGE_KEY = "aniilogs:explorer:tracking:v1";
+const LOCAL_COMPLETION_STORAGE_KEY = "aniilogs:explorer:completed:v1";
+const LOCAL_COMPLETION_CHANGES_STORAGE_KEY = "aniilogs:explorer:completed-changes:v1";
 const LOCAL_PREFERENCES_STORAGE_KEY = "aniilogs:explorer:preferences:v1";
 const LEGACY_LOCAL_TRACKING_STORAGE_KEY = "minmax-map:tracking:v1";
 const LEGACY_LOCAL_COMPLETION_STORAGE_KEY = "minmax-map:completed:v1";
 const LEGACY_LOCAL_PREFERENCES_STORAGE_KEY = "minmax-map:preferences:v1";
-const PROGRESS_STORAGE_KEYS = Object.freeze({
+// each character's checklists are also kept apart in this browser, so switching never mixes two characters' marks
+const progressStorageKeys = (uid) => Object.freeze({
   current: Object.freeze({
-    tracking: LOCAL_TRACKING_STORAGE_KEY,
-    completed: LOCAL_COMPLETION_STORAGE_KEY,
+    tracking: LOCAL_TRACKING_STORAGE_KEY + (uid ? `:uid:${uid}` : ""),
+    completed: LOCAL_COMPLETION_STORAGE_KEY + (uid ? `:uid:${uid}` : ""),
     preferences: LOCAL_PREFERENCES_STORAGE_KEY,
-    completedChanges: LOCAL_COMPLETION_CHANGES_STORAGE_KEY,
+    completedChanges: LOCAL_COMPLETION_CHANGES_STORAGE_KEY + (uid ? `:uid:${uid}` : ""),
   }),
+  // (from before characters had their own: a character's list gets these with the rest, handOverOwnProgress)
   legacy: Object.freeze({
-    tracking: LEGACY_LOCAL_TRACKING_STORAGE_KEY,
-    completed: LEGACY_LOCAL_COMPLETION_STORAGE_KEY,
+    tracking: uid ? `${LOCAL_TRACKING_STORAGE_KEY}:uid:${uid}` : LEGACY_LOCAL_TRACKING_STORAGE_KEY,
+    completed: uid ? `${LOCAL_COMPLETION_STORAGE_KEY}:uid:${uid}` : LEGACY_LOCAL_COMPLETION_STORAGE_KEY,
     preferences: LEGACY_LOCAL_PREFERENCES_STORAGE_KEY,
   }),
 });
+let PROGRESS_STORAGE_KEYS = progressStorageKeys(ACTIVE_CHARACTER);
+// Whose the list without a character in this browser is: the account that was signed in with it last.
+const OWN_PROGRESS_ACCOUNT_KEY = "aniilogs:explorer:own-progress-account:v1";
+// How often an open page asks for new ticks while it is looked at: every half minute, every two when none came for ten.
+const PROGRESS_NEWS_MS = 30000;
+const PROGRESS_QUIET_MS = 120000;
+const PROGRESS_QUIET_AFTER_MS = 600000;
 const MIN_SCALE = 0.03;
 const MAX_SCALE = 16;
 const MAP_EDGE_MARGIN = 48;
@@ -619,6 +631,10 @@ const state = {
   completed: new Set(),
   completedChanges: {},
   cloudRefreshedAt: 0,
+  cloudNewsAt: 0,                      // when something new came last, or the player came back to the page
+  cloudRevision: 0,                    // of the account's list this page has; 0: none yet
+  cloudSession: "",                    // the sign-in this page was loaded with
+  trackingRemoved: new Map(),          // timers taken off on this page, and when
   checklistData: null,
   checklistLoadError: "",
   checklistCategory: "finds",          // or one of checklist_data.json's categories
@@ -1981,6 +1997,7 @@ window.addEventListener("aniilogs:themechange", (event) => {
 
 function loadLocalTracking() {
   state.localStorageError = "";
+  state.cloudRevision = 0;             // (the account's list has to be read anew)
   try {
     const snapshot = window.AniiLogsProgressStorage.readLocalSnapshot(
       window.localStorage,
@@ -2056,6 +2073,7 @@ function followOtherTabs(event) {
   // (only a reset takes a list away; kept here, the next save would bring it back)
   const reset = event.newValue === null;
   if (event.key === completed && !reset) return;
+  if (reset) state.cloudRevision = 0;
   try {
     if (reset && event.key !== tracking) {
       state.completed = new Set();
@@ -2430,13 +2448,19 @@ const developerAccountWrites = createDeveloperModeAccountWrites({
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }),
   }),
   writeProgress: async current => {
-    if (state.cloudSyncHydrating || !current()) return;
+    // (someone else signed in in another tab: refreshCloudProgress starts this one anew, and nothing goes to their account)
+    if (state.cloudSyncHydrating || !current() || authSessionToken() !== state.cloudSession) return;
+    const whose = ACTIVE_CHARACTER, known = state.cloudRevision;
     const response = await apiFetch(progressPath("/progress"), { method: "PUT", headers: { "content-type": "application/json" },
       body: JSON.stringify({ progress: cloudProgressPayload() }) });
     if (!current()) return;
     if (response.status === 401) clearAuthSession();
     else noteCloudSyncTooBig(response.status === 413);
     if (response.status !== 401 && !response.ok) throw Error(`Cloud progress returned ${response.status}`);
+    if (!response.ok) return;
+    const saved = await response.json().catch(() => null);
+    // (just one further than the list this page has: nobody else changed it in between, so there is nothing to read)
+    if (known && saved?.revision === known + 1 && whose === ACTIVE_CHARACTER && known === state.cloudRevision) state.cloudRevision = known + 1;
   },
 });
 
@@ -2637,12 +2661,42 @@ function configureAccountMenuExtras(account) {
   const heading = document.createElement("strong");
   heading.textContent = "Character";
   const current = document.createElement("small");
-  current.textContent = ACTIVE_CHARACTER
-    ? `Progress for UID ${ACTIVE_CHARACTER}${ACTIVE_CHARACTER_FROM_APP ? " (from the aLogs app)" : ""}`
-    : "Progress for your account";
+  current.textContent = characterProgressText();
   characters.append(heading, current);
   extras.append(characters);
   els.topbarDeveloperButton.textContent = state.canGrantRoles ? "Developer · Roles" : "Developer";
+}
+
+function characterProgressText() {
+  return ACTIVE_CHARACTER
+    ? `Progress for UID ${ACTIVE_CHARACTER}${ACTIVE_CHARACTER_FROM_APP ? " (from the aLogs app)" : ""}`
+    : "Progress for your account";
+}
+
+// The page went over to another character's checklists (showMainCharacter).
+function refreshAccountMenuCharacter() {
+  const box = els.topbarAccountMenu.querySelector("[data-account-characters]");
+  if (!box) return;
+  box.querySelector("small").textContent = characterProgressText();
+  box.querySelector(".account-menu-character-list")?.remove();
+  box.dataset.loaded = "";
+  if (els.topbarAccountMenu.open) void loadAccountMenuCharacters();
+}
+
+// A character picked here is the one this browser shows from now on. The main one needs no pick: it is what a browser
+// shows by itself, also when the player makes another one the main character later.
+function pickCharacter(character) {
+  try {
+    if (character.main) {
+      window.localStorage.removeItem(PICKED_CHARACTER_KEY);
+      window.localStorage.setItem(MAIN_CHARACTER_KEY, character.gameUid);
+    } else {
+      window.localStorage.setItem(PICKED_CHARACTER_KEY, character.gameUid);
+    }
+  } catch {
+    return;
+  }
+  window.location.reload();
 }
 
 async function loadAccountMenuCharacters() {
@@ -2659,18 +2713,11 @@ async function loadAccountMenuCharacters() {
     characters.forEach((character) => {
       const button = document.createElement("button");
       button.type = "button";
-      const active = character.gameUid === ACTIVE_CHARACTER || (!ACTIVE_CHARACTER && character.main);
+      const active = character.gameUid === ACTIVE_CHARACTER;
       button.setAttribute("aria-pressed", String(active));
       button.textContent = `${active ? "● " : "○ "}${character.name || "Unnamed"} · ${character.gameUid}`;
-      button.disabled = character.gameUid === ACTIVE_CHARACTER;
-      button.addEventListener("click", () => {
-        try {
-          window.localStorage.setItem("aniilogs:active-character", character.gameUid);
-        } catch {
-          return;
-        }
-        window.location.reload();
-      });
+      button.disabled = active;
+      button.addEventListener("click", () => pickCharacter(character));
       list.append(button);
     });
     box.append(list);
@@ -2820,7 +2867,9 @@ function applyCloudProgress(progress, mergeLocal) {
   );
   state.completedChanges = merged.completedChanges;
   const preferredPreferences = merged.preferences;
-  state.tracking = new Map(merged.tracking.map((entry) => [entry.id, entry]));
+  // (an answer from before the player took a timer off doesn't bring it back)
+  const takenOff = (entry) => state.trackingRemoved.has(entry.id) && (timestampFor(entry.started_at) || 0) <= state.trackingRemoved.get(entry.id);
+  state.tracking = new Map(merged.tracking.filter((entry) => !takenOff(entry)).map((entry) => [entry.id, entry]));
   state.completed = new Set(merged.completed);
   const betaItemsWereShown = Boolean(state.preferences?.showBetaItems);
   state.preferences = {
@@ -2844,6 +2893,120 @@ function applyCloudProgress(progress, mergeLocal) {
   if (betaItemsWereShown !== state.preferences.showBetaItems) applyBetaItemsVisibility();
 }
 
+// Where the page reads its progress. One that follows the main character asks for that one's list, whoever it is by now,
+// and says whose it shows so far. `since`: the revision it has; the same one still is said in a few bytes.
+function progressReadPath(since = 0) {
+  const query = new URLSearchParams();
+  if (followsMainCharacter) query.set("character", "main");
+  if (ACTIVE_CHARACTER) query.set("uid", ACTIVE_CHARACTER);
+  if (since) query.set("since", String(since));
+  const asked = query.toString();
+  return asked ? `/progress?${asked}` : "/progress";
+}
+
+// What this page shows, as the server has it now ({ unchanged: true }: still the revision `since`).
+async function readCloudProgress(since = 0) {
+  let response = await apiFetch(progressReadPath(since));
+  if (response.status === 404 && CHARACTER_CHOICE.by === "player" && !followsMainCharacter) {
+    // the character picked in this browser isn't linked to this account (any more): back to the main one
+    window.localStorage.removeItem(PICKED_CHARACTER_KEY);
+    followsMainCharacter = true;
+    response = await apiFetch(progressReadPath());
+  }
+  if (response.status === 401) clearAuthSession();
+  if (!response.ok) throw new Error(`Cloud progress returned ${response.status}`);
+  const answer = await response.json();
+  // (only a page that follows the main character is told whose list it is, and only by an API that joins the rest to it)
+  if (!answer.character) return answer;
+  try {
+    if (await handOverOwnProgress()) return readCloudProgress();
+  } catch (error) {
+    console.error("Could not hand over this browser's own progress", error);
+  }
+  return answer;
+}
+
+// Adds ticks and timers to a list on the server, whether this page shows it or not: nothing there is replaced, and the
+// newest change of each tick wins.
+async function addToCloudProgress(uid, { tracking = [], completed, completedChanges, preferences = {} }) {
+  const response = await apiFetch(`/progress?join=1${uid ? `&uid=${encodeURIComponent(uid)}` : ""}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ progress: { schemaVersion: 1, tracking, completed, completedChanges, preferences } }),
+  });
+  return response.ok;
+}
+
+// (the settings are the browser's, whoever is signed in)
+function ownProgressKeys() {
+  const { current, legacy } = progressStorageKeys("");
+  return [current.tracking, current.completed, current.completedChanges, legacy.tracking, legacy.completed];
+}
+
+// The list this browser keeps without a character belongs to the account that used it last. When someone else signs in
+// here it is put aside until that one is back. One from before anybody signed in goes to whoever does so first.
+function claimOwnProgress(account) {
+  const storage = window.localStorage;
+  const put = (key, value) => (value === null ? storage.removeItem(key) : storage.setItem(key, value));
+  try {
+    const owner = storage.getItem(OWN_PROGRESS_ACCOUNT_KEY);
+    if (owner && owner !== account) {
+      for (const key of ownProgressKeys()) {
+        put(`${key}:account:${owner}`, storage.getItem(key));
+        put(key, storage.getItem(`${key}:account:${account}`));
+        storage.removeItem(`${key}:account:${account}`);
+      }
+      if (!ACTIVE_CHARACTER) loadLocalTracking();
+    }
+    storage.setItem(OWN_PROGRESS_ACCOUNT_KEY, account);
+  } catch (error) {
+    console.error("Could not tell whose progress this browser keeps", error);
+  }
+}
+
+// What this browser kept without a character, from before it knew of one or while nobody was signed in, goes into the
+// account's own list. The server adds that to the right character's (joinAccountProgress), the same one for all of the
+// player's browsers. True if there was anything.
+async function handOverOwnProgress() {
+  const keys = ownProgressKeys();
+  const kept = () => JSON.stringify(keys.map((key) => window.localStorage.getItem(key)));
+  const before = kept();
+  const snapshot = window.AniiLogsProgressStorage.mergeSnapshots(null,
+    window.AniiLogsProgressStorage.readLocalSnapshot(window.localStorage, progressStorageKeys("")), { mergeLocal: true, normalizeTrackingEntry });
+  if (!snapshot.tracking.length && !snapshot.completed.length && !Object.keys(snapshot.completedChanges).length) return false;
+  if (!await addToCloudProgress("", snapshot)) return false;                  // (tried again the next time)
+  // (a tick made meanwhile: all of it once more)
+  if (kept() === before) keys.forEach((key) => window.localStorage.removeItem(key));
+  return true;
+}
+
+// `character`: whose list the server sent to a page that follows the main character (null: none is linked, the account's
+// own). Another one than so far: the page goes over to it, with what this browser keeps for that character. True if so.
+function showMainCharacter(character) {
+  if (!followsMainCharacter || character === undefined) return false;         // (an API from before this page doesn't say)
+  const uid = /^\d{1,24}$/u.test(character?.gameUid || "") ? character.gameUid : "";
+  if (uid === ACTIVE_CHARACTER) return false;
+  if (ACTIVE_CHARACTER) {
+    // (a tick made a moment ago may not have been sent yet: it still goes to the one it was made for)
+    addToCloudProgress(ACTIVE_CHARACTER, { completed: [...state.completed], completedChanges: state.completedChanges })
+      .catch((error) => console.error("Could not send the last ticks of the character shown before", error));
+  }
+  window.clearTimeout(state.cloudSyncTimer);
+  ACTIVE_CHARACTER = uid;
+  PROGRESS_STORAGE_KEYS = progressStorageKeys(uid);
+  state.trackingRemoved.clear();
+  loadLocalTracking();
+  forgetChecklistTicks();
+  try {
+    if (uid) window.localStorage.setItem(MAIN_CHARACTER_KEY, uid);
+    else window.localStorage.removeItem(MAIN_CHARACTER_KEY);
+  } catch (error) {
+    console.error("Could not remember the main character", error);
+  }
+  refreshAccountMenuCharacter();
+  return true;
+}
+
 async function hydrateCloudProgress() {
   configureTopbarAccount();
   if (!CLOUD_SYNC_ENABLED) return;
@@ -2860,6 +3023,7 @@ async function hydrateCloudProgress() {
       return;
     }
     state.cloudSyncAuthenticated = true;
+    state.cloudSession = authSessionToken();
     const accountIdentity = account.account || account;
     if (state.developerAccountsOwnerId !== String(accountIdentity.discordId || "")) {
       developerAccountWrites.invalidate();
@@ -2886,10 +3050,12 @@ async function hydrateCloudProgress() {
       els.cloudSyncLink.removeAttribute("href");
       applyDeveloperVisibility();
     }
-    const progressResponse = await apiFetch(progressPath("/progress"));
-    if (!progressResponse.ok) throw new Error(`Cloud progress returned ${progressResponse.status}`);
-    const remote = await progressResponse.json();
+    claimOwnProgress(state.developerAccountsOwnerId);
+    const remote = await readCloudProgress();
+    showMainCharacter(remote.character);
     if (remote.progress) applyCloudProgress(remote.progress, state.localSnapshotPresent);
+    state.cloudRevision = Number(remote.revision) || 0;
+    state.cloudRefreshedAt = Date.now();
     persistLocalTracking({ sync: false });
   } catch (error) {
     console.error("Could not load AniiLogs cloud progress", error);
@@ -2901,31 +3067,53 @@ async function hydrateCloudProgress() {
 
 async function refreshCloudProgress() {
   if (!CLOUD_SYNC_ENABLED || !state.cloudSyncAuthenticated || state.cloudSyncHydrating) return;
-  if (Date.now() - state.cloudRefreshedAt < 15000) return;
+  if (authSessionToken() !== state.cloudSession) {
+    window.location.reload();                                                 // someone signed out, or in, in another tab
+    return;
+  }
+  if (Date.now() - state.cloudRefreshedAt < 5000) return;
   state.cloudRefreshedAt = Date.now();
+  const asked = ACTIVE_CHARACTER;
   try {
-    const response = await apiFetch(progressPath("/progress"));
-    if (!response.ok) return;
-    const remote = await response.json();
-    if (!remote.progress) return;
-    const before = [...state.completed].sort().join("\n");
-    applyCloudProgress(remote.progress, true);
+    const remote = await readCloudProgress(state.cloudRevision);
+    const another = showMainCharacter(remote.character);
+    if (remote.character === undefined && asked !== ACTIVE_CHARACTER) return;  // (a late answer about the one shown before)
+    if (!another && (remote.unchanged || !remote.progress)) return;
+    const ticks = () => [...state.completed].sort().join("\n"), timers = () => [...state.tracking.keys()].sort().join("\n");
+    const [before, timersBefore] = [ticks(), timers()];
+    if (remote.progress) applyCloudProgress(remote.progress, true);
+    state.cloudRevision = Number(remote.revision) || 0;
     // (a tick an older desktop app set under an old id: the account gets the current one too)
     persistLocalTracking({ sync: carryOldCompletionTicks() });
-    if ([...state.completed].sort().join("\n") === before) return;
-    refreshLuminCompletionViews();
+    if (another || timers() !== timersBefore) renderTracking();
+    if (!another && ticks() === before) return;
+    state.cloudNewsAt = Date.now();
+    // (an open Settings page stays as it is: nothing in it counts ticks, and the player may be typing in it)
+    refreshLuminCompletionViews({ settings: another });
     if (state.data) refreshVisibility();
   } catch (error) {
     console.error("Could not refresh AniiLogs cloud progress", error);
   }
 }
 
+// aLogs sends what the player picks up within seconds, so a page that stays open beside the game asks for it by itself.
+// (Without a character nobody sends any; asked now and then all the same, so that it finds the one linked just now.)
+function askForProgressNews() {
+  if (document.hidden) return;
+  const lively = ACTIVE_CHARACTER && Date.now() - state.cloudNewsAt < PROGRESS_QUIET_AFTER_MS;
+  if (Date.now() - state.cloudRefreshedAt >= (lively ? PROGRESS_NEWS_MS : PROGRESS_QUIET_MS)) void refreshCloudProgress();
+}
+
+function cameBackToPage() {
+  if (document.hidden) return;
+  state.cloudNewsAt = Date.now();
+  void refreshCloudProgress();
+}
+
 function clearLocalTracking() {
+  state.cloudRevision = 0;             // (what the account keeps comes back)
   try {
-    window.localStorage.removeItem(LOCAL_TRACKING_STORAGE_KEY);
-    window.localStorage.removeItem(LOCAL_COMPLETION_STORAGE_KEY);
-    window.localStorage.removeItem(LOCAL_PREFERENCES_STORAGE_KEY);
-    window.localStorage.removeItem(LOCAL_COMPLETION_CHANGES_STORAGE_KEY);
+    Object.values(PROGRESS_STORAGE_KEYS.current).forEach((key) => window.localStorage.removeItem(key));
     window.localStorage.removeItem(LEGACY_LOCAL_TRACKING_STORAGE_KEY);
     window.localStorage.removeItem(LEGACY_LOCAL_COMPLETION_STORAGE_KEY);
     window.localStorage.removeItem(LEGACY_LOCAL_PREFERENCES_STORAGE_KEY);
@@ -2950,7 +3138,10 @@ async function saveTrackingEntry(entry) {
   renderTracking();
   try {
     const saved = normalizeTrackingEntry(entry);
-    if (saved) state.tracking.set(saved.id, saved);
+    if (saved) {
+      state.trackingRemoved.delete(saved.id);
+      state.tracking.set(saved.id, saved);
+    }
     persistLocalTracking();
   } finally {
     state.pendingTrackingIds.delete(entry.id);
@@ -2978,6 +3169,7 @@ async function removeTracking(id) {
   renderTracking();
   try {
     state.tracking.delete(id);
+    state.trackingRemoved.set(id, Date.now());
     persistLocalTracking();
   } finally {
     state.pendingTrackingIds.delete(id);
@@ -4030,16 +4222,6 @@ function renderDesktopSettings(container) {
       const response = await apiFetch("/leaderboard/characters");
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const { characters } = await response.json();
-      const useFor = (uid) => {
-        // whose map, Aniilog and Item-log progress this browser shows (the companion app always uses the game's own)
-        try {
-          if (uid) window.localStorage.setItem("aniilogs:active-character", uid);
-          else window.localStorage.removeItem("aniilogs:active-character");
-        } catch {
-          return;
-        }
-        window.location.reload();
-      };
       characterList.replaceChildren(...characters.map((character) => {
         const item = listItem(
           `${character.name || "Unnamed"} - UID ${character.gameUid} (${character.verified ? "proven in the game menu" : "not proven yet: open the game menu with the app running"})`,
@@ -4056,7 +4238,7 @@ function renderDesktopSettings(container) {
         pick.textContent = active ? "Checklists shown" : "Show its checklists";
         pick.disabled = active || ACTIVE_CHARACTER_FROM_APP;
         pick.title = ACTIVE_CHARACTER_FROM_APP ? "Inside the companion app, the character you're playing is used." : "";
-        pick.addEventListener("click", () => useFor(character.gameUid));
+        pick.addEventListener("click", () => pickCharacter(character));
         item.insertBefore(pick, item.lastElementChild);
         const main = document.createElement("button");
         main.type = "button";
@@ -4067,15 +4249,14 @@ function renderDesktopSettings(container) {
           const response = await apiFetch("/profile/main", { method: "PUT", headers: { "content-type": "application/json" },
             body: JSON.stringify({ gameUid: character.gameUid }) });
           characterStatus.textContent = response.ok ? `${character.name || character.gameUid} is now your main character.` : "Could not change your main character.";
+          // (a page that follows the main character shows the new one's checklists at once)
+          state.cloudRefreshedAt = 0;
+          if (response.ok) await refreshCloudProgress();
           void loadCharacters();
         });
         item.insertBefore(main, pick);
         return item;
       }));
-      if (characters.length && ACTIVE_CHARACTER && !ACTIVE_CHARACTER_FROM_APP) {
-        const back = listItem("Your account's own progress (from before characters had their own)", "Show it", () => useFor(""));
-        characterList.append(back);
-      }
       characterStatus.textContent = characters.length ? "" : "No characters linked yet.";
     } catch {
       characterStatus.textContent = "Characters could not be loaded.";
@@ -15576,8 +15757,12 @@ function bindEvents() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     updateTrackingCountdowns();
-    void refreshCloudProgress();
+    cameBackToPage();
   });
+  // (beside the game the page was never hidden: a click on it is the player coming back)
+  window.addEventListener("focus", cameBackToPage);
+  state.cloudNewsAt = Date.now();
+  window.setInterval(askForProgressNews, 10000);
   els.showAreaBordersInput.checked = areaBordersEnabled();
   els.showAreaBordersInput.addEventListener("change", () => {
     try {

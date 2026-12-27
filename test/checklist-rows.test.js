@@ -72,17 +72,17 @@ test("a tick under a row's old id moves to the new one, and an untick since then
 });
 
 test("a map pin's old id is read too, from its floor and from the map above, and after a sync", async () => {
-  const state = { completed: new Set(["pin-old", "row-old"]), completedChanges: { "pin-old": [1, 5] }, cloudSyncAuthenticated: true, cloudRefreshedAt: 0 };
+  const state = { completed: new Set(["pin-old", "row-old"]), completedChanges: { "pin-old": [1, 5] }, tracking: new Map(), cloudSyncAuthenticated: true, cloudSession: "", cloudRefreshedAt: 0 };
   const saves = [];
   let account = {};
   const redraws = [];
-  const page = new Function("state", "window", "persistLocalTracking", "spawnCompletionId", "CLOUD_SYNC_ENABLED", "apiFetch", "progressPath",
-    "applyCloudProgress", "refreshLuminCompletionViews", "refreshVisibility",
+  const page = new Function("state", "window", "persistLocalTracking", "spawnCompletionId", "CLOUD_SYNC_ENABLED", "readCloudProgress",
+    "applyCloudProgress", "refreshLuminCompletionViews", "refreshVisibility", "showMainCharacter", "renderTracking", "authSessionToken", "ACTIVE_CHARACTER",
     `${OLD_IDS}${part("async function refreshCloudProgress", app)}; return { pins: migratePinCompletionIds, set: setCompletion, refresh: refreshCloudProgress };`)(
     state, {}, ({ sync = true } = {}) => saves.push(sync), (spawn) => spawn.id, true,
-    async () => ({ ok: true, json: async () => ({ progress: account }) }), (path) => path,
+    async () => ({ progress: account }),
     (progress) => { state.completed = new Set([...state.completed, ...Object.keys(progress)]); Object.assign(state.completedChanges, progress); },
-    () => redraws.push(1), () => {});
+    () => redraws.push(1), () => {}, () => false, () => {}, () => "", "");
   page.pins(undefined);
   page.pins([{ id: "plain" }, { id: "", legacy_completion_ids: ["row-old"] }]);        // a pin that can't be marked
   assert.deepEqual([[...state.completed], saves], [["pin-old", "row-old"], []]);
