@@ -175,19 +175,21 @@
       if (list.hidden) return;
       if (!input.isConnected) { close(); return; }
       const box = input.getBoundingClientRect();
+      const zoom = list.currentCSSZoom || 1;       // on big screens the list is drawn larger (site-chrome.css)
+      const px = (value) => `${Math.round(value / zoom)}px`;
       // Narrow boxes (a 1v1 hit-strength cell) still get a readable list, kept inside the window.
-      const width = Math.min(Math.max(box.width, 160), window.innerWidth - 16);
+      const width = Math.min(Math.max(box.width, 160 * zoom), window.innerWidth - 16);
       const left = Math.max(8, Math.min(box.left, window.innerWidth - width - 8));
       const below = window.innerHeight - box.bottom - 8;
       const above = box.top - 8;
       const up = below < 200 && above > below;
-      const height = Math.max(120, Math.min(320, (up ? above : below) - 4));
+      const height = Math.max(120, Math.min(320 * zoom, (up ? above : below) - 4));
       Object.assign(list.style, {
-        left: `${Math.round(left)}px`,
-        width: `${Math.round(width)}px`,
-        maxHeight: `${Math.round(height)}px`,
-        top: up ? "" : `${Math.round(box.bottom + 4)}px`,
-        bottom: up ? `${Math.round(window.innerHeight - box.top + 4)}px` : "",
+        left: px(left),
+        width: px(width),
+        maxHeight: px(height),
+        top: up ? "" : px(box.bottom + 4),
+        bottom: up ? px(window.innerHeight - box.top + 4) : "",
       });
     }
     const onMove = () => place();

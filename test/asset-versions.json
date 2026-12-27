@@ -12,8 +12,8 @@
     "sha256": "4e75a589063fe04c0daac1e9fc4a6f587d9f87c752b6b26a93806b4fd0afb4a9"
   },
   "buff-info.js": {
-    "tag": "0.1.3",
-    "sha256": "29dab8635b1b5a3de3997080d80ace6439e03242a387e00ff47db8d67824b840"
+    "tag": "0.1.4",
+    "sha256": "f3c284ad4b705f3d9950b8ac20f4b7411d91084f3eabb959619ec25e8bbdcfda"
   },
   "carry-in.js": {
     "tag": "0.1.0",
@@ -60,8 +60,8 @@
     "sha256": "3c80af8764d7bbf8ed06ec484371c28a3b3cfbc497e0745ead00b9356bd785d1"
   },
   "explorer/aniimo-picker.js": {
-    "tag": "0.1.8-one-listener",
-    "sha256": "d3d1425c17e68e8427dae772f08627db3896735485ad1961ff5fbc7cd667f850"
+    "tag": "0.1.9-larger-pages",
+    "sha256": "7ad443f8190273d7374d83340d8ede289ce6bb77efff49195dc004e906f5fa53"
   },
   "explorer/app-config.js": {
     "tag": "20261224-build4238634-r111",
@@ -212,8 +212,8 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.90-boss-screen",
-    "sha256": "3cbc9cb57b2662e9c0341321d1b409c485eb4ce43d88645bcb3600d0214dc7a6"
+    "tag": "0.3.91-larger-pages",
+    "sha256": "49250c84015fde055014bbb89d299076c7db5161220b47bb030bde38c12c559a"
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.3.90-boss-screen",
@@ -256,8 +256,8 @@
     "sha256": "0b1ecc725369efbd235b1272c2ec74fd5a6788e4178858ce7103a13ed330c8ec"
   },
   "profile-edit.js": {
-    "tag": "0.1.3-full-height",
-    "sha256": "5dfeb61a39add51af24509097ce15dc08d61f55ac11e2e7400f7d4690252b5e4"
+    "tag": "0.1.4-larger-pages",
+    "sha256": "c4fb6deb58dcb3d1cedb7ce466e49878f4462d53c2a74a35ea082350889104a4"
   },
   "profile-faces.js": {
     "tag": "0.1.3-collection-lists",
@@ -268,16 +268,16 @@
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-fit.js": {
-    "tag": "0.1.3-after-save",
-    "sha256": "2ca93ac1a6c988933712dfa1742e5c0a6d54a8670924df96e3f147ed535e1b29"
+    "tag": "0.1.4-larger-pages",
+    "sha256": "5e147dc48c399c4ad08536b5df3c60914f8c4faff99c0bd22271d244df8ec9f8"
   },
   "profile-page.css": {
-    "tag": "0.3.12-title-badges",
-    "sha256": "70cde96b8069b53e498c048fd30f7cb3056bc29be42fcb70cf3a03e457999928"
+    "tag": "0.3.13-larger-pages",
+    "sha256": "7a07fcaf8c18c336db5431264642ecf12efc9687e470e4da32fc688259ee3d87"
   },
   "profile-page.js": {
-    "tag": "0.3.12-title-badges",
-    "sha256": "e758bb4abbbbd15818510cc348f87cd81d2e7539758c6217f4d37511845fe512"
+    "tag": "0.3.13-larger-pages",
+    "sha256": "43abc6d6efbed5566d3af8d7ad6f47a1bc2d52d6204ac4dba37b2188fb5b4736"
   },
   "profile-report.js": {
     "tag": "0.1.1-photo-removal",
@@ -292,8 +292,8 @@
     "sha256": "acea5c1d2ff1b531075d22a3f7b3fb8d6a3a9092ec74f7bc37b8150ee9f80a09"
   },
   "proof-viewer.css": {
-    "tag": "0.2.17-links",
-    "sha256": "7cb8412906deaa74a19261e3deab3fb7e78638f951b988cf153bbdb9133f1ad7"
+    "tag": "0.2.18-larger-pages",
+    "sha256": "93a7ba6b3ceef39000d2ce255cffb6155f53404950697b2d316184158d64f4d6"
   },
   "proof-viewer.js": {
     "tag": "0.2.32-game-words",
@@ -308,16 +308,16 @@
     "sha256": "d952043601fcbf827fad0cf31e92c0b5be39e45c33afbf223e99775a04bc2004"
   },
   "site-chrome.css": {
-    "tag": "0.6.0-same-size",
-    "sha256": "40b7c6b7619f2856fe43975c94c53c4d20314ab3a9b6d90feecef30216cae2f5"
+    "tag": "0.6.1-larger-pages",
+    "sha256": "f0f21346074c67ca7e45a318f673b3d2e7efe8b3e2b737ff9347462b4a771848"
   },
   "site-chrome.js": {
     "tag": "0.1.1-more-tab",
     "sha256": "84b4c82fb1526a0b96edbe147af3c46ca99a3f153c97184a1c237537694f33e6"
   },
   "site-sidebar.css": {
-    "tag": "0.1.2",
-    "sha256": "d901a62a660260ac3fe801588ff0f89468cf8169855b931e903b4dc8f80c8352"
+    "tag": "0.1.3",
+    "sha256": "b66d35d4a9802e6a059fb550ba0556ba96852c3dc7b76429957ff6ac835c1507"
   },
   "site-sidebar.js": {
     "tag": "0.1.1-languages",

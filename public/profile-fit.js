@@ -115,7 +115,9 @@ const fitted = new Set();
 const fitWatch = new ResizeObserver(() => { if (!fitIsSame()) fitBlocks(); });
 let fitLeft = null;                               // what the last fitting left: { width, heights: node -> px }
 let fitWatched = [];
-const fitHeight = (node) => node.getBoundingClientRect().height;
+// On big screens the page is drawn larger (site-chrome.css): what is measured on the screen, in the page's own pixels.
+const pageZoom = () => pageGrid.currentCSSZoom || 1;
+const fitHeight = (node) => node.getBoundingClientRect().height / pageZoom();
 const fitInner = (part) => [...part.children].filter((node) => getComputedStyle(node).position !== "absolute");
 function fitIsSame() {
   if (fitPaused) return true;
@@ -149,8 +151,8 @@ function fitBlocks() {
   const gap = parseFloat(rowGap) || 0;
   const column = (pageGrid.clientWidth + across) / AniiProfileFit.COLUMNS;
   const sizes = parts.map((node) => {
-    const box = node.getBoundingClientRect();
-    return { span: Math.min(AniiProfileFit.COLUMNS, Math.max(1, Math.round((box.width + across) / column))), height: box.height,
+    const { width } = node.getBoundingClientRect();
+    return { span: Math.min(AniiProfileFit.COLUMNS, Math.max(1, Math.round((width / pageZoom() + across) / column))), height: fitHeight(node),
       column: node.dataset.column ? Number(node.dataset.column) : null };
   });
   // one under the other (a phone): the page's own order is all it takes
@@ -209,7 +211,8 @@ function fitPlan(id, event, map = null) {
   const grid = map || pageGrid;
   const shown = map ? [...map.querySelectorAll(":scope > [data-part]")] : nodes;
   const all = AniiProfileFit.ways(sizes, columns, gap, from).map((way) => ({ ...way, tiles: map && fitTilePlaces(way.order, way.columns) }));
-  const inner = () => { const box = grid.getBoundingClientRect(); const style = getComputedStyle(grid); return { left: box.left + grid.clientLeft + parseFloat(style.paddingLeft), top: box.top + grid.clientTop + parseFloat(style.paddingTop), style }; };
+  const zoom = pageZoom();
+  const inner = () => { const box = grid.getBoundingClientRect(); const style = getComputedStyle(grid); return { left: box.left + (grid.clientLeft + parseFloat(style.paddingLeft)) * zoom, top: box.top + (grid.clientTop + parseFloat(style.paddingTop)) * zoom, style }; };
   const { style } = inner();
   const across = map ? (map.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) + parseFloat(style.columnGap)) / AniiProfileFit.COLUMNS : fitNow.column;
   const down = map ? parseFloat(style.gridAutoRows) + parseFloat(style.rowGap) : AniiProfileFit.ROW;
@@ -227,13 +230,13 @@ function fitPlan(id, event, map = null) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     for (const [node, was] of before) {
       const is = node.getBoundingClientRect();
-      if (was.left !== is.left || was.top !== is.top) node.animate([{ transform: `translate(${was.left - is.left}px, ${was.top - is.top}px)` }, { transform: "none" }], { duration: 130, easing: "ease-out" });
+      if (was.left !== is.left || was.top !== is.top) node.animate([{ transform: `translate(${(was.left - is.left) / zoom}px, ${(was.top - is.top) / zoom}px)` }, { transform: "none" }], { duration: 130, easing: "ease-out" });
     }
   };
   return {
     show(x, y) {
       const { left, top } = inner();
-      const at = { x: x - held.x - left, y: y - held.y - top };
+      const at = { x: (x - held.x - left) / zoom, y: (y - held.y - top) / zoom };
       const side = Math.min(...all.map((way) => Math.abs(spot(way).x - at.x)));
       const near = all.filter((way) => Math.abs(spot(way).x - at.x) < side + 1);
       draw(near.reduce((best, way) => (Math.abs(spot(way).y - at.y) < Math.abs(spot(best).y - at.y) ? way : best)));

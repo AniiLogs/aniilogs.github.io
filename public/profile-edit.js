@@ -93,7 +93,8 @@ function showOnPage(node, high = false) {
   for (let pass = 0; pass < 3; pass += 1) {
     const { top, height } = node.getBoundingClientRect();
     const strip = pageStrip();
-    const step = AniiProfileEdit.scrollFor({ top: top - TOOLS_ABOVE, height: height + TOOLS_ABOVE + 12 }, strip, high);
+    const above = TOOLS_ABOVE * pageZoom();        // profile-fit.js
+    const step = AniiProfileEdit.scrollFor({ top: top - above, height: height + above + 12 }, strip, high);
     if (Math.abs(step) < 1) break;
     scroller.scrollBy({ top: step, behavior: "instant" });
   }

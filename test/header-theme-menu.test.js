@@ -48,3 +48,20 @@ test("the bar grows by the same steps on big screens in the explorer and on ever
   assert.equal(chrome.length, 2);
   assert.deepEqual(chrome, steps(await read("explorer/styles.css")));
 });
+
+// CSS zoom enlarges viewport units too, and scripts measure the screen, not the page: both have to reckon with it
+test("on big screens the page under the bar grows with it, and stays inside the window", async () => {
+  const chrome = await read("site-chrome.css");
+  const big = chrome.replace(/\r\n/gu, "\n").match(/@media \(min-width: 2200px\) and \(min-height: 1200px\) \{\n\s+:root \{[^}]+\}\s+\.app-topbar,\n([^{]+)\{\s*zoom: var\(--ui-scale\);/u);
+  assert.ok(big, "the bar and the page share one zoom rule");
+  for (const part of ["main", "footer", "dialog", "[popover]", ".site-sidebar", ".buff-tip", ".aniimo-picker-list"]) assert.ok(big[1].includes(part), part);
+  const rule = async (file, start) => (await read(file)).split("\n").find((line) => line.includes(start));
+  for (const [file, start] of [["leaderboard/leaderboard.css", "--lb-page-start: calc("], ["site-sidebar.css", "--site-margin: calc("],
+    ["site-sidebar.css", "max-height: calc(100vh"], ["proof-viewer.css", ".lb-proof-dialog { width"], ["proof-viewer.css", ".lb-gizmo-scroll { max-height"],
+    ["profile-page.css", ".pp-dialog { width"]]) {
+    assert.match(await rule(file, start), /(?:100vw|\d+d?vh) \/ var\(--ui-scale, 1\)/u, `${file}: ${start}`);
+  }
+  for (const [file, node] of [["buff-info.js", "box"], ["explorer/aniimo-picker.js", "list"], ["profile-fit.js", "pageGrid"]]) {
+    assert.ok((await read(file)).includes(`${node}.currentCSSZoom || 1`), file);
+  }
+});
