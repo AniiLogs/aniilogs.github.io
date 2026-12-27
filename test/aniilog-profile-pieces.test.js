@@ -35,6 +35,44 @@ test("the skill numbers' labels have texts of their own, not rows with fixed num
   }
 });
 
+test("the server hands out the list of the films' bounds, and the page does without it", async () => {
+  const server = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  const from = server.indexOf("const PUBLIC_RELEASE_DATA");
+  assert.ok(server.slice(from, server.indexOf("]);", from)).includes('"aniimo_art.json"'));
+  const parts = read("explorer/aniilog-parts.js");
+  const start = parts.indexOf("  let boundsLoading = null;");
+  const code = parts.slice(start, parts.indexOf("\n  }\n", start) + 5);
+  const load = async (fetch) => {
+    const place = { fetch, api: { contentUrl: (path) => path } };
+    vm.runInNewContext(`${code}\nthis.bounds = filmBounds;`, place);
+    return JSON.stringify(await place.bounds());
+  };
+  const forms = { 1: { size: 600, box: [1, 2, 3, 4], seconds: 2.5 } };
+  assert.equal(await load(async (path) => { assert.equal(path, "./data/aniimo_art.json"); return { ok: true, json: async () => ({ forms }) }; }), JSON.stringify(forms));
+  assert.equal(await load(async () => ({ ok: false })), "{}");
+  assert.equal(await load(async () => { throw new Error("offline"); }), "{}");
+});
+
+test("a form without a cut-out picture shows its portrait, and without that nothing broken", () => {
+  const parts = read("explorer/aniilog-parts.js");
+  const start = parts.indexOf("  function artImage(");
+  const code = parts.slice(start, parts.indexOf("\n  }\n", start) + 5);
+  class Image {
+    constructor() { this.classes = new Set(); this.failed = []; this.classList = { add: (name) => this.classes.add(name) }; }
+    addEventListener(type, run) { if (type === "error") this.failed.push(run); }
+    fail() { const run = this.failed; this.failed = []; run.forEach((one) => one()); }
+  }
+  const place = { Image, api: { contentUrl: (path) => path }, art: (id, size) => `${size}/${id}` };
+  vm.runInNewContext(`${code}\nthis.make = artImage;`, place);
+  const image = place.make("1", "portrait.webp");
+  assert.equal(image.src, "large/1");
+  image.fail();
+  assert.deepEqual([image.src, image.classes.has("is-portrait"), image.classes.has("is-missing")], ["portrait.webp", true, false]);
+  image.fail();
+  assert.ok(image.classes.has("is-missing"));
+  assert.equal(place.make("2", "own.webp", { plain: true }).src, "own.webp");   // an unreleased form asks for no cut-out
+});
+
 test("a stat's icon is the game's own, by the stat's id", () => {
   const parts = read("explorer/aniilog-parts.js");
   assert.match(parts, /assets\/game-icons\/stat-\$\{id\}\.png/u);

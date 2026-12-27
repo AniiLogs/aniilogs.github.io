@@ -20,7 +20,6 @@
 
   let api = null;
   let shown = null;          // the page that stands: { entry, record, redraw(tab) }
-  let statView = "chart";    // the base stats as a chart or as bars
   const chosenSkill = {};    // entry id -> { id, upgraded }
 
   const text = (words, uid) => api.gameTextNode(el("span"), words, uid);
@@ -437,12 +436,11 @@
     const average = el("p", "afp-matchups-note ae-average", el("i"), el("span", "", "average of all Aniimo"));
     const chart = el("div", "ae-stat-chart", statChart(entry, rows), average);
     const show = (view) => {
-      statView = view;
       chart.hidden = view !== "chart";
       bars.hidden = view !== "bars";
     };
-    const views = choice([["chart", "Chart"], ["bars", "Bars"]], statView, show, "Stat view");
-    show(statView);
+    const views = choice([["chart", "Chart"], ["bars", "Bars"]], api.choice("statView"), (view) => { api.setChoice("statView", view); show(view); }, "Stat view");
+    show(api.choice("statView"));
     const total = el("span", "ae-total", el("b", "", api.number(api.statTotal(entry), 0)), " ", el("span", "", "in total"));
     return card("stats", "Base stats", [total, views], chart, bars, el("p", "afp-growth-note afp-base-note", "Base stats, before personality, held items and other bonuses."));
   }

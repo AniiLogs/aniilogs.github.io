@@ -7323,8 +7323,9 @@ export function cleanTheme(raw) {
   return theme;
 }
 
-// How the player likes an Aniimo's page in the AniiLogs: the damage it takes as a chart or a table, for PvE or PvP.
-const ANIILOG_CHOICES = Object.freeze({ matchupView: ["chart", "table"], matchupMode: ["pve", "pvp"] });
+// How the player likes an Aniimo's page in the AniiLogs: its stats as a chart or bars, the damage it takes as a chart
+// or a table, for PvE or PvP.
+const ANIILOG_CHOICES = Object.freeze({ statView: ["chart", "bars"], matchupView: ["chart", "table"], matchupMode: ["pve", "pvp"] });
 // The known choices of what's stored or sent; null when something sent isn't one of them.
 function aniilogChoices(value, strict = false) {
   const entries = value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : null;
@@ -7360,7 +7361,7 @@ async function accountPreferences(request, env) {
       return json({ error: `language must be one of ${ACCOUNT_LANGUAGES.join(", ")}.` }, 400);
     }
     const aniilog = body.aniilog === undefined ? undefined : aniilogChoices(body.aniilog, true);
-    if (aniilog === null) return json({ error: "aniilog must be { matchupView: chart or table, matchupMode: pve or pvp }." }, 400);
+    if (aniilog === null) return json({ error: "aniilog must be { statView: chart or bars, matchupView: chart or table, matchupMode: pve or pvp }." }, 400);
     const now = Math.floor(Date.now() / 1000);
     if (aniilog) {   // the choices not sent stay as they are
       await env.DB.prepare("UPDATE profiles SET preferences_json = json_patch(COALESCE(preferences_json, '{}'), ?), updated_at = ? WHERE discord_id = ?")

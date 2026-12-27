@@ -7752,10 +7752,10 @@ function aniilogStatAverages() {
   return aniilogAverages;
 }
 
-// How this visitor likes the page: the damage as a chart or a table, for PvE or PvP. Kept in this browser, and in the
-// account when signed in (/api/account/preferences, read by theme-shell.js as each page opens).
+// How this visitor likes the page: the stats as a chart or bars, the damage as a chart or a table, for PvE or PvP. Kept
+// in this browser, and in the account when signed in (/api/account/preferences, read by theme-shell.js as each page opens).
 const ANIILOG_CHOICES_KEY = "aniilogs:aniilog:choices:v1";
-const ANIILOG_CHOICES = Object.freeze({ matchupView: ["chart", "table"], matchupMode: ["pve", "pvp"] });
+const ANIILOG_CHOICES = Object.freeze({ statView: ["chart", "bars"], matchupView: ["chart", "table"], matchupMode: ["pve", "pvp"] });
 const cleanAniilogChoices = (value) => Object.fromEntries(Object.entries(ANIILOG_CHOICES)
   .filter(([key, allowed]) => allowed.includes(value?.[key])).map(([key]) => [key, value[key]]));
 let aniilogChoices = null;

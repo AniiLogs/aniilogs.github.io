@@ -178,11 +178,11 @@ html[data-color-mode="light"] .ae-floor { opacity: .45; }
 /* evolution */
 .ae-card--evolution .afp-body { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
 .ae .catalog-evolution-section { padding: 0; }
-.ae .catalog-evolution-flow { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.25fr); align-items: start; gap: 0 14px; }
-.ae .is-long .catalog-evolution-flow { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr); }
-.ae .is-branched .catalog-evolution-flow { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 2fr); } .ae .is-branched.is-long .catalog-evolution-flow { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 2fr); }
+.ae .catalog-evolution-flow { display: grid; grid-template-columns: minmax(min-content, 1fr) 30px minmax(min-content, 1.25fr); align-items: start; gap: 0 14px; }
+.ae .is-long .catalog-evolution-flow { grid-template-columns: minmax(min-content, 1fr) 30px minmax(min-content, 1fr) 30px minmax(min-content, 1fr); }
+.ae .is-branched .catalog-evolution-flow { grid-template-columns: minmax(min-content, 1fr) 30px minmax(min-content, 2fr); } .ae .is-branched.is-long .catalog-evolution-flow { grid-template-columns: minmax(min-content, 1fr) 30px minmax(min-content, 1fr) 30px minmax(min-content, 2fr); }
 .ae-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
-.ae .catalog-evolution-node, .ae .catalog-evolution-node.is-current { display: grid; grid-template-columns: 140px minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-content: start; gap: 2px 14px; min-width: 0; min-height: 172px; border: 0; background: none; padding: 0; }
+.ae .catalog-evolution-node, .ae .catalog-evolution-node.is-current { display: grid; grid-template-columns: 140px minmax(min-content, 1fr); grid-template-rows: auto auto 1fr; align-content: start; gap: 2px 14px; min-width: 0; min-height: 172px; border: 0; background: none; padding: 0; }
 .ae .catalog-evolution-arrow { display: grid; place-items: center; height: 172px; }
 .ae .catalog-evolution-link { display: contents; }
 .ae-evoframe.ae-evoframe { grid-column: 1; grid-row: 1 / 4; align-self: start; display: grid; place-items: end center; height: 172px; border-radius: 12px; background: radial-gradient(ellipse 60% 12% at 50% 90%, rgba(0, 0, 0, var(--shade, .5)), transparent), color-mix(in srgb, var(--panel-2) 80%, var(--panel)); padding: 8px 6px; }
@@ -190,7 +190,7 @@ html[data-color-mode="light"] .ae-floor { opacity: .45; }
 .ae-evoart { display: block; width: 100%; height: 154px; object-fit: contain; object-position: 50% 100%; } .ae-evoart.is-portrait { height: auto; align-self: center; border-radius: 50%; }
 .ae .catalog-evolution-label { grid-column: 2; display: flex; align-items: center; gap: 6px; min-height: 26px; font-size: 13px; font-weight: 600; text-transform: none; }
 .ae .catalog-evolution-link > span:not(.ae-evoframe) { grid-column: 2; display: grid; align-content: start; gap: 0; }
-.ae .catalog-evolution-link strong { font-size: 18px; white-space: normal; } .ae .catalog-evolution-link small { font-size: 13px; }
+.ae .catalog-evolution-link :is(strong, small) { min-width: min-content; overflow: visible; text-overflow: clip; white-space: normal; } .ae .catalog-evolution-link strong { font-size: 18px; } .ae .catalog-evolution-link small { font-size: 13px; }
 .ae .catalog-evolution-requirements { grid-column: 2; align-content: start; gap: 1px; margin-top: 6px; padding: 0; list-style: none; color: var(--text); font-size: 14px; }
 .ae-evofoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); padding-top: 10px; }
 .ae .afp-quote { margin: 0; border: 0; padding: 0; color: var(--muted); }
@@ -207,7 +207,7 @@ html[data-color-mode="light"] .ae-floor { opacity: .45; }
   .ae-overview .ae-left .ae-who { margin-right: -90px; } .ae-overview .ae-art.ae-art { height: clamp(320px, 50vh / var(--ui-scale, 1), 460px); }
   .ae-stage .ae-free > header { flex-wrap: nowrap; justify-content: space-between; gap: 8px; } .ae-stage .ae-free > header h3 { font-size: 17px; white-space: nowrap; } .ae-stage .afp-segmented { flex-wrap: nowrap; } .ae-stage .afp-segmented button { padding: 3px 8px; font-size: 12.5px; } .ae-stage .ae-switches { flex-wrap: nowrap; gap: 6px; } .ae-stage .afp-aside { white-space: nowrap; }
   .ae h2.ae-name { font-size: 42px; } .ae-big { top: 14%; font-size: 142px; } .ae .ae-overview .ae-actions { gap: 6px; } .ae .ae-overview .ae-actions button { padding: 0 9px; font-size: 13px; }
-  .ae .catalog-evolution-flow { grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1.25fr); gap: 0 10px; } .ae .catalog-evolution-arrow { height: 116px; } .ae .catalog-evolution-node, .ae .catalog-evolution-node.is-current { grid-template-columns: 88px minmax(0, 1fr); gap: 2px 10px; } .ae-evoframe.ae-evoframe { height: 116px; padding: 6px 4px; } .ae-evoart { height: 104px; } .ae .catalog-evolution-link strong { font-size: 16px; }
+  .ae .catalog-evolution-flow { grid-template-columns: minmax(min-content, 1fr) 20px minmax(min-content, 1.25fr); gap: 0 10px; } .ae .catalog-evolution-arrow { height: 116px; } .ae .catalog-evolution-node, .ae .catalog-evolution-node.is-current { grid-template-columns: 88px minmax(min-content, 1fr); gap: 2px 10px; } .ae-evoframe.ae-evoframe { height: 116px; padding: 6px 4px; } .ae-evoart { height: 104px; } .ae .catalog-evolution-link strong { font-size: 16px; }
   .ae-free :is(.matchup-radar-name) { font-size: 14px; } .ae-free .matchup-radar-value { font-size: 13px; }
   .ae-band:not(:has(.ae-bandrow)) { grid-template-columns: 120px minmax(0, 1fr) auto; gap: 6px 18px; height: 112px; padding: 0 20px 0 8px; }
   .ae-band .ae-bust { grid-row: 1 / 3; height: 112px; } .ae-band .ae-bust .ae-art { height: 142px; } .ae-band .ae-who { align-self: end; } .ae-band .ae-formsbox { grid-column: 2; grid-row: 2; align-self: start; } .ae .ae-band .ae-actions { grid-column: 3; grid-row: 1 / 3; flex-wrap: nowrap; } .ae .ae-band .ae-actions button { padding: 0 11px; font-size: 13px; white-space: nowrap; }
