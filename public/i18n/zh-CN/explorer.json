@@ -649,6 +649,7 @@
  "explorer.read_from_the_game_tables_unverified": "读取自游戏数据表；未经验证或为内部数据。",
  "explorer.loading_matchups": "正在加载属性克制…",
  "explorer.no_matchup_data_is_listed_for": "此形态没有列出属性克制数据。",
+ "explorer.matchup_data_could_not_be_loaded": "无法加载属性克制数据。",
  "explorer.form_details": "形态详情",
  "explorer.no_resonance_data_is_listed_for": "此形态没有列出共鸣数据。",
  "explorer.jump_to_section": "跳转到栏目",

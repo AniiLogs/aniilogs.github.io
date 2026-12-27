@@ -238,6 +238,13 @@ test("the account keeps how an Aniimo's page is shown: stats as a chart or bars,
     assert.equal((await prefs({ aniilog })).status, 400, JSON.stringify(aniilog));
   }
   assert.deepEqual((await (await prefs()).json()).aniilog, { statView: "bars", matchupView: "table", matchupMode: "pvp" });
+  // a press that changes nothing writes nothing: a changed profile has the boards worked out again
+  const version = async () => (await env.DB.prepare("SELECT version FROM board_version").first()).version;
+  const before = await version();
+  await prefs({ aniilog: { statView: "bars" } });
+  assert.equal(await version(), before);
+  await prefs({ aniilog: { statView: "chart" } });
+  assert.notEqual(await version(), before);
 });
 
 test("the app sets who can see the profile (General Settings › Account), the same setting as Edit profile", async () => {

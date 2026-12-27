@@ -649,6 +649,7 @@
  "explorer.read_from_the_game_tables_unverified": "Dibaca dari tabel game; belum diverifikasi atau internal.",
  "explorer.loading_matchups": "Memuat matchup…",
  "explorer.no_matchup_data_is_listed_for": "Tidak ada data matchup yang tercantum untuk bentuk ini.",
+ "explorer.matchup_data_could_not_be_loaded": "Data matchup tidak dapat dimuat.",
  "explorer.form_details": "Detail bentuk",
  "explorer.no_resonance_data_is_listed_for": "Tidak ada data Resonansi yang tercantum untuk bentuk ini.",
  "explorer.jump_to_section": "Lompat ke bagian",

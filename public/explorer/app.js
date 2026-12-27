@@ -1553,6 +1553,12 @@ function locateAniilogEntry(entry) {
     state.pendingAniilogLocate = null;
     return;
   }
+  // the map gets an entry of its own in the history, so Back returns to the Aniimo
+  const url = new URL(window.location.href);
+  for (const name of ["view", "aniimo", "tab"]) url.searchParams.delete(name);
+  VIEW_MODEL_LINK?.apply(url, { open: false });
+  url.searchParams.set("map", mapId);
+  pushAddress(url, { workspaceView: "map" });
   setSidebarView("map");
   if (mapId !== state.activeMapId) {
     switchMap(mapId);
@@ -4988,12 +4994,16 @@ function catalogSearchTest(view, words) {
 }
 
 // The element a search names on its own, matched against the element names and their display labels.
+// An element's or ability's name as the data has it, as the page says it, and in the language that is set.
+function aniilogSearchNames(one) {
+  const label = catalogElementLabel(one);
+  return [typeof one === "string" ? one : one?.name, label, window.AniipediaI18n?.translate(label)].map((name) => String(name || "").toLowerCase());
+}
 function aniilogElementSearch(query) {
   const wanted = query.replace(/\s+/gu, " ").trim();
   for (const entry of state.aniilogData?.entries || []) {
     for (const element of entry?.elements || []) {
-      const names = [element?.name, catalogElementLabel(element)].map((name) => String(name || "").toLowerCase());
-      if (names.includes(wanted)) return catalogElementMeta(element).slug;
+      if (aniilogSearchNames(element).includes(wanted)) return catalogElementMeta(element).slug;
     }
   }
   return "";
@@ -5006,7 +5016,7 @@ function aniilogLevelSearch(query) {
   const slug = aniilogElementSearch(words);
   if (slug) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === slug && Number(element.level) === level);
   const wanted = words.replace(/\s+/gu, " ");
-  const named = (ability) => [ability?.name, catalogElementLabel(ability?.name)].some((name) => String(name || "").toLowerCase() === wanted);
+  const named = (ability) => aniilogSearchNames(ability?.name).includes(wanted);
   if (!(state.aniilogData?.entries || []).some((entry) => (entry?.homeland || []).some(named))) return null;
   return (entry) => (entry?.homeland || []).some((ability) => named(ability) && Number(ability.level) === level);
 }
@@ -7077,14 +7087,6 @@ function toggleAfpInfoTip(anchor, text) {
   tip.style.top = `${below + height > window.innerHeight - 8 ? Math.max(8, rect.top - height - 8) : below}px`;
 }
 
-// Something the open page shows has arrived or changed: it is drawn again where it stands.
-function afpRerender() {
-  const place = [els.catalogPanel.scrollTop, window.scrollY];
-  renderCatalogPreview();
-  els.catalogPanel.scrollTop = place[0];
-  if (MOBILE_LAYOUT_QUERY.matches) window.scrollTo(0, place[1]);
-}
-
 // ---- Stats: base values with the game's stat explanations; Growth computes every level (and potentials) with the
 // game's own formulas (stat_growth in aniilog_data.json, decoded from the game scripts).
 
@@ -7630,15 +7632,18 @@ function afpSpawnRequirements(entry) {
 // Recommended held items: each item once, with what every rarity of it gives. The bonuses come from the Team
 // Builder data, loaded the first time a Build tab opens; until then the items show by name.
 function loadAfpTeamData() {
-  if (state.afpTeamData || state.afpTeamDataLoading) return;
+  if (state.afpTeamData || state.afpTeamDataLoading || state.afpTeamDataFailed) return;
   state.afpTeamDataLoading = fetch(TEAM_BUILDER_DATA_URL)
     .then((response) => (response.ok ? response.json() : null))
     .then((payload) => {
-      state.afpTeamData = payload?.forms ? payload : { forms: {} };
-      if (state.sidebarView === "aniilog") afpRerender();
+      if (!payload?.forms) throw new Error("No team data");
+      state.afpTeamData = payload;
     })
-    .catch(() => {
-      state.afpTeamData = { forms: {} };
+    .catch(() => { state.afpTeamDataFailed = true; })
+    .finally(() => {
+      state.afpTeamDataLoading = null;
+      window.AniilogsEntry.redraw();
+      state.afpTeamDataFailed = false;   // only for that drawing: the next Aniimo or tab asks again
     });
 }
 
@@ -7796,15 +7801,23 @@ const aniilogChoice = (key) => readAniilogChoices()[key] || ANIILOG_CHOICES[key]
 function setAniilogChoice(key, value) {
   if (!ANIILOG_CHOICES[key]?.includes(value)) return;
   storeAniilogChoices({ ...readAniilogChoices(), [key]: value });
+  pressedAniilogChoices.add(key);
+  sendAniilogChoices({ [key]: value });
+}
+const pressedAniilogChoices = new Set();   // since the page opened: they win over an answer that was already on its way
+function sendAniilogChoices(choices) {
   if (!authSessionToken()) return;
   apiFetch("/account/preferences", {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ aniilog: { [key]: value } }),
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ aniilog: choices }),
   }).catch(() => { /* offline: this browser keeps it */ });
 }
-// The account's choices win over this browser's.
+// The account's choices win over this browser's; what it has none for yet (picked before signing in) goes to it.
 function takeAccountAniilogChoices(preferences) {
   const mine = readAniilogChoices();
-  const next = { ...mine, ...cleanAniilogChoices(preferences?.aniilog) };
+  const theirs = cleanAniilogChoices(preferences?.aniilog);
+  const missing = Object.keys(mine).filter((key) => !theirs[key] && !pressedAniilogChoices.has(key));
+  if (missing.length) sendAniilogChoices(Object.fromEntries(missing.map((key) => [key, mine[key]])));
+  const next = { ...mine, ...Object.fromEntries(Object.entries(theirs).filter(([key]) => !pressedAniilogChoices.has(key))) };
   if (Object.keys(ANIILOG_CHOICES).every((key) => next[key] === mine[key])) return;
   storeAniilogChoices(next);
   if (state.sidebarView === "aniilog" && state.catalogSelection.aniilog) renderCatalogPreview();
@@ -7878,6 +7891,7 @@ const aniilogPageApi = Object.freeze({
     const text = state.aniilogData?.stat_explanations?.[AFP_STAT_KEYS[stat.label]]?.text;
     return text ? afpTranslated([stat.display, ": ", text]) : "";
   },
+  teamDataFailed: () => Boolean(state.afpTeamDataFailed),
   teamData() {
     if (!state.afpTeamData) loadAfpTeamData();
     return state.afpTeamData;
@@ -10705,7 +10719,10 @@ function scheduleMobileCatalogStickyIdentity() {
 function updateWorkspaceTabs() {
   if (!isCatalogView()) window.AniilogsEntry.leave();
   if (!isCatalogView()) window.AniilogsList.leave();
-  if (state.sidebarView !== "aniilog") document.body.classList.remove("aniilog-page-open");
+  if (state.sidebarView !== "aniilog") {
+    document.body.classList.remove("aniilog-page-open");
+    if (state.aniilogModelMode) setAniilogModelMode(false);
+  }
   const workspaces = {
     map: { tab: els.mapWorkspaceTab, panel: els.mapWorkspace },
     tracking: { tab: els.trackingWorkspaceTab, panel: els.trackingWorkspace },
@@ -10980,6 +10997,7 @@ function rememberScrollPosition() {
   }
 }
 
+let scrollLater = 0;
 function restoreScrollPosition(scroll) {
   if (!scroll) return;
   const apply = () => {
@@ -10992,15 +11010,17 @@ function restoreScrollPosition(scroll) {
   };
   // After this render, and again once lazy content (the Aniilog data, the Team Builder) has filled in.
   window.requestAnimationFrame(() => window.requestAnimationFrame(apply));
-  window.setTimeout(apply, 350);
+  window.clearTimeout(scrollLater);
+  scrollLater = window.setTimeout(apply, 350);
 }
 
 function pushAddress(url, historyState = null) {
   const next = new URL(url, window.location.href);
   if (next.href === window.location.href) return;
+  window.clearTimeout(scrollLater);   // the next page starts at its top
   rememberScrollPosition();
-  if (state.sidebarView === "aniilog" && !state.catalogSelection.aniilog) state.aniilogListPlace = window.history.state?.scroll || null;
-  window.history.pushState(historyState, "", next);
+  if (state.sidebarView === "aniilog" && !aniilogSelectedEntry()) state.aniilogListPlace = window.history.state?.scroll || null;
+  window.history.pushState({ ...historyState, list: window.AniilogsList.number() }, "", next);
 }
 
 function showWorkspaceView(view, { replace = false } = {}) {
@@ -11022,7 +11042,7 @@ function closeAniimoPage() {
   state.catalogSelection.aniilog = "";
   state.pendingAniimoName = "";
   state.aniilogTab = "overview";
-  state.aniilogModelMode = false;
+  if (state.aniilogModelMode) setAniilogModelMode(false);   // (the site's top bar comes back with it)
   if (state.aniilogShowcaseMode) setAniilogShowcaseMode(false);
 }
 
@@ -11109,7 +11129,7 @@ function openAniimoPage(key, { tab = "" } = {}) {
     if (current.has(name)) url.searchParams.set(name, current.get(name));
   }
   // From one Aniimo to the next the tab stays; from anywhere else it starts on the Overview.
-  if (tab || state.sidebarView !== "aniilog" || !state.catalogSelection.aniilog) state.aniilogTab = tab || "overview";
+  if (tab || state.sidebarView !== "aniilog" || !aniilogSelectedEntry()) state.aniilogTab = tab || "overview";
   setAniilogTabParameter(url);
   pushAddress(url, { workspaceView: "aniilog", aniimo: id });
   selectAniimoFromAddress(id);
@@ -11127,7 +11147,10 @@ function applyAddressFromHistory(event) {
   const key = String(params.get("aniimo") || "").trim();
   const requested = params.get("view") || (key ? "aniilog" : "map");
   const view = ENABLED_WORKSPACE_VIEWS.has(requested) ? requested : "map";
-  if (view === "aniilog" && !key) closeAniimoPage();
+  if (view === "aniilog" && !key) {
+    closeAniimoPage();
+    window.AniilogsList.goTo(event?.state?.list);
+  }
   if (view === "aniilog" && key) {
     selectAniimoFromAddress(key);
     state.aniilogTab = aniilogTabFromAddress(params);

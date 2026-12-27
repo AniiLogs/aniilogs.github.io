@@ -649,6 +649,7 @@
  "explorer.read_from_the_game_tables_unverified": "Đọc từ bảng dữ liệu game; chưa xác minh hoặc chỉ dùng nội bộ.",
  "explorer.loading_matchups": "Đang tải tương quan đối đầu…",
  "explorer.no_matchup_data_is_listed_for": "Hình thái này không có dữ liệu tương quan đối đầu.",
+ "explorer.matchup_data_could_not_be_loaded": "Không tải được dữ liệu tương quan đối đầu.",
  "explorer.form_details": "Chi tiết hình thái",
  "explorer.no_resonance_data_is_listed_for": "Hình thái này không có dữ liệu Cộng Hưởng.",
  "explorer.jump_to_section": "Chuyển đến mục",

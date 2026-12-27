@@ -617,7 +617,7 @@
     });
 
     const controlsApi = {
-      bar: null, status, repaint, open() {}, dispose() { ending.abort(); shown?.shut(); clearTimeout(dimming); clearTimeout(telling); },
+      bar: null, status, repaint, open() {}, leave() {}, dispose() { ending.abort(); shown?.shut(); clearTimeout(dimming); clearTimeout(telling); },
       clear() { filters.clear(); changed(); },
       // Nobody fits: what would help, and only if it does.
       ways() {
@@ -707,6 +707,7 @@
       const bar = controlsApi.bar = el("div", "al-filters", el("div", "af-row", role, element), el("div", "af-row", home, hold, match(), reset));
       bar.addEventListener("pointermove", heads);
       controlsApi.open = () => show(true);
+      controlsApi.leave = () => { show(false); shown?.shut(); eaten = 0; };   // the next page's first press is its own
       controlsApi.toSwitch = (name) => (name === "any" ? bar.querySelectorAll(".af-row > .af-match button")[1] : more).focus();
 
       // The row fits itself: step by step (t1 to t7, aniilog-list.css) it gives up what is missed least, until everything
@@ -791,7 +792,7 @@
       dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });
       dialog.addEventListener("cancel", (event) => { if (Parts.closeTips()) event.preventDefault(); });   // the way back closes a tooltip first
       dialog.addEventListener("close", () => {
-        dialog.append(status);
+        opener.closest(".al")?.append(status);
         if (filters.state() !== was) controlsApi.onSheetClosed();
         else window.scrollTo(0, place);
         dialog.remove();

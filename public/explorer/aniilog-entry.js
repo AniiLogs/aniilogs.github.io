@@ -19,7 +19,7 @@
   const TAB_IDS = Object.freeze(TABS.map((tab) => tab.id));
 
   let api = null;
-  let shown = null;          // the page that stands: { entry, record, redraw(tab) }
+  let shown = null;          // the page that stands: { entry, record, draw() }
   const chosenSkill = {};    // entry id -> { id, upgraded }
 
   const text = (words, uid) => api.gameTextNode(el("span"), words, uid);
@@ -649,7 +649,7 @@
   function matchups(entry) {
     const Matchups = window.AniilogsMatchups;
     const team = api.teamData();
-    if (!team) return card("matchups", "Damage it takes", null, api.none("Loading matchups…"));
+    if (!team) return card("matchups", "Damage it takes", null, api.none(api.teamDataFailed() ? "Matchup data could not be loaded." : "Loading matchups…"));
     const defending = team.elements ? api.defending(entry) : [];
     if (!Matchups || !defending.length) return card("matchups", "Damage it takes", null, api.none("No matchup data is listed for this form."));
     let view = api.choice("matchupView") === "table" ? "table" : "chart";
@@ -1076,7 +1076,7 @@
     }
     record.addEventListener("click", noteFocus, true);
     restoreFocus(record);
-    shown = { entry, record };
+    shown = { entry, record, draw };
     return record;
   }
 
@@ -1089,8 +1089,11 @@
     shown = null;
   }
 
+  // Data that came late (the type table): only the open tab's contents are drawn anew, the search beside it keeps its words.
+  function redraw() { if (shown?.record.isConnected) shown.draw(); }
+
   // a phone turned on its side and back
   window.matchMedia(Parts.PHONE).addEventListener("change", () => { if (shown?.record.isConnected) api.redraw(); });
 
-  window.AniilogsEntry = Object.freeze({ TAB_IDS, render, leave, showSkill });
+  window.AniilogsEntry = Object.freeze({ TAB_IDS, render, leave, showSkill, redraw });
 })();

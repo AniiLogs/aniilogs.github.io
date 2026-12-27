@@ -649,6 +649,7 @@
  "explorer.read_from_the_game_tables_unverified": "Взято из таблиц игры; не проверено или внутреннее.",
  "explorer.loading_matchups": "Загрузка противостояний…",
  "explorer.no_matchup_data_is_listed_for": "Для этой формы нет данных о противостояниях.",
+ "explorer.matchup_data_could_not_be_loaded": "Не удалось загрузить данные о противостояниях.",
  "explorer.form_details": "Сведения о форме",
  "explorer.no_resonance_data_is_listed_for": "Для этой формы нет данных о резонансе.",
  "explorer.jump_to_section": "Перейти к разделу",

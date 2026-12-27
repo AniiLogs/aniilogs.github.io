@@ -211,7 +211,7 @@ test("packed PetManual videos use their lower grayscale plane as transparency", 
 });
 
 test("Aniimo without verified wild locations do not offer Locate on Map", () => {
-  assert.match(aniilogEntry, /map_ids/u);
+  assert.match(aniilogEntry, /if \(entry\.map_ids\?\.length\) \{\s*const locate/u);
   assert.doesNotMatch(explorer, /locate\.disabled = !Array\.isArray\(entry\.map_ids\)/u);
 });
 

@@ -36,24 +36,24 @@
     "sha256": "dac506ada814daa8b4ca3f99d996893ce4232798d14255b86476175c1f5cfcd9"
   },
   "explorer/aniilog-entry.css": {
-    "tag": "0.1.0",
-    "sha256": "a3a7c896057bb699aa0db11a7a70a3ad04ab10e2b3a0f4fb9364ba70c57e8e4b"
+    "tag": "0.1.1",
+    "sha256": "17baedb642aa13af9f013a31530d9cee6b13851c0a2da498b57a0370e068ee9f"
   },
   "explorer/aniilog-entry.js": {
-    "tag": "0.1.0",
-    "sha256": "f028e2f28bde400a4882b1a22ecd2016ceded5232ba498cfa47ceb58043111d5"
+    "tag": "0.1.1",
+    "sha256": "0b4b044f258a3895de7184c1cc81b97a74a16d465884bc176abcbb6a5f5be2ca"
   },
   "explorer/aniilog-filters.js": {
-    "tag": "0.1.0",
-    "sha256": "527b919b3e6e52e9da20964fb665b8fbe3457134eff10e9eb065bf1d1c23dcba"
+    "tag": "0.1.1",
+    "sha256": "fca839e699e6fa52d5082ef0ef63be80caabef3aeb5d5808dd5c6fdf1187014e"
   },
   "explorer/aniilog-list.css": {
-    "tag": "0.1.0",
-    "sha256": "2d45ce79fb1e36133adfa6cc61a4f4e1962fa5ce80ea3c2a4d03cae077870eaa"
+    "tag": "0.1.1",
+    "sha256": "c999b9b3c3be169ce9299c84f0e4b2567cec658d58da95877ffe5d576e88398d"
   },
   "explorer/aniilog-list.js": {
-    "tag": "0.1.0",
-    "sha256": "a45bde407a1a59ed9a46b9cd0f49e2e8e4ca9cbc34d3513d98fe206a69b70601"
+    "tag": "0.1.1",
+    "sha256": "28741fa8731ffb22c2a7fac62b88e87467617d288edf7ed419412e56a1efe7c6"
   },
   "explorer/aniilog-parts.js": {
     "tag": "0.1.0",
@@ -68,8 +68,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.21.0-aniilogs-page",
-    "sha256": "0f16519455c0ed786ec9e69ac8d6636114d09d20bfaf918e8db0958e94d99f62"
+    "tag": "0.21.1-aniilogs-repairs",
+    "sha256": "d0dae50c90ebea5332d5627e625068e8d8edbea76075774535e18889fa6399b8"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -128,8 +128,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.38-aniilogs-page",
-    "sha256": "a0cbedaee8a6fe7149e387ede5fd9b9e06b3d3cb34548095ca41802eadc9d346"
+    "tag": "0.8.39-aniilogs-repairs",
+    "sha256": "960532f55a36aea266586f868a1a86bea7836be0b91d7580cd904184afe93df1"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
