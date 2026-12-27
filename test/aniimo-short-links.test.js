@@ -333,18 +333,15 @@ test("the PNG reader: RGB, RGBA and palette pictures, every row filter; it refus
   await assert.rejects(decodePng(big), /too large/u);
 });
 
-test("an Aniilog entry has one row of buttons: View Model, one Hide/Show Artwork switch, Locate on Map; no Copy link", () => {
+test("an Aniimo's page has its two buttons, View Model and Locate on Map; no Copy link", () => {
   const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../public/explorer/styles.css", import.meta.url), "utf8");
   assert.doesNotMatch(app, /catalog-copy-link-button|copyAniimoLink|aniimoShortLink/u);
   assert.doesNotMatch(app, /showcaseButton\.addEventListener|Unhide Artwork/u);
-  assert.match(app, /button\.textContent = hidden \? "Show Artwork" : "Hide Artwork";/u);
-  assert.match(app, /headingActions\.append\(hideArtworkButton\);/u);
-  // the narrowest phones keep the three on one row
-  assert.match(css, /@media \(max-width: 400px\) \{\s+\.catalog-aniilog-record > \.catalog-identity > \.catalog-identity-actions,\s+\.catalog-mobile-sticky-aniilog\.is-stuck > \.catalog-identity-actions \{\s+grid-template-columns: repeat\(auto-fit, minmax\(0, 1fr\)\);/u);
+  const page = readFileSync(new URL("../public/explorer/aniilog-entry.js", import.meta.url), "utf8");
+  assert.match(page, /button\("catalog-locate-button", "Locate on Map"\)/u);
+  assert.match(page, /if \(modelButton\) row\.append\(modelButton\);/u);
   assert.doesNotMatch(css, /identity-actions > button:nth-child\(3\):last-child/u);
-  // View Model: one place to switch forms, its Form menu with each form's head; the form chips are hidden there
-  assert.match(css, /body\.aniilog-model-mode \.catalog-aniilog-record \.afp-forms,\s+body\.aniilog-model-mode \.catalog-mobile-sticky-aniilog \.afp-forms \{\s+display: none;/u);
   assert.match(app, /const option = \{ value: candidate\.id, label, icon: candidate\.icon \};/u);
   // Umbral is a form of its own there: "<name> · <form> · Umbral" (e.g. "Celestis · Basic Form · Umbral"), right
   // after the form, with the same head

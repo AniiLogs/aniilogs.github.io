@@ -30,19 +30,17 @@ test("\"wind; fire\" is two searches, in the browser and the API alike; empty pa
   assert.equal(any([], () => false), true);            // nothing typed: everything
 });
 
-test("the Aniilog lists what matches any search, once each; one search works as it always did", async () => {
+test("the AniiLogs list what matches any search, once each; one search works as it always did", async () => {
   const { parts } = await browser();
   const entry = (name, element, text) => ({ name, elements: [{ name: element }], text });
   const entries = [entry("A", "Wind", "a wind breeze"), entry("B", "Fire", "b fire, strong against wind"), entry("C", "Ice", "c ice breeze cold"), entry("D", "Ice", "d ice")];
-  let typed = "";
   const context = {
-    AniilogsSearch: { parts }, catalogSearchForView: () => typed, allCatalogEntriesForView: () => entries,
-    aniilogEntryMatchesArea: () => true, aniilogEntryMatchesFilters: () => true, sortAniilogEntries: (list) => list,
+    AniilogsSearch: { parts }, allCatalogEntriesForView: () => entries,
     catalogElementMeta: (element) => ({ slug: element.name.toLowerCase() }), catalogEntrySearchText: (one) => one.text,
     aniilogElementSearch: (query) => (["wind", "fire", "ice"].includes(query) ? query : ""),
   };
-  vm.runInNewContext(functionOf("catalogEntriesForView"), context);
-  const find = (text) => { typed = text; return context.catalogEntriesForView("aniilog").map((one) => one.name).join(""); };
+  vm.runInNewContext(["catalogSearchTest", "aniilogLevelSearch"].map(functionOf).join("\n"), context);
+  const find = (text) => entries.filter(context.catalogSearchTest("aniilog", text)).map((one) => one.name).join("");
   assert.equal(find(""), "ABCD");
   assert.equal(find("wind"), "A");                     // an element's name alone: that element, not texts naming it
   assert.equal(find("Wind; FIRE"), "AB");
@@ -68,6 +66,23 @@ test("an element's name alone, as the game or the site writes it, is that elemen
   assert.equal(context.aniilogElementSearch("gras"), "");
 });
 
+test("a name with a level finds that level of an element or a Homeland ability", () => {
+  const meta = explorer.match(/^const CATALOG_ELEMENT_META = [^]*?^\}\);/mu)[0];
+  const entries = [
+    { id: "A", elements: [{ name: "Rock", level: 3 }], homeland: [{ name: "Hauling", level: 4 }] },
+    { id: "B", elements: [{ name: "Rock", level: 1 }], homeland: [{ name: "Hauling", level: 3 }] },
+  ];
+  const context = { state: { aniilogData: { element_labels: { Rock: "Earth" }, entries } } };
+  vm.runInNewContext(`${meta}\n${["catalogElementMeta", "catalogElementLabel", "aniilogElementSearch", "aniilogLevelSearch"].map(functionOf).join("\n")}`, context);
+  const find = (query) => { const test = context.aniilogLevelSearch(query); return test && entries.filter(test).map(({ id }) => id).join(""); };
+  assert.equal(find("hauling 4"), "A");
+  assert.equal(find("hauling 3"), "B");
+  assert.equal(find("earth 3"), "A");
+  assert.equal(find("earth 2"), "");
+  assert.equal(find("form 2"), null);                  // neither: the words are looked for as they are
+  assert.equal(find("hauling"), null);
+});
+
 test("every search box of the site splits what is typed", async () => {
   // the pages load the helper before the scripts that use it
   for (const [page, user] of [["index.html", "/app.js?v="], ["leaderboard/index.html", "/leaderboard/leaderboard.js?v="], ["guides/index.html", "/guides/skill-list.js?v="], ["explorer/index.html", "./app.js?v="]]) {
@@ -79,7 +94,7 @@ test("every search box of the site splits what is typed", async () => {
   }
   // no search matches the typed text in one piece
   assert.doesNotMatch(explorer, /includes\(state\.(?:search|checklistSearch)\)/u);
-  assert.match(explorer, /AniilogsSearch\.parts\(catalogSearchForView\(view\)\.toLowerCase\(\)\)/u);
+  assert.match(explorer, /AniilogsSearch\.parts\(String\(words \|\| ""\)\.toLowerCase\(\)\)/u);
   assert.match(explorer, /AniilogsSearch\.parts\(state\.developerAccountSearch/u);
   for (const file of ["public/profile.js", "public/explorer/aniimo-picker.js", "public/guides/skill-list.js"]) assert.match(await read(file), /window\.AniilogsSearch\.parts\(/u, file);
 });

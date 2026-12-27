@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="The Aniilog: turn every Aniimo and its forms around in 3D. Plus the AniiLogs map of Aniimo, with Lumin Amber and chests.">
     <meta name="theme-color" content="#1a1f22">
-    <meta name="aniilogs-i18n" content="4cfb98ea060b common api explorer team lumin guides runs">
+    <meta name="aniilogs-i18n" content="ecb0e1ce9d4d common api explorer team lumin guides runs">
     <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
     <script src="/carry-in.js?v=0.1.0"></script>
-    <script src="/theme-shell.js?v=0.3.7-texts-sooner"></script>
+    <script src="/theme-shell.js?v=0.3.8-aniilogs-page"></script>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" href="/icons/alogs-icon-192.png">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -23,11 +23,13 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="AniiLogs: competitive Aniimo leaderboards and an ad-free DPS meter">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="stylesheet" href="./styles.css?v=0.21.90-build-width">
+    <link rel="stylesheet" href="./styles.css?v=0.22.0-aniilogs-page">
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
     <link rel="stylesheet" href="./itemlog-places.css?v=0.1.1">
+    <link rel="stylesheet" href="./aniilog-entry.css?v=0.1.0">
+    <link rel="stylesheet" href="./aniilog-list.css?v=0.1.0">
   </head>
   <body>
     <header class="app-topbar">
@@ -295,7 +297,7 @@
   <script defer src="/more-tab.js?v=0.1.0"></script>
   <script defer src="./app-config.js?v=20261224-build4238634-r111"></script>
   <script defer src="../aniimo-link.js?v=0.1.2"></script>
-  <script defer src="./localization.js?v=0.8.37-companion-0148" data-i18n-areas="explorer team lumin guides runs" data-game-text="true"></script>
+  <script defer src="./localization.js?v=0.8.38-aniilogs-page" data-i18n-areas="explorer team lumin guides runs" data-game-text="true"></script>
   <script defer src="./progress-storage.js?v=0.2.0"></script>
   <script defer src="./view-model-catalog.js?v=0.3.2-new-forms-1-2"></script>
   <script defer src="./view-model-outfits.js?v=0.2.1-game-names"></script>
@@ -306,7 +308,7 @@
   <script defer src="./bonuses.js?v=0.1.0"></script>
   <script defer src="./damage-model.js?v=0.1.22-fixed-builds"></script>
   <script defer src="./damage-guide.js?v=0.1.21-break-damage"></script>
-  <script defer src="./aniimo-picker.js?v=0.1.7-names-in-both"></script>
+  <script defer src="./aniimo-picker.js?v=0.1.8-one-listener"></script>
   <script defer src="./held-item-picker.js?v=0.4.3-held-triggers"></script>
   <script defer src="./potential-editor.js?v=0.1.11-held-triggers"></script>
   <script defer src="./duel.js?v=0.6.22-builds-row"></script>
@@ -317,12 +319,16 @@
   <script defer src="./itemlog-places.js?v=0.1.4"></script>
   <script defer src="./itemlog-sources.js?v=0.1.3"></script>
   <script defer src="./itemlog-uses.js?v=0.1.2"></script>
-  <script defer src="./type-matchups.js?v=0.2.2-build4238634"></script>
+  <script defer src="./type-matchups.js?v=0.2.3-aniilogs-page"></script>
   <script defer src="./skill-tags.js?v=0.2.3-support-reach"></script>
   <script defer src="./holo-sim.js?v=0.2.1"></script>
   <script defer src="./build-card.js?v=0.2.7-enhanced-languages"></script>
   <script defer src="./team-builder.js?v=0.9.36-letters"></script>
-  <script defer src="./app.js?v=0.20.132-old-ids"></script>
+  <script defer src="./aniilog-parts.js?v=0.1.0"></script>
+  <script defer src="./aniilog-entry.js?v=0.1.0"></script>
+  <script defer src="./aniilog-filters.js?v=0.1.0"></script>
+  <script defer src="./aniilog-list.js?v=0.1.0"></script>
+  <script defer src="./app.js?v=0.21.0-aniilogs-page"></script>
   <script defer src="/notifications.js?v=0.1.0-languages"></script>
   <script defer src="/run-checks.js?v=0.1.0-languages"></script>
   </body>

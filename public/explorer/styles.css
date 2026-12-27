@@ -5920,7 +5920,6 @@ button.selection-minimized-coordinate:focus-visible {
   white-space: nowrap;
 }
 
-.catalog-review-notice,
 .checklist-review-notice {
   border: 1px solid rgba(var(--accent-rgb), 0.34);
   border-radius: 12px;
@@ -5955,56 +5954,6 @@ button.selection-minimized-coordinate:focus-visible {
   gap: 8px;
 }
 
-.catalog-filter-toggle {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  outline: none;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.catalog-filter-toggle:hover,
-.catalog-filter-toggle:focus-visible {
-  background: rgba(var(--accent-rgb), 0.1);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-}
-
-.catalog-filter-toggle-symbol {
-  position: relative;
-  display: block;
-  width: 16px;
-  height: 16px;
-}
-
-.catalog-filter-toggle-symbol::before,
-.catalog-filter-toggle-symbol::after {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 14px;
-  height: 2px;
-  border-radius: 1px;
-  background: currentColor;
-  content: "";
-  transform: translate(-50%, -50%);
-  transition: opacity 120ms ease, transform 120ms ease;
-}
-
-.catalog-filter-toggle-symbol::after {
-  transform: translate(-50%, -50%) rotate(90deg);
-}
-
-.catalog-filter-toggle-symbol.is-open::after {
-  opacity: 0;
-  transform: translate(-50%, -50%) rotate(90deg) scaleX(0);
-}
-
 .catalog-workspace .catalog-index {
   min-height: 0;
   flex: 1 1 0;
@@ -6035,44 +5984,6 @@ button.selection-minimized-coordinate:focus-visible {
   border-top: 1px solid rgba(80, 96, 103, 0.56);
 }
 
-.catalog-category-toolbar {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.catalog-category-button {
-  align-items: center;
-  display: inline-flex;
-  gap: 6px;
-  justify-content: center;
-  min-height: 32px;
-  border-color: rgba(80, 96, 103, 0.9);
-  background: rgba(var(--background-rgb), 0.82);
-  font-size: 12px;
-  font-weight: 700;
-  overflow: hidden;
-  padding: 0 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.catalog-category-button-icon {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
-  padding: 3px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--catalog-role-color, var(--accent)) 64%, #101719);
-  object-fit: contain;
-}
-
-.catalog-category-button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: rgba(var(--accent-rgb), 0.18);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-}
-
 .catalog-category-select,
 .catalog-sort-select {
   width: 100%;
@@ -6093,224 +6004,7 @@ button.selection-minimized-coordinate:focus-visible {
   border-color: var(--accent);
 }
 
-.aniilog-filter-panel {
-  display: grid;
-  min-height: 0;
-  align-content: start;
-  gap: 2px;
-  max-height: min(46dvh, 460px);
-  overflow-x: hidden;
-  overflow-y: scroll;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  padding: 0 5px 2px 0;
-  scrollbar-gutter: stable;
-  scrollbar-color: #60737c var(--background);
-  scrollbar-width: thin;
-}
-
-.aniilog-filter-panel::-webkit-scrollbar {
-  width: 10px;
-}
-
-.aniilog-filter-panel::-webkit-scrollbar-track {
-  background: var(--background);
-  border-radius: 5px;
-}
-
-.aniilog-filter-panel::-webkit-scrollbar-thumb {
-  background: #60737c;
-  border: 2px solid var(--background);
-  border-radius: 5px;
-}
-
-.aniilog-filter-panel::-webkit-scrollbar-thumb:hover {
-  background: #79909a;
-}
-
-.aniilog-filter-section {
-  display: grid;
-  border-bottom: 1px solid rgba(67, 79, 85, 0.62);
-  padding: 2px 0;
-}
-
-.aniilog-filter-section:last-of-type {
-  border-bottom: 0;
-}
-
-.aniilog-filter-section-toggle {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 22px;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 34px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  padding: 0 4px;
-  text-align: left;
-}
-
-.aniilog-filter-section-toggle:hover,
-.aniilog-filter-section-toggle:focus-visible {
-  background: rgba(var(--accent-rgb), 0.08);
-  outline: none;
-}
-
-.aniilog-filter-section-title {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.aniilog-filter-section-count {
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.aniilog-filter-section-symbol {
-  position: relative;
-  display: block;
-  width: 22px;
-  height: 22px;
-  color: var(--text);
-}
-
-.aniilog-filter-section-symbol::before,
-.aniilog-filter-section-symbol::after {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 12px;
-  height: 2px;
-  border-radius: 1px;
-  background: currentColor;
-  content: "";
-  transform: translate(-50%, -50%);
-  transition: opacity 120ms ease, transform 120ms ease;
-}
-
-.aniilog-filter-section-symbol::after {
-  transform: translate(-50%, -50%) rotate(90deg);
-}
-
-.aniilog-filter-section-symbol.is-open::after {
-  opacity: 0;
-  transform: translate(-50%, -50%) rotate(90deg) scaleX(0);
-}
-
-.aniilog-filter-section-body,
-.aniilog-filter-builder {
-  display: grid;
-  gap: 6px;
-}
-
-.aniilog-filter-section-body {
-  padding: 1px 4px 7px;
-}
-
-.aniilog-filter-add-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(76px, 0.62fr) auto;
-  gap: 6px;
-}
-
-.aniilog-filter-add-row--simple {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.aniilog-filter-add {
-  min-width: 48px;
-  min-height: 32px;
-  border: 1px solid rgba(var(--accent-rgb), 0.75);
-  border-radius: 6px;
-  background: rgba(var(--accent-rgb), 0.12);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.aniilog-filter-add:disabled {
-  border-color: rgba(80, 96, 103, 0.65);
-  background: rgba(var(--background-rgb), 0.55);
-  color: var(--muted);
-  cursor: default;
-  opacity: 0.6;
-}
-
-.aniilog-filter-active-rules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.aniilog-filter-active-rules:empty {
-  display: none;
-}
-
-.aniilog-filter-rule {
-  align-items: center;
-  display: inline-flex;
-  gap: 5px;
-  max-width: 100%;
-  min-height: 27px;
-  border: 1px solid var(--aniilog-filter-color, var(--accent));
-  border-radius: 999px;
-  outline: none;
-  background: color-mix(in srgb, var(--aniilog-filter-color, var(--accent)) 17%, rgba(var(--background-rgb), 0.9));
-  color: #f4fffc;
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  overflow: hidden;
-  padding: 0 5px 0 7px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.aniilog-filter-rule:hover,
-.aniilog-filter-rule:focus-visible {
-  border-color: color-mix(in srgb, var(--aniilog-filter-color, var(--accent)) 72%, #ffffff);
-}
-
-.aniilog-filter-rule-icon {
-  width: 15px;
-  height: 15px;
-  flex: 0 0 15px;
-  padding: 2px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--aniilog-filter-color, var(--accent)) 28%, rgba(var(--background-rgb), 0.85));
-  object-fit: contain;
-}
-
-.aniilog-filter-rule-remove {
-  display: grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.22);
-  font-size: 11px;
-  line-height: 1;
-}
-
-.aniilog-stat-filter-add-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px minmax(58px, 0.55fr) auto;
-  gap: 6px;
-}
-
-.aniilog-filter-select,
-.aniilog-filter-input {
+.aniilog-filter-select {
   width: 100%;
   min-height: 32px;
   border: 1px solid rgba(80, 96, 103, 0.9);
@@ -6324,36 +6018,8 @@ button.selection-minimized-coordinate:focus-visible {
   padding: 0 8px;
 }
 
-.aniilog-filter-select:focus,
-.aniilog-filter-input:focus {
+.aniilog-filter-select:focus {
   border-color: var(--accent);
-}
-
-.aniilog-filter-input {
-  font-weight: 600;
-}
-
-.aniilog-filter-clear {
-  min-height: 32px;
-  border: 1px solid rgba(var(--accent-rgb), 0.75);
-  border-radius: 6px;
-  background: rgba(var(--accent-rgb), 0.12);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.aniilog-filter-clear:hover,
-.aniilog-filter-clear:focus-visible {
-  border-color: var(--accent);
-}
-
-@media (max-width: 820px) {
-  .aniilog-filter-panel {
-    max-height: min(52dvh, 460px);
-  }
 }
 
 .catalog-search-label,
@@ -6482,33 +6148,6 @@ button.selection-minimized-coordinate:focus-visible {
   border-radius: 6px;
   background: rgba(var(--background-rgb), 0.45);
   object-fit: contain;
-}
-
-.catalog-aniimo-portrait {
-  border: 1px solid color-mix(in srgb, var(--line) 58%, white);
-  border-radius: 50%;
-  background: radial-gradient(circle at 42% 34%, #ffffff 0 50%, #e8eeef 76%, #cbd5d7 100%);
-  object-fit: contain;
-  object-position: center;
-  padding: 1px;
-}
-
-.catalog-aniimo-portrait--full-body {
-  padding: 3px;
-}
-
-.catalog-aniimo-portrait--hero {
-  border-radius: 50%;
-}
-
-/* The Aniilog hero is already circular artwork. Do not wrap it in the
-   inventory-style square tile used by Item-log detail records. */
-.catalog-aniilog-record .catalog-hero-icon.catalog-aniimo-portrait--hero {
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: none;
-  padding: 0;
 }
 
 .catalog-index-copy {
@@ -7928,17 +7567,6 @@ select option:hover {
   white-space: nowrap;
 }
 
-.catalog-tag-icon {
-  width: 17px;
-  height: 17px;
-  flex: 0 0 17px;
-  border-radius: 50%;
-  background: var(--catalog-tag-color, #7fc6b2);
-  padding: 2px;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.52));
-}
-
 .catalog-role-tag,
 .catalog-element-tag {
   border-color: color-mix(in srgb, var(--catalog-tag-color, #7fc6b2) 76%, #c9d4d6);
@@ -8619,47 +8247,6 @@ select option:hover {
   font-weight: 700;
 }
 
-.catalog-homeland-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  width: 100%;
-}
-
-.catalog-level-grid--compact .catalog-homeland-card {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  max-width: none;
-  gap: 8px;
-  border-color: color-mix(in srgb, var(--catalog-homeland-color, var(--accent-2)) 66%, var(--line));
-  background: color-mix(in srgb, var(--catalog-homeland-color, var(--accent-2)) 16%, rgba(14, 19, 22, 0.94));
-  padding: 6px 8px;
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--catalog-homeland-color, var(--accent-2)) 82%, #ffffff);
-}
-
-.catalog-homeland-icon-shell {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--catalog-homeland-color, var(--accent-2));
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.34);
-}
-
-.catalog-homeland-icon {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.42));
-}
-
-.catalog-homeland-card strong {
-  color: color-mix(in srgb, var(--catalog-homeland-color, var(--accent-2)) 28%, #ffffff);
-}
-
-.catalog-homeland-card .catalog-homeland-level {
-  color: color-mix(in srgb, var(--catalog-homeland-color, var(--accent-2)) 64%, #ffffff);
-}
-
 .catalog-location-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -8676,13 +8263,6 @@ select option:hover {
   gap: 8px;
   border-bottom: 1px solid rgba(80, 96, 103, 0.52);
   padding-bottom: 14px;
-}
-
-.catalog-evolution-section {
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: clip;
-  padding-top: 2px;
 }
 
 .catalog-location-entry {
@@ -9047,26 +8627,6 @@ select option:hover {
   padding-top: 16px;
 }
 
-.catalog-progression-section,
-.catalog-research-section {
-  gap: 12px;
-}
-
-.catalog-progression-intro {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.catalog-progression-intro strong {
-  color: var(--accent-2);
-  font-size: 14px;
-}
-
 .catalog-progression-materials {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -9120,25 +8680,6 @@ select option:hover {
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 8px;
-}
-
-.catalog-research-intro {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.catalog-research-intro strong {
-  border: 1px solid rgba(157, 129, 236, 0.5);
-  border-radius: 999px;
-  background: rgba(126, 93, 218, 0.12);
-  padding: 4px 8px;
-  color: #cfc1ff;
-  font-size: 10px;
-  white-space: nowrap;
 }
 
 .catalog-research-topics {
@@ -9256,37 +8797,6 @@ select option:hover {
   object-fit: contain;
 }
 
-.catalog-research-level-rewards {
-  display: grid;
-  gap: 6px;
-  border-top: 1px solid rgba(80, 96, 103, 0.58);
-  padding-top: 9px;
-}
-
-.catalog-research-level-rewards > strong {
-  color: var(--accent-2);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.catalog-research-level-rewards > div {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-}
-
-.catalog-research-level-rewards span {
-  border: 1px solid rgba(157, 129, 236, 0.42);
-  border-radius: 5px;
-  background: rgba(126, 93, 218, 0.1);
-  padding: 5px 7px;
-  color: #d5caff;
-  font-size: 10px;
-  font-weight: 700;
-  text-align: center;
-}
-
 .catalog-progression-stage {
   min-width: 0;
   border: 1px solid rgba(80, 96, 103, 0.72);
@@ -9380,8 +8890,8 @@ select option:hover {
   gap: 7px;
 }
 
-.catalog-progression-advance h5,
-.catalog-progression-training h5 {
+.catalog-progression-advance h4,
+.catalog-progression-training h4 {
   margin: 0;
   color: var(--accent-2);
   font-size: 10px;
@@ -9621,27 +9131,9 @@ select option:hover {
   isolation: isolate;
 }
 
-@media (min-width: 801px) {
-  .catalog-aniilog-record > .catalog-identity {
-    position: relative;
-    z-index: 1;
-    margin: -20px -20px 0;
-    padding: 20px;
-    background: color-mix(in srgb, var(--background) 88%, transparent);
-    backdrop-filter: blur(12px);
-  }
-}
-
 .catalog-aniilog-record > :not(.catalog-aniimo-video-backdrop):not(.catalog-aniimo-video-source):not(.catalog-aniimo-model-canvas):not(.catalog-aniimo-turntable):not(.catalog-aniimo-live-viewer):not(.catalog-model-viewer) {
   position: relative;
   z-index: 1;
-}
-
-@media (min-width: 801px) {
-  .catalog-aniilog-record > .catalog-identity {
-    position: relative;
-    z-index: 1;
-  }
 }
 
 .catalog-mobile-sticky-identity {
@@ -9732,7 +9224,6 @@ select option:hover {
 .catalog-model-button,
 .catalog-model-exit-button,
 .catalog-model-copy-link-button,
-.catalog-hide-artwork-button,
 .catalog-showcase-variant-select {
   border: 1px solid var(--accent-2);
   border-radius: 999px;
@@ -10017,22 +9508,6 @@ select option:hover {
 .catalog-aniilog-record.is-live-ready .catalog-aniimo-video-backdrop {
   opacity: 0;
   pointer-events: none;
-}
-
-@media (min-width: 821px) and (pointer: fine) {
-  body.aniilog-artwork-mode .app-shell:not(.is-sidebar-collapsed) .catalog-aniimo-turntable {
-    /* the list's own width (this panel is zoomed on big screens, so px and vw here scale with it; right: 0 does not) */
-    left: clamp(280px, 21vw, 360px);
-    right: 0;
-    width: auto;
-  }
-
-  body.aniilog-artwork-mode .app-shell:not(.is-sidebar-collapsed) .catalog-aniimo-live-viewer {
-    /* the list's own width (this panel is zoomed on big screens, so px and vw here scale with it; right: 0 does not) */
-    left: clamp(280px, 21vw, 360px);
-    right: 0;
-    width: auto;
-  }
 }
 
 /* View Model: the live 3D model in place of the artwork (same page layout). */
@@ -10486,12 +9961,6 @@ body.aniilog-artwork-mode .catalog-heading {
   background: color-mix(in srgb, var(--background) 78%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
   backdrop-filter: blur(8px);
-}
-
-/* the bar is the artwork's, not the page's: the Aniimo list on the left stays above it, whole */
-@media (min-width: 821px) and (pointer: fine) {
-  /* (this panel is zoomed on big screens, and px and vw with it) */
-  body.aniilog-artwork-mode .app-shell:not(.is-sidebar-collapsed) .catalog-heading { left: clamp(280px, 21vw, 360px); }
 }
 
 /* the model's bar starts where the list ends on tablets too, and at the edge where no list shows (placeViewModel) */
@@ -12273,10 +11742,6 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
     font-size: 11px;
     line-height: 1;
   }
-
-  .catalog-mobile-sticky-aniilog .catalog-tags {
-    display: none;
-  }
 }
 
 @media (max-width: 520px) {
@@ -12288,89 +11753,6 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
 @media (max-width: 820px) and (orientation: portrait) {
   .catalog-mobile-sticky-identity {
     top: max(env(safe-area-inset-top, 0px), 28px);
-  }
-}
-
-/* Aniilog grouped form hierarchy */
-.catalog-form-group {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 8px !important;
-  min-width: 0;
-  margin: 0 0 10px !important;
-}
-
-.catalog-form-base {
-  position: relative;
-  min-width: 0;
-}
-
-.catalog-form-base > .catalog-index-row {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-}
-
-.catalog-form-base:has(> .catalog-form-toggle) > .catalog-index-row {
-  padding-right: 58px;
-}
-
-.catalog-form-base > .catalog-form-toggle {
-  position: absolute;
-  top: 50%;
-  right: 12px;
-  transform: translateY(-50%);
-}
-
-.catalog-form-toggle {
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 0 !important;
-  border-radius: 6px;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: var(--text);
-  font: inherit;
-  font-size: 25px;
-  font-weight: 500;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.catalog-form-toggle:hover,
-.catalog-form-toggle:focus-visible {
-  background: rgba(126, 198, 179, 0.08) !important;
-  color: var(--accent);
-  outline: 1px solid rgba(126, 198, 179, 0.42);
-  outline-offset: 0;
-}
-
-.catalog-form-children,
-.catalog-form-group > .catalog-form-children {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  margin: 0 0 0 24px !important;
-  padding: 0 0 0 12px !important;
-  border-left: 2px solid rgba(126, 198, 179, 0.28);
-}
-
-.catalog-form-children > .catalog-index-row,
-.catalog-form-child {
-  width: 100%;
-  min-width: 0;
-  margin: 0 !important;
-}
-
-@media (max-width: 720px) {
-  .catalog-form-children,
-  .catalog-form-group > .catalog-form-children {
-    margin-left: 18px !important;
-    padding-left: 10px !important;
   }
 }
 
@@ -12452,17 +11834,9 @@ html[data-embed="app"] body > footer { display: none !important; }
   gap: 8px;
 }
 
-/* ---- Aniimo form page (afp): the same panels for every form. The page scrolls as one, each panel at its full
-   height; very tall screens (see "fits the screen" below) see the whole form at once, long content scrolling inside
-   its own panel. Two columns below about 1700px of page width, three above; phones stack. */
+/* ---- An Aniimo's page: its cards and what stands in them. The page around them is aniilog-entry.css. */
 .catalog-aniilog-record {
   container-type: inline-size;
-}
-
-.afp {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
 }
 
 .afp-panel {
@@ -12551,7 +11925,7 @@ html[data-embed="app"] body > footer { display: none !important; }
   cursor: pointer;
 }
 
-.afp-segmented button[aria-selected="true"] {
+.afp-segmented button:is([aria-selected="true"], [aria-pressed="true"]) {
   background: rgba(var(--accent-rgb), 0.18);
   color: var(--text);
 }
@@ -12578,7 +11952,7 @@ html[data-embed="app"] body > footer { display: none !important; }
   cursor: pointer;
 }
 
-.afp-form[aria-pressed="true"] {
+.afp-form:is([aria-pressed="true"], [aria-current="page"]) {
   border-color: var(--accent);
   background: rgba(var(--accent-rgb), 0.14);
   font-weight: 700;
@@ -12619,18 +11993,9 @@ html[data-embed="app"] body > footer { display: none !important; }
   background: linear-gradient(90deg, var(--accent-strong), var(--accent));
 }
 
-.afp-stat-row b,
-.afp-stat-total b {
+.afp-stat-row b {
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-.afp-stat-total {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
 
 .afp-role-line,
@@ -12771,14 +12136,6 @@ html[data-embed="app"] body > footer { display: none !important; }
   padding: 1px 4px;
 }
 
-/* Skills: the slots and one shared detail area. */
-.afp-skills .afp-body {
-  display: grid;
-  grid-template-rows: auto auto;
-  gap: 8px;
-  padding: 8px;
-}
-
 .afp-skill-slots {
   display: grid;
   gap: 4px;
@@ -12915,18 +12272,6 @@ html[data-embed="app"] body > footer { display: none !important; }
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 
-/* Kit: Ultimate and trait cards, exploration and homeland. */
-.afp-kit .afp-body {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-}
-
-.afp-ultimate .catalog-ability-card {
-  border-color: color-mix(in srgb, var(--accent-2) 55%, var(--line));
-  background: linear-gradient(90deg, rgba(var(--accent-2-rgb), 0.08), transparent 65%);
-}
-
 .afp-explore-ability p {
   flex: 0 0 100%;
   margin: 0;
@@ -13021,19 +12366,6 @@ html[data-embed="app"] body > footer { display: none !important; }
   background: #ff7fb2;
 }
 
-/* Tabs */
-.afp-tabbar {
-  justify-self: start;
-  margin: 8px 10px 0;
-  border-radius: 10px;
-}
-
-.afp-tab-stack {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-}
-
 .afp-inline-row {
   display: flex;
   flex-wrap: wrap;
@@ -13041,102 +12373,6 @@ html[data-embed="app"] body > footer { display: none !important; }
   gap: 8px;
   margin: 0;
   color: var(--muted);
-}
-
-/* The section jump bar is only for the stacked layouts. */
-.afp-jump {
-  display: none;
-}
-
-/* Wide: three columns. */
-@container (min-width: 1700px) {
-  .afp {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.22fr);
-    /* Each column stacks on its own: Profile right under Stats, the tabs right under Ultimate / Trait (one shared row
-       left a gap under the shorter of Stats and Ultimate / Trait). */
-    grid-template-areas: "stats skills kit" "profile skills kit" "profile skills tabs" "profile skills .";
-    grid-template-rows: auto auto auto 1fr;
-    align-items: start;
-  }
-
-  .afp-stats { grid-area: stats; }
-  .afp-skills { grid-area: skills; }
-  .afp-kit { grid-area: kit; }
-  .afp-profile { grid-area: profile; }
-  .afp-tabs { grid-area: tabs; }
-}
-
-/* Desktop (1366x768 up to 1080p and 1440p with the sidebar): two columns, Stats and Profile beside Skills, then
-   Ultimate / Trait under them; the Evolution tabs under Skills. Each column stacks on its own (a shared row left
-   a gap under Skills). */
-@container (min-width: 900px) and (max-width: 1699.98px) {
-  .afp {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-    grid-template-areas: "stats skills" "profile skills" "profile tabs" "kit tabs" "kit .";
-    grid-template-rows: auto auto auto auto 1fr;
-    align-items: start;
-  }
-
-  .afp-stats { grid-area: stats; }
-  .afp-skills { grid-area: skills; }
-  .afp-kit { grid-area: kit; }
-  .afp-profile { grid-area: profile; }
-  .afp-tabs { grid-area: tabs; }
-}
-
-/* Tablet-wide: two columns, Skills across. */
-@container (min-width: 640px) and (max-width: 899.98px) {
-  .afp {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "jump jump" "stats kit" "skills skills" "profile tabs";
-  }
-
-  .afp-jump { grid-area: jump; }
-  .afp-stats { grid-area: stats; }
-  .afp-skills { grid-area: skills; }
-  .afp-kit { grid-area: kit; }
-  .afp-profile { grid-area: profile; }
-  .afp-tabs { grid-area: tabs; }
-}
-
-/* Stacked (phones, the aLogs app panel): the same panels in the same order, with a jump bar. */
-@container (max-width: 899.98px) {
-  .afp-jump {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 6px 0;
-    background: rgba(var(--background-rgb), 0.6);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-  }
-
-  .afp-jump button {
-    flex: none;
-    min-height: 36px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: 14px;
-    padding: 4px 14px;
-  }
-
-  .afp-panel {
-    overflow: visible;
-    scroll-margin-top: 52px;
-  }
-
-  .afp-body,
-  .afp-skill-detail,
-  .afp-skills .afp-body {
-    overflow: visible;
-  }
 }
 
 @container (max-width: 520px) {
@@ -13159,68 +12395,6 @@ html[data-embed="app"] body > footer { display: none !important; }
     grid-template-columns: minmax(104px, 8em) minmax(0, 1fr) 3em;
   }
 }
-
-/* Desktop: the form's own header names the page (the Aniilog tab is highlighted above), so no "Aniilog" heading. */
-@media (min-width: 1280px) {
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) > .catalog-heading {
-    display: none;
-  }
-}
-
-/* Fits the screen: on tall screens (about 1150px of height after the big-screen scaling) the page fills the
-   catalogue panel without scrolling, three columns, long content scrolling inside its own panel. */
-@media (min-width: 1280px) and (max-width: 2199.98px) and (min-height: 1150px), (min-width: 2200px) and (max-width: 2899.98px) and (min-height: 1500px), (min-width: 2900px) and (min-height: 2015px) {
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) {
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 10px;
-    overflow: hidden;
-    padding: clamp(10px, 1.2vw, 20px);
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) > .catalog-heading {
-    display: none;
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .catalog-aniilog-record {
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 10px;
-    min-height: 0;
-    padding: 12px;
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .catalog-aniilog-record > .catalog-identity {
-    margin: -12px -12px 0;
-    padding: 12px;
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp {
-    min-height: 0;
-  }
-
-  @container (min-width: 900px) {
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.22fr);
-      grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
-      grid-template-areas: "stats skills kit" "profile skills tabs";
-      align-items: stretch;
-    }
-
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp-body {
-      overflow: auto;
-      overscroll-behavior: contain;
-    }
-
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp-skills .afp-body {
-      grid-template-rows: auto minmax(0, 1fr);
-      overflow: hidden;
-    }
-
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp-skill-detail {
-      overflow: auto;
-    }
-  }
-}
-
 
 /* Big screens: the header, sidebar and page panels scale up together (the map canvas keeps its own pixels, so its
    pointer maths are untouched). 1440p is about 1.3x and 4K about 1.75x of the 1080p layout. */
@@ -14022,143 +13196,10 @@ html[data-embed="app"] #topbarLogoutButton {
   }
 }
 
-/* ---- Aniimo header on phones: icon and name on the first row, then the form chips as one scrolling row, then
-   View Model / Show Artwork / Locate on Map as equal buttons. The pinned copy that follows you down the page uses
-   the same rows, smaller. Skill tag rows wrap instead of cutting off. */
+/* Skill tag rows wrap instead of cutting off. */
 .afp-skill-tags {
   flex-wrap: wrap;
   overflow: visible;
-}
-
-@media (max-width: 760px) {
-  .catalog-aniilog-record > .catalog-identity,
-  .catalog-mobile-sticky-aniilog.is-stuck {
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    align-items: center;
-    column-gap: 12px;
-    row-gap: 8px;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > div:not(.catalog-identity-actions),
-  .catalog-mobile-sticky-aniilog.is-stuck > div:not(.catalog-identity-actions) {
-    display: contents;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-hero-icon,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-hero-icon {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    align-self: start;
-  }
-
-  .catalog-aniilog-record > .catalog-identity :is(.catalog-sticky-indicator, .catalog-eyebrow, h2, .catalog-tags),
-  .catalog-mobile-sticky-aniilog.is-stuck :is(.catalog-eyebrow, h2) {
-    grid-column: 2;
-    min-width: 0;
-    margin: 0;
-  }
-
-  .catalog-aniilog-record > .catalog-identity .catalog-eyebrow,
-  .catalog-mobile-sticky-aniilog.is-stuck .catalog-eyebrow {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .catalog-aniilog-record > .catalog-identity .afp-forms,
-  .catalog-mobile-sticky-aniilog.is-stuck .afp-forms {
-    grid-column: 1 / -1;
-    flex-wrap: nowrap;
-    margin: 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    pointer-events: auto;
-    scrollbar-width: none;
-  }
-
-  .afp-forms::-webkit-scrollbar {
-    display: none;
-  }
-
-  .afp-forms .afp-form {
-    flex: none;
-    min-height: 36px;
-    white-space: nowrap;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-    gap: 8px;
-    width: 100%;
-    margin: 0;
-    pointer-events: auto;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions > button,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions > button {
-    min-width: 0;
-    min-height: 40px;
-    border-radius: 10px;
-    padding: 4px 6px;
-    font-size: 13px;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-    text-align: center;
-    white-space: normal;
-  }
-
-  /* The pinned copy: a 40px icon, the subtitle under the name, and no Selected Aniimo label or tags. */
-  .catalog-mobile-sticky-aniilog.is-stuck {
-    grid-template-columns: 40px minmax(0, 1fr);
-    row-gap: 6px;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-hero-icon {
-    width: 40px;
-    height: 40px;
-    grid-row: 1 / span 2;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck :is(.catalog-sticky-indicator, .catalog-tags) {
-    display: none;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck h2 {
-    grid-row: 1;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck .catalog-eyebrow {
-    grid-row: 2;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck .afp-form {
-    min-height: 32px;
-    font-size: 12px;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions > button {
-    min-height: 34px;
-    font-size: 12px;
-  }
-}
-
-/* The narrowest phones keep the entry's three buttons (View Model, Hide/Show Artwork, Locate on Map) on one row. */
-@media (max-width: 400px) {
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions {
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions > button,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions > button {
-    padding: 0 4px;
-    font-size: 12px;
-  }
 }
 
 .catalog-identity.is-under-sticky {
@@ -14447,19 +13488,6 @@ html[data-embed="app"] #topbarLogoutButton {
 
 .catalog-ability-fact--cooldown {
   background: rgba(var(--accent-rgb), 0.12);
-}
-
-/* The Aniimo page's artwork: the panels now carry the text, so the artwork behind them can be strong (it was 24%,
-   set when text sat straight on it). No blur on the panels, so the art stays sharp; their fill keeps text readable. */
-.catalog-panel.is-aniilog-form .catalog-aniilog-record:not(.is-live-ready):not(.is-model-view):not(.is-showcase) .catalog-aniimo-video-backdrop {
-  opacity: 0.7;
-  filter: none;
-}
-
-.catalog-panel.is-aniilog-form .afp-panel {
-  background: rgba(var(--panel-rgb), 0.82);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 @media (max-width: 760px) {
@@ -16264,34 +15292,6 @@ html[data-theme] .catalog-itemlog-record {
   }
 }
 
-/* Hide Artwork: the moving Aniimo behind a normal entry is off; Show Artwork and View Model still show theirs. */
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-video-backdrop,
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-turntable,
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-live-viewer,
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-model-canvas {
-  display: none;
-}
-
-body.aniilog-artwork-mode .catalog-hide-artwork-button {
-  display: none;
-}
-
-/* Type matchups (type-matchups.js): the radar on an Aniimo's page and the grid there and in Team Builder. */
-.afp-matchups-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-
-.afp-matchups-summary {
-  flex: 1 1 260px;
-  margin: 0;
-  color: var(--text);
-  font-weight: 650;
-}
-
 .afp-matchups-note {
   margin: 0;
   color: var(--muted);
@@ -16701,86 +15701,6 @@ body.aniilog-artwork-mode .catalog-hide-artwork-button {
   color: #f2b84b;
 }
 
-/* Aniilog filter: skill tags (skill-tags.js). Chips switch on and off; the number is how many Aniimo have the tag. */
-.aniilog-skill-tag-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.aniilog-skill-tag {
-  align-items: center;
-  display: inline-flex;
-  gap: 5px;
-  min-height: 28px;
-  border: 1px solid rgba(164, 150, 205, 0.5);
-  border-radius: 4px;
-  background: rgba(83, 74, 116, 0.22);
-  color: #e9eff2;
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 7px;
-}
-
-.aniilog-skill-tag small {
-  color: var(--muted);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.aniilog-skill-tag:hover,
-.aniilog-skill-tag:focus-visible {
-  border-color: rgba(200, 188, 240, 0.9);
-  outline: none;
-}
-
-.aniilog-skill-tag[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 24%, rgba(var(--background-rgb), 0.9));
-  color: #f4fffc;
-}
-
-.aniilog-skill-tag[aria-pressed="true"] small {
-  color: inherit;
-}
-
-.aniilog-skill-tag-match {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  margin-top: 2px;
-}
-
-.aniilog-skill-tag-match button {
-  min-height: 28px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.aniilog-skill-tag-match button:first-child {
-  border-radius: 4px 0 0 4px;
-}
-
-.aniilog-skill-tag-match button:last-child {
-  border-left: 0;
-  border-radius: 0 4px 4px 0;
-}
-
-.aniilog-skill-tag-match button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: #f4fffc;
-  box-shadow: -1px 0 0 var(--accent);
-}
-
 button.catalog-ability-badge--type {
   cursor: pointer;
   font-family: inherit;
@@ -16814,8 +15734,7 @@ button.catalog-ability-badge--type:focus-visible {
 html[data-embed="app"] .menu-theme-picker { display: none !important; }
 
 /* View Model: its Form menu (with each form's head) is the one place to switch forms, so the form chips go */
-body.aniilog-model-mode .catalog-aniilog-record .afp-forms,
-body.aniilog-model-mode .catalog-mobile-sticky-aniilog .afp-forms {
+body.aniilog-model-mode .catalog-aniilog-record .afp-forms {
   display: none;
 }
 

@@ -199,7 +199,7 @@ test("the site and the app share Show my online status and the theme, through th
       headers: { authorization: `Bearer ${token}`, origin: "http://tauri.localhost" } }), env)).json());
   const defaults = await prefs();
   assert.deepEqual({ ...defaults, visibility: undefined, publicParts: undefined },
-    { showPresence: true, theme: null, nameShown: "game", language: null, visibility: undefined, publicParts: undefined,
+    { showPresence: true, theme: null, nameShown: "game", language: null, aniilog: {}, visibility: undefined, publicParts: undefined,
       runsPublic: false, findableByName: false, listedInSearch: true });   // defaults
   assert.ok(["public", "private"].includes(defaults.visibility));
   sqlite.prepare("UPDATE game_characters SET verified_at = 1, presence_state = 'online', presence_at = ? WHERE game_uid = ?")
@@ -222,6 +222,22 @@ test("the site and the app share Show my online status and the theme, through th
   assert.equal((await app(env, token, "/api/account/preferences", { showPresence: "no" })).status, 400);
   const response = await app(env, token, "/api/account/preferences", { theme: { id: "meadow" } });
   assert.equal(response.headers.get("access-control-allow-origin"), "*");          // the app's own origin may call it
+});
+
+test("the account keeps how an Aniimo's page is shown: stats as a chart or bars, damage as a chart or a table, PvE or PvP", async () => {
+  const { env } = await setup();
+  const prefs = async (body) => site(env, "/api/account/preferences", { session: SESSIONS.owner, ...(body ? { method: "POST", body } : {}) });
+  assert.deepEqual((await (await prefs()).json()).aniilog, {});                    // nothing chosen yet
+  assert.deepEqual((await (await prefs({ aniilog: { matchupView: "table" } })).json()).aniilog, { matchupView: "table" });
+  assert.deepEqual((await (await prefs({ aniilog: { matchupMode: "pvp" } })).json()).aniilog, { matchupView: "table", matchupMode: "pvp" });
+  assert.equal((await (await prefs({ aniilog: { statView: "bars" } })).json()).aniilog.statView, "bars");
+  await prefs({ theme: { id: "meadow" } });
+  const kept = await (await prefs()).json();
+  assert.deepEqual([kept.aniilog, kept.theme], [{ statView: "bars", matchupView: "table", matchupMode: "pvp" }, { id: "meadow" }]);   // each leaves the other alone
+  for (const aniilog of ["table", null, [], {}, { matchupView: "pie" }, { statView: "table" }, { matchupView: "chart", other: 1 }]) {
+    assert.equal((await prefs({ aniilog })).status, 400, JSON.stringify(aniilog));
+  }
+  assert.deepEqual((await (await prefs()).json()).aniilog, { statView: "bars", matchupView: "table", matchupMode: "pvp" });
 });
 
 test("the app sets who can see the profile (General Settings › Account), the same setting as Edit profile", async () => {

@@ -7,6 +7,9 @@ const explorer = await readFile(new URL("../public/explorer/checklist.js", impor
   + await readFile(new URL("../public/explorer/app.js", import.meta.url), "utf8");
 const explorerHtml = await readFile(new URL("../public/explorer/index.html", import.meta.url), "utf8");
 const explorerStyles = await readFile(new URL("../public/explorer/styles.css", import.meta.url), "utf8");
+const aniilogParts = await readFile(new URL("../public/explorer/aniilog-parts.js", import.meta.url), "utf8");
+const aniilogEntry = await readFile(new URL("../public/explorer/aniilog-entry.js", import.meta.url), "utf8");
+const aniilogList = await readFile(new URL("../public/explorer/aniilog-list.js", import.meta.url), "utf8");
 const teamBuilder = await readFile(new URL("../public/explorer/team-builder.js", import.meta.url), "utf8");
 const landingApp = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
 const landingHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
@@ -173,32 +176,21 @@ test("cave navigation uses the current in-game marker art rather than legacy cus
   assert.match(explorerStyles, /\.map-section-label\.is-visible\s*\{/);
 });
 
-test("Aniilog forms remain nested under one expandable species row", () => {
-  assert.match(explorer, /function getAniilogGroupKey\(entry\)/u);
-  assert.match(explorer, /entry\?\.family_id/u);
-  assert.match(explorer, /function renderAniilogGroupedIndex\(entries, selectedId\)/u);
-  assert.match(explorer, /const baseEntry = groupEntries\.find\(isAniilogBasicForm\) \|\| groupEntries\[0\]/u);
-  assert.match(explorer, /className = "catalog-form-children"/u);
-  assert.match(explorer, /toggle\.setAttribute\("aria-expanded", String\(expanded\)\)/u);
-  assert.match(explorer, /persistAniilogExpandedGroups\(expandedGroups\)/u);
+test("an Aniimo's forms share one card of the AniiLogs list", () => {
+  assert.match(aniilogParts, /const baseOf = \(entry\) => String\(entry\?\.base_id/u);
+  assert.match(aniilogParts, /card\.face = given\[0\];/u);
+  assert.match(aniilogList, /"al-variant"/u);
+  assert.match(aniilogList, /marks\.setAttribute\("aria-label", "Forms"\)/u);
 });
 
-test("gameplay traits and Pet Manual objectives use separate catalog sections", () => {
+test("gameplay traits and Pet Manual objectives are separate cards, and both are searched", () => {
   assert.match(explorer, /catalogAbilitySearchTerms\(entry\?\.traits\)/);
   assert.match(explorer, /catalogAbilitySearchTerms\(entry\?\.aniilog_research\)/);
-  assert.match(explorer, /renderCatalogAbilitySection\("Traits", entry\.traits/);
-  assert.match(explorer, /renderCatalogAbilitySection\(\s*"Aniilog Research",\s*entry\.aniilog_research/s);
-  assert.ok(
-    explorer.lastIndexOf('"Aniilog Research"')
-      > explorer.indexOf('record.append(lowerGrid)'),
-    "Aniilog Research should render after the desktop lower detail grid",
-  );
+  assert.match(aniilogEntry, /card\("traits", "Traits"/u);
+  assert.match(aniilogEntry, /card\("topics", "Research topics"/u);
 });
 
-test("mixed current Aniimo art families share one circular portrait treatment", () => {
-  assert.match(explorer, /catalog-aniimo-portrait--full-body/);
-  assert.match(explorerStyles, /\.catalog-aniimo-portrait\s*\{[^}]*border-radius:\s*50%/s);
-  assert.match(explorerStyles, /\.catalog-aniimo-portrait--full-body\s*\{[^}]*padding:\s*3px/s);
+test("Aniimo portraits on the map are round", () => {
   assert.match(explorerStyles, /\.item-row\.aniimo-row \.item-icon,[\s\S]*?border-radius:\s*50%/s);
 });
 
@@ -219,7 +211,7 @@ test("packed PetManual videos use their lower grayscale plane as transparency", 
 });
 
 test("Aniimo without verified wild locations do not offer Locate on Map", () => {
-  assert.match(explorer, /if \(Array\.isArray\(entry\.map_ids\) && entry\.map_ids\.length\)/u);
+  assert.match(aniilogEntry, /map_ids/u);
   assert.doesNotMatch(explorer, /locate\.disabled = !Array\.isArray\(entry\.map_ids\)/u);
 });
 
@@ -261,7 +253,7 @@ test("public Aniimo artwork keeps a shipped video fallback while unverified runt
 test("Pet Manual artwork manifest validation fails closed", () => {
   const body = explorer.slice(
     explorer.indexOf("function approvedYawFrames("),
-    explorer.indexOf("const LEGACY_ANIILOG_EXPANDED_GROUPS_STORAGE_KEY"),
+    explorer.indexOf("const TRACKING_TICK_MS ="),
   );
   const approve = new Function(`${body}; return approvedPetManualVariants;`)();
   const entry = { form_id: "1002603", form_key: "rainbow" };
@@ -432,7 +424,7 @@ test("Team Builder mounts the skill and synergy builder from reviewed release da
   assert.match(explorer, /ENABLED_WORKSPACE_VIEWS = new Set\(\["map", "tracking", "checklist", "itemlog", "team"\]\)/u);
   assert.match(explorer, /TEAM_BUILDER_DATA_URL = SITE_CONFIG\.teamBuilderDataUrl \|\| contentUrl\("\.\/data\/team_builder_data\.json"\)/u);
   assert.match(explorer, /window\.AniilogsTeamBuilder\?\.show\(\{/u);
-  assert.match(explorerHtml, /<script defer src="\.\/team-builder\.js\?v=[^"]+"><\/script>\s*<script defer src="\.\/app\.js/u);
+  assert.match(explorerHtml, /<script defer src="\.\/team-builder\.js\?v=[^"]+"><\/script>\s*(?:<script defer src="\.\/aniilog-[a-z]+\.js\?v=[^"]+"><\/script>\s*)+<script defer src="\.\/app\.js/u);
   assert.match(explorerHtml, /id="topNavTeam"[^>]*>Team Builder<\/a>/u);
   assert.match(teamBuilder, /const TEAM_SIZE = 4;/u);
   assert.match(teamBuilder, /const MAX_ACTIVE_SKILLS = 2;/u);
@@ -444,7 +436,7 @@ test("Team Builder mounts the skill and synergy builder from reviewed release da
   assert.match(teamBuilder, /\["types", "Type matchups"\]/u);
   assert.match(teamBuilder, /function formsWithTypes\(types\)/u);
   assert.doesNotMatch(teamBuilder, /2×|½×/u);
-  assert.match(explorerHtml, /styles\.css\?v=0.21.90-build-width/u);
+  assert.match(explorerHtml, /styles\.css\?v=0.22.0-aniilogs-page/u);
   assert.match(teamBuilder, /matchups\.groups\(matchups\.row\(data\.elements, types, mode\)\)/u);
   // Recommended partners strip, Skills | Build | Stats member tabs; stats use duel.js's grownStat on the
   // Aniilog's stat_growth, and unreleased partners or items only come from the Developer Mode overlay.

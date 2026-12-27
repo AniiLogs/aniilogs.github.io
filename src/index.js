@@ -97,6 +97,7 @@ const RELEASE_PATCH_KEY = `releases/${CONTENT_RELEASE}/data/release_patch.json.g
 const PUBLIC_RELEASE_DATA = new Set([
   "aniilog_data.json",
   "aniilog_media.json",
+  "aniimo_art.json", // the cut-out pictures' sizes and the films' bounds (public/explorer/aniilog-parts.js)
   // the areas' borders for the Checklists page's maps (public/explorer/checklist.js)
   "checklist_areas.json",
   "checklist_collections.json", // the lists the game itself keeps (public/explorer/checklist-collections.js)
@@ -7322,6 +7323,17 @@ export function cleanTheme(raw) {
   return theme;
 }
 
+// How the player likes an Aniimo's page in the AniiLogs: its stats as a chart or bars, the damage it takes as a chart
+// or a table, for PvE or PvP.
+const ANIILOG_CHOICES = Object.freeze({ statView: ["chart", "bars"], matchupView: ["chart", "table"], matchupMode: ["pve", "pvp"] });
+// The known choices of what's stored or sent; null when something sent isn't one of them.
+function aniilogChoices(value, strict = false) {
+  const entries = value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : null;
+  if (!entries) return strict ? null : {};
+  const known = entries.filter(([key, choice]) => Object.hasOwn(ANIILOG_CHOICES, key) && ANIILOG_CHOICES[key].includes(choice));
+  return strict && (!known.length || known.length < entries.length) ? null : Object.fromEntries(known);
+}
+
 async function accountPreferences(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!account) return json({ error: "Authentication required." }, 401);
@@ -7348,7 +7360,13 @@ async function accountPreferences(request, env) {
     if (body.language !== undefined && !ACCOUNT_LANGUAGES.includes(body.language)) {
       return json({ error: `language must be one of ${ACCOUNT_LANGUAGES.join(", ")}.` }, 400);
     }
+    const aniilog = body.aniilog === undefined ? undefined : aniilogChoices(body.aniilog, true);
+    if (aniilog === null) return json({ error: "aniilog must be { statView: chart or bars, matchupView: chart or table, matchupMode: pve or pvp }." }, 400);
     const now = Math.floor(Date.now() / 1000);
+    if (aniilog) {   // the choices not sent stay as they are
+      await env.DB.prepare("UPDATE profiles SET preferences_json = json_patch(COALESCE(preferences_json, '{}'), ?), updated_at = ? WHERE discord_id = ?")
+        .bind(JSON.stringify({ aniilog }), now, account.discordId).run();
+    }
     if (typeof body.showPresence === "boolean") {
       await env.DB.prepare("UPDATE profiles SET show_presence = ?, updated_at = ? WHERE discord_id = ?")
         .bind(body.showPresence ? 1 : 0, now, account.discordId).run();
@@ -7383,9 +7401,11 @@ async function accountPreferences(request, env) {
     .bind(account.discordId).first();
   let theme = null;
   try { theme = cleanTheme(JSON.parse(row?.prefs || "{}").theme); } catch { theme = null; }
+  let aniilog = {};
+  try { aniilog = aniilogChoices(JSON.parse(row?.prefs || "{}").aniilog); } catch { aniilog = {}; }
   // who can see the profile; Custom's parts without My runs, which keeps its own switch (runsPublic)
   const { mode, parts, runsPublic } = profileVisibility(row?.isPublic, row?.prefs);
-  return json({ showPresence: Number(row?.showPresence ?? 1) === 1, theme, nameShown: nameShownOf(row?.prefs), language: languageOf(row?.prefs),
+  return json({ showPresence: Number(row?.showPresence ?? 1) === 1, theme, nameShown: nameShownOf(row?.prefs), language: languageOf(row?.prefs), aniilog,
     visibility: mode, publicParts: parts.filter((part) => part !== "history"), runsPublic: Boolean(runsPublic),
     findableByName: Number(row?.findableByName || 0) === 1, listedInSearch: Number(row?.listedInSearch ?? 1) === 1 });
 }
