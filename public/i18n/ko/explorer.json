@@ -2310,5 +2310,6 @@
  "explorer.al_topics": "주제 {count}개",
  "explorer.al_stages": "{count}단계",
  "explorer.al_must_have": "조건",
- "explorer.al_table": "표"
+ "explorer.al_table": "표",
+ "explorer.al_growth_in_all": "{parts}: 합계 {total}"
 }

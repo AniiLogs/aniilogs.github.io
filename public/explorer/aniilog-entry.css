@@ -368,7 +368,13 @@ html[data-color-mode="light"] .ae-floor { opacity: .45; }
   .ae .potential-field-label { font-size: 12px; }
   .ae .catalog-location-summary { align-items: center; min-height: 40px; } .ae .catalog-location-chip-list { margin-top: 0; }
   .ae-card--growth .afp-growth-level input { height: 40px; } .ae-card--growth .held-item-toggle { min-height: 40px; }
+  .ae-card--growth .afp-growth-table td.is-current .afp-item-gain { display: block; margin: 0; }
   .ae :is(.catalog-evolution-label .aniimo-link, button.catalog-ability-badge, .catalog-section-info-button) { position: relative; } .ae :is(.catalog-evolution-label .aniimo-link, button.catalog-ability-badge, .catalog-section-info-button)::after { content: ""; position: absolute; inset: -10px -4px; }
+}
+/* the narrowest phones: the growth table's names may take two lines, and every gain stands under its number */
+@media (max-width: 345px) {
+  .ae-card--growth .afp-growth-table :is(th, td) { padding-inline: 3px; } .ae-card--growth .afp-growth-table th { white-space: normal; }
+  .ae-card--growth .afp-growth-table td .afp-item-gain { display: block; margin: 0; }
 }
 
 html[data-color-mode="light"] .ae { --shade: .22; }

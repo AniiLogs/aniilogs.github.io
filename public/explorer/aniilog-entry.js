@@ -394,6 +394,7 @@
     input.addEventListener("pointerdown", () => { if (found.hidden && document.activeElement === input) look(); });
     input.addEventListener("input", look);
     input.addEventListener("keydown", (event) => {
+      if (event.isComposing || event.keyCode === 229) return;   // the keys of an input method: Enter only confirms its word
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         const seen = visible();
         event.preventDefault();
@@ -1091,7 +1092,12 @@
   }
 
   // Data that came late (the type table): only the open tab's contents are drawn anew, the search beside it keeps its words.
-  function redraw() { if (shown?.record.isConnected) shown.draw(); }
+  function redraw() {
+    if (!shown?.record.isConnected) return;
+    const focused = document.activeElement;
+    if (focused?.closest(".ae-contents")) focused.blur();   // a number typed there counts as entered
+    shown.draw();
+  }
 
   // a phone turned on its side and back
   window.matchMedia(Parts.PHONE).addEventListener("change", () => { if (shown?.record.isConnected) api.redraw(); });
