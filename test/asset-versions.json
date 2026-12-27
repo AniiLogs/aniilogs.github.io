@@ -308,8 +308,8 @@
     "sha256": "d952043601fcbf827fad0cf31e92c0b5be39e45c33afbf223e99775a04bc2004"
   },
   "site-chrome.css": {
-    "tag": "0.1.8-tab-names",
-    "sha256": "ae8e7d168c9b7543d823631f63e3ce8f16a3add43259306b71ac498fa690de77"
+    "tag": "0.6.0-same-size",
+    "sha256": "40b7c6b7619f2856fe43975c94c53c4d20314ab3a9b6d90feecef30216cae2f5"
   },
   "site-chrome.js": {
     "tag": "0.1.1-more-tab",

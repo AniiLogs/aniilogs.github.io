@@ -41,3 +41,10 @@ test("signed out, the gear opens a menu with Theme and All settings (it hides on
   assert.match(css, /html\[data-embed="app"\] \.menu-theme-picker \{ display: none !important; \}/u);
   assert.match(css, /html\[data-embed="app"\] \.app-topbar \.account-menu\.site-menu:not\(\[hidden\]\) \{ display: block !important; \}/u);
 });
+
+test("the bar grows by the same steps on big screens in the explorer and on every other page", async () => {
+  const steps = (css) => [...css.replace(/\r\n/gu, "\n").matchAll(/@media ([^{]+) \{\n\s+:root \{ --ui-scale: ([\d.]+); \}/gu)].map((step) => step.slice(1));
+  const chrome = steps(await read("site-chrome.css"));
+  assert.equal(chrome.length, 2);
+  assert.deepEqual(chrome, steps(await read("explorer/styles.css")));
+});
