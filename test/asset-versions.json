@@ -69,7 +69,7 @@
   },
   "explorer/app.js": {
     "tag": "0.21.0-aniilogs-page",
-    "sha256": "549f3e2c8c998033a1d383d6e189d54889c39516e70dce6deb2f3468974ccc49"
+    "sha256": "32df3ad066dd9ee887dd8cff7736d672153e0eb27e69c730f1e28217811c8073"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
