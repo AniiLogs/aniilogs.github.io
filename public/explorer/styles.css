@@ -9621,28 +9621,11 @@ select option:hover {
   isolation: isolate;
 }
 
-@media (min-width: 801px) {
-  .catalog-aniilog-record > .catalog-identity {
-    position: relative;
-    z-index: 1;
-    margin: -20px -20px 0;
-    padding: 20px;
-    background: color-mix(in srgb, var(--background) 88%, transparent);
-    backdrop-filter: blur(12px);
-  }
-}
-
 .catalog-aniilog-record > :not(.catalog-aniimo-video-backdrop):not(.catalog-aniimo-video-source):not(.catalog-aniimo-model-canvas):not(.catalog-aniimo-turntable):not(.catalog-aniimo-live-viewer):not(.catalog-model-viewer) {
   position: relative;
   z-index: 1;
 }
 
-@media (min-width: 801px) {
-  .catalog-aniilog-record > .catalog-identity {
-    position: relative;
-    z-index: 1;
-  }
-}
 
 .catalog-mobile-sticky-identity {
   position: fixed;
@@ -9732,7 +9715,6 @@ select option:hover {
 .catalog-model-button,
 .catalog-model-exit-button,
 .catalog-model-copy-link-button,
-.catalog-hide-artwork-button,
 .catalog-showcase-variant-select {
   border: 1px solid var(--accent-2);
   border-radius: 999px;
@@ -10017,22 +9999,6 @@ select option:hover {
 .catalog-aniilog-record.is-live-ready .catalog-aniimo-video-backdrop {
   opacity: 0;
   pointer-events: none;
-}
-
-@media (min-width: 821px) and (pointer: fine) {
-  body.aniilog-artwork-mode .app-shell:not(.is-sidebar-collapsed) .catalog-aniimo-turntable {
-    /* the list's own width (this panel is zoomed on big screens, so px and vw here scale with it; right: 0 does not) */
-    left: clamp(280px, 21vw, 360px);
-    right: 0;
-    width: auto;
-  }
-
-  body.aniilog-artwork-mode .app-shell:not(.is-sidebar-collapsed) .catalog-aniimo-live-viewer {
-    /* the list's own width (this panel is zoomed on big screens, so px and vw here scale with it; right: 0 does not) */
-    left: clamp(280px, 21vw, 360px);
-    right: 0;
-    width: auto;
-  }
 }
 
 /* View Model: the live 3D model in place of the artwork (same page layout). */
@@ -10486,12 +10452,6 @@ body.aniilog-artwork-mode .catalog-heading {
   background: color-mix(in srgb, var(--background) 78%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
   backdrop-filter: blur(8px);
-}
-
-/* the bar is the artwork's, not the page's: the Aniimo list on the left stays above it, whole */
-@media (min-width: 821px) and (pointer: fine) {
-  /* (this panel is zoomed on big screens, and px and vw with it) */
-  body.aniilog-artwork-mode .app-shell:not(.is-sidebar-collapsed) .catalog-heading { left: clamp(280px, 21vw, 360px); }
 }
 
 /* the model's bar starts where the list ends on tablets too, and at the edge where no list shows (placeViewModel) */
@@ -12452,17 +12412,9 @@ html[data-embed="app"] body > footer { display: none !important; }
   gap: 8px;
 }
 
-/* ---- Aniimo form page (afp): the same panels for every form. The page scrolls as one, each panel at its full
-   height; very tall screens (see "fits the screen" below) see the whole form at once, long content scrolling inside
-   its own panel. Two columns below about 1700px of page width, three above; phones stack. */
+/* ---- An Aniimo's page: its cards and what stands in them. The page around them is aniilog-entry.css. */
 .catalog-aniilog-record {
   container-type: inline-size;
-}
-
-.afp {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
 }
 
 .afp-panel {
@@ -12551,7 +12503,7 @@ html[data-embed="app"] body > footer { display: none !important; }
   cursor: pointer;
 }
 
-.afp-segmented button[aria-selected="true"] {
+.afp-segmented button:is([aria-selected="true"], [aria-pressed="true"]) {
   background: rgba(var(--accent-rgb), 0.18);
   color: var(--text);
 }
@@ -12578,7 +12530,7 @@ html[data-embed="app"] body > footer { display: none !important; }
   cursor: pointer;
 }
 
-.afp-form[aria-pressed="true"] {
+.afp-form:is([aria-pressed="true"], [aria-current="page"]) {
   border-color: var(--accent);
   background: rgba(var(--accent-rgb), 0.14);
   font-weight: 700;
@@ -13021,19 +12973,6 @@ html[data-embed="app"] body > footer { display: none !important; }
   background: #ff7fb2;
 }
 
-/* Tabs */
-.afp-tabbar {
-  justify-self: start;
-  margin: 8px 10px 0;
-  border-radius: 10px;
-}
-
-.afp-tab-stack {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-}
-
 .afp-inline-row {
   display: flex;
   flex-wrap: wrap;
@@ -13041,102 +12980,6 @@ html[data-embed="app"] body > footer { display: none !important; }
   gap: 8px;
   margin: 0;
   color: var(--muted);
-}
-
-/* The section jump bar is only for the stacked layouts. */
-.afp-jump {
-  display: none;
-}
-
-/* Wide: three columns. */
-@container (min-width: 1700px) {
-  .afp {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.22fr);
-    /* Each column stacks on its own: Profile right under Stats, the tabs right under Ultimate / Trait (one shared row
-       left a gap under the shorter of Stats and Ultimate / Trait). */
-    grid-template-areas: "stats skills kit" "profile skills kit" "profile skills tabs" "profile skills .";
-    grid-template-rows: auto auto auto 1fr;
-    align-items: start;
-  }
-
-  .afp-stats { grid-area: stats; }
-  .afp-skills { grid-area: skills; }
-  .afp-kit { grid-area: kit; }
-  .afp-profile { grid-area: profile; }
-  .afp-tabs { grid-area: tabs; }
-}
-
-/* Desktop (1366x768 up to 1080p and 1440p with the sidebar): two columns, Stats and Profile beside Skills, then
-   Ultimate / Trait under them; the Evolution tabs under Skills. Each column stacks on its own (a shared row left
-   a gap under Skills). */
-@container (min-width: 900px) and (max-width: 1699.98px) {
-  .afp {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-    grid-template-areas: "stats skills" "profile skills" "profile tabs" "kit tabs" "kit .";
-    grid-template-rows: auto auto auto auto 1fr;
-    align-items: start;
-  }
-
-  .afp-stats { grid-area: stats; }
-  .afp-skills { grid-area: skills; }
-  .afp-kit { grid-area: kit; }
-  .afp-profile { grid-area: profile; }
-  .afp-tabs { grid-area: tabs; }
-}
-
-/* Tablet-wide: two columns, Skills across. */
-@container (min-width: 640px) and (max-width: 899.98px) {
-  .afp {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "jump jump" "stats kit" "skills skills" "profile tabs";
-  }
-
-  .afp-jump { grid-area: jump; }
-  .afp-stats { grid-area: stats; }
-  .afp-skills { grid-area: skills; }
-  .afp-kit { grid-area: kit; }
-  .afp-profile { grid-area: profile; }
-  .afp-tabs { grid-area: tabs; }
-}
-
-/* Stacked (phones, the aLogs app panel): the same panels in the same order, with a jump bar. */
-@container (max-width: 899.98px) {
-  .afp-jump {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 6px 0;
-    background: rgba(var(--background-rgb), 0.6);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-  }
-
-  .afp-jump button {
-    flex: none;
-    min-height: 36px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: 14px;
-    padding: 4px 14px;
-  }
-
-  .afp-panel {
-    overflow: visible;
-    scroll-margin-top: 52px;
-  }
-
-  .afp-body,
-  .afp-skill-detail,
-  .afp-skills .afp-body {
-    overflow: visible;
-  }
 }
 
 @container (max-width: 520px) {
@@ -13159,68 +13002,6 @@ html[data-embed="app"] body > footer { display: none !important; }
     grid-template-columns: minmax(104px, 8em) minmax(0, 1fr) 3em;
   }
 }
-
-/* Desktop: the form's own header names the page (the Aniilog tab is highlighted above), so no "Aniilog" heading. */
-@media (min-width: 1280px) {
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) > .catalog-heading {
-    display: none;
-  }
-}
-
-/* Fits the screen: on tall screens (about 1150px of height after the big-screen scaling) the page fills the
-   catalogue panel without scrolling, three columns, long content scrolling inside its own panel. */
-@media (min-width: 1280px) and (max-width: 2199.98px) and (min-height: 1150px), (min-width: 2200px) and (max-width: 2899.98px) and (min-height: 1500px), (min-width: 2900px) and (min-height: 2015px) {
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) {
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 10px;
-    overflow: hidden;
-    padding: clamp(10px, 1.2vw, 20px);
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) > .catalog-heading {
-    display: none;
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .catalog-aniilog-record {
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 10px;
-    min-height: 0;
-    padding: 12px;
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .catalog-aniilog-record > .catalog-identity {
-    margin: -12px -12px 0;
-    padding: 12px;
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp {
-    min-height: 0;
-  }
-
-  @container (min-width: 900px) {
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.22fr);
-      grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
-      grid-template-areas: "stats skills kit" "profile skills tabs";
-      align-items: stretch;
-    }
-
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp-body {
-      overflow: auto;
-      overscroll-behavior: contain;
-    }
-
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp-skills .afp-body {
-      grid-template-rows: auto minmax(0, 1fr);
-      overflow: hidden;
-    }
-
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp-skill-detail {
-      overflow: auto;
-    }
-  }
-}
-
 
 /* Big screens: the header, sidebar and page panels scale up together (the map canvas keeps its own pixels, so its
    pointer maths are untouched). 1440p is about 1.3x and 4K about 1.75x of the 1080p layout. */
@@ -14022,143 +13803,10 @@ html[data-embed="app"] #topbarLogoutButton {
   }
 }
 
-/* ---- Aniimo header on phones: icon and name on the first row, then the form chips as one scrolling row, then
-   View Model / Show Artwork / Locate on Map as equal buttons. The pinned copy that follows you down the page uses
-   the same rows, smaller. Skill tag rows wrap instead of cutting off. */
+/* Skill tag rows wrap instead of cutting off. */
 .afp-skill-tags {
   flex-wrap: wrap;
   overflow: visible;
-}
-
-@media (max-width: 760px) {
-  .catalog-aniilog-record > .catalog-identity,
-  .catalog-mobile-sticky-aniilog.is-stuck {
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    align-items: center;
-    column-gap: 12px;
-    row-gap: 8px;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > div:not(.catalog-identity-actions),
-  .catalog-mobile-sticky-aniilog.is-stuck > div:not(.catalog-identity-actions) {
-    display: contents;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-hero-icon,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-hero-icon {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    align-self: start;
-  }
-
-  .catalog-aniilog-record > .catalog-identity :is(.catalog-sticky-indicator, .catalog-eyebrow, h2, .catalog-tags),
-  .catalog-mobile-sticky-aniilog.is-stuck :is(.catalog-eyebrow, h2) {
-    grid-column: 2;
-    min-width: 0;
-    margin: 0;
-  }
-
-  .catalog-aniilog-record > .catalog-identity .catalog-eyebrow,
-  .catalog-mobile-sticky-aniilog.is-stuck .catalog-eyebrow {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .catalog-aniilog-record > .catalog-identity .afp-forms,
-  .catalog-mobile-sticky-aniilog.is-stuck .afp-forms {
-    grid-column: 1 / -1;
-    flex-wrap: nowrap;
-    margin: 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    pointer-events: auto;
-    scrollbar-width: none;
-  }
-
-  .afp-forms::-webkit-scrollbar {
-    display: none;
-  }
-
-  .afp-forms .afp-form {
-    flex: none;
-    min-height: 36px;
-    white-space: nowrap;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-    gap: 8px;
-    width: 100%;
-    margin: 0;
-    pointer-events: auto;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions > button,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions > button {
-    min-width: 0;
-    min-height: 40px;
-    border-radius: 10px;
-    padding: 4px 6px;
-    font-size: 13px;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-    text-align: center;
-    white-space: normal;
-  }
-
-  /* The pinned copy: a 40px icon, the subtitle under the name, and no Selected Aniimo label or tags. */
-  .catalog-mobile-sticky-aniilog.is-stuck {
-    grid-template-columns: 40px minmax(0, 1fr);
-    row-gap: 6px;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-hero-icon {
-    width: 40px;
-    height: 40px;
-    grid-row: 1 / span 2;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck :is(.catalog-sticky-indicator, .catalog-tags) {
-    display: none;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck h2 {
-    grid-row: 1;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck .catalog-eyebrow {
-    grid-row: 2;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck .afp-form {
-    min-height: 32px;
-    font-size: 12px;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions > button {
-    min-height: 34px;
-    font-size: 12px;
-  }
-}
-
-/* The narrowest phones keep the entry's three buttons (View Model, Hide/Show Artwork, Locate on Map) on one row. */
-@media (max-width: 400px) {
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions {
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions > button,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions > button {
-    padding: 0 4px;
-    font-size: 12px;
-  }
 }
 
 .catalog-identity.is-under-sticky {
@@ -14447,19 +14095,6 @@ html[data-embed="app"] #topbarLogoutButton {
 
 .catalog-ability-fact--cooldown {
   background: rgba(var(--accent-rgb), 0.12);
-}
-
-/* The Aniimo page's artwork: the panels now carry the text, so the artwork behind them can be strong (it was 24%,
-   set when text sat straight on it). No blur on the panels, so the art stays sharp; their fill keeps text readable. */
-.catalog-panel.is-aniilog-form .catalog-aniilog-record:not(.is-live-ready):not(.is-model-view):not(.is-showcase) .catalog-aniimo-video-backdrop {
-  opacity: 0.7;
-  filter: none;
-}
-
-.catalog-panel.is-aniilog-form .afp-panel {
-  background: rgba(var(--panel-rgb), 0.82);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 @media (max-width: 760px) {
@@ -16262,18 +15897,6 @@ html[data-theme] .catalog-itemlog-record {
   .aniimo-picker-row-edit {
     font-size: 16px;
   }
-}
-
-/* Hide Artwork: the moving Aniimo behind a normal entry is off; Show Artwork and View Model still show theirs. */
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-video-backdrop,
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-turntable,
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-live-viewer,
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-model-canvas {
-  display: none;
-}
-
-body.aniilog-artwork-mode .catalog-hide-artwork-button {
-  display: none;
 }
 
 /* Type matchups (type-matchups.js): the radar on an Aniimo's page and the grid there and in Team Builder. */

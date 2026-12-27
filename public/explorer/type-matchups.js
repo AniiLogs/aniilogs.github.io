@@ -323,6 +323,7 @@
   window.AniilogsMatchups = Object.freeze({
     MODES, PVE_NOTE, PVP_NOTE, net, steps, format, tone, order, row, groups, sentence, radarRadius, radarPoint,
     average, teamRow, renderRadar, renderCompareRadar, renderLegend, renderGrid,
+    cellLevel,
     note: (mode) => (mode === "pvp" ? PVP_NOTE : PVE_NOTE),
   });
 })();

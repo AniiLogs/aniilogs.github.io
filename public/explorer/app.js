@@ -329,6 +329,11 @@ const REQUESTED_ANIIMO_KEY = String(INITIAL_URL_PARAMS.get("aniimo") || "").trim
 const REQUESTED_WORKSPACE_VIEW = ENABLED_WORKSPACE_VIEWS.has(INITIAL_URL_PARAMS.get("view"))
   ? INITIAL_URL_PARAMS.get("view")
   : (REQUESTED_ANIIMO_KEY && !INITIAL_URL_PARAMS.get("view") && ENABLED_WORKSPACE_VIEWS.has("aniilog") ? "aniilog" : "map");
+// The open tab of an Aniimo's page (?tab=skills); the Overview has no parameter.
+function aniilogTabFromAddress(params) {
+  const tab = String(params.get("tab") || "");
+  return window.AniilogsEntry.TAB_IDS.includes(tab) ? tab : "overview";
+}
 const REQUESTED_ANIIMO_FORM_ID = /^\d+$/u.test(REQUESTED_ANIIMO_KEY) ? REQUESTED_ANIIMO_KEY : "";
 const REQUESTED_ANIIMO_RARITY = INITIAL_URL_PARAMS.get("rarity") || "";
 const REQUESTED_ANIIMO_GENDER = REQUESTED_ANIIMO_FORM_ID
@@ -671,7 +676,7 @@ const state = {
   // An Aniimo asked for by name in the address, matched when the Aniilog data arrives.
   pendingAniimoName: REQUESTED_ANIIMO_KEY && !REQUESTED_ANIIMO_FORM_ID ? REQUESTED_ANIIMO_KEY : "",
   catalogSelection: {
-    aniilog: REQUESTED_ANIIMO_FORM_ID ? `aniimo:${REQUESTED_ANIIMO_FORM_ID}` : "aniimo:1005100",
+    aniilog: REQUESTED_ANIIMO_FORM_ID ? `aniimo:${REQUESTED_ANIIMO_FORM_ID}` : "",   // "" = the list
     itemlog: "item:4010132",
     rarity: REQUESTED_ANIIMO_RARITY,
   },
@@ -686,10 +691,8 @@ const state = {
   },
   aniilogFiltersOpen: false,
   aniilogArea: "all",
-  aniilogStatView: "Base",
-  aniilogFormTab: "Evolution",
-  afpMatchupMode: "pve",
-  aniilogSkillSelection: {},
+  aniilogTab: REQUESTED_ANIIMO_KEY ? aniilogTabFromAddress(INITIAL_URL_PARAMS) : "overview",
+  aniilogListPlace: null,   // where the list stood when an Aniimo was opened from it
   aniilogGrowth: { level: 70, potentials: {}, heldItem: null, starUp: null },
   aniilogSeason: "all",
   aniilogShowcaseMode: REQUESTED_ANIIMO_ARTWORK && REQUESTED_WORKSPACE_VIEW === "aniilog" && !REQUESTED_VIEW_MODEL?.open,
@@ -1235,41 +1238,6 @@ function areaBordersEnabled() {
   } catch {
     return Boolean(els.showAreaBordersInput?.checked);
   }
-}
-
-// Hide Artwork / Show Artwork: one button turns the moving Aniimo behind an Aniilog entry off and on. Per device.
-const ARTWORK_HIDDEN_STORAGE_KEY = "aniilogs:explorer:artwork-hidden:v1";
-
-function artworkHidden() {
-  try {
-    return window.localStorage.getItem(ARTWORK_HIDDEN_STORAGE_KEY) === "1";
-  } catch {
-    return document.body.classList.contains("aniilog-artwork-hidden");
-  }
-}
-
-function setArtworkHidden(hidden) {
-  try {
-    if (hidden) window.localStorage.setItem(ARTWORK_HIDDEN_STORAGE_KEY, "1");
-    else window.localStorage.removeItem(ARTWORK_HIDDEN_STORAGE_KEY);
-  } catch {
-    // not remembered; still applied below
-  }
-  applyArtworkHidden(hidden);
-}
-
-function applyArtworkHidden(hidden = artworkHidden()) {
-  document.body.classList.toggle("aniilog-artwork-hidden", hidden);
-  document.querySelectorAll(".catalog-hide-artwork-button").forEach((button) => {
-    button.textContent = hidden ? "Show Artwork" : "Hide Artwork";
-    button.setAttribute("aria-pressed", String(hidden));
-  });
-  // Nothing plays while it's hidden (View Model still plays its own).
-  const paused = hidden && !state.aniilogShowcaseMode && !state.aniilogModelMode;
-  els.catalogPanel?.querySelectorAll(".catalog-aniimo-video-source").forEach((video) => {
-    if (paused) video.pause();
-    else video.play?.().catch(() => {});
-  });
 }
 
 function renderAreaBorders() {
@@ -2361,7 +2329,8 @@ function developerAvailabilityBadge(availability, note = "") {
 
 // Aniilog and checklist overlays: whole extra entries (Unreleased / Unverified) kept apart from the public
 // data, so public totals never change. Their own art comes from dev/<module>/assets/ as blob: URLs.
-const developerEntries = { aniilog: [], checklist: [] };
+// The Aniilog overlay also adds unverified details to released forms (aniilogPatches).
+const developerEntries = { aniilog: [], checklist: [], aniilogPatches: [] };
 
 async function resolveDeveloperAssets(value) {
   if (typeof value === "string") {
@@ -2375,6 +2344,11 @@ async function resolveDeveloperAssets(value) {
   return value;
 }
 
+async function loadModuleDeveloperPatches(module) {
+  const overlay = await loadDeveloperOverlay(module);
+  return (overlay?.records || []).filter((record) => record.target === "entries" && record.op === "patch");
+}
+
 async function loadModuleDeveloperEntries(module) {
   const overlay = await loadDeveloperOverlay(module);
   if (!overlay) return [];
@@ -2385,8 +2359,11 @@ async function loadModuleDeveloperEntries(module) {
 // Runs whenever Developer Mode access changes: loads the overlays, or drops them so only public data shows.
 async function refreshModuleDeveloperEntries() {
   if (developerContentAllowed()) {
-    const [aniilog, checklist] = await Promise.all(["aniilog", "checklist"].map(loadModuleDeveloperEntries));
+    const [aniilog, checklist, aniilogPatches] = await Promise.all([
+      ...["aniilog", "checklist"].map(loadModuleDeveloperEntries), loadModuleDeveloperPatches("aniilog"),
+    ]);
     if (!developerContentAllowed()) return;
+    developerEntries.aniilogPatches = aniilogPatches;
     developerEntries.aniilog = aniilog.map((entry) => (entry.video && !entry.showcase_variants ? {
       ...entry,
       showcase_variants: [{
@@ -2398,6 +2375,7 @@ async function refreshModuleDeveloperEntries() {
   } else {
     developerEntries.aniilog = [];
     developerEntries.checklist = [];
+    developerEntries.aniilogPatches = [];
   }
   if (isCatalogView()) renderCatalogPreview();
   if (state.checklistData) renderChecklist();
@@ -4707,12 +4685,21 @@ function ensureItemlogData() {
   return state.itemlogLoadPromise;
 }
 
+// Developer Mode: the released forms with their unverified details, then the unreleased Aniimo.
+let aniilogOverlayMerge = { entries: null, added: null, patches: null, merged: null };
+function aniilogEntriesWithDeveloperOverlay(entries) {
+  const { aniilog: added, aniilogPatches: patches } = developerEntries;
+  if (!added.length && !patches.length) return entries;
+  if (aniilogOverlayMerge.entries !== entries || aniilogOverlayMerge.added !== added || aniilogOverlayMerge.patches !== patches) {
+    aniilogOverlayMerge = { entries, added, patches, merged: [...applyDeveloperOverlay(entries, patches), ...added] };
+  }
+  return aniilogOverlayMerge.merged;
+}
+
 function allCatalogEntriesForView(view = state.sidebarView) {
   if (view === "aniilog") {
     const entries = Array.isArray(state.aniilogData?.entries) ? state.aniilogData.entries : [];
-    return entries.length && developerEntries.aniilog.length && developerContentAllowed()
-      ? [...entries, ...developerEntries.aniilog]
-      : entries;
+    return entries.length && developerContentAllowed() ? aniilogEntriesWithDeveloperOverlay(entries) : entries;
   }
   if (view === "itemlog") {
     const entries = visibleItemlogEntries();
@@ -5026,25 +5013,29 @@ function catalogEntriesForView(view = state.sidebarView) {
       : entries.filter((entry) => category === "all" || catalogCategoryForEntry(entry, view) === category);
     if (view === "itemlog") entries = entries.filter(itemlogEntryMatchesFilters);
   }
-  const searches = AniilogsSearch.parts(catalogSearchForView(view).toLowerCase()).map((query) => {
+  const words = catalogSearchForView(view);
+  if (AniilogsSearch.parts(words.toLowerCase()).length) entries = entries.filter(catalogSearchTest(view, words));
+  if (view === "aniilog") return sortAniilogEntries(entries);
+  if (view === "itemlog") {
+    return [...entries].sort(compareItemlogVariants);
+  }
+  return entries;
+}
+
+// Whether an entry matches the words typed into a search box.
+function catalogSearchTest(view, words) {
+  const searches = AniilogsSearch.parts(String(words || "").toLowerCase()).map((query) => {
     // Searching just an element name ("fire") lists every Aniimo of that element, not only text mentions of it.
     const elementQuery = view === "aniilog" ? aniilogElementSearch(query) : "";
     if (elementQuery) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === elementQuery);
     const terms = query.split(/\s+/).filter(Boolean);
     return (entry, text) => terms.every((term) => text().includes(term));
   });
-  if (searches.length) {
-    entries = entries.filter((entry) => {
-      let searchable = null;
-      const text = () => (searchable ??= catalogEntrySearchText(entry));
-      return searches.some((matches) => matches(entry, text));
-    });
-  }
-  if (view === "aniilog") return sortAniilogEntries(entries);
-  if (view === "itemlog") {
-    return [...entries].sort(compareItemlogVariants);
-  }
-  return entries;
+  return (entry) => {
+    let searchable = null;
+    const text = () => (searchable ??= catalogEntrySearchText(entry));
+    return searches.some((matches) => matches(entry, text));
+  };
 }
 
 // The element a search names on its own, matched against the element names and their display labels.
@@ -5372,10 +5363,6 @@ function toggleAniilogFilterSection(id) {
 
 function updateAniilogFilterResults() {
   state.catalogIndexScroll.aniilog = 0;
-  const visibleEntries = catalogEntriesForView("aniilog");
-  if (!visibleEntries.some((entry) => entry.id === state.catalogSelection.aniilog)) {
-    state.catalogSelection.aniilog = visibleEntries[0]?.id || "";
-  }
   renderCatalogPreview();
 }
 
@@ -5706,13 +5693,8 @@ function createCatalogSection(title) {
   return section;
 }
 
-function addCatalogSectionInfo(section, label, paragraphs) {
-  const heading = section.querySelector(":scope > h3");
-  if (!heading) return;
-
-  const header = document.createElement("div");
-  header.className = "catalog-section-heading";
-
+// An "i" that opens to a few paragraphs.
+function catalogInfo(label, paragraphs) {
   const details = document.createElement("details");
   details.className = "catalog-section-info";
   const summary = document.createElement("summary");
@@ -5720,7 +5702,6 @@ function addCatalogSectionInfo(section, label, paragraphs) {
   summary.textContent = "i";
   summary.setAttribute("aria-label", label);
   summary.title = label;
-
   const tooltip = document.createElement("div");
   tooltip.className = "catalog-section-info-tooltip";
   paragraphs.forEach((text) => {
@@ -5728,10 +5709,8 @@ function addCatalogSectionInfo(section, label, paragraphs) {
     paragraph.textContent = text;
     tooltip.append(paragraph);
   });
-
-  heading.replaceWith(header);
   details.append(summary, tooltip);
-  header.append(heading, details);
+  return details;
 }
 
 const CATALOG_INDEX_ROW_HEIGHT = 72;
@@ -5805,9 +5784,9 @@ function createCatalogIndexRow(entry, selectedId, view, virtualIndex) {
   button.addEventListener("click", () => {
     // An Aniimo is its own page (one Back step); an item just changes the selection.
     if (view === "aniilog" && button.dataset.taggedSkillId) {
-      state.aniilogSkillSelection = { ...(state.aniilogSkillSelection || {}), [entry.id]: button.dataset.taggedSkillId };
+      window.AniilogsEntry.showSkill(entry.id, button.dataset.taggedSkillId);
     }
-    if (view === "aniilog") openAniimoPage(entry.id, { scrollIndex: false });
+    if (view === "aniilog") openAniimoPage(entry.id, { tab: button.dataset.taggedSkillId ? "skills" : "" });
     else {
       state.catalogSelection[view] = entry.id;
       renderCatalogPreview();
@@ -5906,10 +5885,6 @@ function renderAniilogAreaControl(allEntries) {
   if (state.aniilogSeason !== "all" && !seasons.has(Number(state.aniilogSeason))) state.aniilogSeason = "all";
   const refresh = () => {
     state.catalogIndexScroll.aniilog = 0;
-    const visibleEntries = catalogEntriesForView("aniilog");
-    if (!visibleEntries.some((entry) => entry.id === state.catalogSelection.aniilog)) {
-      state.catalogSelection.aniilog = visibleEntries[0]?.id || "";
-    }
     renderCatalogPreview();
   };
   const picker = (text, ariaLabel, options, value, onChange) => {
@@ -5970,10 +5945,6 @@ function renderAniilogSortControl() {
   select.addEventListener("change", () => {
     state.catalogSort.aniilog = select.value;
     state.catalogIndexScroll.aniilog = 0;
-    const visibleEntries = catalogEntriesForView("aniilog");
-    if (!visibleEntries.some((entry) => entry.id === state.catalogSelection.aniilog)) {
-      state.catalogSelection.aniilog = visibleEntries[0]?.id || "";
-    }
     renderCatalogPreview();
   });
   label.append(select);
@@ -6277,7 +6248,8 @@ function showAniimoWithSkillTag(label) {
   tags.add(id);
   state.aniilogFiltersOpen = true;
   aniilogFilterSectionSet().add("skillTags");
-  updateAniilogFilterResults();
+  state.catalogIndexScroll.aniilog = 0;
+  showWorkspaceView("aniilog");
   window.requestAnimationFrame(() => {
     document.querySelector(".aniilog-skill-tag-chips")?.scrollIntoView({ behavior: "smooth", block: "center" });
   });
@@ -6641,19 +6613,10 @@ function createCatalogTag(text, className = "", meta = null) {
   return tag;
 }
 
-function renderCatalogLevels(title, entries, emptyText = "No ability data available.", options = {}) {
-  const section = createCatalogSection(title);
-  if (options.compact) section.classList.add("catalog-section--compact");
-  if (!Array.isArray(entries) || !entries.length) {
-    const empty = document.createElement("p");
-    empty.className = "catalog-empty-detail";
-    empty.textContent = emptyText;
-    section.append(empty);
-    return section;
-  }
+function renderCatalogLevels(entries) {
   const levels = document.createElement("div");
-  levels.className = `catalog-level-grid${options.compact ? " catalog-level-grid--compact" : ""}`;
-  entries.forEach((entry) => {
+  levels.className = "catalog-level-grid catalog-level-grid--compact";
+  (Array.isArray(entries) ? entries : []).forEach((entry) => {
     const card = document.createElement("div");
     card.className = "catalog-level-card";
     const name = document.createElement("strong");
@@ -6663,14 +6626,12 @@ function renderCatalogLevels(title, entries, emptyText = "No ability data availa
     card.append(name, level);
     levels.append(card);
   });
-  section.append(levels);
-  return section;
+  return levels;
 }
 
-function renderCatalogHomelandLevels(entries) {
-  const section = createCatalogSection("Homeland abilities");
-  section.classList.add("catalog-section--compact", "catalog-homeland-section");
-  addCatalogSectionInfo(section, "About Homeland abilities", [
+// The "i" beside the Homeland labels: how personality counts there.
+function aniilogHomelandInfo() {
+  return catalogInfo("About Homeland abilities", [
     "Homeland abilities are fixed by Aniimo form. Each facility task requires an ability type and level.",
     "Personality Home bonuses are separate from combat bonuses. Each Aniimo has one personality from each opposing pair: E or I, S or N, T or F, and J or P.",
     "E · Clingy — Bouncy Brew Keg: +20% work efficiency.",
@@ -6685,44 +6646,6 @@ function renderCatalogHomelandLevels(entries) {
     "A matching personality applies a 1.2x modifier to the facility workload calculation. Two Aniimo of the same form can therefore perform differently.",
     "Combat bonuses such as ATK, HP, or Damage Amp do not determine Homeland personality fit.",
   ]);
-  if (!Array.isArray(entries) || !entries.length) {
-    const empty = document.createElement("p");
-    empty.className = "catalog-empty-detail";
-    empty.textContent = "No Homeland ability is listed for this form.";
-    section.append(empty);
-    return section;
-  }
-
-  const levels = document.createElement("div");
-  levels.className = "catalog-level-grid catalog-level-grid--compact catalog-homeland-grid";
-  entries.forEach((entry) => {
-    const meta = catalogHomelandMeta(entry);
-    const card = document.createElement("div");
-    card.className = `catalog-level-card catalog-homeland-card homeland-${meta.slug}`;
-    card.style.setProperty("--catalog-homeland-color", meta.color);
-    if (entry.description) card.title = entry.description;
-
-    const iconShell = document.createElement("span");
-    iconShell.className = "catalog-homeland-icon-shell";
-    if (meta.icon) {
-      const icon = document.createElement("img");
-      icon.className = "catalog-homeland-icon";
-      icon.src = contentUrl(meta.icon);
-      icon.alt = "";
-      icon.setAttribute("aria-hidden", "true");
-      iconShell.append(icon);
-    }
-
-    const name = document.createElement("strong");
-    name.textContent = catalogElementLabel(entry.name);
-    const level = document.createElement("span");
-    level.className = "catalog-homeland-level";
-    level.textContent = entry.level ? `Level ${entry.level}` : "Available";
-    card.append(iconShell, name, level);
-    levels.append(card);
-  });
-  section.append(levels);
-  return section;
 }
 
 // A text of the game in an element: English inside, as everywhere, and which text it is by the game's own id, so another
@@ -6831,7 +6754,7 @@ function renderCatalogAbilityBehavior(ability) {
 // The Try-Hard Guide's note for a skill or trait of the Aniimo being shown, when the game text leaves something out.
 function abilityExplanation(kind, id) {
   if (!id || !window.AniilogsGuide?.explanationFor) return null;
-  const entry = (state.aniilogData?.entries || []).find((row) => row.id === state.catalogSelection.aniilog);
+  const entry = aniilogSelectedEntry();
   return window.AniilogsGuide.explanationFor(kind, id, entry?.form_id);
 }
 
@@ -6852,27 +6775,14 @@ function renderExplainedWords(ids) {
   return list;
 }
 
-function renderCatalogAbilitySection(title, abilities, emptyText = "No data available.") {
-  const section = createCatalogSection(title);
-  const compact = title === "Ultimate" || title === "Traits" || title === "Aniilog Research";
-  if (compact) section.classList.add("catalog-section--compact");
-  if (!Array.isArray(abilities) || !abilities.length) {
-    const empty = document.createElement("p");
-    empty.className = "catalog-empty-detail";
-    empty.textContent = emptyText;
-    section.append(empty);
-    return section;
-  }
+// The cards of a kind of abilities ("Combat skills", "Ultimate", "Traits", "Aniilog Research"). `open`: one skill under
+// its own row, which already has its icon, name and numbers; { upgraded, onLevel } say which level of a core skill
+// shows and what its level button does.
+function renderCatalogAbilities(title, abilities, { open = null } = {}) {
+  const compact = title !== "Combat skills";
   const grid = document.createElement("div");
   grid.className = `catalog-ability-grid${compact ? " catalog-ability-grid--compact" : ""}`;
-  const orderedAbilities = title === "Combat skills"
-    ? abilities
-      .map((ability, index) => ({ ability, index }))
-      .sort((left, right) => Number(Boolean(right.ability?.core)) - Number(Boolean(left.ability?.core))
-        || left.index - right.index)
-      .map(({ ability }) => ability)
-    : abilities;
-  orderedAbilities.forEach((ability) => {
+  (abilities || []).forEach((ability) => {
     const card = document.createElement("article");
     card.className = "catalog-ability-card";
     const icon = makeIcon("catalog-ability-icon", ability.icon);
@@ -6881,11 +6791,12 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
     copy.className = "catalog-ability-copy";
     copy.setAttribute("aria-live", "polite");
     card.append(copy);
-    let showUpgrade = false;
+    let showUpgrade = Boolean(open?.upgraded);
     let swapping = false;
 
     const swapVariant = async () => {
       if (swapping || !ability.upgrade) return;
+      if (open) { open.onLevel(!showUpgrade); return; }
       swapping = true;
       const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
         && typeof copy.animate === "function";
@@ -6929,7 +6840,8 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
       header.className = "catalog-ability-header";
       const headerCopy = document.createElement("div");
       headerCopy.className = "catalog-ability-header-copy";
-      if (iconSource) header.append(icon);
+      if (open) header.classList.add("is-open-skill");
+      else if (iconSource) header.append(icon);
       else if (title === "Traits") {
         const fallback = document.createElement("span");
         fallback.className = "catalog-ability-icon catalog-trait-icon-fallback";
@@ -6945,11 +6857,11 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
       heading.className = "catalog-ability-heading";
       const name = document.createElement("strong");
       gameTextNode(name, displayed.name || "Ability", displayed.localization_uids?.name);
-      heading.append(name);
+      if (!open) heading.append(name);
       // What the game text leaves out (damage-guide.js "i" notes, matched to this form).
       const note = abilityExplanation(title === "Traits" ? "trait" : "skill", displayed.trait_id || displayed.skill_id || ability.trait_id || ability.skill_id || ability.ultimate_id);
       if (note?.text) heading.append(afpInfo(note.text));
-      if (displayed.core) {
+      if (displayed.core && !open) {
         const coreBadge = document.createElement("span");
         coreBadge.className = "catalog-core-skill-badge";
         coreBadge.title = "S Core Skill";
@@ -6964,7 +6876,13 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         rare.textContent = "Rare trait";
         heading.append(rare);
       }
-      headerCopy.append(heading);
+      if (title === "Aniilog Research" && Number(displayed.reward) > 0) {
+        const reward = document.createElement("small");
+        reward.className = "ae-reward";
+        reward.textContent = `Reward: ${displayed.reward}`;
+        heading.append(reward);
+      }
+      if (heading.childElementCount) headerCopy.append(heading);
 
       if (ability.upgrade) {
         const levelButton = document.createElement("button");
@@ -7026,7 +6944,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         appendCatalogAbilityFact(facts, "Ultimate Cost", combat.sp_cost);
         appendCatalogAbilityFact(facts, "BREAK", Number(combat.break_power) * 100, "%");
         appendCatalogAbilityFact(facts, "Cooldown", combat.cooldown, "s", "cooldown");
-        if (facts.childElementCount) copy.append(facts);
+        if (facts.childElementCount && !open) copy.append(facts);
       }
       if (displayed.description) {
         const description = document.createElement("p");
@@ -7102,11 +7020,6 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         const text = document.createElement("p");
         gameTextNode(text, displayed.objective, displayed.localization_uids?.objective);
         objective.append(label, text);
-        if (Number.isFinite(Number(displayed.reward)) && Number(displayed.reward) > 0) {
-          const reward = document.createElement("small");
-          reward.textContent = `Reward: ${displayed.reward}`;
-          objective.append(reward);
-        }
         const guide = renderResearchGuide(displayed);
         if (guide) objective.append(guide);
         copy.append(objective);
@@ -7141,7 +7054,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
       }
       if (!combat) {
         const meta = [];
-        if (displayed.group && displayed.group !== "Ultimate") meta.push(displayed.group);
+        if (displayed.group && !["Ultimate", "Trait", "Aniilog Research"].includes(displayed.group)) meta.push(displayed.group);
         if (displayed.power) meta.push(`Might ${displayed.power}`);
         if (displayed.consume) meta.push(`EP Cost ${displayed.consume}`);
         if (meta.length) {
@@ -7154,13 +7067,12 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
     renderVariant();
     grid.append(card);
   });
-  section.append(grid);
-  return section;
+  return grid;
 }
 
 function renderCatalogLocations(entry) {
-  const section = createCatalogSection("Known locations");
-  section.classList.add("catalog-location-section");
+  const section = document.createElement("div");
+  section.className = "catalog-location-section";
   const unpinned = document.createElement("p");
   unpinned.className = "catalog-empty-detail";
   unpinned.append("Also lives here, without a pin on the map", ": ", afpPieces((entry.areas_without_pin || [])
@@ -7277,71 +7189,6 @@ function openAniilogRecord(entryId) {
   openAniimoPage(entryId);
 }
 
-function createEvolutionNode(node, label, isCurrent = false) {
-  const card = document.createElement("article");
-  card.className = `catalog-evolution-node${isCurrent ? " is-current" : ""}`;
-  const labelNode = document.createElement("p");
-  labelNode.className = "catalog-evolution-label";
-  labelNode.textContent = label;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "catalog-evolution-link";
-  const icon = makeIcon("catalog-evolution-icon", node.icon);
-  if (node.icon) icon.alt = `${node.name} icon`;
-  const copy = document.createElement("span");
-  const name = document.createElement("strong");
-  name.textContent = node.name;
-  const form = document.createElement("small");
-  form.textContent = node.form_label || "Basic Form";
-  copy.append(name, form);
-  button.append(icon, copy);
-  button.addEventListener("click", () => openAniilogRecord(node.id));
-  if (!isCurrent) {
-    const link = window.AniilogsAniimoLink?.create(String(node.id || "").replace(/^aniimo(?:-special)?:/u, ""), node.name);
-    if (link) labelNode.append(link);
-  }
-  card.append(labelNode, button);
-  if (Array.isArray(node.requirements) && node.requirements.length) {
-    const requirements = document.createElement("ul");
-    requirements.className = "catalog-evolution-requirements";
-    node.requirements.forEach((requirement) => {
-      const row = document.createElement("li");
-      if (requirement.alternative) row.append(requirement.text, " ", "or", " ", requirement.alternative);
-      else gameTextNode(row, requirement, node.text_uids?.[requirement]);
-      requirements.append(row);
-    });
-    card.append(requirements);
-  }
-  return card;
-}
-
-function renderCatalogEvolution(entry) {
-  const parents = entry.evolution?.from || [];
-  const targets = entry.evolution?.to || [];
-  if (!parents.length && !targets.length) return null;
-  const section = createCatalogSection("Evolution");
-  section.classList.add("catalog-evolution-section");
-  const flow = document.createElement("div");
-  flow.className = "catalog-evolution-flow";
-  parents.forEach((parent) => flow.append(createEvolutionNode(parent, "Evolved from")));
-  if (parents.length) {
-    const arrow = document.createElement("span");
-    arrow.className = "catalog-evolution-arrow";
-    arrow.textContent = "\u2192";
-    flow.append(arrow);
-  }
-  flow.append(createEvolutionNode(entry, "Current form", true));
-  if (targets.length) {
-    const arrow = document.createElement("span");
-    arrow.className = "catalog-evolution-arrow";
-    arrow.textContent = "\u2192";
-    flow.append(arrow);
-  }
-  targets.forEach((target) => flow.append(createEvolutionNode(target, "Can evolve to")));
-  section.append(flow);
-  return section;
-}
-
 function createProgressionMaterialChip(material, quantity, qualifier = "") {
   const chip = document.createElement("span");
   chip.className = "catalog-progression-material-chip";
@@ -7376,16 +7223,6 @@ function renderAniimoProgression(entry, progression) {
   const stages = Array.isArray(progression?.stages) ? progression.stages : [];
   const materials = entry.progression_materials;
   if (!stages.length || !materials?.stage || !materials?.training) return null;
-
-  const section = createCatalogSection("Aniimo Progression");
-  section.classList.add("catalog-progression-section");
-  const intro = document.createElement("div");
-  intro.className = "catalog-progression-intro";
-  const system = document.createElement("strong");
-  system.textContent = progression.system || "Resonance Training";
-  const summary = document.createElement("span");
-  summary.textContent = `${progression.max_stage || stages.length} stages with level gates, stage bonuses, and per-level training costs.`;
-  intro.append(system, summary);
 
   const legend = document.createElement("div");
   legend.className = "catalog-progression-materials";
@@ -7483,8 +7320,7 @@ function renderAniimoProgression(entry, progression) {
     stageList.append(details);
   });
 
-  section.append(intro, legend, stageList);
-  return section;
+  return { stages: progression.max_stage || stages.length, contents: [legend, stageList] };
 }
 
 function makeResearchTopicIcon(kind) {
@@ -7502,21 +7338,9 @@ function makeResearchTopicIcon(kind) {
   return icon;
 }
 
-function renderAniimoResearch(entry, researchData) {
-  const researchId = String(entry.research_id || entry.form_id || "");
-  const definition = researchData?.definitions?.[researchId];
+function renderAniimoResearch(definition) {
   const topics = Array.isArray(definition?.topics) ? definition.topics : [];
   if (!topics.length) return null;
-
-  const section = createCatalogSection("Aniimo Research");
-  section.classList.add("catalog-research-section");
-  const intro = document.createElement("div");
-  intro.className = "catalog-research-intro";
-  const summary = document.createElement("span");
-  summary.textContent = `${topics.length} research topics`;
-  const points = document.createElement("strong");
-  points.textContent = `${definition.total_research_points || 0} total research points`;
-  intro.append(summary, points);
 
   const topicList = document.createElement("div");
   topicList.className = "catalog-research-topics";
@@ -7557,23 +7381,7 @@ function renderAniimoResearch(entry, researchData) {
     topicList.append(card);
   });
 
-  section.append(intro, topicList);
-  const levelRewards = Array.isArray(definition.level_rewards) ? definition.level_rewards : [];
-  if (levelRewards.length) {
-    const rewards = document.createElement("div");
-    rewards.className = "catalog-research-level-rewards";
-    const label = document.createElement("strong");
-    label.textContent = "Research level rewards";
-    const rewardList = document.createElement("div");
-    levelRewards.forEach((reward) => {
-      const chip = document.createElement("span");
-      chip.textContent = `Lv. ${reward.level} · ${reward.label} +${reward.quantity ?? 1}`;
-      rewardList.append(chip);
-    });
-    rewards.append(label, rewardList);
-    section.append(rewards);
-  }
-  return section;
+  return topicList;
 }
 
 function renderBossRewardTier(tier) {
@@ -7599,7 +7407,6 @@ function renderBossRewardTier(tier) {
 function renderAniilogBossVariants(bossVariants) {
   if (!Array.isArray(bossVariants) || !bossVariants.length) return null;
 
-  const section = createCatalogSection("Boss variants");
   const note = document.createElement("p");
   note.className = "catalog-boss-section-note";
   note.textContent = "What you can claim after a win, for the title you hold. First-clear rewards are not listed.";
@@ -7671,9 +7478,7 @@ function renderAniilogBossVariants(bossVariants) {
 
     grid.append(card);
   });
-
-  section.append(note, grid);
-  return section;
+  return [note, grid];
 }
 
 function attachYawFrameViewer(record, entry, showcaseMedia) {
@@ -8146,26 +7951,6 @@ function afpRoleName(entry) {
   return role?.labels?.[window.AniipediaI18n?.locale] || role?.label || entry.role;
 }
 
-function afpPanel(className, title, aside = null) {
-  const section = document.createElement("section");
-  section.className = `afp-panel ${className}`;
-  section.dataset.afpSection = className.replace(/^afp-/u, "");
-  const header = document.createElement("header");
-  const heading = document.createElement("h3");
-  heading.textContent = title;
-  header.append(heading);
-  if (aside) {
-    const extra = document.createElement("div");
-    extra.className = "afp-aside";
-    extra.append(aside);
-    header.append(extra);
-  }
-  const body = document.createElement("div");
-  body.className = "afp-body";
-  section.append(header, body);
-  return { section, body, header };
-}
-
 function afpNone(text) {
   const empty = document.createElement("p");
   empty.className = "afp-none";
@@ -8233,31 +8018,12 @@ function toggleAfpInfoTip(anchor, text) {
   tip.style.top = `${below + height > window.innerHeight - 8 ? Math.max(8, rect.top - height - 8) : below}px`;
 }
 
-function afpSegmented(options, value, onChange, label) {
-  const group = document.createElement("div");
-  group.className = "afp-segmented";
-  group.setAttribute("role", "tablist");
-  group.setAttribute("aria-label", label);
-  options.forEach((option) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.setAttribute("role", "tab");
-    button.textContent = option;
-    button.setAttribute("aria-selected", String(option === value));
-    button.addEventListener("click", () => onChange(option));
-    group.append(button);
-  });
-  return group;
-}
-
+// Something the open page shows has arrived or changed: it is drawn again where it stands.
 function afpRerender() {
-  const panel = els.catalogPanel;
-  const scrollers = [...panel.querySelectorAll(".afp-body, .afp-skill-detail")].map((node) => [node.closest("[data-afp-section]")?.dataset.afpSection, node.className, node.scrollTop]);
+  const place = [els.catalogPanel.scrollTop, window.scrollY];
   renderCatalogPreview();
-  for (const [section, className, top] of scrollers) {
-    const node = panel.querySelector(`[data-afp-section="${section}"] .${className.split(" ")[0]}`);
-    if (node) node.scrollTop = top;
-  }
+  els.catalogPanel.scrollTop = place[0];
+  if (MOBILE_LAYOUT_QUERY.matches) window.scrollTo(0, place[1]);
 }
 
 // ---- Stats: base values with the game's stat explanations; Growth computes every level (and potentials) with the
@@ -8306,7 +8072,7 @@ function afpRefreshScalingNotes(entry) {
     const result = stats && read ? read(line, stats) : null;
     if (!result) { node.textContent = line; return; }
     const shown = result.value.toFixed(Math.max(result.decimals, result.percent ? 1 : 2));
-    node.textContent = `${line} At your ${Math.round(result.statValue).toLocaleString(window.AniipediaI18n?.intlLocale)} ${result.stat} (Stats › Growth): ${shown}${result.percent ? "%" : ""}.`;
+    node.textContent = `${line} At your ${Math.round(result.statValue).toLocaleString(window.AniipediaI18n?.intlLocale)} ${result.stat} (Build › Stats at your level): ${shown}${result.percent ? "%" : ""}.`;
   });
 }
 
@@ -8343,68 +8109,11 @@ function afpBonusGains(entry, stats, own, level, heldItem, starUp) {
   }]));
 }
 
-function renderAfpStats(entry) {
-  const view = state.aniilogStatView || "Base";
+// "Stats at your level" (Build tab): [controls, table], or null without the game's formulas or this form's stats.
+function afpGrowth(entry) {
   const growth = state.aniilogData?.stat_growth;
-  const views = growth ? ["Base", "Growth"] : ["Base"];
-  const { section, body } = afpPanel("afp-stats", "Stats", afpSegmented(views, view, (next) => {
-    state.aniilogStatView = next;
-    afpRerender();
-  }, "Stat view"));
   const stats = aniilogGameStats(entry);
-  const explanations = state.aniilogData?.stat_explanations || {};
-  // These are the species’ base stats; the game’s stat card also adds personality, held items, resonance and
-  // collection bonuses, which the site doesn’t calculate yet.
-  const baseNote = document.createElement("p");
-  baseNote.className = "afp-growth-note afp-base-note";
-  baseNote.textContent = "Base stats, before personality, held items and other bonuses.";
-  if (!stats.length) {
-    body.append(afpNone("No stats are listed for this form."));
-    return section;
-  }
-  if (view === "Base" || !growth) {
-    const max = Math.max(140, ...stats.map((stat) => Number(stat.value) || 0));
-    stats.forEach((stat) => {
-      const row = document.createElement("div");
-      row.className = "afp-stat-row";
-      const label = document.createElement("span");
-      label.className = "afp-stat-label";
-      label.textContent = stat.display;
-      const explanation = explanations[AFP_STAT_KEYS[stat.label]];
-      if (explanation?.text) label.append(" ", afpInfo(afpTranslated([stat.display, ": ", explanation.text])));
-      const bar = document.createElement("span");
-      bar.className = "afp-stat-bar";
-      const fill = document.createElement("i");
-      fill.style.width = `${Math.min(100, (Number(stat.value) / max) * 100)}%`;
-      bar.append(fill);
-      const value = document.createElement("b");
-      value.textContent = formatNumber(stat.value, 0);
-      row.append(label, bar, value);
-      body.append(row);
-    });
-    const total = document.createElement("div");
-    total.className = "afp-stat-total";
-    const totalLabel = document.createElement("span");
-    totalLabel.textContent = "Base stat total";
-    const totalValue = document.createElement("b");
-    totalValue.textContent = formatNumber(aniilogBaseStatTotal(entry), 0);
-    total.append(totalLabel, totalValue);
-    body.append(total, baseNote);
-    const role = afpRoleExplanation(entry);
-    if (role?.text) {
-      const line = document.createElement("p");
-      line.className = "afp-role-line";
-      const name = document.createElement("strong");
-      name.textContent = afpRoleName(entry);
-      name.dataset.i18nSkip = "";
-      const text = document.createElement("span");
-      text.textContent = role.text;
-      line.append(name, " · ", text);
-      body.append(line);
-    }
-    return section;
-  }
-
+  if (!growth || !stats.length) return null;
   // Growth: a level slider and a potential level per stat; the table shows key levels and the chosen one.
   const settings = afpGrowthState();
   const cap = growth.level_cap || 70;
@@ -8433,11 +8142,13 @@ function renderAfpStats(entry) {
     renderTable();
   });
   levelLabel.append(levelText, slider);
-  const presets = document.createElement("div");
-  presets.className = "afp-growth-presets";
+  const potentials = document.createElement("div");
+  potentials.className = "ae-potentials";
   const presetLabel = document.createElement("span");
   presetLabel.textContent = "All potentials";
-  presets.append(presetLabel);
+  const presets = document.createElement("div");
+  presets.className = "afp-growth-presets";
+  potentials.append(presetLabel, presets);
   [0, 10, ownMax].forEach((points) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -8448,10 +8159,9 @@ function renderAfpStats(entry) {
     });
     presets.append(button);
   });
-  const earned = growth.potentials?.points_by_level?.[settings.level - 1];
   const earnedNote = document.createElement("p");
   earnedNote.className = "afp-growth-note";
-  controls.append(levelLabel, presets);
+  controls.append(levelLabel);
   // Star-Up stage and level: the Team Builder's (pet_resonance_property_data, team_builder_data.json star_up).
   if (!state.afpTeamData) loadAfpTeamData();
   const starTable = state.afpTeamData?.star_up;
@@ -8490,6 +8200,7 @@ function renderAfpStats(entry) {
     renderStar();
     controls.append(starField);
   }
+  controls.append(potentials);
   // Held item: the Team Builder's picker (held-item-picker.js), once the Team Builder data is in.
   if (state.afpTeamData?.held_item_catalog && window.AniilogsHeldItems) {
     settings.heldItem = window.AniilogsHeldItems.normalize(state.afpTeamData, settings.heldItem);
@@ -8503,7 +8214,6 @@ function renderAfpStats(entry) {
   controls.append(earnedNote);
   const table = document.createElement("table");
   table.className = "afp-growth-table";
-  body.append(controls, table);
 
   // Each stat: its potential level, a curve from level 1 to the cap with a dot at the chosen level, and the value there.
   function renderTable() {
@@ -8598,8 +8308,7 @@ function renderAfpStats(entry) {
     earnedNote.append(" ", afpInfo(`Each potential level adds 0.8% to the stat, and every 4 levels add 4% more. Your own potential goes up to ${ownMax} per stat. Star-Up adds stats at every stage and extra potential from stage 5 (+1, +2 at stage 6, +4 at stage 7); an Epic or Legendary held item (at item level 10) adds 2 more to the stat it boosts (Giant Tortoise Shell boosts both P.DEF and M.DEF). What they add shows beside the box and the value (+N), worked out as on the Team Builder. Values are before personality, talents and buffs. Formulas from the game scripts.`));
   }
   renderTable();
-  void earned;
-  return section;
+  return [controls, table];
 }
 
 // ---- Skills: up to seven fixed slots (Basic, the Core switch-skill, Active skills) and one shared detail area.
@@ -8613,101 +8322,10 @@ function afpOrderedSkills(entry) {
     .map(({ skill }) => skill);
 }
 
-function renderAfpSkills(entry) {
-  const skills = afpOrderedSkills(entry);
-  const count = document.createElement("span");
-  count.textContent = `${skills.length} skill${skills.length === 1 ? "" : "s"} · select one for details`;
-  const { section, body } = afpPanel("afp-skills", "Skills", count);
-  const selectedKey = state.aniilogSkillSelection?.[entry.id];
-  const selected = Math.max(0, skills.findIndex((skill) => skill.skill_id === selectedKey));
-  const list = document.createElement("div");
-  list.className = "afp-skill-slots";
-  list.setAttribute("role", "listbox");
-  list.setAttribute("aria-label", "Skills");
-  const emptySlots = Math.max(0, AFP_SKILL_SLOTS - skills.length);
-  for (let slot = 0; slot < skills.length; slot += 1) {
-    const skill = skills[slot];
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "afp-skill-slot";
-    button.setAttribute("role", "option");
-    button.setAttribute("aria-selected", String(slot === selected));
-    const icon = makeIcon("afp-skill-icon", skill.icon);
-    icon.alt = "";
-    const copy = document.createElement("span");
-    copy.className = "afp-skill-copy";
-    const name = document.createElement("strong");
-    gameTextNode(name, skill.name || "Skill", skill.localization_uids?.name);
-    const kind = document.createElement("span");
-    kind.className = `afp-skill-kind${skill.core ? " is-core" : ""}`;
-    kind.textContent = skill.group === "Normal" ? "Basic" : skill.core ? "Core" : "Active";
-    const tags = document.createElement("span");
-    tags.className = "afp-skill-tags";
-    const combat = skill.combat || {};
-    [combat.category === "Magic" ? "Magical" : combat.category, ...(combat.types || [])].filter(Boolean).forEach((text) => {
-      const tag = document.createElement("span");
-      tag.textContent = text;
-      tags.append(tag);
-    });
-    if (combat.element) {
-      const element = document.createElement("span");
-      element.className = "is-element";
-      element.style.setProperty("--afp-element", combat.element_color || catalogElementMeta(combat.element).color);
-      element.textContent = catalogElementLabel(combat.element);
-      tags.append(element);
-    }
-    const heading = document.createElement("span");
-    heading.className = "afp-skill-heading";
-    heading.append(name, kind);
-    if (skill.upgrade) {
-      const upgrade = document.createElement("span");
-      upgrade.className = "afp-skill-kind";
-      upgrade.textContent = "Lv 1 ↔ 2";
-      heading.append(upgrade);
-    }
-    copy.append(heading, tags);
-    const numbers = document.createElement("span");
-    numbers.className = "afp-skill-numbers";
-    [["Might", combat.might, "", combat.might_text], Number.isFinite(Number(combat.sp_cost)) && combat.sp_cost !== null ? ["Ultimate Cost", combat.sp_cost, ""] : ["EP", combat.ep_cost, "", combat.cost_text], ["BREAK", Number.isFinite(Number(combat.break_power)) ? Number(combat.break_power) * 100 : null, "%"], ["CD", combat.cooldown, "s"]]
-      .forEach(([label, value, suffix, text]) => {
-        const cell = document.createElement("span");
-        const number = document.createElement("b");
-        number.textContent = text ? abilityNumberText(text) : value === null || value === undefined ? "–" : `${formatNumber(value, 2)}${suffix}`;
-        if (text) {
-          number.dataset.i18nSkip = "";
-          number.className = "is-text";
-        }
-        const small = document.createElement("small");
-        small.textContent = label;
-        cell.append(number, small);
-        numbers.append(cell);
-      });
-    button.append(icon, copy, numbers);
-    button.addEventListener("click", () => {
-      state.aniilogSkillSelection = { ...(state.aniilogSkillSelection || {}), [entry.id]: skill.skill_id };
-      afpRerender();
-    });
-    list.append(button);
-  }
-  // the slots a form leaves unused: one quiet line for all of them
-  if (emptySlots) {
-    const empty = document.createElement("div");
-    empty.className = "afp-skill-slot is-empty";
-    empty.textContent = `${emptySlots} empty skill slot${emptySlots === 1 ? "" : "s"}`;
-    list.append(empty);
-  }
-  const detail = document.createElement("div");
-  detail.className = "afp-skill-detail";
-  if (skills[selected]) {
-    // The site's full skill card: badges, numbers, Lv 1 <-> 2 core upgrade, stat scaling, "How this skill works"
-    // and unlock forms.
-    const card = renderCatalogAbilitySection("Combat skills", [skills[selected]]).querySelector(".catalog-ability-card");
-    if (card) detail.append(card);
-  } else {
-    detail.append(afpNone("No combat skill data is currently available."));
-  }
-  body.append(list, detail);
-  return section;
+// The open skill (AniilogsEntry): badges, "i" notes, the core skill's other level, stat scaling, "How this skill works"
+// and unlock forms. Its name and numbers stand in its row above.
+function afpSkillDetail(skill, upgraded, onLevel) {
+  return renderCatalogAbilities("Combat skills", [skill], { open: { upgraded, onLevel } }).querySelector(".catalog-ability-card");
 }
 
 // ---- Ultimate, trait and field abilities.
@@ -8719,14 +8337,9 @@ function afpExploreAbilities(entry) {
   return all.filter((ability) => ability?.name);
 }
 
-function renderAfpKit(entry) {
-  const { section, body } = afpPanel("afp-kit", "Ultimate · Trait · Field abilities");
-  const ultimate = renderCatalogAbilitySection("Ultimate", entry.ultimates, "No Ultimate for this form.");
-  ultimate.classList.add("afp-ultimate");
-  const traits = renderCatalogAbilitySection("Traits", entry.traits, "No trait is listed for this form.");
-  traits.classList.add("afp-traits");
-  body.append(ultimate, traits);
-  const exploration = renderCatalogLevels("Exploration", entry.exploration, "None", { compact: true });
+// What it can do in the field: its Mobility Skills with their texts, its exploration levels; null with neither.
+function afpExploration(entry) {
+  const exploration = renderCatalogLevels(entry.exploration);
   const exploreAbilities = afpExploreAbilities(entry).map((exploreAbility) => {
     const ability = document.createElement("div");
     ability.className = "catalog-level-card afp-explore-ability";
@@ -8741,15 +8354,7 @@ function renderAfpKit(entry) {
     return ability;
   });
   if (exploreAbilities.length) {
-    const grid = exploration.querySelector(".catalog-level-grid");
-    exploration.querySelector(".catalog-empty-detail")?.remove();
-    if (grid) grid.prepend(...exploreAbilities);
-    else {
-      const wrap = document.createElement("div");
-      wrap.className = "catalog-level-grid catalog-level-grid--compact";
-      wrap.append(...exploreAbilities);
-      exploration.append(wrap);
-    }
+    exploration.prepend(...exploreAbilities);
   }
   const extraTraversal = developerModeEnabled() ? afpDeveloperDetails(entry)?.fields?.extra_traversal || [] : [];
   if (extraTraversal.length) {
@@ -8765,8 +8370,7 @@ function renderAfpKit(entry) {
     });
     exploration.append(row);
   }
-  body.append(exploration, renderCatalogHomelandLevels(entry.homeland));
-  return section;
+  return exploration.childElementCount ? exploration : null;
 }
 
 // ---- Profile.
@@ -8804,11 +8408,11 @@ function afpPieces(rows) {
   return line;
 }
 
-function renderAfpProfile(entry) {
+// The Profile card's contents: tagline, description, facts.
+function afpProfile(entry) {
   const profile = entry.profile || {};
-  const cry = profile.cries?.happy || null;
   const said = (text) => gameTextNode(document.createElement("span"), text, entry.text_uids?.[text]);
-  const { section, body } = afpPanel("afp-profile", "Profile", cry ? afpQuoted(said(cry)) : null);
+  const body = document.createDocumentFragment();
   if (profile.tagline) {
     const quote = document.createElement("p");
     quote.className = "afp-quote";
@@ -8847,17 +8451,6 @@ function renderAfpProfile(entry) {
   }
   const stage = aniilogEvolutionStage(entry);
   if (stage) afpFact(facts, "Evolution stage", gameTextNode(document.createElement("span"), stage.label, stage.uid));
-  if (profile.shiny) {
-    // (no rate: Irisalis and Tempestra, whose Sparkling look is a Transmog set)
-    afpFact(facts, "Base Sparkling odds", profile.shiny.one_in ? `1 in ${formatNumber(profile.shiny.one_in, 0)} (base rate)` : "Only through Aniimo Transmog",
-      afpInfo(profile.shiny.note || "Base rate from the game tables; server-side bonuses may apply."));
-  }
-  if (profile.umbral) {
-    const tips = window.AniipediaI18n.translateUid("1127261776", "Affected by concentrated Vein energy, Innate Potential is always Perfect. After evolution or transformation, the Umbral appearance disappears.");
-    const fact = afpFact(facts, "Umbral", `1 in ${formatNumber(profile.umbral.one_in, 0)} (base rate)`,
-      afpInfo(afpTranslated([tips, "Base rate from the game tables; server-side bonuses may apply."], " ")));
-    fact.firstElementChild.firstChild.replaceWith(gameTextNode(document.createElement("span"), "Umbral", "1936122399"));
-  }
   if (profile.cries) {
     const cries = [["Happy", profile.cries.happy], ["Alert", profile.cries.alert], ["Angry", profile.cries.angry]].filter(([, text]) => text);
     if (cries.length) afpFact(facts, "Cries", afpPieces(cries.map(([mood, text]) => [mood, ": ", said(text)])));
@@ -8876,12 +8469,33 @@ function renderAfpProfile(entry) {
     devFact("Size class", fields.size_class ?? null);
     devFact("Quality tier", fields.quality_tier ?? null);
   }
+  // what it takes to turn into this form stands with its evolution, and here for a form that has none
+  if (entry.form_change_cost && !entry.evolution?.from?.length && !entry.evolution?.to?.length) {
+    afpFact(facts, "Change into this form", renderItemlogReference(entry.form_change_cost));
+  }
   if (!facts.childElementCount && !body.childElementCount) body.append(afpNone("No profile details are listed for this form."));
   body.append(facts);
-  return section;
+  return [...body.childNodes];
 }
 
-// ---- The tabbed panel: Evolution, Research, Habitat, Resonance, Build, Rewards (and Developer in Developer Mode).
+// The odds of its rare looks, each with how the number is meant.
+function afpOdds(entry) {
+  const profile = entry.profile || {};
+  const facts = document.createElement("dl");
+  facts.className = "afp-facts";
+  if (profile.shiny) {
+    // (no rate: Irisalis and Tempestra, whose Sparkling look is a Transmog set)
+    afpFact(facts, "Base Sparkling odds", profile.shiny.one_in ? `1 in ${formatNumber(profile.shiny.one_in, 0)} (base rate)` : "Only through Aniimo Transmog",
+      afpInfo(profile.shiny.note || "Base rate from the game tables; server-side bonuses may apply."));
+  }
+  if (profile.umbral) {
+    const tips = window.AniipediaI18n.translateUid("1127261776", "Affected by concentrated Vein energy, Innate Potential is always Perfect. After evolution or transformation, the Umbral appearance disappears.");
+    const fact = afpFact(facts, "Umbral", `1 in ${formatNumber(profile.umbral.one_in, 0)} (base rate)`,
+      afpInfo(afpTranslated([tips, "Base rate from the game tables; server-side bonuses may apply."], " ")));
+    fact.firstElementChild.firstChild.replaceWith(gameTextNode(document.createElement("span"), "Umbral", "1936122399"));
+  }
+  return facts;
+}
 
 function afpRequirementLines(requirement) {
   if (!requirement) return [];
@@ -8894,121 +8508,63 @@ function afpRequirementLines(requirement) {
   ].filter(Boolean);
 }
 
-function renderAfpEvolutionTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack";
+// What the Evolution card shows: { from, to } with each step's requirements, how this form is reached, and the game's
+// sentences about it.
+function afpEvolution(entry) {
   const requirements = new Map((entry.evolution_requirements || []).map((row) => [row.target?.id, row]));
   const reached = (entry.evolves_from || [])[0];
-  const evolution = {
-    ...entry,
-    requirements: afpRequirementLines(reached),
-    text_uids: reached?.text_uids,
-    evolution: {
-      from: entry.evolution?.from || [],
-      to: (entry.evolution?.to || []).map((target) => ({
-        ...target, requirements: afpRequirementLines(requirements.get(target.id)), text_uids: requirements.get(target.id)?.text_uids,
-      })),
-    },
+  return {
+    from: entry.evolution?.from || [],
+    to: (entry.evolution?.to || []).map((target) => ({
+      ...target, lines: afpRequirementLines(requirements.get(target.id)), uids: requirements.get(target.id)?.text_uids,
+    })),
+    reached: { lines: afpRequirementLines(reached), uids: reached?.text_uids },
+    quotes: [reached, ...requirements.values()].filter((row) => row?.flavour),
   };
-  const section = renderCatalogEvolution(evolution);
-  if (section) box.append(section);
-  else box.append(afpNone("This form doesn't evolve and isn't evolved into."));
-  const flavours = [reached, ...requirements.values()].filter((row) => row?.flavour);
-  flavours.forEach((row) => {
-    const line = document.createElement("p");
-    line.className = "afp-quote";
-    line.append(afpQuoted(gameTextNode(document.createElement("span"), row.flavour, row.text_uids?.[row.flavour])));
-    box.append(line);
-  });
-  if (entry.form_change_cost) {
-    const row = document.createElement("div");
-    row.className = "afp-inline-row";
-    const label = document.createElement("span");
-    label.textContent = "Change into this form:";
-    row.append(label, renderItemlogReference(entry.form_change_cost));
-    box.append(row);
-  }
-  return box;
 }
 
-function renderAfpResearchTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack";
-  const research = renderAniimoResearch(entry, state.aniilogData?.aniimo_research);
-  if (research) box.append(research);
-  const percents = (list) => afpPieces(list.map((bonus) => [bonus.label, ` +${formatNumber(bonus.percent, 2)}%`]));
+// Research: { topics, points, list, rewards, facts }, or null for a form without any.
+function afpResearch(entry) {
+  const definition = state.aniilogData?.aniimo_research?.definitions?.[String(entry.research_id || entry.form_id || "")];
+  const list = renderAniimoResearch(definition);
+  const percents = (bonuses) => afpPieces(bonuses.map((bonus) => [bonus.label, ` +${formatNumber(bonus.percent, 2)}%`]));
+  const facts = document.createElement("dl");
+  facts.className = "afp-facts ae-points";
   const catching = entry.catch_points;
   if (catching?.all_forms) {
-    const row = document.createElement("p");
-    row.className = "afp-inline-row";
-    row.append("Research points for the first catch", ": ", afpPieces([
+    afpFact(facts, "Research points for the first catch", afpPieces([
       [entry.form_label, ` ${formatNumber(catching.form, 0)}`],
       ...(catching.sparkling ? [["Sparkling", ` ${formatNumber(catching.sparkling, 0)}`]] : []),
       ...(catching.forms > 1 ? [["All forms together", ` ${formatNumber(catching.all_forms + catching.all_sparklings, 0)}`]] : []),
     ]));
-    box.append(row);
   }
   if (entry.research_bonus_all) {
-    const row = document.createElement("p");
-    row.className = "afp-inline-row";
     const own = entry.research_bonus ? [[entry.form_label, " ", percents([entry.research_bonus])]] : [];
-    const line = document.createElement("span"); // one piece: the row is a flex box
-    line.append(gameTextNode(document.createElement("span"), "Form Research Bonus", "1366856432"), ": ",
-      afpPieces([...own, ["All forms together", " ", percents(entry.research_bonus_all)]]));
-    row.append(line);
-    box.append(row);
+    const row = afpFact(facts, "Form Research Bonus", afpPieces([...own, ["All forms together", " ", percents(entry.research_bonus_all)]]));
+    gameTextNode(row.querySelector("dt"), "Form Research Bonus", "1366856432");
   }
-  const points = entry.research_points;
-  if (points?.per_level?.length) {
-    const row = document.createElement("p");
-    row.className = "afp-inline-row";
-    row.append("Research points per level", ": ", afpPieces(points.per_level.map((value, index) => [`Lv ${index + 1}`, ` ${formatNumber(value, 0)}`])));
-    box.append(row);
-    if (points.completion_reward) {
-      const reward = document.createElement("div");
-      reward.className = "afp-inline-row";
-      const label = document.createElement("span");
-      label.textContent = "Completion reward:";
-      reward.append(label, renderItemlogReference(points.completion_reward));
-      box.append(reward);
-    }
-  }
-  box.append(renderCatalogAbilitySection("Aniilog Research", entry.aniilog_research, "No Aniilog Research entry is currently listed for this form."));
-  return box;
+  const rewards = Array.isArray(definition?.level_rewards) ? definition.level_rewards : [];
+  if (!list && !rewards.length && !facts.childElementCount && !entry.research_points?.per_level?.length) return null;
+  return { list, rewards, facts, topics: definition?.topics?.length || 0, points: definition?.total_research_points || 0 };
 }
 
 // The game's own headings of the spawn lines, with their text ids.
 const SPAWN_LINE_KINDS = { condition: ["Requirements", "1660492992"], clue: ["Clue", "1175752658"], rules: ["Spawn Rules", "1523917937"] };
 
-function renderAfpHabitatTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack";
-  if (Array.isArray(entry.map_ids) && entry.map_ids.length) {
-    const locate = document.createElement("button");
-    locate.type = "button";
-    locate.className = "catalog-locate-button";
-    locate.textContent = "Locate on Map";
-    locate.addEventListener("click", () => locateAniilogEntry(entry));
-    box.append(locate);
-  }
-  box.append(renderCatalogLocations(entry));
-  if (entry.spawn_requirements?.length) {
-    const requirements = createCatalogSection("Spawn requirements");
-    const list = document.createElement("ul");
-    list.className = "catalog-requirement-list";
-    entry.spawn_requirements.forEach((requirement) => {
-      const row = document.createElement("li");
-      const kind = SPAWN_LINE_KINDS[entry.spawn_kinds?.[requirement]];
-      if (kind) row.append(gameTextNode(document.createElement("strong"), ...kind), ": ");
-      row.append(gameTextNode(document.createElement("span"), requirement, entry.text_uids?.[requirement]));
-      list.append(row);
-    });
-    requirements.append(list);
-    box.append(requirements);
-  }
-  const bosses = renderAniilogBossVariants(state.aniilogData?.boss_variants?.[entry.base_id]);
-  if (bosses) box.append(bosses);
-  return box;
+function afpSpawnRequirements(entry) {
+  if (!entry.spawn_requirements?.length) return null;
+  const section = createCatalogSection("Spawn requirements");
+  const list = document.createElement("ul");
+  list.className = "catalog-requirement-list";
+  entry.spawn_requirements.forEach((requirement) => {
+    const row = document.createElement("li");
+    const kind = SPAWN_LINE_KINDS[entry.spawn_kinds?.[requirement]];
+    if (kind) row.append(gameTextNode(document.createElement("strong"), ...kind), ": ");
+    row.append(gameTextNode(document.createElement("span"), requirement, entry.text_uids?.[requirement]));
+    list.append(row);
+  });
+  section.append(list);
+  return section;
 }
 
 // Recommended held items: each item once, with what every rarity of it gives. The bonuses come from the Team
@@ -9026,7 +8582,7 @@ function loadAfpTeamData() {
     });
 }
 
-function renderAfpHeldItems(entry) {
+function afpHeldItems(entry) {
   const recommended = entry.recommended || {};
   const detailed = state.afpTeamData?.forms?.[String(entry.form_id)]?.recommended?.held_items;
   if (!state.afpTeamData) loadAfpTeamData();
@@ -9041,7 +8597,6 @@ function renderAfpHeldItems(entry) {
     }
   }
   if (!items.length) return null;
-  const section = createCatalogSection("Recommended held items");
   const list = document.createElement("div");
   list.className = "afp-held-items";
   items.forEach((item) => {
@@ -9071,64 +8626,10 @@ function renderAfpHeldItems(entry) {
     card.append(copy);
     list.append(card);
   });
-  section.append(list);
-  return section;
+  return list;
 }
 
-function renderAfpBuildTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack";
-  const recommended = entry.recommended || {};
-  const partners = (recommended.partners || []).filter((partner) => partner?.name);
-  if (partners.length) {
-    const section = createCatalogSection("Recommended partners");
-    const list = document.createElement("div");
-    list.className = "catalog-item-reference-grid";
-    partners.forEach((partner) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "catalog-item-reference is-linked";
-      button.textContent = `${partner.name}${partner.form_label && partner.form_label !== "Basic Form" ? ` (${partner.form_label})` : ""}`;
-      button.title = `Open ${partner.name} in the Aniilog`;
-      button.disabled = !partner.published;
-      button.addEventListener("click", () => openAniilogRecord(partner.id));
-      list.append(partner.published ? aniimoLinkPair(button, partner.id, partner.name) : button);
-    });
-    section.append(list);
-    box.append(section);
-  }
-  const heldItems = renderAfpHeldItems(entry);
-  if (heldItems) box.append(heldItems);
-  if (recommended.attributes?.length) {
-    const section = createCatalogSection("Recommended Attributes");
-    gameTextNode(section.querySelector("h3"), "Recommended Attributes", "1085538532");
-    const line = document.createElement("p");
-    line.append(afpPieces(recommended.attributes.map((name) => [name])));
-    section.append(line);
-    box.append(section);
-  }
-  if (!box.childElementCount) box.append(afpNone("No recommended build is listed for this form."));
-  return box;
-}
-
-function renderAfpRewardsTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack";
-  [["Release rewards", entry.rewards?.release], ["Report rewards", entry.rewards?.report],
-    ["Research completion", entry.research_points?.completion_reward ? [entry.research_points.completion_reward] : []]]
-    .forEach(([title, items]) => {
-      if (!items?.length) return;
-      const section = createCatalogSection(title);
-      const list = document.createElement("div");
-      list.className = "catalog-item-reference-grid";
-      items.forEach((item) => list.append(renderItemlogReference(item)));
-      section.append(list);
-      box.append(section);
-    });
-  if (!box.childElementCount) box.append(afpNone("No rewards are listed for this form."));
-  return box;
-}
-
+// The Developer tab (Developer Mode only).
 function renderAfpDeveloperTab(entry) {
   const box = document.createElement("div");
   box.className = "afp-tab-stack";
@@ -9160,8 +8661,7 @@ function renderAfpDeveloperTab(entry) {
   return box;
 }
 
-// Tab "Matchups": what this form takes from each attacking element (type-matchups.js) as a radar around its head
-// picture, then every form of the Aniimo in one grid. PvE or PvP values.
+// The type table's ids of a form's own types.
 function afpMatchupElements(entry) {
   const table = state.afpTeamData?.elements || {};
   const listed = state.afpTeamData?.forms?.[String(entry.form_id)]?.elements;
@@ -9172,189 +8672,159 @@ function afpMatchupElements(entry) {
   }).filter(Boolean);
 }
 
-function renderAfpMatchupsTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack afp-matchups";
-  const matchups = window.AniilogsMatchups;
-  if (!state.afpTeamData) {
-    loadAfpTeamData();
-    box.append(afpNone("Loading matchups…"));
-    return box;
-  }
-  const table = state.afpTeamData.elements;
-  const defending = table ? afpMatchupElements(entry) : [];
-  if (!matchups || !defending.length) {
-    box.append(afpNone("No matchup data is listed for this form."));
-    return box;
-  }
-  const mode = state.afpMatchupMode === "pvp" ? "pvp" : "pve";
-  const row = matchups.row(table, defending, mode);
-  const top = document.createElement("div");
-  top.className = "afp-matchups-top";
-  const summary = document.createElement("p");
-  summary.className = "afp-matchups-summary";
-  summary.textContent = matchups.sentence(row);
-  top.append(summary, afpSegmented(matchups.MODES.map((item) => item.label), matchups.MODES.find((item) => item.id === mode).label, (label) => {
-    state.afpMatchupMode = matchups.MODES.find((item) => item.label === label)?.id || "pve";
-    afpRerender();
-  }, "Matchup values"));
-  box.append(top, matchups.renderRadar(row, { mode, color: table[defending[0]]?.color, image: makeIcon("afp-form-icon", entry.icon) }));
-  const family = String(entry.base_id || entry.research_id || entry.name || "");
-  const forms = allCatalogEntriesForView("aniilog").filter((candidate) => String(candidate?.base_id || candidate?.research_id || candidate?.name || "") === family);
-  if (forms.length > 1) {
-    box.append(matchups.renderGrid(table, forms.map((form) => {
-      const head = document.createElement("button");
-      head.type = "button";
-      head.className = "matchup-form";
-      head.append(makeIcon("afp-form-icon", form.icon), String(form.form_label || "Form").replace(/ Form$/u, ""));
-      head.setAttribute("aria-pressed", String(form.id === entry.id));
-      head.addEventListener("click", () => openAniimoPage(form.id, { scrollIndex: false }));
-      return { head, defending: afpMatchupElements(form), current: form.id === entry.id };
-    }).filter((line) => line.defending.length), { mode }));
-  }
-  const note = document.createElement("p");
-  note.className = "afp-matchups-note";
-  note.textContent = matchups.note(mode);
-  box.append(matchups.renderLegend(), note);
-  return box;
+// ---- The Aniimo's page itself is aniilog-entry.js (its list: aniilog-list.js, the parts of both: aniilog-parts.js).
+// Here is what they get from this file: the data, this file's own drawing of a card's contents, and navigation.
+
+const aniilogFamily = (entry) => String(entry?.base_id || entry?.research_id || entry?.name || "");
+
+// All forms of one Aniimo, in the list's order.
+function aniilogFormsOf(entry) {
+  const family = aniilogFamily(entry);
+  return allCatalogEntriesForView("aniilog").filter((candidate) => aniilogFamily(candidate) === family);
 }
 
-function renderAfpTabs(entry) {
-  const tabs = [...AFP_TABS, ...(developerModeEnabled() ? ["Developer"] : [])];
-  const current = tabs.includes(state.aniilogFormTab) ? state.aniilogFormTab : "Evolution";
-  const section = document.createElement("section");
-  section.className = "afp-panel afp-tabs";
-  section.dataset.afpSection = "tabs";
-  const bar = afpSegmented(tabs, current, (next) => {
-    state.aniilogFormTab = next;
-    afpRerender();
-  }, "Form details");
-  bar.classList.add("afp-tabbar");
-  const body = document.createElement("div");
-  body.className = "afp-body";
-  const renderers = {
-    Evolution: renderAfpEvolutionTab, Research: renderAfpResearchTab, Habitat: renderAfpHabitatTab,
-    Resonance: (value) => renderAniimoProgression(value, state.aniilogData?.aniimo_progression) || afpNone("No Resonance data is listed for this form."),
-    Build: renderAfpBuildTab, Matchups: renderAfpMatchupsTab, Rewards: renderAfpRewardsTab, Developer: renderAfpDeveloperTab,
-  };
-  body.append(renderers[current](entry));
-  section.append(bar, body);
-  return section;
+// The list's cards of everything the visitor may see (AniilogsParts.cardsOf); worked out again only for other entries.
+let aniilogCardsOf = { entries: null, cards: [] };
+function aniilogCards() {
+  const entries = allCatalogEntriesForView("aniilog");
+  const same = aniilogCardsOf.entries?.length === entries.length && aniilogCardsOf.entries.every((entry, index) => entry === entries[index]);
+  if (!same) aniilogCardsOf = { entries, cards: window.AniilogsParts.cardsOf([...entries].sort(compareAniilogEntries)) };
+  return aniilogCardsOf.cards;
 }
 
-// The section jump bar used when the panels stack (phones, tablets, the aLogs app panel).
-function renderAfpJumpBar() {
-  const nav = document.createElement("nav");
-  nav.className = "afp-jump";
-  nav.setAttribute("aria-label", "Jump to section");
-  [["stats", "Stats"], ["skills", "Skills"], ["kit", "Kit"], ["profile", "Profile"], ["tabs", "Details"]].forEach(([id, label]) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = label;
-    button.addEventListener("click", () => {
-      els.catalogPanel.querySelector(`[data-afp-section="${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-    nav.append(button);
-  });
-  return nav;
-}
-
-function renderAniilogFormGrid(entry) {
-  const grid = document.createElement("div");
-  grid.className = "afp";
-  grid.append(renderAfpJumpBar(), renderAfpStats(entry), renderAfpSkills(entry), renderAfpKit(entry), renderAfpProfile(entry), renderAfpTabs(entry));
-  // The skills' stat-scaled numbers, at the Growth panel's stats (whichever stat view is showing), once it's on the page.
-  window.setTimeout(() => afpRefreshScalingNotes(entry), 0);
-  return grid;
-}
-
-// The family's forms as pills in the header (the same choice as the artwork "Form" menu).
-function renderAfpFormPills(entry) {
-  const family = String(entry.base_id || entry.research_id || entry.name || "");
-  const forms = allCatalogEntriesForView("aniilog").filter((candidate) => String(candidate?.base_id || candidate?.research_id || candidate?.name || "") === family);
-  if (forms.length < 2) return null;
-  const row = document.createElement("div");
-  row.className = "afp-forms";
-  row.setAttribute("aria-label", "Forms");
-  forms.forEach((form) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "afp-form";
-    button.setAttribute("aria-pressed", String(form.id === entry.id));
-    const icon = makeIcon("afp-form-icon", form.icon);
-    icon.alt = "";
-    button.append(icon, String(form.form_label || "Form").replace(/ Form$/u, ""));
-    const badge = developerAvailabilityBadge(form.availability, form.availability_note);
-    if (badge) button.append(" ", badge);
-    button.addEventListener("click", () => openAniimoPage(form.id, { scrollIndex: false }));
-    row.append(form.id === entry.id ? button : aniimoLinkPair(button, form.id, `${form.name} (${form.form_label || "Form"})`));
-  });
-  return row;
-}
-
-function renderAniilogCatalogRecord(entry) {
-  const record = document.createElement("article");
-  record.className = "catalog-record catalog-aniilog-record";
-  attachPackedAniimoBackdrop(record, entry);
-  attachLiveAniimoViewer(record, entry, entry.showcase_media, state.aniilogGenderSelection);
-
-  const identity = document.createElement("header");
-  identity.className = "catalog-identity";
-  identity.dataset.catalogEntryId = entry.id;
-  const icon = makeIcon("catalog-hero-icon", entry.icon);
-  icon.classList.add("catalog-aniimo-portrait", "catalog-aniimo-portrait--hero");
-  if (String(entry.icon || "").toLowerCase().includes("ui_pethead_")) {
-    icon.classList.add("catalog-aniimo-portrait--full-body");
+// The average and the highest of each base stat over every released form.
+let aniilogAverages = null;
+function aniilogStatAverages() {
+  const entries = state.aniilogData?.entries || [];
+  if (aniilogAverages?.entries !== entries) {
+    const lists = entries.map(aniilogGameStats).filter((stats) => stats.length);
+    const values = (label) => lists.map((stats) => Number(stats.find((stat) => stat.label === label)?.value) || 0);
+    const labels = ANIILOG_STAT_CONFIG.map((config) => config.sourceLabel);
+    aniilogAverages = {
+      entries,
+      mean: Object.fromEntries(labels.map((label) => [label, values(label).reduce((sum, value) => sum + value, 0) / (lists.length || 1)])),
+      top: Math.max(0, ...labels.flatMap(values)),
+    };
   }
-  icon.alt = `${entry.name} ${entry.form_label} form icon`;
-  const copy = document.createElement("div");
-  const stickyIndicator = document.createElement("span");
-  stickyIndicator.className = "catalog-sticky-indicator";
-  stickyIndicator.textContent = "Selected Aniimo";
-  stickyIndicator.setAttribute("aria-hidden", "true");
-  const number = document.createElement("p");
-  number.className = "catalog-eyebrow";
-  number.textContent = `${aniilogNumberLabel(entry, true)} - ${entry.form_label || "Basic Form"}`;
-  const name = gameTextNode(document.createElement("h2"), entry.name, entry.localization_uids?.name);
-  const availabilityBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
-  if (availabilityBadge) name.append(" ", availabilityBadge);
-  const tags = document.createElement("div");
-  tags.className = "catalog-tags";
-  if (entry.role) {
-    const roleMeta = catalogRoleMeta(entry.role);
-    const role = afpRoleExplanation(entry);
-    // the name is the game's already: not translated a second time ("Support" is a word of the site too)
-    const roleName = afpRoleName(entry);
-    const i18n = window.AniipediaI18n;   // English texts aren't loaded, so t() is for the other languages
-    const roleText = i18n && i18n.locale !== "en" ? i18n.t("explorer.class_role", { role: roleName }) : `Class: ${roleName}`;
-    const roleTag = createCatalogTag(roleText, `catalog-role-tag role-${roleMeta.slug}`, roleMeta);
-    roleTag.dataset.i18nSkip = "";
-    if (role?.text) roleTag.title = `${roleName}: ${afpTranslated([role.text])}`;
-    tags.append(roleTag);
-  }
-  (entry.elements || []).forEach((element) => {
-    const elementMeta = catalogElementMeta(element);
-    tags.append(createCatalogTag(`Type: ${catalogElementLabel(element)} ${element.level}`, `catalog-element-tag element-${elementClassName(element)}`, elementMeta));
-  });
-  copy.append(stickyIndicator, number, name, tags);
-  const formPills = renderAfpFormPills(entry);
-  if (formPills) copy.append(formPills);
-  identity.append(icon, copy);
-  const actions = document.createElement("div");
-  actions.className = "catalog-identity-actions";
-  if (Array.isArray(entry.map_ids) && entry.map_ids.length) {
-    const locate = document.createElement("button");
-    locate.type = "button";
-    locate.className = "catalog-locate-button";
-    locate.textContent = "Locate on Map";
-    locate.addEventListener("click", () => locateAniilogEntry(entry));
-    actions.append(locate);
-  }
-  if (actions.childElementCount) identity.append(actions);
-  record.append(identity);
-  record.append(renderAniilogFormGrid(entry));
-  return record;
+  return aniilogAverages;
 }
+
+// How this visitor likes the page: the damage as a chart or a table, for PvE or PvP. Kept in this browser, and in the
+// account when signed in (/api/account/preferences, read by theme-shell.js as each page opens).
+const ANIILOG_CHOICES_KEY = "aniilogs:aniilog:choices:v1";
+const ANIILOG_CHOICES = Object.freeze({ matchupView: ["chart", "table"], matchupMode: ["pve", "pvp"] });
+const cleanAniilogChoices = (value) => Object.fromEntries(Object.entries(ANIILOG_CHOICES)
+  .filter(([key, allowed]) => allowed.includes(value?.[key])).map(([key]) => [key, value[key]]));
+let aniilogChoices = null;
+
+function readAniilogChoices() {
+  if (aniilogChoices) return aniilogChoices;
+  try {
+    aniilogChoices = cleanAniilogChoices(JSON.parse(window.localStorage.getItem(ANIILOG_CHOICES_KEY) || "{}"));
+  } catch {
+    aniilogChoices = {};
+  }
+  return aniilogChoices;
+}
+function storeAniilogChoices(choices) {
+  aniilogChoices = choices;
+  try {
+    window.localStorage.setItem(ANIILOG_CHOICES_KEY, JSON.stringify(choices));
+  } catch { /* kept for this visit */ }
+}
+const aniilogChoice = (key) => readAniilogChoices()[key] || ANIILOG_CHOICES[key][0];
+function setAniilogChoice(key, value) {
+  if (!ANIILOG_CHOICES[key]?.includes(value)) return;
+  storeAniilogChoices({ ...readAniilogChoices(), [key]: value });
+  if (!authSessionToken()) return;
+  apiFetch("/account/preferences", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ aniilog: { [key]: value } }),
+  }).catch(() => { /* offline: this browser keeps it */ });
+}
+// The account's choices win over this browser's.
+function takeAccountAniilogChoices(preferences) {
+  const mine = readAniilogChoices();
+  const next = { ...mine, ...cleanAniilogChoices(preferences?.aniilog) };
+  if (Object.keys(ANIILOG_CHOICES).every((key) => next[key] === mine[key])) return;
+  storeAniilogChoices(next);
+  if (state.sidebarView === "aniilog" && state.catalogSelection.aniilog) renderCatalogPreview();
+}
+window.addEventListener("aniilogs:accountpreferences", (event) => takeAccountAniilogChoices(event.detail));
+if (window.AniilogsAccountPreferences) takeAccountAniilogChoices(window.AniilogsAccountPreferences);
+
+const aniilogPageApi = Object.freeze({
+  contentUrl, gameTextNode, makeIcon,
+  translate: (text) => window.AniipediaI18n?.translate(text) || text,
+  format: (text, values) => window.AniipediaI18n?.format?.(text, values)
+    ?? text.replace(/\{(\w+)\}/gu, (_, name) => values[name]),
+  number: formatNumber,
+  abilityNumber: abilityNumberText,
+  richText(node, text, uid) {
+    appendGameRichText(node, text);
+    if (!node.childElementCount && uid) node.dataset.textId = uid;
+    return node;
+  },
+  none: afpNone, info: afpInfo, quoted: afpQuoted, pieces: afpPieces, itemReference: renderItemlogReference,
+  badge: developerAvailabilityBadge, developerMode: developerModeEnabled, isGated: isDeveloperOverlayEntry,
+
+  elementLabel: catalogElementLabel,
+  homelandLabel: (ability) => catalogElementLabel(ability.name),
+  homelandInfo: aniilogHomelandInfo,
+  ROLE_UID: "1689240145",
+  roleName: afpRoleName, roleExplanation: afpRoleExplanation,
+  numberLabel: (entry) => aniilogNumberLabel(entry, true),
+  areaLabel(entry) {
+    const area = aniilogArea(entry);
+    return area.season ? `${area.label} S${area.season}` : area.label;
+  },
+
+  cards: aniilogCards,
+  familyOf: aniilogFormsOf,
+  entryById(key) {
+    const id = aniimoFormIdFromKey(key);
+    return allCatalogEntriesForView("aniilog").find((entry) => String(entry.form_id) === id) || null;
+  },
+  search: (words) => allCatalogEntriesForView("aniilog").filter(catalogSearchTest("aniilog", words)),
+
+  stats: aniilogGameStats, statTotal: aniilogBaseStatTotal, statAverages: aniilogStatAverages,
+  statExplanation(stat) {
+    const text = state.aniilogData?.stat_explanations?.[AFP_STAT_KEYS[stat.label]]?.text;
+    return text ? afpTranslated([stat.display, ": ", text]) : "";
+  },
+  teamData() {
+    if (!state.afpTeamData) loadAfpTeamData();
+    return state.afpTeamData;
+  },
+  defending: afpMatchupElements,
+
+  profile: afpProfile, odds: afpOdds, evolution: afpEvolution, growth: afpGrowth, heldItems: afpHeldItems,
+  orderedSkills: afpOrderedSkills, skillDetail: afpSkillDetail, exploration: afpExploration,
+  abilities: (title, list) => renderCatalogAbilities(title, list),
+  refreshScaling: afpRefreshScalingNotes,
+  progression: (entry) => renderAniimoProgression(entry, state.aniilogData?.aniimo_progression),
+  locations: renderCatalogLocations, spawnRequirements: afpSpawnRequirements, research: afpResearch,
+  bossVariants: (entry) => renderAniilogBossVariants(state.aniilogData?.boss_variants?.[entry.base_id]),
+  developer: renderAfpDeveloperTab,
+
+  href: (id) => window.AniilogsAniimoLink?.url(id) || `/explorer/?aniimo=${encodeURIComponent(id)}`,
+  listHref: () => "/explorer/?view=aniilog",
+  open: (id) => openAniimoPage(id),
+  back: openAniilogList,
+  locate: locateAniilogEntry,
+  redraw: () => { if (state.sidebarView === "aniilog") renderCatalogPreview(); },
+  scrollBy(distance) {
+    if (MOBILE_LAYOUT_QUERY.matches) window.scrollBy(0, distance);
+    else els.catalogPanel.scrollTop += distance / (els.catalogPanel.currentCSSZoom || 1);
+  },
+  tab: () => state.aniilogTab,
+  setTab(id) {
+    state.aniilogTab = id;
+    syncAniilogTabAddress();
+  },
+  choice: aniilogChoice,
+  setChoice: setAniilogChoice,
+});
+window.AniilogsParts.use(aniilogPageApi);
 
 function qualityClassName(quality) {
   return String(quality || "normal").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "normal";
@@ -11209,9 +10679,16 @@ function renderCatalogSidebar(view, title, allEntries, entries, selectedId, stat
   }
 }
 
+// The Aniimo whose page is open, or null on the list.
+function aniilogSelectedEntry() {
+  const id = aniimoFormIdFromKey(state.catalogSelection.aniilog);
+  return id ? allCatalogEntriesForView("aniilog").find((entry) => String(entry.form_id) === id) || null : null;
+}
+
 function renderCatalogPreview(options = {}) {
   if (!isCatalogView()) return;
   const view = state.sidebarView;
+  window.AniilogsEntry.leave();
   const title = view === "aniilog" ? "Aniilog" : "Item-log";
   const sidebarTitle = view === "aniilog" ? "Filters" : "Items";
   const currentIndex = els.catalogSidebarContent.querySelector(".catalog-index");
@@ -11272,7 +10749,8 @@ function renderCatalogPreview(options = {}) {
   }
 
   if (view === "aniilog" && state.pendingAniimoName) resolvePendingAniimoName();
-  if (view === "aniilog") state.catalogSelection.aniilog = aniilogEntryIdForForm(state.catalogSelection.aniilog);
+  const opened = view === "aniilog" ? aniilogSelectedEntry() : null;
+  document.body.classList.toggle("aniilog-entry-open", Boolean(opened));
   const allEntries = allCatalogEntriesForView(view);
   const entries = catalogEntriesForView(view);
   if (view === "aniilog" && state.aniilogData?.totals && developerModeEnabled()) {
@@ -11290,7 +10768,7 @@ function renderCatalogPreview(options = {}) {
     subtitle.textContent = `Showing ${formatNumber(countedEntries(entries))} of ${formatNumber(countedEntries(allEntries))} items`;
     headingCopy.append(renderItemlogCategoryChips(allEntries));
   }
-  if (!entries.length) {
+  if (!entries.length && !opened) {
     const entryLabel = view === "aniilog" ? "Aniimo" : "Item";
     const noResultsFromFilters = view === "aniilog" && hasActiveAniilogFilters();
     const noResultsMessage = noResultsFromFilters
@@ -11313,7 +10791,11 @@ function renderCatalogPreview(options = {}) {
     return;
   }
 
-  const selected = entries.find((entry) => entry.id === state.catalogSelection[view]) || entries[0];
+  if (view === "aniilog" && !opened) {   // the list
+    renderCatalogSidebar(view, sidebarTitle, allEntries, entries, "", "", true, options);
+    return;
+  }
+  const selected = opened || entries.find((entry) => entry.id === state.catalogSelection[view]) || entries[0];
   state.catalogSelection[view] = selected.id;
   if (view === "aniilog") syncAniimoAddress(selected);
   let approvedGenders = null;
@@ -11333,43 +10815,30 @@ function renderCatalogPreview(options = {}) {
     );
     state.aniilogGenderSelection = retainedLiveViewerGender(approvedGenders, state.aniilogGenderSelection);
   }
-  renderCatalogSidebar(view, sidebarTitle, allEntries, entries, selected.id, "", true, options);
-  els.catalogPanel.append(view === "aniilog" ? renderAniilogCatalogRecord(selected) : renderItemLogCatalogRecord(selected));
+  if (view === "itemlog") {
+    renderCatalogSidebar(view, sidebarTitle, allEntries, entries, selected.id, "", true, options);
+    els.catalogPanel.append(renderItemLogCatalogRecord(selected));
+  }
   els.catalogPanel.classList.toggle("is-aniilog-form", view === "aniilog");
   if (view === "aniilog") {
-    // One row: View Model, Hide/Show Artwork (the background Aniimo), Locate on Map.
-    const headingActions = document.createElement("div");
-    headingActions.className = "catalog-heading-actions";
-    const hideArtworkButton = document.createElement("button");
-    hideArtworkButton.type = "button";
-    hideArtworkButton.className = "catalog-hide-artwork-button";
-    hideArtworkButton.addEventListener("click", () => setArtworkHidden(!artworkHidden()));
-    headingActions.append(hideArtworkButton);
     const modelAppearances = viewModelAppearances(selected);
+    let modelButton = null;
     if (modelAppearances.length) {
-      const modelButton = document.createElement("button");
+      modelButton = document.createElement("button");
       modelButton.type = "button";
       modelButton.className = "catalog-model-button";
       modelButton.textContent = state.aniilogModelMode ? "Back to Aniilog UI" : "View Model";
       modelButton.setAttribute("aria-pressed", String(state.aniilogModelMode));
       modelButton.addEventListener("click", () => setAniilogModelMode(!state.aniilogModelMode));
-      headingActions.prepend(modelButton);
-      attachViewModel(els.catalogPanel.querySelector(".catalog-aniilog-record"), selected, modelAppearances);
     }
-    // View Model and Hide/Show Artwork sit in the form header beside Locate on Map (the page header row is then empty,
-    // which gives the fixed grid more height).
-    const identity = els.catalogPanel.querySelector(".catalog-aniilog-record > .catalog-identity");
-    let identityActions = identity?.querySelector(".catalog-identity-actions");
-    if (identity && !identityActions) {
-      identityActions = document.createElement("div");
-      identityActions.className = "catalog-identity-actions";
-      identity.append(identityActions);
+    const record = window.AniilogsEntry.render(selected, aniilogPageApi, { modelButton });
+    if (state.aniilogShowcaseMode) {   // ?artwork=1: the Aniimo alone, filling the page
+      attachPackedAniimoBackdrop(record, selected);
+      attachLiveAniimoViewer(record, selected, selected.showcase_media, state.aniilogGenderSelection);
     }
-    if (identityActions) identityActions.prepend(...headingActions.childNodes);
-    else els.catalogPanel.querySelector(".catalog-heading")?.append(headingActions);
-    const selectedFamily = String(selected.base_id || selected.research_id || selected.name || "");
-    const variants = allCatalogEntriesForView("aniilog")
-      .filter((candidate) => String(candidate?.base_id || candidate?.research_id || candidate?.name || "") === selectedFamily)
+    els.catalogPanel.append(record);
+    if (modelAppearances.length) attachViewModel(record, selected, modelAppearances);
+    const variants = aniilogFormsOf(selected)
       .sort((a, b) => String(a.form_label || a.form_name || "").localeCompare(String(b.form_label || b.form_name || "")));
     const artworkControls = document.createElement("div");
     artworkControls.className = "catalog-artwork-controls";
@@ -11649,7 +11118,6 @@ function renderCatalogPreview(options = {}) {
     }
     setAniilogShowcaseMode(state.aniilogShowcaseMode);
     setAniilogModelMode(state.aniilogModelMode);
-    applyArtworkHidden();
   }
   scheduleMobileCatalogStickyIdentity();
 }
@@ -11676,9 +11144,7 @@ function setAniilogShowcaseMode(enabled) {
     select.hidden = !state.aniilogShowcaseMode;
   });
   els.catalogPanel.querySelector(".catalog-artwork-controls:not(.catalog-model-controls)")?.classList.toggle("is-visible", state.aniilogShowcaseMode);
-  document.querySelector(".catalog-mobile-sticky-identity")?.classList.toggle("is-showcase", state.aniilogShowcaseMode);
   if (record) record.setAttribute("aria-label", state.aniilogShowcaseMode ? "Aniimo artwork showcase" : "Aniilog entry");
-  applyArtworkHidden();
   artworkExitBar().hidden = !state.aniilogShowcaseMode;
 }
 
@@ -12256,12 +11722,8 @@ function setAniilogModelMode(enabled) {
   const viewer = record?.querySelector(".catalog-model-viewer");
   if (on) viewer?.start();
   else viewer?.stop();
-  document.querySelector(".catalog-mobile-sticky-identity")?.classList.toggle("is-showcase", on || showcase);
   if (record && on) record.setAttribute("aria-label", "Aniimo 3D model");
   syncViewModelAddress();
-  applyArtworkHidden();
-  // The form header is hidden in View Model and shown again on exit: the phones' pinned copy of it follows.
-  scheduleMobileCatalogStickyIdentity();
 }
 
 function removeMobileCatalogStickyIdentity() {
@@ -12271,22 +11733,18 @@ function removeMobileCatalogStickyIdentity() {
 
 function syncMobileCatalogStickyIdentity() {
   const view = state.sidebarView;
-  const recordSelector = view === "aniilog" ? ".catalog-aniilog-record" : ".catalog-itemlog-record";
+  const recordSelector = ".catalog-itemlog-record";
   const identity = els.catalogPanel.querySelector(
     `${recordSelector} > .catalog-identity, ${recordSelector} > .catalog-itemlog-hero > .catalog-identity`,
   );
-  const stickyEnabled = (view === "aniilog" || view === "itemlog")
-    && !els.catalogPanel.hidden;
+  const stickyEnabled = view === "itemlog" && !els.catalogPanel.hidden;
   if (!identity || !stickyEnabled) {
     removeMobileCatalogStickyIdentity();
     return;
   }
   const identityRect = identity.getBoundingClientRect();
   const recordRect = identity.closest(recordSelector)?.getBoundingClientRect();
-  // A header that isn't drawn (View Model hides it; its name sits in the top bar) has a 0x0 box at the top, which
-  // is not "scrolled past": a copy made then would keep View Model's buttons and show up over the page on exit.
-  const isStuck = (identityRect.width > 0 || identityRect.height > 0)
-    && identityRect.top <= 0
+  const isStuck = identityRect.top <= 0
     && Boolean(recordRect && recordRect.bottom > identityRect.height + 1);
   if (!isStuck) {
     removeMobileCatalogStickyIdentity();
@@ -12317,18 +11775,8 @@ function syncMobileCatalogStickyIdentity() {
     if (stickyLocate && sourceLocate) {
       stickyLocate.addEventListener("click", () => sourceLocate.click());
     }
-    // The cloned View Model / Hide-Show Artwork buttons press the real ones.
-    stickyIdentity.querySelectorAll(".catalog-model-button, .catalog-hide-artwork-button").forEach((button) => {
-      button.addEventListener("click", () => identity.querySelector(`.${button.classList[0]}`)?.click());
-    });
-    // So do its form chips (same order as the header's).
-    const sourceForms = identity.querySelectorAll(".afp-form");
-    stickyIdentity.querySelectorAll(".afp-form").forEach((button, index) => {
-      button.addEventListener("click", () => sourceForms[index]?.click());
-    });
     document.body.append(stickyIdentity);
   }
-  stickyIdentity.classList.toggle("is-showcase", view === "aniilog" && state.aniilogShowcaseMode);
   // The real header scrolls on under the pinned copy; hide it so its buttons don’t peek out below.
   identity.classList.add("is-under-sticky");
   stickyIdentity.style.setProperty("--catalog-sticky-left", `${Math.max(0, identityRect.left)}px`);
@@ -12344,6 +11792,8 @@ function scheduleMobileCatalogStickyIdentity() {
 }
 
 function updateWorkspaceTabs() {
+  if (!isCatalogView()) window.AniilogsEntry.leave();
+  if (state.sidebarView !== "aniilog") document.body.classList.remove("aniilog-entry-open");
   const workspaces = {
     map: { tab: els.mapWorkspaceTab, panel: els.mapWorkspace },
     tracking: { tab: els.trackingWorkspaceTab, panel: els.trackingWorkspace },
@@ -12634,6 +12084,7 @@ function pushAddress(url, historyState = null) {
   const next = new URL(url, window.location.href);
   if (next.href === window.location.href) return;
   rememberScrollPosition();
+  if (state.sidebarView === "aniilog" && !state.catalogSelection.aniilog) state.aniilogListPlace = window.history.state?.scroll || null;
   window.history.pushState(historyState, "", next);
 }
 
@@ -12647,7 +12098,24 @@ function showWorkspaceView(view, { replace = false } = {}) {
   VIEW_MODEL_LINK?.apply(url, { open: false });
   if (replace) window.history.replaceState({ workspaceView: view }, "", url);
   else pushAddress(url, { workspaceView: view });
+  if (view === "aniilog") closeAniimoPage();
   setSidebarView(view);
+}
+
+// The AniiLogs section without an Aniimo is the list.
+function closeAniimoPage() {
+  state.catalogSelection.aniilog = "";
+  state.pendingAniimoName = "";
+  state.aniilogTab = "overview";
+  state.aniilogModelMode = false;
+  if (state.aniilogShowcaseMode) setAniilogShowcaseMode(false);
+}
+
+// "All Aniimo": the list with its search and filters, where it stood when the Aniimo was opened.
+function openAniilogList() {
+  showWorkspaceView("aniilog");
+  if (state.aniilogListPlace) restoreScrollPosition(state.aniilogListPlace);
+  else if (MOBILE_LAYOUT_QUERY.matches) window.scrollTo(0, 0);
 }
 
 // An Aniimo by form id ("1005100", "aniimo:1005100") or by name; false when the Aniilog is off.
@@ -12661,11 +12129,11 @@ function aniimoFormIdFromKey(key) {
 function aniilogEntryIdForForm(key) {
   const id = aniimoFormIdFromKey(key);
   if (!/^\d+$/u.test(id)) return key;
-  const entry = (state.aniilogData?.entries || []).find((candidate) => String(candidate?.form_id) === id);
+  const entry = allCatalogEntriesForView("aniilog").find((candidate) => String(candidate?.form_id) === id);
   return entry?.id || `aniimo:${id}`;
 }
 
-function selectAniimoFromAddress(key, { scrollIndex = false } = {}) {
+function selectAniimoFromAddress(key) {
   const id = aniimoFormIdFromKey(key);
   if (!id || !ENABLED_WORKSPACE_VIEWS.has("aniilog")) return false;
   if (!/^\d+$/u.test(id)) {
@@ -12675,15 +12143,6 @@ function selectAniimoFromAddress(key, { scrollIndex = false } = {}) {
   }
   state.pendingAniimoName = "";
   state.catalogSelection.aniilog = aniilogEntryIdForForm(id);
-  if (!state.aniilogData) return true;
-  // One hidden by the list's search or filters would fall back to the first match: clear them for it.
-  if (!catalogEntriesForView("aniilog").some((entry) => entry.id === state.catalogSelection.aniilog)) {
-    clearCatalogFiltersForShortcut("aniilog");
-  }
-  if (scrollIndex) {
-    const entryIndex = catalogEntriesForView("aniilog").findIndex((entry) => entry.id === state.catalogSelection.aniilog);
-    if (entryIndex >= 0) state.catalogIndexScroll.aniilog = Math.max(0, entryIndex * CATALOG_INDEX_ROW_HEIGHT - CATALOG_INDEX_ROW_HEIGHT);
-  }
   return true;
 }
 
@@ -12692,9 +12151,9 @@ function resolvePendingAniimoName() {
   const wanted = String(state.pendingAniimoName || "").trim().toLowerCase();
   if (!wanted || !state.aniilogData) return;
   state.pendingAniimoName = "";
-  const forms = (state.aniilogData.entries || []).filter((entry) => String(entry?.name || "").trim().toLowerCase() === wanted);
+  const forms = allCatalogEntriesForView("aniilog").filter((entry) => String(entry?.name || "").trim().toLowerCase() === wanted);
   const entry = forms.find((form) => aniilogFormKey(form.form_key) === "basic") || forms[0];
-  if (entry) selectAniimoFromAddress(entry.form_id, { scrollIndex: true });
+  if (entry) selectAniimoFromAddress(entry.form_id);
 }
 
 // The open Aniimo's address stays in the bar (replaceState: a form picked in the viewer isn't a new page).
@@ -12707,13 +12166,25 @@ function syncAniimoAddress(entry) {
   window.history.replaceState(window.history.state, "", url);
 }
 
+function setAniilogTabParameter(url) {
+  if (state.aniilogTab === "overview") url.searchParams.delete("tab");
+  else url.searchParams.set("tab", state.aniilogTab);
+}
+
+// The open tab stays in the address too, so a reload or a copied link shows it again.
+function syncAniilogTabAddress() {
+  const url = new URL(window.location.href);
+  setAniilogTabParameter(url);
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+}
+
 // A control followed by the "take me there" link (aniimo-link.js) for an entry id ("aniimo:1005100") or form id.
 function aniimoLinkPair(control, id, name) {
   return window.AniilogsAniimoLink?.inline(control, String(id || "").replace(/^aniimo(?:-special)?:/u, ""), name) || control;
 }
 
 // Opens an Aniimo's page in place, as one history entry. The "take me there" links (aniimo-link.js) use it too.
-function openAniimoPage(key, { scrollIndex = true } = {}) {
+function openAniimoPage(key, { tab = "" } = {}) {
   const id = aniimoFormIdFromKey(key);
   if (!id || !ENABLED_WORKSPACE_VIEWS.has("aniilog")) return false;
   const url = new URL(window.AniilogsAniimoLink?.url(id) || `/explorer/?aniimo=${encodeURIComponent(id)}`, window.location.href);
@@ -12722,8 +12193,11 @@ function openAniimoPage(key, { scrollIndex = true } = {}) {
   for (const name of ["embed", "uid", "theme"]) {
     if (current.has(name)) url.searchParams.set(name, current.get(name));
   }
+  // From one Aniimo to the next the tab stays; from anywhere else it starts on the Overview.
+  if (tab || state.sidebarView !== "aniilog" || !state.catalogSelection.aniilog) state.aniilogTab = tab || "overview";
+  setAniilogTabParameter(url);
   pushAddress(url, { workspaceView: "aniilog", aniimo: id });
-  selectAniimoFromAddress(id, { scrollIndex });
+  selectAniimoFromAddress(id);
   if (state.sidebarView === "aniilog") renderCatalogPreview();
   else setSidebarView("aniilog");
   window.requestAnimationFrame(() => {
@@ -12738,8 +12212,10 @@ function applyAddressFromHistory(event) {
   const key = String(params.get("aniimo") || "").trim();
   const requested = params.get("view") || (key ? "aniilog" : "map");
   const view = ENABLED_WORKSPACE_VIEWS.has(requested) ? requested : "map";
+  if (view === "aniilog" && !key) closeAniimoPage();
   if (view === "aniilog" && key) {
     selectAniimoFromAddress(key);
+    state.aniilogTab = aniilogTabFromAddress(params);
     // The 3D model as that address had it: open (with its look, gender, animation) or closed.
     const request = VIEW_MODEL_LINK?.parse(params);
     if (request) {
@@ -13468,12 +12944,12 @@ async function openSelectedMarkerCatalogEntry() {
     return;
   }
 
-  clearCatalogFiltersForShortcut(view);
   // The Aniimo's own page, or the Item-log: either way one Back step returns to the map and this pin.
   if (view === "aniilog") {
     openAniimoPage(entry.id);
     return;
   }
+  clearCatalogFiltersForShortcut(view);
   state.catalogSelection[view] = entry.id;
   const orderedEntries = catalogEntriesForView(view);
   const entryIndex = orderedEntries.findIndex((candidate) => candidate.id === entry.id);

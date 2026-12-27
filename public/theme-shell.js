@@ -327,7 +327,11 @@
     try {
       const response = await fetch(`${account.base}/account/preferences`, { headers: account.headers });
       if (!response.ok) return;
-      const { theme, language } = await response.json();
+      const preferences = await response.json();
+      const { theme, language } = preferences;
+      // the page's own kept choices (the AniiLogs' chart or table)
+      window.AniilogsAccountPreferences = preferences;
+      window.dispatchEvent(new CustomEvent("aniilogs:accountpreferences", { detail: preferences }));
       syncLanguage(language);
       const current = readPreferences();
       if (!theme) { share(String(current.theme || "default"), current.customTheme); return; }   // first time: this one
