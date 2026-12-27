@@ -92,7 +92,7 @@ button[aria-pressed="true"] {
 
 .app-shell {
   position: absolute;
-  inset: 58px 0 0;
+  inset: var(--app-bar, 58px) 0 0;   /* --app-bar: the bar's height inside aLogs (/app-bar.css) */
   display: grid;
   grid-template-columns: clamp(280px, 21vw, 360px) minmax(0, 1fr);
   width: auto;
@@ -3921,7 +3921,7 @@ html[style*="color-scheme: light"] .checklist-find .checklist-chest:not(.checkli
 
 .settings-overlay {
   position: fixed;
-  z-index: 20;
+  z-index: 100;   /* over the site's bar, the phone's tabs and the round buttons: its title and its end stay in reach */
   inset: 0;
   display: grid;
   place-items: center;
@@ -10943,7 +10943,7 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
     display: flex;
     width: 100%;
     max-width: 100vw;
-    min-height: calc(100dvh - 58px);
+    min-height: calc(100dvh - var(--app-bar, 58px));
     height: auto;
     flex-direction: column;
     overflow: visible;
@@ -11787,9 +11787,10 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
   cursor: pointer;
 }
 
-/* Inside the AniiLogs Companion app (theme-shell.js): the app's own tabs replace the site's logo, page links and footer */
-html[data-embed="app"] .site-header .brand, html[data-embed="app"] .site-header nav,
-html[data-embed="app"] .app-topbar-brand, html[data-embed="app"] .app-topbar nav,
+/* Inside aLogs (theme-shell.js): no logo and no footer; the page links are its tabs (/app-bar.css), unless it is an
+   earlier aLogs, which draws tabs itself */
+html[data-embed="app"]:not([data-embed-bar]) .site-header :is(.brand, nav),
+html[data-embed="app"] .app-topbar-brand, html[data-embed="app"]:not([data-embed-bar]) .app-topbar nav,
 html[data-embed="app"] body > footer { display: none !important; }
 
 /* Developer Mode overlay records (never in public data): unreleased = amber, unverified = grey. */
@@ -12420,7 +12421,7 @@ html[data-embed="app"] body > footer { display: none !important; }
   }
 
   .app-shell {
-    inset: calc(58px * var(--ui-scale)) 0 0;
+    inset: calc(var(--app-bar, 58px) * var(--ui-scale)) 0 0;
     grid-template-columns: calc(var(--ui-scale) * clamp(280px, 21vw, 360px)) minmax(0, 1fr);
   }
 }
@@ -12508,7 +12509,7 @@ html[data-embed="app"] #topbarLogoutButton {
 
 .respawn-panel {
   position: fixed;
-  top: calc(64px * var(--ui-scale, 1));
+  top: calc((var(--app-bar, 58px) + 6px) * var(--ui-scale, 1));
   right: 12px;
   z-index: 60;
   display: grid;
@@ -12753,7 +12754,7 @@ html[data-embed="app"] #topbarLogoutButton {
   text-align: left;
 }
 
-/* Phones and small tablets: a bottom tab bar replaces the top page links. The aLogs app has its own tabs. */
+/* Phones and small tablets: a bottom tab bar replaces the top page links. Inside aLogs the tabs stay on top. */
 .bottom-tabs {
   display: none;
 }
@@ -14244,58 +14245,7 @@ details.guide-toc summary {
   font-weight: 500;
 }
 
-/* ---- Inside aLogs (?embed=app). The app shows the page tabs and the account, so the site's bar keeps only the
-   language and "Open in browser" (an icon), plus the map pages' bell and Settings: a small cluster floating in the
-   top-right corner, with no row of its own. */
-html[data-embed="app"] body .app-topbar {
-  position: fixed;
-  top: 8px;
-  right: 14px;
-  left: auto;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  min-height: 0;
-  width: auto;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(var(--panel-rgb), 0.94);
-  box-shadow: 0 8px 22px rgba(var(--background-rgb), 0.35);
-  padding: 4px;
-}
-html[data-embed="app"] .app-shell { inset: 0; }
-html[data-embed="app"] .app-topbar-actions { gap: 6px; }
-html[data-embed="app"] .app-topbar [data-login],
-html[data-embed="app"] .app-topbar [data-logout],
-html[data-embed="app"] .app-topbar [data-delete-account],
-html[data-embed="app"] #topbarSignInLink,
-html[data-embed="app"] #topbarLogoutButton {
-  display: none !important;
-}
-html[data-embed="app"] .app-topbar .account-menu {
-  display: none !important;   /* the app's sidebar shows the account (its own Discord pill) */
-}
-html[data-embed="app"] .open-in-browser-link {
-  display: inline-grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  color: var(--muted);
-}
-html[data-embed="app"] .open-in-browser-link:hover,
-html[data-embed="app"] .open-in-browser-link:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
-html[data-embed="app"] .open-in-browser-link svg { width: 17px; height: 17px; }
-/* The Team Builder header (its page tabs) sits at the top right beside the sidebar, under that cluster: leave it
-   the cluster's width (four 34px buttons, gaps and padding, about 176px) plus a gap. Narrow screens stack the header
-   below the sidebar, away from the corner. */
-@media (min-width: 821px) {
-  html[data-embed="app"] .team-panel .team-builder-header { padding-right: 196px; }
-}
+/* ---- Inside aLogs (?embed=app) the bar is a row of tabs and icons: /app-bar.css. */
 
 /* ---- Type-to-filter pickers (aniimo-picker.js): the text box takes the select's own classes. */
 .aniimo-picker {

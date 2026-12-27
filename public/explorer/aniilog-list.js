@@ -442,7 +442,7 @@
   // ---- Phones: the slim line that stays on top while scrolling down: the search and the way to the filters.
   function pinLine() {
     const { field, controls, filters, wall, label } = stand;
-    const top = () => wall.getBoundingClientRect().top + window.scrollY - PHONE_LINE;
+    const top = () => wall.getBoundingClientRect().top + window.scrollY - PHONE_LINE - Parts.barAbove();
     const twin = el("input", "catalog-search");
     twin.type = "search";
     twin.autocomplete = "off";
@@ -484,11 +484,12 @@
     for (const name of ["focus", "input"]) twin.addEventListener(name, () => { pulled = false; });
     const pull = () => { pulled = true; back(); };
     document.addEventListener("touchmove", pull, { passive: true });
+    const above = Parts.barAbove();
     const watch = new IntersectionObserver(([seen]) => {
-      away = !seen.isIntersecting && seen.boundingClientRect.bottom < 200;
+      away = !seen.isIntersecting && seen.boundingClientRect.bottom < 200 + above;
       back();   // (let go, the page still rolls on)
       set();
-    }, { rootMargin: "-64px 0px 0px 0px" });
+    }, { rootMargin: `${-64 - above}px 0px 0px 0px` });
     watch.observe(label);
     unwatch = () => { watch.disconnect(); document.removeEventListener("touchmove", pull); };
   }
@@ -596,8 +597,9 @@
   function noteCard() {
     if (!stand?.root.isConnected) return;
     const cards = [...stand.wall.children].filter((node) => !node.gone);
-    const scrolled = stand.wall.getBoundingClientRect().top < 100;
-    cardInSight = (scrolled && cards.find((node) => node.getBoundingClientRect().top >= 100)?.card.face.id) || "";
+    const line = 100 + Parts.barAbove();
+    const scrolled = stand.wall.getBoundingClientRect().top < line;
+    cardInSight = (scrolled && cards.find((node) => node.getBoundingClientRect().top >= line)?.card.face.id) || "";
   }
   window.addEventListener("scroll", () => {
     clearTimeout(noting);

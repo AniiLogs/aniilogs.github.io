@@ -287,7 +287,7 @@ test("phones: the slim line stays while someone types in its search, whatever co
   const opened = [];
   let look = null;
   const context = vm.createContext({
-    document, window: { scrollY: 900, scrollTo() {} }, PHONE_LINE: 62, Event, requestAnimationFrame: (run) => run(), own: (it) => it,
+    document, window: { scrollY: 900, scrollTo() {} }, PHONE_LINE: 62, Parts: { barAbove: () => 0 }, Event, requestAnimationFrame: (run) => run(), own: (it) => it,
     el: (tag, name) => { const it = node(tag); it.className = name; made.push(it); return it; }, button: () => { const it = node("button"); made.push(it); return it; },
     IntersectionObserver: class { constructor(run) { look = run; } observe() {} disconnect() {} }, opened,
   });

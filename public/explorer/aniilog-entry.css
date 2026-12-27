@@ -322,7 +322,7 @@ html[data-color-mode="light"] .ae-floor { opacity: .45; }
   /* the page itself scrolls here: without this the body counts as the scroller and nothing sticks */
   body.aniilog-page-open { overflow: clip visible; }
   #catalogPanel.is-aniilog-form:has(.ae:not(.is-showcase)) { padding: 0; overflow: visible; }
-  #catalogPanel .ae > .ae-tabline { top: 52px; background: linear-gradient(180deg, color-mix(in srgb, var(--el) 13%, var(--background)), var(--background)); }
+  #catalogPanel .ae > .ae-tabline { top: calc(52px + var(--app-bar, 0px)); background: linear-gradient(180deg, color-mix(in srgb, var(--el) 13%, var(--background)), var(--background)); }
   .ae .ae-tabs { grid-template-columns: repeat(var(--tabs, 4), minmax(min-content, auto)); gap: 5px; padding: 5px 8px 6px; } .ae .ae-tab { min-height: 40px; border-radius: 9px; padding: 2px 4px; font-size: 13px; line-height: 1.15; text-wrap: balance; } @media (max-width: 359px) { .ae .ae-tabs { gap: 3px; padding-inline: 5px; } .ae .ae-tab { padding-inline: 2px; font-size: 12px; } }
   .ae .ae-stage.ae-stage { display: block; height: auto; padding: 8px 12px 14px; }
   .ae-overview { background: radial-gradient(ellipse 74% 44px at 50% 244px, color-mix(in srgb, var(--el2) 42%, transparent), transparent), radial-gradient(ellipse 74% 40% at 50% 32%, color-mix(in srgb, var(--el) 36%, transparent), transparent), linear-gradient(180deg, var(--background), var(--wall) 50%, var(--background)); }
@@ -414,7 +414,7 @@ html[data-color-mode="light"] .ae-number { color: color-mix(in srgb, var(--accen
 
 /* Phones: the line that stays on top while scrolling down (pin.js). */
 @media (max-width: 820px) { body.aniilog-page-open .app-topbar { position: relative; } }
-.ap-pin { position: fixed; z-index: 45; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; height: 52px; border-bottom: 1px solid var(--line); background: var(--panel); padding: 0 10px; transform: translateY(-104%); visibility: hidden; transition: transform .18s ease-out, visibility 0s .18s; } .ap-pin.is-on { transform: none; visibility: visible; transition: transform .18s ease-out; }
+.ap-pin { position: fixed; z-index: 45; top: var(--app-bar, 0px); left: 0; right: 0; display: flex; align-items: center; gap: 8px; height: 52px; border-bottom: 1px solid var(--line); background: var(--panel); padding: 0 10px; transform: translateY(-104%); visibility: hidden; transition: transform .18s ease-out, visibility 0s .18s; } .ap-pin.is-on { transform: none; visibility: visible; transition: transform .18s ease-out; }
 body.aniilog-artwork-mode .ap-pin { display: none; } /* the 3D view has its own way back */
 @media (prefers-reduced-motion: reduce) { .ap-pin, .ap-pin.is-on { transition: none; } }
 .ap-pin .ab-back.ab-back { flex: none; display: grid; place-items: center; width: 40px; min-width: 0; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--background); padding: 0 0 3px; color: var(--text); font: inherit; font-size: 24px; line-height: 1; }

@@ -958,11 +958,12 @@
     node.inert = true;
     node.addEventListener("click", noteFocus, true);
     document.body.append(node);
+    const above = Parts.barAbove();
     pinWatch = new IntersectionObserver(([seen]) => {
-      const on = !seen.isIntersecting && seen.boundingClientRect.bottom < 200;
+      const on = !seen.isIntersecting && seen.boundingClientRect.bottom < 200 + above;
       node.classList.toggle("is-on", on);
       node.inert = !on;
-    }, { rootMargin: "-104px 0px 0px 0px" });
+    }, { rootMargin: `${-104 - above}px 0px 0px 0px` });
     pinWatch.observe(end);
   }
   function tabFace(entry) {

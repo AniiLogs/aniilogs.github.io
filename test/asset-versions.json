@@ -3,6 +3,10 @@
     "tag": "0.1.2",
     "sha256": "f9a6d4ce9d03c6bd9075ed625c2af6ccb6687f6da04a50fa6d4a51ac63460e41"
   },
+  "app-bar.css": {
+    "tag": "0.1.0",
+    "sha256": "6bcb1164d8b6e9c7620e092bed8720a3a24ca91334e0260c6a38eccef32932dc"
+  },
   "app.js": {
     "tag": "0.15.3-sign-out",
     "sha256": "aeef1d38d4069a03d96b05fac7c978d603e5db84da0089ea464c4b71bc2dcfd4"
@@ -36,12 +40,12 @@
     "sha256": "dac506ada814daa8b4ca3f99d996893ce4232798d14255b86476175c1f5cfcd9"
   },
   "explorer/aniilog-entry.css": {
-    "tag": "0.1.2",
-    "sha256": "5a1cffa12b61a13a85d97de7598e4d9620315f9482371aba4a8117a7ffc36c8c"
+    "tag": "0.1.3",
+    "sha256": "c2e14aae61aa955893bc49afff43f6ead76738d2dabd57fb663867c7052a43b6"
   },
   "explorer/aniilog-entry.js": {
-    "tag": "0.1.2",
-    "sha256": "1981bbf8bdb0ea48fc6a0252fae25014631cb86718376c58ee353f98160636fc"
+    "tag": "0.1.3",
+    "sha256": "39b04b6f3a95f8f5795a17653b7e838dc697680e65f11814300a536b4faf6f5b"
   },
   "explorer/aniilog-filters.js": {
     "tag": "0.1.1",
@@ -52,12 +56,12 @@
     "sha256": "c999b9b3c3be169ce9299c84f0e4b2567cec658d58da95877ffe5d576e88398d"
   },
   "explorer/aniilog-list.js": {
-    "tag": "0.1.2",
-    "sha256": "91d8dff9e2bf9f928a4381794aed1949bca446dc9b486a32232cb896e41bbafd"
+    "tag": "0.1.3",
+    "sha256": "f5d7454a04c74018520d3dc364bc16b47c5db514828d8d5493eef8ef4cfecff9"
   },
   "explorer/aniilog-parts.js": {
-    "tag": "0.1.0",
-    "sha256": "3c80af8764d7bbf8ed06ec484371c28a3b3cfbc497e0745ead00b9356bd785d1"
+    "tag": "0.1.1",
+    "sha256": "0642ca8963b7f6b3082e802200d08c4ba9e5d93ccb97884cedadcdaeb26be567"
   },
   "explorer/aniimo-picker.js": {
     "tag": "0.1.9-larger-pages",
@@ -68,8 +72,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.21.3-aniilogs-repairs-2",
-    "sha256": "2e9ff8c6e47ea1ab2ee59fb62009c2984821c21202180505e34b7001bb1c1588"
+    "tag": "0.21.4-app-bar",
+    "sha256": "7497f4bcf9989665e419da8eab8fb8b392e9c2123bc412ebbfbb804c01d39f89"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -148,8 +152,8 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.22.1-aniilogs-repairs",
-    "sha256": "c170507a158a602e13cb66d1b6503536facbc4661caab5b45308e24a071f5dec"
+    "tag": "0.22.2-app-bar",
+    "sha256": "0c2c36fbd3b81cf60ea11d6b2245aff6748bfb3c3799b08ee78c33e4075f817c"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.36-letters",
@@ -272,8 +276,8 @@
     "sha256": "5e147dc48c399c4ad08536b5df3c60914f8c4faff99c0bd22271d244df8ec9f8"
   },
   "profile-page.css": {
-    "tag": "0.3.13-larger-pages",
-    "sha256": "7a07fcaf8c18c336db5431264642ecf12efc9687e470e4da32fc688259ee3d87"
+    "tag": "0.3.14-app-bar",
+    "sha256": "112b99633a202a4073e4362fd2db542689ed9aadaf0fc84770901e1c846f8ca2"
   },
   "profile-page.js": {
     "tag": "0.3.13-larger-pages",
@@ -308,32 +312,32 @@
     "sha256": "d952043601fcbf827fad0cf31e92c0b5be39e45c33afbf223e99775a04bc2004"
   },
   "site-chrome.css": {
-    "tag": "0.6.1-larger-pages",
-    "sha256": "f0f21346074c67ca7e45a318f673b3d2e7efe8b3e2b737ff9347462b4a771848"
+    "tag": "0.6.2-app-bar",
+    "sha256": "c4326bbcf99de829b419df258274b51837dbbfc4ce9bb2b4e9546cf9f6a4af3b"
   },
   "site-chrome.js": {
     "tag": "0.1.2-sign-out",
     "sha256": "b9e7940aa47d403656ecc551075a5464e25599501dd20892f5a702b1aefb6ec0"
   },
   "site-sidebar.css": {
-    "tag": "0.1.3",
-    "sha256": "b66d35d4a9802e6a059fb550ba0556ba96852c3dc7b76429957ff6ac835c1507"
+    "tag": "0.1.4",
+    "sha256": "e1da1dcac6b9339baedf757137c3a6c26a9aac7340013cc822c7376f13502949"
   },
   "site-sidebar.js": {
     "tag": "0.1.1-languages",
     "sha256": "dd7127a719d56d771dcfe2f2589e6cf381c91f98dfbf74a39c2a66dd43be4272"
   },
   "styles.css": {
-    "tag": "0.17.92-profile-words",
-    "sha256": "57dbfc657019ed3389c901a0f5ac017fd44db941f82e6829139f09dc861b8b32"
+    "tag": "0.17.93-app-bar",
+    "sha256": "2b965ff3141e905acfe9b4544ef864038c1b34959c5ac79a124cca106654fe2d"
   },
   "table-sort.js": {
     "tag": "0.1.0-languages",
     "sha256": "f7006073e2577ba2179ee6f9fc0d3c1b513926cc0ed3eb1949adb42e79cb5135"
   },
   "theme-shell.js": {
-    "tag": "0.3.8-aniilogs-page",
-    "sha256": "44956b3b550d6f6657401bf503eedb831ccef4095fb31c2409e636d3249e063a"
+    "tag": "0.3.9-app-bar",
+    "sha256": "f012d63d7be406a9dbc88b758d5bd37146fd1495a51d10d86b26a78e9dd83536"
   },
   "updates/updates.css": {
     "tag": "0.2.1",

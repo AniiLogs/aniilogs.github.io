@@ -480,7 +480,7 @@ body.profile-history-view .pp-letter { font-size: 2.2rem; }
   .pp-part.pp-share .profile-share-url:not(.is-note) { display: none; }
   .pp .profile-overview-grid { gap: 14px; }
   /* the edit bar stays at the top; its choices lie at the bottom like a sheet, in reach of the thumb */
-  .pp-edit { top: 60px; margin-bottom: 16px; scroll-margin-top: 66px; }
+  .pp-edit { top: calc(var(--app-bar, 58px) + 2px); margin-bottom: 16px; scroll-margin-top: calc(var(--app-bar, 58px) + 8px); }
   .pp-edit-bar { padding: 7px 9px; }
   /* Undo and Redo as arrows (their names stay for screen readers) */
   .pp-edit-bar .profile-tool-button.pp-undo { flex: 0 0 40px; font-size: 0; }

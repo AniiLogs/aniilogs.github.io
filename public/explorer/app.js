@@ -1952,10 +1952,11 @@ function setThemeVariables(element, colors) {
 }
 
 function applyThemePreference() {
-  const id = normalizeThemeId(state.preferences.theme);
-  const colors = themeColorsFor(id, state.preferences.customTheme);
-  state.preferences.theme = id;
+  state.preferences.theme = normalizeThemeId(state.preferences.theme);
   state.preferences.customTheme = normalizeThemeColors(state.preferences.customTheme);
+  // Inside aLogs its theme shows, as on the other pages (theme-shell.js); the one picked for the website stays saved.
+  const id = window.AniiLogsTheme?.appTheme || state.preferences.theme;
+  const colors = themeColorsFor(id, state.preferences.customTheme);
   document.documentElement.dataset.theme = id;
   document.documentElement.dataset.themeMotif = id === "custom" ? "custom" : THEME_PRESETS[id].motif;
   const [red, green, blue] = hexColorRgb(colors.background);
@@ -10704,7 +10705,8 @@ function syncMobileCatalogStickyIdentity() {
   }
   const identityRect = identity.getBoundingClientRect();
   const recordRect = identity.closest(recordSelector)?.getBoundingClientRect();
-  const isStuck = identityRect.top <= 0
+  // (inside aLogs the site's bar stays on top of a narrow window too)
+  const isStuck = identityRect.top <= (MOBILE_LAYOUT_QUERY.matches ? window.AniilogsParts.barAbove() : 0)
     && Boolean(recordRect && recordRect.bottom > identityRect.height + 1);
   if (!isStuck) {
     removeMobileCatalogStickyIdentity();
@@ -16047,7 +16049,8 @@ function initRespawnBell() {
   panel.setAttribute("aria-label", "Respawns");
   panel.hidden = true;
   const settings = document.getElementById("settingsButton");
-  actions.insertBefore(bell, settings || actions.firstChild);
+  // inside aLogs it is the first icon: the other pages have none, and the rest keep their places (app-bar.css)
+  actions.insertBefore(bell, document.documentElement.dataset.embed === "app" ? actions.firstChild : settings || actions.firstChild);
   document.body.append(panel);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !panel.hidden) closeRespawnPanel();

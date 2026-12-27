@@ -113,7 +113,7 @@ test("settings invalidate ABA status and update immediately; public script ident
   assert(settings.indexOf("applyDeveloperVisibility();") < settings.indexOf("developerAccountWrites.setMode(selected)"));
   assert.match(settings, /developerAccountWrites\.modeChanged\(\)/u);
   const index = await readFile(new URL("../public/explorer/index.html", import.meta.url), "utf8");
-  assert.match(index, /app\.js\?v=0.21.3-aniilogs-repairs-2/u);
+  assert.match(index, /app\.js\?v=0.21.4-app-bar/u);
 });
 
 test("the server's yes asks again for hidden entries it refused before; a late refusal changes nothing", async () => {
