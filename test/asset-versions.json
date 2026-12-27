@@ -41,7 +41,7 @@
   },
   "explorer/aniilog-entry.js": {
     "tag": "0.1.1",
-    "sha256": "0b4b044f258a3895de7184c1cc81b97a74a16d465884bc176abcbb6a5f5be2ca"
+    "sha256": "7ed61d832bc47e2ab276f544e5a1c163b0443243a4c10992b07f091b85792f3b"
   },
   "explorer/aniilog-filters.js": {
     "tag": "0.1.1",
@@ -69,7 +69,7 @@
   },
   "explorer/app.js": {
     "tag": "0.21.1-aniilogs-repairs",
-    "sha256": "d0dae50c90ebea5332d5627e625068e8d8edbea76075774535e18889fa6399b8"
+    "sha256": "530d140b6c5f215cdc747c6ba91c8aec15589b1b56a13350551d5002c0c11859"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -148,8 +148,8 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.22.0-aniilogs-page",
-    "sha256": "b5f86d18269d03a18dc3ccda9afe481145f154843082cdd4c68017db468a7672"
+    "tag": "0.22.1-aniilogs-repairs",
+    "sha256": "c170507a158a602e13cb66d1b6503536facbc4661caab5b45308e24a071f5dec"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.36-letters",

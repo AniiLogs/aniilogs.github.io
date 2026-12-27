@@ -25,6 +25,7 @@
   const text = (words, uid) => api.gameTextNode(el("span"), words, uid);
   // names that are already in the page's language, or have none
   function asIs(node) { node.dataset.i18nSkip = ""; return node; }
+  const toTop = (entry) => `${api.translate(entry.name)}: ${api.translate("Back to top")}`;
   const tabsFor = () => TABS.filter((tab) => !tab.gated || api.developerMode());
   const openTab = () => (tabsFor().some((tab) => tab.id === api.tab()) ? api.tab() : "overview");
 
@@ -180,7 +181,7 @@
       const link = aniimoLink("ab-one", face, portrait(face, "ab-face", Math.abs(index - at) > 30), current && !phone ? el("strong", "", text(face.name, face.localization_uids?.name)) : null);
       link.card = one;
       const more = one.forms.length - 1;
-      link.setAttribute("aria-label", api.translate(face.name) + (more > 0 ? `, ${api.format("{count} forms", { count: one.forms.length })}` : ""));
+      link.setAttribute("aria-label", api.translate(face.name) + (more > 0 ? `, ${api.format("{count, plural, one {# more form} other {# more forms}}", { count: more })}` : ""));
       if (current) link.setAttribute("aria-current", "page");
       else if (more > 0) link.append(asIs(el("small", "ab-more", `+${more}`)));
       const label = api.areaLabel(one.face);
@@ -937,7 +938,7 @@
   let pinWatch = null;
   function pin(entry, end) {
     const who = button("ap-who", portrait(entry), el("span", "", el("strong", "", text(entry.name, entry.localization_uids?.name)), api.familyOf(entry).length > 1 ? el("small", "", Parts.formName(entry)) : null));
-    who.setAttribute("aria-label", api.format("{name}: back to the top", { name: api.translate(entry.name) }));
+    who.setAttribute("aria-label", toTop(entry));
     who.addEventListener("click", () => window.scrollTo({ top: 0, behavior: Parts.isCalm() || window.scrollY > 4000 ? "auto" : "smooth" }));
     const node = el("div", "ap-pin", backLink("‹"), who);
     const forms = Parts.inFormOrder(api.familyOf(entry));
@@ -966,7 +967,7 @@
   function tabFace(entry) {
     const node = button("ae-tabface", portrait(entry), el("strong", "", text(entry.name, entry.localization_uids?.name)));
     node.inert = true;
-    node.setAttribute("aria-label", api.format("{name}: back to the top", { name: api.translate(entry.name) }));
+    node.setAttribute("aria-label", toTop(entry));
     node.addEventListener("click", () => node.closest("#catalogPanel")?.scrollTo({ top: 0, behavior: Parts.isCalm() ? "auto" : "smooth" }));
     return node;
   }

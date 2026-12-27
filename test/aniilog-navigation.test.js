@@ -227,6 +227,17 @@ test("the type table: one failed download says so and is asked for again; one th
   assert.deepEqual(context.state.afpTeamData, { forms: {} });
 });
 
+test("texts put together by the page exist in the language files, and the growth table's stats are in the reader's language", async () => {
+  const known = new Set(["common", "explorer", "team"].map((area) => `i18n/en/${area}.json`));
+  const texts = new Set((await Promise.all([...known].map(read))).flatMap((file) => Object.values(JSON.parse(file))));
+  for (const name of ["entry", "list", "filters", "parts"]) {
+    const code = await read(`explorer/aniilog-${name}.js`);
+    // "{count} stages" stands in a node of its own: the page translates it there, with its plural
+    for (const [, text] of code.matchAll(/\b(?:api\.format|api\.translate|say|t)\("((?:[^"\\]|\\.)+)"/gu)) assert.ok(text === "{count} stages" || texts.has(text), `aniilog-${name}.js: ${text}`);
+  }
+  assert.match(app, /translatedSpan\(window\.AniipediaI18n\?\.translate\(stat\.display\)/u);
+});
+
 test("the list's area and season, its sum of all stats, and an element's level in the reader's language", () => {
   const context = vm.createContext({
     ANIILOG_BASE_STAT_TOTAL_OPTION: { id: "total" }, aniilogBaseStatTotal: () => 382, aniilogGameStats: () => [],

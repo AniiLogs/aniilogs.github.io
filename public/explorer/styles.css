@@ -12444,10 +12444,11 @@ html[data-embed="app"] body > footer { display: none !important; }
   vector-effect: non-scaling-stroke;
 }
 
-.afp-growth-curve circle {
-  fill: var(--accent-2);
-  stroke: var(--background);
-  stroke-width: 1;
+.afp-growth-curve path {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 6;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 

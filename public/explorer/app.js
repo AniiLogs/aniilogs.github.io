@@ -7318,7 +7318,7 @@ function afpGrowth(entry) {
       const row = document.createElement("tr");
       const name = document.createElement("th");
       name.scope = "row";
-      name.append(window.AniilogsParts.statIcon(stat.id), translatedSpan(stat.display));
+      name.append(window.AniilogsParts.statIcon(stat.id), translatedSpan(window.AniipediaI18n?.translate(stat.display) || stat.display));
       const potentialCell = document.createElement("td");
       // The box is your own potential; Star-Up's and the held item's extra potential shows beside it (+N).
       const fromStar = item?.star || 0;
@@ -7347,7 +7347,7 @@ function afpGrowth(entry) {
       const top = Math.max(...values, 1);
       const pointsList = values.map((value, index) => `${(index / (cap - 1)) * 100},${30 - (value / top) * 28}`).join(" ");
       const [x, y] = pointsList.split(" ")[level - 1].split(",");
-      curveCell.innerHTML = `<svg viewBox="-2 0 104 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pointsList}"/><circle cx="${x}" cy="${y}" r="2.6"/></svg>`;
+      curveCell.innerHTML = `<svg viewBox="-2 0 104 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pointsList}"/><path d="M${x} ${y}h.01"/></svg>`;   // (a line of no length with round ends: a circle would be stretched with the picture)
       curveCell.title = afpTranslated(AFP_KEY_LEVELS.filter((value) => value <= cap)
         .map((value) => `Lv ${value}: ${formatNumber(values[value - 1], 0)}`), " · ");
       const valueCell = document.createElement("td");
