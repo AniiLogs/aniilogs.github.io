@@ -144,6 +144,20 @@ test("the first character's list starts as the account's own, the next one's wit
   assert.deepEqual([listed(alt), alt.progress.preferences], [["pin:eu"], { theme: "meadow" }]);
 });
 
+test("the account's own ticks go to one character only, also when aLogs fills two before the website is opened", async () => {
+  const { player, sqlite } = await site();
+  await player.put({ ...ticks("pin:web"), tracking: [{ id: "timer" }] });
+  await player.link(MAIN, "MainNA");
+  await player.app.marks(MAIN, ["pin:na"]);
+  await player.link(ALT, "AltEU");
+  await player.app.marks(ALT, ["pin:eu"]);
+  sqlite.prepare("UPDATE game_characters SET last_seen_at = last_seen_at + 60 WHERE game_uid = ?").run(ALT);
+  const map = await browser().open(player);
+  assert.deepEqual([map.shows(), map.ticked()], [ALT, ["pin:eu"]]);
+  assert.deepEqual([await player.app.reads(MAIN), await player.app.reads(ALT)], [["pin:na", "pin:web"], ["pin:eu"]]);
+  assert.deepEqual((await player.get(`?uid=${MAIN}`)).progress.tracking, [{ id: "timer" }]);
+});
+
 test("a character that went to another account: its list goes along, and the page that had it is told", async () => {
   const { player, guest, sqlite } = await site({ player: "222222222222222222", guest: "333333333333333333" });
   await player.link(MAIN, "MainNA");
@@ -198,13 +212,16 @@ test("the tables with more room keep every row, their index, and that an account
 });
 
 test("a character's list says whether Developer Mode is on for the account, not what it was when the list began", async () => {
-  const { dev } = await site({ dev: "111111111111111111" });
+  const { dev, sqlite } = await site({ dev: "111111111111111111" });
+  await dev.put(ticks("pin:web"));
   await dev.link(MAIN, "DevOne");
   await dev.app.marks(MAIN, ["pin:game"]);
   assert.equal("developerMode" in (await dev.get(`?uid=${MAIN}`)).progress.preferences, false);
   for (const enabled of [true, false]) {
     assert.equal((await dev.call("/dev-preview/source-model-uid/mode", { method: "POST", body: { enabled } })).status, 200);
     assert.equal((await dev.get(`?uid=${MAIN}`)).progress.preferences.developerMode, enabled);
+    // (the switch writes the account's own copy, which still knows whose its ticks are)
+    assert.equal(JSON.parse(sqlite.prepare("SELECT data_json AS data FROM progress_snapshots").get().data).joined.uid, MAIN);
   }
 });
 
@@ -398,6 +415,22 @@ test("two browsers with the same old list, and another character is the main one
   assert.equal([...pc.localStorage.values.keys()].some((key) => /(tracking|completed|completed-changes):v1$/u.test(key)), false, "moved, not kept");
 });
 
+test("a second browser's timers come along with its ticks, and one that can't be read stops nothing", async () => {
+  const { player } = await site();
+  await player.link(MAIN, "MainNA");
+  await player.put(ticks("pin:web"));
+  await browser().open(player);                                       // (the account's own list went to the character)
+  const pc = browser();
+  pc.localStorage.setItem("aniilogs:explorer:tracking:v1", JSON.stringify([{ id: "timer", started_at: new Date().toISOString() }]));
+  pc.localStorage.setItem("aniilogs:explorer:completed:v1", JSON.stringify(["pin:pc"]));
+  let map = await pc.open(player);
+  assert.deepEqual([map.ticked(), [...map.state.tracking.keys()], await player.app.reads(MAIN)], [["pin:pc", "pin:web"], ["timer"], ["pin:pc", "pin:web"]]);
+  assert.equal(pc.localStorage.getItem("aniilogs:explorer:tracking:v1"), null);
+  pc.localStorage.setItem("aniilogs:explorer:completed:v1", "{broken");
+  map = await pc.open(player);
+  assert.deepEqual(map.ticked(), ["pin:pc", "pin:web"]);
+});
+
 test("ticks made in the account's own list later aren't lost: no character for a while, or a page open since before", async () => {
   const { player } = await site();
   await player.link(MAIN, "MainNA");
@@ -521,6 +554,10 @@ test("two people without a character in one browser each have their own list; wh
   map = await pc.open(player);
   assert.deepEqual(map.ticked(), ["pin:mine", "pin:signed-out"]);
   assert.deepEqual([listed(await player.get()), listed(await guest.get())], [["pin:mine", "pin:signed-out"], ["pin:theirs"]]);
+  // ticked after signing out, and someone else signs in before that one is back: it waits
+  map.tickAndClose("pin:mine:late");
+  assert.deepEqual((await pc.open(guest)).ticked(), ["pin:theirs"]);
+  assert.deepEqual((await pc.open(player)).ticked(), ["pin:mine", "pin:mine:late", "pin:signed-out"]);
 });
 
 test("someone signs out, or in as someone else, in another tab: this one starts anew instead of mixing them", async () => {
@@ -529,6 +566,8 @@ test("someone signs out, or in as someone else, in another tab: this one starts 
   const pc = browser(), mine = await pc.open(player);
   await mine.tick("pin:mine");
   pc.localStorage.setItem("aniilogs:auth:session:v1", guest.session);
+  await mine.tick("pin:mine:late");                                   // (a save that was already waiting)
+  assert.equal((await guest.get()).progress, null);
   await mine.look();
   assert.deepEqual([mine.reloads(), mine.shows(), await guest.app.reads(ALT)], [1, "", []]);
   pc.localStorage.removeItem("aniilogs:auth:session:v1");

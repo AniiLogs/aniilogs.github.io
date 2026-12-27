@@ -2448,7 +2448,8 @@ const developerAccountWrites = createDeveloperModeAccountWrites({
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }),
   }),
   writeProgress: async current => {
-    if (state.cloudSyncHydrating || !current()) return;
+    // (someone else signed in in another tab: refreshCloudProgress starts this one anew, and nothing goes to their account)
+    if (state.cloudSyncHydrating || !current() || authSessionToken() !== state.cloudSession) return;
     const whose = ACTIVE_CHARACTER, known = state.cloudRevision;
     const response = await apiFetch(progressPath("/progress"), { method: "PUT", headers: { "content-type": "application/json" },
       body: JSON.stringify({ progress: cloudProgressPayload() }) });
@@ -2916,7 +2917,13 @@ async function readCloudProgress(since = 0) {
   if (!response.ok) throw new Error(`Cloud progress returned ${response.status}`);
   const answer = await response.json();
   // (only a page that follows the main character is told whose list it is, and only by an API that joins the rest to it)
-  return answer.character && await handOverOwnProgress() ? readCloudProgress() : answer;
+  if (!answer.character) return answer;
+  try {
+    if (await handOverOwnProgress()) return readCloudProgress();
+  } catch (error) {
+    console.error("Could not hand over this browser's own progress", error);
+  }
+  return answer;
 }
 
 // Adds ticks and timers to a list on the server, whether this page shows it or not: nothing there is replaced, and the
@@ -2936,15 +2943,25 @@ function ownProgressKeys() {
   return [current.tracking, current.completed, current.completedChanges, legacy.tracking, legacy.completed];
 }
 
-// The list this browser keeps without a character belongs to the account that used it last, which has it on the server:
-// someone else who signs in here starts without it. One made while nobody was signed in goes to whoever signs in first.
+// The list this browser keeps without a character belongs to the account that used it last. When someone else signs in
+// here it is put aside until that one is back. One from before anybody signed in goes to whoever does so first.
 function claimOwnProgress(account) {
-  const owner = window.localStorage.getItem(OWN_PROGRESS_ACCOUNT_KEY);
-  if (owner && owner !== account) {
-    ownProgressKeys().forEach((key) => window.localStorage.removeItem(key));
-    if (!ACTIVE_CHARACTER) loadLocalTracking();
+  const storage = window.localStorage;
+  const put = (key, value) => (value === null ? storage.removeItem(key) : storage.setItem(key, value));
+  try {
+    const owner = storage.getItem(OWN_PROGRESS_ACCOUNT_KEY);
+    if (owner && owner !== account) {
+      for (const key of ownProgressKeys()) {
+        put(`${key}:account:${owner}`, storage.getItem(key));
+        put(key, storage.getItem(`${key}:account:${account}`));
+        storage.removeItem(`${key}:account:${account}`);
+      }
+      if (!ACTIVE_CHARACTER) loadLocalTracking();
+    }
+    storage.setItem(OWN_PROGRESS_ACCOUNT_KEY, account);
+  } catch (error) {
+    console.error("Could not tell whose progress this browser keeps", error);
   }
-  window.localStorage.setItem(OWN_PROGRESS_ACCOUNT_KEY, account);
 }
 
 // What this browser kept without a character, from before it knew of one or while nobody was signed in, goes into the
