@@ -68,8 +68,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.21.1-aniilogs-repairs",
-    "sha256": "530d140b6c5f215cdc747c6ba91c8aec15589b1b56a13350551d5002c0c11859"
+    "tag": "0.21.2-developer-mode",
+    "sha256": "52723f56124301cc35175ddafe50633e7ab35d388d20228fe655274b69eb1287"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",

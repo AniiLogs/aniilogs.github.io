@@ -308,6 +308,7 @@ const DEVELOPER_AVAILABILITY = Object.freeze({ unreleased: "Unreleased", unverif
 const developerOverlays = new Map();
 const developerAssetUrls = new Map();
 let developerOverlayAccess = false;
+let developerOverlayRound = 0;                    // goes up whenever the overlays are dropped
 const INITIAL_URL_PARAMS = new URLSearchParams(window.location.search);
 let mainViewerResumeRequestV73604 = parseMainViewerResumeV73604(window.location.href);
 if (mainViewerResumeRequestV73604.hadRequest) {
@@ -2253,6 +2254,7 @@ function developerAssetUrl(path) {
 }
 
 function resetDeveloperOverlays() {
+  developerOverlayRound += 1;
   developerOverlays.clear();
   for (const pending of developerAssetUrls.values()) {
     void pending.then((url) => url && URL.revokeObjectURL(url));
@@ -2325,10 +2327,11 @@ async function loadModuleDeveloperEntries(module) {
 // Runs whenever Developer Mode access changes: loads the overlays, or drops them so only public data shows.
 async function refreshModuleDeveloperEntries() {
   if (developerContentAllowed()) {
+    const asked = developerOverlayRound;
     const [aniilog, checklist, aniilogPatches] = await Promise.all([
       ...["aniilog", "checklist"].map(loadModuleDeveloperEntries), loadModuleDeveloperPatches("aniilog"),
     ]);
-    if (!developerContentAllowed()) return;
+    if (!developerContentAllowed() || asked !== developerOverlayRound) return;     // asked for again meanwhile
     developerEntries.aniilogPatches = aniilogPatches;
     developerEntries.aniilog = aniilog.map((entry) => (entry.video && !entry.showcase_variants ? {
       ...entry,
@@ -2702,6 +2705,11 @@ function applyDeveloperVisibility() {
   const access = developerContentAllowed();
   if (access === developerOverlayAccess) return;
   developerOverlayAccess = access;
+  reloadDeveloperOverlays();
+}
+
+// Also after the server's yes to Developer Mode: what was asked for before it was refused.
+function reloadDeveloperOverlays() {
   resetDeveloperOverlays();
   void refreshModuleDeveloperEntries();
   state.itemlogOverlay = undefined;
@@ -3703,6 +3711,7 @@ function renderDeveloperSettings(container) {
     const selected = input.checked, token = authSessionToken(), request = ++modeStatusRequest;
     modeStatus.textContent = "Acknowledging server Developer mode…";
     void developerAccountWrites.setMode(selected).then(() => {
+      if (selected && token === authSessionToken() && developerContentAllowed()) reloadDeveloperOverlays();
       if (request === modeStatusRequest && token === authSessionToken() && selected === state.preferences.developerMode)
         modeStatus.textContent = selected ? "Server Developer mode is on." : "Server Developer mode is off.";
     }, () => {
