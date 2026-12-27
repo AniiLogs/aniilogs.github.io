@@ -359,11 +359,32 @@
   // ---- The stage (Overview)
 
   function figure(entry) {
-    const number = el("b", "ae-big", (entry.aniilog_number || "").replace(/^S\d+$/u, ""));
-    asIs(number).setAttribute("aria-hidden", "true");
+    const big = el("b", "ae-big", text(entry.name, entry.localization_uids?.name));
+    big.setAttribute("aria-hidden", "true");
     const image = picture(entry, "ae-art");
     image.alt = fullName(entry);
-    const node = el("div", "ae-figure", number, el("i", "ae-floor"), image);
+    const node = el("div", "ae-figure", big, el("i", "ae-floor"), image);
+    // Names are of any length, and longer in some languages: as large as the room allows, its words under each other where that makes it larger.
+    const fit = () => {
+      const room = node.clientWidth * 0.94;
+      if (!room) return;
+      big.style.fontSize = "";
+      big.classList.remove("is-stacked");
+      const full = parseFloat(getComputedStyle(big).fontSize);
+      const sizeNow = () => Math.min(1, room / Math.max(1, big.offsetWidth)) * full;
+      let size = sizeNow();
+      const words = big.textContent.trim().split(/\s+/u).length;
+      if (words > 1 && words < 4) {
+        big.classList.add("is-stacked");
+        const stacked = Math.min(sizeNow(), (full * 1.35) / words);
+        if (stacked > size) size = stacked;
+        else big.classList.remove("is-stacked");
+      }
+      big.style.fontSize = `${Math.floor(size)}px`;
+    };
+    const watch = new ResizeObserver(fit);
+    watch.observe(node);
+    watch.observe(big);
     requestAnimationFrame(() => void Parts.playFilm(image, entry.form_id, entry.video));
     return node;
   }

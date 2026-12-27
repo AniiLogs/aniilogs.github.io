@@ -112,7 +112,7 @@ body.aniilog-entry-open :is(#sidebar, .sidebar-collapse-button, .sidebar-restore
 .ae-art.is-portrait { border-radius: 50%; }
 .ae-floor { position: absolute; left: 50%; bottom: -26px; width: min(86%, 480px); height: 78px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .62), rgba(0, 0, 0, .3) 52%, transparent); }
 html[data-color-mode="light"] .ae-floor { opacity: .45; }
-.ae-big { position: absolute; top: 2%; left: 50%; transform: translateX(-50%); color: var(--text); opacity: .06; font-size: 208px; font-weight: 800; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.ae-big { position: absolute; top: 2%; left: 50%; transform: translateX(-50%); color: var(--text); opacity: .06; font-size: 208px; font-weight: 800; line-height: 1; letter-spacing: -.03em; text-align: center; white-space: nowrap; } .ae-big.is-stacked { width: min-content; line-height: .92; white-space: normal; }
 .ae-number { margin: 0; color: var(--accent-2); font-size: 14px; font-weight: 650; }
 .ae h2.ae-name { margin: 0; font-size: 58px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; }
 .ae .catalog-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
