@@ -1787,7 +1787,7 @@
     renderPerBoss(topData, lastData);
   }
 
-  // ---------------------------------------------------------------- Points and Parses
+  // ---------------------------------------------------------------- Points and Parses (WIP)
   // The owner, 2 Dec (src/interlink-rating.js works them out; /guides/?guide=rating explains):
   // on each fight (a week's boss, per team size) your best run gets a Parse (the share of the others' bests you beat)
   // and points (your part and the team's score: 120 at most; the middle fight counts double); players are ranked by their points and show their
@@ -1805,7 +1805,7 @@
       el("span", { text: "Rank by" }),
       el("button", { type: "button", class: state.ladderView ? null : "is-on", "aria-pressed": String(!state.ladderView), text: "Game score", onclick: () => go("") }),
       el("button", { type: "button", class: state.ladderView === "points" ? "is-on" : null, "aria-pressed": String(state.ladderView === "points"),
-        title: "AniiPoints and Parses", onclick: () => go("points") }, "AniiPoints"));
+        title: "AniiPoints and Parses (work in progress)", onclick: () => go("points") }, "AniiPoints", el("span", { class: "lb-wip", text: "WIP" })));
   }
   // The split picker the Points views share (a season's splits, or the whole season)
   function pointsSplitPick(data) {
@@ -1878,7 +1878,7 @@
   const fightFigure = (fight) => [PART_FIGURES[fight.measure]?.(number(fight.value)) || `Avg DPS ${number(fight.avgDps)}`,
     `team score ${number(fight.score)}`, fight.killTimeS != null ? `killed in ${duration(fight.killTimeS)}` : "no kill"];
   function pointsRules(text) {
-    return el("p", { class: "lb-rules lb-points-rules" }, el("span", { text }),
+    return el("p", { class: "lb-rules lb-points-rules" }, el("span", { class: "lb-wip", text: "WIP" }), el("span", { text }),
       el("a", { href: "/guides/?guide=rating", text: "How AniiPoints work" }));
   }
   function renderSeasonPoints(data) {
@@ -1889,7 +1889,7 @@
     const most = (entry) => entry.mains?.[0] ? `best Aniimo ${entry.mains[0].name}` : "";
     const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: fightFigure,
       empty: "No Interlink runs in this split yet.", extra: { line: most } });
-    els.summary.textContent = `${number(count)} player${count === 1 ? "" : "s"} · AniiPoints`;
+    els.summary.textContent = `${number(count)} player${count === 1 ? "" : "s"} · AniiPoints (WIP)`;
   }
   // Per Aniimo's Points: one Aniimo's own field
   function renderAniimoPoints(data, picker, filters) {
@@ -1903,7 +1903,7 @@
     picker.ready();
     const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: fightFigure,
       empty: "No runs with this Aniimo as main in this split yet." });
-    els.summary.textContent = `${data.aniimo?.name || "Aniimo"} · ${number(count)} player${count === 1 ? "" : "s"} · AniiPoints`;
+    els.summary.textContent = `${data.aniimo?.name || "Aniimo"} · ${number(count)} player${count === 1 ? "" : "s"} · AniiPoints (WIP)`;
   }
   // ---------------------------------------------------------------- Teams (developer only)
   async function loadTeams(requestId) {
@@ -2010,9 +2010,9 @@
       el("button", { type: "button", class: byDamage ? null : "is-on", "aria-pressed": String(!byDamage), text: "Avg DPS", onclick: () => rankBy("") }),
       el("button", { type: "button", class: byDamage ? "is-on" : null, "aria-pressed": String(byDamage), text: "Total damage",
         title: "The player's total damage in the fight: their Avg DPS x the fight's time (the result screen's Total Damage Dealt)", onclick: () => rankBy("damage") }),
-      // Points: this Aniimo's players by points over the season, within that Aniimo
+      // Points (WIP): this Aniimo's players by points over the season, within that Aniimo
       state.aniimo ? el("button", { type: "button", class: state.aniimoSort === "points" ? "is-on" : null, "aria-pressed": String(state.aniimoSort === "points"),
-        title: "This Aniimo's players ranked by AniiPoints over the season", onclick: () => rankBy("points") }, "AniiPoints") : null);
+        title: "This Aniimo's players ranked by AniiPoints over the season (work in progress)", onclick: () => rankBy("points") }, "AniiPoints", el("span", { class: "lb-wip", text: "WIP" })) : null);
     const weeks = [...(state.weekList || [])].sort((a, b) => b.start - a.start);
     const pickWeek = el("select", { "aria-label": "Period", onchange: (event) => {
       const range = event.target.value.includes("-");           // "season-2", "split-5"; a week is its number
