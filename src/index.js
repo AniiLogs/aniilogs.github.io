@@ -8467,7 +8467,7 @@ function boardRun(run, cleared) {
   return { kind: run.kind, runId: run.runId, hasProof: Boolean(run.hasProof), score: run.score, stars: run.stars,
     clearTimeS: cleared ? run.clear : null, runTimeS: run.clear, outcome: timeUp ? "time-up" : run.outcome,
     teamDps: run.teamDps, avgDps: run.dps, breakValue: run.break, damageTaken: run.taken, heal: run.heal,
-    runGroup: run.runGroup, runFirst: run.runFirst, firstAt: run.firstAt, playedAt: run.playedAt };
+    runGroup: run.runGroup, runFirst: run.runFirst, firstAt: run.firstAt, playedAt: run.playedAt, server: run.server };
 }
 // A run's figures its picked copy doesn't have (sent without Battle Data), from the other copies of that same run, each
 // with its own copy's pictures as its proof (figureRuns).
@@ -8491,7 +8491,7 @@ function withOwnBest(row, ladderId) {
   // a menu best has only its score: the row's run stays behind it (figureGroup / figureFirst: where the score came from)
   const copy = best.run ? { ...row, figureRuns: {}, ...best.run }
     : { ...row, [key]: best.value, figureRuns: { ...row.figureRuns, [ladderId]: best.hasProof ? best.runId : null },
-      figureGroup: best.group, figureFirst: best.first };
+      figureGroup: best.group, figureFirst: best.first, server: best.server };
   delete copy.menuProofId;                                // that row's menu best is of another score
   Object.defineProperty(copy, "ownBests", { value: row.ownBests, enumerable: false });
   return copy;
@@ -8730,7 +8730,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
     `SELECT r.who, r.cycle, r.boss_id AS bossId, r.submission_id AS runId, r.kind, ${RUN_SCORE("r")} AS score, r.stars, r.cleared,
        r.clear_time_s AS clear, r.team_dps AS teamDps, r.p_dps AS dps, r.p_break AS "break", r.p_heal AS heal,
        r.p_taken AS taken, r.outcome, json_extract(r.extra_json, '$.timeLimitS') AS sentLimit, r.created_at AS firstAt,
-       COALESCE(r.played_at, r.created_at) AS playedAt,
+       COALESCE(r.played_at, r.created_at) AS playedAt, r.server,
        json_extract(r.extra_json, '$.starCap') AS sentCap,
        (r.evidence_key IS NOT NULL OR r.battle_evidence_key IS NOT NULL) AS hasProof,
        ${COPY_GROUP("r")} AS runGroup, r.run_first AS runFirst,
@@ -8765,7 +8765,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
       if (run[ladderId] == null || !Number.isFinite(value)) continue;
       const best = own[ladderId];
       if (!best || (INTERLINK_LADDERS[ladderId].ascending ? value < best.value : value > best.value)) {
-        own[ladderId] = { value, runId: run.runId, hasProof: Boolean(run.hasProof), group: run.runGroup, first: run.runFirst,
+        own[ladderId] = { value, runId: run.runId, hasProof: Boolean(run.hasProof), group: run.runGroup, first: run.runFirst, server: run.server,
           run: run.kind === "interlink_run" ? boardRun(run, cleared) : null, memberUid: run.memberUid };
       }
     }
@@ -9672,7 +9672,7 @@ async function interlinkPointsBoard(request, env) {
   const fieldFights = askedAniimo ? new Set(source.flatMap((entry) => entry.fights.map((fight) => fight.fight))) : null;
   const fights = askedAniimo ? overall.fights.filter((fight) => fieldFights.has(fight.fight)) : overall.fights;
   return json({
-    wip: true, season: filters.season, split: filters.split, side: INTERLINK_SIDES[side] || null, party: filters.party,
+    wip: true, season: filters.season, split: filters.split, ...(side !== null ? { side: INTERLINK_SIDES[side] } : {}), party: filters.party,
     seasons: filters.seasons.map(({ season, label, splits }) => ({ season, label, splits: splits.map(({ id, label: name, start, end }) => ({ id, label: name, start, end })) })),
     fights: fights.length, maxPoints: fights.reduce((sum, fight) => sum + fight.weight * BEST_POINTS, 0), middleWeight: MIDDLE_WEIGHT, trustedRuns: TRUSTED_RUNS,
     ...(askedAniimo ? { aniimo: { name: askedAniimo, icon: iconOf(askedAniimo) } } : {}),
@@ -9777,7 +9777,7 @@ async function interlinkBoards(request, env, internal = false) {
       ...row, weeks: played.size, bestWeek: Math.max(0, ...weekTotals.values()), own: own(discordId),
     }));
     return json({
-      season, split, side: INTERLINK_SIDES[side] || null, sort: order === "stars" ? "stars" : "score",
+      season, split, ...(side !== null ? { side: INTERLINK_SIDES[side] } : {}), sort: order === "stars" ? "stars" : "score",
       weeks: weeks.filter((week) => (everySeason || week.season === season) && (split === null || interlinkSplitOf(week.id) === split)),
       seasons: interlinkSeasons(list), updatedAt: await interlinkUpdatedAt(env, cycles),
       standings, server, servers,

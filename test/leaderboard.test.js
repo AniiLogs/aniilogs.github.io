@@ -4354,6 +4354,18 @@ test("the boards over several weeks: each player's best on each side, whichever 
   assert.deepEqual(await totals("season=2&split=5&side=center"), [[1, 30000, 1]]);
   assert.deepEqual(await totals("season=2"), [[1, 48000, 1]]);
   assert.equal((await read("season=all&side=left")).side, "left");
+  // a score taken from another run than the one with most stars: the week is that run's server's (Apac's days, not Europe's)
+  const others = await (async () => {
+    await send(two, "b3", "5001", 2, { score: 19000, stars: 19, server: "Aniimo-Americas" });
+    await send(two, "b4", "5001", 2, { score: 21000, stars: 18, server: "Aniimo-Apac" });
+    return read("range=all&ladder=score&boss=right");
+  })();
+  assert.equal(others.bosses[0].entries[0].score, 21000);
+  const apac = await read("range=all&ladder=score&boss=right&server=Aniimo-Apac");
+  assert.deepEqual(others.bosses[0].entries[0].fight.week, apac.bosses[0].entries[0].fight.week);
+  const americas = await read("range=all&ladder=score&boss=right&server=Aniimo-Americas");
+  assert.notDeepEqual(others.bosses[0].entries[0].fight.week, americas.bosses[0].entries[0].fight.week);
+  assert.equal(Object.hasOwn(await read("season=2"), "side"), false);          // no side asked: the answer is as it was
 });
 
 // ---------------------------------------------------------------- copies of one run: marks and names

@@ -242,6 +242,7 @@
     state.offset = Math.max(0, Number.parseInt(params.get("offset") || "0", 10) || 0);
     state.week = params.get("week") || ""; state.viewBoss = params.get("boss") || ""; state.viewLadder = ladderOf(params.get("ladder")).id;
     state.range = /^(?:all|(?:season|split)-\d{1,6})$/u.test(params.get("range") || "") ? params.get("range") : "";
+    if (state.range) state.week = "";                            // several weeks or one, never both
     state.side = SIDES.some(([id]) => id === params.get("side")) ? params.get("side") : "";
     // "View all": its ladder flipped, or listed by when the rows were submitted (newest or oldest first)
     state.viewOrder = state.viewBoss && ["asc", "desc", "submitted", "submitted_asc"].includes(state.order) ? state.order : "";
@@ -1036,6 +1037,13 @@
     });
     return items.length ? el("div", { class: "lb-week-buffs" }, items) : null;
   }
+  // A range the site doesn't know (an old link, a wrong one): the board as it opens by itself, as for an unknown week
+  function unknownRange(response) {
+    if (response.status !== 404 || !state.range) return false;
+    state.range = ""; state.viewBoss = ""; state.aniimoBoss = ""; state.offset = 0;
+    void loadEntries();
+    return true;
+  }
   function failed() {
     showStack();
     els.summary.textContent = "The leaderboard could not be loaded.";
@@ -1435,7 +1443,7 @@
     const boss = data.bosses[0];
     const ladder = ladderOf(state.viewLadder);
     const back = () => {
-      if (state.returnWeek !== undefined) { state.week = state.returnWeek; delete state.returnWeek; }
+      if (state.returnWeek !== undefined) { if (!state.range) state.week = state.returnWeek; delete state.returnWeek; }
       state.push = true;
       state.viewBoss = ""; state.offset = 0; void loadEntries();
     };
@@ -1704,7 +1712,9 @@
     }
     if (state.rows === "teams") ask.set("rows", "teams");       // limit and offset count team rows
     if (state.players) ask.set("players", state.players);       // the Party filter: rows hidden, places kept
-    const data = await get(ask);
+    const response = await apiFetch(`/leaderboard/interlink?${ask}`);
+    if (requestId !== state.requestId || unknownRange(response)) return;
+    const data = response.ok ? await response.json() : null;
     if (requestId !== state.requestId) return;
     if (!data) { failed(); return; }
     if (!twoWeeks) {
@@ -1921,7 +1931,7 @@
       return;
     }
     const response = await apiFetch(`/leaderboard/interlink/aniimo?${ask}`);
-    if (requestId !== state.requestId) return;
+    if (requestId !== state.requestId || unknownRange(response)) return;
     if (!response.ok) { failed(); return; }
     const data = await response.json();
     if (requestId !== state.requestId) return;
