@@ -133,7 +133,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.8.42-two-bosses",
-    "sha256": "85d4c12831c8873c6e6269b4338394ffe0ccd0f8222ac77f9e6eb8d32b82f41b"
+    "sha256": "789003507fd25c56f3f415bb2438c0934191a6c9b02aca3614442bc25f635402"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -217,11 +217,11 @@
   },
   "leaderboard/leaderboard.css": {
     "tag": "0.3.93-two-bosses",
-    "sha256": "34174a380f377014ef11d5302efade4f29575d395de0998921b5b43f781ad2e5"
+    "sha256": "6fed79384b772b928ce20c7899146037950bdd037f5836a73b729d035f4ed1fd"
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.3.93-two-bosses",
-    "sha256": "0ae19889d367d3947db276fee30decd1aabe56894fab4c6260a89bcf6e219d61"
+    "sha256": "b7a416efe74a64e8d24b53e15520ed02cb6b0e56a0c072c6f2c5adf65a8280ff"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

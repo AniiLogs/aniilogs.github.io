@@ -474,6 +474,8 @@
  "leaderboard.best_on_each_side": "Das beste Ergebnis jedes Spielers auf jeder Seite, egal welcher Boss dort stand",
  "leaderboard.center_one_boss": "Mitte - 1 Boss",
  "leaderboard.center_two_bosses": "Mitte - 2 Bosse",
+ "leaderboard.one_boss": "1 Boss",
+ "leaderboard.two_bosses": "2 Bosse",
  "leaderboard.no_two_boss_weeks": "In diesem Zeitraum gab es noch keine Wochen mit zwei Bossen.",
  "leaderboard.without_proof_not_listed": "Durchläufe ohne Nachweisbilder werden nicht gelistet",
  "leaderboard.bosses_in_one_run": "Bosse in einem Durchlauf",

@@ -474,6 +474,8 @@
  "leaderboard.best_on_each_side": "BOSSを問わず、各ルートでのプレイヤーごとのベスト",
  "leaderboard.center_one_boss": "中央ルート - BOSS1体",
  "leaderboard.center_two_bosses": "中央ルート - BOSS2体",
+ "leaderboard.one_boss": "BOSS1体",
+ "leaderboard.two_bosses": "BOSS2体",
  "leaderboard.no_two_boss_weeks": "この期間には、まだBOSS2体の週がありません。",
  "leaderboard.without_proof_not_listed": "証拠画像のないプレイは掲載されません",
  "leaderboard.bosses_in_one_run": "1回のプレイのBOSS数",

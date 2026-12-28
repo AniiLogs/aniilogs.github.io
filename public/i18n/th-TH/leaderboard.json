@@ -474,6 +474,8 @@
  "leaderboard.best_on_each_side": "ผลที่ดีที่สุดของผู้เล่นแต่ละคนในแต่ละฝั่ง ไม่ว่าจะเจอบอสตัวใด",
  "leaderboard.center_one_boss": "ตรงกลาง - บอส 1 ตัว",
  "leaderboard.center_two_bosses": "ตรงกลาง - บอส 2 ตัว",
+ "leaderboard.one_boss": "บอส 1 ตัว",
+ "leaderboard.two_bosses": "บอส 2 ตัว",
  "leaderboard.no_two_boss_weeks": "ช่วงนี้ยังไม่มีสัปดาห์ที่มีบอสสองตัว",
  "leaderboard.without_proof_not_listed": "รอบที่ไม่มีรูปภาพหลักฐานจะไม่แสดงในรายการ",
  "leaderboard.bosses_in_one_run": "จำนวนบอสในหนึ่งรอบ",

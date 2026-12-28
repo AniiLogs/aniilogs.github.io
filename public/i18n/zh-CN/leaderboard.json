@@ -474,6 +474,8 @@
  "leaderboard.best_on_each_side": "每位玩家在每一路的最佳成绩，不限 BOSS",
  "leaderboard.center_one_boss": "中路 - 1 个 BOSS",
  "leaderboard.center_two_bosses": "中路 - 2 个 BOSS",
+ "leaderboard.one_boss": "1 个 BOSS",
+ "leaderboard.two_bosses": "2 个 BOSS",
  "leaderboard.no_two_boss_weeks": "此时段内还没有出现两个 BOSS 的周次。",
  "leaderboard.without_proof_not_listed": "没有凭证图片的对局不会列出",
  "leaderboard.bosses_in_one_run": "一局中的 BOSS 数量",

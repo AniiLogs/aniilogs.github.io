@@ -900,7 +900,7 @@
   const SLOT_CLASSES = ["is-left", "is-center", "is-right"];
   const SIDES = Object.freeze([["left", "Left"], ["center", "Center"], ["right", "Right"]]);
   // Over several weeks the center is two lists, against one boss and against two in one run (the API's sides "center"
-  // and "center-2"), whose scores go more than twice as high: one board with a menu for which (the owner, 28 Dec).
+  // and "center-2"), whose scores go more than twice as high: one board with two buttons for which (kindPick; the owner, 28 Dec).
   function kindName(slot, two) {
     return `${slot} - ${two ? "2 bosses" : "1 boss"}`;
   }
@@ -1029,22 +1029,29 @@
   }
   // The center's title over several weeks: a menu of its two lists. The boards hold both, so a choice only swaps them; in
   // View all it opens the other list.
+  // the center's two lists, as a pair of buttons beside its title: 1 boss on the left, 2 bosses on the right
   function kindPick(boss) {
-    const pick = el("select", { class: "lb-kind", "aria-label": "Bosses in one run", onchange: () => {
-      state.pair = pick.value === "2";
-      pick.value = String(boss.bosses);                          // each list's menu keeps saying its own name
+    const two = boss.bosses === 2;
+    const pick = (event) => {
+      const pair = event.currentTarget.dataset.bossCount === "2";
+      if (pair === two) return;
+      state.pair = pair;
       if (state.viewBoss) {
-        state.viewBoss = `${boss.id.split("-")[0]}${state.pair ? "-2" : ""}`; state.offset = 0;
-        void loadEntries();
+        for (const button of event.currentTarget.parentElement.children) button.setAttribute("aria-pressed", String(button === event.currentTarget));
+        state.viewBoss = `${boss.id.split("-")[0]}${pair ? "-2" : ""}`; state.offset = 0;
+        void loadEntries().then(() => { if (document.activeElement === document.body) focusKind(); });
         return;
       }
       for (const node of els.interlink.querySelectorAll(".lb-boss[data-bosses]")) node.hidden = kindHidden(Number(node.dataset.bosses));
-      els.interlink.querySelector(".lb-boss[data-bosses]:not([hidden]) .lb-kind")?.focus();
+      focusKind();                                               // the same button, on the board now showing
       writeUrl();
       showRowsPick();
-    } }, el("option", { value: "1", text: kindName(boss.slot, false) }), el("option", { value: "2", text: kindName(boss.slot, true) }));
-    pick.value = String(boss.bosses);
-    return pick;
+    };
+    return el("div", { class: "lb-seg lb-kind", role: "group", "aria-label": "Bosses in one run" }, ...[["1", "1 boss"], ["2", "2 bosses"]].map(([count, text]) =>
+      el("button", { type: "button", "data-boss-count": count, "aria-pressed": String((count === "2") === two), text, onclick: pick })));
+  }
+  function focusKind() {
+    els.interlink.querySelector(":is(.lb-boss:not([hidden]), .lb-full-head) .lb-kind [aria-pressed='true']")?.focus({ preventScroll: true });
   }
   function kindHidden(bosses) {
     return Boolean(bosses) && (bosses === 2) !== state.pair;
@@ -1055,8 +1062,9 @@
   function bossHead(boss, className, detail = "") {
     return el("div", { class: className },
       el("div", {}, state.range ? null : el("div", { class: "lb-slot", text: [boss.slot || "Boss", detail].filter(Boolean).join(" · ") }),
-        el("h3", {}, boss.bosses ? kindPick(boss) : bossName(boss), boss.level ? el("small", { text: ` · Lv ${boss.level}` }) : null),
+        el("h3", {}, boss.bosses ? boss.slot : bossName(boss), boss.level ? el("small", { text: ` · Lv ${boss.level}` }) : null),
         weekBuffLine(boss.weekBuffs)),
+      boss.bosses ? kindPick(boss) : null,
       boss.starCap ? el("div", { class: "lb-cap" }, el("span", { text: "Max stars" }), stars(boss.starCap)) : null);
   }
   // Under a board's boss: its effect and arena mechanic that week (the API's weekBuffs), each with its icon and, on

@@ -474,6 +474,8 @@
  "leaderboard.best_on_each_side": "Le meilleur de chaque joueur de chaque côté, quel que soit le boss",
  "leaderboard.center_one_boss": "Centre - 1 boss",
  "leaderboard.center_two_bosses": "Centre - 2 boss",
+ "leaderboard.one_boss": "1 boss",
+ "leaderboard.two_bosses": "2 boss",
  "leaderboard.no_two_boss_weeks": "Aucune semaine avec deux boss pour l’instant sur cette période.",
  "leaderboard.without_proof_not_listed": "Les parties sans images de preuve ne sont pas listées",
  "leaderboard.bosses_in_one_run": "Boss dans une même partie",

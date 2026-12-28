@@ -474,6 +474,8 @@
  "leaderboard.best_on_each_side": "Lo mejor de cada jugador en cada lado, sea cual sea el jefe",
  "leaderboard.center_one_boss": "Centro - 1 jefe",
  "leaderboard.center_two_bosses": "Centro - 2 jefes",
+ "leaderboard.one_boss": "1 jefe",
+ "leaderboard.two_bosses": "2 jefes",
  "leaderboard.no_two_boss_weeks": "En este periodo aún no ha habido semanas con dos jefes.",
  "leaderboard.without_proof_not_listed": "Las partidas sin imágenes de prueba no aparecen en la lista",
  "leaderboard.bosses_in_one_run": "Jefes en una sola partida",

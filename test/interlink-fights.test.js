@@ -58,3 +58,26 @@ test("Per Aniimo's Boss menu: a fight per entry, and no week that hasn't started
   // in one week a side is its boss or two, whichever was picked before
   assert.deepEqual([menu(list, "5003", 0), menu(list, "5001", 0, () => true, "2")], [[["80000103-80000114", "Alpha Luminelle + Omega Jeburst"]], [["80000103", "Alpha Luminelle"]]]);
 });
+
+test("the center's two buttons: 1 boss left, 2 bosses right, and only the other one does something", async () => {
+  const script = readFileSync(resolve(import.meta.dirname, "../public/leaderboard/leaderboard.js"), "utf8").replaceAll("\r\n", "\n");
+  const block = script.match(/  function kindPick\(boss\) \{\n[\s\S]*?\n  \}\n/u)[0] + script.match(/  function kindHidden\(bosses\) \{\n[\s\S]*?\n  \}\n/u)[0];
+  const boards = [{ dataset: { bosses: "1" }, hidden: false }, { dataset: { bosses: "2" }, hidden: true }];
+  const did = [], state = { pair: false, viewBoss: "", offset: 0 };
+  const el = (_tag, props, ...children) => ({ props, children, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } });
+  const kindPick = new Function("state", "el", "els", "loadEntries", "writeUrl", "showRowsPick", "focusKind", "document", `${block}; return kindPick;`)(state, el,
+    { interlink: { querySelectorAll: () => boards } }, async () => did.push("load"), () => did.push("address"), () => did.push("rows"), () => did.push("focus"), { activeElement: null, body: {} });
+  const press = (group, index) => { const button = group.children[index]; button.parentElement = group; button.dataset = { bossCount: button.props["data-boss-count"] }; button.props.onclick({ currentTarget: button }); };
+  const one = kindPick({ id: "center", bosses: 1 });
+  assert.deepEqual(one.children.map((button) => [button.props.text, button.props["aria-pressed"]]), [["1 boss", "true"], ["2 bosses", "false"]]);
+  press(one, 0);
+  assert.deepEqual([did, state.pair], [[], false]);
+  press(one, 1);
+  assert.deepEqual([did, state.pair, boards.map((board) => board.hidden)], [["focus", "address", "rows"], true, [true, false]]);
+  // in View all the other list is loaded from its first page
+  Object.assign(state, { viewBoss: "center-2", offset: 50 });
+  const two = kindPick({ id: "center-2", bosses: 2 });
+  assert.deepEqual(two.children.map((button) => button.props["aria-pressed"]), ["false", "true"]);
+  press(two, 0);
+  assert.deepEqual([state.viewBoss, state.offset, state.pair, did.at(-1), two.children.map((button) => button.attributes["aria-pressed"])], ["center", 0, false, "load", ["true", "false"]]);
+});
