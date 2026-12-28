@@ -276,7 +276,7 @@
     if (board().custom === "boss") {
       if (state.range) params.set("range", state.range);
       else if (state.week) params.set("week", state.week);
-      if (state.range && state.pair && !state.viewBoss) params.set("bosses", "2");      // the center's list (kindPick)
+      if (state.range && state.pair && !state.viewBoss.endsWith("-2")) params.set("bosses", "2");      // the center's list (kindPick)
       if (state.rows === "players") params.set("rows", "players");      // Teams is the default
       if (state.players) params.set("players", state.players);         // the Party filter: hides rows, places stay
       if (state.viewBoss) {
@@ -910,13 +910,6 @@
     const name = SIDES.find(([one]) => one === side)[1];
     return sides.includes(side) && sides.includes(`${side}-2`) ? kindName(name, Boolean(two)) : name;
   }
-  // The side picked, in a week that has it the other way (one boss or two): the same side as that week has it, loaded anew
-  function sideMoved(sides) {
-    if (!state.side || !sides?.length || sides.includes(state.side)) return false;
-    state.side = sides.find((id) => id.split("-")[0] === state.side.split("-")[0]) || "";
-    void loadEntries();
-    return true;
-  }
   // whether a week belongs to a range ("season-2", "split-5"; "": every week)
   function rangeWeeks(range) {
     const [kind, id] = String(range).split("-");
@@ -1372,7 +1365,8 @@
   function sidePick(sides = SIDES.map(([id]) => id), change = null) {
     const pick = el("select", { "aria-label": "Side", onchange: (event) => { state.side = event.target.value; change?.(); void loadEntries(); } },
       el("option", { value: "", text: "All three" }), ...sides.map((id) => el("option", { value: id, text: sideText(id, sides) })));
-    pick.value = state.side;
+    // one week has each side once: the choice between the center's two lists waits for the next period with both
+    pick.value = sides.includes(state.side) ? state.side : state.side.split("-")[0];
     return el("label", { class: "lb-split" }, el("span", { text: "Side" }), pick);
   }
   function weekNav(data) {
@@ -1653,7 +1647,6 @@
     return state.rankOrder || SEASON_SORTS[state.rank].natural;
   }
   function renderSeason(data) {
-    if (sideMoved(data.sides)) return;
     showStack();
     state.seasonData = data;
     const pick = el("select", { "aria-label": "Period", onchange: (event) => {
@@ -1881,7 +1874,6 @@
       el("a", { href: "/guides/?guide=rating", text: "How AniiPoints work" }));
   }
   function renderSeasonPoints(data) {
-    if (sideMoved(data.sides)) return;
     showStack();
     els.interlink.replaceChildren(
       el("div", { class: "lb-subbar" }, pointsSplitPick(data), sidePick(data.sides), ladderViewSwitch(), updatedLine(data.updatedAt)),
@@ -1974,7 +1966,6 @@
       if (requestId !== state.requestId) return;
       if (!response.ok) { failed(); return; }
       const data = await response.json();
-      if (sideMoved(data.sides)) return;
       if (requestId !== state.requestId) return;
       state.season = data.season == null ? "" : String(data.season);
       writeUrl();
@@ -1986,7 +1977,6 @@
     if (requestId !== state.requestId || unknownRange(response)) return;
     if (!response.ok) { failed(); return; }
     const data = await response.json();
-    if (sideMoved(data.sides)) return;
     if (requestId !== state.requestId) return;
     writeUrl();
     if (state.aniimo) renderAniimo(data); else renderAniimoOverview(data);
@@ -2033,7 +2023,7 @@
     const bosses = new Map();
     for (const week of weeks) {
       if (state.week ? week.id !== state.week : week.start > Date.now() / 1000 || !inRange(week)) continue;
-      for (const boss of slot < 0 ? week.bosses || [] : [week.bosses?.[slot]].filter((one) => one && Boolean(one.second) === Boolean(two))) if (!bosses.has(boss.fight || boss.id)) bosses.set(boss.fight || boss.id, bossName(boss));
+      for (const boss of slot < 0 ? week.bosses || [] : [week.bosses?.[slot]].filter((one) => one && (state.week || Boolean(one.second) === Boolean(two)))) if (!bosses.has(boss.fight || boss.id)) bosses.set(boss.fight || boss.id, bossName(boss));
     }
     const pickBoss = el("select", { "aria-label": "Boss", onchange: (event) => { state.aniimoBoss = event.target.value; void loadEntries(); } },
       el("option", { value: "", text: "All bosses" }),

@@ -8417,10 +8417,10 @@ function sideOfSlot(week, slot) {
 function interlinkSideOf(list, row) {
   return sideOfSlot(interlinkCycle(list, row.cycle), interlinkSlotOf(list, row));
 }
-// The sides a page offers, in the game's order: one week's own three, and over several weeks (several) the center both
-// ways in every period, for its menu.
-function interlinkSidesOf(weeks, several) {
-  const had = new Set(several ? [...INTERLINK_SIDES, "center-2"] : []);
+// The sides over several weeks, in the game's order: the center both ways in every period, for its menu. (In one week a
+// side is just its slot.)
+function interlinkSidesOf(weeks) {
+  const had = new Set([...INTERLINK_SIDES, "center-2"]);
   for (const week of weeks) INTERLINK_SIDES.forEach((_name, slot) => had.add(sideOfSlot(week, slot)));
   return INTERLINK_SIDES.flatMap((name) => [name, `${name}-2`]).filter((id) => had.has(id));
 }
@@ -8751,7 +8751,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
        r.p_taken AS taken, r.outcome, json_extract(r.extra_json, '$.timeLimitS') AS sentLimit, r.created_at AS firstAt,
        COALESCE(r.played_at, r.created_at) AS playedAt, r.server,
        json_extract(r.extra_json, '$.starCap') AS sentCap,
-       (r.evidence_key IS NOT NULL OR r.battle_evidence_key IS NOT NULL) AS hasProof,
+       (r.evidence_key IS NOT NULL OR r.battle_evidence_key IS NOT NULL) AS hasProof, r.evidence_key IS NOT NULL AS hasResultPicture,
        ${COPY_GROUP("r")} AS runGroup, r.run_first AS runFirst,
        COALESCE(r.teammate_uid, CASE WHEN r.teammate IS NULL THEN r.game_uid END) AS memberUid
      FROM ${CREDITED_COPIES(oneBoard, "'interlink_run', 'interlink_best'")} r
@@ -8766,7 +8766,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
     if (!members.has(run.runGroup)) { members.set(run.runGroup, new Set()); memberUids.set(run.runGroup, new Set()); }
     members.get(run.runGroup).add(run.who);
     if (run.memberUid) memberUids.get(run.runGroup).add(String(run.memberUid));
-    if (proven && !run.hasProof) continue;
+    if (proven && !run.hasResultPicture) continue;
     const key = `${run.who}|${run.cycle}|${run.bossId}`;
     const own = ownBests.get(key) || {};
     // a clear counts as the boards count one: finished, with that boss's stars for a clear that week
@@ -9406,7 +9406,7 @@ async function interlinkAniimoBoard(request, env) {
   const inRange = range && new Set(range.weeks.map((week) => week.id));
   const side = interlinkSide(params.get("side"));
   const { species, rows: found, extras, copiesOf, lineupOf, seatOf } = await interlinkMainRuns(env, list, { cycle, boss, party, server, unlinked });
-  const rows = found.filter((row) => (!inRange || inRange.has(String(row.cycle))) && (side === null || interlinkSideOf(list, row) === side));
+  const rows = found.filter((row) => (!inRange || inRange.has(String(row.cycle))) && (side === null || (cycle ? sideSlot(side) === interlinkSlotOf(list, row) : interlinkSideOf(list, row) === side)));
   for (const row of rows) {
     const time = Number(row.timeS);
     if (Number.isFinite(time) && time > 0) row.totalDamage = Math.round(Number(row.avgDps) * time);
@@ -9491,8 +9491,7 @@ async function interlinkAniimoBoard(request, env) {
     aniimo: species.get(asked) ? { name: species.get(asked).name, icon: species.get(asked).icon || null } : null,
     total: best.size,
     rank: rankBy,
-    sides: cycle ? interlinkSidesOf(list.filter((week) => week.id === cycle), false)
-      : interlinkSidesOf(startedWeeks(list).filter((week) => !inRange || inRange.has(week.id)), true),
+    sides: cycle ? INTERLINK_SIDES : interlinkSidesOf(startedWeeks(list).filter((week) => !inRange || inRange.has(week.id))),
     entries,
     icons,
     mains: [...mains].map(([key, players]) => ({ name: species.get(key).name, icon: species.get(key).icon || null, players: players.size }))
@@ -9695,7 +9694,7 @@ async function interlinkPointsBoard(request, env) {
   const fights = askedAniimo ? overall.fights.filter((fight) => fieldFights.has(fight.fight)) : overall.fights;
   return json({
     wip: true, season: filters.season, split: filters.split, ...(side !== null ? { side } : {}), party: filters.party,
-    sides: interlinkSidesOf(startedWeeks(list).filter((week) => week.season === filters.season && (filters.split === null || interlinkSplitOf(week.id) === filters.split)), true),
+    sides: interlinkSidesOf(startedWeeks(list).filter((week) => week.season === filters.season && (filters.split === null || interlinkSplitOf(week.id) === filters.split))),
     seasons: filters.seasons.map(({ season, label, splits }) => ({ season, label, splits: splits.map(({ id, label: name, start, end }) => ({ id, label: name, start, end })) })),
     fights: fights.length, maxPoints: fights.reduce((sum, fight) => sum + fight.weight * BEST_POINTS, 0), middleWeight: MIDDLE_WEIGHT, trustedRuns: TRUSTED_RUNS,
     ...(askedAniimo ? { aniimo: { name: askedAniimo, icon: iconOf(askedAniimo) } } : {}),
@@ -9800,7 +9799,7 @@ async function interlinkBoards(request, env, internal = false) {
       ...row, weeks: played.size, bestWeek: Math.max(0, ...weekTotals.values()), own: own(discordId),
     }));
     return json({
-      season, split, ...(side !== null ? { side } : {}), sides: interlinkSidesOf(startedWeeks(list).filter((cycle) => cycles.includes(cycle.id)), true), sort: order === "stars" ? "stars" : "score",
+      season, split, ...(side !== null ? { side } : {}), sides: interlinkSidesOf(startedWeeks(list).filter((cycle) => cycles.includes(cycle.id))), sort: order === "stars" ? "stars" : "score",
       weeks: weeks.filter((week) => (everySeason || week.season === season) && (split === null || interlinkSplitOf(week.id) === split)),
       seasons: interlinkSeasons(list), updatedAt: await interlinkUpdatedAt(env, cycles),
       standings, server, servers,
@@ -9863,7 +9862,7 @@ async function interlinkBoards(request, env, internal = false) {
     const seat = seatOf(row, runSeats.get(row.proofIds[labelProof] || row.proofIds.score));
     if (seat) row.seat = seat;
   }
-  const sides = range ? interlinkSidesOf(range.weeks, true) : [];
+  const sides = range ? interlinkSidesOf(range.weeks) : [];
   const bossIds = range ? sides : cycle.bosses.map((boss) => boss.id);
   for (const row of range ? [] : rows) {                     // a boss the table doesn't list (newer game data)
     if (!bossIds.includes(String(row.bossId))) { bossIds.push(String(row.bossId)); }

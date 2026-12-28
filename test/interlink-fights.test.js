@@ -55,4 +55,6 @@ test("Per Aniimo's Boss menu: a fight per entry, and no week that hasn't started
   // a side's fights against two bosses are a side of their own ("center-2")
   assert.deepEqual(menu(list, "", 0), [["80000103", "Alpha Luminelle"]]);
   assert.deepEqual(menu(list, "", 0, () => true, "2"), [["80000103-80000114", "Alpha Luminelle + Omega Jeburst"]]);
+  // in one week a side is its boss or two, whichever was picked before
+  assert.deepEqual([menu(list, "5003", 0), menu(list, "5001", 0, () => true, "2")], [[["80000103-80000114", "Alpha Luminelle + Omega Jeburst"]], [["80000103", "Alpha Luminelle"]]]);
 });
