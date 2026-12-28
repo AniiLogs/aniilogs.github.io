@@ -8393,8 +8393,11 @@ function interlinkSeasons(list) {
 }
 
 // The boards over more than one week (the owner, 27 Dec: "the best scores for left, center, right; across all seasons
-// too"). ?range=all, season-<number> or split-<id> gives its weeks so far, or null for one there isn't; ?side=left,
-// center or right gives that side's slot (cycle.bosses' order), or null for all three.
+// too"). ?range=all, season-<number> or split-<id> gives its weeks so far, or null for one there isn't. In some weeks
+// two bosses stand on a side in one run (the center of 4003-4005 and from 5003 on), and their scores go more than twice
+// as high: over several weeks those fights are a side of their own, so nobody's best against one boss is hidden by
+// their best against two (the owner, 28 Dec). ?side=left, center or right is a side's fights against one boss,
+// "<side>-2" those against two.
 const INTERLINK_SIDES = Object.freeze(["left", "center", "right"]);
 function interlinkRange(value, list, now = Date.now() / 1000) {
   const [, kind, number] = /^(?:(all)|(?:season|split)-(\d{1,6}))$/u.exec(value || "") || [];
@@ -8402,32 +8405,47 @@ function interlinkRange(value, list, now = Date.now() / 1000) {
   const inRange = kind ? () => true : value.startsWith("season") ? (cycle) => cycle.season === Number(number)
     : (cycle) => cycle.season != null && interlinkSplitOf(cycle.id) === Number(number);
   const weeks = list.filter(inRange);
-  return weeks.length ? { id: value, weeks: weeks.filter((cycle) => cycle.start <= now) } : null;
+  return weeks.length ? { id: value, weeks: startedWeeks(weeks, now) } : null;
 }
 function interlinkSide(value) {
-  const slot = INTERLINK_SIDES.indexOf(value);
-  return slot < 0 ? null : slot;
+  return /^(?:left|center|right)(?:-2)?$/u.test(value || "") ? value : null;
 }
+function sideOfSlot(week, slot) {
+  const boss = week?.bosses[slot];
+  return boss && INTERLINK_SIDES[slot] ? `${INTERLINK_SIDES[slot]}${boss.second?.name ? "-2" : ""}` : null;
+}
+function interlinkSideOf(list, row) {
+  return sideOfSlot(interlinkCycle(list, row.cycle), interlinkSlotOf(list, row));
+}
+// The sides over several weeks, in the game's order: the center both ways in every period, for its menu. (In one week a
+// side is just its slot.)
+function interlinkSidesOf(weeks) {
+  const had = new Set([...INTERLINK_SIDES, "center-2"]);
+  for (const week of weeks) INTERLINK_SIDES.forEach((_name, slot) => had.add(sideOfSlot(week, slot)));
+  return INTERLINK_SIDES.flatMap((name) => [name, `${name}-2`]).filter((id) => had.has(id));
+}
+const startedWeeks = (list, now = Date.now() / 1000) => list.filter((cycle) => cycle.start <= now);
+const sideSlot = (side) => INTERLINK_SIDES.indexOf(side.split("-")[0]);
 function interlinkSlotOf(list, row) {
   return interlinkCycle(list, row.cycle)?.bosses.findIndex((boss) => boss.id === String(row.bossId)) ?? -1;
 }
-// Each player's best week of a side on a ladder: one row per player and side, whichever boss stood there, with its
-// boss and week (row.fight). rows: interlinkBests over the range, each already on the ladder's own best (withOwnBest).
+// Each player's best week of a side on a ladder: one row per player and side (interlinkSideOf), whichever boss stood
+// there, with its boss and week (row.fight). rows: interlinkBests over the range, each already on the ladder's own best (withOwnBest).
 function bestPerSide(rows, list, ladderId) {
   const { key } = INTERLINK_LADDERS[ladderId];
   const figures = ladderFigures(ladderId);
   const best = new Map();
   for (const row of rows) {
-    const slot = interlinkSlotOf(list, row);
-    if (slot < 0 || row[key] == null || !Number.isFinite(Number(row[key]))) continue;
-    const held = best.get(`${row.discordId}|${slot}`);
+    const side = interlinkSideOf(list, row);
+    if (!side || row[key] == null || !Number.isFinite(Number(row[key]))) continue;
+    const held = best.get(`${row.discordId}|${side}`);
     const order = held ? figures(row, held.row) : -1;
-    if (order < 0 || (order === 0 && row.firstAt < held.row.firstAt)) best.set(`${row.discordId}|${slot}`, { row, slot });
+    if (order < 0 || (order === 0 && row.firstAt < held.row.firstAt)) best.set(`${row.discordId}|${side}`, { row, side });
   }
-  return [...best.values()].map(({ row, slot }) => {
+  return [...best.values()].map(({ row, side }) => {
     const week = interlinkCycle(list, row.cycle);
-    const boss = week.bosses[slot];
-    return { ...row, side: INTERLINK_SIDES[slot], fight: { cycle: week.id, week: serverWeekDays(week, row.server),
+    const boss = week.bosses[sideSlot(side)];
+    return { ...row, side, fight: { cycle: week.id, week: serverWeekDays(week, row.server),
       boss: { id: boss.id, name: boss.name, ...(boss.second?.name ? { second: { id: String(boss.second.id), name: boss.second.name } } : {}) } } };
   });
 }
@@ -8686,8 +8704,9 @@ function clearedSql(kind, list = []) {
 // for all of it (the owner, 2 Nov: a row is one run, not each figure's best from a different run; on a ladder the row
 // is the run with their best of its figure, withOwnBest). With each
 // player's in-game name and public profile id (if public).
-// bossId (with one week): only that boss's board, its rows as they'd be among the whole week's.
-async function interlinkBests(env, cycles, list, server = null, unlinked = false, bossId = null) {
+// bossId (with one week): only that boss's board, its rows as they'd be among the whole week's. proven: only runs with
+// their proof pictures count, so a run sent without them leaves its place to the player's best with them.
+async function interlinkBests(env, cycles, list, server = null, unlinked = false, bossId = null, proven = false) {
   if (!cycles.length) return [];
   const oneBoard = bossId != null && cycles.length === 1;
   const narrow = oneBoard ? [cycles[0], bossId] : [];        // CREDITED_COPIES(true)'s binds, first in each query
@@ -8723,7 +8742,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
              AND ${onBoards(unlinked, "r")}) s
      WHERE s.pick = 1`,
   ).bind(...narrow, ...cycles, ...(server ? [server] : [])).all();
-  const { results } = await bests("'interlink_run', 'interlink_best'", false);
+  const { results } = await bests("'interlink_run', 'interlink_best'", proven);
   // each player's own best of each ladder's figure (withOwnBest)
   const ownBests = new Map();
   const figures = await env.DB.prepare(
@@ -8732,7 +8751,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
        r.p_taken AS taken, r.outcome, json_extract(r.extra_json, '$.timeLimitS') AS sentLimit, r.created_at AS firstAt,
        COALESCE(r.played_at, r.created_at) AS playedAt, r.server,
        json_extract(r.extra_json, '$.starCap') AS sentCap,
-       (r.evidence_key IS NOT NULL OR r.battle_evidence_key IS NOT NULL) AS hasProof,
+       (r.evidence_key IS NOT NULL OR r.battle_evidence_key IS NOT NULL) AS hasProof, r.evidence_key IS NOT NULL AS hasResultPicture,
        ${COPY_GROUP("r")} AS runGroup, r.run_first AS runFirst,
        COALESCE(r.teammate_uid, CASE WHEN r.teammate IS NULL THEN r.game_uid END) AS memberUid
      FROM ${CREDITED_COPIES(oneBoard, "'interlink_run', 'interlink_best'")} r
@@ -8747,6 +8766,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
     if (!members.has(run.runGroup)) { members.set(run.runGroup, new Set()); memberUids.set(run.runGroup, new Set()); }
     members.get(run.runGroup).add(run.who);
     if (run.memberUid) memberUids.get(run.runGroup).add(String(run.memberUid));
+    if (proven && !run.hasResultPicture) continue;
     const key = `${run.who}|${run.cycle}|${run.bossId}`;
     const own = ownBests.get(key) || {};
     // a clear counts as the boards count one: finished, with that boss's stars for a clear that week
@@ -9386,7 +9406,7 @@ async function interlinkAniimoBoard(request, env) {
   const inRange = range && new Set(range.weeks.map((week) => week.id));
   const side = interlinkSide(params.get("side"));
   const { species, rows: found, extras, copiesOf, lineupOf, seatOf } = await interlinkMainRuns(env, list, { cycle, boss, party, server, unlinked });
-  const rows = found.filter((row) => (!inRange || inRange.has(String(row.cycle))) && (side === null || interlinkSlotOf(list, row) === side));
+  const rows = found.filter((row) => (!inRange || inRange.has(String(row.cycle))) && (side === null || (cycle ? sideSlot(side) === interlinkSlotOf(list, row) : interlinkSideOf(list, row) === side)));
   for (const row of rows) {
     const time = Number(row.timeS);
     if (Number.isFinite(time) && time > 0) row.totalDamage = Math.round(Number(row.avgDps) * time);
@@ -9471,6 +9491,7 @@ async function interlinkAniimoBoard(request, env) {
     aniimo: species.get(asked) ? { name: species.get(asked).name, icon: species.get(asked).icon || null } : null,
     total: best.size,
     rank: rankBy,
+    sides: cycle ? INTERLINK_SIDES : interlinkSidesOf(startedWeeks(list).filter((week) => !inRange || inRange.has(week.id))),
     entries,
     icons,
     mains: [...mains].map(([key, players]) => ({ name: species.get(key).name, icon: species.get(key).icon || null, players: players.size }))
@@ -9640,7 +9661,7 @@ async function interlinkPointsBoard(request, env) {
   for (const run of runs) run.measures = roleMeasures(run.row, gathered, shares.get(run.row.runId) || 0);
   // ?side=: that side's fights only; each fight's points stay as they are with all three
   const side = interlinkSide(params.get("side"));
-  const scored = side === null ? runs : runs.filter((run) => run.slot === side);
+  const scored = side === null ? runs : runs.filter((run) => sideOfSlot(run.week, run.slot) === side);
   const overall = combinedPoints(scored);
   const perAniimo = combinedPoints(scored.filter((run) => run.main), { key: (run) => run.main });
   const iconOf = (name) => species.get(fold(name))?.icon || null;
@@ -9672,7 +9693,8 @@ async function interlinkPointsBoard(request, env) {
   const fieldFights = askedAniimo ? new Set(source.flatMap((entry) => entry.fights.map((fight) => fight.fight))) : null;
   const fights = askedAniimo ? overall.fights.filter((fight) => fieldFights.has(fight.fight)) : overall.fights;
   return json({
-    wip: true, season: filters.season, split: filters.split, ...(side !== null ? { side: INTERLINK_SIDES[side] } : {}), party: filters.party,
+    wip: true, season: filters.season, split: filters.split, ...(side !== null ? { side } : {}), party: filters.party,
+    sides: interlinkSidesOf(startedWeeks(list).filter((week) => week.season === filters.season && (filters.split === null || interlinkSplitOf(week.id) === filters.split))),
     seasons: filters.seasons.map(({ season, label, splits }) => ({ season, label, splits: splits.map(({ id, label: name, start, end }) => ({ id, label: name, start, end })) })),
     fights: fights.length, maxPoints: fights.reduce((sum, fight) => sum + fight.weight * BEST_POINTS, 0), middleWeight: MIDDLE_WEIGHT, trustedRuns: TRUSTED_RUNS,
     ...(askedAniimo ? { aniimo: { name: askedAniimo, icon: iconOf(askedAniimo) } } : {}),
@@ -9758,7 +9780,7 @@ async function interlinkBoards(request, env, internal = false) {
     if (!inSeason.length) return json({ error: "Unknown season." }, 404);
     const players = new Map();
     for (const row of await interlinkBests(env, cycles, list, server, unlinked)) {
-      if (side !== null && interlinkSlotOf(list, row) !== side) continue;
+      if (side !== null && interlinkSideOf(list, row) !== side) continue;
       const player = players.get(row.discordId) || { discordId: row.discordId, player: row.player || "Pathfinder",
         ...(row.discordName ? { discordName: row.discordName } : {}),
         profileId: row.profileId || null, uid: row.uid || null, ...(row.seenUid ? { seenUid: row.seenUid } : {}), unclaimed: row.unclaimed, lookalike: row.lookalike || false,
@@ -9777,14 +9799,15 @@ async function interlinkBoards(request, env, internal = false) {
       ...row, weeks: played.size, bestWeek: Math.max(0, ...weekTotals.values()), own: own(discordId),
     }));
     return json({
-      season, split, ...(side !== null ? { side: INTERLINK_SIDES[side] } : {}), sort: order === "stars" ? "stars" : "score",
+      season, split, ...(side !== null ? { side } : {}), sides: interlinkSidesOf(startedWeeks(list).filter((cycle) => cycles.includes(cycle.id))), sort: order === "stars" ? "stars" : "score",
       weeks: weeks.filter((week) => (everySeason || week.season === season) && (split === null || interlinkSplitOf(week.id) === split)),
       seasons: interlinkSeasons(list), updatedAt: await interlinkUpdatedAt(env, cycles),
       standings, server, servers,
     });
   }
   // One week: the three boss boards and the week total. ?range= is the best of more weeks: the three boards are the
-  // sides (their ids "left", "center", "right"), each row a player's best there with its boss and week (bestPerSide).
+  // sides (their ids: interlinkSidesOf), each row a player's best there with its boss and week (bestPerSide). A run
+  // without proof pictures (the page's red x) isn't listed over several weeks (the owner, 28 Dec).
   const rangeParam = internal ? null : params.get("range");
   const range = rangeParam ? interlinkRange(rangeParam, list) : null;
   if (rangeParam && !range) return json({ error: "Unknown season." }, 404);
@@ -9792,7 +9815,7 @@ async function interlinkBoards(request, env, internal = false) {
   const askedParam = String(params.get("ladder") || "");
   const asked = range && !Object.hasOwn(INTERLINK_LADDERS, askedParam) ? "score" : askedParam;
   const cycleIds = range ? range.weeks.map((week) => week.id) : [cycle.id];
-  const bests = await interlinkBests(env, cycleIds, list, server, unlinked);
+  const bests = await interlinkBests(env, cycleIds, list, server, unlinked, null, Boolean(range));
   const runMembers = bests.runMembers || new Map();
   const runMemberUids = bests.runMemberUids || new Map();
   const boardOf = (row) => (range ? row.side : String(row.bossId));
@@ -9839,7 +9862,8 @@ async function interlinkBoards(request, env, internal = false) {
     const seat = seatOf(row, runSeats.get(row.proofIds[labelProof] || row.proofIds.score));
     if (seat) row.seat = seat;
   }
-  const bossIds = range ? [...INTERLINK_SIDES] : cycle.bosses.map((boss) => boss.id);
+  const sides = range ? interlinkSidesOf(range.weeks) : [];
+  const bossIds = range ? sides : cycle.bosses.map((boss) => boss.id);
   for (const row of range ? [] : rows) {                     // a boss the table doesn't list (newer game data)
     if (!bossIds.includes(String(row.bossId))) { bossIds.push(String(row.bossId)); }
   }
@@ -9869,7 +9893,7 @@ async function interlinkBoards(request, env, internal = false) {
   const caps = interlinkStarCaps(cycle.id);
   const bosses = bossIds.filter((id) => !onlyBoss || id === onlyBoss).map((id) => {
     const listed = range ? null : cycle.bosses.find((boss) => boss.id === id);
-    const slotIndex = range ? INTERLINK_SIDES.indexOf(id) : cycle.bosses.findIndex((boss) => boss.id === id);
+    const slotIndex = range ? sideSlot(id) : cycle.bosses.findIndex((boss) => boss.id === id);
     const runs = rows.filter((row) => boardOf(row) === id).map((row) => ({ ...row }));
     const ranked = ladder ? rankedLadder(runs, ladder) : rankedBossRuns(runs);
     // Teams: a team row's players by their own Avg DPS in that run, highest first, so the team sees who carried; a
@@ -9933,13 +9957,13 @@ async function interlinkBoards(request, env, internal = false) {
       entries = limit ? all.slice(offset, offset + limit) : all;
     }
     if (range) {
-      // what makes some of its weeks differ here, for the page to say on this board: two bosses in the center in some
-      // of them, and another number of stars to earn (starCaps: the lowest and the highest, only when they differ)
-      const pairs = range.weeks.filter((week) => week.bosses[slotIndex]?.second?.name).length;
-      const stars = range.weeks.map((week) => interlinkStarCaps(week.id)[slotIndex]);
+      // bosses: how many stood here in one run, on a side that is listed both ways; weeks: how many of the range's are
+      // its; starCaps: the lowest and the highest number of stars to earn in them, only when they differ
+      const two = id.endsWith("-2");
+      const stars = range.weeks.filter((week) => sideOfSlot(week, slotIndex) === id).map((week) => interlinkStarCaps(week.id)[slotIndex]);
       const [low, high] = [Math.min(...stars), Math.max(...stars)];
       return { id, name: INTERLINK_RULES.slots[slotIndex], slot: INTERLINK_RULES.slots[slotIndex], slotIndex,
-        ...(pairs > 0 && pairs < range.weeks.length ? { mixedPairs: true } : {}), ...(low < high ? { starCaps: [low, high] } : {}),
+        ...(two || sides.includes(`${id}-2`) ? { bosses: two ? 2 : 1 } : {}), weeks: stars.length, ...(low < high ? { starCaps: [low, high] } : {}),
         total: all.length, teams, entries };
     }
     return {

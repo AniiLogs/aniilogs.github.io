@@ -267,7 +267,7 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-boss .lb-range-note { margin: 0; }
 .lb-of-week > span { overflow-wrap: anywhere; }
 .lb-table .lb-of-week { max-width: 11rem; white-space: normal; }
-.lb-stack-run .lb-of-week { font-size: 0.7rem; line-height: 1.2; text-align: right; }
+.lb-stack-run .lb-of-week { max-width: 100%; font-size: 0.7rem; line-height: 1.2; text-align: right; white-space: normal; }   /* two bosses' names on two lines, inside the column */
 .lb-stack-run .lb-of-week .lb-sub { font-size: inherit; }
 .lb-week-note { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
 .lb-week-nav small { color: var(--muted); font-weight: 700; }
@@ -308,6 +308,12 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-boss-head { flex-wrap: nowrap; }
 .lb-slot { color: var(--slot, var(--accent)); font-size: 0.7rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; }
 .lb-boss h3, .lb-full-head h3 { margin: 0; font-size: 1.05rem; line-height: 1.2; }
+/* over several weeks the center is two lists, against 1 boss and against 2: a pair of buttons beside its title fills the
+   line, as the Ladder menu under it does; every board's head is as high as it, so their rows stay level */
+.lb-boss[hidden] { display: none; }
+.lb-kind button { padding-inline: 0.4rem; white-space: nowrap; }
+.lb-full-head .lb-kind { max-width: 18rem; margin-right: auto; }
+.lb-bosses.is-range .lb-boss-head { min-height: 2.5rem; }
 .lb-boss h3 small, .lb-full-head h3 small { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 .lb-cap { display: grid; justify-items: end; gap: 0.1rem; flex: none; color: var(--muted); font-size: 0.72rem; font-weight: 700; }
 .lb-cap .lb-stars { color: var(--text); font-size: 1rem; font-weight: 900; }

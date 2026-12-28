@@ -4316,16 +4316,24 @@ test("the boards over several weeks: each player's best on each side, whichever 
   await send(two, "b1", "4003", 0, { score: 16000, stars: 16, teamDps: 60000 });
   await send(two, "b2", "4003", 1, { score: 39000, stars: 39 });
   await send(one, "a3", "5001", 1, { score: 30000, stars: 30 });
+  // the runs sent so far with their proof pictures, all but "n1"
+  const pictured = () => sqlite.exec("UPDATE leaderboard_submissions SET evidence_key = 'evidence/made-up.jpg' WHERE client_run_id <> 'n1'");
+  pictured();
   const read = async (query) => (await call(env, `/api/leaderboard/interlink?${query}`)).json();
   const rowsOf = (data, slot = 0) => data.bosses[slot].entries.map((e) => [e.rank, e.score, e.fight.cycle, e.fight.boss.name]);
   const all = await read("range=all&ladder=score&limit=10&rows=teams");
   assert.deepEqual(all.bosses.map((b) => [b.id, b.name, b.slot, b.slotIndex, b.total, b.teams]),
-    [["left", "Left", "Left", 0, 2, 2], ["center", "Center", "Center", 1, 2, 2], ["right", "Right", "Right", 2, 0, 0]]);
+    [["left", "Left", "Left", 0, 2, 2], ["center", "Center", "Center", 1, 1, 1], ["center-2", "Center", "Center", 1, 1, 1], ["right", "Right", "Right", 2, 0, 0]]);
   assert.deepEqual(rowsOf(all), [[1, 18000, "5001", "Left 5001"], [2, 16000, "4003", "Left 4003"]]);
-  assert.deepEqual(rowsOf(all, 1), [[1, 39000, "4003", "Center 4003"], [2, 30000, "5001", "Center 5001"]]);
-  assert.deepEqual(all.bosses[1].entries[0].fight.boss.second, { id: "899999", name: "Second" });
+  // the center against two bosses in one run is a board of its own
+  assert.deepEqual([rowsOf(all, 1), rowsOf(all, 2)], [[[1, 30000, "5001", "Center 5001"]], [[1, 39000, "4003", "Center 4003"]]]);
+  assert.deepEqual(all.bosses[2].entries[0].fight.boss.second, { id: "899999", name: "Second" });
   assert.equal(all.cycle, null);
-  assert.deepEqual(all.bosses.map((b) => [b.mixedPairs, b.starCaps]), [[undefined, [15, 20]], [true, [30, 40]], [undefined, [15, 20]]]);
+  // how many of the range's weeks are a board's (the week list has the game's own weeks too)
+  const ran = (data, from, two) => data.weeks.filter((w) => w.start <= now && Number(w.id) >= from && Boolean(w.bosses[1]?.second) === two).length;
+  const weeksOf = (data, from) => [ran(data, from, false) + ran(data, from, true), ran(data, from, false), ran(data, from, true), ran(data, from, false) + ran(data, from, true)];
+  assert.deepEqual(all.bosses.map((b) => [b.bosses, b.starCaps]), [[undefined, [15, 20]], [1, [30, 40]], [2, undefined], [undefined, [15, 20]]]);
+  assert.deepEqual(all.bosses.map((b) => b.weeks), weeksOf(all, 0));
   assert.ok(all.weeks.length > all.range.weeks);                  // a week to come isn't in it
   // the week by the run's own server's days, and nothing of the board's own working fields
   const entry = all.bosses[0].entries[0];
@@ -4338,7 +4346,11 @@ test("the boards over several weeks: each player's best on each side, whichever 
   assert.deepEqual(rowsOf(await read("range=season-1")), [[1, 16000, "4003", "Left 4003"], [2, 15000, "4001", "Left 4001"]]);
   const split = await read("range=split-5");
   assert.deepEqual(rowsOf(split), [[1, 18000, "5001", "Left 5001"]]);
-  assert.deepEqual(split.bosses.map((b) => [b.mixedPairs, b.starCaps]), Array(3).fill([undefined, undefined]));
+  // the center both ways in every period, for its menu: here nobody met two bosses yet
+  assert.deepEqual(split.bosses.map((b) => [b.id, b.bosses, b.total, b.starCaps]),
+    [["left", undefined, 1, undefined], ["center", 1, 1, undefined], ["center-2", 2, 0, undefined], ["right", undefined, 0, undefined]]);
+  assert.deepEqual(split.bosses.map((b) => b.weeks), weeksOf(split, 5000));
+  assert.deepEqual((await read("range=split-5&boss=center-2")).bosses.map((b) => [b.id, b.entries]), [["center-2", []]]);
   const second = await read("range=all&ladder=score&boss=left&limit=1&offset=1");
   assert.deepEqual([second.bosses.length, second.bosses[0].total, ...rowsOf(second)], [1, 2, [2, 16000, "4003", "Left 4003"]]);
   assert.deepEqual(rowsOf(await read("range=all&ladder=score&boss=left&order=asc")).map(([rank]) => rank), [2, 1]);
@@ -4354,10 +4366,31 @@ test("the boards over several weeks: each player's best on each side, whichever 
   assert.deepEqual(await totals("season=2&split=5&side=center"), [[1, 30000, 1]]);
   assert.deepEqual(await totals("season=2"), [[1, 48000, 1]]);
   assert.equal((await read("season=all&side=left")).side, "left");
+  const both4 = ["left", "center", "center-2", "right"];
+  assert.deepEqual([(await read("season=all")).sides, (await read("season=2")).sides], [both4, both4]);
+  const aniimoSides = async (query) => (await (await call(env, `/api/leaderboard/interlink/aniimo?${query}`)).json()).sides;
+  assert.deepEqual([await aniimoSides("range=all"), await aniimoSides("cycle=4003"), await aniimoSides("cycle=5001")],
+    [both4, ["left", "center", "right"], ["left", "center", "right"]]);
+  assert.deepEqual([await totals("season=all&side=center"), await totals("season=all&side=center-2")], [[[1, 30000, 1]], [[1, 39000, 1]]]);
+  // a player's best against one boss stands beside their higher score against two (the owner, 28 Dec: their 65k was missing)
+  await send(two, "b9", "5001", 1, { score: 36000, stars: 36, playedAt: now - 9000 });
+  pictured();
+  const both = await read("range=all&ladder=score");
+  assert.deepEqual([rowsOf(both, 1), rowsOf(both, 2)], [[[1, 36000, "5001", "Center 5001"], [2, 30000, "5001", "Center 5001"]], [[1, 39000, "4003", "Center 4003"]]]);
+  assert.equal(both.bosses[1].entries[0].player, both.bosses[2].entries[0].player);
+  // a run sent without proof pictures isn't listed over several weeks: the player's best with them is. That week's board keeps it
+  await send(one, "n1", "5001", 0, { score: 19500, stars: 19, teamDps: 99000, playedAt: now - 12000 });
+  assert.deepEqual(rowsOf(await read("range=all&ladder=score")), [[1, 18000, "5001", "Left 5001"], [2, 16000, "4003", "Left 4003"]]);
+  assert.deepEqual(rowsOf(await read("range=all&ladder=teamDps&boss=left")).map((row) => row[1]), [15000, 16000]);
+  assert.equal((await read("cycle=5001&ladder=score")).bosses[0].entries[0].score, 19500);
+  // nor one with only its Battle Data picture
+  sqlite.exec("UPDATE leaderboard_submissions SET battle_evidence_key = 'evidence/made-up-2.jpg' WHERE client_run_id = 'n1'");
+  assert.deepEqual(rowsOf(await read("range=all&ladder=teamDps&boss=left")).map((row) => row[1]), [15000, 16000]);
   // a score taken from another run than the one with most stars: the week is that run's server's (Apac's days, not Europe's)
   const others = await (async () => {
     await send(two, "b3", "5001", 2, { score: 19000, stars: 19, server: "Aniimo-Americas" });
     await send(two, "b4", "5001", 2, { score: 21000, stars: 18, server: "Aniimo-Apac" });
+    pictured();
     return read("range=all&ladder=score&boss=right");
   })();
   assert.equal(others.bosses[0].entries[0].score, 21000);
