@@ -1598,7 +1598,7 @@
   function renderSeason(data) {
     showStack();
     state.seasonData = data;
-    const pick = el("select", { "aria-label": "Season or split", onchange: (event) => {
+    const pick = el("select", { "aria-label": "Period", onchange: (event) => {
       [state.season, state.split] = event.target.value.split("|");
       void loadEntries();
     } }, el("option", { value: "all|all", text: "All seasons" }), ...[...data.seasons].sort((a, b) => b.end - a.end).flatMap((season) => [
@@ -1610,7 +1610,7 @@
     const now = Date.now() / 1000;
     const played = data.weeks.filter((week) => week.start <= now).length;
     els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar" }, el("label", { class: "lb-split" }, el("span", { text: "Split" }), pick), sidePick(), ladderViewSwitch(), updatedLine(data.updatedAt)),
+      el("div", { class: "lb-subbar" }, el("label", { class: "lb-split" }, el("span", { text: "Period" }), pick), sidePick(), ladderViewSwitch(), updatedLine(data.updatedAt)),
       el("p", { class: "lb-rules" }, el("span", { text: state.side ? "Only the side you picked: your best run there each week, every week added up."
         : "Each week: your best run on the left, center and right boss, added together; then every week added up." }),
       data.season === "all" ? null : el("span", { text: "Stars reset when a split starts, so the current split shows first." })));
@@ -1748,7 +1748,7 @@
   }
   // The split picker the Points views share (a season's splits, or the whole season)
   function pointsSplitPick(data) {
-    const pick = el("select", { "aria-label": "Season or split", onchange: (event) => {
+    const pick = el("select", { "aria-label": "Period", onchange: (event) => {
       [state.season, state.split] = event.target.value.split("|");
       void loadEntries();
     } }, ...[...(data.seasons || [])].reverse().flatMap((season) => [
@@ -1757,7 +1757,7 @@
       el("option", { value: `${season.season}|all`, text: `${season.label || `Season ${season.season}`} · whole season` }),
     ]));
     pick.value = `${data.season}|${data.split ?? "all"}`;
-    return el("label", { class: "lb-split" }, el("span", { text: "Split" }), pick);
+    return el("label", { class: "lb-split" }, el("span", { text: "Period" }), pick);
   }
   // One fight's chip: its Parse, coloured; the boss, week, points and figure on hover; a click opens the run
   function fightChip(fight, figure) {
@@ -1953,7 +1953,7 @@
       state.aniimo ? el("button", { type: "button", class: state.aniimoSort === "points" ? "is-on" : null, "aria-pressed": String(state.aniimoSort === "points"),
         title: "This Aniimo's players ranked by AniiPoints over the season", onclick: () => rankBy("points") }, "AniiPoints") : null);
     const weeks = [...(state.weekList || [])].sort((a, b) => b.start - a.start);
-    const pickWeek = el("select", { "aria-label": "Week", onchange: (event) => {
+    const pickWeek = el("select", { "aria-label": "Period", onchange: (event) => {
       const range = event.target.value.includes("-");           // "season-2", "split-5"; a week is its number
       state.range = range ? event.target.value : ""; state.week = range ? "" : event.target.value;
       state.aniimoBoss = ""; void loadEntries();
@@ -2004,7 +2004,7 @@
     els.interlink.replaceChildren(
       el("div", { class: "lb-subbar lb-aniimo-bar" },
         el("label", { class: "lb-split lb-aniimo-pick" }, el("span", { text: "Aniimo" }), picker.pick),
-        el("label", { class: "lb-split" }, el("span", { text: "Week" }), pickWeek),
+        el("label", { class: "lb-split" }, el("span", { text: "Period" }), pickWeek),
         side,
         el("label", { class: "lb-split" }, el("span", { text: "Boss" }), pickBoss),
         rankSwitch,
@@ -2055,7 +2055,7 @@
       el("div", { class: "lb-subbar lb-aniimo-bar" },
         el("button", { type: "button", class: "lb-aniimo-back", text: "← All Aniimo", onclick: () => picker.go("") }),
         el("label", { class: "lb-split lb-aniimo-pick" }, aniimoIcon(data.aniimo?.name, data.aniimo?.icon, "lb-aniimo-icon is-big"), el("span", { text: "Aniimo" }), pickAniimo),
-        el("label", { class: "lb-split" }, el("span", { text: "Week" }), pickWeek),
+        el("label", { class: "lb-split" }, el("span", { text: "Period" }), pickWeek),
         side,
         el("label", { class: "lb-split" }, el("span", { text: "Boss" }), pickBoss),
         rankSwitch,
