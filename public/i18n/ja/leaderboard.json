@@ -466,5 +466,13 @@
  "leaderboard.element_earth": "土",
  "leaderboard.element_wind": "風",
  "leaderboard.element_dark": "闇",
- "leaderboard.damage_taken": "被ダメージ"
+ "leaderboard.damage_taken": "被ダメージ",
+ "leaderboard.one_week": "1週間",
+ "leaderboard.period": "期間",
+ "leaderboard.side": "ルート",
+ "leaderboard.all_three": "3ルートすべて",
+ "leaderboard.best_on_each_side": "BOSSを問わず、各ルートでのプレイヤーごとのベスト",
+ "leaderboard.mixed_center": "この期間には、中央ルートが1回のプレイでBOSS2体になる週があります。その週のスコアは2倍以上になるため、中央ルートの上位を占めます。",
+ "leaderboard.one_side_only": "選択したルートのみ:毎週のベストプレイを全週分合計します。",
+ "leaderboard.on_the_fights_picked": "ここで選択した戦闘で"
 }

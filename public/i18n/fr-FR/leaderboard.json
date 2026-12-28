@@ -466,5 +466,13 @@
  "leaderboard.element_earth": "Terre",
  "leaderboard.element_wind": "Vent",
  "leaderboard.element_dark": "Obscurité",
- "leaderboard.damage_taken": "Dégâts subis"
+ "leaderboard.damage_taken": "Dégâts subis",
+ "leaderboard.one_week": "Une semaine",
+ "leaderboard.period": "Période",
+ "leaderboard.side": "Côté",
+ "leaderboard.all_three": "Les trois",
+ "leaderboard.best_on_each_side": "Le meilleur de chaque joueur de chaque côté, quel que soit le boss",
+ "leaderboard.mixed_center": "Certaines de ces semaines, le centre compte deux boss en une seule partie. Les scores y sont plus de deux fois plus élevés, ces semaines sont donc en tête au centre.",
+ "leaderboard.one_side_only": "Seulement le côté choisi : ta meilleure partie de chaque semaine, toutes les semaines additionnées.",
+ "leaderboard.on_the_fights_picked": "dans les combats choisis ici"
 }

@@ -466,5 +466,13 @@
  "leaderboard.element_earth": "土",
  "leaderboard.element_wind": "風",
  "leaderboard.element_dark": "暗",
- "leaderboard.damage_taken": "受傷"
+ "leaderboard.damage_taken": "受傷",
+ "leaderboard.one_week": "單週",
+ "leaderboard.period": "時間範圍",
+ "leaderboard.side": "路線",
+ "leaderboard.all_three": "全部三路",
+ "leaderboard.best_on_each_side": "每位玩家在每一路的最佳成績，不限 BOSS",
+ "leaderboard.mixed_center": "其中有幾週，中路是一局連續對戰兩個 BOSS，得分會高出一倍以上，因此這幾週在中路領先。",
+ "leaderboard.one_side_only": "僅統計所選路線：每週在該路的最佳對局，所有週相加。",
+ "leaderboard.on_the_fights_picked": "在此處所選的戰鬥中"
 }

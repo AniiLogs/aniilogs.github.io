@@ -466,5 +466,13 @@
  "leaderboard.element_earth": "Erde",
  "leaderboard.element_wind": "Wind",
  "leaderboard.element_dark": "Dunkelheit",
- "leaderboard.damage_taken": "Erlittener Schaden"
+ "leaderboard.damage_taken": "Erlittener Schaden",
+ "leaderboard.one_week": "Eine Woche",
+ "leaderboard.period": "Zeitraum",
+ "leaderboard.side": "Seite",
+ "leaderboard.all_three": "Alle drei",
+ "leaderboard.best_on_each_side": "Das beste Ergebnis jedes Spielers auf jeder Seite, egal welcher Boss dort stand",
+ "leaderboard.mixed_center": "In einigen dieser Wochen stehen in der Mitte zwei Bosse in einem Durchlauf. Die Punktzahlen dort sind mehr als doppelt so hoch, deshalb führen diese Wochen in der Mitte.",
+ "leaderboard.one_side_only": "Nur die gewählte Seite: dein bester Durchlauf dort in jeder Woche, alle Wochen zusammengezählt.",
+ "leaderboard.on_the_fights_picked": "in den hier gewählten Kämpfen"
 }

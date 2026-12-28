@@ -4293,6 +4293,69 @@ test("a boss is named by both only where a week pairs it: an id a week lists alo
   assert.equal(boards.bosses[1].second, undefined);
 });
 
+test("the boards over several weeks: each player's best on each side, whichever boss stood there, with its boss and week", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const now = Math.floor(Date.now() / 1000);
+  const WEEK = 7 * 86400;
+  // made-up weeks: two of Season 1's second split (the second with two bosses in the center), one of Season 2, one to come
+  const weeks = [["4001", 1, 3], ["4003", 1, 2], ["5001", 2, 1], ["5099", 2, -1]];
+  const bossesOf = (id) => ["Left", "Center", "Right"].map((side, slot) => ({ id: `8${id}${slot}`, name: `${side} ${id}`,
+    ...(id === "4003" && slot === 1 ? { second: { id: "899999", name: "Second" } } : {}) }));
+  for (const [id, season, ago] of weeks) {
+    sqlite.prepare("INSERT INTO interlink_cycles (id, season, start_at, end_at, bosses_json, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(id, season, now - ago * WEEK, now - ago * WEEK + 4 * 86400, JSON.stringify(bossesOf(id)), IDS.dev, now);
+  }
+  const one = await namedToken(env, SESSIONS.dev); const two = await namedToken(env, SESSIONS.user);
+  const send = async (token, id, cycle, slot, fields) => {
+    const boss = bossesOf(cycle)[slot];
+    const sent = await sendRun(env, token, run(id, { cycle, boss: { id: boss.id, name: boss.name, level: 60 }, playedAt: now - 600, server: "Aniimo-Europe", ...fields }));
+    assert.equal(sent.status, 201);
+  };
+  await send(one, "a1", "4001", 0, { score: 15000, stars: 15, teamDps: 90000 });
+  await send(one, "a2", "5001", 0, { score: 18000, stars: 18, teamDps: 50000 });
+  await send(two, "b1", "4003", 0, { score: 16000, stars: 16, teamDps: 60000 });
+  await send(two, "b2", "4003", 1, { score: 39000, stars: 39 });
+  await send(one, "a3", "5001", 1, { score: 30000, stars: 30 });
+  const read = async (query) => (await call(env, `/api/leaderboard/interlink?${query}`)).json();
+  const rowsOf = (data, slot = 0) => data.bosses[slot].entries.map((e) => [e.rank, e.score, e.fight.cycle, e.fight.boss.name]);
+  const all = await read("range=all&ladder=score&limit=10&rows=teams");
+  assert.deepEqual(all.bosses.map((b) => [b.id, b.name, b.slot, b.slotIndex, b.total, b.teams]),
+    [["left", "Left", "Left", 0, 2, 2], ["center", "Center", "Center", 1, 2, 2], ["right", "Right", "Right", 2, 0, 0]]);
+  assert.deepEqual(rowsOf(all), [[1, 18000, "5001", "Left 5001"], [2, 16000, "4003", "Left 4003"]]);
+  assert.deepEqual(rowsOf(all, 1), [[1, 39000, "4003", "Center 4003"], [2, 30000, "5001", "Center 5001"]]);
+  assert.deepEqual(all.bosses[1].entries[0].fight.boss.second, { id: "899999", name: "Second" });
+  assert.equal(all.cycle, null);
+  assert.equal(all.range.mixedCenter, true);
+  assert.ok(all.weeks.length > all.range.weeks);                  // a week to come isn't in it
+  // the week by the run's own server's days, and nothing of the board's own working fields
+  const entry = all.bosses[0].entries[0];
+  const week = all.weeks.find((w) => w.id === "5001");
+  assert.deepEqual(entry.fight.week, week.start < 1790193600 ? { start: week.start, end: week.end } : { start: week.start + 8 * 3600, end: week.end - 4 * 3600 });
+  for (const field of ["side", "cycle", "bossId", "server", "discordId", "runGroup"]) assert.equal(entry[field], undefined, field);
+  // another ladder is another best: the same player's best team DPS is from another week
+  assert.deepEqual(rowsOf(await read("range=all&ladder=teamDps&boss=left")), [[1, 15000, "4001", "Left 4001"], [2, 16000, "4003", "Left 4003"]]);
+  // a season, a split, one board of it paged, and the other way round
+  assert.deepEqual(rowsOf(await read("range=season-1")), [[1, 16000, "4003", "Left 4003"], [2, 15000, "4001", "Left 4001"]]);
+  const split = await read("range=split-5");
+  assert.deepEqual(rowsOf(split), [[1, 18000, "5001", "Left 5001"]]);
+  assert.equal(split.range.mixedCenter, false);
+  const second = await read("range=all&ladder=score&boss=left&limit=1&offset=1");
+  assert.deepEqual([second.bosses.length, second.bosses[0].total, ...rowsOf(second)], [1, 2, [2, 16000, "4003", "Left 4003"]]);
+  assert.deepEqual(rowsOf(await read("range=all&ladder=score&boss=left&order=asc")).map(([rank]) => rank), [2, 1]);
+  assert.deepEqual(rowsOf(await read("range=all&server=Aniimo-Apac")), []);
+  for (const range of ["season-77", "split-77", "nonsense"]) assert.equal((await call(env, `/api/leaderboard/interlink?range=${range}`)).status, 404, range);
+  // a week's boards stay as they were: no boss and week on the rows
+  const weekly = await read("cycle=5001&ladder=score");
+  assert.deepEqual([weekly.range, weekly.bosses[0].id, weekly.bosses[0].entries[0].fight], [undefined, "850010", undefined]);
+  // the Season Ladder: every season, and one side of the bosses
+  const totals = async (query) => (await read(query)).standings.map((s) => [s.rank, s.total, s.weeks]);
+  assert.deepEqual(await totals("season=all"), [[1, 63000, 2], [2, 55000, 1]]);
+  assert.deepEqual(await totals("season=all&side=left"), [[1, 33000, 2], [2, 16000, 1]]);
+  assert.deepEqual(await totals("season=2&split=5&side=center"), [[1, 30000, 1]]);
+  assert.deepEqual(await totals("season=2"), [[1, 48000, 1]]);
+  assert.equal((await read("season=all&side=left")).side, "left");
+});
+
 // ---------------------------------------------------------------- copies of one run: marks and names
 // Three senders (the test accounts' characters) and a team-mate without the app.
 const SENDERS = { DevOne: ["301000000001", SESSIONS.dev], DevTwo: ["301000000002", SESSIONS.dev2], UserOne: ["301000000003", SESSIONS.user] };
@@ -5758,6 +5821,12 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
     [[1, "Emberpup", 30000, "DevOne", "Omega Sherro", 1, 2], [2, "Celestis", 21000, "Friend", "Omega Infergon", 1, 3]]);
   assert.equal(all.overview[1].unclaimed, true);
   assert.deepEqual((await board("")).overview.map((a) => a.name), ["Emberpup"]);
+  // one side of the bosses (Omega Sherro is that week's left one), and a split's or a season's weeks
+  assert.deepEqual((await board("unlinked=1&side=left")).overview.map((a) => [a.name, a.avgDps, a.runs]), [["Emberpup", 30000, 1], ["Celestis", 20000, 1]]);
+  assert.deepEqual((await board("unlinked=1&side=right")).overview, []);
+  assert.deepEqual((await board("unlinked=1&range=season-1")).overview.map((a) => a.avgDps), [30000, 21000]);
+  assert.deepEqual((await board("unlinked=1&range=split-3")).overview.map((a) => a.avgDps), [30000, 21000]);
+  assert.deepEqual((await board("unlinked=1&range=season-2")).overview, []);
 
   // Points and Parses (WIP, src/interlink-rating.js): the same runs. Linked players only: DevOne alone on both fights
   // (Omega Infergon, where a3's 99000 is their best, and Omega Sherro): the best run on each, all the points there are
@@ -5774,6 +5843,10 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   assert.deepEqual(cleared.standings.map((p) => [p.rank, p.player, p.points, p.avgParse, p.played]), [[1, "DevOne", cleared.maxPoints, 100, 2]]);
   assert.deepEqual(cleared.standings[0].fights.map((f) => [f.boss.name, f.partySize, f.parse, f.points, f.avgDps]),
     [["Omega Sherro", 2, 100, 120, 30000], ["Omega Infergon", 2, 100, 120, 99000]]);   // in the week's boss order
+  // one side only: that side's fights, each with the points it has among all three
+  const left = await points("season=1&side=left");
+  assert.deepEqual([left.side, left.fights, left.maxPoints, ...left.standings.map((p) => [p.player, p.points, p.played])], ["left", 1, 120, ["DevOne", 120, 1]]);
+  assert.deepEqual((await points("season=1&side=right")).standings, []);
   // their points with each Aniimo they used (a nickname is no Aniimo)
   assert.deepEqual(cleared.standings[0].mains.map((m) => [m.name, m.points, m.played]), [["Emberpup", cleared.maxPoints, 2]]);   // Omega Infergon is that week's middle fight: double
   // a run staff hide (cheated) counts nowhere: on Omega Infergon DevOne's next best valid run (a1, 25000) takes a3's place

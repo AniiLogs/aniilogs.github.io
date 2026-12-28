@@ -466,5 +466,13 @@
  "leaderboard.element_earth": "Tierra",
  "leaderboard.element_wind": "Viento",
  "leaderboard.element_dark": "Oscuridad",
- "leaderboard.damage_taken": "Daño recibido"
+ "leaderboard.damage_taken": "Daño recibido",
+ "leaderboard.one_week": "Una semana",
+ "leaderboard.period": "Periodo",
+ "leaderboard.side": "Lado",
+ "leaderboard.all_three": "Los tres",
+ "leaderboard.best_on_each_side": "Lo mejor de cada jugador en cada lado, sea cual sea el jefe",
+ "leaderboard.mixed_center": "En algunas de estas semanas, el centro son dos jefes en una sola partida. Allí la puntuación llega a más del doble, así que esas semanas encabezan el centro.",
+ "leaderboard.one_side_only": "Solo el lado elegido: tu mejor partida allí cada semana, con todas las semanas sumadas.",
+ "leaderboard.on_the_fights_picked": "en los combates elegidos aquí"
 }

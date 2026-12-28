@@ -466,5 +466,13 @@
  "leaderboard.element_earth": "Tanah",
  "leaderboard.element_wind": "Angin",
  "leaderboard.element_dark": "Gelap",
- "leaderboard.damage_taken": "Menerima Damage"
+ "leaderboard.damage_taken": "Menerima Damage",
+ "leaderboard.one_week": "Satu minggu",
+ "leaderboard.period": "Periode",
+ "leaderboard.side": "Sisi",
+ "leaderboard.all_three": "Ketiganya",
+ "leaderboard.best_on_each_side": "Yang terbaik dari tiap pemain di tiap sisi, siapa pun bosnya",
+ "leaderboard.mixed_center": "Pada beberapa minggu ini, bagian tengah berisi dua bos dalam satu run. Skor di sana bisa lebih dari dua kali lipat, jadi minggu-minggu itu memimpin di tengah.",
+ "leaderboard.one_side_only": "Hanya sisi yang dipilih: run terbaikmu di sana tiap minggu, semua minggu dijumlahkan.",
+ "leaderboard.on_the_fights_picked": "pada pertarungan yang dipilih di sini"
 }

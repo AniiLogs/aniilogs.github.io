@@ -466,5 +466,13 @@
  "leaderboard.element_earth": "Thổ",
  "leaderboard.element_wind": "Phong",
  "leaderboard.element_dark": "Ám",
- "leaderboard.damage_taken": "Chịu Sát Thương"
+ "leaderboard.damage_taken": "Chịu Sát Thương",
+ "leaderboard.one_week": "Một tuần",
+ "leaderboard.period": "Khoảng thời gian",
+ "leaderboard.side": "Phía",
+ "leaderboard.all_three": "Cả ba",
+ "leaderboard.best_on_each_side": "Thành tích tốt nhất của mỗi người chơi ở mỗi phía, bất kể Trùm nào",
+ "leaderboard.mixed_center": "Trong một số tuần này, phía giữa có hai Trùm trong một lượt. Điểm ở đó cao hơn gấp đôi, nên các tuần đó dẫn đầu ở phía giữa.",
+ "leaderboard.one_side_only": "Chỉ phía bạn chọn: lượt tốt nhất của bạn ở đó mỗi tuần, cộng tất cả các tuần.",
+ "leaderboard.on_the_fights_picked": "trong các trận được chọn ở đây"
 }

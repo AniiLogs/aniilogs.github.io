@@ -132,8 +132,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.40-growth-tip",
-    "sha256": "b276e74c8214743ffdc8b2ddcd2ef72c62fd2bd7c3e7be93c1318e1e3c0947e7"
+    "tag": "0.8.41-all-seasons",
+    "sha256": "86fb84c1f5523f25a2eec0c5852a46c4f259f2564bb23d49dd766d0fe621d39f"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -216,12 +216,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.91-larger-pages",
-    "sha256": "49250c84015fde055014bbb89d299076c7db5161220b47bb030bde38c12c559a"
+    "tag": "0.3.92-all-seasons",
+    "sha256": "efd14c51aced83e683038ee9b77ad0e1c8d3a35bccfef25683470e6e66a9cf1f"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.90-boss-screen",
-    "sha256": "07769d306f09db0f4ea1c9bcc3f0acc30e6650e5d396cd4d8a952667e482c17b"
+    "tag": "0.3.92-all-seasons",
+    "sha256": "8581261f79c762bb83168e72823eedd6ea7351c13591071f83a39a5b2df096d7"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

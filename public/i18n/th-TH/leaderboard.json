@@ -466,5 +466,13 @@
  "leaderboard.element_earth": "ดิน",
  "leaderboard.element_wind": "ลม",
  "leaderboard.element_dark": "ความมืด",
- "leaderboard.damage_taken": "ได้รับบาดเจ็บ"
+ "leaderboard.damage_taken": "ได้รับบาดเจ็บ",
+ "leaderboard.one_week": "หนึ่งสัปดาห์",
+ "leaderboard.period": "ช่วงเวลา",
+ "leaderboard.side": "ฝั่ง",
+ "leaderboard.all_three": "ทั้งสามฝั่ง",
+ "leaderboard.best_on_each_side": "ผลที่ดีที่สุดของผู้เล่นแต่ละคนในแต่ละฝั่ง ไม่ว่าจะเจอบอสตัวใด",
+ "leaderboard.mixed_center": "ในบางสัปดาห์ของช่วงนี้ ฝั่งตรงกลางมีบอสสองตัวในรอบเดียว คะแนนที่นั่นสูงกว่าสองเท่า สัปดาห์เหล่านั้นจึงนำอยู่ในฝั่งตรงกลาง",
+ "leaderboard.one_side_only": "เฉพาะฝั่งที่เลือก: รอบที่ดีที่สุดของคุณในแต่ละสัปดาห์ รวมกันทุกสัปดาห์",
+ "leaderboard.on_the_fights_picked": "ในการต่อสู้ที่เลือกไว้ที่นี่"
 }
