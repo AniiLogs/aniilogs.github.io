@@ -1001,7 +1001,7 @@
     const href = new URLSearchParams({ mode: "interlink", kind: "interlink_boss", week: cycle, boss: boss.id, ladder: ladder.id });
     if (state.server) href.set("server", state.server);
     if (state.unlinked) href.set("unlinked", "1");
-    return el("a", { class: "lb-boss-link lb-fight", title: "Open this boss's board for that week", href: `?${href}` },
+    return el("a", { class: "lb-boss-link lb-of-week", title: "Open this boss's board for that week", href: `?${href}` },
       el("span", { text: bossName(boss) }), el("small", { class: "lb-sub", text: `${shortDate(week.start)} – ${shortDate(week.end)}` }));
   }
   const share = window.AniilogsShare;
@@ -1211,6 +1211,13 @@
     for (const button of els.rowsPick.querySelectorAll("[data-rows-choice]")) button.setAttribute("aria-pressed", String(button.dataset.rowsChoice === state.rows));
   }
 
+  // Over several weeks: what makes some of them differ on this board (the API's mixedPairs and starCaps), said where it
+  // decides who leads: two bosses by the score, the stars there were by the stars.
+  function rangeNote(boss, ladder) {
+    const text = ladder.id === "score" && boss.mixedPairs ? "Some of these weeks have two bosses here in one run. Their scores go more than twice as high, so those weeks lead."
+      : ladder.id === "stars" && boss.starCaps ? `The earliest of these weeks had at most ${boss.starCaps[0]} stars here, the later ones ${boss.starCaps[1]}.` : "";
+    return text ? el("p", { class: "lb-note lb-range-note", text }) : null;
+  }
   function bossBoard(boss, cycleId = state.week) {
     const ladder = ladderOf(state.ladders[`${cycleId}:${boss.id}`]);
     const select = el("select", { "aria-label": `Rank the ${boss.slot || boss.name} board by`,
@@ -1245,6 +1252,7 @@
       "data-teams": hasTeams(boss, ladder) && boss.total ? "" : null },      // the page's Show switch applies (nothing to switch on an empty board)
     bossHead(boss, "lb-boss-head"),
     el("label", { class: "lb-ladder" }, el("span", { text: "Ladder" }), select),
+    rangeNote(boss, ladder),
     rows.length ? head : null,
     rows.length ? el("ol", { class: "lb-rows" }, rows)
       : el("p", { class: "lb-empty", text: state.players ? "No runs of this party size on this board." : state.range ? "No runs on this ladder yet." : ladder.id === "score" ? "No runs on this boss yet." : `No ${ladder.label.replace(/ \(one player\)$/u, "").toLowerCase()} on this boss yet.` }),
@@ -1390,7 +1398,6 @@
           ? el("span", {}, el("b", { text: part.label }), part.text) : el("span", { text: part.text }))),
         el("span", { text: range ? "Each player's best on each side, whichever boss stood there" : "Best run per player per boss" }),
         el("span", { text: "Ranked by score; pick another ladder in each board's menu" }),
-        range?.mixedCenter ? el("span", { class: "lb-pair-note", text: "In some of these weeks the center is two bosses in one run. Scores there go more than twice as high, so those weeks lead the center." }) : null,
         // a two-boss fight's sentence, on a line of its own
         ...rules.filter((part) => part.pair).map((part) => el("span", { class: "lb-pair-note", text: part.text }))),
       el("div", { class: "lb-slot-switch", role: "tablist", "aria-label": "Boss" }, ...slotted.map((boss) => el("button", {
@@ -1459,7 +1466,7 @@
           el("span", { }, dotted(data.range ? [boss.slot, rangeName(data)]
             : [boss.slot ? `${boss.slot} ${boss.second ? "bosses" : "boss"}` : bossName(boss), weekRange(data.cycle)]))),
         updatedLine(data.updatedAt)),
-      bossHead(boss, `lb-full-head ${SLOT_CLASSES[boss.slotIndex] || ""}`));
+      bossHead(boss, `lb-full-head ${SLOT_CLASSES[boss.slotIndex] || ""}`), ...[rangeNote(boss, ladder)].filter(Boolean));
     state.fullTeams = hasTeams(boss, ladder) && Boolean(boss.total);       // the page's Show switch applies
     showRowsPick();
     const teams = teamView(boss, ladder);

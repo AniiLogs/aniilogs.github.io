@@ -472,7 +472,8 @@
  "leaderboard.side": "Side",
  "leaderboard.all_three": "All three",
  "leaderboard.best_on_each_side": "Each player's best on each side, whichever boss stood there",
- "leaderboard.mixed_center": "In some of these weeks the center is two bosses in one run. Scores there go more than twice as high, so those weeks lead the center.",
+ "leaderboard.mixed_center": "Some of these weeks have two bosses here in one run. Their scores go more than twice as high, so those weeks lead.",
+ "leaderboard.fewer_stars_once": "The earliest of these weeks had at most {low} stars here, the later ones {high}.",
  "leaderboard.one_side_only": "Only the side you picked: your best run there each week, every week added up.",
  "leaderboard.on_the_fights_picked": "on the fights picked here"
 }

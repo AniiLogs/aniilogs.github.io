@@ -9932,7 +9932,16 @@ async function interlinkBoards(request, env, internal = false) {
       if (bySubmitted) all.sort((a, b) => bySubmitted * (submittedAt([a]) - submittedAt([b])) || 0);
       entries = limit ? all.slice(offset, offset + limit) : all;
     }
-    if (range) return { id, name: INTERLINK_RULES.slots[slotIndex], slot: INTERLINK_RULES.slots[slotIndex], slotIndex, total: all.length, teams, entries };
+    if (range) {
+      // what makes some of its weeks differ here, for the page to say on this board: two bosses in the center in some
+      // of them, and another number of stars to earn (starCaps: the lowest and the highest, only when they differ)
+      const pairs = range.weeks.filter((week) => week.bosses[slotIndex]?.second?.name).length;
+      const stars = range.weeks.map((week) => interlinkStarCaps(week.id)[slotIndex]);
+      const [low, high] = [Math.min(...stars), Math.max(...stars)];
+      return { id, name: INTERLINK_RULES.slots[slotIndex], slot: INTERLINK_RULES.slots[slotIndex], slotIndex,
+        ...(pairs > 0 && pairs < range.weeks.length ? { mixedPairs: true } : {}), ...(low < high ? { starCaps: [low, high] } : {}),
+        total: all.length, teams, entries };
+    }
     return {
       id, name: listed?.name || rows.find((row) => String(row.bossId) === id)?.bossName || id,
       // a two-boss fight (weeks 4003 on, the Center): its second boss, so the page names the board by both
@@ -9972,9 +9981,7 @@ async function interlinkBoards(request, env, internal = false) {
       clearStars: interlinkStarRule(cycle.id).clear, ladders: Object.keys(INTERLINK_LADDERS) },
   };
   if (range) {
-    // some of its weeks have two bosses in the center and some one: the page says what that does to the scores
-    const pairs = range.weeks.filter((week) => week.bosses[1]?.second?.name).length;
-    payload.range = { id: range.id, weeks: range.weeks.length, mixedCenter: pairs > 0 && pairs < range.weeks.length };
+    payload.range = { id: range.id, weeks: range.weeks.length };
     payload.rules = { slots: INTERLINK_RULES.slots, ladders: Object.keys(INTERLINK_LADDERS) };
     return json(payload);
   }

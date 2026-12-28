@@ -4325,7 +4325,7 @@ test("the boards over several weeks: each player's best on each side, whichever 
   assert.deepEqual(rowsOf(all, 1), [[1, 39000, "4003", "Center 4003"], [2, 30000, "5001", "Center 5001"]]);
   assert.deepEqual(all.bosses[1].entries[0].fight.boss.second, { id: "899999", name: "Second" });
   assert.equal(all.cycle, null);
-  assert.equal(all.range.mixedCenter, true);
+  assert.deepEqual(all.bosses.map((b) => [b.mixedPairs, b.starCaps]), [[undefined, [15, 20]], [true, [30, 40]], [undefined, [15, 20]]]);
   assert.ok(all.weeks.length > all.range.weeks);                  // a week to come isn't in it
   // the week by the run's own server's days, and nothing of the board's own working fields
   const entry = all.bosses[0].entries[0];
@@ -4338,7 +4338,7 @@ test("the boards over several weeks: each player's best on each side, whichever 
   assert.deepEqual(rowsOf(await read("range=season-1")), [[1, 16000, "4003", "Left 4003"], [2, 15000, "4001", "Left 4001"]]);
   const split = await read("range=split-5");
   assert.deepEqual(rowsOf(split), [[1, 18000, "5001", "Left 5001"]]);
-  assert.equal(split.range.mixedCenter, false);
+  assert.deepEqual(split.bosses.map((b) => [b.mixedPairs, b.starCaps]), Array(3).fill([undefined, undefined]));
   const second = await read("range=all&ladder=score&boss=left&limit=1&offset=1");
   assert.deepEqual([second.bosses.length, second.bosses[0].total, ...rowsOf(second)], [1, 2, [2, 16000, "4003", "Left 4003"]]);
   assert.deepEqual(rowsOf(await read("range=all&ladder=score&boss=left&order=asc")).map(([rank]) => rank), [2, 1]);
