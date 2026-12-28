@@ -10022,7 +10022,8 @@ function renderCatalogPreview(options = {}) {
         // the name in its own box, so a narrow menu shortens it with "…" instead of running into the arrow
         const name = document.createElement("span");
         name.className = "catalog-artwork-select-label";
-        name.textContent = option.label;
+        // inside its group the open list shows an option's short name (listLabel); the closed button its whole label
+        name.textContent = (!closed && option.listLabel) || option.label;
         target.append(name);
         // An option's suffix (an Umbral form's " · Umbral") never shortens on the closed button: only the part
         // before it gets the "…". The open list shows the whole label as one name.
@@ -10039,6 +10040,40 @@ function renderCatalogPreview(options = {}) {
         close();
         onChange(option.value);
       };
+      // Options that name a group (View Model's Animation menu: the viewer's sections) are listed under that
+      // group's title, which opens and closes it. A long list starts with only the chosen option's group open.
+      const groupedCount = options.filter((option) => option.group).length;
+      const startClosed = groupedCount > 24;
+      const groups = new Map();
+      const groupFor = (title) => {
+        if (groups.has(title)) return groups.get(title);
+        const section = document.createElement("div");
+        section.className = "catalog-artwork-select-group";
+        section.setAttribute("role", "group");
+        section.setAttribute("aria-label", title);
+        const titleButton = document.createElement("button");
+        titleButton.type = "button";
+        titleButton.className = "catalog-artwork-select-group-title";
+        const titleName = document.createElement("span");
+        titleName.textContent = title;
+        const count = document.createElement("span");
+        count.className = "catalog-artwork-select-group-count";
+        titleButton.append(titleName, count);
+        const items = document.createElement("div");
+        items.className = "catalog-artwork-select-group-items";
+        const open = (on) => {
+          items.hidden = !on;
+          titleButton.setAttribute("aria-expanded", String(on));
+        };
+        open(!startClosed);
+        titleButton.addEventListener("click", () => open(items.hidden));
+        section.append(titleButton, items);
+        menu.append(section);
+        const group = { items, count, open, size: 0 };
+        groups.set(title, group);
+        return group;
+      };
+      if (groupedCount) menu.classList.add("has-groups");
       options.forEach((option) => {
         const item = document.createElement("button");
         item.type = "button";
@@ -10046,10 +10081,17 @@ function renderCatalogPreview(options = {}) {
         item.setAttribute("role", "option");
         fill(item, option);
         item.disabled = Boolean(option.disabled);
-        item.setAttribute("aria-selected", String(String(option.value) === String(value)));
+        const chosen = String(option.value) === String(value);
+        item.setAttribute("aria-selected", String(chosen));
         item.addEventListener("click", () => choose(option));
-        menu.append(item);
-        if (String(option.value) === String(value)) fill(button, option, true);
+        if (option.group) {
+          const group = groupFor(option.group);
+          group.items.append(item);
+          group.size += 1;
+          group.count.textContent = String(group.size);
+          if (chosen) group.open(true);
+        } else menu.append(item);
+        if (chosen) fill(button, option, true);
       });
       button.addEventListener("click", () => {
         if (disabled) return;
@@ -10059,6 +10101,8 @@ function renderCatalogPreview(options = {}) {
         menu.classList.remove("opens-left");
         if (next && menu.getBoundingClientRect().right > window.innerWidth) menu.classList.add("opens-left");
         wrapper.setAttribute("aria-expanded", String(next));
+        // a list in groups is long: it opens at the chosen option
+        if (next && groupedCount) menu.querySelector('.catalog-artwork-select-option[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
       });
       wrapper.append(button, menu);
       return wrapper;
@@ -10228,7 +10272,26 @@ function renderCatalogPreview(options = {}) {
           state.aniilogModelGender = value;
           els.catalogPanel.querySelector(".catalog-model-viewer")?.control({ gender: value });
         });
-        renderModelOptionMenu("motion", "Animation", (options.motions || []).map((m) => ({ value: m.value, label: m.value ? m.label : "Idle" })), options.motion, (value) => {
+        // The viewer names each animation's section (group), its name inside the section (short) and the order of
+        // the sections (motionGroups): the list then goes section by section, each in the viewer's own order, with
+        // Idle above them. A viewer that names no sections gets the one plain list.
+        const sectionOrder = Array.isArray(options.motionGroups) ? options.motionGroups : [];
+        const sectionOf = (m) => (sectionOrder.length && m.value && m.group ? String(m.group) : "");
+        const sectionRank = (m) => {
+          const section = sectionOf(m);
+          if (!section) return 0;
+          const at = sectionOrder.indexOf(section);
+          return at < 0 ? sectionOrder.length + 1 : at + 1;
+        };
+        const motionOptions = (options.motions || [])
+          .map((m, index) => ({ m, index }))
+          .sort((a, b) => sectionRank(a.m) - sectionRank(b.m) || a.index - b.index)
+          .map(({ m }) => {
+            const option = { value: m.value, label: m.value ? m.label : "Idle" };
+            const section = sectionOf(m);
+            return section ? { ...option, group: section, listLabel: m.short || m.label } : option;
+          });
+        renderModelOptionMenu("motion", "Animation", motionOptions, options.motion, (value) => {
           state.aniilogModelMotion = value;
           els.catalogPanel.querySelector(".catalog-model-viewer")?.control({ motion: value });
         });

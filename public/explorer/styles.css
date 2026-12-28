@@ -9333,6 +9333,64 @@ select option:hover {
   cursor: not-allowed;
 }
 
+/* A list in groups (View Model's Animation menu: 100 to 160 animations in the viewer's sections) is taller, and
+   each group sits under a title that opens and closes it; the title stays in view while its group scrolls. */
+.catalog-artwork-select-menu.has-groups {
+  max-height: min(62vh, 26rem);
+}
+
+.catalog-artwork-select-group-title {
+  position: sticky;
+  z-index: 1;
+  top: -0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.6rem 0.65rem 0.45rem;
+  border: 0;
+  border-radius: 0.4rem;
+  color: var(--muted, #9bb5b2);
+  background: var(--panel, #121d21);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.catalog-artwork-select-group-title::before {
+  content: "▸";
+  flex: none;
+  width: 0.7rem;
+}
+
+.catalog-artwork-select-group-title[aria-expanded="true"]::before {
+  content: "▾";
+}
+
+.catalog-artwork-select-group-title:hover,
+.catalog-artwork-select-group-title:focus-visible {
+  color: var(--text, #f4f4e9);
+}
+
+.catalog-artwork-select-group-count {
+  margin-left: auto;
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0.75;
+}
+
+.catalog-artwork-select-group-items[hidden] {
+  display: none;
+}
+
+.catalog-artwork-select-group-items .catalog-artwork-select-option {
+  padding-left: 1.75rem;
+}
+
 .catalog-artwork-controls {
   display: none;
   align-items: end;
