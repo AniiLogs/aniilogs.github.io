@@ -472,7 +472,12 @@
  "leaderboard.side": "Сторона",
  "leaderboard.all_three": "Все три",
  "leaderboard.best_on_each_side": "Лучший результат каждого игрока на каждой стороне, какой бы босс там ни был",
- "leaderboard.mixed_center": "В некоторые из этих недель здесь два босса за один забег. Очков за них набирают более чем вдвое больше, поэтому эти недели лидируют.",
+ "leaderboard.center_one_boss": "Середина - 1 босс",
+ "leaderboard.center_two_bosses": "Середина - 2 босса",
+ "leaderboard.no_two_boss_weeks": "В этом периоде еще не было недель с двумя боссами.",
+ "leaderboard.without_proof_not_listed": "Забеги без изображений-доказательств не показываются",
+ "leaderboard.bosses_in_one_run": "Боссов в одном забеге",
+ "leaderboard.no_badge_not_confirmed": "без значка: не подтвержден ни тем, ни другим",
  "leaderboard.fewer_stars_once": "В самые ранние из этих недель здесь было не больше {low} звёзд, в более поздние — {high}.",
  "leaderboard.one_side_only": "Только выбранная сторона: ваш лучший забег там за каждую неделю, все недели суммируются.",
  "leaderboard.on_the_fights_picked": "в выбранных здесь боях"

@@ -472,7 +472,12 @@
  "leaderboard.side": "Side",
  "leaderboard.all_three": "All three",
  "leaderboard.best_on_each_side": "Each player's best on each side, whichever boss stood there",
- "leaderboard.mixed_center": "Some of these weeks have two bosses here in one run. Their scores go more than twice as high, so those weeks lead.",
+ "leaderboard.center_one_boss": "Center - 1 boss",
+ "leaderboard.center_two_bosses": "Center - 2 bosses",
+ "leaderboard.no_two_boss_weeks": "No weeks with two bosses in this period yet.",
+ "leaderboard.without_proof_not_listed": "Runs without proof pictures aren't listed",
+ "leaderboard.bosses_in_one_run": "Bosses in one run",
+ "leaderboard.no_badge_not_confirmed": "no badge: not confirmed by either",
  "leaderboard.fewer_stars_once": "The earliest of these weeks had at most {low} stars here, the later ones {high}.",
  "leaderboard.one_side_only": "Only the side you picked: your best run there each week, every week added up.",
  "leaderboard.on_the_fights_picked": "on the fights picked here"

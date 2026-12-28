@@ -472,7 +472,12 @@
  "leaderboard.side": "Côté",
  "leaderboard.all_three": "Les trois",
  "leaderboard.best_on_each_side": "Le meilleur de chaque joueur de chaque côté, quel que soit le boss",
- "leaderboard.mixed_center": "Certaines de ces semaines comptent ici deux boss en une seule partie. Leurs scores sont plus de deux fois plus élevés, ces semaines sont donc en tête.",
+ "leaderboard.center_one_boss": "Centre - 1 boss",
+ "leaderboard.center_two_bosses": "Centre - 2 boss",
+ "leaderboard.no_two_boss_weeks": "Aucune semaine avec deux boss pour l’instant sur cette période.",
+ "leaderboard.without_proof_not_listed": "Les parties sans images de preuve ne sont pas listées",
+ "leaderboard.bosses_in_one_run": "Boss dans une même partie",
+ "leaderboard.no_badge_not_confirmed": "sans badge : confirmée par aucun des deux",
  "leaderboard.fewer_stars_once": "Les premières de ces semaines offraient ici au plus {low} étoiles, les suivantes {high}.",
  "leaderboard.one_side_only": "Seulement le côté choisi : ta meilleure partie de chaque semaine, toutes les semaines additionnées.",
  "leaderboard.on_the_fights_picked": "dans les combats choisis ici"

@@ -91,7 +91,7 @@
     mode: "interlink", kind: "interlink_boss", sort: "", order: "", offset: 0, server: "",
     // Interlink: the week shown, the board opened with "View all" and its ladder, each board's ladder, the boss a phone
     // shows (0 left, 1 center, 2 right), and the Season Ladder's season, split ("all": the whole season) and order
-    week: "", viewBoss: "", viewLadder: "score", ladders: {}, slot: 1, season: "", split: "", rank: "score", rankOrder: "",
+    week: "", viewBoss: "", viewLadder: "score", ladders: {}, slot: 1, pair: false, season: "", split: "", rank: "score", rankOrder: "",
     // the team ladders' rows: "teams" (one row per run, its players together) or "players" (one row each), every board
     rows: "teams",
     // more weeks than one: "all", "season-<number>" or "split-<id>" (Per Boss, Per Aniimo), and one side of the three
@@ -243,7 +243,8 @@
     state.week = params.get("week") || ""; state.viewBoss = params.get("boss") || ""; state.viewLadder = ladderOf(params.get("ladder")).id;
     state.range = /^(?:all|(?:season|split)-\d{1,6})$/u.test(params.get("range") || "") ? params.get("range") : "";
     if (state.range) state.week = "";                            // several weeks or one, never both
-    state.side = SIDES.some(([id]) => id === params.get("side")) ? params.get("side") : "";
+    state.side = /^(?:left|center|right)(?:-2)?$/u.test(params.get("side") || "") ? params.get("side") : "";
+    state.pair = params.get("bosses") === "2" || state.viewBoss.endsWith("-2");
     // "View all": its ladder flipped, or listed by when the rows were submitted (newest or oldest first)
     state.viewOrder = state.viewBoss && ["asc", "desc", "submitted", "submitted_asc"].includes(state.order) ? state.order : "";
     state.season = params.get("season") || ""; state.split = params.get("split") || "";
@@ -275,6 +276,7 @@
     if (board().custom === "boss") {
       if (state.range) params.set("range", state.range);
       else if (state.week) params.set("week", state.week);
+      if (state.range && state.pair && !state.viewBoss) params.set("bosses", "2");      // the center's list (kindPick)
       if (state.rows === "players") params.set("rows", "players");      // Teams is the default
       if (state.players) params.set("players", state.players);         // the Party filter: hides rows, places stay
       if (state.viewBoss) {
@@ -897,6 +899,24 @@
   const FULL_ROWS = 25;
   const SLOT_CLASSES = ["is-left", "is-center", "is-right"];
   const SIDES = Object.freeze([["left", "Left"], ["center", "Center"], ["right", "Right"]]);
+  // Over several weeks the center is two lists, against one boss and against two in one run (the API's sides "center"
+  // and "center-2"), whose scores go more than twice as high: one board with a menu for which (the owner, 28 Dec).
+  function kindName(slot, two) {
+    return `${slot} - ${two ? "2 bosses" : "1 boss"}`;
+  }
+  // a side by its id: with its number of bosses where the period lists it both ways
+  function sideText(id, sides) {
+    const [side, two] = id.split("-");
+    const name = SIDES.find(([one]) => one === side)[1];
+    return sides.includes(side) && sides.includes(`${side}-2`) ? kindName(name, Boolean(two)) : name;
+  }
+  // The side picked, in a week that has it the other way (one boss or two): the same side as that week has it, loaded anew
+  function sideMoved(sides) {
+    if (!state.side || !sides?.length || sides.includes(state.side)) return false;
+    state.side = sides.find((id) => id.split("-")[0] === state.side.split("-")[0]) || "";
+    void loadEntries();
+    return true;
+  }
   // whether a week belongs to a range ("season-2", "split-5"; "": every week)
   function rangeWeeks(range) {
     const [kind, id] = String(range).split("-");
@@ -1014,10 +1034,35 @@
   function playerName(entry, check = null) {
     return nameLine(entry, checkBadge(check));
   }
+  // The center's title over several weeks: a menu of its two lists. The boards hold both, so a choice only swaps them; in
+  // View all it opens the other list.
+  function kindPick(boss) {
+    const pick = el("select", { class: "lb-kind", "aria-label": "Bosses in one run", onchange: () => {
+      state.pair = pick.value === "2";
+      pick.value = String(boss.bosses);                          // each list's menu keeps saying its own name
+      if (state.viewBoss) {
+        state.viewBoss = `${boss.id.split("-")[0]}${state.pair ? "-2" : ""}`; state.offset = 0;
+        void loadEntries();
+        return;
+      }
+      for (const node of els.interlink.querySelectorAll(".lb-boss[data-bosses]")) node.hidden = kindHidden(Number(node.dataset.bosses));
+      els.interlink.querySelector(".lb-boss[data-bosses]:not([hidden]) .lb-kind")?.focus();
+      writeUrl();
+      showRowsPick();
+    } }, el("option", { value: "1", text: kindName(boss.slot, false) }), el("option", { value: "2", text: kindName(boss.slot, true) }));
+    pick.value = String(boss.bosses);
+    return pick;
+  }
+  function kindHidden(bosses) {
+    return Boolean(bosses) && (bosses === 2) !== state.pair;
+  }
+  function boardName(boss) {
+    return boss.bosses ? kindName(boss.slot, boss.bosses === 2) : bossName(boss);
+  }
   function bossHead(boss, className, detail = "") {
     return el("div", { class: className },
       el("div", {}, state.range ? null : el("div", { class: "lb-slot", text: [boss.slot || "Boss", detail].filter(Boolean).join(" · ") }),
-        el("h3", {}, bossName(boss), boss.level ? el("small", { text: ` · Lv ${boss.level}` }) : null),
+        el("h3", {}, boss.bosses ? kindPick(boss) : bossName(boss), boss.level ? el("small", { text: ` · Lv ${boss.level}` }) : null),
         weekBuffLine(boss.weekBuffs)),
       boss.starCap ? el("div", { class: "lb-cap" }, el("span", { text: "Max stars" }), stars(boss.starCap)) : null);
   }
@@ -1219,11 +1264,10 @@
     for (const button of els.rowsPick.querySelectorAll("[data-rows-choice]")) button.setAttribute("aria-pressed", String(button.dataset.rowsChoice === state.rows));
   }
 
-  // Over several weeks: what makes some of them differ on this board (the API's mixedPairs and starCaps), said where it
-  // decides who leads: two bosses by the score, the stars there were by the stars.
+  // Over several weeks: what makes some of them differ on this board, said where it decides who leads: the stars there
+  // were (the API's starCaps), on the stars ladder.
   function rangeNote(boss, ladder) {
-    const text = ladder.id === "score" && boss.mixedPairs ? "Some of these weeks have two bosses here in one run. Their scores go more than twice as high, so those weeks lead."
-      : ladder.id === "stars" && boss.starCaps ? `The earliest of these weeks had at most ${boss.starCaps[0]} stars here, the later ones ${boss.starCaps[1]}.` : "";
+    const text = ladder.id === "stars" && boss.starCaps ? `The earliest of these weeks had at most ${boss.starCaps[0]} stars here, the later ones ${boss.starCaps[1]}.` : "";
     return text ? el("p", { class: "lb-note lb-range-note", text }) : null;
   }
   function bossBoard(boss, cycleId = state.week) {
@@ -1256,6 +1300,7 @@
     const viewAll = boss.teams === undefined ? `View all ${number(count)} →`
       : teams ? `View all ${number(count)} team${plural} →` : `View all ${number(count)} player${plural} →`;
     return el("article", { class: `lb-boss ${SLOT_CLASSES[boss.slotIndex] || ""}`, "data-board-id": boss.id, "data-week": cycleId,
+      "data-bosses": boss.bosses || null, hidden: kindHidden(boss.bosses) ? "" : null,
       "data-shown": String(boss.slotIndex == null || boss.slotIndex === state.slot),
       "data-teams": hasTeams(boss, ladder) && boss.total ? "" : null },      // the page's Show switch applies (nothing to switch on an empty board)
     bossHead(boss, "lb-boss-head"),
@@ -1263,7 +1308,8 @@
     rangeNote(boss, ladder),
     rows.length ? head : null,
     rows.length ? el("ol", { class: "lb-rows" }, rows)
-      : el("p", { class: "lb-empty", text: state.players ? "No runs of this party size on this board." : state.range ? "No runs on this ladder yet." : ladder.id === "score" ? "No runs on this boss yet." : `No ${ladder.label.replace(/ \(one player\)$/u, "").toLowerCase()} on this boss yet.` }),
+      : el("p", { class: "lb-empty", text: boss.bosses === 2 && !boss.weeks ? "No weeks with two bosses in this period yet."
+        : state.players ? "No runs of this party size on this board." : state.range ? "No runs on this ladder yet." : ladder.id === "score" ? "No runs on this boss yet." : `No ${ladder.label.replace(/ \(one player\)$/u, "").toLowerCase()} on this boss yet.` }),
     boss.total ? el("button", { type: "button", class: "lb-more", text: viewAll,
       onclick: () => {
         state.push = true;
@@ -1322,10 +1368,10 @@
     pick.value = state.range;
     return el("label", { class: "lb-split lb-range" }, el("span", { text: "Period" }), pick);
   }
-  // one side of the three bosses, or all of them (Season Ladder, Per Aniimo)
-  function sidePick(change) {
+  // one side of the three bosses, or all of them (Season Ladder, Per Aniimo): the sides the period has (the API's)
+  function sidePick(sides = SIDES.map(([id]) => id), change = null) {
     const pick = el("select", { "aria-label": "Side", onchange: (event) => { state.side = event.target.value; change?.(); void loadEntries(); } },
-      el("option", { value: "", text: "All three" }), ...SIDES.map(([value, text]) => el("option", { value, text })));
+      el("option", { value: "", text: "All three" }), ...sides.map((id) => el("option", { value: id, text: sideText(id, sides) })));
     pick.value = state.side;
     return el("label", { class: "lb-split" }, el("span", { text: "Side" }), pick);
   }
@@ -1396,7 +1442,8 @@
     const range = data.range;
     const caps = data.rules?.starCaps || [];
     const clear = data.rules?.clearStars || [];
-    const slotted = data.bosses.filter((boss) => boss.slotIndex != null);
+    // a tab per side: the center's two lists share theirs
+    const slotted = data.bosses.filter((boss, index) => boss.slotIndex != null && data.bosses.findIndex((one) => one.slotIndex === boss.slotIndex) === index);
     const rules = rulesLine(caps, clear, data.rules?.slots || [], slotted);
     els.interlink.replaceChildren(
       el("div", { class: "lb-subbar" }, rangePick(data), range ? null : weekNav(data), marksLegend(), last ? null : updatedLine(data.updatedAt)),
@@ -1405,6 +1452,7 @@
         ...rules.filter((part) => !part.pair).map((part) => (part.label
           ? el("span", {}, el("b", { text: part.label }), part.text) : el("span", { text: part.text }))),
         el("span", { text: range ? "Each player's best on each side, whichever boss stood there" : "Best run per player per boss" }),
+        range ? el("span", { text: "Runs without proof pictures aren't listed" }) : null,
         el("span", { text: "Ranked by score; pick another ladder in each board's menu" }),
         // a two-boss fight's sentence, on a line of its own
         ...rules.filter((part) => part.pair).map((part) => el("span", { class: "lb-pair-note", text: part.text }))),
@@ -1413,11 +1461,12 @@
         class: SLOT_CLASSES[boss.slotIndex], onclick: () => { state.slot = boss.slotIndex; showSlot(); },
       }, boss.slot, range ? null : el("small", { text: bossTab(boss) })))),
       ...(last ? [weekHead(data, false)] : []),            // its dates are in the week menu just above
-      el("div", { class: "lb-bosses" }, data.bosses.map((boss) => bossBoard(boss, range ? range.id : data.cycle.id))),
+      el("div", { class: range ? "lb-bosses is-range" : "lb-bosses" }, data.bosses.map((boss) => bossBoard(boss, range ? range.id : data.cycle.id))),
       ...(last ? [weekHead(last), el("div", { class: "lb-bosses" }, last.bosses.map((boss) => bossBoard(boss, last.cycle.id)))] : []),
       el("p", { class: "lb-note", text: "Only what the result screens show: score, stars, clear time, team DPS and each player's Avg DPS, BREAK damage and healing." }),
       el("p", { class: "lb-note lb-check-legend" }, checkBadge("verified"), " confirmed by another player's copy of the run or by its pictures · ",
-        checkBadge("pending"), " its check hasn't run yet · ", checkBadge("invalid"), " sent without proof pictures · no badge: not confirmed by either"));
+        checkBadge("pending"), " its check hasn't run yet · ",
+        ...(range ? ["no badge: not confirmed by either"] : [checkBadge("invalid"), " sent without proof pictures · no badge: not confirmed by either"])));
     els.tableWrap.hidden = true;
     els.summary.textContent = "";
     showRowsPick();
@@ -1471,7 +1520,7 @@
     els.interlink.replaceChildren(
       el("div", { class: "lb-subbar" },
         el("div", { class: "lb-crumbs" }, el("button", { type: "button", class: "lb-back", text: "← Per Boss", onclick: back }),
-          el("span", { }, dotted(data.range ? [boss.slot, rangeName(data)]
+          el("span", { }, dotted(data.range ? [boardName(boss), rangeName(data)]
             : [boss.slot ? `${boss.slot} ${boss.second ? "bosses" : "boss"}` : bossName(boss), weekRange(data.cycle)]))),
         updatedLine(data.updatedAt)),
       bossHead(boss, `lb-full-head ${SLOT_CLASSES[boss.slotIndex] || ""}`), ...[rangeNote(boss, ladder)].filter(Boolean));
@@ -1533,7 +1582,7 @@
     els.prev.disabled = state.offset <= 0;
     els.next.disabled = last >= count;
     const players = `${number(boss.total)} player${boss.total === 1 ? "" : "s"}`;
-    els.summary.replaceChildren(...dotted([bossName(boss), data.range ? rangeName(data) : "", `ranked by ${ladder.label}`, order === natural ? "" : "(reversed)",
+    els.summary.replaceChildren(...dotted([boardName(boss), data.range ? rangeName(data) : "", `ranked by ${ladder.label}`, order === natural ? "" : "(reversed)",
       submitted ? (state.viewOrder === "submitted" ? "newest submitted first" : "oldest submitted first") : "",
       teams ? `${number(boss.teams)} team${boss.teams === 1 ? "" : "s"}` : "", players]));
   }
@@ -1604,6 +1653,7 @@
     return state.rankOrder || SEASON_SORTS[state.rank].natural;
   }
   function renderSeason(data) {
+    if (sideMoved(data.sides)) return;
     showStack();
     state.seasonData = data;
     const pick = el("select", { "aria-label": "Period", onchange: (event) => {
@@ -1618,7 +1668,7 @@
     const now = Date.now() / 1000;
     const played = data.weeks.filter((week) => week.start <= now).length;
     els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar" }, el("label", { class: "lb-split" }, el("span", { text: "Period" }), pick), sidePick(), ladderViewSwitch(), updatedLine(data.updatedAt)),
+      el("div", { class: "lb-subbar" }, el("label", { class: "lb-split" }, el("span", { text: "Period" }), pick), sidePick(data.sides), ladderViewSwitch(), updatedLine(data.updatedAt)),
       el("p", { class: "lb-rules" }, el("span", { text: state.side ? "Only the side you picked: your best run there each week, every week added up."
         : "Each week: your best run on the left, center and right boss, added together; then every week added up." }),
       data.season === "all" ? null : el("span", { text: "Stars reset when a split starts, so the current split shows first." })));
@@ -1831,9 +1881,10 @@
       el("a", { href: "/guides/?guide=rating", text: "How AniiPoints work" }));
   }
   function renderSeasonPoints(data) {
+    if (sideMoved(data.sides)) return;
     showStack();
     els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar" }, pointsSplitPick(data), sidePick(), ladderViewSwitch(), updatedLine(data.updatedAt)),
+      el("div", { class: "lb-subbar" }, pointsSplitPick(data), sidePick(data.sides), ladderViewSwitch(), updatedLine(data.updatedAt)),
       pointsRules(`Each fight gives up to 120 points: up to 60 for your part (the damage you caused, BREAK included) and up to 60 for the team's score, where a fast kill scores most. Players with fewer than ${number(data.trustedRuns)} runs are provisional. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
     const most = (entry) => entry.mains?.[0] ? `best Aniimo ${entry.mains[0].name}` : "";
     const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: fightFigure,
@@ -1923,6 +1974,7 @@
       if (requestId !== state.requestId) return;
       if (!response.ok) { failed(); return; }
       const data = await response.json();
+      if (sideMoved(data.sides)) return;
       if (requestId !== state.requestId) return;
       state.season = data.season == null ? "" : String(data.season);
       writeUrl();
@@ -1934,6 +1986,7 @@
     if (requestId !== state.requestId || unknownRange(response)) return;
     if (!response.ok) { failed(); return; }
     const data = await response.json();
+    if (sideMoved(data.sides)) return;
     if (requestId !== state.requestId) return;
     writeUrl();
     if (state.aniimo) renderAniimo(data); else renderAniimoOverview(data);
@@ -1973,19 +2026,20 @@
       ...weeks.map((week) => el("option", { value: week.id, text: weekDays(week) })));
     pickWeek.value = state.range === "all" ? "" : state.range || state.week;      // every week is the default here
     const inRange = rangeWeeks(state.range);
-    const slot = SIDES.findIndex(([id]) => id === state.side);
+    const [sideId, two] = state.side.split("-");
+    const slot = SIDES.findIndex(([id]) => id === sideId);
     // each fight once, by the name of its week: a boss alone and the same boss in a pair are two (the API's fight).
     // Weeks that haven't started have no runs to show.
     const bosses = new Map();
     for (const week of weeks) {
       if (state.week ? week.id !== state.week : week.start > Date.now() / 1000 || !inRange(week)) continue;
-      for (const boss of slot < 0 ? week.bosses || [] : [week.bosses?.[slot]].filter(Boolean)) if (!bosses.has(boss.fight || boss.id)) bosses.set(boss.fight || boss.id, bossName(boss));
+      for (const boss of slot < 0 ? week.bosses || [] : [week.bosses?.[slot]].filter((one) => one && Boolean(one.second) === Boolean(two))) if (!bosses.has(boss.fight || boss.id)) bosses.set(boss.fight || boss.id, bossName(boss));
     }
     const pickBoss = el("select", { "aria-label": "Boss", onchange: (event) => { state.aniimoBoss = event.target.value; void loadEntries(); } },
       el("option", { value: "", text: "All bosses" }),
       ...[...bosses].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => el("option", { value: id, text: name })));
     pickBoss.value = state.aniimoBoss;
-    return { byDamage, rankSwitch, pickWeek, pickBoss, side: sidePick(() => { state.aniimoBoss = ""; }) };
+    return { byDamage, rankSwitch, pickWeek, pickBoss, side: sidePick(data.sides, () => { state.aniimoBoss = ""; }) };
   }
   // A row's second line on a phone (the owner, 2 Dec: each listing as slim as a leaderboard list): the rest of the row's
   // figures are hidden there and this short line stands in for them; on wider screens it isn't shown (leaderboard.css)

@@ -472,7 +472,12 @@
  "leaderboard.side": "Phía",
  "leaderboard.all_three": "Cả ba",
  "leaderboard.best_on_each_side": "Thành tích tốt nhất của mỗi người chơi ở mỗi phía, bất kể Trùm nào",
- "leaderboard.mixed_center": "Một số tuần này có hai Trùm ở đây trong một lượt. Điểm cao hơn gấp đôi, nên các tuần đó dẫn đầu.",
+ "leaderboard.center_one_boss": "Giữa - 1 Trùm",
+ "leaderboard.center_two_bosses": "Giữa - 2 Trùm",
+ "leaderboard.no_two_boss_weeks": "Giai đoạn này chưa có tuần nào có hai Trùm.",
+ "leaderboard.without_proof_not_listed": "Lượt không có ảnh bằng chứng không được liệt kê",
+ "leaderboard.bosses_in_one_run": "Số Trùm trong một lượt",
+ "leaderboard.no_badge_not_confirmed": "không có huy hiệu: chưa được xác nhận theo cách nào",
  "leaderboard.fewer_stars_once": "Những tuần đầu tiên có tối đa {low} sao ở đây, các tuần sau là {high}.",
  "leaderboard.one_side_only": "Chỉ phía bạn chọn: lượt tốt nhất của bạn ở đó mỗi tuần, cộng tất cả các tuần.",
  "leaderboard.on_the_fights_picked": "trong các trận được chọn ở đây"

@@ -472,7 +472,12 @@
  "leaderboard.side": "Lado",
  "leaderboard.all_three": "Os três",
  "leaderboard.best_on_each_side": "O melhor de cada jogador em cada lado, seja qual for o chefe",
- "leaderboard.mixed_center": "Nalgumas destas semanas há aqui dois chefes numa só partida. As pontuações chegam a mais do dobro, por isso essas semanas lideram.",
+ "leaderboard.center_one_boss": "Centro - 1 chefe",
+ "leaderboard.center_two_bosses": "Centro - 2 chefes",
+ "leaderboard.no_two_boss_weeks": "Ainda não houve semanas com dois chefes neste período.",
+ "leaderboard.without_proof_not_listed": "As partidas sem imagens de prova não aparecem na lista",
+ "leaderboard.bosses_in_one_run": "Chefes numa só partida",
+ "leaderboard.no_badge_not_confirmed": "sem insígnia: não confirmada por nenhum dos dois",
  "leaderboard.fewer_stars_once": "Nas primeiras destas semanas havia aqui no máximo {low} estrelas; nas seguintes, {high}.",
  "leaderboard.one_side_only": "Só o lado escolhido: a tua melhor partida aí em cada semana, com todas as semanas somadas.",
  "leaderboard.on_the_fights_picked": "nos combates escolhidos aqui"

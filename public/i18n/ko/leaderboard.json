@@ -472,7 +472,12 @@
  "leaderboard.side": "위치",
  "leaderboard.all_three": "세 곳 모두",
  "leaderboard.best_on_each_side": "보스에 상관없이 위치별 각 플레이어의 최고 기록",
- "leaderboard.mixed_center": "이 기간 중 일부 주에는 이곳에서 한 번의 플레이에 보스 둘이 나옵니다. 점수가 두 배 이상 높아서 그 주들이 상위권을 차지합니다.",
+ "leaderboard.center_one_boss": "중앙 - 보스 1",
+ "leaderboard.center_two_bosses": "중앙 - 보스 2",
+ "leaderboard.no_two_boss_weeks": "이 기간에는 아직 보스가 둘인 주가 없습니다.",
+ "leaderboard.without_proof_not_listed": "증거 사진이 없는 플레이는 표시되지 않습니다",
+ "leaderboard.bosses_in_one_run": "한 플레이의 보스 수",
+ "leaderboard.no_badge_not_confirmed": "배지 없음: 어느 쪽으로도 확인되지 않음",
  "leaderboard.fewer_stars_once": "이 기간의 초기 주에는 이곳의 별이 최대 {low}개, 이후 주에는 {high}개입니다.",
  "leaderboard.one_side_only": "선택한 위치만: 매주 그곳에서의 최고 플레이를 모든 주에 걸쳐 합산합니다.",
  "leaderboard.on_the_fights_picked": "여기서 선택한 전투에서"

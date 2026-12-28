@@ -472,7 +472,12 @@
  "leaderboard.side": "路線",
  "leaderboard.all_three": "全部三路",
  "leaderboard.best_on_each_side": "每位玩家在每一路的最佳成績，不限 BOSS",
- "leaderboard.mixed_center": "其中有幾週，這一路是一局連續對戰兩個 BOSS，得分會高出一倍以上，因此這幾週領先。",
+ "leaderboard.center_one_boss": "中路 - 1 隻 BOSS",
+ "leaderboard.center_two_bosses": "中路 - 2 隻 BOSS",
+ "leaderboard.no_two_boss_weeks": "此期間內還沒有出現兩隻 BOSS 的週次。",
+ "leaderboard.without_proof_not_listed": "沒有證明圖片的對局不會列出",
+ "leaderboard.bosses_in_one_run": "一場對局中的 BOSS 數量",
+ "leaderboard.no_badge_not_confirmed": "無標章：兩者皆未確認",
  "leaderboard.fewer_stars_once": "其中最早的幾週，這一路最多 {low} 顆星，之後的幾週為 {high} 顆。",
  "leaderboard.one_side_only": "僅統計所選路線：每週在該路的最佳對局，所有週相加。",
  "leaderboard.on_the_fights_picked": "在此處所選的戰鬥中"
