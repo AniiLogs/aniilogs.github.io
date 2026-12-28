@@ -4248,7 +4248,7 @@ test("the boards page: the rules line under a two-boss week says only what live 
   // the profile's week tree says "Both Killed" for a two-boss fight, as the boards do
   const app = readFileSync(resolve(import.meta.dirname, "..", "public", "profile.js"), "utf8");
   assert.match(app, /const killed = boss\.second \? "Both Killed" : "Boss Killed";/u);
-  assert.match(page, /const killed = boss\?\.second \? "Both Killed" : "Boss Killed";/u);
+  assert.match(page, /const killed = \(entry\.fight\?\.boss \|\| boss\)\?\.second \? "Both Killed" : "Boss Killed";/u);
   // "View all"'s crumb: "Center bosses" on a two-boss board, "Left boss" on the others
   assert.match(page, /\$\{boss\.slot\} \$\{boss\.second \? "bosses" : "boss"\}/u);
 });
@@ -5826,7 +5826,7 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   assert.deepEqual((await board("unlinked=1&side=right")).overview, []);
   assert.deepEqual((await board("unlinked=1&range=season-1")).overview.map((a) => a.avgDps), [30000, 21000]);
   assert.deepEqual((await board("unlinked=1&range=split-3")).overview.map((a) => a.avgDps), [30000, 21000]);
-  assert.deepEqual((await board("unlinked=1&range=season-2")).overview, []);
+  assert.equal((await call(env, "/api/leaderboard/interlink/aniimo?range=season-77")).status, 404);
 
   // Points and Parses (WIP, src/interlink-rating.js): the same runs. Linked players only: DevOne alone on both fights
   // (Omega Infergon, where a3's 99000 is their best, and Omega Sherro): the best run on each, all the points there are

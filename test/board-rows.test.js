@@ -29,7 +29,7 @@ test("ordinal: 1st, 2nd, 3rd, 4th, and the teens with th", () => {
 test("a team row: the players ranked with another run are lines in their seats, \"Name (1st)\" in italics; no \"place N\"", () => {
   assert.match(boards, /el\("span", \{ class: "lb-who-name lb-also-line", title \}, mark, fullTitle\(name\),\s*el\("span", \{ class: "lb-also-place", text: place \}\)\)/u);
   assert.match(boards, /const \[place, title\] = alsoPlace\(other\.rank\);/u);
-  assert.match(boards, /el\("span", \{ class: "lb-who" \}, \.\.\.teamNames\(members, ladder\)\),/u);     // no "Also on this run" under the boards' names
+  assert.match(boards, /el\("span", \{ class: "lb-who" \}, \.\.\.teamNames\(members, ladder\), fightLink\(lead, ladder\)\),/u);     // no "Also on this run" under the boards' names
   // "(place 2)" is only what the other languages translate from: alsoPlace below
   assert.equal(boards.split("(place ${").length, 2);
   assert.match(css, /\.lb-also-line > \.lb-name, \.lb-also-place, \.lb-legend-also \{ color: color-mix\(in srgb, var\(--text\) 62%, transparent\); font-style: italic;/u);
@@ -88,7 +88,7 @@ test("a team row lists its run's bots in their seats: the Ai mark, plain softer 
   assert.match(boards, /el\("span", \{ class: "lb-ai", title: BOT_TEXT, text: "AI" \}\)/u);           // the text in the Ai picture's place
   assert.match(boards, /\.\.\.\(Array\.isArray\(lead\?\.bots\) \? lead\.bots : \[\]\)/u);             // an older answer without bots: as before
   // the Players view's rows have none: one name line each
-  assert.match(boards, /el\("span", \{ class: "lb-who" \}, nameLine\(entry\)\),/u);
+  assert.match(boards, /el\("span", \{ class: "lb-who" \}, nameLine\(entry\), fightLink\(entry, ladder\)\),/u);
   assert.match(css, /\.lb-bot \.lb-name \{ color: color-mix\(in srgb, var\(--text\) 62%, transparent\);/u);
   // the legend: the blue badge, the Ai mark, the italic form, the green check
   assert.match(boards, /claimedBadge\(\), " claimed player"\),\s*el\("span", \{\}, seatMark\(null, true\), " a bot"\),\s*el\("span", \{\}, el\("span", \{ class: "lb-legend-also", text: "Name \(1st\)" \}\), " ranked with another run"\),\s*el\("span", \{\}, checkBadge\("verified"\), " verified run"\)/u);
@@ -145,7 +145,8 @@ test("an unlinked team-mate's line: the seat mark, the softer unclaimed name and
 test("View all, Teams: one block per team, a row per seat; the place and the run's figures merged after a divider; lines end there", () => {
   // the columns: each player's own figures beside the name, then the run's shared ones from the divider on
   const columns = boards.slice(boards.indexOf("const FULL_COLUMNS = ["), boards.indexOf("function renderFull(data)"));
-  assert.deepEqual([...columns.matchAll(/\{ id: "(\w+)"/gu)].map((m) => m[1]), ["dps", "break", "heal", "score", "stars", "clear", "teamDps", "date"]);
+  assert.deepEqual([...columns.matchAll(/\{ id: "(\w+)"/gu)].map((m) => m[1]), ["dps", "break", "heal", "score", "stars", "clear", "teamDps", "fight", "date"]);
+  assert.match(boards, /FULL_COLUMNS\.filter\(\(column\) => column\.id !== "fight" \|\| data\.range\)/u);     // boss and week: over several weeks only
   assert.match(columns, /\{ id: "score", label: "Score", shared: "start",/u);
   assert.match(boards, /column\.shared === "start" \? "lb-shared-start" : ""/u);
   // a row per seat, marks and bots included ("—" for a bot's figures); the shared cells only in the block's first row
@@ -183,7 +184,7 @@ test("View all on a phone: a block per team, the run's values stacked on the rig
   assert.match(boards, /const SORT_CHOICES = \[\["score", "Score"\], \["stars", "Stars"\], \["clear", "Time"\], \["teamDps", "Team DPS"\], \["date", "Submitted"\],\s*\["dps", "Avg DPS"\], \["break", "BREAK"\], \["heal", "Healing"\]\];/u);
   assert.match(boards, /el\("select", \{ "aria-label": "Sort by", onchange: \(event\) => sortBy\(event\.target\.value, false\) \}/u);
   // top to bottom: score and stars on one line, team DPS, the outcome, when it was submitted, then the tag and icons
-  assert.match(boards, /el\("span", \{ class: "lb-stack-score" \}, el\("b", \{ text: number\(lead\.score\) \}\), stars\(lead\.stars\)\),\s*el\("span", \{ class: "lb-stack-teamdps" \}[^\n]*\n\s*el\("span", \{ class: "lb-stack-outcome", text \}\),\s*el\("span", \{ class: "lb-stack-when" \}[^\n]*\n\s*el\("span", \{ class: "lb-stack-icons" \}, tag, checkBadge\(rowCheck\(lead, ladder\)\), proof, link\)\)/u);
+  assert.match(boards, /el\("span", \{ class: "lb-stack-score" \}, el\("b", \{ text: number\(lead\.score\) \}\), stars\(lead\.stars\)\),\s*el\("span", \{ class: "lb-stack-teamdps" \}[^\n]*\n\s*el\("span", \{ class: "lb-stack-outcome", text \}\),\s*fightLink\(lead, ladder\),\s*el\("span", \{ class: "lb-stack-when" \}[^\n]*\n\s*el\("span", \{ class: "lb-stack-icons" \}, tag, checkBadge\(rowCheck\(lead, ladder\)\), proof, link\)\)/u);
   // the table hides for the stack from 1200px down; the visitor's name in the pill's colour there; names keep their full
   // text on hover; the list always fits its frame, down to a 360px screen: a long name takes a second line there
   assert.match(css, /@media \(max-width: 1200px\) \{\s*\.lb-table-wrap\.has-stack \.lb-table \{ display: none; \}/u);

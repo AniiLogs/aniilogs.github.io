@@ -9382,6 +9382,7 @@ async function interlinkAniimoBoard(request, env) {
   const rankBy = params.get("rank") === "damage" ? "damage" : "dps";
   // ?range= a split's or a season's weeks (without one, or a week: every week), ?side= one side's bosses
   const range = cycle ? null : interlinkRange(params.get("range"), list);
+  if (!cycle && params.get("range") && !range) return json({ error: "Unknown season." }, 404);
   const inRange = range && new Set(range.weeks.map((week) => week.id));
   const side = interlinkSide(params.get("side"));
   const { species, rows: found, extras, copiesOf, lineupOf, seatOf } = await interlinkMainRuns(env, list, { cycle, boss, party, server, unlinked });
