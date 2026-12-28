@@ -72,8 +72,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.21.7-one-list",
-    "sha256": "0009df6bdb27876ce5792bea2384537cb4d96059d735c7e29466ab6063f4f927"
+    "tag": "0.21.8-animation-sections",
+    "sha256": "0a52e2563df9aa550517d75fa020cea4c162419ad89e68944cf1f59f2ceb4d93"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -152,8 +152,8 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.22.2-app-bar",
-    "sha256": "0c2c36fbd3b81cf60ea11d6b2245aff6748bfb3c3799b08ee78c33e4075f817c"
+    "tag": "0.22.3-animation-sections",
+    "sha256": "20c52f891f7dd2a4a2933bc0fdf0d981b7c257867ed8ea97a88c2608c0d54db3"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.36-letters",
