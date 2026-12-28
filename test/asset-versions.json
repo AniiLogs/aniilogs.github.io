@@ -132,8 +132,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.42-two-bosses",
-    "sha256": "789003507fd25c56f3f415bb2438c0934191a6c9b02aca3614442bc25f635402"
+    "tag": "0.8.43-points-wip",
+    "sha256": "931161fdd874767ea1571f742ded44ed100f764f2692cbbbc72e489937fbffc5"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -196,8 +196,8 @@
     "sha256": "b2be9bf682f7ee7ab19bc0e473e9d9a4317e448654875b390ac4a08d2e4b9668"
   },
   "guides/rating-guide.js": {
-    "tag": "0.2.14-support-names",
-    "sha256": "b21967fa2db88827e2af56999358560ae78d628fafd0662c1bcb1a3dc91ee065"
+    "tag": "0.2.15-points-wip",
+    "sha256": "d597ad5fb0aca9ec91214e703c31da88cd2cac0b35389479462a7e9bc0948a0d"
   },
   "guides/skill-list.js": {
     "tag": "0.4.6-text-only",
@@ -216,12 +216,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.3.93-two-bosses",
-    "sha256": "6fed79384b772b928ce20c7899146037950bdd037f5836a73b729d035f4ed1fd"
+    "tag": "0.3.94-points-wip",
+    "sha256": "74c65aa7d895b1e7a0d4cf91a80832cb33a7f8780999fb043bf5f1dacb0a9adc"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.3.93-two-bosses",
-    "sha256": "99d14d11246f98d9107a203a2b93b1a336ab5604f7c4e3cfae551c83358df4d2"
+    "tag": "0.3.94-points-wip",
+    "sha256": "6de468736af18906953341c1d3805554a3bdfd319efecd9e00297beef9b9239c"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -292,8 +292,8 @@
     "sha256": "9bb242b31068490a1fce755952f985382f4a35a7ff46753b140c869776a5d62d"
   },
   "profile.js": {
-    "tag": "0.2.12-after-save",
-    "sha256": "acea5c1d2ff1b531075d22a3f7b3fb8d6a3a9092ec74f7bc37b8150ee9f80a09"
+    "tag": "0.2.13-points-wip",
+    "sha256": "1fbafcefa8f1a3c36efcf1e3c71f1e2f591f88ed4e83eb1a0fa8956dfb9e9226"
   },
   "proof-viewer.css": {
     "tag": "0.2.18-larger-pages",
