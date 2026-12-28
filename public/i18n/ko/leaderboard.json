@@ -466,5 +466,14 @@
  "leaderboard.element_earth": "땅",
  "leaderboard.element_wind": "바람",
  "leaderboard.element_dark": "어둠",
- "leaderboard.damage_taken": "부상"
+ "leaderboard.damage_taken": "부상",
+ "leaderboard.one_week": "한 주",
+ "leaderboard.period": "기간",
+ "leaderboard.side": "위치",
+ "leaderboard.all_three": "세 곳 모두",
+ "leaderboard.best_on_each_side": "보스에 상관없이 위치별 각 플레이어의 최고 기록",
+ "leaderboard.mixed_center": "이 기간 중 일부 주에는 이곳에서 한 번의 플레이에 보스 둘이 나옵니다. 점수가 두 배 이상 높아서 그 주들이 상위권을 차지합니다.",
+ "leaderboard.fewer_stars_once": "이 기간의 초기 주에는 이곳의 별이 최대 {low}개, 이후 주에는 {high}개입니다.",
+ "leaderboard.one_side_only": "선택한 위치만: 매주 그곳에서의 최고 플레이를 모든 주에 걸쳐 합산합니다.",
+ "leaderboard.on_the_fights_picked": "여기서 선택한 전투에서"
 }

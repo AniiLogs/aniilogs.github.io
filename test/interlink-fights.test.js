@@ -41,12 +41,15 @@ test("Interlink fights: the boss menu has the boss alone and the pair, each with
 test("Per Aniimo's Boss menu: a fight per entry, and no week that hasn't started", () => {
   const script = readFileSync(resolve(import.meta.dirname, "../public/leaderboard/leaderboard.js"), "utf8").replaceAll("\r\n", "\n");
   const block = script.match(/    const bosses = new Map\(\);\n    for \(const week of weeks\) \{\n[\s\S]*?\n    \}\n/u)[0];
-  const menu = (weeks, week = "") => new Function("weeks", "state", "bossName", `${block}; return [...bosses];`)(weeks, { week },
-    (boss) => (boss.second ? `${boss.name} + ${boss.second.name}` : boss.name));
+  const menu = (weeks, week = "", slot = -1, inRange = () => true) => new Function("weeks", "state", "bossName", "slot", "inRange", `${block}; return [...bosses];`)(weeks, { week },
+    (boss) => (boss.second ? `${boss.name} + ${boss.second.name}` : boss.name), slot, inRange);
   const now = Date.now() / 1000;
   const list = [{ id: "5003", start: now + 86400, bosses: [{ ...pair, fight: "80000103-80000114" }] }, { id: "5001", start: now - 86400, bosses: [luminelle] }];
   assert.deepEqual(menu(list), [["80000103", "Alpha Luminelle"]]);
   list[0].start = now - 3600;
   assert.deepEqual(menu(list), [["80000103-80000114", "Alpha Luminelle + Omega Jeburst"], ["80000103", "Alpha Luminelle"]]);
   assert.deepEqual(menu(list, "5001"), [["80000103", "Alpha Luminelle"]]);
+  // one side of the bosses, and a range of weeks, narrow it too
+  assert.deepEqual(menu(list, "", 1), []);
+  assert.deepEqual(menu(list, "", 0, (week) => week.id === "5001"), [["80000103", "Alpha Luminelle"]]);
 });
