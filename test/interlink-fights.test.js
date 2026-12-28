@@ -80,4 +80,7 @@ test("the center's two buttons: 1 boss left, 2 bosses right, and only the other 
   assert.deepEqual(two.children.map((button) => button.props["aria-pressed"]), ["false", "true"]);
   press(two, 0);
   assert.deepEqual([state.viewBoss, state.offset, state.pair, did.at(-1), two.children.map((button) => button.attributes["aria-pressed"])], ["center", 0, false, "load", ["true", "false"]]);
+  // changed back before that list came: it loads once more; the button already pressed does nothing
+  press(two, 1); press(two, 1);
+  assert.deepEqual([state.viewBoss, state.pair, did.filter((what) => what === "load").length, two.children.map((button) => button.attributes["aria-pressed"])], ["center-2", true, 2, ["false", "true"]]);
 });

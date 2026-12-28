@@ -1034,7 +1034,7 @@
     const two = boss.bosses === 2;
     const pick = (event) => {
       const pair = event.currentTarget.dataset.bossCount === "2";
-      if (pair === two) return;
+      if (pair === (state.viewBoss ? state.viewBoss.endsWith("-2") : state.pair)) return;      // the choice, not the list still showing
       state.pair = pair;
       if (state.viewBoss) {
         for (const button of event.currentTarget.parentElement.children) button.setAttribute("aria-pressed", String(button === event.currentTarget));
