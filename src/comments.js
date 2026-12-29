@@ -31,7 +31,8 @@ const MODE_LABELS = Object.freeze({ interlink_run: "Interlink", sim_run: "Holo-B
 const RUN_ID = "[A-Za-z0-9_-]{8,40}";
 
 // The mock-ups people can comment on: the folder under public/preview/, its name, and its designs' letters. The page
-// has the same list (public/preview/preview.js; test/preview.test.js compares them).
+// has the same list (public/preview/preview.js; test/preview.test.js compares them). A mock-up that is over keeps its line here, or the
+// notifications about its comments lead nowhere.
 export const MOCKUPS = Object.freeze({
   "run-history": Object.freeze({ name: "Run History", designs: "ABCD" }),
 });

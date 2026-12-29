@@ -39,6 +39,7 @@
       return Object.fromEntries(Object.entries(kept).filter(([, draft]) => typeof draft?.text === "string" && Date.now() - draft.at < DRAFT_MS));
     } catch { return {}; }
   }
+  try { window.localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts())); } catch { /* the day is over: gone */ }
   const draftOf = (thread) => ({
     load: () => drafts()[thread]?.text || "",
     save(text) {
@@ -217,6 +218,7 @@
       more.disabled = true;
       const response = await ask(`/admin/comments/mockups${before ? `?before=${encodeURIComponent(before)}` : ""}`);
       if (response?.status === 401 || response?.status === 403) return;          // not staff: the section stays away
+      if (root.hidden && !response?.ok) return;                                  // not known to be staff: nothing to say
       root.hidden = false;
       more.disabled = false;
       if (!response?.ok) { status.textContent = "Could not load the comments. Try again in a moment."; more.hidden = false; more.dataset.before = before; more.textContent = "Try again"; return; }

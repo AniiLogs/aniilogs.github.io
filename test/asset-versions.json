@@ -29,7 +29,7 @@
   },
   "comments.js": {
     "tag": "0.1.1-preview",
-    "sha256": "da2c3448e7ebea9cbdf77727534dbb5fcd47348458ea8924dcd5edb82c95758d"
+    "sha256": "73e1b4f1a5b86f128483961b8b865cf476c604692bf5b4ca74595ccaa5b7c0ae"
   },
   "companion/companion.css": {
     "tag": "0.3.2-boss-name",
@@ -269,15 +269,15 @@
   },
   "preview/mock/run-history/mock.js": {
     "tag": "0.1.0",
-    "sha256": "6b53bc5ab2007b359389b4a57b03d92a359fc25c779af75b6688bd49a8f94778"
+    "sha256": "ecd97481744b874ce0d2db559d948efacc9f740d919444d2b9ea1a0523cfb188"
   },
   "preview/preview.css": {
     "tag": "0.1.0",
-    "sha256": "2ae1c21bc8cf054cc7f692573f68c0565efa37743384f0ba2fb3a635dd85a737"
+    "sha256": "3d0fb27c811339382a489f886bc92d45413f824a26c6a5464e71f678f89e7dbe"
   },
   "preview/preview.js": {
     "tag": "0.1.0",
-    "sha256": "d92e95071eec8e17ef33829af6249b0ffd3f5f877d390fce95d4a735766b2d36"
+    "sha256": "d4d89d51a982fe25ad24da46eb12fd5c8e61d9cf28009ca2babf764fe4268e15"
   },
   "profile-collection.js": {
     "tag": "0.1.0-collection-lists",

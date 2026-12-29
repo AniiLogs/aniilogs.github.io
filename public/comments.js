@@ -249,17 +249,17 @@
       box.value = state.draft;
       const counter = el("span", { class: "cm-counter", "aria-live": "polite" });
       const post = viewer.signedIn ? el("button", { type: "submit", class: "cm-post", text: "Post" })
-        : el("a", { class: "cm-post cm-post-link", href: signInHref(options.returnTo?.()), text: "Sign in to comment" });
+        : el("a", { class: "cm-post cm-post-link", href: signInHref(options.returnTo?.()), text: "Sign in to comment",
+          onclick: (event) => { event.currentTarget.href = signInHref(options.returnTo?.()); } });
       const message = el("p", { class: "cm-error", role: "alert", hidden: true });
       const update = () => {
         state.draft = box.value;
-        options.draft?.save(box.value);
         const n = chars(box.value.trim());
         counter.textContent = `${chars(box.value)} / ${MAX_CHARS}`;
         counter.classList.toggle("is-over", chars(box.value) > MAX_CHARS);
         post.disabled = n === 0 || n > MAX_CHARS;
       };
-      box.addEventListener("input", update);
+      box.addEventListener("input", () => { update(); options.draft?.save(box.value); });
       update();
       return el("form", { class: "cm-compose", onsubmit: async (event) => {
         event.preventDefault();

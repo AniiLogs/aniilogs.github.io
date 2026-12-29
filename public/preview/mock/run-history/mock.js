@@ -257,7 +257,8 @@ const DO = {
     ask(`<h3>Export as CSV</h3><p>aLogs would ask where to save it and write ${many(l.length, 'run')} of ${S.who} into one table, for Excel or Google Sheets. It starts like this:</p><pre>${['began,kind,boss,week or difficulty,result,time_s,team_dps, …', ...l.slice(0, 4).map(line)].join('\n')}</pre><p>In this mock-up nothing is saved.</p><div class="row"><button>Close</button></div>`);
   },
 };
-function pickDesign(k) { S.design = k; S.view = 'main'; S.open = ''; S.more = 0; S.f.kind = ''; S.scroll = {}; drawn = ''; render(); tell(); }
+function pickDesign(k) { S.design = k; S.view = 'main'; S.open = ''; S.more = 0; S.f.kind = ''; S.scroll = {}; drawn = ''; render(); tell();
+  if (asked() !== k) location.replace('#' + k.toUpperCase()); } // the page beside it can then ask for any design again
 addEventListener('hashchange', () => { const k = asked(); if (k && k !== S.design) pickDesign(k); });
 document.addEventListener('click', e => {
   const d = e.target.closest('[data-design]'), t = e.target.closest('[data-a]');
