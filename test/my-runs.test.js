@@ -164,7 +164,7 @@ test("Battle Data: everyone's Total Damage, the result screen's own number when 
   assert.equal(totalDamage({ avgDps: 10 }, 3).tip, "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt");
   // the run viewer's table (Battle Data tab, the leaderboards' and the profile's): a Total Damage column after Avg DPS,
   // from the fight's time; labelled for the phone's blocks
-  assert.match(viewer, /\["Player", "Main Aniimo", "With", \.\.\.\(dps \? \["Avg DPS", "Total Damage"\] : \[\]\)\]/u);
+  assert.match(viewer, /\["Player", "Main Aniimo", "With", \.\.\.\(dps \? \["Avg DPS", "Total Damage"\] : \[\]\), \.\.\.\(figures \? \["BREAK", "Damage Taken", "Healing"\] : \[\]\)\]/u);
   assert.match(viewer, /cell\("Total Damage", damage/u);
   // the player's share beside their Avg DPS, no label, a quieter shade (the owner, 14 Dec): "83,935 (53.8%)", explained on
   // hover and to screen readers

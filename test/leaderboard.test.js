@@ -7,7 +7,7 @@ import test from "node:test";
 
 import { gizmoArts } from "../src/picture-reader.js";
 import { blank, madeUpFont, png, portrait } from "./made-up-art.js";
-import worker, { cardTotalDamage, clientVersionRank, collectionSummary, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
+import worker, { cardFigures, cardTotalDamage, clientVersionRank, collectionSummary, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
 
 const ORIGIN = "https://aniilogs.github.io";
 const IDS = { dev: "111111111111111111", dev2: "333333333333333333", user: "222222222222222222" };
@@ -3843,6 +3843,59 @@ test("the proof viewer's Total Damage: a card's Total Damage Dealt highlight goe
   assert.deepEqual(cardTotalDamage({ stat: "Total Damage Dealt", value: null }), {});
   assert.deepEqual(cardTotalDamage({ stat: "Dealt the Last Strike", value: 5 }), {});
   assert.deepEqual(cardTotalDamage(undefined), {});
+});
+
+test("the run viewer's highlights: only the game's ten titles, and no Most Hits Taken from an aLogs that could mean the opposite", () => {
+  const highlight = (stat, value, version = "aLogs-0.1.50+rc.1") => cardFigures({ stat, value }, version).highlight;
+  assert.deepEqual(highlight("Best Strike Damage", 713894), { title: "Best Strike Damage", value: 713894 });
+  assert.deepEqual(highlight("Targets Defeated", null), { title: "Targets Defeated" });
+  assert.deepEqual(highlight("Dealt the Last Strike", 5), { title: "Dealt the Last Strike" });   // the game gives it no number
+  for (const misread of ["Total Dannage Dealt", "Deait the Last Strike", "Total", "Most", null, undefined]) assert.equal(highlight(misread, 5), undefined);
+  assert.deepEqual(highlight("Most Hits Taken", 5), { title: "Most Hits Taken", value: 5 });
+  assert.deepEqual(highlight("Least Hits Taken", 0), { title: "Least Hits Taken", value: 0 });
+  for (const old of ["aLogs-0.1.49", "aLogs-0.1.49+rc.1", "aLogs-0.1.40+rc.38", "?", null]) assert.equal(highlight("Most Hits Taken", 5, old), undefined);
+  assert.deepEqual(cardFigures({ breakValue: 10, damageTaken: 0, heal: "7" }, "aLogs-0.1.50"), { breakValue: 10, damageTaken: 0 });
+  assert.deepEqual(cardFigures(null, "aLogs-0.1.50"), {});
+  // they go with the card, so a name on two cards gives nobody the figures
+  const card = (name, avgDps) => ({ name, avgDps, figures: cardFigures({ breakValue: avgDps * 2 }, "aLogs-0.1.50") });
+  assert.deepEqual(lineupDps([{ name: "Ann" }, { name: "Bea" }], [card("Ann", 1), card("Ann", 2), card("Bea", 3)]).map((entry) => entry.breakValue), [undefined, 6]);
+});
+
+test("the run viewer gets an Interlink run's figures, time left, each boss's time and the sender's skill uses, only where they are sure", async () => {
+  const EVIDENCE = evidenceStore();
+  const { env, sqlite } = await setup({ EVIDENCE, LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev });
+  const now = Math.floor(Date.now() / 1000);
+  const base = { client_version: "aLogs-0.1.49", cycle: "4005", boss_id: "80000124", outcome: "cleared", clear_time_s: 134, mode: "interlink", kind: "interlink_run" };
+  const players = ["Ann", "Bea", "Cleo", "Dana"].map((name, i) => ({ slot: i, name, avgDps: 1000 + i, breakValue: 20 + i, damageTaken: 30 + i, heal: i,
+    stat: ["Best Strike Damage", "Most Hits Taken", "Tota", "Total Damage Dealt"][i], value: 900 + i, ...(i ? {} : { self: true }) }));
+  const extra = { timeLimitS: 180, skillUses: { skills: [{ id: "1", name: "Waltz", aniimo: "Tromber", uses: 7 }] },
+    bosses: [{ id: "1", name: "Alpha Grizbo", maxHp: 500, damage: 500, defeated: true, seconds: 26.3, breaks: 1 }, { id: "2", name: "Omega Jeburst", maxHp: 900, damage: 880, defeated: false, seconds: 103.1, breaks: 4 }],
+    lineup: players.map(({ slot, name, self }) => ({ slot, name, aniimo: "Tromber", ...(self ? { self } : {}) })) };
+  const list = async (id, change = {}, extraChange = {}) => {
+    const row = { ...base, submission_id: id, discord_id: IDS.user, client_run_id: id, status: "visible", players_json: JSON.stringify(players),
+      extra_json: JSON.stringify({ ...extra, ...extraChange }), created_at: now, updated_at: now, ...change };
+    const keys = Object.keys(row);
+    sqlite.prepare(`INSERT INTO leaderboard_submissions (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`).run(...Object.values(row));
+    return (await call(env, `/api/leaderboard/submissions/${id}/evidence?shot=list`)).json();
+  };
+  const shown = await list("runViewerTest00a");
+  assert.deepEqual(shown.lineup.map(({ name, breakValue, damageTaken, heal, highlight }) => [name, breakValue, damageTaken, heal, highlight?.title]), [
+    ["Ann", 20, 30, 0, "Best Strike Damage"], ["Bea", 21, 31, 1, undefined], ["Cleo", 22, 32, 2, undefined], ["Dana", 23, 33, 3, "Total Damage Dealt"]]);
+  assert.equal(shown.fight.timeLeft, 46);
+  assert.deepEqual(shown.bossTimes, [{ name: "Alpha Grizbo", seconds: 26, damage: 500 }, { name: "Omega Jeburst", seconds: 103, damage: 880 }]);
+  assert.deepEqual(shown.skillUses, { player: "Ann", skills: [{ aniimo: "Tromber", uses: 7 }] });
+  // a first boss aLogs didn't see: its figures were worked out, so it isn't there; no clock of the game's: no time left
+  const unseen = await list("runViewerTest00b", {}, { timeLimitS: 175, bosses: [{ ...extra.bosses[0], seconds: null }, extra.bosses[1]] });
+  assert.deepEqual(unseen.bossTimes.map((boss) => boss.name), ["Omega Jeburst"]);
+  assert.equal(unseen.fight.timeLeft, undefined);
+  // not cleared: no time left; one boss: no list; no sure sender: no skill uses
+  const plain = await list("runViewerTest00c", { outcome: "time-up", players_json: JSON.stringify(players.map(({ self: _self, ...card }) => card)) },
+    { bosses: [extra.bosses[0]], lineup: extra.lineup.map(({ self: _self, ...entry }) => entry) });
+  assert.deepEqual([plain.fight.timeLeft, plain.bossTimes, plain.skillUses], [undefined, undefined, undefined]);
+  // the other modes' lists stay as they were
+  const sim = await list("runViewerTest00d", { mode: "sim", kind: "sim_run", cycle: null, boss_id: null });
+  assert.equal(sim.lineup.some((entry) => "breakValue" in entry || "highlight" in entry), false);
+  assert.equal(sim.skillUses, undefined);
 });
 
 test("a shared run's lineup: a copy that names someone twice is named again from the copies, the rest as before", () => {
