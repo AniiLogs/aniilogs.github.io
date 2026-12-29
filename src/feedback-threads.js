@@ -3,8 +3,10 @@
 // threads only, at the moment it is asked. Nothing read is stored.
 //   POST /api/admin/feedback/discord/threads {feature}   opens the thread; never a second one for a feature
 //   PUT  /api/admin/feedback/discord/threads {feature}   brings the thread's own first post up to date with THREADS
+//   POST /api/admin/feedback/discord/replies {feature}   posts our newest answer (REPLIES) into the thread, once
+//   PUT  /api/admin/feedback/discord/replies {feature}   brings that answer up to date with REPLIES
 //   GET  /api/admin/feedback/discord                     what people wrote there, newest first
-// All three: the sign-in that reads log reports (logs.read), as a bearer token only.
+// All of them: the sign-in that reads log reports (logs.read), as a bearer token only.
 // - feedback_threads (migration 0059) holds which threads are ours. The runs' voting threads are in review_threads: neither
 //   side knows the other's, and nothing here deletes anything on Discord.
 // - An answer never holds a name or a Discord ID (also not one inside a text) or a picture: people are numbered.
@@ -32,6 +34,20 @@ export const THREADS = Object.freeze({
   leaderboards: Object.freeze({ title: "Leaderboards: how do you like this look?",
     text: "I'm trying out a new look for the Leaderboards.\nThere are five designs, A to E, and the runs in them are made up. Which one do you like best, what's missing, what would you change?" }),
 });
+// What we answered there, oldest first: which ideas went into the mock-up. True once the mock-up it speaks of is live,
+// which is with this file. The owner approves each text before it is posted; the page says the same in its own words
+// (public/preview/<feature>/index.html, .pv-news).
+export const REPLIES = Object.freeze({
+  "run-history": Object.freeze([
+    "Your ideas are in the Run History mock-up now:\n- Design A has a compact list, so about twice as many runs fit on the screen.\n- Pick a boss in design A and you see how far each attempt got, like in D.\nAll four designs are still there. Which one would you use, and what would you change?",
+  ]),
+  "team-builder": Object.freeze([
+    "Thanks for the ideas! They're in the Team Builder mock-up now:\n- A stat bar compares with the most any Aniimo can reach, so they don't all look full anymore.\n- Drag a bar to set that stat's potential, from 0 to 20.\nBoth work in all five designs, and all five are still there. Which one would you use, and what would you change?",
+  ]),
+  leaderboards: Object.freeze([
+    "Thanks for all the detail! Your ideas are in the Leaderboards mock-up now:\n- A run shows each player's whole team, not only the main Aniimo.\n- Holo-Battle Sim uses the same layout as Interlink.\n- The week's total has a tab of its own in every design.\n- B and E keep the other two bosses in sight.\n- Egg Heist has a board per Aniimo, by safe extractions. That one is only an idea so far.\nAll five designs are still there. Which one would you use, and what would you change?",
+  ]),
+});
 const pageOf = (feature) => `${SITE}/preview/${feature}/`;
 
 export function threadMessage(feature) {
@@ -41,6 +57,16 @@ export function threadMessage(feature) {
     content: `${post.text}\n\nTry it here: <${pageOf(feature)}>\nYou can answer in this thread or comment on the page. It's only a mock-up, so nothing is decided yet.`,
     embeds: [{ title: "Open the mock-up", url: pageOf(feature), image: { url: `${pageOf(feature)}card.png` } }],
     allowed_mentions: { parse: [] },
+  };
+}
+
+export function replyMessage(feature) {
+  const texts = REPLIES[feature];
+  return {
+    content: `${texts.at(-1)}\n\nTry it here: <${pageOf(feature)}>`,
+    allowed_mentions: { parse: [] },
+    // two calls at once: Discord itself makes one message of them
+    nonce: `${feature}-${texts.length}`, enforce_nonce: true,
   };
 }
 
@@ -122,6 +148,47 @@ async function updateThread(env, deps, feature) {
   }
 }
 
+// Our newest answer, posted (once) or brought up to date. The thread itself says which of ours are in it.
+async function answerThread(env, deps, feature, update) {
+  if (!Object.hasOwn(REPLIES, feature)) return deps.json({ error: "There is no answer written for this feature.", feature }, 404);
+  const row = await env.DB.prepare("SELECT thread_id AS threadId FROM feedback_threads WHERE feature = ? AND thread_id IS NOT NULL").bind(feature).first();
+  if (!row) return deps.json({ error: "This feature has no thread yet.", feature }, 404);
+  const refuse = (error) => deps.json({ error, feature }, 409);
+  const written = REPLIES[feature].length;
+  const { content, allowed_mentions, ...once } = replyMessage(feature);
+  try {
+    // closed by a moderator: nobody could answer us there, and it stays closed
+    const thread = await ask(deps, "GET", `/channels/${row.threadId}`);
+    if (thread?.thread_metadata?.locked) return refuse("This thread is locked.");
+    const me = await ask(deps, "GET", "/users/@me");
+    const ours = [];
+    let seen = 0;
+    for (let before = ""; ours.length < written;) {
+      const got = await ask(deps, "GET", `/channels/${row.threadId}/messages?limit=${PAGE}${before ? `&before=${before}` : ""}`);
+      if (!Array.isArray(got)) throw new Refused(0);      // an answer that broke off is not the thread's end
+      seen += got.length;
+      for (const message of got) if (message.author?.id === me.id && message.id !== row.threadId) ours.push(message);
+      if (got.length < PAGE) break;
+      before = String(got.at(-1).id);
+      if (ours.length < written && seen >= MOST_PAGES * PAGE) return refuse("This thread is too long to tell whether the answer is in it.");
+    }
+    // not even our own first post: the bot may not read the thread, so it can't tell
+    if (!seen) return deps.json({ error: "Discord shows none of its messages: the bot needs Read Message History in the forum.", feature }, 502);
+    const there = ours.length >= written;
+    if (!there && ours.length < written - 1) return refuse("An older answer is missing in this thread. Take its text out of REPLIES first.");
+    if (update && !there) return refuse("This answer isn't posted yet.");
+    if (!update && there) return refuse(ours[0].content === content ? "This answer is in the thread already." : "This answer is in the thread already, in an older wording. PUT corrects it.");
+    // a thread quiet for a week is archived; nothing in an archived one can be edited
+    if (thread?.thread_metadata?.archived !== false) await ask(deps, "PATCH", `/channels/${row.threadId}`, { archived: false });
+    if (update) await ask(deps, "PATCH", `/channels/${row.threadId}/messages/${ours[0].id}`, { content, allowed_mentions });
+    else await ask(deps, "POST", `/channels/${row.threadId}/messages`, { content, allowed_mentions, ...once });
+    return deps.json({ ok: true, feature }, update ? 200 : 201);
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error;
+    return deps.json({ error: said(error), feature }, 502);
+  }
+}
+
 const reactionsOf = (message) => (message?.reactions || []).map((item) => ({ emoji: String(item.emoji?.name || "?"), count: Number(item.count) || 0 }));
 
 async function readThreads(env, deps) {
@@ -182,12 +249,13 @@ export async function feedbackThreads(request, env, deps) {
   // a bearer token only: a page a signed-in administrator opens can't call this for them
   if (!/^Bearer \S+$/u.test(request.headers.get("authorization") || "") || !await deps.allowed(request)) return deps.json({ error: "Access denied." }, 403);
   if (!deps.config) return deps.json({ error: "The Discord bot is not set up." }, 503);
-  const threadsPath = new URL(request.url).pathname.endsWith("/threads");
-  if (!threadsPath) return request.method === "GET" ? readThreads(env, deps) : deps.json({ error: "Not found" }, 404);
+  const where = new URL(request.url).pathname.split("/").at(-1);
+  if (where !== "threads" && where !== "replies") return request.method === "GET" ? readThreads(env, deps) : deps.json({ error: "Not found" }, 404);
   if (request.method !== "POST" && request.method !== "PUT") return deps.json({ error: "Not found" }, 404);
   let body;
   try { body = await deps.readJsonBody(request, 256); } catch { body = null; }
   const feature = String(body?.feature || "");
   if (!Object.hasOwn(THREADS, feature)) return deps.json({ error: `feature must be one of: ${Object.keys(THREADS).join(", ")}.` }, 400);
+  if (where === "replies") return answerThread(env, deps, feature, request.method === "PUT");
   return request.method === "POST" ? openThread(env, deps, feature) : updateThread(env, deps, feature);
 }

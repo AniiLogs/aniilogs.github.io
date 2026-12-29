@@ -21,5 +21,15 @@
  "preview.a_new_look_for_the_leaderboards": "排行榜的新面貌，共五种设计。",
  "preview.title_leaderboards": "排行榜：样稿 | AniiLogs",
  "preview.a_builder_of_its_own_for_each_game_mode": "每种游戏模式都有专属的配队器，共五种设计。",
- "preview.title_team_builder": "队伍构建器：样稿 | AniiLogs"
+ "preview.title_team_builder": "队伍构建器：样稿 | AniiLogs",
+ "preview.new_title": "根据你们的想法新增",
+ "preview.new_run_history_1": "设计 A 有了紧凑列表：一屏能看到的对局大约多一倍。",
+ "preview.new_run_history_2": "在设计 A 中选择一个 BOSS，就能看到每次尝试打到了哪里。",
+ "preview.new_team_builder_1": "属性条以所有伊莫中能达到的最高值为满格，方便你比较不同的伊莫。",
+ "preview.new_team_builder_2": "拖动属性条即可设置该属性的潜力，范围 0 到 20。",
+ "preview.new_leaderboards_1": "每场对局都会显示每位玩家的整支队伍，不只是主控伊莫。",
+ "preview.new_leaderboards_2": "全息训练采用与全息协战相同的布局。",
+ "preview.new_leaderboards_3": "在每种设计中，本周总计都有单独的标签页。",
+ "preview.new_leaderboards_4": "在设计 B 和 E 中，另外两个 BOSS 始终可见。",
+ "preview.new_leaderboards_5": "一个可以试试的想法：按伊莫排名的抢蛋榜，以成功撤离次数计算。"
 }

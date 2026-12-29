@@ -21,5 +21,15 @@
  "preview.a_new_look_for_the_leaderboards": "순위표의 새로운 모습, 다섯 가지 디자인.",
  "preview.title_leaderboards": "리더보드: 시안 | AniiLogs",
  "preview.a_builder_of_its_own_for_each_game_mode": "게임 모드마다 전용 빌더, 다섯 가지 디자인.",
- "preview.title_team_builder": "팀 빌더: 시안 | AniiLogs"
+ "preview.title_team_builder": "팀 빌더: 시안 | AniiLogs",
+ "preview.new_title": "여러분의 아이디어로 새로워진 점",
+ "preview.new_run_history_1": "디자인 A에 간결한 목록이 생겨 한 화면에 약 두 배의 플레이가 보입니다.",
+ "preview.new_run_history_2": "디자인 A에서 보스를 고르면 도전마다 어디까지 갔는지 볼 수 있습니다.",
+ "preview.new_team_builder_1": "능력치 막대는 모든 애니모를 통틀어 도달할 수 있는 최댓값에서 가득 차므로 애니모끼리 비교할 수 있습니다.",
+ "preview.new_team_builder_2": "능력치 막대를 드래그해 그 능력치의 잠재력을 0에서 20까지 정할 수 있습니다.",
+ "preview.new_leaderboards_1": "플레이마다 메인 애니모뿐 아니라 각 플레이어의 팀 전체가 보입니다.",
+ "preview.new_leaderboards_2": "홀로그램 훈련도 협동전과 같은 레이아웃을 사용합니다.",
+ "preview.new_leaderboards_3": "모든 디자인에 주간 합계 전용 탭이 있습니다.",
+ "preview.new_leaderboards_4": "디자인 B와 E에서는 나머지 두 보스도 계속 보입니다.",
+ "preview.new_leaderboards_5": "시험해 볼 아이디어: 애니모별 알 쟁탈 순위, 탈출 성공 횟수로 집계합니다."
 }

@@ -21,5 +21,15 @@
  "preview.a_new_look_for_the_leaderboards": "ランキングの新しい見た目を5つのデザインで。",
  "preview.title_leaderboards": "リーダーボード：試作 | AniiLogs",
  "preview.a_builder_of_its_own_for_each_game_mode": "ゲームモードごとの専用ビルダーを5つのデザインで。",
- "preview.title_team_builder": "チームビルダー：試作 | AniiLogs"
+ "preview.title_team_builder": "チームビルダー：試作 | AniiLogs",
+ "preview.new_title": "みなさんのアイデアで新しくなったところ",
+ "preview.new_run_history_1": "デザインAにコンパクトな一覧が加わり、画面に約2倍のプレイが並びます。",
+ "preview.new_run_history_2": "デザインAでBOSSを選ぶと、挑戦ごとにどこまで進めたかを見られます。",
+ "preview.new_team_builder_1": "ステータスのバーは、全アニモの中で到達できる最大値で満タンになります。アニモ同士を比べられます。",
+ "preview.new_team_builder_2": "ステータスのバーをドラッグすると、そのポテンシャルを0から20まで設定できます。",
+ "preview.new_leaderboards_1": "各プレイに、メインアニモだけでなく、プレイヤーそれぞれのチーム全体が表示されます。",
+ "preview.new_leaderboards_2": "ホログラフィ訓練も協力バトルと同じレイアウトになりました。",
+ "preview.new_leaderboards_3": "どのデザインでも、週の合計に専用のタブがあります。",
+ "preview.new_leaderboards_4": "デザインBとEでは、残りの2体のBOSSもいつでも見えます。",
+ "preview.new_leaderboards_5": "お試しのアイデア：タマゴ争奪のアニモ別ランキング。脱出成功の回数で集計します。"
 }

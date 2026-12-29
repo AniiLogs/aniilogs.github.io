@@ -21,5 +21,15 @@
  "preview.a_new_look_for_the_leaderboards": "Un nuevo aspecto para las clasificaciones, en cinco diseños.",
  "preview.title_leaderboards": "Clasificaciones: maqueta | AniiLogs",
  "preview.a_builder_of_its_own_for_each_game_mode": "Un creador propio para cada modo de juego, en cinco diseños.",
- "preview.title_team_builder": "Creador de equipos: maqueta | AniiLogs"
+ "preview.title_team_builder": "Creador de equipos: maqueta | AniiLogs",
+ "preview.new_title": "Novedades gracias a vuestras ideas",
+ "preview.new_run_history_1": "El diseño A tiene una lista compacta: caben más o menos el doble de partidas en pantalla.",
+ "preview.new_run_history_2": "Elige un jefe en el diseño A para ver hasta dónde llegó cada intento.",
+ "preview.new_team_builder_1": "La barra de una estadística se llena con el máximo que puede alcanzar cualquier Aniimo, así puedes compararlos.",
+ "preview.new_team_builder_2": "Arrastra la barra de una estadística para ajustar su potencial, de 0 a 20.",
+ "preview.new_leaderboards_1": "Cada partida muestra el equipo completo de cada jugador, no solo el Aniimo principal.",
+ "preview.new_leaderboards_2": "El Holosimulador de batalla usa la misma disposición que Interconexión.",
+ "preview.new_leaderboards_3": "El total de la semana tiene su propia pestaña en todos los diseños.",
+ "preview.new_leaderboards_4": "Los diseños B y E mantienen a la vista los otros dos jefes.",
+ "preview.new_leaderboards_5": "Una idea para probar: Robo de huevos por Aniimo, según el número de extracciones logradas."
 }

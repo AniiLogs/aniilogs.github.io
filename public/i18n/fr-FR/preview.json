@@ -21,5 +21,15 @@
  "preview.a_new_look_for_the_leaderboards": "Un nouveau look pour les classements, en cinq designs.",
  "preview.title_leaderboards": "Classements : maquette | AniiLogs",
  "preview.a_builder_of_its_own_for_each_game_mode": "Un créateur dédié à chaque mode de jeu, en cinq designs.",
- "preview.title_team_builder": "Créateur d’équipe : maquette | AniiLogs"
+ "preview.title_team_builder": "Créateur d’équipe : maquette | AniiLogs",
+ "preview.new_title": "Du nouveau, grâce à vos idées",
+ "preview.new_run_history_1": "Le design A propose une liste compacte : environ deux fois plus de parties à l’écran.",
+ "preview.new_run_history_2": "Choisissez un boss dans le design A pour voir jusqu’où chaque tentative est allée.",
+ "preview.new_team_builder_1": "Une barre de stat pleine correspond au maximum possible, tous Aniimo confondus : vous pouvez ainsi les comparer.",
+ "preview.new_team_builder_2": "Faites glisser une barre de stat pour régler le potentiel de cette stat, de 0 à 20.",
+ "preview.new_leaderboards_1": "Une partie montre toute l’équipe de chaque joueur, pas seulement l’Aniimo principal.",
+ "preview.new_leaderboards_2": "Le Simulateur de holo-combat utilise la même présentation que le Nexus.",
+ "preview.new_leaderboards_3": "Le total de la semaine a son propre onglet dans chaque design.",
+ "preview.new_leaderboards_4": "Dans les designs B et E, les deux autres boss restent toujours visibles.",
+ "preview.new_leaderboards_5": "Une idée à essayer : la Chasse aux œufs par Aniimo, selon le nombre d’extractions réussies."
 }

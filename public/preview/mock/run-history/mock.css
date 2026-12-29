@@ -115,3 +115,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .picks{display:grid;gap:8px;margin-bottom:12px}.picks button{text-align:left;padding:10px 12px;white-space:normal}.picks small{display:block;color:var(--muted)}
 .pk{margin-left:7px;font-size:11px;font-weight:700;opacity:.85}
 .dlg .bar{margin:0}
+@media(max-width:760px){.bar0{gap:6px;justify-content:flex-start}.bar0 p{flex-basis:100%}.bar0 .g{display:contents}}
+/* design A: the compact list, and one boss once it is picked */
+.fil .seg.dense{margin-left:auto}.line1{display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 4px;color:var(--muted);font-size:12.5px}.line1 b{color:var(--text);font-size:15px}
+.la.tt{padding:2px 13px;min-height:30px;font-size:13px}.la.tt .head{width:22px!important;height:22px!important}.la.tt>div{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}.la.tt strong{overflow:hidden;text-overflow:ellipsis;flex:none;max-width:100%}.la.tt small{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.la.tt>div:nth-of-type(2) small{display:none}
+.hd.one{margin:10px 0 8px}

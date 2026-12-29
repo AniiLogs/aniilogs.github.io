@@ -5,7 +5,7 @@ const DESIGNS = { a: 'Logbook', b: 'Boss shelf', c: 'Journal', d: 'Side by side'
 const TEXT = { c: ['✓', 'Cleared'], n: ['✕', 'Not cleared'], u: ['?', 'Unknown'], p: ['❚❚', 'Not finished'] };
 const HOME = 'C:\\Users\\Mika\\AppData\\Local\\aLogs\\history';
 const fresh = first => ({ design: 'a', view: 'main', kind: I, group: '', open: '', who: 'Mika', keep: true, dir: HOME, gone: false, late: 0, parts: { shot: true, shot2: true, mates: true }, off: [], earlier: true, first, next: 0, more: 0,
-  runs: first ? [] : BASE.map(r => ({ ...r })), f: { kind: '', boss: '', res: '', time: '' }, back: 'main', news: '', anim: false, scroll: {}, kept: {} });
+  runs: first ? [] : BASE.map(r => ({ ...r })), f: { kind: '', boss: '', res: '', time: '' }, back: 'main', tight: false, news: '', anim: false, scroll: {}, kept: {} });
 let S = fresh(false), whole = false, zoomed = false, timer = 0;
 
 // ---- numbers
@@ -76,20 +76,23 @@ function facts(l) {
     l[0].sim ? ['Highest level', Math.max(...l.map(r => r.level)) + ' of 8'] : ['Best team DPS', stat(l).dps.toFixed(1) + 'k']];
 }
 const nums = s => `<div class="nums"><div><b>${s.a || s.old}</b><small>${s.a ? 'attempts' : 'earlier runs'}</small></div><div><b>${s.a ? s.c : s.oldc}</b><small>clears</small></div>${s.a ? `<div><b>${s.share}%</b><small>cleared</small></div>` : ''}<div><b style="color:var(--gold-text)">${time(s.best)}</b><small>best time</small></div></div>`;
-const subOf = r => (r.sim ? 'Holo Battle Sim · ' : 'Interlink · ') + r.sub;
+const subOf = r => (r.sim ? 'Holo-Battle Sim · ' : 'Interlink · ') + r.sub;
 const plus = s => s.a && s.old ? `<div class="hint">With ${many(s.old, 'earlier run')} below. They aren't in the attempts or the share.</div>` : '';
 
 // ---- the list with filters: design A, and "All runs" of the others
+const inLine = s => `<div class="line1">${[[s.a, 'attempts'], [s.c, 'clears'], [s.c + s.n ? s.share + '%' : '–', 'cleared'], [s.u, 'unknown']].map(([v, t]) => `<span><b>${v}</b> ${t}</span>`).join('')}</div>`;
+const ofBoss = l => `<div class="hd one">${pic(l[0], 46)}<div><h3>${l[0].name}</h3><span class="mut sm">${l[0].sim ? 'Holo-Battle Sim' : new Set(l.map(r => r.sub)).size > 1 ? 'Interlink · every week' : subOf(l[0])}</span></div>${nums(stat(l))}</div>
+  <div class="ct two"><div>${chart(l.some(r => !r.earlier) ? l.filter(r => !r.earlier) : l, 440, 104)}</div><div class="fx">${facts(l).map(x => `<div>${x[0]}<b>${x[1]}</b></div>`).join('')}</div></div>`;
 function logbook(whole) {
   const f = S.f, base = shown().filter(r => !f.kind || r.kind === f.kind), bosses = [...new Set(base.map(r => r.name))].sort();
-  const l = base.filter(r => (!f.boss || r.name === f.boss) && (!f.res || r.res === f.res) && (!f.time || (f.time === 'week' ? r.n >= weekOf(0) : r.n >= -26)));
+  const tries = base.filter(r => (!f.boss || r.name === f.boss) && (!f.time || (f.time === 'week' ? r.n >= weekOf(0) : r.n >= -26))), l = tries.filter(r => !f.res || r.res === f.res);
   const s = stat(l), cut = l.slice(0, 40 + S.more * 40), days = new Map();
   cut.forEach(r => days.has(r.n) ? days.get(r.n).push(r) : days.set(r.n, [r]));
-  const kinds = [['', 'All'], [I, I], [H, 'Holo Battle Sim'], [P, P]].filter(k => !S.off.includes(k[0]));
-  const line = r => `<div class="${cls(r)} la" id="r-${r.id}" ${act('open', r.id)} aria-expanded="${S.open === r.id}"><span class="mut num l">${r.at}</span>${pic(r, 30)}<div><strong>${r.name}${tags(r)}</strong><small>${r.sim ? 'Holo Battle Sim' : I} · ${r.sub}${r.earlier ? ' · earlier run' : ''}${sent(r)}</small></div><div>${result(r)}${r.why ? `<small>${r.sim ? 'On level ' + r.level + ' of 8' : r.why}</small>` : ''}</div><span class="num">${time(r.s)}</span><span class="num">${r.dps ? r.dps.toFixed(1) + 'k' : '–'}</span><span class="num mut">${last(r)}</span>${arrow(r)}</div>${S.open === r.id ? detail(r) : ''}`;
+  const kinds = [['', 'All'], [I, I], [H, 'Holo-Battle Sim'], [P, P]].filter(k => !S.off.includes(k[0]));
+  const line = r => `<div class="${cls(r)} la ${whole && S.tight ? 'tt' : ''}" id="r-${r.id}" ${act('open', r.id)} aria-expanded="${S.open === r.id}"><span class="mut num l">${r.at}</span>${pic(r, 30)}<div><strong>${r.name}${whole && S.tight ? tags(r).replace('★ Best', '★') : tags(r)}</strong><small>${whole && S.tight ? (r.sim ? r.sub : '') + (r.earlier ? ' earlier run' : '') : `${r.sim ? 'Holo-Battle Sim' : I} · ${r.sub}${r.earlier ? ' · earlier run' : ''}`}${sent(r)}</small></div><div>${result(r)}${r.why ? `<small>${r.sim ? 'On level ' + r.level + ' of 8' : r.why}</small>` : ''}</div><span class="num">${time(r.s)}</span><span class="num">${r.dps ? r.dps.toFixed(1) + 'k' : '–'}</span><span class="num mut">${last(r)}</span>${arrow(r)}</div>${S.open === r.id ? detail(r) : ''}`;
   return `<div class="tabs" style="margin:0">${kinds.map(k => `<button data-a="fkind" data-v="${k[0]}" aria-selected="${f.kind === k[0]}">${k[1]}</button>`).join('')}</div>
-  ${whole ? `<div class="tiles"><div class="card"><h2>Attempts</h2><p>${s.a}</p></div><div class="card"><h2>Clears</h2><p>${s.c}</p></div><div class="card"><h2>Share of clears</h2><p>${s.c + s.n ? s.share + '%' : '–'}</p><div class="bar"><i style="flex:${s.c};background:var(--accent)"></i><i style="flex:${s.n};background:var(--coral)"></i></div></div><div class="card"><h2>Open, unknown</h2><p>${s.u}</p></div></div>` : '<div style="height:8px"></div>'}
-  <div class="fil">${sel('boss', 'Boss', [['', 'Boss: all'], ...bosses.map(b => [b, b])], f.boss)}${sel('res', 'Result', [['', 'Result: all'], ...Object.entries(TEXT).map(([k, t]) => [k, t[1]])], f.res)}${sel('time', 'Time', [['', 'Time: all'], ['week', 'This week'], ['month', 'This month']], f.time)}${who()}</div>
+  ${whole && f.boss && tries.length ? ofBoss(tries) : whole && S.tight ? inLine(s) : whole ? `<div class="tiles"><div class="card"><h2>Attempts</h2><p>${s.a}</p></div><div class="card"><h2>Clears</h2><p>${s.c}</p></div><div class="card"><h2>Share of clears</h2><p>${s.c + s.n ? s.share + '%' : '–'}</p><div class="bar"><i style="flex:${s.c};background:var(--accent)"></i><i style="flex:${s.n};background:var(--coral)"></i></div></div><div class="card"><h2>Open, unknown</h2><p>${s.u}</p></div></div>` : '<div style="height:8px"></div>'}
+  <div class="fil">${sel('boss', 'Boss', [['', 'Boss: all'], ...bosses.map(b => [b, b])], f.boss)}${sel('res', 'Result', [['', 'Result: all'], ...Object.entries(TEXT).map(([k, t]) => [k, t[1]])], f.res)}${sel('time', 'Time', [['', 'Time: all'], ['week', 'This week'], ['month', 'This month']], f.time)}${who()}${whole ? `<span class="seg dense" role="group" aria-label="List">${[['', 'Normal'], ['1', 'Compact']].map(([v, t]) => `<button data-a="tight" data-v="${v}" class="${S.tight === !!v ? 'on' : ''}" aria-pressed="${S.tight === !!v}">${t}</button>`).join('')}</span>` : ''}</div>
   ${!l.length ? f.kind === P ? soon() : !shown().length ? empty() : nothing('No run fits', 'Nothing was recorded with these filters.', pill('Clear the filters', 'clear'))
     : `<div class="ln la mut sm" style="border:0;padding-bottom:0;background:none"><span></span><span></span><span></span><span>Result</span><span class="num">Time</span><span class="num">Team DPS</span><span class="num">Rating</span><span></span></div>` + [...days].map(([n, d]) =>
       `<div class="day"><span>${dayName(n)}, ${dm(n)}</span><span>${many(d.length, 'run')}, ${many(d.filter(r => r.res === 'c').length, 'clear')}</span></div><div class="list">${d.map(line).join('')}</div>`).join('') + (l.length > cut.length ? `<button class="more" data-a="more">Show ${Math.min(40, l.length - cut.length)} more of ${l.length - cut.length}</button>` : '')}`;
@@ -145,7 +148,7 @@ function beside() {
   const part = (t, e) => e.length ? `<h2>${t}</h2>${e.map(it).join('')}` : '';
   const inter = g.filter(e => !e[1][0].sim), old = inter.filter(e => e[1][0].sub !== now), n = 3 + S.more * 6;
   const x = g.find(e => e[0] === S.group)[1], s = stat(x), f = facts(x);
-  return head + `<div class="wb"><div class="side">${part('Interlink, this week', inter.filter(e => e[1][0].sub === now))}${part('Earlier weeks', old.slice(0, n))}${old.length > n ? `<button class="pill" style="margin:4px 8px" data-a="more">${old.length - n} more</button>` : ''}${part('Holo Battle Sim', g.filter(e => e[1][0].sim))}${S.off.includes(P) ? '' : '<h2>Pathfinder Challenges</h2><div class="mut sm" style="padding:2px 8px">Not recorded yet</div>'}</div>
+  return head + `<div class="wb"><div class="side">${part('Interlink, this week', inter.filter(e => e[1][0].sub === now))}${part('Earlier weeks', old.slice(0, n))}${old.length > n ? `<button class="pill" style="margin:4px 8px" data-a="more">${old.length - n} more</button>` : ''}${part('Holo-Battle Sim', g.filter(e => e[1][0].sim))}${S.off.includes(P) ? '' : '<h2>Pathfinder Challenges</h2><div class="mut sm" style="padding:2px 8px">Not recorded yet</div>'}</div>
     <div><div class="hd">${pic(x[0], 52)}<div><h3>${x[0].name}</h3><span class="mut sm">${subOf(x[0])}</span></div>${nums(s)}</div>
     <div class="ct">${chart(x, 424, 122)}</div>
     <div class="ct" style="display:flex;justify-content:space-between;padding:9px 14px">${f.map(y => `<div class="mut sm">${y[0]}<br><b style="font-size:15px;color:var(--text)">${y[1]}</b></div>`).join('')}</div>
@@ -214,7 +217,7 @@ function render() {
   const p = $('pop'), chip = p && $('r-' + S.open);
   if (chip) { p.style.left = Math.max(0, Math.min(chip.offsetLeft, p.parentNode.offsetWidth - 262)) + 'px'; p.style.top = chip.offsetTop + chip.offsetHeight + 6 + 'px'; }
   if (key) [...win.querySelectorAll('[id],[data-a]')].find(e => key[0] ? e.id === key[0] : e.dataset.a === key[1] && e.dataset.v === key[2])?.focus({ preventScroll: true });
-  $('designs').innerHTML = Object.entries(DESIGNS).map(([k, t]) => `<button data-design="${k}" aria-pressed="${S.design === k}" title="${t}${k === 'a' ? ': the pick so far' : ''}">${k.toUpperCase()}<span class="nm"> ${t}</span>${k === 'a' ? '<span class="pk">★ pick</span>' : ''}</button>`).join('');
+  $('designs').innerHTML = parent !== window ? '' : Object.entries(DESIGNS).map(([k, t]) => `<button data-design="${k}" aria-pressed="${S.design === k}" title="${t}${k === 'a' ? ': the pick so far' : ''}">${k.toUpperCase()}<span class="nm"> ${t}</span>${k === 'a' ? '<span class="pk">★ pick</span>' : ''}</button>`).join('');
   $('first').setAttribute('aria-pressed', S.first);
   $('gone').textContent = S.gone ? 'Folder back' : 'Folder gone';
   $('gone').setAttribute('aria-pressed', S.gone);
@@ -272,6 +275,7 @@ const DO = {
   all: () => { S.view = 'all'; S.open = ''; S.more = 0; S.scroll[place()] = 0; render(); },
   kind: v => { S.kind = v; S.more = 0; render(); },
   fkind: v => { S.f.kind = v; S.f.boss = ''; S.open = ''; render(); },
+  tight: v => { S.tight = !!v; render(); },
   clear: () => { S.f = { kind: '', boss: '', res: '', time: '' }; render(); },
   more: () => { S.more++; render(); },
   group: v => { S.group = v; S.view = 'boss'; S.open = ''; S.scroll[place()] = 0; render(); },
