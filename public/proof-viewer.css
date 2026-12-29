@@ -55,7 +55,7 @@
   .lb-party-grid.has-dps .lb-party-row > :nth-child(n+4) { text-align: left; }
   .lb-party-grid.has-dps .lb-party-cell:nth-child(n+4) { justify-content: flex-start; }
   .lb-party-cell { align-items: baseline; gap: 10px; }
-  .lb-party-cell::before { content: attr(data-label); flex: none; width: 6.5rem; color: var(--ink-soft); font-size: 0.72rem; font-weight: 700;
+  .lb-party-cell::before { content: attr(data-label); flex: none; width: 7.6rem; color: var(--ink-soft); font-size: 0.72rem; font-weight: 700;
     letter-spacing: 0.04em; text-transform: uppercase; }
 }
 /* an Interlink run's BREAK, damage taken and healing: three quieter columns; narrower than their eight columns need, each
@@ -71,7 +71,7 @@
   .lb-party-grid.has-figures .lb-party-row > :nth-child(n+4) { text-align: left; }
   .lb-party-grid.has-figures .lb-party-cell:nth-child(n+4) { justify-content: flex-start; }
   .has-figures .lb-party-cell { align-items: baseline; gap: 10px; }
-  .has-figures .lb-party-cell::before { content: attr(data-label); flex: none; width: 6.5rem; color: var(--ink-soft); font-size: 0.72rem; font-weight: 700;
+  .has-figures .lb-party-cell::before { content: attr(data-label); flex: none; width: 7.6rem; color: var(--ink-soft); font-size: 0.72rem; font-weight: 700;
     letter-spacing: 0.04em; text-transform: uppercase; }
   .has-figures .lb-party-row > .lb-party-cell:nth-child(n+6) { grid-column: auto; flex-direction: column; gap: 0; }
   .has-figures .lb-party-cell:nth-child(n+6)::before { width: auto; }

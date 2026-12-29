@@ -304,8 +304,8 @@
     "sha256": "1fbafcefa8f1a3c36efcf1e3c71f1e2f591f88ed4e83eb1a0fa8956dfb9e9226"
   },
   "proof-viewer.css": {
-    "tag": "0.2.19-run-figures",
-    "sha256": "e0fd9a8dbd508cbde17d7ffaa45ecc5d5a170f2b4b27e356ef06c0ac58c817ca"
+    "tag": "0.2.20-run-figures",
+    "sha256": "0ff9359701ea545cfb687cedc1b0e770627e24275123795460a7c9740f8fa005"
   },
   "proof-viewer.js": {
     "tag": "0.2.35-run-figures",
