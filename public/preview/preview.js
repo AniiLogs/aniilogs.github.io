@@ -17,6 +17,7 @@
     leaderboards: { designs: "ABCDE", start: "B" },
     "team-builder": { designs: "ABCDE", start: "A" },
   };
+  const LOADER_MS = 10_000; // the loader over a mock-up that hasn't drawn yet; never longer
   const DRAFT_KEY = "aniilogs:preview:draft:v1";
   const DRAFT_MS = 24 * 60 * 60 * 1000;
   const siteConfig = window.ANIILOGS_CONFIG || {};
@@ -189,10 +190,19 @@
       settle();
       draw();
     }
+    // The loader lies over the frame until the mock-up has drawn: it speaks right after, whatever design it names.
+    const loader = el("div", { class: "pv-loader", "aria-hidden": "true" }, el("span"));
+    const view = el("div", { class: "pv-view" });
+    frame.before(view);
+    view.append(frame, loader);
+    try { window.AlogsLoader?.create(loader.firstChild).loop(); } catch { /* without the picture the area is only dark */ }
+    const drawn = () => loader.remove();
+    window.setTimeout(drawn, LOADER_MS);
     window.addEventListener("message", (event) => {
       // only this page's own frame, only a design it has; the frame's origin is "null" (its own), so its window says who
-      if (event.source !== frame.contentWindow || event.data?.mockup !== folder || !known(event.data.design)) return;
-      setDesign(event.data.design);
+      if (event.source !== frame.contentWindow || event.data?.mockup !== folder) return;
+      drawn();
+      if (known(event.data.design)) setDesign(event.data.design);
     });
     window.addEventListener("hashchange", () => {
       if (!designs) return;

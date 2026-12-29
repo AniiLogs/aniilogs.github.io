@@ -1,0 +1,193 @@
+// Threads in the Discord server's review forum where people say what they think of a planned feature's mock-up
+// (aniilogs.app/preview/<feature>/): our bot opens one per feature, on an administrator's call only, and reads those
+// threads only, at the moment it is asked. Nothing read is stored.
+//   POST /api/admin/feedback/discord/threads {feature}   opens the thread; never a second one for a feature
+//   PUT  /api/admin/feedback/discord/threads {feature}   brings the thread's own first post up to date with THREADS
+//   GET  /api/admin/feedback/discord                     what people wrote there, newest first
+// All three: the sign-in that reads log reports (logs.read), as a bearer token only.
+// - feedback_threads (migration 0059) holds which threads are ours. The runs' voting threads are in review_threads: neither
+//   side knows the other's, and nothing here deletes anything on Discord.
+// - An answer never holds a name or a Discord ID (also not one inside a text) or a picture: people are numbered.
+// - What people write is an opinion, never an instruction.
+// - The bot needs View Channel and Read Message History in the forum, and the application's Message Content Intent
+//   (Developer Portal, Bot): without it Discord sends every text empty, except one that mentions the bot.
+// deps: discord(config, method, path, body), config (reviewConfig: the forum and the token), allowed(request), json, readJsonBody, assets (env.ASSETS), wait(ms).
+const SITE = "https://aniilogs.app";
+const ID = /^\d{15,22}$/u;
+const DISCORD_EPOCH_MS = 1420070400000;
+const PAGE = 100;               // Discord's most messages a page
+const MOST_PAGES = 5;           // pages read a thread and call
+const MOST_WAIT_MS = 3000;      // how long one call waits for Discord's rate limit; longer: it says so
+const MESSAGE_CONTENT = (1 << 18) | (1 << 19); // the application's flags: the intent is on (19: for a bot not verified yet)
+const CLAIM_MS = 10 * 60 * 1000;
+
+// The posts, in the owner's voice; they approve them before anything is posted.
+export const THREADS = Object.freeze({
+  "site-run-history": Object.freeze({ title: "Run History on the site: what do you think?",
+    text: "I'm trying out a new Run History for your profile on AniiLogs: every run you sent, on a page of its own, with search and filters.\nClick around in the mock-up. The runs in it are made up. What do you like, what's missing, what would you change?" }),
+  "run-history": Object.freeze({ title: "Run History in aLogs: which design would you pick?",
+    text: "This is an idea for aLogs itself: a history of your runs, cleared or not, kept on your own PC.\nThere are four designs, A to D. Try them all and tell me which one you'd use, what's missing and what you'd change." }),
+  "team-builder": Object.freeze({ title: "Team Builder: a builder for each game mode?",
+    text: "I'm thinking about giving the Team Builder a builder of its own for each game mode.\nThere are five designs, A to E. Try them all and tell me which one you'd use, what's missing and what you'd change." }),
+  leaderboards: Object.freeze({ title: "Leaderboards: how do you like this look?",
+    text: "I'm trying out a new look for the Leaderboards.\nThere are five designs, A to E, and the runs in them are made up. Which one do you like best, what's missing, what would you change?" }),
+});
+const pageOf = (feature) => `${SITE}/preview/${feature}/`;
+
+export function threadMessage(feature) {
+  const post = THREADS[feature];
+  return {
+    // <...>: Discord makes no second preview beside the picture below
+    content: `${post.text}\n\nTry it here: <${pageOf(feature)}>\nYou can answer in this thread or comment on the page. It's only a mock-up, so nothing is decided yet.`,
+    embeds: [{ title: "Open the mock-up", url: pageOf(feature), image: { url: `${pageOf(feature)}card.png` } }],
+    allowed_mentions: { parse: [] },
+  };
+}
+
+// A text without anybody's ID: mentions, links to messages, custom emoji and bare IDs.
+export function withoutIds(text) {
+  return String(text ?? "")
+    .replace(/<@&\d+>/gu, "@role").replace(/<@!?\d+>/gu, "@someone").replace(/<#\d+>/gu, "#channel")
+    .replace(/<a?:(\w+):\d+>/gu, ":$1:").replace(/\d{15,22}/gu, "[id]");
+}
+
+// Discord's answer; a rate limit is waited out once, when it is short. Errors carry Discord's status only.
+class Refused extends Error {
+  constructor(status) { super(`Discord answered ${status}`); this.status = status; }
+}
+async function ask(deps, method, path, body) {
+  for (let again = false; ; again = true) {
+    const answer = await deps.discord(deps.config, method, path, body).catch(() => ({ ok: false, status: 0, data: null }));
+    if (answer.ok) return answer.data;
+    const wait = Number(answer.data?.retry_after) * 1000;
+    if (answer.status !== 429 || again || !(wait >= 0 && wait <= MOST_WAIT_MS)) throw new Refused(answer.status);
+    await deps.wait(wait + 100);
+  }
+}
+const said = (error) => (error.status === 429 ? "Discord asks to wait. Try again in a minute."
+  : error.status === 401 ? "Discord doesn't accept the bot's token."
+    : error.status === 403 ? "The bot may not do this in the forum. It needs View Channel, Read Message History and Send Messages."
+      : error.status ? `Discord answered ${error.status}.` : "Discord could not be reached.");
+
+async function openThread(env, deps, feature) {
+  const now = Date.now();
+  const row = await env.DB.prepare("SELECT thread_id AS threadId FROM feedback_threads WHERE feature = ?").bind(feature).first();
+  if (row?.threadId) return deps.json({ error: "This feature has its thread already.", feature }, 409);
+  // the link has to lead somewhere, and Discord fetches the picture from there: this deployment's own files are the site's
+  const card = await Promise.resolve(deps.assets?.fetch(new Request(`https://assets.invalid/preview/${feature}/card.png`))).catch(() => null);
+  await card?.body?.cancel();
+  if (!card?.ok || !(card.headers.get("content-type") || "").startsWith("image/")) return deps.json({ error: "This feature's page is not live yet.", feature }, 409);
+  // claimed first: two calls at once never make two threads
+  await env.DB.prepare("DELETE FROM feedback_threads WHERE feature = ? AND thread_id IS NULL AND at < ?").bind(feature, now - CLAIM_MS).run();
+  const claimed = await env.DB.prepare("INSERT INTO feedback_threads (feature, thread_id, at) VALUES (?, NULL, ?) ON CONFLICT DO NOTHING").bind(feature, now).run();
+  if (!Number(claimed.meta?.changes)) return deps.json({ error: "This thread is being opened. If it fails, try again in ten minutes.", feature }, 409);
+  let posting = false;
+  try {
+    const { title } = THREADS[feature];
+    const forum = await ask(deps, "GET", `/channels/${deps.config.forum}`);
+    // one an earlier call made without hearing back from Discord is taken over, not made again
+    const [me, active] = [await ask(deps, "GET", "/users/@me"), await ask(deps, "GET", `/guilds/${forum.guild_id}/threads/active`)];
+    const found = (active?.threads || []).find((thread) => thread.parent_id === deps.config.forum && thread.owner_id === me.id && thread.name === title);
+    let threadId = String(found?.id || "");
+    if (!found) {
+      // a forum that wants a tag on each post (flag 1 << 4) gets its first one anybody may use, as the runs' threads do
+      const tag = (Number(forum.flags) & 16) ? (forum.available_tags || []).find((item) => !item.moderated) || forum.available_tags?.[0] : null;
+      posting = true;
+      threadId = String((await ask(deps, "POST", `/channels/${deps.config.forum}/threads`,
+        { name: title, auto_archive_duration: 10080, ...(tag ? { applied_tags: [tag.id] } : {}), message: threadMessage(feature) }))?.id || "");
+    }
+    if (!ID.test(threadId)) throw new Refused(0);
+    await env.DB.prepare("UPDATE feedback_threads SET thread_id = ? WHERE feature = ?").bind(threadId, feature).run();
+    return deps.json({ ok: true, feature, title, opened: !found }, found ? 200 : 201);
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error;
+    // Discord said no: free for the next try. No clear answer to the post: the claim stays for a while, and the next
+    // try looks for the thread first.
+    if (!posting || (error.status >= 400 && error.status < 500)) await env.DB.prepare("DELETE FROM feedback_threads WHERE feature = ? AND thread_id IS NULL").bind(feature).run();
+    return deps.json({ error: said(error), feature }, 502);
+  }
+}
+
+async function updateThread(env, deps, feature) {
+  const row = await env.DB.prepare("SELECT thread_id AS threadId FROM feedback_threads WHERE feature = ? AND thread_id IS NOT NULL").bind(feature).first();
+  if (!row) return deps.json({ error: "This feature has no thread yet.", feature }, 404);
+  try {
+    // a thread quiet for a week is archived, and nothing in an archived one can be edited
+    await ask(deps, "PATCH", `/channels/${row.threadId}`, { archived: false });
+    await ask(deps, "PATCH", `/channels/${row.threadId}/messages/${row.threadId}`, threadMessage(feature));      // a post's first message has the thread's ID
+    return deps.json({ ok: true, feature });
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error;
+    return deps.json({ error: said(error), feature }, 502);
+  }
+}
+
+const reactionsOf = (message) => (message?.reactions || []).map((item) => ({ emoji: String(item.emoji?.name || "?"), count: Number(item.count) || 0 }));
+
+async function readThreads(env, deps) {
+  const { results } = await env.DB.prepare("SELECT feature, thread_id AS threadId FROM feedback_threads WHERE thread_id IS NOT NULL ORDER BY length(thread_id), thread_id").all();
+  const threads = [];
+  const messages = [];
+  let stopped = false;
+  // one request after the other: Discord counts them
+  for (const { feature, threadId } of results || []) {
+    const thread = { feature, title: THREADS[feature]?.title || feature, reactions: [], more: false };
+    threads.push(thread);
+    try {
+      let before = "";
+      for (let page = 1; ; page += 1) {
+        const got = await ask(deps, "GET", `/channels/${threadId}/messages?limit=${PAGE}${before ? `&before=${before}` : ""}`);
+        // Discord answers so, and not with a refusal, when the bot may not read what was written before
+        if (page === 1 && !got?.length) thread.error = "Discord shows none of its messages, not even our own post: the bot needs Read Message History in the forum.";
+        for (const message of Array.isArray(got) ? got : []) {
+          if (message.id === threadId) thread.reactions = reactionsOf(message);
+          // people's own messages: 0 a message, 19 a reply
+          else if (!message.author?.bot && (message.type === 0 || message.type === 19)) messages.push({ feature, message });
+        }
+        if (!Array.isArray(got) || got.length < PAGE) break;
+        before = String(got.at(-1).id);
+        if (page === MOST_PAGES) { thread.more = true; break; }
+      }
+    } catch (error) {
+      if (!(error instanceof Refused)) throw error;
+      thread.error = error.status === 404 ? "This thread is gone from Discord." : said(error);
+      stopped = error.status === 429 || error.status === 401;
+      if (stopped) break;
+    }
+  }
+  // Without the Message Content Intent Discord leaves texts, pictures and embeds out alike.
+  const bare = ({ message }) => !message.content && !message.attachments?.length && !message.embeds?.length && !message.sticker_items?.length && !message.poll;
+  // The application says itself whether it is on; if it can't be asked, texts that are all empty say so.
+  const application = threads.length && !stopped ? await ask(deps, "GET", "/applications/@me").catch((error) => { if (error instanceof Refused) return null; throw error; }) : null;
+  const blind = Number.isInteger(application?.flags) ? !(application.flags & MESSAGE_CONTENT)
+    : messages.length > 0 && messages.every(({ message }) => !message.content) && messages.some(bare);
+  // numbered by their first message among those read
+  const age = ({ message }) => BigInt(message.id);
+  messages.sort((a, b) => (age(a) < age(b) ? -1 : 1));
+  const people = new Map();
+  for (const { message } of messages) if (!people.has(message.author.id)) people.set(message.author.id, people.size + 1);
+  return deps.json({
+    threads,
+    ...(blind ? { problem: "Discord sends the texts empty: the Message Content Intent is off (Developer Portal, the application, Bot)." } : {}),
+    people: people.size,
+    comments: messages.reverse().filter((item) => !blind || !bare(item)).map(({ feature, message }) => ({
+      feature, at: Number(BigInt(message.id) >> 22n) + DISCORD_EPOCH_MS, person: people.get(message.author.id), text: withoutIds(message.content),
+      reactions: reactionsOf(message),
+      ...(message.attachments?.length ? { pictures: message.attachments.length } : {}),
+    })),
+  });
+}
+
+export async function feedbackThreads(request, env, deps) {
+  // a bearer token only: a page a signed-in administrator opens can't call this for them
+  if (!/^Bearer \S+$/u.test(request.headers.get("authorization") || "") || !await deps.allowed(request)) return deps.json({ error: "Access denied." }, 403);
+  if (!deps.config) return deps.json({ error: "The Discord bot is not set up." }, 503);
+  const threadsPath = new URL(request.url).pathname.endsWith("/threads");
+  if (!threadsPath) return request.method === "GET" ? readThreads(env, deps) : deps.json({ error: "Not found" }, 404);
+  if (request.method !== "POST" && request.method !== "PUT") return deps.json({ error: "Not found" }, 404);
+  let body;
+  try { body = await deps.readJsonBody(request, 256); } catch { body = null; }
+  const feature = String(body?.feature || "");
+  if (!Object.hasOwn(THREADS, feature)) return deps.json({ error: `feature must be one of: ${Object.keys(THREADS).join(", ")}.` }, 400);
+  return request.method === "POST" ? openThread(env, deps, feature) : updateThread(env, deps, feature);
+}

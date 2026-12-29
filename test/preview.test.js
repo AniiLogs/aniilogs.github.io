@@ -179,7 +179,10 @@ test("the frame: scripts only, no site origin, and the headers say the same when
   assert.match(own, /^ {2}! Content-Security-Policy$/mu);
   assert.equal(/^ {2}Content-Security-Policy: (.+)$/mu.exec(own)[1], policy.join("; ").replace("connect-src 'none'", "connect-src https://aniilogs-api.pages.dev/api/content/"));
   assert.equal(read("_headers").match(/^\/preview\/mock\//gmu).length, 2);
-  assert.match(read("preview/preview.js"), /event\.source !== frame\.contentWindow \|\| event\.data\?\.mockup !== folder \|\| !known\(event\.data\.design\)/u);
+  assert.match(read("preview/preview.js"), /event\.source !== frame\.contentWindow \|\| event\.data\?\.mockup !== folder\) return;\s+drawn\(\);\s+if \(known\(event\.data\.design\)\) setDesign\(event\.data\.design\);/u);
+  // the loader goes at the first message, and after ten seconds in any case
+  assert.match(read("preview/preview.js"), /const drawn = \(\) => loader\.remove\(\);\s+window\.setTimeout\(drawn, LOADER_MS\);/u);
+  assert.match(read("preview/preview.js"), /const LOADER_MS = 10_000;/u);
 });
 
 test("by its link only: noindex, in no menu and no sitemap", () => {

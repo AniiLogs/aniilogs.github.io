@@ -108,7 +108,7 @@ const viewAll = (slot, L) => `<a class="va" ${go({ A: "1", B: slot })}>View all 
 
 // ---- header, tabs and filters ----
 const MODES = [["interlink", "link2", "Interlink"], ["sim", "cube", "Holo-Battle Sim"], ["egg", "egg", "Egg Heist"], ["npc", "flag", "Pathfinder Challenges"]];
-const modes = () => `<nav class="modes" aria-label="Game mode">${MODES.map(([k, a, b]) => `<a class="${s.M === k ? "on" : ""} ${k === "npc" ? "new" : ""}" ${to({ M: k, X: "", Y: "", A: "", I: "", Q: "" })}>${i(a)}<span>${b}</span>${k === "npc" ? "<em>soon</em>" : ""}</a>`).join("")}</nav>`;
+const modes = () => `<nav class="modes" aria-label="Game mode">${MODES.map(([k, a, b]) => `<a class="${s.M === k ? "on" : ""} ${k === "npc" ? "new" : ""}" ${to({ M: k, X: "", Y: "", A: "", I: "", Q: "" })}>${i(a)}<span>${b}</span>${k === "npc" ? "<em>idea</em>" : ""}</a>`).join("")}</nav>`;
 const kinds = () => (s.M !== "interlink" ? "" : `<nav class="kinds" aria-label="Board">${[["boss", "Per Boss"], ["season", "Season Ladder"], ["aniimo", "Per Aniimo"]].map(([k, b]) => `<a class="${s.K === k ? "on" : ""}" ${to({ K: k, A: "", I: "", Q: "" })}>${b}</a>`).join("")}</nav>`);
 function setPeriod(k) {
   if (k === "week") return { P: s.Z, T: "1" };
@@ -216,7 +216,7 @@ function eggView() {
 }
 // ---- Pathfinder Challenges ----
 function npcView() {
-  const note = `<div class="soon"><em>soon</em><span>This board isn't built yet. The nine opponents and their teams are from the game; players and times are made up.</span></div>`, x = D.npc.find((q) => q.n === s.X);
+  const note = `<div class="soon"><em>idea</em><span>This board isn't built yet. The nine opponents and their teams are from the game; players and times are made up.</span></div>`, x = D.npc.find((q) => q.n === s.X);
   if (!x) return note + `<div class="lead"><h2>Elite Pathfinder Rematch</h2><p>Time attack: alone, five minutes, the fastest win counts.</p></div><div class="ng">${D.npc.map((q) => { const b = q.r[0]; return `<a class="nc ${q.l === 75 ? "hard" : ""}" ${go({ X: q.n })}><span class="nt"><b>${q.n}</b><span class="lv">Lv ${q.l}</span></span><small>${q.p}${q.fx ? ` · ${q.fx}` : ""}</small><span class="line">${q.team.map((m) => (m ? `<img src="${art(m)}" alt="${m}" loading="lazy">` : "")).join("")}</span><span class="nb">${i("clock")}<b class="kill">${t(b[1])}</b>${esc(b[0])}<small>${q.r.length} players</small></span></a>`; }).join("")}</div>`;
   const k = D.npc.indexOf(x), o = (d) => D.npc[(k + d + 9) % 9];
   return note + `<div class="slim center an np"><a class="btn" ${go({ X: "" })} data-back>${i("left")}All nine</a><span class="line">${x.team.map((m) => (m ? `<img src="${art(m)}" alt="${m}">` : "")).join("")}</span><div><small>Level ${x.l} · ${x.p}</small><h2>${x.n}</h2>${x.fx ? `<span class="cap">Field effect: ${x.fx}</span>` : ""}</div><span class="nav2"><a class="stp" aria-label="${o(-1).n}" ${to({ X: o(-1).n })}>${i("left")}</a><a class="stp" aria-label="${o(1).n}" ${to({ X: o(1).n })}>${i("right")}</a></span></div><div class="list">${x.r.map((q, j) => `<a class="row" ${go({ V: `n${k}x${j}` })}>${rk(j + 1)}<span class="who">${heads(q[2])}<span class="names">${nm({ n: q[0], c: 1 })}</span></span><span class="fig"><b class="sc">${t(q[1])}</b><span class="sub"><span>${t(300 - q[1])} left</span><span>${day(q[3])}</span></span></span></a>`).join("")}</div>`;
