@@ -63,7 +63,7 @@ test("a part comes to the middle of what is still seen, a tall one or one to wri
 
 test("the editor's files load in order, and its tabs have a box each", () => {
   const home = read("public/index.html");
-  assert.match(home, /src="\/profile-page\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-edit\.js\?v=[^"]+" defer>/u);
+  assert.match(home, /src="\/profile-page\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-tabs\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-runs\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-edit\.js\?v=[^"]+" defer>/u);
   const tabs = [.../const EDIT_TABS = (.+);/u.exec(read("public/profile-edit.js"))[1].matchAll(/\["(\w+)", "[^"]+"\]/gu)].map(([, id]) => id);
   assert.deepEqual(tabs.sort(), [...home.matchAll(/data-tab-box="(\w+)"/gu)].map(([, id]) => id).sort());
 });

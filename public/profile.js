@@ -214,9 +214,20 @@ function interlinkEnding(boss) {
     : boss.outcome === "time-up" ? "Timed Out" : boss.clearTimeS != null ? killed : time != null ? "Timed Out" : "Menu best";
   return [element("span", "", ending), time != null && ending !== "Timed Out" && ending !== "Menu best" ? ` ${clockTime(time)}` : ""];
 }
-function interlinkPartLine(part, { current = false, publicId = null, runsOpen = false } = {}) {
-  const line = element(current ? "div" : "li", current ? "interlink-part is-current" : "interlink-part");
-  const name = element(current ? "strong" : "span", "interlink-part-name", part.label);
+// the season part that runs now: its stars, its score and the place on the ladder, a tile each
+function interlinkNow(part) {
+  const box = document.createDocumentFragment();
+  const rank = element("a", "", `#${numberFormat.format(part.rank || 0)}`);
+  rank.href = `/leaderboard/?mode=interlink&kind=interlink_ladder&season=${part.season}&split=${part.split}`;
+  rank.title = `Place ${part.rank} of ${part.players} players in ${part.label} (tied totals share a place) · open its ladder`;
+  box.append(element("p", "interlink-part-heading", part.label), runTiles(                          // profile-runs.js
+    runTile(numberFormat.format(part.stars || 0), "Stars"), runTile(numberFormat.format(part.total), "Score"),
+    part.rank && runTile(rank, `of ${numberFormat.format(part.players)} player${part.players === 1 ? "" : "s"}`)));
+  return box;
+}
+function interlinkPartLine(part, { publicId = null, runsOpen = false } = {}) {
+  const line = element("li", "interlink-part");
+  const name = element("span", "interlink-part-name", part.label);
   const figures = element("span", "interlink-part-figures");
   figures.append(element("strong", "", `${numberFormat.format(part.total)} pts`), " ", interlinkStars(part.stars),
     element("small", "", ` · ${part.weeksPlayed} week${part.weeksPlayed === 1 ? "" : "s"}`));
@@ -229,7 +240,7 @@ function interlinkPartLine(part, { current = false, publicId = null, runsOpen = 
     where.append(rank, element("small", "", ` of ${numberFormat.format(part.players)} player${part.players === 1 ? "" : "s"}`));
     line.append(where);
   }
-  if (!current && runsOpen) {
+  if (runsOpen) {
     const link = element("a", "interlink-part-runs", "Best runs");
     link.href = interlinkRunsHref(part.split, part.label, publicId);
     link.title = `${publicId ? "This player's" : "Your"} best run of each boss and week in ${part.label}`;
@@ -285,6 +296,14 @@ function interlinkWeek(week, { publicId, runsOpen }) {
   const figures = element("span", "interlink-week-figures");
   figures.append(element("strong", "", `${numberFormat.format(week.total)} pts`), " ", interlinkStars(week.stars));
   summary.append(title, figures);
+  if (week.maxStars > 0) {
+    const bar = element("span", "interlink-week-bar");
+    bar.title = `${week.stars || 0} of ${week.maxStars} stars`;
+    bar.style.setProperty("--done", `${Math.min(100, ((week.stars || 0) / week.maxStars) * 100).toFixed(1)}%`);
+    bar.setAttribute("aria-hidden", "true");
+    bar.append(element("i"));
+    summary.append(bar);
+  }
   details.append(summary);
   disclosure(details);
   const bosses = element("ul", "interlink-bosses");
@@ -405,8 +424,8 @@ function renderInterlink(boards, { publicId = null, runsOpen = false } = {}) {
   // an API from before the season parts: its season standing alone
   const season = boards.interlinkSeason;
   if (boards.interlinkParts === undefined && season?.total) {
-    body.replaceChildren(interlinkPartLine({ label: `Season ${season.season}`, season: season.season, split: "", total: season.total, stars: season.stars,
-      weeksPlayed: season.weeks, rank: season.rank, players: season.players }, { current: true }));
+    body.replaceChildren(interlinkNow({ label: `Season ${season.season}`, season: season.season, split: "", total: season.total, stars: season.stars,
+      rank: season.rank, players: season.players }));
     return;
   }
   const parts = boards.interlinkParts;
@@ -416,7 +435,7 @@ function renderInterlink(boards, { publicId = null, runsOpen = false } = {}) {
   }
   const nodes = [];
   if (parts.current) {
-    nodes.push(interlinkPartLine(parts.current, { current: true, publicId, runsOpen }));
+    nodes.push(interlinkNow(parts.current));
     if (parts.current.weeks?.length) {
       const tree = element("ol", "interlink-weeks");
       tree.append(...parts.current.weeks.map((week) => interlinkWeek(week, { publicId, runsOpen })));
@@ -985,8 +1004,7 @@ async function loadProfileOverview(publicId = "") {
     }
     renderPhotos(overview.photos, Boolean(publicId));
     showProfileLink(publicId, overview.profile);
-    runsArePublic = Boolean(overview.profile?.runsPublic);
-    if (!parts || parts.includes("history")) showBattleHistory(publicId);
+    showRuns({ publicId, name: overview.profile?.displayName || "", isPublic: Boolean(overview.profile?.runsPublic), allowed: !parts || parts.includes("history") });   // profile-runs.js
     // the player's own page around the cards: its look, its blocks and, for its owner, Edit profile (profile-page.js)
     showProfilePage(overview, publicId);
     overviewStatus.textContent = overview.leaderboards ? "" : "Leaderboard standing appears here once leaderboards open.";
@@ -1041,9 +1059,10 @@ profileEditor.addEventListener("submit", (event) => {
 
 // ---------------------------------------------------------------- the profile page
 // Only the profile shows (no home page above it), with a player search at the top: names or UIDs of public profiles.
+const RUNS_ADDRESS = ["split", "best", "label"];              // what a link to the Run History page picks
 function profileHref(params) {
   const next = new URLSearchParams(window.location.search);    // keeps ?embed=app, theme and uid in the app
-  for (const key of ["profile", "view", "auth", "history", "as"]) next.delete(key);
+  for (const key of ["profile", "view", "auth", "history", "as", "tab", ...RUNS_ADDRESS]) next.delete(key);
   for (const [key, value] of Object.entries(params)) next.set(key, value);
   return `/?${next}`;
 }
@@ -1133,7 +1152,9 @@ function showProfileLink(publicId, profile) {
   url.classList.toggle("is-note", !id);
   if (PROFILE_VIEW && !publicId) {
     // your own profile: its public address in the address bar, or back to the Profiles page once it's private again
-    const address = id ? profileHref({ profile: id }) : profileHref({ view: "profile" });
+    const kept = {};                                           // the open tab, and the Run History page with its picks
+    for (const [key, value] of new URLSearchParams(window.location.search)) if (["tab", "history", ...RUNS_ADDRESS].includes(key)) kept[key] = value;
+    const address = profileHref({ ...(id ? { profile: id } : { view: "profile" }), ...kept });
     if (`${window.location.pathname}${window.location.search}` !== address) window.history.replaceState(null, "", `${address}${window.location.hash}`);
   }
 }
@@ -1156,12 +1177,11 @@ function showAsOwner() {
 }
 
 // ---------------------------------------------------------------- Battle History
-// Every run aLogs captured for this player (and runs a teammate's app captured with them in the party), newest first:
-// the 5 newest on the profile's card, all of them at ?history=1 with filters. Pictures load when a run is opened.
+// Every run aLogs captured for this player (and runs a teammate's app captured with them in the party): the newest on
+// the profile's card, all of them on the Run History page at ?history=1 (profile-runs.js). Here: what a run is called and
+// how it went, for that page and the Interlink card.
 const HISTORY_VIEW = PROFILE_VIEW && new URLSearchParams(window.location.search).get("history") === "1";
-const historyFull = profileOverview.querySelector("[data-history-full]");
 let historyPath = "";
-let historyNext = null;
 const historyLink = (on) => {
   const next = new URLSearchParams(window.location.search);
   if (on) next.set("history", "1"); else next.delete("history");
@@ -1219,237 +1239,24 @@ function historyChips(run) {
   if (run.hidden) chip("is-hidden", "Hidden", "Hidden from the boards: only you see it here.");
   return chips;
 }
-// "Party at the start": the Party screen's last capture before the battle (the leader or anyone could still change
-// things until then). The picture is the proof; beside it, as text, each player's lead Aniimo, its level and CP and
-// their team comp (whichever teammate's copy read them), and what the whole party shares: the buffs the leader chose.
-function historyLineup(run) {
-  const read = (entry) => entry && !entry.ai && (entry.aniimo || Number.isInteger(entry.cp) || entry.team?.length > 1);
-  const players = (Array.isArray(run.lineup) ? run.lineup : []).filter(read);
-  const buffs = Array.isArray(run.buffs) ? run.buffs : [];
-  const picture = run.hasPartyScreen && !run.proofPrunedAt;
-  if (!players.length && !buffs.length && !picture) return null;
-  const panel = element("section", "history-lineup");
-  if (picture) {
-    const base = `${API_URL}/leaderboard/submissions/${encodeURIComponent(run.submissionId)}/evidence?shot=party`;
-    const link = element("a", "history-shot is-party");
-    link.href = base;
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.title = "The Party screen when the battle started: open it";
-    const image = element("img");
-    image.alt = "The Party screen when the battle started";
-    image.loading = "lazy";
-    image.dataset.src = base;
-    link.append(image, element("span", "", "Party screen at the start"));
-    panel.append(link);
-  }
-  // One block per player: their name, their lead Aniimo (level, CP) beside it, and the rest of their team as small
-  // chips underneath (the lead isn't repeated). Every Aniimo name links to its Aniilog page.
-  const facts = element("div", "history-lineup-facts");
-  const level = (entry) => (Number.isInteger(entry.aniimoLevel) ? `Lv ${entry.aniimoLevel}` : "");
-  const cp = (entry) => (Number.isInteger(entry.cp) ? `CP ${numberFormat.format(entry.cp)}` : "");
-  if (players.length) {
-    facts.append(element("p", "history-section-label", "Party at the start"));
-    const list = element("ul", "lineup-players");
-    for (const player of players) {
-      const item = element("li", "lineup-player");
-      const head = element("div", "lineup-head");
-      head.append(element("span", "lineup-name", player.name || (Number.isInteger(player.slot) ? `${player.slot + 1}P` : "Player")));
-      if (player.aniimo) {
-        const lead = element("span", "lineup-lead");
-        lead.append(aniimoNameLink(player.aniimo));
-        const meta = [level(player), cp(player)].filter(Boolean).join(" · ");
-        if (meta) lead.append(element("small", "lineup-meta", meta));
-        head.append(lead);
-      }
-      item.append(head);
-      // the whole team only when aLogs read more than the lead (the rest are icons, there in the picture)
-      const team = Array.isArray(player.team) && player.team.length > 1 ? [...player.team] : [];
-      const leadAt = team.findIndex((member) => member.aniimo === player.aniimo);
-      if (leadAt >= 0) team.splice(leadAt, 1);
-      if (team.length) {
-        const chips = element("ul", "lineup-team");
-        chips.setAttribute("aria-label", `${player.name || "This player"}'s team`);
-        for (const member of team) {
-          const chip = element("li", "lineup-chip");
-          chip.append(aniimoNameLink(member.aniimo));
-          if (level(member)) chip.append(element("small", "", level(member)));
-          if (cp(member)) chip.title = cp(member);
-          chips.append(chip);
-        }
-        item.append(chips);
-      }
-      list.append(item);
-    }
-    facts.append(list);
-  }
-  if (buffs.length) {
-    const line = element("div", "lineup-buffs");
-    line.append(element("span", "lineup-label", "Team buffs"));
-    for (const buff of buffs) {
-      const chip = element("span", "lineup-chip is-buff", `${buff.name}${Number.isInteger(buff.level) ? ` ${buff.level}` : ""}`);
-      // an Interlink buff's game icon before its name (buff-info.js)
-      const icon = run.mode === "interlink" ? window.AniilogsBuffs?.icon(buff.name, { fallback: true }) : null;
-      if (icon) chip.prepend(icon);
-      line.append(chip);
-    }
-    facts.append(line);
-  }
-  if (!picture) facts.append(element("p", "history-empty", run.proofPrunedAt ? "The Party screen's picture is no longer kept." : "No picture of the Party screen with this run."));
-  panel.append(facts);
-  return panel;
-}
 // Battle Data's Total Damage (the owner, 14 Dec: everyone's, in the run's details and the runs list): the result
 // screen's Total Damage Dealt, exact, else "≈" Avg DPS x the fight's time. The rule lives in one place, the run
 // viewer's (proof-viewer.js totalDamage, loaded before this script): { value, exact, tip }, or null.
 const battleTotalDamage = (player, run) => window.AniilogsProof?.totalDamage(player, run?.clearTimeS) ?? null;
-function historyParty(run) {
-  let players = (run.players || []).filter((player) => player && (player.name || player.avgDps != null));
-  // no Battle Data read: the party from the Party screen (names only)
-  if (!players.length && Array.isArray(run.lineup)) players = run.lineup.filter((item) => item?.name).map(({ name, ai, self }) => ({ name, ai, self }));
-  if (!players.length) return element("p", "history-empty", "No party read for this run.");
-  const table = element("table", "history-party");
-  const head = element("tr");
-  // Egg Heist has no Battle Data: its end screen shows no player's figures, so its run lists only who played
-  const figures = run.kind !== "eggheist_match";
-  for (const label of ["", "Player", ...(figures ? ["Avg DPS", "Total Damage", "BREAK", "Damage Taken", "Healing"] : [])]) head.append(element("th", "", label));
-  const thead = element("thead");
-  thead.append(head);
-  const body = element("tbody");
-  players.forEach((player, index) => {
-    const row = element("tr");
-    const who = element("td", "history-player");
-    if (player.profileId && !player.ai) {
-      const link = element("a", "", player.name);
-      link.href = profileHref({ profile: player.profileId });
-      who.append(link);
-    } else who.append(document.createTextNode(player.name || `Player ${index + 1}`));
-    if (player.ai) who.append(element("span", "history-chip is-ai", "AI"));
-    if (player.self && run.credited) who.append(element("span", "history-chip is-self", "captured it"));   // the teammate whose app sent it
-    // each figure carries its column's name: a narrow card shows each player as a block of labelled figures (styles.css)
-    const number = (value, label) => {
-      const cell = element("td", "history-number", value == null ? "–" : numberFormat.format(value));
-      cell.dataset.label = label;
-      return cell;
-    };
-    // the game's Total Damage Dealt as it is; an estimate with "≈" and how it's worked out
-    const total = () => {
-      const damage = battleTotalDamage(player, run);
-      const cell = element("td", `history-number history-total${damage && !damage.exact ? " is-estimate" : ""}`,
-        !damage ? "–" : `${damage.exact ? "" : "≈ "}${numberFormat.format(damage.value)}`);
-      cell.dataset.label = "Total Damage";
-      if (damage) cell.title = damage.tip;
-      return cell;
-    };
-    row.append(element("td", "history-slot", `${index + 1}P`), who);
-    if (figures) row.append(number(player.avgDps, "Avg DPS"), total(), number(player.breakValue, "BREAK"), number(player.damageTaken, "Taken"), number(player.heal, "Healing"));
-    body.append(row);
-  });
-  table.append(thead, body);
-  const wrap = element("div", "history-party-wrap");
-  wrap.append(element("p", "history-section-label", figures ? "Battle Data" : "Party"), table);
-  return wrap;
-}
-function historyProof(run) {
-  const box = element("div", "history-proof");
-  if (run.proofPrunedAt) {
-    box.append(element("p", "history-empty", "The pictures of this run are no longer kept (it isn't a best; pictures of other runs are kept 90 days). Its numbers stay."));
-    return box;
-  }
-  const gizmos = Number(run.gizmoShots) || 0;          // Holo-Battle Sim's Gizmo screen, a view per part of its list
-  const shots = [["", "Result", run.hasEvidence, "full"], ["battle", run.kind === "eggheist_match" ? "Rank summary" : "Battle Data", run.hasBattleEvidence, "battle_full"],
-    ...Array.from({ length: gizmos }, (_, i) => [`gizmo${i + 1}`, gizmos > 1 ? `Gizmos ${i + 1}` : "Gizmos", true, null])].filter(([, , has]) => has);
-  if (!shots.length) { box.append(element("p", "history-empty", "No pictures with this run.")); return box; }
-  for (const [shot, label, , full] of shots) {
-    const base = `${API_URL}/leaderboard/submissions/${encodeURIComponent(run.submissionId)}/evidence`;
-    const link = element("a", "history-shot");
-    const fullKey = full === "full" ? "evidence" : full ? "battle" : null;   // a Gizmo view is the whole screen already
-    link.href = run.hasFullScreens?.includes(fullKey) ? `${base}?shot=${full}` : `${base}${shot ? `?shot=${shot}` : ""}`;
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.title = run.hasFullScreens?.includes(fullKey) ? `${label}: open the whole screenshot` : `${label}: open the picture`;
-    const picture = element("img");
-    picture.alt = `${label} screen of this run`;
-    picture.loading = "lazy";
-    picture.decoding = "async";
-    picture.dataset.src = `${base}${shot ? `?shot=${shot}` : ""}`;
-    link.append(picture, element("span", "", label));
-    box.append(link);
-  }
-  return box;
-}
 async function loadHiddenPicture(picture) {
   try {
     const response = await apiFetch(picture.dataset.src.slice(API_URL.length));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const url = URL.createObjectURL(await response.blob());
-    const link = picture.closest("a");
-    if (link) link.href = url;                         // its own address would answer "sign in" in a new tab
     picture.src = url;
   } catch {
     picture.dispatchEvent(new Event("error"));
   }
 }
-function historyRow(run, { open = false, face = false } = {}) {
-  const item = element("li", `history-run${face ? " has-face" : ""}`);
-  item.id = `run-${run.submissionId}`;
-  const details = element("details");
-  const summary = element("summary");
-  const title = element("span", "history-title");
-  title.append(element("strong", "", historyTitle(run)));
-  const when = element("small");
-  when.append(...facts([weekLabel(run.week), run.playedAt ? new Date(run.playedAt * 1000).toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""]));
-  title.append(when);
-  const numbers = element("span", "history-numbers", historyNumbers(run));
-  const chips = element("span", "history-chips");
-  chips.append(...historyChips(run));
-  if (face) summary.append(runFace(run));          // profile-faces.js
-  summary.append(title, numbers, chips);
-  details.append(summary);
-  disclosure(details);
-  details.addEventListener("toggle", () => {
-    if (!details.open || details.dataset.filled) return;
-    details.dataset.filled = "1";
-    const body = element("div", "history-body");
-    const evidence = element("div", "history-evidence");
-    const lineup = historyLineup(run);
-    if (lineup) evidence.append(lineup);
-    evidence.append(historyProof(run));
-    body.append(historyParty(run), evidence);
-    details.append(body);
-    for (const picture of body.querySelectorAll("img[data-src]")) {
-      picture.addEventListener("error", () => picture.closest("a")?.replaceWith(element("p", "history-empty", "This picture couldn't be loaded.")), { once: true });
-      // a hidden run's pictures are its sender's and staff's only: asked for with the sign-in, which an img can't send
-      if (run.hidden) loadHiddenPicture(picture);
-      else picture.src = picture.dataset.src;
-    }
-  });
-  details.open = open;
-  item.append(details);
-  return item;
-}
-
 async function fetchHistory(params) {
   const response = await apiFetch(`${historyPath}?${params}`);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
-}
-// the card on the profile: the 5 newest, and See all
-async function loadHistoryCard() {
-  const body = overviewBody("history");
-  body.replaceChildren(element("p", "", "Loading…"));
-  try {
-    const { runs = [] } = await fetchHistory(new URLSearchParams({ limit: "5" }));
-    window.hideEmptyRuns?.(!runs.length);            // profile-page.js
-    if (!runs.length) { body.replaceChildren(element("p", "", "No runs captured yet. aLogs adds every run it sees here.")); return; }
-    const list = element("ol", "profile-history-list is-compact");
-    list.append(...runs.map((run) => historyRow(run, { face: true })));
-    const more = element("a", "history-see-all", historyPath === "/profile/history" ? "See all my runs" : "See all recent runs");
-    more.href = historyLink(true);
-    body.replaceChildren(list, more);
-  } catch {
-    body.replaceChildren(element("p", "", "Battle History couldn't be loaded right now."));
-  }
 }
 const inLanguage = (text) => window.AniipediaI18n?.translate(text) || text;
 // The server knows bosses by their English names only. A search with a boss's name in the page's language gets the same
@@ -1473,125 +1280,12 @@ function searchInEnglish(search, names, translate, most = 6) {
   const known = new Set(typed.map((part) => part.toLowerCase().split(/\s+/u).join(" ")));
   return [...typed, ...new Set(added.filter((part) => !known.has(part)))].slice(0, most).join("; ");
 }
-// the filter menus, from the first page's counts (once)
-function fillHistoryFilters(filters) {
-  if (historyFull.dataset.filtersReady) return;
-  historyFull.dataset.filtersReady = "1";
-  const fill = (name, items) => {
-    const select = historyFull.querySelector(`[data-history-filter="${name}"]`);
-    select.append(...items.map(([value, label, search]) => {
-      const option = element("option", "", label);
-      option.value = value;
-      if (search) option.dataset.search = search;
-      return option;
-    }));
-    select.closest("label").hidden = items.length < 2;
-  };
-  fill("mode", filters.modes.map((row) => [row.value, `${HISTORY_MODE_NAMES[row.value] || row.value} (${row.count})`]));
-  // a boss in the page's language; its English name finds it too
-  myRuns.bossNames = filters.bosses.map((row) => row.name).filter(Boolean);
-  fill("boss", filters.bosses.map((row) => [row.id, `${inLanguage(row.name || row.id)} (${row.count})`, row.name]));
-  fill("cycle", filters.weeks.map((row) => [row.value, `${weekLabel(row) || `Week ${row.value}`} (${row.count})`]));
-  // the long lists get the site's type-to-filter box (/explorer/aniimo-picker.js); a pick fires the select's "change"
-  for (const name of ["boss", "cycle"]) {
-    const select = historyFull.querySelector(`[data-history-filter="${name}"]`);
-    window.AniilogsPicker?.makeCombobox(select, { placeholder: select.options[0]?.text || "Type to filter", emptyText: "No matches" });
-  }
-}
-// ---------------------------------------------------------------- My runs
-// The full Battle History on your own profile: only you see it (the owner-only /api/profile/history). Every run in a
-// row: its mode, the fight and its week, when it was played, the result, who you were with and what each did (Battle
-// Data), and its pictures in the leaderboards' proof viewer (/proof-viewer.js). A search box that filters as you type
-// (boss, teammate, mode, date), numbered pages of 20, 30 or 50 (remembered), counted on the server.
-const MY_RUNS_PAGE_SIZE_KEY = "aniilogs:my-runs:page-size:v1";
-const MY_RUNS_PAGE_SIZES = [20, 30, 50];
-const MY_RUNS_SEARCH_WAIT_MS = 250;
-const HISTORY_MODE_NAMES = { interlink: "Holo-Battle Interlink", sim: "Holo-Battle Sim", eggheist: "Egg Heist", menu: "Menu bests" };
-// The table's column headers sort it on the server (it's paged): Played, newest first, unless another is clicked.
-// Each starts in its natural order (A–Z, or highest/newest first); clicked again it flips. The rows are shown in the
-// order the server sends them.
-const MY_RUNS_SORTS = Object.freeze({ played: "desc", mode: "asc", fight: "asc", result: "desc", party: "desc" });
-const myRuns = { on: false, page: 1, pageSize: 20, request: 0, timer: null, scope: null, sort: "played", order: "desc" };
-let runsArePublic = false;
-function renderMyRunsHead() {
-  for (const cell of historyFull.querySelectorAll("[data-myruns-sort]")) {
-    const key = cell.dataset.myrunsSort;
-    cell.dataset.label ||= cell.textContent.trim();
-    window.AniilogsTableSort?.fillHeader(cell, cell.dataset.label, {
-      active: myRuns.sort === key, order: myRuns.order,
-      onSort: () => {
-        ({ key: myRuns.sort, order: myRuns.order } = window.AniilogsTableSort.nextSort({ key: myRuns.sort, order: myRuns.order }, key, MY_RUNS_SORTS[key]));
-        myRuns.page = 1;
-        renderMyRunsHead();
-        void loadMyRuns();
-      },
-    });
-  }
-}
-// ?split=<id>[&best=1][&label=Season 1.0]: one part of an Interlink season (the profile's Interlink card links here)
-function runsScopeFromAddress() {
-  const params = new URLSearchParams(window.location.search);
-  const split = params.get("split");
-  if (!/^\d{1,4}$/u.test(split || "")) return null;
-  return { split, best: params.get("best") === "1", label: String(params.get("label") || "").slice(0, 40) };
-}
-function myRunsPageSize() {
-  try {
-    const saved = Number(window.localStorage.getItem(MY_RUNS_PAGE_SIZE_KEY));
-    return MY_RUNS_PAGE_SIZES.includes(saved) ? saved : 20;
-  } catch { return 20; }
-}
-function runModeLabel(run) {
-  if (run.kind === "interlink_best") return "Interlink · menu best";
-  if (run.kind === "eggheist_season") return "Egg Heist · season rank";
-  return HISTORY_MODE_NAMES[run.mode] || run.mode || "Run";
-}
-function runFightWhen(run) {
-  if (run.mode === "interlink") return weekLabel(run.week) || (run.cycle ? `Week ${run.cycle}` : "");
-  return run.seasonLabel || (run.cycle ? `Season ${run.cycle}` : "");
-}
 function runResult(run) {
   if (run.kind === "interlink_best") {
     return [run.score != null ? `${numberFormat.format(run.score)} pts` : "", run.stars != null ? `★ ${run.stars}` : "", "from the game's menu"].filter(Boolean).join(" · ");
   }
   if (run.kind === "eggheist_season") return [run.rank?.name, run.score != null ? `${numberFormat.format(run.score)} rank points` : ""].filter(Boolean).join(" · ") || "—";
   return historyNumbers(run) || "—";
-}
-// each player on a line: their name, then what they did, as on Battle Data
-function runPartyCell(run) {
-  let players = (run.players || []).filter((player) => player && (player.name || player.avgDps != null));
-  if (!players.length && Array.isArray(run.lineup)) players = run.lineup.filter((item) => item?.name).map(({ name, ai, self }) => ({ name, ai, self }));
-  if (!players.length) return element("span", "history-empty", run.kind === "interlink_best" ? "Not on the menu" : "No party read");
-  const list = element("ul", "myruns-party");
-  for (const [index, player] of players.entries()) {
-    const item = element("li");
-    const who = element("span", "myruns-who");
-    if (player.profileId && !player.ai) {
-      const link = element("a", "", player.name);
-      link.href = profileHref({ profile: player.profileId });
-      who.append(link);
-    } else who.append(document.createTextNode(player.name || `Player ${index + 1}`));
-    if (player.ai) who.append(element("span", "history-chip is-ai", "AI"));
-    if (player.self && run.credited) who.append(element("span", "history-chip is-self", "captured it"));
-    item.append(who);
-    // Total Damage beside DPS, as in the run's Battle Data: the game's own, or "≈" an estimate (battleTotalDamage)
-    const damage = run.kind === "eggheist_match" ? null : battleTotalDamage(player, run);
-    const figures = [["DPS", player.avgDps], ["Total Damage", damage?.value, damage], ["BREAK", player.breakValue], ["Taken", player.damageTaken], ["Heal", player.heal]]
-      .filter(([, value]) => value != null);
-    if (figures.length) {
-      const stats = element("span", "myruns-stats");
-      for (const [label, value, total] of figures) {
-        const estimate = Boolean(total && !total.exact);
-        const stat = element("span", estimate ? "is-estimate" : "");
-        stat.append(element("small", "", label), document.createTextNode(` ${estimate ? "≈ " : ""}${numberFormat.format(value)}`));
-        if (total) stat.title = total.tip;
-        stats.append(stat);
-      }
-      item.append(stats);
-    }
-    list.append(item);
-  }
-  return list;
 }
 function runProofCell(run) {
   if (run.proofPrunedAt) return element("span", "history-empty", "No longer kept");
@@ -1601,205 +1295,4 @@ function runProofCell(run) {
   button.classList.add("myruns-proof");
   button.append(element("span", "", "View"));
   return button;
-}
-function myRunRow(run) {
-  const row = element("tr");
-  row.id = `run-${run.submissionId}`;
-  const cell = (label, ...children) => {
-    const td = element("td");
-    td.dataset.label = label;
-    td.append(...children.filter(Boolean));
-    row.append(td);
-  };
-  cell("Mode", element("span", "myruns-mode", runModeLabel(run)));
-  const fight = element("span", "myruns-fight");
-  fight.append(element("strong", "", historyTitle(run)));
-  const when = runFightWhen(run);
-  if (when) fight.append(element("small", "", when));
-  cell("Fight", fight);
-  const played = run.playedAt ? new Date(run.playedAt * 1000) : null;
-  const time = element("time", "myruns-played", played
-    ? played.toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—");
-  if (played) time.dateTime = played.toISOString();
-  cell("Played", time);
-  const result = element("span", "myruns-result");
-  result.append(element("span", "", runResult(run)));
-  const chips = element("span", "history-chips");
-  chips.append(...historyChips(run));
-  if (chips.childElementCount) result.append(chips);
-  cell("Result", result);
-  cell("Party", runPartyCell(run));
-  cell("Proof", runProofCell(run));
-  return row;
-}
-// the page buttons: Previous, 1 … 4 5 6 … 12, Next
-function renderMyRunsPager(page, pages) {
-  const pager = historyFull.querySelector("[data-myruns-pager]");
-  pager.replaceChildren();
-  pager.hidden = pages <= 1;
-  if (pages <= 1) return;
-  const go = (label, target, { current = false, disabled = false, aria = "" } = {}) => {
-    const button = element("button", current ? "is-current" : "", label);
-    button.type = "button";
-    button.disabled = disabled || current;
-    if (current) button.setAttribute("aria-current", "page");
-    if (aria) button.setAttribute("aria-label", aria);
-    button.addEventListener("click", () => {
-      myRuns.page = target;
-      void loadMyRuns();
-      historyFull.querySelector("[data-myruns-summary]")?.scrollIntoView({ block: "start", behavior: "smooth" });
-    });
-    pager.append(button);
-  };
-  go("‹ Previous", page - 1, { disabled: page <= 1, aria: "Previous page" });
-  const shown = [...new Set([1, page - 1, page, page + 1, pages].filter((n) => n >= 1 && n <= pages))].sort((a, b) => a - b);
-  shown.forEach((n, index) => {
-    if (index && n - shown[index - 1] > 1) pager.append(element("span", "myruns-gap", "…"));
-    go(String(n), n, { current: n === page, aria: `Page ${n}` });
-  });
-  go("Next ›", page + 1, { disabled: page >= pages, aria: "Next page" });
-}
-// while a search waits for the server, the rows already shown are narrowed at once
-function narrowShownRuns(text) {
-  const searches = window.AniilogsSearch.parts(text.toLowerCase()).map((part) => part.split(/\s+/u).filter(Boolean));
-  for (const row of historyFull.querySelectorAll("[data-myruns-rows] tr")) {
-    const haystack = row.textContent.toLowerCase();
-    row.hidden = !window.AniilogsSearch.any(searches, (words) => words.every((word) => haystack.includes(word)));
-  }
-}
-async function loadMyRuns() {
-  const rows = historyFull.querySelector("[data-myruns-rows]");
-  const status = historyFull.querySelector("[data-history-status]");
-  const summary = historyFull.querySelector("[data-myruns-summary]");
-  const params = new URLSearchParams({ page: String(myRuns.page), limit: String(myRuns.pageSize), tz: String(-new Date().getTimezoneOffset()),
-    sort: myRuns.sort, order: myRuns.order });
-  for (const select of historyFull.querySelectorAll("[data-history-filter]")) if (select.value) params.set(select.dataset.historyFilter, select.value);
-  const search = historyFull.querySelector("[data-history-search]").value.trim();
-  if (window.AniilogsSearch.parts(search).length) params.set("q", searchInEnglish(search, myRuns.bossNames || [], inLanguage));
-  if (myRuns.scope) {
-    params.set("split", myRuns.scope.split);
-    if (myRuns.scope.best) params.set("best", "1");
-  }
-  const request = ++myRuns.request;
-  if (!rows.childElementCount) status.textContent = "Loading…";
-  historyFull.classList.add("is-loading");
-  try {
-    const page = await fetchHistory(params);
-    if (request !== myRuns.request) return;              // a newer search or page is on its way
-    if (page.filters) fillHistoryFilters(page.filters);
-    // past the last page (the list got shorter): the last page
-    // (an API from before My runs sends one page and no counts)
-    const pages = Number(page.pages) || 1;
-    const current = Number(page.page) || 1;
-    const total = Number(page.total ?? page.runs.length) || 0;
-    if (!page.runs.length && total && myRuns.page > pages) { myRuns.page = pages; void loadMyRuns(); return; }
-    rows.replaceChildren(...page.runs.map(myRunRow));
-    const first = (current - 1) * (Number(page.pageSize) || myRuns.pageSize) + 1;
-    summary.textContent = total
-      ? `${numberFormat.format(first)}–${numberFormat.format(first + page.runs.length - 1)} of ${numberFormat.format(total)} run${total === 1 ? "" : "s"}` : "";
-    historyFull.querySelector(".myruns-wrap").hidden = !page.runs.length;
-    const filtered = ["q", "mode", "boss", "cycle", "split"].some((name) => params.has(name));
-    status.textContent = page.runs.length ? "" : filtered ? "No runs match." : "No runs captured yet. aLogs adds every run it sees here.";
-    renderMyRunsPager(current, pages);
-    if (window.location.hash.startsWith("#run-")) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "center" });
-  } catch {
-    if (request === myRuns.request) status.textContent = "My runs couldn't be loaded right now.";
-  } finally {
-    if (request === myRuns.request) historyFull.classList.remove("is-loading");
-  }
-}
-function startMyRuns(publicId = null) {
-  myRuns.on = true;
-  myRuns.pageSize = myRunsPageSize();
-  myRuns.scope = runsScopeFromAddress();
-  historyFull.classList.add("is-my-runs");
-  historyFull.querySelector("#history-title").textContent = publicId ? "Recent runs" : "My runs";
-  historyFull.querySelector("[data-history-intro]").textContent = publicId
-    ? "Every run aLogs captured for this player, newest first, including runs a teammate's app captured with them in the party."
-    : `${runsArePublic ? "Public: visitors to your profile see this list too" : "Only you can see this list"}: every run aLogs captured for you, newest first, `
-      + "including runs a teammate's app captured with you in the party.";
-  // a season part's runs, with a way back to all of them
-  const scope = historyFull.querySelector("[data-myruns-scope]");
-  if (myRuns.scope) {
-    const all = element("a", "", "Show all runs");
-    const next = new URLSearchParams(window.location.search);
-    for (const key of ["split", "best", "label"]) next.delete(key);
-    all.href = `/?${next}`;
-    scope.replaceChildren(element("strong", "", `${myRuns.scope.best ? "Best runs" : "Runs"} of ${myRuns.scope.label || "this season part"}`),
-      document.createTextNode(myRuns.scope.best ? " (each boss's best of each week, as the season total counts them) · " : " · "), all);
-    scope.hidden = false;
-  }
-  for (const node of historyFull.querySelectorAll("[data-myruns-only]")) node.hidden = false;
-  renderMyRunsHead();
-  historyFull.querySelector("[data-history-list]").hidden = true;
-  historyFull.querySelector("[data-history-more]").hidden = true;
-  const size = historyFull.querySelector("[data-history-page-size]");
-  size.value = String(myRuns.pageSize);
-  size.addEventListener("change", () => {
-    myRuns.pageSize = MY_RUNS_PAGE_SIZES.includes(Number(size.value)) ? Number(size.value) : 20;
-    try { window.localStorage.setItem(MY_RUNS_PAGE_SIZE_KEY, String(myRuns.pageSize)); } catch { /* not remembered */ }
-    myRuns.page = 1;
-    void loadMyRuns();
-  });
-  const search = historyFull.querySelector("[data-history-search]");
-  search.addEventListener("input", () => {
-    narrowShownRuns(search.value);
-    clearTimeout(myRuns.timer);
-    myRuns.timer = setTimeout(() => { myRuns.page = 1; void loadMyRuns(); }, MY_RUNS_SEARCH_WAIT_MS);
-  });
-  void loadMyRuns();
-}
-
-// the full view on someone else's public profile: filters, a page at a time
-async function loadHistoryPage(reset) {
-  const list = historyFull.querySelector("[data-history-list]");
-  const status = historyFull.querySelector("[data-history-status]");
-  const more = historyFull.querySelector("[data-history-more]");
-  const params = new URLSearchParams();
-  for (const select of historyFull.querySelectorAll("[data-history-filter]")) if (select.value) params.set(select.dataset.historyFilter, select.value);
-  if (!reset && historyNext) params.set("before", historyNext);
-  if (reset) list.replaceChildren();
-  status.textContent = "Loading…";
-  more.hidden = true;
-  try {
-    const page = await fetchHistory(params);
-    if (page.filters) fillHistoryFilters(page.filters);
-    list.append(...page.runs.map((run) => historyRow(run, { open: window.location.hash === `#run-${run.submissionId}` })));
-    historyNext = page.next;
-    more.hidden = !historyNext;
-    status.textContent = list.children.length ? "" : "No runs match these filters.";
-    if (reset && window.location.hash.startsWith("#run-")) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "center" });
-  } catch {
-    status.textContent = "Battle History couldn't be loaded right now.";
-  }
-}
-function showBattleHistory(publicId) {
-  historyPath = publicId ? `/profiles/${encodeURIComponent(publicId)}/history` : "/profile/history";
-  if (HISTORY_VIEW) {
-    historyFull.hidden = false;
-    historyFull.querySelector("[data-history-back]").href = historyLink(false);
-    if (!historyFull.dataset.started) {
-      historyFull.dataset.started = "1";
-      startMyRuns(publicId);
-    }
-  } else {
-    // your own profile's card leads to My runs (and says who else sees it); a visitor's to Recent runs
-    const panel = profileOverview.querySelector('[data-overview-panel="history"]');
-    panel.querySelector("h3").textContent = publicId ? "Recent runs" : "My runs";
-    let note = panel.querySelector("[data-history-visibility]");
-    if (!publicId) {
-      if (!note) { note = element("p", "history-visibility"); note.dataset.historyVisibility = ""; panel.querySelector("h3").after(note); }
-      note.textContent = runsArePublic ? "Public: visitors to your profile see this list as Recent runs." : "Private: only you see this list. Change it in Edit profile.";
-    } else note?.remove();
-    void loadHistoryCard();
-  }
-}
-if (HISTORY_VIEW) {
-  document.body.classList.add("profile-history-view");
-  for (const select of historyFull.querySelectorAll("[data-history-filter]")) select.addEventListener("change", () => {
-    if (myRuns.on) { myRuns.page = 1; void loadMyRuns(); return; }
-    historyNext = null;
-    void loadHistoryPage(true);
-  });
-  historyFull.querySelector("[data-history-more]").addEventListener("click", () => void loadHistoryPage(false));
 }
