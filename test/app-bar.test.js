@@ -9,7 +9,7 @@ import { UPDATE_PAGES } from "./update-page-list.js";
 const read = (path) => readFileSync(new URL(`../public/${path}`, import.meta.url), "utf8").replace(/\r\n/gu, "\n");
 const shell = read("theme-shell.js");
 const bar = read("app-bar.css");
-const PAGES = ["index.html", "leaderboard/index.html", "guides/index.html", "companion/index.html", "explorer/index.html", "preview/index.html", "preview/run-history/index.html", "preview/site-run-history/index.html", "preview/profile/index.html", ...UPDATE_PAGES];
+const PAGES = ["index.html", "leaderboard/index.html", "guides/index.html", "companion/index.html", "explorer/index.html", "preview/index.html", "preview/run-history/index.html", "preview/site-run-history/index.html", "preview/profile/index.html", "preview/leaderboards/index.html", ...UPDATE_PAGES];
 
 // theme-shell.js on a page whose bar is there already: what it says on <html>, the tabs and the icons it adds
 function opened(search, visit = new Map(), saved = new Map()) {

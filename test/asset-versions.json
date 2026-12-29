@@ -28,8 +28,8 @@
     "sha256": "8ea47420d68a181e88fc02585d9b8fb1736899f7b639a6bb412d73f932c9d995"
   },
   "comments.js": {
-    "tag": "0.1.1-preview",
-    "sha256": "cca8d4e847a737e5751fe5fd64d3083c2ee8a84824f3a3a57e128eee0e69e118"
+    "tag": "0.1.2-bell",
+    "sha256": "899e97b1ff4c534070cf0c9cafb90c192343bb82b797bc65550f6be63b4f7cfd"
   },
   "companion/companion.css": {
     "tag": "0.3.2-boss-name",
@@ -132,8 +132,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.44-preview",
-    "sha256": "689ca7b9abae7af6e1a12b4501c6ecb76d6cd4ecd93571d374b480ad5202e70e"
+    "tag": "0.8.45-preview",
+    "sha256": "3521a868d9bd7921ec2cab083d50fd6e6fc851bdd3da941dd538d14a4c77c7a0"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -260,8 +260,8 @@
     "sha256": "f35c3a1682f32cc9e581ec8de50e5621112b331ff7282d17bee64e179209894a"
   },
   "preview/preview.js": {
-    "tag": "0.1.0",
-    "sha256": "ba5c5211d313946b40aed4387d94e4e6af9510acfe67ee8b289fc7af5a15d8be"
+    "tag": "0.1.1-leaderboards",
+    "sha256": "a45a5231c15670944a37604c5c0105943b12e0b5ed39c58ab24df8db45aba727"
   },
   "profile-collection.js": {
     "tag": "0.1.0-collection-lists",
