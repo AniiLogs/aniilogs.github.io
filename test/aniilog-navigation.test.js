@@ -139,6 +139,48 @@ test("'All Aniimo' goes back to the list's place, also when the address before n
   assert.equal(calls.length, 1);
 });
 
+test("the list's place is a card once the window has another width: a turned tablet has other rows", () => {
+  const names = ["rememberScrollPosition", "restoreScrollPosition"];
+  for (const [width, found, shown, scrolled] of [[1100, true, [], 2500], [800, true, ["61"], 0], [800, false, ["61"], 2500]]) {
+    const cards = [];
+    const panel = () => ({ scrollTop: 0, querySelector: () => null });
+    const kept = {
+      els: { catalogSidebarContent: panel(), catalogPanel: { ...panel(), scrollTop: 2500 }, teamPanel: panel(), sidebar: panel() }, MOBILE_LAYOUT_QUERY: { matches: false }, scrollLater: 0,
+      window: { innerWidth: 1100, scrollY: 0, location: { href: "x" }, history: { state: null, replaceState(state) { this.state = state; } },
+        AniilogsList: { cardToKeep: () => "61", showCard: (id) => { cards.push(id); return found; } }, requestAnimationFrame: (run) => run(), clearTimeout() {}, setTimeout() {} },
+    };
+    vm.runInNewContext(names.map((name) => take(app, name)).join("\n"), kept);
+    kept.rememberScrollPosition();
+    kept.els.catalogPanel.scrollTop = 0;
+    kept.window.innerWidth = width;
+    kept.restoreScrollPosition(kept.window.history.state.scroll);
+    assert.deepEqual([cards, kept.els.catalogPanel.scrollTop], [shown, scrolled]);
+  }
+});
+
+test("Back finds the card a form was opened from, also when the form has another card of its own", () => {
+  assert.equal(list.match(/stand\.open\((?:shown|form), card\)/gu).length, 2);
+  assert.match(list, /open\(form, card\) \{[^}]*?\}?[^}]*?pressed = card\.face\.id;/u);
+});
+
+test("what levelling costs: the EXP up to the level, and the Aniimo's stone past level 60; nothing without the numbers", () => {
+  const context = { formatNumber: String, aniilogPageApi: { gameName: (one) => one.name, format: (text, values) => text.replace(/\{(\w+)\}/gu, (_, name) => values[name]) } };
+  vm.runInNewContext(take(app, "afpLevelCost"), context);
+  const one = { progression_materials: { stage: { name: "Stone" } } };
+  const growth = { level_exp: Array.from({ length: 70 }, (_, index) => (index ? 10 : 0)), breakthroughs: [{ level: 61, stones: 5 }] };
+  assert.equal(context.afpLevelCost(one, growth, 1), "");
+  assert.equal(context.afpLevelCost(one, growth, 2), "10 EXP from level 1 to 2.");
+  assert.equal(context.afpLevelCost(one, growth, 60), "590 EXP from level 1 to 60.");
+  assert.equal(context.afpLevelCost(one, growth, 61), "600 EXP from level 1 to 61, and Stone ×5 to go past level 60.");
+  assert.equal(context.afpLevelCost(one, {}, 70), "");
+});
+
+test("a filter's icon and colour go by its key: its name is in the page's language", () => {
+  const pick = take(filtersCode, "pick", "    ");
+  assert.doesNotMatch(pick, /icon\(name\)|, name\);\n/u);
+  assert.equal(pick.match(/icon\(key\)/gu).length, 2);
+});
+
 test("from an address with an Aniimo that does not exist, the next one starts on the Overview", () => {
   for (const [selected, tab] of [[null, "overview"], [{ id: "aniimo:1" }, "skills"]]) {
     const { context, state } = page(["openAniimoPage"], {
@@ -438,7 +480,7 @@ test("the list's area and season, its sum of all stats, and an element's level i
     catalogElementLabel: (one) => one?.name || one, catalogElementMeta: (one) => ({ slug: one.name.toLowerCase() }),
     window: { AniipediaI18n: { translate: (word) => ({ Fire: "Feuer", Hauling: "Transportieren", Play: "Abspielen" })[word] || word, translateUid: (uid, word) => ({ 7: "Spie\u200blen" })[uid] || word } },
   });
-  vm.runInContext(["aniilogAreaTest", "aniilogListStatValue", "aniilogSearchNames", "aniilogNameByTextId", "aniilogSearchWord", "aniilogElementSearch", "aniilogLevelSearch"].map((name) => take(app, name)).join("\n"), context);
+  vm.runInContext(["aniilogAreaTest", "aniilogListStatValue", "aniilogSearchNames", "aniilogNameByTextId", "aniilogSearchWord", "withoutAccents", "aniilogElementSearch", "aniilogLevelSearch"].map((name) => take(app, name)).join("\n"), context);
   const inSeason = context.aniilogAreaTest();
   assert.deepEqual([{ id: "seasonal", season: 2 }, { id: "seasonal", season: 1 }, { id: "breezy-plains" }].map(inSeason), [true, false, false]);
   assert.equal(context.aniilogListStatValue({}, "total"), 382);

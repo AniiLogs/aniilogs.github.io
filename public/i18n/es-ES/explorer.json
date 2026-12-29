@@ -591,6 +591,8 @@
  "explorer.lv_value_value2": "Nv. {value}: {value2}",
  "explorer.the_held_item": "el objeto transportado",
  "explorer.value_potential_points_earned_by_level": "{value} puntos de potencial obtenidos hasta el nivel {level}.",
+ "explorer.exp_from_level_1_to_level": "{exp} EXP del nivel 1 al {level}.",
+ "explorer.exp_from_level_1_to_level_and_item": "{exp} EXP del nivel 1 al {level}, y {item} ×{count} para superar el nivel {past}.",
  "explorer.each_potential_level_adds_0_8": "Cada nivel de potencial añade un 0,8 % a la estadística, y cada 4 niveles añaden un 4 % más. Tu propio potencial llega hasta {ownMax} por estadística. El aumento de estrellas añade estadísticas en cada etapa y potencial extra desde la etapa 5 (+1, +2 en la etapa 6, +4 en la etapa 7); un objeto transportado épico o legendario (con el objeto a nivel 10) añade 2 más a la estadística que potencia (Caparazón de tortuga gigante potencia tanto la DEF física como la DEF mágica). Lo que añaden aparece junto a la casilla y al valor (+N), calculado como en el Creador de equipos. Los valores son antes de la personalidad, los talentos y las ventajas. Fórmulas de los scripts del juego.",
  "explorer.skills_select_one_for_details": "{skills, plural, one {# habilidad} other {# habilidades}} · elige una para ver los detalles",
  "explorer.basic": "Básica",
