@@ -7,10 +7,12 @@ import vm from "node:vm";
 // the default theme for a moment: theme-shell.js loads without defer, in <head>, before any stylesheet.
 const publicRoot = new URL("../public/", import.meta.url);
 
+// (not the mock-ups themselves: they are shown in a frame, with a look and an origin of their own)
 async function pages(dir = publicRoot) {
   const out = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const url = new URL(`${entry.name}${entry.isDirectory() ? "/" : ""}`, dir);
+    if (url.pathname.endsWith("/public/preview/mock/")) continue;
     if (entry.isDirectory()) out.push(...await pages(url));
     else if (entry.name.endsWith(".html") && !/^google[0-9a-f]+\.html$/u.test(entry.name)) out.push(url);
   }

@@ -1,7 +1,8 @@
 // The Comments tab of the run viewer (proof-viewer.js): one thread per run (every copy of a team run opens the same
 // one), anyone reads, a signed-in account writes. Comments are plain text, always put on the page as text, never as
 // HTML. window.AniilogsComments.mount(runId) gives the viewer its tab (with the count) and draws the thread into the
-// viewer's body when that tab is picked. Staff (administrators, the owner) get a "…" menu on each comment.
+// viewer's body when that tab is picked. The mock-ups (preview/preview.js) show their threads with it too: options tells
+// what differs there. Staff (administrators, the owner) get a "…" menu on each comment.
 (() => {
   const siteConfig = window.ANIILOGS_CONFIG || {};
   const API_URL = String(siteConfig.apiUrl || siteConfig.shareApiUrl || "").replace(/\/+$/u, "");
@@ -64,19 +65,23 @@
       : el("span", { class: "cm-name" }, label);
   }
   const notifyChanged = () => window.dispatchEvent(new CustomEvent("aniilogs:notifications-changed"));
-  const signInHref = () => `${API_URL}/auth/discord/start?return_to=${encodeURIComponent(window.location.href.replace(/#.*$/u, ""))}`;
+  const signInHref = (returnTo) => `${API_URL}/auth/discord/start?return_to=${encodeURIComponent(returnTo || window.location.href.replace(/#.*$/u, ""))}`;
 
-  // One run's thread in the viewer: its tab (the count beside "Comments") and its panel.
-  function mount(runId) {
+  // One run's thread in the viewer: its tab (the count beside "Comments") and its panel. options, all optional:
+  // onCount(n); draft: { load(), save(text) }, where what is typed is kept, so that it can be written before signing in;
+  // returnTo(): the address to come back to after signing in; maxChars (the API decides); hint: a line above the box.
+  function mount(runId, options = {}) {
+    const maxChars = options.maxChars || MAX_CHARS;
     const count = el("span", { class: "cm-tab-count", hidden: true });
     const tab = el("button", { type: "button", role: "tab", class: "cm-tab", "data-proof-tab": "comments", "aria-selected": "false" },
       el("span", { text: "Comments" }), count);
-    const state = { data: null, error: "", loading: null, host: null, draft: "", openMenu: null, reporting: null };
+    const state = { data: null, error: "", loading: null, host: null, draft: options.draft?.load() || "", openMenu: null, reporting: null };
     const setCount = () => {
       const n = state.data?.count || 0;
       count.textContent = String(n);
       count.hidden = n === 0;
       tab.setAttribute("aria-label", n ? `Comments, ${n}` : "Comments");
+      options.onCount?.(n);
     };
     async function load() {
       state.loading ??= (async () => {
@@ -233,9 +238,10 @@
       render();
     }
 
-    // the box at the bottom: "Your comment", a character counter and Post; signed out, a sign-in link
+    // the box at the bottom: "Your comment", a character counter and Post; signed out, a sign-in link (where the draft
+    // is kept: the box too, with the link in Post's place)
     function composer(viewer) {
-      if (!viewer.signedIn) {
+      if (!viewer.signedIn && !options.draft) {
         return el("p", { class: "cm-signin" }, el("a", { class: "cm-signin-link", href: signInHref(), text: "Sign in to comment" }));
       }
       if (viewer.banned) return el("p", { class: "cm-empty", text: "Staff have stopped this account from commenting." });
@@ -243,19 +249,22 @@
       const box = el("textarea", { id, class: "cm-box", rows: "3", placeholder: "Write a comment…" });
       box.value = state.draft;
       const counter = el("span", { class: "cm-counter", "aria-live": "polite" });
-      const post = el("button", { type: "submit", class: "cm-post", text: "Post" });
+      const post = viewer.signedIn ? el("button", { type: "submit", class: "cm-post", text: "Post" })
+        : el("a", { class: "cm-post cm-post-link", href: signInHref(options.returnTo?.()), text: "Sign in to comment",
+          onclick: (event) => { event.currentTarget.href = signInHref(options.returnTo?.()); } });
       const message = el("p", { class: "cm-error", role: "alert", hidden: true });
       const update = () => {
         state.draft = box.value;
         const n = chars(box.value.trim());
-        counter.textContent = `${chars(box.value)} / ${MAX_CHARS}`;
-        counter.classList.toggle("is-over", chars(box.value) > MAX_CHARS);
-        post.disabled = n === 0 || n > MAX_CHARS;
+        counter.textContent = `${chars(box.value)} / ${maxChars}`;
+        counter.classList.toggle("is-over", chars(box.value) > maxChars);
+        post.disabled = n === 0 || n > maxChars;
       };
-      box.addEventListener("input", update);
+      box.addEventListener("input", () => { update(); options.draft?.save(box.value); });
       update();
       return el("form", { class: "cm-compose", onsubmit: async (event) => {
         event.preventDefault();
+        if (!viewer.signedIn) return;
         post.disabled = true;
         message.hidden = true;
         const response = await apiFetch(`/runs/${encodeURIComponent(runId)}/comments`, { method: "POST", body: JSON.stringify({ text: box.value }) }).catch(() => null);
@@ -270,10 +279,11 @@
         state.data.count += 1;
         state.data.viewer.following = true;
         state.draft = "";
+        options.draft?.save("");
         setCount();
         render();
         state.host?.querySelector(".cm-list")?.lastElementChild?.scrollIntoView({ block: "nearest" });
-      } }, el("label", { class: "cm-label", for: id, text: "Your comment" }), box,
+      } }, el("label", { class: "cm-label", for: id, text: options.hint || "Your comment" }), box,
       el("div", { class: "cm-compose-foot" }, counter, post), message);
     }
 
