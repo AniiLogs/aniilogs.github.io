@@ -4,7 +4,7 @@
 // of a run settled another way (staff, the account deleted, ...).
 // Off until all three are set: REVIEW_FORUM (the channel's ID), DISCORD_PUBLIC_KEY (the application's) and the secret
 // DISCORD_BOT_TOKEN. The bot needs, in that channel: View Channel, Send Messages (posts), Send Messages in Threads, Embed Links,
-// Attach Files, Manage Threads. The application's Interactions Endpoint URL is <API>/api/discord/interactions: Discord sends each click there.
+// Attach Files, Manage Threads; and Read Message History for the threads about mock-ups (src/feedback-threads.js). The application's Interactions Endpoint URL is <API>/api/discord/interactions: Discord sends each click there.
 // The run's page opens only for its sender and staff while it is held, so the post carries its pictures itself: the
 // result screen and the first Gizmo views, as the boards show them for any run. Never the clips, a UID, a Discord name
 // or the checks' limits; and it says the run is waiting for a look, not that anyone cheated.
@@ -79,7 +79,7 @@ export function reviewMessage(run, votes) {
   };
 }
 
-async function discord(config, method, path, body) {
+export async function discord(config, method, path, body) {
   const response = await fetch(`${DISCORD}${path}`, { method, headers: { authorization: `Bot ${config.token}`, ...(body && !(body instanceof FormData) ? { "content-type": "application/json" } : {}) },
     ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}) });
   return { ok: response.ok, status: response.status, data: response.status === 204 ? null : await response.json().catch(() => null) };

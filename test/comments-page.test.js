@@ -7,19 +7,19 @@ import { UPDATE_PAGES } from "./update-page-list.js";
 
 const read = (path) => readFileSync(new URL(`../public/${path}`, import.meta.url), "utf8");
 const PAGES = ["index.html", "companion/index.html", "guides/index.html", "leaderboard/index.html", "explorer/index.html",
-  ...UPDATE_PAGES];
+  "preview/index.html", "preview/run-history/index.html", "preview/site-run-history/index.html", "preview/profile/index.html", "preview/leaderboards/index.html", "preview/team-builder/index.html", ...UPDATE_PAGES];
 
 test("every page with the account menu loads notifications.js and its styles once", () => {
   for (const page of PAGES) {
     const html = read(page);
     assert.match(html, /data-account-menu/u, page);
-    assert.equal(html.match(/<script [^>]*src="\/notifications\.js\?v=0\.1\.0-languages"/gu)?.length, 1, page);
+    assert.equal(html.match(/<script [^>]*src="\/notifications\.js\?v=0\.1\.1-preview"/gu)?.length, 1, page);
     assert.equal(html.match(/href="\/notifications\.css\?v=0\.1\.0"/gu)?.length, 1, page);
   }
   // the pages with the run viewer load its Comments tab and the site's loader
   for (const page of ["index.html", "leaderboard/index.html"]) {
     const html = read(page);
-    assert.match(html, /href="\/comments\.css\?v=0\.1\.2-links"/u, page);
+    assert.match(html, /href="\/comments\.css\?v=0\.1\.3-preview"/u, page);
     assert.match(html, /src="\/icons\/alogs-loader\.js\?v=0\.4\.0"/u, page);
   }
 });

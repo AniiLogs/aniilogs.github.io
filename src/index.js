@@ -75,7 +75,8 @@ import { createMapLinks, MAP_LINK_API_PATH, MAP_LINK_PATH } from "./map-links.js
 import { createOutings, OUTINGS_PICTURE_PATH } from "./outings.js";
 import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fightLogChecks, interlinkCheckLimits, interlinkDpsChecks, interlinkVerdict, limitPreview, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
 import { fightStats, parseFightCsv } from "./fight-log.js";
-import { WAITING, reviewInteraction, syncReviews } from "./review-post.js";
+import { feedbackThreads } from "./feedback-threads.js";
+import { WAITING, discord, reviewConfig, reviewInteraction, syncReviews } from "./review-post.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
 import { gizmosWithRow, headNames, mergedGizmos, MAINS_READER_VERSION, packArts, PICTURE_READER_VERSION, pictureReader, unpackArts } from "./picture-reader.js";
 import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
@@ -321,7 +322,8 @@ const SITE_CONTENT_SECURITY_POLICY = [
   // the settings hand-off to the in-progress Aniimo viewer posts its one-use ticket there (submitDeveloperPreviewHandoff)
   "form-action 'self' https://aniilogs-renderer-qa-3634150.pages.dev",
   "frame-ancestors 'none'",
-  "frame-src https://aniilogs-renderer-qa-3634150.pages.dev",
+  // 'self': the mock-ups of public/preview/, the only files of the site that may be framed (public/_headers)
+  "frame-src 'self' https://aniilogs-renderer-qa-3634150.pages.dev",
   "img-src 'self' data: blob: https://aniilogs-api.pages.dev https://cdn.discordapp.com https://worldx-website-cdn.aniimo.com",
   "media-src 'self' blob: https://aniilogs-api.pages.dev",
   "object-src 'none'",
@@ -11491,6 +11493,11 @@ async function api(request, env) {
   if (url.pathname === "/api/discord/interactions" && request.method === "POST") {
     return reviewInteraction(request, env, { decide: (id, decision, record) => decideOnDiscord(env, id, decision, record), sync: () => syncReviews(env, RUN_PLAYER_NAME),
       isOwner: (id) => ownerAccountAllowed(id, env) });
+  }
+  // what people think of the mock-ups, in our bot's own threads on Discord (src/feedback-threads.js)
+  if (url.pathname === "/api/admin/feedback/discord" || url.pathname === "/api/admin/feedback/discord/threads") {
+    return feedbackThreads(request, env, { json, readJsonBody, discord, config: reviewConfig(env), allowed: (asked) => logReportReader(asked, env),
+      assets: env.ASSETS, wait: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }) });
   }
   if (url.pathname === "/api/admin/run-checks" && request.method === "GET") return listRunChecks(request, env);
   if (url.pathname === "/api/admin/pictures/read" && request.method === "POST") return readPicturesNow(request, env);

@@ -348,11 +348,11 @@
     }
 
     function pick(kind, option, lines) {
-      const { key, name } = option;
+      const { key, name } = option;   // the name is in the page's language, the key is what icons and colours go by
       const map = picked[kind];
       const all = filters.levelsOf(kind, key);
       const said = own(el("b", "af-said"));
-      const face = own(button("al-chip", icon(name), el("span", "", t(name)), said));
+      const face = own(button("al-chip", icon(key), el("span", "", t(name)), said));
       const set = (wanted) => {
         const out = wanted ? filters.put(kind, key, wanted) : (map.delete(key), []);
         swapped = out.length ? { kind, out, by: key } : null;
@@ -383,7 +383,7 @@
       row.setAttribute("role", "group");
       own(row).setAttribute("aria-label", say("{name}: level", { name: t(name) }));
 
-      const box = coloured(el("span", "af-pick", face), name);
+      const box = coloured(el("span", "af-pick", face), key);
       paint.push(() => {
         const wanted = map.get(key);
         box.classList.toggle("is-on", Boolean(wanted));
@@ -396,7 +396,7 @@
       dims.push((nobody) => box.classList.toggle("is-none", !map.has(key) && nobody(kind)(key, new Set())));
 
       if (lines) {
-        const line = coloured(el("div", "af-line", icon(name), el("span", "", name), row), name);
+        const line = coloured(el("div", "af-line", icon(key), el("span", "", name), row), key);
         line.hidden = true;
         paint.push(() => { line.hidden = !map.has(key); });
         lines.append(line);

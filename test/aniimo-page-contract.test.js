@@ -149,9 +149,10 @@ test("the Item-log pins its header once it is scrolled past, and only the Item-l
 
 test("the search beside the line puts the name that is typed first, then names that begin with it", () => {
   const code = page.slice(page.indexOf("const rank = (card, word) =>"), page.indexOf("let all = null;"));
-  const rank = new Function("api", `${code} return rank;`)({ translate: (name) => name });
+  const rank = new Function("api", `${code} return rank;`)({ translate: (name) => name, withoutAccents: (text) => text.replaceAll("é", "e") });
   const found = ["Puffby", "Irisalis", "Great Iris", "Iris", "Miris"].map((name) => [rank({ face: { name } }, "iris"), name]);
   assert.deepEqual(found.sort((a, b) => a[0] - b[0]).map((pair) => pair[1]), ["Iris", "Irisalis", "Great Iris", "Miris", "Puffby"]);
+  assert.equal(rank({ face: { name: "Géli" } }, "geli"), 0);   // typed without its accent
 });
 
 test("by keyboard: the line of all Aniimo is one Tab stop, the search a combobox, and the focus goes on after choosing", () => {

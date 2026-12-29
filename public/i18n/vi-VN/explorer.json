@@ -591,6 +591,8 @@
  "explorer.lv_value_value2": "Lv {value}: {value2}",
  "explorer.the_held_item": "Hành Trang",
  "explorer.value_potential_points_earned_by_level": "{value} điểm tiềm năng nhận được tới cấp {level}.",
+ "explorer.exp_from_level_1_to_level": "{exp} EXP từ cấp 1 đến {level}.",
+ "explorer.exp_from_level_1_to_level_and_item": "{exp} EXP từ cấp 1 đến {level}, và {item} ×{count} để vượt qua cấp {past}.",
  "explorer.each_potential_level_adds_0_8": "Mỗi cấp tiềm năng cộng 0,8% vào chỉ số, và cứ mỗi 4 cấp cộng thêm 4%. Tiềm năng riêng của bạn lên tới {ownMax} mỗi chỉ số. Tăng Sao cộng chỉ số ở mọi giai đoạn và thêm tiềm năng từ giai đoạn 5 (+1, +2 ở giai đoạn 6, +4 ở giai đoạn 7); một Hành Trang Sử Thi hoặc Huyền Thoại (ở cấp vật phẩm 10) cộng thêm 2 vào chỉ số mà nó tăng (Mai Rùa Khổng Lồ tăng cả THỦ VẬT LÝ và THỦ PHÉP). Phần cộng thêm hiện cạnh ô và giá trị (+N), tính như trong Xây dựng đội. Giá trị là trước tính cách, năng khiếu và bùa lợi. Công thức lấy từ mã kịch bản của game.",
  "explorer.skills_select_one_for_details": "{skills} kỹ năng · chọn một để xem chi tiết",
  "explorer.basic": "Cơ bản",

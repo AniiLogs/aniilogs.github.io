@@ -56,7 +56,7 @@ test("public/_headers: the worker's site policy, letter for letter, on every sta
     "Permissions-Policy: camera=(), microphone=(), geolocation=()"]) assert.ok(block.includes(`  ${line}`), line);
   assert.match(headers, /^https:\/\/aniilogs-api\.pages\.dev\/\*\n\s+X-Robots-Tag: noindex$/mu);
   // what the pages need: the API, Discord avatars, the game's CDN images, the 3D viewer's frame
-  for (const part of ["connect-src 'self' blob: https://api.github.com https://aniilogs-api.pages.dev", "frame-src https://aniilogs-renderer-qa-3634150.pages.dev",
+  for (const part of ["connect-src 'self' blob: https://api.github.com https://aniilogs-api.pages.dev", "frame-src 'self' https://aniilogs-renderer-qa-3634150.pages.dev",
     "img-src 'self' data: blob: https://aniilogs-api.pages.dev https://cdn.discordapp.com", "frame-ancestors 'none'", "object-src 'none'"]) {
     assert.ok(SITE_CONTENT_SECURITY_POLICY.includes(part), part);
   }

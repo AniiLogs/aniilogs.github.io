@@ -6,7 +6,7 @@ import { UPDATE_PAGES } from "./update-page-list.js";
 // The Theme picker moved out of the header bar (it crowded the bar on phones) into the header's menus.
 const read = async (path) => (await readFile(new URL(`../public/${path}`, import.meta.url), "utf8")).replaceAll("\r\n", "\n");
 const STATIC = ["index.html", "companion/index.html", "guides/index.html", "leaderboard/index.html",
-  ...UPDATE_PAGES];
+  "preview/index.html", "preview/run-history/index.html", "preview/site-run-history/index.html", "preview/profile/index.html", "preview/leaderboards/index.html", "preview/team-builder/index.html", ...UPDATE_PAGES];
 const between = (html, start, end) => html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start)));
 
 test("the bar holds no Theme picker; the account menu has it first", async () => {

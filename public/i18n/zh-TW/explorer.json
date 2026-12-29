@@ -591,6 +591,8 @@
  "explorer.lv_value_value2": "Lv {value}：{value2}",
  "explorer.the_held_item": "攜帶物",
  "explorer.value_potential_points_earned_by_level": "到 {level} 級為止獲得的 {value} 潛力點數。",
+ "explorer.exp_from_level_1_to_level": "從 1 級到 {level} 級共需 {exp} 經驗。",
+ "explorer.exp_from_level_1_to_level_and_item": "從 1 級到 {level} 級共需 {exp} 經驗，突破 {past} 級還需{item} ×{count}。",
  "explorer.each_potential_level_adds_0_8": "每個潛力等級使該數值增加 0.8%，每 4 級再額外增加 4%。你自己的潛力每項數值最高為 {ownMax}。升星在每個階段都會增加數值，並從第 5 階段起提供額外潛力（+1，第 6 階段 +2，第 7 階段 +4）；紫色或金色攜帶物（道具等級 10）會讓其提升的數值再 +2（巨龜之甲同時提升物防與魔防）。增加的數值會顯示在方框與數值旁（+N），計算方式與隊伍建立器相同。數值未計入性格、天賦與增益。公式來自遊戲腳本。",
  "explorer.skills_select_one_for_details": "{skills} 個技能 · 選擇一個查看詳細資訊",
  "explorer.basic": "基礎",
