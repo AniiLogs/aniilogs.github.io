@@ -113,5 +113,5 @@ test("the browser keeps the language files for four hours; the pages are never k
   const headers = read("public/_headers").replace(/\r\n/gu, "\n");
   assert.match(headers, /\n\/i18n\/\*\n {2}Cache-Control: public, max-age=14400\n/u);
   const rules = headers.split("\n").filter((line) => /^\S/u.test(line) && !line.startsWith("#"));
-  assert.deepEqual(rules, ["/*", "/preview/*", "/preview/mock/*", "/i18n/*", "https://aniilogs-api.pages.dev/*"]);
+  assert.deepEqual(rules, ["/*", "/preview/*", "/preview/mock/*", "/preview/mock/team-builder/*", "/i18n/*", "https://aniilogs-api.pages.dev/*"]);
 });
