@@ -2459,7 +2459,22 @@ export function mergedLineup(own, copies) {
 // worked out in the viewer from their Avg DPS and the fight's time.
 const RESULT_TOTAL_DAMAGE = "Total Damage Dealt";
 export function cardTotalDamage(card) {
-  return card?.stat === RESULT_TOTAL_DAMAGE && Number.isInteger(card.value) && card.value > 0 ? { stat: card.stat, value: card.value } : {};
+  return { ...(card?.stat === RESULT_TOTAL_DAMAGE && Number.isInteger(card.value) && card.value > 0 ? { stat: card.stat, value: card.value } : {}), ...card?.figures };
+}
+// An Interlink card's other figures for the run viewer: BREAK, damage taken and healing off Battle Data, and the result
+// screen's highlight. They go where the card's Avg DPS and Total Damage go (cardTotalDamage passes `figures` on), so
+// never to a player the card isn't surely of. Only the game's ten highlights are passed on, as read: any other text can
+// be a misread. aLogs 0.1.49 and older sent "Least Hits Taken" as "Most Hits Taken", its opposite, so that one is left
+// out for them. The game gives a title to lower places too, so it never means the team's best.
+const RESULT_HIGHLIGHTS = new Set([RESULT_TOTAL_DAMAGE, "Best Strike Damage", "Total BREAK Damage", "Dealt the Last Strike", "Targets Defeated",
+  "Most Damage Taken", "Most Healing", "Most Hits Taken", "Least Hits Taken", "Most Support Provided"]);
+const HITS_TAKEN_SURE_AFTER = "0.1.49";
+export function cardFigures(card, clientVersion) {
+  const count = (value) => (Number.isInteger(value) && value >= 0 ? value : undefined);
+  const known = RESULT_HIGHLIGHTS.has(card?.stat)
+    && (card.stat !== "Most Hits Taken" || clientVersionRank(clientVersion) > clientVersionRank(HITS_TAKEN_SURE_AFTER));
+  return JSON.parse(JSON.stringify({ breakValue: count(card?.breakValue), damageTaken: count(card?.damageTaken), heal: count(card?.heal),
+    highlight: known ? { title: card.stat, value: card.stat === "Dealt the Last Strike" ? undefined : count(card.value) } : undefined }));
 }
 export function lineupDps(lineup, players) {
   if (!Array.isArray(lineup)) return lineup;
@@ -2601,10 +2616,13 @@ export function lineupWithMains(lineup, players, mains) {
 // The run's players as the run viewer lists them (and the placement card): the Party screen's lineup filled in from every
 // copy (mergedLineup), then seatedLineup (by seat on a four-card run; else each with their Avg DPS (lineupDps), and
 // players only the Battle Data cards had (lineupWithCards)). extra: the copy's parsed extra_json; playersJson its
-// players_json. Null when the copy has no Party read. copiesOf: sharedCopies' answer when the caller read it already.
-async function runLineup(env, submissionId, extra, playersJson, { leads = true, copiesOf = null } = {}) {
+// players_json. clientVersion: the copy's aLogs, for the run viewer of an Interlink run: each player then has their
+// card's other figures too (cardFigures). Null when the copy has no Party read. copiesOf: sharedCopies' answer when the caller read it already.
+async function runLineup(env, submissionId, extra, playersJson, { leads = true, copiesOf = null, clientVersion = null } = {}) {
   const copies = extra?.sharedRun ? ((copiesOf || await sharedCopies(env, [extra.sharedRun])).get(extra.sharedRun) || []) : [];
-  const players = parseJsonColumn(playersJson);
+  const cards = parseJsonColumn(playersJson);
+  const players = clientVersion && Array.isArray(cards)
+    ? cards.map((card) => (card && typeof card === "object" ? { ...card, figures: cardFigures(card, clientVersion) } : card)) : cards;
   const lineup = seatedLineup(mergedLineup(publicLineup(extra?.lineup), copies.filter((copy) => copy.id !== submissionId).map((copy) => copy.lineup)),
     players, true);
   if (!Array.isArray(lineup)) return lineupFromMains(players, extra?.mains);
@@ -10465,11 +10483,36 @@ function runBreaks(extra) {
   return perBoss.length ? perBoss
     : Number.isInteger(extra.breaks) && extra.breaks >= 0 && extra.breaks <= 999 ? [{ name: null, breaks: extra.breaks }] : [];
 }
+// A two-boss fight's bosses with how long each took and the damage it had, off the boss's HP bar (extra.bosses). Only a
+// boss with its seconds: a first boss aLogs didn't see has none, and its damage was worked out, not read.
+function runBossTimes(extra) {
+  const bosses = Array.isArray(extra.bosses) ? extra.bosses.slice(0, 2) : [];
+  if (bosses.length < 2) return [];
+  return bosses.filter((boss) => typeof boss?.name === "string" && Number.isFinite(boss.seconds) && boss.seconds > 0 && Number.isInteger(boss.damage) && boss.damage > 0)
+    .map((boss) => ({ name: boss.name.slice(0, 40), seconds: Math.round(boss.seconds), damage: boss.damage }));
+}
+// Whether an Interlink run was against two bosses: by its own list of them, else by its week.
+async function twoBossRun(env, row, extra) {
+  return (Array.isArray(extra.bosses) && extra.bosses.length > 1) || Boolean(interlinkSideOf(await interlinkCycles(env), row)?.endsWith("-2"));
+}
+// How often the run's sender used their support Aniimo's Core skills and their own Ultimate (extra.skillUses), only when
+// the viewer's list says for sure who the sender is, and aLogs watched the whole fight: it looks about once a second
+// (skillUses.looks), so a run it only came to halfway has far fewer looks than seconds, and its counts are too low.
+function runSkillUses(extra, lineup, seconds) {
+  const { looks } = extra.skillUses || {};
+  if (!(Number(seconds) > 0) || !(looks >= seconds * (extra.trackedFromStart === false ? 0.8 : 0.5))) return null;
+  const senders = (lineup || []).filter((entry) => entry?.self);
+  const skills = (Array.isArray(extra.skillUses?.skills) ? extra.skillUses.skills : []).slice(0, 4)
+    .filter((skill) => typeof skill?.aniimo === "string" && skill.aniimo && Number.isInteger(skill.uses) && skill.uses >= 0 && skill.uses <= 999)
+    .map((skill) => ({ aniimo: skill.aniimo.slice(0, 40), uses: skill.uses }));
+  return senders.length === 1 && senders[0].name && skills.length ? { player: senders[0].name, skills } : null;
+}
 async function submissionEvidence(request, env, submissionId) {
   const row = await env.DB.prepare(
     `SELECT discord_id AS discordId, evidence_key AS evidenceKey, battle_evidence_key AS battleKey, extra_json AS extraJson, status,
        moderation_json AS moderationJson, buffs_json AS buffsJson, kind, server, cycle, boss_id AS bossId, boss_name AS bossName, boss_level AS bossLevel, ${RUN_SCORE("s")} AS score,
-       stars, clear_time_s AS clearTimeS, cleared, difficulty, trial, rank_name AS rankName, team_dps AS teamDps, players_json AS playersJson
+       stars, clear_time_s AS clearTimeS, cleared, difficulty, trial, rank_name AS rankName, team_dps AS teamDps, players_json AS playersJson,
+       outcome, client_version AS clientVersion
      FROM leaderboard_submissions s WHERE submission_id = ?`,
   ).bind(submissionId).first();
   const shot = new URL(request.url).searchParams.get("shot");
@@ -10528,20 +10571,27 @@ async function submissionEvidence(request, env, submissionId) {
   if (shot === "list") {
     // the run's other copies (sharedCopies), read once for its lineup and its buffs
     const copiesOf = typeof extra.sharedRun === "string" ? await sharedCopies(env, [extra.sharedRun]) : new Map();
-    const lineup = await runLineup(env, submissionId, extra, row.playersJson, { copiesOf });
+    const lineup = await runLineup(env, submissionId, extra, row.playersJson, { copiesOf, ...(row.kind === "interlink_run" ? { clientVersion: row.clientVersion || "?" } : {}) });
+    const skillUses = row.kind === "interlink_run" ? runSkillUses(extra, lineup, row.clearTimeS) : null;
+    let bossTimes = row.kind === "interlink_run" ? runBossTimes(extra) : [];
     const teamDps = Number.isInteger(row.teamDps) && row.teamDps > 0 ? row.teamDps : null;
     // the break counter (the owner, 29 Nov): how many times each boss the app saw was broken (extra.bosses, aLogs PR 230)
     let breaks = runBreaks(extra);
     // a copy without one shows another copy's (the owner, 30 Nov): every player in a run saw the same boss broken, and
     // only the copies sent with a count, or that their app added a past count to, have one
-    if (!breaks.length && row.kind === "interlink_run") {
+    // (and the same for a two-boss fight's times, from a copy the boards show; a fight against one boss has none, so
+    // nothing is searched for it)
+    if (row.kind === "interlink_run" && (!breaks.length
+      || (bossTimes.length < 2 && typeof extra.sharedRun === "string" && await twoBossRun(env, row, extra)))) {
       const group = typeof extra.sharedRun === "string" ? extra.sharedRun : submissionId;
       const { results } = await env.DB.prepare(
-        `SELECT extra_json AS extraJson FROM leaderboard_submissions WHERE kind = 'interlink_run' AND submission_id != ?
+        `SELECT extra_json AS extraJson, status FROM leaderboard_submissions WHERE kind = 'interlink_run' AND submission_id != ?
            AND (submission_id = ? OR json_extract(extra_json, '$.sharedRun') = ?) ORDER BY created_at LIMIT 8`,
       ).bind(submissionId, group, group).all();
-      const counts = (results || []).map((copy) => runBreaks(parseJsonColumn(copy.extraJson) || {})).filter((list) => list.length);
-      breaks = counts.find((list) => list.some((boss) => boss.name)) || counts[0] || [];
+      const extras = (results || []).map((copy) => parseJsonColumn(copy.extraJson) || {});
+      const counts = extras.map(runBreaks).filter((list) => list.length);
+      bossTimes = [bossTimes, ...extras.filter((_, i) => results[i].status === "visible").map(runBossTimes)].sort((a, b) => b.length - a.length)[0];
+      if (!breaks.length) breaks = counts.find((list) => list.some((boss) => boss.name)) || counts[0] || [];
     }
     // a team run's buffs: what any copy read where this one read nothing (mergedBuffs)
     const buffs = shownBuffs(row.kind, submissionId, row.buffsJson, extra.sharedRun, copiesOf).slice(0, 12).filter((buff) => buff?.name)
@@ -10600,6 +10650,7 @@ async function submissionEvidence(request, env, submissionId) {
       ? { hiddenReason: hiddenReason(row.moderationJson, viewer) } : {}) };
     const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(run?.id ? { runProof: run.id } : {}), ...(hiddenBy || {}),
       ...(fight ? { fight } : {}), ...(lineup?.length ? { lineup } : {}), ...(teamDps ? { teamDps } : {}), ...(buffs.length ? { buffs } : {}), ...(breaks.length ? { breaks } : {}),
+      ...(bossTimes.length ? { bossTimes } : {}), ...(skillUses ? { skillUses } : {}),
       ...(times ? { fightShots: times } : {}), ...(log ? { fightLog: log } : {}), ...(simLogList.length ? { fightLogs: simLogList } : {}),
       ...(route ? { simRoute: route } : {}),
       ...(staff && clips.length ? { clips: clips.map(({ n, at, t }) => ({ n, at, t })) } : {}),
@@ -10638,6 +10689,14 @@ async function submissionEvidence(request, env, submissionId) {
   return new Response(object.body, { status: 200, headers });
 }
 
+// The seconds a cleared run had left: the clock aLogs read as the fight started (extra.timeLimitS, only a clock the game
+// has) less its time.
+function timeLeftOf(row, time) {
+  if (row.kind !== "interlink_run" || row.outcome !== "cleared" || time === undefined) return undefined;
+  const { durationS, overtimeS } = interlinkClock(row.cycle);
+  const limit = (parseJsonColumn(row.extraJson) || {}).timeLimitS;
+  return [durationS, durationS + overtimeS].includes(limit) && time < limit - 2 ? Math.round(limit - time) : undefined;
+}
 // Which fight a run's pictures are of, for the line over them in the proof viewer (the owner, 14 Nov: a picture is
 // never shown without its context): the mode, the fight's name (the boss, the training, Egg Heist's difficulty or
 // rank), and what the record has of the boss's level, the Interlink week, stars, score, rank points and time.
@@ -10651,7 +10710,7 @@ async function proofFight(env, row) {
     // a two-boss fight by both bosses
     fight = { mode, kind: row.kind, title: week ? interlinkBossName([week], row.bossId, row.bossName || null, week.id) : row.bossName || null, level: whole(row.bossLevel),
       week: week ? serverWeekDays(week, row.server) : undefined, stars: whole(row.stars), score: whole(row.score),
-      time: row.kind === "interlink_run" ? time : undefined,
+      time: row.kind === "interlink_run" ? time : undefined, timeLeft: timeLeftOf(row, time),
       // the boss's effect and arena mechanic that week (the run viewer lists them with the run's buffs)
       weekBuffs: week ? interlinkWeekBuffs(week.id, week.bosses.findIndex((one) => one.id === String(row.bossId))) || undefined : undefined };
   } else if (mode === "sim") {

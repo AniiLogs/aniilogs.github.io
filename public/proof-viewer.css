@@ -55,8 +55,26 @@
   .lb-party-grid.has-dps .lb-party-row > :nth-child(n+4) { text-align: left; }
   .lb-party-grid.has-dps .lb-party-cell:nth-child(n+4) { justify-content: flex-start; }
   .lb-party-cell { align-items: baseline; gap: 10px; }
-  .lb-party-cell::before { content: attr(data-label); flex: none; width: 6.5rem; color: var(--ink-soft); font-size: 0.72rem; font-weight: 700;
+  .lb-party-cell::before { content: attr(data-label); flex: none; width: 7.6rem; color: var(--ink-soft); font-size: 0.72rem; font-weight: 700;
     letter-spacing: 0.04em; text-transform: uppercase; }
+}
+/* an Interlink run's BREAK, damage taken and healing: three quieter columns; narrower than their eight columns need, each
+   player is a block of labelled lines, the three side by side under them */
+.lb-party-grid.has-figures { grid-template-columns: minmax(8.5rem, 1.2fr) minmax(8rem, 1.2fr) minmax(8rem, 2fr) repeat(2, minmax(6.5rem, auto)) repeat(3, minmax(4.5rem, auto)); }
+.lb-party-figure { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.lb-party-highlight { flex-basis: 100%; color: var(--ink-soft); font-size: 0.8em; font-variant-numeric: tabular-nums; }
+@media (max-width: 960px) {
+  .lb-party-grid.has-figures { display: block; }
+  .has-figures .lb-party-row.lb-party-head { display: none; }
+  .has-figures .lb-party-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .has-figures .lb-party-row > * { grid-column: 1 / -1; padding: 0; border-top: 0; }
+  .lb-party-grid.has-figures .lb-party-row > :nth-child(n+4) { text-align: left; }
+  .lb-party-grid.has-figures .lb-party-cell:nth-child(n+4) { justify-content: flex-start; }
+  .has-figures .lb-party-cell { align-items: baseline; gap: 10px; }
+  .has-figures .lb-party-cell::before { content: attr(data-label); flex: none; width: 7.6rem; color: var(--ink-soft); font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 0.04em; text-transform: uppercase; }
+  .has-figures .lb-party-row > .lb-party-cell:nth-child(n+6) { grid-column: auto; flex-direction: column; gap: 0; }
+  .has-figures .lb-party-cell:nth-child(n+6)::before { width: auto; }
 }
 .lb-proof-image { max-height: 78vh; width: auto; max-width: 100%; }
 /* One size for every tab (the owner, 2 Dec: switching Summary, Battle Data, Party, Fight and Comments mustn't resize the
@@ -70,6 +88,8 @@
 .lb-proof-body > * { flex: none; max-width: 100%; margin-block: auto; }
 .lb-proof-body > .lb-proof-image { flex: 0 1 auto; min-height: 0; max-height: 100%; object-fit: contain; }
 .lb-proof-dialog > .lb-proof-party { flex: 0 1 auto; min-height: 0; max-height: 40%; overflow: auto; }
+/* a phone: the picture is wide and low there, so the longer figures get the empty space round it */
+@media (max-width: 560px) { .lb-proof-dialog > .lb-proof-party:has(.has-figures) { max-height: 60%; } }
 @media (max-width: 560px) {
   .lb-proof-dialog { width: calc(100vw - 1rem); height: calc(100vh - 1rem); height: calc(100dvh - 1rem); }
 }

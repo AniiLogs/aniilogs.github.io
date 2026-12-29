@@ -33,9 +33,9 @@ test("My runs: one proof viewer, shared by the leaderboards and the profile, loa
   // which fight the run is, over the pictures, from the API's fight; every page loads this version of the viewer
   assert.match(viewer, /const fight = fightLine\(details\.fight \|\| run\?\.fight\);/u);
   for (const page of [home, boards]) {
-    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.18-larger-pages">/u);
+    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.20-run-figures">/u);
     // its Comments tab (comments.js) loads just before it
-    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.2-bell" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.32-game-words" defer><\/script>/u);
+    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.2-bell" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.35-run-figures" defer><\/script>/u);
   }
   // the leaderboards use it rather than a copy of their own
   assert.doesNotMatch(leaderboard, /async function openProof/u);
@@ -253,7 +253,7 @@ test("Battle Data: everyone's Total Damage, the result screen's own number when 
   assert.equal(totalDamage({ avgDps: 10 }, 3).tip, "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt");
   // the run viewer's table (Battle Data tab, the leaderboards' and the profile's): a Total Damage column after Avg DPS,
   // from the fight's time; labelled for the phone's blocks
-  assert.match(viewer, /\["Player", "Main Aniimo", "With", \.\.\.\(dps \? \["Avg DPS", "Total Damage"\] : \[\]\)\]/u);
+  assert.match(viewer, /\["Player", "Main Aniimo", "With", \.\.\.\(dps \? \["Avg DPS", "Total Damage"\] : \[\]\), \.\.\.\(figures \? \["BREAK", "Damage Taken", "Healing"\] : \[\]\)\]/u);
   assert.match(viewer, /cell\("Total Damage", damage/u);
   // the player's share beside their Avg DPS, no label, a quieter shade (the owner, 14 Dec): "83,935 (53.8%)", explained on
   // hover and to screen readers
