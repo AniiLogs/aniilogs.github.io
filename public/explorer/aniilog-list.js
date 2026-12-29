@@ -48,6 +48,7 @@
     return {
       entry,
       counted: !api.isGated(entry),
+      species: Parts.baseOf(entry),
       element: (entry.elements || []).filter((one) => one?.name).map((one) => ({ key: Parts.iconKey(one.name), name: api.elementLabel(one), level: Number(one.level) || 0 })),
       home: homesOf(entry).map((one) => ({ key: Parts.iconKey(one.name), name: api.homelandLabel(one), level: Number(one.level) || 0 })),
       role: entry.role ? { key: Parts.iconKey(entry.role), name: entry.role } : null,
@@ -283,8 +284,12 @@
     field.value = api.listChoice("search");
     field.setAttribute("aria-label", "Search");
     const label = el("label", "catalog-search-label", field);
-    const hint = () => { field.placeholder = field.clientWidth > 460 ? "Aniimo, element, form, skill, or effect" : "Search all Aniimo"; };
+    const hint = () => {
+      field.placeholder = field.clientWidth > 460 ? "Aniimo, element, form, skill, or effect" : "Search all Aniimo";
+      total.classList.toggle("is-stacked", field.offsetWidth < 760);   // species over forms, where one line would leave too little room to type
+    };
     new ResizeObserver(hint).observe(field);
+    new ResizeObserver(() => label.style.setProperty("--count", `${total.offsetWidth}px`)).observe(total);   // (as long as its words are in each language)
 
     const nodes = cards.map((card, i) => {
       card.at = card.own.map((form) => at.get(form.id));
@@ -336,7 +341,8 @@
       if (sorted.some((node, i) => node !== order[i])) wall.append(...sorted);
       order = sorted;
 
-      total.replaceChildren(own(el("b", "", String(filters.count()))), own(el("i", "", ` / ${filters.total} `)), el("span", "", "forms"));
+      const found = (some, all, what) => el("span", "", own(el("b", "", String(some))), own(el("i", "", ` / ${all} `)), el("span", "", what));
+      total.replaceChildren(found(filters.species(), filters.allSpecies, "species"), found(filters.count(), filters.total, "forms"));
       const anyone = filters.anyone();
       none.hidden = anyone;
       if (!anyone) nobody();

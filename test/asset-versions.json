@@ -48,16 +48,16 @@
     "sha256": "eb41cf83cff571e4cb1006483b3ed5cdea84b444a2e90b681fc79712d0d4c8e0"
   },
   "explorer/aniilog-filters.js": {
-    "tag": "0.1.2",
-    "sha256": "72b90549b5e5bad5bead8a50b32da4257f0509a7d60291b0eb779e1da268a06e"
+    "tag": "0.1.3",
+    "sha256": "0c8b3363be7f8280c96c11c09aac46e2d546a801e8f47e9f168ba8a03288e5d8"
   },
   "explorer/aniilog-list.css": {
-    "tag": "0.1.1",
-    "sha256": "c999b9b3c3be169ce9299c84f0e4b2567cec658d58da95877ffe5d576e88398d"
+    "tag": "0.1.2",
+    "sha256": "71e4f2260e197e25056237b93b13a86cf114ddf0bca4c793904cafb70087ea59"
   },
   "explorer/aniilog-list.js": {
-    "tag": "0.1.4",
-    "sha256": "257e1214081ba7f841a246d415854f235e4ee4231987ece2e5ea96dbd1fa38b2"
+    "tag": "0.1.5",
+    "sha256": "333477d777ce21e14303e72c6e9f243abb261c72dbcc02e43aec8b2c78988a24"
   },
   "explorer/aniilog-parts.js": {
     "tag": "0.1.1",
@@ -132,8 +132,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.48-mockup-ideas",
-    "sha256": "5700ac8a570f975b49bf74b261998d4523af38ac065e84750a08f32e93461db7"
+    "tag": "0.8.49-species-count",
+    "sha256": "8cf9c82fc17d9ae74a3737508aa96f66e1889a52e308195e5d238fd52428e19e"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
