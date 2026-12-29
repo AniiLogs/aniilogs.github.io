@@ -79,7 +79,7 @@ export function reviewMessage(run, votes) {
   };
 }
 
-async function discord(config, method, path, body) {
+export async function discord(config, method, path, body) {
   const response = await fetch(`${DISCORD}${path}`, { method, headers: { authorization: `Bot ${config.token}`, ...(body && !(body instanceof FormData) ? { "content-type": "application/json" } : {}) },
     ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}) });
   return { ok: response.ok, status: response.status, data: response.status === 204 ? null : await response.json().catch(() => null) };
