@@ -69,8 +69,9 @@
 
   // One run's thread in the viewer: its tab (the count beside "Comments") and its panel. options, all optional:
   // onCount(n); draft: { load(), save(text) }, where what is typed is kept, so that it can be written before signing in;
-  // returnTo(): the address to come back to after signing in.
+  // returnTo(): the address to come back to after signing in; maxChars (the API decides); hint: a line above the box.
   function mount(runId, options = {}) {
+    const maxChars = options.maxChars || MAX_CHARS;
     const count = el("span", { class: "cm-tab-count", hidden: true });
     const tab = el("button", { type: "button", role: "tab", class: "cm-tab", "data-proof-tab": "comments", "aria-selected": "false" },
       el("span", { text: "Comments" }), count);
@@ -255,9 +256,9 @@
       const update = () => {
         state.draft = box.value;
         const n = chars(box.value.trim());
-        counter.textContent = `${chars(box.value)} / ${MAX_CHARS}`;
-        counter.classList.toggle("is-over", chars(box.value) > MAX_CHARS);
-        post.disabled = n === 0 || n > MAX_CHARS;
+        counter.textContent = `${chars(box.value)} / ${maxChars}`;
+        counter.classList.toggle("is-over", chars(box.value) > maxChars);
+        post.disabled = n === 0 || n > maxChars;
       };
       box.addEventListener("input", () => { update(); options.draft?.save(box.value); });
       update();
@@ -282,7 +283,7 @@
         setCount();
         render();
         state.host?.querySelector(".cm-list")?.lastElementChild?.scrollIntoView({ block: "nearest" });
-      } }, el("label", { class: "cm-label", for: id, text: "Your comment" }), box,
+      } }, el("label", { class: "cm-label", for: id, text: options.hint || "Your comment" }), box,
       el("div", { class: "cm-compose-foot" }, counter, post), message);
     }
 

@@ -4,17 +4,19 @@
 //   storage (public/_headers). It says which design it shows: postMessage({ mockup, design }). Nothing else it says
 //   counts. "#B" in the address opens design B.
 // - The comments are the runs' (comments.js, src/comments.js): one thread per design, one for the feature as a whole.
-// - /preview/ lists the mock-ups and shows staff every new comment in one list (the API decides who is staff).
+// - Every feature has a page, a link and a link picture of its own. /preview/ is the list of the ones that are up.
 // A new mock-up: its files, its page (a copy of run-history/index.html), a card on /preview/, and its line in MOCKUPS
 // here and in src/comments.js.
 (() => {
-  // the designs' letters, and the one the mock-up opens with
+  // the designs' letters, and the one the mock-up opens with. frame: shows another feature's mock-up; at: where it opens
+  // in it (a mock-up without designs has one thread only)
   const MOCKUPS = {
-    "run-history": { designs: "ABCD", start: "B" },
+    "run-history": { designs: "ABCD", start: "A" },
+    "site-run-history": { designs: "", start: "", frame: "profile", at: "A-runs" },
+    profile: { designs: "ABC", start: "A" },
   };
   const DRAFT_KEY = "aniilogs:preview:draft:v1";
   const DRAFT_MS = 24 * 60 * 60 * 1000;
-  const SEEN_KEY = "aniilogs:preview:staff-seen:v1";
   const siteConfig = window.ANIILOGS_CONFIG || {};
   const API_URL = String(siteConfig.apiUrl || siteConfig.shareApiUrl || "").replace(/\/+$/u, "");
   const chrome = () => window.AniilogsChrome?.ready ?? Promise.resolve(null);
@@ -54,7 +56,7 @@
   const stage = document.querySelector("[data-mockup]");
   if (stage && Object.hasOwn(MOCKUPS, stage.dataset.mockup)) viewer(stage, stage.dataset.mockup, MOCKUPS[stage.dataset.mockup]);
 
-  function viewer(root, feature, { designs, start }) {
+  function viewer(root, feature, { designs, start, frame: folder = feature, at = "" }) {
     const find = (name) => root.querySelector(`[data-preview-${name}]`);
     const frame = find("frame");
     const panel = root.querySelector(".pv-comments");
@@ -72,8 +74,8 @@
     const asked = [fromHash(), address.searchParams.get("design")?.toUpperCase()].find(known);
     const wanted = address.searchParams.get("comments");
     let design = asked || start;
-    let tab = wanted === "all" ? "all" : "design";
-    const base = `/preview/mock/${feature}/`;
+    let tab = wanted === "all" || !designs ? "all" : "design";
+    const base = `/preview/mock/${folder}/`;
 
     function settleAddress() {
       const url = new URL(window.location.href);
@@ -86,7 +88,7 @@
     function returnTo() {
       const url = new URL(window.location.href);
       url.hash = "";
-      url.searchParams.set("design", design);
+      if (design) url.searchParams.set("design", design);
       if (panel.hidden) url.searchParams.delete("comments");
       else url.searchParams.set("comments", tab);
       return url.href;
@@ -103,7 +105,7 @@
     const counts = new Map();
     function showCounts() {
       let sum = 0;
-      for (const which of ["design", "all"]) {
+      for (const which of designs ? ["design", "all"] : ["all"]) {
         const n = counts.get(idOf(which)) || 0;
         const badge = tabs[which].querySelector("b");
         badge.textContent = String(n);
@@ -117,13 +119,14 @@
       const id = idOf(which);
       if (!threads.has(id)) {
         threads.set(id, window.AniilogsComments.mount(id, {
-          draft: draftOf(id), returnTo, onCount: (n) => { counts.set(id, n); showCounts(); },
+          draft: draftOf(id), returnTo, maxChars: 1000, hint: "What do you like, what's missing, what would you change?", onCount: (n) => { counts.set(id, n); showCounts(); },
         }));
       }
       return threads.get(id);
     }
     let settled = false;                              // signed in or not is known
     let shown = null;
+    tabs.design.hidden = !designs;
     function draw() {
       tabs.design.querySelector("[data-preview-design]").textContent = `Design ${design}`;
       for (const [which, button] of Object.entries(tabs)) {
@@ -133,7 +136,7 @@
       host.setAttribute("aria-labelledby", tabs[tab].id);
       showCounts();
       if (!settled) return;
-      thread("design");
+      if (designs) thread("design");
       thread("all");
       if (panel.hidden) return;
       const now = thread(tab);
@@ -151,6 +154,7 @@
     for (const [which, button] of Object.entries(tabs)) {
       button.addEventListener("click", () => pickTab(which));
       button.addEventListener("keydown", (event) => {
+        if (!designs) return;
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
         pickTab(which === "all" ? "design" : "all", true);
@@ -185,81 +189,19 @@
     }
     window.addEventListener("message", (event) => {
       // only this page's own frame, only a design it has; the frame's origin is "null" (its own), so its window says who
-      if (event.source !== frame.contentWindow || event.data?.mockup !== feature || !known(event.data.design)) return;
+      if (event.source !== frame.contentWindow || event.data?.mockup !== folder || !known(event.data.design)) return;
       setDesign(event.data.design);
     });
     window.addEventListener("hashchange", () => {
+      if (!designs) return;
       const letter = fromHash();
       if (!known(letter)) { settleAddress(); return; }
       setDesign(letter);
       frame.contentWindow.location.replace(`${base}#${letter}`);
     });
-    frame.src = `${base}#${design}`;
+    frame.src = `${base}#${at || design}`;
     show(wanted === "all" || wanted === "design" || !phone.matches, false);
     void chrome().then(() => { settled = true; settle(); draw(); });
   }
 
-  // ---------------------------------------------------------------- staff: every new comment in one list
-  const staff = document.querySelector("[data-preview-staff]");
-  if (staff) void chrome().then((account) => (account ? staffList(staff) : null));
-
-  // Staff views stay in English (docs/i18n.md).
-  async function staffList(root) {
-    const token = () => { try { return String(window.localStorage.getItem("aniilogs:auth:session:v1") || ""); } catch { return ""; } };
-    const ask = (path, options = {}) => fetch(`${API_URL}${path}`, { ...options, credentials: "omit",
-      headers: { authorization: `Bearer ${token()}`, ...(options.body === undefined ? {} : { "content-type": "application/json" }) } }).catch(() => null);
-    let seen = 0;
-    try { seen = Number(window.localStorage.getItem(SEEN_KEY)) || 0; } catch { /* everything counts as new */ }
-    const list = el("div", { class: "pv-staff-list" });
-    const status = el("p", { class: "pv-staff-note", role: "status" });
-    const more = el("button", { type: "button", class: "cm-link-button", text: "Older comments", hidden: true, onclick: () => load(more.dataset.before) });
-
-    async function load(before = "") {
-      more.disabled = true;
-      const response = await ask(`/admin/comments/mockups${before ? `?before=${encodeURIComponent(before)}` : ""}`);
-      if (response?.status === 401 || response?.status === 403) return;          // not staff: the section stays away
-      if (root.hidden && !response?.ok) return;                                  // not known to be staff: nothing to say
-      root.hidden = false;
-      more.disabled = false;
-      if (!response?.ok) { status.textContent = "Could not load the comments. Try again in a moment."; more.hidden = false; more.dataset.before = before; more.textContent = "Try again"; return; }
-      const { comments, next } = await response.json();
-      list.append(...comments.map(entry));
-      status.textContent = list.childElementCount ? "" : "No comments yet.";
-      more.textContent = "Older comments";
-      more.hidden = !next;
-      more.dataset.before = next || "";
-      if (!before && comments.length) try { window.localStorage.setItem(SEEN_KEY, String(comments[0].at)); } catch { /* the marks stay */ }
-    }
-    function entry(comment) {
-      const { mockup } = comment;
-      const where = mockup ? `${mockup.name} · ${mockup.design ? `Design ${mockup.design}` : "The whole feature"}` : comment.thread;
-      const node = el("article", { class: "pv-staff-entry" });
-      const hide = el("button", { type: "button", class: "pv-staff-hide" });
-      const note = el("p", { class: "cm-error", role: "alert", hidden: true });
-      const draw = () => {
-        node.classList.toggle("is-hidden", Boolean(comment.hidden));
-        hide.textContent = comment.hidden ? "Show again" : "Hide";
-      };
-      hide.addEventListener("click", async () => {
-        hide.disabled = true;
-        const response = await ask(`/comments/${encodeURIComponent(comment.id)}`, { method: "PATCH", body: JSON.stringify({ hidden: !comment.hidden }) });
-        hide.disabled = false;
-        note.hidden = Boolean(response?.ok);
-        if (response?.ok) comment.hidden = !comment.hidden;
-        else note.textContent = "Could not change this comment.";
-        draw();
-      });
-      node.append(
-        el("div", { class: "pv-staff-head" },
-          mockup ? el("a", { href: `/preview/${encodeURIComponent(mockup.feature)}/?comments=${mockup.design ? `design&design=${mockup.design}` : "all"}`, text: where }) : el("span", { text: where }),
-          comment.at > seen ? el("b", { class: "pv-new", text: "New" }) : null,
-          comment.reports ? el("b", { class: "pv-reported", text: `Reported ${comment.reports}×` }) : null,
-          el("time", { datetime: new Date(comment.at).toISOString(), text: new Date(comment.at).toLocaleString(window.AniipediaI18n?.intlLocale, { dateStyle: "medium", timeStyle: "short" }) })),
-        el("p", { class: "pv-staff-text" }, el("strong", { text: comment.author.name }), el("span", { text: comment.text })), hide, note);
-      draw();
-      return node;
-    }
-    root.replaceChildren(el("h2", { text: "Comments on the mock-ups" }), el("p", { class: "pv-staff-note", text: "Only staff see this list. Newest first." }), list, status, more);
-    await load();
-  }
 })();

@@ -13,12 +13,14 @@
 // - The mock-ups of planned features (public/preview/) use the same threads, limits, reports and notifications: a
 //   mock-up's thread is one of the fixed ids of MOCKUPS ("mockup-run-history" for the feature as a whole,
 //   "mockup-run-history-B" for one design) in the place of a run's id. It has no run, sender or team, so only those who
-//   commented there follow it. Staff read all of them in one list (listMockupComments).
+//   commented there follow it. Up to 1000
+//   characters there. We read them with a script of ours; no public address lists them.
 //
 // index.js routes /api/runs/, /api/comments/, /api/notifications and /api/admin/comments here with its own helpers
 // (deps), so this file holds no account or session code of its own.
 
 export const COMMENT_MAX_CHARS = 500;
+export const MOCKUP_COMMENT_MAX_CHARS = 1000;   // on a mock-up: room for ideas. What body doesn't take is in body_more (migration 0058)
 export const COMMENT_GAP_MS = 10 * 1000;
 export const COMMENT_HOURLY_LIMIT = 30;
 export const REPORT_REASON_MAX = 200;
@@ -34,10 +36,11 @@ const RUN_ID = "[A-Za-z0-9_-]{8,40}";
 // has the same list (public/preview/preview.js; test/preview.test.js compares them). A mock-up that is over keeps its line here, or the
 // notifications about its comments lead nowhere.
 export const MOCKUPS = Object.freeze({
-  "run-history": Object.freeze({ name: "Run History", designs: "ABCD" }),
+  "run-history": Object.freeze({ name: "Run History in aLogs", designs: "ABCD" }),
+  "site-run-history": Object.freeze({ name: "Run History on the site", designs: "" }),
+  profile: Object.freeze({ name: "Profile", designs: "ABC" }),
 });
 const MOCKUP_PREFIX = "mockup-";
-const MOCKUP_PAGE = 50;                // comments one page of the staff list shows
 
 // "mockup-<feature>" or "mockup-<feature>-<LETTER>" as { feature, design, name }; null for anything else, and for a
 // feature or design that isn't in MOCKUPS.
@@ -62,16 +65,19 @@ function newId() {
 }
 
 // The text a comment is stored with: line endings made \n, other control characters dropped, trimmed. Null when it's
-// empty or longer than COMMENT_MAX_CHARS characters (counted as characters, not bytes, the same way SQLite's length()
+// empty or longer than `most` characters (counted as characters, not bytes, the same way SQLite's length()
 // counts them).
-export function cleanCommentText(value) {
+export function cleanCommentText(value, most = COMMENT_MAX_CHARS) {
   if (typeof value !== "string") return { error: "Write something first." };
   // eslint-disable-next-line no-control-regex
   const text = value.replace(/\r\n?/gu, "\n").replace(/[\u0000-\u0008\u000B-\u001F\u007F‪-‮⁦-⁩]/gu, "").trim();
   if (!text) return { error: "Write something first." };
-  if ([...text].length > COMMENT_MAX_CHARS) return { error: `A comment can be at most ${COMMENT_MAX_CHARS} characters.` };
+  if ([...text].length > most) return { error: `A comment can be at most ${most} characters.` };
   return { text };
 }
+const maxCharsOf = (runId) => (mockupOf(runId) ? MOCKUP_COMMENT_MAX_CHARS : COMMENT_MAX_CHARS);
+// a comment's whole text in SQL (body_more: only a mock-up's long comment has one)
+const TEXT_SQL = (alias) => `${alias}body || COALESCE(${alias}body_more, '') AS body`;
 
 // How the site shows an account (as the boards do): its Discord name when its owner picked "Show me by: Discord",
 // else its main character's name (main, then a verified one, then the latest seen), else the display name its owner lets
@@ -189,7 +195,7 @@ async function getThread(request, env, deps, runId) {
   const statuses = staff ? "'visible', 'hidden'" : "'visible'";
   const viewer = account ? account.discordId : "";
   const { results } = await env.DB.prepare(
-    `SELECT * FROM (SELECT c.comment_id AS id, c.discord_id AS author, c.body, c.status, c.created_at AS at, ${nameSql("c.discord_id")},
+    `SELECT * FROM (SELECT c.comment_id AS id, c.discord_id AS author, ${TEXT_SQL("c.")}, c.status, c.created_at AS at, ${nameSql("c.discord_id")},
        EXISTS (SELECT 1 FROM run_comment_reports r WHERE r.comment_id = c.comment_id AND r.discord_id = ?) AS reportedByMe,
        (SELECT COUNT(*) FROM run_comment_reports r WHERE r.comment_id = c.comment_id) AS reports,
        EXISTS (SELECT 1 FROM comment_bans b WHERE b.discord_id = c.discord_id) AS authorBanned
@@ -233,10 +239,10 @@ async function postComment(request, env, deps, runId) {
   try {
     body = await deps.readJsonBody(request, 8 * 1024);
   } catch (error) {
-    return deps.json({ error: error instanceof RangeError ? `A comment can be at most ${COMMENT_MAX_CHARS} characters.` : error.message },
+    return deps.json({ error: error instanceof RangeError ? `A comment can be at most ${maxCharsOf(runId)} characters.` : error.message },
       error instanceof RangeError ? 413 : 400);
   }
-  const cleaned = cleanCommentText(body?.text);
+  const cleaned = cleanCommentText(body?.text, maxCharsOf(runId));
   if (cleaned.error) return deps.json({ error: cleaned.error }, 400);
   const thread = await threadOf(env, runId);
   if (!thread || !threadVisible(thread, account)) return deps.json({ error: "This run isn't available." }, 404);
@@ -252,16 +258,17 @@ async function postComment(request, env, deps, runId) {
     return deps.json({ error: `That's ${COMMENT_HOURLY_LIMIT} comments in the last hour. Try again later.` }, 429);
   }
   const previous = await env.DB.prepare(
-    `SELECT body FROM run_comments WHERE discord_id = ? AND thread_key IN (${placeholders(thread.aliases)}) AND status <> 'deleted'
+    `SELECT ${TEXT_SQL("")} FROM run_comments WHERE discord_id = ? AND thread_key IN (${placeholders(thread.aliases)}) AND status <> 'deleted'
      ORDER BY created_at DESC LIMIT 1`,
   ).bind(account.discordId, ...thread.aliases).first();
   if (previous && previous.body === cleaned.text) return deps.json({ error: "You already posted this comment." }, 409);
 
   await settleThreadKey(env, thread);
   const id = newId();
+  const chars = [...cleaned.text];
   await env.DB.prepare(
-    "INSERT INTO run_comments (comment_id, thread_key, run_id, discord_id, body, status, created_at) VALUES (?, ?, ?, ?, ?, 'visible', ?)",
-  ).bind(id, thread.key, thread.runId, account.discordId, cleaned.text, at).run();
+    "INSERT INTO run_comments (comment_id, thread_key, run_id, discord_id, body, body_more, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'visible', ?)",
+  ).bind(id, thread.key, thread.runId, account.discordId, chars.slice(0, COMMENT_MAX_CHARS).join(""), chars.slice(COMMENT_MAX_CHARS).join("") || null, at).run();
   // who follows the thread from now on: the run's accounts (all of its comments are news to them) and the author
   // (what comes after their comment); a thread someone turned off stays off
   const accounts = await runAccounts(env, thread.copies);
@@ -344,7 +351,7 @@ async function deleteComment(request, env, deps, commentId) {
   if (!own && !isStaff(account)) return deps.json({ error: "You can only delete your own comments." }, 403);
   if (own && row.status === "hidden" && !isStaff(account)) return deps.json({ error: "This comment is gone." }, 404);
   await env.DB.batch([
-    env.DB.prepare("UPDATE run_comments SET status = 'deleted', body = '', moderated_by = ?, moderated_at = ? WHERE comment_id = ?")
+    env.DB.prepare("UPDATE run_comments SET status = 'deleted', body = '', body_more = NULL, moderated_by = ?, moderated_at = ? WHERE comment_id = ?")
       .bind(own ? null : account.discordId, own ? null : now(), commentId),
     env.DB.prepare("DELETE FROM run_comment_reports WHERE comment_id = ?").bind(commentId),
   ]);
@@ -418,7 +425,7 @@ async function listReports(request, env, deps) {
   const account = await deps.currentAccount(request, env);
   if (!isStaff(account)) return deps.json({ error: "Staff access required." }, 403);
   const { results } = await env.DB.prepare(
-    `SELECT c.comment_id AS id, c.run_id AS runId, c.body, c.status, c.created_at AS at, c.discord_id AS authorId, ${nameSql("c.discord_id")},
+    `SELECT c.comment_id AS id, c.run_id AS runId, ${TEXT_SQL("c.")}, c.status, c.created_at AS at, c.discord_id AS authorId, ${nameSql("c.discord_id")},
        COUNT(r.discord_id) AS reports, MAX(r.created_at) AS lastReportAt,
        json_group_array(r.reason) AS reasonsJson
      FROM run_comments c JOIN run_comment_reports r ON r.comment_id = c.comment_id
@@ -434,36 +441,6 @@ async function listReports(request, env, deps) {
         ...(mockup ? { mockup } : {}), author: { ...shownName(row), discordId: String(row.authorId) }, reports: Number(row.reports), reasons: reasons.slice(0, 10),
         lastReportAt: Number(row.lastReportAt) };
     }),
-  });
-}
-
-// GET /api/admin/comments/mockups?before=<time>.<id>: the comments on every mock-up in one list, newest first, each with
-// its feature and design; hidden ones too. before: the last comment of the page before (its answer's `next`).
-async function listMockupComments(request, env, deps) {
-  const account = await deps.currentAccount(request, env);
-  if (!isStaff(account)) return deps.json({ error: "Staff access required." }, 403);
-  const before = new URL(request.url).searchParams.get("before");
-  const from = before === null ? null : /^(\d{1,15})\.([A-Za-z0-9_-]{8,40})$/u.exec(before);
-  if (before !== null && !from) return deps.json({ error: "before must be the last comment of the page before." }, 400);
-  // every thread key from "mockup-" up to "mockup." (the next character): a range the thread index can use
-  const { results } = await env.DB.prepare(
-    `SELECT c.comment_id AS id, c.thread_key AS threadKey, c.discord_id AS author, c.body, c.status, c.created_at AS at, ${nameSql("c.discord_id")},
-       (SELECT COUNT(*) FROM run_comment_reports r WHERE r.comment_id = c.comment_id) AS reports
-     FROM run_comments c
-     WHERE c.thread_key >= 'mockup-' AND c.thread_key < 'mockup.' AND c.status IN ('visible', 'hidden')
-       ${from ? "AND (c.created_at < ? OR (c.created_at = ? AND c.comment_id < ?))" : ""}
-     ORDER BY c.created_at DESC, c.comment_id DESC LIMIT ${MOCKUP_PAGE + 1}`,
-  ).bind(...(from ? [Number(from[1]), Number(from[1]), from[2]] : [])).all();
-  const rows = (results || []).slice(0, MOCKUP_PAGE);
-  const last = rows.at(-1);
-  return deps.json({
-    comments: rows.map((row) => ({
-      id: row.id, thread: row.threadKey, mockup: mockupOf(row.threadKey), author: shownName(row), text: row.body, at: Number(row.at),
-      ...(row.author === account.discordId ? { own: true } : {}),
-      ...(row.status === "hidden" ? { hidden: true } : {}),
-      reports: Number(row.reports || 0),
-    })),
-    next: (results || []).length > MOCKUP_PAGE ? `${last.at}.${last.id}` : null,
   });
 }
 
@@ -643,7 +620,6 @@ export async function commentsApi(request, env, deps) {
   if (pathname === "/api/notifications/read-all" && method === "POST") return readAll(request, env, deps);
   if (pathname === "/api/admin/comments/reports" && method === "GET") return listReports(request, env, deps);
   if (pathname === "/api/admin/comments/bans" && method === "GET") return listBans(request, env, deps);
-  if (pathname === "/api/admin/comments/mockups" && method === "GET") return listMockupComments(request, env, deps);
   match = pathname.match(/^\/api\/admin\/comments\/bans\/(\d{15,22})$/u);
   if (match && method === "DELETE") return liftBan(request, env, deps, match[1]);
   return deps.json({ error: "Not found" }, 404);

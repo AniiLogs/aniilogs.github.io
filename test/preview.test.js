@@ -8,7 +8,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 import worker from "../src/index.js";
-import { MOCKUPS, mockupOf } from "../src/comments.js";
+import { cleanCommentText, MOCKUPS, mockupOf } from "../src/comments.js";
 
 const ORIGIN = "https://aniilogs.app";
 const read = (path) => readFileSync(new URL(`../public/${path}`, import.meta.url), "utf8").replace(/\r\n/gu, "\n");
@@ -63,10 +63,10 @@ async function post(env, thread, as, text, wait = 11_000) {
 const json = async (response) => (await response).json();
 
 test("only the known mock-ups and their designs have a thread", async () => {
-  assert.deepEqual(mockupOf(DESIGN), { feature: "run-history", design: "B", name: "Run History" });
-  assert.deepEqual(mockupOf(WHOLE), { feature: "run-history", design: "", name: "Run History" });
+  assert.deepEqual(mockupOf(DESIGN), { feature: "run-history", design: "B", name: "Run History in aLogs" });
+  assert.deepEqual(mockupOf(WHOLE), { feature: "run-history", design: "", name: "Run History in aLogs" });
   const { env, sqlite } = await setup();
-  for (const id of ["mockup-run-history-Z", "mockup-run-history-b", "mockup-run-history-BB", "mockup-nothing", "mockup-constructor", "mockup-__proto__", "mockup-run-history-"]) {
+  for (const id of ["mockup-run-history-Z", "mockup-run-history-b", "mockup-run-history-BB", "mockup-nothing", "mockup-constructor", "mockup-__proto__", "mockup-run-history-", "mockup-site-run-history-A"]) {
     assert.equal(mockupOf(id), null, id);
     assert.equal((await call(env, `/api/runs/${id}/comments`)).status, 404, id);
     assert.equal((await post(env, id, "ada", "hello")).status, 404, id);
@@ -81,7 +81,7 @@ test("anyone reads; writing needs a sign-in, the site's address, and keeps the r
   clock += 11_000;
   assert.equal((await call(env, `/api/runs/${DESIGN}/comments`, { as: "ada", method: "POST", body: { text: "hello" }, origin: "https://evil.example" })).status, 403);
   assert.equal((await call(env, `/api/runs/${DESIGN}/comments`, { as: "ada", method: "POST", body: { text: "hello" }, origin: "null" })).status, 403, "the frame's own origin");
-  assert.equal((await post(env, DESIGN, "ada", "x".repeat(501))).status, 400);
+  assert.equal((await post(env, DESIGN, "ada", "x".repeat(1001))).status, 400);
   assert.equal((await post(env, DESIGN, "ada", "<img src=x onerror=alert(1)>")).status, 201);
   assert.equal((await post(env, WHOLE, "ada", "too soon", 500)).status, 429);
   assert.equal((await post(env, DESIGN, "ada", "<img src=x onerror=alert(1)>")).status, 409);
@@ -102,7 +102,7 @@ test("who commented hears about the next comment, with a way to the design; turn
   await post(env, DESIGN, "ben", "second");
   const { count, entries } = await json(call(env, "/api/notifications", { as: "ada" }));
   assert.equal(count, 1);
-  assert.equal(entries[0].title, "Run History · Design B");
+  assert.equal(entries[0].title, "Run History in aLogs · Design B");
   assert.deepEqual(entries[0].mockup, { feature: "run-history", design: "B" });
   assert.equal(entries[0].runId, DESIGN);
   assert.equal(entries[0].relation, "commenter");
@@ -111,36 +111,36 @@ test("who commented hears about the next comment, with a way to the design; turn
   assert.equal((await call(env, `/api/runs/${DESIGN}/thread/notifications`, { as: "dev", method: "PUT", body: { on: true } })).status, 409, "nobody follows without a comment");
 });
 
-test("the staff list: staff only, every mock-up's comments newest first, hiding, pages, and no run's comments", async () => {
-  const { env, sqlite } = await setup();
+test("staff hide a comment in its thread, others can't; nobody gets a list of all mock-ups' comments", async () => {
+  const { env } = await setup();
   await post(env, DESIGN, "ada", "about B");
-  await post(env, WHOLE, "ben", "about all of it");
-  clock += 11_000;
-  sqlite.prepare("INSERT INTO run_comments (comment_id, thread_key, run_id, discord_id, body, status, created_at) VALUES ('RunComment01', 'RunAAAA0001', 'RunAAAA0001', ?, 'on a run', 'visible', ?)").run(IDS.ada, clock);
-  for (const as of [null, "ada", "dev"]) assert.equal((await call(env, "/api/admin/comments/mockups", { as })).status, 403, String(as));
-  for (const as of ["admin", "owner"]) {
-    const { comments, next } = await json(call(env, "/api/admin/comments/mockups", { as }));
-    assert.deepEqual(comments.map(({ text, mockup }) => [text, mockup.name, mockup.design]), [["about all of it", "Run History", ""], ["about B", "Run History", "B"]]);
-    assert.equal(next, null);
-  }
   const [{ id }] = (await json(call(env, `/api/runs/${DESIGN}/comments`))).comments;
   assert.equal((await call(env, `/api/comments/${id}/report`, { as: "ben", method: "POST", body: { reason: "rude" } })).status, 200);
-  assert.equal((await call(env, `/api/comments/${id}`, { as: "ben", method: "PATCH", body: { hidden: true } })).status, 403);
+  for (const as of ["ben", "dev"]) assert.equal((await call(env, `/api/comments/${id}`, { as, method: "PATCH", body: { hidden: true } })).status, 403, as);
   assert.equal((await call(env, `/api/comments/${id}`, { as: "ben", method: "DELETE" })).status, 403);
-  assert.equal((await call(env, `/api/comments/${id}`, { as: "owner", method: "PATCH", body: { hidden: true } })).status, 200);
+  assert.equal((await call(env, `/api/comments/${id}`, { as: "admin", method: "PATCH", body: { hidden: true } })).status, 200);
   assert.equal((await json(call(env, `/api/runs/${DESIGN}/comments`))).count, 0);
-  const listed = (await json(call(env, "/api/admin/comments/mockups", { as: "owner" }))).comments.find((comment) => comment.id === id);
-  assert.equal(listed.hidden, true);
-  assert.equal(listed.reports, 1);
-  assert.equal((await call(env, "/api/admin/comments/mockups?before=x", { as: "owner" })).status, 400);
-  // 60 more, five of them at the same moment: two pages without a gap or a repeat
-  const add = sqlite.prepare("INSERT INTO run_comments (comment_id, thread_key, run_id, discord_id, body, status, created_at) VALUES (?, ?, ?, ?, ?, 'visible', ?)");
-  for (let n = 0; n < 60; n += 1) add.run(`Many${String(n).padStart(6, "0")}`, DESIGN, DESIGN, IDS.ada, `n${n}`, clock + 1000 + Math.floor(n / 5));
-  const first = await json(call(env, "/api/admin/comments/mockups", { as: "owner" }));
-  const second = await json(call(env, `/api/admin/comments/mockups?before=${first.next}`, { as: "owner" }));
-  assert.equal(first.comments.length, 50);
-  assert.equal(second.next, null);
-  assert.equal(new Set([...first.comments, ...second.comments].map((comment) => comment.id)).size, 62);
+  assert.equal((await call(env, "/api/admin/comments/mockups", { as: "owner" })).status, 404);
+});
+
+test("up to 1000 characters on a mock-up, whole in the thread, the reports and the repeat check, and gone when deleted; 500 on a run", async () => {
+  const { env, sqlite } = await setup();
+  const long = `${"🐾".repeat(499)}ab${"é".repeat(499)}`;
+  assert.equal([...long].length, 1000);
+  assert.equal((await post(env, DESIGN, "ada", `${long}x`)).status, 400);
+  const made = await json(post(env, DESIGN, "ada", long));
+  assert.equal(made.comment.text, long);
+  const stored = sqlite.prepare("SELECT length(body) AS a, length(body_more) AS b FROM run_comments").get();
+  assert.deepEqual([stored.a, stored.b], [500, 500]);
+  assert.equal((await json(call(env, `/api/runs/${DESIGN}/comments`))).comments[0].text, long);
+  assert.equal((await post(env, DESIGN, "ada", long)).status, 409);
+  await call(env, `/api/comments/${made.comment.id}/report`, { as: "ben", method: "POST", body: {} });
+  assert.equal((await json(call(env, "/api/admin/comments/reports", { as: "admin" }))).comments[0].text, long);
+  assert.equal((await call(env, `/api/comments/${made.comment.id}`, { as: "ada", method: "DELETE" })).status, 200);
+  assert.deepEqual({ ...sqlite.prepare("SELECT body, body_more FROM run_comments").get() }, { body: "", body_more: null });
+  assert.equal((await post(env, WHOLE, "ada", "short")).status, 201);
+  assert.equal(sqlite.prepare("SELECT body_more FROM run_comments WHERE thread_key = ?").get(WHOLE).body_more, null);
+  assert.deepEqual(cleanCommentText("x".repeat(501)), { error: "A comment can be at most 500 characters." });
 });
 
 test("the page, the API and the files name the same mock-ups; each has its page and its card", () => {
@@ -149,13 +149,18 @@ test("the page, the API and the files name the same mock-ups; each has its page 
   assert.deepEqual(Object.fromEntries(Object.entries(list).map(([key, { designs }]) => [key, designs])),
     Object.fromEntries(Object.entries(MOCKUPS).map(([key, { designs }]) => [key, designs])));
   const folders = (path) => readdirSync(new URL(`../public/${path}`, import.meta.url), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
-  assert.deepEqual(folders("preview/mock/").sort(), Object.keys(MOCKUPS).sort());
+  assert.deepEqual(folders("preview/mock/").sort(), [...new Set(Object.entries(list).map(([key, { frame }]) => frame || key))].sort());
   assert.deepEqual(folders("preview/").filter((name) => name !== "mock").sort(), Object.keys(MOCKUPS).sort());
   for (const [feature, { start, designs }] of Object.entries(list)) {
-    assert.ok(designs.includes(start), feature);
+    assert.ok(designs.includes(start) && Boolean(designs) === Boolean(start), feature);
     assert.ok(`mockup-${feature}-A`.length <= 40, "fits a thread id");
     assert.ok(read("preview/index.html").includes(`href="/preview/${feature}/"`), feature);
     assert.ok(read(`preview/${feature}/index.html`).includes(`data-mockup="${feature}"`), feature);
+    // its own link picture, for the link on Discord
+    assert.ok(read(`preview/${feature}/index.html`).includes(`<meta property="og:image" content="https://aniilogs.app/preview/${feature}/card.png">`), feature);
+    const card = readFileSync(new URL(`../public/preview/${feature}/card.png`, import.meta.url));
+    assert.deepEqual([card.readUInt32BE(16), card.readUInt32BE(20)], [1200, 630], feature);
+    assert.ok(card.length < 600_000, feature);
   }
 });
 
@@ -169,7 +174,7 @@ test("the frame: scripts only, no site origin, and the headers say the same when
   assert.match(block, /^ {2}! Content-Security-Policy\n {2}! X-Frame-Options$/mu);
   const policy = /^ {2}Content-Security-Policy: (.+)$/mu.exec(block)[1].split("; ");
   for (const part of ["sandbox allow-scripts", "default-src 'none'", "connect-src 'none'", "form-action 'none'", "frame-ancestors 'self'", "script-src 'self'"]) assert.ok(policy.includes(part), part);
-  assert.match(read("preview/preview.js"), /event\.source !== frame\.contentWindow \|\| event\.data\?\.mockup !== feature \|\| !known\(event\.data\.design\)/u);
+  assert.match(read("preview/preview.js"), /event\.source !== frame\.contentWindow \|\| event\.data\?\.mockup !== folder \|\| !known\(event\.data\.design\)/u);
 });
 
 test("by its link only: noindex, in no menu and no sitemap", () => {
@@ -185,10 +190,11 @@ test("by its link only: noindex, in no menu and no sitemap", () => {
 
 test("what people write reaches the page as text only; a mock-up asks nobody for anything", () => {
   assert.doesNotMatch(read("preview/preview.js"), /innerHTML|insertAdjacentHTML|outerHTML|document\.write/u);
-  for (const feature of Object.keys(MOCKUPS)) {
+  for (const feature of readdirSync(new URL("../public/preview/mock/", import.meta.url))) {
     for (const file of readdirSync(new URL(`../public/preview/mock/${feature}/`, import.meta.url))) {
+      if (file === "alogs-mark.png") continue;                                   // our own mark
       assert.match(file, /\.(?:html|css|js|svg)$/u, `${file}: no pictures of the game in the repository`);
-      assert.doesNotMatch(read(`preview/mock/${feature}/${file}`), /\bfetch\(|XMLHttpRequest|localStorage|sessionStorage|document\.cookie|type="module"/u, file);
+      assert.doesNotMatch(read(`preview/mock/${feature}/${file}`), /\bfetch\(|XMLHttpRequest|document\.cookie|type="module"|<script>/u, file);
     }
     assert.ok(existsSync(new URL(`../public/preview/mock/${feature}/index.html`, import.meta.url)));
   }

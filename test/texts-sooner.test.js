@@ -11,7 +11,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const shell = read("public/theme-shell.js");
 const engine = read("public/explorer/localization.js");
 const PAGES = ["index.html", "privacy.html", "404.html", "leaderboard/index.html", "guides/index.html", "companion/index.html",
-  "explorer/index.html", "preview/index.html", "preview/run-history/index.html", ...UPDATE_PAGES];
+  "explorer/index.html", "preview/index.html", "preview/run-history/index.html", "preview/site-run-history/index.html", "preview/profile/index.html", ...UPDATE_PAGES];
 const KEY = "aniilogs:explorer:preferences:v1";
 
 // the links theme-shell.js puts into <head>: `content` is the page's line, `browser` the browser's language, `saved` the picked one

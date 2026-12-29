@@ -1,19 +1,3 @@
-// Pictures the site serves already: the Aniimo of the Aniilog, the backdrops of the Sim boards.
-const API = 'https://aniilogs-api.pages.dev/api/';
-const FACES = {
-  Blazen: 'assets/icons/10222__UI_Icon_PlayerHead_10222__Sprite_4729120435725286988.png',
-  Celestis: 'assets/icons/10011__UI_Icon_PlayerHead_10011__Sprite_8053425132958543335.png',
-  Emberpup: 'assets/icons/10051__UI_Icon_PlayerHead_10051__Sprite_4523725359648485303.png',
-  Geoclaw: 'assets/icons/10163__UI_Icon_PlayerHead_10163__Sprite_-8821664556969391082.png',
-  Luminelle: 'assets/icons/10143__UI_Icon_PlayerHead_10143__Sprite_-421956253778974388.png',
-  Minespine: 'assets/icons/10285__UI_Icon_PlayerHead_10285__Sprite_8720802952331691122.png',
-  Rookey: 'assets/icons/10027__UI_Icon_PlayerHead_10027__Sprite_5566735297375523109.png',
-  Scorchhowl: 'assets/icons/10053__UI_Icon_PlayerHead_10053__Sprite_566702980618900472.png',
-  Sherro: 'assets/icons/10194__UI_Icon_PlayerHead_10194__Sprite_-9052377668149470351.png',
-  Stellarys: 'assets/icons/10012__UI_Icon_PlayerHead_10012__Sprite_9066591089790376966.png',
-  Sugartini: 'assets/icons/UI_PetHead_10594__Sprite_-4087021802769939511.png',
-};
-const face = n => API + 'content/releases/3535596/' + FACES[n], scene = n => API + `sim-art/backdrop/bg-${n}.webp`;
 // Made-up runs. Nothing here is anybody's.
 const I = 'Interlink', H = 'Holo Battle Sim', P = 'Pathfinder Challenges';
 // id: name, picture, background, stars or difficulty
@@ -59,6 +43,12 @@ function make(a, id, who, earlier) {
   const share = [30 + Math.floor(f() * 9), 27, 21];
   share.push(100 - share[0] - share[1] - share[2]);
   r.team = share.map((x, i) => ({ who: i ? PEOPLE[(k + i) % 6] : who + ' (you)', a: ANIIMO[(k + i * 5) % 6], x }));
+  // the first result page: a highlight under each name. The second one, Battle Data: four numbers each
+  const part = 1 - (sim ? 0 : left) / 100, top = Math.round(dps * 1000 * s * part), much = v => Math.round(v * (.7 + f() * .6) * Math.max(.3, part));
+  r.team.forEach((m, i) => { m.stat = ['Total Damage Dealt', 'Total BREAK Damage', 'Most Support Provided', 'Most Healing'][i]; m.brk = much(i === 1 ? 5200 : 2100); m.taken = much(8200); m.heal = i === 3 ? much(41000) : i === 2 ? much(6200) : 0; m.val = [Math.round(top * m.x / 100), m.brk, 6 + Math.floor(f() * 9), m.heal][i]; });
+  r.bd = !sim && s > 0 && (id === 'm0' || id !== 'm1' && f() < .8); // was the Battle Data page read?
+  r.shot = !earlier; r.shot2 = r.bd && !earlier; r.mates = true;
+  r.sent = !earlier && res === 'c' && f() < .85;
   return r;
 }
 const BASE = [];
@@ -78,3 +68,5 @@ MIKA.forEach((a, i) => BASE.push(make(a, 'm' + i, 'Mika')));
     BASE.push(make([b, 27 - Math.floor(i / 5), 14 + i % 5 + ':' + (10 + i * 3), won ? 'c' : 'n', won ? (sim ? 1500 + i * 9 : 140 + i * 2) : sim ? 0 : 180, sim ? 0 : 17 + g() * 6, sim ? (won ? 8 : 4) : won ? 0 : 10 + Math.floor(g() * 40), won ? '' : sim ? 'Given up on level 4 of 8' : 'Time ran out'], 'j' + i, 'Juno'));
   }
 }
+// what the folder on the backup drive holds already
+const ELSE = []; { const f = rng(23); for (let i = 0; i < 38; i++) { const b = ['bla', 'geo', 'roo', 'she'][i % 4], won = f() < .6; ELSE.push(make([b, -95 - Math.floor(i / 3), 19 + i % 3 + ':' + (10 + i), won ? 'c' : 'n', won ? 118 + i : 180, 21 + f() * 6, won ? 0 : 6 + Math.floor(f() * 30), won ? '' : 'Time ran out'], 'x' + i, 'Mika')); } }

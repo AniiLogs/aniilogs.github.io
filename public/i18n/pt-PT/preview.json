@@ -10,5 +10,12 @@
  "preview.all_mock_ups": "Todas as maquetes",
  "preview.mock_up": "Maquete",
  "preview.the_whole_feature": "Toda a funcionalidade",
- "preview.close_the_comments": "Fechar os comentários"
+ "preview.close_the_comments": "Fechar os comentários",
+ "preview.run_history_on_the_site": "Histórico de partidas no site",
+ "preview.title_run_history_on_the_site": "Histórico de partidas no site: maquete | AniiLogs",
+ "preview.every_run_you_sent": "Todas as partidas que enviou, numa página própria no seu perfil.",
+ "preview.profile_page": "Página de perfil",
+ "preview.title_profile_page": "Página de perfil: maquete | AniiLogs",
+ "preview.a_new_look_for_your_profile": "Um novo visual para o seu perfil: as melhores partidas, os emblemas e as fotos num só lugar.",
+ "preview.what_do_you_like": "Do que gosta, o que falta, o que mudaria?"
 }

@@ -3,11 +3,9 @@
 const $ = id => document.getElementById(id);
 const DESIGNS = { a: 'Logbook', b: 'Boss shelf', c: 'Journal', d: 'Side by side' };
 const TEXT = { c: ['✓', 'Cleared'], n: ['✕', 'Not cleared'], u: ['?', 'Unknown'], p: ['❚❚', 'Not finished'] };
-const fresh = first => ({ design: 'b', view: 'main', kind: I, group: '', open: '', who: 'Mika', on: true, off: [], earlier: true, first, next: 0, more: 0,
-  runs: first ? [] : BASE.slice(), f: { kind: '', boss: '', res: '', time: '' }, back: 'main', news: '', anim: false, scroll: {} });
-// the page around it (/preview/run-history/) says in the address which design to open, and is told which one is shown
-const asked = () => { const k = location.hash.slice(1).toLowerCase(); return Object.hasOwn(DESIGNS, k) ? k : ''; };
-const tell = () => { if (parent !== window) parent.postMessage({ mockup: 'run-history', design: S.design.toUpperCase() }, '*'); };
+const HOME = 'C:\\Users\\Mika\\AppData\\Local\\aLogs\\history';
+const fresh = first => ({ design: 'a', view: 'main', kind: I, group: '', open: '', who: 'Mika', keep: true, dir: HOME, gone: false, late: 0, parts: { shot: true, shot2: true, mates: true }, off: [], earlier: true, first, next: 0, more: 0,
+  runs: first ? [] : BASE.map(r => ({ ...r })), f: { kind: '', boss: '', res: '', time: '' }, back: 'main', news: '', anim: false, scroll: {}, kept: {} });
 let S = fresh(false), whole = false, zoomed = false, timer = 0;
 
 // ---- numbers
@@ -32,24 +30,33 @@ const act = (a, v = '') => `data-a="${a}" data-v="${v}" role="button" tabindex="
 const pill = (t, a, v = '') => `<button class="pill" data-a="${a}" data-v="${v}">${t}</button>`;
 const icon = (k, px = 18) => `<span class="i ${k}" style="width:${px}px;height:${px}px;font-size:${px * (k === 'p' ? .4 : .62)}px">${TEXT[k][0]}</span>`;
 const result = r => `<span class="r ${r.res}">${icon(r.res)}${TEXT[r.res][1]}</span>`;
-const pic = (r, px) => `<span class="head" style="width:${px}px;height:${px}px${r.sim ? `;background-image:url(${scene(B[r.b][2])})` : ''}">${r.sim ? '' : `<img src="${face(B[r.b][1])}" alt="">`}</span>`;
+const pic = (r, px) => `<span class="head" style="width:${px}px;height:${px}px${r.sim ? `;background-image:url(${ART.back(B[r.b][2])})` : ''}">${r.sim ? '' : `<img src="${ART.head(B[r.b][1])}" alt="">`}</span>`;
 const tags = r => (isBest(r) ? ' <span class="best">★ Best</span>' : '') + (S.news === r.id ? ' <span class="newt">New</span>' : '');
+const sent = r => r.sent ? ` <span class="sent" ${act('site', r.id)} title="Also on the leaderboards. Opens it on the site" aria-label="Open it on the site">↗</span>` : '';
 const last = r => r.sim ? 'Level ' + r.level : r.res === 'c' ? r.stars + ' ★' : r.hp + '% left';
 const sel = (id, label, opts, now) => `<select class="sel" id="${id}" aria-label="${label}">${opts.map(([v, t]) => `<option value="${v}" ${v === now ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
 const who = () => sel('who', 'Character', [['Mika', 'Character: Mika'], ['Juno', 'Character: Juno']], S.who);
-const top = (title, right, back) => `<div class="top"><div class="lft">${back || ''}<h1>${title}</h1></div><div class="row">${right}</div></div>`;
+const top = (title, right, back) => `<div class="top"><div class="lft">${back || ''}<h1>${title}</h1></div><div class="row">${right}</div></div>${S.view === 'options' ? '' : notice()}`;
 const shot = r => `<b>${r.res === 'c' ? time(r.s) : TEXT[r.res][1]}</b>${r.res === 'c' ? 'Cleared' : r.why}`;
+const n0 = v => String(v).replace(/\B(?=(\d{3})+$)/g, ',');
+const cards = r => `<div class="bdc">${r.team.map((m, i) => `<div><b>${i && !r.mates ? '–' : m.who.replace(' (you)', '')}</b>${n0(Math.round(r.dps * m.x * 10))}<small>${n0(m.brk)}<br>${n0(m.taken)}<br>${n0(m.heal)}</small></div>`).join('')}</div>`;
 function detail(r) {
-  const p = r.earlier ? '<div class="shot"><span>No picture was kept<br>of earlier runs</span></div>'
-    : `<div class="shot" ${act('picture', r.id)} aria-label="Result picture" style="background-image:url(${scene(B[r.b][2])})"><span>${shot(r)}</span></div>`;
-  return `<div class="det">${p}<div class="team"><div class="mut sm"><span></span><span>Team</span><span class="num">${r.sim ? '' : 'Avg. DPS'}</span><span class="num">${r.sim ? '' : 'Damage'}</span></div>${r.team.map(m =>
-    `<div><span class="head" style="width:20px;height:20px"><img src="${face(m.a)}" alt=""></span><span>${m.who}</span><span class="num">${r.sim ? '' : (r.dps * m.x / 100).toFixed(1) + 'k'}</span><span class="num mut">${r.sim ? '' : m.x + '%'}</span></div>`).join('')}</div>
-    <div class="acts"><span class="mut sm">${r.sim ? `Level ${r.level} of 8 reached` : r.res === 'c' ? 'Rating ' + r.stars + ' ★' : r.hp + '% of the boss\'s health was left'}${r.why ? ' · ' + r.why : ''}</span>${r.earlier ? '' : pill('Picture', 'picture', r.id)}${pill('Delete', 'delete', r.id)}</div></div>`;
+  const back = `style="background-image:url(${ART.back(B[r.b][2])})"`, none = t => `<div class="shot no"><span>${t}</span></div>`;
+  const one = r.shot ? `<div class="shot" ${act('picture', r.id)} aria-label="Result picture" ${back}><span>${shot(r)}</span></div>` : none(r.earlier ? 'No picture was kept<br>of earlier runs' : 'Result picture:<br>not kept');
+  const two = r.sim ? '' : r.shot2 ? `<div class="shot" ${act('picture2', r.id)} aria-label="Battle Data picture" ${back}>${cards(r)}</div>` : none(r.bd ? 'Battle Data picture:<br>not kept' : 'Battle Data:<br>not seen');
+  const team = r.mates ? r.team : r.team.slice(0, 1), num = (v, c = '') => `<span class="num ${c}">${v}</span>`;
+  const head = r.sim ? '' : '<span>Highlight</span>' + ['Avg. DPS', 'BREAK', 'Taken', 'Healing'].map(t => num(t)).join('');
+  const cells = m => r.sim ? '' : `<span class="hl">${n0(m.val)}<small>${m.stat}</small></span>` + (r.bd ? num(n0(Math.round(r.dps * m.x * 10))) + num(n0(m.brk)) + num(n0(m.taken)) + num(n0(m.heal)) : '<span class="ns">not seen</span>');
+  return `<div class="det"><div class="shots">${one}${two}</div><div class="team ${r.sim ? 'sim' : ''}"><div class="mut sm"><span></span><span>Team</span>${head}</div>${team.map(m =>
+    `<div><span class="head" style="width:20px;height:20px"><img src="${ART.head(m.a)}" alt=""></span><span class="nme">${m.who}</span>${cells(m)}</div>`).join('')}${r.mates ? '' : '<p class="mut sm">Team mates aren\'t kept with this run.</p>'}${r.sim || r.bd ? '' : '<p class="mut sm">The Battle Data page wasn\'t opened, or aLogs couldn\'t read it.</p>'}</div>
+    <div class="acts"><span class="mut sm">${r.sim ? `Level ${r.level} of 8 reached` : r.res === 'c' ? 'Rating ' + r.stars + ' ★' : r.hp + '% of the boss\'s health was left'}${r.why ? ' · ' + r.why : ''}</span>${r.sent ? pill('Open on the site ↗', 'site', r.id) : ''}${pill('Delete', 'delete', r.id)}</div></div>`;
 }
 const cls = r => `ln ${S.open === r.id ? 'open' : ''} ${S.anim && S.news === r.id ? 'fresh' : ''}`;
 const arrow = r => `<span class="mut">${S.open === r.id ? '▾' : '▸'}</span>`;
-const row = (r, kind) => `<div class="${cls(r)} ${kind}" id="r-${r.id}" ${act('open', r.id)} aria-expanded="${S.open === r.id}"><span class="mut num l">${dm(r.n)}, ${r.at}</span><div>${result(r)}${tags(r)}${r.why ? ` <span class="mut sm why">${r.sim ? "On level " + r.level : r.why}</span>` : ''}</div><span class="num">${time(r.s)}</span><span class="num">${r.dps ? r.dps.toFixed(1) + 'k' : '–'}</span><span class="num mut">${last(r)}</span>${arrow(r)}</div>${S.open === r.id ? detail(r) : ''}`;
+const row = (r, kind) => `<div class="${cls(r)} ${kind}" id="r-${r.id}" ${act('open', r.id)} aria-expanded="${S.open === r.id}"><span class="mut num l">${dm(r.n)}, ${r.at}</span><div>${result(r)}${tags(r)}${sent(r)}${r.why ? ` <span class="mut sm why">${r.sim ? "On level " + r.level : r.why}</span>` : ''}</div><span class="num">${time(r.s)}</span><span class="num">${r.dps ? r.dps.toFixed(1) + 'k' : '–'}</span><span class="num mut">${last(r)}</span>${arrow(r)}</div>${S.open === r.id ? detail(r) : ''}`;
 const nothing = (h, p, b = '') => `<div class="none"><h3>${h}</h3><p>${p}</p>${b}</div>`;
+const notice = () => (S.keep ? '' : `<div class="noti"><span>New runs aren't kept on this PC. What was kept before is still here.</span><span class="row">${pill('Keep runs on this PC', 'power')}${pill('Your Run History on the site ↗', 'mysite')}</span></div>`)
+  + (S.gone ? `<div class="noti"><span>${S.dir} can't be reached. New runs go to a place on this PC and join the rest when it is back${S.late ? ': ' + many(S.late, 'run') + ' so far' : ''}.</span><span class="row">${pill('Try again', 'back2')}</span></div>` : '');
 const empty = () => S.off.length === 3 ? nothing('Every kind is switched off', 'Nothing is written down. What was recorded stays on this PC and comes back with its switch.', pill('Open the options', 'view', 'options'))
   : nothing('Your runs will show up here', 'Play as usual. When a fight or a Sim run ends, aLogs writes it down by itself, cleared or not. It stays on this PC.', pill('What gets recorded', 'view', 'options'));
 
@@ -79,7 +86,7 @@ function logbook(whole) {
   const s = stat(l), cut = l.slice(0, 40 + S.more * 40), days = new Map();
   cut.forEach(r => days.has(r.n) ? days.get(r.n).push(r) : days.set(r.n, [r]));
   const kinds = [['', 'All'], [I, I], [H, 'Holo Battle Sim'], [P, P]].filter(k => !S.off.includes(k[0]));
-  const line = r => `<div class="${cls(r)} la" id="r-${r.id}" ${act('open', r.id)} aria-expanded="${S.open === r.id}"><span class="mut num l">${r.at}</span>${pic(r, 30)}<div><strong>${r.name}${tags(r)}</strong><small>${r.sim ? 'Holo Battle Sim' : I} · ${r.sub}${r.earlier ? ' · earlier run' : ''}</small></div><div>${result(r)}${r.why ? `<small>${r.sim ? 'On level ' + r.level + ' of 8' : r.why}</small>` : ''}</div><span class="num">${time(r.s)}</span><span class="num">${r.dps ? r.dps.toFixed(1) + 'k' : '–'}</span><span class="num mut">${last(r)}</span>${arrow(r)}</div>${S.open === r.id ? detail(r) : ''}`;
+  const line = r => `<div class="${cls(r)} la" id="r-${r.id}" ${act('open', r.id)} aria-expanded="${S.open === r.id}"><span class="mut num l">${r.at}</span>${pic(r, 30)}<div><strong>${r.name}${tags(r)}</strong><small>${r.sim ? 'Holo Battle Sim' : I} · ${r.sub}${r.earlier ? ' · earlier run' : ''}${sent(r)}</small></div><div>${result(r)}${r.why ? `<small>${r.sim ? 'On level ' + r.level + ' of 8' : r.why}</small>` : ''}</div><span class="num">${time(r.s)}</span><span class="num">${r.dps ? r.dps.toFixed(1) + 'k' : '–'}</span><span class="num mut">${last(r)}</span>${arrow(r)}</div>${S.open === r.id ? detail(r) : ''}`;
   return `<div class="tabs" style="margin:0">${kinds.map(k => `<button data-a="fkind" data-v="${k[0]}" aria-selected="${f.kind === k[0]}">${k[1]}</button>`).join('')}</div>
   ${whole ? `<div class="tiles"><div class="card"><h2>Attempts</h2><p>${s.a}</p></div><div class="card"><h2>Clears</h2><p>${s.c}</p></div><div class="card"><h2>Share of clears</h2><p>${s.c + s.n ? s.share + '%' : '–'}</p><div class="bar"><i style="flex:${s.c};background:var(--accent)"></i><i style="flex:${s.n};background:var(--coral)"></i></div></div><div class="card"><h2>Open, unknown</h2><p>${s.u}</p></div></div>` : '<div style="height:8px"></div>'}
   <div class="fil">${sel('boss', 'Boss', [['', 'Boss: all'], ...bosses.map(b => [b, b])], f.boss)}${sel('res', 'Result', [['', 'Result: all'], ...Object.entries(TEXT).map(([k, t]) => [k, t[1]])], f.res)}${sel('time', 'Time', [['', 'Time: all'], ['week', 'This week'], ['month', 'This month']], f.time)}${who()}</div>
@@ -95,7 +102,7 @@ function shelf() {
   if (!kinds.length) return top('Run History', who() + pill('Options', 'view', 'options')) + empty();
   if (!kinds.includes(S.kind)) S.kind = kinds[0];
   const tile = k => { const s = stat(l.filter(r => r.kind === k)); return `<div class="kind ${S.kind === k ? 'on' : ''}" ${act('kind', k)} aria-pressed="${S.kind === k}"><span class="ring" style="background:conic-gradient(var(--accent) ${s.share}%,var(--line) 0)"><b>${s.a ? s.share + '%' : '–'}</b></span><strong>${k}</strong><small>${k === P ? 'Not recorded yet' : s.a ? many(s.c, 'clear') + ' in ' + many(s.a, 'attempt') : 'No runs yet'}</small></div>`; };
-  const card = ([g, x]) => { const s = stat(x), r = x[0]; return `<div class="bc ${S.anim && x.some(r => r.id === S.news) ? 'fresh' : ''}" ${act('group', g)}><div class="art" style="background-image:url(${scene(B[r.b][2])})"></div>${r.sim ? '' : `<img src="${face(B[r.b][1])}" alt="">`}<div class="bt">${s.best ? '★ Best' : 'Not cleared yet'}<b class="num">${s.best ? time(s.best) : ''}</b></div><div class="tx"><strong>${r.name}${x.some(r => r.id === S.news) ? ' <span class="newt">New</span>' : ''}</strong><div class="cn"><span>${r.sim ? r.sub + ' · ' : ''}${many(s.a ? s.c : s.oldc, 'clear')}</span><span>${s.a ? many(s.a, 'attempt') : many(s.old, 'earlier run')}</span></div><div class="pips">${x.slice(0, 9).reverse().map(y => icon(y.res, 17)).join('')}</div></div></div>`; };
+  const card = ([g, x]) => { const s = stat(x), r = x[0]; return `<div class="bc ${S.anim && x.some(r => r.id === S.news) ? 'fresh' : ''}" ${act('group', g)}><div class="art" style="background-image:url(${ART.back(B[r.b][2])})"></div>${r.sim ? '' : `<img src="${ART.body(B[r.b][1])}" alt="">`}<div class="bt">${s.best ? '★ Best' : 'Not cleared yet'}<b class="num">${s.best ? time(s.best) : ''}</b></div><div class="tx"><strong>${r.name}${x.some(r => r.id === S.news) ? ' <span class="newt">New</span>' : ''}</strong><div class="cn"><span>${r.sim ? r.sub + ' · ' : ''}${many(s.a ? s.c : s.oldc, 'clear')}</span><span>${s.a ? many(s.a, 'attempt') : many(s.old, 'earlier run')}</span></div><div class="pips">${x.slice(0, 9).reverse().map(y => icon(y.res, 17)).join('')}</div></div></div>`; };
   const all = [...groups(l.filter(r => r.kind === S.kind))], secs = new Map();
   all.forEach(e => { const k = S.kind === H ? 'Your trainings' : e[1][0].sub; secs.has(k) ? secs.get(k).push(e) : secs.set(k, [e]); });
   const list = [...secs], cut = list.slice(0, 3 + S.more * 4);
@@ -108,7 +115,7 @@ function boss() {
   if (!l.length) { S.view = 'main'; return main(); }
   const r = l[0], s = stat(l), b = B[r.b];
   return top('Run History', pill('Export', 'export') + pill('Options', 'view', 'options'), pill('‹ All bosses', 'view', 'main'))
-    + `<div class="hero" style="background:linear-gradient(90deg,var(--panel) 36%,transparent 80%),url(${scene(b[2])}) right center/65% auto no-repeat,var(--panel)">${r.sim ? '' : `<img src="${face(b[1])}" alt="">`}<div class="tx"><h3>${r.name}</h3><span class="mut sm">${subOf(r)}</span>${nums(s)}</div></div>
+    + `<div class="hero" style="background:linear-gradient(90deg,var(--panel) 36%,transparent 80%),url(${ART.back(b[2])}) right center/65% auto no-repeat,var(--panel)">${r.sim ? '' : `<img src="${ART.body(b[1])}" alt="">`}<div class="tx"><h3>${r.name}</h3><span class="mut sm">${subOf(r)}</span>${nums(s)}</div></div>
     <div class="ct two"><div>${chart(l, 440, 116)}</div><div class="fx">${facts(l).map(f => `<div>${f[0]}<b>${f[1]}</b></div>`).join('')}</div></div>
     <div class="list">${l.map(x => row(x, 'lb')).join('')}</div>${plus(s)}`;
 }
@@ -126,7 +133,7 @@ function journal() {
     + (k === P ? soon() : !l.length ? empty() : `<div class="heat"><div><div class="cal"><i style="visibility:hidden"></i><i style="visibility:hidden"></i><i style="visibility:hidden"></i>${Array.from({ length: 88 }, (_, i) => cell(from + i)).join('')}</div><div class="mut sm" style="margin-top:6px">Runs per day since October. Tap a day to jump to it.</div></div><div class="big"><div><b>${s.a}</b><small>attempts</small></div><div><b>${s.c}</b><small>clears</small></div><div><b>${s.c + s.n ? s.share + '%' : '–'}</b><small>cleared</small></div></div></div>
       <div class="tl">${cut.map(day).join('')}</div>${days.size > cut.length ? '<button class="more" data-a="more">Show earlier evenings</button>' : ''}`);
 }
-const pop = r => `<div class="pop" id="pop"><div class="h"><strong>${r.name}, ${r.at}</strong><span class="mut x" ${act('open', r.id)} aria-label="Close">✕</span></div><div style="margin:4px 0">${result(r)}${isBest(r) ? ' <span class="best">★ your best so far</span>' : ''}</div><div class="k">${r.why ? `<span class="mut">Why</span><span>${r.sim ? 'On level ' + r.level + ' of 8' : r.why}</span>` : ''}<span class="mut">Time</span><b>${time(r.s)}</b>${r.sim ? `<span class="mut">Level</span><b>${r.level} of 8</b>` : `<span class="mut">Team DPS</span><b>${r.dps.toFixed(1)}k</b><span class="mut">${r.res === 'c' ? 'Rating' : 'Boss health'}</span><b>${last(r)}</b>`}<span class="mut">With</span><span>${r.team.slice(1).map(m => m.who).join(', ')}</span></div><div class="row">${r.earlier ? '' : pill('Picture', 'picture', r.id)}${pill('Delete', 'delete', r.id)}</div></div>`;
+const pop = r => `<div class="pop" id="pop"><div class="h"><strong>${r.name}, ${r.at}</strong><span class="mut x" ${act('open', r.id)} aria-label="Close">✕</span></div><div style="margin:4px 0">${result(r)}${isBest(r) ? ' <span class="best">★ your best so far</span>' : ''}${sent(r)}</div><div class="k">${r.why ? `<span class="mut">Why</span><span>${r.sim ? 'On level ' + r.level + ' of 8' : r.why}</span>` : ''}<span class="mut">Time</span><b>${time(r.s)}</b>${r.sim ? `<span class="mut">Level</span><b>${r.level} of 8</b>` : `<span class="mut">Team DPS</span><b>${r.dps.toFixed(1)}k</b><span class="mut">${r.res === 'c' ? 'Rating' : 'Boss health'}</span><b>${last(r)}</b>`}<span class="mut">With</span><span>${r.mates ? r.team.slice(1).map(m => m.who).join(', ') : 'team mates aren\'t kept'}</span></div><div class="row">${r.shot ? pill('Result', 'picture', r.id) : ''}${r.shot2 ? pill('Battle Data', 'picture2', r.id) : ''}${pill('Delete', 'delete', r.id)}</div>${r.sim || r.bd ? '' : '<div class="mut sm" style="margin-top:6px">Battle Data: not seen</div>'}</div>`;
 
 // ---- design D
 function beside() {
@@ -147,26 +154,51 @@ function beside() {
 
 // ---- options
 const toggle = (t, d, on, a, v) => `<label class="toggle"><input type="checkbox" id="t-${a}${v ? '-' + [I, H, P].indexOf(v) : ''}" data-t="${a}" data-v="${v}" ${on ? 'checked' : ''}><span></span><div><strong>${t}</strong><small>${d}</small></div></label>`;
+const MB = { shot: .062, shot2: .071, mates: .0006, run: .0011 };
+const size = v => v >= 1 ? v.toFixed(1) + ' MB' : v ? Math.max(1, Math.round(v * 1024)) + ' KB' : 'nothing yet';
+const weigh = (l, k) => l.reduce((n, r) => n + (k ? (k === 'run' || r[k] ? MB[k] : 0) : Object.keys(MB).reduce((s, x) => s + (x === 'run' || r[x] ? MB[x] : 0), 0)), 0);
+const PARTS = [['shot', 'Result pictures', 'The result screen at the end of a run'], ['shot2', 'Battle Data pictures', 'Interlink\'s second page. Its numbers are always kept'], ['mates', 'Team mates', 'Their names, Aniimo and numbers. Off: only your own line']];
+const FOLDERS = [{ dir: HOME, say: 'Where aLogs keeps it by itself' }, { dir: 'D:\\Games\\aLogs runs', say: 'An empty folder on a second drive' }, { dir: 'E:\\Backup\\Run History', say: 'Holds a history already: 38 runs' }];
 function options() {
-  const all = S.runs.filter(r => !r.earlier), n = w => S.runs.filter(r => r.who === w).length, old = S.runs.filter(r => r.earlier).length;
-  const names = ['Mika', 'Juno'].filter(n), left = k => S.runs.filter(r => r.kind === k && r.who === S.who).length;
-  const say = k => S.off.includes(k) ? `Off. ${left(k) ? many(left(k), 'run') + ' of ' + S.who + ' left the tab, but not this PC. They come back with the switch.' : 'It is gone from the tab.'}` : { [I]: 'Every fight against an Interlink boss, cleared or not', [H]: 'Every run from its first level to its end', [P]: 'aLogs can\'t read these duels yet. The tab shows their place.' }[k];
+  const l = S.runs, old = l.filter(r => r.earlier).length, names = ['Mika', 'Juno'].map(w => [w, l.filter(r => r.who === w).length]).filter(x => x[1]);
+  const kind = k => { const x = l.filter(r => r.kind === k); return k === P ? 'aLogs can\'t read these duels yet. The tab shows their place.' : S.off.includes(k) ? `Off. ${many(x.length, 'run')} left the tab, but not this PC. They come back with the switch.` : { [I]: 'Every fight against an Interlink boss', [H]: 'Every run from its first level to its end' }[k] + ' · ' + size(weigh(x)); };
   return top('Run History: options', '', pill('‹ Back', 'back')) + `
-  <div class="group"><h2>What to record</h2>${[I, H, P].map(k => toggle(k, say(k), !S.off.includes(k), 'kind', k)).join('')}<p class="hint" style="margin:0">Turning one off takes it out of the tab, and new runs of it aren't written down. What is already recorded stays on this PC.</p></div>
-  <div class="group"><h2>Your records</h2><p>${names.length ? names.map(w => many(n(w), 'run') + ' of ' + w).join(', ') + `. The small result pictures take ${(all.length * .064).toFixed(1)} MB.` : 'No runs yet.'} Everything is kept on this PC only and is never sent anywhere, with submissions on or off.</p><div class="row"><button data-a="folder">Open folder</button><button data-a="export">Export as CSV</button></div></div>
+  <div class="group"><h2>On this PC</h2>${toggle('Keep runs on this PC', S.keep ? 'Every attempt and clear, also with the leaderboards off. Nothing kept here is ever sent.' : 'Off. New runs aren\'t kept here. The leaderboards have their own switch.', S.keep, 'keep', '')}
+    <div class="fold"><div><strong>${S.dir}</strong><small>${S.gone ? 'Can\'t be reached now. New runs wait in a place on this PC.' : `${names.map(x => many(x[1], 'run') + ' of ' + x[0]).join(', ') || 'No runs yet'} · ${size(weigh(l))} with all pictures`}</small></div><button data-a="folder">Open folder</button><button data-a="move">Change…</button></div></div>
+  <div class="group"><h2>What is kept</h2><h3>Kinds of runs</h3>${[I, H, P].map(k => toggle(k, kind(k), !S.off.includes(k), 'kind', k)).join('')}<h3>Of each run</h3>${PARTS.map(([k, t, d]) => toggle(t, d + ' · ' + size(weigh(l, k)), S.parts[k], 'part', k)).join('')}<p class="hint" style="margin:0">A run's own result always stays: when, which boss, how it ended, its time and your numbers (${size(weigh(l, 'run'))}).</p></div>
   <div class="group"><h2>Earlier runs</h2><p>${old ? `${many(old, 'run')} aLogs already had were taken over on 19 Dec. Unfinished attempts weren't always written down before, so they aren't in the share of clears.` : 'aLogs had no earlier runs to take over.'}</p>${toggle('Show earlier runs', S.earlier ? 'They are marked as earlier runs' : 'Hidden, not deleted', S.earlier, 'earlier', '')}</div>
-  <div class="group"><h2>Delete</h2><p>A deleted run is gone for good, with its picture.</p><div class="row"><button data-a="wipe" data-v="who">Delete ${S.who}'s runs…</button><button data-a="wipe" data-v="all">Delete everything…</button></div></div>`;
+  <div class="group"><h2>Export and delete</h2><p>A deleted run is gone for good, with its pictures. What you sent to the leaderboards stays there.</p><div class="row"><button data-a="export">Export as CSV</button><button data-a="wipe" data-v="who">Delete ${S.who}'s runs…</button><button data-a="wipe" data-v="all">Delete everything…</button></div></div>`;
+}
+// a part switched off: what is kept of it already is a question of its own
+function dropPart(k) {
+  const l = S.runs.filter(r => r[k]), t = PARTS.find(p => p[0] === k)[1];
+  if (!l.length) return;
+  ask(`<h3>${t}: off for new runs</h3><p>${many(l.length, 'run')} already ${l.length === 1 ? 'has' : 'have'} them, ${size(weigh(l, k))}. Remove those too? That can't be undone. The runs themselves stay.</p><div class="row"><button>Keep them</button><button class="danger" id="yes">Remove them</button></div>`, () => { l.forEach(r => r[k] = false); render(); say('Removed from ' + many(l.length, 'run') + '.'); });
+}
+function picked(f) {
+  const n = S.runs.length, w = size(weigh(S.runs)), there = f.dir.startsWith('E:');
+  const go = move => {
+    const old = S.dir, had = S.runs, add = there && !had.some(r => r.id[0] === 'x') ? ELSE.map(r => ({ ...r })) : [];
+    const end = () => { S.dir = f.dir; S.gone = false; S.late = 0; S.kept[old] = move ? [] : had; S.runs = [...(S.kept[f.dir] || []), ...(move ? had : []), ...add]; S.open = ''; close(); render(); say(move ? `Moved, compared, and only then removed from the old folder. ${add.length ? many(add.length, 'run') + ' that were there stayed.' : ''}` : 'Runs are kept there from now on. The old folder is as it was: choose it again to see its runs.'); };
+    if (!move || !n) return end();
+    let p = 0;
+    ask(`<h3>Moving ${many(n, 'run')}</h3><p id="step">Copying…</p><div class="bar"><i id="pg" style="flex:0;background:var(--accent)"></i><i id="pr" style="flex:100;background:var(--line)"></i></div><p style="margin-top:12px">The old folder stays whole until everything is compared. Stop any time: nothing is lost, and you can try again.</p><div class="row"><button>Stop</button></div>`);
+    const id = setInterval(() => { const g = $('pg'); if (!g) { clearInterval(id); return say('Stopped. Everything is still in ' + old + '.'); } p += 4; g.style.flex = p; $('pr').style.flex = 100 - p; $('step').textContent = p < 60 ? 'Copying…' : p < 95 ? 'Comparing…' : 'Removing the old copy…'; if (p >= 100) { clearInterval(id); end(); } }, 90);
+  };
+  if (S.gone) return ask(`<h3>${S.dir} can't be reached</h3><p>Its runs can't be moved now. They stay there, and you can choose that folder again when it is back. New runs are kept in ${f.dir}.</p><div class="row"><button>Cancel</button><button class="danger" id="yes">Use the new folder</button></div>`, () => go(false));
+  if (!n) return go(false);
+  ask(`<h3>Move your runs too?</h3><p>${many(n, 'run')}, ${w}, to <b>${f.dir}</b>.${there ? ' That folder holds a history already. It is read, nothing in it is overwritten, and both show up together.' : ''}</p><div class="row"><button>Cancel</button><button data-go="leave">Leave them</button><button class="danger" id="yes">Move them</button></div>`, () => go(true));
+  $('over').querySelector('[data-go]').onclick = e => { e.stopPropagation(); close(); go(false); };
 }
 const main = () => ({ a: () => top('Run History', pill('Export', 'export') + pill('Options', 'view', 'options')) + logbook(true), b: shelf, c: journal, d: beside })[S.design]();
 
 function page() {
-  if (!S.on) return top('Run History', '') + nothing('Run History is off', 'Nothing is written down. Your records stay on this PC.', pill('Turn it on', 'power'));
   if (S.view === 'options') return options();
   if (S.view === 'all') return top('All runs', pill('Export', 'export') + pill('Options', 'view', 'options'), pill('‹ Back', 'view', 'main')) + logbook(false);
   return S.view === 'boss' && S.design === 'b' ? boss() : main();
 }
-const nav = () => `<aside class="nav"><div class="brand"><img class="mark" src="/icons/alogs-icon-96.png" alt=""><span>aLogs<small class="brand-sub">Aniiloger's Companion App</small></span></div>
-${[['Dashboard'], ['DPS Meter', true], ['Leaderboards', false], ['Run History', S.on], ['Sanctum Helper', true], ['AniiLogs'], ['Photos'], ['General Settings'], ['About']].map(([t, on]) => { const me = t === 'Run History'; return `<button class="${me ? 'is-active' : ''}" data-a="${me ? 'home' : 'other'}" data-v="${t}"><span>${t}</span>${on === undefined ? '' : `<span class="nav-switch" role="switch" aria-label="${t}" aria-checked="${on}" data-a="${me ? 'power' : 'other'}" data-v="${t}"></span>`}</button>`; }).join('')}
+const nav = () => `<aside class="nav"><div class="brand"><img class="mark" src="alogs-mark.png" alt=""><span>aLogs<small class="brand-sub">Aniiloger's Companion App</small></span></div>
+${[['Dashboard'], ['DPS Meter', true], ['Leaderboards', true], ['Run History'], ['Sanctum Helper', true], ['AniiLogs'], ['Photos'], ['General Settings'], ['About']].map(([t, on]) => { const me = t === 'Run History'; return `<button class="${me ? 'is-active' : ''}" data-a="${me ? 'home' : 'other'}" data-v="${t}"><span>${t}</span>${on === undefined ? '' : `<span class="nav-switch" role="switch" aria-label="${t}" aria-checked="${on}" data-a="other" data-v="${t}"></span>`}</button>`; }).join('')}
 <div class="nav-foot"><div class="nav-meter"><span class="dot on"></span> <span>Meter ready</span></div></div></aside>`;
 
 // ---- drawing
@@ -182,11 +214,13 @@ function render() {
   const p = $('pop'), chip = p && $('r-' + S.open);
   if (chip) { p.style.left = Math.max(0, Math.min(chip.offsetLeft, p.parentNode.offsetWidth - 262)) + 'px'; p.style.top = chip.offsetTop + chip.offsetHeight + 6 + 'px'; }
   if (key) [...win.querySelectorAll('[id],[data-a]')].find(e => key[0] ? e.id === key[0] : e.dataset.a === key[1] && e.dataset.v === key[2])?.focus({ preventScroll: true });
-  $('designs').innerHTML = Object.entries(DESIGNS).map(([k, t]) => `<button data-design="${k}" aria-pressed="${S.design === k}" title="${t}">${k.toUpperCase()}<span class="nm"> ${t}</span></button>`).join('');
+  $('designs').innerHTML = Object.entries(DESIGNS).map(([k, t]) => `<button data-design="${k}" aria-pressed="${S.design === k}" title="${t}${k === 'a' ? ': the pick so far' : ''}">${k.toUpperCase()}<span class="nm"> ${t}</span>${k === 'a' ? '<span class="pk">★ pick</span>' : ''}</button>`).join('');
   $('first').setAttribute('aria-pressed', S.first);
+  $('gone').textContent = S.gone ? 'Folder back' : 'Folder gone';
+  $('gone').setAttribute('aria-pressed', S.gone);
   S.anim = false;
 }
-function size(start) {
+function fitWindow(start) {
   const stage = $('stage'), win = $('win'), fit = Math.min(1, innerWidth / 980), phone = fit < .8;
   const z = phone && !whole ? .8 : fit;
   win.style.zoom = z;
@@ -209,7 +243,7 @@ let from = null;
 function ask(html, yes) {
   from = document.activeElement;
   $('over').innerHTML = `<div class="over"><div class="dlg" role="dialog" aria-modal="true" aria-label="Question">${html}</div></div>`;
-  $('over').onclick = e => { const b = e.target.closest('button'); if (b || e.target.className === 'over') { close(); if (b && b.id === 'yes') yes(); } };
+  $('over').onclick = e => { const b = e.target.closest('button'); if (b?.dataset.pick) return; if (b || e.target.className === 'over') { close(); if (b && b.id === 'yes') yes(); } };
   $('over').querySelector('button').focus();
 }
 function close() { $('over').innerHTML = ''; if (from && from.isConnected) from.focus({ preventScroll: true }); }
@@ -228,7 +262,11 @@ function show(id) {
 const DO = {
   other: v => say(v + ' is not in this mock-up.'),
   home: () => { S.view = 'main'; render(); },
-  power: () => { S.on = !S.on; render(); },
+  power: () => { S.keep = !S.keep; render(); say(S.keep ? 'New runs are kept on this PC again.' : 'New runs are no longer kept on this PC. Sending to the leaderboards goes on as it was.'); },
+  site: v => say('aLogs would open this run on aniilogs.app. Not in this mock-up.'),
+  mysite: () => say('aLogs would open your Run History on aniilogs.app. Not in this mock-up.'),
+  move: () => ask(`<h3>Where should runs be kept?</h3><p>Here Windows shows its folder picker. In this mock-up, take one of these:</p><div class="picks">${FOLDERS.filter(f => f.dir !== S.dir).map((f, i) => `<button data-pick="${f.dir}"><b>${f.dir}</b><small>${f.say}</small></button>`).join('')}</div><div class="row"><button>Cancel</button></div>`),
+  back2: () => { if (S.gone) return say(S.dir + ' still can\'t be reached. "Folder back" at the top brings it back.'); },
   view: v => { if (v === 'options') S.back = S.view; if (v === 'main' && S.view === 'boss') S.open = ''; S.view = v; render(); },
   back: () => { S.view = S.back === 'options' ? 'main' : S.back; render(); },
   all: () => { S.view = 'all'; S.open = ''; S.more = 0; S.scroll[place()] = 0; render(); },
@@ -246,10 +284,11 @@ const DO = {
     while (8 + S.more * 8 <= i) S.more++;
     render(); $('day' + n).scrollIntoView({ block: 'start', inline: 'nearest' });
   },
-  picture: v => { const r = run(v); ask(`<h3>${r.name}, ${dm(r.n)} ${r.at}</h3><div class="shot" style="background-image:url(${scene(B[r.b][2])})"><span>${shot(r)}</span></div><p>Here aLogs shows its small copy of the game's result screen. This one is only drawn.</p><div class="row"><button>Close</button></div>`); },
-  delete: v => { const r = run(v); question('Delete this run?', `${r.name}, ${dm(r.n)} at ${r.at}: ${TEXT[r.res][1].toLowerCase()}${r.s ? ' after ' + time(r.s) : ''}. ${r.earlier ? 'It' : 'Its picture goes with it, and it'} is gone for good.`, 'Delete the run', () => { S.runs = S.runs.filter(x => x !== r); S.open = ''; render(); say('The run is deleted. The numbers no longer count it.'); }); },
+  picture: v => { const r = run(v); ask(`<h3>${r.name}, ${dm(r.n)} ${r.at}</h3><div class="shot" style="background-image:url(${ART.back(B[r.b][2])})"><span>${shot(r)}</span></div><p>Here aLogs shows its copy of the game's result screen. This one is only drawn.</p><div class="row"><button>Close</button></div>`); },
+  picture2: v => { const r = run(v); ask(`<h3>Battle Data: ${r.name}, ${dm(r.n)} ${r.at}</h3><div class="shot" style="background-image:url(${ART.back(B[r.b][2])})">${cards(r)}</div><p>Here aLogs shows its copy of the game's second result page. This one is only drawn.</p><div class="row"><button>Close</button></div>`); },
+  delete: v => { const r = run(v); question('Delete this run?', `${r.name}, ${dm(r.n)} at ${r.at}: ${TEXT[r.res][1].toLowerCase()}${r.s ? ' after ' + time(r.s) : ''}. ${r.shot || r.shot2 ? 'Its pictures go with it, and it' : 'It'} is gone for good.`, 'Delete the run', () => { S.runs = S.runs.filter(x => x !== r); S.open = ''; render(); say('The run is deleted. The numbers no longer count it.'); }); },
   wipe: v => { const l = S.runs.filter(r => v === 'all' || r.who === S.who); if (!l.length) return say('There are no runs to delete.'); question(v === 'all' ? 'Delete everything?' : `Delete ${S.who}'s runs?`, `${many(l.length, 'run')}${v === 'all' ? ' of every character' : ''} and their pictures are gone for good. New runs are still written down.`, 'Delete ' + many(l.length, 'run'), () => { S.runs = S.runs.filter(r => !l.includes(r)); S.open = ''; render(); say(many(l.length, 'run') + ' deleted. "Start over" above brings the made-up ones back.'); }); },
-  folder: () => say('aLogs would open the folder with the records. Not in this mock-up.'),
+  folder: () => say(S.gone ? S.dir + ' can\'t be reached.' : 'aLogs would open the folder. Not in this mock-up.'),
   export: () => {
     const l = S.view === 'boss' && S.design === 'b' ? shown().filter(r => group(r) === S.group) : shown();
     if (!l.length) return say('There are no runs to export yet.');
@@ -257,12 +296,14 @@ const DO = {
     ask(`<h3>Export as CSV</h3><p>aLogs would ask where to save it and write ${many(l.length, 'run')} of ${S.who} into one table, for Excel or Google Sheets. It starts like this:</p><pre>${['began,kind,boss,week or difficulty,result,time_s,team_dps, …', ...l.slice(0, 4).map(line)].join('\n')}</pre><p>In this mock-up nothing is saved.</p><div class="row"><button>Close</button></div>`);
   },
 };
-function pickDesign(k) { S.design = k; S.view = 'main'; S.open = ''; S.more = 0; S.f.kind = ''; S.scroll = {}; drawn = ''; render(); tell();
-  if (asked() !== k) location.replace('#' + k.toUpperCase()); } // the page beside it can then ask for any design again
-addEventListener('hashchange', () => { const k = asked(); if (k && k !== S.design) pickDesign(k); });
+const tell = () => { try { parent.postMessage({ mockup: 'run-history', design: S.design.toUpperCase() }, '*'); } catch { /* shown alone */ } };
+function choose(d) { if (d === S.design) return; S.design = d; S.view = 'main'; S.open = ''; S.more = 0; S.f.kind = ''; S.scroll = {}; drawn = ''; render(); tell(); }
+const named = () => { const d = location.hash.slice(1).toLowerCase(); return DESIGNS[d] ? d : ''; };
+addEventListener('hashchange', () => { if (named()) choose(named()); });
 document.addEventListener('click', e => {
-  const d = e.target.closest('[data-design]'), t = e.target.closest('[data-a]');
-  if (d) pickDesign(d.dataset.design);
+  const d = e.target.closest('[data-design]'), t = e.target.closest('[data-a]'), p = e.target.closest('[data-pick]');
+  if (p) return picked(FOLDERS.find(f => f.dir === p.dataset.pick));
+  if (d) { choose(d.dataset.design); try { location.replace('#' + S.design.toUpperCase()); } catch { /* a frame without an address */ } }
   else if (t) DO[t.dataset.a](t.dataset.v);
 });
 document.addEventListener('keydown', e => {
@@ -273,6 +314,8 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.t === 'kind') S.off = t.checked ? S.off.filter(k => k !== t.dataset.v) : [...S.off, t.dataset.v];
   else if (t.dataset.t === 'earlier') S.earlier = t.checked;
+  else if (t.dataset.t === 'keep') return DO.power();
+  else if (t.dataset.t === 'part') { const k = t.dataset.v; S.parts[k] = t.checked; render(); if (!t.checked) dropPart(k); return; }
   else if (t.id === 'who') { S.who = t.value; S.open = ''; S.f.boss = ''; }
   else if (['boss', 'res', 'time'].includes(t.id)) { S.f[t.id] = t.value; S.open = ''; S.more = 0; }
   else return;
@@ -280,22 +323,33 @@ document.addEventListener('change', e => {
   render();
 });
 $('ends').onclick = () => {
-  if (!S.on) return say('A fight ended. Run History is off, so nothing was written down.');
+  if (!S.keep) return say('A run ended. It isn\'t kept on this PC: "Keep runs on this PC" is off.');
   const a = NEXT[S.next];
   if (!a) return say('That was the last made-up run. "Start over" brings them back.');
   S.next++;
   const r = make(a, 'n' + S.next, S.who);
   if (S.off.includes(r.kind)) return say(`${r.kind === I ? 'An Interlink fight' : 'A Sim run'} ended. ${r.kind} is off, so nothing was written down.`);
+  const page2 = r.bd || r.kind === I; // its second page is opened a moment later
+  Object.assign(r, { bd: false, shot: S.parts.shot, shot2: false, mates: S.parts.mates });
+  if (S.gone) S.late++;
   S.runs.push(r); S.news = r.id; S.anim = true;
   render();
-  say(`Written down: ${r.name}, ${TEXT[r.res][1].toLowerCase()}${r.res === 'c' ? ' in ' + time(r.s) : ''}.`, 'Show it', () => show(r.id));
+  say(`${S.gone ? 'Kept on this PC for now' : 'Written down'}: ${r.name}, ${TEXT[r.res][1].toLowerCase()}${r.res === 'c' ? ' in ' + time(r.s) : ''}.`, 'Show it', () => show(r.id));
+  if (page2 && r.res !== 'u') setTimeout(() => { if (!S.runs.includes(r)) return; r.bd = true; r.shot2 = S.parts.shot2; if ($('over').innerHTML) return; render(); say('Its Battle Data page came in and was added.', 'Show it', () => show(r.id)); }, 5000);
 };
 const reset = first => { const d = S.design; S = fresh(first); S.design = d; drawn = ''; render(); };
 $('first').onclick = () => { reset(!S.first); say(S.first ? 'The first day: nothing recorded yet. Tap "A run ends".' : 'Back to the filled history.'); };
+$('gone').onclick = () => {
+  S.gone = !S.gone;
+  const n = S.late;
+  if (!S.gone) S.late = 0;
+  render();
+  say(S.gone ? 'The folder can\'t be reached, as if its drive was unplugged. Tap "A run ends": no run is lost.' : n ? `The folder is back. ${many(n, 'run')} joined the rest.` : 'The folder is back. Nothing had to wait.');
+};
 $('again').onclick = () => { reset(false); say('Everything is back as it was.'); };
-$('size').onclick = () => { whole = !whole; size(true); };
+$('size').onclick = () => { whole = !whole; fitWindow(true); };
 let wide = innerWidth;
-addEventListener('resize', () => { size(innerWidth !== wide); wide = innerWidth; });
-S.design = asked() || S.design;
-render(); size(true); tell();
+addEventListener('resize', () => { fitWindow(innerWidth !== wide); wide = innerWidth; });
+if (named()) S.design = named();
+render(); fitWindow(true); tell();
 }

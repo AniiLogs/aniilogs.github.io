@@ -7,7 +7,7 @@ import { UPDATE_PAGES } from "./update-page-list.js";
 
 const read = (path) => readFileSync(new URL(`../public/${path}`, import.meta.url), "utf8");
 const PAGES = ["index.html", "companion/index.html", "guides/index.html", "leaderboard/index.html", "explorer/index.html",
-  "preview/index.html", "preview/run-history/index.html", ...UPDATE_PAGES];
+  "preview/index.html", "preview/run-history/index.html", "preview/site-run-history/index.html", "preview/profile/index.html", ...UPDATE_PAGES];
 
 test("every page with the account menu loads notifications.js and its styles once", () => {
   for (const page of PAGES) {
