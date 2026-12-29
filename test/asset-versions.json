@@ -272,16 +272,16 @@
     "sha256": "d7034ccf168b797b26a14ada19341c6a66429c7f9cc4957d81a7b1b7958608bb"
   },
   "preview/mock/profile/data.js": {
-    "tag": "0.1.1",
-    "sha256": "75173852b997cc65287ca5a05cd81276ce0eb8b35ddfd581e46bfbadc7ce9ea6"
+    "tag": "0.1.2",
+    "sha256": "7e30663c7ef3a12ac557b4fa3e56cb3a480b6153ff3ed7c5ee1aaacccb395915"
   },
   "preview/mock/profile/mock.css": {
-    "tag": "0.1.1",
-    "sha256": "4a6c24afea79e929122a39c7f467b05cc543d48d9cc497494277505d21bcd645"
+    "tag": "0.1.2",
+    "sha256": "8cb862ba7feb38edbc76a148f72edd042068d32e0614859908453c943d881f6b"
   },
   "preview/mock/profile/mock.js": {
-    "tag": "0.1.1",
-    "sha256": "94a38299ea3154b061a119e4a124b84e1b54e578639b1067fc17e1a9f7b36344"
+    "tag": "0.1.2",
+    "sha256": "5feece723fa0ebc52ef8165957284fad22285d47fd0eac4792503415a08089b8"
   },
   "preview/mock/profile/runs-data.js": {
     "tag": "0.1.1",

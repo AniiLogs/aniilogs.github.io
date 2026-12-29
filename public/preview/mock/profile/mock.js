@@ -46,7 +46,7 @@ const who = () => `<h1>${P().name}</h1><p class="here"><i></i>Online</p>${P().st
 const badge = ([id, name, tier], i) => `<button class="badge t${tier}" data-do="badge" data-n="${i}" data-k="badge${i}"><img loading="lazy" src="${art(`b${id}`)}" alt=""><span><strong>${name}</strong><small>${TIERS[tier]} badge</small></span></button>`;
 const seen = (sw) => on(sw) || me();
 const worn = () => !seen("about") ? "" : `<div class="part"><h3>Badges${on("about") ? "" : only()}</h3><div class="badges n${P().worn.length}">${P().worn.map((i) => badge(P().badges[i], i)).join("")}</div>
-  <button class="link" data-do="badges" data-k="badges">All ${P().badgeCount} of 128</button></div>`;
+  <button class="link" data-do="badges" data-k="badges">All ${P().badgeCount} of 126</button></div>`;
 const facts = () => !seen("about") ? "" : `<dl class="facts">${P().facts.map(([k, v, pct]) => `<div><dt>${k}</dt><dd>${v}</dd>${pct ? bar(pct) : ""}</div>`).join("")}</dl>`;
 const places = () => !seen("standing") || !P().places ? "" : `<div class="part"><h3>Places${on("standing") ? "" : only()}</h3>${P().places.map(([a, b, n, of], i) => `<button class="place" data-do="place" data-n="${i}" data-k="place${i}"><span><strong>${a}</strong><small>${b}</small></span><span class="nr"><strong>#${n}</strong><small>of ${of.toLocaleString("en-US")}</small></span></button>`).join("")}</div>`;
 const numbers = (title = "In game") => !seen("collection") ? "" : `<div class="part">${title ? `<h3>${title}${on("collection") ? "" : only()}</h3>` : ""}<div class="nums">${P().numbers.map(([ic, k, v, up], i) => `<button data-do="number" data-n="${i}" data-k="num${i}">${pic(ic)}<strong>${v}</strong><small>${k}</small>${up ? `<em>${up} since ${P().since}</em>` : ""}</button>`).join("")}</div></div>`;
@@ -143,7 +143,7 @@ function draw() {
   const key = document.activeElement?.dataset?.k;
   for (const box of document.querySelectorAll("[data-seg]")) {
     const id = box.dataset.seg;
-    box.hidden = id === "v" && parent !== window;    // the page around the frame has the versions
+    box.hidden = PUBLIC && id === "v" && parent !== window;    // the page around the frame has the versions
     box.innerHTML = SEG[id].map(([v, n, more]) => `<button aria-pressed="${S[id] === v}" data-set="${id}" data-v="${v}" data-k="seg-${id}-${v}">${n}${more ? `<span> ${more}</span>` : ""}</button>`).join("");
   }
   $("#app").innerHTML = site(onRuns() ? RunPage.page({ who: S.p, me: me(), shared: on("runs"), name: P().name }) : { a: versionA, b: versionB, c: versionC }[S.v]());
@@ -171,7 +171,7 @@ sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); 
 const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
 let tier = 0;
 const badgeList = () => { const list = P().badges.map((b, i) => [b, i]).filter(([b]) => !tier || b[2] === tier);
-  return `<p class="note">${P().badgeCount} of 128 earned. Of a badge with several steps, the highest is shown.</p><div class="chips">${["All", ...TIERS.slice(1)].map((n, i) => !i || P().badges.some((b) => b[2] === i) ? `<button aria-pressed="${tier === i}" data-do="tier" data-n="${i}">${n}</button>` : "").reverse().sort((a, b) => b.includes(">All<") - a.includes(">All<")).join("")}</div><div class="wallb">${list.map(([b, i]) => badge(b, i)).join("")}</div>`; };
+  return `<p class="note">${P().badgeCount} of 126 earned. Of a badge with several steps, the highest is shown.</p><div class="chips">${["All", ...TIERS.slice(1)].map((n, i) => !i || P().badges.some((b) => b[2] === i) ? `<button aria-pressed="${tier === i}" data-do="tier" data-n="${i}">${n}</button>` : "").reverse().sort((a, b) => b.includes(">All<") - a.includes(">All<")).join("")}</div><div class="wallb">${list.map(([b, i]) => badge(b, i)).join("")}</div>`; };
 const NUM = { "aniimo-point": "How many Aniimo this character caught.", "sparkling-aniimo": "Sparkling Aniimo caught.", "style-points": "Points for clothes and looks.", "prismana-aniimo": "Prismana Aniimo caught.", "crown-gold": "New: read from the same Profile screen as the other numbers.", "crown-silver": "New: read from the same Profile screen as the other numbers." };
 const switches = () => { const line = ([id, n, t, , kind]) => `<label class="sw"><span><strong>${n}${kind === "idea" ? ` <em>Only an idea</em>` : ""}</strong><small>${t}</small></span><input type="checkbox" role="switch" id="sw-${id}" data-sw="${id}" ${on(id) ? "checked" : ""}></label>`;
   return `<h3>As today</h3>${SWITCHES.filter((s) => !s[4]).map(line).join("")}<h3>New, off until you turn it on</h3><p class="note">While one is off, aLogs doesn't even send it.${S.p === "full" ? " In this mock-up the full player starts with milestones and runs on, the new one with both off." : ""}</p>${SWITCHES.filter((s) => s[4]).map(line).join("")}

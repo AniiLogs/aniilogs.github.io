@@ -200,7 +200,7 @@ test("all designs stand in one row under the title, by letter and name, and the 
   assert.match(read("preview/mock/team-builder/app.js"), /if\(IN\)S\.mode\|\|='normal'/u, "opens in a design, not on the page all five share");
   assert.match(read("preview/mock/leaderboards/app.js"), /const sw = \(\) => parent !== window \? "" :/u);
   assert.match(read("preview/mock/run-history/mock.js"), /\$\('designs'\)\.innerHTML = parent !== window \? '' :/u);
-  assert.match(read("preview/mock/profile/mock.js"), /box\.hidden = id === "v" && parent !== window;/u);
+  assert.match(read("preview/mock/profile/mock.js"), /box\.hidden = PUBLIC && id === "v" && parent !== window;/u);
   assert.match(read("preview/mock/profile/mock.css"), /\.seg\[hidden\] \{ display: none; \}/u);
   // browsers keep these files for hours: a change needs a new address
   for (const mock of readdirSync(new URL("../public/preview/mock/", import.meta.url))) {
