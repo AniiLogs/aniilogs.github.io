@@ -101,6 +101,7 @@ const PUBLIC_RELEASE_DATA = new Set([
   "aniilog_data.json",
   "aniilog_media.json",
   "aniimo_art.json", // the cut-out pictures' sizes and the films' bounds (public/explorer/aniilog-parts.js)
+  "aniimo_moves.json", // the cards' small films (assets/aniimo-moves) and where they lie over the still picture (public/explorer/aniilog-moving.js)
   // the areas' borders for the Checklists page's maps (public/explorer/checklist.js)
   "checklist_areas.json",
   "checklist_collections.json", // the lists the game itself keeps (public/explorer/checklist-collections.js)
@@ -419,7 +420,7 @@ function publicReleaseContentKey(key) {
   }
   if (segments[0] !== "assets") return false;
   if (segments[1] === "aniimo-turntables") return TURNTABLE_FRAME_PATH.test(relative);
-  return /\.(?:png|webp|jpe?g|mp4|glb)$/iu.test(relative);
+  return /\.(?:png|webp|avif|jpe?g|mp4|glb)$/iu.test(relative);
 }
 
 async function approvedTurntableFrame(key, env) {
@@ -522,6 +523,7 @@ async function getReleaseContent(request, env) {
   if (!headers.has("content-type")) {
     const extension = key.slice(key.lastIndexOf(".")).toLowerCase();
     const fallbackTypes = {
+      ".avif": "image/avif",
       ".json": "application/json; charset=utf-8",
       ".mp4": "video/mp4",
       ".png": "image/png",

@@ -2271,6 +2271,8 @@
  "explorer.al_more_filters": "More filters",
  "explorer.al_forms_count": "forms",
  "explorer.al_species_count": "species",
+ "explorer.al_animate_all": "Animate all",
+ "explorer.al_animate_all_note": "Every Aniimo on this page moves. Without the tick only the one you point at does.",
  "explorer.al_role": "Role",
  "explorer.al_and_level": "& level",
  "explorer.al_level_word": "level",

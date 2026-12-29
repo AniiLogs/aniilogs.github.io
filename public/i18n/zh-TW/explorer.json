@@ -2271,6 +2271,8 @@
  "explorer.al_more_filters": "更多篩選",
  "explorer.al_forms_count": "種型態",
  "explorer.al_species_count": "個物種",
+ "explorer.al_animate_all": "全部動起來",
+ "explorer.al_animate_all_note": "本頁的所有伊莫都會動。取消勾選後，只有你指向的那隻會動。",
  "explorer.al_role": "定位",
  "explorer.al_and_level": "與等級",
  "explorer.al_level_word": "等級",

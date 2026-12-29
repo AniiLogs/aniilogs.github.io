@@ -2271,6 +2271,8 @@
  "explorer.al_more_filters": "Weitere Filter",
  "explorer.al_forms_count": "Formen",
  "explorer.al_species_count": "Arten",
+ "explorer.al_animate_all": "Alle bewegen",
+ "explorer.al_animate_all_note": "Jedes Aniimo auf dieser Seite bewegt sich. Ohne Häkchen nur das, auf das du zeigst.",
  "explorer.al_role": "Rolle",
  "explorer.al_and_level": "& Stufe",
  "explorer.al_level_word": "Stufe",

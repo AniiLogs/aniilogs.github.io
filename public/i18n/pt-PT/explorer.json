@@ -2271,6 +2271,8 @@
  "explorer.al_more_filters": "Mais filtros",
  "explorer.al_forms_count": "formas",
  "explorer.al_species_count": "espécies",
+ "explorer.al_animate_all": "Animar todos",
+ "explorer.al_animate_all_note": "Todos os Aniimo desta página mexem-se. Sem a marca, só aquele para que apontas.",
  "explorer.al_role": "Função",
  "explorer.al_and_level": "e nível",
  "explorer.al_level_word": "nível",
