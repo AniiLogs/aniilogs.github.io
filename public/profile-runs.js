@@ -602,8 +602,12 @@ async function loadRuns() {
     runsNow.find = "";
   } catch {
     if (request !== runsNow.request) return;
-    // nothing of the last pick stays under the new one's name
-    for (const name of ["totals", "list", "pager"]) runsPart(name).replaceChildren();
+    // nothing of the last pick stays under the new one's name; the page asked for can be asked for again
+    for (const name of ["totals", "pager"]) runsPart(name).replaceChildren();
+    const again = element("button", "profile-tool-button", "Try again");
+    again.type = "button";
+    again.addEventListener("click", () => void loadRuns());
+    runsPart("list").replaceChildren(again);
     status.textContent = "The runs couldn't be loaded right now.";
   } finally {
     if (request === runsNow.request) runsPage.classList.remove("is-loading");

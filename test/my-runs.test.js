@@ -136,8 +136,18 @@ test("Run History: the address keeps the picked season part, with or without its
   assert.match(app, /\[\[`Best runs of \$\{part\.label\}`, true\], \["All its runs", false\]\]/u);
 });
 
-test("Run History: when a pick can't be loaded, nothing of the last one stays under its name", () => {
-  assert.match(runs, /for \(const name of \["totals", "list", "pager"\]\) runsPart\(name\)\.replaceChildren\(\);\s+status\.textContent = "The runs couldn't be loaded right now\.";/u);
+test("Run History: when a pick can't be loaded, nothing of the last one stays under its name, and the same page can be asked for again", () => {
+  const failed = /\} catch \{\n( {4}if \(request !== runsNow\.request\) return;[\s\S]*?)\n {2}\} finally/u.exec(runs.replace(/\r\n/gu, "\n").slice(runs.replace(/\r\n/gu, "\n").indexOf("async function loadRuns()")))[1];
+  const parts = Object.fromEntries(["totals", "list", "pager", "status"].map((name) => [name, { children: ["old"], replaceChildren(...children) { this.children = children; } }]));
+  const asked = [];
+  const element = (_tag, _style, text) => ({ text, addEventListener(_event, run) { this.run = run; } });
+  new Function("request", "runsNow", "runsPart", "element", "loadRuns", "status", failed)(3, { request: 3, page: 2 }, (name) => parts[name], element, () => { asked.push("again"); return Promise.resolve(); }, parts.status);
+  assert.deepEqual([parts.totals.children, parts.pager.children, parts.list.children.map(({ text }) => text)], [[], [], ["Try again"]]);
+  assert.equal(parts.status.textContent, "The runs couldn't be loaded right now.");
+  parts.list.children[0].run();
+  assert.deepEqual(asked, ["again"]);
+  // the button's word is in the catalogue of an area the page loads
+  assert.equal(JSON.parse(read("public/i18n/en/runs.json"))["runs.try_again"], "Try again");
 });
 
 test("Run History: the filters are drawn again only when they changed, so an open one stays open", () => {

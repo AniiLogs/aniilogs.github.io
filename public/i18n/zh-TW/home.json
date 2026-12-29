@@ -141,7 +141,7 @@
  "home.new_best": "新最佳",
  "home.this_run_beat_one_of_the": "此對局在擷取時打破了該玩家的一項最佳紀錄。",
  "home.ended_early": "提前結算",
- "home.ended": "結果",
+ "home.ended": "結束方式",
  "home.the_team_had_every_star_and": "隊伍已取得所有星數，並由隊長結束對局：此對局計入。",
  "home.quit_before_the_run_could_count": "在對局能計入前退出（未到時間且未取得所有星數）：不在任何榜單上。",
  "home.teammate_s_capture": "隊友擷取",
