@@ -72,7 +72,7 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.21.9-level-cost",
+    "tag": "0.21.9-aniilog-small-things",
     "sha256": "aca889c6add29a69c4f1ace9b4bf0a831765d0c43af88821c2e32740c4e8d8c5"
   },
   "explorer/bonuses.js": {
