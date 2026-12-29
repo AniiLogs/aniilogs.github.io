@@ -133,7 +133,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.8.48-run-figures",
-    "sha256": "6fb4ed0db48718d5c6b07d9b1dbe24ff8b3bc35180bd8b69189ece09eba5e744"
+    "sha256": "55ceb71310ea55820b3239f2e40c24f0f1d905577a3b2a5a0bbe4f06c014b9c3"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",

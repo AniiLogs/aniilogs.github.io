@@ -10468,9 +10468,16 @@ function runBossTimes(extra) {
   return bosses.filter((boss) => typeof boss?.name === "string" && Number.isFinite(boss.seconds) && boss.seconds > 0 && Number.isInteger(boss.damage) && boss.damage > 0)
     .map((boss) => ({ name: boss.name.slice(0, 40), seconds: Math.round(boss.seconds), damage: boss.damage }));
 }
+// Whether an Interlink run was against two bosses: by its own list of them, else by its week.
+async function twoBossRun(env, row, extra) {
+  return (Array.isArray(extra.bosses) && extra.bosses.length > 1) || Boolean(interlinkSideOf(await interlinkCycles(env), row)?.endsWith("-2"));
+}
 // How often the run's sender used their support Aniimo's Core skills and their own Ultimate (extra.skillUses), only when
-// the viewer's list says for sure who the sender is.
-function runSkillUses(extra, lineup) {
+// the viewer's list says for sure who the sender is, and aLogs watched the whole fight: it looks about once a second
+// (skillUses.looks), so a run it only came to halfway has far fewer looks than seconds, and its counts are too low.
+function runSkillUses(extra, lineup, seconds) {
+  const { looks } = extra.skillUses || {};
+  if (!(Number(seconds) > 0) || !(looks >= seconds * (extra.trackedFromStart === false ? 0.8 : 0.5))) return null;
   const senders = (lineup || []).filter((entry) => entry?.self);
   const skills = (Array.isArray(extra.skillUses?.skills) ? extra.skillUses.skills : []).slice(0, 4)
     .filter((skill) => typeof skill?.aniimo === "string" && skill.aniimo && Number.isInteger(skill.uses) && skill.uses >= 0 && skill.uses <= 999)
@@ -10542,15 +10549,17 @@ async function submissionEvidence(request, env, submissionId) {
     // the run's other copies (sharedCopies), read once for its lineup and its buffs
     const copiesOf = typeof extra.sharedRun === "string" ? await sharedCopies(env, [extra.sharedRun]) : new Map();
     const lineup = await runLineup(env, submissionId, extra, row.playersJson, { copiesOf, ...(row.kind === "interlink_run" ? { clientVersion: row.clientVersion || "?" } : {}) });
-    const skillUses = row.kind === "interlink_run" ? runSkillUses(extra, lineup) : null;
+    const skillUses = row.kind === "interlink_run" ? runSkillUses(extra, lineup, row.clearTimeS) : null;
     let bossTimes = row.kind === "interlink_run" ? runBossTimes(extra) : [];
     const teamDps = Number.isInteger(row.teamDps) && row.teamDps > 0 ? row.teamDps : null;
     // the break counter (the owner, 29 Nov): how many times each boss the app saw was broken (extra.bosses, aLogs PR 230)
     let breaks = runBreaks(extra);
     // a copy without one shows another copy's (the owner, 30 Nov): every player in a run saw the same boss broken, and
     // only the copies sent with a count, or that their app added a past count to, have one
-    // (and the same for a two-boss fight's times, from a copy the boards show)
-    if (row.kind === "interlink_run" && (!breaks.length || (bossTimes.length < 2 && typeof extra.sharedRun === "string"))) {
+    // (and the same for a two-boss fight's times, from a copy the boards show; a fight against one boss has none, so
+    // nothing is searched for it)
+    if (row.kind === "interlink_run" && (!breaks.length
+      || (bossTimes.length < 2 && typeof extra.sharedRun === "string" && await twoBossRun(env, row, extra)))) {
       const group = typeof extra.sharedRun === "string" ? extra.sharedRun : submissionId;
       const { results } = await env.DB.prepare(
         `SELECT extra_json AS extraJson, status FROM leaderboard_submissions WHERE kind = 'interlink_run' AND submission_id != ?

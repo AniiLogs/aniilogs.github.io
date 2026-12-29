@@ -3866,9 +3866,12 @@ test("the run viewer gets an Interlink run's figures, time left, each boss's tim
   const { env, sqlite } = await setup({ EVIDENCE, LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev });
   const now = Math.floor(Date.now() / 1000);
   const base = { client_version: "aLogs-0.1.49", cycle: "4005", boss_id: "80000124", outcome: "cleared", clear_time_s: 134, mode: "interlink", kind: "interlink_run" };
+  // the week as it is uploaded: its center is a fight against two bosses, its right one against one
+  sqlite.prepare("INSERT INTO interlink_cycles (id, season, start_at, end_at, bosses_json, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run("4005", 3, now - 86400, now + 86400,
+    JSON.stringify([{ id: "80000122", name: "Alpha One" }, { id: "80000124", name: "Alpha Grizbo", second: { id: "80000123", name: "Omega Jeburst" } }, { id: "80000126", name: "Alpha Three" }]), IDS.dev, now);
   const players = ["Ann", "Bea", "Cleo", "Dana"].map((name, i) => ({ slot: i, name, avgDps: 1000 + i, breakValue: 20 + i, damageTaken: 30 + i, heal: i,
     stat: ["Best Strike Damage", "Most Hits Taken", "Tota", "Total Damage Dealt"][i], value: 900 + i, ...(i ? {} : { self: true }) }));
-  const extra = { timeLimitS: 180, skillUses: { skills: [{ id: "1", name: "Waltz", aniimo: "Tromber", uses: 7 }] },
+  const extra = { timeLimitS: 180, skillUses: { skills: [{ id: "1", name: "Waltz", aniimo: "Tromber", uses: 7 }], looks: 126 },
     bosses: [{ id: "1", name: "Alpha Grizbo", maxHp: 500, damage: 500, defeated: true, seconds: 26.3, breaks: 1 }, { id: "2", name: "Omega Jeburst", maxHp: 900, damage: 880, defeated: false, seconds: 103.1, breaks: 4 }],
     lineup: players.map(({ slot, name, self }) => ({ slot, name, aniimo: "Tromber", ...(self ? { self } : {}) })) };
   const list = async (id, change = {}, extraChange = {}) => {
@@ -3895,6 +3898,20 @@ test("the run viewer gets an Interlink run's figures, time left, each boss's tim
   await list("runViewerTest00f", {}, { sharedRun: "shared-1" });
   const lent = await list("runViewerTest00g", {}, { sharedRun: "shared-1", bosses: undefined, breaks: 5 });
   assert.deepEqual([lent.bossTimes, lent.breaks], [shown.bossTimes, [{ name: null, breaks: 5 }]]);
+  // aLogs came to the fight halfway, or hardly looked: its counts are too low, so they aren't there
+  const uses = async (id, looks, trackedFromStart) => (await list(id, {}, { trackedFromStart, skillUses: { ...extra.skillUses, looks } })).skillUses?.skills[0].uses;
+  assert.deepEqual([await uses("runViewerTest00i", 9, false), await uses("runViewerTest00j", 100, false), await uses("runViewerTest00k", 9, true),
+    await uses("runViewerTest00l", undefined, true)], [undefined, undefined, undefined, undefined]);
+  assert.deepEqual([await uses("runViewerTest00m", 110, false), await uses("runViewerTest00n", 80, true)], [7, 7]);
+  // a fight against one boss has no times anywhere, so its other copies aren't searched for them
+  const asked = [];
+  const { prepare } = env.DB;
+  env.DB.prepare = (sql) => { if (/submission_id != \?/u.test(sql)) asked.push(sql); return prepare(sql); };
+  await list("runViewerTest00o", { boss_id: "80000126" }, { sharedRun: "shared-2", bosses: undefined, breaks: 5 });
+  assert.equal(asked.length, 0);
+  await list("runViewerTest00p", {}, { sharedRun: "shared-2", bosses: undefined, breaks: 5 });
+  assert.equal(asked.length, 1);
+  env.DB.prepare = prepare;
   // not cleared: no time left; one boss: no list; no sure sender: no skill uses
   const plain = await list("runViewerTest00c", { outcome: "time-up", players_json: JSON.stringify(players.map(({ self: _self, ...card }) => card)) },
     { bosses: [extra.bosses[0]], lineup: extra.lineup.map(({ self: _self, ...entry }) => entry) });
