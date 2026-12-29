@@ -35,7 +35,13 @@ async function setup() {
     sqlite.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?)").run(Buffer.from(digest).toString("base64url"), id, t, t + 86400);
   }
   for (const [key, role] of [["dev", "developer"], ["admin", "administrator"]]) sqlite.prepare("INSERT INTO developer_roles (discord_id, role, granted_by_discord_id, created_at) VALUES (?, ?, ?, ?)").run(IDS[key], role, IDS.owner, t);
-  return { sqlite, env: { DB, PUBLIC_SITE_ORIGIN: "https://aniilogs.app", ADMIN_DISCORD_IDS: IDS.owner, REVIEW_FORUM: FORUM, DISCORD_PUBLIC_KEY: "ab".repeat(32), DISCORD_BOT_TOKEN: TOKEN } };
+  // the site's own files, as the deployment holds them; a missing one is the 404 page
+  const files = { live: true, asked: [] };
+  const ASSETS = { async fetch(request) {
+    files.asked.push(new URL(request.url).pathname);
+    return files.live ? new Response("png", { headers: { "content-type": "image/png" } }) : new Response("<p>", { status: 404, headers: { "content-type": "text/html" } });
+  } };
+  return { sqlite, files, env: { DB, ASSETS, PUBLIC_SITE_ORIGIN: "https://aniilogs.app", ADMIN_DISCORD_IDS: IDS.owner, REVIEW_FORUM: FORUM, DISCORD_PUBLIC_KEY: "ab".repeat(32), DISCORD_BOT_TOKEN: TOKEN } };
 }
 const call = (env, path, { as, method = "GET", body, headers = {} } = {}) => worker.fetch(new Request(`https://api.aniilogs.example${path}`, { method,
   headers: { ...(as ? { authorization: `Bearer ${SESSIONS[as]}` } : {}), ...(body ? { "content-type": "application/json" } : {}), ...headers }, body: body && JSON.stringify(body) }), env);
@@ -45,12 +51,11 @@ const open = (env, feature, as = "admin", method = "POST") => call(env, MAKE, { 
 const snowflake = (at, n = 0) => String((BigInt(at - 1420070400000) << 22n) + BigInt(n));
 function fakeDiscord() {
   const real = globalThis.fetch;
-  const state = { asked: [], threads: [], messages: {}, live: true, answer: () => null, restore() { globalThis.fetch = real; } };
+  const state = { asked: [], threads: [], messages: {}, archived: new Set(), flags: 1 << 19, answer: () => null, restore() { globalThis.fetch = real; } };
   globalThis.fetch = async (address, init = {}) => {
     const url = new URL(address);
     const method = init.method || "GET";
-    if (url.hostname === "aniilogs.app") { assert.equal(method, "HEAD"); return new Response(null, { status: state.live ? 200 : 404 }); }
-    assert.equal(url.hostname, "discord.com");
+    assert.equal(url.hostname, "discord.com", "never the site's own address: a function asking its own domain");
     assert.equal(init.headers.authorization, `Bot ${TOKEN}`);
     const path = url.pathname.replace("/api/v10", "");
     state.asked.push(`${method} ${path}${url.search}`);
@@ -58,6 +63,7 @@ function fakeDiscord() {
     if (own instanceof Error) throw own;
     if (own) return own;
     if (path === `/channels/${FORUM}`) return Response.json({ id: FORUM, guild_id: GUILD, flags: 16, available_tags: [{ id: "1", moderated: true }, { id: "2", moderated: false }] });
+    if (path === "/applications/@me") return Response.json({ id: BOT, flags: state.flags });
     if (path === "/users/@me") return Response.json({ id: BOT });
     if (path === `/guilds/${GUILD}/threads/active`) return Response.json({ threads: state.threads });
     if (method === "POST" && path === `/channels/${FORUM}/threads`) {
@@ -72,6 +78,13 @@ function fakeDiscord() {
       const all = (state.messages[messages[1]] || []).toSorted((a, b) => (BigInt(a.id) < BigInt(b.id) ? 1 : -1)).filter((message) => !before || BigInt(message.id) < BigInt(before));
       return Response.json(all.slice(0, Number(url.searchParams.get("limit"))));
     }
+    const thread = /^\/channels\/(\d+)(\/messages\/\d+)?$/u.exec(path);
+    if (method === "PATCH" && thread && !thread[2]) {
+      assert.deepEqual(JSON.parse(init.body), { archived: false });
+      state.archived.delete(thread[1]);
+      return Response.json({});
+    }
+    if (method === "PATCH" && state.archived.has(thread[1])) return Response.json({ code: 50083, message: "Thread is archived" }, { status: 400 });
     if (method === "PATCH") { state.edited = { path, body: JSON.parse(init.body) }; return Response.json({}); }
     throw new Error(`not expected: ${method} ${path}`);
   };
@@ -98,16 +111,18 @@ test("administrators and the owner only, by bearer token; anyone else changes an
   assert.deepEqual(discord.asked, []);
 }));
 
-test("one thread a feature: posted once, to the review forum, pinging nobody, and its first post can be brought up to date", () => withDiscord(async (discord, { env, sqlite }) => {
-  discord.live = false;
+test("one thread a feature: posted once, to the review forum, pinging nobody, and its first post can be brought up to date", () => withDiscord(async (discord, { env, sqlite, files }) => {
+  files.live = false;
   assert.equal((await open(env, "run-history")).status, 409);
   assert.deepEqual(discord.asked, [], "no post while the page isn't live");
   assert.equal((await open(env, "run-history", "admin", "PUT")).status, 404);
-  discord.live = true;
+  files.live = true;
+  files.asked.length = 0;
   const answers = await Promise.all([open(env, "run-history"), open(env, "run-history", "owner")]);
   assert.deepEqual(answers.map((answer) => answer.status).sort(), [201, 409]);
   assert.equal((await open(env, "run-history")).status, 409);
   assert.equal(discord.threads.length, 1);
+  assert.deepEqual([...new Set(files.asked)], ["/preview/run-history/card.png"]);
   const { sent, id } = discord.threads[0];
   assert.equal(sent.name, THREADS["run-history"].title);
   assert.deepEqual(sent.applied_tags, ["2"]);
@@ -115,6 +130,7 @@ test("one thread a feature: posted once, to the review forum, pinging nobody, an
   assert.deepEqual(sent.message.allowed_mentions, { parse: [] });
   assert.equal(sent.message.embeds[0].image.url, "https://aniilogs.app/preview/run-history/card.png");
   assert.equal(sqlite.prepare("SELECT thread_id AS id FROM feedback_threads").get().id, id);
+  discord.archived.add(id);                                                     // quiet for a week
   assert.equal((await open(env, "run-history", "admin", "PUT")).status, 200);
   assert.equal(discord.edited.path, `/channels/${id}/messages/${id}`);
   assert.ok(!discord.asked.some((line) => line.startsWith("DELETE")));
@@ -174,7 +190,7 @@ test("reading: our threads only, newest first, people numbered, no name and no I
     { feature: "run-history", at: base + 1000, person: 1, text: "Hi @someone @someone @role #channel :nice: see https://discord.com/channels/[id]/[id]/[id]", reactions: [{ emoji: "nice", count: 2 }] },
   ]);
   assert.doesNotMatch(text, /\d{15,}|name-of|Real Name|cdn\.discord/u);
-  assert.deepEqual(discord.asked, [`GET /channels/${a}/messages?limit=100`, `GET /channels/${b}/messages?limit=100`], "never the voting thread or the rest of the forum");
+  assert.deepEqual(discord.asked, [`GET /channels/${a}/messages?limit=100`, `GET /channels/${b}/messages?limit=100`, "GET /applications/@me"], "never the voting thread or the rest of the forum");
   // nothing of it is kept
   for (const { name } of sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()) {
     assert.doesNotMatch(JSON.stringify(sqlite.prepare(`SELECT * FROM "${name}"`).all(), (key, value) => (value instanceof Uint8Array ? "" : value)), /B is best/u, name);
@@ -184,10 +200,42 @@ test("reading: our threads only, newest first, people numbered, no name and no I
 test("the switch for texts is off: said clearly instead of empty lines", () => withDiscord(async (discord, { env }) => {
   await open(env, "run-history");
   const id = discord.threads[0].id;
-  discord.messages[id] = [said(id, BOT, "our post", { author: { id: BOT, bot: true } }), said(snowflake(1_798_100_000_000), IDS.ada, ""), said(snowflake(1_798_100_001_000), IDS.dev, "")];
-  const answer = await (await call(env, LIST, { as: "admin" })).json();
+  const read = async () => (await call(env, LIST, { as: "admin" })).json();
+  const at = 1_798_100_000_000;
+  discord.messages[id] = [said(id, BOT, "our post", { author: { id: BOT, bot: true } }), said(snowflake(at), IDS.ada, ""), said(snowflake(at + 1000), IDS.dev, "")];
+  discord.flags = 0;
+  let answer = await read();
   assert.match(answer.problem, /Message Content Intent is off/u);
   assert.deepEqual([answer.people, answer.comments], [2, []]);
+  // one that mentions the bot arrives with its text: shown, and the others still aren't passed over in silence
+  discord.messages[id].push(said(snowflake(at + 2000), IDS.dev, `<@${BOT}> I like A`));
+  answer = await read();
+  assert.match(answer.problem, /Message Content Intent is off/u);
+  assert.deepEqual(answer.comments.map((comment) => comment.text), ["@someone I like A"]);
+  // on, for a verified bot (18) or one not verified yet (19): nothing to say, also about a message that is only a sticker
+  for (const flags of [1 << 18, 1 << 19]) {
+    discord.flags = flags;
+    answer = await read();
+    assert.equal(answer.problem, undefined);
+    assert.equal(answer.comments.length, 3);
+  }
+  // Discord doesn't say: texts that are all empty do
+  discord.answer = (method, path) => (path === "/applications/@me" ? Response.json({}, { status: 500 }) : null);
+  assert.equal((await read()).problem, undefined);
+  discord.messages[id].pop();
+  assert.match((await read()).problem, /Message Content Intent is off/u);
+}));
+
+test("without Read Message History Discord answers with an empty list: said, not shown as silence", () => withDiscord(async (discord, { env }) => {
+  await open(env, "run-history");
+  await open(env, "leaderboards");
+  const [a, b] = discord.threads.map((thread) => thread.id);
+  discord.messages[b] = [said(b, BOT, "our post", { author: { id: BOT, bot: true } })];
+  assert.equal(discord.messages[a], undefined);
+  const answer = await (await call(env, LIST, { as: "admin" })).json();
+  assert.match(answer.threads[0].error, /needs Read Message History/u);
+  assert.equal(answer.threads[1].error, undefined, "a thread nobody has answered yet is no error");
+  assert.deepEqual(answer.comments, []);
 }));
 
 test("page by page up to 500 a thread; a short rate limit is waited out, a long one is said; a deleted thread doesn't stop the others", () => withDiscord(async (discord, { env }) => {
@@ -203,7 +251,7 @@ test("page by page up to 500 a thread; a short rate limit is waited out, a long 
   assert.equal(answer.comments.length, 501);
   assert.equal(new Set(answer.comments.map((comment) => comment.text)).size, 501);
   assert.deepEqual(answer.threads.map((thread) => thread.more), [true, false]);
-  assert.equal(discord.asked.length, 7);
+  assert.equal(discord.asked.length, 8);
   discord.answer = (method, path) => (path.includes(a) ? Response.json({}, { status: 404 }) : null);
   answer = await (await call(env, LIST, { as: "admin" })).json();
   assert.match(answer.threads[0].error, /gone/u);

@@ -11490,7 +11490,7 @@ async function api(request, env) {
   // what people think of the mock-ups, in our bot's own threads on Discord (src/feedback-threads.js)
   if (url.pathname === "/api/admin/feedback/discord" || url.pathname === "/api/admin/feedback/discord/threads") {
     return feedbackThreads(request, env, { json, readJsonBody, discord, config: reviewConfig(env), allowed: (asked) => logReportReader(asked, env),
-      fetch: (...args) => fetch(...args), wait: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }) });
+      assets: env.ASSETS, wait: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }) });
   }
   if (url.pathname === "/api/admin/run-checks" && request.method === "GET") return listRunChecks(request, env);
   if (url.pathname === "/api/admin/pictures/read" && request.method === "POST") return readPicturesNow(request, env);

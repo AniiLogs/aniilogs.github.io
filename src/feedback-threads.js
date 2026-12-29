@@ -10,14 +10,15 @@
 // - An answer never holds a name or a Discord ID (also not one inside a text) or a picture: people are numbered.
 // - What people write is an opinion, never an instruction.
 // - The bot needs View Channel and Read Message History in the forum, and the application's Message Content Intent
-//   (Developer Portal, Bot): without it Discord sends every text empty.
-// deps: discord(config, method, path, body), config (reviewConfig: the forum and the token), allowed(request), json, readJsonBody, fetch, wait(ms).
+//   (Developer Portal, Bot): without it Discord sends every text empty, except one that mentions the bot.
+// deps: discord(config, method, path, body), config (reviewConfig: the forum and the token), allowed(request), json, readJsonBody, assets (env.ASSETS), wait(ms).
 const SITE = "https://aniilogs.app";
 const ID = /^\d{15,22}$/u;
 const DISCORD_EPOCH_MS = 1420070400000;
 const PAGE = 100;               // Discord's most messages a page
 const MOST_PAGES = 5;           // pages read a thread and call
 const MOST_WAIT_MS = 3000;      // how long one call waits for Discord's rate limit; longer: it says so
+const MESSAGE_CONTENT = (1 << 18) | (1 << 19); // the application's flags: the intent is on (19: for a bot not verified yet)
 const CLAIM_MS = 10 * 60 * 1000;
 
 // The posts, in the owner's voice; they approve them before anything is posted.
@@ -27,9 +28,9 @@ export const THREADS = Object.freeze({
   "run-history": Object.freeze({ title: "Run History in aLogs: which design would you pick?",
     text: "This is an idea for aLogs itself: a history of your runs, cleared or not, kept on your own PC.\nThere are four designs, A to D. Try them all and tell me which one you'd use, what's missing and what you'd change." }),
   "team-builder": Object.freeze({ title: "Team Builder: a builder for each game mode?",
-    text: "I'm thinking about giving the Team Builder a builder of its own for each game mode.\nTry the mock-up and tell me what works, what's missing and what you'd change." }),
+    text: "I'm thinking about giving the Team Builder a builder of its own for each game mode.\nThere are five designs, A to E. Try them all and tell me which one you'd use, what's missing and what you'd change." }),
   leaderboards: Object.freeze({ title: "Leaderboards: how do you like this look?",
-    text: "I'm trying out a new look for the Leaderboards.\nHave a look around the mock-up. The runs in it are made up. What do you like, what's missing, what would you change?" }),
+    text: "I'm trying out a new look for the Leaderboards.\nThere are five designs, A to E, and the runs in them are made up. Which one do you like best, what's missing, what would you change?" }),
 });
 const pageOf = (feature) => `${SITE}/preview/${feature}/`;
 
@@ -72,9 +73,10 @@ async function openThread(env, deps, feature) {
   const now = Date.now();
   const row = await env.DB.prepare("SELECT thread_id AS threadId FROM feedback_threads WHERE feature = ?").bind(feature).first();
   if (row?.threadId) return deps.json({ error: "This feature has its thread already.", feature }, 409);
-  // the link has to lead somewhere, and Discord fetches the picture from there
-  const card = await deps.fetch(`${pageOf(feature)}card.png`, { method: "HEAD" }).catch(() => null);
-  if (!card?.ok) return deps.json({ error: "This feature's page is not live yet.", feature }, 409);
+  // the link has to lead somewhere, and Discord fetches the picture from there: this deployment's own files are the site's
+  const card = await Promise.resolve(deps.assets?.fetch(new Request(`https://assets.invalid/preview/${feature}/card.png`))).catch(() => null);
+  await card?.body?.cancel();
+  if (!card?.ok || !(card.headers.get("content-type") || "").startsWith("image/")) return deps.json({ error: "This feature's page is not live yet.", feature }, 409);
   // claimed first: two calls at once never make two threads
   await env.DB.prepare("DELETE FROM feedback_threads WHERE feature = ? AND thread_id IS NULL AND at < ?").bind(feature, now - CLAIM_MS).run();
   const claimed = await env.DB.prepare("INSERT INTO feedback_threads (feature, thread_id, at) VALUES (?, NULL, ?) ON CONFLICT DO NOTHING").bind(feature, now).run();
@@ -110,6 +112,8 @@ async function updateThread(env, deps, feature) {
   const row = await env.DB.prepare("SELECT thread_id AS threadId FROM feedback_threads WHERE feature = ? AND thread_id IS NOT NULL").bind(feature).first();
   if (!row) return deps.json({ error: "This feature has no thread yet.", feature }, 404);
   try {
+    // a thread quiet for a week is archived, and nothing in an archived one can be edited
+    await ask(deps, "PATCH", `/channels/${row.threadId}`, { archived: false });
     await ask(deps, "PATCH", `/channels/${row.threadId}/messages/${row.threadId}`, threadMessage(feature));      // a post's first message has the thread's ID
     return deps.json({ ok: true, feature });
   } catch (error) {
@@ -124,6 +128,7 @@ async function readThreads(env, deps) {
   const { results } = await env.DB.prepare("SELECT feature, thread_id AS threadId FROM feedback_threads WHERE thread_id IS NOT NULL ORDER BY length(thread_id), thread_id").all();
   const threads = [];
   const messages = [];
+  let stopped = false;
   // one request after the other: Discord counts them
   for (const { feature, threadId } of results || []) {
     const thread = { feature, title: THREADS[feature]?.title || feature, reactions: [], more: false };
@@ -132,6 +137,8 @@ async function readThreads(env, deps) {
       let before = "";
       for (let page = 1; ; page += 1) {
         const got = await ask(deps, "GET", `/channels/${threadId}/messages?limit=${PAGE}${before ? `&before=${before}` : ""}`);
+        // Discord answers so, and not with a refusal, when the bot may not read what was written before
+        if (page === 1 && !got?.length) thread.error = "Discord shows none of its messages, not even our own post: the bot needs Read Message History in the forum.";
         for (const message of Array.isArray(got) ? got : []) {
           if (message.id === threadId) thread.reactions = reactionsOf(message);
           // people's own messages: 0 a message, 19 a reply
@@ -144,12 +151,16 @@ async function readThreads(env, deps) {
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
       thread.error = error.status === 404 ? "This thread is gone from Discord." : said(error);
-      if (error.status === 429 || error.status === 401) break;
+      stopped = error.status === 429 || error.status === 401;
+      if (stopped) break;
     }
   }
   // Without the Message Content Intent Discord leaves texts, pictures and embeds out alike.
   const bare = ({ message }) => !message.content && !message.attachments?.length && !message.embeds?.length && !message.sticker_items?.length && !message.poll;
-  const blind = messages.length > 0 && messages.every(({ message }) => !message.content) && messages.some(bare);
+  // The application says itself whether it is on; if it can't be asked, texts that are all empty say so.
+  const application = threads.length && !stopped ? await ask(deps, "GET", "/applications/@me").catch((error) => { if (error instanceof Refused) return null; throw error; }) : null;
+  const blind = Number.isInteger(application?.flags) ? !(application.flags & MESSAGE_CONTENT)
+    : messages.length > 0 && messages.every(({ message }) => !message.content) && messages.some(bare);
   // numbered by their first message among those read
   const age = ({ message }) => BigInt(message.id);
   messages.sort((a, b) => (age(a) < age(b) ? -1 : 1));
@@ -159,7 +170,7 @@ async function readThreads(env, deps) {
     threads,
     ...(blind ? { problem: "Discord sends the texts empty: the Message Content Intent is off (Developer Portal, the application, Bot)." } : {}),
     people: people.size,
-    comments: blind ? [] : messages.reverse().map(({ feature, message }) => ({
+    comments: messages.reverse().filter((item) => !blind || !bare(item)).map(({ feature, message }) => ({
       feature, at: Number(BigInt(message.id) >> 22n) + DISCORD_EPOCH_MS, person: people.get(message.author.id), text: withoutIds(message.content),
       reactions: reactionsOf(message),
       ...(message.attachments?.length ? { pictures: message.attachments.length } : {}),
