@@ -11489,7 +11489,7 @@ async function api(request, env) {
       isOwner: (id) => ownerAccountAllowed(id, env) });
   }
   // what people think of the mock-ups, in our bot's own threads on Discord (src/feedback-threads.js)
-  if (url.pathname === "/api/admin/feedback/discord" || url.pathname === "/api/admin/feedback/discord/threads") {
+  if (url.pathname === "/api/admin/feedback/discord" || /^\/api\/admin\/feedback\/discord\/(?:threads|replies)$/u.test(url.pathname)) {
     return feedbackThreads(request, env, { json, readJsonBody, discord, config: reviewConfig(env), allowed: (asked) => logReportReader(asked, env),
       assets: env.ASSETS, wait: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }) });
   }

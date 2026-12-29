@@ -190,6 +190,10 @@
       if (event.key === "Escape" && !panel.hidden && phone.matches) show(false);
     });
 
+    // what's new: open beside the mock-up, folded on a phone, where it would push the comments down
+    const news = find("news");
+    if (news && phone.matches) news.open = false;
+
     // ---- which design
     function setDesign(letter) {
       if (letter === design) return;

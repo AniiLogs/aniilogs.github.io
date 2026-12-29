@@ -208,6 +208,28 @@ test("all designs stand in one row under the title, by letter and name, and the 
   }
 });
 
+test("what came of people's ideas stands above the comments, in every language, folded on a phone", () => {
+  const texts = JSON.parse(read("i18n/en/preview.json"));
+  const languages = readdirSync(new URL("../public/i18n/", import.meta.url), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  let notes = 0;
+  for (const feature of Object.keys(MOCKUPS)) {
+    const html = read(`preview/${feature}/index.html`), note = /<details class="pv-news" data-preview-news open>([\s\S]*?)<\/details>\s*<div class="pv-thread"/u.exec(html)?.[1];
+    if (!note) { assert.ok(!html.includes("pv-news"), feature); continue; }
+    notes += 1;
+    const lines = [/<summary>([^<]+)<\/summary>/u.exec(note)[1], ...[...note.matchAll(/<li>([^<]+)<\/li>/gu)].map((match) => match[1])];
+    assert.ok(lines.length > 1, feature);
+    for (const line of lines) {
+      const key = Object.keys(texts).find((id) => id.startsWith("preview.new_") && texts[id] === line);
+      assert.ok(key, `${feature}: ${line}`);
+      for (const language of languages) assert.ok(JSON.parse(read(`i18n/${language}/preview.json`))[key], `${language} ${key}`);
+      // no promise, and nothing about when: only what is in the mock-up now
+      assert.doesNotMatch(line, /\b(?:soon|will|coming|later)\b|[\u2013\u2014]/iu, line);
+    }
+  }
+  assert.ok(notes > 0);
+  assert.match(read("preview/preview.js"), /const news = find\("news"\);\s+if \(news && phone\.matches\) news\.open = false;/u);
+});
+
 test("by its link only: noindex, in no menu and no sitemap", () => {
   for (const page of ["preview/index.html", ...Object.keys(MOCKUPS).map((feature) => `preview/${feature}/index.html`)]) {
     assert.match(read(page), /<meta name="robots" content="noindex">/u, page);

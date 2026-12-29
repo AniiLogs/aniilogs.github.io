@@ -1,5 +1,5 @@
 // Made-up runs. Nothing here is anybody's.
-const I = 'Interlink', H = 'Holo Battle Sim', P = 'Pathfinder Challenges';
+const I = 'Interlink', H = 'Holo-Battle Sim', P = 'Pathfinder Challenges';
 // id: name, picture, background, stars or difficulty
 const B = {
   lum: ['Alpha Luminelle', 'Luminelle', 1, 20], min: ['Alpha Minespine', 'Minespine', 6, 20], sug: ['Alpha Sugartini', 'Sugartini', 5, 40],

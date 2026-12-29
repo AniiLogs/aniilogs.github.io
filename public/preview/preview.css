@@ -41,9 +41,14 @@
 .pv-tabs button[hidden] { display: none; }
 .pv-tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text); }
 .pv-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--text); font-size: 24px; line-height: 1; cursor: pointer; }
-.pv-thread { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+/* what came of people's ideas, above their comments */
+.pv-news { flex: none; margin: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--accent) 9%, var(--panel)); font-size: 13.5px; line-height: 1.4; }
+.pv-news summary { padding: 11px 12px; color: var(--text); font-size: 14px; font-weight: 750; cursor: pointer; }
+.pv-news ul { margin: 0; padding: 0 14px 12px 30px; color: var(--muted); }
+.pv-news li + li { margin-top: 5px; }
+.pv-thread { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .pv-thread .cm-panel { padding: 14px; }
-.pv-stage :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pv-stage :is(button, a, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 @media (max-width: 1099px) {
   .pv-comments { position: absolute; inset: 0 0 0 auto; z-index: 5; width: min(100%, 440px); box-shadow: var(--shadow); }
