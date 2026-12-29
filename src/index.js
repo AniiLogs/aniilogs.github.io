@@ -3,6 +3,7 @@ import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
 import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
 import { cleanWorn, statsWithoutWorn, wornForProfile } from "./profile-worn.js";
+import { keepNumbers, numbersGrowth } from "./profile-history.js";
 import { profileReportsApi } from "./profile-reports.js";
 import { LINK_STANDS, playerLinksApi } from "./player-links.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
@@ -7369,6 +7370,9 @@ async function saveCharacterStats(request, env) {
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare("UPDATE game_characters SET stats_json = ?, stats_at = ? WHERE game_uid = ? AND discord_id = ?")
     .bind(JSON.stringify(merged), now, gameUid, account.discordId).run();
+  // the numbers are saved either way: without the day's row only "how much they grew" misses a step
+  await keepNumbers(env, gameUid, { sent: stats, before: saved, after: merged, now })
+    .catch((error) => console.error("Keeping the day's profile numbers failed", error));
   return json({ ok: true, gameUid, stats: merged });
 }
 
@@ -7545,7 +7549,7 @@ function characterDetails(row) {
   };
 }
 
-// The main character's stats, for a profile: { gameStats: {aniimoPoint, ..., seenAt} or null, worn: its title, avatar
+// The main character's stats, for a profile: { gameStats: {aniimoPoint, ..., seenAt, growth?} or null, worn: its title, avatar
 // frame and badges or null }.
 async function characterStats(env, main) {
   const none = { gameStats: null, worn: null };
@@ -7557,7 +7561,9 @@ async function characterStats(env, main) {
     const stats = cleanCharacterStats(JSON.parse(row.statsJson));
     if (!stats) return none;
     const numbers = statsWithoutWorn(stats);
-    return { gameStats: Object.keys(numbers).length ? { ...numbers, seenAt: Number(row.statsAt) || null } : null, worn: wornForProfile(stats) };
+    const growth = await numbersGrowth(env, main.gameUid, numbers, Math.floor(Date.now() / 1000))
+      .catch((error) => { console.error("Reading how the profile numbers grew failed", error); return null; });
+    return { gameStats: Object.keys(numbers).length ? { ...numbers, seenAt: Number(row.statsAt) || null, ...(growth ? { growth } : {}) } : null, worn: wornForProfile(stats) };
   } catch {
     return none;
   }
@@ -7566,7 +7572,7 @@ async function characterStats(env, main) {
 const PROFILE_SCREEN_NUMBERS = Object.freeze(["aniimoPoint", "sparklingAniimo", "stylePoints", "prismanaAniimo"]);
 function profileScreenNumbers(stats) {
   const shown = PROFILE_SCREEN_NUMBERS.filter((key) => stats?.[key] !== undefined).map((key) => [key, stats[key]]);
-  return shown.length ? { ...Object.fromEntries(shown), seenAt: stats.seenAt } : null;
+  return shown.length ? { ...Object.fromEntries(shown), seenAt: stats.seenAt, ...(stats.growth ? { growth: stats.growth } : {}) } : null;
 }
 
 // "That character is mine": a player whose proof was refused because another account proved the UID first sends their

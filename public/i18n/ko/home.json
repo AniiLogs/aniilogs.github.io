@@ -345,6 +345,8 @@
  "home.page_height": "높이",
  "home.page_character": "캐릭터",
  "home.page_exp": "EXP",
+ "home.page_exp_to_level": "레벨 {level}까지의 경험치",
+ "home.page_grown_since": "{date}부터 +{n}",
  "home.page_server": "서버",
  "home.page_also_plays": "다른 캐릭터",
  "home.page_joined_aniilogs": "AniiLogs 가입일",

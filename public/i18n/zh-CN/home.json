@@ -345,6 +345,8 @@
  "home.page_height": "高度",
  "home.page_character": "角色",
  "home.page_exp": "经验",
+ "home.page_exp_to_level": "到{level}级的经验",
+ "home.page_grown_since": "{date}以来 +{n}",
  "home.page_server": "服务器",
  "home.page_also_plays": "其他角色",
  "home.page_joined_aniilogs": "加入 AniiLogs",

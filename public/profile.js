@@ -486,6 +486,8 @@ function renderGameStats(stats) {
       item.append(icon);
     }
     item.append(element("span", "profile-game-stat-label", label), element("strong", "", numberFormat.format(stats[key])));
+    const growth = growthLine(stats.growth, key);          // profile-progress.js
+    if (growth) item.append(growth);
     return item;
   });
   list.replaceChildren(...items);

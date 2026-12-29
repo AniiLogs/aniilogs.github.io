@@ -132,8 +132,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.43-points-wip",
-    "sha256": "931161fdd874767ea1571f742ded44ed100f764f2692cbbbc72e489937fbffc5"
+    "tag": "0.8.44-numbers-history",
+    "sha256": "d5a3f72f560175b9dca7faee5acd94ebfbd4909c7fefd054bf34dd965ac1444c"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -276,12 +276,16 @@
     "sha256": "5e147dc48c399c4ad08536b5df3c60914f8c4faff99c0bd22271d244df8ec9f8"
   },
   "profile-page.css": {
-    "tag": "0.3.14-app-bar",
-    "sha256": "112b99633a202a4073e4362fd2db542689ed9aadaf0fc84770901e1c846f8ca2"
+    "tag": "0.3.15-numbers-history",
+    "sha256": "c4f72d454f456104f5d79acfa2b750f609d18b65295e24e19cb9f225f73f1f82"
   },
   "profile-page.js": {
-    "tag": "0.3.13-larger-pages",
-    "sha256": "43abc6d6efbed5566d3af8d7ad6f47a1bc2d52d6204ac4dba37b2188fb5b4736"
+    "tag": "0.3.14-numbers-history",
+    "sha256": "11eb5c9773a42140b13b45683c1d40c0fcb194c244966f0c7f361a2ed7fb6018"
+  },
+  "profile-progress.js": {
+    "tag": "0.1.0-numbers-history",
+    "sha256": "d57ebb888b3dd289f7b927426ebd808c9932b24fd8d0f6e652b4f6e98b8130c9"
   },
   "profile-report.js": {
     "tag": "0.1.1-photo-removal",
@@ -292,8 +296,8 @@
     "sha256": "9bb242b31068490a1fce755952f985382f4a35a7ff46753b140c869776a5d62d"
   },
   "profile.js": {
-    "tag": "0.2.13-points-wip",
-    "sha256": "1fbafcefa8f1a3c36efcf1e3c71f1e2f591f88ed4e83eb1a0fa8956dfb9e9226"
+    "tag": "0.2.14-numbers-history",
+    "sha256": "c05b35ac17322ff675a53ab026f0d2bd9e001316c5956132e5c79e65c52dc63b"
   },
   "proof-viewer.css": {
     "tag": "0.2.18-larger-pages",

@@ -106,9 +106,10 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-place { color: var(--ink); font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; text-align: right; text-decoration: none; }
 .pp-place:hover, .pp-place:focus-visible { color: var(--teal); }
 .pp-stats.profile-game-stats { grid-template-columns: 1fr 1fr; gap: 12px 8px; margin: 0; }
-.pp-stats .profile-game-stat { grid-template-columns: 1fr; gap: 2px; justify-items: center; padding: 0; background: none; text-align: center; }
+.pp-stats .profile-game-stat { grid-template-columns: 1fr; align-content: start; gap: 2px; justify-items: center; padding: 0; background: none; text-align: center; }
 .pp-stats .profile-game-stat strong { order: 1; font-size: 1.15rem; }
 .pp-stats .profile-game-stat-label { order: 2; font-size: 0.78rem; }
+.pp-stats .profile-game-stat-growth { order: 3; color: var(--teal); font-size: 0.78rem; font-weight: 650; }
 
 /* ---- the player's part. On a background it is dark in both themes, so its text reads on any picture. */
 .pp-main { min-width: 0; container-type: inline-size; }

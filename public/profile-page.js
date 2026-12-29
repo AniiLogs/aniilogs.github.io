@@ -243,15 +243,18 @@ function drawFacts({ overview }) {
   if (main) {
     add("Character", named(main), true);
     if (Number.isInteger(main.level)) add("Level", numberFormat.format(main.level));
-    if (Number.isInteger(main.exp) && main.expNeeded > 0) {
-      const row = add("EXP", `${numberFormat.format(main.exp)} / ${numberFormat.format(main.expNeeded)}`);
+    const addMeter = (label, done, total) => {
+      const row = add(label, `${numberFormat.format(done)} / ${numberFormat.format(total)}`);
       const meter = element("span", "profile-meter");
       const fill = element("i");
-      fill.style.width = `${Math.min(100, (main.exp / main.expNeeded) * 100).toFixed(1)}%`;
+      fill.style.width = `${Math.min(100, (done / total) * 100).toFixed(1)}%`;
       meter.setAttribute("aria-hidden", "true");
       meter.append(fill);
       row.append(meter);
-    }
+    };
+    if (Number.isInteger(main.exp) && main.expNeeded > 0) addMeter("EXP", main.exp, main.expNeeded);
+    const top = ProfileProgress.toTop(main);               // profile-progress.js
+    if (top) addMeter(`EXP to level ${top.level}`, top.done, top.total);
     if (main.server) add("Server", main.server);
     const others = characters.filter((character) => character !== main);
     if (others.length) add("Also plays", others.map(named).join(", "), true);

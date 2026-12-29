@@ -345,6 +345,8 @@
  "home.page_height": "Height",
  "home.page_character": "Character",
  "home.page_exp": "EXP",
+ "home.page_exp_to_level": "EXP to level {level}",
+ "home.page_grown_since": "+{n} since {date}",
  "home.page_server": "Server",
  "home.page_also_plays": "Also plays",
  "home.page_joined_aniilogs": "Joined AniiLogs",
