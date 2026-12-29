@@ -79,6 +79,7 @@ import { feedbackThreads } from "./feedback-threads.js";
 import { WAITING, discord, reviewConfig, reviewInteraction, syncReviews } from "./review-post.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
 import { gizmosWithRow, headNames, mergedGizmos, MAINS_READER_VERSION, packArts, PICTURE_READER_VERSION, pictureReader, unpackArts } from "./picture-reader.js";
+import { RUN_FACTS, pageOfRun, runDay, runTotals } from "./run-totals.js";
 import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
 const SESSION_COOKIE = "__Host-aniilogs_session";
@@ -2174,6 +2175,11 @@ const HISTORY_MODE_WORDS = Object.freeze({ interlink: "holo-battle interlink", s
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // A two-boss fight is found by either boss: its runs are stored under the first one's name (list: the weeks), in the
 // weeks where that boss was half of the pair.
+// the viewer's time zone (?tz= minutes east of UTC) in seconds
+function viewerShift(params) {
+  const tz = Number.parseInt(params.get("tz") || "0", 10);
+  return Number.isInteger(tz) && Math.abs(tz) <= 14 * 60 ? tz * 60 : 0;
+}
 function historySearch(params, binds, list = []) {
   const fights = fightsOf(list);
   const pairs = [...fights].flatMap(([id, kinds]) => [...kinds].filter(([other]) => other)
@@ -2185,8 +2191,7 @@ function historySearch(params, binds, list = []) {
     return words;
   }).filter((words) => words.length);
   if (!searches.length) return [];
-  const tz = Number.parseInt(params.get("tz") || "0", 10);
-  const shift = Number.isInteger(tz) && Math.abs(tz) <= 14 * 60 ? tz * 60 : 0;
+  const shift = viewerShift(params);
   const local = `at + ${shift}, 'unixepoch'`;
   const day = `strftime('%Y-%m-%d', ${local}) || ' ' || (CASE strftime('%m', ${local}) ${MONTH_NAMES.map((name, i) => `WHEN '${String(i + 1).padStart(2, "0")}' THEN '${name}'`).join(" ")} END)
     || ' ' || CAST(strftime('%d', ${local}) AS INTEGER)`;
@@ -2756,6 +2761,7 @@ const HISTORY_SORTS = Object.freeze({
   fight: { natural: "ASC", sql: (dir) => [`(COALESCE(boss_name, trial, rank_name) IS NULL)`, `LOWER(COALESCE(boss_name, trial, rank_name)) ${dir}`, `difficulty ${dir}`] },
   result: { natural: "DESC", sql: (dir) => ["(score IS NULL)", `score ${dir}`, "(clear_time_s IS NULL)", `clear_time_s ${dir === "DESC" ? "ASC" : "DESC"}`] },
   party: { natural: "DESC", sql: (dir) => ["(party_size IS NULL)", `party_size ${dir}`] },
+  dps: { natural: "DESC", sql: (dir) => ["(team_dps IS NULL)", `team_dps ${dir}`] },
 });
 export function historyOrder(params) {
   const sort = Object.hasOwn(HISTORY_SORTS, params?.get("sort") || "") ? params.get("sort") : "played";
@@ -2805,15 +2811,17 @@ async function battleHistory(env, discordId, params, { owner }) {
   // a part of an Interlink season (?split=<week id block>, Season 1.0 is 3, 1.1 is 4), and with ?best=1 only the
   // runs that are this player's best of each boss and week in it (as the boards and the season totals count them)
   const split = /^\d{1,4}$/u.test(String(params.get("split") || "")) ? Number(params.get("split")) : null;
-  if (split !== null) {
-    where.push(`mode = 'interlink' AND CAST(cycle AS INTEGER) / ${INTERLINK_RULES.splitBlock} = ?${binds.push(split)}`);
-    if (params.get("best") === "1") {
-      const list = await interlinkCycles(env);
-      const cycles = list.filter((cycle) => interlinkSplitOf(cycle.id) === split).map((cycle) => cycle.id);
-      const ids = (await interlinkBests(env, cycles, list)).filter((row) => row.discordId === discordId).map((row) => row.runId);
-      where.push(ids.length ? `submission_id IN (${ids.map((id) => `?${binds.push(id)}`).join(", ")})` : "0");
-    }
-  }
+  if (split !== null) where.push(`mode = 'interlink' AND CAST(cycle AS INTEGER) / ${INTERLINK_RULES.splitBlock} = ?${binds.push(split)}`);
+  // which runs are those bests: in the weeks this player has runs in
+  let bests = null;
+  const bestRuns = async () => {
+    if (bests) return bests;
+    const played = new Set((await tallied()).filter((item) => item.mode === "interlink").map((item) => String(item.cycle)));
+    const cycles = weekList.filter((cycle) => played.has(String(cycle.id)) && (split === null || interlinkSplitOf(cycle.id) === split)).map((cycle) => cycle.id);
+    const rows = cycles.length ? await interlinkBests(env, cycles, weekList) : [];
+    bests = new Set(rows.filter((row) => row.discordId === discordId).map((row) => row.runId));
+    return bests;
+  };
   const boss = String(params.get("boss") || "");
   const cycle = /^[A-Za-z0-9_.-]{1,24}$/u.test(params.get("cycle") || "") ? params.get("cycle") : null;
   const fight = fightSql(fightsOf(weekList), boss, undefined, cycle);   // a boss's id, or one of its two-boss fights
@@ -2827,6 +2835,7 @@ async function battleHistory(env, discordId, params, { owner }) {
       GROUP BY mode, kind, boss_id, boss_name, cycle`).bind(discordId).all()).results || []);
     return tally;
   };
+  if (params.get("best") === "1") where.push(`submission_id IN (SELECT value FROM json_each(?${binds.push(JSON.stringify([...await bestRuns()]))}))`);
   const filtered = `${all}${where.length ? ` WHERE ${where.join(" AND ")}` : ""}`;
   // the page after "<at>.<submissionId>" (newest first)
   const before = String(params.get("before") || "").match(/^(\d{1,12})\.([A-Za-z0-9_-]{8,40})$/u);
@@ -2834,19 +2843,20 @@ async function battleHistory(env, discordId, params, { owner }) {
     ? `SELECT * FROM (${filtered}) WHERE at < ?${binds.push(Number(before[1]))} OR (at = ?${binds.length} AND submission_id < ?${binds.push(before[2])})`
     : filtered;
   // My runs pages by number (?page=, 20, 30 or 50 a page) with the total; the profile card by "before"
-  const pageNumber = !before ? Number.parseInt(params.get("page") || "", 10) : NaN;
-  const numbered = Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= 10000;
+  const asked = !before ? Number.parseInt(params.get("page") || "", 10) : NaN;
+  const numbered = Number.isInteger(asked) && asked >= 1 && asked <= 10000;
   const limit = numbered ? (HISTORY_PAGE_SIZES.includes(Number(params.get("limit"))) ? Number(params.get("limit")) : HISTORY_PAGE)
     : Math.min(Math.max(Number.parseInt(params.get("limit") || String(HISTORY_PAGE), 10) || HISTORY_PAGE, 1), 50);
   const pageBinds = [...binds];
   // My runs' column headers (numbered pages only; the profile card and "before" stay newest first)
   const { sort, order, sql: orderSql } = historyOrder(numbered ? params : null);
-  const wantsMenus = !before && (!numbered || pageNumber === 1);
-  const [{ results }, counted] = await Promise.all([
-    env.DB.prepare(`${page} ORDER BY ${orderSql} LIMIT ${limit + 1}${numbered ? ` OFFSET ${(pageNumber - 1) * limit}` : ""}`).bind(...binds).all(),
-    !numbered ? null : !where.length && wantsMenus ? tallied().then((list) => ({ total: list.reduce((sum, item) => sum + item.count, 0) }))
-      : env.DB.prepare(`SELECT COUNT(*) AS total FROM (${filtered})`).bind(...pageBinds).first(),
-  ]);
+  const wantsMenus = !before && (!numbered || asked === 1);
+  // the whole filtered list in its order, a few columns of it: the totals and the days over it, and the page a run
+  // is on (?run=<id>, a link to one run)
+  const whole = numbered ? (await env.DB.prepare(`SELECT ${RUN_FACTS} FROM (${filtered}) ORDER BY ${orderSql}`).bind(...pageBinds).all()).results || [] : null;
+  const pageNumber = numbered && params.get("run") ? pageOfRun(whole, params.get("run"), limit) : asked;
+  const counted = numbered ? runTotals(whole, { outcomeOf: (row) => interlinkOutcome(row, weekList), best: await bestRuns(), shift: viewerShift(params) }) : null;
+  const { results } = await env.DB.prepare(`${page} ORDER BY ${orderSql} LIMIT ${limit + 1}${numbered ? ` OFFSET ${(pageNumber - 1) * limit}` : ""}`).bind(...binds).all();
   const rows = (results || []).slice(0, limit);
   // My runs: a run whose stars and score a menu best of the same boss and week matches opens with the menu's picture
   // beside its own (as on the boards, menuProofId)
@@ -2879,7 +2889,11 @@ async function battleHistory(env, discordId, params, { owner }) {
     const bosses = fightMenu(weekList, list.filter((item) => item.bossId != null).map((item) => ({ ...item, id: item.bossId, name: item.bossName })));
     const weeks = groups(list.filter((item) => item.cycle != null && item.mode === "interlink"), (item) => item.cycle)
       .map(({ value, count }) => ({ value, count })).sort((x, y) => (Number.parseInt(y.value, 10) || 0) - (Number.parseInt(x.value, 10) || 0) || text(x.value, y.value));
-    filters = { modes, bosses,
+    // the parts of the Interlink seasons (Season 1.0, 1.1), newest first
+    const seasons = [...interlinkPartsOf(weekList).values()].map((part) => ({ value: String(part.split), label: part.label, start: part.start,
+      count: weeks.filter((row) => part.cycles.some((cycle) => String(cycle.id) === String(row.value))).reduce((sum, row) => sum + row.count, 0) }))
+      .filter((part) => part.count).sort((x, y) => y.start - x.start).map(({ start: _start, ...part }) => part);
+    filters = { modes, bosses, seasons,
       weeks: weeks.map((row) => ({ ...row, ...weekDates(row.value) })) };
     const menus = list.filter((item) => item.kind === "interlink_best").reduce((sum, item) => sum + item.count, 0);
     if (menus) filters.modes.push({ value: "menu", count: menus });
@@ -2929,12 +2943,14 @@ async function battleHistory(env, discordId, params, { owner }) {
         ...(row.kind === "interlink_run" && menuOf.get(`${row.cycle}|${row.boss_id}|${row.stars}|${row.score}`)
           ? { menuProofId: menuOf.get(`${row.cycle}|${row.boss_id}|${row.stars}|${row.score}`) } : {}),
         ...(owner && row.status !== "visible" ? { hidden: true } : {}),
+        ...(bests?.has(row.submission_id) ? { best: true } : {}),      // this player's best of its boss and week
         playedAt: row.played_at,
+        ...(counted ? { day: runDay(row.at, viewerShift(params)) } : {}),
       };
     }),
     next: (results || []).length > limit && last ? `${last.at}.${last.submission_id}` : null,
-    ...(numbered ? { sort, order, page: pageNumber, pageSize: limit, total: Number(counted?.total) || 0,
-      pages: Math.max(1, Math.ceil((Number(counted?.total) || 0) / limit)) } : {}),
+    ...(counted ? { sort, order, page: pageNumber, pageSize: limit, total: whole.length, pages: Math.max(1, Math.ceil(whole.length / limit)),
+      totals: counted.totals, days: Object.fromEntries(rows.map((row) => runDay(row.at, viewerShift(params))).map((day) => [day, counted.days[day]])) } : {}),
     ...(filters ? { filters } : {}),
   };
 }
@@ -8936,11 +8952,7 @@ async function interlinkSeasonStanding(env, discordId, season = null, pre = null
 // never count toward 1.1). The current part comes with its weeks, newest first, each with this player's best of each
 // boss (as the boards count them); earlier parts with their totals only. Ranks are among every player on the boards.
 // pre: { list, rows } already read (the weeks and interlinkBests over all of them), so the profile reads them once
-async function interlinkProfileParts(env, discordId, pre = null) {
-  const list = pre?.list || await interlinkCycles(env);
-  if (!list.length) return null;
-  const now = Math.floor(Date.now() / 1000);
-  const currentWeek = currentInterlinkCycle(list, now);
+function interlinkPartsOf(list) {
   const parts = new Map();
   for (const season of interlinkSeasons(list)) {
     season.splits.forEach((split, index) => {
@@ -8950,6 +8962,14 @@ async function interlinkProfileParts(env, discordId, pre = null) {
     });
   }
   for (const cycle of list) parts.get(`${cycle.season}|${interlinkSplitOf(cycle.id)}`)?.cycles.push(cycle);
+  return parts;
+}
+async function interlinkProfileParts(env, discordId, pre = null) {
+  const list = pre?.list || await interlinkCycles(env);
+  if (!list.length) return null;
+  const now = Math.floor(Date.now() / 1000);
+  const currentWeek = currentInterlinkCycle(list, now);
+  const parts = interlinkPartsOf(list);
   const rows = pre?.rows || await interlinkBests(env, list.map((cycle) => cycle.id), list);
   const partOf = (cycleId) => {
     const cycle = interlinkCycle(list, cycleId);
@@ -8989,9 +9009,10 @@ async function interlinkProfileParts(env, discordId, pre = null) {
       cycle: cycle.id, start: cycle.start, end: cycle.end, current: cycle.id === currentWeek.id,
       total: bests.reduce((sum, row) => sum + (Number(row.score) || 0), 0),
       stars: bests.reduce((sum, row) => sum + (Number(row.stars) || 0), 0),
+      maxStars: interlinkStarCaps(cycle.id).reduce((sum, cap) => sum + cap, 0),
       bosses: bests.sort((a, b) => slot(a.bossId) - slot(b.bossId)).map((row) => ({
         id: row.bossId, name: bossLabel(cycle, row), ...pairField([cycle], row.bossId, cycle.id),
-        score: row.score, stars: row.stars, outcome: row.outcome || null,
+        score: row.score, stars: row.stars, maxStars: interlinkStarCaps(cycle.id)[slot(row.bossId)] ?? null, outcome: row.outcome || null,
         clearTimeS: row.clearTimeS ?? null, runTimeS: row.runTimeS ?? null, runId: row.runId,
         ...(row.hasProof ? { proofId: row.runId } : {}), ...(row.menuProofId ? { menuProofId: row.menuProofId } : {}),
       })),

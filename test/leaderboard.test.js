@@ -2847,6 +2847,11 @@ test("My runs: numbered pages of 20, 30 or 50 with the total, and search as you 
   assert.deepEqual([first.runs.length, first.total, first.pages, first.page, first.pageSize], [20, 56, 3, 1, 20]);
   assert.equal(first.runs[0].kind, "sim_run");
   assert.ok(first.filters);
+  // a link to one run opens the page it is on; the totals are the whole list's on every page
+  const lastRun = (await mine("page=3&limit=20")).runs.at(-1).submissionId;
+  const found = await mine(`page=1&run=${lastRun}`);
+  assert.deepEqual([found.page, found.runs.at(-1).submissionId, found.totals.runs, Boolean(found.filters)], [3, lastRun, 56, true]);
+  assert.equal((await mine("page=1&run=nothing-like-it")).page, 1);
   const third = await mine("page=3&limit=20");
   assert.deepEqual(third.runs.map((r) => r.score), [10015, ...Array.from({ length: 15 }, (_, i) => 10014 - i)]);
   assert.equal(third.filters, undefined);
@@ -2987,6 +2992,16 @@ test("the profile's Interlink card: the current season part's weeks and bosses, 
   assert.deepEqual(best.runs.map((r) => r.score).sort(), [15000, 20000]);
   assert.equal((await historyOf(env, "/api/profile/history?page=1&split=3", SESSIONS.dev)).total, 3);
   assert.equal((await historyOf(env, "/api/profile/history?page=1&split=4", SESSIONS.dev)).total, 3);
+  // the Run History page: the seasons to pick from, each run's "Best" mark, and the totals and days over the whole list
+  const all = await historyOf(env, "/api/profile/history?page=1", SESSIONS.dev);
+  assert.deepEqual(all.filters.seasons, [{ value: "4", label: "Season 1.1", count: 3 }, { value: "3", label: "Season 1.0", count: 3 }]);
+  assert.equal(all.runs.filter((r) => r.best).length, 4);
+  assert.deepEqual([all.totals.runs, all.totals.best], [6, 4]);
+  assert.equal(all.totals.cleared, all.runs.filter((r) => ["cleared", "ended-early"].includes(r.outcome)).length);
+  assert.equal(Object.values(all.days).reduce((sum, day) => sum + day.runs, 0), 6);
+  assert.ok(all.runs.every((r) => all.days[r.day]));
+  assert.equal((await historyOf(env, "/api/profile/history?page=1&best=1", SESSIONS.dev)).total, 4);          // of every season
+  assert.deepEqual(parts.current.weeks.map((w) => w.maxStars), [80]);
 
   // visitors (My runs made public) never see a hidden or an invalid run; the owner sees both
   sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pubdev01', preferences_json = '{\"runsPublic\":true}' WHERE discord_id = ?").run(IDS.dev);
