@@ -174,6 +174,11 @@ test("the frame: scripts only, no site origin, and the headers say the same when
   assert.match(block, /^ {2}! Content-Security-Policy\n {2}! X-Frame-Options$/mu);
   const policy = /^ {2}Content-Security-Policy: (.+)$/mu.exec(block)[1].split("; ");
   for (const part of ["sandbox allow-scripts", "default-src 'none'", "connect-src 'none'", "form-action 'none'", "frame-ancestors 'self'", "script-src 'self'"]) assert.ok(policy.includes(part), part);
+  // the one exception: the Team Builder's mock-up reads the live content files, by the same policy otherwise
+  const own = read("_headers").split(/\n(?=\S)/u).find((part) => part.startsWith("/preview/mock/team-builder/*\n"));
+  assert.match(own, /^ {2}! Content-Security-Policy$/mu);
+  assert.equal(/^ {2}Content-Security-Policy: (.+)$/mu.exec(own)[1], policy.join("; ").replace("connect-src 'none'", "connect-src https://aniilogs-api.pages.dev/api/content/"));
+  assert.equal(read("_headers").match(/^\/preview\/mock\//gmu).length, 2);
   assert.match(read("preview/preview.js"), /event\.source !== frame\.contentWindow \|\| event\.data\?\.mockup !== folder \|\| !known\(event\.data\.design\)/u);
 });
 
@@ -194,8 +199,9 @@ test("what people write reaches the page as text only; a mock-up asks nobody for
     for (const file of readdirSync(new URL(`../public/preview/mock/${feature}/`, import.meta.url))) {
       if (file === "alogs-mark.png") continue;                                   // our own mark
       assert.match(file, /\.(?:html|css|js|svg)$/u, `${file}: no pictures of the game in the repository`);
-      assert.doesNotMatch(read(`preview/mock/${feature}/${file}`), /\bfetch\(|XMLHttpRequest|document\.cookie|type="module"|<script>/u, file);
+      assert.doesNotMatch(read(`preview/mock/${feature}/${file}`), feature === "team-builder" ? /XMLHttpRequest|document\.cookie|type="module"|<script>/u : /\bfetch\(|XMLHttpRequest|document\.cookie|type="module"|<script>/u, file);
     }
+    assert.ok(!existsSync(new URL("../public/preview/mock/team-builder/data.js", import.meta.url)), "the game's texts and numbers stay out of the repository");
     assert.ok(existsSync(new URL(`../public/preview/mock/${feature}/index.html`, import.meta.url)));
   }
 });

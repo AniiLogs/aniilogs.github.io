@@ -40,6 +40,7 @@ export const MOCKUPS = Object.freeze({
   "site-run-history": Object.freeze({ name: "Run History on the site", designs: "" }),
   profile: Object.freeze({ name: "Profile", designs: "ABC" }),
   leaderboards: Object.freeze({ name: "Leaderboards", designs: "ABCDE" }),
+  "team-builder": Object.freeze({ name: "Team Builder", designs: "ABCDE" }),
 });
 const MOCKUP_PREFIX = "mockup-";
 
