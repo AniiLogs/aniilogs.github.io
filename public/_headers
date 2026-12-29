@@ -20,6 +20,11 @@
   ! X-Frame-Options
   Content-Security-Policy: sandbox allow-scripts; default-src 'none'; base-uri 'none'; connect-src 'none'; form-action 'none'; frame-ancestors 'self'; img-src 'self' data: https://aniilogs-api.pages.dev; script-src 'self'; style-src 'self' 'unsafe-inline'
 
+# The Team Builder's mock-up reads the names and numbers of Aniimo from the live content files, and nothing else.
+/preview/mock/team-builder/*
+  ! Content-Security-Policy
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; base-uri 'none'; connect-src https://aniilogs-api.pages.dev/api/content/; form-action 'none'; frame-ancestors 'self'; img-src 'self' data: https://aniilogs-api.pages.dev; script-src 'self'; style-src 'self' 'unsafe-inline'
+
 # The language files (public/i18n): kept by the browser for four hours, like scripts and pictures. Their address changes
 # with their content (?v=, localization.js's CATALOGUE_VERSION), so a changed text is there on the next page.
 /i18n/*

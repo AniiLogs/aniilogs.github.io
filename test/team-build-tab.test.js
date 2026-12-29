@@ -61,11 +61,11 @@ test("Team Builder's tabs: Team Builder, Type matchups and a Guides link on top;
   assert.match(team, /if \(!typesPage\) controls\.append\(renderGroupSwitch\(\), renderModeSwitch\(\)\);/u);
 });
 
-test("both Egg Heist modes work like Interlink with the main Aniimo in slot 2; every Aniimo's trait is on the card", () => {
-  assert.match(team, /id: "eggheist", label: "Egg Heist", share: "e", group: "pve", main: 1 \}/u);
-  assert.match(team, /id: "eggheistpvp", label: "Egg Heist PvP", share: "x", group: "pvp", main: 1, rules: "eggheist" \}/u);
+test("both Egg Heist modes work like Interlink with the main Aniimo in slot 1; every Aniimo's trait is on the card", () => {
+  assert.match(team, /id: "eggheist", label: "Egg Heist", share: "e", group: "pve", main: 0 \}/u);
+  assert.match(team, /id: "eggheistpvp", label: "Egg Heist PvP", share: "x", group: "pvp", main: 0, rules: "eggheist" \}/u);
   assert.match(team, /return main !== null && index !== main;/u);
-  assert.match(team, /index === main \? "Main Aniimo" : `Support \$\{index < main \? index \+ 1 : index\}`/u);
+  assert.match(team, /index === main \? "Main Aniimo" : `Support \$\{index\}`/u);
   assert.match(team, /traits: cardTraits\(form\),/u);
   assert.match(card, /\(mate\.traits \|\| \[\]\)\.forEach\(\(trait\) => \{/u);
 });

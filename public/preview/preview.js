@@ -14,6 +14,8 @@
     "run-history": { designs: "ABCD", start: "A" },
     "site-run-history": { designs: "", start: "", frame: "profile", at: "A-runs" },
     profile: { designs: "ABC", start: "A" },
+    leaderboards: { designs: "ABCDE", start: "B" },
+    "team-builder": { designs: "ABCDE", start: "A" },
   };
   const DRAFT_KEY = "aniilogs:preview:draft:v1";
   const DRAFT_MS = 24 * 60 * 60 * 1000;

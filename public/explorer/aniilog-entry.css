@@ -59,6 +59,10 @@ body.aniilog-page-open :is(#sidebar, .sidebar-collapse-button, .sidebar-restore-
 /* One ring for everything the keyboard can reach, in every theme. */
 body.aniilog-page-open :is(.ae, .al, .ab-bar, .ap-pin, .af-pop, .af-sheet) :focus-visible:not(.al-open) { outline: 2px solid var(--text); outline-offset: 2px; }
 body.aniilog-page-open .ae :is(.ab-one, .afp-form):focus-visible { outline-offset: 1px; }
+body.aniilog-page-open .ae .catalog-progression-stage > summary:focus-visible { outline-offset: -2px; }
+/* The site's own bars too: there it was a change of colour, or a pale line. (Inside aLogs the bar has its own ring.) */
+html:not([data-embed="app"]) body.aniilog-page-open :is(.app-topbar, .bottom-tabs) :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+html:not([data-embed="app"]) body.aniilog-page-open :is(.app-topbar nav, .bottom-tabs) :focus-visible { outline-offset: -2px; }
 body.aniilog-page-open :is(.ae, .al, .af-sheet) ::placeholder { color: var(--muted); opacity: 1; }
 .ae-name { width: fit-content; border-radius: 6px; }
 #catalogPanel:has(> .ae:not(.is-phone)) { scroll-padding: 72px 0 16px; } html:has(.ae.is-phone) { scroll-padding: 116px 0 84px; }

@@ -277,6 +277,8 @@
         const { comment } = await response.json();
         state.data.comments.push(comment);
         state.data.count += 1;
+        // a first comment starts following the thread, with its notifications on (src/comments.js)
+        if (!state.data.viewer.following) state.data.viewer.notifications = true;
         state.data.viewer.following = true;
         state.draft = "";
         options.draft?.save("");

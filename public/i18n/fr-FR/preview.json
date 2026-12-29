@@ -17,5 +17,9 @@
  "preview.profile_page": "Page de profil",
  "preview.title_profile_page": "Page de profil : maquette | AniiLogs",
  "preview.a_new_look_for_your_profile": "Un nouveau look pour votre profil : vos meilleures parties, badges et photos au même endroit.",
- "preview.what_do_you_like": "Qu’est-ce qui vous plaît, que manque-t-il, que changeriez-vous ?"
+ "preview.what_do_you_like": "Qu’est-ce qui vous plaît, que manque-t-il, que changeriez-vous ?",
+ "preview.a_new_look_for_the_leaderboards": "Un nouveau look pour les classements, en cinq designs.",
+ "preview.title_leaderboards": "Classements : maquette | AniiLogs",
+ "preview.a_builder_of_its_own_for_each_game_mode": "Un créateur dédié à chaque mode de jeu, en cinq designs.",
+ "preview.title_team_builder": "Créateur d’équipe : maquette | AniiLogs"
 }

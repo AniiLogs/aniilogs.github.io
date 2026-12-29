@@ -17,5 +17,9 @@
  "preview.profile_page": "Страница профиля",
  "preview.title_profile_page": "Страница профиля: макет | AniiLogs",
  "preview.a_new_look_for_your_profile": "Новый вид вашего профиля: лучшие забеги, значки и фото в одном месте.",
- "preview.what_do_you_like": "Что вам нравится, чего не хватает, что бы вы изменили?"
+ "preview.what_do_you_like": "Что вам нравится, чего не хватает, что бы вы изменили?",
+ "preview.a_new_look_for_the_leaderboards": "Новый вид таблиц лидеров, пять вариантов дизайна.",
+ "preview.title_leaderboards": "Таблицы лидеров: макет | AniiLogs",
+ "preview.a_builder_of_its_own_for_each_game_mode": "Свой конструктор для каждого режима игры, пять вариантов дизайна.",
+ "preview.title_team_builder": "Сборщик команды: макет | AniiLogs"
 }
