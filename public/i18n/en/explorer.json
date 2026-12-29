@@ -591,6 +591,8 @@
  "explorer.lv_value_value2": "Lv {value}: {value2}",
  "explorer.the_held_item": "the held item",
  "explorer.value_potential_points_earned_by_level": "{value} potential points earned by level {level}.",
+ "explorer.exp_from_level_1_to_level": "{exp} EXP from level 1 to {level}.",
+ "explorer.exp_from_level_1_to_level_and_item": "{exp} EXP from level 1 to {level}, and {item} ×{count} to go past level {past}.",
  "explorer.each_potential_level_adds_0_8": "Each potential level adds 0.8% to the stat, and every 4 levels add 4% more. Your own potential goes up to {ownMax} per stat. Star-Up adds stats at every stage and extra potential from stage 5 (+1, +2 at stage 6, +4 at stage 7); an Epic or Legendary held item (at item level 10) adds 2 more to the stat it boosts (Giant Tortoise Shell boosts both P.DEF and M.DEF). What they add shows beside the box and the value (+N), worked out as on the Team Builder. Values are before personality, talents and buffs. Formulas from the game scripts.",
  "explorer.skills_select_one_for_details": "{skills, plural, one {# skill} other {# skills}} · select one for details",
  "explorer.basic": "Basic",

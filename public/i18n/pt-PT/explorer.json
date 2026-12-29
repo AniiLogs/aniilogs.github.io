@@ -591,6 +591,8 @@
  "explorer.lv_value_value2": "Nv. {value}: {value2}",
  "explorer.the_held_item": "o item transportado",
  "explorer.value_potential_points_earned_by_level": "{value} pontos de potencial ganhos até ao nível {level}.",
+ "explorer.exp_from_level_1_to_level": "{exp} EXP do nível 1 ao {level}.",
+ "explorer.exp_from_level_1_to_level_and_item": "{exp} EXP do nível 1 ao {level}, e {item} ×{count} para passar do nível {past}.",
  "explorer.each_potential_level_adds_0_8": "Cada nível de potencial acrescenta 0,8% ao atributo, e cada 4 níveis acrescentam mais 4%. O seu próprio potencial vai até {ownMax} por atributo. O Aumento de Estrelas acrescenta atributos em cada fase e potencial extra a partir da fase 5 (+1, +2 na fase 6, +4 na fase 7); um item transportado Épico ou Lendário (no nível de item 10) acrescenta mais 2 ao atributo que aumenta (a Carapaça Quelônia Gigante aumenta DEF-F e DEF-M). O que acrescentam aparece ao lado da caixa e do valor (+N), calculado como no Criador de equipa. Valores antes da personalidade, dos talentos e dos bónus. Fórmulas dos scripts do jogo.",
  "explorer.skills_select_one_for_details": "{skills, plural, one {# habilidade} other {# habilidades}} · selecione uma para ver detalhes",
  "explorer.basic": "Básica",

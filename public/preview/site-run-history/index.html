@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- by its link only: not in the menu, the sitemap or a search engine -->
+    <meta name="robots" content="noindex">
+    <meta name="description" content="Every run you sent, on a page of its own in your profile.">
+    <meta name="theme-color" content="#f5eecb">
+    <meta name="aniilogs-i18n" content="1fcd5c1d91de common api preview runs">
+    <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
+    <script src="/carry-in.js?v=0.1.0"></script>
+    <script src="/theme-shell.js?v=0.3.9-app-bar"></script>
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="/icons/alogs-icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <title>Run History on the site: mock-up | AniiLogs</title>
+    <meta property="og:site_name" content="AniiLogs">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Run History on the site: mock-up | AniiLogs">
+    <meta property="og:description" content="Every run you sent, on a page of its own in your profile.">
+    <meta property="og:url" content="https://aniilogs.app/preview/site-run-history/">
+    <meta property="og:image" content="https://aniilogs.app/preview/site-run-history/card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Run History on the site, mock-up">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="/styles.css?v=0.17.93-app-bar">
+    <link rel="stylesheet" href="/comments.css?v=0.1.3-preview">
+    <link rel="stylesheet" href="/preview/preview.css?v=0.1.1-loader">
+    <link rel="stylesheet" href="/site-chrome.css?v=0.6.2-app-bar">
+    <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
+    <link rel="stylesheet" href="/app-bar.css?v=0.1.0">
+    <link rel="stylesheet" href="/notifications.css?v=0.1.0">
+    <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
+    <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
+    <script src="/explorer/localization.js?v=0.8.48-run-figures" data-auto-start="true" data-i18n-areas="preview runs" defer></script>
+    <script src="/more-tab.js?v=0.1.0" defer></script>
+    <script src="/site-chrome.js?v=0.1.2-sign-out" defer></script>
+    <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
+    <script src="/notifications.js?v=0.1.1-preview" defer></script>
+    <script src="/run-checks.js?v=0.1.0-languages" defer></script>
+    <script src="/comments.js?v=0.1.2-bell" defer></script>
+    <script src="/preview/preview.js?v=0.1.3-loader" defer></script>
+  </head>
+  <body class="site-chrome-page pv-viewer">
+    <div class="sky-speckles" aria-hidden="true"></div>
+    <header class="app-topbar" data-chrome-page="preview" data-chrome-account>
+      <a class="app-topbar-brand" href="/" aria-label="AniiLogs home">
+        <img class="app-topbar-brand-mark" src="/icons/alogs-icon-96.png" alt="" width="43" height="43">
+        <span class="app-topbar-brand-name">Anii<span>Logs</span></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="/explorer/" data-chrome-link="map">Map</a>
+        <a href="/explorer/?view=aniilog" data-chrome-link="aniilog">Aniilog</a>
+        <a href="/explorer/?view=itemlog" data-chrome-link="itemlog">Item-log</a>
+        <a href="/explorer/?view=checklist" data-chrome-link="checklist">Checklists</a>
+        <a href="/explorer/?view=team" data-chrome-link="team">Team Builder</a>
+        <a href="/guides/" data-chrome-link="guides">Guides</a>
+        <a href="/leaderboard/" data-chrome-link="leaderboards">Leaderboards</a>
+        <a href="/companion/" data-chrome-link="companion">Companion App</a>
+        <a href="/?view=profile" data-chrome-link="profiles">Profiles</a>
+      </nav>
+      <div class="app-topbar-actions">
+        <select class="language-picker" data-site-language-select aria-label="Display language: English" title="Display language: English">
+          <option value="en">🇺🇸</option>
+          <option value="de-DE">🇩🇪</option>
+          <option value="es-ES">🇪🇸</option>
+          <option value="fr-FR">🇫🇷</option>
+          <option value="id-ID">🇮🇩</option>
+          <option value="ja">🇯🇵</option>
+          <option value="ko">🇰🇷</option>
+          <option value="pt-PT">🇵🇹</option>
+          <option value="ru-RU">🇷🇺</option>
+          <option value="th-TH">🇹🇭</option>
+          <option value="vi-VN">🇻🇳</option>
+          <option value="zh-CN">🇨🇳</option>
+          <option value="zh-TW">🇹🇼</option>
+        </select>
+        <details class="account-menu site-menu" data-site-menu data-settings-shortcut>
+          <summary class="settings-gear-button" aria-label="Settings and theme" title="Settings">
+          <svg class="settings-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
+            <span class="settings-gear-label">Settings</span>
+          </summary>
+          <div class="account-menu-popover">
+            <label class="menu-theme-picker">
+              <span>Theme</span>
+              <select class="theme-picker" data-site-theme-select aria-label="Website theme">
+                <option value="default">Night</option>
+                <option value="meadow">Meadow</option>
+                <option value="emberpup">Emberpup</option>
+                <option value="pawney">Pawney</option>
+              </select>
+            </label>
+            <a href="/explorer/?settings=1">All settings</a>
+          </div>
+        </details>
+        <a class="account-menu-trigger account-sign-in" href="/api/auth/discord/start" data-login data-account-sign-in aria-label="Sign in with Discord">
+          <svg class="discord-icon" data-discord-icon aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="M19.54 5.34A17.3 17.3 0 0 0 15.22 4l-.53 1.08a15.8 15.8 0 0 0-5.38 0L8.78 4a17.5 17.5 0 0 0-4.33 1.35C1.72 9.39.98 13.33 1.35 17.2a17.6 17.6 0 0 0 5.3 2.68l1.29-1.76a11 11 0 0 1-2.03-.98l.5-.38a12.4 12.4 0 0 0 11.18 0l.5.38c-.65.39-1.33.72-2.03.98l1.29 1.76a17.5 17.5 0 0 0 5.3-2.68c.44-4.48-.75-8.38-3.11-11.86ZM8.52 14.82c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.84 2.14-1.9 2.14Zm6.96 0c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.83 2.14-1.9 2.14Z"/></svg>
+          <span>Sign in</span>
+        </a>
+        <details class="account-menu" data-account-menu hidden>
+          <summary class="account-menu-trigger" aria-label="Discord sign in and account menu">
+            <svg class="discord-icon" data-discord-icon aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="M19.54 5.34A17.3 17.3 0 0 0 15.22 4l-.53 1.08a15.8 15.8 0 0 0-5.38 0L8.78 4a17.5 17.5 0 0 0-4.33 1.35C1.72 9.39.98 13.33 1.35 17.2a17.6 17.6 0 0 0 5.3 2.68l1.29-1.76a11 11 0 0 1-2.03-.98l.5-.38a12.4 12.4 0 0 0 11.18 0l.5.38c-.65.39-1.33.72-2.03.98l1.29 1.76a17.5 17.5 0 0 0 5.3-2.68c.44-4.48-.75-8.38-3.11-11.86ZM8.52 14.82c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.84 2.14-1.9 2.14Zm6.96 0c-1.04 0-1.9-.96-1.9-2.14s.84-2.14 1.9-2.14c1.07 0 1.92.97 1.9 2.14 0 1.18-.83 2.14-1.9 2.14Z"/></svg>
+            <span data-account hidden></span>
+            <span class="account-menu-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="account-menu-popover">
+            <label class="menu-theme-picker">
+              <span>Theme</span>
+              <select class="theme-picker" data-site-theme-select aria-label="Website theme">
+                <option value="default">Night</option>
+                <option value="meadow">Meadow</option>
+                <option value="emberpup">Emberpup</option>
+                <option value="pawney">Pawney</option>
+              </select>
+            </label>
+            <a href="/?view=profile" data-profile-link hidden>My Profile</a>
+            <a href="https://discord.gg/uMMbabh6k2" target="_blank" rel="noopener noreferrer">Join the Discord</a>
+            <a href="/explorer/?settings=1">Settings</a>
+            <button type="button" data-logout hidden>Log out</button>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main class="pv-stage" data-mockup="site-run-history">
+      <div class="pv-bar">
+        <a class="pv-back" href="/preview/">All mock-ups</a>
+        <div class="pv-title">
+          <h1>Run History on the site</h1>
+          <p>Every run you sent, on a page of its own in your profile.</p>
+        </div>
+        <span class="pv-badge">Mock-up, not the real thing yet</span>
+        <button type="button" class="pv-open" data-preview-open aria-expanded="false" aria-controls="pvComments"><span>Comments</span><b class="cm-tab-count" data-preview-total hidden></b></button>
+      </div>
+      <div class="pv-body">
+        <!-- preview.js opens it on the design of the address. No allow-same-origin: the mock-up can't reach the site's sign-in or storage. -->
+        <iframe class="pv-frame" data-preview-frame title="Mock-up" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+        <aside class="pv-comments" id="pvComments" aria-label="Comments" hidden>
+          <div class="pv-comments-head">
+            <div class="pv-tabs" role="tablist" aria-label="Comments">
+              <button type="button" role="tab" id="pvTabDesign" aria-controls="pvThread" data-preview-tab="design"><span data-preview-design></span><b class="cm-tab-count" hidden></b></button>
+              <button type="button" role="tab" id="pvTabAll" aria-controls="pvThread" data-preview-tab="all"><span>The whole feature</span><b class="cm-tab-count" hidden></b></button>
+            </div>
+            <button type="button" class="pv-close" data-preview-close aria-label="Close the comments">×</button>
+          </div>
+          <div class="pv-thread" id="pvThread" role="tabpanel"></div>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>

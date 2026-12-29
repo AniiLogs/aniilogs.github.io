@@ -591,6 +591,8 @@
  "explorer.lv_value_value2": "Niv. {value} : {value2}",
  "explorer.the_held_item": "l’objet porté",
  "explorer.value_potential_points_earned_by_level": "{value} points de potentiel obtenus au niveau {level}.",
+ "explorer.exp_from_level_1_to_level": "{exp} EXP du niveau 1 au niveau {level}.",
+ "explorer.exp_from_level_1_to_level_and_item": "{exp} EXP du niveau 1 au niveau {level}, et {item} ×{count} pour dépasser le niveau {past}.",
  "explorer.each_potential_level_adds_0_8": "Chaque niveau de potentiel ajoute 0,8 % à la stat, et tous les 4 niveaux ajoutent 4 % de plus. Votre propre potentiel monte jusqu’à {ownMax} par stat. Le gain d’étoiles ajoute des stats à chaque étape et du potentiel supplémentaire à partir de l’étape 5 (+1, +2 à l’étape 6, +4 à l’étape 7) ; un objet porté Épique ou Légendaire (au niveau d’objet 10) ajoute 2 de plus à la stat qu’il augmente (la Carapace de tortue géante augmente DÉF.P et DÉF.M). Ce qu’ils ajoutent s’affiche à côté de la case et de la valeur (+N), calculé comme dans le Créateur d’équipe. Les valeurs sont avant personnalité, talents et bonus. Formules issues des scripts du jeu.",
  "explorer.skills_select_one_for_details": "{skills, plural, one {# compétence} other {# compétences}} · sélectionnez-en une pour les détails",
  "explorer.basic": "De base",

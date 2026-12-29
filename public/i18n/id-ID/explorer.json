@@ -591,6 +591,8 @@
  "explorer.lv_value_value2": "Lv {value}: {value2}",
  "explorer.the_held_item": "item bawaan",
  "explorer.value_potential_points_earned_by_level": "{value} poin potensi didapat pada level {level}.",
+ "explorer.exp_from_level_1_to_level": "{exp} EXP dari level 1 ke {level}.",
+ "explorer.exp_from_level_1_to_level_and_item": "{exp} EXP dari level 1 ke {level}, dan {item} ×{count} untuk melewati level {past}.",
  "explorer.each_potential_level_adds_0_8": "Setiap level potensi menambah 0,8% ke stat, dan setiap 4 level menambah 4% lagi. Potensimu sendiri bisa mencapai {ownMax} per stat. Naik Bintang menambah stat di setiap tahap dan potensi ekstra mulai tahap 5 (+1, +2 di tahap 6, +4 di tahap 7); item bawaan Epik atau Legendaris (pada level item 10) menambah 2 lagi ke stat yang ditingkatkannya (Cangkang Kura Raksasa meningkatkan P.DEF dan M.DEF sekaligus). Tambahan dari keduanya tampil di samping kotak dan nilainya (+N), dihitung seperti di Penyusun tim. Nilai sebelum kepribadian, bakat, dan buff. Rumus dari skrip game.",
  "explorer.skills_select_one_for_details": "{skills} skill · pilih satu untuk detail",
  "explorer.basic": "Dasar",

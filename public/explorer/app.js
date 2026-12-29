@@ -5163,22 +5163,35 @@ function catalogEntriesForView(view = state.sidebarView) {
 
 // Whether an entry matches the words typed into a search box.
 function catalogSearchTest(view, words) {
+  const texts = new Map();
+  const textOf = (entry) => {
+    if (!texts.has(entry)) texts.set(entry, catalogEntrySearchText(entry));
+    return texts.get(entry);
+  };
   const searches = AniilogsSearch.parts(String(words || "").toLowerCase()).map((query) => {
     // Searching just an element name ("fire") lists every Aniimo of that element, not only text mentions of it.
-    const elementQuery = view === "aniilog" ? aniilogElementSearch(query) : "";
-    if (elementQuery) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === elementQuery);
     // "hauling 4", "fire 3": the ability or element at that level.
-    const levelled = view === "aniilog" ? aniilogLevelSearch(query) : null;
-    if (levelled) return levelled;
-    const terms = query.split(/\s+/).filter(Boolean);
-    return (entry, text) => terms.every((term) => text().includes(term));
+    const named = (alike) => {
+      const slug = aniilogElementSearch(query, alike);
+      return slug ? (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === slug) : aniilogLevelSearch(query, alike);
+    };
+    const exact = view === "aniilog" ? named() : null;
+    if (exact) return exact;
+    // A name only without its accents can be another word ("hoa", flower, beside "Hỏa", fire): then both are found.
+    const alike = view === "aniilog" ? named(withoutAccents) : null;
+    // The texts are searched as typed: without accents "hoa" would be in nearly every Vietnamese one. Only words that
+    // are nowhere ("electrique") are looked for again without them.
+    const terms = query.normalize("NFC").split(/\s+/).filter(Boolean);
+    const asTyped = (entry) => Boolean(alike?.(entry)) || terms.every((term) => textOf(entry).includes(term));
+    if (allCatalogEntriesForView(view).some(asTyped)) return asTyped;
+    const plain = terms.map(withoutAccents);
+    return (entry) => {
+      const text = withoutAccents(textOf(entry));
+      return plain.every((term) => text.includes(term));
+    };
   });
   if (!searches.length) return () => true;   // nothing typed, or only a ";"
-  return (entry) => {
-    let searchable = null;
-    const text = () => (searchable ??= catalogEntrySearchText(entry));
-    return searches.some((matches) => matches(entry, text));
-  };
+  return (entry) => searches.some((matches) => matches(entry));
 }
 
 // The element a search names on its own, matched against the element names and their display labels.
@@ -5196,23 +5209,28 @@ function aniilogNameByTextId(one) {
 function aniilogSearchWord(text) {
   return String(text || "").normalize("NFKC").replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/gu, "").replace(/\s+/gu, " ").trim().toLowerCase();
 }
-function aniilogElementSearch(query) {
-  const wanted = aniilogSearchWord(query);
+// "água" is found by "agua", "độc" by "doc". Only the accents of letters go: the marks of Japanese and Thai make another word.
+function withoutAccents(text) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").replace(/[đßœæø]/gu, (letter) => ({ đ: "d", ß: "ss", œ: "oe", æ: "ae", ø: "o" })[letter]).normalize("NFC");
+}
+// `alike`: how two words are made comparable: as they are, or withoutAccents.
+function aniilogElementSearch(query, alike = String) {
+  const wanted = alike(aniilogSearchWord(query));
   for (const entry of state.aniilogData?.entries || []) {
     for (const element of entry?.elements || []) {
-      if (aniilogSearchNames(element).includes(wanted)) return catalogElementMeta(element).slug;
+      if (aniilogSearchNames(element).some((name) => alike(name) === wanted)) return catalogElementMeta(element).slug;
     }
   }
   return "";
 }
 
-function aniilogLevelSearch(query) {
+function aniilogLevelSearch(query, alike = String) {
   const [, words, digit] = aniilogSearchWord(query).match(/^(.+?)\s*(\d)$/u) || [];   // Japanese and Chinese keyboards write "火３"
   if (!words) return null;
   const level = Number(digit);
-  const slug = aniilogElementSearch(words);
+  const slug = aniilogElementSearch(words, alike);
   if (slug) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === slug && Number(element.level) === level);
-  const named = (ability) => Boolean(ability?.name) && aniilogSearchNames(ability).includes(words);
+  const named = (ability) => Boolean(ability?.name) && aniilogSearchNames(ability).some((name) => alike(name) === alike(words));
   if (!(state.aniilogData?.entries || []).some((entry) => (entry?.homeland || []).some(named))) return null;
   return (entry) => (entry?.homeland || []).some((ability) => named(ability) && Number(ability.level) === level);
 }
@@ -7417,6 +7435,8 @@ function afpGrowth(entry) {
   });
   const earnedNote = document.createElement("p");
   earnedNote.className = "afp-growth-note";
+  const costNote = document.createElement("p");
+  costNote.className = "afp-growth-note";
   controls.append(levelLabel);
   // Star-Up stage and level: the Team Builder's (pet_resonance_property_data, team_builder_data.json star_up).
   if (!state.afpTeamData) loadAfpTeamData();
@@ -7467,7 +7487,7 @@ function afpGrowth(entry) {
     heldItemField.classList.add("afp-growth-held-item");
     controls.append(heldItemField);
   }
-  controls.append(earnedNote);
+  controls.append(earnedNote, costNote);
   const table = document.createElement("table");
   table.className = "afp-growth-table";
 
@@ -7561,11 +7581,25 @@ function afpGrowth(entry) {
     });
     const earnedPoints = growth.potentials?.points_by_level?.[level - 1];
     earnedNote.textContent = Number.isFinite(earnedPoints) ? `${formatNumber(earnedPoints, 0)} potential points earned by level ${level}.` : "";
+    costNote.textContent = afpLevelCost(entry, growth, level);
+    costNote.hidden = !costNote.textContent;
     window.setTimeout(() => afpRefreshScalingNotes(entry), 0);   // the skills' stat-scaled numbers follow these stats
     earnedNote.append(" ", afpInfo(`Each potential level adds 0.8% to the stat, and every 4 levels add 4% more. Your own potential goes up to ${ownMax} per stat. Star-Up adds stats at every stage and extra potential from stage 5 (+1, +2 at stage 6, +4 at stage 7); an Epic or Legendary held item (at item level 10) adds 2 more to the stat it boosts (Giant Tortoise Shell boosts both P.DEF and M.DEF). What they add shows beside the box and the value (+N), worked out as on the Team Builder. Values are before personality, talents and buffs. Formulas from the game scripts.`));
   }
   renderTable();
   return [controls, table];
+}
+
+// What reaching a level takes: stat_growth.level_exp[level - 1] is the EXP for that level alone (pet_level_data needExp),
+// breakthroughs the levels that also ask for the Aniimo's element stone, the same as its Resonance stage material.
+function afpLevelCost(entry, growth, level) {
+  if (!Array.isArray(growth.level_exp) || level < 2) return "";
+  const exp = formatNumber(growth.level_exp.slice(1, level).reduce((sum, needed) => sum + needed, 0), 0);
+  const stone = entry.progression_materials?.stage;
+  const step = (growth.breakthroughs || []).find((one) => one.level <= level);
+  if (!step || !stone) return aniilogPageApi.format("{exp} EXP from level 1 to {level}.", { exp, level });
+  return aniilogPageApi.format("{exp} EXP from level 1 to {level}, and {item} ×{count} to go past level {past}.",
+    { exp, level, item: aniilogPageApi.gameName(stone), count: step.stones, past: step.level - 1 });
 }
 
 // ---- Skills: up to seven fixed slots (Basic, the Core switch-skill, Active skills) and one shared detail area.
@@ -8102,6 +8136,7 @@ const aniilogPageApi = Object.freeze({
     const id = aniimoFormIdFromKey(key);
     return allCatalogEntriesForView("aniilog").find((entry) => String(entry.form_id) === id) || null;
   },
+  withoutAccents,
   search: (words) => allCatalogEntriesForView("aniilog").filter(catalogSearchTest("aniilog", words)),
 
   stats: aniilogGameStats, statTotal: aniilogBaseStatTotal, statAverages: aniilogStatAverages,
@@ -11271,6 +11306,9 @@ function rememberScrollPosition() {
       team: els.teamPanel.scrollTop,
       sidebar: els.sidebar.scrollTop,
       index: index ? index.scrollTop : null,
+      // the AniiLogs list has other rows at another width (a turned tablet): there its card is the place
+      width: window.innerWidth,
+      card: window.AniilogsList.cardToKeep(),
     };
     window.history.replaceState({ ...(window.history.state || {}), scroll }, "", window.location.href);
   } catch {
@@ -11282,6 +11320,7 @@ let scrollLater = 0;
 function restoreScrollPosition(scroll) {
   if (!scroll) return;
   const apply = () => {
+    if (scroll.card && scroll.width !== window.innerWidth && window.AniilogsList.showCard(scroll.card)) return;
     const index = els.catalogSidebarContent.querySelector(".catalog-index");
     if (index && Number.isFinite(scroll.index)) index.scrollTop = scroll.index;
     if (Number.isFinite(scroll.catalog)) els.catalogPanel.scrollTop = scroll.catalog;
