@@ -29,13 +29,14 @@
   const SKILLS = Object.freeze(["mobility", "exploration", "core"]);
   const compare = (rule, value) => (rule.op === "<" ? value < rule.value : rule.op === "=" ? value === rule.value : value > rule.value);
 
-  // The facts of a form (aniilog-list.js, factsOf): { counted, element: [{ key, name, level }], home: [the same],
+  // The facts of a form (aniilog-list.js, factsOf): { counted, species, element: [{ key, name, level }], home: [the same],
   // role: { key, name } | null, stage, form, mobility: [{ key, name }], exploration, core, tagged: [[tag key, …] per skill],
   // stats: { id: value } }. `groups` says the known order of a kind's keys; whatever else the data has comes after them.
   function model(facts, { order = {}, tags = [], stats = [] } = {}) {
     const size = facts.length;
     const everyone = Bits.all(size);
     const counted = Bits.where(size, (i) => facts[i].counted);
+    const speciesOf = (bits) => new Set(facts.filter((fact, i) => Bits.has(bits, i)).map((fact) => fact.species)).size;
     const listOf = (value) => (Array.isArray(value) ? value : value ? [value] : []);
 
     function collect(kind) {
@@ -171,6 +172,8 @@
       fits: (i) => Bits.has(result, i),
       count: () => Bits.count(Bits.and(result, counted)),
       total: Bits.count(counted),
+      species: () => speciesOf(Bits.and(result, counted)),   // different ones: a Prismana form with a card of its own is none more
+      allSpecies: speciesOf(counted),
       anyone: () => result.some(Boolean),
       behind: () => picked.stage.size + picked.form.size + picked.tag.size + picked.stats.length + SKILLS.filter((kind) => picked[kind]).length,
       active: () => picked.element.size + picked.home.size + picked.role.size + api.behind(),

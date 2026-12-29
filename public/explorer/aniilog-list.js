@@ -8,6 +8,7 @@
   const Parts = window.AniilogsParts;
   const { el, button, icon, slide } = Parts;
   const { Bits } = window.AniilogsFilters;
+  const Moving = window.AniilogsMoving;
 
   const KEPT = "aniilogs:aniilog:list:v1";   // sessionStorage: for coming back from another page of the site
   const ORDER = Object.freeze({
@@ -48,6 +49,7 @@
     return {
       entry,
       counted: !api.isGated(entry),
+      species: Parts.baseOf(entry),
       element: (entry.elements || []).filter((one) => one?.name).map((one) => ({ key: Parts.iconKey(one.name), name: api.elementLabel(one), level: Number(one.level) || 0 })),
       home: homesOf(entry).map((one) => ({ key: Parts.iconKey(one.name), name: api.homelandLabel(one), level: Number(one.level) || 0 })),
       role: entry.role ? { key: Parts.iconKey(entry.role), name: entry.role } : null,
@@ -123,7 +125,7 @@
     const parts = (form) => {
       if (!drawn.has(form.id)) {
         drawn.set(form.id, {
-          picture: fitPicture(Parts.artImage(form.form_id, form.icon, { size: "small", className: "al-art", lazy: at >= 24 && !node.warm, plain: api.isGated(form) }), room),
+          picture: el("span", "al-figure", fitPicture(Parts.artImage(form.form_id, form.icon, { size: "small", className: "al-art", lazy: at >= 24 && !node.warm, plain: api.isGated(form) }), room)),
           levels: levelIcons(form),
         });
       }
@@ -139,6 +141,7 @@
       node.style.setProperty("--el", colours[0] || "var(--line)");
       const { picture, levels } = parts(form);
       floor.replaceChildren(picture);
+      Moving.of(node, picture, form);
       kinds.replaceChildren(levels);
       badge.replaceChildren(...[api.badge(form.availability, form.availability_note)].filter(Boolean));
       const label = Parts.formName(form);
@@ -164,7 +167,8 @@
     let row = null;
     if (many) {
       for (const form of forms) {
-        const mark = Parts.linkTo(el("a", "al-variant", api.makeIcon("", form.icon)), () => stand.open(form, card));
+        const small = Parts.artImage(form.form_id, form.icon, { size: "round", lazy: true, plain: api.isGated(form) });   // 96 points wide, the full picture where there is none
+        const mark = Parts.linkTo(el("a", "al-variant", small), () => stand.open(form, card));
         mark.form = form;
         mark.href = api.href(form.form_id);
         mark.style.setProperty("--el", Parts.iconColor((form.elements || [])[0]?.name));
@@ -214,6 +218,7 @@
       requestAnimationFrame(() => row.show(line.children[forms.indexOf(shown)]));
     };
     if (row) inSight.observe(node);
+    Moving.watch(node);
     open.addEventListener("focus", () => node.classList.toggle("is-focused", open.matches(":focus-visible")));
     open.addEventListener("blur", () => node.classList.remove("is-focused"));
     node.marks = [...line.children];
@@ -264,6 +269,7 @@
 
   // ---- The wall
   function build(entries, phone) {
+    Moving.use(api);
     const cards = api.cards();
     const facts = entries.map(factsOf);
     const at = new Map(entries.map((entry, i) => [entry.id, i]));
@@ -283,8 +289,12 @@
     field.value = api.listChoice("search");
     field.setAttribute("aria-label", "Search");
     const label = el("label", "catalog-search-label", field);
-    const hint = () => { field.placeholder = field.clientWidth > 460 ? "Aniimo, element, form, skill, or effect" : "Search all Aniimo"; };
+    const hint = () => {
+      field.placeholder = field.clientWidth > 460 ? "Aniimo, element, form, skill, or effect" : "Search all Aniimo";
+      total.classList.toggle("is-stacked", field.offsetWidth < 760);   // species over forms, where one line would leave too little room to type
+    };
     new ResizeObserver(hint).observe(field);
+    new ResizeObserver(() => label.style.setProperty("--count", `${total.offsetWidth}px`)).observe(total);   // (as long as its words are in each language)
 
     const nodes = cards.map((card, i) => {
       card.at = card.own.map((form) => at.get(form.id));
@@ -336,7 +346,8 @@
       if (sorted.some((node, i) => node !== order[i])) wall.append(...sorted);
       order = sorted;
 
-      total.replaceChildren(own(el("b", "", String(filters.count()))), own(el("i", "", ` / ${filters.total} `)), el("span", "", "forms"));
+      const found = (some, all, what) => el("span", "", own(el("b", "", String(some))), own(el("i", "", ` / ${all} `)), el("span", "", what));
+      total.replaceChildren(found(filters.species(), filters.allSpecies, "species"), found(filters.count(), filters.total, "forms"));
       const anyone = filters.anyone();
       none.hidden = anyone;
       if (!anyone) nobody();
@@ -393,9 +404,17 @@
       selects.replaceChildren(...areaPickers(entries, again),
         picker("Sort", "Sort Aniimo results", options.map((option) => [option.id, option.label]), sortOption().id, (value) => { api.setListChoice("sort", value); show(); fromFirst(); }));
       selects.classList.toggle("is-three", selects.children.length > 2);
-      selects.parentElement?.classList.toggle("has-three", selects.children.length > 2);
+      selects.closest(".al-bar")?.classList.toggle("has-three", selects.children.length > 2);
       if (focused >= 0) selects.querySelectorAll("select")[focused]?.focus();
+      if (phone) for (const one of selects.children) line.observe(one.firstElementChild);
     }
+    // On a phone the box stands in the line of the lists' names. Where a language's words leave it no room there, it gets a line of its own.
+    const settings = el("div", "al-settings", selects, Moving.box());
+    const line = new ResizeObserver(() => {
+      const [name, box] = [selects.children[1]?.firstElementChild, settings.lastElementChild].map((node) => node?.getBoundingClientRect());
+      if (name && box.width) settings.classList.toggle("is-apart", name.right + 10 > settings.getBoundingClientRect().right - box.width);
+    });
+    if (phone) for (const one of [settings, settings.lastElementChild]) line.observe(one);
     choices();
 
     const version = document.querySelector("#appVersion");
@@ -403,7 +422,7 @@
     release.setAttribute("aria-haspopup", "dialog");
     release.addEventListener("click", () => version?.click());
     const heading = el("div", "al-heading", el("h1", "", "AniiLogs"), phone ? null : release);
-    const head = el("header", "al-bar", heading, label, total, ...(phone ? [controls.bar, selects] : [selects]));
+    const head = el("header", "al-bar", heading, label, total, ...(phone ? [controls.bar, settings] : [settings]));
     head.classList.toggle("has-three", selects.children.length > 2);
     wall.append(...nodes);
     root.append(head, ...api.listNotes().map((note) => el("p", "al-note", note)), ...(phone ? [] : [controls.bar]), wall, none, controls.status, ...(phone ? [release] : []));
