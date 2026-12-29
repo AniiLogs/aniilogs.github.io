@@ -320,7 +320,8 @@ const SITE_CONTENT_SECURITY_POLICY = [
   // the settings hand-off to the in-progress Aniimo viewer posts its one-use ticket there (submitDeveloperPreviewHandoff)
   "form-action 'self' https://aniilogs-renderer-qa-3634150.pages.dev",
   "frame-ancestors 'none'",
-  "frame-src https://aniilogs-renderer-qa-3634150.pages.dev",
+  // 'self': the mock-ups of public/preview/, the only files of the site that may be framed (public/_headers)
+  "frame-src 'self' https://aniilogs-renderer-qa-3634150.pages.dev",
   "img-src 'self' data: blob: https://aniilogs-api.pages.dev https://cdn.discordapp.com https://worldx-website-cdn.aniimo.com",
   "media-src 'self' blob: https://aniilogs-api.pages.dev",
   "object-src 'none'",

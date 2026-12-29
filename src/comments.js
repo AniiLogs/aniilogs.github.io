@@ -10,6 +10,11 @@
 //   tied to an account by a verified or confirmed UID) and everyone who commented there; never the author, never an
 //   account that turned the thread off. Kept in run_thread_members, written when a comment is posted.
 //
+// - The mock-ups of planned features (public/preview/) use the same threads, limits, reports and notifications: a
+//   mock-up's thread is one of the fixed ids of MOCKUPS ("mockup-run-history" for the feature as a whole,
+//   "mockup-run-history-B" for one design) in the place of a run's id. It has no run, sender or team, so only those who
+//   commented there follow it. Staff read all of them in one list (listMockupComments).
+//
 // index.js routes /api/runs/, /api/comments/, /api/notifications and /api/admin/comments here with its own helpers
 // (deps), so this file holds no account or session code of its own.
 
@@ -24,6 +29,25 @@ const THREAD_KINDS = new Set(["interlink_run", "sim_run", "eggheist_match"]);
 const STAFF_ROLES = new Set(["administrator", "owner"]);
 const MODE_LABELS = Object.freeze({ interlink_run: "Interlink", sim_run: "Holo-Battle Sim", eggheist_match: "Egg Heist" });
 const RUN_ID = "[A-Za-z0-9_-]{8,40}";
+
+// The mock-ups people can comment on: the folder under public/preview/, its name, and its designs' letters. The page
+// has the same list (public/preview/preview.js; test/preview.test.js compares them).
+export const MOCKUPS = Object.freeze({
+  "run-history": Object.freeze({ name: "Run History", designs: "ABCD" }),
+});
+const MOCKUP_PREFIX = "mockup-";
+const MOCKUP_PAGE = 50;                // comments one page of the staff list shows
+
+// "mockup-<feature>" or "mockup-<feature>-<LETTER>" as { feature, design, name }; null for anything else, and for a
+// feature or design that isn't in MOCKUPS.
+export function mockupOf(id) {
+  const match = /^mockup-([a-z0-9]+(?:-[a-z0-9]+)*)(?:-([A-Z]))?$/u.exec(String(id));
+  if (!match || !Object.hasOwn(MOCKUPS, match[1])) return null;
+  const [, feature, design = ""] = match;
+  const known = MOCKUPS[feature];
+  return design && !known.designs.includes(design) ? null : { feature, design, name: known.name };
+}
+const mockupTitle = (mockup) => (mockup.design ? `${mockup.name} · Design ${mockup.design}` : mockup.name);
 
 const isStaff = (account) => Boolean(account && STAFF_ROLES.has(account.role));
 const now = () => Date.now();
@@ -71,6 +95,10 @@ const shownName = (row) => ({
 // group and each copy: a run commented on before its copies were linked keeps its comments), and its copies.
 // Null when there is no such submission or it isn't a run (a menu best, a week's total or a season rank).
 export async function threadOf(env, runId) {
+  if (String(runId).startsWith(MOCKUP_PREFIX)) {
+    const mockup = mockupOf(runId);
+    return mockup ? { key: runId, aliases: [runId], runId, copies: [], mockup } : null;
+  }
   const row = await env.DB.prepare(
     `SELECT submission_id AS id, discord_id AS discordId, kind, status, players_json AS playersJson,
        json_extract(extra_json, '$.sharedRun') AS sharedRun
@@ -91,9 +119,10 @@ export async function threadOf(env, runId) {
   return { key, aliases, runId: row.id, copies };
 }
 
-// Whether this account may see the thread: a run on the boards (any copy visible) for everyone; a hidden run only for
-// its senders and staff.
+// Whether this account may see the thread: a mock-up's, and a run on the boards (any copy visible), for everyone; a
+// hidden run only for its senders and staff.
 function threadVisible(thread, account) {
+  if (thread.mockup) return true;
   if (thread.copies.some((copy) => copy.status === "visible")) return true;
   return Boolean(account && (isStaff(account) || thread.copies.some((copy) => copy.discordId === account.discordId)));
 }
@@ -397,12 +426,43 @@ async function listReports(request, env, deps) {
   ).all();
   return deps.json({
     comments: (results || []).map((row) => {
+      const mockup = mockupOf(row.runId);
       let reasons = [];
       try { reasons = JSON.parse(row.reasonsJson || "[]").filter((reason) => typeof reason === "string" && reason); } catch { reasons = []; }
       return { id: row.id, runId: row.runId, text: row.body, hidden: row.status === "hidden", at: Number(row.at),
-        author: { ...shownName(row), discordId: String(row.authorId) }, reports: Number(row.reports), reasons: reasons.slice(0, 10),
+        ...(mockup ? { mockup } : {}), author: { ...shownName(row), discordId: String(row.authorId) }, reports: Number(row.reports), reasons: reasons.slice(0, 10),
         lastReportAt: Number(row.lastReportAt) };
     }),
+  });
+}
+
+// GET /api/admin/comments/mockups?before=<time>.<id>: the comments on every mock-up in one list, newest first, each with
+// its feature and design; hidden ones too. before: the last comment of the page before (its answer's `next`).
+async function listMockupComments(request, env, deps) {
+  const account = await deps.currentAccount(request, env);
+  if (!isStaff(account)) return deps.json({ error: "Staff access required." }, 403);
+  const before = new URL(request.url).searchParams.get("before");
+  const from = before === null ? null : /^(\d{1,15})\.([A-Za-z0-9_-]{8,40})$/u.exec(before);
+  if (before !== null && !from) return deps.json({ error: "before must be the last comment of the page before." }, 400);
+  // every thread key from "mockup-" up to "mockup." (the next character): a range the thread index can use
+  const { results } = await env.DB.prepare(
+    `SELECT c.comment_id AS id, c.thread_key AS threadKey, c.discord_id AS author, c.body, c.status, c.created_at AS at, ${nameSql("c.discord_id")},
+       (SELECT COUNT(*) FROM run_comment_reports r WHERE r.comment_id = c.comment_id) AS reports
+     FROM run_comments c
+     WHERE c.thread_key >= 'mockup-' AND c.thread_key < 'mockup.' AND c.status IN ('visible', 'hidden')
+       ${from ? "AND (c.created_at < ? OR (c.created_at = ? AND c.comment_id < ?))" : ""}
+     ORDER BY c.created_at DESC, c.comment_id DESC LIMIT ${MOCKUP_PAGE + 1}`,
+  ).bind(...(from ? [Number(from[1]), Number(from[1]), from[2]] : [])).all();
+  const rows = (results || []).slice(0, MOCKUP_PAGE);
+  const last = rows.at(-1);
+  return deps.json({
+    comments: rows.map((row) => ({
+      id: row.id, thread: row.threadKey, mockup: mockupOf(row.threadKey), author: shownName(row), text: row.body, at: Number(row.at),
+      ...(row.author === account.discordId ? { own: true } : {}),
+      ...(row.status === "hidden" ? { hidden: true } : {}),
+      reports: Number(row.reports || 0),
+    })),
+    next: (results || []).length > MOCKUP_PAGE ? `${last.at}.${last.id}` : null,
   });
 }
 
@@ -489,8 +549,8 @@ async function listNotifications(request, env, deps) {
        FROM run_comments c WHERE c.thread_key IN (${placeholders(keys)}) AND c.status = 'visible' AND c.discord_id <> ?
        GROUP BY c.thread_key, c.discord_id`,
     ).bind(...keys, me).all();
-    const runIds = [...new Set(list.map((thread) => thread.runId))];
-    const { results: runs } = await env.DB.prepare(
+    const runIds = [...new Set(list.map((thread) => thread.runId).filter((id) => !id.startsWith(MOCKUP_PREFIX)))];
+    const { results: runs } = !runIds.length ? { results: [] } : await env.DB.prepare(
       `SELECT submission_id AS id, kind, boss_id AS bossId, boss_name AS bossName, trial, difficulty, cycle, score, clear_time_s AS clearTimeS
        FROM leaderboard_submissions WHERE submission_id IN (${placeholders(runIds)})`,
     ).bind(...runIds).all();
@@ -498,6 +558,7 @@ async function listNotifications(request, env, deps) {
     const bossName = (runs || []).some((row) => row.kind === "interlink_run" || row.kind === "interlink_best")
       ? await deps.interlinkBossNames?.(env) : null;
     for (const thread of list) {
+      const mockup = mockupOf(thread.runId);
       const latestAt = Number(thread.latestAt);
       const readAfter = Math.max(Number(thread.sinceAt || 0), Number(thread.readAt || 0));
       const news = latestAt > readAfter;
@@ -510,7 +571,8 @@ async function listNotifications(request, env, deps) {
         // "A", "A and B", "A and 2 others"
         actors: people.slice(0, people.length > 2 ? 1 : 2).map(shownName),
         others: people.length > 2 ? people.length - 1 : 0,
-        title: runTitle(runOf.get(thread.runId), deps, bossName),
+        title: mockup ? mockupTitle(mockup) : runTitle(runOf.get(thread.runId), deps, bossName),
+        ...(mockup ? { mockup: { feature: mockup.feature, design: mockup.design } } : {}),
         at: latestAt,
         unread: news || Number(thread.markedUnread) === 1,
       });
@@ -580,6 +642,7 @@ export async function commentsApi(request, env, deps) {
   if (pathname === "/api/notifications/read-all" && method === "POST") return readAll(request, env, deps);
   if (pathname === "/api/admin/comments/reports" && method === "GET") return listReports(request, env, deps);
   if (pathname === "/api/admin/comments/bans" && method === "GET") return listBans(request, env, deps);
+  if (pathname === "/api/admin/comments/mockups" && method === "GET") return listMockupComments(request, env, deps);
   match = pathname.match(/^\/api\/admin\/comments\/bans\/(\d{15,22})$/u);
   if (match && method === "DELETE") return liftBan(request, env, deps, match[1]);
   return deps.json({ error: "Not found" }, 404);
