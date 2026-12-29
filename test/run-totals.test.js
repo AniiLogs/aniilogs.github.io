@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pageOfRun, runDay, runTotals, runWon } from "../src/run-totals.js";
+import { pageOfRun, runTotals, runWon, viewerClock } from "../src/run-totals.js";
 
 const at = Date.UTC(2026, 11, 29, 23, 30) / 1000;
 const rows = [
@@ -19,10 +19,32 @@ test("run totals: over the whole list, with the days in the viewer's time zone",
     days: { "2026-12-29": { runs: 2, cleared: 2 }, "2026-12-28": { runs: 4, cleared: 1 } },
   });
   // an hour further east it is the next day already
-  assert.deepEqual(Object.keys(runTotals(rows, { outcomeOf, shift: 3600 }).days), ["2026-12-30", "2026-12-29"]);
-  assert.equal(runDay(at, 3600), "2026-12-30");
+  assert.deepEqual(Object.keys(runTotals(rows, { outcomeOf, clock: viewerClock({ minutes: 60 }) }).days), ["2026-12-30", "2026-12-29"]);
+  assert.equal(viewerClock({ minutes: 60 }).day(at), "2026-12-30");
   // no run: no made-up numbers
   assert.deepEqual(runTotals([], { outcomeOf }).totals, { runs: 0, cleared: 0, best: 0, teamDps: null });
+});
+
+test("run totals: a run keeps its day when the viewer looks in the other half of the summer-time year", () => {
+  const now = Date.UTC(2026, 11, 29) / 1000;
+  const newYork = viewerClock({ zone: "America/New_York", minutes: -300 }, now);
+  const summer = Date.UTC(2026, 9, 20, 4, 30) / 1000;                 // 20 Oct, 12:30 AM there (UTC-4)
+  const winter = Date.UTC(2026, 11, 20, 4, 30) / 1000;                // 19 Dec, 11:30 PM there (UTC-5)
+  assert.deepEqual([newYork.day(summer), newYork.day(winter)], ["2026-10-20", "2026-12-19"]);
+  assert.deepEqual(runTotals([{ kind: "sim_run", at: summer }, { kind: "sim_run", at: winter }], { outcomeOf, clock: newYork }).days,
+    { "2026-10-20": { runs: 1, cleared: 1 }, "2026-12-19": { runs: 1, cleared: 1 } });
+  // the days are the browser's own, over the year and to the second the clocks change
+  for (const zone of ["America/New_York", "Europe/Amsterdam", "Asia/Kolkata", "Australia/Lord_Howe", "Africa/Casablanca", "UTC"]) {
+    const clock = viewerClock({ zone }, now);
+    const own = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
+    for (let time = Date.UTC(2026, 0, 2) / 1000; time < now; time += 5 * 3600 + 1787) assert.equal(clock.day(time), own.format(new Date(time * 1000)), `${zone} ${time}`);
+  }
+  assert.equal(newYork.sql("at"), "CASE WHEN at >= 1793512800 THEN -18000 WHEN at >= 1772953200 THEN -14400 ELSE -18000 END");
+});
+
+test("run totals: a time zone the server doesn't know leaves today's offset, and never reaches the search as text", () => {
+  for (const zone of ["", "Nowhere/Land", "UTC') OR 1=1 --", null, "x".repeat(200)]) assert.equal(viewerClock({ zone, minutes: 60 }).sql("at"), "3600", String(zone));
+  for (const minutes of [NaN, 15 * 60, 1.5, undefined]) assert.equal(viewerClock({ minutes }).sql("at"), "0");
 });
 
 test("run totals: what counts as won; a menu best and a season rank are no runs", () => {

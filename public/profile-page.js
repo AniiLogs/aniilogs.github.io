@@ -1130,7 +1130,7 @@ function stopEditing() {
   chooseTrophies(false);
   pagePart("edit").hidden = true;
   pagePart("panel").hidden = false;
-  pagePart("picture-change").hidden = true;
+  for (const part of ["picture-change", "art-change"]) pagePart(part).hidden = true;
   pagePart("peek").setAttribute("aria-pressed", "false");
   pagePart("peek").textContent = "Preview";
   if (edit.form) void loadPrivateProfile(profileDisplayName.value);     // the form's own changes go too

@@ -67,3 +67,8 @@ test("the editor's files load in order, and its tabs have a box each", () => {
   const tabs = [.../const EDIT_TABS = (.+);/u.exec(read("public/profile-edit.js"))[1].matchAll(/\["(\w+)", "[^"]+"\]/gu)].map(([, id]) => id);
   assert.deepEqual(tabs.sort(), [...home.matchAll(/data-tab-box="(\w+)"/gu)].map(([, id]) => id).sort());
 });
+
+test("Change cover: only while editing, and only while the Photos card is on the page", () => {
+  assert.match(read("public/profile-page.js"), /for \(const part of \["picture-change", "art-change"\]\) pagePart\(part\)\.hidden = true;/u);
+  assert.match(read("public/profile-edit.js"), /pagePart\("art-change"\)\.hidden = !editing \|\| !ownPage\.overview\.photos\?\.length \|\| Boolean\(ownPage\.edit\.page\.blocks\.find\(\(block\) => block\.id === "photos"\)\?\.hidden\);/u);
+});

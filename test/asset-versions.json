@@ -132,8 +132,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.49-profile-tabs",
-    "sha256": "ff27a1338c5e3af1a79be08c9b0acac1be9040d590eb6ccb181fcfc07d47b308"
+    "tag": "0.8.51-run-headings",
+    "sha256": "c295cdd979f252df6c89a484535b05fd18babc2d081f1e03d6d31eaaa49cb535"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -268,8 +268,8 @@
     "sha256": "0b1ecc725369efbd235b1272c2ec74fd5a6788e4178858ce7103a13ed330c8ec"
   },
   "profile-edit.js": {
-    "tag": "0.2.0-tabs",
-    "sha256": "116374e1fcbbf7127e18318ba5f29769b38d3fd0b743025ed17e485043552493"
+    "tag": "0.2.1-run-headings",
+    "sha256": "a01b6e61ed204d77d843436290e36af82d69aeeeb9bf456042a04cfc1336536a"
   },
   "profile-faces.js": {
     "tag": "0.1.3-collection-lists",
@@ -288,8 +288,8 @@
     "sha256": "778a472bfecb9595f63cce8c185279ce65456f39328bc849c7d92a742cfd0aed"
   },
   "profile-page.js": {
-    "tag": "0.4.0-tabs",
-    "sha256": "2647b9524f087558ad57736beaa35c01592362375757e10e0cca8e5681a15ef5"
+    "tag": "0.4.1-run-headings",
+    "sha256": "8e19a360ccb6fe6996230154cda3907c8e7652b1ece2a0b14177739903413943"
   },
   "profile-progress.js": {
     "tag": "0.1.0-numbers-history",
@@ -300,16 +300,16 @@
     "sha256": "1943361c9a706f254ec05ea5b91dfea388e44db34158c18bb56a8afc2e876c3f"
   },
   "profile-runs.css": {
-    "tag": "0.1.0-tabs",
-    "sha256": "f50c4b6d9b7d1419370b658ebe2d13c71d51d33f37622ce6cc1bf3767a64c477"
+    "tag": "0.1.2-run-headings",
+    "sha256": "bee7b22d36e2a0a77bc8b3d8dd1c52005c1bc79e30cb71367ff734ebeeb1bd66"
   },
   "profile-runs.js": {
-    "tag": "0.1.1-tabs",
-    "sha256": "969c5eb1e03625b3444c8d3f7b7d26b274c35e2a4637e079f9de3088c831f1e5"
+    "tag": "0.1.3-run-headings",
+    "sha256": "c125d9e7236ff8cf8a159812728fea662af324734d77fc51fc7e406ad74c7cfb"
   },
   "profile-tabs.css": {
-    "tag": "0.1.0-tabs",
-    "sha256": "ca42e23eed08a785acd4fe1c6b750b75ad774130d24b800041bc4dbe0602904d"
+    "tag": "0.1.2-run-headings",
+    "sha256": "d37c9820af5ef2b467bcefeab2c6653cbbedadc72cb9fec5dc72d7bd5582f848"
   },
   "profile-tabs.js": {
     "tag": "0.1.0-tabs",
@@ -320,8 +320,8 @@
     "sha256": "e2a8985292f8a7a605a307ad7a5377118269ceb61e1217421781d8df1c6fa234"
   },
   "profile.js": {
-    "tag": "0.3.0-tabs",
-    "sha256": "5f4854ffafbf518ff9e31da3f738d9673f97300ca3f8b886ea565b16d63c9011"
+    "tag": "0.3.2-run-headings",
+    "sha256": "d621b774b35f7cd7be48dadad17b76368eb7f9e4dbff33ed96edaa2ebfb43d9e"
   },
   "proof-viewer.css": {
     "tag": "0.2.18-larger-pages",

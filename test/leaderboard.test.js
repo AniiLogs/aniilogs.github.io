@@ -2875,6 +2875,14 @@ test("My runs: numbered pages of 20, 30 or 50 with the total, and search as you 
   // the viewer's time zone moves a run across midnight
   const utcCount = (await mine(`page=1&q=${day}`)).total;
   assert.notEqual((await mine(`page=1&q=${day}&tz=600`)).total, utcCount);
+  // with the zone's name: the days, their counts and the search go by the clock of each run's own day (New York's was
+  // four hours behind in October, five today)
+  const there = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+  const inYork = await mine("page=1&limit=50&zone=America/New_York&tz=-300");
+  assert.deepEqual(inYork.runs.map((r) => r.day), inYork.runs.map((r) => there.format(new Date(r.playedAt * 1000))));
+  const york = inYork.runs[10].day;
+  assert.equal((await mine(`page=1&limit=50&q=${york}&zone=America/New_York&tz=-300`)).total, inYork.days[york].runs);
+  assert.notDeepEqual((await mine("page=1&limit=50&tz=-300")).days, inYork.days);
   const month = new Date(1792700000 * 1000).toLocaleString("en", { month: "long", timeZone: "UTC" });
   assert.equal((await mine(`page=1&q=${month.slice(0, 3).toLowerCase()}`)).total > 0, true);
   // never a UID, and LIKE's wildcards are plain characters
@@ -2924,6 +2932,37 @@ test("My runs: numbered pages of 20, 30 or 50 with the total, and search as you 
   assert.deepEqual(theirs.runs.map((r) => r.score), [20000]);            // UserOne sees only their own
   assert.equal(theirs.total, 1);
   assert.equal((await call(env, "/api/profile/history?page=1&q=sherro")).status, 401);
+});
+
+test("Run History reads everyone's bests with the profile's own question, so the two share one read", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const token = await namedToken(env, SESSIONS.dev);
+  const start = Math.floor(Date.now() / 1000) - 2 * 86400;
+  // two weeks on the list, this player has runs in one
+  assert.equal((await call(env, "/api/leaderboard/interlink/cycles", { token, method: "POST",
+    body: { cycles: [{ id: "4000", season: 1, start, end: start + 6 * 86400, bosses: [
+      { id: "80000098", name: "Alpha Scorchhowl" }, { id: "80000112", name: "Alpha Glameep" }, { id: "80000096", name: "Alpha Minespine" }] }] } })).status, 200);
+  await sendRun(env, token, run("one", { score: 20000, stars: 20 }));
+  const asked = async (path) => {
+    const found = [];
+    const { prepare } = env.DB;
+    env.DB.prepare = function (sql) {
+      const statement = prepare.call(this, sql);
+      if (!sql.includes("s.run_score AS score")) return statement;
+      const { bind } = statement;
+      if (!bind) { found.push(sql); return statement; }
+      statement.bind = function (...values) { found.push(JSON.stringify([sql, values])); return bind.apply(this, values); };
+      return statement;
+    };
+    try { assert.equal((await call(env, path, { session: SESSIONS.dev })).status, 200); } finally { env.DB.prepare = prepare; }
+    return [...new Set(found)].sort();
+  };
+  const profile = await asked("/api/profile/overview");
+  assert.ok(profile.length > 0);
+  for (const query of ["page=1", "page=1&best=1&split=3"]) {
+    const history = await asked(`/api/profile/history?${query}`);
+    assert.ok(history.length > 0 && history.every((one) => profile.includes(one)), query);
+  }
 });
 
 test("My runs: menu bests are left out (no proof behind them), and no run opens with a menu picture", async () => {

@@ -9,7 +9,13 @@ const AniiRunHistory = (() => {
   const PAGE_SIZES = [20, 30, 50];
   const MODES = Object.freeze({ interlink: "Interlink", sim: "Sim", eggheist: "Egg Heist", menu: "Menu bests" });
   const SORTS = Object.freeze([["played", "desc", "Newest first"], ["played", "asc", "Oldest first"], ["result", "desc", "Highest score"],
-    ["dps", "desc", "Highest team DPS"], ["fight", "asc", "Fight, A to Z"]]);
+    ["result", "asc", "Lowest score"], ["dps", "desc", "Highest team DPS"], ["dps", "asc", "Lowest team DPS"], ["fight", "asc", "Fight, A to Z"], ["fight", "desc", "Fight, Z to A"]]);
+  // The headings over a wide list: [text, its place, what it sorts by]. Pressed again it turns the order round.
+  const HEADINGS = Object.freeze([["Played", "when", "played"], ["Fight", "fight", "fight"], ["Party", "leads"], ["Ended", "end"], ["Result", "value", "result"], ["Time", "time"], ["Team DPS", "dps", "dps"]]);
+  const sortBy = (key, now) => {
+    const first = SORTS.findIndex(([sort]) => sort === key);
+    return first === now ? SORTS.findLastIndex(([sort]) => sort === key) : first;
+  };
   // How a run ended: [look, words]. A run its leader ended early had every star: cleared (its chip says how). An ending
   // the server isn't sure of has none.
   function ending(run) {
@@ -23,17 +29,18 @@ const AniiRunHistory = (() => {
   // The party, a line for each player: what the run's cards say and what they went in with (the lineup), by name; one
   // without a name on either side by its seat
   function party(run) {
-    const players = (run.players || []).filter((player) => player && (player.name || player.avgDps != null));
+    // the seat each had, before the ones nobody read go
+    const players = (run.players || []).map((player, seat) => ({ player, seat })).filter(({ player }) => player && (player.name || player.avgDps != null));
     const lineup = run.lineup || [];
     if (!players.length) return lineup.filter((entry) => entry?.name || entry?.aniimo).map((entry) => ({ name: entry.name, ai: entry.ai, self: entry.self, entry }));
     const taken = new Set();
-    const lines = players.map((player) => {
+    const lines = players.map(({ player }) => {
       const entry = player.name ? lineup.find((seat) => seat?.name === player.name && !taken.has(seat)) : null;
       taken.add(entry);
       return { ...player, entry: entry || null };
     });
     lines.forEach((line, index) => {
-      const seat = lineup[index];
+      const seat = lineup[players[index].seat];
       if (line.entry || !seat || taken.has(seat) || (line.name && seat.name)) return;
       taken.add(seat);
       Object.assign(line, { entry: seat, name: line.name || seat.name });
@@ -57,7 +64,7 @@ const AniiRunHistory = (() => {
     return { split, best: Boolean(split) && params.get("best") === "1", label: split ? String(params.get("label") || "").slice(0, 40) : "",
       open: /^#run-([A-Za-z0-9_-]{1,80})$/u.exec(hash || "")?.[1] || "" };
   }
-  return { PAGE_SIZES, MODES, SORTS, ending, party, shares, pageNumbers, fromAddress };
+  return { PAGE_SIZES, MODES, SORTS, HEADINGS, sortBy, ending, party, shares, pageNumbers, fromAddress };
 })();
 window.AniiRunHistory = AniiRunHistory;
 
@@ -90,7 +97,7 @@ function runTitle(run) {
 function runUnder(run) {
   if (run.mode === "sim") return ["Sim", run.difficulty];
   if (run.mode === "eggheist") return [run.rank?.name, run.kind === "eggheist_season" ? run.seasonLabel || (run.cycle ? `Season ${run.cycle}` : "") : ""];
-  return ["Interlink", weekLabel(run.week)];
+  return ["Interlink", weekSpan(run.week)];
 }
 const runValue = (run) => (run.mode === "sim" ? (run.floors != null ? `${run.floors} floors` : "")
   : run.score == null ? "" : `${numberFormat.format(run.score)} ${run.kind === "eggheist_season" ? "rank points" : "pts"}`);
@@ -123,6 +130,12 @@ function runRow(run, tag, { day = false } = {}) {
   const under = element("small");
   under.append(...facts(runUnder(run)));
   words.append(element("strong", "", runTitle(run)), under);
+  if (!day && run.playedAt) {                                          // on a phone, where the date has no column: the day, for an Interlink run instead of its week
+    const on = element("small", "rh-on");
+    on.append(...facts([...(run.mode === "interlink" ? ["Interlink"] : runUnder(run)), shortDate(run.playedAt)]));
+    under.className = "rh-off";
+    words.append(on);
+  }
   const [look, text] = AniiRunHistory.ending(run);
   const end = element("span", `rh-end${look ? ` is-${look}` : ""}`);
   if (look) end.append(runSign(look));
@@ -288,6 +301,7 @@ function runActions(run) {
 function runDetails(run) {
   const box = element("div", "rh-details");
   box.id = `run-details-${run.submissionId}`;
+  if (run.playedAt) box.append(element("p", "rh-played", runDate(run, { weekday: "short", month: "short", day: "numeric", year: "numeric", ...RUN_HOUR })));
   const chips = element("p", "history-chips");
   chips.append(...historyChips(run));
   if (chips.childElementCount) box.append(chips);
@@ -299,7 +313,7 @@ function runDetails(run) {
 
 // ---------------------------------------------------------------- the page
 const runsNow = { path: "", publicId: "", isPublic: false, started: false, mode: "", split: "", label: "", best: false, boss: "", cycle: "", q: "", sort: 0, page: 1, size: 20,
-  open: "", find: "", filters: null, request: 0, timer: 0, more: false };
+  open: "", find: "", filters: null, drawn: "", request: 0, timer: 0, more: false };
 function runsSize() {
   try {
     const saved = Number(window.localStorage.getItem(RUNS_SIZE_KEY));
@@ -308,10 +322,16 @@ function runsSize() {
 }
 const runsWhoSees = (isPublic) => (isPublic ? "Public: visitors to your profile see this list too" : "Private: only you see this list. Change it in Edit profile.");
 const runsPart = (name) => runsPage.querySelector(`[data-rh-${name}]`);
-// ?split, best and label go once something else is picked; #run-<id> is the open run
+// ?split, label and best are the season part that is picked; #run-<id> is the open run
 function runsAddress() {
   const next = new URLSearchParams(window.location.search);
-  if (!runsNow.split || !runsNow.best) for (const key of RUNS_ADDRESS) next.delete(key);
+  for (const key of RUNS_ADDRESS) next.delete(key);
+  if (runsNow.split) {
+    next.set("split", runsNow.split);
+    if (runsNow.best) next.set("best", "1");
+    const label = runsNow.filters?.seasons?.find((item) => item.value === runsNow.split)?.label || runsNow.label;
+    if (label) next.set("label", label);
+  }
   window.history.replaceState(null, "", `/?${next}${runsNow.open ? `#run-${runsNow.open}` : ""}`);
 }
 function pickRuns(values) {
@@ -352,6 +372,7 @@ function drawRunsPage(name) {
     : runsWhoSees(runsNow.isPublic));
   const part = (tag, id, className) => { const node = element(tag, className); node.dataset[`rh${id[0].toUpperCase()}${id.slice(1)}`] = ""; return node; };
   const modes = part("div", "modes", "rh-modes");
+  modes.hidden = true;                                                 // until the first answer says which modes there are
   modes.setAttribute("role", "group");
   modes.setAttribute("aria-label", "Mode");
   const search = element("label", "rh-field rh-search");
@@ -368,6 +389,7 @@ function drawRunsPage(name) {
   search.append(element("span", "", "Search"), input);
   const more = part("button", "more", "profile-tool-button rh-more");
   more.type = "button";
+  more.hidden = true;
   more.setAttribute("aria-controls", "run-history-filters");
   more.append(element("span", "", "Filters"), element("b", "rh-picked"));
   more.addEventListener("click", () => { runsNow.more = !runsNow.more; drawRunsControls(); });
@@ -380,7 +402,9 @@ function drawRunsPage(name) {
   status.setAttribute("aria-live", "polite");
   const pager = part("nav", "pager", "rh-pager");
   pager.setAttribute("aria-label", "Pages");
-  runsPage.append(note, modes, part("div", "totals", "rh-totals"), part("p", "scope", "rh-scope"), tools, status, part("div", "list", "rh-list"), pager);
+  const scope = part("p", "scope", "rh-scope");
+  scope.hidden = true;
+  runsPage.append(note, modes, part("div", "totals", "rh-totals"), scope, tools, status, part("div", "list", "rh-list"), pager);
   drawRunsControls();
 }
 function drawRunsControls() {
@@ -406,7 +430,7 @@ function drawRunsControls() {
   const counted = (text, count) => `${inLanguage(text)} (${numberFormat.format(count)})`;
   if (interlink && filters.seasons?.length) fields.push(runsSelect("split", "Season", [["", "All seasons"], ...filters.seasons.map(({ value, label, count }) => [value, counted(label, count)])],
     runsNow.split, (value) => { pickRuns({ split: value, cycle: "" }); runsPart("filters").querySelector('select[name="split"]')?.focus(); }));
-  if (interlink && filters.weeks?.length) fields.push(runsSelect("cycle", "Week", [["", "All weeks"], ...filters.weeks.map((week) => [week.value, counted(weekLabel(week) || `Week ${week.value}`, week.count)])], runsNow.cycle, put("cycle")));
+  if (interlink && filters.weeks?.length) fields.push(runsSelect("cycle", "Week", [["", "All weeks"], ...filters.weeks.map((week) => [week.value, counted(weekSpan(week) || `Week ${week.value}`, week.count)])], runsNow.cycle, put("cycle")));
   if (interlink && filters.bosses?.length) fields.push(runsSelect("boss", "Boss", [["", "All bosses"], ...filters.bosses.map(({ id, name, count }) => [id, counted(name || id, count)])], runsNow.boss, put("boss")));
   fields.push(runsSelect("sort", "Sort by", AniiRunHistory.SORTS.map(([, , label], index) => [index, label]), runsNow.sort, (value) => put("sort")(Number(value))));
   fields.push(runsSelect("size", "Per page", AniiRunHistory.PAGE_SIZES.map((size) => [size, String(size)]), runsNow.size, (value) => {
@@ -472,9 +496,29 @@ function runItem(run, day) {
   show(run.submissionId === runsNow.open);
   return item;
 }
+// the headings over the columns, where the list is wide (profile-runs.css)
+function runHeadings() {
+  const row = element("div", "rh-heads");
+  const { SORTS, HEADINGS, sortBy } = AniiRunHistory;
+  const [sort, order] = SORTS[runsNow.sort];
+  row.append(...HEADINGS.map(([label, place, key]) => {
+    const head = element(key ? "button" : "span", `is-${place}`, label);
+    if (!key) return head;
+    const next = sortBy(key, runsNow.sort);
+    head.type = "button";
+    head.dataset.sort = key;
+    head.title = SORTS[next][2];
+    head.setAttribute("aria-pressed", String(key === sort));
+    if (key === sort) head.dataset.order = order;
+    head.addEventListener("click", () => pickRuns({ sort: next }));
+    return head;
+  }));
+  return row;
+}
 function drawRunsList(answer) {
   const byDay = AniiRunHistory.SORTS[runsNow.sort][0] === "played";
-  const nodes = [];
+  const held = document.activeElement?.closest(".rh-heads") ? document.activeElement.dataset.sort : "";
+  const nodes = answer.runs.length ? [runHeadings()] : [];
   let day = null;
   let list = null;
   for (const run of answer.runs) {
@@ -493,6 +537,7 @@ function drawRunsList(answer) {
     list.append(runItem(run, byDay));
   }
   runsPart("list").replaceChildren(...nodes);
+  if (held) runsPart("list").querySelector(`[data-sort="${held}"]`)?.focus({ preventScroll: true });
 }
 function drawRunsPager(page, pages) {
   const pager = runsPart("pager");
@@ -515,7 +560,9 @@ function drawRunsPager(page, pages) {
 }
 async function loadRuns() {
   const [sort, order] = AniiRunHistory.SORTS[runsNow.sort];
-  const params = new URLSearchParams({ page: String(runsNow.page), limit: String(runsNow.size), tz: String(-new Date().getTimezoneOffset()), sort, order });
+  // the days are this browser's: by its time zone, or by today's offset where the server doesn't know that zone
+  const params = new URLSearchParams({ page: String(runsNow.page), limit: String(runsNow.size), tz: String(-new Date().getTimezoneOffset()),
+    zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "", sort, order });
   for (const key of ["mode", "split", "boss", "cycle"]) if (runsNow[key]) params.set(key, runsNow[key]);
   if (runsNow.best) params.set("best", "1");
   if (runsNow.find) params.set("run", runsNow.find);
@@ -531,7 +578,9 @@ async function loadRuns() {
     const pages = Number(answer.pages) || 1;
     if (!answer.runs.length && total && runsNow.page > pages) { runsNow.page = pages; void loadRuns(); return; }       // the list got shorter
     runsNow.page = Number(answer.page) || 1;
-    if (answer.filters) { runsNow.filters = answer.filters; drawRunsControls(); }
+    // drawn again only when they changed: an open list or the keyboard's place in them stays
+    const drawn = answer.filters ? JSON.stringify(answer.filters) : runsNow.drawn;
+    if (drawn !== runsNow.drawn) { Object.assign(runsNow, { filters: answer.filters, drawn }); drawRunsControls(); }
     const picked = ["mode", "split", "boss", "cycle", "best", "q"].some((key) => params.has(key));
     const nothing = !answer.runs.length && !picked;
     for (const name of ["totals", "filters", "more"]) runsPart(name).hidden = nothing;
@@ -552,7 +601,10 @@ async function loadRuns() {
     if (runsNow.find) document.getElementById(`run-${runsNow.find}`)?.scrollIntoView({ block: "start", behavior: "instant" });
     runsNow.find = "";
   } catch {
-    if (request === runsNow.request) status.textContent = "The runs couldn't be loaded right now.";
+    if (request !== runsNow.request) return;
+    // nothing of the last pick stays under the new one's name
+    for (const name of ["totals", "list", "pager"]) runsPart(name).replaceChildren();
+    status.textContent = "The runs couldn't be loaded right now.";
   } finally {
     if (request === runsNow.request) runsPage.classList.remove("is-loading");
   }

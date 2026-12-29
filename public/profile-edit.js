@@ -310,7 +310,8 @@ function drawReadyTab() {
 function drawEditAround() {
   const editing = Boolean(ownPage.edit) && !ownPage.edit.peeking;
   pagePart("picture-change").hidden = !editing;
-  pagePart("art-change").hidden = !editing || !ownPage.overview.photos?.length;
+  // the cover is one of the Photos card's: none while the player hides that card
+  pagePart("art-change").hidden = !editing || !ownPage.overview.photos?.length || Boolean(ownPage.edit.page.blocks.find((block) => block.id === "photos")?.hidden);
   if (!editing) return;
   drawEditTabs();
   drawReadyTab();

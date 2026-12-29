@@ -79,7 +79,7 @@ import { feedbackThreads } from "./feedback-threads.js";
 import { WAITING, discord, reviewConfig, reviewInteraction, syncReviews } from "./review-post.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
 import { gizmosWithRow, headNames, mergedGizmos, MAINS_READER_VERSION, packArts, PICTURE_READER_VERSION, pictureReader, unpackArts } from "./picture-reader.js";
-import { RUN_FACTS, pageOfRun, runDay, runTotals } from "./run-totals.js";
+import { RUN_FACTS, pageOfRun, runTotals, viewerClock } from "./run-totals.js";
 import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
 const SESSION_COOKIE = "__Host-aniilogs_session";
@@ -2167,7 +2167,7 @@ const HISTORY_PAGE = 20;
 const HISTORY_PAGE_SIZES = Object.freeze([20, 30, 50]);
 // My runs' search box (the owner's own view only): every word has to match something about the run - the boss, the
 // trial or rank, a teammate's name (Battle Data or the Party screen), a lead Aniimo (as sent, or as the Party picture
-// showed it: extra.leads), the mode, or the day it was played (in the viewer's time zone, ?tz= minutes east of UTC:
+// showed it: extra.leads), the mode, or the day it was played (in the viewer's time zone, ?zone= and ?tz=:
 // "2026-11-03", "Nov", "November 3"). Never a UID. "boss; name" finds the runs that match either search; the words of
 // all of them together are capped, which keeps the query well inside D1's limits (100 values, 100 KB).
 const HISTORY_SEARCH_WORDS = 18;
@@ -2175,11 +2175,8 @@ const HISTORY_MODE_WORDS = Object.freeze({ interlink: "holo-battle interlink", s
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // A two-boss fight is found by either boss: its runs are stored under the first one's name (list: the weeks), in the
 // weeks where that boss was half of the pair.
-// the viewer's time zone (?tz= minutes east of UTC) in seconds
-function viewerShift(params) {
-  const tz = Number.parseInt(params.get("tz") || "0", 10);
-  return Number.isInteger(tz) && Math.abs(tz) <= 14 * 60 ? tz * 60 : 0;
-}
+// the viewer's time zone: ?zone= its name, ?tz= today's minutes east of UTC for a zone the server doesn't know
+const clockOf = (params) => viewerClock({ zone: params.get("zone") || "", minutes: Number.parseInt(params.get("tz") || "0", 10) });
 function historySearch(params, binds, list = []) {
   const fights = fightsOf(list);
   const pairs = [...fights].flatMap(([id, kinds]) => [...kinds].filter(([other]) => other)
@@ -2191,8 +2188,7 @@ function historySearch(params, binds, list = []) {
     return words;
   }).filter((words) => words.length);
   if (!searches.length) return [];
-  const shift = viewerShift(params);
-  const local = `at + ${shift}, 'unixepoch'`;
+  const local = `at + ${clockOf(params).sql("at")}, 'unixepoch'`;
   const day = `strftime('%Y-%m-%d', ${local}) || ' ' || (CASE strftime('%m', ${local}) ${MONTH_NAMES.map((name, i) => `WHEN '${String(i + 1).padStart(2, "0")}' THEN '${name}'`).join(" ")} END)
     || ' ' || CAST(strftime('%d', ${local}) AS INTEGER)`;
   const like = (n) => `LIKE ?${n} ESCAPE '\\'`;
@@ -2812,13 +2808,12 @@ async function battleHistory(env, discordId, params, { owner }) {
   // runs that are this player's best of each boss and week in it (as the boards and the season totals count them)
   const split = /^\d{1,4}$/u.test(String(params.get("split") || "")) ? Number(params.get("split")) : null;
   if (split !== null) where.push(`mode = 'interlink' AND CAST(cycle AS INTEGER) / ${INTERLINK_RULES.splitBlock} = ?${binds.push(split)}`);
-  // which runs are those bests: in the weeks this player has runs in
+  // which runs are those bests: asked for all weeks, as the profile does (profileBoards), so both read it once
   let bests = null;
   const bestRuns = async () => {
     if (bests) return bests;
-    const played = new Set((await tallied()).filter((item) => item.mode === "interlink").map((item) => String(item.cycle)));
-    const cycles = weekList.filter((cycle) => played.has(String(cycle.id)) && (split === null || interlinkSplitOf(cycle.id) === split)).map((cycle) => cycle.id);
-    const rows = cycles.length ? await interlinkBests(env, cycles, weekList) : [];
+    const played = (await tallied()).some((item) => item.mode === "interlink");
+    const rows = played ? await interlinkBests(env, weekList.map((cycle) => cycle.id), weekList) : [];
     bests = new Set(rows.filter((row) => row.discordId === discordId).map((row) => row.runId));
     return bests;
   };
@@ -2855,7 +2850,8 @@ async function battleHistory(env, discordId, params, { owner }) {
   // is on (?run=<id>, a link to one run)
   const whole = numbered ? (await env.DB.prepare(`SELECT ${RUN_FACTS} FROM (${filtered}) ORDER BY ${orderSql}`).bind(...pageBinds).all()).results || [] : null;
   const pageNumber = numbered && params.get("run") ? pageOfRun(whole, params.get("run"), limit) : asked;
-  const counted = numbered ? runTotals(whole, { outcomeOf: (row) => interlinkOutcome(row, weekList), best: await bestRuns(), shift: viewerShift(params) }) : null;
+  const clock = clockOf(params);
+  const counted = numbered ? runTotals(whole, { outcomeOf: (row) => interlinkOutcome(row, weekList), best: await bestRuns(), clock }) : null;
   const { results } = await env.DB.prepare(`${page} ORDER BY ${orderSql} LIMIT ${limit + 1}${numbered ? ` OFFSET ${(pageNumber - 1) * limit}` : ""}`).bind(...binds).all();
   const rows = (results || []).slice(0, limit);
   // My runs: a run whose stars and score a menu best of the same boss and week matches opens with the menu's picture
@@ -2945,12 +2941,12 @@ async function battleHistory(env, discordId, params, { owner }) {
         ...(owner && row.status !== "visible" ? { hidden: true } : {}),
         ...(bests?.has(row.submission_id) ? { best: true } : {}),      // this player's best of its boss and week
         playedAt: row.played_at,
-        ...(counted ? { day: runDay(row.at, viewerShift(params)) } : {}),
+        ...(counted ? { day: clock.day(row.at) } : {}),
       };
     }),
     next: (results || []).length > limit && last ? `${last.at}.${last.submission_id}` : null,
     ...(counted ? { sort, order, page: pageNumber, pageSize: limit, total: whole.length, pages: Math.max(1, Math.ceil(whole.length / limit)),
-      totals: counted.totals, days: Object.fromEntries(rows.map((row) => runDay(row.at, viewerShift(params))).map((day) => [day, counted.days[day]])) } : {}),
+      totals: counted.totals, days: Object.fromEntries(rows.map((row) => clock.day(row.at)).map((day) => [day, counted.days[day]])) } : {}),
     ...(filters ? { filters } : {}),
   };
 }

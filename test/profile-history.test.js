@@ -58,20 +58,20 @@ test("numbers saved before this began: counted from the first ones sent after it
   assert.deepEqual(rows(), [20_800]);
 });
 
-test("growth is that of the last 30 days, or since the first numbers", async () => {
+test("growth is counted from the numbers known 30 days ago, or the first ones, and says which day those are from", async () => {
   const { send, growth } = setup();
   await send(NUMBERS, START);
   assert.equal(await growth(START), null);
   await send({ ...NUMBERS, sparklingAniimo: 12, stylePoints: 5600 }, START + 10 * DAY);
   assert.deepEqual(await growth(START + 12 * DAY), { since: 20_800 * DAY, sparklingAniimo: 2, stylePoints: 600 });
-  // 35 days on, the first numbers were still the ones of 30 days ago
-  assert.deepEqual(await growth(START + 35 * DAY), { since: 20_805 * DAY, sparklingAniimo: 2, stylePoints: 600 });
+  // 35 days on, the first numbers are still the ones known 30 days ago: since their day, not "30 days ago"
+  assert.deepEqual(await growth(START + 35 * DAY), { since: 20_800 * DAY, sparklingAniimo: 2, stylePoints: 600 });
   // 45 days on, the second ones are
   assert.equal(await growth(START + 45 * DAY), null);
   await send({ prismanaAniimo: 3 }, START + 45 * DAY);                // one number alone: the others stay what they were
-  assert.deepEqual(await growth(START + 45 * DAY), { since: 20_815 * DAY, prismanaAniimo: 1 });
+  assert.deepEqual(await growth(START + 45 * DAY), { since: 20_810 * DAY, prismanaAniimo: 1 });
   await send({ stylePoints: 10 }, START + 46 * DAY);                  // a number that fell didn't grow
-  assert.deepEqual(await growth(START + 46 * DAY), { since: 20_816 * DAY, prismanaAniimo: 1 });
+  assert.deepEqual(await growth(START + 46 * DAY), { since: 20_810 * DAY, prismanaAniimo: 1 });
 });
 
 test("the rows go with the character", async () => {

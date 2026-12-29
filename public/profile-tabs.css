@@ -66,8 +66,11 @@ body.is-editing-page .pp-nav { position: static; }
 .pp-tiles strong a { color: inherit; text-decoration: none; }
 .pp-tiles strong a:is(:hover, :focus-visible) { text-decoration: underline; }
 .pp-tiles small { color: var(--ink-soft); font-size: 0.8rem; line-height: 1.3; }
+.interlink-part-links { display: flex; flex-wrap: wrap; gap: 2px 22px; margin: 0 0 0.8rem; }
+.interlink-part-links a { display: inline-flex; align-items: center; min-height: 32px; color: var(--teal); font-size: 0.9rem; font-weight: 700; }
 .interlink-part-heading { margin: 0 0 0.5rem; color: var(--ink-soft); font-size: 0.86rem; font-weight: 650; }
-.pp .interlink-week summary { flex-wrap: wrap; }
+/* the week's own line, not its bosses' */
+.pp .interlink-week > details > summary { flex-wrap: wrap; }
 .interlink-week-figures { margin-inline-start: auto; }
 .interlink-week-bar { flex: 1 0 100%; box-sizing: border-box; padding-inline-start: 26px; }
 .interlink-week-bar i { display: block; height: 6px; overflow: hidden; border-radius: 6px; background: linear-gradient(90deg, var(--gold, #f4bd4f) var(--done), color-mix(in srgb, var(--ink) 15%, transparent) 0); }

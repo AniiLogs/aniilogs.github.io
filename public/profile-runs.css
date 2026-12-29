@@ -1,6 +1,11 @@
 /* Run History (public/profile-runs.js): the page with every run of a player, and the newest on the profile's card. */
-body.profile-history-view :is(.pp:not(.is-gone), .pp-reports, .pp-edit) { display: none; }
+/* only the list: of the profile its background stays, and the site's bar over a page and the player search go (the
+   search stays where it is the way on: signed out, or no such profile) */
+body.profile-history-view .pp:not(.is-gone) { display: contents; }
+body.profile-history-view :is(.pp:not(.is-gone) > :not(.pp-wall), .pp-reports, .pp-edit, .site-sidebar:not(.is-docked)) { display: none; }
+body.profile-history-view .profile-overview:not(:has(.pp.is-gone, .profile-signin:not([hidden]))) > .profile-search { display: none; }
 .rh { --pp-me: var(--teal); padding: 16px 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); color: var(--ink); }
+body.has-page-wall .rh { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; --paper: #0b1215; --mint: #62d9b3; --teal: #79e5c2; --gold: #f4bd4f; --line: rgba(255, 255, 255, 0.17); }     /* as the profile's own parts on a background (profile-page.css) */
 .rh[hidden], .rh [hidden] { display: none; }
 .rh-back { display: inline-flex; gap: 4px; align-items: center; min-height: 40px; color: var(--teal); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 .rh-back:hover { text-decoration: underline; }
@@ -37,7 +42,7 @@ body.profile-history-view :is(.pp:not(.is-gone), .pp-reports, .pp-edit) { displa
 .rh-day { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; justify-content: space-between; margin: 18px 2px 7px; color: var(--ink); font-size: 1rem; }
 .rh-day small { color: var(--ink-soft); font-size: 0.84rem; font-weight: 600; }
 .rh-runs { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--ink) 3%, transparent); list-style: none; }
-.rh-list > .rh-runs:first-child { margin-top: 10px; }
+.rh-heads + .rh-runs { margin-top: 10px; }
 .rh-runs > li { min-width: 0; border-top: 1px solid var(--line); scroll-margin-top: 76px; }
 .rh-runs > li:first-child { border-top: 0; }
 .rh-runs > li.is-open { background: color-mix(in srgb, var(--teal) 8%, transparent); }
@@ -45,15 +50,17 @@ body.profile-history-view :is(.pp:not(.is-gone), .pp-reports, .pp-edit) { displa
 .rh-run:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .rh-run:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; border-radius: 10px; }
 .rh-run > .pp-face.is-run { grid-area: face; width: 44px; height: 44px; }
-.rh-when, .rh-leads, .rh-dps { display: none; }
+.rh-when, .rh-leads, .rh-dps, .rh-heads, .rh-fight .rh-off { display: none; }
 .rh-fight { grid-area: fight; min-width: 0; }
 .rh-fight :is(strong, small) { display: block; overflow-wrap: anywhere; }
+.rh-on > span:last-child { white-space: nowrap; }
 .rh-fight small, .rh-dps small { color: var(--ink-soft); font-size: 0.82rem; }
 .rh-end { display: flex; grid-area: end; flex-wrap: wrap; gap: 2px 5px; align-items: center; color: var(--ink-soft); font-size: 0.85rem; font-weight: 700; }
 .rh-end .rh-sign { width: 16px; height: 16px; }
 .rh-end.is-won { color: var(--teal); }
-.rh-end.is-lost { color: color-mix(in srgb, #f0725a 78%, var(--ink)); }
-.rh-best { display: inline-flex; gap: 3px; align-items: center; margin-inline-start: 7px; color: color-mix(in srgb, #f5b942 68%, var(--ink)); }
+.rh-end.is-lost { color: color-mix(in srgb, #f0725a 62%, var(--ink)); }
+.rh-best { display: inline-flex; gap: 3px; align-items: center; margin-inline-start: 7px; color: var(--ink); }
+.rh-best .rh-sign { color: color-mix(in srgb, #f5b942 68%, var(--ink)); }
 .rh-value { display: contents; }
 .rh-value b { grid-area: value; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
 .rh-value .profile-stars { grid-area: stars; }
@@ -64,6 +71,26 @@ body.profile-history-view :is(.pp:not(.is-gone), .pp-reports, .pp-edit) { displa
 /* wide: one line for each */
 @container (min-width: 720px) {
   .rh-run { grid-template: "when face fight leads end value time dps go" auto / 76px 44px minmax(0, 1fr) 132px 156px 132px 48px 92px 18px; gap: 0 14px; }
+  .rh-heads { display: grid; grid-template: "when face fight leads end value time dps go" auto / 76px 44px minmax(0, 1fr) 132px 156px 132px 48px 92px 18px; gap: 0 14px; align-items: end; margin-top: 8px; padding: 0 13px; color: var(--ink-soft); font-size: 0.84rem; }
+  .rh-heads > .is-when { grid-area: when; }
+  .rh-heads > .is-fight { grid-column: 2 / 4; }
+  .rh-heads > .is-leads { grid-area: leads; }
+  .rh-heads > .is-end { grid-area: end; }
+  .rh-heads > .is-value { grid-area: value; }
+  .rh-heads > .is-time { grid-area: time; }
+  .rh-heads > .is-dps { grid-area: dps; }
+  .rh-heads > :is(.is-value, .is-time, .is-dps) { justify-self: end; text-align: end; }
+  .rh-heads button { justify-self: start; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-align: start; cursor: pointer; }
+  .rh-heads > span { padding-block: 6px; }
+  .rh-heads button:is(:hover, [aria-pressed="true"]) { color: var(--ink); }
+  .rh-heads button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+  .rh-heads [data-order]::after { margin-inline-start: 4px; color: var(--teal); content: "▾" / ""; }
+  .rh-heads [data-order="asc"]::after { content: "▴" / ""; }
+  .rh-heads + .rh-day { margin-top: 6px; }
+  .rh-heads + .rh-runs { margin-top: 6px; }
+  .rh-fight .rh-on { display: none; }
+  .rh-fight .rh-off, .rh-when > span { display: block; }
+  .rh-when > span { white-space: nowrap; }
   .rh-when { display: block; grid-area: when; color: var(--ink-soft); font-size: 0.84rem; line-height: 1.3; }
   .rh-leads { display: flex; grid-area: leads; }
   .rh-leads .pp-face { width: 34px; height: 34px; margin-inline-end: -5px; border: 2px solid var(--cream); box-sizing: border-box; }
@@ -73,11 +100,13 @@ body.profile-history-view :is(.pp:not(.is-gone), .pp-reports, .pp-edit) { displa
 }
 @container (min-width: 720px) and (max-width: 940px) {
   .rh-run { grid-template: "when face fight end value time dps go" auto / 66px 44px minmax(0, 1fr) 150px 116px 44px 86px 18px; }
-  .rh-leads { display: none; }
+  .rh-heads { grid-template: "when face fight end value time dps go" auto / 66px 44px minmax(0, 1fr) 150px 116px 44px 86px 18px; }
+  .rh-leads, .rh-heads > .is-leads { display: none; }
 }
 
 /* an opened run */
 .rh-details { padding: 4px 16px 18px; }
+.rh-details .rh-played { margin: 2px 0 6px; color: var(--ink-soft); font-size: 0.86rem; }
 .rh-details h4 { margin: 16px 0 7px; color: var(--teal); font-size: 0.92rem; font-weight: 750; letter-spacing: 0; text-transform: none; }
 .rh-details .pp-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 620px; margin: 0; }
 .rh-details .history-chips { margin: 4px 0 0; }
@@ -141,6 +170,7 @@ body.profile-history-view :is(.pp:not(.is-gone), .pp-reports, .pp-edit) { displa
   .rh-list { margin-inline: -6px; }
 }
 @media (max-width: 560px) {
+  .rh-modes { flex-wrap: wrap; }
   .rh-totals .pp-tiles { grid-template-columns: 1fr 1fr; }
   .rh-details { padding: 2px 12px 16px; }
   .rh-pager { gap: 5px; }

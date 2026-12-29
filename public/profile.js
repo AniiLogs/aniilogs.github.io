@@ -190,13 +190,13 @@ function starIcon() {
 // 7 Nov), then its weeks as a tree, newest first - a week opens to its bosses (this player's best of each, as the
 // boards count it), a boss to every run of it that week (when the runs can be seen: always for the owner, for a visitor
 // when My runs is public) - and at the bottom the earlier parts' totals, each linking to their best runs in My runs.
-function interlinkRunsHref(split, label, publicId) {
+function interlinkRunsHref(split, label, publicId, best = true) {
   const next = new URLSearchParams(window.location.search);
   for (const key of ["history", "split", "best", "label"]) next.delete(key);
   if (!publicId) next.set("view", "profile");
   next.set("history", "1");
   next.set("split", String(split));
-  next.set("best", "1");
+  if (best) next.set("best", "1");
   next.set("label", label);
   return `/?${next}`;
 }
@@ -214,8 +214,8 @@ function interlinkEnding(boss) {
     : boss.outcome === "time-up" ? "Timed Out" : boss.clearTimeS != null ? killed : time != null ? "Timed Out" : "Menu best";
   return [element("span", "", ending), time != null && ending !== "Timed Out" && ending !== "Menu best" ? ` ${clockTime(time)}` : ""];
 }
-// the season part that runs now: its stars, its score and the place on the ladder, a tile each
-function interlinkNow(part) {
+// the season part that runs now: its stars, its score and the place on the ladder, a tile each, and its runs
+function interlinkNow(part, { publicId = null, runsOpen = false } = {}) {
   const box = document.createDocumentFragment();
   const rank = element("a", "", `#${numberFormat.format(part.rank || 0)}`);
   rank.href = `/leaderboard/?mode=interlink&kind=interlink_ladder&season=${part.season}&split=${part.split}`;
@@ -223,6 +223,15 @@ function interlinkNow(part) {
   box.append(element("p", "interlink-part-heading", part.label), runTiles(                          // profile-runs.js
     runTile(numberFormat.format(part.stars || 0), "Stars"), runTile(numberFormat.format(part.total), "Score"),
     part.rank && runTile(rank, `of ${numberFormat.format(part.players)} player${part.players === 1 ? "" : "s"}`)));
+  if (runsOpen) {
+    const links = element("p", "interlink-part-links");
+    for (const [text, best] of [[`Best runs of ${part.label}`, true], ["All its runs", false]]) {
+      const link = element("a", "", text);
+      link.href = interlinkRunsHref(part.split, part.label, publicId, best);
+      links.append(link);
+    }
+    box.append(links);
+  }
   return box;
 }
 function interlinkPartLine(part, { publicId = null, runsOpen = false } = {}) {
@@ -275,9 +284,8 @@ async function fillInterlinkBossRuns(holder, week, boss, publicId) {
     holder.replaceChildren(list);
     if (total > runs.length) {
       const more = element("a", "history-see-all", `All ${numberFormat.format(total)} runs`);
-      const next = new URLSearchParams(window.location.search);
+      const next = new URL(historyLink(true), window.location.origin).searchParams;
       if (!publicId) next.set("view", "profile");
-      next.set("history", "1");
       more.href = `/?${next}`;
       holder.append(more);
     }
@@ -435,7 +443,7 @@ function renderInterlink(boards, { publicId = null, runsOpen = false } = {}) {
   }
   const nodes = [];
   if (parts.current) {
-    nodes.push(interlinkNow(parts.current));
+    nodes.push(interlinkNow(parts.current, { publicId, runsOpen: runsOpen && parts.current.weeksPlayed > 0 }));
     if (parts.current.weeks?.length) {
       const tree = element("ol", "interlink-weeks");
       tree.append(...parts.current.weeks.map((week) => interlinkWeek(week, { publicId, runsOpen })));
@@ -1184,6 +1192,7 @@ const HISTORY_VIEW = PROFILE_VIEW && new URLSearchParams(window.location.search)
 let historyPath = "";
 const historyLink = (on) => {
   const next = new URLSearchParams(window.location.search);
+  for (const key of RUNS_ADDRESS) next.delete(key);              // a season part's best runs: only its own link asks for them
   if (on) next.set("history", "1"); else next.delete("history");
   return `/?${next}`;
 };
@@ -1200,7 +1209,8 @@ function weekDays({ start, end }) {
   return [text(parts.slice(0, from)).split(/\s*[–~～-]/u)[0], text(parts.slice(from))];
 }
 const weekOf = (week) => (week.end ? `Week of ${weekDays(week).join(" – ")}` : `Week of ${shortDate(week.start)}`);
-const weekLabel = (week) => (week?.start ? `Week of ${shortDate(week.start)}` : "");
+// the days alone, where it says elsewhere that it is a week: "Nov 18 – 23"
+const weekSpan = (week) => (!week?.start ? "" : week.end ? weekDays(week).join(" – ") : shortDate(week.start));
 
 function historyTitle(run) {
   if (run.mode === "sim") return [run.trialName || "Holo-Battle Sim", run.difficulty].filter(Boolean).join(" · ");

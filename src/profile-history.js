@@ -19,8 +19,9 @@ export async function keepNumbers(env, gameUid, { sent, before, after, now }) {
   ).bind(gameUid, dayOf(now), numbers, changed, gameUid).run();
 }
 
-// { since: seconds, aniimoPoint: 12, ... }: what the numbers gained since 30 days ago, or since the first ones kept
-// when that is less. Only the ones that grew; null when none did.
+// { since: seconds, aniimoPoint: 12, ... }: what the numbers gained on the ones known 30 days ago, or on the first ones
+// kept when that is less. since: the day those are from, which can be longer ago: a day without a row can mean the
+// numbers stayed or that nobody read them. Only the ones that grew; null when none did.
 export async function numbersGrowth(env, gameUid, stats, now) {
   const from = dayOf(now) - GROWTH_DAYS;
   const row = await env.DB.prepare(
@@ -30,5 +31,5 @@ export async function numbersGrowth(env, gameUid, stats, now) {
   if (!row) return null;
   const then = JSON.parse(row.numbers);
   const grown = KEYS.filter((key) => Number.isInteger(then[key]) && stats[key] > then[key]).map((key) => [key, stats[key] - then[key]]);
-  return grown.length ? { since: Math.max(Number(row.day), from) * DAY_S, ...Object.fromEntries(grown) } : null;
+  return grown.length ? { since: Number(row.day) * DAY_S, ...Object.fromEntries(grown) } : null;
 }

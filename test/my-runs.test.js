@@ -97,6 +97,55 @@ test("Run History: old links keep working: a season part's best runs, and one ru
   assert.deepEqual(plain(history.fromAddress("?history=1&split=x&best=1&label=y", "#run-<b>")), { split: "", best: false, label: "", open: "" });
 });
 
+test("Run History: the way back, and the card's links after it, drop a season part's best runs", () => {
+  const code = app.slice(app.indexOf("const historyLink = "), app.indexOf("const shortDate = "));
+  const link = (search, on) => new Function("window", "RUNS_ADDRESS", "URLSearchParams", `${code}; return historyLink(${on});`)(
+    { location: { search } }, ["split", "best", "label"], URLSearchParams);
+  assert.match(app, /const RUNS_ADDRESS = \["split", "best", "label"\];/u);
+  assert.equal(link("?view=profile&history=1&split=4&best=1&label=Season+1.1", false), "/?view=profile");
+  assert.equal(link("?profile=abc&split=4&best=1&label=x", true), "/?profile=abc&history=1");
+});
+
+test("Run History: the headings over a wide list sort; pressed again they turn the order round", () => {
+  const at = (sort, order) => history.SORTS.findIndex(([one, two]) => one === sort && two === order);
+  for (const [, , key] of history.HEADINGS.filter(([, , sort]) => sort)) {
+    const first = history.sortBy(key, at("result", "asc"));
+    const again = history.sortBy(key, first);
+    assert.deepEqual([history.SORTS[first][0], history.SORTS[again][0], history.sortBy(key, again)], [key, key, first], key);
+    assert.notEqual(history.SORTS[first][1], history.SORTS[again][1], key);
+  }
+  assert.deepEqual([history.sortBy("played", 0), history.sortBy("dps", 0), history.sortBy("dps", at("dps", "desc"))], [at("played", "asc"), at("dps", "desc"), at("dps", "asc")]);
+  // each names a column the rows have
+  const styles = read("public/profile-runs.css");
+  for (const [, place] of history.HEADINGS) assert.ok(styles.includes(`grid-area: ${place};`) || place === "fight", place);
+});
+
+test("Run History: the address keeps the picked season part, with or without its best runs only", () => {
+  const code = runs.slice(runs.indexOf("function runsAddress() {"), runs.indexOf("function pickRuns("));
+  const address = (search, now) => {
+    let shown = "";
+    const window = { location: { search }, history: { replaceState: (_state, _title, to) => { shown = to; } } };
+    new Function("window", "RUNS_ADDRESS", "runsNow", "URLSearchParams", `${code}; runsAddress();`)(window, ["split", "best", "label"], now, URLSearchParams);
+    return shown;
+  };
+  const seasons = [{ value: "4", label: "Season 1.1" }, { value: "5", label: "Season 2.0" }];
+  assert.equal(address("?profile=abc&history=1&split=4&best=1&label=Season+1.1", { split: "5", best: true, filters: { seasons } }), "/?profile=abc&history=1&split=5&best=1&label=Season+2.0");
+  assert.equal(address("?profile=abc&history=1&split=4", { split: "4", best: false, label: "Season 1.1", filters: null, open: "r1" }), "/?profile=abc&history=1&split=4&label=Season+1.1#run-r1");
+  assert.equal(address("?profile=abc&history=1&split=4&best=1&label=x", { split: "", best: true, filters: { seasons } }), "/?profile=abc&history=1");
+  // the season card's two links open these
+  assert.match(app, /\[\[`Best runs of \$\{part\.label\}`, true\], \["All its runs", false\]\]/u);
+});
+
+test("Run History: when a pick can't be loaded, nothing of the last one stays under its name", () => {
+  assert.match(runs, /for \(const name of \["totals", "list", "pager"\]\) runsPart\(name\)\.replaceChildren\(\);\s+status\.textContent = "The runs couldn't be loaded right now\.";/u);
+});
+
+test("Run History: the filters are drawn again only when they changed, so an open one stays open", () => {
+  assert.match(runs, /if \(drawn !== runsNow\.drawn\) \{ Object\.assign\(runsNow, \{ filters: answer\.filters, drawn \}\); drawRunsControls\(\); \}/u);
+  // the days are asked for by the browser's time zone, and its offset today for a zone the server doesn't know
+  assert.match(runs, /tz: String\(-new Date\(\)\.getTimezoneOffset\(\)\),\s+zone: Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone \|\| ""/u);
+});
+
 test("Run History: how a run ended; an ending nobody knows isn't a clear or a loss", () => {
   const ending = (run) => plain(history.ending(run));
   assert.deepEqual(ending({ kind: "interlink_run", mode: "interlink", outcome: "cleared" }), ["won", "Cleared"]);
@@ -118,6 +167,8 @@ test("Run History: a player's numbers go with what that player brought, by name,
   assert.deepEqual(plain(names({ players: [{ name: null, avgDps: 30 }, { name: "A", avgDps: 10 }], lineup: [{ name: "C", aniimo: "Azuki" }, { name: "A", aniimo: "Celestis" }] })), [["C", "Azuki"], ["A", "Celestis"]]);
   // two different names are two players, whatever the seat
   assert.deepEqual(plain(names({ players: [{ name: "B", avgDps: 30 }], lineup: [{ name: "A", aniimo: "Celestis" }] })), [["B", null]]);
+  // a seat nobody read before it: the others keep their own seat
+  assert.deepEqual(plain(names({ players: [{ name: null, avgDps: null }, { name: null, avgDps: 10 }], lineup: [{ name: "C", aniimo: "Azuki" }, { name: "A", aniimo: "Celestis" }] })), [["A", "Celestis"]]);
   assert.deepEqual(plain(names({ players: [], lineup: [{ name: "A", aniimo: "Celestis" }] })), [["A", "Celestis"]]);
   assert.deepEqual(plain(history.shares([{ avgDps: 30 }, { avgDps: 10 }])), [75, 25]);
   assert.deepEqual(plain(history.shares([{ avgDps: 30 }, { avgDps: null }])), [null, null]);

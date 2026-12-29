@@ -19,12 +19,12 @@ export function runWon(row, outcome) {
 }
 
 // rows: the filtered list in the page's order (RUN_FACTS). outcomeOf(row): how it ended. best: the ids of the best
-// runs. shift: the viewer's time zone in seconds east of UTC. Days: { "2026-12-29": { runs, cleared } }.
-export function runTotals(rows, { outcomeOf, best = new Set(), shift = 0 }) {
+// runs. clock: the viewer's (viewerClock). Days: { "2026-12-29": { runs, cleared } }.
+export function runTotals(rows, { outcomeOf, best = new Set(), clock = viewerClock() }) {
   const totals = { runs: rows.length, cleared: 0, best: 0, teamDps: null };
   const days = {};
   for (const row of rows) {
-    const day = runDay(row.at, shift);
+    const day = clock.day(row.at);
     days[day] ||= { runs: 0, cleared: 0 };
     days[day].runs += 1;
     if (runWon(row, outcomeOf(row))) { totals.cleared += 1; days[day].cleared += 1; }
@@ -33,7 +33,49 @@ export function runTotals(rows, { outcomeOf, best = new Set(), shift = 0 }) {
   }
   return { totals, days };
 }
-export const runDay = (at, shift = 0) => new Date(Math.floor(((Number(at) || 0) + shift) / DAY_S) * DAY_S * 1000).toISOString().slice(0, 10);
+
+// The viewer's days: which one a run was played on, by the clock that stood in their time zone then, so a run in summer
+// time keeps its day when they look in winter. zone: its name ("America/New_York"); a missing or unknown one leaves
+// minutes, today's offset east of UTC, for every run. day(at): "2026-12-29"; sql(column): the same shift for a search.
+export function viewerClock({ zone = "", minutes = 0 } = {}, now = Date.now() / 1000) {
+  const fixed = Number.isInteger(minutes) && Math.abs(minutes) <= 14 * 60 ? minutes * 60 : 0;
+  const shifts = zoneShifts(zone, now) || [{ from: 0, shift: fixed }];
+  const shiftAt = (at) => (shifts.findLast(({ from }) => from <= at) || shifts[0]).shift;
+  return {
+    day: (at) => { const time = Number(at) || 0; return new Date((time + shiftAt(time)) * 1000).toISOString().slice(0, 10); },
+    sql: (column) => (shifts.length === 1 ? String(shifts[0].shift)
+      : `CASE ${shifts.slice(1).reverse().map(({ from, shift }) => `WHEN ${column} >= ${from} THEN ${shift}`).join(" ")} ELSE ${shifts[0].shift} END`),
+  };
+}
+// A zone's offsets from before the first run aLogs could send until a while from now: [{ from, shift }], in seconds
+const FIRST_RUN = Date.UTC(2026, 0, 1) / 1000;
+const AHEAD_S = 60 * DAY_S;
+const zones = new Map();
+function zoneShifts(zone, now) {
+  if (typeof zone !== "string" || !/^[A-Za-z][\w+/-]{0,63}$/u.test(zone)) return null;
+  const held = zones.get(zone);
+  if (held && held.until > now) return held.shifts;
+  let format;
+  try {
+    format = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+  } catch { return null; }
+  const shiftOf = (at) => {
+    const part = Object.fromEntries(format.formatToParts(new Date(at * 1000)).map(({ type, value }) => [type, Number(value)]));
+    return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second) / 1000 - at;
+  };
+  const until = now + AHEAD_S;
+  const shifts = [{ from: 0, shift: shiftOf(FIRST_RUN) }];
+  for (let at = FIRST_RUN; at < until; at += 7 * DAY_S) {
+    const shift = shiftOf(at + 7 * DAY_S);
+    if (shift === shifts.at(-1).shift) continue;
+    let [low, high] = [at, at + 7 * DAY_S];                          // the clocks change between these two
+    while (high - low > 1) { const middle = Math.floor((low + high) / 2); if (shiftOf(middle) === shift) high = middle; else low = middle; }
+    shifts.push({ from: high, shift });
+  }
+  if (zones.size >= 200) zones.clear();
+  zones.set(zone, { until, shifts });
+  return shifts;
+}
 
 // The page a run is on (1 when the list doesn't have it).
 export function pageOfRun(rows, id, size) {

@@ -5,7 +5,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("../public/profile.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
-const code = source.slice(source.indexOf("const shortDate"), source.indexOf("const weekLabel"));
+const code = source.slice(source.indexOf("const shortDate"), source.indexOf("// the days alone"));
 const at = (month, day) => Date.UTC(2026, month - 1, day, 12) / 1000;
 function week(language, start, end) {
   const context = { window: { AniipediaI18n: { intlLocale: language } } };
