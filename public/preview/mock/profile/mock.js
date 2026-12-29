@@ -143,6 +143,7 @@ function draw() {
   const key = document.activeElement?.dataset?.k;
   for (const box of document.querySelectorAll("[data-seg]")) {
     const id = box.dataset.seg;
+    box.hidden = id === "v" && parent !== window;    // the page around the frame has the versions
     box.innerHTML = SEG[id].map(([v, n, more]) => `<button aria-pressed="${S[id] === v}" data-set="${id}" data-v="${v}" data-k="seg-${id}-${v}">${n}${more ? `<span> ${more}</span>` : ""}</button>`).join("");
   }
   $("#app").innerHTML = site(onRuns() ? RunPage.page({ who: S.p, me: me(), shared: on("runs"), name: P().name }) : { a: versionA, b: versionB, c: versionC }[S.v]());

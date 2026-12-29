@@ -255,13 +255,89 @@
     "tag": "0.1.3-store-leads",
     "sha256": "f6d72a9a315ca00d608fdca9793fb3aa0f610fe4a276a734de99c4c2b8df1a38"
   },
+  "preview/mock/leaderboards/app.js": {
+    "tag": "0.1.1",
+    "sha256": "d7c2e39ed43280e145d20f02588a936481f6c8866f14cc1c8cc33adf6eca41fb"
+  },
+  "preview/mock/leaderboards/data.js": {
+    "tag": "0.1.1",
+    "sha256": "846444bcfd4c50fbe9ca448a1b6b0ea3d3b2640c29f5c68d3d0c63cb2e3a965e"
+  },
+  "preview/mock/leaderboards/style.css": {
+    "tag": "0.1.1",
+    "sha256": "51d1df2f96ed745446f2edfff1ae826367809d10b42fddc0491175f3c1ca9cc0"
+  },
+  "preview/mock/profile/art.js": {
+    "tag": "0.1.1",
+    "sha256": "d7034ccf168b797b26a14ada19341c6a66429c7f9cc4957d81a7b1b7958608bb"
+  },
+  "preview/mock/profile/data.js": {
+    "tag": "0.1.1",
+    "sha256": "75173852b997cc65287ca5a05cd81276ce0eb8b35ddfd581e46bfbadc7ce9ea6"
+  },
+  "preview/mock/profile/mock.css": {
+    "tag": "0.1.1",
+    "sha256": "4a6c24afea79e929122a39c7f467b05cc543d48d9cc497494277505d21bcd645"
+  },
+  "preview/mock/profile/mock.js": {
+    "tag": "0.1.1",
+    "sha256": "94a38299ea3154b061a119e4a124b84e1b54e578639b1067fc17e1a9f7b36344"
+  },
+  "preview/mock/profile/runs-data.js": {
+    "tag": "0.1.1",
+    "sha256": "d1d4b9213633334fecac00ec880efe691723fbeda89564812933ef2de266b300"
+  },
+  "preview/mock/profile/runs.js": {
+    "tag": "0.1.1",
+    "sha256": "e8965f2f24271acdf2558b0a0bc4c68022cd96c170135b255660dbc2acd65973"
+  },
+  "preview/mock/run-history/app.css": {
+    "tag": "0.1.1",
+    "sha256": "eee17c169a741541c0227493ff5c1c8a900e4771b0de3eb1537dde7b2501ec77"
+  },
+  "preview/mock/run-history/art.js": {
+    "tag": "0.1.1",
+    "sha256": "3dd59d1f13c2ac99de8acd033426186bcd109cbb1a226e79a7a1dbe5ff0fb3fd"
+  },
+  "preview/mock/run-history/data.js": {
+    "tag": "0.1.1",
+    "sha256": "a85819cbd0a89b0f385eab03952c68f7d83dfdd2fc51e5f2acc21c20969caaeb"
+  },
+  "preview/mock/run-history/mock.css": {
+    "tag": "0.1.1",
+    "sha256": "e7c21395d33230b517804374e335406c42a7a76b549bedc0b34a02b4e2be5e22"
+  },
+  "preview/mock/run-history/mock.js": {
+    "tag": "0.1.1",
+    "sha256": "9ec40652c80b413c4d2f177a3ac30835fe141b1a23efdbe5700bd9ba44bb27bb"
+  },
+  "preview/mock/team-builder/app.css": {
+    "tag": "0.1.1",
+    "sha256": "12271bf682ef188651425e0c54fcdf4e030b3eaf3fd3d8f1eec4ae872a726724"
+  },
+  "preview/mock/team-builder/app.js": {
+    "tag": "0.1.1",
+    "sha256": "ab09e61f780a10aa80f66424c3146e420ade389cc9857e117576e38a325224ef"
+  },
+  "preview/mock/team-builder/damage-model.js": {
+    "tag": "0.1.1",
+    "sha256": "a1cf582fdbaa19f2c31b6d4e1fc81673fc8b1ffdf3b0554ae759522762fc31cf"
+  },
+  "preview/mock/team-builder/data-live.js": {
+    "tag": "0.1.1",
+    "sha256": "328a81ee88d02085b3bf523b7d2f301af27136922238d4c5dd4d5a0c60af2e06"
+  },
+  "preview/mock/team-builder/designs.js": {
+    "tag": "0.1.1",
+    "sha256": "ca9de21c29e7cc7a8e2117b4bb9b4967fe6472c9e0e5e56a337869931acdb27c"
+  },
   "preview/preview.css": {
-    "tag": "0.1.1-loader",
-    "sha256": "61136a5e5607977ed57f322ae25d2a239a56a22f7cf388d0feefc90980164a6d"
+    "tag": "0.1.2-row",
+    "sha256": "ca4ea8a61f025431c0b352987b3cb9c00efaa0a7ac5093577c30cad72c10cb09"
   },
   "preview/preview.js": {
-    "tag": "0.1.3-loader",
-    "sha256": "031b18209e8e4229249e8573526c8dc0a6fc89519201db2de15cb36156202968"
+    "tag": "0.1.4-row",
+    "sha256": "f4996dffc21af5293f34d99b28f1b441eb3fe6d12682011f6300aec8cd653d9d"
   },
   "profile-collection.js": {
     "tag": "0.1.0-collection-lists",

@@ -214,7 +214,7 @@ function render() {
   const p = $('pop'), chip = p && $('r-' + S.open);
   if (chip) { p.style.left = Math.max(0, Math.min(chip.offsetLeft, p.parentNode.offsetWidth - 262)) + 'px'; p.style.top = chip.offsetTop + chip.offsetHeight + 6 + 'px'; }
   if (key) [...win.querySelectorAll('[id],[data-a]')].find(e => key[0] ? e.id === key[0] : e.dataset.a === key[1] && e.dataset.v === key[2])?.focus({ preventScroll: true });
-  $('designs').innerHTML = Object.entries(DESIGNS).map(([k, t]) => `<button data-design="${k}" aria-pressed="${S.design === k}" title="${t}${k === 'a' ? ': the pick so far' : ''}">${k.toUpperCase()}<span class="nm"> ${t}</span>${k === 'a' ? '<span class="pk">★ pick</span>' : ''}</button>`).join('');
+  $('designs').innerHTML = parent !== window ? '' : Object.entries(DESIGNS).map(([k, t]) => `<button data-design="${k}" aria-pressed="${S.design === k}" title="${t}${k === 'a' ? ': the pick so far' : ''}">${k.toUpperCase()}<span class="nm"> ${t}</span>${k === 'a' ? '<span class="pk">★ pick</span>' : ''}</button>`).join('');
   $('first').setAttribute('aria-pressed', S.first);
   $('gone').textContent = S.gone ? 'Folder back' : 'Folder gone';
   $('gone').setAttribute('aria-pressed', S.gone);

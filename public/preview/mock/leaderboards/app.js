@@ -258,7 +258,7 @@ const sheet = () => `<h2>Filters</h2>${s.K === "boss" ? g("Show", who()) : ""}${
 // ---- the design switch ----
 const DES = [["a", "Three stages", "three boards side by side"], ["b", "Main stage", "one boss large, the best three on it"], ["c", "Lanes", "runs as cards you slide"], ["d", "Score sheet", "players down, bosses across"], ["e", "Podium", "boards in a side bar, the top three on steps"]];
 let swOpen = false;
-const sw = () => `<button class="swb" aria-expanded="${swOpen}" aria-label="Choose a design">${i("brush")}<b>${s.D.toUpperCase()}</b></button>${swOpen ? `<div class="swp"><b>Design</b>${DES.map(([k, a, b]) => `<a class="${s.D === k ? "on" : ""}" ${to({ D: k, F: "", V: "" })}><b>${k.toUpperCase()}</b><span>${a}<small>${b}</small></span></a>`).join("")}<small>The designs differ on Interlink, Per Boss. Players and scores are made up.</small></div>` : ""}`;
+const sw = () => parent !== window ? "" : `<button class="swb" aria-expanded="${swOpen}" aria-label="Choose a design">${i("brush")}<b>${s.D.toUpperCase()}</b></button>${swOpen ? `<div class="swp"><b>Design</b>${DES.map(([k, a, b]) => `<a class="${s.D === k ? "on" : ""}" ${to({ D: k, F: "", V: "" })}><b>${k.toUpperCase()}</b><span>${a}<small>${b}</small></span></a>`).join("")}<small>The designs differ on Interlink, Per Boss. Players and scores are made up.</small></div>` : ""}`;
 
 // ---- drawing and moving ----
 const toastEl = $("#toast"), pos = new Map();

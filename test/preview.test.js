@@ -185,6 +185,29 @@ test("the frame: scripts only, no site origin, and the headers say the same when
   assert.match(read("preview/preview.js"), /const LOADER_MS = 10_000;/u);
 });
 
+test("all designs stand in one row under the title, by letter and name, and the mock-ups hide their own switch there", () => {
+  const source = read("preview/preview.js");
+  const list = vm.runInNewContext(`(${/const MOCKUPS = (\{[\s\S]*?\n {2}\});/u.exec(source)[1]})`);
+  for (const [feature, { designs, names = [], pick = "" }] of Object.entries(list)) {
+    assert.equal(names.length, designs.length, `${feature}: a name for each design`);
+    assert.equal(new Set(names).size, names.length, feature);
+    assert.ok(designs.includes(pick), feature);
+  }
+  assert.match(source, /class: "pv-designs", role: "group", "aria-label": "Designs", "data-i18n-skip": ""/u, "the names are the same in every language");
+  assert.match(source, /if \(designs\) root\.querySelector\("\.pv-bar"\)\.after\(row\);/u);
+  assert.match(source, /button\.setAttribute\("aria-pressed", String\(button\.dataset\.letter === design\)\)/u);
+  assert.match(read("preview/mock/team-builder/app.js"), /const dsw=\(\)=>IN\?'':/u);
+  assert.match(read("preview/mock/team-builder/app.js"), /if\(IN\)S\.mode\|\|='normal'/u, "opens in a design, not on the page all five share");
+  assert.match(read("preview/mock/leaderboards/app.js"), /const sw = \(\) => parent !== window \? "" :/u);
+  assert.match(read("preview/mock/run-history/mock.js"), /\$\('designs'\)\.innerHTML = parent !== window \? '' :/u);
+  assert.match(read("preview/mock/profile/mock.js"), /box\.hidden = id === "v" && parent !== window;/u);
+  assert.match(read("preview/mock/profile/mock.css"), /\.seg\[hidden\] \{ display: none; \}/u);
+  // browsers keep these files for hours: a change needs a new address
+  for (const mock of readdirSync(new URL("../public/preview/mock/", import.meta.url))) {
+    for (const [, file] of read(`preview/mock/${mock}/index.html`).matchAll(/(?:src|href)="([^"]+\.(?:js|css)[^"]*)"/gu)) assert.match(file, /\?v=[\w.-]+$/u, `${mock}: ${file}`);
+  }
+});
+
 test("by its link only: noindex, in no menu and no sitemap", () => {
   for (const page of ["preview/index.html", ...Object.keys(MOCKUPS).map((feature) => `preview/${feature}/index.html`)]) {
     assert.match(read(page), /<meta name="robots" content="noindex">/u, page);

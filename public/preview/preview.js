@@ -4,18 +4,19 @@
 //   storage (public/_headers). It says which design it shows: postMessage({ mockup, design }). Nothing else it says
 //   counts. "#B" in the address opens design B.
 // - The comments are the runs' (comments.js, src/comments.js): one thread per design, one for the feature as a whole.
+// - Its designs stand in one row under the title, letter and name; the mock-up in the frame shows no switch of its own.
 // - Every feature has a page, a link and a link picture of its own. /preview/ is the list of the ones that are up.
 // A new mock-up: its files, its page (a copy of run-history/index.html), a card on /preview/, and its line in MOCKUPS
 // here and in src/comments.js.
 (() => {
-  // the designs' letters, and the one the mock-up opens with. frame: shows another feature's mock-up; at: where it opens
-  // in it (a mock-up without designs has one thread only)
+  // the designs' letters and names, and the one the mock-up opens with; pick: the one chosen so far. frame: shows
+  // another feature's mock-up; at: where it opens in it (a mock-up without designs has one thread only)
   const MOCKUPS = {
-    "run-history": { designs: "ABCD", start: "A" },
+    "run-history": { designs: "ABCD", start: "A", names: ["Logbook", "Boss shelf", "Journal", "Side by side"], pick: "A" },
     "site-run-history": { designs: "", start: "", frame: "profile", at: "A-runs" },
-    profile: { designs: "ABC", start: "A" },
-    leaderboards: { designs: "ABCDE", start: "B" },
-    "team-builder": { designs: "ABCDE", start: "A" },
+    profile: { designs: "ABC", start: "A", names: ["Cards", "Tabs", "Story"] },
+    leaderboards: { designs: "ABCDE", start: "B", names: ["Three stages", "Main stage", "Lanes", "Score sheet", "Podium"] },
+    "team-builder": { designs: "ABCDE", start: "A", names: ["Stage", "Line-up", "Picture wall", "Loadout", "Battle plan"] },
   };
   const LOADER_MS = 10_000; // the loader over a mock-up that hasn't drawn yet; never longer
   const DRAFT_KEY = "aniilogs:preview:draft:v1";
@@ -59,7 +60,7 @@
   const stage = document.querySelector("[data-mockup]");
   if (stage && Object.hasOwn(MOCKUPS, stage.dataset.mockup)) viewer(stage, stage.dataset.mockup, MOCKUPS[stage.dataset.mockup]);
 
-  function viewer(root, feature, { designs, start, frame: folder = feature, at = "" }) {
+  function viewer(root, feature, { designs, start, names = [], pick = "", frame: folder = feature, at = "" }) {
     const find = (name) => root.querySelector(`[data-preview-${name}]`);
     const frame = find("frame");
     const panel = root.querySelector(".pv-comments");
@@ -127,6 +128,11 @@
       }
       return threads.get(id);
     }
+    // ---- the designs, in a row under the title
+    const row = el("div", { class: "pv-designs", role: "group", "aria-label": "Designs", "data-i18n-skip": "" }, [...designs].map((letter, index) =>
+      el("button", { type: "button", "data-letter": letter, onclick: () => openDesign(letter) },
+        el("b", { text: letter }), el("span", { text: names[index] }), letter === pick && el("em", { text: "★ pick" }))));
+    if (designs) root.querySelector(".pv-bar").after(row);
     let settled = false;                              // signed in or not is known
     let shown = null;
     tabs.design.hidden = !designs;
@@ -136,6 +142,7 @@
         button.setAttribute("aria-selected", String(which === tab));
         button.tabIndex = which === tab ? 0 : -1;
       }
+      for (const button of row.children) button.setAttribute("aria-pressed", String(button.dataset.letter === design));
       host.setAttribute("aria-labelledby", tabs[tab].id);
       showCounts();
       if (!settled) return;
@@ -190,6 +197,11 @@
       settle();
       draw();
     }
+    // the mock-up listens to its address
+    function openDesign(letter) {
+      setDesign(letter);
+      frame.contentWindow.location.replace(`${base}#${letter}`);
+    }
     // The loader lies over the frame until the mock-up has drawn: it speaks right after, whatever design it names.
     const loader = el("div", { class: "pv-loader", "aria-hidden": "true" }, el("span"));
     const view = el("div", { class: "pv-view" });
@@ -208,8 +220,7 @@
       if (!designs) return;
       const letter = fromHash();
       if (!known(letter)) { settleAddress(); return; }
-      setDesign(letter);
-      frame.contentWindow.location.replace(`${base}#${letter}`);
+      openDesign(letter);
     });
     frame.src = `${base}#${at || design}`;
     show(wanted === "all" || wanted === "design" || !phone.matches, false);

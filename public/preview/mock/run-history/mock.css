@@ -115,3 +115,4 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .picks{display:grid;gap:8px;margin-bottom:12px}.picks button{text-align:left;padding:10px 12px;white-space:normal}.picks small{display:block;color:var(--muted)}
 .pk{margin-left:7px;font-size:11px;font-weight:700;opacity:.85}
 .dlg .bar{margin:0}
+@media(max-width:760px){.bar0{gap:6px;justify-content:flex-start}.bar0 p{flex-basis:100%}.bar0 .g{display:contents}}
