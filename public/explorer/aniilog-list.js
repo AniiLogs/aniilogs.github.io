@@ -413,7 +413,9 @@
       open(form) {
         const first = taggedSkills(form).find((one) => one.skill_id);
         if (first) window.AniilogsEntry.showSkill(form.id, first.skill_id);
+        pressed = nodes.find((node) => node.card.own.includes(form))?.card.face.id || "";
         api.open(form.id, first ? { tab: "skills" } : {});
+        pressed = "";
       },
       // With skill tags chosen a card names the skill that has them ("Tail Slam +1" when more than one does, all in its title).
       taggedNames: (form) => taggedSkills(form).map((one) => api.gameName(one, "Skill")),
@@ -609,8 +611,20 @@
     if (!stand?.root.isConnected) return;
     const id = cardInSight;
     api.redraw();
-    if (id) requestAnimationFrame(() => [...stand.wall.children].find((node) => node.card.face.id === id)?.scrollIntoView({ block: "center" }));
+    if (id) requestAnimationFrame(() => showCard(id));
   });
+  // For an entry of the history (app.js, rememberScrollPosition): the card pressed, else the one in sight.
+  let pressed = "";
+  function cardToKeep() {
+    if (!stand?.root.isConnected) return "";
+    noteCard();
+    return pressed || cardInSight;
+  }
+  function showCard(id) {
+    const node = stand?.root.isConnected && [...stand.wall.children].find((one) => one.card.face.id === id && !one.gone);
+    node?.scrollIntoView({ block: "center" });
+    return Boolean(node);
+  }
 
-  window.AniilogsList = Object.freeze({ render, leave, drop, showTag, goTo, number: () => number, current: () => stand });
+  window.AniilogsList = Object.freeze({ render, leave, drop, showTag, goTo, cardToKeep, showCard, number: () => number, current: () => stand });
 })();

@@ -40,24 +40,24 @@
     "sha256": "dac506ada814daa8b4ca3f99d996893ce4232798d14255b86476175c1f5cfcd9"
   },
   "explorer/aniilog-entry.css": {
-    "tag": "0.1.3",
-    "sha256": "c2e14aae61aa955893bc49afff43f6ead76738d2dabd57fb663867c7052a43b6"
+    "tag": "0.1.4",
+    "sha256": "8c3d70568b71c0b5be68c3ce23d8385fa3a90d9a94f89605c09564ce0270ebb3"
   },
   "explorer/aniilog-entry.js": {
-    "tag": "0.1.3",
-    "sha256": "39b04b6f3a95f8f5795a17653b7e838dc697680e65f11814300a536b4faf6f5b"
+    "tag": "0.1.4",
+    "sha256": "eb41cf83cff571e4cb1006483b3ed5cdea84b444a2e90b681fc79712d0d4c8e0"
   },
   "explorer/aniilog-filters.js": {
-    "tag": "0.1.1",
-    "sha256": "fca839e699e6fa52d5082ef0ef63be80caabef3aeb5d5808dd5c6fdf1187014e"
+    "tag": "0.1.2",
+    "sha256": "72b90549b5e5bad5bead8a50b32da4257f0509a7d60291b0eb779e1da268a06e"
   },
   "explorer/aniilog-list.css": {
     "tag": "0.1.1",
     "sha256": "c999b9b3c3be169ce9299c84f0e4b2567cec658d58da95877ffe5d576e88398d"
   },
   "explorer/aniilog-list.js": {
-    "tag": "0.1.3",
-    "sha256": "f5d7454a04c74018520d3dc364bc16b47c5db514828d8d5493eef8ef4cfecff9"
+    "tag": "0.1.4",
+    "sha256": "430d962747995e4eda5b9c079d4f7e6cb4240f083c7f28df16ea41e37399a7df"
   },
   "explorer/aniilog-parts.js": {
     "tag": "0.1.1",
@@ -72,8 +72,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.21.8-animation-sections",
-    "sha256": "0a52e2563df9aa550517d75fa020cea4c162419ad89e68944cf1f59f2ceb4d93"
+    "tag": "0.21.9-aniilog-small-things",
+    "sha256": "5e1e802fcb75421fae492c0c1d9bbef440c7b4bd9a32407654877dfd6c48be02"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -132,8 +132,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.43-points-wip",
-    "sha256": "931161fdd874767ea1571f742ded44ed100f764f2692cbbbc72e489937fbffc5"
+    "tag": "0.8.44-level-cost",
+    "sha256": "446cdd09d31ad2c051b4fd2f4f4397e663900d1836dd8a5e1b376617cc51252b"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
