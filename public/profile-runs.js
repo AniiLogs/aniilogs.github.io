@@ -185,7 +185,9 @@ function runMain(entry) {
   face.hidden = true;
   void aniimoByName().then((icons) => { if (icons.get(entry.aniimo)) face.replaceWith(aniimoFace(icons.get(entry.aniimo))); });
   const words = element("span");
-  words.append(element("b", "", entry.aniimo));
+  const name = element("b");
+  name.append(aniimoNameLink(entry.aniimo));                      // profile.js: the name is the link to its Aniilog page
+  words.append(name);
   const more = [Number.isInteger(entry.aniimoLevel) ? `Lv ${entry.aniimoLevel}` : "", Number.isInteger(entry.cp) ? `CP ${numberFormat.format(entry.cp)}` : ""].filter(Boolean);
   if (more.length) words.append(element("small", "", more.join(" · ")));
   cell.append(face, words);
@@ -212,7 +214,7 @@ function runBattle(run) {
     };
     const team = element("span", "rh-with");
     const others = (line.entry?.team || []).map((member) => member?.aniimo).filter(Boolean);
-    if (others.length) team.append(element("small", "rh-label", "With"), ...others.flatMap((name, at) => [at ? ", " : "", element("span", "", name)]));
+    if (others.length) team.append(element("small", "rh-label", "With"), ...others.flatMap((name, at) => [at ? ", " : "", aniimoNameLink(name)]));
     item.append(runPlayer(line, index, run), runMain(line.entry), team);
     if (read) {
       const dps = cell("Avg DPS", line.avgDps);

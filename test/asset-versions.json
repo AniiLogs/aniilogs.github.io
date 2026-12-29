@@ -304,8 +304,8 @@
     "sha256": "f50c4b6d9b7d1419370b658ebe2d13c71d51d33f37622ce6cc1bf3767a64c477"
   },
   "profile-runs.js": {
-    "tag": "0.1.0-tabs",
-    "sha256": "36799b388c37eb0726931579e0915920a8e929b3cee93357aad7faeb93d31d26"
+    "tag": "0.1.1-tabs",
+    "sha256": "969c5eb1e03625b3444c8d3f7b7d26b274c35e2a4637e079f9de3088c831f1e5"
   },
   "profile-tabs.css": {
     "tag": "0.1.0-tabs",
