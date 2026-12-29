@@ -10547,16 +10547,17 @@ async function submissionEvidence(request, env, submissionId) {
     let breaks = runBreaks(extra);
     // a copy without one shows another copy's (the owner, 30 Nov): every player in a run saw the same boss broken, and
     // only the copies sent with a count, or that their app added a past count to, have one
-    if (!breaks.length && row.kind === "interlink_run") {
+    // (and the same for a two-boss fight's times, from a copy the boards show)
+    if (row.kind === "interlink_run" && (!breaks.length || (bossTimes.length < 2 && typeof extra.sharedRun === "string"))) {
       const group = typeof extra.sharedRun === "string" ? extra.sharedRun : submissionId;
       const { results } = await env.DB.prepare(
-        `SELECT extra_json AS extraJson FROM leaderboard_submissions WHERE kind = 'interlink_run' AND submission_id != ?
+        `SELECT extra_json AS extraJson, status FROM leaderboard_submissions WHERE kind = 'interlink_run' AND submission_id != ?
            AND (submission_id = ? OR json_extract(extra_json, '$.sharedRun') = ?) ORDER BY created_at LIMIT 8`,
       ).bind(submissionId, group, group).all();
       const extras = (results || []).map((copy) => parseJsonColumn(copy.extraJson) || {});
       const counts = extras.map(runBreaks).filter((list) => list.length);
-      if (!bossTimes.length) bossTimes = extras.map(runBossTimes).sort((a, b) => b.length - a.length)[0] || [];
-      breaks = counts.find((list) => list.some((boss) => boss.name)) || counts[0] || [];
+      bossTimes = [bossTimes, ...extras.filter((_, i) => results[i].status === "visible").map(runBossTimes)].sort((a, b) => b.length - a.length)[0];
+      if (!breaks.length) breaks = counts.find((list) => list.some((boss) => boss.name)) || counts[0] || [];
     }
     // a team run's buffs: what any copy read where this one read nothing (mergedBuffs)
     const buffs = shownBuffs(row.kind, submissionId, row.buffsJson, extra.sharedRun, copiesOf).slice(0, 12).filter((buff) => buff?.name)

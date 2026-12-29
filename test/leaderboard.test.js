@@ -3888,6 +3888,13 @@ test("the run viewer gets an Interlink run's figures, time left, each boss's tim
   const unseen = await list("runViewerTest00b", {}, { timeLimitS: 175, bosses: [{ ...extra.bosses[0], seconds: null }, extra.bosses[1]] });
   assert.deepEqual(unseen.bossTimes.map((boss) => boss.name), ["Omega Jeburst"]);
   assert.equal(unseen.fight.timeLeft, undefined);
+  // another copy of the run with both times lends them, even to a copy with its own breaks; a hidden copy doesn't
+  await list("runViewerTest00h", { status: "hidden" }, { sharedRun: "shared-1" });
+  const alone = await list("runViewerTest00e", {}, { sharedRun: "shared-1", bosses: undefined, breaks: 5 });
+  assert.deepEqual([alone.bossTimes, alone.breaks], [undefined, [{ name: null, breaks: 5 }]]);
+  await list("runViewerTest00f", {}, { sharedRun: "shared-1" });
+  const lent = await list("runViewerTest00g", {}, { sharedRun: "shared-1", bosses: undefined, breaks: 5 });
+  assert.deepEqual([lent.bossTimes, lent.breaks], [shown.bossTimes, [{ name: null, breaks: 5 }]]);
   // not cleared: no time left; one boss: no list; no sure sender: no skill uses
   const plain = await list("runViewerTest00c", { outcome: "time-up", players_json: JSON.stringify(players.map(({ self: _self, ...card }) => card)) },
     { bosses: [extra.bosses[0]], lineup: extra.lineup.map(({ self: _self, ...entry }) => entry) });

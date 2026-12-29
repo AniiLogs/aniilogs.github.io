@@ -142,7 +142,8 @@
     const highlight = (p) => {
       if (!p.highlight?.title) return null;
       const { title, value } = p.highlight;
-      const repeated = title === RESULT_TOTAL_DAMAGE || [p.breakValue, p.damageTaken, p.heal].includes(value);
+      const inRow = { "Total BREAK Damage": p.breakValue, "Most Damage Taken": p.damageTaken, "Most Healing": p.heal };
+      const repeated = title === RESULT_TOTAL_DAMAGE || (Object.hasOwn(inRow, title) && inRow[title] === value);
       return el("small", { class: "lb-party-highlight", title: "The highlight on the game's result screen for this player" },
         el("span", { text: title }), value != null && !repeated ? ` ${number(value)}` : null);
     };
