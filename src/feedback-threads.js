@@ -121,7 +121,7 @@ async function updateThread(env, deps, feature) {
 const reactionsOf = (message) => (message?.reactions || []).map((item) => ({ emoji: String(item.emoji?.name || "?"), count: Number(item.count) || 0 }));
 
 async function readThreads(env, deps) {
-  const { results } = await env.DB.prepare("SELECT feature, thread_id AS threadId FROM feedback_threads WHERE thread_id IS NOT NULL ORDER BY at, feature").all();
+  const { results } = await env.DB.prepare("SELECT feature, thread_id AS threadId FROM feedback_threads WHERE thread_id IS NOT NULL ORDER BY length(thread_id), thread_id").all();
   const threads = [];
   const messages = [];
   // one request after the other: Discord counts them
