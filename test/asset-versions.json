@@ -24,12 +24,12 @@
     "sha256": "afd6f2c5ba082b55536721fe32f49f59bb9aaf90242ed7dffb95fa3e7d3420c5"
   },
   "comments.css": {
-    "tag": "0.1.2-links",
-    "sha256": "c21db9f46c38e075d3959ac2041b339c4de2dae121a2cedb061aa5b061ff4726"
+    "tag": "0.1.3-preview",
+    "sha256": "8ea47420d68a181e88fc02585d9b8fb1736899f7b639a6bb412d73f932c9d995"
   },
   "comments.js": {
-    "tag": "0.1.0-languages",
-    "sha256": "4eaaf9a251add923f5dbde4a643ed3da0be4172026936e7bd0ca25be9ef97227"
+    "tag": "0.1.2-bell",
+    "sha256": "899e97b1ff4c534070cf0c9cafb90c192343bb82b797bc65550f6be63b4f7cfd"
   },
   "companion/companion.css": {
     "tag": "0.3.2-boss-name",
@@ -40,24 +40,24 @@
     "sha256": "dac506ada814daa8b4ca3f99d996893ce4232798d14255b86476175c1f5cfcd9"
   },
   "explorer/aniilog-entry.css": {
-    "tag": "0.1.3",
-    "sha256": "c2e14aae61aa955893bc49afff43f6ead76738d2dabd57fb663867c7052a43b6"
+    "tag": "0.1.4",
+    "sha256": "8c3d70568b71c0b5be68c3ce23d8385fa3a90d9a94f89605c09564ce0270ebb3"
   },
   "explorer/aniilog-entry.js": {
-    "tag": "0.1.3",
-    "sha256": "39b04b6f3a95f8f5795a17653b7e838dc697680e65f11814300a536b4faf6f5b"
+    "tag": "0.1.4",
+    "sha256": "eb41cf83cff571e4cb1006483b3ed5cdea84b444a2e90b681fc79712d0d4c8e0"
   },
   "explorer/aniilog-filters.js": {
-    "tag": "0.1.1",
-    "sha256": "fca839e699e6fa52d5082ef0ef63be80caabef3aeb5d5808dd5c6fdf1187014e"
+    "tag": "0.1.2",
+    "sha256": "72b90549b5e5bad5bead8a50b32da4257f0509a7d60291b0eb779e1da268a06e"
   },
   "explorer/aniilog-list.css": {
     "tag": "0.1.1",
     "sha256": "c999b9b3c3be169ce9299c84f0e4b2567cec658d58da95877ffe5d576e88398d"
   },
   "explorer/aniilog-list.js": {
-    "tag": "0.1.3",
-    "sha256": "f5d7454a04c74018520d3dc364bc16b47c5db514828d8d5493eef8ef4cfecff9"
+    "tag": "0.1.4",
+    "sha256": "257e1214081ba7f841a246d415854f235e4ee4231987ece2e5ea96dbd1fa38b2"
   },
   "explorer/aniilog-parts.js": {
     "tag": "0.1.1",
@@ -72,8 +72,8 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.21.8-animation-sections",
-    "sha256": "0a52e2563df9aa550517d75fa020cea4c162419ad89e68944cf1f59f2ceb4d93"
+    "tag": "0.21.9-aniilog-small-things",
+    "sha256": "aca889c6add29a69c4f1ace9b4bf0a831765d0c43af88821c2e32740c4e8d8c5"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -132,8 +132,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.43-points-wip",
-    "sha256": "931161fdd874767ea1571f742ded44ed100f764f2692cbbbc72e489937fbffc5"
+    "tag": "0.8.47-round-1229",
+    "sha256": "737be041f8bece4ab1e7ff002ce06434759ea4469536b6e02cee5a9933eab048"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -156,8 +156,8 @@
     "sha256": "20c52f891f7dd2a4a2933bc0fdf0d981b7c257867ed8ea97a88c2608c0d54db3"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.36-letters",
-    "sha256": "53ba7a693451749773992d8b4d28982c7dc19b51e041b5e26d098faaffa1e7a1"
+    "tag": "0.9.37-slot-one",
+    "sha256": "c06b9b5dc6b10c923f8b563bf563e237314cbc10644259147118a774ba001665"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.3-aniilogs-page",
@@ -248,12 +248,20 @@
     "sha256": "ad2b9b3bcbaaebc4a173e23bc86e86c9176afb53602d12ad65e027d3a20d33b9"
   },
   "notifications.js": {
-    "tag": "0.1.0-languages",
-    "sha256": "03583b51e47f6cf6c5552cdb2929df5aee65fb88884aa28db3cf2c2ac5ffc338"
+    "tag": "0.1.1-preview",
+    "sha256": "60bd4434052b53307b38ec42d418f2078f5b2059c2795777dfbea0bef52e2221"
   },
   "party-portraits.js": {
     "tag": "0.1.3-store-leads",
     "sha256": "f6d72a9a315ca00d608fdca9793fb3aa0f610fe4a276a734de99c4c2b8df1a38"
+  },
+  "preview/preview.css": {
+    "tag": "0.1.0",
+    "sha256": "f35c3a1682f32cc9e581ec8de50e5621112b331ff7282d17bee64e179209894a"
+  },
+  "preview/preview.js": {
+    "tag": "0.1.2-builder",
+    "sha256": "dc995582eebf630179fd29a319bdff524c49dab5b878c9723882cf7babbc87d5"
   },
   "profile-collection.js": {
     "tag": "0.1.0-collection-lists",

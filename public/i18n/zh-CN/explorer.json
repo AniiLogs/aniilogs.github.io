@@ -591,6 +591,8 @@
  "explorer.lv_value_value2": "Lv {value}：{value2}",
  "explorer.the_held_item": "携带物",
  "explorer.value_potential_points_earned_by_level": "到 {level} 级共获得 {value} 潜力点。",
+ "explorer.exp_from_level_1_to_level": "从 1 级到 {level} 级共需 {exp} 经验。",
+ "explorer.exp_from_level_1_to_level_and_item": "从 1 级到 {level} 级共需 {exp} 经验，突破 {past} 级还需{item} ×{count}。",
  "explorer.each_potential_level_adds_0_8": "每级潜力使该属性提高 0.8%，每 4 级再额外提高 4%。你的自身潜力每项属性最高 {ownMax}。升星在每个阶段都会增加属性，并从第 5 阶段起增加额外潜力（+1，第 6 阶段 +2，第 7 阶段 +4）；史诗或传说携带物（道具等级 10）会为其强化的属性额外增加 2 点（巨龟之甲同时强化物防和魔防）。它们增加的数值显示在方框和数值旁（+N），计算方式与队伍构建器相同。数值未计入性格、天赋和增益。公式来自游戏脚本。",
  "explorer.skills_select_one_for_details": "{skills} 个技能 · 选择一个查看详情",
  "explorer.basic": "基础",

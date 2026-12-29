@@ -591,6 +591,8 @@
  "explorer.lv_value_value2": "Lv {value}：{value2}",
  "explorer.the_held_item": "携帯アイテム",
  "explorer.value_potential_points_earned_by_level": "レベル{level}までに獲得するポテンシャルポイント：{value}。",
+ "explorer.exp_from_level_1_to_level": "レベル1から{level}まで：EXP {exp}。",
+ "explorer.exp_from_level_1_to_level_and_item": "レベル1から{level}まで：EXP {exp}。レベル{past}を超えるには{item}×{count}も必要。",
  "explorer.each_potential_level_adds_0_8": "ポテンシャルは1レベルごとに数値が0.8%上がり、4レベルごとにさらに4%上がります。自身のポテンシャルは数値ごとに{ownMax}まで上がります。星ランクアップは各段階で数値を上げ、段階5からはポテンシャルも追加されます（段階5で+1、段階6で+2、段階7で+4）。エピックまたはレジェンダリーの携帯アイテム（アイテムレベル10）は、強化する数値にさらに2を加えます（巨大カメの甲羅は物防と魔防の両方を強化）。加算分はボックスと数値の横に（+N）として、チームビルダーと同じ計算で表示されます。数値は性格、タレント、バフを含みません。計算式はゲームスクリプトに基づきます。",
  "explorer.skills_select_one_for_details": "スキル{skills}個 · 選ぶと詳細を表示",
  "explorer.basic": "基本",
