@@ -152,7 +152,7 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.17.95-profile-tabs",
+    "tag": "0.22.3-animation-sections",
     "sha256": "20c52f891f7dd2a4a2933bc0fdf0d981b7c257867ed8ea97a88c2608c0d54db3"
   },
   "explorer/team-builder.js": {
