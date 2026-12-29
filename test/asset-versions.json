@@ -132,8 +132,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.43-points-wip",
-    "sha256": "931161fdd874767ea1571f742ded44ed100f764f2692cbbbc72e489937fbffc5"
+    "tag": "0.8.44-slot-one",
+    "sha256": "3323b470a1c3c35df702401b3246f9924b6b4d17128eb678b869058ff9724a64"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -156,8 +156,8 @@
     "sha256": "20c52f891f7dd2a4a2933bc0fdf0d981b7c257867ed8ea97a88c2608c0d54db3"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.36-letters",
-    "sha256": "53ba7a693451749773992d8b4d28982c7dc19b51e041b5e26d098faaffa1e7a1"
+    "tag": "0.9.37-slot-one",
+    "sha256": "c06b9b5dc6b10c923f8b563bf563e237314cbc10644259147118a774ba001665"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.3-aniilogs-page",

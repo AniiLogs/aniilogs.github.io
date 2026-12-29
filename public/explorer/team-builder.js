@@ -22,17 +22,18 @@
   const MAX_ACTIVE_SKILLS = 2;
   // Team setups, under PvE or PvP (Team Builder's second row of tabs). 1v1 is a PvP tab too, but its own page
   // (duel.js): DUEL_TAB below. card: how the share card names the mode. main: the one slot whose skills are picked,
-  // the others support with their Core skill only (Interlink: slot 1; both Egg Heist modes: slot 2).
+  // the others support with their Core skill only (always slot 1: the game's own Egg Heist tutorial says so too).
   const MODES = Object.freeze([
     Object.freeze({ id: "standard", label: "Standard", share: "s", group: "pve" }),
     Object.freeze({ id: "interlink", label: "Interlink", share: "c", group: "pve", main: 0 }),
     Object.freeze({ id: "holosim", label: "Holo-Sim", share: "h", group: "pve" }),
-    Object.freeze({ id: "eggheist", label: "Egg Heist", share: "e", group: "pve", main: 1 }),
+    Object.freeze({ id: "eggheist", label: "Egg Heist", share: "e", group: "pve", main: 0 }),
     // Fair: four Aniimo with the game's fixed builds (rules: damage-model.js fixedBuild). Unfair: with their own.
     Object.freeze({ id: "pvpfair", label: "Fair", share: "f", group: "pvp", card: "PvP · Fair", rules: "fair" }),
     Object.freeze({ id: "pvpunfair", label: "Unfair", share: "u", group: "pvp", card: "PvP · Unfair" }),
-    Object.freeze({ id: "eggheistpvp", label: "Egg Heist PvP", share: "x", group: "pvp", main: 1, rules: "eggheist" }),
+    Object.freeze({ id: "eggheistpvp", label: "Egg Heist PvP", share: "x", group: "pvp", main: 0, rules: "eggheist" }),
   ]);
+  const OLD_MAIN_IN_SLOT_2 = Object.freeze(["eggheist", "eggheistpvp"]);
   const MODE_GROUPS = Object.freeze([
     Object.freeze({ id: "pve", label: "PvE" }),
     Object.freeze({ id: "pvp", label: "PvP" }),
@@ -42,10 +43,10 @@
     standard: "Four Aniimo, each with two picked active skills. Each Aniimo's Core switch-skill and Ultimate are always available.",
     interlink: "You control the first Aniimo and pick its skills. The other three bring their Core skills.",
     holosim: "Like Standard, plus a reserve you can swap in and out between battles in the Holo-Battle Simulator.",
-    eggheist: "Like Interlink: you control the Aniimo in slot 2 and pick its skills. The other three support with their Core skills.",
+    eggheist: "Like Interlink: you control the Aniimo in slot 1 and pick its skills. The other three support with their Core skills.",
     pvpfair: "Fair Match: four Aniimo against another player's team. The game gives every Aniimo its own fixed build there.",
     pvpunfair: "Four Aniimo with your own builds against another player's team.",
-    eggheistpvp: "Egg Heist against other players, like Interlink: you control the Aniimo in slot 2 and pick its skills. The other three support with their Core skills. The game gives every Aniimo its own fixed build there.",
+    eggheistpvp: "Egg Heist against other players, like Interlink: you control the Aniimo in slot 1 and pick its skills. The other three support with their Core skills. The game gives every Aniimo its own fixed build there. This mode is closed in the game for now: its test has ended.",
   });
   const WHO_LABELS = Object.freeze({
     self: "Self",
@@ -166,6 +167,7 @@
   function defaultModel() {
     return {
       mode: "standard",
+      mainFirst: true,
       activeSlot: 0,
       members: Array.from({ length: MEMBER_SLOTS }, defaultMember),
       scenario: {},
@@ -233,17 +235,25 @@
     return member;
   }
 
+  // Until December 2026 the Egg Heist modes had their main Aniimo in slot 2. Teams from then have no mainFirst:
+  // slots 1 and 2 change places once, so the same Aniimo stays the main one with its skills and its build.
   function normalizeModel(value) {
     if (!value || typeof value !== "object" || Array.isArray(value)) return defaultModel();
     const members = Array.isArray(value.members) ? value.members.slice(0, MEMBER_SLOTS).map(normalizeMember) : [];
     while (members.length < MEMBER_SLOTS) members.push(defaultMember());
+    let activeSlot = Math.max(0, Math.round(Number(value.activeSlot) || 0));
+    if (value.mainFirst !== true && OLD_MAIN_IN_SLOT_2.includes(value.mode)) {
+      [members[0], members[1]] = [members[1], members[0]];
+      if (activeSlot < 2) activeSlot = 1 - activeSlot;
+    }
     const scenario = value.scenario && typeof value.scenario === "object" && !Array.isArray(value.scenario)
       ? Object.fromEntries(Object.entries(value.scenario).slice(0, 500).map(([key, enabled]) => [String(key), Boolean(enabled)]))
       : {};
     const mode = normalizeMode(value.mode);
     return {
       mode,
-      activeSlot: Math.min(slotCount(mode) - 1, Math.max(0, Math.round(Number(value.activeSlot) || 0))),
+      mainFirst: true,
+      activeSlot: Math.min(slotCount(mode) - 1, activeSlot),
       members,
       scenario,
       // Holo-Battle Sim: Gizmos held and Sim talents (holo-sim.js); null when none is on.
@@ -384,6 +394,7 @@
     return {
       m: MODES.find((mode) => mode.id === model.mode)?.share || "s",
       t: model.members.slice(0, slotCount()).map((member) => [member.formId, ...member.activeSkills]),
+      ...(OLD_MAIN_IN_SLOT_2.includes(model.mode) ? { v: 2 } : {}),
       ...(model.mode === "holosim" && model.sim ? { g: model.sim } : {}),
     };
   }
@@ -392,6 +403,7 @@
     if (!payload || typeof payload !== "object" || !Array.isArray(payload.t)) throw new Error("This team link or file is not valid.");
     return normalizeModel({
       mode: MODES.find((mode) => mode.share === payload.m)?.id || "standard",
+      mainFirst: Number(payload.v) >= 2,
       members: payload.t.slice(0, MEMBER_SLOTS).map((row) => (Array.isArray(row) ? {
         formId: row[0],
         activeSkills: [row[1], row[2]],
@@ -852,7 +864,7 @@
   function slotRole(index) {
     if (model.mode === "interlink") return index === 0 ? "Controlled Aniimo" : `Interlink ally ${index}`;
     const main = mainSlot();
-    if (main !== null) return index === main ? "Main Aniimo" : `Support ${index < main ? index + 1 : index}`;
+    if (main !== null) return index === main ? "Main Aniimo" : `Support ${index}`;
     if (model.mode === "holosim" && index === RESERVE_SLOT) return "Reserve";
     return `Team slot ${index + 1}`;
   }
@@ -1715,8 +1727,8 @@
     const heading = el("div", "team-section-heading");
     heading.append(el("div", "", "Team overview"), el("small", "", {
       interlink: "1 controlled + 3 Core allies",
-      eggheist: "1 main (slot 2) + 3 Core supports",
-      eggheistpvp: "1 main (slot 2) + 3 Core supports",
+      eggheist: "1 main (slot 1) + 3 Core supports",
+      eggheistpvp: "1 main (slot 1) + 3 Core supports",
       holosim: "4 in battle + 1 reserve",
     }[model.mode] || "Up to 4 Aniimo"));
     const grid = el("div", "team-overview-grid");
@@ -1781,10 +1793,12 @@
     return section;
   }
 
-  function renderTraits(form) {
+  function renderTraits(form, support) {
     const section = el("section", "team-config-section");
     const heading = el("div", "team-section-heading");
-    heading.append(el("div", "", "Trait"), el("small", "", "Always active"));
+    heading.append(el("div", "", "Trait"));
+    // Whether a trait works from a support slot depends on the trait, so only an Aniimo you play gets the label.
+    if (!support) heading.append(el("small", "", "Always active"));
     section.append(heading);
     if (!form.traits?.length) {
       section.append(el("p", "team-empty-copy", "No trait in the current data."));
@@ -1877,7 +1891,7 @@
     else if (tab === "recommended") body.append(renderRecommended(member, form, entry));
     else {
       scalingStats = memberCardStats(member);
-      try { body.append(renderSkillLoadout(member, form, index), renderTraits(form)); } finally { scalingStats = null; }
+      try { body.append(renderSkillLoadout(member, form, index), renderTraits(form, supportOnly(index))); } finally { scalingStats = null; }
     }
     wrapper.append(renderMemberTabs(), body);
     return wrapper;
@@ -2370,7 +2384,7 @@
     };
   }
 
-  // Interlink and both Egg Heist modes: the card is always about the main Aniimo (Interlink slot 1, Egg Heist slot 2),
+  // Interlink and both Egg Heist modes: the card is always about the main Aniimo (slot 1),
   // whichever slot is open, with the supports in the team row. Other modes: the Aniimo you have selected.
   // Which Aniimo the share card is about: the main one in Interlink and both Egg Heist modes, else the selected one.
   function cardTarget(selectedMember, selectedIndex) {
