@@ -129,7 +129,7 @@
       }
       return drawn.get(form.id);
     };
-    const open = Parts.linkTo(el("a", "al-open", el("strong", "", api.gameTextNode(el("span"), card.face.name, card.face.localization_uids?.name))), () => stand.open(shown));
+    const open = Parts.linkTo(el("a", "al-open", el("strong", "", api.gameTextNode(el("span"), card.face.name, card.face.localization_uids?.name))), () => stand.open(shown, card));
     const line = el("span", "al-line");
 
     function face(form) {
@@ -164,7 +164,7 @@
     let row = null;
     if (many) {
       for (const form of forms) {
-        const mark = Parts.linkTo(el("a", "al-variant", api.makeIcon("", form.icon)), () => stand.open(form));
+        const mark = Parts.linkTo(el("a", "al-variant", api.makeIcon("", form.icon)), () => stand.open(form, card));
         mark.form = form;
         mark.href = api.href(form.form_id);
         mark.style.setProperty("--el", Parts.iconColor((form.elements || [])[0]?.name));
@@ -410,10 +410,10 @@
 
     stand = {
       entries, phone, root, filters, controls, field, wall, label, clearAll, show, release, version,
-      open(form) {
+      open(form, card) {
         const first = taggedSkills(form).find((one) => one.skill_id);
         if (first) window.AniilogsEntry.showSkill(form.id, first.skill_id);
-        pressed = nodes.find((node) => node.card.own.includes(form))?.card.face.id || "";
+        pressed = card.face.id;   // a portrait on it can have a card of its own as well
         api.open(form.id, first ? { tab: "skills" } : {});
         pressed = "";
       },

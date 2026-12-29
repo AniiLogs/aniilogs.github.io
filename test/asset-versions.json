@@ -57,7 +57,7 @@
   },
   "explorer/aniilog-list.js": {
     "tag": "0.1.4",
-    "sha256": "430d962747995e4eda5b9c079d4f7e6cb4240f083c7f28df16ea41e37399a7df"
+    "sha256": "257e1214081ba7f841a246d415854f235e4ee4231987ece2e5ea96dbd1fa38b2"
   },
   "explorer/aniilog-parts.js": {
     "tag": "0.1.1",
@@ -73,7 +73,7 @@
   },
   "explorer/app.js": {
     "tag": "0.21.9-aniilog-small-things",
-    "sha256": "5e1e802fcb75421fae492c0c1d9bbef440c7b4bd9a32407654877dfd6c48be02"
+    "sha256": "aca889c6add29a69c4f1ace9b4bf0a831765d0c43af88821c2e32740c4e8d8c5"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",

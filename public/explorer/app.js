@@ -5163,22 +5163,35 @@ function catalogEntriesForView(view = state.sidebarView) {
 
 // Whether an entry matches the words typed into a search box.
 function catalogSearchTest(view, words) {
-  const searches = AniilogsSearch.parts(String(words || "").toLowerCase()).map(withoutAccents).map((query) => {
+  const texts = new Map();
+  const textOf = (entry) => {
+    if (!texts.has(entry)) texts.set(entry, catalogEntrySearchText(entry));
+    return texts.get(entry);
+  };
+  const searches = AniilogsSearch.parts(String(words || "").toLowerCase()).map((query) => {
     // Searching just an element name ("fire") lists every Aniimo of that element, not only text mentions of it.
-    const elementQuery = view === "aniilog" ? aniilogElementSearch(query) : "";
-    if (elementQuery) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === elementQuery);
     // "hauling 4", "fire 3": the ability or element at that level.
-    const levelled = view === "aniilog" ? aniilogLevelSearch(query) : null;
-    if (levelled) return levelled;
-    const terms = query.split(/\s+/).filter(Boolean);
-    return (entry, text) => terms.every((term) => text().includes(term));
+    const named = (alike) => {
+      const slug = aniilogElementSearch(query, alike);
+      return slug ? (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === slug) : aniilogLevelSearch(query, alike);
+    };
+    const exact = view === "aniilog" ? named() : null;
+    if (exact) return exact;
+    // A name only without its accents can be another word ("hoa", flower, beside "Hỏa", fire): then both are found.
+    const alike = view === "aniilog" ? named(withoutAccents) : null;
+    // The texts are searched as typed: without accents "hoa" would be in nearly every Vietnamese one. Only words that
+    // are nowhere ("electrique") are looked for again without them.
+    const terms = query.normalize("NFC").split(/\s+/).filter(Boolean);
+    const asTyped = (entry) => Boolean(alike?.(entry)) || terms.every((term) => textOf(entry).includes(term));
+    if (allCatalogEntriesForView(view).some(asTyped)) return asTyped;
+    const plain = terms.map(withoutAccents);
+    return (entry) => {
+      const text = withoutAccents(textOf(entry));
+      return plain.every((term) => text.includes(term));
+    };
   });
   if (!searches.length) return () => true;   // nothing typed, or only a ";"
-  return (entry) => {
-    let searchable = null;
-    const text = () => (searchable ??= withoutAccents(catalogEntrySearchText(entry)));
-    return searches.some((matches) => matches(entry, text));
-  };
+  return (entry) => searches.some((matches) => matches(entry));
 }
 
 // The element a search names on its own, matched against the element names and their display labels.
@@ -5194,29 +5207,30 @@ function aniilogNameByTextId(one) {
 }
 // A word as it is compared: a full-width "３" is a 3, and the game's marks for line breaks inside a word don't count.
 function aniilogSearchWord(text) {
-  return withoutAccents(String(text || "").normalize("NFKC").replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/gu, "").replace(/\s+/gu, " ").trim().toLowerCase());
+  return String(text || "").normalize("NFKC").replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/gu, "").replace(/\s+/gu, " ").trim().toLowerCase();
 }
 // "água" is found by "agua", "độc" by "doc". Only the accents of letters go: the marks of Japanese and Thai make another word.
 function withoutAccents(text) {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").replace(/[đßœæø]/gu, (letter) => ({ đ: "d", ß: "ss", œ: "oe", æ: "ae", ø: "o" })[letter]).normalize("NFC");
 }
-function aniilogElementSearch(query) {
-  const wanted = aniilogSearchWord(query);
+// `alike`: how two words are made comparable: as they are, or withoutAccents.
+function aniilogElementSearch(query, alike = String) {
+  const wanted = alike(aniilogSearchWord(query));
   for (const entry of state.aniilogData?.entries || []) {
     for (const element of entry?.elements || []) {
-      if (aniilogSearchNames(element).includes(wanted)) return catalogElementMeta(element).slug;
+      if (aniilogSearchNames(element).some((name) => alike(name) === wanted)) return catalogElementMeta(element).slug;
     }
   }
   return "";
 }
 
-function aniilogLevelSearch(query) {
+function aniilogLevelSearch(query, alike = String) {
   const [, words, digit] = aniilogSearchWord(query).match(/^(.+?)\s*(\d)$/u) || [];   // Japanese and Chinese keyboards write "火３"
   if (!words) return null;
   const level = Number(digit);
-  const slug = aniilogElementSearch(words);
+  const slug = aniilogElementSearch(words, alike);
   if (slug) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === slug && Number(element.level) === level);
-  const named = (ability) => Boolean(ability?.name) && aniilogSearchNames(ability).includes(words);
+  const named = (ability) => Boolean(ability?.name) && aniilogSearchNames(ability).some((name) => alike(name) === alike(words));
   if (!(state.aniilogData?.entries || []).some((entry) => (entry?.homeland || []).some(named))) return null;
   return (entry) => (entry?.homeland || []).some((ability) => named(ability) && Number(ability.level) === level);
 }

@@ -158,6 +158,11 @@ test("the list's place is a card once the window has another width: a turned tab
   }
 });
 
+test("Back finds the card a form was opened from, also when the form has another card of its own", () => {
+  assert.equal(list.match(/stand\.open\((?:shown|form), card\)/gu).length, 2);
+  assert.match(list, /open\(form, card\) \{[^}]*?\}?[^}]*?pressed = card\.face\.id;/u);
+});
+
 test("what levelling costs: the EXP up to the level, and the Aniimo's stone past level 60; nothing without the numbers", () => {
   const context = { formatNumber: String, aniilogPageApi: { gameName: (one) => one.name, format: (text, values) => text.replace(/\{(\w+)\}/gu, (_, name) => values[name]) } };
   vm.runInNewContext(take(app, "afpLevelCost"), context);

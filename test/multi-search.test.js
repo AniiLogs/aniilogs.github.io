@@ -56,7 +56,7 @@ test("a name is found without its accents, and with them", () => {
   const entries = [entry("A", "ignítis über straße", "Água"), entry("B", "độc mạnh", "Độc"), entry("C", "がく", "が"), entry("D", "かく 해", "か")];
   const context = {
     AniilogsSearch: { parts: (text) => text.split(";").map((part) => part.trim()).filter(Boolean) }, state: { aniilogData: { entries } },
-    catalogElementMeta: (element) => ({ slug: element.name }), catalogEntrySearchText: (one) => one.text,
+    catalogElementMeta: (element) => ({ slug: element.name }), catalogEntrySearchText: (one) => one.text, allCatalogEntriesForView: () => entries,
     aniilogSearchNames: (element) => [context.aniilogSearchWord(element.name)], aniilogLevelSearch: () => null,
   };
   vm.runInNewContext(["catalogSearchTest", "aniilogSearchWord", "withoutAccents", "aniilogElementSearch"].map(functionOf).join("\n"), context);
@@ -66,6 +66,27 @@ test("a name is found without its accents, and with them", () => {
   assert.equal(find("がく"), "C");   // another letter, not an accent
   assert.equal(find("かく"), "D");
   assert.equal(find("해"), "D");
+});
+
+test("a word that is a name only without its accents finds that name and the texts with the word", () => {
+  const entry = (id, element, level, text) => ({ id, text, elements: [{ name: element, level }], homeland: [] });
+  const entries = [
+    entry("A", "Hỏa", 3, "đuốc"), entry("B", "Hỏa", 1, "lửa"), entry("C", "Cỏ", 3, "bão hoa cấp 3"), entry("D", "Phong", 2, "gió"), entry("E", "Cỏ", 1, "căn phòng"),
+    entry("F", "Ám", 1, "đêm"), entry("G", "Cỏ", 1, "âm nhạc"), entry("H", "Glace", 1, "neige"), entry("I", "Cỏ", 1, "sol glacé"), entry("J", "Água", 3, "onda"), entry("K", "Cỏ", 1, "bebe agua"), entry("L", "Cỏ", 1, "văn hóa électrique"),
+  ];
+  const context = {
+    AniilogsSearch: { parts: (text) => text.split(";").map((part) => part.trim()).filter(Boolean) }, state: { aniilogData: { entries } },
+    catalogElementMeta: (element) => ({ slug: element.name }), catalogEntrySearchText: (one) => one.text, allCatalogEntriesForView: () => entries,
+    aniilogSearchNames: (one) => [context.aniilogSearchWord(one.name)],
+  };
+  vm.runInNewContext(["catalogSearchTest", "aniilogSearchWord", "withoutAccents", "aniilogElementSearch", "aniilogLevelSearch"].map(functionOf).join("\n"), context);
+  const find = (text) => entries.filter(context.catalogSearchTest("aniilog", text)).map(({ id }) => id).join("");
+  for (const [typed, expected] of [
+    ["hỏa", "AB"], ["Hỏa".normalize("NFD"), "AB"], ["hoa", "ABC"], ["hỏa 3", "A"], ["hoa 3", "AC"], ["hoa3", "A"],
+    ["phong", "D"], ["phóng", "D"], ["phòng", "DE"], ["bão hoa", "C"], ["bao hoa", "C"], ["văn hoa", "L"], ["electrique", "L"], ["électrique", "L"], ["ám", "F"], ["âm", "FG"],
+    ["glace", "H"], ["glacé", "HI"], ["água", "J"], ["agua", "JK"], ["agua 3", "J"],
+    ["hoa; âm", "ABCFG"], ["hỏa; glacé", "ABHI"], ["hoa 3; água", "ACJ"],
+  ]) assert.equal(find(typed), expected, typed);
 });
 
 test("an element's name alone, as the game or the site writes it, is that element's search", () => {
