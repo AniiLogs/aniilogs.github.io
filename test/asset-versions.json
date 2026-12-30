@@ -173,7 +173,7 @@
   },
   "explorer/team-columns.css": {
     "tag": "0.1.0",
-    "sha256": "a3de8c49f30079de8ca792af96cb6e8f141b0012ca5ae3d9749a9a20d00c7a3a"
+    "sha256": "70a56640570834a54a69b4f5b45ebd7c5bf34089aa4b20b8e514a8bd1a0e10ba"
   },
   "explorer/team-columns.js": {
     "tag": "0.1.0",
@@ -181,7 +181,7 @@
   },
   "explorer/team-kit.css": {
     "tag": "0.1.0",
-    "sha256": "3b951549b8a16394849f7a0a28ed902b735f65b32f058614befcb73fdb4ac6e1"
+    "sha256": "5c085f76d4ed0df3cacac19a3dce07f83dfa0bb474da7e178bc51c71a5d172f9"
   },
   "explorer/team-kit.js": {
     "tag": "0.1.0",

@@ -137,6 +137,11 @@ html[data-color-mode="light"] .tck-quality.is-q4 { --q: #7443c4; }
 .tc .tck-letters .is-on { border-color: var(--tc-blue); box-shadow: inset 0 0 0 1px var(--tc-blue); }
 .tc .tck-letters .is-on.is-pink { border-color: var(--tc-pink); box-shadow: inset 0 0 0 1px var(--tc-pink); }
 .tck-letters strong { display: block; font-size: 14px; }
+@media (max-width: 350px) {
+  .tc .tck-letters button { gap: 6px; padding: 5px 4px; }
+  .tck-letters b { width: 24px; height: 24px; font-size: 15px; line-height: 24px; }
+  .tck-letters strong { font-size: 12px; hyphens: auto; overflow-wrap: anywhere; }
+}
 .tck-forms { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; }
 .tc .tck-forms button { display: grid; justify-items: center; gap: 4px; padding: 7px 4px; border: 1px solid var(--tc-edge); border-radius: 12px; background: var(--panel-2); font-size: 12.5px; font-weight: 650; line-height: 1.2; text-align: center; }
 .tc .tck-forms button:hover { border-color: var(--text); }
