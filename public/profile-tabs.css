@@ -86,8 +86,9 @@ body.is-editing-page .pp-nav { position: static; }
   .pp-names h2 { font-size: 1.45rem; }
   .pp-status { padding: 7px 11px; font-size: 0.92rem; }
   .pp-letter { font-size: 2.4rem; }
+  .pp-keys li { padding-inline: 2px; }
   .pp-keys strong { font-size: 1.2rem; }
-  .pp-keys small { font-size: 0.78rem; }
+  .pp-keys small { font-size: 0.75rem; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
   .pp-nav { top: calc(var(--app-bar, 58px) + 6px); justify-self: stretch; }
   .pp-nav button { padding: 0 6px; font-size: 0.88rem; }
   .pp-body, .pp-fixed { gap: 14px; }

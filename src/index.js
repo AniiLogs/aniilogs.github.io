@@ -9111,7 +9111,7 @@ function interlinkTrophies(rows, list, discordId) {
         counts: teams ? "teams" : "players", firstAt: row.firstAt, row: placed };
       if (betterTrophy(candidate, best, ladder.ascending)) best = candidate;
     }
-    if (!best) continue;
+    if (!(best?.value > 0)) continue;                 // a 0 is nobody's best: a player who never healed has no "Best healing"
     const { row } = best;
     const week = interlinkCycle(list, row.cycle);
     // the board's proof for this figure: the row's one run, or the run a menu best took the figure from
