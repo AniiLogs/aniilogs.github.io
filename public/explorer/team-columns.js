@@ -34,7 +34,7 @@
   const actions = {};   // name: (data, node, event) => …
   const sheets = {};    // name: (params) => { title, body, … } (see sheet())
   const tabs = [];      // { id, label(), shown(), render() }
-  const pieces = {};    // table() for a narrow window, talents() above the columns
+  const pieces = {};    // table() and phoneBar() for a narrow window, talents() above the columns
 
   // What only this visit knows.
   const state = {
@@ -189,6 +189,23 @@
   // Some skills are learned by another form of the Aniimo only.
   const isLocked = (skill, formId) => Boolean(skill.unlock_forms?.length) && !skill.unlock_forms.map(String).includes(String(formId));
 
+  // The two skill places after `id` was put at `place`. A skill that stood at the other one changes places with it. The
+  // pick that is under the Core skill stays in activeSkills: views without places show both picks beside it.
+  function placeSkill({ activeSkills, corePlace }, place, id, coreId = "") {
+    const now = [0, 1].map((index) => (coreId && corePlace === index ? coreId : activeSkills[index]));
+    const next = [...now];
+    if (id && now[1 - place] === id) next[1 - place] = now[place];
+    next[place] = id;
+    if (!coreId) return { activeSkills: next };
+    const at_ = next.indexOf(coreId);
+    const picks = next.map((skill, index) => (index === at_ ? "" : skill));
+    if (at_ >= 0) picks[at_] = [activeSkills[at_], ...activeSkills, ...now].find((skill) => skill && skill !== coreId && !picks.includes(skill)) || "";
+    return { activeSkills: picks, corePlace: at_ };
+  }
+  const setSkill = (slot, place, id) => edit(slot, (build) => {
+    Object.assign(build, placeSkill(build, place, String(id), String(T().coreSkill(T().formFor(build))?.id || "")));
+  });
+
   const keptKey = (formId) => `${teamId()}:${formId}`;
   const keep = (old) => { if (old?.formId) state.kept.set(keptKey(old.formId), structuredClone(old)); };
 
@@ -330,6 +347,9 @@
     image.dataset.own = "class src";
     return image;
   }
+
+  // Its name leads to its page in the AniiLogs.
+  const nameLink = (a) => h`<a href="/explorer/?aniimo=${encodeURIComponent(a.id)}" target="_blank" rel="noopener" title="${tx("columns.open_in_aniilogs", "Open in AniiLogs")}">${a.name}</a>`;
 
   // Its role and its elements, with their levels.
   function signs(entry) {
@@ -538,7 +558,7 @@
     return h`<div class="tc-column" data-key="column-${slot}" data-column="${slot}" style="--el:${a.color}">
       <span class="tc-place">${isMain ? tx("columns.main_you_play", "Main Aniimo, you play it") : placeName(slot)}</span>
       <div class="tc-art">${figure(a.id)}</div>
-      <div class="tc-name"><h2>${a.name}</h2>${signs(a.entry)}</div>
+      <div class="tc-name"><h2>${nameLink(a)}</h2>${signs(a.entry)}</div>
       ${move && h`<button type="button" class="tc-btn tc-move" data-do="${move[0]}" data-slot="${slot}">${move[1]}</button>`}
       <small class="tc-about">${buildLine(a)} · ${tx("common.cp_cp", "CP {cp}", { cp: num(a.cp) })}</small>
       <div class="tc-rows">${rows(a)}</div>
@@ -613,7 +633,7 @@
   function page() {
     const kind = layout();
     const slots = T().slotIndexes();
-    return h`<div class="tc is-${kind} ${low() && "is-low"}" aria-live="off">${head()}${teamBar()}${coreHint()}${pieces.talents?.()}
+    return h`<div class="tc is-${kind} ${low() && "is-low"}" aria-live="off">${head()}${kind === "phone" && pieces.phoneBar ? pieces.phoneBar() : teamBar()}${coreHint()}${pieces.talents?.()}
       ${kind !== "columns" && pieces.table ? pieces.table()
         : h`<div class="tc-columns" style="--places:${slots.length}" data-i18n-skip>${slots.map(column)}</div>`}
       ${filled().length > 0 && wordsLine()}${below()}${foot()}</div>`;
@@ -956,8 +976,8 @@
     h, tx, rich, num, word, STATS, MODES, POTENTIAL_CAP,
     mode, oneMain, isReserve, isSupport, placeName, layout, low,
     member, filled, team, teamId, at, ranks, nameOf, itemName, isLocked, newMember,
-    draw, edit, put, swap, touch, withUndo, toast, hush, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
-    figure, whoHead, signs, skillPicture, itemPicture, statIcon, facts, factLine, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
+    draw, edit, put, swap, placeSkill, setSkill, touch, withUndo, toast, hush, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
+    figure, whoHead, nameLink, signs, skillPicture, itemPicture, statIcon, facts, factLine, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
     statBars, sixValues, levelRow, starRow, lettersRow, fixedText, wordsLine, emptyPlace, rows, asset, background,
   });
 })();
