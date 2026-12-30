@@ -22,7 +22,7 @@
     }
   });
 
-  const fold = (value) => String(value || "").normalize("NFD").replace(/[̀-ͯ]/gu, "").toLowerCase();
+  const fold = (value) => window.AniilogsSearch.plain(value).normalize("NFD").replace(/[̀-ͯ]/gu, "").toLowerCase();
 
   function entriesOf(select) {
     const rows = [];

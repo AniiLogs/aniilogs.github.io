@@ -8,6 +8,10 @@
   const parts = (text) => String(text ?? "").split(/[;；]/u).map((part) => part.trim()).filter(Boolean);
   // Does it match any of the parts? Without any there is nothing to search for, so it does.
   const any = (searches, matches) => !searches.length || searches.some((part) => matches(part));
+  // A text as it is compared; what is typed and what is searched both go through this. The game writes names with a curly
+  // apostrophe ("Vanguard’s Whistle"), with hard spaces and, in Thai, with marks where a line may break inside a name:
+  // a computer's keyboard types none of them, a phone's types the curly one.
+  const plain = (text) => String(text ?? "").replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/gu, "").replace(/[\u2018\u2019\u02bc\uff07]/gu, "'").replace(/[\u00a0\u202f]/gu, " ");
 
   // How people find out: a tooltip on every search box, and an empty one says it while the cursor is in it (phones have
   // no tooltips). localization.js puts both in the site's language. A box too narrow for the text keeps its own.
@@ -33,5 +37,5 @@
     own.delete(box);
   });
 
-  window.AniilogsSearch = Object.freeze({ parts, any });
+  window.AniilogsSearch = Object.freeze({ parts, any, plain });
 })();

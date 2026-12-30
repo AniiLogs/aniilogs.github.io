@@ -30,12 +30,34 @@ test("\"wind; fire\" is two searches, in the browser and the API alike; empty pa
   assert.equal(any([], () => false), true);            // nothing typed: everything
 });
 
+test("a name is found as people type it: straight or curly apostrophe, without the marks inside Thai names, with an ordinary space", async () => {
+  const { parts, any, plain } = await browser();
+  assert.equal(plain("Vanguard’s\u00a0Whistle"), "Vanguard's Whistle");
+  assert.equal(plain("เขา\u200bยักษ์"), "เขายักษ์");
+  assert.equal(plain(null), "");
+  assert.equal(plain("độc がく 3"), "độc がく 3");          // nothing else changes
+  const names = ["Vanguard’s Whistle", "Ocean's Call", "เขา\u200bยักษ์", "Pierre\u00a0Tonnerre"];
+  // the map's and the checklist's search
+  const map = { AniilogsSearch: { parts, any, plain }, window: { AniipediaI18n: { searchAlias: (value) => value } } };
+  vm.runInNewContext(["normalizedSearch", "searchHits", "searchText"].map(functionOf).join("\n"), map);
+  const onMap = (typed) => names.map((name, index) => (map.searchHits(map.searchText([name]), map.normalizedSearch(typed)) ? index : "")).join("");
+  // the lists' search (Item Log, AniiLogs)
+  const list = { AniilogsSearch: { parts, plain }, allCatalogEntriesForView: () => names, catalogEntrySearchText: (name) => map.searchText([name]) };
+  vm.runInNewContext(["catalogSearchTest", "withoutAccents"].map(functionOf).join("\n"), list);
+  const inList = (typed) => { const hit = list.catalogSearchTest("itemlog", typed); return names.map((name, index) => (hit(name) ? index : "")).join(""); };
+  for (const [typed, expected] of [["vanguard's whistle", "0"], ["Vanguard’s", "0"], ["ocean's", "1"], ["ocean’s call", "1"], ["เขายักษ์", "2"], ["เขา\u200bยักษ์", "2"], ["pierre tonnerre", "3"],
+    ["ocean's; เขายักษ์", "12"], ["ocean call's", ""]]) {
+    assert.equal(onMap(typed), expected, `map: ${typed}`);
+    if (typed !== "ocean call's") assert.equal(inList(typed), expected, `list: ${typed}`);
+  }
+});
+
 test("the AniiLogs list what matches any search, once each; one search works as it always did", async () => {
-  const { parts } = await browser();
+  const { parts, plain } = await browser();
   const entry = (name, element, text) => ({ name, elements: [{ name: element }], text });
   const entries = [entry("A", "Wind", "a wind breeze"), entry("B", "Fire", "b fire, strong against wind"), entry("C", "Ice", "c ice breeze cold"), entry("D", "Ice", "d ice")];
   const context = {
-    AniilogsSearch: { parts }, allCatalogEntriesForView: () => entries,
+    AniilogsSearch: { parts, plain }, allCatalogEntriesForView: () => entries,
     catalogElementMeta: (element) => ({ slug: element.name.toLowerCase() }), catalogEntrySearchText: (one) => one.text,
     aniilogElementSearch: (query) => (["wind", "fire", "ice"].includes(query) ? query : ""),
   };
@@ -55,7 +77,7 @@ test("a name is found without its accents, and with them", () => {
   const entry = (name, text, element) => ({ name, text, elements: [{ name: element }] });
   const entries = [entry("A", "ignítis über straße", "Água"), entry("B", "độc mạnh", "Độc"), entry("C", "がく", "が"), entry("D", "かく 해", "か")];
   const context = {
-    AniilogsSearch: { parts: (text) => text.split(";").map((part) => part.trim()).filter(Boolean) }, state: { aniilogData: { entries } },
+    AniilogsSearch: { parts: (text) => text.split(";").map((part) => part.trim()).filter(Boolean), plain: String }, state: { aniilogData: { entries } },
     catalogElementMeta: (element) => ({ slug: element.name }), catalogEntrySearchText: (one) => one.text, allCatalogEntriesForView: () => entries,
     aniilogSearchNames: (element) => [context.aniilogSearchWord(element.name)], aniilogLevelSearch: () => null,
   };
@@ -75,7 +97,7 @@ test("a word that is a name only without its accents finds that name and the tex
     entry("F", "Ám", 1, "đêm"), entry("G", "Cỏ", 1, "âm nhạc"), entry("H", "Glace", 1, "neige"), entry("I", "Cỏ", 1, "sol glacé"), entry("J", "Água", 3, "onda"), entry("K", "Cỏ", 1, "bebe agua"), entry("L", "Cỏ", 1, "văn hóa électrique"),
   ];
   const context = {
-    AniilogsSearch: { parts: (text) => text.split(";").map((part) => part.trim()).filter(Boolean) }, state: { aniilogData: { entries } },
+    AniilogsSearch: { parts: (text) => text.split(";").map((part) => part.trim()).filter(Boolean), plain: String }, state: { aniilogData: { entries } },
     catalogElementMeta: (element) => ({ slug: element.name }), catalogEntrySearchText: (one) => one.text, allCatalogEntriesForView: () => entries,
     aniilogSearchNames: (one) => [context.aniilogSearchWord(one.name)],
   };
@@ -132,7 +154,7 @@ test("every search box of the site splits what is typed", async () => {
   }
   // no search matches the typed text in one piece
   assert.doesNotMatch(explorer, /includes\(state\.(?:search|checklistSearch)\)/u);
-  assert.match(explorer, /AniilogsSearch\.parts\(String\(words \|\| ""\)\.toLowerCase\(\)\)/u);
+  assert.match(explorer, /AniilogsSearch\.parts\(AniilogsSearch\.plain\(words\)\.toLowerCase\(\)\)/u);
   assert.match(explorer, /AniilogsSearch\.parts\(state\.developerAccountSearch/u);
   for (const file of ["public/profile.js", "public/explorer/aniimo-picker.js", "public/guides/skill-list.js"]) assert.match(await read(file), /window\.AniilogsSearch\.parts\(/u, file);
 });

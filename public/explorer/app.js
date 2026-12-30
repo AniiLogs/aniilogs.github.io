@@ -5168,7 +5168,7 @@ function catalogSearchTest(view, words) {
     if (!texts.has(entry)) texts.set(entry, catalogEntrySearchText(entry));
     return texts.get(entry);
   };
-  const searches = AniilogsSearch.parts(String(words || "").toLowerCase()).map((query) => {
+  const searches = AniilogsSearch.parts(AniilogsSearch.plain(words).toLowerCase()).map((query) => {
     // Searching just an element name ("fire") lists every Aniimo of that element, not only text mentions of it.
     // "hauling 4", "fire 3": the ability or element at that level.
     const named = (alike) => {
@@ -12628,7 +12628,7 @@ function updateCoordinateReadout(event) {
 
 // What is typed in the map's or the checklist's search, as its parts ("wind; fire": multi-search.js)
 function normalizedSearch(value) {
-  return AniilogsSearch.parts(value.toLowerCase());
+  return AniilogsSearch.parts(AniilogsSearch.plain(value).toLowerCase());
 }
 
 function searchHits(text, searches) {
@@ -12649,7 +12649,7 @@ function searchText(parts) {
       append(part);
     }
   });
-  return values.join(" ").toLowerCase();
+  return AniilogsSearch.plain(values.join(" ")).toLowerCase();
 }
 
 // Icons load only when they come near the screen (a list can hold hundreds), except map pins and the map selection,
