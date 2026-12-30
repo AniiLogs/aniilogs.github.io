@@ -72,8 +72,8 @@
     "sha256": "7ad443f8190273d7374d83340d8ede289ce6bb77efff49195dc004e906f5fa53"
   },
   "explorer/app-config.js": {
-    "tag": "20261224-build4238634-r111",
-    "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
+    "tag": "20261224-build4238634-r111-game4263658",
+    "sha256": "00d661813d04c1f400a4a5d7e803a411bf3efe9ada5254ca8f2956479ca8768c"
   },
   "explorer/app.js": {
     "tag": "0.21.9-aniilog-small-things",
