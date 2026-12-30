@@ -4,7 +4,7 @@ import test from "node:test";
 
 // The Team Builder as columns (public/explorer/team-columns.js and the files beside it): its rules and its texts.
 const folder = new URL("../public/explorer/", import.meta.url);
-const FILES = ["team-columns", "team-picker", "team-kit", "team-teams", "team-tabs", "team-phone", "team-talents"];
+const FILES = ["team-columns", "team-picker", "team-kit", "team-teams", "team-tabs", "team-phone", "team-talents", "team-gear"];
 const read = (name) => readFile(new URL(name, folder), "utf8");
 const code = Object.fromEntries(await Promise.all(FILES.map(async (name) => [name, await read(`${name}.js`)])));
 const page = await read("index.html");
@@ -33,7 +33,7 @@ test("the parts only ask for the page's code when something is drawn", () => {
 });
 
 test("the styles stay with the page: every rule is about .tc or the page's own switch", async () => {
-  const names = (await readdir(folder)).filter((name) => /^team-(?:columns|picker|kit|teams|tabs|phone|talents)\.css$/u.test(name));
+  const names = (await readdir(folder)).filter((name) => /^team-(?:columns|picker|kit|teams|tabs|phone|talents|gear)\.css$/u.test(name));
   assert.ok(names.length);
   for (const name of names) {
     const css = (await read(name)).replace(/\/\*[\s\S]*?\*\//gu, "");
@@ -61,6 +61,48 @@ test("the English beside an id is the English of the catalogue, and none is left
     }
   }
   assert.deepEqual(Object.keys(catalogues).filter((id) => id.startsWith("columns.") && !used.has(id)), []);
+});
+
+test("the two traits that look for the other gender: whom they find, and what a genderless one is", () => {
+  const [body] = code["team-columns"].match(/ {2}function genderOf\([\s\S]+?\n {2}function opposites\([\s\S]+?\n {2}\}\n/u);
+  const genders = { none: [40], female: [30], mostly_female: [20], traits: { 7: { family: [10, 11] }, 8: {} } };
+  const rules = (members, reserve = -1) => new Function("T", "member", "isReserve", `${body}; return { genderOf, canBeBoth, opposites };`)(
+    () => ({ data: { genders }, slotIndexes: () => members.map((_, slot) => slot), formFor: (build) => build.formId || null }), (slot) => members[slot], (slot) => slot === reserve);
+  const { genderOf, canBeBoth } = rules([]);
+  assert.deepEqual([{ formId: "10" }, { formId: "10", gender: "f" }, { formId: "20" }, { formId: "20", gender: "m" }, { formId: "30", gender: "m" }, { formId: "40", gender: "m" }, { formId: "" }].map(genderOf), ["m", "f", "f", "m", "f", "", ""]);
+  assert.deepEqual(["10", "20", "30", "40"].map((formId) => canBeBoth({ formId })), [true, true, false, false]);
+  const team = [{ formId: "10" }, { formId: "11", gender: "f" }, { formId: "12", gender: "f" }, { formId: "40" }, { formId: "" }];
+  assert.deepEqual(rules(team).opposites(0, { id: 7 }), [1], "its own family only");
+  assert.deepEqual(rules(team).opposites(0, { id: 8 }), [1, 2, 3], "the game asks whether they differ: one without a gender does");
+  assert.deepEqual(rules(team, 1).opposites(0, { id: 8 }), [2, 3], "not the reserve");
+  assert.deepEqual(rules([{ formId: "10" }, { formId: "11" }]).opposites(0, { id: 8 }), []);
+  assert.equal(rules(team).opposites(0, { id: 9 }), null, "any other trait");
+});
+
+test("Egg Heist: a skill's final Might, each part of the damage formula a sum of its own", async () => {
+  const [body] = code["team-columns"].match(/ {2}const PLACES = \[[\s\S]+?\n {2}function raised\([\s\S]+?\n {2}\}\n/u);
+  const window = {};
+  new Function("window", await read("damage-model.js"))(window);
+  const model = { mode: "eggheist" };
+  const data = { elements: { 2: { name: "Fire" }, 3: { name: "Water" } }, combat: { element_damage_keys: { 2: { add: "dmg_fire_add_ratio" }, 3: { add: "dmg_water_add_ratio" } } } };
+  const { boosts, raised } = new Function("T", "Site", "window", `${body}; return { boosts, raised };`)(() => ({ model, data }), () => ({ iconKey: (name) => String(name).toLowerCase() }), window);
+  const fire = { category: "Physical", element: "Fire" };
+  const a = {
+    entry: { skills: [{ skill_id: "1", combat: fire }, { skill_id: "2", combat: { category: "Magic", element: "Water" } }], ultimates: [{ ultimate_id: "9", combat: fire }] }, core: { id: "1" },
+    modifiers: { pvp_taken_dmg_inc_rate_v: 0.95, taken_dmg_inc_rate_v: 0.24, taken_phy_dmg_inc_rate_v: 0.1, taken_ultimate_dmg_inc_rate_v: 0.15, dmg_fire_add_ratio: 0.1,
+      pvp_taken_dmg_dec_rate_v: 0.9, crit_rate_v: 0.3, dmg_break_add_ratio: 0.1, bp_add_ratio: 0.1, "bp_add_ratio@3": 0.5, unknown: 4 },
+  };
+  assert.equal(raised(a, { id: "1", type: "skill", attack_type: 1, might: 30 }).might, 88);                 // 1.95 × 1.24 × 1.1 × 1.1
+  assert.equal(raised(a, { id: "9", type: "ultimate", attack_type: 1, might: 170 }).might, 565);            // physical and Ultimate: one sum, 1.25
+  assert.equal(raised(a, { id: "2", type: "skill", attack_type: 2, might: 100 }).might, 242);               // magical Water: only what counts for all
+  assert.equal(raised(a, { id: "77", core: true, type: "skill", attack_type: 1, might: 30 }).might, 88, "the enhanced Core skill goes by the Core skill");
+  assert.deepEqual([raised(a, { id: "1", type: "skill", attack_type: 1, might: 84, might_text: "84/105/126", break_percent: 20 })].map(({ might_text, break_percent }) => [might_text, break_percent])[0], ["246/307/369", 22]);
+  const other = { id: "1", type: "skill", attack_type: 1, might: 30 };
+  model.mode = "standard";
+  assert.equal(raised(a, other), other, "only in Egg Heist");
+  model.mode = "eggheist";
+  assert.deepEqual(boosts({ ...a, isFixed: true }, other), []);
+  assert.equal(raised({ ...a, modifiers: {} }, other), other);
 });
 
 test("two skill places: what is put at one, and what happens to the other", () => {

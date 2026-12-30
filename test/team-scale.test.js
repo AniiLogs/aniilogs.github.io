@@ -22,13 +22,13 @@ const aniilog = {
 };
 const damage = {
   STATS,
-  statTotals(_, book, id, { level, potential = 0, starUp = null, heldItems = [], personality = [] }) {
+  statTotals(_, book, id, { level, potential = 0, starUp = null, heldItems = [], personality = [], extra = [] }) {
     const kind = forms[id];
     assert.equal(String(book.entries[0].form_id), id);
     const total = Object.fromEntries(STATS.map((stat, index) => {
       const own = typeof potential === "object" ? potential[stat] ?? 0 : potential;
       const item = heldItems.some(({ itemId }) => itemId === "900" && stat === "HP") ? 200 : 0;
-      return [stat, Math.floor((100 + POINTS[kind] * 10 + index) * level / 70 * (1 + own / 20) + (starUp ? starUp.stage * 10 + starUp.level : 0) + item + (personality.includes("E") && stat === "ATK" ? 30 : 0))];
+      return [stat, Math.floor((100 + POINTS[kind] * 10 + index) * level / 70 * (1 + own / 20) + (starUp ? starUp.stage * 10 + starUp.level : 0) + item + extra.reduce((sum, { value }) => sum + value, 0) + (personality.includes("E") && stat === "ATK" ? 30 : 0))];
     }));
     return { total };
   },
@@ -80,8 +80,10 @@ test("the place among all: 1 is the strongest, those with the same value share a
   assert.equal(bar("41", { potential: 0 }).rank, 4, "the others are taken at potential 20");
 });
 
-test("the others are trained the same way: an item or a level changes no place among them", () => {
+test("the others are trained the same way: an item, a level or bonuses from outside change no place among them", () => {
   const before = bar("41", { potential: 20 });
+  const raised = bar("41", { potential: 20, extra: [{ key: "hp_max_v", value: 900, source: "Talent" }] });
+  assert.deepEqual([raised.rank, raised.value], [before.rank, before.value + 900]);
   assert.equal(bar("41", { potential: 20, heldItems: [{ itemId: "900", level: 15 }] }).rank, before.rank);
   assert.equal(bar("41", { potential: 20, level: 30 }).rank, before.rank);
   assert.equal(bar("41", { potential: 20, personality: ["E"] }, "ATK").rank, before.rank);

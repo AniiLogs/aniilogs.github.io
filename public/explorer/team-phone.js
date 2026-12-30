@@ -51,7 +51,8 @@
     return at === undefined ? word : `${letters.slice(0, at).join("")}\u00ad${letters.slice(at).join("")}`;
   }
   const breakable = (name) => plain(name).split(" ").map(softly).join(" ");
-  const longest = (name) => Math.max(...plain(name).split(" ").map(ems));
+  // (its gender's sign stands right behind the last word)
+  const longest = (name, hasSign) => Math.max(...plain(name).split(" ").map((word, index, words) => Number(ems(word)) + (hasSign && index === words.length - 1 ? 0.95 : 0)));
 
   // ---- The table -----------------------------------------------------------------------------
 
@@ -68,7 +69,7 @@
   function figureCell(a) {
     return h`<button type="button" class="tcm-figure" data-do="pick" data-slot="${a.slot}" style="${cell(a.slot, 1)};--el:${a.color}" aria-label="${tx("columns.place_change", "{place}: {name}. Change", { place: C.placeName(a.slot), name: a.name })}">
       <span class="tcm-place">${placeShort(a.slot)}</span><span class="tcm-art">${C.figure(a.id, { size: "small" })}</span>${C.signs(a.entry)}
-      <strong style="--ems:${longest(a.name)}">${breakable(a.name)}</strong></button>`;
+      <strong style="--ems:${longest(a.name, a.gender)}">${breakable(a.name)}${a.gender && ["\u2060", C.genderMark(a, { press: false })]}</strong></button>`;
   }
 
   // What it uses, as pictures: two skills, the Ultimate, the item; a support has its Core skill and its item.
@@ -107,12 +108,12 @@
     const stats = inOrder(a).map((bar) => `${C.word(bar.stat)} ${C.num(bar.value)}`).join(", ");
     const label = tx("columns.training_now", "Training of {name}: level {level}, Star-Up {star}. {stats}", { name: a.name, level: a.level, star: a.star, stats: [a.letters.join(""), stats].filter(Boolean).join(", ") });
     return h`<button type="button" class="tcm-numbers ${a.isFixed && "is-fixed"}" data-do="trainer" data-slot="${a.slot}" style="${cell(a.slot, 3)};--el:${a.color}" aria-label="${label}">
-      <span class="tcm-build"><b>${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: a.level })}</b><b><i class="tc-star"></i>${a.star}</b></span>
+      <span class="tcm-build"><b>${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: a.level })}</b><b>${C.starOf(a)}${a.star}</b></span>
       <span class="tcm-letters">${T().PERSONALITY_PAIRS.map((pair) => {
         const letter = pair.find((one) => a.letters.includes(one));
         return letter ? h`<b class="${`is-${C.tint(letter).slice(3)}`} tc-letter">${letter}</b>` : h`<b>·</b>`;
       })}</span>
-      <span class="tcm-values">${inOrder(a).map((bar) => h`<span class="tcm-value">${C.statIcon(bar.stat)}<b>${C.num(bar.value)}</b>
+      <span class="tcm-values">${inOrder(a).map((bar) => h`<span class="tcm-value">${C.statIcon(bar.stat)}<b class="${bar.plus > 0 && "tc-up"}">${C.num(bar.value)}</b>
         <i class="tcm-line" style="--a:${bar.start};--z:${bar.end};--x:${a.isFixed ? bar.true : bar.knob}"><u class="tcm-room"></u><u class="tcm-now"></u><u class="tcm-base"></u></i></span>`)}</span></button>`;
   }
 
@@ -128,7 +129,8 @@
     const caption = (row, text, note) => some && h`<p class="tcm-caption" style="--row:${row}"><span>${text}</span><small>${note}</small></p>`;
     return h`<section class="tcm-table ${slots.length > 4 && "is-five"}" style="--places:${slots.length}" aria-label="${tx("columns.the_team", "The team")}" data-i18n-skip>
       ${caption(1, tx("columns.skills_and_item", "Skills and held item"), tx("columns.tap_to_change", "Tap to change"))}
-      ${caption(2, tx("columns.training_and_stats", "Training and stats"), tx("columns.full_bar", "Full bar: the most possible"))}
+      ${caption(2, tx("columns.training_and_stats", "Training and stats"),
+        C.filled().some((slot) => C.at(slot).isRaised) ? h`<b class="tc-up">${tx("columns.green_short", "Green: with talents and gear")}</b>` : tx("columns.full_bar", "Full bar: the most possible"))}
       ${slots.map((slot) => {
         const a = C.at(slot);
         return a ? [figureCell(a), usedCell(a), numbersCell(a)] : emptyCells(slot, some);

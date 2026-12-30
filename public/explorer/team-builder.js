@@ -246,6 +246,7 @@
     // Columns view: which of the two skill places the Core skill takes (0 or 1), -1 when it is left out on purpose. A
     // team from before has no answer yet; it keeps both of its picks.
     if ([-1, 0, 1].includes(value?.corePlace)) member.corePlace = value.corePlace;
+    if (["m", "f"].includes(value?.gender)) member.gender = value.gender;
     return member;
   }
 
@@ -255,6 +256,16 @@
     const rows = Object.entries(value).filter(([id, level]) => /^\d{1,8}$/u.test(id) && Number(level) >= 1)
       .slice(0, 200).map(([id, level]) => [id, Math.min(20, Math.round(Number(level)))]);
     return rows.length ? Object.fromEntries(rows) : null;
+  }
+
+  // The player's own Egg Heist gear (columns view, team-gear.js): [Attack Amplifier, Protective Unit], each null or
+  // { id, chips: [chip id or 0, one for each slot], main: its main attribute or 0 }; null when nothing is worn.
+  function normalizeGear(value) {
+    if (!Array.isArray(value)) return null;
+    const id = (number) => (/^\d{1,8}$/u.test(String(number)) ? Number(number) : 0);
+    const places = [value[0], value[1]].map((own) => (id(own?.id)
+      ? { id: id(own.id), chips: (Array.isArray(own.chips) ? own.chips : []).slice(0, 5).map(id), main: id(own.main) } : null));
+    return places.some(Boolean) ? places : null;
   }
 
   // Until December 2026 the Egg Heist modes had their main Aniimo in slot 2. Teams from then have no mainFirst:
@@ -273,6 +284,7 @@
       : {};
     const mode = normalizeMode(value.mode);
     const talents = normalizeTalents(value.talents);
+    const gear = normalizeGear(value.gear);
     return {
       mode,
       mainFirst: true,
@@ -282,6 +294,7 @@
       // Holo-Battle Sim: Gizmos held and Sim talents (holo-sim.js); null when none is on.
       sim: window.AniilogsHoloSim?.normalize(value.sim) ?? null,
       ...(talents ? { talents } : {}),
+      ...(gear ? { gear } : {}),
     };
   }
 
@@ -1391,7 +1404,11 @@
       memberSkills(member, index).forEach(({ skill, slot }) => {
         if (skill.mechanics) consider(skill, slot, skillLinks(skill.mechanics), skill.mechanics.operations);
       });
-      (form.traits || []).forEach((trait) => consider(trait, "Trait", traitLinks(trait)));
+      (form.traits || []).forEach((trait) => {
+        // a trait that looks for the other gender and finds none does nothing (the layout from before knows no genders)
+        const found = columnsOpen() ? window.AniilogsTeamColumns.opposites(index, trait) : null;
+        if (!found || found.length) consider(trait, "Trait", traitLinks(trait));
+      });
     });
     return effects;
   }
@@ -2848,7 +2865,7 @@
   const lastOf = (mode) => teamsOf(mode).find((loadout) => loadout.id === viewState.columns?.teams?.[mode])
     || teamsOf(mode).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0];
 
-  const isEmpty = ({ model: { members, sim, talents } }) => !sim && !talents && members.every((member) => !member.formId);
+  const isEmpty = ({ model: { members, sim, talents, gear } }) => !sim && !talents && !gear && members.every((member) => !member.formId);
   // Teams made only by looking at a mode go again when that mode is left with nothing in them.
   const onlyLookedAt = new Set();
   function dropLookedAt() {
@@ -2913,10 +2930,10 @@
       return false;
     }
     const next = { ...defaultModel(), ...structuredClone(start || {}) };
-    if (next.mode === "eggheist" && !next.talents) {   // the player has them, not the team: go on with those of the last one
+    if (next.mode === "eggheist") {   // the player has talents and gear, not the team: go on with those of the last one
       const newest = [...teamsOf("eggheist")].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0]?.model;
-      const { talents } = model.mode === "eggheist" ? model : newest || {};
-      if (talents) next.talents = structuredClone(talents);
+      const last = model.mode === "eggheist" ? model : newest || {};
+      ["talents", "gear"].forEach((own) => { if (!next[own] && last[own]) next[own] = structuredClone(last[own]); });
     }
     createLoadout(name, next);
     rememberTeam();
@@ -2930,15 +2947,15 @@
     if (at < 0) return null;
     persist();
     const loadout = store.loadouts[at];
-    const { mode, talents } = loadout.model;
+    const { mode, talents, gear } = loadout.model;
     const open = store.activeId === id;
-    let standIn = "";   // an empty one, so that the mode stays open; it goes on with the player's talents
+    let standIn = "";   // an empty one, so that the mode stays open; it goes on with the player's talents and gear
     store.loadouts = store.loadouts.filter((entry) => entry.id !== id);
     if (open) {
       const next = teamsOf(mode)[0];
       if (next) store.activeId = next.id;
       else {
-        standIn = createLoadout(loadout.name, { ...defaultModel(), mode, ...(talents && { talents: structuredClone(talents) }) }).id;
+        standIn = createLoadout(loadout.name, { ...defaultModel(), mode, ...(talents && { talents: structuredClone(talents) }), ...(gear && { gear: structuredClone(gear) }) }).id;
         onlyLookedAt.add(standIn);
       }
     }

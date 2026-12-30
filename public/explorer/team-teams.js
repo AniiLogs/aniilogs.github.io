@@ -131,13 +131,13 @@
       closeAll();
       if (!T().newTeam(C.firstName(mode), { mode })) C.tellStatus();
     },
-    // The mode and the name stay, and what belongs to the player and to none of the Aniimo: Gizmos and talents.
+    // The mode and the name stay, and what belongs to the player and to none of the Aniimo: Gizmos, talents and gear.
     teamClear: () => {
       closeAll();
       C.withUndo(tx("columns.team_cleared", "{name} cleared", { name: C.team().name }), () => {
         C.state.training.clear();
-        const { mode, sim, talents } = T().model;
-        T().replaceTeam({ mode, mainFirst: true, members: [], sim, talents });
+        const { mode, sim, talents, gear } = T().model;
+        T().replaceTeam({ mode, mainFirst: true, members: [], sim, talents, gear });
       }, '[data-do="teams"]');
     },
   });
@@ -211,6 +211,7 @@
       const start = { mode: to, members: order.map((slot) => structuredClone(model.members[slot])) };
       if (to === "holosim" && model.sim) start.sim = structuredClone(model.sim);
       if (to === "eggheist" && model.talents) start.talents = structuredClone(model.talents);
+      if (to === "eggheist" && model.gear) start.gear = structuredClone(model.gear);
       if (!T().newTeam(copyName(to), start)) return C.tellStatus();
       closeAll();
       return C.toast(tx("columns.now_in_mode", "Now in {mode}", { mode: modeOf(to).name() }));
