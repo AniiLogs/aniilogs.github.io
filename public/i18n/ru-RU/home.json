@@ -664,6 +664,7 @@
  "home.own_hard": "Сложно",
  "home.own_challenge": "Вызов",
  "home.own_defense": "Защита",
+ "home.this_run_was_lost": "Этот забег проигран: его нет ни в одной таблице.",
  "home.game_update_vanguards_whistle_and_small": "Обновление игры: «Свисток авангарда» и мелкие исправления (сборка 4263658)",
  "home.december_29_2026": "29 декабря 2026 г.",
  "home.in_the_game_read_from_its": "В игре, по данным ее файлов",

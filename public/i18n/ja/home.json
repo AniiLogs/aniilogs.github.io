@@ -664,6 +664,7 @@
  "home.own_hard": "ハード",
  "home.own_challenge": "挑戦",
  "home.own_defense": "鉄壁",
+ "home.this_run_was_lost": "このプレイは失敗でした：どのボードにも載りません。",
  "home.game_update_vanguards_whistle_and_small": "ゲームアップデート：先遣隊の笛と小さな修正（ビルド 4263658）",
  "home.december_29_2026": "2026年12月29日",
  "home.in_the_game_read_from_its": "ゲーム内（ゲームファイルより）",

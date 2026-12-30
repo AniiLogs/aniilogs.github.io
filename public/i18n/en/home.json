@@ -664,6 +664,7 @@
  "home.own_hard": "Hard",
  "home.own_challenge": "Challenge",
  "home.own_defense": "Defense",
+ "home.this_run_was_lost": "This run was lost: it's on no board.",
  "home.game_update_vanguards_whistle_and_small": "Game update: Vanguard’s Whistle and small fixes (build 4263658)",
  "home.december_29_2026": "December 29, 2026",
  "home.in_the_game_read_from_its": "In the game, read from its files",

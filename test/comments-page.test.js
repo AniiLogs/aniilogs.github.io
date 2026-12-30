@@ -58,7 +58,7 @@ test("a run link opens the viewer on the tab it names; the Comments tab can be p
 test("run checks for staff: on every page with the account menu, text only, the aLogs loader, the server decides who sees it", () => {
   for (const page of PAGES) {
     const html = read(page);
-    assert.equal(html.match(/<script [^>]*src="\/run-checks\.js\?v=0\.1\.0-languages"/gu)?.length, 1, page);
+    assert.equal(html.match(/<script [^>]*src="\/run-checks\.js\?v=0\.1\.1-lost-sim-runs"/gu)?.length, 1, page);
     assert.equal(html.match(/href="\/run-checks\.css\?v=0\.1\.0"/gu)?.length, 1, page);
   }
   const source = read("run-checks.js");

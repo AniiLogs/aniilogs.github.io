@@ -2,6 +2,7 @@
 //! WebAssembly and run by the site's worker (src/picture-reader.js; docs/picture-reader.md). The same matching aLogs does
 //! (crates/alogs-reader, icons.rs), on the pictures a run was sent with.
 
+pub mod ending;
 pub mod gizmos;
 pub mod uid;
 
@@ -344,6 +345,18 @@ pub extern "C" fn read_mains(cards: i32) -> i32 {
 pub extern "C" fn read_alpha() -> i32 {
     let Some(im) = picture(input()) else { return -1 };
     answer(&[reader().alpha(&im)], ALPHA_SURE)
+}
+/// The input as a Holo-Battle Sim end screen: 1 a won run's, 2 a lost run's, 0 not sure (or another screen), -1 when it isn't
+/// a picture. What was measured is in the output (ending::Ending).
+#[unsafe(no_mangle)]
+pub extern "C" fn read_ending() -> i32 {
+    let Some(im) = picture(input()) else { return -1 };
+    let end = ending::Ending::read(&im);
+    #[allow(static_mut_refs)]
+    // SAFETY: as above
+    let out = unsafe { &mut OUTPUT };
+    (out[0], out[1]) = end.map_or((0.0, 0.0), |end| (end.stripe, end.gold));
+    end.and_then(|end| end.won()).map_or(0, |won| if won { 1 } else { 2 })
 }
 /// The input as the font's numbers (gizmos::Font::new), for the letters given before.
 #[unsafe(no_mangle)]

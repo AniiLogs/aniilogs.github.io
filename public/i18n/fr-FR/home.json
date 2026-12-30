@@ -664,6 +664,7 @@
  "home.own_hard": "Difficile",
  "home.own_challenge": "Défi",
  "home.own_defense": "Défense",
+ "home.this_run_was_lost": "Cette partie a été perdue : elle ne figure sur aucun tableau.",
  "home.game_update_vanguards_whistle_and_small": "Mise à jour du jeu : Sifflet d’assaillant et petites corrections (build 4263658)",
  "home.december_29_2026": "29 décembre 2026",
  "home.in_the_game_read_from_its": "Dans le jeu, d’après ses fichiers",

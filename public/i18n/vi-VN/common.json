@@ -367,5 +367,6 @@
  "common.span_run_checks_span_b": "<span>Kiểm tra lượt chơi</span><b></b>",
  "common.december_10_2026": "10 tháng 12, 2026",
  "common.search_several_tip": "Đặt ; giữa các từ để tìm nhiều thứ cùng lúc",
- "common.search_several_hint": "Nhiều mục cùng lúc: a; b"
+ "common.search_several_hint": "Nhiều mục cùng lúc: a; b",
+ "common.defeat": "Bại Trận"
 }

@@ -19,6 +19,13 @@
       byName.get(entry.name).push(entry);
       nameOf[entry.form_id] = entry.name;
     }
+    // Soleon and Fennelun have their Core skill twice: as Helion and Lunara have it, and as those two have it enhanced. Here it is one skill with the switch, as everywhere
+    const twins = (list) => {
+      const [first, second] = list.filter((skill) => skill.t === "core");
+      if (!second || first.n !== second.n) return list;
+      first.up = { i: second.i, m: second.m, e: second.e, c: second.c, d: second.d, own: 1 };
+      return list.filter((skill) => skill !== second);
+    };
     const species = [...byName].map(([name, forms]) => {
       const entry = forms.find((form) => PICK.has(form.form_id)) || forms.find((form) => form.form_label === "Basic Form") || forms[0];
       const form = team.forms[entry.form_id];
@@ -29,11 +36,12 @@
         el: entry.elements.map((element) => [word(element.name), element.level]),
         stats: entry.stats.map(({ label, value }) => ({ label, value })),
         rec: form.stat_template?.recommended_stats || [],
-        sk: form.skills.filter((skill) => ["skill", "ultimate"].includes(skill.type)).map((skill) => ({
+        sk: twins(form.skills.filter((skill) => ["skill", "ultimate"].includes(skill.type)).map((skill) => ({
           id: skill.id, t: skill.core ? "core" : skill.type, n: skill.name, i: skill.icon, m: skill.might, e: skill.ep_cost, c: skill.cooldown,
           d: plain(skill.description), el: word(combat[skill.id]?.element || ""), cat: combat[skill.id]?.category || "",
           ...(skill.core ? { r: reachOf(skill.id) } : {}),
-        })),
+          ...(skill.core && skill.upgrade ? { up: { i: skill.upgrade.icon, m: skill.upgrade.might, e: skill.upgrade.ep_cost, c: skill.upgrade.cooldown, d: plain(skill.upgrade.description) } } : {}), // once it is enhanced
+        }))),
         tr: form.traits.map((trait) => ({ n: trait.name, d: plain(trait.description), i: trait.icon })),
         ts: BENCH.has(entry.form_id),
         items: form.recommended.held_items.map((item) => item.name),
