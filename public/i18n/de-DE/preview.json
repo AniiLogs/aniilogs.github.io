@@ -32,16 +32,18 @@
  "preview.new_run_history_5": "Design C beginnt mit deinen Durchläufen. Den Kalender öffnet ein Knopf.",
  "preview.new_site_run_history_1": "Jedes Bossbild passt jetzt in seine Zeile, auch auf dem Handy.",
  "preview.new_site_run_history_2": "Durchläufe der Holo-Kampfsimulation zeigen den Endboss ihres Schwierigkeitsgrads.",
- "preview.new_team_builder_1": "Der dünne Balken ist voll, wenn der höchste Wert erreicht ist, den ein Aniimo überhaupt haben kann. So kannst du sie vergleichen.",
- "preview.new_team_builder_2": "Der Regler legt das Potenzial eines Werts fest: links 0, rechts 20.",
- "preview.new_team_builder_3": "In Design B öffnet sich „Training“ innerhalb der Spalte, keine Spalte wird breiter.",
+ "preview.new_team_builder_1": "Je länger ein Balken, desto stärker kann dieser Wert im Vergleich zu anderen Aniimo werden.",
+ "preview.new_team_builder_2": "Wieder ein Balken pro Wert: ganz links 0, ganz rechts 20.",
+ "preview.new_team_builder_3": "Die Buchstaben der Persönlichkeit haben die Farben aus dem Spiel: Pink für I, N, F und P, Blau für E, S, T und J.",
  "preview.new_team_builder_4": "Beim Wechseln eines Aniimo kannst du nach zwei Elementen, deren Leveln und mehreren Rollen filtern.",
  "preview.new_team_builder_5": "In Interlink und Eierraub kannst du die drei Unterstützer wie das Haupt-Aniimo einstellen. Sie haben nur ihre Kernfähigkeit und ihre Eigenschaften.",
  "preview.new_team_builder_6": "Jedes Eierraub-Team hat seine eigenen Talente.",
+ "preview.new_team_builder_7": "Auf dem Handy zeigt Design B das ganze Team nebeneinander. Tippe einen Teil an, um ihn zu ändern.",
+ "preview.new_team_builder_8": "Auf dem Handy musst du auch in den anderen Designs viel weniger scrollen.",
  "preview.new_leaderboards_1": "„Teams“ zeigt die vier Haupt-Aniimo, „Players“ alle vier eines Spielers. Öffne einen Durchlauf, um jedes Team ganz zu sehen.",
  "preview.new_leaderboards_2": "Die Holo-Kampfsimulation ist genauso aufgebaut wie Interlink und zeigt den Endboss des gewählten Schwierigkeitsgrads.",
  "preview.new_leaderboards_3": "Die Gesamtwertung der Woche hat in jedem Design einen eigenen Tab.",
  "preview.new_leaderboards_4": "In den Designs B und E bleiben die anderen beiden Bosse im Blick.",
  "preview.new_leaderboards_5": "Eine Idee zum Ausprobieren: Eierraub nach Aniimo, gezählt nach erfolgreichen Extraktionen.",
- "preview.new_leaderboards_6": "„Share run“ steht oben in einem Durchlauf, „Report“ ganz unten."
+ "preview.new_leaderboards_6": "„Report“ und „Share run“ stehen unten in einem Durchlauf an den beiden Enden einer Zeile."
 }

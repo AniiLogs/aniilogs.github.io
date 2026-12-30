@@ -32,16 +32,18 @@
  "preview.new_run_history_5": "El diseño C empieza con tus partidas. El calendario se abre con un botón.",
  "preview.new_site_run_history_1": "Ahora cada imagen de jefe cabe en su fila, también en el móvil.",
  "preview.new_site_run_history_2": "Las partidas del Holosimulador de batalla muestran el jefe final de su dificultad.",
- "preview.new_team_builder_1": "La barra fina se llena con el máximo que puede alcanzar cualquier Aniimo, así puedes compararlos.",
- "preview.new_team_builder_2": "El control deslizante ajusta el potencial de una estadística: 0 a la izquierda y 20 a la derecha.",
- "preview.new_team_builder_3": "En el diseño B, «Training» se abre dentro de la columna y ninguna columna se ensancha.",
+ "preview.new_team_builder_1": "Cuanto más larga es una barra, más puede crecer esa estadística en comparación con otros Aniimo.",
+ "preview.new_team_builder_2": "Otra vez una sola barra por estadística: 0 en el extremo izquierdo y 20 en el derecho.",
+ "preview.new_team_builder_3": "Las letras de la personalidad tienen los colores del juego: rosa para I, N, F y P, y azul para E, S, T y J.",
  "preview.new_team_builder_4": "Al cambiar un Aniimo puedes filtrar por dos elementos, sus niveles y varios roles.",
  "preview.new_team_builder_5": "En Interconexión y Robo de huevos puedes configurar los tres apoyos igual que el Aniimo principal. Solo tienen su habilidad de núcleo y sus rasgos.",
  "preview.new_team_builder_6": "Cada equipo de Robo de huevos tiene sus propios talentos.",
+ "preview.new_team_builder_7": "En el móvil, el diseño B muestra a todo el equipo, uno al lado del otro. Toca una parte para cambiarla.",
+ "preview.new_team_builder_8": "En el móvil, los otros diseños también necesitan mucho menos desplazamiento.",
  "preview.new_leaderboards_1": "«Teams» muestra los cuatro Aniimo principales y «Players», los cuatro de un jugador. Abre una partida para ver todos los equipos completos.",
  "preview.new_leaderboards_2": "El Holosimulador de batalla usa la misma disposición que Interconexión y muestra el jefe final de la dificultad elegida.",
  "preview.new_leaderboards_3": "El total de la semana tiene su propia pestaña en todos los diseños.",
  "preview.new_leaderboards_4": "Los diseños B y E mantienen a la vista los otros dos jefes.",
  "preview.new_leaderboards_5": "Una idea para probar: Robo de huevos por Aniimo, según el número de extracciones logradas.",
- "preview.new_leaderboards_6": "«Share run» está arriba en cada partida y «Report», abajo del todo."
+ "preview.new_leaderboards_6": "«Report» y «Share run» están en los dos extremos de una misma fila, al final de cada partida."
 }
