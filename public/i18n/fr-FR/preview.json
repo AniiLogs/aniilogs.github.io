@@ -32,16 +32,18 @@
  "preview.new_run_history_5": "Le design C commence par vos parties. Un bouton ouvre le calendrier.",
  "preview.new_site_run_history_1": "Chaque image de boss tient maintenant dans sa ligne, y compris sur téléphone.",
  "preview.new_site_run_history_2": "Les parties du Simulateur de holo-combat montrent le boss final de leur difficulté.",
- "preview.new_team_builder_1": "La barre fine est pleine au maximum possible, tous Aniimo confondus : vous pouvez ainsi les comparer.",
- "preview.new_team_builder_2": "Le curseur règle le potentiel d’une stat : 0 tout à gauche, 20 tout à droite.",
- "preview.new_team_builder_3": "Dans le design B, « Training » s’ouvre à l’intérieur de la colonne : aucune colonne ne s’élargit.",
+ "preview.new_team_builder_1": "Plus une barre est longue, plus cette stat peut devenir forte par rapport aux autres Aniimo.",
+ "preview.new_team_builder_2": "De nouveau une seule barre par stat : 0 tout à gauche, 20 tout à droite.",
+ "preview.new_team_builder_3": "Les lettres de la personnalité ont les couleurs du jeu : rose pour I, N, F et P, bleu pour E, S, T et J.",
  "preview.new_team_builder_4": "En changeant un Aniimo, vous pouvez filtrer par deux éléments, leurs niveaux et plusieurs rôles.",
  "preview.new_team_builder_5": "Dans le Nexus et la Chasse aux œufs, vous pouvez régler les trois soutiens comme l’Aniimo principal. Ils n’ont que leur Compétence Noyau et leurs traits.",
  "preview.new_team_builder_6": "Chaque équipe de la Chasse aux œufs a ses propres talents.",
+ "preview.new_team_builder_7": "Sur téléphone, le design B montre toute l’équipe sur un seul écran. Touchez une partie pour la modifier.",
+ "preview.new_team_builder_8": "Sur téléphone, les autres designs demandent aussi beaucoup moins de défilement.",
  "preview.new_leaderboards_1": "« Teams » montre les quatre Aniimo principaux, « Players » les quatre d’un seul joueur. Ouvrez une partie pour voir chaque équipe au complet.",
  "preview.new_leaderboards_2": "Le Simulateur de holo-combat a la même présentation que le Nexus et montre le boss final de la difficulté choisie.",
  "preview.new_leaderboards_3": "Le total de la semaine a son propre onglet dans chaque design.",
  "preview.new_leaderboards_4": "Dans les designs B et E, les deux autres boss restent toujours visibles.",
  "preview.new_leaderboards_5": "Une idée à essayer : la Chasse aux œufs par Aniimo, selon le nombre d’extractions réussies.",
- "preview.new_leaderboards_6": "« Share run » se trouve en haut d’une partie, « Report » tout en bas."
+ "preview.new_leaderboards_6": "« Report » et « Share run » se trouvent aux deux extrémités d’une même ligne, en bas d’une partie."
 }

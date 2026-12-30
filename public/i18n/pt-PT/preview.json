@@ -32,16 +32,18 @@
  "preview.new_run_history_5": "O design C começa com as suas partidas. O calendário abre com um botão.",
  "preview.new_site_run_history_1": "Agora cada imagem de chefe cabe na sua linha, também no telemóvel.",
  "preview.new_site_run_history_2": "As partidas do Simulador de Holobatalha mostram o chefe final da sua dificuldade.",
- "preview.new_team_builder_1": "A barra fina fica cheia no máximo que qualquer Aniimo pode atingir, e assim pode compará-los.",
- "preview.new_team_builder_2": "O controlo deslizante define o potencial de um atributo: 0 à esquerda, 20 à direita.",
- "preview.new_team_builder_3": "No design B, «Training» abre dentro da coluna e nenhuma coluna fica mais larga.",
+ "preview.new_team_builder_1": "Quanto mais comprida a barra, mais forte esse atributo pode ficar em comparação com outros Aniimo.",
+ "preview.new_team_builder_2": "De novo uma só barra por atributo: 0 na ponta esquerda, 20 na ponta direita.",
+ "preview.new_team_builder_3": "As letras da personalidade têm as cores do jogo: rosa para I, N, F e P, azul para E, S, T e J.",
  "preview.new_team_builder_4": "Ao trocar um Aniimo, pode filtrar por dois elementos, os seus níveis e várias funções.",
  "preview.new_team_builder_5": "Na Interligação e no Roubo dos Ovos, pode configurar os três apoios como o Aniimo principal. Só têm a Habilidade de Núcleo e as características.",
  "preview.new_team_builder_6": "Cada equipa do Roubo dos Ovos tem os seus próprios talentos.",
+ "preview.new_team_builder_7": "No telemóvel, o design B mostra a equipa inteira num só ecrã. Toque numa parte para a alterar.",
+ "preview.new_team_builder_8": "No telemóvel, os outros designs também precisam de muito menos deslocamento.",
  "preview.new_leaderboards_1": "«Teams» mostra os quatro Aniimo principais, «Players» os quatro de um só jogador. Abra uma partida para ver todas as equipas completas.",
  "preview.new_leaderboards_2": "O Simulador de Holobatalha tem a mesma disposição que a Interligação e mostra o chefe final da dificuldade escolhida.",
  "preview.new_leaderboards_3": "O total da semana tem um separador próprio em todos os designs.",
  "preview.new_leaderboards_4": "Os designs B e E mantêm os outros dois chefes à vista.",
  "preview.new_leaderboards_5": "Uma ideia para experimentar: Roubo dos Ovos por Aniimo, contado em extrações bem-sucedidas.",
- "preview.new_leaderboards_6": "«Share run» está no topo de uma partida, «Report» mesmo no fundo."
+ "preview.new_leaderboards_6": "«Report» e «Share run» estão nas duas pontas de uma linha, no fundo de uma partida."
 }

@@ -32,16 +32,18 @@
  "preview.new_run_history_5": "Desain C dimulai dengan run-mu. Kalender dibuka lewat tombol.",
  "preview.new_site_run_history_1": "Setiap gambar bos kini pas di barisnya, juga di ponsel.",
  "preview.new_site_run_history_2": "Run Sim Tempur Holo menampilkan bos terakhir dari tingkat kesulitannya.",
- "preview.new_team_builder_1": "Bar tipis penuh di nilai tertinggi yang bisa dicapai Aniimo mana pun, jadi kamu bisa membandingkannya.",
- "preview.new_team_builder_2": "Penggeser mengatur potensi sebuah stat: 0 di ujung kiri, 20 di ujung kanan.",
- "preview.new_team_builder_3": "Di desain B, “Training” terbuka di dalam kolom, jadi tidak ada kolom yang melebar.",
+ "preview.new_team_builder_1": "Makin panjang sebuah bar, makin tinggi stat itu bisa naik dibandingkan Aniimo lain.",
+ "preview.new_team_builder_2": "Kembali satu bar per stat: 0 di ujung kiri, 20 di ujung kanan.",
+ "preview.new_team_builder_3": "Huruf kepribadian memakai warna di game: merah muda untuk I, N, F, dan P, biru untuk E, S, T, dan J.",
  "preview.new_team_builder_4": "Saat mengganti Aniimo, kamu bisa menyaring dengan dua elemen, levelnya, dan beberapa peran.",
  "preview.new_team_builder_5": "Di Interlink dan Curi Telur, ketiga pendukung bisa diatur seperti Aniimo utama. Mereka hanya punya Skill inti dan Sifat.",
  "preview.new_team_builder_6": "Setiap tim Curi Telur punya Bakat sendiri.",
+ "preview.new_team_builder_7": "Di ponsel, desain B menampilkan seluruh tim dalam satu layar. Ketuk sebuah bagian untuk mengubahnya.",
+ "preview.new_team_builder_8": "Di ponsel, desain lainnya juga jauh lebih sedikit perlu digulir.",
  "preview.new_leaderboards_1": "“Teams” menampilkan empat Aniimo utama, “Players” menampilkan keempat Aniimo milik satu pemain. Buka sebuah run untuk melihat setiap tim lengkap.",
  "preview.new_leaderboards_2": "Sim Tempur Holo memakai tata letak yang sama dengan Interlink dan menampilkan bos terakhir dari tingkat kesulitan yang dipilih.",
  "preview.new_leaderboards_3": "Total mingguan punya tab sendiri di setiap desain.",
  "preview.new_leaderboards_4": "Di desain B dan E, dua bos lainnya tetap terlihat.",
  "preview.new_leaderboards_5": "Ide untuk dicoba: Curi Telur per Aniimo, dihitung dari ekstraksi yang berhasil.",
- "preview.new_leaderboards_6": "“Share run” ada di bagian atas sebuah run, “Report” di paling bawah."
+ "preview.new_leaderboards_6": "“Report” dan “Share run” ada di kedua ujung satu baris di bagian bawah sebuah run."
 }
