@@ -137,7 +137,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.8.54-mockups-3",
-    "sha256": "d01f8791d02f0efa3b5b3b421dadbdeca97988d93ecbd6a30458385c53fcbd74"
+    "sha256": "ae4279bfd67bfd1bdf4b0c5351b4cd0e87fb69c9a6736a327d17a73588e9415a"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -317,11 +317,11 @@
   },
   "preview/mock/team-builder/app.css": {
     "tag": "0.1.4",
-    "sha256": "823796977565f3ff20ffb45c8810f669ee7c6ecb4e2187923b8a49ee52f06489"
+    "sha256": "10c7794d4b8d6623b7a355a40631f3973b9b471ac11dfd9407cd0962735ae051"
   },
   "preview/mock/team-builder/app.js": {
     "tag": "0.1.4",
-    "sha256": "f43da119ee458603d698636c94e220c92630f9070ca6c1a0c3f85f4013531bc1"
+    "sha256": "8f13d9e4125a2578356812eec7cbc5a5766486147825af3c0ce09bc657bb218f"
   },
   "preview/mock/team-builder/damage-model.js": {
     "tag": "0.1.2",
@@ -345,7 +345,7 @@
   },
   "preview/mock/team-builder/phone-ac.css": {
     "tag": "0.1.4",
-    "sha256": "089d7231dd024d62420d447dacc0d380d4f0456f29fd0d79a970ff1f38a2e6eb"
+    "sha256": "97ad8a35e7183b99b78c0b415a00231061cc8037016523261b0fc40caec5db65"
   },
   "preview/mock/team-builder/phone-ac.js": {
     "tag": "0.1.4",
