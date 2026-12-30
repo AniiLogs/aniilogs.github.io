@@ -172,28 +172,28 @@
     "sha256": "1625bbf2eab788a72f73af9e379dad8c1f70c086e751cdd4f25baae351068f11"
   },
   "explorer/team-columns.css": {
-    "tag": "0.1.0",
-    "sha256": "70a56640570834a54a69b4f5b45ebd7c5bf34089aa4b20b8e514a8bd1a0e10ba"
+    "tag": "0.1.1",
+    "sha256": "7d3ac67cac9905438e785a1e17e018e3e23dddc24999a14284c6e8f53d75c21f"
   },
   "explorer/team-columns.js": {
-    "tag": "0.1.0",
-    "sha256": "1e859d2fd6d99dac1b6e4067d9020ab68d6dd19d28e852a13986a2c9fcd01a1e"
+    "tag": "0.1.1",
+    "sha256": "4fea6818dce4ae24b8da94b866ee49b226d743df6fb9a375c526616e7b6f604b"
   },
   "explorer/team-kit.css": {
     "tag": "0.1.0",
     "sha256": "5c085f76d4ed0df3cacac19a3dce07f83dfa0bb474da7e178bc51c71a5d172f9"
   },
   "explorer/team-kit.js": {
-    "tag": "0.1.0",
-    "sha256": "b1584005412092b86b37ec4f6e29b4af230b5634599ab1b9b69a150ca91d1116"
+    "tag": "0.1.1",
+    "sha256": "ac9ca841260db7ecd0b8c3328a469ec512058194742e8a6664d438fa34e8dcc3"
   },
   "explorer/team-phone.css": {
-    "tag": "0.1.0",
-    "sha256": "5d7e8ca9fb9036a6262352b48521a8b48f1360568ea11a353f298eafaecbd3a7"
+    "tag": "0.1.1",
+    "sha256": "a44d05c2013d68e12d83e9923cc9449e2967fb5b8f58caee176f503cfbe8eb25"
   },
   "explorer/team-phone.js": {
-    "tag": "0.1.0",
-    "sha256": "40f16f992373b72ae21cff67a068af30b39f488d3684ffcbe0e19218be509a6f"
+    "tag": "0.1.1",
+    "sha256": "0feae0fdb7130fdd80fb040d7e3353fd65f76ab406e57fee2e9e3d6a844767e9"
   },
   "explorer/team-picker.css": {
     "tag": "0.1.0",

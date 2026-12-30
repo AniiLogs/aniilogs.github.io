@@ -567,8 +567,40 @@
     return used;
   }
 
-  // "Lv 70 · ◆5 · ESTJ · CP 12,345"
-  const buildLine = (a) => h`<span class="tc-line">${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: a.level })} · <i class="tc-star"></i>${a.star}${a.letters.length ? [" · ", lettersOf(a.letters)] : ""}</span>`;
+  // The game's sign of a Star-Up stage: one petal for each stage, lit as far as the levels of that stage go. Stage 7 is
+  // the whole crystal; without Star-Up it is one petal that isn't lit. Drawn here, in the places the game gives them:
+  // [x, y, turn] from the middle.
+  const PETAL = [[0, -50.5], [12, -18], [35.4, -11], [11, -4], [0, 52.5], [-11, -4], [-35.4, -11], [-12, -18], [0, -50.5]];
+  const PETALS = {
+    0: [[0, 0, 0]],
+    1: [[0, 0, 0]],
+    2: [[0, -64, 0], [0, 64, 180]],
+    3: [[0, -64, 0], [-56.5, 36, -120], [56.5, 36, 120]],
+    4: [[0, -64, 0], [-64, 0, -90], [0, 64, 180], [64, 0, 90]],
+    5: [[0, -64, 0], [-61.3, -17.3, -72], [-40.9, 53.3, -144], [40.9, 53.3, 144], [61.3, -17.3, 72]],
+    6: [[0, -64, 0], [-56.5, -36, -60], [-56.5, 36, -120], [0, 64, 180], [56.5, 36, 120], [56.5, -36, 60]],
+  };
+  const LEAF = [[0, -16], [4, -4], [8, 0], [4, 4], [0, 16], [-4, 4], [-8, 0], [-4, -4], [0, -16]];
+  const LEAVES = [30, 90, 150, 210, 270, 330].map((turn) => [46 * Math.sin(turn * Math.PI / 180), -46 * Math.cos(turn * Math.PI / 180), turn]);
+  const drawn = (shape, places) => places.map(([x, y, turn]) => {
+    const [cos, sin] = [Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
+    const [first, ...others] = shape.map(([across, down]) => `${(x + across * cos - down * sin).toFixed(1)} ${(y + across * sin + down * cos).toFixed(1)}`);
+    return `M${first}Q${others.join(" ")}Z`;
+  }).join("");
+  function starSign(stage, lit = 0) {
+    const isWhole = stage > 6;
+    const petals = PETALS[isWhole ? 6 : stage];
+    const room = petals.length > 1 ? 118 : 76;   // one petal alone would be tiny
+    return h`<svg class="tc-sign ${isWhole && "is-whole"}" viewBox="${-room} ${-room} ${2 * room} ${2 * room}" aria-hidden="true"><path class="is-rim" d="${isWhole ? drawn(PETAL, petals) : ""}"/><path class="is-dim" d="${isWhole ? "" : drawn(PETAL, petals.slice(lit))}"/><path class="is-lit" d="${drawn(PETAL, isWhole ? petals : petals.slice(0, lit))}"/><path class="is-leaf" d="${isWhole ? drawn(LEAF, LEAVES) : ""}"/></svg>`;
+  }
+  // Of an Aniimo of the team: its stage and how many of the stage's levels it has.
+  const starOf = (a) => starSign(a.star, a.options.starUp?.level || 0);
+  // The stages to choose from: those behind it are whole.
+  const stageButtons = (a) => Object.keys(T().data.star_up || {}).map(Number).sort((left, right) => left - right)
+    .map((stage) => h`<button type="button" class="${stage <= a.star && "is-on"} ${stage === a.star && "is-now"}" data-do="star" data-slot="${a.slot}" data-stage="${stage}" aria-label="${tx("common.stage_value", "Stage {value}", { value: stage })}" aria-pressed="${String(stage <= a.star)}">${stage === a.star ? starOf(a) : starSign(stage, stage < a.star ? stage : 0)}</button>`);
+
+  // "Lv 70 · (sign) 5 · ESTJ · CP 12,345"
+  const buildLine = (a) => h`<span class="tc-line">${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: a.level })} · ${starOf(a)}${a.star}${a.letters.length ? [" · ", lettersOf(a.letters)] : ""}</span>`;
 
   function levelRow(a) {
     if (a.isFixed || T().model.mode === "eggheist") return h`<div class="tc-level"><span>${tx("common.level", "Level")}</span><b>${a.level}</b><small>${tx("columns.level_set", "{mode} sets every Aniimo to {n}", { mode: mode().name(), n: a.level })}</small></div>`;
@@ -576,9 +608,8 @@
   }
 
   function starRow(a) {
-    const stages = Object.keys(T().data.star_up || {}).map(Number).sort((left, right) => left - right);
     return h`<div class="tc-field"><span class="tc-field-name"><span>${tx("columns.star_up_stage", "Star-Up, stage {n}", { n: a.star })}</span><button type="button" class="tc-link" data-do="fullTraining" data-slot="${a.slot}">${tx("common.more", "More")}</button></span>
-      <span class="tc-stages">${stages.map((stage) => h`<button type="button" class="${stage <= a.star && "is-on"}" data-do="star" data-slot="${a.slot}" data-stage="${stage}" aria-label="${tx("common.stage_value", "Stage {value}", { value: stage })}" aria-pressed="${String(stage <= a.star)}"><i></i></button>`)}</span></div>`;
+      <span class="tc-stages">${stageButtons(a)}</span></div>`;
   }
 
   function lettersRow(a) {
@@ -619,7 +650,7 @@
     return h`<div class="tc-column" data-key="column-${slot}" data-column="${slot}" role="group" aria-label="${placeName(slot)}: ${a.name}" style="--el:${a.color}">
       <span class="tc-place">${isMain ? tx("columns.main_you_play", "Main Aniimo, you play it") : placeName(slot)}</span>
       <div class="tc-art">${figure(a.id)}</div>
-      <div class="tc-name" style="--em:${widthOf(a.name)};--signs:${1 + (a.entry.elements || []).length}"><h2>${nameLink(a)}</h2>${signs(a.entry)}</div>
+      <div class="tc-name" style="--em:${widthOf(a.name)}">${signs(a.entry)}<h2>${nameLink(a)}</h2></div>
       ${move && h`<button type="button" class="tc-btn tc-move" data-do="${move[0]}" data-slot="${slot}">${move[1]}</button>`}
       <small class="tc-about">${buildLine(a)} · ${cpText(a)}</small>
       <div class="tc-rows">${rows(a)}</div>
@@ -1211,6 +1242,6 @@
     member, filled, team, teamId, at, ranks, nameOf, itemName, isLocked, newMember,
     draw, edit, put, swap, changeForm, placeSkill, setSkill, touch, withUndo, toast, hush, elementName, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
     figure, whoHead, nameLink, formName, cpText, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
-    statBars, sixValues, levelRow, starRow, lettersRow, fixedText, wordsLine, emptyPlace, rows, asset, background,
+    statBars, sixValues, levelRow, starRow, starOf, stageButtons, lettersRow, fixedText, wordsLine, emptyPlace, rows, asset, background,
   });
 })();

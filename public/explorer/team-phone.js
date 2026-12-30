@@ -107,7 +107,7 @@
     const stats = inOrder(a).map((bar) => `${C.word(bar.stat)} ${C.num(bar.value)}`).join(", ");
     const label = tx("columns.training_now", "Training of {name}: level {level}, Star-Up {star}. {stats}", { name: a.name, level: a.level, star: a.star, stats: [a.letters.join(""), stats].filter(Boolean).join(", ") });
     return h`<button type="button" class="tcm-numbers ${a.isFixed && "is-fixed"}" data-do="trainer" data-slot="${a.slot}" style="${cell(a.slot, 3)};--el:${a.color}" aria-label="${label}">
-      <span class="tcm-build"><b>${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: a.level })}</b><b><i class="tc-star"></i>${a.star}</b></span>
+      <span class="tcm-build"><b>${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: a.level })}</b><b>${C.starOf(a)}${a.star}</b></span>
       <span class="tcm-letters">${T().PERSONALITY_PAIRS.map((pair) => {
         const letter = pair.find((one) => a.letters.includes(one));
         return letter ? h`<b class="${`is-${C.tint(letter).slice(3)}`} tc-letter">${letter}</b>` : h`<b>·</b>`;

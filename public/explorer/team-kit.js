@@ -439,9 +439,8 @@
   function starUp(a) {
     const steps = Object.keys(T().data.star_up?.[a.star] || {}).map(Number).sort((left, right) => left - right);
     const now = a.options.starUp?.level || 0;
-    const stages = Object.keys(T().data.star_up || {}).map(Number).sort((left, right) => left - right);
     return card(tx("common.star_up", "Star-Up"), [
-      h`<div class="tck-field"><span class="tc-stages">${stages.map((stage) => h`<button type="button" class="${stage <= a.star && "is-on"}" data-do="star" data-slot="${a.slot}" data-stage="${stage}" aria-label="${tx("common.stage_value", "Stage {value}", { value: stage })}" aria-pressed="${String(stage <= a.star)}"><i></i></button>`)}</span><b>${a.star ? tx("common.stage_value", "Stage {value}", { value: a.star }) : tx("common.none", "None")}</b></div>`,
+      h`<div class="tck-field"><span class="tc-stages">${C.stageButtons(a)}</span><b>${a.star ? tx("common.stage_value", "Stage {value}", { value: a.star }) : tx("common.none", "None")}</b></div>`,
       h`<div class="tck-field"><span>${tx("columns.level_in_stage", "Level in this stage")}</span>${steps.length > 1 ? h`<span class="tc-set">${steps.map((level) => h`<button type="button" class="${level === now && "is-on"}" data-do="tckStarLevel" data-slot="${a.slot}" data-level="${level}" aria-pressed="${String(level === now)}">${level}</button>`)}</span>` : h`<small>${tx("columns.star_up_first", "Choose a stage first.")}</small>`}</div>`,
     ]);
   }
