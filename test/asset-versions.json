@@ -136,8 +136,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.54-mockups-3",
-    "sha256": "ae4279bfd67bfd1bdf4b0c5351b4cd0e87fb69c9a6736a327d17a73588e9415a"
+    "tag": "0.8.57-design-b",
+    "sha256": "39ca2ddb0d2ca1b753a30a71cce36ff7d96e6e372dbda73ffb42ded25d4918e4"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -316,24 +316,24 @@
     "sha256": "1c521413d24da32f4132921562ced15992ea534e50d730fe8c274f6f12ec9142"
   },
   "preview/mock/team-builder/app.css": {
-    "tag": "0.1.4",
-    "sha256": "10c7794d4b8d6623b7a355a40631f3973b9b471ac11dfd9407cd0962735ae051"
+    "tag": "0.1.5",
+    "sha256": "20a8f5d6ac1ff8b3216701c7ddd3ba1f7feda186b862aef7930b8a223e8d51d1"
   },
   "preview/mock/team-builder/app.js": {
-    "tag": "0.1.4",
-    "sha256": "8f13d9e4125a2578356812eec7cbc5a5766486147825af3c0ce09bc657bb218f"
+    "tag": "0.1.5",
+    "sha256": "2a2b808bc8c1b0832834fe5597c82b7c6909784877185ef8789496bb01005aa0"
   },
   "preview/mock/team-builder/damage-model.js": {
     "tag": "0.1.2",
     "sha256": "a1cf582fdbaa19f2c31b6d4e1fc81673fc8b1ffdf3b0554ae759522762fc31cf"
   },
   "preview/mock/team-builder/data-live.js": {
-    "tag": "0.1.2",
-    "sha256": "328a81ee88d02085b3bf523b7d2f301af27136922238d4c5dd4d5a0c60af2e06"
+    "tag": "0.1.5",
+    "sha256": "f453a8f3fca985f63e6600e7211990535709b64040ad59cbed398ed88a1b6716"
   },
   "preview/mock/team-builder/designs.js": {
-    "tag": "0.1.4",
-    "sha256": "f9e0144dea89cd198a45ef959d15cc9b067bea5b5284cc964e580b67e8e633e1"
+    "tag": "0.1.5",
+    "sha256": "5d105db98fd34a80cb60eb04a5b8eff71b2121b9184425d1e0f762b51e2f2732"
   },
   "preview/mock/team-builder/egg-talents.css": {
     "tag": "0.1.4",
@@ -348,24 +348,24 @@
     "sha256": "97ad8a35e7183b99b78c0b415a00231061cc8037016523261b0fc40caec5db65"
   },
   "preview/mock/team-builder/phone-ac.js": {
-    "tag": "0.1.4",
-    "sha256": "6f8bb81d1ba2798763ab774d4c1718c2a771f1259249cc718417e3b550f2e186"
+    "tag": "0.1.5",
+    "sha256": "7d0b0bf64a68c45c961964dafca9a22805c44f2dfe23e7efe8e1853bd5845eb5"
   },
   "preview/mock/team-builder/phone-de.css": {
-    "tag": "0.1.4",
-    "sha256": "7059c15c7947d8e846c3f987289eb8c219fd356a7dfe046fa8c4105b4a2eb351"
+    "tag": "0.1.5",
+    "sha256": "61d4879f7d2ed1e4b22f3d9a6f09238acd10ac8b3e7a94cd2c55d190473ff73b"
   },
   "preview/mock/team-builder/phone-de.js": {
-    "tag": "0.1.4",
-    "sha256": "fce4fe947dfde139d7e310847c5b5c95a0fe15f70cc9717a11e11503fc329208"
+    "tag": "0.1.5",
+    "sha256": "a4eff34e67ac474b5e6edfa04fcf223f0584ffe394b5c01bb69c4537d3323f2a"
   },
   "preview/mock/team-builder/phone.css": {
-    "tag": "0.1.4",
-    "sha256": "bbc62fb09c41574169e967f0487c6dda2be9098dac19f26ac208aafdc1105b4b"
+    "tag": "0.1.5",
+    "sha256": "bfba7c088d4735ae4ef70b8e0d27b572fc98bd5c104999f41133b2b65fc8716b"
   },
   "preview/mock/team-builder/phone.js": {
-    "tag": "0.1.4",
-    "sha256": "a9f0135193c84eb44ba121f037c4498c0ac9be1e5db0c2802444e55f96e41116"
+    "tag": "0.1.5",
+    "sha256": "813674614e36517dc585dc514fc5acc510ef8a5c8244e2457d7f5aa77c03debb"
   },
   "preview/preview.css": {
     "tag": "0.1.5-phone",
