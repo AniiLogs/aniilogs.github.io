@@ -663,5 +663,13 @@
  "home.own_normal": "Thường",
  "home.own_hard": "Khó",
  "home.own_challenge": "Khiêu Chiến",
- "home.own_defense": "Phòng Thủ"
+ "home.own_defense": "Phòng Thủ",
+ "home.game_update_vanguards_whistle_and_small": "Cập nhật game: Còi Hiệu Tiên Phong và các sửa lỗi nhỏ (bản dựng 4263658)",
+ "home.december_29_2026": "29 tháng 12 năm 2026",
+ "home.in_the_game_read_from_its": "Trong trò chơi, đọc từ tệp game",
+ "home.vanguards_whistle_legendary_at_15_30": "<strong>Còi Hiệu Tiên Phong (Huyền Thoại, ở +15):</strong> lại cho thêm 30% sát thương trước mục tiêu trên 90% HP, cùng đòn chắc chắn bạo kích. Từ 24 tháng 12 chỉ còn lại bạo kích, dù mô tả hứa cả hai.",
+ "home.quick_ping_the_key_for_map": "<strong>Đánh Dấu Nhanh:</strong> phím ping bản đồ (nút chuột giữa) nay có thể đổi trong cài đặt.",
+ "home.badges_divine_peak_dawnbreak_and_icebound": "<strong>Huy Hiệu:</strong> “Bình Minh Đỉnh Thần” và “Miền Băng Phong” nay tính nghiên cứu Dewlop và Coinwisp ở Hình Thái Cơ Bản (trước là Hình Thái Băng Nguyên).",
+ "home.names_boxognito_is_now_think_inside": "<strong>Tên:</strong> “Thùng Giấy, Ai Đấy?” nay là “Thùng Giấy Bí Ẩn”.",
+ "home.pomegg_highland_form_five_of_its": "<strong>Pomegg (Hình Thái Cao Nguyên):</strong> năm điểm xuất hiện ở Dải Đất Nối Liền Zephyrus đã dời đi 2 đến 39 m."
 }

@@ -663,5 +663,13 @@
  "home.own_normal": "普通",
  "home.own_hard": "困难",
  "home.own_challenge": "挑战",
- "home.own_defense": "铁壁"
+ "home.own_defense": "铁壁",
+ "home.game_update_vanguards_whistle_and_small": "游戏更新：先遣哨笛与小修复（版本 4263658）",
+ "home.december_29_2026": "2026年12月29日",
+ "home.in_the_game_read_from_its": "游戏内（读取自游戏文件）",
+ "home.vanguards_whistle_legendary_at_15_30": "<strong>先遣哨笛（金色品质，+15 时）：</strong>对生命值高于 90% 的目标，重新提供 30% 增伤，并保留必定暴击。描述一直写着两者都有，但自12月24日起只剩必定暴击。",
+ "home.quick_ping_the_key_for_map": "<strong>快捷标记：</strong>地图标点的按键（鼠标中键）现在可以在设置中更改。",
+ "home.badges_divine_peak_dawnbreak_and_icebound": "<strong>徽章：</strong>“神峰破晓”和“冰封之境”现在计算水露露和钱灵灵基础形态的研究（此前为雪地形态）。",
+ "home.names_boxognito_is_now_think_inside": "<strong>名称（仅英文）：</strong>“Boxognito”现为“Think Inside the Box”（箱当谜人）。",
+ "home.pomegg_highland_form_five_of_its": "<strong>拉拉蛋（高地形态）：</strong>海角丘谷的五个出现地点移动了 2 至 39 米。"
 }

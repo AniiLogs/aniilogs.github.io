@@ -663,5 +663,13 @@
  "home.own_normal": "Normal",
  "home.own_hard": "Schwer",
  "home.own_challenge": "Herausforderung",
- "home.own_defense": "Verteidigung"
+ "home.own_defense": "Verteidigung",
+ "home.game_update_vanguards_whistle_and_small": "Spielupdate: Pfeife der Vorhut und kleine Korrekturen (Build 4263658)",
+ "home.december_29_2026": "29. Dezember 2026",
+ "home.in_the_game_read_from_its": "Im Spiel, aus seinen Dateien gelesen",
+ "home.vanguards_whistle_legendary_at_15_30": "<strong>Pfeife der Vorhut (Legendär, auf +15):</strong> gegen Ziele über 90 % LP wieder 30 % mehr Schaden, dazu der garantierte Krit. Seit dem 24. Dezember war nur der Krit übrig, obwohl die Beschreibung beides versprach.",
+ "home.quick_ping_the_key_for_map": "<strong>Schnell-Ping:</strong> Die Taste für Karten-Pings (mittlere Maustaste) lässt sich jetzt in den Einstellungen ändern.",
+ "home.badges_divine_peak_dawnbreak_and_icebound": "<strong>Abzeichen:</strong> „Göttergipfel im Morgengrauen“ und „Reich des Eises“ zählen jetzt deine Forschung zu Taulop und Münzirrwisch in der Basisform (vorher in der Schneefeld-Form).",
+ "home.names_boxognito_is_now_think_inside": "<strong>Namen:</strong> „Inkartonito“ heißt jetzt „Rätselhafte Kiste“.",
+ "home.pomegg_highland_form_five_of_its": "<strong>Dösei (Hochland-Form):</strong> Fünf seiner Fundorte auf der Zephyr-Landbrücke wurden um 2 bis 39 m verschoben."
 }

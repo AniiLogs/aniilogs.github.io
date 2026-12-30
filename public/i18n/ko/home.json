@@ -663,5 +663,13 @@
  "home.own_normal": "일반",
  "home.own_hard": "어려움",
  "home.own_challenge": "도전",
- "home.own_defense": "철벽"
+ "home.own_defense": "철벽",
+ "home.game_update_vanguards_whistle_and_small": "게임 업데이트: 선봉대 호루라기와 작은 수정 (빌드 4263658)",
+ "home.december_29_2026": "2026년 12월 29일",
+ "home.in_the_game_read_from_its": "게임 내 변경, 게임 파일 기준",
+ "home.vanguards_whistle_legendary_at_15_30": "<strong>선봉대 호루라기(레전더리, +15):</strong> HP 90% 초과 대상에게 확정 치명타와 함께 다시 피해 30% 증가를 줍니다. 설명에는 둘 다 적혀 있었지만, 12월 24일부터는 확정 치명타만 남아 있었습니다.",
+ "home.quick_ping_the_key_for_map": "<strong>빠른 핑:</strong> 지도 핑 키(마우스 가운데 버튼)를 이제 설정에서 바꿀 수 있습니다.",
+ "home.badges_divine_peak_dawnbreak_and_icebound": "<strong>배지:</strong> “홀리피크의 여명”과 “얼어붙은 땅”은 이제 아쿠루와 코인블링의 기본 형태 연구를 계산합니다(이전에는 설원 형태).",
+ "home.names_boxognito_is_now_think_inside": "<strong>이름:</strong> “수상한 매력의 상자”는 이제 “상자 속 수수께끼”입니다.",
+ "home.pomegg_highland_form_five_of_its": "<strong>라라에그(고지 형태):</strong> 바다끝 구릉의 출현 위치 다섯 곳이 2~39 m 옮겨졌습니다."
 }

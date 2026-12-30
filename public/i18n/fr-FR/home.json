@@ -663,5 +663,13 @@
  "home.own_normal": "Normal",
  "home.own_hard": "Difficile",
  "home.own_challenge": "Défi",
- "home.own_defense": "Défense"
+ "home.own_defense": "Défense",
+ "home.game_update_vanguards_whistle_and_small": "Mise à jour du jeu : Sifflet d’assaillant et petites corrections (build 4263658)",
+ "home.december_29_2026": "29 décembre 2026",
+ "home.in_the_game_read_from_its": "Dans le jeu, d’après ses fichiers",
+ "home.vanguards_whistle_legendary_at_15_30": "<strong>Sifflet d’assaillant (Légendaire, à +15) :</strong> de nouveau 30 % de dégâts en plus contre les cibles au-dessus de 90 % de PV, avec le coup critique garanti. Depuis le 24 décembre, il ne restait que le coup critique, alors que la description promettait les deux.",
+ "home.quick_ping_the_key_for_map": "<strong>Ping rapide :</strong> la touche des signaux sur la carte (bouton central de la souris) peut maintenant être changée dans les paramètres.",
+ "home.badges_divine_peak_dawnbreak_and_icebound": "<strong>Badges :</strong> Aube du Pic divin et Port de Capgivre comptent maintenant votre recherche sur Goutti et Farfapièce dans leur Forme de base (avant : la Forme des neiges).",
+ "home.names_boxognito_is_now_think_inside": "<strong>Noms :</strong> « Cartognito » devient « Mystère en boîte ».",
+ "home.pomegg_highland_form_five_of_its": "<strong>Pomœuf (Hautes-plaines) :</strong> cinq de ses emplacements sur l’Isthme du zéphyr ont été déplacés de 2 à 39 m."
 }

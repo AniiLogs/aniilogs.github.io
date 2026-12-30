@@ -1,0 +1,17 @@
+{
+ "update-4263658.game_update_vanguards_whistle_and_small": "遊戲更新：先遣哨笛與小修正（12月29日）· AniiLogs",
+ "update-4263658.game_update_vanguards_whistle_and_small_2": "遊戲更新：先遣哨笛與小修正（12月29日）",
+ "update-4263658.december_29_2026": "2026年12月29日",
+ "update-4263658.game_build_4263658_v1_2_4263658": "遊戲版本 4263658（v1.2.4263658）",
+ "update-4263658.how_we_know_we_compared_the": "<strong>資訊來源：</strong>我們將下載所得的版本 4238634（12月24日）與此版本的遊戲檔案進行比對。僅在遊戲伺服器上進行的變更無法從檔案中看到，以下內容均未經實戰測量。",
+ "update-4263658.vanguards_whistle": "先遣哨笛",
+ "update-4263658.legendary_at_15_against_targets_above": "<strong>金色品質，+15 時：</strong>對生命值高於 90% 的目標，重新提供 30% 增傷與必定暴擊。說明一直寫著兩者都有，但自12月24日起只剩必定暴擊。生命值為 90% 及以下時沒有變更。",
+ "update-4263658.map_pings": "地圖標點",
+ "update-4263658.quick_ping_the_key_for_map": "<strong>快速標記：</strong>地圖標點的按鍵現在可以在設定中以此名稱更改。先前固定為滑鼠中鍵，預設按鍵仍是它。",
+ "update-4263658.badges": "徽章",
+ "update-4263658.divine_peak_dawnbreak_its_research_task": "<strong>神峰破曉：</strong>研究條件（水露露研究度達到虹等級）現在計算基礎型態，先前計算雪地型態。",
+ "update-4263658.icebound_harbor_the_same_for_coinwisp": "<strong>冰封之境：</strong>錢靈靈同樣如此：現在為基礎型態，先前為雪地型態。",
+ "update-4263658.names": "名稱",
+ "update-4263658.accessory_boxognito_is_now_think_inside": "<strong>飾品（僅英文名稱）：</strong>「Boxognito」現為「Think Inside the Box」（中文名稱仍為「箱當謎人」）。",
+ "update-4263658.pomegg_highland_form_five_of_its": "<strong>啦啦蛋（高地型態）：</strong>海角丘谷的五個出現地點移動了 2 至 39 公尺。"
+}

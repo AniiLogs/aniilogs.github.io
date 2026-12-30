@@ -663,5 +663,13 @@
  "home.own_normal": "Normal",
  "home.own_hard": "Hard",
  "home.own_challenge": "Challenge",
- "home.own_defense": "Defense"
+ "home.own_defense": "Defense",
+ "home.game_update_vanguards_whistle_and_small": "Game update: Vanguard’s Whistle and small fixes (build 4263658)",
+ "home.december_29_2026": "December 29, 2026",
+ "home.in_the_game_read_from_its": "In the game, read from its files",
+ "home.vanguards_whistle_legendary_at_15_30": "<strong>Vanguard’s Whistle (Legendary, at +15):</strong> 30% more damage again against targets above 90% HP, with the guaranteed crit. Since December 24 only the crit was left, though its description promised both.",
+ "home.quick_ping_the_key_for_map": "<strong>Quick Ping:</strong> the key for map pings (middle mouse button) can now be changed in the settings.",
+ "home.badges_divine_peak_dawnbreak_and_icebound": "<strong>Badges:</strong> Divine Peak Dawnbreak and Icebound Harbor now count your research of Dewlop and Coinwisp in their Basic Form (was the Snowfield Form).",
+ "home.names_boxognito_is_now_think_inside": "<strong>Names:</strong> “Boxognito” is now “Think Inside the Box”.",
+ "home.pomegg_highland_form_five_of_its": "<strong>Pomegg (Highland Form):</strong> five of its spots on Zephyrus Landbridge moved, by 2 to 39 m."
 }
