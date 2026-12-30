@@ -147,12 +147,15 @@ test("the Item-log pins its header once it is scrolled past, and only the Item-l
   assert.equal(run({ top: 40, left: 0, width: 375, height: 120, bottom: 160 }, "itemlog", 78), "pinned");   // under the bar inside aLogs
 });
 
-test("the search beside the line puts the name that is typed first, then names that begin with it", () => {
+test("the search beside the line puts the name that is typed first, then names that begin with it", async () => {
+  const window = {};
+  new Function("window", "document", await readFile(new URL("../public/multi-search.js", import.meta.url), "utf8"))(window, { addEventListener() {} });
   const code = page.slice(page.indexOf("const rank = (card, word) =>"), page.indexOf("let all = null;"));
-  const rank = new Function("api", `${code} return rank;`)({ translate: (name) => name, withoutAccents: (text) => text.replaceAll("é", "e") });
+  const rank = new Function("window", "api", `${code} return rank;`)(window, { translate: (name) => name, withoutAccents: (text) => text.replaceAll("é", "e") });
   const found = ["Puffby", "Irisalis", "Great Iris", "Iris", "Miris"].map((name) => [rank({ face: { name } }, "iris"), name]);
   assert.deepEqual(found.sort((a, b) => a[0] - b[0]).map((pair) => pair[1]), ["Iris", "Irisalis", "Great Iris", "Miris", "Puffby"]);
   assert.equal(rank({ face: { name: "Géli" } }, "geli"), 0);   // typed without its accent
+  assert.equal(rank({ face: { name: "น\u0e4d\u0e49\u0e32\u200bใส" } }, window.AniilogsSearch.plain("น\u0e49\u0e33")), 1);   // Thai, the game's spelling and a keyboard's
 });
 
 test("by keyboard: the line of all Aniimo is one Tab stop, the search a combobox, and the focus goes on after choosing", () => {
