@@ -663,5 +663,6 @@
  "home.own_normal": "일반",
  "home.own_hard": "어려움",
  "home.own_challenge": "도전",
- "home.own_defense": "철벽"
+ "home.own_defense": "철벽",
+ "home.this_run_was_lost": "실패한 플레이입니다. 어느 보드에도 오르지 않습니다."
 }

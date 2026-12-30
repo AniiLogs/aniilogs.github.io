@@ -367,5 +367,6 @@
  "common.span_run_checks_span_b": "<span>Revisar partidas</span><b></b>",
  "common.december_10_2026": "10 de diciembre de 2026",
  "common.search_several_tip": "Pon ; entre las palabras para buscar varias cosas a la vez",
- "common.search_several_hint": "Varias a la vez: a; b"
+ "common.search_several_hint": "Varias a la vez: a; b",
+ "common.defeat": "Derrota"
 }

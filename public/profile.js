@@ -1212,6 +1212,8 @@ function historyChips(run) {
   if (run.newBests?.length) chip("is-best", "New best", "This run beat one of the player's bests when it was captured.");
   if (run.outcome === "ended-early") chip("is-early", "Ended early", "The team had every star and the leader ended the run: it counts.");
   if (run.outcome === "invalid") chip("is-invalid", "Invalid", "Quit before the run could count (under the clock without every star): it's on no board.");
+  // (a lost Holo-Battle Sim run, by its own end screen; its time stands before the chips)
+  if (run.outcome === "failed") chip("is-invalid", "Defeat", "This run was lost: it's on no board.");
   if (run.credited) chip("is-credited", "Teammate's capture", "A teammate's aLogs captured this run with this player in the party.");
   if (run.captures > 1) chip("is-shared", `Captured by ${run.captures} players`, "The same run, sent by more than one player in the party.");
   if (run.hidden) chip("is-hidden", "Hidden", "Hidden from the boards: only you see it here.");
