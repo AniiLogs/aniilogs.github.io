@@ -316,12 +316,12 @@
     "sha256": "1c521413d24da32f4132921562ced15992ea534e50d730fe8c274f6f12ec9142"
   },
   "preview/mock/team-builder/app.css": {
-    "tag": "0.1.5",
-    "sha256": "20a8f5d6ac1ff8b3216701c7ddd3ba1f7feda186b862aef7930b8a223e8d51d1"
+    "tag": "0.1.6",
+    "sha256": "599105f5515c49c6dbbcee83f612921925c09b9a293b93495567767f89b400fb"
   },
   "preview/mock/team-builder/app.js": {
-    "tag": "0.1.5",
-    "sha256": "2a2b808bc8c1b0832834fe5597c82b7c6909784877185ef8789496bb01005aa0"
+    "tag": "0.1.6",
+    "sha256": "bcd67b90c1fd2d887a02572abbfdb517a1b28478b83f1b282167daf84b3d86cd"
   },
   "preview/mock/team-builder/damage-model.js": {
     "tag": "0.1.2",
@@ -332,8 +332,8 @@
     "sha256": "f453a8f3fca985f63e6600e7211990535709b64040ad59cbed398ed88a1b6716"
   },
   "preview/mock/team-builder/designs.js": {
-    "tag": "0.1.5",
-    "sha256": "5d105db98fd34a80cb60eb04a5b8eff71b2121b9184425d1e0f762b51e2f2732"
+    "tag": "0.1.6",
+    "sha256": "e0f178e2f3f296b9c36b41d8af83df0a142a547cf6d83f6182ed74bbb3392948"
   },
   "preview/mock/team-builder/egg-talents.css": {
     "tag": "0.1.4",
@@ -360,8 +360,8 @@
     "sha256": "a4eff34e67ac474b5e6edfa04fcf223f0584ffe394b5c01bb69c4537d3323f2a"
   },
   "preview/mock/team-builder/phone.css": {
-    "tag": "0.1.5",
-    "sha256": "bfba7c088d4735ae4ef70b8e0d27b572fc98bd5c104999f41133b2b65fc8716b"
+    "tag": "0.1.6",
+    "sha256": "59892d67e180409a3254a319120e677d1919fbcf35d45409628ec191a4836414"
   },
   "preview/mock/team-builder/phone.js": {
     "tag": "0.1.5",
