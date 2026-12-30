@@ -11066,6 +11066,7 @@ function updateWorkspaceTabs() {
   els.mapSurface.hidden = fullPanelView;
   els.catalogPanel.hidden = !catalogView;
   els.teamPanel.hidden = state.sidebarView !== "team";
+  if (state.sidebarView !== "team") window.AniilogsTeamColumns?.leave();
   els.checklistPanel.hidden = state.sidebarView !== "checklist";
   els.mapPanel.classList.toggle("catalog-active", fullPanelView);
   document.body.classList.toggle("catalog-view-active", fullPanelView);
@@ -11521,7 +11522,7 @@ function catalogSearchShortcutTarget() {
   if (view === "aniilog" || view === "itemlog") node = els.catalogSidebarContent?.querySelector(".catalog-search");
   else if (view === "checklist") node = els.checklistFilterInput;
   // On the Try-Hard Guide it goes back to the contents instead.
-  else if (view === "team") node = document.getElementById("guide-contents") || document.querySelector("#teamSidebarContent .team-sidebar-heading");
+  else if (view === "team") node = document.getElementById("guide-contents") || document.querySelector("#teamSidebarContent .team-sidebar-heading, #teamPanel .tc-team");
   else node = document.getElementById("searchInput");
   return node && node.getClientRects().length ? node : null;
 }

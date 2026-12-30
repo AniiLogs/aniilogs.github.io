@@ -76,16 +76,16 @@
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.21.9-aniilog-small-things",
-    "sha256": "aca889c6add29a69c4f1ace9b4bf0a831765d0c43af88821c2e32740c4e8d8c5"
+    "tag": "0.21.11-columns",
+    "sha256": "2fe41bfcaad2c7bfe5e42f3bfa682e1a7c764898e4e35a23637cd2deee6ec5f9"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
     "sha256": "90a3b3a280128d7b183837e9e24acfb02ede39feb98bce0b5bf0b902d76a7456"
   },
   "explorer/build-card.js": {
-    "tag": "0.2.7-enhanced-languages",
-    "sha256": "d0503b2c24a09cb93e8a17608deac7db5444594d831c84b7c0816fb65adf186e"
+    "tag": "0.2.8-two-places",
+    "sha256": "dc8edfeab9e53e2aee1647bf3b41b60e54fb5b14fd1fb15a591168f1c69d8229"
   },
   "explorer/checklist-collections.js": {
     "tag": "0.1.5-wearer-words",
@@ -103,6 +103,10 @@
     "tag": "0.1.22-fixed-builds",
     "sha256": "a1cf582fdbaa19f2c31b6d4e1fc81673fc8b1ffdf3b0554ae759522762fc31cf"
   },
+  "explorer/dom-morph.js": {
+    "tag": "0.1.0",
+    "sha256": "2260e9f79ed3118e13bb905f10570f7a66f9f872f98984f48ba1691c61c67288"
+  },
   "explorer/duel.js": {
     "tag": "0.6.22-builds-row",
     "sha256": "f91e149fd5fae22eabda7b930300eaabea691f525c446c7a2208432e5759e3bd"
@@ -118,6 +122,10 @@
   "explorer/holo-sim.js": {
     "tag": "0.2.1",
     "sha256": "27177b626f026649862c2f4751557f11ff8feb86aeb0340c307c646dfc521241"
+  },
+  "explorer/html.js": {
+    "tag": "0.1.0",
+    "sha256": "aae97e71af2574a43d659e426f14e4403ce15c983e89f90c4f871c4ec3154afd"
   },
   "explorer/itemlog-places.css": {
     "tag": "0.1.1",
@@ -136,8 +144,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.58-lost-sim-runs",
-    "sha256": "8a7913a26b8be5eb3d168addbd8daddf918e8e88a91b31ea55141ab2a65f15a7"
+    "tag": "0.8.60-columns",
+    "sha256": "f7e04e46d5f05834cd2b1b77d610d2013408b5ff792285c5e958d1a4870651f6"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -160,8 +168,68 @@
     "sha256": "6f8b9e3d4d633382ff7d912b1463af39a181f888df3ec7ac3347acd160e4f85c"
   },
   "explorer/team-builder.js": {
-    "tag": "0.9.37-slot-one",
-    "sha256": "c06b9b5dc6b10c923f8b563bf563e237314cbc10644259147118a774ba001665"
+    "tag": "0.10.0-columns",
+    "sha256": "1625bbf2eab788a72f73af9e379dad8c1f70c086e751cdd4f25baae351068f11"
+  },
+  "explorer/team-columns.css": {
+    "tag": "0.1.0",
+    "sha256": "70a56640570834a54a69b4f5b45ebd7c5bf34089aa4b20b8e514a8bd1a0e10ba"
+  },
+  "explorer/team-columns.js": {
+    "tag": "0.1.0",
+    "sha256": "1e859d2fd6d99dac1b6e4067d9020ab68d6dd19d28e852a13986a2c9fcd01a1e"
+  },
+  "explorer/team-kit.css": {
+    "tag": "0.1.0",
+    "sha256": "5c085f76d4ed0df3cacac19a3dce07f83dfa0bb474da7e178bc51c71a5d172f9"
+  },
+  "explorer/team-kit.js": {
+    "tag": "0.1.0",
+    "sha256": "b1584005412092b86b37ec4f6e29b4af230b5634599ab1b9b69a150ca91d1116"
+  },
+  "explorer/team-phone.css": {
+    "tag": "0.1.0",
+    "sha256": "5d7e8ca9fb9036a6262352b48521a8b48f1360568ea11a353f298eafaecbd3a7"
+  },
+  "explorer/team-phone.js": {
+    "tag": "0.1.0",
+    "sha256": "40f16f992373b72ae21cff67a068af30b39f488d3684ffcbe0e19218be509a6f"
+  },
+  "explorer/team-picker.css": {
+    "tag": "0.1.0",
+    "sha256": "0c7543b6800c76bce512e7387b455e929d7b5b68e52659ab9ee6fb21d6ec821d"
+  },
+  "explorer/team-picker.js": {
+    "tag": "0.1.0",
+    "sha256": "d3c520fdf338772a3f40e07e940bc97d6cdc0d2cfe5231d5fb6a5acbfffc8549"
+  },
+  "explorer/team-scale.js": {
+    "tag": "0.1.0",
+    "sha256": "a2fdb43e117ec76169d74941d7170a53e681f955a088d6813b79cec1e485c1b1"
+  },
+  "explorer/team-tabs.css": {
+    "tag": "0.1.0",
+    "sha256": "519259537a603425e823b28005772f2ae05e410308f106601cde701e0888515f"
+  },
+  "explorer/team-tabs.js": {
+    "tag": "0.1.0",
+    "sha256": "cc1ffb6d1b31284fa935797bda24494e23bfb6493e74b33c297f73062b9d8160"
+  },
+  "explorer/team-talents.css": {
+    "tag": "0.1.0",
+    "sha256": "0b955aed0a9944b3f57343685d8bae85a9b184a43aaca270ffe8c2f93a98a8a1"
+  },
+  "explorer/team-talents.js": {
+    "tag": "0.1.0",
+    "sha256": "5da2f4484a9bb51e98ff46946269fb1ca40ef0b81cbee16fb38d6f7355acd454"
+  },
+  "explorer/team-teams.css": {
+    "tag": "0.1.0",
+    "sha256": "16aab2fe1fa385f1fc2736354e3d3fbcb00bd8fbd7d0cf3f29d7b3ee1f2a4207"
+  },
+  "explorer/team-teams.js": {
+    "tag": "0.1.0",
+    "sha256": "5acee4b665dfec324a7200b88bcadf65d9a0bb608ce810c92673c5ab4b5c6e3d"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.3-aniilogs-page",
