@@ -5113,7 +5113,21 @@ async function ownSimTeams(request, env) {
 // `before` is the `next` of the answer before. Hidden runs are left out. A team mate's UID isn't in it. The pictures a
 // run has: "result" at /api/leaderboard/submissions/<id>/evidence, "battle" at .../evidence?shot=battle.
 const OWN_RUNS_PAGE = 200;
-const OWN_RUN_FACTS = ["starCap", "timeLimitS", "endedByLeader", "trackedFromStart", "trial", "setup.team", "lineup", "leads"];
+const OWN_RUN_FACTS = ["starCap", "timeLimitS", "endedByLeader", "trackedFromStart", "trial", "setup.team", "lineup", "leads", "mains"];
+// The party as the run viewer lists it (runLineup, of this copy alone): by the cards' seats, since older aLogs put names on
+// the wrong slots or sent the lobby before, each lead and main as the run's own pictures showed them. Each name as its card
+// has it (`players`): the record finds a player's card and party by the name.
+function ownRunParty(cards, sent, leads, mains) {
+  const seated = seatedLineup(publicLineup(sent), cards, true);
+  const party = (seated ? lineupWithMains(lineupWithLeads(seated, leads), cards, mains) : lineupFromMains(cards, mains)) || [];
+  const byCard = party.length === cards.length && (cards.length === 4 || !seated);
+  const lineup = party.map((entry, index) => ({ slot: entry.slot ?? null, name: (byCard ? cards[index]?.name : null) ?? entry.name ?? null, self: entry.self === true,
+    ai: entry.ai === true, aniimo: entry.aniimo ?? null, aniimoLevel: entry.aniimoLevel ?? null, cp: entry.cp ?? null, team: (entry.team || []).map(({ aniimo }) => ({ aniimo })) }));
+  // (no card marked as the player's: the seat their own Party screen said)
+  const seat = Array.isArray(sent) ? sent.find((entry) => entry?.self === true)?.slot : null;
+  const own = lineup.find((entry) => entry.self) || lineup.find((entry) => entry.slot !== null && entry.slot === seat);
+  return { lineup, team: (own?.team || []).map((member) => member.aniimo) };
+}
 async function ownRuns(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!account) return json({ error: "Authentication required." }, 401);
@@ -5138,11 +5152,14 @@ async function ownRuns(request, env) {
   const last = rows.at(-1);
   return json({
     runs: rows.map((row) => {
-      const [starCap, timeLimitS, endedByLeader, fromStart, trial, simTeam, sentLineup, leads] = parseJsonColumn(row.facts) || [];
+      const [starCap, timeLimitS, endedByLeader, fromStart, trial, simTeam, sentLineup, leads, mains] = parseJsonColumn(row.facts) || [];
       const interlink = row.kind === "interlink_run";
-      const lineup = lineupWithLeads(publicLineup(sentLineup), leads) || [];
-      const team = interlink ? (lineup.find((entry) => entry.self)?.team || []).map((member) => member.aniimo)
-        : (publicSimSetup({ team: simTeam })?.team || []).map((member) => member.name);
+      const cards = parseJsonColumn(row.players) || [];
+      const { lineup, team } = interlink ? ownRunParty(cards, sentLineup, leads, mains)
+        : { lineup: [], team: (publicSimSetup({ team: simTeam })?.team || []).map((member) => member.name) };
+      // how many stars there were: as sent, else the week's rule (older aLogs didn't send it, and without it the record
+      // can't tell a run whose time ran out)
+      const slot = interlink ? (interlinkCycle(weeks, row.cycle)?.bosses || []).findIndex((boss) => String(boss.id) === String(row.bossId)) : -1;
       return {
         id: row.id, clientRunId: row.clientRunId, kind: row.kind, at: row.at,
         week: interlink ? row.cycle : null,
@@ -5151,9 +5168,9 @@ async function ownRuns(request, env) {
         trial: interlink ? null : trial || simStageName(row.trial, row.difficulty, row.cycle),
         difficulty: row.difficulty,
         timeS: row.timeS, timeLimitS: timeLimitS ?? null, cleared: row.cleared == null ? null : Boolean(row.cleared),
-        score: row.score, stars: row.stars, starCap: starCap ?? null, endedByLeader: endedByLeader === true, fromStart: fromStart ?? null,
+        score: row.score, stars: row.stars, starCap: starCap ?? (slot >= 0 ? runStarRule(row.cycle, slot, null).cap : null), endedByLeader: endedByLeader === true, fromStart: fromStart ?? null,
         teamDps: row.teamDps, damage: row.damage,
-        players: (parseJsonColumn(row.players) || []).filter(Boolean).map((player) => ({
+        players: cards.filter(Boolean).map((player) => ({
           name: player.name ?? null, self: player.self === true, ai: slotIsBot(player, sentLineup), stat: player.stat ?? null, value: player.value ?? null,
           avgDps: player.avgDps ?? null, breakValue: player.breakValue ?? null, damageTaken: player.damageTaken ?? null, heal: player.heal ?? null })),
         lineup, team: team.filter(Boolean),
