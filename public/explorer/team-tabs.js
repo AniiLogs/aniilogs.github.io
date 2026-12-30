@@ -1,3 +1,4 @@
+// game-audit: n/a draws effects, matchups, partners, picks and bonuses as team-builder.js hands them out; no game rules of its own
 // The tabs below the columns: what the four do for each other, matchups, partners, bonuses, Gizmos.
 // Part of the Team Builder as columns: see team-columns.js. Nothing here is a list of ours: effects, matchups, partners
 // and picks all come from the data team-builder.js hands out.
