@@ -2170,6 +2170,8 @@ test("the profile overview gathers the owner's characters, board positions and c
       { category: "aniimo", completion_states: [{ id: "aniimo:1:standard" }, { id: "aniimo:1:sparkling" }] },
       { category: "aniimo", completion_states: [{ id: "aniimo:2:standard" }] },
       { category: "aniimo", counts_toward_total: false, completion_states: [{ id: "aniimo:3:standard" }] },
+      // (Sparkling through Transmog: a tick that doesn't count)
+      { category: "aniimo", completion_states: [{ id: "aniimo:4:standard" }, { id: "aniimo:4:sparkling", counts_toward_total: false }] },
       { category: "ambers", completion_states: [{ id: "amber:overworld:a:collected", quantity: 1 }] },
       { category: "ambers", completion_states: [{ id: "amber:quest:b:collected", quantity: 3 }] },
     ],
@@ -2199,7 +2201,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   await call(env, "/api/progress/completed", {
     token: devToken,
     method: "PATCH",
-    body: { set: ["aniimo:1:standard", "aniimo:1:sparkling", "aniimo:2:standard", "amber:quest:b:collected", "pin:m:1:c:collected", "pin:m:2:c:collected", "aniimo-special:9:seen"] },
+    body: { set: ["aniimo:1:standard", "aniimo:1:sparkling", "aniimo:2:standard", "aniimo:4:sparkling", "amber:quest:b:collected", "pin:m:1:c:collected", "pin:m:2:c:collected", "aniimo-special:9:seen"] },
   });
 
   const response = await call(env, "/api/profile/overview", { session: SESSIONS.dev });
@@ -2228,7 +2230,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   assert.equal(afterLoss.leaderboards.eggheist_season[0].seasonProgress.lastGain, -12);
 
   assert.deepEqual(overview.collection, {
-    aniilog: { standard: 2, sparkling: 1, forms: 2, sparklingForms: 1, special: 1, specialTotal: 1 },
+    aniilog: { standard: 2, sparkling: 1, forms: 3, sparklingForms: 1, special: 1, specialTotal: 1 },
     lumens: { sources: 1, sourceTotal: 2, collected: 3, total: 4 },
     pins: { collected: 2 },
   });

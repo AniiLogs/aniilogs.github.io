@@ -115,3 +115,34 @@ test("no row's old id is another row's current one: clearing it would take that 
   assert.equal(new Set(old).size, old.length);
   assert.deepEqual(old.filter((id) => current.has(id)), []);
 });
+
+test("Sparkling through Transmog can be ticked, says so on its card, and is in no total", () => {
+  const form = (id, extra) => ({ id: `aniimo:${id}`, category: "aniimo", kind: "aniimo_form", name: id, research_country: { id: "1000" },
+    completion_states: [{ id: `aniimo:${id}:standard`, label: "Standard" }, { id: `aniimo:${id}:sparkling`, label: "Sparkling", ...extra }] });
+  const irisalis = form("1021300", { counts_toward_total: false });
+  const other = form("1", {});
+  other.completion_states.push({ id: "aniimo:1:sparkling-1", label: "Type I", counts_toward_total: false });
+  const state = { completed: new Set(["aniimo:1021300:sparkling", "aniimo:1:standard"]), checklistData: {} };
+  const element = (tag, className, text = "") => ({ tag, className, text, children: [], dataset: {}, style: {}, attributes: {},
+    classList: { add() {}, toggle() {} }, setAttribute() {}, append(...parts) { this.children.push(...parts); } });
+  const names = ["checklistStateCounts", "checklistCompletionStateIds", "checklistCompletionStateQuantity", "checklistProgress", "renderChecklistCard",
+    "checklistSparklingStateId", "renderChecklistSparklingSummary"];
+  const page = new Function("state", "checklistElement", "checklistButton", "renderChecklistTick", "checklistView", "checklistCollections", "LUMIN_REGION_CAPS",
+    "isDeveloperOverlayEntry", "makeIcon", "developerAvailabilityBadge", "appendChecklistAniimoLink", "checklistStateColumn", "formatNumber",
+    `${names.map((name) => part(`function ${name}`)).join("")}; return { ${names.join(", ")} };`)(
+    state, element, (className, text) => element("button", className, text), (entry, one, className) => element("tick", className, one.id),
+    { openTypes: new Set() }, { worlds: [] }, {}, () => false, () => element("img", ""), () => null, () => {}, (entry, one) => one.id.split(":").pop(), String);
+  assert.deepEqual(page.checklistProgress([irisalis]), { completed: 0, total: 1 });
+  assert.deepEqual(page.checklistProgress([irisalis, other]), { completed: 1, total: 3 });
+  assert.equal(page.renderChecklistSparklingSummary([irisalis, other], "1000").children[0].children[1].text, "0 / 1");
+  assert.equal(page.renderChecklistSparklingSummary([irisalis], "1000"), null);
+
+  const flat = (node) => [node, ...(node.children || []).flatMap(flat)];
+  const card = flat(page.renderChecklistCard(irisalis));
+  assert.deepEqual(card.filter(({ tag }) => tag === "tick").map(({ text }) => text), irisalis.completion_states.map(({ id }) => id));
+  assert.deepEqual(card.find(({ className }) => className === "checklist-card-note").children.map(({ text }) => text), ["Only through Aniimo Transmog", "Not in the total"]);
+  assert.ok(!card.some(({ className }) => className === "checklist-types-toggle"));           // no "Types 0 / 0"
+  const plain = flat(page.renderChecklistCard(other));
+  assert.ok(plain.some(({ className }) => className === "checklist-types-toggle"));
+  assert.ok(!plain.some(({ className }) => className === "checklist-card-note"));
+});

@@ -3448,6 +3448,17 @@ html[style*="color-scheme: light"] .checklist-find .checklist-chest:not(.checkli
   background: rgba(var(--accent-2-rgb), 0.2);
 }
 
+.checklist-pill.is-extra {
+  border-style: dashed;
+}
+
+.checklist-card-note {
+  display: grid;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
 .checklist-types-toggle {
   display: grid;
   width: 100%;

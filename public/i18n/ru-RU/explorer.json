@@ -2316,5 +2316,6 @@
  "explorer.al_stages": "{count, plural, one {# этап} few {# этапа} many {# этапов} other {# этапа}}",
  "explorer.al_must_have": "Должно быть",
  "explorer.al_table": "Таблица",
- "explorer.al_growth_in_all": "{parts}: всего {total}"
+ "explorer.al_growth_in_all": "{parts}: всего {total}",
+ "explorer.not_in_the_total": "Не входит в общий счёт"
 }
