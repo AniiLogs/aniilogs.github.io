@@ -6790,14 +6790,18 @@ function simEnding(read, outcome, sent) {
 // A run being sent: off the end screen it came with, else the one stored before. When nothing could be read now, what was stored
 // stands, and readWaitingEndings tries again (a note without a version).
 async function sentEnding(env, parsed, existing, stored, sent) {
-  const part = parsed.evidenceFull || parsed.evidence;
-  const was = { lost: existing?.outcome === "invalid", note: part ? { sent } : stored.endingRead };
-  const key = part ? null : stored.proofFull?.evidence || existing?.evidenceKey;
-  if (!pictureModule(env) || !env.EVIDENCE || (!part && (!key || stored.endingRead?.v === ENDING_READER_VERSION))) return was;
+  const parts = [parsed.evidenceFull, parsed.evidence].filter(Boolean);
+  const was = { lost: existing?.outcome === "invalid", note: parts.length ? { sent } : stored.endingRead };
+  const key = parts.length ? null : stored.proofFull?.evidence || existing?.evidenceKey;
+  if (!pictureModule(env) || !env.EVIDENCE || (!parts.length && (!key || stored.endingRead?.v === ENDING_READER_VERSION))) return was;
   try {
-    const picture = part || await env.EVIDENCE.get(key);
-    // (a reader of its own, without art: made in a millisecond or two, and nothing of it is kept)
-    const read = picture ? (await pictureReader(pictureModule(env), [])).ending(new Uint8Array(await picture.arrayBuffer())) : null;
+    let read = null;
+    for (const picture of parts.length ? parts : [await env.EVIDENCE.get(key)]) {
+      // (a reader of its own, without art: made in a millisecond or two, and nothing of it is kept)
+      if (picture && !read?.result) read = (await pictureReader(pictureModule(env), [])).ending(new Uint8Array(await picture.arrayBuffer())) || read;
+    }
+    // (the small picture alone says nothing: the whole one stored before is still to be read)
+    if (!read?.result && parts.length && !parsed.evidenceFull && stored.proofFull?.evidence) return was;
     return simEnding(read, existing?.outcome, sent);
   } catch (error) {
     console.error("Reading how a Sim run ended failed", error);
@@ -6815,14 +6819,19 @@ async function readWaitingEndings(env, max, pauseMs = 0) {
      ORDER BY created_at DESC LIMIT ?`,
   ).bind(ENDING_READER_VERSION, max).all();
   const writes = [];
+  const losses = [];
+  const failed = (error) => { console.error("Reading how a Sim run ended failed", error); return null; };
   for (const row of results || []) {
     if (pauseMs && writes.length) await new Promise((resolve) => { setTimeout(resolve, pauseMs); });
     const bytes = await env.EVIDENCE.get(row.picture).then(async (object) => (object ? new Uint8Array(await object.arrayBuffer()) : null), () => undefined);
     if (bytes === undefined) continue;                                         // the storage didn't answer: a later turn
+    const reader = await pictureReader(pictureModule(env), []).catch(failed);
+    if (!reader) break;                                                        // nor did the reader start
     let read = null;
-    try { read = bytes ? (await pictureReader(pictureModule(env), [])).ending(bytes) : null; } catch (error) { console.error("Reading how a Sim run ended failed", error); }
+    try { read = bytes && reader.ending(bytes); } catch (error) { failed(error); }
     const sent = row.sent ?? row.cleared;
     const { lost, note } = simEnding(read, row.outcome, sent);
+    if (lost) losses.push(row.id);
     // (written only while the run still has the picture that was read, and nobody else has read it)
     writes.push(env.DB.prepare(`UPDATE leaderboard_submissions SET extra_json = json_set(COALESCE(extra_json, '{}'), '$.endingRead', json(?)), cleared = ?, outcome = ?
       WHERE submission_id = ? AND ${SIM_PICTURE} = ? AND COALESCE(json_extract(extra_json, '$.endingRead.v'), 0) < ?`)
@@ -6830,6 +6839,7 @@ async function readWaitingEndings(env, max, pauseMs = 0) {
   }
   // all at once: every write has the kept board answers read anew (board_version)
   if (writes.length) await env.DB.batch(writes);
+  for (const id of losses) await reviewOnlyCheck(env, id, { kind: "sim_run", cleared: 0 });       // nobody has to look at its levels
   return (results || []).length;
 }
 // The UID on a run's fight pictures (docs/picture-reader.md), read once they are in. A run sent with another sign-in than its
@@ -8365,7 +8375,7 @@ async function recomputeSimLevels(request, env) {
   const max = Math.min(500, Math.max(1, Number.parseInt(body.max ?? "200", 10) || 200));
   const after = String(body.after || "").match(/^(\d{1,12})\.([A-Za-z0-9_-]{1,40})$/u);
   const { results } = await env.DB.prepare(
-    `SELECT submission_id AS id, created_at AS at, clear_time_s AS clearTimeS, extra_json AS extraJson, verify_json AS verifyJson
+    `SELECT submission_id AS id, created_at AS at, clear_time_s AS clearTimeS, cleared, extra_json AS extraJson, verify_json AS verifyJson
      FROM leaderboard_submissions
      WHERE kind = 'sim_run' AND (? IS NULL OR created_at > ? OR (created_at = ? AND submission_id > ?))
      ORDER BY created_at, submission_id LIMIT ?`,
@@ -8378,7 +8388,7 @@ async function recomputeSimLevels(request, env) {
     verdicts[levels.verdict] = (verdicts[levels.verdict] || 0) + 1;
     const check = parseJsonColumn(row.verifyJson) || {};
     const levelsDiffer = stableJson(check.levels) !== stableJson(levels);
-    const flagsDiffer = stableJson(check.reviewOnly?.flags || []) !== stableJson(simLevelFlags(levels));
+    const flagsDiffer = stableJson(check.reviewOnly?.flags || []) !== stableJson(row.cleared === 0 ? [] : simLevelFlags(levels));
     if (!levelsDiffer && !flagsDiffer) continue;
     totals.changed += 1;
     if (levelsDiffer) totals.levels += 1;
@@ -8390,7 +8400,7 @@ async function recomputeSimLevels(request, env) {
          WHERE submission_id = ? AND kind = 'sim_run'`,
       ).bind(JSON.stringify(levels), row.id).run();
     }
-    if (flagsDiffer) await reviewOnlyCheck(env, row.id, { kind: "sim_run", extraJson: row.extraJson, clearTimeS: row.clearTimeS }, null);
+    if (flagsDiffer) await reviewOnlyCheck(env, row.id, { kind: "sim_run", cleared: row.cleared, extraJson: row.extraJson, clearTimeS: row.clearTimeS }, null);
   }
   const last = rows.at(-1);
   return json({ dryRun: !apply, rows: rows.length, ...totals, verdicts, next: (results || []).length > max && last ? `${last.at}.${last.id}` : null });

@@ -181,6 +181,36 @@ test("a win sent while nothing can be read comes back once it is", async () => {
   assert.deepEqual([row(submissionId).cleared, row(submissionId).outcome, await board()], [1, null, [submissionId]]);
 });
 
+test("a picture that says nothing doesn't end it: the other one is read, and a reader that didn't start gets another turn", async () => {
+  const { sqlite, env, call, player, send, board, row, catchUp, staff } = await setup();
+  const who = await player(2, "Garnet");
+  const state = (id) => [row(id).cleared, row(id).read?.result, row(id).read?.v];
+  const LOSS = [0, "lost", ENDING_READER_VERSION];
+  // a broken whole picture beside the small one
+  assert.deepEqual(state((await send(who, "b", 600, { full: new Uint8Array([1, 2, 3]), crop: LOST })).submissionId), LOSS);
+  // the whole picture is stored unread; then the small one comes alone and isn't sure
+  env.PICTURE_READER = null;
+  const levels = [1, 2, 3, 9].map((n, i) => ({ n, of: 9, t: 1795000040 + i * 40 }));                 // (a counter that skipped)
+  const extra = { stages: { of: 9, visits: [{ enteredAt: 1795000000, leftAt: 1795000170, fromStart: true, levels, areas: [], fights: [], reads: { made: 50, counter: 48 } }] } };
+  const { submissionId } = await send(who, "s", 500, { full: LOST, extra });
+  const flags = (id) => JSON.parse(sqlite.prepare("SELECT verify_json AS v FROM leaderboard_submissions WHERE submission_id = ?").get(id).v).reviewOnly?.flags.length;
+  assert.equal(flags(submissionId), 1);
+  env.PICTURE_READER = MODULE;
+  await send(who, "s", 500, { crop: FADING });
+  assert.deepEqual([state(submissionId), await board()], [[1, undefined, undefined], [submissionId]]);
+  env.PICTURE_READER = new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 2, 7, 1, 1, 97, 1, 98, 0, 0]));
+  await catchUp();
+  assert.deepEqual(state(submissionId), [1, undefined, undefined]);
+  env.PICTURE_READER = MODULE;
+  await catchUp();
+  assert.deepEqual([state(submissionId), await board()], [LOSS, []]);
+  // and nobody has to look at the levels of a lost run, not after a recount either
+  assert.equal(flags(submissionId), undefined);
+  const won = (await send(who, "w", 700, { full: WON, extra })).submissionId;
+  assert.equal((await call("/api/admin/sim-levels", { as: staff.session, method: "POST", body: { apply: true } })).flags, 0);
+  assert.deepEqual([submissionId, won].map(flags), [undefined, 1]);
+});
+
 test("stored runs are read once, the newest first; a loss is one whatever staff said; the kept answers are renewed", async () => {
   const { sqlite, env, call, player, send, board, row, catchUp, staff } = await setup();
   const who = await player(2, "Ember");
