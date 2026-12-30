@@ -53,10 +53,10 @@ const AniiRunHistory = (() => {
     const lead = names.indexOf(entry?.aniimo);
     return names.filter((_, index) => index !== lead);
   }
-  // each player's share of what the team did per second, in percent; null without every number
-  function shares(lines) {
-    const total = lines.reduce((sum, line) => sum + (line.avgDps ?? NaN), 0);
-    return lines.map((line) => (total > 0 ? (line.avgDps / total) * 100 : null));
+  // each player's share of the team's damage, in percent, as in the run viewer and on the boards: their Avg DPS / the
+  // team's. More than the team's is a misread figure and has none
+  function shares(lines, teamDps) {
+    return lines.map(({ avgDps }) => (teamDps > 0 && avgDps > 0 && avgDps <= teamDps * 1.005 ? Math.min(1, avgDps / teamDps) * 100 : null));
   }
   // 1 … 4 5 6 … 12, with 0 for a gap
   function pageNumbers(page, pages) {
@@ -216,7 +216,7 @@ function runMain(entry) {
 function runBattle(run) {
   const lines = AniiRunHistory.party(run);
   if (!lines.length) return [element("p", "history-empty", run.kind === "interlink_best" ? "Not on the menu" : "No party read for this run.")];
-  const share = AniiRunHistory.shares(lines);
+  const share = AniiRunHistory.shares(lines, run.teamDps);
   const read = lines.some((line) => ["avgDps", "breakValue", "damageTaken", "heal"].some((key) => line[key] != null));
   const mains = lines.some((line) => line.entry?.aniimo);
   const table = element("ul", `rh-battle${read ? "" : " is-names"}`);

@@ -208,8 +208,11 @@ test("Run History: a player's numbers go with what that player brought, by name,
   // beside the main Aniimo only the others: aLogs sends it as the first of the team
   assert.deepEqual(plain(history.companions({ aniimo: "Glameep", team: [{ aniimo: "Glameep" }, { aniimo: "Sherro" }, { aniimo: "Glameep" }] })), ["Sherro", "Glameep"]);
   assert.deepEqual(plain([history.companions({ team: [{ aniimo: "Sherro" }, {}] }), history.companions({ aniimo: "Glameep" }), history.companions(null)]), [["Sherro"], [], []]);
-  assert.deepEqual(plain(history.shares([{ avgDps: 30 }, { avgDps: 10 }])), [75, 25]);
-  assert.deepEqual(plain(history.shares([{ avgDps: 30 }, { avgDps: null }])), [null, null]);
+  // the same rule as the run viewer's: a player's Avg DPS / the team's, none without the team's figure or above it
+  assert.deepEqual(plain(history.shares([{ avgDps: 30 }, { avgDps: 10 }], 40)), [75, 25]);
+  assert.deepEqual(plain(history.shares([{ avgDps: 30 }, { avgDps: null }], 60)), [50, null]);
+  assert.deepEqual(plain(history.shares([{ avgDps: 40.1 }, { avgDps: 400 }], 40)), [100, null]);
+  assert.deepEqual(plain(history.shares([{ avgDps: 30 }, { avgDps: 0 }], null)), [null, null]);
 });
 
 test("My runs' switch: in Edit profile, private by default, off the Custom list, sent as runsPublic", () => {
