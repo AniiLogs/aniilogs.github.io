@@ -40,12 +40,18 @@ export const THREADS = Object.freeze({
 export const REPLIES = Object.freeze({
   "run-history": Object.freeze([
     "Your ideas are in the Run History mock-up now:\n- Design A has a compact list, so about twice as many runs fit on the screen.\n- Pick a boss in design A and you see how far each attempt got, like in D.\nAll four designs are still there. Which one would you use, and what would you change?",
+    "More of your ideas are in the Run History mock-up now:\n- All four layouts are in Options, so you can pick the one you like. Logbook (A) is the default.\n- Design C: an evening with many attempts scrolls. Drag it or use the arrows.\n- Design C starts with your runs. The calendar opens with a button.\nWhat do you think, and what would you still change?",
+  ]),
+  "site-run-history": Object.freeze([
+    "Thanks for looking! Your points are in the mock-up now:\n- Every boss picture fits its row, on a phone too.\n- Holo-Battle Sim runs show the final boss of their difficulty.\nThis page has one layout. The four designs A to D belong to the other mock-up, Run History in aLogs. What else would you change?",
   ]),
   "team-builder": Object.freeze([
     "Thanks for the ideas! They're in the Team Builder mock-up now:\n- A stat bar compares with the most any Aniimo can reach, so they don't all look full anymore.\n- Drag a bar to set that stat's potential, from 0 to 20.\nBoth work in all five designs, and all five are still there. Which one would you use, and what would you change?",
+    "Your new ideas are in the Team Builder mock-up now:\n- The slider sets a stat's potential: 0 at the left end, 20 at the right end.\n- Design B: Training opens inside the column, so no column gets wider.\n- Changing an Aniimo: filter by two elements, their levels and several roles.\n- Interlink and Egg Heist: set up the three supports like the main Aniimo. They only have their Core skill and traits.\n- Egg Heist: every team has its own talents.\nAll five designs are still there. What feels better, and what still doesn't?",
   ]),
   leaderboards: Object.freeze([
     "Thanks for all the detail! Your ideas are in the Leaderboards mock-up now:\n- A run shows each player's whole team, not only the main Aniimo.\n- Holo-Battle Sim uses the same layout as Interlink.\n- The week's total has a tab of its own in every design.\n- B and E keep the other two bosses in sight.\n- Egg Heist has a board per Aniimo, by safe extractions. That one is only an idea so far.\nAll five designs are still there. Which one would you use, and what would you change?",
+    "Thanks for the details! New in the Leaderboards mock-up:\n- Teams show the four main Aniimo, Players still show all four of one player. Open a run to see every team in full.\n- Holo-Battle Sim shows the final boss of the chosen difficulty.\n- \"Share run\" is at the top of a run, \"Report\" at the very bottom.\nAll five designs are still there. What would you still change?",
   ]),
 });
 const pageOf = (feature) => `${SITE}/preview/${feature}/`;
