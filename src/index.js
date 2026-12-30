@@ -5108,6 +5108,63 @@ async function ownSimTeams(request, env) {
   return json({ teams: (results || []).map(({ team, ...row }) => ({ ...row, gameUid: String(row.gameUid), aniimo: parseJsonColumn(team) || [] })) });
 }
 
+// A player's own Interlink and Holo-Battle Sim runs, for the record aLogs keeps of them on the player's PC (its Run
+// History; the owner, 29 Dec): the ones this account has of one character, newest first, OWN_RUNS_PAGE at a time;
+// `before` is the `next` of the answer before. Hidden runs are left out. A team mate's UID isn't in it. The pictures a
+// run has: "result" at /api/leaderboard/submissions/<id>/evidence, "battle" at .../evidence?shot=battle.
+const OWN_RUNS_PAGE = 200;
+const OWN_RUN_FACTS = ["starCap", "timeLimitS", "endedByLeader", "trackedFromStart", "trial", "setup.team", "lineup", "leads"];
+async function ownRuns(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!account) return json({ error: "Authentication required." }, 401);
+  const params = new URL(request.url).searchParams;
+  const uid = params.get("uid") || "";
+  if (!/^\d{1,24}$/u.test(uid)) return json({ error: "uid must be a game UID." }, 400);
+  const before = params.get("before");
+  const [, at, id] = /^(\d{1,12})~([A-Za-z0-9_-]{8,40})$/u.exec(before || "") || [];
+  if (before && !id) return json({ error: "before must be the next of an earlier answer." }, 400);
+  const { results } = await env.DB.prepare(
+    `SELECT s.submission_id AS id, s.client_run_id AS clientRunId, s.kind, COALESCE(s.played_at, s.created_at) AS at, s.cycle, s.boss_id AS bossId,
+       s.boss_name AS bossName, s.boss_level AS bossLevel, s.difficulty, s.trial, s.clear_time_s AS timeS, s.cleared, ${RUN_SCORE("s")} AS score, s.stars,
+       s.team_dps AS teamDps, s.meter_damage AS damage, s.players_json AS players, s.evidence_key IS NOT NULL AS result, s.battle_evidence_key IS NOT NULL AS battle,
+       json_extract(s.extra_json, ${OWN_RUN_FACTS.map((name) => `'$.${name}'`).join(", ")}) AS facts
+     FROM leaderboard_submissions s
+     WHERE s.discord_id = ?1 AND s.kind IN ('interlink_run', 'sim_run') AND s.game_uid = ?2 AND s.status = 'visible'
+       ${id ? "AND (COALESCE(s.played_at, s.created_at), s.submission_id) < (?3, ?4)" : ""}
+     ORDER BY at DESC, s.submission_id DESC LIMIT ${OWN_RUNS_PAGE + 1}`,
+  ).bind(account.discordId, uid, ...(id ? [Number(at), id] : [])).all();
+  const weeks = await interlinkCycles(env);
+  const rows = (results || []).slice(0, OWN_RUNS_PAGE);
+  const last = rows.at(-1);
+  return json({
+    runs: rows.map((row) => {
+      const [starCap, timeLimitS, endedByLeader, fromStart, trial, simTeam, sentLineup, leads] = parseJsonColumn(row.facts) || [];
+      const interlink = row.kind === "interlink_run";
+      const lineup = lineupWithLeads(publicLineup(sentLineup), leads) || [];
+      const team = interlink ? (lineup.find((entry) => entry.self)?.team || []).map((member) => member.aniimo)
+        : (publicSimSetup({ team: simTeam })?.team || []).map((member) => member.name);
+      return {
+        id: row.id, clientRunId: row.clientRunId, kind: row.kind, at: row.at,
+        week: interlink ? row.cycle : null,
+        boss: interlink ? { id: row.bossId, name: row.bossName, level: row.bossLevel } : null,
+        second: interlink ? secondOf(weeks, row.bossId, row.cycle) : null,
+        trial: interlink ? null : trial || simStageName(row.trial, row.difficulty, row.cycle),
+        difficulty: row.difficulty,
+        timeS: row.timeS, timeLimitS: timeLimitS ?? null, cleared: row.cleared == null ? null : Boolean(row.cleared),
+        score: row.score, stars: row.stars, starCap: starCap ?? null, endedByLeader: endedByLeader === true, fromStart: fromStart ?? null,
+        teamDps: row.teamDps, damage: row.damage,
+        players: (parseJsonColumn(row.players) || []).filter(Boolean).map((player) => ({
+          name: player.name ?? null, self: player.self === true, ai: slotIsBot(player, sentLineup), stat: player.stat ?? null, value: player.value ?? null,
+          avgDps: player.avgDps ?? null, breakValue: player.breakValue ?? null, damageTaken: player.damageTaken ?? null, heal: player.heal ?? null })),
+        lineup, team: team.filter(Boolean),
+        pictures: [row.result && "result", row.battle && "battle"].filter(Boolean),
+        link: `${configuredPublicSiteOrigin(env)}/leaderboard/?mode=${interlink ? "interlink" : "sim"}&run=${row.id}`,
+      };
+    }),
+    next: (results || []).length > OWN_RUNS_PAGE ? `${last.at}~${last.id}` : null,
+  });
+}
+
 // The UID each name in these lineups is known by (owner, 17 Dec: "just apply UIDs to names"): a player card an aLogs user
 // saw (player_sightings) or a name a player proved in their own game menu (character_names, verified), the exact name,
 // case ignored. A name known with two UIDs gets none. Answers a function lineup -> the lineup with `uid` on its names;
@@ -11459,6 +11516,7 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/characters/sightings" && request.method === "POST") return saveSightings(request, env);
   if (url.pathname === "/api/leaderboard/characters/sim-teams" && request.method === "POST") return saveSimTeams(request, env);
   if (url.pathname === "/api/leaderboard/characters/sim-teams" && request.method === "GET") return ownSimTeams(request, env);
+  if (url.pathname === "/api/leaderboard/characters/runs" && request.method === "GET") return ownRuns(request, env);
   if (url.pathname === "/api/account/preferences" && ["GET", "POST", "PUT"].includes(request.method)) return accountPreferences(request, env);
   if (url.pathname === "/api/admin/character-disputes" && request.method === "GET") return listCharacterDisputes(request, env);
   const transferMatch = url.pathname.match(/^\/api\/admin\/character-disputes\/(\d{1,12})\/transfer$/u);
