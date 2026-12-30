@@ -109,7 +109,7 @@ function trophyArt(trophy) {
   const mark = () => { art.classList.add("is-mark"); return trophyIcon(trophy.unit); };
   const form = AniiProfileFaces.BOSS_FORMS[trophy.context?.boss?.id];
   if (form) {
-    void faceList("/aniimo/icons").then((icons) => putPicture(art, [faceFile(`assets/profile/aniimo/${form}.webp`), faceFile(icons?.forms?.[form])], mark));
+    void faceList("/aniimo/icons").then((icons) => putPicture(art, [faceFile(`assets/profile/aniimo/${form}.webp`), faceFile(`assets/aniimo-art/large/${form}.webp`), faceFile(icons?.forms?.[form])], mark));      // newer ones have no portrait
   } else if (AniiProfileFaces.BOSS_POSTERS[trophy.context?.boss?.id]) {
     putPicture(art, [posterFile(AniiProfileFaces.BOSS_POSTERS[trophy.context.boss.id])], mark);
   } else if (trophy.mode === "sim" && trophy.context?.trial) {

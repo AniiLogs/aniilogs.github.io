@@ -135,12 +135,16 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .pp-aniimo h4 a:hover, .pp-aniimo h4 a:focus-visible { text-decoration: underline; }
 .pp-aniimo small { color: var(--ink-soft); font-size: 0.82rem; }
 .pp-aniimo-words > p { margin-top: 0.6rem; color: var(--ink); font-size: 0.98rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* the game's picture ends at its right and bottom edge: it stands in the block's corner */
+/* the game's picture ends at its right and bottom edge: it stands in the block's corner, and its left edge fades (so its
+   box is as wide as the picture) */
 .pp-aniimo-art { display: grid; align-self: end; justify-items: end; margin: 0 -16px -16px 0; }
-.pp-aniimo-art img { display: block; width: 100%; max-height: 300px; border-radius: 0 0 11px; object-fit: contain; object-position: right bottom; -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%); mask-image: linear-gradient(90deg, transparent, #000 15%); }
+.pp-aniimo-art img { display: block; max-width: 100%; max-height: 300px; border-radius: 0 0 11px; object-fit: contain; object-position: right bottom; -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%); mask-image: linear-gradient(90deg, transparent, #000 15%); }
+/* the whole Aniimo, cut out: nothing to fade, and not into the corner */
+.pp-aniimo-art.is-whole { margin: 0; }
+.pp-aniimo-art.is-whole img { border-radius: 0; object-position: center bottom; -webkit-mask-image: none; mask-image: none; }
 .pp-aniimo-art.is-head { align-self: center; justify-items: center; margin: 0; }
 .pp-aniimo-art.is-head img { width: 132px; height: 132px; margin: 0; border-radius: 50%; background: color-mix(in srgb, var(--pp-me) 25%, #fffaf0); object-fit: cover; -webkit-mask-image: none; mask-image: none; }
-@container (max-width: 330px) { .pp-aniimo { grid-template-columns: 1fr; } .pp-aniimo-art img { width: 80%; max-height: 260px; } }
+@container (max-width: 330px) { .pp-aniimo { grid-template-columns: 1fr; } .pp-aniimo-art img { max-width: 80%; max-height: 260px; } }
 
 .pp-photo-hint { margin: 0 0 12px; color: var(--ink-soft); font-size: 0.84rem; }
 .pp .profile-photo { position: relative; align-content: start; min-width: 0; }
@@ -218,6 +222,7 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 .trophy-art { position: absolute; z-index: 0; top: 0; right: 0; bottom: 0; display: flex; width: 50%; justify-content: flex-end; align-items: center; }
 /* the pictures end at their own left edge: that side fades */
 .trophy-art img { display: block; width: auto; max-width: 100%; height: 100%; object-fit: cover; object-position: right center; -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%); mask-image: linear-gradient(90deg, transparent, #000 35%); }
+.trophy-art img[src*="/aniimo-art/"] { object-position: center; }      /* the whole Aniimo: a wide one keeps its head */
 .trophy-art.is-badge { width: 94px; padding: 12px 10px 12px 0; }
 /* a rank's name is longer than a figure: smaller letters, and never over its badge */
 .pp .is-best:has(> .trophy-art.is-badge) > :is(.trophy-title, .trophy-value, .trophy-context) { max-width: calc(100% - 84px); }

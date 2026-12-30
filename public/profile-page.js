@@ -453,7 +453,7 @@ function drawStart(show) {
 // Every change in edit mode draws the parts anew. The forms and the pictures are kept once they are here, so that a part
 // has its full height at once and nothing below it jumps.
 let aniimoKnown = null;
-const aniimoPictures = new Map();                 // block id -> { form, picture, isHead }
+const aniimoPictures = new Map();                 // block id -> { form, picture, look }
 function aniimoBody(block, editing) {
   const body = element("div", "pp-aniimo");
   const art = element("div", "pp-aniimo-art");
@@ -477,18 +477,22 @@ function aniimoBody(block, editing) {
     let kept = aniimoPictures.get(block.id);
     if (kept?.form !== block.form) {
       const picture = element("img");
-      kept = { form: block.form, picture, isHead: false };
+      kept = { form: block.form, picture, look: "" };
       picture.alt = "";
+      // newer Aniimo have no portrait: the picture their own page has, and only then the head
+      const left = [contentFile(`assets/aniimo-art/large/${known.id}.webp`), known.icon].filter(Boolean);
       picture.addEventListener("error", () => {
-        if (!known.icon || picture.src === known.icon) { kept.gone = true; picture.remove(); return; }
-        kept.isHead = true;
-        picture.parentElement?.classList.add("is-head");
-        picture.src = known.icon;
+        const next = left.shift();
+        if (!next) { kept.gone = true; picture.remove(); return; }
+        picture.parentElement?.classList.remove("is-whole");
+        kept.look = next === known.icon ? "is-head" : "is-whole";
+        picture.parentElement?.classList.add(kept.look);
+        picture.src = next;
       });
       picture.src = contentFile(`assets/profile/aniimo/${known.id}.webp`);
       aniimoPictures.set(block.id, kept);
     }
-    art.classList.toggle("is-head", kept.isHead);
+    if (kept.look) art.classList.add(kept.look);
     art.replaceChildren(...(kept.gone ? [] : [kept.picture]));
   };
   if (block.form && aniimoKnown) fill(aniimoKnown);

@@ -242,6 +242,22 @@ test("Edit profile: what the last save said goes with the next change, and a mis
   assert.match(/\[\["undo", "undo", "redo"\][^]*?\n\}\);\n/u.exec(script)[0], /if \(!step\) return;\n  pagePart\("status"\)\.textContent = "";/u);
 });
 
+test("an Aniimo without a portrait shows the picture of its own page, and its head only when that is missing too", () => {
+  const code = /      const left = \[contentFile[^]*?\n      \}\);\n/u.exec(script)[0];
+  const run = (icon, fails) => {
+    const classes = new Set(), kept = { look: "" }, picture = { src: "portrait", removed: false, remove() { this.removed = true; }, addEventListener(_, act) { this.fail = act; }, parentElement: { classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) } } };
+    new Function("contentFile", "known", "picture", "kept", code)((path) => path, { id: "1068300", icon }, picture, kept);
+    for (let i = 0; i < fails; i += 1) picture.fail();
+    return [picture.src, [...classes].join(" "), Boolean(kept.gone), picture.removed];
+  };
+  assert.deepEqual(run("head.webp", 0), ["portrait", "", false, false]);
+  assert.deepEqual(run("head.webp", 1), ["assets/aniimo-art/large/1068300.webp", "is-whole", false, false]);
+  assert.deepEqual(run("head.webp", 2), ["head.webp", "is-head", false, false]);
+  assert.deepEqual(run("head.webp", 3).slice(2), [true, true]);
+  assert.deepEqual(run("", 2).slice(2), [true, true]);
+  assert.match(read("public/profile-faces.js"), /assets\/profile\/aniimo\/\$\{form\}\.webp`\), faceFile\(`assets\/aniimo-art\/large\/\$\{form\}\.webp`\), faceFile\(icons/u);
+});
+
 test("Edit profile: after Preview the player is back on their own tab, with Cancel as well", () => {
   const code = (name) => new RegExp(`function ${name}\\([^]*?\\n\\}\\n`, "u").exec(script)[0];
   const own = { tab: "season" };

@@ -360,8 +360,8 @@
     "sha256": "a01b6e61ed204d77d843436290e36af82d69aeeeb9bf456042a04cfc1336536a"
   },
   "profile-faces.js": {
-    "tag": "0.1.4-omega-faces",
-    "sha256": "32c6c83102374eea6df7256f5ea2e932395242943e36c3d4fec55ea5a4faf23c"
+    "tag": "0.1.5-whole-aniimo",
+    "sha256": "934f57e7183eb7f2d8b7d1edaf66d2a64e321776300c0246696a76b8fc5a8a39"
   },
   "profile-first.js": {
     "tag": "0.1.0",
@@ -372,12 +372,12 @@
     "sha256": "5e147dc48c399c4ad08536b5df3c60914f8c4faff99c0bd22271d244df8ec9f8"
   },
   "profile-page.css": {
-    "tag": "0.4.2-second-check",
-    "sha256": "e1c5df94d197bd0463b112166fdc46ff3321f1b2afa1af2d1d8576234c6c4f25"
+    "tag": "0.4.3-whole-aniimo",
+    "sha256": "7378917ebd953ecd843327dda264a8947945f9bfe26920135aa03219a0c14e67"
   },
   "profile-page.js": {
-    "tag": "0.4.3-second-check",
-    "sha256": "c7ea7cc899f9a5aa27255c3200916cc35f92e5e6308e3ffa41201be113f431cb"
+    "tag": "0.4.4-whole-aniimo",
+    "sha256": "7b78a5df302facc9d41a8acf56f977d236555278b6c77fafbe781a57284b825f"
   },
   "profile-progress.js": {
     "tag": "0.1.0-numbers-history",
