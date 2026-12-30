@@ -82,9 +82,9 @@
     const core = T().coreSkill(form);
     const elements = entry.elements || [];
     const own = allWords([entry.name, entry.name_en, entry.aniilog_number, C.word(entry.form_label), entry.form_label, C.word(entry.surface_label), entry.surface_label, entry.role, T().roleWord(entry.role),
-      ...elements.flatMap(({ name }) => [name, C.word(name), Site().iconKey(name)])]);
+      ...elements.flatMap(({ name }) => [name, C.word(name), C.word(C.elementName(name)), Site().iconKey(name)])]);
     return {
-      id: String(entry.form_id), base, entry, form, core, elements, own,
+      id: String(entry.form_id), base, entry, form, core, elements, own, called: allWords([entry.name, entry.name_en]),
       number: Number(String(entry.aniilog_number || "").replace(/\D/gu, "")),
       full: null, support: null,   // names that match too, worked out by the first search
     };
@@ -106,6 +106,13 @@
   const searches = () => window.AniilogsSearch.parts(fold(visit.search)).map((part) => part.split(/\s+/u).filter(Boolean));
   const bare = (word) => word.replace(/^#/u, "");
   const holds = (fact, word) => (/^#\d+$/u.test(word) ? fact.number === Number(bare(word)) : keywords(fact).text.includes(bare(word)));
+
+  // Whom a search means first: the Aniimo called so (2), then those of that element, form or role (1), then those that
+  // only have a skill or a trait called so (0).
+  const nearness = (fact, words) => {
+    const at = [fact.called, fact.own].findIndex((text) => words.every((word) => (/^#\d+$/u.test(word) ? holds(fact, word) : text.includes(bare(word)))));
+    return at < 0 ? 0 : 2 - at;
+  };
 
   // "Skill: Star Glide", when only that name matched
   function reason(fact, words) {
@@ -130,12 +137,16 @@
     const wanted = chosen();
     const rows = [];
     const reasons = new Map();
+    const near = new Map();
     const searched = [];
     for (const one of species().all) {
       const forms = one.forms.filter(inPool);
       const matching = forms.filter((fact) => {
         const hits = asked.filter((words) => words.every((word) => holds(fact, word)));
-        if (hits.length) reasons.set(fact.id, reason(fact, hits.flat()));
+        if (hits.length) {
+          reasons.set(fact.id, reason(fact, hits.flat()));
+          near.set(fact.id, Math.max(...hits.map((words) => nearness(fact, words))));
+        }
         return hits.length || !asked.length;
       });
       searched.push(...matching);
@@ -144,6 +155,7 @@
       const shown = fitting.find((fact) => places.get(fact.id)?.includes(visit.slot)) || fitting.find((fact) => places.has(fact.id)) || fitting[0];
       rows.push({ base: one.base, forms, fitting, shown, reason: reasons.get(shown.id) || "" });
     }
+    if (asked.length) rows.sort((left, right) => near.get(right.shown.id) - near.get(left.shown.id));
     // Would a choice leave somebody? Asked for every button of the filters.
     const leaves = (change) => searched.some((fact) => fits(fact, { ...wanted, ...change }));
     return { rows, leaves };
@@ -186,7 +198,7 @@
 
   const elementButtons = (leaves) => h`<div class="tcp-signs is-elements" role="group" aria-label="${tx("common.element", "Element")}">${species().elements.map((name) => {
     const on = chosen().elements.some((element) => element.name === name);
-    return h`<button type="button" class="${dim(on, leaves({ elements: withElement(name) }))}" data-do="tcpElement" data-name="${name}" aria-pressed="${String(on)}" aria-label="${C.word(name)}" title="${C.word(name)}">${sign(name)}</button>`;
+    return h`<button type="button" class="${dim(on, leaves({ elements: withElement(name) }))}" data-do="tcpElement" data-name="${name}" aria-pressed="${String(on)}" aria-label="${C.word(C.elementName(name))}" title="${C.word(C.elementName(name))}">${sign(name)}</button>`;
   })}</div>`;
 
   const reachButtons = (leaves) => h`<div class="tc-set tcp-set tcp-reach" role="group" aria-label="${tx("columns.what_core_does", "What the Core skill does")}">${["", ...Object.keys(C.REACHES)].map((reach) => {
@@ -204,10 +216,10 @@
       return h`<button type="button" class="${dim(on, leaves({ elements: elements.map((other) => (other === element ? { ...element, levels: value ? [value] : [] } : other)) }))}" data-do="tcpLevel" data-name="${element.name}" data-level="${value}" aria-pressed="${String(on)}">${value || tx("common.any", "Any")}</button>`;
     };
     return h`<div class="tcp-more" data-key="more">
-      ${elements.map((element) => h`<span class="tcp-group" data-key="level-${element.name}" role="group" aria-label="${tx("explorer.al_name_level", "{name}: level", { name: C.word(element.name) })}">${sign(element.name)}<span class="tcp-word">${tx("common.level", "Level")}</span><span class="tc-set tcp-set">${[0, ...levelsOf(element.name)].map((value) => level(element, value))}</span></span>`)}
+      ${elements.map((element) => h`<span class="tcp-group" data-key="level-${element.name}" role="group" aria-label="${tx("explorer.al_name_level", "{name}: level", { name: C.word(C.elementName(element.name)) })}">${sign(element.name)}<span class="tcp-word">${tx("common.level", "Level")}</span><span class="tc-set tcp-set">${[0, ...levelsOf(element.name)].map((value) => level(element, value))}</span></span>`)}
       ${elements.length > 1 && h`<span class="tcp-group" data-key="match" role="group" aria-label="${tx("columns.match_label", "Match all or any of the elements")}"><span class="tcp-match">${tx("columns.match", "Match")}</span><span class="tc-set tcp-set">${[false, true].map((value) => h`<button type="button" class="${dim(any === value, leaves({ any: value }))}" data-do="tcpMatch" data-any="${value ? "1" : ""}" aria-pressed="${String(any === value)}">${value ? tx("columns.match_one", "Any") : tx("columns.match_all", "All")}</button>`)}</span></span>`}</div>`;
   }
-  const gone = () => visit.gone && h`<span class="tcp-gone" role="status" data-key="gone">${tx("explorer.al_at_most", "{count} at most: {name} is off", { count: MOST_ELEMENTS, name: C.word(visit.gone) })}</span>`;
+  const gone = () => visit.gone && h`<span class="tcp-gone" role="status" data-key="gone">${tx("explorer.al_at_most", "{count} at most: {name} is off", { count: MOST_ELEMENTS, name: C.word(C.elementName(visit.gone)) })}</span>`;
 
   const isBusy = () => Boolean(visit.search.trim() || howMany(chosen()));
   const clear = () => isBusy() && h`<button type="button" class="tc-btn tcp-clear" data-do="tcpClear" data-key="clear">${tx("common.clear", "Clear")}</button>`;
@@ -244,10 +256,10 @@
     node.removeAttribute("aria-hidden");
     return node;
   }
-  const elementSigns = (fact) => fact.elements.map((element) => Site().levelIcon(element.name, element.name, element.level));
+  const elementSigns = (fact) => fact.elements.map((element) => Site().levelIcon(element.name, C.elementName(element.name), element.level));
   const formName = (fact) => C.word(fact.entry.form_label || "Basic Form");
-  // "Highland Form: Fire 3, Rock 2"
-  const formTitle = (fact) => tx("columns.form_elements", "{form}: {elements}", { form: formName(fact), elements: fact.elements.map((element) => `${C.word(element.name)} ${element.level}`).join(", ") });
+  // "Highland Form: Fire 3, Earth 2"
+  const formTitle = (fact) => tx("columns.form_elements", "{form}: {elements}", { form: formName(fact), elements: fact.elements.map((element) => `${C.word(C.elementName(element.name))} ${element.level}`).join(", ") });
 
   // The last drawn wall: a card is drawn alone while the mouse goes over its forms.
   let wall = { rows: new Map(), places: new Map(), first: "" };
@@ -283,23 +295,30 @@
     ];
   }
 
-  function card(row) {
+  // there: the cards on the page and what each of them says, while the wall is drawn anew with a letter or a filter. One
+  // that says the same again is only named (data-same, see dom-morph.js): most of them stay, and building one takes time.
+  function card(row, there = null) {
     const shown = row.forms.find((fact) => fact.id === visit.peek) || row.shown;
     const { entry } = shown;
     const places = wall.places.get(shown.id) || [];
+    const isFirst = Boolean(visit.search.trim()) && !compact() && wall.first === row.base;
+    const tab = visit.active === row.base || (!wall.rows.has(visit.active) && wall.first === row.base) ? "0" : "-1";
+    const core = kind() !== "support" ? null : places.length ? C.coreNow(C.at(places[0])) : { skill: shown.core, enhanced: false };
+    const says = JSON.stringify([visit.slot, kind(), compact(), shown.id, row.reason, tab, isFirst, visit.forms === row.base, Boolean(core?.enhanced),
+      row.forms.map((fact) => [fact.id, row.fitting.includes(fact), wall.places.get(fact.id)])]);
+    if (there?.get(row.base) === says) return h`<div class="tcp-card" data-key="${row.base}" data-same="${says}"></div>`;
     const role = roleSign(entry);
     const where = places.length > 0 && h`<em class="tcp-place">${places.map(shortPlace).join(", ")}</em>`;
-    const tab = visit.active === row.base || (!wall.rows.has(visit.active) && wall.first === row.base) ? "0" : "-1";
     const why = row.reason && h`<small class="tcp-why">${row.reason}</small>`;
-    const classes = `${places.length > 0 && "is-in"} ${visit.search.trim() && !compact() && wall.first === row.base && "is-first"}`;
-    if (kind() === "support") {
-      const { skill, enhanced } = places.length ? C.coreNow(C.at(places[0])) : { skill: shown.core, enhanced: false };
-      return h`<div class="tcp-card tcp-helper ${classes}" data-key="${row.base}" style="--el:${Site().iconColor(shown.elements[0]?.name)}">
+    const classes = `${places.length > 0 && "is-in"} ${isFirst && "is-first"}`;
+    if (core) {
+      const { skill, enhanced } = core;
+      return h`<div class="tcp-card tcp-helper ${classes}" data-key="${row.base}" data-same="${says}" style="--el:${Site().iconColor(shown.elements[0]?.name)}">
         <button type="button" class="tcp-take" data-do="tcpTake" data-id="${shown.id}" tabindex="${tab}"><span class="tcp-picture">${picture(shown, "small")}${where}</span>
           <span class="tcp-about"><span class="tcp-name"><strong>${entry.name}</strong><span class="tcp-elements">${role}${elementSigns(shown)}</span></span>
             <span class="tcp-core">${C.skillPicture(skill, enhanced)}<b>${skill.name}</b></span><span>${C.reachTag(skill)}</span><span class="tcp-told">${C.word(skill.description)}</span></span></button>${around(row, shown)}</div>`;
     }
-    return h`<div class="tcp-card ${classes}" data-key="${row.base}" style="--el:${Site().iconColor(shown.elements[0]?.name)}">
+    return h`<div class="tcp-card ${classes}" data-key="${row.base}" data-same="${says}" style="--el:${Site().iconColor(shown.elements[0]?.name)}">
       <button type="button" class="tcp-take" data-do="tcpTake" data-id="${shown.id}" tabindex="${tab}"><span class="tcp-picture">${picture(shown, "small")}<span class="tcp-role">${role}</span>${where}</span>
         <span class="tcp-name"><strong>${entry.name}</strong><span class="tcp-elements">${elementSigns(shown)}</span>${why}</span></button>${around(row, shown)}</div>`;
   }
@@ -371,11 +390,12 @@
     const { rows, leaves } = found(places);
     wall = { rows: new Map(rows.map((row) => [row.base, row])), places, first: rows[0]?.base || "" };
     const isSupport = kind() === "support";
+    const there = going && new Map([...document.querySelectorAll(".tcp-wall > .tcp-card")].map((node) => [node.dataset.key, node.dataset.same]));
     return {
       className: `is-wide tcp-sheet ${compact() && "is-compact"}`.replace("false", ""),
       head: h`<h2 id="tcSheetTitle" data-i18n-skip>${title(visit.slot)} <small aria-live="polite">${tx("explorer.count_aniimo", "{count} Aniimo", { count: rows.length })}</small></h2>`,
       sub: tools(leaves),
-      body: h`<div class="tcp-body" data-i18n-skip>${unfolded(leaves)}${rows.length ? h`<div class="tcp-wall ${isSupport && "is-helpers"} ${compact() && isWordy() && "is-wordy"}">${rows.map(card)}</div>` : nothing(leaves)}
+      body: h`<div class="tcp-body" data-i18n-skip>${unfolded(leaves)}${rows.length ? h`<div class="tcp-wall ${isSupport && "is-helpers"} ${compact() && isWordy() && "is-wordy"}">${rows.map((row) => card(row, there || null))}</div>` : nothing(leaves)}
         ${isSupport && h`<p class="tc-note">${tx("columns.no_core_not_listed", "Aniimo without a Core skill aren't listed: as a support they can do nothing.")}</p>`}</div>`,
       foot: foot(),
       focus: compact() ? ".tc-close" : ".tcp-search",
@@ -450,13 +470,18 @@
 
   // On a phone the wall follows a moment after the last letter: drawing it takes longer there than typing one.
   let soon = 0;
+  function catchUp() {
+    window.clearTimeout(soon);
+    soon = 0;
+    if (C.sheetNow()?.name === "aniimo") redraw({ toStart: true });
+  }
   document.addEventListener("input", (event) => {
     if (!event.target.matches?.(".tc .tcp-search")) return;
     visit.search = event.target.value;
     visit.gone = "";
     window.clearTimeout(soon);
-    if (compact()) soon = window.setTimeout(() => { if (C.sheetNow()?.name === "aniimo") redraw({ toStart: true }); }, 120);
-    else redraw({ toStart: true });
+    if (compact()) soon = window.setTimeout(catchUp, 120);
+    else catchUp();
   });
 
   // A row of forms that goes on beyond its edge says so; at its end the arrow leads back.

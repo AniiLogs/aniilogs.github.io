@@ -155,7 +155,7 @@
     if (T().model.mode === "eggheist") {
       return h`<div><span class="tc-field-name">${tx("common.level", "Level")}</span><span class="tcm-set-level"><b>${a.level}</b><small>${tx("columns.set_by", "set by {mode}", { mode: C.mode().name() })}</small></span></div>`;
     }
-    const step = (by, label) => h`<button type="button" data-do="levelStep" data-slot="${a.slot}" data-by="${by}" aria-label="${label}" aria-disabled="${String(a.level === (by < 0 ? 1 : topLevel()))}">${by < 0 ? "−" : "+"}</button>`;
+    const step = (by, label) => h`<button type="button" data-do="levelStep" data-hold data-slot="${a.slot}" data-by="${by}" aria-label="${label}" aria-disabled="${String(a.level === (by < 0 ? 1 : topLevel()))}">${by < 0 ? "−" : "+"}</button>`;
     return h`<div class="tcm-level"><label class="tc-field-name" for="tcmLevel">${tx("common.level", "Level")}</label>
       <span class="tcm-stepper">${step(-1, tx("columns.level_less", "One level less"))}<input id="tcmLevel" data-key="level-${a.slot}" type="text" inputmode="numeric" maxlength="${String(topLevel()).length}" autocomplete="off" value="${a.level}" data-type-level="${a.slot}"/>${step(1, tx("columns.level_more", "One level more"))}</span></div>`;
   }

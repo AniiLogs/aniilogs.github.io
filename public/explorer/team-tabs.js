@@ -135,11 +135,18 @@
     trait: () => (C.oneMain() ? tx("columns.trait_may_not_count", "Trait, may not count here") : tx("common.trait", "Trait")),
   };
 
+  // What heals is traced step by step ("1% of its max HP" with every pulse): there the game's own sentence says how much
+  // it is in all.
+  const HEALING = ["add_cur_hp_fix", "add_cur_hp_max_p", "hp_max_p"];
+  const heals = ({ operation }) => HEALING.includes(operation?.key);
+
   function gift(row) {
     const a = C.at(row.slot);
     const shown = row.kind === "core" ? C.coreNow(a) : { skill: row.skill, enhanced: false };
     const name = shown.skill.name || row.skill.name;
-    const told = row.effects.map((effect) => inWords(effect, name));
+    const isHealing = row.effects.some(heals) && /\d/u.test(shown.skill.description || "");
+    const told = [...(isHealing ? [{ name: "", text: word(shown.skill.description), facts: [], when: "" }] : []),
+      ...row.effects.filter((effect) => !isHealing || !heals(effect)).map((effect) => inWords(effect, name))];
     const effects = told.slice(0, told.length === MOST_EFFECTS + 1 ? told.length : MOST_EFFECTS);
     const more = told.length - effects.length;
     return h`<button type="button" class="tcb-gift" data-key="${row.key}" data-do="tcbGift" data-slot="${row.slot}" data-id="${row.kind === "trait" ? "trait" : row.skill.id}">
@@ -370,6 +377,8 @@
     else field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
   }
 
+  const notInBars = () => h`<p class="tc-note" data-i18n-skip>${tx("columns.not_in_bars", "The stat bars don't count these.")}</p>`;
+
   function bonuses() {
     const a = touched();
     if (!a) return h`<div class="tcb">${nobody()}</div>`;
@@ -386,7 +395,7 @@
     const summary = node?.querySelector("summary");   // here it is the whole tab: nothing to fold
     if (summary) summary.tabIndex = -1;
     node?.querySelectorAll(".aniimo-picker-input").forEach((field) => { field.placeholder = tx("team.bonus_none", "None"); });
-    return h`<div class="tcb"><div class="tc-card tcb-card tcb-bonuses">${C.filled().length > 1 && h`<div data-i18n-skip>${people(C.filled(), a.slot)}</div>`}${oldPiece("bonuses", node)}</div></div>`;
+    return h`<div class="tcb"><div class="tc-card tcb-card tcb-bonuses">${C.filled().length > 1 && h`<div data-i18n-skip>${people(C.filled(), a.slot)}</div>`}${notInBars()}${oldPiece("bonuses", node)}</div></div>`;
   }
 
   // ---- The tabs --------------------------------------------------------------------------------
@@ -397,7 +406,7 @@
     { id: "partners", label: () => tx("columns.partners", "Partners"), render: partners },
     { id: "bonuses", label: () => tx("columns.bonuses", "Bonuses"), shown: () => Boolean(window.AniilogsBonuses?.groupsFor(T().data, T().model.mode).length), render: bonuses },
     { id: "sim", label: () => (onPhone() ? tx("common.gizmos", "Gizmos") : tx("columns.sim_tab", "Gizmos and talents")),
-      shown: () => T().model.mode === "holosim" && Boolean(T().data.holo_sim), render: () => h`<div class="tcb"><div class="tc-card tcb-card">${oldPiece("sim", T().renderHoloSim())}</div></div>` },
+      shown: () => T().model.mode === "holosim" && Boolean(T().data.holo_sim), render: () => h`<div class="tcb"><div class="tc-card tcb-card">${notInBars()}${oldPiece("sim", T().renderHoloSim())}</div></div>` },
   );
 
   Object.assign(actions, {

@@ -15,8 +15,8 @@
 //   team-talents.js    Egg Heist's talents
 //
 // The others add themselves to window.AniilogsTeamColumns: `actions` (what a press on data-do="name" does), `sheets`,
-// `tabs` and `pieces`. They load before team-builder.js, so AniilogsTeamParts is read when something is drawn, never at
-// the top of a file.
+// `tabs` and `pieces`. They load when this layout is opened (team-builder.js loadColumns). The data and the teams are
+// replaced now and then: AniilogsTeamParts is read when something is drawn, never kept.
 (() => {
   "use strict";
 
@@ -30,6 +30,8 @@
   const POTENTIAL_CAP = 20;
   const QUICK_POTENTIAL = Object.freeze([0, 16, 20]);
   const EGG_HEIST_LEVEL = 60;
+  // for an Aniimo whose stats the site doesn't have yet
+  const NO_BAR = Object.freeze({ points: 0, value: NaN, from: NaN, to: NaN, start: 0, end: 0, true: 0, knob: 0, rank: 1, of: 1, others: Object.freeze([]) });
 
   const actions = {};   // name: (data, node, event) => …
   const sheets = {};    // name: (params) => { title, body, … } (see sheet())
@@ -143,7 +145,7 @@
       star: options.starUp?.stage || 0, letters: own.personality || [],
       core, color: Site().iconColor(entry.elements?.[0]?.name),
       cp: damage.statTotals(data, aniilog, own.formId, options)?.cp,
-      bars: ranks().bars(own.formId, options, { rules: fixed ? rules : null }),
+      bars: ranks().bars(own.formId, options, { rules: fixed ? rules : null }) || STATS.map(([stat]) => ({ ...NO_BAR, stat })),
     };
   }
 
@@ -165,6 +167,10 @@
     const { mode: kind, members, scenario, sim, talents } = T().model;
     return `${teamId()} ${JSON.stringify([kind, members, scenario, sim, talents])}`;
   };
+  // After any other change it would take that one back too.
+  function dropOldUndo() {
+    if (message.undo && message.stamp !== stamp()) hush();
+  }
   function withUndo(text, change, focus = "") {
     const before = structuredClone(T().model);
     change();
@@ -269,12 +275,12 @@
       const text = old && !old.core
         ? tx("columns.no_core_support", "{name} has no Core skill: it can do nothing as a support", { name: old.name })
         : tx("columns.is_main_now", "{name} is the main one now", { name });
-      withUndo(text, () => swap(index, T().mainSlot()));
+      withUndo(text, () => swap(index, T().mainSlot()), `[data-do="main"][data-slot="${index}"]`);
     },
     bench: ({ slot }) => {
       const index = Number(slot);
       const [out, reserve] = [at(index), at(T().RESERVE_SLOT)];
-      withUndo(tx("columns.waits_as_reserve", "{a} is in, {b} waits as the reserve", { a: reserve.name, b: out.name }), () => swap(index, T().RESERVE_SLOT));
+      withUndo(tx("columns.waits_as_reserve", "{a} is in, {b} waits as the reserve", { a: reserve.name, b: out.name }), () => swap(index, T().RESERVE_SLOT), `[data-do="bench"][data-slot="${index}"]`);
     },
     training: ({ slot }) => {
       const index = Number(slot);
@@ -284,7 +290,12 @@
       state.risen = index;
       return draw();
     },
-    all: ({ slot, points }) => edit(Number(slot), (build) => { build.potential = Object.fromEntries(STATS.map(([stat]) => [stat, Number(points)])); }),
+    all: ({ slot, points }) => {
+      const index = Number(slot);
+      const change = () => edit(index, (build) => { build.potential = Object.fromEntries(STATS.map(([stat]) => [stat, Number(points)])); });
+      if (new Set(at(index).bars.map((bar) => bar.points)).size < 2) return change();
+      return withUndo(tx("columns.all_six_to", "Potential {n} for all six", { n: Number(points) }), change, `[data-do="all"][data-slot="${index}"][data-points="${points}"]`);
+    },
     step: ({ slot, stat, by }) => setPotential(Number(slot), stat, pointsOf(Number(slot), stat) + Number(by)),
     star: ({ slot, stage }) => edit(Number(slot), (build) => {
       const now = Number(build.starUp?.stage) || 0;
@@ -299,13 +310,15 @@
     }),
     equipCore: () => withUndo(tx("columns.core_equipped", "Core skills equipped."), () => T().changeTeam((model) => model.members.forEach((build, slot) => {
       if (isUndecided(slot) && T().coreSkill(T().formFor(build))) build.corePlace = 1;
-    }))),
+    })), '[data-do="equipCore"]'),
     keepPicks: () => T().changeTeam((model) => model.members.forEach((build, slot) => { if (isUndecided(slot)) build.corePlace = -1; })),
     tab: ({ id }) => {
       T().view.columns = { ...T().view.columns, tab: id };
       T().saveViewState();
       draw();
-      root?.querySelector('.tc-tabs [aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // on a phone what it opens lies below the edge: the tabs go up to the modes
+      root?.querySelector('.tc-tabs [aria-selected="true"]')?.scrollIntoView({ block: layout() === "phone" ? "start" : "nearest", inline: "nearest", behavior: calm ? "auto" : "smooth" });
     },
     teams: () => openSheet("teams"),
     copyTeam: () => openSheet("copy"),
@@ -313,7 +326,11 @@
     more: () => openSheet("more"),
     link: async () => { await T().shareTeam(); tellStatus(); },
     card: () => openSheet("card"),
-    types: () => T().goToPage("types"),
+    types: () => {
+      T().goToPage("types");
+      T().host.panel.scrollTo({ top: 0 });
+      window.scrollTo({ top: 0 });
+    },
     changelog: () => document.querySelector("#appVersion")?.click(),
     undo: () => {
       const back = message.undo;
@@ -370,7 +387,6 @@
   // Its name leads to its page in the AniiLogs.
   const nameLink = (a) => h`<a href="/explorer/?aniimo=${encodeURIComponent(a.id)}" target="_blank" rel="noopener" title="${[formName(a.entry), tx("columns.open_in_aniilogs", "Open in AniiLogs")].filter(Boolean).join(" · ")}">${a.name}</a>`;
 
-  // Its role and its elements, with their levels.
   // "CP 3,274", never on two lines
   const cpText = (a) => tx("common.cp_cp", "CP {cp}", { cp: num(a.cp) }).replace(/ /gu, "\u00a0");
 
@@ -386,13 +402,17 @@
     return nameWidths.get(name);
   }
 
+  // An element's English name as the rest of the site has it: the Aniilog calls three of them by older ones ("Rock").
+  const elementName = (name) => Object.values(T().data.elements).find((one) => Site().iconKey(one.name) === Site().iconKey(name))?.name || name;
+
+  // Its role and its elements, with their levels.
   function signs(entry) {
     const role = Site().icon(entry.role);
     role.title = T().roleWord(entry.role);
     role.setAttribute("role", "img");
     role.setAttribute("aria-label", role.title);
     role.removeAttribute("aria-hidden");
-    return h`<span class="tc-signs">${entry.role && role}${(entry.elements || []).map((element) => Site().levelIcon(element.name, element.name, element.level))}</span>`;
+    return h`<span class="tc-signs">${entry.role && role}${(entry.elements || []).map((element) => Site().levelIcon(element.name, elementName(element.name), element.level))}</span>`;
   }
 
   const tint = (letter) => ("INFP".includes(letter) ? "is-pink" : "is-blue");
@@ -443,7 +463,7 @@
   function statBar(slot, bar, locked) {
     const held = drag?.on && drag.slot === slot && drag.stat === bar.stat;
     const others = [...bar.others].sort((left, right) => right - left);
-    const step = (by, label) => h`<button type="button" data-do="step" data-slot="${slot}" data-stat="${bar.stat}" data-by="${by}" tabindex="-1" aria-label="${label}" aria-disabled="${String(bar.points === (by < 0 ? 0 : POTENTIAL_CAP))}">${by < 0 ? "−" : "+"}</button>`;
+    const step = (by, label) => h`<button type="button" data-do="step" data-hold data-slot="${slot}" data-stat="${bar.stat}" data-by="${by}" tabindex="-1" aria-label="${label}" aria-disabled="${String(bar.points === (by < 0 ? 0 : POTENTIAL_CAP))}">${by < 0 ? "−" : "+"}</button>`;
     return h`<div class="tc-bar ${held && "is-held"} ${locked && "is-fixed"}" data-row="${slot}:${bar.stat}" style="--a:${bar.start};--z:${bar.end};--x:${held ? drag.at : bar.knob};--t:${bar.true}">
       <span class="tc-bar-name">${statIcon(bar.stat)}<span>${word(bar.stat)}</span></span>
       <b class="tc-bar-value">${num(bar.value)}</b>
@@ -475,7 +495,8 @@
   function words() {
     const a = state.tip && at(state.tip.slot);
     if (!a) {
-      if (filled().some(({ slot }) => at(slot)?.isFixed)) return tx("columns.bars_fixed", "The game fixes these builds. Thin lines: the other Aniimo with theirs, colored if yours is stronger. #1 is the strongest of all {n}.", { n: ranks().count });
+      const fixed = filled().map(at).find((entry) => entry.isFixed);
+      if (fixed) return tx("columns.bars_fixed", "The game fixes these builds. Thin lines: the other Aniimo with theirs, colored if yours is stronger. #1 is the strongest of all {n}.", { n: fixed.bars[0].of });
       return low()
         ? tx("columns.bars_short", "Solid: potential 0. Lighter: what you add. Thin lines: the others, trained the same, colored if yours is stronger.")
         : tx("columns.bars_long", "Solid: potential 0. Lighter: what you add. Dim: the rest up to 20. Thin lines: the other Aniimo with the same item and training, at potential 20, colored if yours is stronger. #1 is the strongest of all {n}.", { n: ranks().count });
@@ -589,7 +610,7 @@
     const isMain = oneMain() && slot === T().mainSlot();
     const move = isSupport(slot) ? ["main", tx("columns.make_main", "Make main")]
       : T().model.mode === "holosim" && !isReserve(slot) && at(T().RESERVE_SLOT) ? ["bench", tx("columns.to_reserve", "To reserve")] : null;
-    return h`<div class="tc-column" data-key="column-${slot}" data-column="${slot}" style="--el:${a.color}">
+    return h`<div class="tc-column" data-key="column-${slot}" data-column="${slot}" role="group" aria-label="${placeName(slot)}: ${a.name}" style="--el:${a.color}">
       <span class="tc-place">${isMain ? tx("columns.main_you_play", "Main Aniimo, you play it") : placeName(slot)}</span>
       <div class="tc-art">${figure(a.id)}</div>
       <div class="tc-name" style="--em:${widthOf(a.name)};--signs:${1 + (a.entry.elements || []).length}"><h2>${nameLink(a)}</h2>${signs(a.entry)}</div>
@@ -664,7 +685,7 @@
     const build = document.querySelector("#appVersion")?.textContent.trim();
     return h`<footer class="tc-foot" data-i18n-skip><button type="button" class="tc-link" data-do="types">${tx("common.type_matchups", "Type matchups")}</button><a class="tc-link" href="/guides/">${tx("common.guides", "Guides")}</a>
       ${build && h`<button type="button" class="tc-link" data-do="changelog">${build}</button>`}
-      <span>${tx("columns.saved_here", "Teams are saved in this browser.")}</span></footer>`;
+      <span>${T().isSaved ? tx("columns.saved_here", "Teams are saved in this browser.") : tx("columns.not_saved", "This browser can't save right now: your changes last until you close the page.")}</span></footer>`;
   }
 
   function page() {
@@ -679,7 +700,7 @@
   let root = null;
   let lastLayout = "";
   function draw() {
-    if (!T()?.host || !T().data) return;
+    if (!T()?.host || !T().data || T().host.panel.hidden) return;   // an answer that comes after the page was left
     known = new Map();
     if (state.trainingOf !== teamId()) {
       state.trainingOf = teamId();
@@ -700,13 +721,16 @@
     lastLayout = layout();
     document.body.classList.add("team-columns-open");
     state.risen = -1;
-    if (message.undo && message.stamp !== stamp()) hush();
+    dropOldUndo();
     drawSheet();
     if (state.focus) {
       const now = document.activeElement;
       const lost = !now || now === document.body || now === dialog;
       const node = lost && (dialog?.open ? dialog : root).querySelector(state.focus);
-      if (node) node.focus({ preventScroll: true });
+      if (node) {
+        node.focus({ preventScroll: true });
+        if ("tcKeys" in document.documentElement.dataset) node.scrollIntoView({ block: "nearest" });
+      }
       if (node || !dialog?.open) state.focus = "";   // what isn't in the open sheet waits until it is closed
     }
     if (isFirst) tellStatus();   // a shared link was opened, or couldn't be
@@ -738,6 +762,7 @@
     observer?.disconnect();
     document.body.classList.remove("team-columns-open");
     hush();
+    document.querySelectorAll(".tc-say").forEach((line) => line.remove());
     sheetStack = [];
     drawSheet();
     root = null;
@@ -853,13 +878,29 @@
     hush();
     message.undo = undo;
     message.stamp = undo ? stamp() : "";
-    message.node = h`<div class="tc tc-toast ${undo && "has-undo"}" role="status" data-i18n-skip><span>${text}</span>${undo && h`<button type="button" data-do="undo">${tx("common.undo", "Undo")}</button>`}</div>`;
+    message.node = h`<div class="tc tc-toast ${undo && "has-undo"}" data-i18n-skip><span>${text}</span>${undo && h`<button type="button" data-do="undo" title="Ctrl+Z" aria-keyshortcuts="Control+Z">${tx("common.undo", "Undo")}</button>`}</div>`;
     const host = dialog?.open ? dialog : document.body;
     host.append(message.node);
     // Over a short sheet on a phone there is room: not over its rows.
     const room = host === dialog && layout() === "phone" ? dialog.getBoundingClientRect().top : 0;
     if (room > message.node.offsetHeight + 16) message.node.style.bottom = `${window.innerHeight - room + 8}px`;
-    message.timer = window.setTimeout(hush, Math.max(undo ? 7000 : 2800, String(text).length * 60));
+    const { node } = message;
+    const inUse = () => node.contains(document.activeElement) || (node.matches(":hover") && window.matchMedia("(hover: hover)").matches);
+    const goUnlessUsed = () => {
+      if (inUse()) message.timer = window.setTimeout(goUnlessUsed, 1500);
+      else hush();
+    };
+    message.timer = window.setTimeout(goUnlessUsed, Math.max(undo ? 7000 : 2800, String(text).length * 60));
+    say(text);
+  }
+  // For a screen reader: it reads what changes in a line that is there already, and only inside an open dialog.
+  let spoken = 0;
+  function say(text) {
+    const host = dialog?.open ? dialog : document.body;
+    const line = host.querySelector(":scope > .tc-say") || host.appendChild(h`<div class="tc-vh tc-say" role="status" data-i18n-skip></div>`);
+    line.textContent = "";
+    window.clearTimeout(spoken);
+    spoken = window.setTimeout(() => { line.textContent = text; }, 80);
   }
   function hush() {
     window.clearTimeout(message.timer);
@@ -885,6 +926,14 @@
     putPotential(slot, stat, value);
     T().changeTeam(() => {}, { redraw: false });
     known = new Map();
+    dropOldUndo();
+    drawSoon();
+  }
+  // The rest of the page follows a bar that was moved: the tabs go by the Aniimo touched last and by its stats.
+  let soon = 0;
+  function drawSoon() {
+    window.clearTimeout(soon);
+    soon = window.setTimeout(() => { if (root?.isConnected && !drag) draw(); }, 160);
   }
 
   // The knob stands at the stat's place on the scale and goes where the mouse or the finger goes, from the place of
@@ -951,7 +1000,8 @@
       else build.potential = ended.before;
     }
     T().changeTeam(() => {}, { redraw: false });
-    if (root?.isConnected) drawOnly(ended.slot);
+    dropOldUndo();
+    if (root?.isConnected) draw();
   }
 
   // ---- Presses and keys ------------------------------------------------------------------------
@@ -963,9 +1013,36 @@
   document.addEventListener("pointerdown", () => { delete document.documentElement.dataset.tcKeys; }, true);
 
   document.addEventListener("scroll", () => { rolled = performance.now(); }, { capture: true, passive: true });
+
+  // Buttons with data-hold (− and +) go on as long as they are held.
+  let hold = null;   // { node, timer, went }
+  const endHold = () => window.clearTimeout(hold?.timer);
+  document.addEventListener("pointerdown", (event) => {
+    const node = event.target.closest?.(".tc [data-hold]");
+    endHold();
+    hold = null;
+    if (!node || event.button) return;
+    const again = () => {
+      if (!node.isConnected || node.getAttribute("aria-disabled") === "true") return;
+      hold.went = true;
+      actions[node.dataset.do](node.dataset, node, event);
+      hold.timer = window.setTimeout(again, 90);
+    };
+    hold = { node, went: false, timer: window.setTimeout(again, 420) };
+  });
+  ["pointerup", "pointercancel"].forEach((type) => document.addEventListener(type, endHold));
+  window.addEventListener("blur", endHold);
+  document.addEventListener("contextmenu", (event) => { if (hold?.node.contains(event.target)) event.preventDefault(); });   // a long press
+
   document.addEventListener("click", (event) => {
     const node = event.target.closest?.(".tc [data-do]");
     if (node) {
+      if (hold?.went && hold.node === node && event.detail) {   // the click that ends it
+        hold = null;
+        return;
+      }
+      // the second half of a double click on "Remove" lands on the empty place
+      if (event.detail > 1 && node.matches(".tc-empty, .tcm-empty")) return;
       if (node.getAttribute("aria-disabled") === "true") return;
       actions[node.dataset.do]?.(node.dataset, node, event);
       return;
@@ -1039,6 +1116,13 @@
     setPotential(slot, stat, to);
   });
 
+  document.addEventListener("keydown", (event) => {
+    if (!message.undo || event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+    if (event.target.closest?.("input:not([type=range]), textarea, [contenteditable]")) return;   // there it takes back what was typed
+    event.preventDefault();
+    actions.undo();
+  });
+
   // The arrows go from tab to tab, as in every row of tabs.
   document.addEventListener("keydown", (event) => {
     const tab = event.target.closest?.(".tc .tc-tabs [role=tab]");
@@ -1052,14 +1136,17 @@
     actions.tab(next.dataset);
   });
 
+  // Whether the files beside this one came too, and work.
+  const isWhole = () => ["aniimo", "skill", "teams", "trainer", "talents"].every((name) => sheets[name]) && tabs.length > 0;
+
   window.AniilogsTeamColumns = Object.freeze({
-    render: draw, leave,
+    render: draw, leave, isWhole,
     actions, sheets, tabs, pieces, state,
     // for the files beside this one
     h, tx, rich, num, word, STATS, MODES, POTENTIAL_CAP,
     mode, oneMain, isReserve, isSupport, placeName, layout, low,
     member, filled, team, teamId, at, ranks, nameOf, itemName, isLocked, newMember,
-    draw, edit, put, swap, changeForm, placeSkill, setSkill, touch, withUndo, toast, hush, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
+    draw, edit, put, swap, changeForm, placeSkill, setSkill, touch, withUndo, toast, hush, elementName, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
     figure, whoHead, nameLink, formName, cpText, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
     statBars, sixValues, levelRow, starRow, lettersRow, fixedText, wordsLine, emptyPlace, rows, asset, background,
   });

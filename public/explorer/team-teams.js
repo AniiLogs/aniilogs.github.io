@@ -131,13 +131,14 @@
       closeAll();
       if (!T().newTeam(C.firstName(mode), { mode })) C.tellStatus();
     },
-    // The mode and the name stay.
+    // The mode and the name stay, and what belongs to the player and to none of the Aniimo: Gizmos and talents.
     teamClear: () => {
       closeAll();
       C.withUndo(tx("columns.team_cleared", "{name} cleared", { name: C.team().name }), () => {
         C.state.training.clear();
-        T().replaceTeam({ mode: T().model.mode, mainFirst: true, members: [] });
-      });
+        const { mode, sim, talents } = T().model;
+        T().replaceTeam({ mode, mainFirst: true, members: [], sim, talents });
+      }, '[data-do="teams"]');
     },
   });
 
@@ -188,12 +189,13 @@
     };
   };
 
-  // A name the page gave ("Normal team 2") becomes that of the other mode; a name of the player's own stays. The number
+  // A name the page gave ("Normal team 2", or "Team 1" of the layout before this one) becomes that of the other mode; a
+  // name of the player's own stays. The number
   // a copy got goes first: the copy of "Fire 2" is "Fire 3", not "Fire 2 2".
   function copyName(to) {
     const { name } = C.team();
     const given = C.firstName(T().model.mode);
-    if (name.startsWith(given) && /^(?: \d+)?$/u.test(name.slice(given.length))) return C.firstName(to);
+    if (/^Team \d+$/u.test(name) || (name.startsWith(given) && /^(?: \d+)?$/u.test(name.slice(given.length)))) return C.firstName(to);
     const first = name.replace(/ \d+$/u, "");
     return T().store.loadouts.some((loadout) => loadout.name.toLocaleLowerCase() === first.toLocaleLowerCase()) ? first : name;
   }
@@ -327,8 +329,11 @@
   // ---- The team card -----------------------------------------------------------------------------------
 
   // The picture opens in its own window when it is drawn.
+  let drawing = false;
   async function drawCard(slot) {
     closeAll();
+    if (drawing) return;   // pressed twice
+    drawing = true;
     const say = () => C.toast(tx("team.drawing_card", "Drawing card…"));
     say();
     const again = window.setInterval(say, DRAWING_EVERY);
@@ -339,6 +344,7 @@
       if (!done) C.tellStatus();
     } finally {
       window.clearInterval(again);
+      drawing = false;
     }
   }
 

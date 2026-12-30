@@ -324,10 +324,13 @@
     }
   }
 
+  let isSaved = true;
   function saveStore() {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      isSaved = true;
     } catch {
+      isSaved = false;
       // The builder stays usable for this visit when storage is unavailable.
     }
   }
@@ -363,6 +366,7 @@
     store.activeId = loadout.id;
     model = loadout.model;
     saveStore();
+    if (columnsWanted()) rememberTeam();
     return loadout;
   }
 
@@ -396,6 +400,7 @@
       status = `A team named ${name} already exists.`;
     } else {
       loadout.name = name;
+      onlyLookedAt.delete(id);
       status = `Renamed to ${name}.`;
       persist();
     }
@@ -622,7 +627,7 @@
   }
 
   function formFor(member) {
-    return member?.formId ? data?.forms?.[member.formId] || null : null;
+    return member?.formId && Object.hasOwn(data?.forms || {}, member.formId) ? data.forms[member.formId] : null;
   }
 
   function skillsOf(form, type) {
@@ -695,7 +700,7 @@
   function validateMember(member) {
     const form = formFor(member);
     if (!form) {
-      Object.assign(member, defaultMember(), { formId: member.formId && data?.forms?.[member.formId] ? member.formId : "" });
+      Object.assign(member, defaultMember());
       return;
     }
     // The Core skill has its own slot, so it is never one of the two active picks.
@@ -940,7 +945,8 @@
 
   function placedSkills(member, index, form) {
     const core = coreSkill(form);
-    const upgrade = member.coreUpgraded ? coreUpgrade(form) : null;
+    // a build the game fixes has the normal one
+    const upgrade = member.coreUpgraded && !window.AniilogsTeamColumns.at(index)?.isFixed ? coreUpgrade(form) : null;
     // the enhanced version counts with its own effects, where the data has them; ticks keep to the skill's own id
     const coreRow = { skill: upgrade ? { ...core, mechanics: upgrade.mechanics || core.mechanics } : core, slot: upgrade ? "Core skill · Enhanced" : "Core skill", enhanced: Boolean(upgrade) };
     if (supportOnly(index)) return core ? [coreRow] : [];
@@ -1045,8 +1051,9 @@
     if (!damage?.statTotals || !growth || !member?.formId) return null;
     const cap = Number(growth.level_cap) || 70;
     const editor = window.AniilogsPotentialEditor;
-    const options = editor ? editor.totalsOptions(memberBuild(member), cap, data) : { level: member.level ?? cap, potential: member.potential ?? 0 };
-    return damage.statTotals(data, aniilog, member.formId, { ...options, extra })?.total || null;
+    const options = (columnsOpen() && window.AniilogsTeamColumns.at(model.members.indexOf(member))?.options)
+      || (editor ? editor.totalsOptions(memberBuild(member), cap, data) : { level: member.level ?? cap, potential: member.potential ?? 0 });
+    return damage.statTotals(data, aniilog, member.formId, { ...options, extra: [...(options.extra || []), ...extra] })?.total || null;
   }
   // " At this build's 929 ATK: 33.4%." after a scaling note, or "" without the member's stats.
   function scalingSuffix(note) {
@@ -2412,9 +2419,14 @@
     const growth = aniilog?.stat_growth;
     const cap = Number(growth?.level_cap) || 70;
     const editor = window.AniilogsPotentialEditor;
-    const options = editor ? editor.totalsOptions(memberBuild(member), cap, data) : { level: member.level ?? cap, potential: member.potential ?? 0 };
+    // Columns view: the numbers the page shows. A build the game fixes has nothing of the player's but skills, item, letters.
+    const shown = columnsOpen() ? window.AniilogsTeamColumns.at(index) : null;
+    const isFixed = Boolean(shown?.isFixed);
+    const options = shown?.options || (editor ? editor.totalsOptions(memberBuild(member), cap, data) : { level: member.level ?? cap, potential: member.potential ?? 0 });
+    const star = isFixed ? options.starUp : member.starUp;
     const totals = damage?.statTotals && growth ? damage.statTotals(data, aniilog, member.formId, options) : null;
-    const researched = new Set((member.formResearch || []).map(String));
+    const potentialOf = (stat) => (shown ? shown.bars.find((bar) => bar.stat === stat)?.points : totals?.potential?.[stat]?.total) || 0;
+    const researched = new Set((isFixed ? [] : member.formResearch || []).map(String));
     const baseId = entry?.base_id;
     const forms = baseId ? (aniilog?.entries || []).filter((row) => row.base_id === baseId).length : 1;
     const build = window.ANIILOGS_CONFIG?.gameBuild;
@@ -2427,8 +2439,8 @@
       level: options.level ?? cap,
       cp: totals?.cp,
       personality: [...(member.personality || [])].sort((a, b) => PERSONALITY_ORDER.indexOf(a) - PERSONALITY_ORDER.indexOf(b)).join(""),
-      perfect: Boolean(member.perfect),
-      stats: CARD_STATS.map((stat) => ({ stat, value: totals?.total?.[stat] ?? null, potential: totals?.potential?.[stat]?.total || 0 })),
+      perfect: Boolean(member.perfect) && !isFixed,
+      stats: CARD_STATS.map((stat) => ({ stat, value: totals?.total?.[stat] ?? null, potential: potentialOf(stat) })),
       skills: memberSkills(member, index).map(({ skill, slot, enhanced }) => ({ name: skill.name, icon: skill.icon ? host.contentUrl(skill.icon) : "", slot, core: Boolean(skill.core), enhanced: Boolean(enhanced) })),
       twoPlaces: columnsOpen() && !supportOnly(index),
       heldItem: cardHeldItem(member),
@@ -2436,10 +2448,10 @@
       slot: slotRole(index),
       mode: (({ card, label } = {}) => card || label || "")(MODES.find((mode) => mode.id === model.mode)),
       team: cardTeammates(index),
-      starUp: member.starUp?.stage ? { stage: Number(member.starUp.stage), level: Number(member.starUp.level) || 0 } : null,
+      starUp: star?.stage ? { stage: Number(star.stage), level: Number(star.level) || 0 } : null,
       research: (form?.form_research || []).filter((row) => researched.has(String(row.form_id))).map((row) => row.form_label || "Form"),
-      aniilog: { forms: member.formsCaught ?? 1, total: forms > 1 ? forms : 0, prismana: member.prismanaCaught ?? 0 },
-      coreUpgraded: Boolean(member.coreUpgraded),
+      aniilog: isFixed ? null : { forms: member.formsCaught ?? 1, total: forms > 1 ? forms : 0, prismana: member.prismanaCaught ?? 0 },
+      coreUpgraded: Boolean(member.coreUpgraded) && !isFixed,
       footer: `aniilogs.app${build ? ` · game build ${build}` : ""}`,
     };
   }
@@ -2811,18 +2823,6 @@
     if (redraw) render();
   }
 
-  // The training fields as the build editor hands them back: null takes a field away, except "no held item".
-  function applyBuild(index, next) {
-    changeTeam((team) => {
-      const member = team.members[index];
-      ["potential", "starUp", "heldItem", "perfect", "formResearch", "coreUpgraded", "formsCaught", "prismanaCaught"].forEach((key) => {
-        if (!(key in next)) return;
-        if (next[key] === undefined || (next[key] === null && key !== "heldItem")) delete member[key];
-        else member[key] = next[key];
-      });
-    });
-  }
-
   // Two places trade their Aniimo, builds and all. The effects switched on for them go along: their keys start with the
   // slot.
   function swapSlots(from, to) {
@@ -2844,10 +2844,10 @@
 
   const teamsOf = (mode) => store.loadouts.filter((loadout) => loadout.model.mode === mode);
 
-  // Teams made only by looking at a mode go again when that mode is left with nobody in them.
+  // Teams made only by looking at a mode go again when that mode is left with nothing in them.
   const onlyLookedAt = new Set();
   function dropLookedAt() {
-    const isEmpty = (loadout) => loadout.model.members.every((member) => !member.formId);
+    const isEmpty = ({ model: { members, sim, talents } }) => !sim && !talents && members.every((member) => !member.formId);
     if (onlyLookedAt.has(store.activeId) && isEmpty(activeLoadout()) && store.loadouts.length > 1) {
       onlyLookedAt.delete(store.activeId);
       store.loadouts = store.loadouts.filter((loadout) => loadout.id !== store.activeId);
@@ -2928,12 +2928,17 @@
     if (at < 0) return null;
     persist();
     const loadout = store.loadouts[at];
+    const { mode, talents } = loadout.model;
     const open = store.activeId === id;
+    let standIn = "";   // an empty one, so that the mode stays open; it goes on with the player's talents
     store.loadouts = store.loadouts.filter((entry) => entry.id !== id);
     if (open) {
-      const next = teamsOf(loadout.model.mode)[0];
+      const next = teamsOf(mode)[0];
       if (next) store.activeId = next.id;
-      else if (store.loadouts.length < MAX_LOCAL_LOADOUTS) onlyLookedAt.add(createLoadout(loadout.name, { ...defaultModel(), mode: loadout.model.mode }).id);
+      else {
+        standIn = createLoadout(loadout.name, { ...defaultModel(), mode, ...(talents && { talents: structuredClone(talents) }) }).id;
+        onlyLookedAt.add(standIn);
+      }
     }
     store = normalizeStore(store);
     model = activeLoadout().model;
@@ -2941,13 +2946,12 @@
     if (open) rememberTeam();
     render();
     return () => {
-      if (store.loadouts.length >= MAX_LOCAL_LOADOUTS) return false;
       persist();
-      store.loadouts.splice(Math.min(at, store.loadouts.length), 0, loadout);
-      if (open) {
-        dropLookedAt();   // the empty one that stood in for it
-        store.activeId = loadout.id;
-      }
+      const others = store.loadouts.filter((entry) => entry.id !== standIn);
+      if (others.length >= MAX_LOCAL_LOADOUTS) return false;
+      others.splice(Math.min(at, others.length), 0, loadout);
+      store.loadouts = others;
+      if (open) store.activeId = loadout.id;
       model = activeLoadout().model;
       saveStore();
       if (open) rememberTeam();
@@ -3456,6 +3460,7 @@
     }
     model.members.forEach(validateMember);
     if (columnsWanted() && viewState.page === "team") {
+      if (host.panel.hidden) return;   // an answer that comes after the page was left
       host.sidebar.textContent = "";
       if (window.AniilogsTeamColumns) window.AniilogsTeamColumns.render();
       else loadColumns().then(render);
@@ -3489,19 +3494,32 @@
 
   // Its files are written in the page's head as a <template>, so they load when the layout is opened for the first time
   // and no other page of the explorer waits for them. They get in where the template stands: before the other styles.
+  // One that is missing or doesn't run: the layout everybody has.
   let columnsFiles = null;
   function loadColumns() {
+    if (columnsFiles) return columnsFiles;
     const place = document.getElementById("teamColumnsFiles");
-    columnsFiles ??= Promise.all([...place.content.children].map((written) => new Promise((resolve, reject) => {
+    const texts = Promise.resolve(window.AniipediaI18n?.useAreas?.("columns")).catch(() => {});   // without them it is in English
+    columnsFiles = Promise.all([texts, ...[...place.content.children].map((written) => new Promise((resolve, reject) => {
       const file = document.createElement(written.localName);
       for (const { name, value } of written.attributes) file.setAttribute(name, value);
       if (file.localName === "script") file.async = false;   // in the order they are written
       file.addEventListener("load", resolve);
       file.addEventListener("error", reject);
       place.before(file);
-    }))).catch(() => { columnsFailed = true; });   // one is missing: the layout everybody has
+    }))]).then(() => { columnsFailed = !window.AniilogsTeamColumns?.isWhole(); }, () => { columnsFailed = true; });
     return columnsFiles;
   }
+
+  // Another tab of this browser saved something: go on from there, or the next change here would take it away again.
+  window.addEventListener("storage", (event) => {
+    if (event.key !== STORAGE_KEY || !event.newValue || !data || !columnsOpen()) return;
+    const own = store.activeId;
+    store = loadStore();
+    if (store.loadouts.some((loadout) => loadout.id === own)) store.activeId = own;
+    model = activeLoadout().model;
+    render();
+  });
 
   // the unit words above come from the language's catalogue: draw again once it is in
   window.addEventListener("aniilogs:i18nready", () => render());
@@ -3536,7 +3554,7 @@
     get data() { return data; },
     get aniilog() { return aniilog; },
     get host() { return host; },
-    get status() { return status; },
+    get isSaved() { return isSaved; },
     // what there is to say, once
     takeStatus() {
       const text = status;
@@ -3545,24 +3563,24 @@
     },
     get gameTeams() { return gameTeams; },
     // lists
-    MODES, MODE_GROUPS, REACH_GROUPS, WHO_LABELS, ROLE_NOTES, PERSONALITY_PAIRS, TEAM_SIZE, RESERVE_SLOT, MAX_LOCAL_LOADOUTS, PERCENT_KEY,
+    MODES, PERSONALITY_PAIRS, RESERVE_SLOT, MAX_LOCAL_LOADOUTS,
     // words
     say, word, gameName, roleWord, gameText, formatNumber, formatValues,
     // the Aniimo
-    entryForForm, formFor, formLabel, aniimoLink, aniimoOptions, aniimoKeywords, element, elementIds, buff, isInternal, formsWithTypes, developerAdditions, availabilityBadge,
+    entryForForm, formFor, formLabel, aniimoKeywords, elementIds, availabilityBadge,
     // places
-    slotIndexes, slotCount, battleMembers, mainSlot, supportOnly, cardTarget,
+    slotIndexes, slotCount, mainSlot, supportOnly,
     // skills
-    skillsOf, skillFor, skillPlaces, coreSkill, coreUpgrade, coreEnhanced, memberSkills, panelNumbers, skillLinks, traitLinks, conditionText, valueText, countText, guideNote,
+    skillsOf, skillFor, skillPlaces, coreSkill, coreUpgrade, memberSkills, panelNumbers, conditionText, valueText, countText,
     // the build
-    heldItemOf, memberBuild, memberCardStats, pathfinderNote,
+    heldItemOf, memberBuild,
     // the team
-    synergyEffects, attributeAmounts, sumAttributes, recommendedPartners,
+    synergyEffects, attributeAmounts, recommendedPartners,
     // finished pieces of today's page
-    renderSkillCard, renderTraits, renderUpgrade, renderScenario, renderSynergyCard, renderEnabledTotals, renderBonuses, renderHoloSim, renderFixedBuild, renderElementPicks, renderRecommended, renderGameTeams, withStatsOf,
+    renderSkillCard, renderTraits, renderScenario, renderBonuses, renderHoloSim, renderRecommended, withStatsOf,
     // changes
-    changeTeam, applyBuild, swapSlots, replaceTeam, teamsOf, openMode, openTeam, newTeam, takeOutTeam, renameLoadout, saveViewState,
-    openDuel, goToPage, openTypes, shareTeam, exportLoadout, importLoadout, loadGameTeams, importGameTeam, makeShareCard,
+    changeTeam, swapSlots, replaceTeam, teamsOf, openMode, openTeam, newTeam, takeOutTeam, renameLoadout, saveViewState,
+    openDuel, goToPage, shareTeam, exportLoadout, importLoadout, loadGameTeams, importGameTeam, makeShareCard,
   });
 
   window.AniilogsTeamBuilder = Object.freeze({ show, applyAddress, quickActions });

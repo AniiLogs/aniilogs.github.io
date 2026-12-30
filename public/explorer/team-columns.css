@@ -122,7 +122,7 @@ body.team-columns-open .team-panel { padding: 0; }
 .tc-row-text > :is(strong, small) { display: block; }
 .tc-row-text > strong { font-size: 14.5px; line-height: 1.12; }
 .tc-row-text > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tc .tc-facts { display: flex; flex-wrap: wrap; height: 1.2em; }
+.tc .tc-facts { display: flex; flex-wrap: wrap; height: 1.35em; margin-bottom: -.15em; line-height: 1.35; }
 .tc-fact { white-space: nowrap; }
 .tc-facts .tc-fact + .tc-fact::before { content: "\a0·\a0"; }
 /* Pieces with a dot between them on lines that may wrap: the dot stands in front of its piece and is cut away where a
@@ -145,7 +145,9 @@ body.team-columns-open .team-panel { padding: 0; }
 .tc-warn { grid-row: span 3; align-self: center; padding: 9px 11px; border-radius: 10px; background: color-mix(in srgb, var(--danger, #e56f5f) 30%, var(--panel)); font-size: 14px; font-weight: 650; line-height: 1.3; }
 
 .tc-acts { display: flex; gap: 7px; }
-.tc .tc-acts .tc-btn { flex: 1 0 auto; padding: 0 6px; font-size: 13.5px; }
+.tc .tc-acts .tc-btn { flex: 1 0 auto; padding: 0 6px; font-size: 13.5px; scroll-margin: 12px; }
+/* − and +: held, they go on; no text gets marked by it */
+.tc [data-hold] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .tc .tc-train { gap: 5px; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 45%, var(--panel)); }
 .tc .tc-train[aria-expanded="true"] { border-color: var(--text); }
 .tc-train[aria-expanded="true"] span { transform: rotate(180deg); }
@@ -155,6 +157,7 @@ body.team-columns-open .team-panel { padding: 0; }
 .tc-lift > * { grid-area: 1 / 1; }
 .tc-lift.is-open > .tc-bars { visibility: hidden; }
 .tc-training { display: flex; flex-direction: column; justify-content: space-between; gap: 7px; margin: 0 -6px; padding: 9px 9px 10px; border: 1px solid color-mix(in srgb, var(--el) 55%, var(--text)); border-radius: 14px; background: color-mix(in srgb, var(--el) 24%, var(--panel)); }
+.tc .tc-training .tc-link { color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
   .tc-training.is-new { animation: tc-rise .18s ease-out; }
 }
@@ -219,12 +222,16 @@ html[data-tc-keys] .tc-track:focus > .tc-groove { outline: 3px solid var(--text)
 .tc-room { width: calc(var(--r) + var(--way) * var(--z)); background: color-mix(in srgb, var(--el) 38%, var(--panel-2)); }
 .tc-now { width: calc(var(--r) + var(--way) * var(--x)); background: color-mix(in srgb, var(--el) 50%, #fff); }
 .tc-base { width: calc(var(--r) + var(--way) * var(--a)); background: color-mix(in srgb, var(--el) 90%, #fff); box-shadow: 1.5px 0 var(--background); }
+:where(html[data-color-mode="light"]) .tc-room { background: color-mix(in srgb, var(--el) 22%, var(--panel-2)); }
+:where(html[data-color-mode="light"]) .tc-now { background: color-mix(in srgb, var(--el) 90%, #fff); }
+:where(html[data-color-mode="light"]) .tc-base { background: color-mix(in srgb, var(--el) 70%, var(--text)); }
 .is-fixed .tc-now { width: calc(var(--r) + var(--way) * var(--t)); background: color-mix(in srgb, var(--el) 90%, #fff); }
 .is-fixed :is(.tc-room, .tc-base) { display: none; }
 .tc-marks { position: absolute; top: 50%; left: var(--r); width: var(--way); height: 6px; margin-top: 9px; overflow: visible; pointer-events: none; }
 .tc-marks path { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .tc-weaker { stroke: color-mix(in srgb, var(--el) 40%, var(--text)); }
 .tc-stronger { stroke: color-mix(in srgb, var(--text) 30%, transparent); }
+:where(html[data-color-mode="light"]) .tc-stronger { stroke: color-mix(in srgb, var(--text) 50%, transparent); }
 .tc-knob { position: absolute; top: 50%; left: calc(var(--r) + var(--way) * var(--x)); width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), 0 1px 5px rgba(0, 0, 0, .7); }
 :is(.tc-track:hover, .is-held) .tc-knob { box-shadow: 0 0 0 6px var(--tc-thin), 0 1px 5px rgba(0, 0, 0, .7); }
 @media (prefers-reduced-motion: no-preference) {
@@ -237,7 +244,11 @@ html[data-tc-keys] .tc-track:focus > .tc-groove { outline: 3px solid var(--text)
 .tc-bubble em { font-size: 16px; font-style: normal; font-weight: 850; font-variant-numeric: tabular-nums; }
 .tc .tc-bubble small { display: block; margin-top: 2px; color: #454c70; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .is-held .tc-knob::before { content: ""; position: absolute; bottom: 26px; left: 50%; margin-left: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
-@media (forced-colors: active) { .tc-track, .tc-track * { forced-color-adjust: none; } }
+/* Windows' contrast themes take the backgrounds away: what is chosen gets a frame, the signs keep their colours. */
+@media (forced-colors: active) {
+  .tc-track, .tc-track *, .tc-star, .tc-dots i, .tc-switch i, .tc-stages i, .tc .aa-lv { forced-color-adjust: none; }
+  .tc :is([aria-pressed="true"], [aria-selected="true"], .tck-row.is-on):not(:focus-visible, .tck-row *) { outline: 3px solid Highlight; outline-offset: -3px; }
+}
 
 /* The words keep the room of their longest text, so that the page never changes its length. */
 .tc-words { max-width: 1720px; min-height: 46px; margin: 0 auto; padding: 9px 16px 0; color: var(--tc-second); font-size: 13.5px; line-height: 1.35; }
@@ -252,7 +263,6 @@ html[data-tc-keys] .tc-track:focus > .tc-groove { outline: 3px solid var(--text)
 .tc-card { padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .tc-card > h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 18px; font-weight: 800; }
 .tc-card > h2 small { margin-left: auto; font-weight: 500; }
-.tc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
 .tc-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; max-width: 1720px; margin: 0 auto; padding: 26px 16px 60px; color: var(--muted); font-size: 13.5px; }
 .tc-foot span { margin-left: auto; }
 

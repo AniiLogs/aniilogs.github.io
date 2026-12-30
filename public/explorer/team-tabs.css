@@ -123,6 +123,7 @@
 .tcb-bonuses .team-holo-group > summary { cursor: default; pointer-events: none; list-style: none; }
 .tcb-bonuses .team-holo-group > summary::-webkit-details-marker { display: none; }
 .tc .tcb-bonuses h3 { margin: 16px 0 6px; font-size: 13px; }
+.tcb-bonuses .aniimo-picker-input::placeholder { color: var(--muted); opacity: 1; }
 .tcb-bonuses .team-field-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
 
 @container tcb-tab (min-width: 620px) {

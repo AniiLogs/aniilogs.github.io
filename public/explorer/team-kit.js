@@ -154,9 +154,12 @@
     const { skill, enhanced } = coreOf(a);
     const about = !enhanced ? howEnhanced(a)
       : changes(plainText(a.core), plainText(skill)).reworded ? tx("columns.enhanced_reworded", "The game words this version differently, so nothing is colored.")
-        : tx("columns.enhanced_colored", "Colored: what changes");
+        : tx("columns.enhanced_colored", "Colored: where the text differs");
     return h`<div class="tck-up"><button type="button" class="tc-switch" role="switch" aria-checked="${String(enhanced)}" data-do="tckEnhanced" data-slot="${a.slot}"><i></i><span>${tx("team.enhanced", "Enhanced")}</span></button>${!short && h`<small>${enhanced && isTwin(a) ? [howEnhanced(a), " ", about] : about}</small>`}</div>`;
   }
+  // Worded anew as a whole, nothing is colored: then the normal text stands below, to compare.
+  const normalText = (a, skill, enhanced) => enhanced && changes(plainText(a.core), plainText(skill)).reworded
+    && h`<p class="tc-note tck-normal">${tx("columns.normal_version", "Normal version: {text}", { text: plainText(a.core) })}</p>`;
   const howEnhanced = (a) => (isTwin(a) ? tx("columns.enhanced_twin", "The game lists both versions of this Aniimo's Core skill.")
     : tx("team.enhanced_with_a_prismatic_stone_also", "Enhanced with a Prismatic Stone. Also adds to CP: +5% on the level part and +20."));
   function contractNote(a) {
@@ -191,7 +194,7 @@
         facts: factsOf(a, skill, enhanced),
         side: at >= 0 && h`<span class="tck-used ${at === place && "is-here"}">${tx("columns.skill_n", "Skill {n}", { n: at + 1 })}</span>`,
         text: textOf(a, skill, enhanced), plain: plainText(skill),
-        always: isCore && enhancedSwitch(a, { short: fold && !seen.open.has(key) }),
+        always: isCore && [enhancedSwitch(a, { short: fold && !seen.open.has(key) }), (!fold || seen.open.has(key)) && normalText(a, skill, enhanced)],
         more: h`<div class="tck-more">${isLocked(base) && h`<small>${tx("columns.learned_by", "Only learned by: {forms}", { forms: learners(base) })}</small>`}${howLink(a.slot, base.id)}</div>`,
       });
     });
@@ -243,7 +246,7 @@
       body: [h`<div class="tck-about" data-i18n-skip><div class="tck-line">${C.skillPicture(skill, enhanced)}<span><strong>${kindOf(a, base)}</strong>${isGift && h`<small>${tx("columns.comes_with", "Comes with the Aniimo")}</small>`}</span>${isCore && C.reachTag(base)}</div>
         <dl class="tck-numbers">${T().panelNumbers(skill).map((entry) => h`<div><dt>${entry.label}</dt><dd class="${enhanced && !normal.has(entry.value) && "tck-new"}">${entry.value}</dd></div>`)}</dl>
         ${skill.tags?.length > 0 && h`<div class="tck-tags">${skill.tags.map((tag) => h`<span class="tc-tag">${word(tag)}</span>`)}</div>`}
-        ${isCore && enhancedSwitch(a)}<p class="tck-whole">${textOf(a, skill, enhanced)}</p>${isCore && contractNote(a)}
+        ${isCore && enhancedSwitch(a)}<p class="tck-whole">${textOf(a, skill, enhanced)}</p>${isCore && [normalText(a, skill, enhanced), contractNote(a)]}
         ${C.isLocked(base, a.id) && h`<p class="tc-note">${tx("columns.learned_by", "Only learned by: {forms}", { forms: learners(base) })}</p>`}</div>`,
       howItWorks(T().withStatsOf(slot, () => T().renderSkillCard(shown, kindOf(a, base), a.id)))],
     };
@@ -297,7 +300,7 @@
   function itemTools(a) {
     const item = a.item && itemOf(a.item.itemId);
     const top = item ? topLevel(item) : 0;
-    const step = (by) => h`<button type="button" class="tc-btn tck-step" data-do="tckLevel" data-slot="${a.slot}" data-level="${(a.item?.level || 0) + by}" aria-disabled="${String(!item || a.item.level + by < 0 || a.item.level + by > top)}" aria-label="${by < 0 ? tx("columns.one_level_less", "One level less") : tx("columns.one_level_more", "One level more")}">${by < 0 ? "−" : "+"}</button>`;
+    const step = (by) => h`<button type="button" class="tc-btn tck-step" data-do="tckLevel" data-hold data-slot="${a.slot}" data-level="${(a.item?.level || 0) + by}" aria-disabled="${String(!item || a.item.level + by < 0 || a.item.level + by > top)}" aria-label="${by < 0 ? tx("columns.one_level_less", "One level less") : tx("columns.one_level_more", "One level more")}">${by < 0 ? "−" : "+"}</button>`;
     return h`<div class="tck-tools" data-i18n-skip>
       <input type="search" class="tc-search tck-search" data-own="placeholder title" value="${seen.query}" placeholder="${C.layout() === "phone" ? tx("common.search", "Search") : tx("columns.item_search_hint", "Name, stat or effect")}" aria-label="${tx("columns.item_search_label", "Search items. Several searches: put ; between them")}" autocomplete="off" enterkeyhint="search"/>
       <button type="button" class="tc-switch" role="switch" aria-checked="${String(Items().legendaryOnly())}" data-do="tckLegendary"><i></i><span>${tx("team.legendary_only", "Legendary only")}</span></button>
@@ -403,7 +406,7 @@
     const trait = a.form.traits?.[0];
     const core = a.core && coreOf(a);
     return h`<div class="tck-list" data-i18n-skip>
-      ${support && (core ? card("core", a.core.id, core.skill, core.enhanced, null, { tag: C.reachTag(a.core), more: [enhancedSwitch(a), contractNote(a)] })
+      ${support && (core ? card("core", a.core.id, core.skill, core.enhanced, null, { tag: C.reachTag(a.core), more: [enhancedSwitch(a), normalText(a, core.skill, core.enhanced), contractNote(a)] })
         : h`<p class="tc-warn">${tx("columns.support_without_core", "{name} has no Core skill. As a support it can do nothing, and the game doesn't show its icon. Choose another one.", { name: a.name })}</p>`)}
       ${!support && (ultimate ? card("ultimate", ultimate.id, ultimate, false, tx("common.ultimate", "Ultimate")) : h`<p class="tc-note">${tx("columns.name_no_ultimate", "{name} has no Ultimate.", { name: a.name })}</p>`)}
       ${trait && card("trait", "trait", trait, false, traitKind(a))}
@@ -629,6 +632,15 @@
     tckForm: ({ slot, id }) => C.changeForm(Number(slot), id),
   });
 
+  // As in the choice of an Aniimo: Enter takes the first item found, the arrow goes down into the list.
+  document.addEventListener("keydown", (event) => {
+    if (event.isComposing || !["Enter", "ArrowDown"].includes(event.key) || !event.target.closest?.(".tc .tck-search")) return;
+    const first = document.querySelector('.tc-sheet .tck-row [data-do="tckItem"]');
+    event.preventDefault();
+    if (event.key === "ArrowDown") first?.focus();
+    else if (C.layout() === "phone") event.target.blur();   // the keyboard of the phone goes away
+    else if (seen.query.trim()) first?.click();
+  });
   document.addEventListener("input", (event) => {
     if (!event.target.closest?.(".tc .tck-search")) return;
     seen.query = event.target.value;

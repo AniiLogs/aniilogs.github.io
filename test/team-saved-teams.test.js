@@ -22,7 +22,7 @@ const pageCode = source.replace(EXPORTS, `
   renderSidebar = () => {};
   renderPanel = () => {};
   window.inside = { memory: () => ({ store, model, viewState, status }), createLoadout, switchLoadout, renameLoadout, deleteLoadout,
-    selectMode, goToPage, openTypes, swapWithReserve, removeFromTeam, addToTeam, renderDuelPage };
+    selectMode, goToPage, openTypes, swapWithReserve, removeFromTeam, addToTeam, renderDuelPage, dropLookedAt };
 ${EXPORTS}`);
 
 // Two made-up Aniimo with the same shape of skills: two or three to pick, a Core skill, an Ultimate.
@@ -42,10 +42,12 @@ const teamData = () => ({
 });
 const aniilog = { entries: [{ form_id: 11, name: "Testling" }, { form_id: 22, name: "Mockling" }] };
 
-// The page as a browser with this storage opens it. Each call is a new visit.
-function open(storage, { now = NOW, search = "?view=team" } = {}) {
+// The page as a browser with this storage opens it. Each call is a new visit. columns: in the layout of team-columns.js,
+// which is left out here like all drawing; `parts` is what that view calls. `hear` passes on an event of the window.
+function open(storage, { now = NOW, search = "?view=team", columns = false } = {}) {
   const node = () => ({ append() {}, addEventListener() {}, setAttribute() {} });
-  const location = new URL(`https://site.test/explorer/${search}`);
+  const location = new URL(`https://site.test/explorer/${search}${columns ? "&layout=columns" : ""}`);
+  const heard = {};
   const go = (state, title, url) => { location.href = String(url); };
   let ids = 0;
   const window = {
@@ -56,15 +58,17 @@ function open(storage, { now = NOW, search = "?view=team" } = {}) {
       setItem: (key, value) => { storage[key] = String(value); },
     },
     crypto: { randomUUID: () => `new-${now.slice(8, 10)}-${ids += 1}` },
-    addEventListener() {},
+    addEventListener: (type, listener) => { (heard[type] ||= []).push(listener); },
     confirm: () => true,
+    ...(columns && { AniilogsTeamColumns: { isWhole: () => true, render() {}, leave() {}, at: () => null } }),
     AniilogsDuel: { render: (options) => options },
   };
   const Clock = class extends Date { constructor(...values) { super(...(values.length ? values : [now])); } };
-  const run = (code) => new Function("window", "document", "fetch", "Date", code)(window, { createElement: node }, async () => ({ ok: true, json: async () => teamData() }), Clock);
+  const run = (code) => new Function("window", "document", "fetch", "Date", code)(window, { createElement: node, getElementById: () => ({ content: { children: [] } }) }, async () => ({ ok: true, json: async () => teamData() }), Clock);
   [read("held-item-picker.js"), read("holo-sim.js"), read("bonuses.js"), pageCode].forEach(run);
   const show = () => window.AniilogsTeamBuilder.show({ sidebar: node(), panel: node(), dataUrl: "", contentUrl: String, loadAniilog: async () => aniilog });
-  return { ...window.inside, window, show, written: () => JSON.parse(storage[TEAMS]) };
+  const hear = (type, event) => heard[type]?.forEach((listener) => listener(event));
+  return { ...window.inside, parts: window.AniilogsTeamParts, hear, window, show, written: () => JSON.parse(storage[TEAMS]) };
 }
 
 const none = () => ({ formId: "", activeSkills: ["", ""] });
@@ -304,8 +308,8 @@ test("new, renamed, switched and deleted teams", async () => {
   assert.deepEqual([page.written().loadouts.length, last.name, last.model], [1, "Team 1", untouched()], "the last one leaves an empty team");
 });
 
-test("two tabs: the one that writes last wins", async () => {
-  // Looks like a fault: the store is read once when the page loads, so a team made in another tab is lost.
+test("two tabs in the layout everybody has: the one that writes last wins", async () => {
+  // A known fault: the store is read once when the page loads, so a team made in another tab is lost.
   const storage = {};
   const [one, two] = [open(storage), open(storage)];
   await one.show();
@@ -316,12 +320,155 @@ test("two tabs: the one that writes last wins", async () => {
   assert.equal(one.written().loadouts.length, 1);
 });
 
+test("two tabs in the columns view: each goes on from what the other saved", async () => {
+  const storage = {};
+  const [one, two] = [open(storage, { columns: true }), open(storage, { columns: true })];
+  await one.show();
+  await two.show();
+  two.parts.newTeam("Made in the second tab", { mode: "holosim" });
+  one.hear("storage", { key: "something else", newValue: "{}" });
+  assert.equal(one.memory().store.loadouts.length, 1);
+  one.hear("storage", { key: TEAMS, newValue: storage[TEAMS] });
+  assert.equal(one.memory().store.loadouts.length, 2);
+  assert.equal(one.memory().model.mode, "standard", "the own team stays open");
+  one.parts.changeTeam((team) => { team.members[0] = { formId: "11", activeSkills: ["111", ""] }; });
+  assert.deepEqual(one.written().loadouts.map((entry) => entry.name), [one.memory().store.loadouts[0].name, "Made in the second tab"]);
+  two.hear("storage", { key: TEAMS, newValue: storage[TEAMS] });
+  assert.equal(two.memory().model.mode, "holosim");
+  // the team that is open here was deleted there
+  two.parts.takeOutTeam(one.memory().store.activeId);
+  one.hear("storage", { key: TEAMS, newValue: storage[TEAMS] });
+  assert.equal(one.memory().model.mode, "holosim");
+  assert.equal(one.memory().model, one.memory().store.loadouts[0].model);
+});
+
 test("a browser that refuses to save: the page still works for this visit", async () => {
   const page = open({});
-  page.window.localStorage.setItem = () => { throw new Error("full"); };
   await page.show();
+  assert.equal(page.parts.isSaved, true);
+  const { setItem } = page.window.localStorage;
+  page.window.localStorage.setItem = () => { throw new Error("full"); };
   page.addToTeam("11");
   assert.equal(page.memory().model.members[0].formId, "11");
+  assert.equal(page.parts.isSaved, false);
+  page.window.localStorage.setItem = setItem;
+  page.addToTeam("22");
+  assert.equal(page.parts.isSaved, true);
+});
+
+// ---- The columns view: a mode opens its own teams, and what is taken out comes back
+
+const people = (...ids) => ids.map((formId) => ({ formId, activeSkills: [`${formId}1`, ""] }));
+const names = (page) => page.memory().store.loadouts.map((entry) => entry.id);
+const openIn = async (loadouts, activeId) => {
+  const page = open({ [TEAMS]: JSON.stringify(saved(loadouts, activeId)) }, { columns: true });
+  await page.show();
+  return page;
+};
+
+test("a mode opens the team last open in it; one that was only looked at leaves nothing behind", async () => {
+  const page = await openIn([team("a", model("standard", people("11"))), team("b", model("interlink", people("11"))), team("c", model("interlink", people("22")))], "c");
+  assert.equal(page.parts.openMode("standard"), true);
+  assert.equal(page.parts.openMode("interlink"), true);
+  assert.equal(page.memory().store.activeId, "c");
+  page.parts.openTeam("b");
+  page.parts.openMode("standard");
+  page.parts.openMode("interlink");
+  assert.equal(page.memory().store.activeId, "b");
+  page.parts.openMode("holosim", "Holo-Sim team");
+  assert.equal(page.memory().store.loadouts.length, 4);
+  assert.equal(page.parts.openMode("no such mode"), false);
+  page.parts.openMode("standard");
+  assert.deepEqual(names(page), ["a", "b", "c"]);
+});
+
+test("a team made by looking at a mode stays once something is in it: an Aniimo, Gizmos, talents or a name", async () => {
+  const fill = {
+    aniimo: (page) => page.parts.changeTeam((team_) => { [team_.members[1]] = people("22"); }),
+    gizmos: (page) => page.parts.changeTeam((team_) => { team_.sim = { gizmos: { 301: 2 }, talents: {}, timed: false }; }),
+    talents: (page) => page.parts.changeTeam((team_) => { team_.talents = { 5: 1 }; }),
+    name: (page) => page.parts.renameLoadout(page.memory().store.activeId, "Mine"),
+  };
+  for (const [what, change] of Object.entries(fill)) {
+    const page = await openIn([team("a", model("standard", people("11")))]);
+    page.parts.openMode(what === "gizmos" ? "holosim" : "eggheist");
+    change(page);
+    page.parts.openMode("standard");
+    assert.equal(page.memory().store.loadouts.length, 2, what);
+  }
+});
+
+test("a team taken out comes back at its place, as it was", async () => {
+  const all = [team("a", model("standard", people("11"))), team("b", model("interlink", people("11", "22"))), team("c", model("interlink", people("22")))];
+  for (const [open_, out, now] of [["b", "b", "c"], ["a", "b", "a"], ["a", "c", "a"]]) {
+    const page = await openIn(all, open_);
+    const before = structuredClone(page.memory().store.loadouts.find((entry) => entry.id === out));
+    const back = page.parts.takeOutTeam(out);
+    assert.equal(names(page).includes(out), false);
+    assert.equal(page.memory().store.activeId, now);
+    assert.equal(back(), true);
+    assert.deepEqual(names(page), ["a", "b", "c"]);
+    assert.equal(page.memory().store.activeId, open_);
+    assert.deepEqual(page.memory().store.loadouts.find((entry) => entry.id === out).model, before.model);
+    assert.deepEqual(page.written(), page.memory().store);
+  }
+  assert.equal((await openIn(all)).parts.takeOutTeam("nobody"), null);
+});
+
+test("the only team of a mode is taken out: an empty one stands in, with the talents, and goes when it comes back", async () => {
+  const egg = model("eggheist", people("11"), { talents: { 5: 3 } });
+  const page = await openIn([team("a", model("standard", people("11"))), team("egg", egg)], "egg");
+  const back = page.parts.takeOutTeam("egg");
+  assert.equal(page.memory().model.mode, "eggheist");
+  assert.deepEqual(page.memory().model.talents, { 5: 3 });
+  assert.ok(page.memory().model.members.every((member) => !member.formId));
+  assert.equal(back(), true);
+  assert.deepEqual(names(page), ["a", "egg"]);
+  assert.equal(page.memory().model.members[0].formId, "11");
+});
+
+test("with 50 teams: no new one, and Undo of a deletion still works", async () => {
+  const many = Array.from({ length: 49 }, (_, index) => team(`t${index}`, model("standard", people("11"))));
+  const page = await openIn([...many, team("sim", model("holosim", people("22")))], "sim");
+  assert.equal(page.parts.newTeam("One more", { mode: "standard" }), false);
+  assert.equal(page.parts.openMode("interlink"), false);
+  assert.equal(page.parts.takeStatus(), "You can save up to 50 teams in this browser.");
+  const back = page.parts.takeOutTeam("sim");
+  assert.equal(page.memory().store.loadouts.length, 50, "the empty one stands in");
+  assert.equal(back(), true);
+  assert.equal(page.memory().store.loadouts.length, 50);
+  assert.equal(names(page).at(-1), "sim");
+  // filled up in between: it can't come back
+  const again = page.parts.takeOutTeam("t3");
+  assert.equal(page.parts.newTeam("Another", { mode: "standard" }), true);
+  assert.equal(again(), false);
+  assert.equal(page.memory().store.loadouts.length, 50);
+});
+
+test("a new Egg Heist team goes on with the player's talents", async () => {
+  const page = await openIn([team("egg", model("eggheist", people("11"), { talents: { 5: 3 } })), team("a", model("standard"))], "a");
+  page.parts.newTeam("Second", { mode: "eggheist" });
+  assert.deepEqual(page.memory().model.talents, { 5: 3 });
+  page.parts.newTeam("Third", { mode: "standard" });
+  assert.equal(page.memory().model.talents, undefined);
+});
+
+test("two places trade their Aniimo with their builds and the effects switched on for them", async () => {
+  const [a, b] = [{ ...people("11")[0], level: 40, corePlace: 1 }, { ...people("22")[0], level: 50, corePlace: -1 }];
+  const page = await openIn([team("a", model("standard", [a, b], { scenario: { "0:Active:111:5:on": true, "1:Trait:trait:6:on": false, "2:Active:1:1:on": true } }))]);
+  page.parts.swapSlots(0, 1);
+  const { members, scenario } = page.memory().model;
+  assert.deepEqual(members.slice(0, 2).map(({ formId, level, corePlace }) => [formId, level, corePlace]), [["22", 50, -1], ["11", 40, 1]]);
+  assert.deepEqual(scenario, { "1:Active:111:5:on": true, "0:Trait:trait:6:on": false, "2:Active:1:1:on": true });
+});
+
+test("Undo puts a copy of the team back", async () => {
+  const page = await openIn([team("a", model("standard", people("11", "22")))]);
+  const before = structuredClone(page.memory().model);
+  page.parts.changeTeam((team_) => { team_.members[1] = none(); });
+  page.parts.replaceTeam(before);
+  assert.deepEqual(page.memory().model, before);
+  assert.deepEqual(page.written().loadouts[0].model, before);
 });
 
 const viewDefaults = { page: "team", types: [], memberTab: "build", lastPve: "", lastPvp: "", matchupMode: "pve", typesTab: "matchups",

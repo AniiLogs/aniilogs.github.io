@@ -55,7 +55,7 @@
       const roles = [...new Set(everyone.map((row) => row.role))];
       const quality = items.LEGENDARY;
       const topItems = Object.entries(data.held_item_catalog || {}).filter(([, item]) => Number(item.quality) === quality)
-        .map(([itemId]) => ({ itemId, level: items.maxLevel(data, quality) }));
+        .flatMap(([itemId]) => [false, true].map((timed) => ({ itemId, level: items.maxLevel(data, quality), timed })));   // timed: its effects that need a trigger count too
       const raises = roles.map((role) => {
         const { row } = top.find((entry) => entry.row.role === role);
         const plain = [1, cap].map((level) => totals(row, { ...grown, level }));

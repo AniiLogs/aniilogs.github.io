@@ -8,7 +8,8 @@
 .tck-row { scroll-margin-bottom: 30px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; padding: 10px 12px; border: 1px solid var(--tc-edge); border-radius: 13px; background: var(--panel-2); }
 .tck-row:has(> button.tck-pick:hover) { border-color: var(--text); }
 .tck-row.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--panel-2)); box-shadow: inset 0 0 0 1px var(--accent); }
-.tck-row.is-off > :is(.tck-pick, .tck-text) { opacity: .6; }
+.tck-row.is-off > :is(.tck-pick, .tck-text) { color: var(--muted); }
+.tck-row.is-off .tc-skill { opacity: .6; }
 .tck-row.is-still { border-color: var(--line); }
 .tc .tck-pick { display: flex; align-items: center; gap: 11px; min-height: 44px; }
 .tc button.tck-pick::before { content: ""; position: absolute; inset: 0; border-radius: 12px; }
@@ -53,6 +54,7 @@
 .tck-numbers dt { color: var(--muted); font-size: 12.5px; }
 .tck-numbers dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
 .tck-whole { font-size: 15.5px; line-height: 1.5; white-space: pre-line; }
+.tck-normal { grid-column: 1 / -1; margin-top: 8px; white-space: pre-line; }
 .tck-how { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 /* today's piece, without its frames and without what stands above already */
 .tck-how :is(.team-skill-icon, .team-skill-top, .team-section-heading, .team-skill-copy > small:not(.team-skill-behavior)) { display: none; }
@@ -96,6 +98,7 @@ html[data-color-mode="light"] .tck-quality.is-q4 { --q: #7443c4; }
 .is-phone .tck-how-link { min-height: 44px; }
 .is-phone .tck-level { flex: 1 1 100%; justify-content: space-between; }
 .is-phone .tck-level-name { display: none; }
+@media (max-width: 319px) { .is-phone .tck-level { flex-wrap: wrap; } }
 .tc.is-phone .tck-level .tc-set button { min-width: 34px; padding: 0; }
 /* 38 px high to see, 44 to press */
 .tc.is-phone :is(.tck-level, .tck-field) .tc-set button { position: relative; }
@@ -146,7 +149,7 @@ html[data-color-mode="light"] .tck-quality.is-q4 { --q: #7443c4; }
 .is-phone.tck-training { width: 100vw; }
 
 /* a phone on its side: little height, enough width */
-@media (max-height: 520px) {
+@media (max-height: 520px) and (min-width: 560px) {
   .tc .tck-part { flex-direction: row; align-items: center; justify-content: center; gap: 7px; padding: 4px 6px; text-align: left; }
   .is-phone .tck-level { flex: 0 0 auto; }
 }
