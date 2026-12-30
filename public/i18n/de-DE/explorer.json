@@ -2316,5 +2316,6 @@
  "explorer.al_stages": "{count, plural, one {# Phase} other {# Phasen}}",
  "explorer.al_must_have": "Muss haben",
  "explorer.al_table": "Tabelle",
- "explorer.al_growth_in_all": "{parts}: insgesamt {total}"
+ "explorer.al_growth_in_all": "{parts}: insgesamt {total}",
+ "explorer.not_in_the_total": "Zählt nicht zur Gesamtzahl"
 }

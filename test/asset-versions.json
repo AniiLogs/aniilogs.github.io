@@ -92,8 +92,8 @@
     "sha256": "7069907ea38f53db4177e4db45bae4cf734462ce28da6bf3693ab7adbdbb2fa0"
   },
   "explorer/checklist.js": {
-    "tag": "0.3.4-one-list",
-    "sha256": "8c6a5ed1e413a325aaff9238ff3b6595d1d5188eaec7ac5f2fcf03a0bb6af78a"
+    "tag": "0.3.5-transmog",
+    "sha256": "ddc08f8c6a2b0c22f00243ac90d55a8a4391a2b06313103da173c1e6efc4e5de"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.21-break-damage",
@@ -136,8 +136,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.52-mockup-ideas",
-    "sha256": "1c8f82ed84b5e66ef4d5acd1a5909c859cc03c6fbf858cdf057d934423077856"
+    "tag": "0.8.53-transmog",
+    "sha256": "35f3188bb807284b3f50da9be7d419c7b6cea774764cd8e98c3686dfefb9dae4"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -156,8 +156,8 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.22.3-animation-sections",
-    "sha256": "20c52f891f7dd2a4a2933bc0fdf0d981b7c257867ed8ea97a88c2608c0d54db3"
+    "tag": "0.22.4-transmog-note",
+    "sha256": "6f8b9e3d4d633382ff7d912b1463af39a181f888df3ec7ac3347acd160e4f85c"
   },
   "explorer/team-builder.js": {
     "tag": "0.9.37-slot-one",

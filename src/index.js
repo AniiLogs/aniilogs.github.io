@@ -1843,7 +1843,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}, 
       standard: flagged(/^aniimo:[^:]+:standard$/u),
       sparkling: flagged(/^aniimo:[^:]+:sparkling$/u),
       forms: null,
-      sparklingForms: null,                  // fewer: some forms have no Sparkling
+      sparklingForms: null,                  // fewer: some forms have no Sparkling, or one that doesn't count
       special: flagged(/^aniimo-special:[^:]+:seen$/u),
       specialTotal: null,
     },
@@ -1853,7 +1853,11 @@ export function collectionSummary(completedIds, checklist = null, changes = {}, 
   if (!checklist || !Array.isArray(checklist.entries)) return summary;
   const forms = checklist.entries.filter((entry) => entry?.category === "aniimo" && entry.counts_toward_total !== false);
   summary.aniilog.forms = forms.length;
-  summary.aniilog.sparklingForms = forms.filter((entry) => (entry.completion_states || []).some((state) => /:sparkling$/u.test(state?.id))).length;
+  // the Sparkling of an Aniimo with Transmog (Irisalis, Tempestra) can be ticked but doesn't count, as in the game's Aniilog
+  const sparklings = forms.flatMap((entry) => (entry.completion_states || []).filter((state) => /:sparkling$/u.test(state?.id)));
+  const extras = sparklings.filter((state) => state.counts_toward_total === false);
+  summary.aniilog.sparklingForms = sparklings.length - extras.length;
+  summary.aniilog.sparkling -= extras.filter((state) => completed.has(state.id)).length;
   // a "choose one" group (Lunara or Helion) is one record, as on the Checklists page
   if (Array.isArray(checklist.special_entries)) {
     const record = (entry) => entry.choice_group || entry.id;

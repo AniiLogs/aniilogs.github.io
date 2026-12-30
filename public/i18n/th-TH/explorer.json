@@ -2316,5 +2316,6 @@
  "explorer.al_stages": "{count} ขั้น",
  "explorer.al_must_have": "ต้องมี",
  "explorer.al_table": "ตาราง",
- "explorer.al_growth_in_all": "{parts}: รวม {total}"
+ "explorer.al_growth_in_all": "{parts}: รวม {total}",
+ "explorer.not_in_the_total": "ไม่นับรวมในยอดทั้งหมด"
 }

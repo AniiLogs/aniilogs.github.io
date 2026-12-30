@@ -2316,5 +2316,6 @@
  "explorer.al_stages": "{count, plural, one {# étape} other {# étapes}}",
  "explorer.al_must_have": "Doit avoir",
  "explorer.al_table": "Tableau",
- "explorer.al_growth_in_all": "{parts} : {total} au total"
+ "explorer.al_growth_in_all": "{parts} : {total} au total",
+ "explorer.not_in_the_total": "Hors total"
 }
