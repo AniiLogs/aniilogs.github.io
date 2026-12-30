@@ -32,16 +32,18 @@
  "preview.new_run_history_5": "Thiết kế C bắt đầu ngay với các lượt chơi của bạn. Lịch mở bằng một nút.",
  "preview.new_site_run_history_1": "Giờ mọi hình Trùm đều vừa với hàng của nó, cả trên điện thoại.",
  "preview.new_site_run_history_2": "Các lượt Mô Phỏng Chiến Đấu Holo hiện Trùm cuối của độ khó đó.",
- "preview.new_team_builder_1": "Thanh mảnh đầy ở mức cao nhất có thể đạt được trong tất cả Aniimo, nhờ vậy bạn có thể so sánh chúng với nhau.",
- "preview.new_team_builder_2": "Thanh trượt đặt tiềm năng của một chỉ số: 0 ở đầu bên trái, 20 ở đầu bên phải.",
- "preview.new_team_builder_3": "Trong thiết kế B, “Training” mở ngay trong cột, nên không cột nào rộng ra.",
+ "preview.new_team_builder_1": "Thanh càng dài thì chỉ số đó càng có thể tăng cao so với các Aniimo khác.",
+ "preview.new_team_builder_2": "Mỗi chỉ số lại chỉ có một thanh: 0 ở đầu bên trái, 20 ở đầu bên phải.",
+ "preview.new_team_builder_3": "Các chữ cái tính cách có màu như trong game: hồng cho I, N, F và P, xanh lam cho E, S, T và J.",
  "preview.new_team_builder_4": "Khi đổi một Aniimo, bạn có thể lọc theo hai nguyên tố, cấp của chúng và nhiều vai trò.",
  "preview.new_team_builder_5": "Trong Liên Kết và Trộm Trứng, bạn có thể chỉnh ba Aniimo hỗ trợ như Aniimo Chính. Chúng chỉ có Kỹ Năng Cốt Lõi và Đặc Tính.",
  "preview.new_team_builder_6": "Mỗi đội Trộm Trứng có Năng Khiếu riêng.",
+ "preview.new_team_builder_7": "Trên điện thoại, thiết kế B hiện cả đội cạnh nhau. Chạm vào một phần để thay đổi.",
+ "preview.new_team_builder_8": "Trên điện thoại, các thiết kế khác cũng cần cuộn ít hơn nhiều.",
  "preview.new_leaderboards_1": "“Teams” hiện bốn Aniimo Chính, “Players” hiện cả bốn Aniimo của một người chơi. Mở một lượt chơi để xem đầy đủ mọi đội.",
  "preview.new_leaderboards_2": "Mô Phỏng Chiến Đấu Holo dùng cùng bố cục với Liên Kết và hiện Trùm cuối của độ khó đã chọn.",
  "preview.new_leaderboards_3": "Tổng của tuần có tab riêng trong mọi thiết kế.",
  "preview.new_leaderboards_4": "Thiết kế B và E luôn hiện hai Trùm còn lại.",
  "preview.new_leaderboards_5": "Một ý tưởng để thử: Trộm Trứng xếp theo Aniimo, tính bằng số lần trích xuất thành công.",
- "preview.new_leaderboards_6": "“Share run” ở đầu mỗi lượt chơi, “Report” ở dưới cùng."
+ "preview.new_leaderboards_6": "“Report” và “Share run” nằm ở hai đầu của cùng một hàng, cuối mỗi lượt chơi."
 }
