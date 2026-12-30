@@ -211,7 +211,7 @@ html[data-embed="app"] .tc.is-phone .tc-tabs button { scroll-margin-top: calc(62
 .tcm-build-rows > .tc-note { grid-column: 1 / -1; }
 .tcm-fixed { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tcm-train .tc-field-name { gap: 8px; min-height: 18px; font-size: 13px; white-space: nowrap; }
-.tcm-set-level { display: flex; align-items: center; gap: 8px; min-width: 134px; max-width: 170px; height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--background); line-height: 1.15; }
+.tcm-set-level { display: flex; align-items: center; gap: 8px; min-width: 118px; max-width: 170px; height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--background); line-height: 1.15; }
 .tcm-set-level b { font-size: 18px; font-weight: 850; }
 .tcm-stepper { display: grid; grid-template-columns: 44px 44px 44px; height: 46px; overflow: hidden; border: 1px solid var(--tc-edge); border-radius: 11px; }
 .tc .tcm-stepper button { background: var(--panel-2); font-size: 23px; text-align: center; }
@@ -238,9 +238,11 @@ html[data-embed="app"] .tc.is-phone .tc-tabs button { scroll-margin-top: calc(62
 .tc .tcm-train .tc-bar-points b + button { grid-column: 5; }
 .tcm-train .tc-track { grid-row: 2; grid-column: 2 / 5; margin: var(--over, -8px) 0 var(--under, -5px); }
 .tcm-train .is-fixed > .tc-track { grid-column: 1 / -1; }
-.tcm-words { min-height: 56px; padding: 8px 0 0; }
+.tcm-words { min-height: 63px; padding: 8px 0 0; }
+/* Egg Heist: "set by Egg Heist" gives way before the Star-Up stage is cut. */
+@media (max-width: 559px) { .tcm-build-rows:has(.tcm-set-level) { grid-template-columns: auto minmax(min-content, 1fr); } }
 @media (max-height: 700px) { .tcm-train { --over: -12px; --under: -8px; } }
-@media (max-width: 350px) { .tcm-build-rows { column-gap: 9px; } .tcm-stepper { grid-template-columns: 40px 34px 40px; } .tcm-set-level { min-width: 108px; max-width: 128px; padding: 0 7px; } .tc .tcm-set-level small { font-size: 12px; } .tc .tcm-train .tc-set button { min-width: 38px; padding: 0 5px; } .tcm-train .tc-quick { gap: 6px; font-size: 13px; } .tcm-words { min-height: 63px; } }
+@media (max-width: 350px) { .tcm-build-rows { column-gap: 9px; } .tcm-stepper { grid-template-columns: 40px 34px 40px; } .tcm-set-level { min-width: 90px; max-width: 128px; padding: 0 7px; } .tc .tcm-set-level small { font-size: 12px; } .tc .tcm-train .tc-set button { min-width: 38px; padding: 0 5px; } .tcm-train .tc-quick { gap: 6px; font-size: 13px; } .tcm-words { min-height: 63px; } }
 @media (max-height: 520px) and (min-width: 560px) {
   .tcm-build-rows { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr); }
   .tcm-build-rows > .tc-field:last-child { grid-column: 3; }

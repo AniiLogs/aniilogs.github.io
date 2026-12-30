@@ -141,10 +141,14 @@
     return changes(plainText(a.core), plainText(skill)).pieces
       .map(({ text, is }) => (is === "new" ? h`<mark class="tck-new">${text}</mark>` : is === "gone" ? h`<del class="tck-gone">${text}</del>` : text));
   }
+  // An enhanced one that costs no EP any more (Nimbi Burst): the game leaves a cost of 0 out, here it is said.
+  const isFree = (a, skill, enhanced) => enhanced && Number(a.core.ep_cost) > 0 && !Number(skill.ep_cost) && !skill.cost_text;
   // "Might 75 · EP 10 · 12s", those that differ from the normal version in color.
   function factsOf(a, skill, enhanced) {
     const normal = new Set(enhanced ? C.facts(a.core) : []);
-    return C.facts(skill).map((text) => h`<span class="tc-fact ${enhanced && !normal.has(text) && "tck-new"}">${text}</span>`);
+    const list = C.facts(skill);
+    if (isFree(a, skill, enhanced)) list.splice(Number(T().panelNumbers(skill)[0]?.key === "might"), 0, tx("team.ep_ep_cost", "EP {ep_cost}", { ep_cost: 0 }));
+    return list.map((text) => h`<span class="tc-fact ${enhanced && !normal.has(text) && "tck-new"}">${text}</span>`);
   }
 
   // Wherever the Core skill is shown its enhanced version can be switched on; three species have none.
@@ -152,8 +156,9 @@
     if (!a.core || !T().coreUpgrade(a.form)) return null;
     if (a.isFixed) return h`<p class="tck-up tc-note">${tx("columns.enhanced_not_here", "With the game's fixed build the Core skill is always the normal one.")}</p>`;
     const { skill, enhanced } = coreOf(a);
-    const about = !enhanced ? howEnhanced(a)
-      : changes(plainText(a.core), plainText(skill)).reworded ? tx("columns.enhanced_reworded", "The game words this version differently, so nothing is colored.")
+    const { reworded, pieces } = changes(plainText(a.core), plainText(skill));
+    const about = !enhanced || (!reworded && !pieces.some(({ is }) => is)) ? howEnhanced(a)
+      : reworded ? tx("columns.enhanced_reworded", "The game words this version differently, so nothing is colored.")
         : tx("columns.enhanced_colored", "Colored: where the text differs");
     return h`<div class="tck-up"><button type="button" class="tc-switch" role="switch" aria-checked="${String(enhanced)}" data-do="tckEnhanced" data-slot="${a.slot}"><i></i><span>${tx("team.enhanced", "Enhanced")}</span></button>${!short && h`<small>${enhanced && isTwin(a) ? [howEnhanced(a), " ", about] : about}</small>`}</div>`;
   }
@@ -238,13 +243,15 @@
     const isCore = base === a.core;
     const { skill, enhanced } = isCore ? coreOf(a) : { skill: base, enhanced: false };
     const normal = new Set(enhanced ? T().panelNumbers(base).map((entry) => entry.value) : []);
+    const numbers = T().panelNumbers(skill);
+    if (isFree(a, skill, enhanced)) numbers.splice(Number(numbers[0]?.key === "might"), 0, { ...T().panelNumbers(base).find(({ key }) => key === "cost"), value: "0" });
     // Today's piece without what stands above it already. The enhanced version is told as it is, not as a list of changes.
     const shown = { ...skill, core: false, unlock_forms: [], description: skill.scaling?.length ? skill.description : "", upgrade: enhanced ? null : base.upgrade };
     const isGift = base.type === "ultimate" || (isCore && C.isSupport(slot));
     return {
       title: skill.name,
       body: [h`<div class="tck-about" data-i18n-skip><div class="tck-line">${C.skillPicture(skill, enhanced)}<span><strong>${kindOf(a, base)}</strong>${isGift && h`<small>${tx("columns.comes_with", "Comes with the Aniimo")}</small>`}</span>${isCore && C.reachTag(base)}</div>
-        <dl class="tck-numbers">${T().panelNumbers(skill).map((entry) => h`<div><dt>${entry.label}</dt><dd class="${enhanced && !normal.has(entry.value) && "tck-new"}">${entry.value}</dd></div>`)}</dl>
+        <dl class="tck-numbers">${numbers.map((entry) => h`<div><dt>${entry.label}</dt><dd class="${enhanced && !normal.has(entry.value) && "tck-new"}">${entry.value}</dd></div>`)}</dl>
         ${skill.tags?.length > 0 && h`<div class="tck-tags">${skill.tags.map((tag) => h`<span class="tc-tag">${word(tag)}</span>`)}</div>`}
         ${isCore && enhancedSwitch(a)}<p class="tck-whole">${textOf(a, skill, enhanced)}</p>${isCore && [normalText(a, skill, enhanced), contractNote(a)]}
         ${C.isLocked(base, a.id) && h`<p class="tc-note">${tx("columns.learned_by", "Only learned by: {forms}", { forms: learners(base) })}</p>`}</div>`,

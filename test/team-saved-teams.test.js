@@ -60,7 +60,7 @@ function open(storage, { now = NOW, search = "?view=team", columns = false } = {
     crypto: { randomUUID: () => `new-${now.slice(8, 10)}-${ids += 1}` },
     addEventListener: (type, listener) => { (heard[type] ||= []).push(listener); },
     confirm: () => true,
-    ...(columns && { AniilogsTeamColumns: { isWhole: () => true, render() {}, leave() {}, at: () => null } }),
+    ...(columns && { AniilogsTeamColumns: { isWhole: () => true, render() {}, leave() {}, closeSheet() {}, at: () => null } }),
     AniilogsDuel: { render: (options) => options },
   };
   const Clock = class extends Date { constructor(...values) { super(...(values.length ? values : [now])); } };
@@ -530,4 +530,64 @@ test("\"Legendary only\": \"1\" is on, everything else off; the item in use stay
   items.setLegendaryOnly(false);
   assert.equal(storage[LEGENDARY], "0");
   assert.deepEqual(items.listItems(teamData(), "11", { legendaryOnly: true, keepId: "7001" }).map(({ id }) => id), ["7001", "7003"]);
+});
+
+test("a tab that is still loading goes on from what another tab saves meanwhile", async () => {
+  const storage = {};
+  const [early, two] = [open(storage, { columns: true }), open(storage, { columns: true })];
+  await two.show();
+  two.parts.newTeam("Made meanwhile", { mode: "holosim" });
+  early.hear("storage", { key: TEAMS, newValue: storage[TEAMS] });
+  await early.show();
+  assert.deepEqual(early.written().loadouts.map((entry) => entry.name).at(-1), "Made meanwhile");
+  assert.equal(early.written().loadouts.length, 2);
+});
+
+test("the layout everybody has doesn't listen to other tabs", async () => {
+  const storage = {};
+  const [one, two] = [open(storage), open(storage)];
+  await one.show();
+  await two.show();
+  two.createLoadout("Made in the second tab");
+  one.hear("storage", { key: TEAMS, newValue: storage[TEAMS] });
+  assert.equal(one.memory().store.loadouts.length, 1);
+});
+
+test("a new team is the one its mode opens next time, also when an older one was changed later", async () => {
+  const page = await openIn([team("a", model("standard", people("11"))), team("old", model("interlink", people("11")), { updatedAt: LATER })], "a");
+  page.createLoadout("From a file", { ...model("interlink", people("22")) });
+  const made = page.memory().store.activeId;
+  page.parts.openMode("standard");
+  page.parts.openMode("interlink");
+  assert.equal(page.memory().store.activeId, made);
+});
+
+test("an id every object has (\"constructor\") is no Aniimo: the place is empty", async () => {
+  const page = await openIn([team("a", model("standard", [{ formId: "constructor", activeSkills: ["", ""] }]))]);
+  assert.equal(page.memory().model.members[0].formId, "");
+});
+
+test("nothing is drawn once the page was left; files that came but don't work give today's layout", async () => {
+  const page = open({}, { columns: true });
+  let drawn = 0;
+  let isWhole = true;
+  page.window.AniilogsTeamColumns = { isWhole: () => isWhole, render() { drawn += 1; }, leave() {}, at: () => null };
+  await page.show();
+  assert.equal(drawn, 1);
+  page.parts.host.panel.hidden = true;
+  page.hear("aniilogs:i18nready", {});
+  assert.equal(drawn, 1);
+  isWhole = false;
+  const broken = open({}, { columns: true });
+  broken.window.AniilogsTeamColumns = { isWhole: () => false, render() { drawn += 1; }, leave() {}, at: () => null };
+  await broken.show();
+  assert.equal(drawn, 1);
+});
+
+test("a team brought back gets a name of its own when another one took it meanwhile", async () => {
+  const page = await openIn([team("a", model("standard", people("11")), { name: "Fire" }), team("b", model("standard", people("22")), { name: "Second" })], "a");
+  const bringBack = page.parts.takeOutTeam("b");
+  page.parts.renameLoadout("a", "Second");
+  assert.equal(bringBack(), true);
+  assert.equal(new Set(page.memory().store.loadouts.map((entry) => entry.name)).size, 2);
 });

@@ -169,7 +169,7 @@
   },
   "explorer/team-builder.js": {
     "tag": "0.10.0-columns",
-    "sha256": "7355849985faefc6be885de6e2092679b8621f6434b9a5383cd6aabf64a1e8a1"
+    "sha256": "a6cfe35f3417cebbc3b98104637bb4c854fd0b6259d96020c76d7c4ecfcb5f5d"
   },
   "explorer/team-columns.css": {
     "tag": "0.1.0",
@@ -177,7 +177,7 @@
   },
   "explorer/team-columns.js": {
     "tag": "0.1.0",
-    "sha256": "eb72f7a7d838572506220ab1d427639f7db05f82eb61801367e2dd0d333989fc"
+    "sha256": "3f6c0cb69f8e735f03b63b7e75d04071324cd98a6f87d87638f45bad350af8a4"
   },
   "explorer/team-kit.css": {
     "tag": "0.1.0",
@@ -185,11 +185,11 @@
   },
   "explorer/team-kit.js": {
     "tag": "0.1.0",
-    "sha256": "0f8fa83dcb60582accf8c0fb480a678b422005bed1c72b1ee75d0549a553c18a"
+    "sha256": "b1584005412092b86b37ec4f6e29b4af230b5634599ab1b9b69a150ca91d1116"
   },
   "explorer/team-phone.css": {
     "tag": "0.1.0",
-    "sha256": "75cd2ac582c660c617efe1011281eb7e1399983c6fc0f59efb4fcd2969befb92"
+    "sha256": "5d7e8ca9fb9036a6262352b48521a8b48f1360568ea11a353f298eafaecbd3a7"
   },
   "explorer/team-phone.js": {
     "tag": "0.1.0",
@@ -201,7 +201,7 @@
   },
   "explorer/team-picker.js": {
     "tag": "0.1.0",
-    "sha256": "c2124edb126275c0eab2ce57d3275ea5f64f212df545d44fca12f55191d1e8e8"
+    "sha256": "d3c520fdf338772a3f40e07e940bc97d6cdc0d2cfe5231d5fb6a5acbfffc8549"
   },
   "explorer/team-scale.js": {
     "tag": "0.1.0",

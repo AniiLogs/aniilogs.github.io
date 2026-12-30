@@ -2844,10 +2844,14 @@
 
   const teamsOf = (mode) => store.loadouts.filter((loadout) => loadout.model.mode === mode);
 
+  // The one that was open last in a mode.
+  const lastOf = (mode) => teamsOf(mode).find((loadout) => loadout.id === viewState.columns?.teams?.[mode])
+    || teamsOf(mode).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0];
+
+  const isEmpty = ({ model: { members, sim, talents } }) => !sim && !talents && members.every((member) => !member.formId);
   // Teams made only by looking at a mode go again when that mode is left with nothing in them.
   const onlyLookedAt = new Set();
   function dropLookedAt() {
-    const isEmpty = ({ model: { members, sim, talents } }) => !sim && !talents && members.every((member) => !member.formId);
     if (onlyLookedAt.has(store.activeId) && isEmpty(activeLoadout()) && store.loadouts.length > 1) {
       onlyLookedAt.delete(store.activeId);
       store.loadouts = store.loadouts.filter((loadout) => loadout.id !== store.activeId);
@@ -2863,9 +2867,7 @@
     if (model.mode !== id) {
       persist();
       dropLookedAt();
-      const teams = teamsOf(id);
-      const last = teams.find((loadout) => loadout.id === viewState.columns?.teams?.[id])
-        || [...teams].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0];
+      const last = lastOf(id);
       if (last) {
         store.activeId = last.id;
         model = last.model;
@@ -2949,8 +2951,9 @@
       persist();
       const others = store.loadouts.filter((entry) => entry.id !== standIn);
       if (others.length >= MAX_LOCAL_LOADOUTS) return false;
-      others.splice(Math.min(at, others.length), 0, loadout);
       store.loadouts = others;
+      loadout.name = uniqueName(loadout.name);   // another one may be called so by now
+      others.splice(Math.min(at, others.length), 0, loadout);
       if (open) store.activeId = loadout.id;
       model = activeLoadout().model;
       saveStore();
@@ -3511,15 +3514,37 @@
     return columnsFiles;
   }
 
-  // Another tab of this browser saved something: go on from there, or the next change here would take it away again.
-  window.addEventListener("storage", (event) => {
-    if (event.key !== STORAGE_KEY || !event.newValue || !data || !columnsOpen()) return;
-    const own = store.activeId;
-    store = loadStore();
-    if (store.loadouts.some((loadout) => loadout.id === own)) store.activeId = own;
+  // Another tab of this browser may have saved since this one read the teams: go on from there, or the next change here
+  // would take it away again.
+  function catchUp() {
+    if (!columnsWanted() || !isSaved) return;
+    let saved = null;
+    try {
+      saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
+    } catch { /* nothing to go by */ }
+    if (!saved) return;
+    const mine = activeLoadout();
+    const { mode } = mine.model;
+    store = normalizeStore(saved);
+    if (store.loadouts.some((loadout) => loadout.id === mine.id)) store.activeId = mine.id;
+    else if (!teamsOf(mode).length && isEmpty(mine) && store.loadouts.length < MAX_LOCAL_LOADOUTS) {
+      // a mode that was only looked at, and left in the other tab: here it is still open
+      store.loadouts.push(mine);
+      store.activeId = mine.id;
+      onlyLookedAt.add(mine.id);
+    } else store.activeId = (lastOf(mode) || activeLoadout()).id;
     model = activeLoadout().model;
-    render();
-  });
+    // an open sheet is about the places of the team that is gone
+    if (store.activeId !== mine.id) window.AniilogsTeamColumns?.closeSheet({ all: true });
+  }
+  const catchUpAndDraw = () => {
+    catchUp();
+    if (host && !host.panel.hidden) render();
+  };
+  // Heard also while this tab still loads its data, or shows another part of the explorer.
+  window.addEventListener("storage", (event) => { if (event.key === STORAGE_KEY && event.newValue && columnsWanted()) catchUpAndDraw(); });
+  // Back from the browser's memory (Back and Forward): it heard nothing there.
+  window.addEventListener("pageshow", (event) => { if (event.persisted && columnsWanted()) catchUpAndDraw(); });
 
   // the unit words above come from the language's catalogue: draw again once it is in
   window.addEventListener("aniilogs:i18nready", () => render());

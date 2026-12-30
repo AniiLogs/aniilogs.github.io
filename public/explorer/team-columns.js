@@ -169,7 +169,9 @@
   };
   // After any other change it would take that one back too.
   function dropOldUndo() {
-    if (message.undo && message.stamp !== stamp()) hush();
+    if (!taken || taken.stamp === stamp()) return;
+    taken = null;
+    if (message.isUndo) putAway();
   }
   function withUndo(text, change, focus = "") {
     const before = structuredClone(T().model);
@@ -315,7 +317,10 @@
     tab: ({ id }) => {
       T().view.columns = { ...T().view.columns, tab: id };
       T().saveViewState();
+      const top = root.querySelector(".tc-tabs").getBoundingClientRect().top;
+      state.room = 0;
       draw();
+      if (layout() !== "phone") holdTabs(top);
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       // on a phone what it opens lies below the edge: the tabs go up to the modes
       root?.querySelector('.tc-tabs [aria-selected="true"]')?.scrollIntoView({ block: layout() === "phone" ? "start" : "nearest", inline: "nearest", behavior: calm ? "auto" : "smooth" });
@@ -333,8 +338,9 @@
     },
     changelog: () => document.querySelector("#appVersion")?.click(),
     undo: () => {
-      const back = message.undo;
-      hush();
+      const back = taken?.undo;
+      taken = null;
+      if (message.isUndo) putAway();
       back?.();
     },
     close: () => closeSheet(),
@@ -671,12 +677,25 @@
       <button type="button" class="tc-btn" data-do="keepPicks">${tx("columns.core_keep", "Keep as is")}</button></div>`;
   }
 
+  // What stands under the tabs got shorter, and with it the page: it keeps the height that leaves the tabs in their place.
+  function holdTabs(top) {
+    const row = root.querySelector(".tc-tabs");
+    const slipped = row.getBoundingClientRect().top - top;
+    if (slipped < 1) return;
+    const zoom = row.currentCSSZoom || 1;
+    const part = row.closest(".tc-below");
+    state.room = part.offsetHeight + Math.ceil(slipped / zoom);
+    part.style.minHeight = `${state.room}px`;
+    T().host.panel.scrollTop += slipped / zoom;
+    window.scrollBy(0, row.getBoundingClientRect().top - top);
+  }
+
   function below() {
     const shown = tabs.filter((tab) => tab.shown?.() ?? true);
     if (!shown.length) return null;
     const open = shown.find((tab) => tab.id === T().view.columns?.tab) || shown[0];
     const touched = at(T().model.activeSlot) || at(filled()[0]);
-    return h`<div class="tc-below" style="--el:${touched?.color || "var(--accent)"}">
+    return h`<div class="tc-below" style="--el:${touched?.color || "var(--accent)"}${state.room ? `;min-height:${state.room}px` : ""}">
       <div class="tc-tabs" role="tablist" data-i18n-skip>${shown.map((tab) => h`<button type="button" role="tab" id="tcTab-${tab.id}" aria-selected="${String(tab === open)}" tabindex="${tab === open ? "0" : "-1"}" aria-controls="tcTabBody" data-do="tab" data-id="${tab.id}">${tab.label()}</button>`)}</div>
       <div class="tc-tab-body" id="tcTabBody" role="tabpanel" aria-labelledby="tcTab-${open.id}">${open.render()}</div></div>`;
   }
@@ -685,7 +704,7 @@
     const build = document.querySelector("#appVersion")?.textContent.trim();
     return h`<footer class="tc-foot" data-i18n-skip><button type="button" class="tc-link" data-do="types">${tx("common.type_matchups", "Type matchups")}</button><a class="tc-link" href="/guides/">${tx("common.guides", "Guides")}</a>
       ${build && h`<button type="button" class="tc-link" data-do="changelog">${build}</button>`}
-      <span>${T().isSaved ? tx("columns.saved_here", "Teams are saved in this browser.") : tx("columns.not_saved", "This browser can't save right now: your changes last until you close the page.")}</span></footer>`;
+      <span>${T().isSaved ? tx("columns.saved_here", "Teams are saved in this browser.") : notSaved()}</span></footer>`;
   }
 
   function page() {
@@ -734,7 +753,11 @@
       if (node || !dialog?.open) state.focus = "";   // what isn't in the open sheet waits until it is closed
     }
     if (isFirst) tellStatus();   // a shared link was opened, or couldn't be
+    if (!T().isSaved && !toldUnsaved) window.setTimeout(() => toast(notSaved()), 0);   // after what the change itself says
+    toldUnsaved = !T().isSaved;
   }
+  let toldUnsaved = false;
+  const notSaved = () => tx("columns.not_saved", "This browser can't save right now: your changes last until you close the page.");
 
   // While something is dragged: only the Aniimo it is about, or the sheet it is in.
   function drawOnly(slot) {
@@ -761,7 +784,8 @@
     endDrag(false);
     observer?.disconnect();
     document.body.classList.remove("team-columns-open");
-    hush();
+    taken = null;
+    putAway();
     document.querySelectorAll(".tc-say").forEach((line) => line.remove());
     sheetStack = [];
     drawSheet();
@@ -781,7 +805,8 @@
   // over: true opens it on top of the one that is open now, else it takes its place
   function openSheet(name, params = {}, { over = false } = {}) {
     if (!sheets[name]) return;
-    hush();
+    putAway();
+    flipped = performance.now();
     state.tip = null;
     const next = { name, params };
     if (over) keepPlace();
@@ -803,8 +828,10 @@
   function closeSheet({ all = false } = {}) {
     sheetStack = all ? [] : sheetStack.slice(0, -1);
     state.tip = null;
+    if (!sheetStack.length) flipped = performance.now();
     drawSheet();
     if (!sheetStack.length && root?.isConnected) draw();
+    bringBack();
   }
 
   // Another place, another part: the open sheet goes on with other params.
@@ -873,12 +900,19 @@
 
   // ---- Messages ------------------------------------------------------------------------------
 
-  const message = { node: null, timer: 0, undo: null, stamp: "" };
+  // One at a time. What can be taken back waits while a sheet or another message is there, and goes when its message has
+  // been seen for long enough or the team changes again.
+  const message = { node: null, timer: 0, isUndo: false };
+  let taken = null;   // { text, undo, stamp }
   function toast(text, undo = null) {
-    hush();
-    message.undo = undo;
-    message.stamp = undo ? stamp() : "";
-    message.node = h`<div class="tc tc-toast ${undo && "has-undo"}" data-i18n-skip><span>${text}</span>${undo && h`<button type="button" data-do="undo" title="Ctrl+Z" aria-keyshortcuts="Control+Z">${tx("common.undo", "Undo")}</button>`}</div>`;
+    if (undo) taken = { text, undo, stamp: stamp() };
+    show(text, Boolean(undo));
+    say(text);
+  }
+  function show(text, isUndo) {
+    putAway();
+    message.isUndo = isUndo;
+    message.node = h`<div class="tc tc-toast ${isUndo && "has-undo"}" data-i18n-skip><span>${text}</span>${isUndo && h`<button type="button" data-do="undo" title="Ctrl+Z" aria-keyshortcuts="Control+Z">${tx("common.undo", "Undo")}</button>`}</div>`;
     const host = dialog?.open ? dialog : document.body;
     host.append(message.node);
     // Over a short sheet on a phone there is room: not over its rows.
@@ -887,11 +921,14 @@
     const { node } = message;
     const inUse = () => node.contains(document.activeElement) || (node.matches(":hover") && window.matchMedia("(hover: hover)").matches);
     const goUnlessUsed = () => {
-      if (inUse()) message.timer = window.setTimeout(goUnlessUsed, 1500);
-      else hush();
+      if (inUse()) {
+        message.timer = window.setTimeout(goUnlessUsed, 1500);
+        return;
+      }
+      if (isUndo) taken = null;
+      hush();
     };
-    message.timer = window.setTimeout(goUnlessUsed, Math.max(undo ? 7000 : 2800, String(text).length * 60));
-    say(text);
+    message.timer = window.setTimeout(goUnlessUsed, Math.max(isUndo ? 7000 : 2800, String(text).length * 60));
   }
   // For a screen reader: it reads what changes in a line that is there already, and only inside an open dialog.
   let spoken = 0;
@@ -902,10 +939,18 @@
     window.clearTimeout(spoken);
     spoken = window.setTimeout(() => { line.textContent = text; }, 80);
   }
-  function hush() {
+  function putAway() {
     window.clearTimeout(message.timer);
     message.node?.remove();
-    Object.assign(message, { node: null, undo: null, stamp: "" });
+    Object.assign(message, { node: null, isUndo: false });
+  }
+  function hush() {
+    putAway();
+    bringBack();
+  }
+  function bringBack() {
+    dropOldUndo();
+    if (taken && !message.node && root?.isConnected) show(taken.text, true);
   }
 
   // ---- Changing potential ----------------------------------------------------------------------
@@ -962,7 +1007,7 @@
     const off = event.clientX - (box.left + grip + (box.width - 2 * grip) * bar.knob);
     const down = event.clientY - box.top - box.height / 2;
     drag = {
-      node, slot, stat, id: event.pointerId, x: event.clientX, y: event.clientY, grip, before: a.member.potential, on: false, at: bar.knob,
+      node, slot, stat, who: a.id, id: event.pointerId, x: event.clientX, y: event.clientY, grip, before: a.member.potential, on: false, at: bar.knob,
       low: bar.start, high: bar.end, off: Math.abs(off) > grip ? 0 : off,
       // where the knob stands at each of the 21 steps
       steps: Array.from({ length: POTENTIAL_CAP + 1 }, (_, points) => ranks().bars(a.id, { ...a.options, potential: { ...own, [stat]: points } }).find((entry) => entry.stat === stat).knob),
@@ -992,6 +1037,10 @@
   }
   function endDrag(keepIt) {
     const ended = drag;
+    if (ended?.on && keepIt && at(ended.slot)?.id === ended.who) {
+      const points = nearest(ended.at);
+      if (points !== pointsOf(ended.slot, ended.stat)) putPotential(ended.slot, ended.stat, points);   // another tab saved meanwhile
+    }
     drag = null;
     if (!ended?.on) return;
     const build = member(ended.slot);
@@ -1033,6 +1082,19 @@
   ["pointerup", "pointercancel"].forEach((type) => document.addEventListener(type, endHold));
   window.addEventListener("blur", endHold);
   document.addEventListener("contextmenu", (event) => { if (hold?.node.contains(event.target)) event.preventDefault(); });   // a long press
+
+  // The second half of a double tap lands on what came up or what was underneath, also outside of this page (the bar at
+  // the bottom): right after a sheet opened or closed a press in the same spot doesn't count.
+  let flipped = -1000;
+  let pressed = { x: -99, y: -99 };
+  document.addEventListener("click", (event) => {
+    if (!event.detail) return;   // by the keyboard
+    if (performance.now() - flipped < 500 && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 40) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    pressed = { x: event.clientX, y: event.clientY };
+  }, true);
 
   document.addEventListener("click", (event) => {
     const node = event.target.closest?.(".tc [data-do]");
@@ -1117,7 +1179,8 @@
   });
 
   document.addEventListener("keydown", (event) => {
-    if (!message.undo || event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+    const isZ = event.key.toLowerCase() === "z" || (event.code === "KeyZ" && /[^\p{ASCII}\p{Script=Latin}]/u.test(event.key));   // Cyrillic, Greek …: by its place
+    if (!taken || !isZ || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
     if (event.target.closest?.("input:not([type=range]), textarea, [contenteditable]")) return;   // there it takes back what was typed
     event.preventDefault();
     actions.undo();

@@ -81,10 +81,11 @@
   function factsOf(base, entry, form) {
     const core = T().coreSkill(form);
     const elements = entry.elements || [];
-    const own = allWords([entry.name, entry.name_en, entry.aniilog_number, C.word(entry.form_label), entry.form_label, C.word(entry.surface_label), entry.surface_label, entry.role, T().roleWord(entry.role),
-      ...elements.flatMap(({ name }) => [name, C.word(name), C.word(C.elementName(name)), Site().iconKey(name)])]);
+    const names = [entry.name, entry.name_en, entry.aniilog_number, C.word(entry.form_label), entry.form_label, C.word(entry.surface_label), entry.surface_label, entry.role, T().roleWord(entry.role),
+      ...elements.flatMap(({ name }) => [name, C.word(name), C.word(C.elementName(name)), Site().iconKey(name)])];
     return {
-      id: String(entry.form_id), base, entry, form, core, elements, own, called: allWords([entry.name, entry.name_en]),
+      id: String(entry.form_id), base, entry, form, core, elements, own: allWords(names), called: allWords([entry.name, entry.name_en]),
+      whole: new Set(names.flatMap((name) => [fold(name), ...fold(name).split(/\s+/u)])),
       number: Number(String(entry.aniilog_number || "").replace(/\D/gu, "")),
       full: null, support: null,   // names that match too, worked out by the first search
     };
@@ -108,10 +109,10 @@
   const holds = (fact, word) => (/^#\d+$/u.test(word) ? fact.number === Number(bare(word)) : keywords(fact).text.includes(bare(word)));
 
   // Whom a search means first: the Aniimo called so (2), then those of that element, form or role (1), then those that
-  // only have a skill or a trait called so (0).
+  // only have a skill or a trait called so (0). Whole words before parts of one: "light" is Light, then Lightning.
   const nearness = (fact, words) => {
     const at = [fact.called, fact.own].findIndex((text) => words.every((word) => (/^#\d+$/u.test(word) ? holds(fact, word) : text.includes(bare(word)))));
-    return at < 0 ? 0 : 2 - at;
+    return at < 0 ? 0 : 2 - at + (words.every((word) => fact.whole.has(bare(word))) ? .5 : 0);
   };
 
   // "Skill: Star Glide", when only that name matched
@@ -295,16 +296,19 @@
     ];
   }
 
+  // The form a card shows: the one under the mouse, else the one it takes.
+  const shownOf = (row) => row.forms.find((fact) => fact.id === visit.peek) || row.shown;
+
   // there: the cards on the page and what each of them says, while the wall is drawn anew with a letter or a filter. One
   // that says the same again is only named (data-same, see dom-morph.js): most of them stay, and building one takes time.
   function card(row, there = null) {
-    const shown = row.forms.find((fact) => fact.id === visit.peek) || row.shown;
+    const shown = shownOf(row);
     const { entry } = shown;
     const places = wall.places.get(shown.id) || [];
     const isFirst = Boolean(visit.search.trim()) && !compact() && wall.first === row.base;
     const tab = visit.active === row.base || (!wall.rows.has(visit.active) && wall.first === row.base) ? "0" : "-1";
     const core = kind() !== "support" ? null : places.length ? C.coreNow(C.at(places[0])) : { skill: shown.core, enhanced: false };
-    const says = JSON.stringify([visit.slot, kind(), compact(), shown.id, row.reason, tab, isFirst, visit.forms === row.base, Boolean(core?.enhanced),
+    const says = JSON.stringify([C.mode().id, visit.slot, kind(), compact(), shown.id, row.reason, tab, visit.active === row.base, isFirst, visit.forms === row.base, Boolean(core?.enhanced),
       row.forms.map((fact) => [fact.id, row.fitting.includes(fact), wall.places.get(fact.id)])]);
     if (there?.get(row.base) === says) return h`<div class="tcp-card" data-key="${row.base}" data-same="${says}"></div>`;
     const role = roleSign(entry);
@@ -541,7 +545,7 @@
       } else if (event.key === "Enter") {
         event.preventDefault();
         if (compact()) search.blur();   // the keyboard of the phone goes away
-        else if (visit.search.trim() && wall.first) take(wall.rows.get(wall.first).shown.id);
+        else if (visit.search.trim() && wall.first) take(shownOf(wall.rows.get(wall.first)).id);
       }
       return;
     }
