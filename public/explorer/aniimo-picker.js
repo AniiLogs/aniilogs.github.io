@@ -50,7 +50,8 @@
 
   // The option's text with every typed word marked, as DOM nodes (no HTML parsing of game text).
   function highlighted(text, words) {
-    const chars = [...text];
+    // One sign each, but a Thai tone mark and the vowel beside it together: fold() puts those two in one order.
+    const chars = String(text).match(/[\u0e48-\u0e4b]\u0e33|\u0e4d[\u0e48-\u0e4b]|[^]/gu) || [];
     const folded = chars.map((char) => fold(char));
     const flat = folded.join("");
     // Index in `flat` -> index in `chars`.

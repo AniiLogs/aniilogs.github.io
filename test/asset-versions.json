@@ -44,8 +44,8 @@
     "sha256": "8c3d70568b71c0b5be68c3ce23d8385fa3a90d9a94f89605c09564ce0270ebb3"
   },
   "explorer/aniilog-entry.js": {
-    "tag": "0.1.4",
-    "sha256": "eb41cf83cff571e4cb1006483b3ed5cdea84b444a2e90b681fc79712d0d4c8e0"
+    "tag": "0.1.5",
+    "sha256": "08c6a178417892ada144c6016bd3866a98dae5ff86b2ab31bc24c1e0d03ef22d"
   },
   "explorer/aniilog-filters.js": {
     "tag": "0.1.3",
@@ -69,7 +69,7 @@
   },
   "explorer/aniimo-picker.js": {
     "tag": "0.1.10-as-typed",
-    "sha256": "9959f7c6244a3a4248e24812575ceefbff29d7f1b5c879e6132929cb6b06bd46"
+    "sha256": "6e69ef9f7a9a33c4469100d6c5d3f38c5b19b737f70f670e425f0a57d1d74163"
   },
   "explorer/app-config.js": {
     "tag": "20261224-build4238634-r111",
@@ -245,7 +245,7 @@
   },
   "multi-search.js": {
     "tag": "0.1.1-as-typed",
-    "sha256": "83a496969c6d01d38201a26e91f08639caee9153cba1c9396c2d6c3bcbcec509"
+    "sha256": "4a9f6a5cb6f28aa5f89e57a0b77f5779b571bdc6e40f732f2b3bfe84f817bdf1"
   },
   "notifications.css": {
     "tag": "0.1.0",

@@ -39,6 +39,8 @@ test("a name is found as people type it: straight or curly apostrophe, without t
   for (const [typed, game] of [["น้\u0e33", "น\u0e4d้\u0e32"], ["ถ้\u0e33หมี", "ถ\u0e4d้\u0e32\u200bหมี"], ["จ\u0e33", "จ\u0e4d\u0e32"]]) {
     assert.equal(plain(typed), plain(game));
     assert.equal(plain(typed.normalize("NFKC")), plain(game));
+    // half typed, sign by sign, it is found all the same
+    for (let end = 1; end <= typed.length; end += 1) assert.ok(plain(game).startsWith(plain(typed.slice(0, end))), typed.slice(0, end));
   }
   assert.equal(plain("độc がく 3"), "độc がく 3");          // nothing else changes
   const names = ["Vanguard’s Whistle", "Ocean's Call", "เขา\u200bยักษ์", "Pierre\u00a0Tonnerre"];
@@ -55,6 +57,17 @@ test("a name is found as people type it: straight or curly apostrophe, without t
     assert.equal(onMap(typed), expected, `map: ${typed}`);
     if (typed !== "ocean call's") assert.equal(inList(typed), expected, `list: ${typed}`);
   }
+});
+
+test("a picker marks the Thai name it found, however its vowel is spelled", async () => {
+  const picker = await read("public/explorer/aniimo-picker.js");
+  const source = [picker.match(/^  const fold = .*$/mu)[0], picker.match(/^  function highlighted\([^]*?^  \}/mu)[0]].join("\n");
+  const context = { window: { AniilogsSearch: await browser() }, document: { createTextNode: (text) => text, createElement: () => ({}) } };
+  vm.runInNewContext(source + "\nthis.show = (text, typed) => highlighted(text, [fold(typed)]).map((node) => (typeof node === \"string\" ? node : \"[\" + node.textContent + \"]\")).join(\"\");", context);
+  const keyboard = "น\u0e49\u0e33", game = "น\u0e4d\u0e49\u0e32";
+  for (const name of [keyboard, game]) for (const typed of [keyboard, game]) assert.equal(context.show("a " + name + " b", typed), "a [" + name + "] b");
+  assert.equal(context.show("Dragon’s Élite", "elite"), "Dragon’s [Élite]");
+  assert.equal(context.show("", "a"), "");
 });
 
 test("the AniiLogs list what matches any search, once each; one search works as it always did", async () => {
