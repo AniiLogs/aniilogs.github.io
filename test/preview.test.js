@@ -230,6 +230,17 @@ test("what came of people's ideas stands above the comments, in every language, 
   assert.match(read("preview/preview.js"), /const news = find\("news"\);\s+if \(news && phone\.matches\) news\.open = false;/u);
 });
 
+test("a mock-up with one layout says so where the others have their designs, and links the one with four", () => {
+  const texts = JSON.parse(read("i18n/en/preview.json"));
+  for (const [feature, { designs }] of Object.entries(MOCKUPS)) {
+    const row = /<\/div>\s*<p class="pv-one"><span>([^<]+)<\/span> <a href="([^"]+)">([^<]+)<\/a><\/p>\s*<div class="pv-body">/u.exec(read(`preview/${feature}/index.html`));
+    if (designs) { assert.equal(row, null, feature); continue; }
+    assert.deepEqual([row[1], row[3]], [texts["preview.one_layout"], texts["preview.four_layouts_in_alogs"]], feature);
+    assert.equal(row[2], "/preview/run-history/");
+    assert.equal(MOCKUPS["run-history"].designs.length, 4, "what the link says");
+  }
+});
+
 test("by its link only: noindex, in no menu and no sitemap", () => {
   for (const page of ["preview/index.html", ...Object.keys(MOCKUPS).map((feature) => `preview/${feature}/index.html`)]) {
     assert.match(read(page), /<meta name="robots" content="noindex">/u, page);
