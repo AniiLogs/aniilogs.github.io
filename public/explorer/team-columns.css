@@ -63,7 +63,9 @@ body.team-columns-open .team-panel { padding: 0; }
 .tc .tc-choice.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel-2)); box-shadow: inset 0 0 0 1px var(--accent); }
 
 /* ---- Modes and the team's bar */
-.tc-head { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+/* on very wide screens everything keeps to the columns' width */
+.tc { --tc-side: max(14px, calc((100% - 1720px) / 2 + 14px)); }
+.tc-head { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 8px var(--tc-side); border-bottom: 1px solid var(--line); background: var(--panel); }
 .tc-head h1 { font-size: 19px; font-weight: 850; white-space: nowrap; }
 .tc-modes { flex: 1; display: flex; gap: 6px; max-width: 1200px; }
 .tc .tc-mode { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 54px; border: 1px solid var(--tc-edge); border-radius: 12px; background: var(--panel-2); font-size: 14px; font-weight: 750; line-height: 1.15; text-align: center; white-space: nowrap; }
@@ -76,14 +78,14 @@ body.team-columns-open .team-panel { padding: 0; }
 .tc-dots .is-big { width: 11px; height: 11px; background: color-mix(in srgb, var(--accent) 35%, var(--text)); }
 .tc-dots.is-main .is-big { width: 16px; height: 16px; }
 
-.tc-team { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px 8px; }
+.tc-team { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px var(--tc-side) 8px; }
 .tc .tc-teams { flex: 1; justify-content: space-between; max-width: 420px; background: var(--background); font-size: 16px; }
 .tc-teams span { overflow: hidden; text-overflow: ellipsis; }
 .tc-teams i { color: var(--tc-link); font-style: normal; }
 .tc-space { margin-left: auto; }
 .tc .tc-dots-button { padding: 0 14px; font-size: 18px; }
-.tc-rule { padding: 0 16px 12px; color: var(--tc-second); font-size: 14px; }
-.tc-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 14px 12px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.tc-rule { padding: 0 var(--tc-side) 12px; color: var(--tc-second); font-size: 14px; }
+.tc-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 var(--tc-side) 12px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 .tc-hint p { flex: 1 1 320px; }
 
 /* ---- The columns: --places of them, all of one width and with the same rows, so that everything lines up */
@@ -97,8 +99,9 @@ body.team-columns-open .team-panel { padding: 0; }
 .tc-column:has(> .tc-move) > .tc-place { padding-right: 90px; }
 .tc-art { display: grid; place-items: center; height: 230px; }
 .tc-art img { max-width: 100%; max-height: 230px; filter: drop-shadow(0 12px 9px rgba(0, 0, 0, .4)); }
-.tc-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tc-name h2 { font-size: 23px; font-weight: 850; line-height: 1.1; overflow-wrap: anywhere; }
+/* always one line, whatever its length, so that the columns stay in line: --em is the name's width in em */
+.tc-name { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tc-name h2 { flex: 1; min-width: 0; font-size: clamp(12px, (100cqi - var(--signs) * 31px - 9px) / var(--em) * .98, 23px); font-weight: 850; line-height: 27px; white-space: nowrap; }
 .tc :is(.tc-name, .tc-who-name) h2 a { color: inherit; text-decoration: none; }
 .tc :is(.tc-name, .tc-who-name) h2 a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .tc-signs { display: inline-flex; flex: none; align-items: center; gap: 9px; padding-right: 4px; }
@@ -278,8 +281,8 @@ html[data-tc-keys] .tc-track:focus > .tc-groove { outline: 3px solid var(--text)
   .tc-row:not(.tc-gives) small { grid-column: 2 / 4; font-size: 12px; }
   .tc-row:not(.tc-gives) .tc-kind { display: none; }
   .tc-row:not(.tc-gives) .tc-kind.is-core { position: absolute; grid-area: 1 / 1 / 3 / 2; bottom: -3px; left: 50%; display: block; padding: 0 4px 1px; border-radius: 5px; background: var(--panel); box-shadow: 0 0 0 1px var(--tc-edge); font-size: 11px; line-height: 1.2; transform: translateX(-50%); }
-  .tc-name h2 { font-size: 19px; letter-spacing: -.01em; }
-  .tc-signs { gap: 7px; }
+  .tc-name h2 { font-size: clamp(12px, 100cqi / var(--em) * .98, 21px); }
+  .tc-signs { position: absolute; right: 0; bottom: calc(100% + 2px); gap: 7px; }
   .tc-signs .aa-ico { width: 19px; height: 19px; font-size: 12px; }
   .tc-six em { display: none; }
   .tc .tc-tag { padding: 1px 5px; font-size: 12px; letter-spacing: -.02em; }

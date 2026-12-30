@@ -348,10 +348,28 @@
     return image;
   }
 
+  // "Prismana Form"; nothing for an Aniimo with one form only
+  const formName = (entry) => {
+    const forms = T().aniilog.entries.filter((other) => other.base_id === entry.base_id && T().data.forms[other.form_id]);
+    return forms.length > 1 && entry.form_label ? word(entry.form_label) : "";
+  };
+
   // Its name leads to its page in the AniiLogs.
-  const nameLink = (a) => h`<a href="/explorer/?aniimo=${encodeURIComponent(a.id)}" target="_blank" rel="noopener" title="${tx("columns.open_in_aniilogs", "Open in AniiLogs")}">${a.name}</a>`;
+  const nameLink = (a) => h`<a href="/explorer/?aniimo=${encodeURIComponent(a.id)}" target="_blank" rel="noopener" title="${[formName(a.entry), tx("columns.open_in_aniilogs", "Open in AniiLogs")].filter(Boolean).join(" · ")}">${a.name}</a>`;
 
   // Its role and its elements, with their levels.
+  // How wide a name is, in em of a heading: names stay on one line, a long one is written smaller (team-columns.css).
+  const nameWidths = new Map();
+  let ruler = null;
+  function widthOf(name) {
+    if (!ruler) {
+      ruler = document.createElement("canvas").getContext("2d");
+      ruler.font = `850 100px ${window.getComputedStyle(document.body).fontFamily}`;
+    }
+    if (!nameWidths.has(name)) nameWidths.set(name, Math.max(1, ruler.measureText(name).width / 100).toFixed(2));
+    return nameWidths.get(name);
+  }
+
   function signs(entry) {
     const role = Site().icon(entry.role);
     role.title = T().roleWord(entry.role);
@@ -558,7 +576,7 @@
     return h`<div class="tc-column" data-key="column-${slot}" data-column="${slot}" style="--el:${a.color}">
       <span class="tc-place">${isMain ? tx("columns.main_you_play", "Main Aniimo, you play it") : placeName(slot)}</span>
       <div class="tc-art">${figure(a.id)}</div>
-      <div class="tc-name"><h2>${nameLink(a)}</h2>${signs(a.entry)}</div>
+      <div class="tc-name" style="--em:${widthOf(a.name)};--signs:${1 + (a.entry.elements || []).length}"><h2>${nameLink(a)}</h2>${signs(a.entry)}</div>
       ${move && h`<button type="button" class="tc-btn tc-move" data-do="${move[0]}" data-slot="${slot}">${move[1]}</button>`}
       <small class="tc-about">${buildLine(a)} · ${tx("common.cp_cp", "CP {cp}", { cp: num(a.cp) })}</small>
       <div class="tc-rows">${rows(a)}</div>
@@ -575,12 +593,15 @@
 
   // How much room there is, in the page's own pixels (big screens show the site enlarged).
   //   columns: side by side; table: the small table; phone: the same, and sheets fill the window
+  // A phone on its side is still a phone; five places need more room to stand side by side.
+  const isLow = () => window.matchMedia("(max-height: 520px)").matches;
   function layout() {
     const width = T().host.panel.clientWidth;
-    return width <= 760 ? "phone" : width <= 900 ? "table" : "columns";
+    if (width <= 760 || (width <= 1000 && isLow())) return "phone";
+    return width <= (T().slotIndexes().length > 4 ? 1060 : 900) ? "table" : "columns";
   }
-  // Little room in height too, a phone on its side for example: shorter words.
-  const low = () => layout() === "phone" || window.matchMedia("(max-height: 520px)").matches;
+  // Little room in height too: shorter words.
+  const low = () => layout() === "phone" || isLow();
 
   const dots = (kind) => h`<span class="tc-dots is-${kind}" aria-hidden="true">${kind === "main" ? h`<i class="is-big"></i><i></i><i></i><i></i>` : Array.from({ length: kind === "five" ? 5 : 4 }, () => h`<i class="is-big"></i>`)}</span>`;
 
@@ -652,11 +673,13 @@
     if (state.tip && !at(state.tip.slot)) state.tip = null;
     const { panel } = T().host;
     const fresh = page();
+    let isFirst = false;
     if (root?.isConnected) root = morph(root, fresh);
     else {
       panel.replaceChildren(fresh);
       root = panel.firstElementChild;
       watch(panel);
+      isFirst = true;
     }
     lastLayout = layout();
     document.body.classList.add("team-columns-open");
@@ -668,6 +691,7 @@
       if (lost) root.querySelector(state.focus)?.focus({ preventScroll: true });
       state.focus = "";
     }
+    if (isFirst) tellStatus();   // a shared link was opened, or couldn't be
   }
 
   // While something is dragged: only the Aniimo it is about, or the sheet it is in.
@@ -742,12 +766,13 @@
     const a = at(slot);
     const go = (by, label) => filled().length > 1 && h`<button type="button" class="tc-turn" data-do="turn" data-by="${by}" aria-label="${label}">${by < 0 ? "‹" : "›"}</button>`;
     return h`<div class="tc-who">${go(-1, tx("columns.previous_one", "Previous Aniimo"))}<span class="tc-who-picture">${figure(a.id, { size: "small" })}</span>
-      <span class="tc-who-name"><h2 id="tcSheetTitle">${a.name}</h2><small>${placeName(slot)} · ${tx("common.cp_cp", "CP {cp}", { cp: num(a.cp) })}</small></span>${go(1, tx("columns.next_one", "Next Aniimo"))}</div>`;
+      <span class="tc-who-name"><h2 id="tcSheetTitle">${a.name}</h2><small>${[placeName(slot), formName(a.entry), tx("common.cp_cp", "CP {cp}", { cp: num(a.cp) })].filter(Boolean).join(" · ")}</small></span>${go(1, tx("columns.next_one", "Next Aniimo"))}</div>`;
   }
 
   function drawSheet() {
     const now = sheetNow();
     if (!now) {
+      if (message.node?.parentNode === dialog) document.body.append(message.node);   // it goes on without the sheet
       if (dialog?.open) dialog.close();
       return;
     }
@@ -789,7 +814,7 @@
     message.stamp = undo ? stamp() : "";
     message.node = h`<div class="tc tc-toast ${undo && "has-undo"}" role="status" data-i18n-skip><span>${text}</span>${undo && h`<button type="button" data-do="undo">${tx("common.undo", "Undo")}</button>`}</div>`;
     (dialog?.open ? dialog : document.body).append(message.node);
-    message.timer = window.setTimeout(hush, undo ? 7000 : 2800);
+    message.timer = window.setTimeout(hush, Math.max(undo ? 7000 : 2800, String(text).length * 60));
   }
   function hush() {
     window.clearTimeout(message.timer);
@@ -977,7 +1002,7 @@
     mode, oneMain, isReserve, isSupport, placeName, layout, low,
     member, filled, team, teamId, at, ranks, nameOf, itemName, isLocked, newMember,
     draw, edit, put, swap, placeSkill, setSkill, touch, withUndo, toast, hush, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
-    figure, whoHead, nameLink, signs, skillPicture, itemPicture, statIcon, facts, factLine, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
+    figure, whoHead, nameLink, formName, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
     statBars, sixValues, levelRow, starRow, lettersRow, fixedText, wordsLine, emptyPlace, rows, asset, background,
   });
 })();

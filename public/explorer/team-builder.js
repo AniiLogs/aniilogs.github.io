@@ -2430,6 +2430,7 @@
       perfect: Boolean(member.perfect),
       stats: CARD_STATS.map((stat) => ({ stat, value: totals?.total?.[stat] ?? null, potential: totals?.potential?.[stat]?.total || 0 })),
       skills: memberSkills(member, index).map(({ skill, slot, enhanced }) => ({ name: skill.name, icon: skill.icon ? host.contentUrl(skill.icon) : "", slot, core: Boolean(skill.core), enhanced: Boolean(enhanced) })),
+      twoPlaces: columnsOpen() && !supportOnly(index),
       heldItem: cardHeldItem(member),
       traits: cardTraits(form),
       slot: slotRole(index),
@@ -3456,9 +3457,24 @@
     renderPanel();
   }
 
-  // The new layout (team-columns.js), while it is being tried: only with &layout=columns in the address.
+  // The new layout (team-columns.js), while it is being tried: only for who opened the address with &layout=columns. The
+  // browser tab keeps it on the way through the site, until the address says layout=old.
+  const LAYOUT_KEY = "aniilogs:team-layout";
+  let layoutSeen = null;
+  let columnsChosen = false;
   function columnsOpen() {
-    return Boolean(window.AniilogsTeamColumns) && new URLSearchParams(window.location.search).get("layout") === "columns";
+    if (!window.AniilogsTeamColumns) return false;
+    const address = window.location.search;
+    if (address !== layoutSeen) {
+      layoutSeen = address;
+      const asked = new URLSearchParams(address).get("layout");
+      columnsChosen = asked === "columns" || (!asked && columnsChosen);
+      try {
+        if (asked) window.sessionStorage.setItem(LAYOUT_KEY, asked);
+        else columnsChosen = window.sessionStorage.getItem(LAYOUT_KEY) === "columns";
+      } catch { /* no storage: only as long as the page is open */ }
+    }
+    return columnsChosen;
   }
 
   // the unit words above come from the language's catalogue: draw again once it is in
