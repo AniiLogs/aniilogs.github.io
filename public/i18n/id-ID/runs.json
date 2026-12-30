@@ -198,6 +198,7 @@
  "runs.skill_uses": "Penggunaan skill",
  "runs.about_damage": "≈ {n} damage",
  "runs.about_seconds": "≈ {seconds} dtk",
+ "runs.seconds": "{n} dtk",
  "runs.highlight_tip": "Sorotan pemain ini di layar hasil game",
  "runs.boss_time_tip": "Waktu dan damage bos ini, seperti yang dibaca aplikasi AniiLogs dari bilah HP-nya",
  "runs.skill_uses_tip": "Berapa kali pemain ini memakai skill Inti Aniimo pendukungnya dan Ultimate miliknya, menurut hitungan aplikasi AniiLogs",
@@ -211,5 +212,5 @@
  "runs.highlight_most_support_provided": "Support yang Paling Banyak Diberikan",
  "runs.highlight_best_strike_damage": "Damage Hantam Terbaik",
  "runs.highlight_dealt_the_last_strike": "Memberikan Hantam Terakhir",
- "runs.damage_taken": "Menerima Damage"
+ "runs.damage_taken": "Damage Diterima"
 }

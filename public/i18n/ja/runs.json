@@ -198,6 +198,7 @@
  "runs.skill_uses": "スキル使用回数",
  "runs.about_damage": "≈ {n} ダメージ",
  "runs.about_seconds": "≈ {seconds}秒",
+ "runs.seconds": "{n}秒",
  "runs.highlight_tip": "ゲームのリザルト画面に表示された、このプレイヤーのハイライト",
  "runs.boss_time_tip": "AniiLogsアプリがHPバーから読み取った、このBOSSの時間とダメージ",
  "runs.skill_uses_tip": "このプレイヤーがサポートのアニモのコアスキルと自身の必殺技を使った回数（AniiLogsアプリによる集計）",

@@ -198,6 +198,7 @@
  "runs.skill_uses": "技能使用次數",
  "runs.about_damage": "≈ {n} 傷害",
  "runs.about_seconds": "≈ {seconds} 秒",
+ "runs.seconds": "{n} 秒",
  "runs.highlight_tip": "遊戲結算畫面上該玩家的亮點數據",
  "runs.boss_time_tip": "AniiLogs 應用程式從該 BOSS 生命值條讀取的用時和傷害",
  "runs.skill_uses_tip": "該玩家使用支援夥伴核心技能和自身終結技的次數，由 AniiLogs 應用程式統計",
@@ -211,5 +212,5 @@
  "runs.highlight_most_support_provided": "輔助次數最多",
  "runs.highlight_best_strike_damage": "最強爆發傷害",
  "runs.highlight_dealt_the_last_strike": "造成終結一擊",
- "runs.damage_taken": "受傷"
+ "runs.damage_taken": "承受傷害"
 }

@@ -102,7 +102,7 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 
 /* ---- the player's part. On a background it is dark in both themes, so its text reads on any picture. */
 .pp-main { min-width: 0; container-type: inline-size; }
-.pp:not([data-background="plain"])[data-background] .pp-main { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; --paper: #0b1215; --mint: #62d9b3; --teal: #79e5c2; --gold: #f4bd4f; --line: rgba(255, 255, 255, 0.17); color: var(--ink); }
+.pp:not([data-background="plain"])[data-background] .pp-main { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; --paper: #0b1215; --mint: #62d9b3; --teal: #79e5c2; --gold: #f4bd4f; --coral: #f48972; --line: rgba(255, 255, 255, 0.17); color: var(--ink); }
 .pp-headline { padding: 10px 4px 20px; }
 .pp-headline[hidden] { display: none; }
 .pp-headline-text, .pp-write.is-headline { margin: 0; color: var(--ink); font: italic 700 clamp(1.9rem, 5.4cqw, 2.6rem) / 1.14 Georgia, "Times New Roman", serif; overflow-wrap: anywhere; }
@@ -456,6 +456,7 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link]) { displa
   .pp-edit-actions { flex-wrap: nowrap; gap: 4px; }
   .pp-edit-bar .profile-tool-button { min-width: 0; padding: 0.3rem 0.4rem; font-size: 0.78rem; }
   .pp-edit-panel { position: fixed; z-index: 30; right: 0; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); left: 0; max-height: 38vh; margin: 0; padding: 0 14px 12px; overflow-y: auto; border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.5); }
+  html[data-embed="app"] .pp-edit-panel { bottom: 0; }     /* the aLogs app has no tabs of the site at the bottom */
   .pp-tabs { margin: 0 -14px; padding: 6px 8px 0; }
   .pp-edit-panel:is([data-open="parts"], [data-open="who"]) { max-height: 52vh; }
   body.is-editing-page main { padding-bottom: 40vh; }

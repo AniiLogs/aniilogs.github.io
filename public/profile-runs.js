@@ -102,7 +102,7 @@ function runTitle(run) {
 }
 function runUnder(run) {
   if (run.mode === "sim") return ["Sim", run.difficulty];
-  if (run.mode === "eggheist") return [run.rank?.name, run.kind === "eggheist_season" ? run.seasonLabel || (run.cycle ? `Season ${run.cycle}` : "") : ""];
+  if (run.mode === "eggheist") return [run.rank?.name, run.kind === "eggheist_season" ? run.seasonLabel || seasonName(run.cycle) : ""];
   return ["Interlink", weekSpan(run.week)];
 }
 const runValue = (run) => (run.mode === "sim" ? (run.floors != null ? `${run.floors} floors` : "")
@@ -340,6 +340,7 @@ function runsAddress() {
   }
   window.history.replaceState(null, "", `/?${next}${runsNow.open ? `#run-${runsNow.open}` : ""}`);
 }
+const RUNS_ALL = Object.freeze({ q: "", mode: "", split: "", boss: "", cycle: "", best: false });
 function pickRuns(values) {
   Object.assign(runsNow, { page: 1, open: "", find: "" }, values);
   runsAddress();
@@ -406,6 +407,7 @@ function drawRunsPage(name) {
   const status = part("p", "status", "rh-status");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
+  status.tabIndex = -1;                                                // where the keyboard goes on when the button it pressed is gone
   const pager = part("nav", "pager", "rh-pager");
   pager.setAttribute("aria-label", "Pages");
   const scope = part("p", "scope", "rh-scope");
@@ -465,11 +467,13 @@ function drawRunsControls() {
   const season = filters.seasons?.find((item) => item.value === runsNow.split)?.label || runsNow.label;
   const all = element("button", "", "Show all runs");
   all.type = "button";
-  all.addEventListener("click", () => pickRuns({ split: "", best: false }));
+  all.addEventListener("click", () => { pickRuns({ split: "", best: false }); runsPart("status").focus({ preventScroll: true }); });
   scope.replaceChildren(element("strong", "", runsNow.split && season ? `Best runs of ${season}` : "Best runs"), " ",
     element("span", "", "(each boss's best of each week, as the season total counts them) ·"), " ", all);
 }
-function drawRunsTotals({ runs = 0, cleared = 0, best = 0, teamDps = null } = {}) {
+function drawRunsTotals(totals) {
+  if (!totals) { runsPart("totals").replaceChildren(); return; }       // a server that doesn't count them: no numbers, not 0
+  const { runs = 0, cleared = 0, best = 0, teamDps = null } = totals;
   const count = (value) => numberFormat.format(value);
   runsPart("totals").replaceChildren(runTiles(runTile(count(runs), "Runs"), runTile(count(cleared), "Cleared"), runTile(count(best), "Best runs"),
     runTile(teamDps > 0 ? count(Math.round(teamDps)) : "–", "Best team DPS")));
@@ -557,7 +561,10 @@ function drawRunsPager(page, pages) {
       if (target === page) return;
       Object.assign(runsNow, { page: target, open: "", find: "" });
       runsAddress();
-      void loadRuns().then(() => runsPart("status").scrollIntoView({ block: "start", behavior: "instant" }));
+      void loadRuns().then(() => {
+        runsPart("status").focus({ preventScroll: true });
+        runsPart("status").scrollIntoView({ block: "start", behavior: "instant" });
+      });
     });
     return button;
   };
@@ -601,7 +608,7 @@ async function loadRuns() {
     if (!answer.runs.length && picked) {
       const clear = element("button", "profile-tool-button", "Clear the filters");
       clear.type = "button";
-      clear.addEventListener("click", () => { runsPage.querySelector(".rh-search input").value = ""; pickRuns({ q: "", mode: "", split: "", boss: "", cycle: "", best: false }); });
+      clear.addEventListener("click", () => { runsPage.querySelector(".rh-search input").value = ""; pickRuns(RUNS_ALL); });
       runsPart("list").replaceChildren(clear);
     }
     if (runsNow.find) document.getElementById(`run-${runsNow.find}`)?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -660,6 +667,13 @@ function showRuns({ publicId, name, isPublic, allowed }) {
     Object.assign(runsNow, { started: true, split, best, label, open, find: open, size: runsSize() });
     drawRunsPage(name);
     void loadRuns();
+    // another run's address put into this page: that run, whatever was picked
+    window.addEventListener("hashchange", () => {
+      const { open: asked } = AniiRunHistory.fromAddress("", window.location.hash);
+      if (!asked || asked === runsNow.open) return;
+      runsPage.querySelector(".rh-search input").value = "";
+      pickRuns({ ...RUNS_ALL, open: asked, find: asked });
+    });
     return;
   }
   // the owner reads on their card who else sees it

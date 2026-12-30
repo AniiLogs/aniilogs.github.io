@@ -217,6 +217,29 @@ async function setup() {
   return { sqlite, call };
 }
 
+test("Preview shows the page a visitor gets, whatever the player keeps to themselves", () => {
+  const code = /function pageSeen\(page\) \{[^]*?\n\}\n/u.exec(read("public/profile-tabs.js"))[0];
+  const seen = (page, kept, edit = { peeking: true }) => plain(new Function("ownPage", "keptPrivate", "AniiProfilePage", "page", `${code}; return pageSeen(page);`)(
+    { edit }, () => kept, { isOwn: (block) => ["text", "aniimo"].includes(block.type) }, page));
+  const page = { ...cleanProfilePage({ ...PAGE, status: "Hello there", links: ["x.com/someone"] }), look: { ...PAGE.look, background: "photo:abcdefgh" } };
+  page.blocks = page.blocks.map((block) => (block.id === "photos" ? { ...block, captions: { abcdefgh: "A day out" } } : block));
+  for (const about of [true, false]) for (const photos of [true, false]) {
+    const visitor = plain(pageForVisitor(page, { about, photos, photoIds: ["abcdefgh"] }));
+    const preview = seen(page, { about: !about, photos: !photos });
+    // the cards themselves are left out by what is in them (findEmptyCards)
+    preview.blocks = preview.blocks.filter((block) => !block.hidden && (about || block.type !== "about"));
+    assert.deepEqual(preview, visitor, `about ${about}, photos ${photos}`);
+  }
+  assert.deepEqual(seen(page, { about: true, photos: true }, { peeking: false }), plain(page));
+});
+
+test("Edit profile: what the last save said goes with the next change, and a missing name opens its tab", () => {
+  const code = (name) => new RegExp(`function ${name}\\([^]*?\\n\\}\\n`, "u").exec(script)[0];
+  assert.match(code("noteStep"), /pagePart\("status"\)\.textContent = "";/u);
+  assert.match(code("startEditing"), /"\[data-overview-status\]"\)\.textContent = "";/u);
+  assert.match(script, /if \(!profileDisplayName\.value\.trim\(\)\) \{ openEditTab\("who"\); profileDisplayName\.focus\(\); \}/u);
+});
+
 test("saving the page: signed in only, checked, with the About me text; visitors get what's public", async () => {
   const { sqlite, call } = await setup();
   const put = (body, as = OWNER) => call("/api/profile/page", { as, method: "PUT", body });

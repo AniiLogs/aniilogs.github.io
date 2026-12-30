@@ -101,7 +101,7 @@
 
 .lb-proof-tabs { display: flex; gap: 6px; padding: 8px 52px 8px 10px; }
 .lb-proof-tabs button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-soft); cursor: pointer; }
-.lb-proof-tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+.lb-proof-tabs button[aria-selected="true"] { border-color: var(--teal); color: var(--teal); }
 
 /* The run check's badge: Verified (read again and agrees) or Pending (waiting for that check) */
 .lb-check { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; margin-left: 6px; border-radius: 999px; font-size: 0.72em;

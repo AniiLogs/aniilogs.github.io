@@ -198,6 +198,7 @@
  "runs.skill_uses": "Применения навыков",
  "runs.about_damage": "≈ {n} урона",
  "runs.about_seconds": "≈ {seconds} с",
+ "runs.seconds": "{n} с",
  "runs.highlight_tip": "Достижение этого игрока на экране результатов игры",
  "runs.boss_time_tip": "Время и урон по этому боссу, считанные приложением AniiLogs с его полосы ОЗ",
  "runs.skill_uses_tip": "Сколько раз игрок применил основные навыки своих Aniimo поддержки и собственный супернавык, по подсчёту приложения AniiLogs",

@@ -188,7 +188,7 @@
             dps ? cell("Avg DPS", Number.isFinite(p.avgDps) && p.avgDps > 0 ? el("span", { class: "lb-party-dps" }, number(p.avgDps),
               teamDps && p.avgDps <= teamDps * 1.005 ? el("small", { class: "lb-party-share", title: "Damage %: the player's share of the team's damage (their Avg DPS / the team's)",
                 "aria-label": "Damage %: the player's share of the team's damage (their Avg DPS / the team's)",
-                text: ` (${(Math.min(1, p.avgDps / teamDps) * 100).toFixed(1)}%)` }) : null)
+                text: ` (${(Math.min(1, p.avgDps / teamDps) * 100).toLocaleString(window.AniipediaI18n?.intlLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%)` }) : null)
               : el("span", { class: "lb-party-none", text: "Not captured", title: "No Battle Data card for this player came with the run" })) : null,
             // the game's Total Damage Dealt, or "≈" their Avg DPS x the fight's time (totalDamage)
             dps ? ((damage) => cell("Total Damage", damage

@@ -252,7 +252,7 @@ function interlinkPartLine(part, { publicId = null, runsOpen = false } = {}) {
   if (runsOpen) {
     const link = element("a", "interlink-part-runs", "Best runs");
     link.href = interlinkRunsHref(part.split, part.label, publicId);
-    link.title = `${publicId ? "This player's" : "Your"} best run of each boss and week in ${part.label}`;
+    link.title = `${part.label}: best run of each boss and week`;
     line.append(link);
   }
   return line;
@@ -574,10 +574,12 @@ function trophyValue(trophy) {
   if (trophy.unit === "rank") return String(trophy.value || "Unranked");
   return numberFormat.format(Number(trophy.value) || 0);
 }
+// Egg Heist's seasons come as "S1": "Season 1"
+const seasonName = (cycle) => (cycle ? `Season ${String(cycle).replace(/^S(?=\d)/u, "")}` : "");
 function trophyContext(trophy) {
   const context = trophy.context || {};
   const week = context.week?.start ? weekOf(context.week) : context.week?.cycle ? `Week ${context.week.cycle}` : "";
-  const season = context.seasonLabel || (context.season ? `Season ${context.season}` : "");
+  const season = context.seasonLabel || seasonName(context.season);
   const points = trophy.points != null ? `${numberFormat.format(trophy.points)} rank points` : trophy.mode === "eggheist" && trophy.stars != null ? `${numberFormat.format(trophy.stars)} eggs` : "";
   const played = trophy.playedAt && !week ? shortDate(trophy.playedAt) : "";
   return facts([context.boss?.name, week, context.difficulty, season, points, played]);
@@ -653,7 +655,7 @@ function trophyTile(trophy, best = false) {
   const proof = trophy.proof;
   if (proof?.id && window.AniilogsProof) {
     const slice = proof.slice;
-    const note = slice ? `Battle Data shows the whole party: this trophy is ${slice.player ? `${slice.player}'s` : "this player's"} ${slice.figure}, ${trophyValue(trophy)}.` : "";
+    const note = slice ? `Battle Data shows the whole party: this trophy is ${slice.player || "this player"}'s ${slice.figure}, ${trophyValue(trophy)}.` : "";
     const button = window.AniilogsProof.button(proof.id, proof.check || null, proof.menuId || null, { shot: proof.shot, note });
     button.classList.add("trophy-proof");
     button.append(element("span", "", "Proof"));
@@ -1051,7 +1053,7 @@ async function saveProfileForm() {
     profileDisplayName.value = payload.profile.displayName;
     accountButton.textContent = payload.profile.displayName;
     showVisibility(payload.profile);
-    profileStatus.textContent = `Saved · ${profileStatus.textContent}`;
+    profileStatus.textContent = window.AniipediaI18n.format("Saved · {textContent}", { textContent: window.AniipediaI18n.translate(profileStatus.textContent) });
     return true;
   } catch {
     profileStatus.textContent = "Could not save. Nothing changed.";

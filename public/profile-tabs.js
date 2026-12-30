@@ -1,7 +1,7 @@
 // game-audit: n/a (no game facts)
 // The top of a player's page and its four tabs. The page is saved as one list of parts (profile-page.js); here is
 // which tab each of them shows on, the picture and the numbers at the top, and the site's own parts beside them.
-// ?tab=season opens a tab; without it, or with one this profile has nothing for, it is Overview.
+// ?tab=season opens a tab; without it, or with one this profile has nothing for, it is the first that has something.
 
 const AniiProfileTabs = (() => {
   const TABS = ["overview", "season", "collection", "photos"];
@@ -18,11 +18,12 @@ const AniiProfileTabs = (() => {
     if (tab === "overview") next.delete("tab"); else next.set("tab", tab);
     return `?${next}`;
   }
-  // The tabs to offer. blocks: the parts with something to show; fixed: the tabs the site's own parts are on. The owner
-  // gets all four, a visitor only those that hold something; Overview is always there,
-  // and the runs, on Overview too, are no reason for a Season tab.
+  // The tabs to offer. blocks: the parts with something to show; fixed: the tabs the site's own parts are on (a headline
+  // is on Overview). The owner gets all four, a visitor only those that hold something, or Overview when none does;
+  // the runs, on Overview too, are no reason for a Season tab.
   function shown({ blocks, fixed, owner }) {
-    return TABS.filter((tab) => owner || tab === "overview" || fixed.includes(tab) || blocks.some((block) => of(block)[0] === tab));
+    const tabs = TABS.filter((tab) => owner || fixed.includes(tab) || blocks.some((block) => of(block)[0] === tab));
+    return tabs.length ? tabs : ["overview"];
   }
   // Parts beside each other whose neighbour is out (in another tab, or empty) share the row it left: id -> width.
   // blocks: the page's parts in order; a group ends at a part that takes the whole row. One that lost nobody stays.
@@ -77,11 +78,19 @@ function overviewSeen() {
   const kept = keptPrivate();                      // profile-page.js
   return {
     ...overview,
-    ...(kept.about ? { characters: [], main: null, worn: null } : {}),
+    ...(kept.about ? { characters: [], main: null, worn: null, profile: { ...overview.profile, joinedAt: null } } : {}),
     ...(kept.interlink ? { leaderboards: null } : {}),
     ...(kept.collection ? { collection: null, gameStats: null } : {}),
     ...(kept.photos ? { photos: [] } : {}),
   };
+}
+// and the page they made, as the server gives it to a visitor (src/profile-page.js, pageForVisitor)
+function pageSeen(page) {
+  if (!ownPage.edit?.peeking) return page;
+  const kept = keptPrivate();
+  const seen = kept.photos && page.look.background.startsWith("photo:") ? { ...page, look: { ...page.look, background: "plain" } } : page;
+  return !kept.about ? seen : { ...seen, status: "", links: [], headline: "", line: "",
+    blocks: seen.blocks.filter((block) => !AniiProfilePage.isOwn(block)).map(({ title, captions, ...block }) => block) };
 }
 
 // ---- the top
@@ -152,13 +161,14 @@ function tabsNow(page) {
   const editing = Boolean(ownPage.edit) && !ownPage.edit.peeking;
   return AniiProfileTabs.shown({
     blocks: page.blocks.filter((block) => partFilled(block, editing)),
-    fixed: fixedParts().filter((part) => !part.hidden).map((part) => part.dataset.fixed),
+    fixed: [...fixedParts().filter((part) => !part.hidden).map((part) => part.dataset.fixed), ...(pagePart("headline").hidden ? [] : ["overview"])],
     owner: !ownPage.publicId && !ownPage.edit?.peeking,
   });
 }
-// before the parts are placed: a tab this profile has nothing for isn't open
+// before the parts are placed: a tab this profile has nothing for isn't open, but the first that has something
 function settleTab(page) {
-  if (!tabsNow(page).includes(ownPage.tab)) ownPage.tab = "overview";
+  const tabs = tabsNow(page);
+  if (!tabs.includes(ownPage.tab)) [ownPage.tab] = tabs;
 }
 function drawTabs(page, editing) {
   const { tab } = ownPage;
@@ -189,7 +199,7 @@ function drawTabs(page, editing) {
 // the badges come later than the rest (profile-worn.js)
 function fixedCame() {
   if (!ownPage.page) return;
-  drawTabs(ownPage.edit?.page || ownPage.page, Boolean(ownPage.edit) && !ownPage.edit.peeking);
+  drawTabs(pageSeen(ownPage.edit?.page || ownPage.page), Boolean(ownPage.edit) && !ownPage.edit.peeking);
   fitBlocks();                                     // profile-fit.js: the column beside them came or went
 }
 function setTab(tab) {

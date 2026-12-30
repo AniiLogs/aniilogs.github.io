@@ -33,9 +33,9 @@ test("My runs: one proof viewer, shared by the leaderboards and the profile, loa
   // which fight the run is, over the pictures, from the API's fight; every page loads this version of the viewer
   assert.match(viewer, /const fight = fightLine\(details\.fight \|\| run\?\.fight\);/u);
   for (const page of [home, boards]) {
-    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.20-run-figures">/u);
+    assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.21-second-check">/u);
     // its Comments tab (comments.js) loads just before it
-    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.2-bell" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.35-run-figures" defer><\/script>/u);
+    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.2-bell" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.36-second-check" defer><\/script>/u);
   }
   // the leaderboards use it rather than a copy of their own
   assert.doesNotMatch(leaderboard, /async function openProof/u);
@@ -156,6 +156,31 @@ test("Run History: the filters are drawn again only when they changed, so an ope
   assert.match(runs, /tz: String\(-new Date\(\)\.getTimezoneOffset\(\)\),\s+zone: Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone \|\| ""/u);
 });
 
+test("Run History: a server that doesn't count the totals leaves no made-up 0", () => {
+  const code = /function drawRunsTotals\([^]*?\n\}\n/u.exec(runs)[0];
+  const drawn = (totals) => {
+    let shown = null;
+    new Function("runsPart", "runTiles", "runTile", "numberFormat", "totals", `${code}; drawRunsTotals(totals);`)(
+      () => ({ replaceChildren: (...nodes) => { shown = nodes; } }), (...tiles) => tiles, (value, label) => `${label} ${value}`, { format: String }, totals);
+    return shown.flat();
+  };
+  assert.deepEqual(drawn(undefined), []);
+  assert.deepEqual(drawn({ runs: 42, cleared: 13, best: 5, teamDps: 46000 }), ["Runs 42", "Cleared 13", "Best runs 5", "Best team DPS 46000"]);
+});
+
+test("Run History: an Egg Heist season says its number once", () => {
+  const code = /function runUnder\([^]*?\n\}\n/u.exec(runs)[0];
+  const name = /const seasonName = .*/u.exec(app)[0];
+  const under = (cycle) => new Function("weekSpan", "run", `${name}\n${code}; return runUnder(run);`)(() => "", { mode: "eggheist", kind: "eggheist_season", rank: { name: "Egg Emperor" }, cycle });
+  assert.deepEqual([under("S1"), under("2"), under(null)], [["Egg Emperor", "Season 1"], ["Egg Emperor", "Season 2"], ["Egg Emperor", ""]]);
+});
+
+test("Run History: a pressed button that is gone hands the keyboard to the line over the list; another run's address opens that run", () => {
+  assert.match(runs, /status\.tabIndex = -1;/u);
+  assert.equal(runs.match(/runsPart\("status"\)\.focus\(\{ preventScroll: true \}\)/gu).length, 2);
+  assert.match(runs, /window\.addEventListener\("hashchange", \(\) => \{[^]*?pickRuns\(\{ \.\.\.RUNS_ALL, open: asked, find: asked \}\);/u);
+});
+
 test("Run History: how a run ended; an ending nobody knows isn't a clear or a loss", () => {
   const ending = (run) => plain(history.ending(run));
   assert.deepEqual(ending({ kind: "interlink_run", mode: "interlink", outcome: "cleared" }), ["won", "Cleared"]);
@@ -260,7 +285,7 @@ test("Battle Data: everyone's Total Damage, the result screen's own number when 
   assert.match(viewer, /cell\("Total Damage", damage/u);
   // the player's share beside their Avg DPS, no label, a quieter shade (the owner, 14 Dec): "83,935 (53.8%)", explained on
   // hover and to screen readers
-  assert.match(viewer, /text: ` \(\$\{\(Math\.min\(1, p\.avgDps \/ teamDps\) \* 100\)\.toFixed\(1\)\}%\)` \}/u);
+  assert.match(viewer, /text: ` \(\$\{\(Math\.min\(1, p\.avgDps \/ teamDps\) \* 100\)\.toLocaleString\(window\.AniipediaI18n\?\.intlLocale, \{ minimumFractionDigits: 1, maximumFractionDigits: 1 \}\)\}%\)` \}/u);
   assert.match(viewer, /"aria-label": "Damage %: the player's share of the team's damage \(their Avg DPS \/ the team's\)"/u);
   assert.doesNotMatch(viewer, /` · (Damage|DMG) /u);
   // darker than the soft ink on the dark themes; the soft ink itself on a light one (readable either way)

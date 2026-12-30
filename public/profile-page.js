@@ -700,7 +700,7 @@ function drawAlone(shown, page, editing) {
 
 function drawPage() {
   const editing = Boolean(ownPage.edit) && !ownPage.edit.peeking;
-  const page = ownPage.edit?.page || ownPage.page;
+  const page = pageSeen(ownPage.edit?.page || ownPage.page);      // profile-tabs.js
   ownPage.away = findEmptyCards(ownPage);
   if (ownPage.drawnEditing !== editing) fitAfresh();     // the fields are longer than what they hold (profile-fit.js)
   ownPage.drawnEditing = editing;
@@ -733,6 +733,7 @@ const UNDO_STEPS = 50;
 const editSnapshot = () => ({ page: structuredClone(ownPage.edit.page), bio: ownPage.edit.bio });
 function noteStep() {
   const { undo } = ownPage.edit;
+  pagePart("status").textContent = "";            // what the last Save said is about the page before this
   ownPage.edit.redo = [];
   undo.push(editSnapshot());
   if (undo.length > UNDO_STEPS) undo.shift();
@@ -1105,6 +1106,7 @@ function startEditing(first = "") {
   else if (!first && !ownPage.overview.page) ownPage.edit.tab = "ready";
   pagePart("edit").hidden = false;
   pagePart("status").textContent = "";
+  profileOverview.querySelector("[data-overview-status]").textContent = "";      // "Your page is saved." of the last time
   drawEditing();
   if (first === "headline" || first === "status") pagePart(first === "status" ? "social" : first).querySelector("textarea")?.focus();
   else if (first === "aniimo") addOwnBlock("aniimo");
@@ -1119,6 +1121,7 @@ function peekAsVisitor(on) {
   pagePart("peek").setAttribute("aria-pressed", String(on));
   pagePart("peek").textContent = on ? "Back to editing" : "Preview";
   pagePart("panel").hidden = on;
+  if (!on && PROFILE_VIEW) ownPage.tab = AniiProfileTabs.fromAddress(window.location.search);      // Preview may have left a tab with nothing for visitors
   drawFixed();
   drawEditing();
 }
@@ -1154,7 +1157,11 @@ async function saveOwnPage() {
   let failed = "Could not save. Your changes are still here.";
   try {
     if (edit.form) {
-      if (!await saveProfileForm()) throw new Error("form");
+      if (!await saveProfileForm()) {
+        // what is missing stands beside the name, in its tab
+        if (!profileDisplayName.value.trim()) { openEditTab("who"); profileDisplayName.focus(); }      // profile-edit.js
+        throw new Error("form");
+      }
       edit.form = false;
     }
     if (edit.main && edit.main !== (ownPage.overview.main?.gameUid || "")) {

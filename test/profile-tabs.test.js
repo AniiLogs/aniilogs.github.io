@@ -31,6 +31,9 @@ test("a visitor gets the tabs that hold something, the owner all four", () => {
   // the runs are on Overview too: alone they are no reason for a Season tab
   assert.deepEqual(plain(tabs.shown({ blocks, fixed: [], owner: false })), ["overview", "photos"]);
   assert.deepEqual(plain(tabs.shown({ blocks, fixed: ["season"], owner: false })), ["overview", "season", "photos"]);
+  // nothing on Overview (a profile that shares only some parts): it isn't offered, unless nothing else is there either
+  assert.deepEqual(plain(tabs.shown({ blocks: [{ type: "trophies" }, { type: "photos" }], fixed: [], owner: false })), ["season", "photos"]);
+  assert.deepEqual(plain(tabs.shown({ blocks: [{ type: "photos" }], fixed: ["overview"], owner: false })), ["overview", "photos"]);
   assert.deepEqual(plain(tabs.shown({ blocks: [], fixed: [], owner: false })), ["overview"]);
 });
 

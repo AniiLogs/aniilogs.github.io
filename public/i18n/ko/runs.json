@@ -48,7 +48,7 @@
  "runs.damage_the_player_s_share_of": "피해 %: 팀 피해 중 이 플레이어의 비율 (플레이어 평균 DPS / 팀 평균 DPS)",
  "runs.not_captured": "기록 안 됨",
  "runs.no_battle_data_card_for_this": "이 플레이에는 이 플레이어의 전투 데이터 카드가 없습니다",
- "runs.season_rank": "시즌 랭킹",
+ "runs.season_rank": "시즌 티어",
  "runs.match": "대전",
  "runs.summary": "요약",
  "runs.putting_the_gizmo_list_together": "회로 목록을 정리하는 중…",
@@ -198,6 +198,7 @@
  "runs.skill_uses": "스킬 사용 횟수",
  "runs.about_damage": "≈ {n} 피해",
  "runs.about_seconds": "≈ {seconds}초",
+ "runs.seconds": "{n}초",
  "runs.highlight_tip": "게임 결과 화면에 표시된 이 플레이어의 하이라이트",
  "runs.boss_time_tip": "AniiLogs 앱이 HP 바에서 읽은 이 보스의 시간과 피해",
  "runs.skill_uses_tip": "이 플레이어가 지원 애니모의 코어 스킬과 자신의 궁극기를 사용한 횟수(AniiLogs 앱 집계)",
@@ -211,5 +212,5 @@
  "runs.highlight_most_support_provided": "최다 서포터 횟수",
  "runs.highlight_best_strike_damage": "최강의 일격 피해",
  "runs.highlight_dealt_the_last_strike": "마지막 일격 가함",
- "runs.damage_taken": "부상"
+ "runs.damage_taken": "받은 피해"
 }

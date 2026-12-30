@@ -65,7 +65,7 @@
  "runs.level_level_picture": "Imagem do nível {level}",
  "runs.fight_fight_log": "Registo do combate {fight}",
  "runs.kept_in_the_file": "mantido no ficheiro",
- "runs.stars_stars": "{stars} estrelas",
+ "runs.stars_stars": "{stars, plural, one {# estrela} other {# estrelas}}",
  "runs.second_reading_of_the_result_screen": "Segunda leitura do ecrã de resultados: {read}{value}.",
  "runs.one": "Um",
  "runs.two": "Dois",
@@ -198,6 +198,7 @@
  "runs.skill_uses": "Usos de habilidades",
  "runs.about_damage": "≈ {n} de dano",
  "runs.about_seconds": "≈ {seconds} s",
+ "runs.seconds": "{n} s",
  "runs.highlight_tip": "O destaque deste jogador no ecrã de resultados do jogo",
  "runs.boss_time_tip": "O tempo e o dano deste chefe, lidos pela aplicação AniiLogs na barra de PV",
  "runs.skill_uses_tip": "Quantas vezes este jogador usou as habilidades de Núcleo dos seus Aniimo de apoio e o seu próprio Supremo, segundo a contagem da aplicação AniiLogs",
@@ -211,5 +212,5 @@
  "runs.highlight_most_support_provided": "Maior apoio oferecido",
  "runs.highlight_best_strike_damage": "Dano de melhor golpe",
  "runs.highlight_dealt_the_last_strike": "Desferiu o último golpe",
- "runs.damage_taken": "Dano Sofrido"
+ "runs.damage_taken": "Dano recebido"
 }

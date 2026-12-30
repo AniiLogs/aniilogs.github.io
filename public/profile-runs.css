@@ -5,7 +5,7 @@ body.profile-history-view .pp:not(.is-gone) { display: contents; }
 body.profile-history-view :is(.pp:not(.is-gone) > :not(.pp-wall), .pp-reports, .pp-edit, .site-sidebar:not(.is-docked)) { display: none; }
 body.profile-history-view .profile-overview:not(:has(.pp.is-gone, .profile-signin:not([hidden]))) > .profile-search { display: none; }
 .rh { --pp-me: var(--teal); padding: 16px 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); color: var(--ink); }
-body.has-page-wall .rh { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; --paper: #0b1215; --mint: #62d9b3; --teal: #79e5c2; --gold: #f4bd4f; --line: rgba(255, 255, 255, 0.17); }     /* as the profile's own parts on a background (profile-page.css) */
+body.has-page-wall .rh { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; --paper: #0b1215; --mint: #62d9b3; --teal: #79e5c2; --gold: #f4bd4f; --coral: #f48972; --line: rgba(255, 255, 255, 0.17); }     /* as the profile's own parts on a background (profile-page.css) */
 .rh[hidden], .rh [hidden] { display: none; }
 .rh-back { display: inline-flex; gap: 4px; align-items: center; min-height: 40px; color: var(--teal); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 .rh-back:hover { text-decoration: underline; }
@@ -34,6 +34,7 @@ body.has-page-wall .rh { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; 
 .rh-only input { width: 20px; height: 20px; accent-color: var(--teal); }
 .rh .rh-status { margin: 14px 0 0; scroll-margin-top: 80px; }
 .rh-status:empty { display: none; }
+.rh-status:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
 .rh-list { container-type: inline-size; transition: opacity 120ms ease; }
 .rh.is-loading .rh-list { opacity: 0.55; }
 .rh-list > .profile-tool-button { margin-top: 12px; }
@@ -45,7 +46,7 @@ body.has-page-wall .rh { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; 
 .rh-heads + .rh-runs { margin-top: 10px; }
 .rh-runs > li { min-width: 0; border-top: 1px solid var(--line); scroll-margin-top: 76px; }
 .rh-runs > li:first-child { border-top: 0; }
-.rh-runs > li.is-open { background: color-mix(in srgb, var(--teal) 8%, transparent); }
+.rh-runs > li.is-open { background: color-mix(in srgb, var(--teal) 6%, transparent); }
 .rh-run { display: grid; grid-template: "face fight value value go" auto "face end stars time go" auto / 44px minmax(5.7em, 1fr) minmax(0, auto) minmax(0, auto) 18px; gap: 1px 12px; align-items: center; box-sizing: border-box; width: 100%; padding: 9px 12px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.94rem; line-height: 1.35; text-align: start; text-decoration: none; cursor: pointer; }
 .rh-run:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .rh-run:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; border-radius: 10px; }
@@ -58,7 +59,7 @@ body.has-page-wall .rh { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; 
 .rh-end { display: flex; grid-area: end; flex-wrap: wrap; gap: 2px 5px; align-items: center; color: var(--ink-soft); font-size: 0.85rem; font-weight: 700; }
 .rh-end .rh-sign { width: 16px; height: 16px; }
 .rh-end.is-won { color: var(--teal); }
-.rh-end.is-lost { color: color-mix(in srgb, #f0725a 62%, var(--ink)); }
+.rh-end.is-lost { color: color-mix(in srgb, var(--coral) 85%, var(--ink)); }
 .rh-best { display: inline-flex; gap: 3px; align-items: center; margin-inline-start: 7px; color: var(--ink); }
 .rh-best .rh-sign { color: color-mix(in srgb, #f5b942 68%, var(--ink)); }
 .rh-value { display: contents; }
@@ -109,6 +110,7 @@ body.has-page-wall .rh { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; 
 .rh-details .rh-played { margin: 2px 0 6px; color: var(--ink-soft); font-size: 0.86rem; }
 .rh-details h4 { margin: 16px 0 7px; color: var(--teal); font-size: 0.92rem; font-weight: 750; letter-spacing: 0; text-transform: none; }
 .rh-details .pp-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 620px; margin: 0; }
+.rh-details .pp-tiles small { color: color-mix(in srgb, var(--ink-soft) 75%, var(--ink)); }
 .rh-details .history-chips { margin: 4px 0 0; }
 .rh-battle { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .rh-battle > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.85fr); gap: 8px 10px; padding: 11px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
