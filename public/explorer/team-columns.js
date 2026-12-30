@@ -66,12 +66,12 @@
 
   // dots: how the mode is drawn on its button. One big dot is the Aniimo you play, small ones only support it.
   const MODES = Object.freeze([
-    { id: "standard", dots: "four", name: () => tx("common.normal", "Normal"),
-      rule: () => tx("columns.rule_normal", "Whoever is out is the main one. Also the team for Pathfinder Challenges and the Starfrost event; its hard stages limit who may join.") },
+    { id: "standard", dots: "four", name: () => tx("columns.normal", "Normal"),
+      rule: () => tx("columns.rule_normal", "Whoever is fighting is the main one. Also the team for Pathfinder Challenges and the Starfrost event; the event's hard stages limit who may join.") },
     { id: "interlink", dots: "main", name: () => tx("team.bonus_interlink", "Interlink"),
       rule: () => tx("columns.rule_interlink", "You play the first one. The other three only come in for their Core skill and have no HP of their own. One team for each Alpha, three Alphas a week.") },
     { id: "holosim", dots: "five", name: () => tx("common.holo_battle_sim", "Holo-Battle Sim"), short: () => tx("common.holo_sim", "Holo-Sim"),
-      rule: () => tx("columns.rule_holosim", "The five stay the same for the whole run. Four fight, each with all its skills; the fifth is swapped in between fights. The Alpha's stats come from the ratings of all five.") },
+      rule: () => tx("columns.rule_holosim", "The five stay the same for the whole run. Four fight, each with all its skills; the fifth is swapped in between fights. When you Twine with an Alpha, its stats come from the four highest CP of the five.") },
     { id: "eggheist", dots: "main", name: () => tx("team.bonus_egg_heist", "Egg Heist"),
       rule: () => tx("columns.rule_eggheist", "You play the first one. The other three only come in for their Core skill. Levels are counted at 60.") },
     { id: "pvpfair", pvp: true, name: () => tx("columns.fair_match", "Fair Match"),
@@ -91,7 +91,7 @@
   function placeName(slot) {
     if (isReserve(slot)) return tx("team.reserve", "Reserve");
     if (oneMain()) return slot === T().mainSlot() ? tx("common.main_aniimo", "Main Aniimo") : tx("team.support_index", "Support {index}", { index: slot });
-    return tx("explorer.slot_position", "Slot {position}", { position: slot + 1 });
+    return tx("columns.slot_n", "Slot {n}", { n: slot + 1 });
   }
 
   // ---- Who is in the team --------------------------------------------------------------------
@@ -206,6 +206,13 @@
     Object.assign(build, placeSkill(build, place, String(id), String(T().coreSkill(T().formFor(build))?.id || "")));
   });
 
+  // Another form of the same Aniimo keeps the build; a skill that only the form before learns leaves its place empty.
+  const changeForm = (slot, id) => edit(slot, (build) => {
+    const lost = T().skillsOf(T().data.forms[id], "skill").filter((skill) => isLocked(skill, id) && !isLocked(skill, build.formId)).map((skill) => String(skill.id));
+    build.formId = String(id);
+    build.activeSkills = build.activeSkills.map((skill) => (lost.includes(skill) ? "" : skill));
+  });
+
   const keptKey = (formId) => `${teamId()}:${formId}`;
   const keep = (old) => { if (old?.formId) state.kept.set(keptKey(old.formId), structuredClone(old)); };
 
@@ -289,14 +296,15 @@
       const had = build.personality?.includes(letter);
       build.personality = [...(build.personality || []).filter((other) => !pair.includes(other)), ...(had ? [] : [letter])];
     }),
-    equipCore: () => T().changeTeam((model) => model.members.forEach((build, slot) => {
+    equipCore: () => withUndo(tx("columns.core_equipped", "Core skills equipped."), () => T().changeTeam((model) => model.members.forEach((build, slot) => {
       if (isUndecided(slot) && T().coreSkill(T().formFor(build))) build.corePlace = 1;
-    })),
+    }))),
     keepPicks: () => T().changeTeam((model) => model.members.forEach((build, slot) => { if (isUndecided(slot)) build.corePlace = -1; })),
     tab: ({ id }) => {
       T().view.columns = { ...T().view.columns, tab: id };
       T().saveViewState();
       draw();
+      root?.querySelector('.tc-tabs [aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
     },
     teams: () => openSheet("teams"),
     copyTeam: () => openSheet("copy"),
@@ -319,7 +327,10 @@
     },
   });
 
-  const firstName = (id) => tx("columns.first_team", "{mode} team", { mode: MODES.find((entry) => entry.id === id)?.name() || "" });
+  const firstName = (id) => {
+    const entry = MODES.find((other) => other.id === id);
+    return tx("columns.first_team", "{mode} team", { mode: (entry?.short || entry?.name)?.() || "" });
+  };
   // What team-builder.js has to say after sharing, a file or a card.
   const tellStatus = () => {
     const text = T().takeStatus();
@@ -350,6 +361,7 @@
 
   // "Prismana Form"; nothing for an Aniimo with one form only
   const formName = (entry) => {
+    if (!entry) return "";
     const forms = T().aniilog.entries.filter((other) => other.base_id === entry.base_id && T().data.forms[other.form_id]);
     return forms.length > 1 && entry.form_label ? word(entry.form_label) : "";
   };
@@ -358,6 +370,9 @@
   const nameLink = (a) => h`<a href="/explorer/?aniimo=${encodeURIComponent(a.id)}" target="_blank" rel="noopener" title="${[formName(a.entry), tx("columns.open_in_aniilogs", "Open in AniiLogs")].filter(Boolean).join(" · ")}">${a.name}</a>`;
 
   // Its role and its elements, with their levels.
+  // "CP 3,274", never on two lines
+  const cpText = (a) => tx("common.cp_cp", "CP {cp}", { cp: num(a.cp) }).replace(/ /gu, "\u00a0");
+
   // How wide a name is, in em of a heading: names stay on one line, a long one is written smaller (team-columns.css).
   const nameWidths = new Map();
   let ruler = null;
@@ -407,9 +422,9 @@
   }
   const reachTag = (skill) => h`<span class="tc-tag is-${reachOf(skill)}">${REACHES[reachOf(skill)]()}</span>`;
 
-  // The Core skill as this Aniimo has it now.
+  // The Core skill as this Aniimo has it now; a build fixed by the game puts an enhanced one back to normal.
   function coreNow(a) {
-    const upgrade = a.member.coreUpgraded ? T().coreUpgrade(a.form) : null;
+    const upgrade = a.member.coreUpgraded && !a.isFixed ? T().coreUpgrade(a.form) : null;
     return { skill: upgrade ? { ...a.core, ...upgrade, core: true } : a.core, enhanced: Boolean(upgrade) };
   }
 
@@ -459,6 +474,7 @@
   function words() {
     const a = state.tip && at(state.tip.slot);
     if (!a) {
+      if (filled().some(({ slot }) => at(slot)?.isFixed)) return tx("columns.bars_fixed", "The game fixes these builds. Thin lines: the other Aniimo with theirs, colored if yours is stronger. #1 is the strongest of all {n}.", { n: ranks().count });
       return low()
         ? tx("columns.bars_short", "Solid: potential 0. Lighter: what you add. Thin lines: the others, trained the same, colored if yours is stronger.")
         : tx("columns.bars_long", "Solid: potential 0. Lighter: what you add. Dim: the rest up to 20. Thin lines: the other Aniimo with the same item and training, at potential 20, colored if yours is stronger. #1 is the strongest of all {n}.", { n: ranks().count });
@@ -468,10 +484,9 @@
     const about = { name: a.name, stat: word(bar.stat), value: num(bar.value), n: bar.rank, total: bar.of };
     if (a.isFixed) return rich(tx("columns.stat_fixed", "*{name}, {stat} {value}* is #{n} of all {total} Aniimo, each with the build the game gives it in this mode.", about));
     if (low()) return rich(tx("columns.stat_short", "*{stat} {value}* is #{n} of {total} if all had its item and training, at potential 20. Most possible: {most}.", { ...about, most: num(most.value) }));
-    const first = (list, name) => (list.length > 1 ? tx("columns.or_others", "{name} (or {n, plural, one {# other} other {# others}})", { name, n: list.length - 1 }) : name);
     const best = {
-      level: a.level, most: num(most.value), best: first(most.forms, nameOf(most.forms[0])),
-      item: most.items.length ? first(most.items, itemName(most.items[0])) : "",
+      level: a.level, most: num(most.value), best: most.forms.length > 1 ? tx("columns.or_others", "{name} (or {n, plural, one {# other} other {# others}})", { name: nameOf(most.forms[0]), n: most.forms.length - 1 }) : nameOf(most.forms[0]),
+      item: most.items.length > 1 ? tx("columns.or_items", "{name} (or {n, plural, one {# other item} other {# other items}})", { name: itemName(most.items[0]), n: most.items.length - 1 }) : most.items.length ? itemName(most.items[0]) : "",
     };
     return [
       ...rich(tx("columns.stat_place", "*{name}, {stat} {value}* is #{n} of all {total} Aniimo, if the others have the same item and training, at potential 20.", about)), " ",
@@ -534,7 +549,7 @@
 
   function starRow(a) {
     const stages = Object.keys(T().data.star_up || {}).map(Number).sort((left, right) => left - right);
-    return h`<div class="tc-field"><span class="tc-field-name">${tx("columns.star_up_stage", "Star-Up, stage {n}", { n: a.star })}<button type="button" class="tc-link" data-do="fullTraining" data-slot="${a.slot}">${tx("common.more", "More")}</button></span>
+    return h`<div class="tc-field"><span class="tc-field-name"><span>${tx("columns.star_up_stage", "Star-Up, stage {n}", { n: a.star })}</span><button type="button" class="tc-link" data-do="fullTraining" data-slot="${a.slot}">${tx("common.more", "More")}</button></span>
       <span class="tc-stages">${stages.map((stage) => h`<button type="button" class="${stage <= a.star && "is-on"}" data-do="star" data-slot="${a.slot}" data-stage="${stage}" aria-label="${tx("common.stage_value", "Stage {value}", { value: stage })}" aria-pressed="${String(stage <= a.star)}"><i></i></button>`)}</span></div>`;
   }
 
@@ -555,7 +570,7 @@
   // Lies over the bars and is as high as they are, so opening it moves nothing on the page.
   function trainingPanel(a) {
     return h`<div class="tc-training ${state.risen === a.slot && "is-new"}" id="tcTraining${a.slot}" role="group" aria-label="${tx("columns.training_of", "Training of {name}", { name: a.name })}">
-      ${sixValues(a)}${levelRow(a)}${a.isFixed ? h`<p class="tc-note">${fixedText(a)}</p>` : starRow(a)}${lettersRow(a)}</div>`;
+      ${sixValues(a)}${levelRow(a)}${a.isFixed ? h`<div class="tc-fixed"><p class="tc-note">${fixedText(a)}</p><button type="button" class="tc-link" data-do="fullTraining" data-slot="${a.slot}">${tx("common.more", "More")}</button></div>` : starRow(a)}${lettersRow(a)}</div>`;
   }
   const fixedText = (a) => (a.star
     ? tx("columns.fixed_build_star", "Fixed build: Lv {level}, Star-Up {stage}. Your held item and your personality count.", { level: a.level, stage: `${a.star}-${a.options.starUp?.level || 0}` })
@@ -578,7 +593,7 @@
       <div class="tc-art">${figure(a.id)}</div>
       <div class="tc-name" style="--em:${widthOf(a.name)};--signs:${1 + (a.entry.elements || []).length}"><h2>${nameLink(a)}</h2>${signs(a.entry)}</div>
       ${move && h`<button type="button" class="tc-btn tc-move" data-do="${move[0]}" data-slot="${slot}">${move[1]}</button>`}
-      <small class="tc-about">${buildLine(a)} · ${tx("common.cp_cp", "CP {cp}", { cp: num(a.cp) })}</small>
+      <small class="tc-about">${buildLine(a)} · ${cpText(a)}</small>
       <div class="tc-rows">${rows(a)}</div>
       <div class="tc-lift ${open && "is-open"}">${statBars(a)}${open && trainingPanel(a)}</div>
       <div class="tc-acts">
@@ -629,7 +644,7 @@
   // For teams from before the Core skill had its place among the two skills.
   function coreHint() {
     if (!T().slotIndexes().some(isUndecided)) return null;
-    return h`<div class="tc-hint" data-i18n-skip><p>${tx("columns.core_hint", "In the game the Core skill takes one of the two skill places. In this team it isn't equipped yet.")}</p>
+    return h`<div class="tc-hint" data-i18n-skip><p>${tx("columns.core_hint", "In the game a Core skill takes one of the two skill places. In this team they aren't equipped yet.")}</p>
       <button type="button" class="tc-btn is-strong" data-do="equipCore">${tx("columns.core_equip", "Equip them")}</button>
       <button type="button" class="tc-btn" data-do="keepPicks">${tx("columns.core_keep", "Keep as is")}</button></div>`;
   }
@@ -741,8 +756,19 @@
     hush();
     state.tip = null;
     const next = { name, params };
+    if (over) keepPlace();
     sheetStack = over ? [...sheetStack, next] : [next];
     drawSheet();
+  }
+
+  // Before another sheet opens over it: how far this one is scrolled and what was pressed in it.
+  function keepPlace() {
+    const pressed = document.activeElement?.closest?.("[data-do]");
+    if (!sheetNow() || !dialog?.open) return;
+    sheetNow().back = {
+      top: dialog.querySelector(".tc-sheet-body")?.scrollTop || 0,
+      pressed: pressed && dialog.contains(pressed) ? [...pressed.attributes].filter(({ name }) => /^data-(?!key|own|same)/u.test(name)).map(({ name, value }) => `[${name}="${CSS.escape(value)}"]`).join("") : "",
+    };
   }
 
   // Closes the sheet on top; all: every one.
@@ -766,13 +792,16 @@
     const a = at(slot);
     const go = (by, label) => filled().length > 1 && h`<button type="button" class="tc-turn" data-do="turn" data-by="${by}" aria-label="${label}">${by < 0 ? "‹" : "›"}</button>`;
     return h`<div class="tc-who">${go(-1, tx("columns.previous_one", "Previous Aniimo"))}<span class="tc-who-picture">${figure(a.id, { size: "small" })}</span>
-      <span class="tc-who-name"><h2 id="tcSheetTitle">${a.name}</h2><small>${[placeName(slot), formName(a.entry), tx("common.cp_cp", "CP {cp}", { cp: num(a.cp) })].filter(Boolean).join(" · ")}</small></span>${go(1, tx("columns.next_one", "Next Aniimo"))}</div>`;
+      <span class="tc-who-name"><h2 id="tcSheetTitle">${a.name}</h2><small class="tc-dotted" data-i18n-skip="">${[placeName(slot), formName(a.entry), cpText(a)].filter(Boolean).map((text) => h`<span>${text}</span>`)}</small></span>${go(1, tx("columns.next_one", "Next Aniimo"))}</div>`;
   }
 
   function drawSheet() {
     const now = sheetNow();
     if (!now) {
-      if (message.node?.parentNode === dialog) document.body.append(message.node);   // it goes on without the sheet
+      if (message.node?.parentNode === dialog) {   // it goes on without the sheet
+        message.node.style.bottom = "";
+        document.body.append(message.node);
+      }
       if (dialog?.open) dialog.close();
       return;
     }
@@ -801,8 +830,15 @@
       ${parts.foot && h`<div class="tc-sheet-foot">${parts.foot}</div>`}</div>`;
     if (dialog.firstElementChild) morph(dialog.firstElementChild, fresh);
     else dialog.append(fresh);
-    if (!dialog.open) dialog.showModal();
-    if (isNew) (dialog.querySelector(parts.focus || ".tc-close") || dialog).focus({ preventScroll: true });
+    if (!dialog.open) {
+      dialog.showModal();
+      dialog.querySelector(".tc-sheet-body").scrollTop = 0;   // not where it was left the last time
+    }
+    if (!isNew) return;
+    const { back } = now;
+    delete now.back;
+    if (back) dialog.querySelector(".tc-sheet-body").scrollTop = back.top;
+    ((back?.pressed && dialog.querySelector(back.pressed)) || dialog.querySelector(parts.focus || ".tc-close") || dialog).focus({ preventScroll: true });
   }
 
   // ---- Messages ------------------------------------------------------------------------------
@@ -813,7 +849,11 @@
     message.undo = undo;
     message.stamp = undo ? stamp() : "";
     message.node = h`<div class="tc tc-toast ${undo && "has-undo"}" role="status" data-i18n-skip><span>${text}</span>${undo && h`<button type="button" data-do="undo">${tx("common.undo", "Undo")}</button>`}</div>`;
-    (dialog?.open ? dialog : document.body).append(message.node);
+    const host = dialog?.open ? dialog : document.body;
+    host.append(message.node);
+    // Over a short sheet on a phone there is room: not over its rows.
+    const room = host === dialog && layout() === "phone" ? dialog.getBoundingClientRect().top : 0;
+    if (room > message.node.offsetHeight + 16) message.node.style.bottom = `${window.innerHeight - room + 8}px`;
     message.timer = window.setTimeout(hush, Math.max(undo ? 7000 : 2800, String(text).length * 60));
   }
   function hush() {
@@ -1001,8 +1041,8 @@
     h, tx, rich, num, word, STATS, MODES, POTENTIAL_CAP,
     mode, oneMain, isReserve, isSupport, placeName, layout, low,
     member, filled, team, teamId, at, ranks, nameOf, itemName, isLocked, newMember,
-    draw, edit, put, swap, placeSkill, setSkill, touch, withUndo, toast, hush, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
-    figure, whoHead, nameLink, formName, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
+    draw, edit, put, swap, changeForm, placeSkill, setSkill, touch, withUndo, toast, hush, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
+    figure, whoHead, nameLink, formName, cpText, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
     statBars, sixValues, levelRow, starRow, lettersRow, fixedText, wordsLine, emptyPlace, rows, asset, background,
   });
 })();

@@ -9,10 +9,12 @@ const read = (name) => readFile(new URL(name, folder), "utf8");
 const code = Object.fromEntries(await Promise.all(FILES.map(async (name) => [name, await read(`${name}.js`)])));
 const page = await read("index.html");
 
-test("the page loads the parts in the order they need each other", () => {
-  const order = ["html", "dom-morph", "team-scale", ...FILES, "build-card", "team-builder"].map((name) => page.indexOf(`src="./${name}.js?v=`));
-  assert.equal(order.every((at) => at > 0), true);
-  assert.deepEqual(order, [...order].sort((left, right) => left - right));
+test("the files load with the layout, in the order they need each other, and not with the page", () => {
+  const [, files] = page.match(/<template id="teamColumnsFiles">([\s\S]*?)<\/template>/u);
+  assert.deepEqual([...files.matchAll(/<script src="\.\/([\w-]+)\.js\?v=[^"]+"><\/script>/gu)].map((match) => match[1]), ["html", "dom-morph", "team-scale", ...FILES]);
+  assert.deepEqual([...files.matchAll(/<link rel="stylesheet" href="\.\/([\w-]+)\.css\?v=[^"]+">/gu)].map((match) => match[1]), FILES);
+  const rest = page.replace(files, "");
+  for (const name of ["html", "dom-morph", "team-scale", ...FILES]) assert.equal(rest.includes(`./${name}.`), false, name);
 });
 
 test("values never become markup, and nothing is fetched or run from a text", () => {
@@ -24,7 +26,7 @@ test("values never become markup, and nothing is fetched or run from a text", ()
   }
 });
 
-test("the parts load before the page's code and only ask for it when something is drawn", () => {
+test("the parts only ask for the page's code when something is drawn", () => {
   for (const [name, text] of Object.entries(code)) {
     assert.doesNotMatch(text, /^ {2}(?:const|let) [^=\n]+ = (?:window\.AniilogsTeamParts|window\.AniilogsParts|T\(\)|Site\(\))/mu, name);
   }
@@ -39,7 +41,7 @@ test("the styles stay with the page: every rule is about .tc or the page's own s
     for (const [, selector] of css.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/gu)) {
       const plain = selector.trim();
       if (/^(?:from|to|\d+%)/u.test(plain)) continue;
-      assert.match(plain, /\.tc\b|\.tc[a-z]?-|\.is-(?:phone|table|columns|low|held|fixed)|\.aa-|team-columns-open/u, `${name}: ${plain}`);
+      assert.match(plain, /\.tc[a-z]?(?:-|\b)|\.is-(?:phone|table|columns|low|held|fixed)|\.aa-|team-columns-open/u, `${name}: ${plain}`);
     }
   }
 });

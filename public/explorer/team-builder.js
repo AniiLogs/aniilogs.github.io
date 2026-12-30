@@ -487,7 +487,7 @@
       const loadout = createLoadout("Shared team", modelFromPayload(JSON.parse(decodeBase64Url(encoded))));
       status = `Opened the shared team as ${loadout.name}.`;
     } catch (error) {
-      status = error instanceof Error ? error.message : "This team link is not valid.";
+      status = error?.name === "Error" ? error.message : "This team link is not valid.";
     }
     const url = new URL(window.location.href);
     url.hash = "";
@@ -521,7 +521,7 @@
       const loadout = createLoadout(payload.name || "Imported team", modelFromPayload(payload.team));
       status = `Imported ${loadout.name}.`;
     } catch (error) {
-      status = error instanceof Error ? error.message : String(error);
+      status = error?.name === "Error" ? error.message : "That file is not an AniiLogs team file.";
     }
     render();
   }
@@ -2474,7 +2474,7 @@
     if (!host || !data || viewState.page !== "team") return [];
     const target = cardTarget(model.members[model.activeSlot], model.activeSlot);
     return [
-      { id: "link", label: "Copy team link", run: async () => { await shareTeam(); return status; } },
+      { id: "link", label: "Copy team link", run: async () => { await shareTeam(); const said = status; if (columnsOpen()) status = ""; return said; } },
       { id: "card", label: "Generate Team Card", disabled: !window.AniilogsBuildCard || !formFor(target.member), run: () => makeShareCard(target) },
     ];
   }
@@ -2910,7 +2910,13 @@
       render();
       return false;
     }
-    createLoadout(name, { ...defaultModel(), ...structuredClone(start || {}) });
+    const next = { ...defaultModel(), ...structuredClone(start || {}) };
+    if (next.mode === "eggheist" && !next.talents) {   // the player has them, not the team: go on with those of the last one
+      const newest = [...teamsOf("eggheist")].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0]?.model;
+      const { talents } = model.mode === "eggheist" ? model : newest || {};
+      if (talents) next.talents = structuredClone(talents);
+    }
+    createLoadout(name, next);
     rememberTeam();
     render();
     return true;
@@ -2937,9 +2943,11 @@
     return () => {
       if (store.loadouts.length >= MAX_LOCAL_LOADOUTS) return false;
       persist();
-      if (open) dropLookedAt();
       store.loadouts.splice(Math.min(at, store.loadouts.length), 0, loadout);
-      if (open) store.activeId = loadout.id;
+      if (open) {
+        dropLookedAt();   // the empty one that stood in for it
+        store.activeId = loadout.id;
+      }
       model = activeLoadout().model;
       saveStore();
       if (open) rememberTeam();
@@ -3447,9 +3455,10 @@
       return;
     }
     model.members.forEach(validateMember);
-    if (columnsOpen() && viewState.page === "team") {
+    if (columnsWanted() && viewState.page === "team") {
       host.sidebar.textContent = "";
-      window.AniilogsTeamColumns.render();
+      if (window.AniilogsTeamColumns) window.AniilogsTeamColumns.render();
+      else loadColumns().then(render);
       return;
     }
     window.AniilogsTeamColumns?.leave();
@@ -3462,8 +3471,8 @@
   const LAYOUT_KEY = "aniilogs:team-layout";
   let layoutSeen = null;
   let columnsChosen = false;
-  function columnsOpen() {
-    if (!window.AniilogsTeamColumns) return false;
+  let columnsFailed = false;
+  function columnsWanted() {
     const address = window.location.search;
     if (address !== layoutSeen) {
       layoutSeen = address;
@@ -3474,7 +3483,23 @@
         else columnsChosen = window.sessionStorage.getItem(LAYOUT_KEY) === "columns";
       } catch { /* no storage: only as long as the page is open */ }
     }
-    return columnsChosen;
+    return columnsChosen && !columnsFailed;
+  }
+  const columnsOpen = () => Boolean(window.AniilogsTeamColumns) && columnsWanted();
+
+  // Its files are written in the page as a <template>, so they load when the layout is opened for the first time and no
+  // other page of the explorer waits for them.
+  let columnsFiles = null;
+  function loadColumns() {
+    columnsFiles ??= Promise.all([...document.getElementById("teamColumnsFiles").content.children].map((written) => new Promise((resolve, reject) => {
+      const file = document.createElement(written.localName);
+      for (const { name, value } of written.attributes) file.setAttribute(name, value);
+      if (file.localName === "script") file.async = false;   // in the order they are written
+      file.addEventListener("load", resolve);
+      file.addEventListener("error", reject);
+      document.head.append(file);
+    }))).catch(() => { columnsFailed = true; });   // one is missing: the layout everybody has
+    return columnsFiles;
   }
 
   // the unit words above come from the language's catalogue: draw again once it is in
@@ -3483,7 +3508,7 @@
   async function show(options) {
     host = options;
     renderLoading();
-    await ensureData();
+    await Promise.all([ensureData(), columnsWanted() && loadColumns()]);
     if (!data) {
       renderLoading();
       return;

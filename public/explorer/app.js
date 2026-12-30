@@ -11522,7 +11522,7 @@ function catalogSearchShortcutTarget() {
   if (view === "aniilog" || view === "itemlog") node = els.catalogSidebarContent?.querySelector(".catalog-search");
   else if (view === "checklist") node = els.checklistFilterInput;
   // On the Try-Hard Guide it goes back to the contents instead.
-  else if (view === "team") node = document.getElementById("guide-contents") || document.querySelector("#teamSidebarContent .team-sidebar-heading, #teamPanel .tc-head");
+  else if (view === "team") node = document.getElementById("guide-contents") || document.querySelector("#teamSidebarContent .team-sidebar-heading, #teamPanel .tc-team");
   else node = document.getElementById("searchInput");
   return node && node.getClientRects().length ? node : null;
 }

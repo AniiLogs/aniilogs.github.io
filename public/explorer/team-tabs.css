@@ -1,1 +1,178 @@
-/* The tabs below the columns: what the four do together, matchups, partners, bonuses, Gizmos. See team-columns.css. */
+/* The tabs below the columns (team-tabs.js). Sizes go by the room the tab has: tcb-tab. */
+.tc .tcb { container: tcb-tab / inline-size; display: grid; gap: 14px; }
+.tcb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
+.tc .tcb-head h2 { margin-right: auto; font-size: 18px; font-weight: 800; }
+.tcb-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.tcb-card > .tc-note + .tc-note { margin-top: 6px; }
+.tcb-links { padding-top: 8px; }
+.tc .tcb-links .tc-link { min-height: 32px; }
+
+/* ---- Together */
+.tcb-groups { display: grid; gap: 6px 28px; align-items: start; }
+.tc .tcb-group h3 { margin-bottom: 2px; font-size: 14px; }
+.tc .tcb-group h3 .tc-tag { margin: 0; padding: 3px 10px; font-size: 13.5px; }
+.tc .tcb-gift { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; gap: 12px; width: 100%; padding: 11px 0; border-top: 1px solid var(--tc-thin); }
+.tc h3 + .tcb-gift { border-top: 0; }
+.tcb-gift .tc-skill { width: 44px; height: 44px; }
+.tcb-gift-text { display: block; }
+.tcb-gift strong { font-size: 15px; }
+.tcb-gift small { margin-left: 9px; }
+.tc .tcb-gift:hover strong { text-decoration: underline; text-underline-offset: 2px; }
+.tcb-effects { display: grid; gap: 5px; margin-top: 3px; color: var(--tc-second); font-size: 14px; line-height: 1.4; }
+.tcb-effect { display: block; white-space: pre-line; }
+.tcb-effect > * + *::before { content: " "; }
+.tcb-effect b { color: var(--text); font-weight: 700; }
+.tcb-effect b + *::before { content: "\a0· "; }
+.tcb-effect em { color: var(--tc-new); font-style: normal; font-weight: 650; }
+.tcb-effect em + em::before { content: "\a0· "; color: var(--tc-second); }
+.tcb-effect i { color: var(--tc-second); font-style: italic; }
+.tcb-groups + .tcb-without, .tcb-without + .tcb-without { margin-top: 8px; }
+.tc .tcb-spare { display: grid; gap: 8px; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--tc-thin); list-style: none; }
+.tcb-spare li { display: flex; align-items: center; gap: 12px; color: var(--tc-second); font-size: 14px; }
+.tcb-spare .tc-skill { opacity: .6; }
+.tc .tcb-fold { justify-content: space-between; width: 100%; margin-top: 12px; white-space: normal; }
+.tcb-fold b { color: var(--tc-link); font-size: 20px; line-height: 1; }
+.tcb-fold[aria-expanded="true"] b { transform: rotate(180deg); }
+
+/* ---- Who: small pictures, one of them pressed */
+.tcb-people { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+.tc .tcb-person { height: 44px; padding: 0 12px 0 5px; }
+.tcb-person img { width: 34px; height: 34px; object-fit: contain; }
+.tcb-person > span { overflow: hidden; text-overflow: ellipsis; }
+.tc .tcb-person[aria-pressed="true"] { border-color: color-mix(in srgb, var(--el) 60%, var(--text)); background: color-mix(in srgb, var(--el) 35%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--el) 60%, var(--text)); }
+.tcb-person svg { width: 26px; height: 6px; }
+.tcb-person path { fill: none; stroke: color-mix(in srgb, var(--el) 75%, var(--text)); stroke-width: 2.6; }
+
+/* ---- Matchups */
+.tcb-sets { display: flex; flex-wrap: wrap; gap: 8px; }
+.tcb-sets .tc-set button { height: 34px; }
+.tcb-chart { display: block; width: 100%; max-width: 380px; margin: 0 auto; }
+.tcb-ring { fill: none; stroke: var(--tc-thin); stroke-width: 1; }
+.tcb-ring.is-even { stroke: var(--tc-second); stroke-dasharray: 4 4; }
+.tcb-shape { fill: var(--el); fill-opacity: .1; stroke: color-mix(in srgb, var(--el) 75%, var(--text)); stroke-width: 2; stroke-linejoin: round; }
+.tcb-shape.is-alone { fill-opacity: .32; stroke-width: 2.4; }
+.tcb-shape.is-lead { fill-opacity: .24; stroke-width: 3.4; }
+.tcb-chart-text { fill: var(--tc-second); font-size: 13px; font-weight: 750; text-anchor: middle; }
+.tcb-chart-text.is-more { fill: var(--tc-bad); }
+.tcb-chart-text.is-less { fill: var(--tc-good); }
+.tcb-one { display: grid; gap: 14px; align-items: center; }
+.tc .tcb-takes { display: grid; margin: 0; }
+.tcb-takes > div { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--tc-thin); }
+.tcb-takes > div:first-child { border-top: 0; }
+.tcb-takes dt { font-size: 17px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.tcb-takes dd { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; }
+.tcb-takes .is-more { color: var(--tc-bad); }
+.tcb-takes .is-less { color: var(--tc-good); }
+.tcb-element { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; }
+.tcb-element .aa-ico { width: 20px; height: 20px; }
+.tcb-table { width: 100%; margin-bottom: 10px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tcb-table :is(td, th) { height: 46px; padding: 3px 2px; border: 0; background: none; font-weight: 700; text-align: center; }
+.tcb-table :is(tbody tr, thead tr + tr) { border-top: 1px solid var(--tc-thin); }
+.tcb-table td { color: var(--tc-second); }
+.tcb-table td.is-more { color: var(--tc-bad); }
+.tcb-table td.is-less { color: var(--tc-good); }
+.tcb-table td.is-twice { background: color-mix(in srgb, currentColor 14%, transparent); font-weight: 850; }
+.tcb-table:not(.is-turned) tbody th { max-width: 190px; text-align: left; }
+.tc .tcb-table th > button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; font-weight: 700; line-height: 1.15; }
+.tcb-table th > button:hover > span { text-decoration: underline; text-underline-offset: 2px; }
+.tcb-table th > button img { flex: none; width: 34px; height: 34px; object-fit: contain; }
+.tcb-table .is-lead { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.tcb-table th small { display: block; font-weight: 500; }
+.tcb-table thead .tcb-element { flex-direction: column; gap: 3px; font-size: 12px; }
+.tcb-table.is-turned thead th > img { width: 38px; height: 38px; margin: 0 auto; object-fit: contain; }
+.tcb-table.is-turned thead th > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tcb-table.is-turned thead th:last-child { color: var(--tc-second); font-size: 12px; }
+.tcb-table.is-turned :is(td, th) { height: 40px; padding: 3px 1px; font-size: 13px; }
+.tcb-table.is-turned .is-reserve { opacity: .6; }
+.tcb-table.is-turned tbody th { text-align: left; }
+
+/* ---- Partners */
+.tc .tcb-candidates { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 26px; margin: 0; padding: 0; list-style: none; }
+.tcb-candidate { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 11px; min-height: 68px; padding: 7px 0; border-bottom: 1px solid var(--tc-thin); }
+.tcb-picture { display: grid; place-items: center; width: 52px; height: 52px; }
+.tcb-picture img { width: 52px; height: 52px; object-fit: contain; }
+.tcb-candidate-text { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; line-height: 1.25; }
+.tcb-candidate-text small { flex: 1 0 100%; }
+.tcb-candidate-text a { color: inherit; text-decoration: none; }
+.tcb-candidate-text a:hover { text-decoration: underline; text-underline-offset: 2px; }
+.tcb-candidate .aa-ico { width: 18px; height: 18px; }
+.tcb-candidate.is-weak .tcb-picture { opacity: .55; }
+.tc .tcb-warn { color: var(--tc-bad); }
+.tcb-in { padding: 0 8px; color: var(--tc-second); font-size: 13.5px; font-weight: 700; }
+.tcb-elements { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.tc .tcb-elements .tc-chip { width: 40px; height: 44px; padding: 0; }
+.tcb-elements .aa-ico { width: 24px; height: 24px; }
+.tcb-swap small { display: block; }
+
+/* ---- Pieces of today's page keep their looks: the frame's plain buttons are not for them */
+.tcb-old > section { position: static; margin: 0; padding: 0; border: 0; background: none; }
+.tc .tcb-old :is(.team-section-copy, .team-data-note, .team-condition) { margin-top: 7px; font-size: 13px; }
+.tc .tcb-old .team-holo-button { min-width: 36px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--tc-edge); border-radius: 9px; font-size: 13.5px; font-weight: 700; text-align: center; }
+.tc .tcb-old .team-holo-button:hover { border-color: var(--text); }
+.tc .tcb-old .team-holo-button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 45%, var(--panel)); }
+.tc.is-phone .tcb-old .team-holo-button { min-width: 44px; min-height: 44px; }
+.tcb-old .team-holo-levels { margin: 4px 0; }
+.tc .tcb-old .team-subsection-heading { margin: 16px 0 0; font-size: 14px; font-weight: 750; }
+.tcb-old .team-synergy-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.tcb-old .team-synergy-title { flex-wrap: wrap; }
+.tcb-old .team-synergy-title small { text-align: left; }
+.tc .tcb-old .team-synergy-title strong { font-size: 14px; }
+.tc .tcb-old :is(.team-synergy-title small, .team-synergy-description, .team-synergy-note) { font-size: 13px; }
+.tcb-old .team-synergy-scope { font-size: 12px; }
+.tc .tcb-bonuses .team-holo-group { margin: 0; padding: 0; border: 0; }
+.tcb-bonuses .team-holo-group > summary { cursor: default; pointer-events: none; list-style: none; }
+.tcb-bonuses .team-holo-group > summary::-webkit-details-marker { display: none; }
+.tc .tcb-bonuses h3 { margin: 16px 0 6px; font-size: 13px; }
+.tcb-bonuses .team-field-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+
+@container tcb-tab (min-width: 620px) {
+  .tcb-one { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); }
+  .tc .tcb-candidates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container tcb-tab (min-width: 860px) {
+  .tcb-groups:is(.is-2, .is-3) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tcb-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tcb-two .tcb-one, .tc .tcb-two .tcb-candidates { grid-template-columns: minmax(0, 1fr); }
+  .tcb-two.is-table { grid-template-columns: minmax(0, 1fr) 380px; }
+}
+/* side by side the lists would have one long column each: one below the other they are shorter */
+@container tcb-tab (min-width: 860px) and (max-width: 1279.9px) {
+  .tcb-two.is-partners { grid-template-columns: minmax(0, 1fr); }
+  .tc .tcb-two.is-partners .tcb-candidates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container tcb-tab (min-width: 1280px) {
+  .tcb-groups.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tcb-two:not(.is-table) .tcb-one { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
+  .tc .tcb-two .tcb-candidates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* five long names (French, in the Sim) don't fit on one line */
+.tc:not(.is-phone) > .tc-below .tc-tabs button { line-height: 1.15; white-space: normal; }
+
+/* ---- Phone */
+.is-phone .tcb-card { padding: 12px; }
+.is-phone .tcb-head { margin-bottom: 8px; }
+.is-phone .tcb-sets { width: 100%; }
+.is-phone .tcb-sets { gap: 6px; }
+.is-phone .tcb-sets .tc-set { flex: 1 1 auto; }
+.tc.is-phone .tcb-sets .tc-set button { flex: 1 1 auto; height: 40px; padding: 0 4px; }
+.is-phone .tcb-elements { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 5px; }
+.tc.is-phone .tcb-elements .tc-chip { width: auto; }
+.is-phone .tcb-bonuses .team-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* As wide as their words, on two lines where a language allows it; if there is still no room, the row can be moved and
+   the last one is cut, which shows it. */
+.is-phone > .tc-below .tc-tabs { overflow-x: auto; scrollbar-width: none; }
+.tc.is-phone > .tc-below .tc-tabs button { flex: 1 1 auto; min-width: min-content; padding: 0 3px; font-size: 13px; letter-spacing: -.01em; line-height: 1.1; white-space: normal; hyphens: auto; }
+.is-phone .tcb-people { flex-wrap: nowrap; gap: 6px; }
+.tc.is-phone .tcb-people .tc-chip { flex: 1 1 0; height: 44px; padding: 0 2px; }
+.is-phone .tcb-person > span { display: none; }
+.is-phone .tcb-chart { max-width: 320px; }
+.is-phone .tcb-gift { grid-template-columns: 38px minmax(0, 1fr); gap: 10px; padding: 9px 0; }
+.is-phone .tcb-gift .tc-skill { width: 38px; height: 38px; }
+.is-phone .tcb-gift strong { display: block; line-height: 1.2; }
+.is-phone .tcb-gift small { margin-left: 0; }
+.tc-below { container: tcb-below / inline-size; }
+@container tcb-below (max-width: 330px) { .is-phone > .tc-below .tc-tabs { gap: 4px; } .tc.is-phone > .tc-below .tc-tabs button { padding: 0 1px; font-size: 12px; letter-spacing: -.03em; } }
+/* two lines are enough here: pressing the row tells all of it */
+.is-phone .tcb-effects { display: -webkit-box; overflow: hidden; font-size: 13.5px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@container tcb-tab (max-width: 310px) { .tcb-table.is-turned tbody .tcb-element > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

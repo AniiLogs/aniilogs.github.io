@@ -5,6 +5,7 @@
 //   data-key="…"    only the node with the same key is the same thing (an Aniimo's picture, a card in a list)
 //   data-whole      made elsewhere, with its own listeners: never mixed with another one, always the new node
 //   data-own="…"    names of attributes the page's scripts set on this node themselves: left alone (spaces between)
+//   data-same="…"   says all there is to say about the node: the same text, the same node, nothing to look at (long lists)
 (() => {
   "use strict";
 
@@ -70,6 +71,7 @@
 
   function become(old, fresh) {
     if (old.nodeType === ELEMENT) {
+      if (fresh.hasAttribute("data-same") && old.getAttribute("data-same") === fresh.getAttribute("data-same")) return;
       attributes(old, fresh);
       children(old, fresh);
     } else if (old.nodeValue !== fresh.nodeValue) old.nodeValue = fresh.nodeValue;

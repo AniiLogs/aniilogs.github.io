@@ -1,1 +1,192 @@
-/* Egg Heist's talents: the strip above the columns and the board (sheet "talents"). See team-columns.css. */
+/* Egg Heist's talents: the strip above the columns and the board (sheet "talents"). See team-columns.css.
+   Learned is gold (--tc-gold). --part: how much of a talent is learned; --row: height of a row of the board; --mid: from a
+   row's top to the middle of its signs, where the lines start and end. */
+.tce-sign { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- The strip */
+.tce-place { max-width: 1720px; margin: 0 auto; padding: 0 14px 12px; container: tce-strip / inline-size; }
+.tc .tce-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 24px; width: 100%; min-height: 58px; padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--tc-gold) 65%, var(--panel)); border-radius: 14px; background: linear-gradient(100deg, color-mix(in srgb, var(--tc-gold) 24%, var(--panel)), var(--panel) 46%); }
+.tc .tce-strip:hover { border-color: var(--text); }
+.tce-state { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: baseline; gap: 4px 16px; min-width: 236px; }
+.tce-state strong { font-size: 16px; font-weight: 800; }
+.tce-state > span { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tce-state i { grid-column: 1 / -1; height: 7px; overflow: hidden; border-radius: 4px; background: var(--background); box-shadow: 0 0 0 1px var(--tc-thin); }
+.tce-state u { display: block; height: 100%; border-radius: 4px; background: var(--tc-gold); }
+.tce-tiles { display: flex; flex-wrap: wrap; gap: 6px 24px; }
+.tce-tile { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 8px; line-height: 1.15; }
+.tce-tile .tce-sign { grid-row: 1 / 3; color: var(--tc-gold); }
+.tce-tile b { font-size: 17px; font-weight: 850; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tc .tce-tile small { color: var(--tc-second); font-size: 12.5px; white-space: nowrap; }
+.tce-hint { color: var(--tc-second); font-size: 14px; }
+.tce-go { padding: 0 4px; font-size: 26px; line-height: 1; }
+@container tce-strip (max-width: 1080px) { .tc .tce-strip { column-gap: 16px; } .tce-tiles { column-gap: 14px; } .tce-tile { column-gap: 6px; } .tce-state { min-width: 200px; } }
+/* one row without the sums */
+@container tce-strip (max-width: 820px) {
+  .tc .tce-strip { grid-template-columns: minmax(0, 1fr) auto; height: 44px; min-height: 0; padding: 0 8px 0 12px; border-radius: 11px; }
+  .tce-tiles { display: none; }
+  .tce-state { grid-template-columns: auto auto minmax(30px, 1fr); align-items: center; gap: 0 12px; min-width: 0; }
+  .tce-state strong { display: -webkit-box; overflow: hidden; font-size: 14.5px; line-height: 1.1; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .tce-state > span { font-size: 13.5px; }
+  .tce-state i { grid-column: auto; }
+}
+/* the name comes before the line */
+@container tce-strip (max-width: 330px) { .tce-state { grid-template-columns: minmax(0, 1fr) auto; } .tce-state i { display: none; } }
+.is-phone .tce-place { padding: 0 10px 8px; }
+
+/* ---- The sheet: as high as the window allows, so that nothing jumps; the board and the sums scroll by themselves */
+.tce-sheet:not(.is-phone) { width: min(1080px, calc(100vw - 32px)); }
+.tce-sheet .tc-sheet-box { height: min(920px, calc(100dvh / var(--ui-scale, 1) - 32px)); }
+.tce-sheet.is-phone .tc-sheet-box { height: calc(100dvh / var(--ui-scale, 1) - 16px); }
+.tce-sheet .tc-sheet-body { display: grid; padding: 0; overflow: hidden; border-top: 1px solid var(--line); }
+.tce-title { flex: 1; display: flex; align-items: center; gap: 14px; }
+.tc .tce-title h2 { flex: none; }
+.tce-total { flex: none; color: var(--tc-second); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tce-halves { flex: 1; display: flex; gap: 6px; max-width: 420px; }
+.tc .tce-half { flex: 1 1 0; flex-direction: column; gap: 0; height: 48px; padding: 0 6px; line-height: 1.2; }
+.tce-half > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tce-half b { font-size: 15px; font-weight: 800; }
+.tc .tce-half small { color: var(--tc-second); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
+.tce { --tce-ground: color-mix(in srgb, var(--background) 80%, var(--panel)); container: tce / size; min-height: 0; }
+.tce-parts { display: grid; grid-template: "board chosen" auto "board sums" minmax(0, 1fr) / minmax(0, 1fr) clamp(300px, 36%, 390px); height: 100%; }
+/* a list that goes on shows a light edge there, at its end the edge is gone */
+.tce-board, .tce-sums { overflow-y: auto; overscroll-behavior: contain; background:
+  linear-gradient(var(--tce-ground) 40%, transparent) top / 100% 56px no-repeat local, linear-gradient(transparent, var(--tce-ground) 60%) bottom / 100% 56px no-repeat local,
+  linear-gradient(color-mix(in srgb, var(--accent) 45%, transparent), transparent) top / 100% 18px no-repeat scroll, linear-gradient(transparent, color-mix(in srgb, var(--accent) 45%, transparent)) bottom / 100% 18px no-repeat scroll, var(--tce-ground); }
+.tce-board { grid-area: board; padding: 0 12px 18px; container: tce-board / inline-size; }
+.tce-tools { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; margin: 0 -12px 6px; padding: 8px 12px; border-bottom: 1px solid var(--tc-thin); background: var(--tce-ground); }
+.tce-undo { margin-left: auto; }
+.tc :is(.tce-tools, .tce-head) [aria-disabled="true"] { border-color: var(--tc-thin); background: var(--tce-ground); color: var(--muted); cursor: default; }
+
+.tce-grid { --row: 112px; --mid: 34px; position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: var(--row); }
+.tce-lines { position: absolute; top: var(--mid); left: 0; width: 100%; height: calc(var(--row) * (var(--rows) - 1)); overflow: visible; pointer-events: none; }
+.tce-lines path { fill: none; stroke: var(--tc-edge); stroke-width: 2.5; stroke-dasharray: 3 6; vector-effect: non-scaling-stroke; }
+.tce-lines .is-open { stroke: var(--tc-second); stroke-dasharray: none; }
+.tce-lines .is-learned { stroke: var(--tc-gold); stroke-width: 4; stroke-dasharray: none; }
+
+.tc .tce-node { --size: 52px; position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; padding-top: calc(var(--mid) - var(--size) / 2); scroll-margin: 70px 0 40px; line-height: 1.2; text-align: center; }
+.tce-disc { --face: color-mix(in srgb, var(--accent) 16%, var(--panel)); position: relative; flex: none; display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: 50%; background: radial-gradient(closest-side, var(--face) calc(100% - 5px), transparent calc(100% - 4.5px)), conic-gradient(var(--tc-gold) var(--part), var(--tc-edge) 0); }
+.tce-disc > .tce-sign { width: 25px; height: 25px; margin-top: -6px; }
+.tce-disc > b { position: absolute; bottom: -8px; left: 50%; padding: 2px 7px; border-radius: 9px; background: var(--background); box-shadow: 0 0 0 1px var(--tc-edge); font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; transform: translateX(-50%); }
+.tce-name { max-width: 100%; padding: 0 3px; border-radius: 5px; background: var(--tce-ground); font-size: 13px; font-weight: 700; hyphens: auto; overflow-wrap: anywhere; }
+.tc .tce-node.is-big { --size: 62px; }
+.is-big > .tce-disc { border-radius: 17px; background: linear-gradient(var(--face), var(--face)) padding-box, var(--tc-edge) border-box; border: 4px solid transparent; }
+.is-full > .tce-disc { background: var(--tc-gold); color: var(--tce-ground); }
+.is-full > .tce-disc > b { background: var(--text); color: var(--background); }
+.is-big.is-full > .tce-disc { border: 0; }
+.is-locked > .tce-disc { background: radial-gradient(closest-side, var(--tce-ground) calc(100% - 3px), var(--tc-edge) calc(100% - 2.5px)); color: var(--muted); }
+.is-big.is-locked > .tce-disc { background: linear-gradient(var(--tce-ground), var(--tce-ground)) padding-box, var(--tc-edge) border-box; }
+.is-locked > :is(.tce-name, .tce-disc > b) { color: var(--tc-second); }
+.is-off.is-learned > .tce-disc { filter: saturate(.25); }
+.tce-role { position: absolute; top: -5px; right: -7px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--background); box-shadow: 0 0 0 1px var(--tc-edge); }
+.tce-role .aa-ico { width: 17px; height: 17px; font-size: 11px; }
+.is-picked > .tce-disc { box-shadow: 0 0 0 3px var(--tce-ground), 0 0 0 5.5px var(--text); }
+.is-picked > .tce-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.tc .tce-node:hover > .tce-disc > .tce-sign { transform: scale(1.12); }
+.tc .tce-node:focus-visible { outline: 0; }
+.tc .tce-node:focus-visible > .tce-disc { outline: 3px solid var(--text); outline-offset: 7px; }
+
+/* ---- The chosen talent */
+.tce-chosen { grid-area: chosen; padding: 12px 14px 10px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--panel); }
+.tce-head { display: grid; grid-template-columns: auto minmax(0, 1fr) 46px minmax(38px, auto) 46px; align-items: center; gap: 7px; min-height: 46px; }
+.tce-head .tce-sign { width: 28px; height: 28px; margin-right: 4px; color: var(--tc-gold); }
+.tce-head strong { font-size: 16px; font-weight: 800; line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; }
+.tce-head > b { font-size: 18px; font-weight: 850; font-variant-numeric: tabular-nums; text-align: center; }
+.tc .tce-head button { height: 46px; border: 1px solid var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--accent) 45%, var(--panel)); font-size: 25px; font-weight: 700; line-height: 1; text-align: center; }
+.tce-levels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin: 10px 0 8px; }
+.tc .tce-levels button { height: 44px; border: 1px solid var(--tc-edge); border-radius: 10px; background: var(--background); font-size: 14.5px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.tc .tce-levels button:hover { border-color: var(--text); }
+.tc .tce-levels .is-past { border-color: color-mix(in srgb, var(--tc-gold) 55%, var(--panel)); background: color-mix(in srgb, var(--tc-gold) 22%, var(--panel)); }
+.tc .tce-levels .is-on { border-color: var(--text); background: var(--tc-gold); box-shadow: 0 0 0 1px var(--text); color: var(--background); }
+.tce-text { height: 122px; overflow-y: auto; font-size: 14px; line-height: 1.35; background:
+  linear-gradient(transparent, var(--panel) 60%) bottom / 100% 36px no-repeat local, linear-gradient(transparent, color-mix(in srgb, var(--accent) 45%, transparent)) bottom / 100% 12px no-repeat scroll; }
+.tce-text p + p { margin-top: 3px; }
+.tce-text p:first-child b { font-weight: 850; }
+.tce-at { margin-right: 6px; padding: 1px 7px; border-radius: 7px; background: var(--tc-thin); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.tce-more { color: var(--tc-second); }
+.tce-more .is-good { color: var(--tc-good); }
+.tce-more .is-bad { color: var(--tc-bad); }
+
+/* ---- The sums */
+.tce-sums { grid-area: sums; padding: 10px 14px 18px; border-left: 1px solid var(--line); }
+.tce-sums:focus-visible { outline: 3px solid var(--text); outline-offset: -3px; }
+.tce-sums h3 { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; font-size: 15px; font-weight: 800; }
+.tce-sums h3.is-off { margin-top: 14px; color: var(--tc-second); font-size: 14px; line-height: 1.25; }
+.tce-sums h3 .aa-ico { width: 20px; height: 20px; }
+.tce-sums ul { margin: 0; padding: 0; list-style: none; }
+.tce-sums li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 34px; padding: 5px 0; border-top: 1px solid var(--tc-thin); font-size: 14px; line-height: 1.25; }
+.tce-sums li .tce-sign { color: var(--tc-gold); }
+.tce-sums li b { font-size: 15.5px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.tc .tce-sums li small { color: var(--tc-second); white-space: nowrap; }
+.tce-sums li.is-off, .tce-sums li.is-off .tce-sign { color: var(--tc-second); }
+.tce-sums .tc-note { padding-top: 8px; }
+.tce-quick { display: none; }
+
+@container tce-board (max-width: 620px) {
+  .tce-name { max-width: none; margin: 0 -2px; padding: 0 2px; font-size: 11.5px; letter-spacing: -.02em; }
+  /* nobody beside it: a long name may be wider than its place, less so at the board's edge */
+  .has-room > .tce-name { margin: 0 -18px; }
+  .has-room.is-edge > .tce-name { margin: 0 -11px; }
+}
+/* ---- A narrow board: the signs without their names (the chosen one has its name below) */
+@container tce-board (max-width: 480px) {
+  .tce-grid { --row: 70px; --mid: 29px; }
+  .tc .tce-node { --size: 46px; }
+  .tc .tce-node.is-big { --size: 52px; }
+  .tce-disc > .tce-sign { width: 23px; height: 23px; }
+  .tce-disc > b { bottom: -7px; padding: 1px 6px; font-size: 12px; }
+  .is-big > .tce-disc { border-radius: 15px; }
+  .tce-role { width: 21px; height: 21px; }
+  .tce-role .aa-ico { width: 15px; height: 15px; }
+  .tce-name { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ---- One below the other: the board, the chosen talent, the main sums; "All sums" lies over the board */
+@container tce (max-width: 759px) {
+  .tce-parts { grid-template: "board" minmax(0, 1fr) "chosen" auto "quick" auto / minmax(0, 1fr); }
+  .tce-board { padding: 0 6px 10px; }
+  .tce-tools { margin: 0 -6px 4px; padding: 6px 10px; }
+  .tce-chosen { padding: 8px 12px 4px; border: 0; border-top: 1px solid var(--tc-edge); }
+  .tce-levels { margin: 7px 0; }
+  .tce-text { height: 90px; font-size: 13.5px; line-height: 1.3; }
+  .tce-head { height: 48px; }
+  .tce-head strong { display: -webkit-box; overflow: hidden; font-size: 14.5px; line-height: 1.1; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .tce-sums { grid-area: board; z-index: 3; visibility: hidden; border: 0; }
+  .has-sums > .tce-sums { visibility: visible; }
+  .has-sums > .tce-board { visibility: hidden; }
+  .has-sums > .tce-chosen { display: none; }   /* the sums get its room: less to scroll */
+  .tce-quick { grid-area: quick; display: grid; grid-template-columns: repeat(3, minmax(0, auto)) auto; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 12px calc(5px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
+  .tce-quick .tce-tile { grid-template-columns: auto minmax(0, auto); column-gap: 6px; }
+  .tce-quick .tce-sign { width: 19px; height: 19px; }
+  .tce-quick b { font-size: 15.5px; }
+  .tc .tce-quick small { font-size: 12px; line-height: 1.05; white-space: normal; }
+  .tc .tce-quick .tc-btn { max-width: 96px; padding: 0 8px; font-size: 13.5px; line-height: 1.15; text-align: center; white-space: normal; }
+}
+.is-phone .tce-title { gap: 8px; }
+.is-phone .tce-title :is(h2, .tce-total) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.is-phone .tce-halves { max-width: none; }
+.is-phone .tc-sheet-head:has(.tce-title) { padding: 6px 4px 6px 10px; }
+@container tce (max-width: 759px) and (max-height: 640px) { .tce-text { height: 72px; } }
+/* no room for the signs beside the numbers: the words under them say what they are */
+@container tce (max-width: 345px) {
+  .tce-quick .tce-sign { display: none; }
+  .tce-quick .tce-tile { display: block; }
+  .tce-quick .tce-tile > :not(.tce-sign) { display: block; }
+  .tc .tce-quick .tc-btn { padding: 0 6px; font-size: 13px; }
+}
+@container tce (max-width: 345px) { .tce-head { grid-template-columns: minmax(0, 1fr) 46px minmax(38px, auto) 46px; gap: 5px; } .tce-head .tce-sign { display: none; } .tce-head strong { font-size: 14px; } }
+/* a phone on its side: the board and the chosen talent side by side */
+@container tce (min-width: 540px) and (max-width: 940px) and (max-height: 420px) {
+  .tce-parts { grid-template: "board chosen" minmax(0, 1fr) "board quick" auto / minmax(0, 1fr) minmax(280px, 48%); }
+  .has-sums > .tce-chosen { display: block; }
+  .tce-chosen { overflow-y: auto; border-top: 0; border-left: 1px solid var(--line); }
+  .tce-text { height: auto; background: none; }
+  .tce-tools { position: static; }
+  .tce-sums { grid-area: board; z-index: 3; visibility: hidden; }
+  .has-sums > .tce-sums { visibility: visible; }
+  .has-sums > .tce-board { visibility: hidden; }
+  .tce-quick { grid-area: quick; display: grid; grid-template-columns: repeat(3, minmax(0, auto)) auto; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px; border-left: 1px solid var(--line); border-top: 1px solid var(--line); background: var(--panel); }
+  .tce-quick .tce-tile { display: block; }
+  .tce-quick .tce-tile > * { display: block; }
+  .tce-quick .tce-tile > .tce-sign { display: none; }
+}

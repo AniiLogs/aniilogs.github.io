@@ -102,6 +102,13 @@ test("morph: attributes a script set itself, and pieces made elsewhere", () => {
   assert.notEqual(body.firstChild.childNodes[1], piece, "its listeners belong to the old one");
 });
 
+test("morph: what says that it is the same as before is left as it is", () => {
+  const draw = (rows) => h`<ul>${rows.map(([key, same, text]) => h`<li data-key="${key}" data-same="${same}">${text}</li>`)}</ul>`;
+  const body = page(draw([["a", "a1", "one"], ["b", "b1", "two"]]));
+  morph(body.firstChild, draw([["b", "b2", "TWO"], ["a", "a1", "not looked at"]]));
+  assert.equal(written(body.firstChild), '<ul><li data-key="b" data-same="b2">TWO</li><li data-key="a" data-same="a1">one</li></ul>');
+});
+
 test("morph: a field shows the new value, but not while somebody is typing in it", () => {
   const draw = (level, on) => h`<div><input type="number" value="${level}"/><input type="checkbox" checked="${on}"/></div>`;
   const body = page(draw(70, false));
