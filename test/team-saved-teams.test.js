@@ -211,7 +211,8 @@ test("skills and forms the data doesn't have: only the open team is cleaned, the
   ];
   // Looks like a fault: a form that is missing from the data once (an old copy of the file) is gone for good as soon as
   // its team is open, while its level stays behind on the empty slot.
-  const cleaned = [{ formId: "11", activeSkills: ["", "111"] }, { formId: "11", activeSkills: ["112", ""] },
+  const cleaned = [{ formId: "11", activeSkills: ["", "111"], corePlace: 0 },   // the Core skill's place is kept
+    { formId: "11", activeSkills: ["112", ""] },
     { formId: "22", activeSkills: ["", "221"], coreUpgraded: true }, { formId: "", activeSkills: ["", ""], level: 55 }];
   const page = await opens(saved([team("open", model("standard", members)), team("shut", model("standard", members))]),
     saved([team("open", model("standard", cleaned)), team("shut", model("standard", members))]));

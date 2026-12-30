@@ -99,6 +99,7 @@
         matchupMode: saved?.matchupMode === "pvp" ? "pvp" : "pve",
         typesTab: saved?.typesTab === "compare" ? "compare" : "matchups",
         compare: normalizeCompare(saved?.compare),
+        ...(saved?.columns && typeof saved.columns === "object" ? { columns: normalizeColumns(saved.columns) } : {}),
       };
     } catch {
       return { page: "team", types: [], memberTab: "build", lastPve: "", lastPvp: "", matchupMode: "pve", typesTab: "matchups", compare: normalizeCompare(null) };
@@ -109,6 +110,16 @@
   function normalizeCompare(value) {
     const text = (key) => String(value?.[key] || "").slice(0, 80);
     return { kind: value?.kind === "teams" ? "teams" : "aniimo", a: text("a"), b: text("b"), teamA: text("teamA"), teamB: text("teamB") };
+  }
+
+  // Columns view: the tab under the columns, matchups as a chart or a table, and the team last open in each mode.
+  function normalizeColumns(value) {
+    const teams = value?.teams && typeof value.teams === "object" ? value.teams : {};
+    return {
+      tab: String(value?.tab || "").slice(0, 20),
+      chart: value?.chart === "table" ? "table" : "chart",
+      teams: Object.fromEntries(MODES.filter((mode) => typeof teams[mode.id] === "string").map((mode) => [mode.id, teams[mode.id].slice(0, 80)])),
+    };
   }
 
   function saveViewState() {
@@ -232,7 +243,18 @@
       // "No held item" picked on purpose; unset means the default (held-item-picker.js defaultFor).
       member.heldItem = null;
     }
+    // Columns view: which of the two skill places the Core skill takes (0 or 1), -1 when it is left out on purpose. A
+    // team from before has no answer yet; it keeps both of its picks.
+    if ([-1, 0, 1].includes(value?.corePlace)) member.corePlace = value.corePlace;
     return member;
+  }
+
+  // Egg Heist talents learned for a team (columns view, team-talents.js): { talent id: level }; null when there are none.
+  function normalizeTalents(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    const rows = Object.entries(value).filter(([id, level]) => /^\d{1,8}$/u.test(id) && Number(level) >= 1)
+      .slice(0, 200).map(([id, level]) => [id, Math.min(20, Math.round(Number(level)))]);
+    return rows.length ? Object.fromEntries(rows) : null;
   }
 
   // Until December 2026 the Egg Heist modes had their main Aniimo in slot 2. Teams from then have no mainFirst:
@@ -250,6 +272,7 @@
       ? Object.fromEntries(Object.entries(value.scenario).slice(0, 500).map(([key, enabled]) => [String(key), Boolean(enabled)]))
       : {};
     const mode = normalizeMode(value.mode);
+    const talents = normalizeTalents(value.talents);
     return {
       mode,
       mainFirst: true,
@@ -258,6 +281,7 @@
       scenario,
       // Holo-Battle Sim: Gizmos held and Sim talents (holo-sim.js); null when none is on.
       sim: window.AniilogsHoloSim?.normalize(value.sim) ?? null,
+      ...(talents ? { talents } : {}),
     };
   }
 
@@ -393,10 +417,16 @@
   function teamPayload() {
     return {
       m: MODES.find((mode) => mode.id === model.mode)?.share || "s",
-      t: model.members.slice(0, slotCount()).map((member) => [member.formId, ...member.activeSkills]),
+      t: model.members.slice(0, slotCount()).map((member) => [member.formId, ...linkSkills(member)]),
       ...(OLD_MAIN_IN_SLOT_2.includes(model.mode) ? { v: 2 } : {}),
       ...(model.mode === "holosim" && model.sim ? { g: model.sim } : {}),
     };
+  }
+
+  // A Core skill that takes a skill place (columns view) stands there in the link; validateMember reads it back.
+  function linkSkills(member) {
+    const core = [0, 1].includes(member.corePlace) ? coreSkill(formFor(member)) : null;
+    return core ? member.activeSkills.map((id, place) => (place === member.corePlace ? String(core.id) : id)) : member.activeSkills;
   }
 
   function modelFromPayload(payload) {
@@ -435,8 +465,10 @@
 
   async function shareTeam() {
     persist();
-    const url = new URL(window.location.href);
+    // Only the team: not what else stands in this page's own address (inside aLogs, the player's UID among it).
+    const url = new URL(window.location.pathname, window.location.origin);
     url.searchParams.set("view", "team");
+    url.searchParams.set("tab", "team");
     url.hash = `${SHARE_HASH_KEY}=${encodeBase64Url(JSON.stringify(teamPayload()))}`;
     try {
       status = (await copyText(url.toString())) ? "Team link copied." : "Team link ready to copy.";
@@ -668,6 +700,9 @@
     }
     // The Core skill has its own slot, so it is never one of the two active picks.
     const combat = new Set(skillsOf(form, "skill").filter((skill) => !skill.core).map((skill) => String(skill.id)));
+    const core = coreSkill(form);
+    if (!core) delete member.corePlace;
+    else if (member.activeSkills.includes(String(core.id))) member.corePlace = member.activeSkills.indexOf(String(core.id));
     const seen = new Set();
     member.activeSkills = member.activeSkills.map((id) => {
       if (!combat.has(id) || seen.has(id)) return "";
@@ -880,12 +915,36 @@
     const form = formFor(member);
     if (!form) return [];
     const coreRow = (skill) => ({ skill, slot: coreEnhanced(member, skill) ? "Core skill · Enhanced" : "Core skill", enhanced: coreEnhanced(member, skill) });
+    if (columnsOpen()) return placedSkills(member, index, form);
     if (supportOnly(index)) return skillsOf(form, "skill").filter((skill) => skill.core).map(coreRow);
     // Two active skills plus the Core skill, which has its own slot (the switch-skill) and is always there.
     const core = coreSkill(form);
     const rows = member.activeSkills.map((id) => skillFor(form, id)).filter((skill) => skill && skill !== core)
       .map((skill) => ({ skill, slot: "Active" }));
     if (core) rows.push(coreRow(core));
+    skillsOf(form, "ultimate").forEach((skill) => rows.push({ skill, slot: "Ultimate" }));
+    return rows;
+  }
+
+  // Columns view: there, as in the game, the Core skill takes one of the two skill places or is left out.
+  function skillPlaces(member, form = formFor(member)) {
+    const core = coreSkill(form);
+    return [0, 1].map((place) => (core && member.corePlace === place ? core : skillFor(form, member.activeSkills[place])));
+  }
+
+  // The Core skill's enhanced version. Soleon and Fennelun have both versions as skills of their own.
+  function coreUpgrade(form) {
+    const [core, twin] = skillsOf(form, "skill").filter((skill) => skill.core);
+    return core?.upgrade || twin || null;
+  }
+
+  function placedSkills(member, index, form) {
+    const core = coreSkill(form);
+    const upgrade = member.coreUpgraded ? coreUpgrade(form) : null;
+    // the enhanced version counts with its own effects, where the data has them; ticks keep to the skill's own id
+    const coreRow = { skill: upgrade ? { ...core, mechanics: upgrade.mechanics || core.mechanics } : core, slot: upgrade ? "Core skill · Enhanced" : "Core skill", enhanced: Boolean(upgrade) };
+    if (supportOnly(index)) return core ? [coreRow] : [];
+    const rows = skillPlaces(member, form).filter(Boolean).map((skill) => (skill === core ? coreRow : { skill, slot: "Active" }));
     skillsOf(form, "ultimate").forEach((skill) => rows.push({ skill, slot: "Ultimate" }));
     return rows;
   }
@@ -2743,6 +2802,161 @@
     render();
   }
 
+  // ---- Changes made in the columns view (team-columns.js). Each saves; all but a bar being pulled draw the page again.
+  function changeTeam(edit, { redraw = true } = {}) {
+    edit(model);
+    model.members.forEach(validateMember);
+    persist();
+    if (redraw) render();
+  }
+
+  // The training fields as the build editor hands them back: null takes a field away, except "no held item".
+  function applyBuild(index, next) {
+    changeTeam((team) => {
+      const member = team.members[index];
+      ["potential", "starUp", "heldItem", "perfect", "formResearch", "coreUpgraded", "formsCaught", "prismanaCaught"].forEach((key) => {
+        if (!(key in next)) return;
+        if (next[key] === undefined || (next[key] === null && key !== "heldItem")) delete member[key];
+        else member[key] = next[key];
+      });
+    });
+  }
+
+  // Two places trade their Aniimo, builds and all. The effects switched on for them go along: their keys start with the
+  // slot.
+  function swapSlots(from, to) {
+    changeTeam((team) => {
+      [team.members[from], team.members[to]] = [team.members[to], team.members[from]];
+      const other = { [from]: to, [to]: from };
+      team.scenario = Object.fromEntries(Object.entries(team.scenario)
+        .map(([key, on]) => [key.replace(/^\d+(?=:)/u, (slot) => other[slot] ?? slot), on]));
+      team.activeSlot = Math.min(to, slotCount() - 1);
+    });
+  }
+
+  // Back to a team as it was (Undo): a copy of the model taken before the change.
+  function replaceTeam(saved) {
+    model = normalizeModel(saved);
+    persist();
+    render();
+  }
+
+  const teamsOf = (mode) => store.loadouts.filter((loadout) => loadout.model.mode === mode);
+
+  // Teams made only by looking at a mode go again when that mode is left with nobody in them.
+  const onlyLookedAt = new Set();
+  function dropLookedAt() {
+    const isEmpty = (loadout) => loadout.model.members.every((member) => !member.formId);
+    if (onlyLookedAt.has(store.activeId) && isEmpty(activeLoadout()) && store.loadouts.length > 1) {
+      onlyLookedAt.delete(store.activeId);
+      store.loadouts = store.loadouts.filter((loadout) => loadout.id !== store.activeId);
+      store.activeId = store.loadouts[0].id;
+      model = activeLoadout().model;
+    }
+  }
+
+  // Each mode has its own teams: a mode opens the one last used in it, or a new one. False when there is no room left.
+  function openMode(id, name) {
+    const mode = MODES.find((entry) => entry.id === id);
+    if (!mode) return false;
+    if (model.mode !== id) {
+      persist();
+      dropLookedAt();
+      const teams = teamsOf(id);
+      const last = teams.find((loadout) => loadout.id === viewState.columns?.teams?.[id])
+        || [...teams].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0];
+      if (last) {
+        store.activeId = last.id;
+        model = last.model;
+        saveStore();
+      } else if (store.loadouts.length >= MAX_LOCAL_LOADOUTS) {
+        status = `You can save up to ${MAX_LOCAL_LOADOUTS} teams in this browser.`;
+        render();
+        return false;
+      } else {
+        onlyLookedAt.add(createLoadout(name || mode.label, { ...defaultModel(), mode: id }).id);
+      }
+    }
+    rememberTeam();
+    viewState[mode.group === "pvp" ? "lastPvp" : "lastPve"] = id;
+    if (viewState.page !== "team") {
+      goToPage("team");
+      return true;
+    }
+    saveViewState();
+    render();
+    return true;
+  }
+
+  // The team that is open is the one its mode opens next time.
+  function rememberTeam() {
+    viewState.columns = normalizeColumns({ ...viewState.columns, teams: { ...viewState.columns?.teams, [model.mode]: store.activeId } });
+    saveViewState();
+  }
+
+  function openTeam(id) {
+    dropLookedAt();
+    if (!store.loadouts.some((loadout) => loadout.id === id)) return;
+    switchLoadout(id);
+    rememberTeam();
+  }
+
+  // A new team in a mode, empty or as a copy of a model; false when there is no room left.
+  function newTeam(name, start) {
+    persist();
+    if (store.loadouts.length >= MAX_LOCAL_LOADOUTS) {
+      status = `You can save up to ${MAX_LOCAL_LOADOUTS} teams in this browser.`;
+      render();
+      return false;
+    }
+    createLoadout(name, { ...defaultModel(), ...structuredClone(start || {}) });
+    rememberTeam();
+    render();
+    return true;
+  }
+
+  // Takes a saved team out; what comes back puts it in again (Undo).
+  function takeOutTeam(id) {
+    const at = store.loadouts.findIndex((loadout) => loadout.id === id);
+    if (at < 0) return null;
+    persist();
+    const loadout = store.loadouts[at];
+    const open = store.activeId === id;
+    store.loadouts = store.loadouts.filter((entry) => entry.id !== id);
+    if (open) {
+      const next = teamsOf(loadout.model.mode)[0];
+      if (next) store.activeId = next.id;
+      else if (store.loadouts.length < MAX_LOCAL_LOADOUTS) onlyLookedAt.add(createLoadout(loadout.name, { ...defaultModel(), mode: loadout.model.mode }).id);
+    }
+    store = normalizeStore(store);
+    model = activeLoadout().model;
+    saveStore();
+    if (open) rememberTeam();
+    render();
+    return () => {
+      if (store.loadouts.length >= MAX_LOCAL_LOADOUTS) return false;
+      persist();
+      if (open) dropLookedAt();
+      store.loadouts.splice(Math.min(at, store.loadouts.length), 0, loadout);
+      if (open) store.activeId = loadout.id;
+      model = activeLoadout().model;
+      saveStore();
+      if (open) rememberTeam();
+      render();
+      return true;
+    };
+  }
+
+  // A skill's own effects quote the stats of the Aniimo that has it ("At this build's 929 ATK: …").
+  function withStatsOf(index, make) {
+    scalingStats = memberCardStats(model.members[index]);
+    try {
+      return make();
+    } finally {
+      scalingStats = null;
+    }
+  }
+
   function addToTeam(formId, targetSlot) {
     const empty = slotIndexes().find((index) => !model.members[index].formId);
     const slot = targetSlot ?? empty ?? model.activeSlot;
@@ -3232,8 +3446,19 @@
       return;
     }
     model.members.forEach(validateMember);
+    if (columnsOpen() && viewState.page === "team") {
+      host.sidebar.textContent = "";
+      window.AniilogsTeamColumns.render();
+      return;
+    }
+    window.AniilogsTeamColumns?.leave();
     renderSidebar();
     renderPanel();
+  }
+
+  // The new layout (team-columns.js), while it is being tried: only with &layout=columns in the address.
+  function columnsOpen() {
+    return Boolean(window.AniilogsTeamColumns) && new URLSearchParams(window.location.search).get("layout") === "columns";
   }
 
   // the unit words above come from the language's catalogue: draw again once it is in
@@ -3258,6 +3483,44 @@
   // A #guide-… link followed on an open Team Builder goes to the Guides page too.
   window.addEventListener("hashchange", () => {
     if (guideAddress()) window.location.assign(guideAddress());
+  });
+
+  // What the columns view (team-columns.js and the files beside it) works with. The variables are replaced now and then:
+  // read them where they are needed, never keep them. Everything under "changes" saves, and draws the page again.
+  window.AniilogsTeamParts = Object.freeze({
+    get model() { return model; },
+    get store() { return store; },
+    get view() { return viewState; },
+    get data() { return data; },
+    get aniilog() { return aniilog; },
+    get host() { return host; },
+    get status() { return status; },
+    // what there is to say, once
+    takeStatus() {
+      const text = status;
+      status = "";
+      return text;
+    },
+    get gameTeams() { return gameTeams; },
+    // lists
+    MODES, MODE_GROUPS, REACH_GROUPS, WHO_LABELS, ROLE_NOTES, PERSONALITY_PAIRS, TEAM_SIZE, RESERVE_SLOT, MAX_LOCAL_LOADOUTS, PERCENT_KEY,
+    // words
+    say, word, gameName, roleWord, gameText, formatNumber, formatValues,
+    // the Aniimo
+    entryForForm, formFor, formLabel, aniimoLink, aniimoOptions, aniimoKeywords, element, elementIds, buff, isInternal, formsWithTypes, developerAdditions, availabilityBadge,
+    // places
+    slotIndexes, slotCount, battleMembers, mainSlot, supportOnly, cardTarget,
+    // skills
+    skillsOf, skillFor, skillPlaces, coreSkill, coreUpgrade, coreEnhanced, memberSkills, panelNumbers, skillLinks, traitLinks, conditionText, valueText, countText, guideNote,
+    // the build
+    heldItemOf, memberBuild, memberCardStats, pathfinderNote,
+    // the team
+    synergyEffects, attributeAmounts, sumAttributes, recommendedPartners,
+    // finished pieces of today's page
+    renderSkillCard, renderTraits, renderUpgrade, renderScenario, renderSynergyCard, renderEnabledTotals, renderBonuses, renderHoloSim, renderFixedBuild, renderElementPicks, renderRecommended, renderGameTeams, withStatsOf,
+    // changes
+    changeTeam, applyBuild, swapSlots, replaceTeam, teamsOf, openMode, openTeam, newTeam, takeOutTeam, renameLoadout, saveViewState,
+    openDuel, goToPage, openTypes, shareTeam, exportLoadout, importLoadout, loadGameTeams, importGameTeam, makeShareCard,
   });
 
   window.AniilogsTeamBuilder = Object.freeze({ show, applyAddress, quickActions });

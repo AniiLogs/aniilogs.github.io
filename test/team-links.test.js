@@ -143,7 +143,7 @@ test("unknown forms, skills, modes and fields: the rest of the team opens", asyn
   const opened = async (payload) => (await open({ hash: `#t=${encode(payload)}` })).active().model;
   assert.deepEqual(await opened({ m: "s", t: [["99", "991", "992"], rows[1]] }), model("standard", [none(), picked[1]]), "no such form: an empty slot");
   assert.deepEqual(await opened({ m: "s", t: [["11", "118", "111"], ["22", "222", "222"], ["33", "111", 331]] }), model("standard", [
-    { formId: "11", activeSkills: ["", "111"] },   // the Core skill is no pick
+    { formId: "11", activeSkills: ["", "111"], corePlace: 0 },   // the Core skill is no pick; the place it stood at is kept
     { formId: "22", activeSkills: ["222", ""] }, { formId: "33", activeSkills: ["", "331"] }]));
   assert.deepEqual(await opened({ m: "z", t: rows.slice(0, 1) }), model("standard", picked.slice(0, 1)), "an unknown mode is Standard");
   assert.deepEqual(await opened({ t: [[11], null, "11", {}, ["22"]] }), model("standard", [{ formId: "11", activeSkills: ["", ""] }, none(), none(), none(), { formId: "22", activeSkills: ["", ""] }]));
