@@ -136,8 +136,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.57-design-b",
-    "sha256": "39ca2ddb0d2ca1b753a30a71cce36ff7d96e6e372dbda73ffb42ded25d4918e4"
+    "tag": "0.8.58-lost-sim-runs",
+    "sha256": "8a7913a26b8be5eb3d168addbd8daddf918e8e88a91b31ea55141ab2a65f15a7"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -412,24 +412,24 @@
     "sha256": "9bb242b31068490a1fce755952f985382f4a35a7ff46753b140c869776a5d62d"
   },
   "profile.js": {
-    "tag": "0.2.13-points-wip",
-    "sha256": "1fbafcefa8f1a3c36efcf1e3c71f1e2f591f88ed4e83eb1a0fa8956dfb9e9226"
+    "tag": "0.2.14-lost-sim-runs",
+    "sha256": "97dfe0e1fe14ae4d5e38424dc5926041f86a30284b3a4e8b98c66f4bac67afba"
   },
   "proof-viewer.css": {
     "tag": "0.2.18-larger-pages",
     "sha256": "93a7ba6b3ceef39000d2ce255cffb6155f53404950697b2d316184158d64f4d6"
   },
   "proof-viewer.js": {
-    "tag": "0.2.32-game-words",
-    "sha256": "4d21243e23758c188b3078d58c4f3941e5282eeb1a848c86c76c16a64760b699"
+    "tag": "0.2.33-lost-sim-runs",
+    "sha256": "3a2f0898507394b4ef68b92fa01dc96e52cb43648a53b139fd0b8c5041b80de8"
   },
   "run-checks.css": {
     "tag": "0.1.0",
     "sha256": "1ae5f2c7ba14b03c9d2f76e5e66d9f035e69e5ea31d471c341cfe5021387095d"
   },
   "run-checks.js": {
-    "tag": "0.1.0-languages",
-    "sha256": "d952043601fcbf827fad0cf31e92c0b5be39e45c33afbf223e99775a04bc2004"
+    "tag": "0.1.1-lost-sim-runs",
+    "sha256": "ce0963bb00893f840ad751c395918c24331ecfdaa00e9cda61d12bbf11514e99"
   },
   "site-chrome.css": {
     "tag": "0.6.2-app-bar",

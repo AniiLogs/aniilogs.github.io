@@ -367,5 +367,6 @@
  "common.span_run_checks_span_b": "<span>런 검수</span><b></b>",
  "common.december_10_2026": "2026년 12월 10일",
  "common.search_several_tip": "단어 사이에 ;를 넣으면 여러 개를 한 번에 검색할 수 있습니다",
- "common.search_several_hint": "여러 개 한 번에: a; b"
+ "common.search_several_hint": "여러 개 한 번에: a; b",
+ "common.defeat": "실패"
 }

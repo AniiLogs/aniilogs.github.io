@@ -77,7 +77,7 @@ import { fightStats, parseFightCsv } from "./fight-log.js";
 import { feedbackThreads } from "./feedback-threads.js";
 import { WAITING, discord, reviewConfig, reviewInteraction, syncReviews } from "./review-post.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
-import { gizmosWithRow, headNames, mergedGizmos, MAINS_READER_VERSION, packArts, PICTURE_READER_VERSION, pictureReader, unpackArts } from "./picture-reader.js";
+import { ENDING_READER_VERSION, gizmosWithRow, headNames, mergedGizmos, MAINS_READER_VERSION, packArts, PICTURE_READER_VERSION, pictureReader, unpackArts } from "./picture-reader.js";
 import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
 const SESSION_COOKIE = "__Host-aniilogs_session";
@@ -2771,7 +2771,7 @@ export function historyOrder(params) {
 }
 const HISTORY_COLUMNS = `c.submission_id, c.discord_id, c.kind, c.mode, c.server, c.cycle, c.boss_id, c.boss_name, c.boss_level, c.score, c.stars,
   c.clear_time_s, c.cleared, c.floors, c.team_dps, c.party_size, c.difficulty, c.trial, c.rank_tier, c.rank_subtier, c.rank_name,
-  c.players_json, c.buffs_json, c.extra_json, c.evidence_key, c.battle_evidence_key, c.proof_pruned_at, c.verify_state, c.status, c.played_at,
+  c.players_json, c.buffs_json, c.extra_json, c.evidence_key, c.battle_evidence_key, c.proof_pruned_at, c.verify_state, c.status, c.outcome, c.played_at,
   c.created_at, COALESCE(c.played_at, c.created_at) AS at`;
 
 async function battleHistory(env, discordId, params, { owner }) {
@@ -2911,7 +2911,7 @@ async function battleHistory(env, discordId, params, { owner }) {
         stars: row.stars,
         clearTimeS: row.clear_time_s,
         cleared: row.cleared == null ? null : Boolean(row.cleared),
-        outcome: interlinkOutcome(row, weekList),
+        outcome: row.kind === "sim_run" ? (row.outcome === "invalid" ? "failed" : null) : interlinkOutcome(row, weekList),
         floors: row.floors,
         teamDps: row.team_dps,
         partySize: row.party_size,
@@ -5716,7 +5716,7 @@ async function submitLeaderboardRecord(request, env) {
   const now = Math.floor(Date.now() / 1000);
   const existing = await env.DB.prepare(
     `SELECT submission_id AS submissionId, evidence_key AS evidenceKey, battle_evidence_key AS battleKey, extra_json AS extraJson, created_at AS createdAt,
-       score, updated_at AS updatedAt, status, sent_by AS sentBy, uid_check AS uidCheck FROM leaderboard_submissions
+       score, updated_at AS updatedAt, status, sent_by AS sentBy, uid_check AS uidCheck, outcome FROM leaderboard_submissions
      WHERE discord_id = ? AND kind = ? AND client_run_id = ? LIMIT 1`,
   ).bind(holder, record.kind, record.clientRunId).first();
   // somebody else's sign-in never changes a run its holder (or a third account) sent
@@ -5769,6 +5769,9 @@ async function submitLeaderboardRecord(request, env) {
   // has the result screen (as Interlink's, never without it)
   const sim = record.kind === "sim_run";
   const fightProof = Boolean(parsed.evidence || (sim && existing?.evidenceKey));
+  // how it ended, off its own end screen, before anything is stored: a lost run is on no board from the start (simEnding)
+  const ending = sim ? await sentEnding(env, parsed, existing, stored, record.cleared) : null;
+  if (ending?.lost) record.cleared = 0;
   let proofFight = Array.isArray(stored.proofFight) ? stored.proofFight : null;
   const fightsSent = Boolean(fightProof && parsed.fights?.length && env.EVIDENCE);
   if (fightsSent) {
@@ -5839,7 +5842,7 @@ async function submitLeaderboardRecord(request, env) {
   // the forms staff read off the Victory picture (saveSimForms): the app can't set them; kept on a re-send
   const storedSimForms = stored.simForms && typeof stored.simForms === "object" ? stored.simForms : null;
   if (record.extraJson || Object.keys(proofFull).length || proofParty || proofGizmos || proofFight?.length || proofFightLog || storedFightStats || fightLogNote
-    || proofFightLogs?.length || fightStatsByLog || fightLogNotes || proofRecord || storedLeads || storedMains || storedSimForms || stored.autoHidden === "clip") {
+    || proofFightLogs?.length || fightStatsByLog || fightLogNotes || proofRecord || storedLeads || storedMains || storedSimForms || ending?.note || stored.autoHidden === "clip") {
     const extra = parseJsonColumn(record.extraJson) || {};
     delete extra.autoHidden;
     if (stored.autoHidden === "clip") extra.autoHidden = "clip";   // still waiting for its clip
@@ -5847,6 +5850,8 @@ async function submitLeaderboardRecord(request, env) {
     delete extra.leads;
     if (storedLeads) extra.leads = storedLeads;
     delete extra.alphaRead;
+    delete extra.endingRead;
+    if (ending?.note) extra.endingRead = ending.note;
     delete extra.gizmosRead;
     delete extra.gizmosSent;
     delete extra.mains;
@@ -5912,8 +5917,8 @@ async function submitLeaderboardRecord(request, env) {
       submission_id, discord_id, mode, kind, client_run_id, game_uid, cycle, boss_id, boss_name, boss_level,
       score, rank_tier, rank_subtier, rank_name, stars, clear_time_s, cleared, floors, team_dps, meter_dps, meter_damage, party_size,
       players_json, buffs_json, extra_json, evidence_key, client_version, played_at, created_at, updated_at, server,
-      battle_evidence_key, difficulty, defeats, trial, played_at_sent, sent_by, uid_check
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      battle_evidence_key, difficulty, defeats, trial, played_at_sent, sent_by, uid_check, outcome
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(discord_id, kind, client_run_id) DO UPDATE SET
       game_uid = excluded.game_uid, cycle = excluded.cycle, boss_id = excluded.boss_id,
       boss_name = excluded.boss_name, boss_level = excluded.boss_level, score = excluded.score,
@@ -5925,13 +5930,14 @@ async function submitLeaderboardRecord(request, env) {
       evidence_key = excluded.evidence_key, client_version = excluded.client_version,
       played_at = excluded.played_at, played_at_sent = excluded.played_at_sent, updated_at = excluded.updated_at, server = excluded.server,
       battle_evidence_key = excluded.battle_evidence_key, difficulty = excluded.difficulty, defeats = excluded.defeats,
-      trial = excluded.trial, sent_by = excluded.sent_by, uid_check = excluded.uid_check`,
+      trial = excluded.trial, sent_by = excluded.sent_by, uid_check = excluded.uid_check,
+      outcome = CASE WHEN excluded.kind = 'sim_run' THEN excluded.outcome ELSE leaderboard_submissions.outcome END`,
   ).bind(
     submissionId, holder, record.mode, record.kind, record.clientRunId, record.gameUid, record.cycle,
     record.bossId, record.bossName, record.bossLevel, record.score, record.rankTier, record.rankSubtier, record.rankName, record.stars, record.clearTimeS,
     record.cleared, record.floors, record.teamDps, record.meterDps, record.meterDamage, record.partySize,
     record.playersJson, record.buffsJson, record.extraJson, evidenceKey, record.clientVersion,
-    played.playedAt, now, now, record.server, battleKey, record.difficulty, record.defeats, record.trial, played.sentPlayedAt, sentBy, uidCheck,
+    played.playedAt, now, now, record.server, battleKey, record.difficulty, record.defeats, record.trial, played.sentPlayedAt, sentBy, uidCheck, ending?.lost ? "invalid" : null,
   ).run();
   // the holder's own copy of a run that waited needs no picture
   if (!sentBy && UID_UNSEEN.has(existing?.uidCheck)) await showUidSeen(env, submissionId);
@@ -5990,9 +5996,9 @@ async function submitLeaderboardRecord(request, env) {
     .then(() => outings.prunePictures(env, 4)).catch((error) => console.error("Outing picture retention failed", error));
   if (env.waitUntil) env.waitUntil(pruning);
   else await pruning;
-  // a run held back or hidden has no standing to tell; a failure here never fails the send (the record is stored)
+  // a lost run, or one held back or hidden, has no standing to tell; a failure here never fails the send (the record is stored)
   let standing = null;
-  if (!unseen && !heldHidden && !otherPartyHidden && !checkHeld && !moderatorHidden && (existing?.status ?? "visible") === "visible") {
+  if (!ending?.lost && !unseen && !heldHidden && !otherPartyHidden && !checkHeld && !moderatorHidden && (existing?.status ?? "visible") === "visible") {
     try {
       standing = await submissionStanding(env, holder, submissionId, record, weeks);
     } catch (error) {
@@ -6771,6 +6777,61 @@ async function readRunGizmos(env, reader, extra, victory) {
   const gizmos = row ? gizmosWithRow(row, sent) : null;
   return gizmos && JSON.stringify(gizmos) !== JSON.stringify(sent) ? { gizmos, sent, found: { from: "row" } } : null;
 }
+// How a Holo-Battle Sim run ended, off its own end screen (reader/src/ending.rs): the app has sent lost runs as clears. A lost
+// one isn't cleared and its outcome is "invalid", which every board, count and trophy skips; its player still sees it in their
+// history. extra.endingRead: { v, at, result: "won", "lost" or null (not sure), gold, sent: cleared as the app sent it }. A loss
+// stands until a picture shows a win, whatever staff or the votes said of the run; a run staff hid stays hidden.
+const SIM_PICTURE = "COALESCE(json_extract(extra_json, '$.proofFull.evidence'), evidence_key)";
+// read: the reader's answer, null when the picture is gone or can't be read. outcome: the stored run's -> { lost, note }
+function simEnding(read, outcome, sent) {
+  const lost = read?.result === "lost" || (outcome === "invalid" && read?.result !== "won");
+  return { lost, note: { v: ENDING_READER_VERSION, at: Math.floor(Date.now() / 1000), result: read?.result ?? null, ...(read ? { gold: read.gold } : {}), sent } };
+}
+// A run being sent: off the end screen it came with, else the one stored before. When nothing could be read now, what was stored
+// stands, and readWaitingEndings tries again (a note without a version).
+async function sentEnding(env, parsed, existing, stored, sent) {
+  const part = parsed.evidenceFull || parsed.evidence;
+  const was = { lost: existing?.outcome === "invalid", note: part ? { sent } : stored.endingRead };
+  const key = part ? null : stored.proofFull?.evidence || existing?.evidenceKey;
+  if (!pictureModule(env) || !env.EVIDENCE || (!part && (!key || stored.endingRead?.v === ENDING_READER_VERSION))) return was;
+  try {
+    const picture = part || await env.EVIDENCE.get(key);
+    // (a reader of its own, without art: made in a millisecond or two, and nothing of it is kept)
+    const read = picture ? (await pictureReader(pictureModule(env), [])).ending(new Uint8Array(await picture.arrayBuffer())) : null;
+    return simEnding(read, existing?.outcome, sent);
+  } catch (error) {
+    console.error("Reading how a Sim run ended failed", error);
+    endingsAt = 0;
+    return was;
+  }
+}
+// The stored runs this version hasn't read, newest first, max of them; how many it took. pauseMs: between two pictures, so
+// the pages this worker is serving go on.
+async function readWaitingEndings(env, max, pauseMs = 0) {
+  if (!pictureModule(env) || !env.EVIDENCE) return 0;
+  const { results } = await env.DB.prepare(
+    `SELECT submission_id AS id, ${SIM_PICTURE} AS picture, cleared, outcome, json_extract(extra_json, '$.endingRead.sent') AS sent FROM leaderboard_submissions
+     WHERE kind = 'sim_run' AND ${SIM_PICTURE} IS NOT NULL AND COALESCE(json_extract(extra_json, '$.endingRead.v'), 0) < ?
+     ORDER BY created_at DESC LIMIT ?`,
+  ).bind(ENDING_READER_VERSION, max).all();
+  const writes = [];
+  for (const row of results || []) {
+    if (pauseMs && writes.length) await new Promise((resolve) => { setTimeout(resolve, pauseMs); });
+    const bytes = await env.EVIDENCE.get(row.picture).then(async (object) => (object ? new Uint8Array(await object.arrayBuffer()) : null), () => undefined);
+    if (bytes === undefined) continue;                                         // the storage didn't answer: a later turn
+    let read = null;
+    try { read = bytes ? (await pictureReader(pictureModule(env), [])).ending(bytes) : null; } catch (error) { console.error("Reading how a Sim run ended failed", error); }
+    const sent = row.sent ?? row.cleared;
+    const { lost, note } = simEnding(read, row.outcome, sent);
+    // (written only while the run still has the picture that was read, and nobody else has read it)
+    writes.push(env.DB.prepare(`UPDATE leaderboard_submissions SET extra_json = json_set(COALESCE(extra_json, '{}'), '$.endingRead', json(?)), cleared = ?, outcome = ?
+      WHERE submission_id = ? AND ${SIM_PICTURE} = ? AND COALESCE(json_extract(extra_json, '$.endingRead.v'), 0) < ?`)
+      .bind(JSON.stringify(note), lost ? 0 : row.outcome === "invalid" ? sent : row.cleared, lost ? "invalid" : null, row.id, row.picture, ENDING_READER_VERSION));
+  }
+  // all at once: every write has the kept board answers read anew (board_version)
+  if (writes.length) await env.DB.batch(writes);
+  return (results || []).length;
+}
 // The UID on a run's fight pictures (docs/picture-reader.md), read once they are in. A run sent with another sign-in than its
 // UID's holder's counts once a picture shows exactly that UID, unless two show another; the holder's own is only
 // listed for staff when two do. A UID that isn't sure is never taken for either.
@@ -6874,15 +6935,27 @@ function readPicturesAfterDeploy(env) {
     .catch((error) => console.error("Reading the stored runs' pictures failed", error))
     .then(() => settleStoredRuns(env, 12)).catch((error) => console.error("Settling the stored runs failed", error)));
 }
+// The Sim runs' endings go faster: a picture takes some hundredths of a second, so ten a turn. An instance that finds none
+// waiting stops looking (a new run is read as it is sent).
+const ENDINGS = Object.freeze({ afterMs: 2500, everyMs: 60000, runs: 10, pauseMs: 150 });
+let endingsAt = 0;
+function readEndingsAfterDeploy(env) {
+  if (Date.now() - endingsAt < ENDINGS.everyMs || !env.waitUntil || !env.DB || !pictureModule(env)) return;
+  endingsAt = Date.now();
+  env.waitUntil(new Promise((resolve) => { setTimeout(resolve, ENDINGS.afterMs); }).then(() => readWaitingEndings(env, ENDINGS.runs, ENDINGS.pauseMs))
+    .then((read) => { if (!read) endingsAt = Infinity; }).catch((error) => console.error("Reading how the stored Sim runs ended failed", error)));
+}
 // POST /api/admin/pictures/read {max} (administrators and the owner): reads up to max (default 10, at most 20) waiting runs
-// now. -> { read }
+// now, and how as many Sim runs ended. -> { read, endings }
 async function readPicturesNow(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!can(account, "logs.read")) return json({ error: "Access denied." }, 403);
   if (!bearerToken(request) && !browserWriteAllowed(request, env)) return json({ error: "Cross-origin request denied." }, 403);
   let body = {};
   try { body = (await readJsonBody(request, 256)) || {}; } catch { /* the default */ }
-  return json({ read: await readWaitingPictures(env, Math.min(20, Math.max(1, Number.parseInt(body.max ?? "10", 10) || 10))) });
+  const max = Math.min(20, Math.max(1, Number.parseInt(body.max ?? "10", 10) || 10));
+  const endings = await readWaitingEndings(env, max);
+  return json({ read: await readWaitingPictures(env, max), endings });
 }
 
 // The public badge for a run's check: "verified" when copies of the run agreed, the second reading agreed or staff
@@ -6909,8 +6982,8 @@ async function reviewOnlyCheck(env, submissionId, record, previous) {
     // the fight log's figures (stored with this send, or kept from an earlier one)
     flags.push(...fightLogChecks(extra.fightStats, limits));
   }
-  // a Sim win whose level counter skipped (simLevels: "skip" or "jump")
-  if (record.kind === "sim_run") flags.push(...simLevelFlags(simLevels((parseJsonColumn(record.extraJson) || {}).stages, record.clearTimeS)));
+  // a Sim win whose level counter skipped (simLevels: "skip" or "jump"); a lost run is on no board
+  if (record.kind === "sim_run" && record.cleared !== 0) flags.push(...simLevelFlags(simLevels((parseJsonColumn(record.extraJson) || {}).stages, record.clearTimeS)));
   const egg = record.kind.startsWith("eggheist_") ? eggCheckLimits(env) : null;
   if (record.kind === "eggheist_match") {
     flags.push(...eggMatchChecks({ score: record.score, clearTimeS: record.clearTimeS, cleared: record.cleared == null ? null : Number(record.cleared),
@@ -8173,7 +8246,8 @@ function timeLimitOf(sent, timeS, cycleId) {
   const { durationS, overtimeS } = interlinkClock(cycleId);
   return Number(timeS) > durationS ? durationS + overtimeS - 2 : durationS;
 }
-// Keeps a run's outcome column current (after it's stored or re-sent); the boards skip invalid ones.
+// Keeps an Interlink run's outcome column current (after it's stored or re-sent); the boards skip invalid ones. (A Holo-Battle Sim
+// run's is "invalid" when its end screen shows a loss: simEnding.)
 function ON_BOARDS(alias) {      // a declaration: CREDITED_RUNS (built at load) uses it
   return `COALESCE(${alias}.outcome, '') <> 'invalid' AND ${MENU_COUNTS(alias)}`;
 }
@@ -10266,7 +10340,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
         : parseJsonColumn(row.buffs_json),
       // the fight's pictures and log are staff only: none of their entries is shown here
       extra: (({ instanceId: _instance, proofFull, proofParty, proofGizmos, proofFight: _fight, fightShots: _fightShots, proofFightLog: _log, fightStats: _stats,
-        fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, mains: _mains, alphaRead: _alphaRead, gizmosRead: _gizmosRead, gizmosSent: _gizmosSent, sharedRun: _shared, lineup, setup, simForms, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
+        fightLogNote: _note, proofFightLogs: _logs, fightStatsByLog: _statsByLog, fightLogNotes: _notes, fightLogs: _fightLogs, proofRecord: _record, leads: _leads, mains: _mains, alphaRead: _alphaRead, endingRead: _endingRead, gizmosRead: _gizmosRead, gizmosSent: _gizmosSent, sharedRun: _shared, lineup, setup, simForms, ...extra }) => ({ ...extra, ...(lineup ? { lineup: lineupOf(row, lineup) } : {}),
         ...(Array.isArray(proofGizmos) && proofGizmos.length ? { gizmoShots: proofGizmos.length } : {}),
         ...(publicSimSetup(setup, simForms) ? { setup: publicSimSetup(setup, simForms) } : {}),
         ...(proofParty ? { hasPartyScreen: true } : {}),
@@ -10537,7 +10611,7 @@ async function submissionEvidence(request, env, submissionId) {
   const row = await env.DB.prepare(
     `SELECT discord_id AS discordId, evidence_key AS evidenceKey, battle_evidence_key AS battleKey, extra_json AS extraJson, status,
        moderation_json AS moderationJson, buffs_json AS buffsJson, kind, server, cycle, boss_id AS bossId, boss_name AS bossName, boss_level AS bossLevel, ${RUN_SCORE("s")} AS score,
-       stars, clear_time_s AS clearTimeS, cleared, difficulty, trial, rank_name AS rankName, team_dps AS teamDps, players_json AS playersJson
+       stars, clear_time_s AS clearTimeS, cleared, difficulty, trial, rank_name AS rankName, team_dps AS teamDps, players_json AS playersJson, outcome
      FROM leaderboard_submissions s WHERE submission_id = ?`,
   ).bind(submissionId).first();
   const shot = new URL(request.url).searchParams.get("shot");
@@ -10724,7 +10798,7 @@ async function proofFight(env, row) {
       weekBuffs: week ? interlinkWeekBuffs(week.id, week.bosses.findIndex((one) => one.id === String(row.bossId))) || undefined : undefined };
   } else if (mode === "sim") {
     fight = { mode, kind: row.kind, title: row.trial ? simStageName(row.trial, row.difficulty, row.cycle) : null,
-      difficulty: row.difficulty || undefined, time };
+      difficulty: row.difficulty || undefined, time, failed: row.outcome === "invalid" || undefined };
   } else if (mode === "eggheist") {
     fight = row.kind === "eggheist_season"
       ? { mode, kind: row.kind, title: row.rankName || null, season: row.cycle || undefined, points: whole(row.score) }
@@ -11986,6 +12060,7 @@ export default {
       { keep: request.method === "GET" || request.method === "HEAD" });
     recheckAfterDeploy(scoped);
     readPicturesAfterDeploy(scoped);
+    readEndingsAfterDeploy(scoped);
     return handleRequest(request, scoped).catch((error) => {
       console.error("AniiLogs request failed", error);
       return json({ error: "Service temporarily unavailable" }, 503);

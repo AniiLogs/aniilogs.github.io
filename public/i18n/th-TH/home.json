@@ -663,5 +663,6 @@
  "home.own_normal": "ปกติ",
  "home.own_hard": "ยาก",
  "home.own_challenge": "การท้าทาย",
- "home.own_defense": "ป้องกัน"
+ "home.own_defense": "ป้องกัน",
+ "home.this_run_was_lost": "รอบนี้พ่ายแพ้: ไม่อยู่บนกระดานใดเลย"
 }

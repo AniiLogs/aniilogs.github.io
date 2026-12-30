@@ -367,5 +367,6 @@
  "common.span_run_checks_span_b": "<span>ตรวจสอบรอบ</span><b></b>",
  "common.december_10_2026": "10 ธันวาคม 2026",
  "common.search_several_tip": "ใส่ ; คั่นระหว่างคำเพื่อค้นหาหลายอย่างพร้อมกัน",
- "common.search_several_hint": "หลายอย่างพร้อมกัน: a; b"
+ "common.search_several_hint": "หลายอย่างพร้อมกัน: a; b",
+ "common.defeat": "พ่ายแพ้"
 }

@@ -8,6 +8,8 @@
 export const PICTURE_READER_VERSION = 3;
 // The same for the mains on an Interlink run's Battle Data picture.
 export const MAINS_READER_VERSION = 4;
+// The same for how a Holo-Battle Sim run ended, off its end screen.
+export const ENDING_READER_VERSION = 1;
 
 // One reader: the WebAssembly module with the game's art in it. arts: [{ kind: "head" | "alpha", name, bytes }]; names
 // repeat (an Aniimo has a head for each form). With the gizmos' file (gizmoArts) among them, kind "gizmos": its names are
@@ -54,6 +56,15 @@ export async function pictureReader(module, arts) {
     mains: (bytes, cards) => read(bytes, () => wasm.read_mains(cards)),
     // the Alpha Transformation on a Holo-Battle Sim Victory screen; name null: none, or not sure
     alpha: (bytes) => read(bytes, () => wasm.read_alpha())?.[0] ?? null,
+    // how a Holo-Battle Sim run ended, off its end screen: { result: "won" | "lost" | null (not sure, or another screen), stripe,
+    // gold } (reader/src/ending.rs); null when the bytes are no picture. Needs no art: pictureReader(module, []) reads it
+    ending(bytes) {
+      give(bytes);
+      const read = wasm.read_ending();
+      if (read < 0) return null;
+      const [stripe, gold] = new Float64Array(wasm.memory.buffer, wasm.output(), 2);
+      return { result: read === 1 ? "won" : read === 2 ? "lost" : null, stripe: Math.round(stripe * 1000) / 1000, gold: Math.round(gold * 10) / 10 };
+    },
     // the UID a picture of play shows at the bottom right, its 12 digits; null when it shows none or any digit isn't sure
     canReadUid: () => Boolean(gizmosReady()),
     uid(bytes) {
