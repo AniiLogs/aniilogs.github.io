@@ -11,16 +11,32 @@ const RunPage = (() => {
   const D = { ok: "M9.5 17.5 4 12l1.7-1.7 3.8 3.8L18.3 5.3 20 7z", no: "M5 6.4 6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12z", time: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 4v4.6l3.4 2-1 1.7L11 12.7V7z", more: "M9 5l7 7-7 7-1.5-1.5L13 12 7.5 6.5z", star: "M12 2l3 7 7 .6-5.3 4.8 1.7 7.3L12 17.8 5.6 21.7l1.7-7.3L2 9.6 9 9z" };
   const END = { cleared: ["ok", "Cleared"], early: ["ok", "Cleared"], time: ["time", "Time up"], "": ["star", "Finished"] };
   const boss = (r) => r.boss.split(" + ").map((b) => b.replace(/^(Alpha|Omega) /, "").toLowerCase());
-  const pic = (r) => r.mode === "interlink" ? `<span class="rpic${boss(r).length > 1 ? " two" : ""}">${boss(r).map((b) => `<img loading="lazy" src="${art(`i-${b}`)}" alt="">`).join("")}</span>` : `<span class="rpic flat">${r.mode === "egg" ? `<img src="${art("egg")}" alt="">` : icon(D.time)}</span>`;
-  const under = (r) => r.mode === "interlink" ? `Interlink · ${r.week}` : r.mode === "sim" ? `Sim · ${r.step}` : r.step;
+  // The heads as the boards use them: all square and cut out. (art.js has some on a white disc, some taller than wide.)
+  const head = (name) => `/api/sim-art/head/${/(\d{5})_/.exec(art(`i-${name.toLowerCase()}`))?.[1]}.webp`;
+  // A picture in its round place. One that doesn't load leaves the place as it is, or the sign behind it.
+  const lost = new Set([""]), crop = (w, h, x, y, part) => { const k = 100 / part; return `width:${(k * 100).toFixed(1)}%;height:${(k * 100 * h / w).toFixed(1)}%;left:${(50 - x * k).toFixed(1)}%;top:${(50 - y * k * h / w).toFixed(1)}%`; };
+  const round = (src, cls = "", sign = "", style = "") => `<span class="rd ${cls}">${lost.has(src) ? "" : `<img loading="lazy" draggable="false" src="${src}" alt=""${style && ` style="${style}"`}>`}${sign}</span>`;
+  document.addEventListener("error", (e) => { const src = e.target.getAttribute?.("src"); if (src && e.target.closest(".rd")) { lost.add(src); e.target.remove(); } }, true);
+  // the heads that are small in their picture, nearer: middle x, y and width, in %
+  const NEAR = { stellarys: [50, 52, 76], celestis: [55, 58, 82], panpanta: [50, 60, 80], tubster: [50, 58, 78], stromp: [55, 58, 82], jeburst: [57, 50, 88], scrubbit: [54, 60, 86], irisalis: [55, 42, 76] };
+  const face = (name, cls) => { const n = NEAR[name.toLowerCase()]; return round(head(name), cls, "", n && crop(1, 1, ...n)); };
+  // A training's final boss: the first one on Easy and Normal, the second one on Hard, Challenge and Trial (the game's own
+  // table). Whole figures in very different shapes, so each has its part of the picture: middle x, y and width, in %.
+  const FINAL = { Grass: [6, 5], Water: [3, 4], Fire: [1, 2], Earth: [8, 7], Lightning: [10, 9], Dark: [11, 12], Ice: [14, 13] };
+  const POSTER = { 1: [811, 900, 58, 28, 62], 2: [900, 660, 56, 42, 50], 3: [707, 900, 54, 27, 82], 4: [825, 900, 60, 42, 78], 5: [542, 900, 52, 30, 100], 6: [647, 900, 62, 26, 72], 7: [900, 671, 51, 47, 66], 8: [900, 622, 70, 48, 62], 9: [614, 900, 48, 26, 76], 10: [569, 900, 50, 28, 96], 11: [756, 900, 47, 30, 74], 12: [896, 900, 47, 42, 66], 13: [900, 786, 60, 36, 62], 14: [900, 560, 62, 47, 60] };
+  const trainer = (r) => { const n = FINAL[r.boss.split(" ")[0]]?.[/^(Easy|Normal)$/.test(r.step) ? 0 : 1]; if (!n) return ["", ""];
+    return [`/api/sim-art/boss/boss-${n}.webp`, crop(...POSTER[n])]; };
+  const pic = (r) => { if (r.mode === "interlink") { const b = boss(r); return b.length > 1 ? `<span class="rpic two">${b.map((n) => face(n)).join("")}</span>` : face(b[0], "rpic"); }
+    if (r.mode === "egg") return round(art("egg"), "rpic egg"); const [src, style] = trainer(r); return round(src, "rpic sim", icon(D.time), style); };
+  const under = (r) => r.mode === "interlink" ? `Interlink · <span class="nb">${r.week}</span>` : r.mode === "sim" ? `Sim · ${r.step}` : r.step;
   const value = (r) => r.mode === "interlink" ? `${num(r.score)} pts` : r.mode === "sim" ? `${r.floors} floors` : `${num(r.score)} pts`;
   const result = (r) => { const [i, t] = END[r.end]; return `<span class="res ${i}">${icon(D[i])}${t}</span>`; };
   const mine = () => RUNS[who].filter((r) => me || !r.hidden);
   // each boss's best of each week, as the season total counts them; a training's fastest clear
   const shown = () => {
-    const words = R.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const asked = R.q.toLowerCase().split(";").map((q) => q.split(/\s+/).filter(Boolean)).filter((q) => q.length);      // several searches, with ;
     const list = mine().filter((r) => (!R.mode || r.mode === R.mode) && (!R.boss || r.boss === R.boss) && (!R.week || r.week === R.week) && (!R.part || r.part === R.part) && (!R.best || r.best)
-      && words.every((w) => `${r.boss} ${r.step || ""} ${MODES[r.mode]} ${r.date} ${r.week} ${r.party.map((p) => p.name).join(" ")}`.toLowerCase().includes(w)));
+      && (!asked.length || asked.some((words) => words.every((w) => `${r.boss} ${r.step || ""} ${MODES[r.mode]} ${r.date} ${r.week} ${r.party.map((p) => p.name).join(" ")}`.toLowerCase().includes(w)))));
     const by = { played: (r) => r.sort, mode: (r) => MODES[r.mode], fight: (r) => r.boss, result: (r) => r.score || 0, party: (r) => r.dps }[R.sort];
     return [...list].sort((a, b) => { const x = by(a), y = by(b); return (x < y ? -1 : x > y ? 1 : 0) * R.dir || b.sort - a.sort; });
   };
@@ -31,14 +47,14 @@ const RunPage = (() => {
   const screen = (r, kind) => {
     if (kind === "result") return `<span class="screen"><b class="ban">${r.end === "cleared" || r.end === "early" ? "New Best Record" : "Challenge ended"}</b><span class="s3">${r.mode === "interlink" ? `<i><b>${r.stars} ★</b>Challenge Rating</i><i><b>${r.score}</b>Challenge Score</i><i><b>${r.secs}s</b>Challenge Completion Time</i>` : r.mode === "sim" ? `<i><b>${r.floors}</b>Floors</i><i><b>${RUNS.clock(r.secs)}</b>Battle Time</i>` : `<i><b>${r.score}</b>Rank points</i>`}</span>${r.mode === "interlink" ? `<span class="s4">${r.party.map((p, i) => `<i><b>${i + 1}P ${p.name}</b>${highlight(p)}</i>`).join("")}</span>` : ""}</span>`;
     if (kind === "battle") return `<span class="screen"><b class="ban">Battle Data</b><span class="sd">${r.party.map((p, i) => `<i><b>${i + 1}P ${p.name}</b><span>${num(p.dps)}</span><span>${p.breaks == null ? "" : num(p.breaks)}</span><span>${num(p.taken)}</span><span>${num(p.heal)}</span></i>`).join("")}</span></span>`;
-    return `<span class="screen"><b class="ban">Party</b><span class="s4">${r.party.map((p) => `<i><img loading="lazy" src="${art(`i-${p.main.toLowerCase()}`)}" alt=""><b>${p.name}</b>CP ${num(p.cp)}</i>`).join("")}</span></span>`;
+    return `<span class="screen"><b class="ban">Party</b><span class="s4">${r.party.map((p) => `<i>${face(p.main)}<b>${p.name}</b>CP ${num(p.cp)}</i>`).join("")}</span></span>`;
   };
   const shots = (r) => r.mode === "egg" ? [["result", "Result"]] : [["result", "Result"], ["battle", "Battle Data"], ["party", "Party"]];
   const fact = (v, t, c = "") => `<p class="${c}"><strong>${v}</strong><small>${t}</small></p>`;
   const results = (r) => r.mode === "interlink" ? fact(`${r.stars} <span>of ${r.of} ★</span>`, "Challenge Rating") + fact(num(r.score), "Challenge Score") + fact(RUNS.clock(r.secs), r.left ? `Completion Time, ${r.left} s left` : "Completion Time")
     : r.mode === "sim" ? fact(RUNS.clock(r.secs), "Battle Time") + fact(r.floors, "Floors") + fact(r.step, "Difficulty") : fact(num(r.score), "Rank points") + fact(r.step, "Rank");
   const line = (p) => { const cell = (l, v, c = "") => `<span class="f ${c}" data-l="${l}">${v}</span>`; return `<li><span class="pl"><strong>${p.name}${p.self ? "<em>captured it</em>" : ""}</strong><small>${highlight(p)}</small></span>
-    <span class="ma"><img loading="lazy" src="${art(`i-${p.main.toLowerCase()}`)}" alt=""><span><b>${p.main}</b><small>Lv ${who === "fresh" ? 14 : 60} · CP ${num(p.cp)}</small></span></span><span class="wi">${p.with.join(", ")}</span>
+    <span class="ma">${face(p.main)}<span><b>${p.main}</b><small>Lv ${who === "fresh" ? 14 : 60} · CP ${num(p.cp)}</small></span></span><span class="wi">${p.with.join(", ")}</span>
     ${cell("Avg DPS", `<b>${num(p.dps)}</b> <small>${p.pct.toFixed(1)}%</small>`)}${cell("Total Damage", `${p.exact ? "" : "≈ "}${num(p.total)}`)}${cell("BREAK", p.breaks == null ? "–" : num(p.breaks))}${cell("Damage Taken", num(p.taken))}${cell("Healing", num(p.heal))}</li>`; };
   const extra = (r) => { const two = boss(r).length > 1 ? r.boss.split(" + ").map((b, i) => `<p><b>${b}</b> ≈ ${Math.round(r.secs * (i ? 0.42 : 0.58))} s · ≈ ${num(r.dps * r.secs * (i ? 0.44 : 0.56))} damage</p>`).join("") : "";
     const by = r.party.find((p) => p.self); return `<div class="ex"><p><b>Team avg DPS</b> ${num(r.dps)}</p>${r.mode === "interlink" ? "<p><b>Buffs</b> Joint Defense Lv 7 · Coordinated Offensive · Elemental Concerto</p><p><b>Breaks</b> 4</p>" : ""}${two}${r.mode === "interlink" ? `<p><b>Skill uses</b> ${by.name}: ${by.with.map((w, i) => `${w} ${4 + (i * 3) % 5}`).join(" · ")} · ${by.main} 3</p>` : ""}</div>`; };
@@ -49,7 +65,7 @@ const RunPage = (() => {
     <div class="row"><button class="btn" data-no>Copy link</button><button class="btn" data-no>Comments</button></div></div>`;
 
   const row = (r, card) => { const open = !card && R.open === r.id; return `<li class="${open ? "open" : ""}"><button class="run" data-do="${card ? "runfrom" : "run"}" data-n="${r.id}" data-k="run-${r.id}" ${card ? "" : `aria-expanded="${open}" aria-controls="d-${r.id}"`}>
-    <time>${card || R.sort !== "played" ? r.date : ""}<span>${r.at}</span></time>${pic(r)}<span class="fi"><strong>${r.boss}</strong><small>${under(r)}</small></span><span class="pt" title="${r.party.map((p) => p.name).join(", ")}">${r.party.map((p) => `<img loading="lazy" src="${art(`i-${p.main.toLowerCase()}`)}" alt="">`).join("")}</span>${result(r)}
+    <time>${card || R.sort !== "played" ? r.date : ""}<span>${r.at}</span></time>${pic(r)}<span class="fi"><strong>${r.boss}</strong><small>${under(r)}</small></span><span class="pt" title="${r.party.map((p) => p.name).join(", ")}">${r.party.map((p) => face(p.main)).join("")}</span>${result(r)}
     <span class="va"><b>${value(r)}</b>${r.stars != null ? `<small>${r.stars} ★</small>` : ""}</span><span class="se">${r.secs ? RUNS.clock(r.secs) : ""}</span><span class="dp">${r.dps ? num(r.dps) : ""}</span>${r.best ? `<em class="mark">${icon(D.star)}Best</em>` : ""}${icon(D.more, "turn")}</button>${open ? detail(r) : ""}</li>`; };
 
   /* ---- the page */
@@ -80,7 +96,7 @@ const RunPage = (() => {
       <div class="rtabs" role="group" aria-label="Mode">${[["", "All"], ...modes.map((k) => [k, k === "interlink" ? "Interlink" : k === "sim" ? "Sim" : "Egg Heist"])].map(([k, t]) => `<button aria-pressed="${R.mode === k}" data-do="runmode" data-n="${k}" data-k="rm-${k}">${t}</button>`).join("")}</div>
       <div class="big b4" id="rtiles">${tiles()}</div>
       ${R.best || R.part ? `<p class="scope"><strong>${R.best ? "Best runs" : "Runs"}${R.part ? ` of Season ${R.part}` : ""}</strong>${R.best ? " (each boss's best of each week, as the season total counts them)" : ""} · <button class="link" data-do="runall" data-k="runall">Show all runs</button></p>` : ""}
-      <div class="fil"><label class="q"><span>Search</span><input type="search" id="rf-q" value="${R.q.replace(/[&"<]/g, "")}" placeholder="Boss, teammate, date" autocomplete="off" maxlength="200"></label>
+      <div class="fil"><label class="q"><span>Search, several with ;</span><input type="search" id="rf-q" value="${R.q.replace(/[&"<]/g, "")}" placeholder="Boss, teammate, date" autocomplete="off" maxlength="200"></label>
         <button class="btn fb" data-do="runmore" data-k="runmore" aria-expanded="${R.more}">Filters${some ? ` (${some})` : ""}</button>
         <div class="fm${R.more ? " show" : ""}">${pick("part", "Season", R.part, [["", "All seasons"], ...count("part", all).map(([v, n]) => [v, `Season ${v} (${n})`])])}${pick("week", "Week", R.week, [["", "All weeks"], ...count("week", all).map(([v, n]) => [v, `${v} (${n})`])])}${pick("boss", "Boss", R.boss, [["", "All bosses"], ...count("boss", all).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([v, n]) => [v, `${v} (${n})`])])}
         ${pick("sort", "Sort by", `${R.sort}|${R.dir}`, Object.entries(SORTS).flatMap(([k, [t, d]]) => [d, -d].map((x) => [`${k}|${x}`, k === "played" ? (x < 0 ? "Newest first" : "Oldest first") : `${{ party: "Team DPS" }[k] || t}, ${k === "mode" || k === "fight" ? (x > 0 ? "A to Z" : "Z to A") : x < 0 ? "highest first" : "lowest first"}`])))}${pick("size", "Per page", R.size, [20, 30, 50].map((n) => [n, n]))}

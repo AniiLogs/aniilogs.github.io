@@ -102,6 +102,8 @@ function fakeDiscord() {
   return state;
 }
 const said = (id, author, content, more = {}) => ({ id, type: 0, author: { id: author, username: `name-of-${author}`, global_name: "Real Name" }, content, attachments: [], embeds: [], ...more });
+// our answers there before the newest one: a new one is posted only behind them
+const earlier = (feature, at = 1_798_050_000_000) => REPLIES[feature].slice(0, -1).map((text, n) => said(snowflake(at + n * 1000), BOT, text, { author: { id: BOT, bot: true } }));
 async function withDiscord(run) {
   const discord = fakeDiscord();
   try { await run(discord, await setup()); } finally { discord.restore(); }
@@ -176,22 +178,22 @@ test("a refused post can be tried again; one with no clear answer is looked for 
 }));
 
 test("our answer goes into the feature's own thread once, pings nobody, and can be corrected", () => withDiscord(async (discord, { env }) => {
-  assert.equal((await answer(env, "leaderboards")).status, 404, "no thread yet");
-  assert.equal((await answer(env, "site-run-history")).status, 404, "nothing to say there");
+  for (const feature of Object.keys(THREADS)) assert.equal((await answer(env, feature)).status, 404, `${feature}: no thread yet, or nothing to say there`);
   await open(env, "leaderboards");
   await open(env, "team-builder");
   const [id, other] = discord.threads.map((thread) => thread.id);
   // it can't tell what is in a thread it may not read: nothing is posted
   assert.match((await (await answer(env, "leaderboards")).json()).error, /needs Read Message History/u);
   assert.equal((await answer(env, "leaderboards", "admin", "PUT")).status, 502);
-  discord.messages[id] = [said(id, BOT, "our post", { author: { id: BOT, bot: true } }),
+  const old = earlier("leaderboards");
+  discord.messages[id] = [said(id, BOT, "our post", { author: { id: BOT, bot: true } }), ...old,
     ...Array.from({ length: 130 }, (_, n) => said(snowflake(1_798_100_000_000 + n), IDS.ada, `n${n}`)),
     said(snowflake(1_798_100_000_500), IDS.dev, replyMessage("leaderboards").content)];              // someone quoting it
   assert.equal((await answer(env, "leaderboards", "admin", "PUT")).status, 409, "not posted yet");
   discord.archived.add(id);
   const twice = await Promise.all([answer(env, "leaderboards"), answer(env, "leaderboards", "owner")]);
   assert.ok(twice.some((one) => one.status === 201));
-  const ours = () => discord.messages[id].filter((message) => message.author.id === BOT && message.id !== id);
+  const ours = () => discord.messages[id].filter((message) => message.author.id === BOT && message.id !== id && !old.includes(message));
   assert.equal(ours().length, 1);
   assert.equal(ours()[0].content, replyMessage("leaderboards").content);
   assert.deepEqual(ours()[0].allowed_mentions, { parse: [] });
@@ -203,21 +205,24 @@ test("our answer goes into the feature's own thread once, pings nobody, and can 
   // among what people wrote it doesn't appear: only the one who quoted it
   assert.equal((await (await call(env, LIST, { as: "admin" })).json()).comments.filter((comment) => /still there/u.test(comment.text)).length, 1);
   discord.answer = (method, path) => (method === "POST" ? Response.json({}, { status: 403 }) : null);
-  discord.messages[other] = [said(other, BOT, "our post", { author: { id: BOT, bot: true } })];
+  discord.messages[other] = [said(other, BOT, "our post", { author: { id: BOT, bot: true } }), ...earlier("team-builder")];
   assert.equal((await answer(env, "team-builder")).status, 502);
+  // one of the earlier ones isn't there: something is wrong, and nothing is posted
+  if (old.length) { discord.messages[other].pop(); assert.match((await (await answer(env, "team-builder")).json()).error, /older answer is missing/u); }
 }));
 
 test("an answer is never posted on a guess, and what the caller hears is what is in the thread", () => withDiscord(async (discord, { env }) => {
   await open(env, "leaderboards");
   const [id] = discord.threads.map((thread) => thread.id);
-  const ours = () => discord.messages[id].filter((message) => message.author.id === BOT && message.id !== id);
+  const old = earlier("leaderboards"), late = earlier("leaderboards", 1_798_190_000_000);
+  const ours = () => discord.messages[id].filter((message) => message.author.id === BOT && message.id !== id && !old.includes(message) && !late.includes(message));
   const people = (from, count) => Array.from({ length: count }, (_, n) => said(snowflake(from + n), IDS.ada, `n${n}`));
   const first = said(id, BOT, "our post", { author: { id: BOT, bot: true } });
   const mine = (at, content) => said(snowflake(at), BOT, content, { author: { id: BOT, bot: true } });
   const text = replyMessage("leaderboards").content;
   const heard = async (method) => { const got = await answer(env, "leaderboards", "admin", method); return [got.status, (await got.json()).error]; };
   // an older page that breaks off is not the end of the thread
-  discord.messages[id] = [first, mine(1_798_100_000_000, text), ...people(1_798_100_100_000, 150)];
+  discord.messages[id] = [first, ...old, mine(1_798_100_000_000, text), ...people(1_798_100_100_000, 150)];
   discord.answer = (method, path, url) => (path.endsWith("/messages") && url.searchParams.get("before") ? new Response("[{", { status: 200 }) : null);
   assert.equal((await heard("POST"))[0], 502);
   assert.equal(ours().length, 1);
@@ -228,7 +233,7 @@ test("an answer is never posted on a guess, and what the caller hears is what is
   assert.match((await heard("POST"))[1], /older wording/u);
   assert.equal(ours().length, 1);
   // found among the newest messages: how long the thread is doesn't matter
-  discord.messages[id] = [first, ...people(1_798_100_000_000, 700), mine(1_798_200_000_000, text)];
+  discord.messages[id] = [first, ...people(1_798_100_000_000, 700), ...late, mine(1_798_200_000_000, text)];
   assert.equal((await heard("PUT"))[0], 200);
   discord.messages[id].pop();
   assert.match((await heard("POST"))[1], /too long to tell/u);

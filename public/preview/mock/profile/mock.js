@@ -138,7 +138,7 @@ addEventListener("hashchange", () => { const v = inHash(); if (v && v !== S.v) {
 
 /* ---- drawing */
 const site = (inner) => `<div class="bar1"><a href="#" data-no class="logo"><img loading="lazy" src="${art(`logo`)}" alt=""><b>AniiLogs</b></a><nav>${["Map", "Aniilog", "Checklists", "Team Builder", "Guides", "Leaderboards", "Profiles"].map((n) => `<button data-no class="${n === "Profiles" ? "now" : ""}">${n}</button>`).join("")}</nav><button class="btn" data-no>${me() ? "Signed in" : "Sign in"}</button></div>
-  <p class="about"><strong>Mock-up, made-up players.</strong> ${onRuns() ? "Run History, the same for the three versions." : ABOUT[S.v]}</p><div class="page v-${S.v}">${inner}</div>`;
+  <p class="about"><strong>Mock-up, made-up players.</strong> ${onRuns() ? "Run History has one layout, the same in all three profile designs." : ABOUT[S.v]}</p><div class="page v-${S.v}">${inner}</div>`;
 function draw() {
   const key = document.activeElement?.dataset?.k;
   for (const box of document.querySelectorAll("[data-seg]")) {
