@@ -144,8 +144,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.60-columns",
-    "sha256": "f7e04e46d5f05834cd2b1b77d610d2013408b5ff792285c5e958d1a4870651f6"
+    "tag": "0.8.61-gender-gear",
+    "sha256": "ac7251ff1e2cb9d78ec039c7fa631a7fde1bc80a7f7d6bb30b34b6928ebbecef"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -168,24 +168,32 @@
     "sha256": "6f8b9e3d4d633382ff7d912b1463af39a181f888df3ec7ac3347acd160e4f85c"
   },
   "explorer/team-builder.js": {
-    "tag": "0.10.0-columns",
-    "sha256": "1625bbf2eab788a72f73af9e379dad8c1f70c086e751cdd4f25baae351068f11"
+    "tag": "0.10.1-gender-gear",
+    "sha256": "95ed9dfdc01b6a4557698e8f24592c69dfb35eccb00c770db7e1fd7cfc8caae2"
   },
   "explorer/team-columns.css": {
     "tag": "0.1.1",
-    "sha256": "7d3ac67cac9905438e785a1e17e018e3e23dddc24999a14284c6e8f53d75c21f"
+    "sha256": "82dfb71f881f2070a7f444a38d3c1b62213d1a4851d9ad655a158e5b123fd4f5"
   },
   "explorer/team-columns.js": {
     "tag": "0.1.1",
-    "sha256": "4fea6818dce4ae24b8da94b866ee49b226d743df6fb9a375c526616e7b6f604b"
+    "sha256": "4de288c9db8d1375e31c3dc1ec02ae99db3d4b098ae2d889ffe74025971ac23f"
+  },
+  "explorer/team-gear.css": {
+    "tag": "0.1.0",
+    "sha256": "7e6b46773ecdcacac075668027b780d37e71997e7c74c457268eb759212d6851"
+  },
+  "explorer/team-gear.js": {
+    "tag": "0.1.0",
+    "sha256": "01f190caf9d535386d8a9754b6a156c48a504ff415c0b5bde3715c73da107ae8"
   },
   "explorer/team-kit.css": {
-    "tag": "0.1.0",
-    "sha256": "5c085f76d4ed0df3cacac19a3dce07f83dfa0bb474da7e178bc51c71a5d172f9"
+    "tag": "0.1.1",
+    "sha256": "ba105eb2d781034003cfb60fd7b617e96f0ca71fc8e4ddc76a6bd82b68e6a1b3"
   },
   "explorer/team-kit.js": {
     "tag": "0.1.1",
-    "sha256": "ac9ca841260db7ecd0b8c3328a469ec512058194742e8a6664d438fa34e8dcc3"
+    "sha256": "4713ca1f1a2c2a3e5b9112ea535ac6cfa63c58b2143e48085ffcaee5d8109e1e"
   },
   "explorer/team-phone.css": {
     "tag": "0.1.1",
@@ -193,7 +201,7 @@
   },
   "explorer/team-phone.js": {
     "tag": "0.1.1",
-    "sha256": "0feae0fdb7130fdd80fb040d7e3353fd65f76ab406e57fee2e9e3d6a844767e9"
+    "sha256": "0ec8e0077517215ba598365c4273cd34f3629b8161f4f67d6860152a24972456"
   },
   "explorer/team-picker.css": {
     "tag": "0.1.0",
@@ -204,32 +212,32 @@
     "sha256": "d3c520fdf338772a3f40e07e940bc97d6cdc0d2cfe5231d5fb6a5acbfffc8549"
   },
   "explorer/team-scale.js": {
-    "tag": "0.1.0",
-    "sha256": "a2fdb43e117ec76169d74941d7170a53e681f955a088d6813b79cec1e485c1b1"
+    "tag": "0.1.1",
+    "sha256": "2bc6389d03dec6b1302d9da0d984e1559e3fe976ec8c678b7bf03ee33847b00d"
   },
   "explorer/team-tabs.css": {
     "tag": "0.1.0",
     "sha256": "519259537a603425e823b28005772f2ae05e410308f106601cde701e0888515f"
   },
   "explorer/team-tabs.js": {
-    "tag": "0.1.0",
-    "sha256": "cc1ffb6d1b31284fa935797bda24494e23bfb6493e74b33c297f73062b9d8160"
+    "tag": "0.1.1",
+    "sha256": "66a392cf4aee46dc7b5f0d068b99d300985b001bfcf61068f7950039186a1a3d"
   },
   "explorer/team-talents.css": {
-    "tag": "0.1.0",
-    "sha256": "0b955aed0a9944b3f57343685d8bae85a9b184a43aaca270ffe8c2f93a98a8a1"
+    "tag": "0.1.1",
+    "sha256": "822ca3f206454cfd18672949dafa76e656c0dbe97f0176fed1838c843155c1d7"
   },
   "explorer/team-talents.js": {
-    "tag": "0.1.0",
-    "sha256": "5da2f4484a9bb51e98ff46946269fb1ca40ef0b81cbee16fb38d6f7355acd454"
+    "tag": "0.1.1",
+    "sha256": "3bbec03d80be782c55532217a157b3ab770ff85ba93241714f7299bf66871b36"
   },
   "explorer/team-teams.css": {
     "tag": "0.1.0",
     "sha256": "16aab2fe1fa385f1fc2736354e3d3fbcb00bd8fbd7d0cf3f29d7b3ee1f2a4207"
   },
   "explorer/team-teams.js": {
-    "tag": "0.1.0",
-    "sha256": "5acee4b665dfec324a7200b88bcadf65d9a0bb608ce810c92673c5ab4b5c6e3d"
+    "tag": "0.1.1",
+    "sha256": "487e44e80a640f7dca4563153db1b3a34c019090b4be05ba4e63d76248b1cbfc"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.3-aniilogs-page",

@@ -384,11 +384,24 @@ test("a mode opens the team last open in it; one that was only looked at leaves 
   assert.deepEqual(names(page), ["a", "b", "c"]);
 });
 
-test("a team made by looking at a mode stays once something is in it: an Aniimo, Gizmos, talents or a name", async () => {
+test("gender and Egg Heist gear are kept; what is neither goes", async () => {
+  const gear = [{ id: 5030016, chips: [5030321, 0, 5030603], main: 1 }, null];
+  const page = await openIn([team("a", model("eggheist", [{ ...people("11")[0], gender: "f" }, { ...people("22")[0], gender: "both" }], { gear }))]);
+  assert.deepEqual(page.memory().model.members.slice(0, 2).map((member) => member.gender), ["f", undefined]);
+  assert.deepEqual(page.memory().model.gear, gear);
+  page.parts.swapSlots(0, 1);
+  assert.deepEqual(page.memory().model.members.slice(0, 2).map((member) => member.gender), [undefined, "f"]);
+  for (const [odd, kept] of [["x", undefined], [[null, null], undefined], [[{ id: "nobody" }], undefined], [[{ id: "5030101", chips: "x", main: {} }], [{ id: 5030101, chips: [], main: 0 }, null]]]) {
+    assert.deepEqual((await openIn([team("a", model("eggheist", people("11"), { gear: odd }))])).memory().model.gear, kept);
+  }
+});
+
+test("a team made by looking at a mode stays once something is in it: an Aniimo, Gizmos, talents, gear or a name", async () => {
   const fill = {
     aniimo: (page) => page.parts.changeTeam((team_) => { [team_.members[1]] = people("22"); }),
     gizmos: (page) => page.parts.changeTeam((team_) => { team_.sim = { gizmos: { 301: 2 }, talents: {}, timed: false }; }),
     talents: (page) => page.parts.changeTeam((team_) => { team_.talents = { 5: 1 }; }),
+    gear: (page) => page.parts.changeTeam((team_) => { team_.gear = [null, { id: 5030101, chips: [], main: 0 }]; }),
     name: (page) => page.parts.renameLoadout(page.memory().store.activeId, "Mine"),
   };
   for (const [what, change] of Object.entries(fill)) {
@@ -417,12 +430,14 @@ test("a team taken out comes back at its place, as it was", async () => {
   assert.equal((await openIn(all)).parts.takeOutTeam("nobody"), null);
 });
 
-test("the only team of a mode is taken out: an empty one stands in, with the talents, and goes when it comes back", async () => {
-  const egg = model("eggheist", people("11"), { talents: { 5: 3 } });
+test("the only team of a mode is taken out: an empty one stands in, with talents and gear, and goes when it comes back", async () => {
+  const gear = [{ id: 5030001, chips: [], main: 0 }, null];
+  const egg = model("eggheist", people("11"), { talents: { 5: 3 }, gear });
   const page = await openIn([team("a", model("standard", people("11"))), team("egg", egg)], "egg");
   const back = page.parts.takeOutTeam("egg");
   assert.equal(page.memory().model.mode, "eggheist");
   assert.deepEqual(page.memory().model.talents, { 5: 3 });
+  assert.deepEqual(page.memory().model.gear, gear);
   assert.ok(page.memory().model.members.every((member) => !member.formId));
   assert.equal(back(), true);
   assert.deepEqual(names(page), ["a", "egg"]);
@@ -447,12 +462,15 @@ test("with 50 teams: no new one, and Undo of a deletion still works", async () =
   assert.equal(page.memory().store.loadouts.length, 50);
 });
 
-test("a new Egg Heist team goes on with the player's talents", async () => {
-  const page = await openIn([team("egg", model("eggheist", people("11"), { talents: { 5: 3 } })), team("a", model("standard"))], "a");
+test("a new Egg Heist team goes on with the player's talents and gear", async () => {
+  const gear = [{ id: 5030001, chips: [], main: 0 }, null];
+  const page = await openIn([team("egg", model("eggheist", people("11"), { talents: { 5: 3 }, gear })), team("a", model("standard"))], "a");
   page.parts.newTeam("Second", { mode: "eggheist" });
   assert.deepEqual(page.memory().model.talents, { 5: 3 });
+  assert.deepEqual(page.memory().model.gear, gear);
   page.parts.newTeam("Third", { mode: "standard" });
   assert.equal(page.memory().model.talents, undefined);
+  assert.equal(page.memory().model.gear, undefined);
 });
 
 test("two places trade their Aniimo with their builds and the effects switched on for them", async () => {

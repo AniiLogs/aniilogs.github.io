@@ -13,6 +13,7 @@
 //   team-tabs.js       the tabs below the columns
 //   team-phone.js      the small table of a narrow window
 //   team-talents.js    Egg Heist's talents
+//   team-gear.js       Egg Heist's gear, the player's own
 //
 // The others add themselves to window.AniilogsTeamColumns: `actions` (what a press on data-do="name" does), `sheets`,
 // `tabs` and `pieces`. They load when this layout is opened (team-builder.js loadColumns). The data and the teams are
@@ -36,7 +37,8 @@
   const actions = {};   // name: (data, node, event) => …
   const sheets = {};    // name: (params) => { title, body, … } (see sheet())
   const tabs = [];      // { id, label(), shown(), render() }
-  const pieces = {};    // table() and phoneBar() for a narrow window, talents() above the columns
+  const pieces = {};    // table() and phoneBar() for a narrow window, talents() and gear() above the columns
+  const gives = [];     // Egg Heist: () => [{ key, value, source }], what talents and gear raise (damage-model.js `extra`)
 
   // What only this visit knows.
   const state = {
@@ -116,6 +118,30 @@
     return scale;
   }
 
+  // ---- Male or female
+  // data.genders: { none, female, mostly_female: [form id, …], traits: { trait id: { family?: [form id, …] } } }
+
+  // "m", "f", or "" for one that has none (and while the data doesn't say). As long as nobody has said which it is, what
+  // most of its kind are, male where it is even.
+  function genderOf(build) {
+    const kinds = T().data.genders;
+    const id = Number(build.formId);
+    if (!kinds || !id || kinds.none.includes(id)) return "";
+    if (kinds.female.includes(id)) return "f";
+    return build.gender || (kinds.mostly_female.includes(id) ? "f" : "m");
+  }
+  const canBeBoth = (build) => Boolean(genderOf(build)) && !T().data.genders.female.includes(Number(build.formId));
+
+  // Two traits look for the other gender: the places of those one of them finds; null for any other trait. The game asks
+  // whether the two genders differ, so one without a gender counts as the other one too.
+  function opposites(slot, trait) {
+    const rule = T().data.genders?.traits?.[trait?.id];
+    if (!rule) return null;
+    const own = genderOf(member(slot));
+    return T().slotIndexes().filter((other) => other !== slot && !isReserve(other) && T().formFor(member(other))
+      && genderOf(member(other)) !== own && (!rule.family || rule.family.includes(Number(member(other).formId))));
+  }
+
   // Everything the page shows about the Aniimo at a place, as the open mode counts it; null for an empty place. Worked
   // out once for each time the page is drawn.
   let known = new Map();
@@ -137,15 +163,22 @@
     const rules = fixedRules();
     const fixed = rules ? damage.fixedBuild(data, rules, own.formId, entry.role, build) : null;
     if (!fixed && model.mode === "eggheist") build.level = EGG_HEIST_LEVEL;
-    const options = fixed || build;
+    // Egg Heist counts the player's talents and gear in
+    const given = !fixed && model.mode === "eggheist" ? gives.flatMap((give) => give()) : [];
+    const options = fixed || (given.length ? { ...build, extra: [...(build.extra || []), ...given] } : build);
     const level = options.level;
+    const totals = damage.statTotals(data, aniilog, own.formId, options);
+    const plain = given.length ? damage.statTotals(data, aniilog, own.formId, build) : totals;
+    const bars = ranks().bars(own.formId, options, { rules: fixed ? rules : null }) || STATS.map(([stat]) => ({ ...NO_BAR, stat }));
     return {
       slot, member: own, form, entry, options, level, isFixed: Boolean(fixed), rules: fixed ? rules : null,
       id: String(own.formId), name: entry.name || form.name, item: T().heldItemOf(own),
       star: options.starUp?.stage || 0, letters: own.personality || [],
       core, color: Site().iconColor(entry.elements?.[0]?.name),
-      cp: damage.statTotals(data, aniilog, own.formId, options)?.cp,
-      bars: ranks().bars(own.formId, options, { rules: fixed ? rules : null }) || STATS.map(([stat]) => ({ ...NO_BAR, stat })),
+      gender: genderOf(own), canBeBoth: canBeBoth(own),
+      cp: totals?.cp, modifiers: totals?.modifiers || {}, isRaised: given.length > 0,
+      // plus: what talents and gear add
+      bars: bars.map((bar) => ({ ...bar, plus: bar.value - plain?.total[bar.stat] || 0 })),
     };
   }
 
@@ -164,8 +197,8 @@
 
   // A change the message can take back, until the team changes again.
   const stamp = () => {
-    const { mode: kind, members, scenario, sim, talents } = T().model;
-    return `${teamId()} ${JSON.stringify([kind, members, scenario, sim, talents])}`;
+    const { mode: kind, members, scenario, sim, talents, gear } = T().model;
+    return `${teamId()} ${JSON.stringify([kind, members, scenario, sim, talents, gear])}`;
   };
   // After any other change it would take that one back too.
   function dropOldUndo() {
@@ -310,6 +343,7 @@
       const had = build.personality?.includes(letter);
       build.personality = [...(build.personality || []).filter((other) => !pair.includes(other)), ...(had ? [] : [letter])];
     }),
+    gender: ({ slot }) => edit(Number(slot), (build) => { build.gender = genderOf(build) === "m" ? "f" : "m"; }),
     equipCore: () => withUndo(tx("columns.core_equipped", "Core skills equipped."), () => T().changeTeam((model) => model.members.forEach((build, slot) => {
       if (isUndecided(slot) && T().coreSkill(T().formFor(build))) build.corePlace = 1;
     })), '[data-do="equipCore"]'),
@@ -393,6 +427,22 @@
   // Its name leads to its page in the AniiLogs.
   const nameLink = (a) => h`<a href="/explorer/?aniimo=${encodeURIComponent(a.id)}" target="_blank" rel="noopener" title="${[formName(a.entry), tx("columns.open_in_aniilogs", "Open in AniiLogs")].filter(Boolean).join(" · ")}">${a.name}</a>`;
 
+  // The game's two signs, drawn here. Where it can be either, a press changes it.
+  const GENDERS = {
+    m: { name: () => tx("columns.male", "Male"), path: "M13 11.2a8 8 0 1 0 0 16 8 8 0 0 0 0-16M18.8 13.4l7.2-7.2M17.6 5.4h9v9" },
+    f: { name: () => tx("columns.female", "Female"), path: "M19 5.2a8 8 0 1 0 0 16 8 8 0 0 0 0-16M13.2 19L5 27.2M5.2 19.4l7.4 7.4" },
+  };
+  const genderSign = (gender) => h`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${GENDERS[gender].path}"/></svg>`;
+  function genderMark(a, { press = true } = {}) {
+    if (!a.gender) return null;
+    const name = GENDERS[a.gender].name();
+    if (!press || !a.canBeBoth) return h`<span class="tc-gender is-${a.gender}" role="img" aria-label="${name}" title="${name}">${genderSign(a.gender)}</span>`;
+    const label = tx("columns.gender_press", "{gender}. Press to change", { gender: name });
+    return h`<button type="button" class="tc-gender is-${a.gender}" data-do="gender" data-slot="${a.slot}" aria-label="${label}" title="${label}">${genderSign(a.gender)}</button>`;
+  }
+  // Both to choose from, with their names
+  const genderButtons = (a) => h`<span class="tc-genders" role="group">${Object.entries(GENDERS).filter(([gender]) => a.canBeBoth || gender === a.gender).map(([gender, { name }]) => h`<button type="button" class="is-${gender} ${gender === a.gender && "is-on"}" data-do="${gender !== a.gender && "gender"}" data-slot="${a.slot}" aria-pressed="${String(gender === a.gender)}">${genderSign(gender)}<span>${name()}</span></button>`)}</span>`;
+
   // "CP 3,274", never on two lines
   const cpText = (a) => tx("common.cp_cp", "CP {cp}", { cp: num(a.cp) }).replace(/ /gu, "\u00a0");
 
@@ -435,7 +485,60 @@
     ].filter(Boolean);
   }
   // … on one line; where there is no room for all of them, the last one goes instead of being cut
-  const factLine = (skill) => facts(skill).map((text) => h`<span class="tc-fact">${text}</span>`);
+  function factLine(a, skill) {
+    const own = new Set(facts(skill));
+    return facts(raised(a, skill)).map((text) => h`<span class="tc-fact ${!own.has(text) && "tc-up"}">${text}</span>`);
+  }
+
+  // ---- Might and BREAK in Egg Heist: with what is always on, the talents, the player's gear and the held item. Each of
+  // these places of the game's formula is a sum of its own; the sums are multiplied (damage-model.js).
+  const PLACES = ["pvp", "amp", "type", "element", "final"];
+  function boosts(a, skill) {
+    if (T().model.mode !== "eggheist" || a.isFixed) return [];
+    const { bracketOf } = window.AniilogsDamage;
+    const id = String(skill.core && a.core ? a.core.id : skill.id);
+    const combat = [...(a.entry.skills || []), ...(a.entry.ultimates || [])].find((row) => String(row.skill_id || row.ultimate_id) === id)?.combat;
+    const kind = (combat ? combat.category === "Physical" : skill.attack_type === 1) ? "Physical" : "Magical";
+    const element = combat && Object.keys(T().data.elements).find((number) => Site().iconKey(T().data.elements[number].name) === Site().iconKey(combat.element));
+    const key = T().data.combat.element_damage_keys[element]?.add;
+    return Object.entries(a.modifiers).flatMap(([full, value]) => {
+      const [name, only] = full.split("@");
+      const rule = bracketOf(name);
+      if (rule?.side !== "attacker" || rule.whenBroken || (only && only !== element) || ![...PLACES, "break"].includes(rule.bracket)) return [];
+      if ((rule.only && rule.only !== kind && rule.only !== skill.type) || (rule.element && name !== key)) return [];
+      return [{ key: name, place: rule.bracket, value, element: combat?.element }];
+    });
+  }
+  // The skill with its final numbers; the same one where nothing changes them.
+  function raised(a, skill) {
+    const list = boosts(a, skill);
+    if (!list.length) return skill;
+    const sum = (place) => 1 + list.filter((row) => row.place === place).reduce((all, row) => all + row.value, 0);
+    const times = PLACES.reduce((all, place) => all * sum(place), 1);
+    const round = (value) => (value < 20 ? Math.round(value * 10) / 10 : Math.round(value));
+    return {
+      ...skill, might: skill.might == null ? skill.might : round(skill.might * times), break_percent: Number.isFinite(skill.break_percent) ? Math.round(skill.break_percent * sum("break")) : skill.break_percent,
+      ...(skill.might_text && { might_text: skill.might_text.replace(/\d+(?:\.\d+)?/gu, (value) => round(Number(value) * times)) }),
+    };
+  }
+  // What raised it: [{ name, value }]
+  const BOOST_NAMES = {
+    pvp_taken_dmg_inc_rate_v: () => gameSay(T().data.egg_gear.places[0].name),
+    taken_phy_dmg_inc_rate_v: () => tx("columns.physical_damage", "Physical damage"),
+    taken_mag_dmg_inc_rate_v: () => tx("columns.magical_damage", "Magical damage"),
+    taken_skill_dmg_inc_rate_v: () => tx("team.holo_skill_damage", "Skill damage"),
+    taken_ultimate_dmg_inc_rate_v: () => tx("team.holo_ultimate_damage", "Ultimate damage"),
+    taken_dmg_inc_rate_v: () => word("Damage Amp"),
+    final_taken_dmg_inc_rate_v: () => tx("columns.final_damage", "Final damage"),
+  };
+  function raisedBy(a, skill) {
+    const shown = new Set(T().panelNumbers(skill).map(({ key }) => key));
+    return boosts(a, skill).filter(({ place }) => shown.has(place === "break" ? "break" : "might")).map(({ key, place, value, element }) => ({
+      value, name: place === "break" ? word("BREAK") : place === "element" ? tx("columns.element_damage", "{element} damage", { element: word(elementName(element)) }) : BOOST_NAMES[key]?.() || word("Damage Amp"),
+    }));
+  }
+  // A text of the game that comes with its number, in the player's language
+  const gameSay = ({ uid, text }) => window.AniipediaI18n?.translateUid?.(uid, text) ?? text;
 
   // Whom a Core skill helps, from the data (mechanics.team_role).
   const REACHES = {
@@ -472,7 +575,7 @@
     const step = (by, label) => h`<button type="button" data-do="step" data-hold data-slot="${slot}" data-stat="${bar.stat}" data-by="${by}" tabindex="-1" aria-label="${label}" aria-disabled="${String(bar.points === (by < 0 ? 0 : POTENTIAL_CAP))}">${by < 0 ? "−" : "+"}</button>`;
     return h`<div class="tc-bar ${held && "is-held"} ${locked && "is-fixed"}" data-row="${slot}:${bar.stat}" style="--a:${bar.start};--z:${bar.end};--x:${held ? drag.at : bar.knob};--t:${bar.true}">
       <span class="tc-bar-name">${statIcon(bar.stat)}<span>${word(bar.stat)}</span></span>
-      <b class="tc-bar-value">${num(bar.value)}</b>
+      <b class="tc-bar-value ${bar.plus > 0 && "tc-up"}">${num(bar.value)}${bar.plus > 0 && h`<em class="tc-plus">+${num(bar.plus)}</em>`}</b>
       <small class="tc-bar-rank"><span class="tc-short">#${bar.rank}</span><span class="tc-long">${rankText(bar)}</span></small>
       ${!locked && h`<span class="tc-bar-points">${step(-1, tx("columns.one_less", "{stat}: potential one less", { stat: word(bar.stat) }))}<b>${bar.points}</b>${step(1, tx("columns.one_more", "{stat}: potential one more", { stat: word(bar.stat) }))}</span>`}
       ${locked ? h`<div class="tc-track">${grooves(others, bar)}</div>`
@@ -503,9 +606,10 @@
     if (!a) {
       const fixed = filled().map(at).find((entry) => entry.isFixed);
       if (fixed) return tx("columns.bars_fixed", "The game fixes these builds. Thin lines: the other Aniimo with theirs, colored if yours is stronger. #1 is the strongest of all {n}.", { n: fixed.bars[0].of });
-      return low()
+      const about = low()
         ? tx("columns.bars_short", "Solid: potential 0. Lighter: what you add. Thin lines: the others, trained the same, colored if yours is stronger.")
         : tx("columns.bars_long", "Solid: potential 0. Lighter: what you add. Dim: the rest up to 20. Thin lines: the other Aniimo with the same item and training, at potential 20, colored if yours is stronger. #1 is the strongest of all {n}.", { n: ranks().count });
+      return filled().some((slot) => at(slot).isRaised) ? [h`<b class="tc-up">${tx("columns.green_is_raised", "Green: raised by your talents, your gear or its held item.")}</b>`, " ", about] : about;
     }
     const bar = a.bars.find(({ stat }) => stat === state.tip.stat);
     const most = ranks().most(a.level)[bar.stat];
@@ -519,6 +623,7 @@
     return [
       ...rich(tx("columns.stat_place", "*{name}, {stat} {value}* is #{n} of all {total} Aniimo, if the others have the same item and training, at potential 20.", about)), " ",
       tx("columns.stat_range", "It has {low} at potential 0 and {high} at potential 20.", { low: num(bar.from), high: num(bar.to) }), " ",
+      ...(bar.plus > 0 ? [h`<b class="tc-up">${tx("columns.stat_plus", "{n} of it comes from your talents and gear.", { n: num(bar.plus) })}</b>`, " "] : []),
       best.item ? tx("columns.stat_most_item", "The most possible at level {level} is {most}: {best} with {item}.", best) : tx("columns.stat_most", "The most possible at level {level} is {most}: {best}.", best),
     ];
   }
@@ -532,6 +637,15 @@
   const wordsLine = (className = "tc-words") => h`<p class="${className}" data-i18n-skip>${words()}</p>`;
 
   // ---- A column ------------------------------------------------------------------------------
+
+  // "Trait"; one that looks for the other gender says whom it finds.
+  function traitLine(a, trait) {
+    if (isSupport(a.slot)) return tx("columns.trait_may_not_count", "Trait, may not count here");
+    const found = opposites(a.slot, trait);
+    if (!found) return tx("common.trait", "Trait");
+    return found.length ? tx("columns.trait_counts_with", "Trait, counts with {names}", { names: found.map((slot) => at(slot).name).join(", ") })
+      : tx("columns.trait_needs_gender", "Trait, needs the other gender");
+  }
 
   // What an Aniimo uses: five rows of the same height in every column, so that the columns line up. Two skills, the
   // Ultimate, the trait, the held item; a support has its Core skill in place of the first three, with as much of its
@@ -553,15 +667,15 @@
         const isCore = skill && skill === a.core;
         const shown = isCore ? core : { skill, enhanced: false };
         used.push(skill
-          ? row({ do: "skill", place }, skillPicture(shown.skill, shown.enhanced), shown.skill.name, factLine(shown.skill), isCore ? kind(tx("common.core", "Core"), "is-core") : kind(tx("columns.skill_n", "Skill {n}", { n: place + 1 }), "is-quiet"))
+          ? row({ do: "skill", place }, skillPicture(shown.skill, shown.enhanced), shown.skill.name, factLine(a, shown.skill), isCore ? kind(tx("common.core", "Core"), "is-core") : kind(tx("columns.skill_n", "Skill {n}", { n: place + 1 }), "is-quiet"))
           : row({ do: "skill", place }, null, tx("columns.choose_skill", "Choose a skill"), tx("columns.skill_n", "Skill {n}", { n: place + 1 })));
       });
       const ultimate = T().skillsOf(a.form, "ultimate")[0];
       used.push(ultimate
-        ? row({ do: "about", id: ultimate.id }, skillPicture(ultimate), ultimate.name, factLine(ultimate), kind(tx("common.ultimate", "Ultimate")))
+        ? row({ do: "about", id: ultimate.id }, skillPicture(ultimate), ultimate.name, factLine(a, ultimate), kind(tx("common.ultimate", "Ultimate")))
         : h`<div class="tc-row"><i class="tc-nothing"></i><span class="tc-row-text"><strong>${tx("columns.no_ultimate", "No Ultimate")}</strong><small>${tx("columns.has_none", "It has none")}</small></span></div>`);
     }
-    if (trait) used.push(row({ do: "about", id: "trait" }, skillPicture(trait), trait.name, isSupport(a.slot) ? tx("columns.trait_may_not_count", "Trait, may not count here") : tx("common.trait", "Trait")));
+    if (trait) used.push(row({ do: "about", id: "trait" }, skillPicture(trait), trait.name, traitLine(a, trait)));
     used.push(row({ do: "item" }, itemPicture(item), item ? item.name : tx("columns.no_item", "No held item"),
       item ? tx("columns.item_level", "Held item, Lv {n}", { n: a.item.level }) : tx("columns.choose_item", "Choose one"), kind(tx("common.item", "Item"), "is-quiet")));
     return used;
@@ -623,7 +737,7 @@
   // The six values with their places, in the Training panel that lies over the bars.
   const sixValues = (a) => h`<div class="tc-six">${STATS.map(([stat]) => {
     const bar = a.bars.find((entry) => entry.stat === stat);
-    return h`<span title="${rankText(bar)}">${statIcon(stat)}<em>${word(stat)}</em><b>${num(bar.value)}</b><small>#${bar.rank}</small></span>`;
+    return h`<span title="${rankText(bar)}">${statIcon(stat)}<em>${word(stat)}</em><b class="${bar.plus > 0 && "tc-up"}">${num(bar.value)}</b><small>#${bar.rank}</small></span>`;
   })}</div>`;
 
   // Lies over the bars and is as high as they are, so opening it moves nothing on the page.
@@ -650,7 +764,7 @@
     return h`<div class="tc-column" data-key="column-${slot}" data-column="${slot}" role="group" aria-label="${placeName(slot)}: ${a.name}" style="--el:${a.color}">
       <span class="tc-place">${isMain ? tx("columns.main_you_play", "Main Aniimo, you play it") : placeName(slot)}</span>
       <div class="tc-art">${figure(a.id)}</div>
-      <div class="tc-name" style="--em:${widthOf(a.name)}">${signs(a.entry)}<h2>${nameLink(a)}</h2></div>
+      <div class="tc-name" style="--em:${(Number(widthOf(a.name)) + (a.gender ? 0.95 : 0)).toFixed(2)}">${signs(a.entry)}<h2>${nameLink(a)}${genderMark(a)}</h2></div>
       ${move && h`<button type="button" class="tc-btn tc-move" data-do="${move[0]}" data-slot="${slot}">${move[1]}</button>`}
       <small class="tc-about">${buildLine(a)} · ${cpText(a)}</small>
       <div class="tc-rows">${rows(a)}</div>
@@ -878,7 +992,7 @@
     const a = at(slot);
     const go = (by, label) => filled().length > 1 && h`<button type="button" class="tc-turn" data-do="turn" data-by="${by}" aria-label="${label}">${by < 0 ? "‹" : "›"}</button>`;
     return h`<div class="tc-who">${go(-1, tx("columns.previous_one", "Previous Aniimo"))}<span class="tc-who-picture">${figure(a.id, { size: "small" })}</span>
-      <span class="tc-who-name"><h2 id="tcSheetTitle">${a.name}</h2><small class="tc-dotted" data-i18n-skip="">${[placeName(slot), formName(a.entry), cpText(a)].filter(Boolean).map((text) => h`<span>${text}</span>`)}</small></span>${go(1, tx("columns.next_one", "Next Aniimo"))}</div>`;
+      <span class="tc-who-name"><h2 id="tcSheetTitle">${a.name}${genderMark(a)}</h2><small class="tc-dotted" data-i18n-skip="">${[placeName(slot), formName(a.entry), cpText(a)].filter(Boolean).map((text) => h`<span>${text}</span>`)}</small></span>${go(1, tx("columns.next_one", "Next Aniimo"))}</div>`;
   }
 
   function drawSheet() {
@@ -1231,17 +1345,17 @@
   });
 
   // Whether the files beside this one came too, and work.
-  const isWhole = () => ["aniimo", "skill", "teams", "trainer", "talents"].every((name) => sheets[name]) && tabs.length > 0;
+  const isWhole = () => ["aniimo", "skill", "teams", "trainer", "talents", "gear"].every((name) => sheets[name]) && tabs.length > 0;
 
   window.AniilogsTeamColumns = Object.freeze({
     render: draw, leave, isWhole,
-    actions, sheets, tabs, pieces, state,
+    actions, sheets, tabs, pieces, gives, state,
     // for the files beside this one
     h, tx, rich, num, word, STATS, MODES, POTENTIAL_CAP,
     mode, oneMain, isReserve, isSupport, placeName, layout, low,
     member, filled, team, teamId, at, ranks, nameOf, itemName, isLocked, newMember,
     draw, edit, put, swap, changeForm, placeSkill, setSkill, touch, withUndo, toast, hush, elementName, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
-    figure, whoHead, nameLink, formName, cpText, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
+    figure, whoHead, nameLink, formName, cpText, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, raised, raisedBy, gameSay, opposites, traitLine, genderMark, genderButtons, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
     statBars, sixValues, levelRow, starRow, starOf, stageButtons, lettersRow, fixedText, wordsLine, emptyPlace, rows, asset, background,
   });
 })();

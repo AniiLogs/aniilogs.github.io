@@ -121,6 +121,28 @@ body.team-columns-open .team-panel { padding: 0; }
 .tc-sign .is-leaf { fill: #4fb4ee; }
 .tc-sign.is-whole .is-lit { fill: #fff; }
 :where(html[data-color-mode="light"]) .tc-sign:not(.is-whole) .is-lit { fill: #8fe9f7; stroke: #48548a; stroke-width: 11; stroke-linejoin: round; }
+/* male or female, right behind the name; the game's own two colors, darker ones on light themes. The place around the sign
+   can be pressed too */
+.tc-gender { position: relative; display: inline-grid; place-items: center; width: .78em; height: .78em; margin-left: .17em; vertical-align: -.02em; }
+.tc-gender svg { width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 5.2; }
+.tc .is-m { --gender: #5aa8fe; }
+.tc .is-f { --gender: #fd6bb3; }
+:where(html[data-color-mode="light"]) .tc .is-m { --gender: #1a66bd; }
+:where(html[data-color-mode="light"]) .tc .is-f { --gender: #bf2374; }
+.tc .tc-gender { color: var(--gender); }
+.tc-name .tc-gender { filter: drop-shadow(0 0 2px var(--panel)) drop-shadow(0 0 4px var(--panel)); }
+button.tc-gender::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+button.tc-gender:hover::after { background: color-mix(in srgb, var(--gender) 28%, transparent); }
+.tc button.tc-gender:focus-visible { outline: 0; }
+button.tc-gender:focus-visible::after { outline: 3px solid var(--text); }
+.tc-genders { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.tc .tc-genders button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border: 1px solid var(--tc-edge); border-radius: 10px; font-weight: 700; }
+.tc .tc-genders button:hover { border-color: var(--text); }
+.tc .tc-genders .is-on { border-color: var(--gender); background: color-mix(in srgb, var(--gender) 22%, var(--panel)); box-shadow: inset 0 0 0 1px var(--gender); }
+.tc-genders svg { width: 19px; height: 19px; overflow: visible; fill: none; stroke: var(--gender); stroke-width: 5.2; }
+/* raised by talents, gear or the held item (Egg Heist) */
+.tc .tc-up { color: var(--tc-good); }
+.tc-plus { margin-left: 5px; font-size: 12.5px; font-style: normal; font-weight: 750; }
 .tc-letter { letter-spacing: .06em; }
 .tc-letter.is-pink { color: var(--tc-pink); }
 .tc-letter.is-blue { color: var(--tc-blue); }

@@ -149,9 +149,10 @@
       ...row.effects.filter((effect) => !isHealing || !heals(effect)).map((effect) => inWords(effect, name))];
     const effects = told.slice(0, told.length === MOST_EFFECTS + 1 ? told.length : MOST_EFFECTS);
     const more = told.length - effects.length;
+    const whom = row.kind === "trait" && C.opposites(row.slot, row.skill);   // a trait for the other gender
     return h`<button type="button" class="tcb-gift" data-key="${row.key}" data-do="tcbGift" data-slot="${row.slot}" data-id="${row.kind === "trait" ? "trait" : row.skill.id}">
       ${C.skillPicture(shown.skill, shown.enhanced)}
-      <span class="tcb-gift-text"><strong>${name}</strong><small>${a.name} · ${KINDS[row.kind]()}</small>
+      <span class="tcb-gift-text"><strong>${name}</strong><small>${a.name} · ${KINDS[row.kind]()}${whom && ` · ${tx("columns.only_for", "only for {names}", { names: whom.map((slot) => C.at(slot).name).join(", ") })}`}</small>
         <span class="tcb-effects">${effects.length ? effects.map(({ name: title, text, facts, when }) => h`<span class="tcb-effect">${title && h`<b>${title}</b>`}${text && h`<span>${text}</span>`}${facts.map((fact) => h`<em>${fact}</em>`)}${when && h`<i>${when}</i>`}</span>`)
           : h`<span class="tcb-effect"><span>${word(shown.skill.description)}</span></span>`}
         ${more > 0 && h`<span class="tcb-effect"><i>${tx("columns.n_more_effects", "{n, plural, one {# more effect} other {# more effects}}", { n: more })}</i></span>`}</span></span></button>`;

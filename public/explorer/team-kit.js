@@ -145,10 +145,17 @@
   const isFree = (a, skill, enhanced) => enhanced && Number(a.core.ep_cost) > 0 && !Number(skill.ep_cost) && !skill.cost_text;
   // "Might 75 · EP 10 · 12s", those that differ from the normal version in color.
   function factsOf(a, skill, enhanced) {
-    const normal = new Set(enhanced ? C.facts(a.core) : []);
-    const list = C.facts(skill);
+    const normal = new Set(enhanced ? C.facts(C.raised(a, a.core)) : []);
+    const own = new Set(C.facts(skill));
+    const list = C.facts(C.raised(a, skill));
     if (isFree(a, skill, enhanced)) list.splice(Number(T().panelNumbers(skill)[0]?.key === "might"), 0, tx("team.ep_ep_cost", "EP {ep_cost}", { ep_cost: 0 }));
-    return list.map((text) => h`<span class="tc-fact ${enhanced && !normal.has(text) && "tck-new"}">${text}</span>`);
+    return list.map((text) => h`<span class="tc-fact ${enhanced && !normal.has(text) ? "tck-new" : !enhanced && !own.has(text) && "tc-up"}">${text}</span>`);
+  }
+  // Egg Heist: what the skill has without talents, gear and held item, and what raises it.
+  function raisedLine(a, skill) {
+    const list = C.raisedBy(a, skill);
+    const [might] = T().panelNumbers(skill);
+    return list.length > 0 && h`<p class="tck-raised"><span>${might?.key === "might" ? tx("columns.raised_from", "Might {n}, raised by:", { n: might.value }) : tx("columns.raised", "Raised by:")}</span>${list.map(({ name, value }) => h`<span class="tc-tag">${name} <b class="tc-up">+${T().formatNumber(Math.round(value * 1000) / 10)}%</b></span>`)}</p>`;
   }
 
   // Wherever the Core skill is shown its enhanced version can be switched on; three species have none.
@@ -221,7 +228,6 @@
   // ---- One skill or trait in full ------------------------------------------------------------
 
   const kindOf = (a, skill) => (skill === a.core ? tx("columns.core_skill", "Core skill") : skill.type === "ultimate" ? tx("common.ultimate", "Ultimate") : tx("common.skill", "Skill"));
-  const traitKind = (a) => (C.isSupport(a.slot) ? tx("columns.trait_may_not_count", "Trait, may not count here") : tx("common.trait", "Trait"));
 
   // Today's own piece with every effect, how long it lasts and when it counts. It is translated by the site.
   const howItWorks = (node) => node && h`<section class="tck-how" data-whole>${node}</section>`;
@@ -233,7 +239,7 @@
       const trait = a.form.traits?.[0];
       return trait && {
         title: trait.name,
-        body: [h`<div class="tck-about" data-i18n-skip><div class="tck-line">${C.skillPicture(trait)}<span><strong>${traitKind(a)}</strong><small>${tx("columns.comes_with", "Comes with the Aniimo")}</small></span></div>
+        body: [h`<div class="tck-about" data-i18n-skip><div class="tck-line">${C.skillPicture(trait)}<span><strong>${C.traitLine(a, trait)}</strong><small>${tx("columns.comes_with", "Comes with the Aniimo")}</small></span></div>
           <p class="tck-whole">${word(trait.description)}</p></div>`,
         howItWorks(T().withStatsOf(slot, () => T().renderTraits(a.form, C.isSupport(slot))))],
       };
@@ -242,8 +248,9 @@
     if (!base) return null;
     const isCore = base === a.core;
     const { skill, enhanced } = isCore ? coreOf(a) : { skill: base, enhanced: false };
-    const normal = new Set(enhanced ? T().panelNumbers(base).map((entry) => entry.value) : []);
-    const numbers = T().panelNumbers(skill);
+    const normal = new Set(enhanced ? T().panelNumbers(C.raised(a, base)).map((entry) => entry.value) : []);
+    const own = new Set(T().panelNumbers(skill).map((entry) => entry.value));
+    const numbers = T().panelNumbers(C.raised(a, skill));
     if (isFree(a, skill, enhanced)) numbers.splice(Number(numbers[0]?.key === "might"), 0, { ...T().panelNumbers(base).find(({ key }) => key === "cost"), value: "0" });
     // Today's piece without what stands above it already. The enhanced version is told as it is, not as a list of changes.
     const shown = { ...skill, core: false, unlock_forms: [], description: skill.scaling?.length ? skill.description : "", upgrade: enhanced ? null : base.upgrade };
@@ -251,7 +258,7 @@
     return {
       title: skill.name,
       body: [h`<div class="tck-about" data-i18n-skip><div class="tck-line">${C.skillPicture(skill, enhanced)}<span><strong>${kindOf(a, base)}</strong>${isGift && h`<small>${tx("columns.comes_with", "Comes with the Aniimo")}</small>`}</span>${isCore && C.reachTag(base)}</div>
-        <dl class="tck-numbers">${numbers.map((entry) => h`<div><dt>${entry.label}</dt><dd class="${enhanced && !normal.has(entry.value) && "tck-new"}">${entry.value}</dd></div>`)}</dl>
+        <dl class="tck-numbers">${numbers.map((entry) => h`<div><dt>${entry.label}</dt><dd class="${enhanced && !normal.has(entry.value) ? "tck-new" : !enhanced && !own.has(entry.value) && "tc-up"}">${entry.value}</dd></div>`)}</dl>${raisedLine(a, skill)}
         ${skill.tags?.length > 0 && h`<div class="tck-tags">${skill.tags.map((tag) => h`<span class="tc-tag">${word(tag)}</span>`)}</div>`}
         ${isCore && enhancedSwitch(a)}<p class="tck-whole">${textOf(a, skill, enhanced)}</p>${isCore && [normalText(a, skill, enhanced), contractNote(a)]}
         ${C.isLocked(base, a.id) && h`<p class="tc-note">${tx("columns.learned_by", "Only learned by: {forms}", { forms: learners(base) })}</p>`}</div>`,
@@ -416,7 +423,7 @@
       ${support && (core ? card("core", a.core.id, core.skill, core.enhanced, null, { tag: C.reachTag(a.core), more: [enhancedSwitch(a), normalText(a, core.skill, core.enhanced), contractNote(a)] })
         : h`<p class="tc-warn">${tx("columns.support_without_core", "{name} has no Core skill. As a support it can do nothing, and the game doesn't show its icon. Choose another one.", { name: a.name })}</p>`)}
       ${!support && (ultimate ? card("ultimate", ultimate.id, ultimate, false, tx("common.ultimate", "Ultimate")) : h`<p class="tc-note">${tx("columns.name_no_ultimate", "{name} has no Ultimate.", { name: a.name })}</p>`)}
-      ${trait && card("trait", "trait", trait, false, traitKind(a))}
+      ${trait && card("trait", "trait", trait, false, C.traitLine(a, trait))}
       <p class="tc-note">${tx("columns.cant_be_changed", "What comes with the Aniimo can't be changed.")}</p></div>`;
   }
 
@@ -537,7 +544,7 @@
       title: tx("columns.training_of", "Training of {name}", { name: a.name }),
       className: "tck-training",
       body: [
-        h`<div class="tck-columns"><div>${a.isFixed ? card(tx("columns.fixed_build", "Fixed build"), h`<p class="tc-note">${C.fixedText(a)}</p><p class="tc-note">${tx("columns.fixed_from_tables", "From the game's own tables, not compared with a real fight.")}</p>`) : [noFixed(a), starUp(a)]}${letters(a)}${a.isFixed ? forms(a) : collection(a)}</div><div>${origins(a)}${!a.isFixed && forms(a)}</div></div>`,
+        h`<div class="tck-columns"><div>${a.isFixed ? card(tx("columns.fixed_build", "Fixed build"), h`<p class="tc-note">${C.fixedText(a)}</p><p class="tc-note">${tx("columns.fixed_from_tables", "From the game's own tables, not compared with a real fight.")}</p>`) : [noFixed(a), starUp(a)]}${a.gender && card(tx("columns.gender", "Gender"), C.genderButtons(a))}${letters(a)}${a.isFixed ? forms(a) : collection(a)}</div><div>${origins(a)}${!a.isFixed && forms(a)}</div></div>`,
         h`<details class="tck-picks" data-own="open"><summary data-i18n-skip>${tx("columns.items_home_natures", "Suggested items, personality at home, natures")}</summary><div data-whole>${gameNotes(a)}</div></details>`,
       ],
     };

@@ -42,8 +42,8 @@
   const learned = () => T().model.talents || {};
   const levelOf = (talent, levels = learned()) => Math.max(0, Math.min(talent.levels, Math.floor(Number(levels[talent.id])) || 0));
   const count = (half = null) => board().list.reduce((sum, talent) => sum + (half === null || talent.half === half ? levelOf(talent) : 0), 0);
-  const mainOne = () => C.at(T().mainSlot() ?? 0);
-  const counts = (talent) => !talent.role || talent.role === mainOne()?.entry.role;
+  const mainRole = () => T().entryForForm(C.member(T().mainSlot() ?? 0)?.formId)?.role;
+  const counts = (talent) => !talent.role || talent.role === mainRole();
   const isOpen = (talent, levels = learned()) => talent.needs.every((id) => levelOf(board().byId.get(id), levels) > 0);
 
   // What has to be learned before a talent and isn't yet, the first one first.
@@ -89,6 +89,13 @@
   ];
   const amountOf = (tile) => board().list.filter((talent) => tile.signs.includes(talent.sign) && counts(talent))
     .reduce((sum, talent) => sum + (levelOf(talent) ? talent.values[levelOf(talent) - 1] : 0), 0);
+
+  // They count in the numbers of the page: all that raise something, except what only works under a condition.
+  C.gives.push(() => (board()?.list || []).filter((talent) => talent.adds && !talent.only_if && levelOf(talent) && counts(talent)).flatMap((talent) => {
+    const at = levelOf(talent) - 1;
+    const value = talent.gives ? talent.gives[at] : talent.values[at] / (talent.percent ? 100 : 1);
+    return talent.adds.map((key) => ({ key, value, source: say(talent.name) }));
+  }));
 
   // ---- Changes ---------------------------------------------------------------------------------
 
@@ -318,10 +325,10 @@
     if (T().model.mode !== "eggheist" || !board()) return null;
     const now = count();
     const { all } = board();
-    return h`<div class="tce-place" data-i18n-skip><button type="button" class="tce-strip" data-do="talents" aria-haspopup="dialog">
-      <span class="tce-state"><strong>${tx("explorer.uses_raid_talent", "Egg Heist talents")}</strong><span>${ofTotal(now, all)}</span><i><u style="width:${(now / all) * 100}%"></u></i></span>
-      <span class="tce-tiles">${now ? TILES.flat().map((entry) => tile(entry)) : h`<span class="tce-hint">${tx("columns.talents_hint", "Enter what you have learned in the game and see what it adds up to.")}</span>`}</span>
-      <span class="tce-go" aria-hidden="true">›</span></button></div>`;
+    return h`<div class="tce-place" data-i18n-skip><div class="tce-strips"><button type="button" class="tce-strip" data-do="talents" aria-haspopup="dialog">
+      <span class="tce-state"><strong><span class="tce-long">${tx("explorer.uses_raid_talent", "Egg Heist talents")}</span><span class="tce-short">${tx("team.bonus_talents", "Talents")}</span></strong><span><span class="tce-long">${ofTotal(now, all)}</span><span class="tce-short">${now}/${all}</span></span><i><u style="width:${(now / all) * 100}%"></u></i></span>
+      <span class="tce-tiles">${now ? [...TILES[1], ...TILES[0]].map((entry) => tile(entry)) : h`<span class="tce-hint">${tx("columns.talents_hint", "Enter what you have learned in the game and see what it adds up to.")}</span>`}</span>
+      <span class="tce-go" aria-hidden="true">›</span></button>${pieces.gear?.()}</div></div>`;
   };
 
   // ---- The sheet -------------------------------------------------------------------------------
@@ -382,7 +389,7 @@
       ${rows.length ? h`<ul>${rows.filter(({ talent }) => counts(talent)).map((entry) => row(entry, false))}</ul>` : h`<p class="tc-note">${tx("columns.talents_nothing", "Nothing yet. Press a talent, then +.")}</p>`}
       ${waiting.map((role) => h`<h3 class="is-off">${roleSign(role)}<span>${tx("columns.talents_other_role", "Only with a {role} Aniimo as the main one", { role: T().roleWord(role) })}</span></h3>
         <ul>${rows.filter(({ talent }) => talent.role === role && !counts(talent)).map((entry) => row(entry, true))}</ul>`)}
-      <p class="tc-note">${tx("columns.talents_note", "Values are simply added up. They are not in the stat bars.")}</p></div>`;
+      <p class="tc-note">${tx("columns.talents_note", "Values are simply added up. What raises stats or damage counts in the numbers on the page, except what only works under a condition.")}</p></div>`;
   }
 
   sheets.talents = () => {

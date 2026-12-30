@@ -7,12 +7,17 @@
 .tce-place { max-width: 1720px; margin: 0 auto; padding: 0 14px 12px; container: tce-strip / inline-size; }
 .tc .tce-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 24px; width: 100%; min-height: 58px; padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--tc-gold) 65%, var(--panel)); border-radius: 14px; background: linear-gradient(100deg, color-mix(in srgb, var(--tc-gold) 24%, var(--panel)), var(--panel) 46%); }
 .tc .tce-strip:hover { border-color: var(--text); }
+.tce-strips { display: flex; gap: 10px; }
+.tce-strips > .tce-strip:first-child { flex: 1; }
+.tce-strips > .tcg-strip { flex: none; width: auto; }
+.tce-short { display: none; }
 .tce-state { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: baseline; gap: 4px 16px; min-width: 236px; }
 .tce-state strong { font-size: 16px; font-weight: 800; }
 .tce-state > span { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tce-state i { grid-column: 1 / -1; height: 7px; overflow: hidden; border-radius: 4px; background: var(--background); box-shadow: 0 0 0 1px var(--tc-thin); }
 .tce-state u { display: block; height: 100%; border-radius: 4px; background: var(--tc-gold); }
-.tce-tiles { display: flex; flex-wrap: wrap; gap: 6px 24px; }
+/* one row: those that have no room any more are in the next one, out of sight */
+.tce-tiles { display: flex; flex-wrap: wrap; gap: 12px 24px; max-height: 37px; overflow: hidden; }
 .tce-tile { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 8px; line-height: 1.15; }
 .tce-tile .tce-sign { grid-row: 1 / 3; color: var(--tc-gold); }
 .tce-tile b { font-size: 17px; font-weight: 850; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -29,8 +34,14 @@
   .tce-state > span { font-size: 13.5px; }
   .tce-state i { grid-column: auto; }
 }
+@container tce-strip (max-width: 560px) {
+  .tce-strips { gap: 6px; }
+  .tce-long { display: none; }
+  .tce-short { display: inline; }
+}
 /* the name comes before the line */
-@container tce-strip (max-width: 330px) { .tce-state { grid-template-columns: minmax(0, 1fr) auto; } .tce-state i { display: none; } }
+@container tce-strip (max-width: 470px) { .tc .tce-strips > .tce-strip:not(.tcg-strip) { grid-template-columns: minmax(0, 1fr); } .tce-state { grid-template-columns: auto auto; justify-content: space-between; gap: 0 6px; } .tce-state i, .tce-strip > .tce-go { display: none; } .tc .tce-strips > .tce-strip { column-gap: 8px; padding: 0 10px; } }
+@container tce-strip (max-width: 320px) { .tce-state > span { font-size: 12px; } .tce-state strong { font-size: 13.5px; } }
 .is-phone .tce-place { padding: 0 10px 8px; }
 
 /* ---- The sheet: as high as the window allows, so that nothing jumps; the board and the sums scroll by themselves */

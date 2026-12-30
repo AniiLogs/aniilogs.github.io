@@ -135,13 +135,13 @@
     }
 
     // ---- The others: what every other Aniimo has when it is trained the same way (level, Star-Up, letters, item,
-    // quality), with its potential at 20; with a build fixed by the game (rules), each has its own fixed one.
+    // quality, bonuses from outside the build), with its potential at 20; with a build fixed by the game (rules), each has its own fixed one.
     const comparisons = new Map();
     function others(id, options, rules = null) {
       const { kind } = rows.get(String(id));
       const same = { level: options.level, personality: options.personality || [], heldItems: options.heldItems || [] };
       const training = rules ? { rules, ...same } : {
-        ...same, starUp: options.starUp || null, useTemplate: Boolean(options.useTemplate), research: Boolean(options.formResearch?.length),
+        ...same, ...(options.extra?.length && { extra: options.extra }), starUp: options.starUp || null, useTemplate: Boolean(options.useTemplate), research: Boolean(options.formResearch?.length),
       };
       const key = JSON.stringify([kind, training]);
       let found = comparisons.get(key);
