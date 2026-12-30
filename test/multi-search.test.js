@@ -35,6 +35,11 @@ test("a name is found as people type it: straight or curly apostrophe, without t
   assert.equal(plain("Vanguard’s\u00a0Whistle"), "Vanguard's Whistle");
   assert.equal(plain("เขา\u200bยักษ์"), "เขายักษ์");
   assert.equal(plain(null), "");
+  // "water" and "cave" as a keyboard types them and as the game has them
+  for (const [typed, game] of [["น้\u0e33", "น\u0e4d้\u0e32"], ["ถ้\u0e33หมี", "ถ\u0e4d้\u0e32\u200bหมี"], ["จ\u0e33", "จ\u0e4d\u0e32"]]) {
+    assert.equal(plain(typed), plain(game));
+    assert.equal(plain(typed.normalize("NFKC")), plain(game));
+  }
   assert.equal(plain("độc がく 3"), "độc がく 3");          // nothing else changes
   const names = ["Vanguard’s Whistle", "Ocean's Call", "เขา\u200bยักษ์", "Pierre\u00a0Tonnerre"];
   // the map's and the checklist's search
@@ -111,11 +116,11 @@ test("a word that is a name only without its accents finds that name and the tex
   ]) assert.equal(find(typed), expected, typed);
 });
 
-test("an element's name alone, as the game or the site writes it, is that element's search", () => {
+test("an element's name alone, as the game or the site writes it, is that element's search", async () => {
   const meta = explorer.match(/^const CATALOG_ELEMENT_META = [^]*?^\}\);/mu)[0];
   // the game's names for its nine elements, with what the site shows for each
   const labels = { Fire: "Fire", Grass: "Grass", Water: "Water", Rock: "Earth", Electric: "Lightning", Ice: "Ice", Wind: "Wind", Dark: "Dark", Holy: "Light" };
-  const context = { window: {}, state: { aniilogData: { element_labels: labels, entries: [] } } };
+  const context = { AniilogsSearch: await browser(), window: {}, state: { aniilogData: { element_labels: labels, entries: [] } } };
   const functions = ["catalogElementMeta", "catalogElementLabel", "aniilogSearchNames", "aniilogNameByTextId", "aniilogSearchWord", "withoutAccents", "aniilogElementSearch"].map(functionOf).join("\n");
   vm.runInNewContext(`${meta}\n${functions}\nthis.known = Object.entries(CATALOG_ELEMENT_META);`, context);
   // and every other name in the site's own table
@@ -124,15 +129,19 @@ test("an element's name alone, as the game or the site writes it, is that elemen
   for (const [name, slug] of names) assert.equal(context.aniilogElementSearch(name.toLowerCase()), slug, name);
   for (const [name, label] of Object.entries(labels)) assert.equal(context.aniilogElementSearch(label.toLowerCase()), name.toLowerCase(), label);
   assert.equal(context.aniilogElementSearch("gras"), "");
+  // Thai "water": one sign on a keyboard, two in the game
+  context.state.aniilogData.entries = [{ elements: [{ name: "น\u0e4d้\u0e32" }] }];
+  context.catalogElementMeta = () => ({ slug: "water" });
+  assert.equal(context.aniilogElementSearch("น้\u0e33"), "water");
 });
 
-test("a name with a level finds that level of an element or a Homeland ability", () => {
+test("a name with a level finds that level of an element or a Homeland ability", async () => {
   const meta = explorer.match(/^const CATALOG_ELEMENT_META = [^]*?^\}\);/mu)[0];
   const entries = [
     { id: "A", elements: [{ name: "Rock", level: 3 }], homeland: [{ name: "Hauling", level: 4 }] },
     { id: "B", elements: [{ name: "Rock", level: 1 }], homeland: [{ name: "Hauling", level: 3 }] },
   ];
-  const context = { window: {}, state: { aniilogData: { element_labels: { Rock: "Earth" }, entries } } };
+  const context = { AniilogsSearch: await browser(), window: {}, state: { aniilogData: { element_labels: { Rock: "Earth" }, entries } } };
   vm.runInNewContext(`${meta}\n${["catalogElementMeta", "catalogElementLabel", "aniilogSearchNames", "aniilogNameByTextId", "aniilogSearchWord", "withoutAccents", "aniilogElementSearch", "aniilogLevelSearch"].map(functionOf).join("\n")}`, context);
   const find = (query) => { const test = context.aniilogLevelSearch(query); return test && entries.filter(test).map(({ id }) => id).join(""); };
   assert.equal(find("hauling 4"), "A");

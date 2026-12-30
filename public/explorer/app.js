@@ -5207,7 +5207,7 @@ function aniilogNameByTextId(one) {
 }
 // A word as it is compared: a full-width "３" is a 3, and the game's marks for line breaks inside a word don't count.
 function aniilogSearchWord(text) {
-  return String(text || "").normalize("NFKC").replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/gu, "").replace(/\s+/gu, " ").trim().toLowerCase();
+  return AniilogsSearch.plain(String(text || "").normalize("NFKC")).replace(/\s+/gu, " ").trim().toLowerCase();
 }
 // "água" is found by "agua", "độc" by "doc". Only the accents of letters go: the marks of Japanese and Thai make another word.
 function withoutAccents(text) {

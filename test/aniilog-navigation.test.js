@@ -475,6 +475,7 @@ test("texts put together by the page exist in the language files, and the growth
 
 test("the list's area and season, its sum of all stats, and an element's level in the reader's language", () => {
   const context = vm.createContext({
+    AniilogsSearch: { plain: (text) => text.replace(/\u200b/gu, "") },   // multi-search.js
     ANIILOG_BASE_STAT_TOTAL_OPTION: { id: "total" }, aniilogBaseStatTotal: () => 382, aniilogGameStats: () => [],
     aniilogArea: (one) => one, state: { aniilogArea: "seasonal", aniilogSeason: "2", aniilogData: { entries: [] } },
     catalogElementLabel: (one) => one?.name || one, catalogElementMeta: (one) => ({ slug: one.name.toLowerCase() }),

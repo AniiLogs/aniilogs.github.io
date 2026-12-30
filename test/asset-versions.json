@@ -77,7 +77,7 @@
   },
   "explorer/app.js": {
     "tag": "0.21.10-as-typed",
-    "sha256": "fead014423d681ade45a64fed10459b4103e7051102e47dbd3266a6de966eea4"
+    "sha256": "eb5c58221e2829e3db78c82332c676506cb84b9583b38384e51c0a1e0cc758e8"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -245,7 +245,7 @@
   },
   "multi-search.js": {
     "tag": "0.1.1-as-typed",
-    "sha256": "bc1033b9cb7df218dbb65c2fdeb6dcb7a722ed485d55f4315f98c0393117e690"
+    "sha256": "83a496969c6d01d38201a26e91f08639caee9153cba1c9396c2d6c3bcbcec509"
   },
   "notifications.css": {
     "tag": "0.1.0",
