@@ -32,16 +32,18 @@
  "preview.new_run_history_5": "設計 C 一打開就是你的對局，行事曆點按鈕即可展開。",
  "preview.new_site_run_history_1": "現在每張 BOSS 圖片都能完整放進所在的列，手機上也一樣。",
  "preview.new_site_run_history_2": "全像訓練的對局會顯示該難度的最終 BOSS。",
- "preview.new_team_builder_1": "細條以所有伊莫中能達到的最高值為滿格，方便你比較不同的伊莫。",
- "preview.new_team_builder_2": "滑桿用來設定數值的潛力：最左是 0，最右是 20。",
- "preview.new_team_builder_3": "在設計 B 中，「Training」在欄內展開，任何一欄都不會變寬。",
+ "preview.new_team_builder_1": "條越長，這項數值和其他伊莫相比能達到的就越高。",
+ "preview.new_team_builder_2": "每項數值又只有一條了：最左是 0，最右是 20。",
+ "preview.new_team_builder_3": "性格字母用了遊戲裡的顏色：I、N、F、P 為粉紅色，E、S、T、J 為藍色。",
  "preview.new_team_builder_4": "更換伊莫時，可以依兩種元素、元素等級和多個定位篩選。",
  "preview.new_team_builder_5": "在全像協戰和搶蛋中，三隻支援伊莫也能像主伊莫一樣設定，牠們只有核心技能和特性。",
  "preview.new_team_builder_6": "每支搶蛋隊伍都有自己的天賦。",
+ "preview.new_team_builder_7": "在手機上，設計 B 並排顯示整支隊伍。點一下某個部分即可更改。",
+ "preview.new_team_builder_8": "在手機上，其他設計也少了很多捲動。",
  "preview.new_leaderboards_1": "「Teams」顯示四隻主伊莫，「Players」顯示一位玩家的全部四隻。打開對局即可查看每支隊伍的完整陣容。",
  "preview.new_leaderboards_2": "全像訓練採用與全像協戰相同的版面，並顯示所選難度的最終 BOSS。",
  "preview.new_leaderboards_3": "在每種設計中，本週總計都有專屬的分頁。",
  "preview.new_leaderboards_4": "在設計 B 和 E 中，另外兩個 BOSS 一直看得到。",
  "preview.new_leaderboards_5": "一個可以試試的想法：依伊莫排名的搶蛋榜，以成功撤離次數計算。",
- "preview.new_leaderboards_6": "「Share run」在對局視窗的頂端，「Report」在最下方。"
+ "preview.new_leaderboards_6": "「Report」和「Share run」位於對局視窗最下方同一行的兩端。"
 }
