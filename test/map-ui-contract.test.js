@@ -411,7 +411,7 @@ test("the checklist is its own top-level section with unchanged completion ids",
 test("Aniimo checklist cards have a tick per rarity, and the rare ones stay out of every total", () => {
   // One card per form; Types I-X, Dazzling and Shadow (counts_toward_total false) are tracked but never counted.
   assert.match(explorer, /setChecklistChildren\(cards, shown\.map\(checklistCard\)\);/u);
-  assert.match(explorer, /const extras = states\.filter\(\(\{ completionState \}\) => !checklistStateCounts\(completionState\)\);/u);
+  assert.match(explorer, /const uncounted = states\.filter\(\(\{ completionState \}\) => !checklistStateCounts\(completionState\)\);/u);
   assert.match(explorer, /function checklistStateCounts\(completionState\) \{\s*return completionState\?\.counts_toward_total !== false;/u);
   assert.match(explorer, /\(entry\?\.completion_states \|\| \[\]\)\.filter\(checklistStateCounts\)\.forEach\(\(completionState\) => \{\s*const id = String\(completionState\?\.id \|\| ""\)\.trim\(\);\s*if \(!id \|\| seen\.has\(id\)\) return;/u);
   // A rare Sparkling is a Sparkling: ticking one ticks the form's Sparkling too.
@@ -438,7 +438,7 @@ test("Team Builder mounts the skill and synergy builder from reviewed release da
   assert.match(teamBuilder, /\["types", "Type matchups"\]/u);
   assert.match(teamBuilder, /function formsWithTypes\(types\)/u);
   assert.doesNotMatch(teamBuilder, /2×|½×/u);
-  assert.match(explorerHtml, /styles\.css\?v=0.22.3-animation-sections/u);
+  assert.match(explorerHtml, /styles\.css\?v=0.22.4-transmog-note/u);
   assert.match(teamBuilder, /matchups\.groups\(matchups\.row\(data\.elements, types, mode\)\)/u);
   // Recommended partners strip, Skills | Build | Stats member tabs; stats use duel.js's grownStat on the
   // Aniilog's stat_growth, and unreleased partners or items only come from the Developer Mode overlay.

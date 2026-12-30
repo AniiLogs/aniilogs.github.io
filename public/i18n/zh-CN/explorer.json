@@ -2270,6 +2270,9 @@
  "explorer.al_filters": "筛选",
  "explorer.al_more_filters": "更多筛选",
  "explorer.al_forms_count": "种形态",
+ "explorer.al_species_count": "个物种",
+ "explorer.al_animate_all": "全部动起来",
+ "explorer.al_animate_all_note": "本页的所有伊莫都会动。取消勾选后，只有你指向的那只会动。",
  "explorer.al_role": "定位",
  "explorer.al_and_level": "和等级",
  "explorer.al_level_word": "等级",
@@ -2313,5 +2316,6 @@
  "explorer.al_stages": "{count} 个阶段",
  "explorer.al_must_have": "须具备",
  "explorer.al_table": "表格",
- "explorer.al_growth_in_all": "{parts}：合计 {total}"
+ "explorer.al_growth_in_all": "{parts}：合计 {total}",
+ "explorer.not_in_the_total": "不计入总数"
 }

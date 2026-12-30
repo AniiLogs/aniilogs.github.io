@@ -1,5 +1,5 @@
 // Made-up runs. Nothing here is anybody's.
-const I = 'Interlink', H = 'Holo Battle Sim', P = 'Pathfinder Challenges';
+const I = 'Interlink', H = 'Holo-Battle Sim', P = 'Pathfinder Challenges';
 // id: name, picture, background, stars or difficulty
 const B = {
   lum: ['Alpha Luminelle', 'Luminelle', 1, 20], min: ['Alpha Minespine', 'Minespine', 6, 20], sug: ['Alpha Sugartini', 'Sugartini', 5, 40],
@@ -26,6 +26,10 @@ const MIKA = [
   ['ear', 25, '20:12', 'c', 1261, 0, 8], ['ear', 25, '19:31', 'n', 0, 0, 5, 'Given up on level 5 of 8'], ['sug', 25, '18:40', 'n', 180, 24.8, 33, 'Time ran out'], ['sug', 25, '18:35', 'n', 74, 21, 68, 'Left in mid-fight'], ['lum', 25, '18:20', 'c', 127, 30.3, 0], ['lum', 25, '18:14', 'n', 180, 22.8, 6, 'Time ran out'],
   ['ice', 20, '21:05', 'c', 1390, 0, 8], ['bla', 20, '20:20', 'c', 92, 37, 0], ['bla', 20, '20:16', 'c', 99, 35.2, 0], ['roo', 20, '20:02', 'c', 87, 39.9, 0], ['geo', 20, '19:48', 'c', 151, 36.3, 0], ['geo', 20, '19:41', 'c', 163, 33.6, 0], ['geo', 20, '19:35', 'n', 180, 30, 9, 'Time ran out'],
   ['lig', 19, '17:30', 'c', 1004, 0, 8], ['roo', 19, '17:02', 'c', 103, 33.1, 0], ['bla', 19, '16:44', 'n', 180, 23.3, 12, 'Time ran out'], ['geo', 19, '16:30', 'n', 131, 22.6, 55, 'Ended early'], ['geo', 19, '16:22', 'c', 174, 31, 0],
+  // two long evenings on one boss: with the ones above, 14 attempts on Sugartini (27 Dec) and 7 on Minespine (26 Dec)
+  ['sug', 27, '18:31', 'n', 58, 22.9, 71, 'Left in mid-fight'], ['sug', 27, '18:36', 'n', 118, 25.3, 58, 'Ended early'], ['sug', 27, '18:42', 'n', 180, 25.9, 52, 'Time ran out'], ['sug', 27, '18:48', 'n', 143, 26.4, 55, 'Ended early'], ['sug', 27, '18:54', 'n', 180, 27.6, 43, 'Time ran out'], ['sug', 27, '19:00', 'n', 180, 28.1, 37, 'Time ran out'],
+  ['sug', 27, '19:06', 'n', 180, 28.8, 34, 'Time ran out'], ['sug', 27, '19:12', 'n', 156, 28.3, 39, 'Ended early'], ['sug', 27, '19:18', 'n', 180, 29.7, 28, 'Time ran out'], ['sug', 27, '19:25', 'n', 180, 30.6, 23, 'Time ran out'], ['sug', 27, '19:31', 'n', 180, 31.2, 18, 'Time ran out'],
+  ['min', 26, '21:28', 'n', 71, 19.4, 74, 'Left in mid-fight'], ['min', 26, '21:33', 'n', 180, 21.7, 63, 'Time ran out'], ['min', 26, '21:39', 'n', 124, 22.5, 66, 'Ended early'], ['min', 26, '21:46', 'n', 180, 23.6, 57, 'Time ran out'],
 ];
 // what "A run ends" brings, one after the other
 const NEXT = [

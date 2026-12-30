@@ -11,7 +11,7 @@ const { model } = window.AniilogsFilters;
 
 const some = (...pairs) => pairs.map(([key, level]) => ({ key, name: key, level }));
 const form = (id, facts) => ({
-  id, counted: true, element: [], home: [], role: null, stage: "", form: "", mobility: [], exploration: [], core: false, tagged: [], stats: {}, ...facts,
+  id, counted: true, species: id, element: [], home: [], role: null, stage: "", form: "", mobility: [], exploration: [], core: false, tagged: [], stats: {}, ...facts,
 });
 const FORMS = [
   form("a", { element: some(["fire", 1]), home: some(["carry", 1]), role: { key: "dps", name: "DPS" }, tagged: [["buff", "shield"], ["dash"]], stats: { hp: 80 } }),
@@ -33,6 +33,20 @@ test("nothing picked leaves every form, and only released ones are counted", () 
   assert.equal(filters.count(), 3);
   assert.equal(filters.total, 3);
   assert.equal(filters.active(), 0);
+});
+
+test("species are counted once, whatever number of their forms is left, and only released ones", () => {
+  const filters = model([
+    form("fire", { species: "1", element: some(["fire", 1]) }), form("prismana", { species: "1", element: some(["fire", 3]) }),
+    form("water", { species: "2", element: some(["water", 1]) }), form("later", { species: "3", element: some(["fire", 2]), counted: false }),
+  ]);
+  filters.changed();
+  assert.deepEqual([filters.species(), filters.allSpecies, filters.count(), filters.total], [2, 2, 3, 3]);
+  filters.put("element", "fire", levels());
+  filters.changed();
+  assert.deepEqual([filters.species(), filters.count()], [1, 2]);
+  filters.setSearch(new Uint32Array(1));
+  assert.deepEqual([filters.species(), filters.count()], [0, 0]);
 });
 
 test("an element goes with any level, or with one of the picked ones", () => {

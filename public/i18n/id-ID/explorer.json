@@ -2270,6 +2270,9 @@
  "explorer.al_filters": "Filter",
  "explorer.al_more_filters": "Filter lainnya",
  "explorer.al_forms_count": "bentuk",
+ "explorer.al_species_count": "spesies",
+ "explorer.al_animate_all": "Gerakkan semua",
+ "explorer.al_animate_all_note": "Semua Aniimo di halaman ini bergerak. Tanpa centang, hanya yang kamu tunjuk yang bergerak.",
  "explorer.al_role": "Peran",
  "explorer.al_and_level": "& level",
  "explorer.al_level_word": "level",
@@ -2313,5 +2316,6 @@
  "explorer.al_stages": "{count} tahap",
  "explorer.al_must_have": "Harus punya",
  "explorer.al_table": "Tabel",
- "explorer.al_growth_in_all": "{parts}: total {total}"
+ "explorer.al_growth_in_all": "{parts}: total {total}",
+ "explorer.not_in_the_total": "Tidak masuk total"
 }

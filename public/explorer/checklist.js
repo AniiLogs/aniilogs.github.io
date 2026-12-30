@@ -84,7 +84,8 @@ function checklistSpecialEntries() {
     : [];
 }
 
-// The rare Sparkling columns (Dazzling, Shadow) are extras: they are tracked but left out of every total.
+// The rare Sparkling columns (Dazzling, Shadow) are extras: they are tracked but left out of every total. So is the Sparkling
+// of an Aniimo with Transmog (Irisalis, Tempestra): the game's Aniilog has none for it, the look comes from Transmog alone.
 function checklistStateCounts(completionState) {
   return completionState?.counts_toward_total !== false;
 }
@@ -1194,7 +1195,15 @@ function renderChecklistCard(entry) {
   });
   card.append(main);
 
-  const extras = states.filter(({ completionState }) => !checklistStateCounts(completionState));
+  const uncounted = states.filter(({ completionState }) => !checklistStateCounts(completionState));
+  const transmog = uncounted.find(({ key }) => key === "sparkling");
+  if (transmog) {
+    main.append(renderChecklistTick(entry, transmog.completionState, "checklist-pill is-sparkling is-extra", transmog.completionState.label));
+    const note = checklistElement("small", "checklist-card-note");
+    note.append(checklistElement("span", "", "Only through Aniimo Transmog"), checklistElement("span", "", "Not in the total"));
+    card.append(note);
+  }
+  const extras = uncounted.filter((extra) => extra !== transmog);
   if (!extras.length) return card;
   const types = extras.map((extra) => ({ ...extra, type: /^Type (\S+)$/u.exec(extra.completionState.label || "")?.[1] || "" }));
   const numbered = types.filter(({ type }) => type);
@@ -1329,8 +1338,9 @@ function checklistSparklingStateId(entry) {
 }
 
 // Sparkling progress per form, with the regional research bonus that each form's first Sparkling earns (the open world's).
+// Only the forms whose Sparkling counts, as in the game's Aniilog.
 function renderChecklistSparklingSummary(entries, regionId) {
-  const forms = entries.filter((entry) => entry?.kind === "aniimo_form" && checklistSparklingStateId(entry));
+  const forms = entries.filter((entry) => entry?.kind === "aniimo_form" && checklistCompletionStateIds([entry]).has(checklistSparklingStateId(entry)));
   if (!forms.length) return null;
   const hasSparkling = (entry) => state.completed.has(checklistSparklingStateId(entry));
   const section = checklistElement("section", "checklist-sparkling-summary");

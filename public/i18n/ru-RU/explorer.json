@@ -2270,6 +2270,9 @@
  "explorer.al_filters": "Фильтры",
  "explorer.al_more_filters": "Ещё фильтры",
  "explorer.al_forms_count": "форм",
+ "explorer.al_species_count": "видов",
+ "explorer.al_animate_all": "Оживить всех",
+ "explorer.al_animate_all_note": "Все Анимо на этой странице двигаются. Без галочки — только тот, на которого вы наводите указатель.",
  "explorer.al_role": "Роль",
  "explorer.al_and_level": "и уровень",
  "explorer.al_level_word": "уровень",
@@ -2313,5 +2316,6 @@
  "explorer.al_stages": "{count, plural, one {# этап} few {# этапа} many {# этапов} other {# этапа}}",
  "explorer.al_must_have": "Должно быть",
  "explorer.al_table": "Таблица",
- "explorer.al_growth_in_all": "{parts}: всего {total}"
+ "explorer.al_growth_in_all": "{parts}: всего {total}",
+ "explorer.not_in_the_total": "Не входит в общий счёт"
 }

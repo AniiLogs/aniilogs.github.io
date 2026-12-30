@@ -103,6 +103,7 @@ const PUBLIC_RELEASE_DATA = new Set([
   "aniilog_data.json",
   "aniilog_media.json",
   "aniimo_art.json", // the cut-out pictures' sizes and the films' bounds (public/explorer/aniilog-parts.js)
+  "aniimo_moves.json", // the cards' small films (assets/aniimo-moves) and where they lie over the still picture (public/explorer/aniilog-moving.js)
   // the areas' borders for the Checklists page's maps (public/explorer/checklist.js)
   "checklist_areas.json",
   "checklist_collections.json", // the lists the game itself keeps (public/explorer/checklist-collections.js)
@@ -421,7 +422,7 @@ function publicReleaseContentKey(key) {
   }
   if (segments[0] !== "assets") return false;
   if (segments[1] === "aniimo-turntables") return TURNTABLE_FRAME_PATH.test(relative);
-  return /\.(?:png|webp|jpe?g|mp4|glb)$/iu.test(relative);
+  return /\.(?:png|webp|avif|jpe?g|mp4|glb)$/iu.test(relative);
 }
 
 async function approvedTurntableFrame(key, env) {
@@ -524,6 +525,7 @@ async function getReleaseContent(request, env) {
   if (!headers.has("content-type")) {
     const extension = key.slice(key.lastIndexOf(".")).toLowerCase();
     const fallbackTypes = {
+      ".avif": "image/avif",
       ".json": "application/json; charset=utf-8",
       ".mp4": "video/mp4",
       ".png": "image/png",
@@ -1843,7 +1845,7 @@ export function collectionSummary(completedIds, checklist = null, changes = {}, 
       standard: flagged(/^aniimo:[^:]+:standard$/u),
       sparkling: flagged(/^aniimo:[^:]+:sparkling$/u),
       forms: null,
-      sparklingForms: null,                  // fewer: some forms have no Sparkling
+      sparklingForms: null,                  // fewer: some forms have no Sparkling, or one that doesn't count
       special: flagged(/^aniimo-special:[^:]+:seen$/u),
       specialTotal: null,
     },
@@ -1853,7 +1855,11 @@ export function collectionSummary(completedIds, checklist = null, changes = {}, 
   if (!checklist || !Array.isArray(checklist.entries)) return summary;
   const forms = checklist.entries.filter((entry) => entry?.category === "aniimo" && entry.counts_toward_total !== false);
   summary.aniilog.forms = forms.length;
-  summary.aniilog.sparklingForms = forms.filter((entry) => (entry.completion_states || []).some((state) => /:sparkling$/u.test(state?.id))).length;
+  // the Sparkling of an Aniimo with Transmog (Irisalis, Tempestra) can be ticked but doesn't count, as in the game's Aniilog
+  const sparklings = forms.flatMap((entry) => (entry.completion_states || []).filter((state) => /:sparkling$/u.test(state?.id)));
+  const extras = sparklings.filter((state) => state.counts_toward_total === false);
+  summary.aniilog.sparklingForms = sparklings.length - extras.length;
+  summary.aniilog.sparkling -= extras.filter((state) => completed.has(state.id)).length;
   // a "choose one" group (Lunara or Helion) is one record, as on the Checklists page
   if (Array.isArray(checklist.special_entries)) {
     const record = (entry) => entry.choice_group || entry.id;
@@ -11571,7 +11577,7 @@ async function api(request, env) {
       isOwner: (id) => ownerAccountAllowed(id, env) });
   }
   // what people think of the mock-ups, in our bot's own threads on Discord (src/feedback-threads.js)
-  if (url.pathname === "/api/admin/feedback/discord" || url.pathname === "/api/admin/feedback/discord/threads") {
+  if (url.pathname === "/api/admin/feedback/discord" || /^\/api\/admin\/feedback\/discord\/(?:threads|replies)$/u.test(url.pathname)) {
     return feedbackThreads(request, env, { json, readJsonBody, discord, config: reviewConfig(env), allowed: (asked) => logReportReader(asked, env),
       assets: env.ASSETS, wait: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }) });
   }

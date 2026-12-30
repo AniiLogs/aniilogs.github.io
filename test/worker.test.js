@@ -806,6 +806,8 @@ test("release relay preserves reviewed data, image, video, and model outputs", a
     "data/maps/country-of-time.json",
     "assets/icons/aniimo.png",
     "assets/aniimo-videos/1001100.mp4",
+    "assets/aniimo-moves/1001100.avif",
+    "data/aniimo_moves.json",
     "assets/models/1005100/emberpup-body-common-rigged-full.glb",
     "media/aniimo/petmanual/1002603/common.mp4",
   ];
@@ -844,6 +846,18 @@ test("release video content receives a safe MP4 type when R2 metadata is absent"
   assert.equal(response.headers.get("content-type"), "video/mp4");
   assert.equal(response.headers.get("cache-control"), "public, max-age=31536000, immutable");
   assert.match(response.headers.get("content-security-policy") || "", /media-src/u);
+});
+
+test("the AniiLogs cards' small films are handed out as pictures the browser may keep, their list as one it asks for again", async () => {
+  const bytes = new Uint8Array([0, 0, 0, 32]);
+  const env = { CONTENT_RELEASE_ENABLED: "true", CONTENT: { async get() { return { body: bytes, size: bytes.byteLength }; } } };
+  const answer = (path) => worker.fetch(new Request(`https://api.aniilogs.example/api/content/releases/3535596/${path}`, { headers: { origin: "https://aniilogs.app" } }), env);
+  const film = await answer("assets/aniimo-moves/1001100.avif");
+  assert.deepEqual([film.status, film.headers.get("content-type"), film.headers.get("cache-control"), film.headers.get("access-control-allow-origin")],
+    [200, "image/avif", "public, max-age=31536000, immutable", "*"]);
+  const list = await answer("data/aniimo_moves.json");
+  assert.deepEqual([list.status, list.headers.get("cache-control")], [200, "public, max-age=60, must-revalidate"]);
+  for (const path of ["assets/dev/1001100.avif", "private/1001100.avif", "data/1001100.avif"]) assert.equal((await answer(path)).status, 404, path);
 });
 
 test("release map shards fall back to the reviewed asset release", async () => {

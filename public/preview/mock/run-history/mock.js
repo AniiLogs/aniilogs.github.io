@@ -5,7 +5,7 @@ const DESIGNS = { a: 'Logbook', b: 'Boss shelf', c: 'Journal', d: 'Side by side'
 const TEXT = { c: ['✓', 'Cleared'], n: ['✕', 'Not cleared'], u: ['?', 'Unknown'], p: ['❚❚', 'Not finished'] };
 const HOME = 'C:\\Users\\Mika\\AppData\\Local\\aLogs\\history';
 const fresh = first => ({ design: 'a', view: 'main', kind: I, group: '', open: '', who: 'Mika', keep: true, dir: HOME, gone: false, late: 0, parts: { shot: true, shot2: true, mates: true }, off: [], earlier: true, first, next: 0, more: 0,
-  runs: first ? [] : BASE.map(r => ({ ...r })), f: { kind: '', boss: '', res: '', time: '' }, back: 'main', news: '', anim: false, scroll: {}, kept: {} });
+  runs: first ? [] : BASE.map(r => ({ ...r })), f: { kind: '', boss: '', res: '', time: '' }, back: 'main', tight: false, news: '', anim: false, scroll: {}, kept: {}, lane: {}, cal: false, turned: false });
 let S = fresh(false), whole = false, zoomed = false, timer = 0;
 
 // ---- numbers
@@ -76,20 +76,23 @@ function facts(l) {
     l[0].sim ? ['Highest level', Math.max(...l.map(r => r.level)) + ' of 8'] : ['Best team DPS', stat(l).dps.toFixed(1) + 'k']];
 }
 const nums = s => `<div class="nums"><div><b>${s.a || s.old}</b><small>${s.a ? 'attempts' : 'earlier runs'}</small></div><div><b>${s.a ? s.c : s.oldc}</b><small>clears</small></div>${s.a ? `<div><b>${s.share}%</b><small>cleared</small></div>` : ''}<div><b style="color:var(--gold-text)">${time(s.best)}</b><small>best time</small></div></div>`;
-const subOf = r => (r.sim ? 'Holo Battle Sim · ' : 'Interlink · ') + r.sub;
+const subOf = r => (r.sim ? 'Holo-Battle Sim · ' : 'Interlink · ') + r.sub;
 const plus = s => s.a && s.old ? `<div class="hint">With ${many(s.old, 'earlier run')} below. They aren't in the attempts or the share.</div>` : '';
 
 // ---- the list with filters: design A, and "All runs" of the others
+const inLine = s => `<div class="line1">${[[s.a, 'attempts'], [s.c, 'clears'], [s.c + s.n ? s.share + '%' : '–', 'cleared'], [s.u, 'unknown']].map(([v, t]) => `<span><b>${v}</b> ${t}</span>`).join('')}</div>`;
+const ofBoss = l => `<div class="hd one">${pic(l[0], 46)}<div><h3>${l[0].name}</h3><span class="mut sm">${l[0].sim ? 'Holo-Battle Sim' : new Set(l.map(r => r.sub)).size > 1 ? 'Interlink · every week' : subOf(l[0])}</span></div>${nums(stat(l))}</div>
+  <div class="ct two"><div>${chart(l.some(r => !r.earlier) ? l.filter(r => !r.earlier) : l, 440, 104)}</div><div class="fx">${facts(l).map(x => `<div>${x[0]}<b>${x[1]}</b></div>`).join('')}</div></div>`;
 function logbook(whole) {
   const f = S.f, base = shown().filter(r => !f.kind || r.kind === f.kind), bosses = [...new Set(base.map(r => r.name))].sort();
-  const l = base.filter(r => (!f.boss || r.name === f.boss) && (!f.res || r.res === f.res) && (!f.time || (f.time === 'week' ? r.n >= weekOf(0) : r.n >= -26)));
+  const tries = base.filter(r => (!f.boss || r.name === f.boss) && (!f.time || (f.time === 'week' ? r.n >= weekOf(0) : r.n >= -26))), l = tries.filter(r => !f.res || r.res === f.res);
   const s = stat(l), cut = l.slice(0, 40 + S.more * 40), days = new Map();
   cut.forEach(r => days.has(r.n) ? days.get(r.n).push(r) : days.set(r.n, [r]));
-  const kinds = [['', 'All'], [I, I], [H, 'Holo Battle Sim'], [P, P]].filter(k => !S.off.includes(k[0]));
-  const line = r => `<div class="${cls(r)} la" id="r-${r.id}" ${act('open', r.id)} aria-expanded="${S.open === r.id}"><span class="mut num l">${r.at}</span>${pic(r, 30)}<div><strong>${r.name}${tags(r)}</strong><small>${r.sim ? 'Holo Battle Sim' : I} · ${r.sub}${r.earlier ? ' · earlier run' : ''}${sent(r)}</small></div><div>${result(r)}${r.why ? `<small>${r.sim ? 'On level ' + r.level + ' of 8' : r.why}</small>` : ''}</div><span class="num">${time(r.s)}</span><span class="num">${r.dps ? r.dps.toFixed(1) + 'k' : '–'}</span><span class="num mut">${last(r)}</span>${arrow(r)}</div>${S.open === r.id ? detail(r) : ''}`;
+  const kinds = [['', 'All'], [I, I], [H, 'Holo-Battle Sim'], [P, P]].filter(k => !S.off.includes(k[0]));
+  const line = r => `<div class="${cls(r)} la ${whole && S.tight ? 'tt' : ''}" id="r-${r.id}" ${act('open', r.id)} aria-expanded="${S.open === r.id}"><span class="mut num l">${r.at}</span>${pic(r, 30)}<div><strong>${r.name}${whole && S.tight ? tags(r).replace('★ Best', '★') : tags(r)}</strong><small>${whole && S.tight ? (r.sim ? r.sub : '') + (r.earlier ? ' earlier run' : '') : `${r.sim ? 'Holo-Battle Sim' : I} · ${r.sub}${r.earlier ? ' · earlier run' : ''}`}${sent(r)}</small></div><div>${result(r)}${r.why ? `<small>${r.sim ? 'On level ' + r.level + ' of 8' : r.why}</small>` : ''}</div><span class="num">${time(r.s)}</span><span class="num">${r.dps ? r.dps.toFixed(1) + 'k' : '–'}</span><span class="num mut">${last(r)}</span>${arrow(r)}</div>${S.open === r.id ? detail(r) : ''}`;
   return `<div class="tabs" style="margin:0">${kinds.map(k => `<button data-a="fkind" data-v="${k[0]}" aria-selected="${f.kind === k[0]}">${k[1]}</button>`).join('')}</div>
-  ${whole ? `<div class="tiles"><div class="card"><h2>Attempts</h2><p>${s.a}</p></div><div class="card"><h2>Clears</h2><p>${s.c}</p></div><div class="card"><h2>Share of clears</h2><p>${s.c + s.n ? s.share + '%' : '–'}</p><div class="bar"><i style="flex:${s.c};background:var(--accent)"></i><i style="flex:${s.n};background:var(--coral)"></i></div></div><div class="card"><h2>Open, unknown</h2><p>${s.u}</p></div></div>` : '<div style="height:8px"></div>'}
-  <div class="fil">${sel('boss', 'Boss', [['', 'Boss: all'], ...bosses.map(b => [b, b])], f.boss)}${sel('res', 'Result', [['', 'Result: all'], ...Object.entries(TEXT).map(([k, t]) => [k, t[1]])], f.res)}${sel('time', 'Time', [['', 'Time: all'], ['week', 'This week'], ['month', 'This month']], f.time)}${who()}</div>
+  ${whole && f.boss && tries.length ? ofBoss(tries) : whole && S.tight ? inLine(s) : whole ? `<div class="tiles"><div class="card"><h2>Attempts</h2><p>${s.a}</p></div><div class="card"><h2>Clears</h2><p>${s.c}</p></div><div class="card"><h2>Share of clears</h2><p>${s.c + s.n ? s.share + '%' : '–'}</p><div class="bar"><i style="flex:${s.c};background:var(--accent)"></i><i style="flex:${s.n};background:var(--coral)"></i></div></div><div class="card"><h2>Open, unknown</h2><p>${s.u}</p></div></div>` : '<div style="height:8px"></div>'}
+  <div class="fil">${sel('boss', 'Boss', [['', 'Boss: all'], ...bosses.map(b => [b, b])], f.boss)}${sel('res', 'Result', [['', 'Result: all'], ...Object.entries(TEXT).map(([k, t]) => [k, t[1]])], f.res)}${sel('time', 'Time', [['', 'Time: all'], ['week', 'This week'], ['month', 'This month']], f.time)}${who()}${whole ? `<span class="seg dense" role="group" aria-label="List">${[['', 'Normal'], ['1', 'Compact']].map(([v, t]) => `<button data-a="tight" data-v="${v}" class="${S.tight === !!v ? 'on' : ''}" aria-pressed="${S.tight === !!v}">${t}</button>`).join('')}</span>` : ''}</div>
   ${!l.length ? f.kind === P ? soon() : !shown().length ? empty() : nothing('No run fits', 'Nothing was recorded with these filters.', pill('Clear the filters', 'clear'))
     : `<div class="ln la mut sm" style="border:0;padding-bottom:0;background:none"><span></span><span></span><span></span><span>Result</span><span class="num">Time</span><span class="num">Team DPS</span><span class="num">Rating</span><span></span></div>` + [...days].map(([n, d]) =>
       `<div class="day"><span>${dayName(n)}, ${dm(n)}</span><span>${many(d.length, 'run')}, ${many(d.filter(r => r.res === 'c').length, 'clear')}</span></div><div class="list">${d.map(line).join('')}</div>`).join('') + (l.length > cut.length ? `<button class="more" data-a="more">Show ${Math.min(40, l.length - cut.length)} more of ${l.length - cut.length}</button>` : '')}`;
@@ -123,14 +126,17 @@ function boss() {
 // ---- design C
 function journal() {
   const seg = [['', 'All'], [I, I], [H, 'Sim'], [P, 'Pathfinders']].filter(k => !S.off.includes(k[0])), k = S.f.kind;
-  const l = shown().filter(r => !k || r.kind === k), s = stat(l), days = new Map(), from = -87; // 1 October is a Thursday
+  const l = shown().filter(r => !k || r.kind === k), s = stat(l), days = new Map(), from = -87, newest = l.length ? l[0].n : 0; // 1 October is a Thursday
   l.forEach(r => days.has(r.n) ? days.get(r.n).push(r) : days.set(r.n, [r]));
-  const cell = n => { const c = (days.get(n) || []).length; return `<i data-a="day" data-v="${n}" title="${dm(n)}: ${many(c, 'run')}" ${c ? `style="background:color-mix(in srgb,var(--accent) ${Math.min(95, 16 + c * 11)}%,var(--panel-2))"` : ''}></i>`; };
-  const at = r => `<span class="at ${isBest(r) ? 'pb' : ''} ${S.open === r.id ? 'on' : ''} ${S.anim && S.news === r.id ? 'fresh' : ''}" id="r-${r.id}" ${act('open', r.id)}>${icon(r.res)}<span class="num">${r.res === 'c' ? time(r.s) : r.sim ? 'level ' + r.level + ' of 8' : r.hp + '% left'}</span>${isBest(r) ? '★' : ''}${S.news === r.id ? '<span class="newt">New</span>' : ''}</span>`;
-  const day = ([n, d]) => `<div class="d" id="day${n}"><h3>${n ? dayName(n) : 'Tonight'}<span>${dm(n)} · ${many(d.length, 'run')} · ${d.filter(r => r.res === 'c').length} cleared${d[0].earlier ? ' · earlier runs' : ''}</span></h3>${[...groups(d).values()].map(x => `<div class="lane">${pic(x[0], 34)}<div><strong>${x[0].name}</strong><small>${x[0].sim ? 'Sim · ' + x[0].sub : I}</small></div><div class="ch">${x.slice().reverse().map(at).join('')}</div></div>`).join('')}${d.some(r => r.id === S.open) ? pop(run(S.open)) : ''}</div>`;
+  const cell = n => { const c = (days.get(n) || []).length, d = dateOf(n).getDate(), t = `${dm(n)}: ${many(c, 'run')}`; return c ? `<i data-a="day" data-v="${n}" role="button" tabindex="${n === newest ? 0 : -1}" title="${t}" aria-label="${t}" class="${c > 3 ? 'much' : ''}" style="background:color-mix(in srgb,var(--accent) ${Math.min(95, c > 3 ? 45 + c * 5 : 8 + c * 9)}%,var(--panel-2))">${d}</i>` : `<i title="${t}">${d}</i>`; };
+  // the months over the columns, the weekdays beside the rows
+  const months = [9, 10, 11].map(m => { const a = Math.round((new Date(2026, m, 1) - TODAY) / 864e5) - from + 3; return `<span style="grid-column:${Math.floor(a / 7) + (a % 7 > 3 ? 2 : 1)}">${MON[m]}</span>`; }).join('');
+  const go = (s, t) => `<button class="go go-${s}" data-a="lane" data-v="${s}" tabindex="-1" disabled><span>${t}</span></button>`; // on the line itself, so a finger can start there too
+  const at = (r, i, all) => `<span class="at ${isBest(r) ? 'pb' : ''} ${S.open === r.id ? 'on' : ''} ${S.anim && S.news === r.id ? 'fresh' : ''}" id="r-${r.id}" ${act('open', r.id).replace('tabindex="0"', `tabindex="${(all.some(x => x.id === S.open) ? r.id === S.open : i === all.length - 1) ? 0 : -1}"`)} aria-expanded="${S.open === r.id}" aria-label="${r.at}, ${TEXT[r.res][1]}, ${r.res === 'c' ? time(r.s) : r.sim ? 'level ' + r.level + ' of 8' : r.hp + '% left'}">${icon(r.res)}<span class="num">${r.res === 'c' ? time(r.s) : r.sim ? 'level ' + r.level + ' of 8' : r.hp + '% left'}</span>${isBest(r) ? '★' : ''}${S.news === r.id ? '<span class="newt">New</span>' : ''}</span>`;
+  const day = ([n, d]) => `<div class="d" id="day${n}"><h3>${n ? dayName(n) : 'Tonight'}<span>${dm(n)} · ${many(d.length, 'run')} · ${d.filter(r => r.res === 'c').length} cleared${d[0].earlier ? ' · earlier runs' : ''}</span></h3>${[...groups(d).values()].map(x => `<div class="lane">${pic(x[0], 34)}<div><strong>${x[0].name}</strong><small>${x[0].sim ? 'Sim · ' + x[0].sub : I}</small></div><div class="line"><div class="ch" data-lane="${laneKey(x[0])}" role="toolbar" aria-label="${x[0].name}: ${many(x.length, 'attempt')}, oldest first"><div class="in">${go('l', '‹<b></b>')}${x.slice().reverse().map(at).join('')}${go('r', '<b></b>›')}</div></div></div></div>`).join('')}${d.some(r => r.id === S.open) ? pop(run(S.open)) : ''}</div>`;
   const cut = [...days].slice(0, 8 + S.more * 8);
-  return top('Run History', who() + pill('Options', 'view', 'options')) + `<div class="seg">${seg.map(x => `<button class="${k === x[0] ? 'on' : ''}" data-a="fkind" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`
-    + (k === P ? soon() : !l.length ? empty() : `<div class="heat"><div><div class="cal"><i style="visibility:hidden"></i><i style="visibility:hidden"></i><i style="visibility:hidden"></i>${Array.from({ length: 88 }, (_, i) => cell(from + i)).join('')}</div><div class="mut sm" style="margin-top:6px">Runs per day since October. Tap a day to jump to it.</div></div><div class="big"><div><b>${s.a}</b><small>attempts</small></div><div><b>${s.c}</b><small>clears</small></div><div><b>${s.c + s.n ? s.share + '%' : '–'}</b><small>cleared</small></div></div></div>
+  return top('Run History', who() + pill('Options', 'view', 'options')) + `<div class="slim"><div class="seg">${seg.map(x => `<button class="${k === x[0] ? 'on' : ''}" data-a="fkind" data-v="${x[0]}" aria-pressed="${k === x[0]}">${x[1]}</button>`).join('')}</div>${k === P || !l.length ? '' : `<span class="tot"><span><b>${s.a}</b> ${s.a === 1 ? 'attempt' : 'attempts'}</span><span><b>${s.c}</b> ${s.c === 1 ? 'clear' : 'clears'}</span><span${s.u ? ` title="${s.u === 1 ? 'One run with an unknown end is' : s.u + ' runs with an unknown end are'} left out"` : ''}><b>${s.c + s.n ? s.share + '%' : '–'}</b> cleared</span></span><button class="pill calb" data-a="cal" aria-expanded="${S.cal}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 1h1.5v2h5V1H12v2h2v11H2V3h2zM3.5 6.5v6h9v-6z" fill="currentColor"/></svg>Calendar<span aria-hidden="true">${S.cal ? '▴' : '▾'}</span></button>`}</div>`
+    + (k === P ? soon() : !l.length ? empty() : `${S.cal ? `<div class="heat"><div class="mon">${months}</div><div class="wd"><span>Mon</span><span>Wed</span><span>Fri</span></div><div class="cal" role="group" aria-label="Days with runs">${'<i class="gap"></i>'.repeat(3)}${Array.from({ length: 88 }, (_, i) => cell(from + i)).join('')}</div><div class="mut sm">Runs per day since October, brighter with more runs. Tap a day to jump to it.</div></div>` : ''}
       <div class="tl">${cut.map(day).join('')}</div>${days.size > cut.length ? '<button class="more" data-a="more">Show earlier evenings</button>' : ''}`);
 }
 const pop = r => `<div class="pop" id="pop"><div class="h"><strong>${r.name}, ${r.at}</strong><span class="mut x" ${act('open', r.id)} aria-label="Close">✕</span></div><div style="margin:4px 0">${result(r)}${isBest(r) ? ' <span class="best">★ your best so far</span>' : ''}${sent(r)}</div><div class="k">${r.why ? `<span class="mut">Why</span><span>${r.sim ? 'On level ' + r.level + ' of 8' : r.why}</span>` : ''}<span class="mut">Time</span><b>${time(r.s)}</b>${r.sim ? `<span class="mut">Level</span><b>${r.level} of 8</b>` : `<span class="mut">Team DPS</span><b>${r.dps.toFixed(1)}k</b><span class="mut">${r.res === 'c' ? 'Rating' : 'Boss health'}</span><b>${last(r)}</b>`}<span class="mut">With</span><span>${r.mates ? r.team.slice(1).map(m => m.who).join(', ') : 'team mates aren\'t kept'}</span></div><div class="row">${r.shot ? pill('Result', 'picture', r.id) : ''}${r.shot2 ? pill('Battle Data', 'picture2', r.id) : ''}${pill('Delete', 'delete', r.id)}</div>${r.sim || r.bd ? '' : '<div class="mut sm" style="margin-top:6px">Battle Data: not seen</div>'}</div>`;
@@ -145,12 +151,24 @@ function beside() {
   const part = (t, e) => e.length ? `<h2>${t}</h2>${e.map(it).join('')}` : '';
   const inter = g.filter(e => !e[1][0].sim), old = inter.filter(e => e[1][0].sub !== now), n = 3 + S.more * 6;
   const x = g.find(e => e[0] === S.group)[1], s = stat(x), f = facts(x);
-  return head + `<div class="wb"><div class="side">${part('Interlink, this week', inter.filter(e => e[1][0].sub === now))}${part('Earlier weeks', old.slice(0, n))}${old.length > n ? `<button class="pill" style="margin:4px 8px" data-a="more">${old.length - n} more</button>` : ''}${part('Holo Battle Sim', g.filter(e => e[1][0].sim))}${S.off.includes(P) ? '' : '<h2>Pathfinder Challenges</h2><div class="mut sm" style="padding:2px 8px">Not recorded yet</div>'}</div>
+  return head + `<div class="wb"><div class="side">${part('Interlink, this week', inter.filter(e => e[1][0].sub === now))}${part('Earlier weeks', old.slice(0, n))}${old.length > n ? `<button class="pill" style="margin:4px 8px" data-a="more">${old.length - n} more</button>` : ''}${part('Holo-Battle Sim', g.filter(e => e[1][0].sim))}${S.off.includes(P) ? '' : '<h2>Pathfinder Challenges</h2><div class="mut sm" style="padding:2px 8px">Not recorded yet</div>'}</div>
     <div><div class="hd">${pic(x[0], 52)}<div><h3>${x[0].name}</h3><span class="mut sm">${subOf(x[0])}</span></div>${nums(s)}</div>
     <div class="ct">${chart(x, 424, 122)}</div>
     <div class="ct" style="display:flex;justify-content:space-between;padding:9px 14px">${f.map(y => `<div class="mut sm">${y[0]}<br><b style="font-size:15px;color:var(--text)">${y[1]}</b></div>`).join('')}</div>
     <div class="list">${x.map(r => row(r, 'ld')).join('')}</div>${plus(s)}</div></div>`;
 }
+
+// ---- how Run History looks: the four designs, each as a small drawing
+const LOOKS = { a: 'A list with filters', b: 'A card for each boss', c: 'Evening by evening', d: 'Bosses left, one open' };
+const bits = (n, c) => `<i class="${c}"></i>`.repeat(n);
+const MINI = {
+  a: `<b class="t">${bits(4, 'box')}</b>${`<b class="ro"><i class="o"></i><i class="w"></i><i class="ok"></i></b><b class="ro"><i class="o"></i><i class="w"></i><i class="no"></i></b>`.repeat(2)}`,
+  b: `<b class="g">${`<b class="ca"><i class="fig"></i><b><i class="ok"></i><i class="no"></i><i class="ok"></i></b></b>`.repeat(6)}</b>`,
+  c: [5, 3, 4].map(n => `<b class="ev"><i class="o"></i><b>${bits(n - 1, 'no')}<i class="ok"></i></b></b>`).join(''),
+  d: `<b class="le">${bits(5, 'w')}</b><b class="ri"><b class="ba">${[30, 55, 45, 80, 100].map(h => `<i class="${h === 100 ? 'ok' : 'no'}" style="height:${h}%"></i>`).join('')}</b>${bits(2, 'w')}</b>`,
+};
+const looks = () => `<div class="group"><h2 id="look-h">How Run History looks</h2><div class="looks" role="radiogroup" aria-labelledby="look-h" aria-describedby="look-p">${Object.entries(DESIGNS).map(([k, t]) =>
+  `<label class="look"><input type="radio" name="look" id="look-${k}" data-look="${k}" ${S.design === k ? 'checked' : ''}><span class="mini m-${k}" aria-hidden="true">${MINI[k]}</span><span class="nm2"><strong>${t}</strong>${k === 'a' ? '<em>Default</em>' : ''}</span><small>${LOOKS[k]}</small></label>`).join('')}</div><p class="hint" id="look-p" style="margin:0">All four show the same runs. You can change it at any time.</p></div>`;
 
 // ---- options
 const toggle = (t, d, on, a, v) => `<label class="toggle"><input type="checkbox" id="t-${a}${v ? '-' + [I, H, P].indexOf(v) : ''}" data-t="${a}" data-v="${v}" ${on ? 'checked' : ''}><span></span><div><strong>${t}</strong><small>${d}</small></div></label>`;
@@ -162,7 +180,7 @@ const FOLDERS = [{ dir: HOME, say: 'Where aLogs keeps it by itself' }, { dir: 'D
 function options() {
   const l = S.runs, old = l.filter(r => r.earlier).length, names = ['Mika', 'Juno'].map(w => [w, l.filter(r => r.who === w).length]).filter(x => x[1]);
   const kind = k => { const x = l.filter(r => r.kind === k); return k === P ? 'aLogs can\'t read these duels yet. The tab shows their place.' : S.off.includes(k) ? `Off. ${many(x.length, 'run')} left the tab, but not this PC. They come back with the switch.` : { [I]: 'Every fight against an Interlink boss', [H]: 'Every run from its first level to its end' }[k] + ' · ' + size(weigh(x)); };
-  return top('Run History: options', '', pill('‹ Back', 'back')) + `
+  return top('Run History: options', '', pill('‹ Back', 'back')) + looks() + `
   <div class="group"><h2>On this PC</h2>${toggle('Keep runs on this PC', S.keep ? 'Every attempt and clear, also with the leaderboards off. Nothing kept here is ever sent.' : 'Off. New runs aren\'t kept here. The leaderboards have their own switch.', S.keep, 'keep', '')}
     <div class="fold"><div><strong>${S.dir}</strong><small>${S.gone ? 'Can\'t be reached now. New runs wait in a place on this PC.' : `${names.map(x => many(x[1], 'run') + ' of ' + x[0]).join(', ') || 'No runs yet'} · ${size(weigh(l))} with all pictures`}</small></div><button data-a="folder">Open folder</button><button data-a="move">Change…</button></div></div>
   <div class="group"><h2>What is kept</h2><h3>Kinds of runs</h3>${[I, H, P].map(k => toggle(k, kind(k), !S.off.includes(k), 'kind', k)).join('')}<h3>Of each run</h3>${PARTS.map(([k, t, d]) => toggle(t, d + ' · ' + size(weigh(l, k)), S.parts[k], 'part', k)).join('')}<p class="hint" style="margin:0">A run's own result always stays: when, which boss, how it ended, its time and your numbers (${size(weigh(l, 'run'))}).</p></div>
@@ -201,8 +219,115 @@ const nav = () => `<aside class="nav"><div class="brand"><img class="mark" src="
 ${[['Dashboard'], ['DPS Meter', true], ['Leaderboards', true], ['Run History'], ['Sanctum Helper', true], ['AniiLogs'], ['Photos'], ['General Settings'], ['About']].map(([t, on]) => { const me = t === 'Run History'; return `<button class="${me ? 'is-active' : ''}" data-a="${me ? 'home' : 'other'}" data-v="${t}"><span>${t}</span>${on === undefined ? '' : `<span class="nav-switch" role="switch" aria-label="${t}" aria-checked="${on}" data-a="other" data-v="${t}"></span>`}</button>`; }).join('')}
 <div class="nav-foot"><div class="nav-meter"><span class="dot on"></span> <span>Meter ready</span></div></div></aside>`;
 
+// ---- the attempts of one evening on one boss (design C): one line that scrolls. A finger and Shift + wheel do it by
+// themselves; the mouse drags, the arrows go on by what is in sight. It starts at the newest one, on the right.
+const laneKey = r => S.who + r.n + group(r), calm = matchMedia('(prefers-reduced-motion: reduce)');
+const EDGE = 58; // what an arrow and its fade cover
+let glide = null, drag = null, dragged = false;
+const lanes = () => [...$('win').querySelectorAll('.ch')], chips = ch => [...ch.querySelectorAll('.at')];
+const far = ch => Math.max(0, ch.scrollWidth - ch.clientWidth);
+const scale = e => e.getBoundingClientRect().width / e.offsetWidth || 1; // the window can be zoomed out
+function tidy(ch) { // the arrows: only where there is more, with how many
+  const at = ch.scrollLeft, end = far(ch), line = ch.parentNode, l = at > 2, r = at < end - 2, seen = at + ch.clientWidth;
+  line.classList.toggle('long', end > 2);
+  const count = (side, on, n) => { const b = line.querySelector('.' + side); b.disabled = !on; if (!on) return; b.querySelector('b').textContent = n; b.setAttribute('aria-label', many(n, side === 'go-l' ? 'earlier attempt' : 'later attempt')); };
+  const mid = c => c.offsetLeft + c.offsetWidth / 2;
+  count('go-l', l, Math.max(1, chips(ch).filter(c => mid(c) < at + (l ? EDGE - 12 : 0)).length));
+  count('go-r', r, Math.max(1, chips(ch).filter(c => mid(c) > seen - (r ? EDGE - 12 : 0)).length));
+  if (ch.querySelector('.on')) popAt();
+}
+const keepPlace = (ch, x) => { if (x >= far(ch) - 2) delete S.lane[ch.dataset.lane]; else S.lane[ch.dataset.lane] = x; };
+// Whole pixels for the line and what is on it, and its end from beyond it: with a part of a pixel left over, the browser
+// holds the right end for not quite reached, and a finger's next swipe there is lost.
+const END = 1e6;
+function sharp(all) {
+  const z = +$('win').style.zoom || 1, w = e => e.getBoundingClientRect().width;
+  all.forEach(ch => ch.style.width = ch.firstChild.style.width = '');
+  all.filter(ch => far(ch) > 2).map(ch => [ch, w(ch), w(ch.firstChild)]).forEach(([ch, a, b]) => { ch.style.width = Math.floor(a) / z + 'px'; ch.firstChild.style.width = Math.ceil(b) / z + 'px'; });
+}
+const placeLanes = () => { stopGlide(); sharp(lanes()); lanes().forEach(ch => { ch.scrollLeft = S.lane[ch.dataset.lane] ?? END; tidy(ch); }); };
+function stopGlide() { if (glide) cancelAnimationFrame(glide.id); glide = null; }
+function laneTo(ch, x, now) {
+  stopGlide();
+  const to = Math.max(0, Math.min(far(ch), x)), last = to < far(ch) ? to : END, a = ch.scrollLeft, t0 = performance.now(), ms = Math.min(420, 200 + Math.abs(to - a) * .4);
+  keepPlace(ch, to);
+  if (now || calm.matches || Math.abs(to - a) < 1) { ch.scrollLeft = last; return tidy(ch); }
+  const step = t => { const k = Math.min(1, Math.max(0, t - t0) / ms); ch.scrollLeft = k < 1 ? a + (to - a) * (1 - (1 - k) ** 3) : last; tidy(ch); if (k < 1 && ch.isConnected) glide.id = requestAnimationFrame(step); else glide = null; };
+  glide = { ch, to, id: requestAnimationFrame(step) };
+}
+function lanePage(ch, dir) { // the first one that isn't fully in sight becomes the first one at the other side
+  const at = glide?.ch === ch ? glide.to : ch.scrollLeft, w = ch.clientWidth, all = chips(ch);
+  const c = dir > 0 ? all.find(c => c.offsetLeft + c.offsetWidth > at + w - EDGE) : all.filter(c => c.offsetLeft < at + EDGE).at(-1);
+  laneTo(ch, !c ? (dir > 0 ? far(ch) : 0) : dir > 0 ? c.offsetLeft - EDGE : c.offsetLeft + c.offsetWidth + EDGE - w);
+}
+function laneShow(c, now) { // only as far as needed
+  const ch = c?.closest('.ch');
+  if (!ch) return;
+  const at = glide?.ch === ch ? glide.to : ch.scrollLeft, a = c.offsetLeft - EDGE, b = c.offsetLeft + c.offsetWidth + EDGE - ch.clientWidth;
+  if (a < at && at > 0) laneTo(ch, a, now); else if (b > at) laneTo(ch, b, now);
+}
+function popAt() { // the open attempt's card stands under it, and stays over its line when it is scrolled
+  const p = $('pop'), c = p && $('r-' + S.open), ch = c?.closest('.ch');
+  if (!ch) return;
+  const d = p.parentNode.getBoundingClientRect(), r = c.getBoundingClientRect(), line = ch.getBoundingClientRect(), z = scale(p.parentNode);
+  const x = Math.max(line.left, Math.min(r.left, line.right - r.width));
+  p.style.left = Math.max(0, Math.min((x - d.left) / z, p.parentNode.offsetWidth - 262)) + 'px'; p.style.top = (r.bottom - d.top) / z + 6 + 'px';
+}
+function laneInput(win) {
+  win.addEventListener('scroll', e => { const ch = e.target; if (!ch.classList?.contains('ch')) return; if (glide?.ch !== ch) keepPlace(ch, ch.scrollLeft); tidy(ch); }, true);
+  win.addEventListener('wheel', e => { // Shift + wheel, where the browser doesn't turn it into sideways by itself
+    const ch = e.target.closest('.ch');
+    if (!ch) return;
+    if (glide?.ch === ch) stopGlide();
+    if (!e.shiftKey || e.deltaX || !e.deltaY) return;
+    const x = ch.scrollLeft + (e.deltaMode ? e.deltaY * 33 : e.deltaY);
+    if (e.deltaY < 0 ? ch.scrollLeft > 0 : ch.scrollLeft < far(ch) - 1) { e.preventDefault(); ch.scrollLeft = x; }
+  }, { passive: false });
+  win.addEventListener('pointerdown', e => {
+    dragged = false;
+    const ch = e.target.closest('.ch');
+    if (!ch) return;
+    if (glide?.ch === ch && !e.target.closest('.go')) { dragged = e.pointerType === 'mouse' && glide.free; stopGlide(); keepPlace(ch, ch.scrollLeft); } // a press that catches the moving line opens nothing
+    if (e.pointerType === 'touch' && glide?.ch !== ch && far(ch) > 2 && ch.scrollLeft > far(ch) - 3) ch.scrollLeft = END; // a finger that stopped a hair before the end
+    if (e.pointerType === 'mouse' && e.button === 0 && far(ch) > 2) drag = { ch, id: e.pointerId, x: e.clientX, at: ch.scrollLeft, z: scale(ch), on: false, last: [[e.timeStamp, e.clientX]] };
+  });
+  win.addEventListener('pointermove', e => { // from 5 px on it is a drag
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!(e.buttons & 1) || !drag.ch.isConnected) return drop();
+    if (!drag.on && Math.abs(e.clientX - drag.x) < 5) return;
+    if (!drag.on) { drag.on = dragged = true; drag.x += 5 * Math.sign(e.clientX - drag.x); drag.ch.setPointerCapture(drag.id); drag.ch.parentNode.classList.add('drag'); }
+    drag.ch.scrollLeft = drag.at - (e.clientX - drag.x) / drag.z;
+    drag.last = [...drag.last.filter(l => e.timeStamp - l[0] < 90), [e.timeStamp, e.clientX]];
+  });
+  const drop = e => {
+    const d = drag; drag = null;
+    if (!d?.on) return;
+    d.ch.parentNode.classList.remove('drag');
+    const [t, x] = d.last[0], ms = e ? e.timeStamp - t : 0, v = ms > 8 && e.timeStamp - d.last.at(-1)[0] < 60 ? (x - e.clientX) / d.z / ms : 0; // let go while moving: it rolls out
+    if (!d.ch.isConnected || calm.matches || Math.abs(v) < .15) return;
+    laneTo(d.ch, d.ch.scrollLeft + Math.max(-900, Math.min(900, v * 190)));
+    if (glide) glide.free = true;
+  };
+  win.addEventListener('pointerup', e => { drop(e); setTimeout(() => dragged = false); }); win.addEventListener('pointercancel', drop); // the click comes before the timer; without one, the next click counts
+  win.addEventListener('click', e => { if (dragged) { dragged = false; e.stopPropagation(); e.preventDefault(); } }, true); // a drag never opens an attempt
+  win.addEventListener('dragstart', e => { if (e.target.closest?.('.ch')) e.preventDefault(); });
+  // the keyboard: one stop per line, the arrow keys go along it
+  win.addEventListener('focusin', e => { if (!e.target.classList.contains('at')) return; chips(e.target.closest('.ch')).forEach(c => c.tabIndex = c === e.target ? 0 : -1); if (e.target.matches(':focus-visible')) laneShow(e.target); });
+  win.addEventListener('keydown', e => {
+    const c = e.target, all = c.classList.contains('at') ? chips(c.closest('.ch')) : c.matches('.cal [tabindex]') ? [...win.querySelectorAll('.cal [tabindex]')] : [], i = all.indexOf(c);
+    if (i < 0 || e.ctrlKey || e.altKey || e.metaKey) return;
+    const cal = c.closest('.cal'), week = by => { const l = all.map(x => +x.dataset.v), n = +c.dataset.v + by; return by < 0 ? l.findLastIndex(v => v <= n) : (l.findIndex(v => v >= n) + l.length + 1) % (l.length + 1); }; // in the calendar a week is a column
+    const to = { ArrowLeft: cal ? week(-7) : i - 1, ArrowRight: cal ? week(7) : i + 1, ArrowUp: cal ? i - 1 : undefined, ArrowDown: cal ? i + 1 : undefined, Home: 0, End: all.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = all[Math.max(0, Math.min(all.length - 1, to))];
+    all.forEach(x => x.tabIndex = x === next ? 0 : -1);
+    next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest', inline: 'nearest' }); laneShow(next);
+  });
+}
+
 // ---- drawing
-const place = () => S.design + S.view + (S.view === 'boss' ? S.group : '');
+const place = () => S.view === 'options' ? 'options' : S.design + S.view + (S.view === 'boss' ? S.group : '');
 let drawn = '';
 function render() {
   const win = $('win'), old = win.querySelector('main'), f = document.activeElement, key = f && win.contains(f) ? [f.id, f.dataset.a, f.dataset.v] : null;
@@ -211,10 +336,9 @@ function render() {
   if (place() !== drawn && zoomed) $('stage').scrollLeft = 220 * .8; // a new page starts at its left edge
   drawn = place();
   win.querySelector('main').scrollTop = S.scroll[drawn] || 0;
-  const p = $('pop'), chip = p && $('r-' + S.open);
-  if (chip) { p.style.left = Math.max(0, Math.min(chip.offsetLeft, p.parentNode.offsetWidth - 262)) + 'px'; p.style.top = chip.offsetTop + chip.offsetHeight + 6 + 'px'; }
+  placeLanes();
   if (key) [...win.querySelectorAll('[id],[data-a]')].find(e => key[0] ? e.id === key[0] : e.dataset.a === key[1] && e.dataset.v === key[2])?.focus({ preventScroll: true });
-  $('designs').innerHTML = Object.entries(DESIGNS).map(([k, t]) => `<button data-design="${k}" aria-pressed="${S.design === k}" title="${t}${k === 'a' ? ': the pick so far' : ''}">${k.toUpperCase()}<span class="nm"> ${t}</span>${k === 'a' ? '<span class="pk">★ pick</span>' : ''}</button>`).join('');
+  $('designs').innerHTML = parent !== window ? '' : Object.entries(DESIGNS).map(([k, t]) => `<button data-design="${k}" aria-pressed="${S.design === k}" title="${t}${k === 'a' ? ': the pick so far' : ''}">${k.toUpperCase()}<span class="nm"> ${t}</span>${k === 'a' ? '<span class="pk">★ pick</span>' : ''}</button>`).join('');
   $('first').setAttribute('aria-pressed', S.first);
   $('gone').textContent = S.gone ? 'Folder back' : 'Folder gone';
   $('gone').setAttribute('aria-pressed', S.gone);
@@ -230,6 +354,7 @@ function fitWindow(start) {
   $('size').hidden = !phone;
   $('size').textContent = whole ? 'Zoom in' : 'Zoom out';
   if (start) stage.scrollLeft = phone && !whole ? 220 * z : 0;
+  placeLanes();
 }
 function say(t, label, fn) {
   $('say').innerHTML = `<span></span>${label ? ` <button class="pill" style="margin-left:8px">${label}</button>` : ''}`;
@@ -253,30 +378,42 @@ function reveal(id) { const e = $(id); if (e) e.scrollIntoView({ block: 'center'
 function show(id) {
   const r = run(id);
   if (!r) return;
-  S.open = id; S.group = group(r); S.kind = r.kind; S.more = Math.max(S.more, 0); S.f = { kind: '', boss: '', res: '', time: '' };
+  S.open = id; S.who = r.who; S.group = group(r); S.kind = r.kind; S.more = Math.max(S.more, 0); S.f = { kind: '', boss: '', res: '', time: '' };
   S.view = S.design === 'b' ? 'boss' : 'main';
-  render(); reveal('r-' + id);
+  // far down the list: as many "more" as it needs
+  const l = shown(), at = l.indexOf(r), [n, of] = S.design === 'a' ? [40, at] : S.design === 'c' ? [8, new Set(l.slice(0, at + 1).map(x => x.n)).size - 1] : [Infinity, 0];
+  while (n + S.more * n <= of) S.more++;
+  render(); laneShow($('r-' + id), true); reveal('r-' + id);
 }
 
 // ---- what a tap does
 const DO = {
   other: v => say(v + ' is not in this mock-up.'),
-  home: () => { S.view = 'main'; render(); },
+  home: () => { if (S.view === 'options' && S.turned) return DO.back(); S.view = 'main'; render(); },
   power: () => { S.keep = !S.keep; render(); say(S.keep ? 'New runs are kept on this PC again.' : 'New runs are no longer kept on this PC. Sending to the leaderboards goes on as it was.'); },
   site: v => say('aLogs would open this run on aniilogs.app. Not in this mock-up.'),
   mysite: () => say('aLogs would open your Run History on aniilogs.app. Not in this mock-up.'),
   move: () => ask(`<h3>Where should runs be kept?</h3><p>Here Windows shows its folder picker. In this mock-up, take one of these:</p><div class="picks">${FOLDERS.filter(f => f.dir !== S.dir).map((f, i) => `<button data-pick="${f.dir}"><b>${f.dir}</b><small>${f.say}</small></button>`).join('')}</div><div class="row"><button>Cancel</button></div>`),
   back2: () => { if (S.gone) return say(S.dir + ' still can\'t be reached. "Folder back" at the top brings it back.'); },
   view: v => { if (v === 'options') S.back = S.view; if (v === 'main' && S.view === 'boss') S.open = ''; S.view = v; render(); },
-  back: () => { S.view = S.back === 'options' ? 'main' : S.back; render(); },
+  back: () => { // after a change of the look, an opened run opens again where the new one shows it
+    S.view = S.back === 'options' ? 'main' : S.back;
+    const r = S.turned && run(S.open), seen = r && shown().includes(r);
+    if (S.turned && !seen) S.open = '';
+    S.turned = false;
+    if (seen) show(r.id); else render();
+  },
   all: () => { S.view = 'all'; S.open = ''; S.more = 0; S.scroll[place()] = 0; render(); },
   kind: v => { S.kind = v; S.more = 0; render(); },
   fkind: v => { S.f.kind = v; S.f.boss = ''; S.open = ''; render(); },
+  tight: v => { S.tight = !!v; render(); },
   clear: () => { S.f = { kind: '', boss: '', res: '', time: '' }; render(); },
   more: () => { S.more++; render(); },
   group: v => { S.group = v; S.view = 'boss'; S.open = ''; S.scroll[place()] = 0; render(); },
   pick: v => { S.group = v; S.open = ''; render(); },
-  open: v => { S.open = S.open === v ? '' : v; render(); if (S.open) { const e = $('pop') || $('r-' + v).nextElementSibling; const x = $('stage').scrollLeft; e?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (!$('pop')) $('stage').scrollLeft = x; } },
+  cal: () => { S.cal = !S.cal; render(); },
+  lane: (v, b) => lanePage(b.closest('.ch'), v === 'l' ? -1 : 1),
+  open: v => { S.open = S.open === v ? '' : v; render(); if (S.open) { laneShow($('r-' + v)); const e = $('pop') || $('r-' + v).nextElementSibling; const x = $('stage').scrollLeft; e?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (!$('pop')) $('stage').scrollLeft = x; } },
   bar: v => { S.open = v; render(); reveal('r-' + v); },
   day: v => {
     const n = +v, days = [...new Set(shown().filter(r => !S.f.kind || r.kind === S.f.kind).map(r => r.n))], i = days.indexOf(n);
@@ -297,21 +434,29 @@ const DO = {
   },
 };
 const tell = () => { try { parent.postMessage({ mockup: 'run-history', design: S.design.toUpperCase() }, '*'); } catch { /* shown alone */ } };
-function choose(d) { if (d === S.design) return; S.design = d; S.view = 'main'; S.open = ''; S.more = 0; S.f.kind = ''; S.scroll = {}; drawn = ''; render(); tell(); }
+const settle = () => { if (location.hash !== '#' + S.design.toUpperCase()) try { location.replace('#' + S.design.toUpperCase()); } catch { /* a frame without an address */ } };
+// from the row of designs: that design's first page. In Options it stays there, and what is open waits for "Back"
+function choose(d, inOptions) {
+  if (d === S.design) return;
+  S.design = d; S.more = 0; S.f.kind = ''; S.scroll = {};
+  if (inOptions) { S.turned = true; S.back = 'main'; } else { S.view = 'main'; S.open = ''; S.cal = S.turned = false; drawn = ''; }
+  render(); tell(); settle();
+}
 const named = () => { const d = location.hash.slice(1).toLowerCase(); return DESIGNS[d] ? d : ''; };
 addEventListener('hashchange', () => { if (named()) choose(named()); });
 document.addEventListener('click', e => {
   const d = e.target.closest('[data-design]'), t = e.target.closest('[data-a]'), p = e.target.closest('[data-pick]');
   if (p) return picked(FOLDERS.find(f => f.dir === p.dataset.pick));
-  if (d) { choose(d.dataset.design); try { location.replace('#' + S.design.toUpperCase()); } catch { /* a frame without an address */ } }
-  else if (t) DO[t.dataset.a](t.dataset.v);
+  if (d) choose(d.dataset.design);
+  else if (t) DO[t.dataset.a](t.dataset.v, t);
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('over').innerHTML) return close();
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.a && e.target.tagName !== 'BUTTON') { e.preventDefault(); DO[e.target.dataset.a](e.target.dataset.v); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.a && e.target.tagName !== 'BUTTON') { e.preventDefault(); DO[e.target.dataset.a](e.target.dataset.v, e.target); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.look) return choose(t.dataset.look, true);
   if (t.dataset.t === 'kind') S.off = t.checked ? S.off.filter(k => k !== t.dataset.v) : [...S.off, t.dataset.v];
   else if (t.dataset.t === 'earlier') S.earlier = t.checked;
   else if (t.dataset.t === 'keep') return DO.power();
@@ -332,7 +477,7 @@ $('ends').onclick = () => {
   const page2 = r.bd || r.kind === I; // its second page is opened a moment later
   Object.assign(r, { bd: false, shot: S.parts.shot, shot2: false, mates: S.parts.mates });
   if (S.gone) S.late++;
-  S.runs.push(r); S.news = r.id; S.anim = true;
+  S.runs.push(r); S.news = r.id; S.anim = true; delete S.lane[laneKey(r)];
   render();
   say(`${S.gone ? 'Kept on this PC for now' : 'Written down'}: ${r.name}, ${TEXT[r.res][1].toLowerCase()}${r.res === 'c' ? ' in ' + time(r.s) : ''}.`, 'Show it', () => show(r.id));
   if (page2 && r.res !== 'u') setTimeout(() => { if (!S.runs.includes(r)) return; r.bd = true; r.shot2 = S.parts.shot2; if ($('over').innerHTML) return; render(); say('Its Battle Data page came in and was added.', 'Show it', () => show(r.id)); }, 5000);
@@ -346,10 +491,10 @@ $('gone').onclick = () => {
   render();
   say(S.gone ? 'The folder can\'t be reached, as if its drive was unplugged. Tap "A run ends": no run is lost.' : n ? `The folder is back. ${many(n, 'run')} joined the rest.` : 'The folder is back. Nothing had to wait.');
 };
-$('again').onclick = () => { reset(false); say('Everything is back as it was.'); };
+$('again').onclick = () => { reset(false); choose('a'); say('Everything is back as it was.'); };
 $('size').onclick = () => { whole = !whole; fitWindow(true); };
 let wide = innerWidth;
 addEventListener('resize', () => { fitWindow(innerWidth !== wide); wide = innerWidth; });
 if (named()) S.design = named();
-render(); fitWindow(true); tell();
+laneInput($('win')); render(); fitWindow(true); tell();
 }

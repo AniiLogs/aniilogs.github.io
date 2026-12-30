@@ -2270,6 +2270,9 @@
  "explorer.al_filters": "Filtros",
  "explorer.al_more_filters": "Más filtros",
  "explorer.al_forms_count": "formas",
+ "explorer.al_species_count": "especies",
+ "explorer.al_animate_all": "Animar todos",
+ "explorer.al_animate_all_note": "Todos los Aniimo de esta página se mueven. Sin la marca, solo el que señalas.",
  "explorer.al_role": "Rol",
  "explorer.al_and_level": "y nivel",
  "explorer.al_level_word": "nivel",
@@ -2313,5 +2316,6 @@
  "explorer.al_stages": "{count, plural, one {# fase} other {# fases}}",
  "explorer.al_must_have": "Debe tener",
  "explorer.al_table": "Tabla",
- "explorer.al_growth_in_all": "{parts}: {total} en total"
+ "explorer.al_growth_in_all": "{parts}: {total} en total",
+ "explorer.not_in_the_total": "No cuenta para el total"
 }

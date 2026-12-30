@@ -2270,6 +2270,9 @@
  "explorer.al_filters": "Bộ lọc",
  "explorer.al_more_filters": "Thêm bộ lọc",
  "explorer.al_forms_count": "hình thái",
+ "explorer.al_species_count": "loài",
+ "explorer.al_animate_all": "Tất cả chuyển động",
+ "explorer.al_animate_all_note": "Mọi Aniimo trên trang này đều chuyển động. Bỏ dấu tích thì chỉ con bạn trỏ vào mới chuyển động.",
  "explorer.al_role": "Vai trò",
  "explorer.al_and_level": "& cấp",
  "explorer.al_level_word": "cấp",
@@ -2313,5 +2316,6 @@
  "explorer.al_stages": "{count} giai đoạn",
  "explorer.al_must_have": "Phải có",
  "explorer.al_table": "Bảng",
- "explorer.al_growth_in_all": "{parts}: tổng cộng {total}"
+ "explorer.al_growth_in_all": "{parts}: tổng cộng {total}",
+ "explorer.not_in_the_total": "Không tính vào tổng số"
 }

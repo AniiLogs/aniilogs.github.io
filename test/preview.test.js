@@ -185,6 +185,62 @@ test("the frame: scripts only, no site origin, and the headers say the same when
   assert.match(read("preview/preview.js"), /const LOADER_MS = 10_000;/u);
 });
 
+test("all designs stand in one row under the title, by letter and name, and the mock-ups hide their own switch there", () => {
+  const source = read("preview/preview.js");
+  const list = vm.runInNewContext(`(${/const MOCKUPS = (\{[\s\S]*?\n {2}\});/u.exec(source)[1]})`);
+  for (const [feature, { designs, names = [], pick = "" }] of Object.entries(list)) {
+    assert.equal(names.length, designs.length, `${feature}: a name for each design`);
+    assert.equal(new Set(names).size, names.length, feature);
+    assert.ok(designs.includes(pick), feature);
+  }
+  assert.match(source, /class: "pv-designs", role: "group", "aria-label": "Designs", "data-i18n-skip": ""/u, "the names are the same in every language");
+  assert.match(source, /if \(designs\) root\.querySelector\("\.pv-bar"\)\.after\(row\);/u);
+  assert.match(source, /button\.setAttribute\("aria-pressed", String\(button\.dataset\.letter === design\)\)/u);
+  assert.match(read("preview/mock/team-builder/app.js"), /const dsw=\(\)=>IN\?'':/u);
+  assert.match(read("preview/mock/team-builder/app.js"), /if\(IN\)S\.mode\|\|='normal'/u, "opens in a design, not on the page all five share");
+  assert.match(read("preview/mock/leaderboards/app.js"), /const sw = \(\) => parent !== window \? "" :/u);
+  assert.match(read("preview/mock/run-history/mock.js"), /\$\('designs'\)\.innerHTML = parent !== window \? '' :/u);
+  assert.match(read("preview/mock/profile/mock.js"), /box\.hidden = PUBLIC && id === "v" && parent !== window;/u);
+  assert.match(read("preview/mock/profile/mock.css"), /\.seg\[hidden\] \{ display: none; \}/u);
+  // browsers keep these files for hours: a change needs a new address
+  for (const mock of readdirSync(new URL("../public/preview/mock/", import.meta.url))) {
+    for (const [, file] of read(`preview/mock/${mock}/index.html`).matchAll(/(?:src|href)="([^"]+\.(?:js|css)[^"]*)"/gu)) assert.match(file, /\?v=[\w.-]+$/u, `${mock}: ${file}`);
+  }
+});
+
+test("what came of people's ideas stands above the comments, in every language, folded on a phone", () => {
+  const texts = JSON.parse(read("i18n/en/preview.json"));
+  const languages = readdirSync(new URL("../public/i18n/", import.meta.url), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  let notes = 0;
+  for (const feature of Object.keys(MOCKUPS)) {
+    const html = read(`preview/${feature}/index.html`), note = /<details class="pv-news" data-preview-news open>([\s\S]*?)<\/details>\s*<div class="pv-thread"/u.exec(html)?.[1];
+    if (!note) { assert.ok(!html.includes("pv-news"), feature); continue; }
+    notes += 1;
+    const lines = [/<summary>([^<]+)<\/summary>/u.exec(note)[1], ...[...note.matchAll(/<li>([^<]+)<\/li>/gu)].map((match) => match[1])];
+    assert.ok(lines.length > 1, feature);
+    for (const line of lines) {
+      const key = Object.keys(texts).find((id) => id.startsWith("preview.new_") && texts[id] === line);
+      assert.ok(key, `${feature}: ${line}`);
+      for (const language of languages) assert.ok(JSON.parse(read(`i18n/${language}/preview.json`))[key], `${language} ${key}`);
+      // no promise, and nothing about when: only what is in the mock-up now
+      assert.doesNotMatch(line, /\b(?:soon|will|coming|later)\b|[\u2013\u2014]/iu, line);
+    }
+  }
+  assert.ok(notes > 0);
+  assert.match(read("preview/preview.js"), /const news = find\("news"\);\s+if \(news && phone\.matches\) news\.open = false;/u);
+});
+
+test("a mock-up with one layout says so where the others have their designs, and links the one with four", () => {
+  const texts = JSON.parse(read("i18n/en/preview.json"));
+  for (const [feature, { designs }] of Object.entries(MOCKUPS)) {
+    const row = /<\/div>\s*<p class="pv-one"><span>([^<]+)<\/span> <a href="([^"]+)">([^<]+)<\/a><\/p>\s*<div class="pv-body">/u.exec(read(`preview/${feature}/index.html`));
+    if (designs) { assert.equal(row, null, feature); continue; }
+    assert.deepEqual([row[1], row[3]], [texts["preview.one_layout"], texts["preview.four_layouts_in_alogs"]], feature);
+    assert.equal(row[2], "/preview/run-history/");
+    assert.equal(MOCKUPS["run-history"].designs.length, 4, "what the link says");
+  }
+});
+
 test("by its link only: noindex, in no menu and no sitemap", () => {
   for (const page of ["preview/index.html", ...Object.keys(MOCKUPS).map((feature) => `preview/${feature}/index.html`)]) {
     assert.match(read(page), /<meta name="robots" content="noindex">/u, page);
