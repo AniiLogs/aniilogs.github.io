@@ -218,7 +218,8 @@
 
   // Puts an Aniimo at a place. One that is in the team already changes places with who stands there; one that is
   // replaced keeps its build for when it is chosen again. again: put in a second one on purpose.
-  function put(slot, formId, { again = false } = {}) {
+  // focus: what gets the keyboard after an Undo; the place's own button if nothing else is said.
+  function put(slot, formId, { again = false, focus = `[data-do="pick"][data-slot="${slot}"]` } = {}) {
     const id = String(formId);
     const name = nameOf(id);
     const from = again ? -1 : T().slotIndexes().find((index) => member(index).formId === id) ?? -1;
@@ -226,7 +227,7 @@
     const old = at(slot);
     if (from >= 0) {
       const text = old ? tx("columns.changed_places", "{a} and {b} changed places", { a: name, b: old.name }) : tx("columns.moved_here", "{name} moved here", { name });
-      withUndo(text, () => swap(from, slot));
+      withUndo(text, () => swap(from, slot), focus);
       return;
     }
     const change = () => {
@@ -234,7 +235,7 @@
       const build = state.kept.get(keptKey(id)) || newMember(id);
       edit(slot, (_, model) => { model.members[slot] = structuredClone(build); });
     };
-    if (old) withUndo(tx("columns.is_in_out", "{a} is in, {b} is out", { a: name, b: old.name }), change);
+    if (old) withUndo(tx("columns.is_in_out", "{a} is in, {b} is out", { a: name, b: old.name }), change, focus);
     else change();
   }
 
@@ -655,7 +656,7 @@
     const open = shown.find((tab) => tab.id === T().view.columns?.tab) || shown[0];
     const touched = at(T().model.activeSlot) || at(filled()[0]);
     return h`<div class="tc-below" style="--el:${touched?.color || "var(--accent)"}">
-      <div class="tc-tabs" role="tablist" data-i18n-skip>${shown.map((tab) => h`<button type="button" role="tab" id="tcTab-${tab.id}" aria-selected="${String(tab === open)}" aria-controls="tcTabBody" data-do="tab" data-id="${tab.id}">${tab.label()}</button>`)}</div>
+      <div class="tc-tabs" role="tablist" data-i18n-skip>${shown.map((tab) => h`<button type="button" role="tab" id="tcTab-${tab.id}" aria-selected="${String(tab === open)}" tabindex="${tab === open ? "0" : "-1"}" aria-controls="tcTabBody" data-do="tab" data-id="${tab.id}">${tab.label()}</button>`)}</div>
       <div class="tc-tab-body" id="tcTabBody" role="tabpanel" aria-labelledby="tcTab-${open.id}">${open.render()}</div></div>`;
   }
 
@@ -701,10 +702,12 @@
     state.risen = -1;
     if (message.undo && message.stamp !== stamp()) hush();
     drawSheet();
-    if (state.focus && !dialog?.open) {
-      const lost = !document.activeElement || document.activeElement === document.body;
-      if (lost) root.querySelector(state.focus)?.focus({ preventScroll: true });
-      state.focus = "";
+    if (state.focus) {
+      const now = document.activeElement;
+      const lost = !now || now === document.body || now === dialog;
+      const node = lost && (dialog?.open ? dialog : root).querySelector(state.focus);
+      if (node) node.focus({ preventScroll: true });
+      if (node || !dialog?.open) state.focus = "";   // what isn't in the open sheet waits until it is closed
     }
     if (isFirst) tellStatus();   // a shared link was opened, or couldn't be
   }
@@ -813,6 +816,8 @@
         closeSheet();
       });
       dialog.addEventListener("click", (event) => { if (event.target === dialog) closeSheet(); });
+      // Pressed several times without anything in between, the browser closes it without asking.
+      dialog.addEventListener("close", () => { if (!dialog.open && sheetStack.length) closeSheet({ all: true }); });
       document.body.append(dialog);
     }
     const parts = sheets[now.name](now.params);
@@ -824,7 +829,7 @@
     dialog.dataset.sheet = now.name;
     dialog.className = ["tc tc-sheet", `is-${layout()}`, low() && "is-low", parts.className].filter(Boolean).join(" ");
     const fresh = h`<div class="tc-sheet-box" data-key="${now.name}">
-      <header class="tc-sheet-head">${parts.head || h`<h2 id="tcSheetTitle">${parts.title}</h2>`}<button type="button" class="tc-close" data-do="close" aria-label="${tx("common.close", "Close")}">×</button></header>
+      <header class="tc-sheet-head" data-i18n-skip>${parts.head || h`<h2 id="tcSheetTitle">${parts.title}</h2>`}<button type="button" class="tc-close" data-do="close" aria-label="${tx("common.close", "Close")}">×</button></header>
       ${parts.sub && h`<div class="tc-sheet-sub">${parts.sub}</div>`}
       <div class="tc-sheet-body">${parts.body}</div>
       ${parts.foot && h`<div class="tc-sheet-foot">${parts.foot}</div>`}</div>`;
@@ -1032,6 +1037,19 @@
     if (to === undefined) return;
     event.preventDefault();
     setPotential(slot, stat, to);
+  });
+
+  // The arrows go from tab to tab, as in every row of tabs.
+  document.addEventListener("keydown", (event) => {
+    const tab = event.target.closest?.(".tc .tc-tabs [role=tab]");
+    if (!tab || event.ctrlKey || event.altKey || event.metaKey) return;
+    const list = [...tab.parentNode.children];
+    const place = list.indexOf(tab);
+    const next = { ArrowRight: list[(place + 1) % list.length], ArrowLeft: list.at(place - 1), Home: list[0], End: list.at(-1) }[event.key];
+    if (!next) return;
+    event.preventDefault();
+    next.focus({ preventScroll: true });
+    actions.tab(next.dataset);
   });
 
   window.AniilogsTeamColumns = Object.freeze({

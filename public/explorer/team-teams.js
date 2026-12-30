@@ -18,7 +18,6 @@
   const inTeam = (loadout) => loadout.model.members.slice(0, T().slotCount(loadout.model.mode)).filter((member) => T().formFor(member));
   const isFull = () => T().store.loadouts.length >= T().MAX_LOCAL_LOADOUTS;
   const fullNote = () => h`<p class="tc-note">${tx("columns.teams_full", "{n} teams are saved: that is the most. Delete one to make room.", { n: T().MAX_LOCAL_LOADOUTS })}</p>`;
-  const dots = (kind) => h`<span class="tc-dots is-${kind}" aria-hidden="true">${kind === "main" ? h`<i class="is-big"></i><i></i><i></i><i></i>` : Array.from({ length: kind === "five" ? 5 : 4 }, () => h`<i class="is-big"></i>`)}</span>`;
   const small = (formId) => h`<span class="tct-face">${C.figure(formId, { size: "small" })}</span>`;
   const closeAll = () => C.closeSheet({ all: true });
 
@@ -173,7 +172,7 @@
     const modes = C.MODES.filter(({ id }) => id !== T().model.mode);
     const to = params.to || modes[0].id;
     const now = plan({ ...params, to });
-    const button = ({ id, name, short, dots: kind, pvp }) => h`<button type="button" class="tc-mode ${pvp && "tct-pvp"}" data-do="copyTo" data-to="${id}" aria-pressed="${String(id === to)}">${kind && dots(kind)}<span>${C.low() && short ? short() : name()}</span></button>`;
+    const button = ({ id, name, short, dots: kind, pvp }) => h`<button type="button" class="tc-mode ${pvp && "tct-pvp"}" data-do="copyTo" data-to="${id}" aria-pressed="${String(id === to)}">${kind && C.dots(kind)}<span>${C.low() && short ? short() : name()}</span></button>`;
     return {
       title: tx("columns.use_in_mode_title", "Use this team in another mode"),
       focus: '.tct-modes [aria-pressed="true"]',

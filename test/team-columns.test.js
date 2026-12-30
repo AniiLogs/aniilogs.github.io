@@ -10,7 +10,7 @@ const code = Object.fromEntries(await Promise.all(FILES.map(async (name) => [nam
 const page = await read("index.html");
 
 test("the files load with the layout, in the order they need each other, and not with the page", () => {
-  const [, files] = page.match(/<template id="teamColumnsFiles">([\s\S]*?)<\/template>/u);
+  const [, files] = page.match(/<link rel="stylesheet" href="\.\/styles\.css\?v=[^"]+">\s*<!--[^>]*-->\s*<template id="teamColumnsFiles">([\s\S]*?)<\/template>/u);
   assert.deepEqual([...files.matchAll(/<script src="\.\/([\w-]+)\.js\?v=[^"]+"><\/script>/gu)].map((match) => match[1]), ["html", "dom-morph", "team-scale", ...FILES]);
   assert.deepEqual([...files.matchAll(/<link rel="stylesheet" href="\.\/([\w-]+)\.css\?v=[^"]+">/gu)].map((match) => match[1]), FILES);
   const rest = page.replace(files, "");

@@ -75,7 +75,8 @@
   function inWords(effect, origin) {
     if (effect.operation) {
       const { operation } = effect;
-      return { name: word(operation.label), text: "", facts: [T().valueText(operation), T().countText(operation)].filter(Boolean), when: whenLine(operation.requires) };
+      const hits = ["enemy", "target"].includes(operation.on);   // "9 hits" says nothing good about a healing
+      return { name: word(operation.label), text: "", facts: [T().valueText(operation), hits && T().countText(operation)].filter(Boolean), when: whenLine(operation.requires) };
     }
     const { detail, link } = effect;
     const text = detail.description ? word(detail.description) : "";
@@ -164,10 +165,13 @@
         : !empty.length && h`<p class="tc-note">${nothing}</p>`,
       empty.map((a) => h`<p class="tc-warn tcb-without">${tx("columns.support_without_core", "{name} has no Core skill. As a support it can do nothing, and the game doesn't show its icon. Choose another one.", { name: a.name })}</p>`),
       spare.length > 0 && h`<ul class="tcb-spare">${spare.map((a) => h`<li>${C.skillPicture(a.core)}<span>${tx("columns.core_left_out", "{skill}, the Core skill of {name}, would help too. It isn't equipped.", { skill: a.core.name, name: a.name })}</span></li>`)}</ul>`,
-      h`<button type="button" class="tc-btn tcb-fold" data-do="tcbDetails" aria-expanded="${String(own.details)}"><span>${tx("columns.all_effects", "All effects with switches and totals")}</span><b aria-hidden="true">▾</b></button>`,
+      h`<button type="button" class="tc-btn tcb-fold" data-do="tcbDetails" aria-haspopup="${onPhone() && "dialog"}" aria-expanded="${!onPhone() && String(own.details)}"><span>${tx("columns.all_effects", "All effects with switches and totals")}</span><b aria-hidden="true">${onPhone() ? "›" : "▾"}</b></button>`,
     ];
-    return h`<div class="tcb">${card(title, null, body)}${own.details && h`<div class="tc-card tcb-card">${oldPiece("scenario", T().renderScenario())}</div>`}</div>`;
+    return h`<div class="tcb">${card(title, null, body)}${own.details && !onPhone() && h`<div class="tc-card tcb-card">${oldPiece("scenario", T().renderScenario())}</div>`}</div>`;
   }
+
+  // On a phone the whole list is a sheet of its own: on the page it would be several screens long.
+  sheets.effects = () => (C.filled().length ? { title: tx("columns.all_effects", "All effects with switches and totals"), body: oldPiece("scenario", T().renderScenario()) } : null);
 
   // ---- Matchups ------------------------------------------------------------------------------
 
@@ -399,6 +403,10 @@
     // the sheet with the whole skill, also on a phone, where the column's own rows open the one to choose in
     tcbGift: ({ slot, id }) => C.openSheet("about", { slot: Number(slot), id }),
     tcbDetails: () => {
+      if (onPhone()) {
+        C.openSheet("effects");
+        return;
+      }
       own.details = !own.details;
       C.draw();
     },
@@ -436,7 +444,7 @@
     tcbPut: ({ slot, id }) => {
       C.closeSheet({ all: true });
       C.state.focus = ".tcb-candidate button";
-      C.put(Number(slot), id);
+      C.put(Number(slot), id, { focus: ".tcb-candidate button" });
     },
   });
 })();

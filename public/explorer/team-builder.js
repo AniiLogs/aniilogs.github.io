@@ -3487,17 +3487,18 @@
   }
   const columnsOpen = () => Boolean(window.AniilogsTeamColumns) && columnsWanted();
 
-  // Its files are written in the page as a <template>, so they load when the layout is opened for the first time and no
-  // other page of the explorer waits for them.
+  // Its files are written in the page's head as a <template>, so they load when the layout is opened for the first time
+  // and no other page of the explorer waits for them. They get in where the template stands: before the other styles.
   let columnsFiles = null;
   function loadColumns() {
-    columnsFiles ??= Promise.all([...document.getElementById("teamColumnsFiles").content.children].map((written) => new Promise((resolve, reject) => {
+    const place = document.getElementById("teamColumnsFiles");
+    columnsFiles ??= Promise.all([...place.content.children].map((written) => new Promise((resolve, reject) => {
       const file = document.createElement(written.localName);
       for (const { name, value } of written.attributes) file.setAttribute(name, value);
       if (file.localName === "script") file.async = false;   // in the order they are written
       file.addEventListener("load", resolve);
       file.addEventListener("error", reject);
-      document.head.append(file);
+      place.before(file);
     }))).catch(() => { columnsFailed = true; });   // one is missing: the layout everybody has
     return columnsFiles;
   }
