@@ -46,7 +46,7 @@ body.has-page-wall .rh { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; 
 .rh-heads + .rh-runs { margin-top: 10px; }
 .rh-runs > li { min-width: 0; border-top: 1px solid var(--line); scroll-margin-top: 76px; }
 .rh-runs > li:first-child { border-top: 0; }
-.rh-runs > li.is-open { background: color-mix(in srgb, var(--teal) 6%, transparent); }
+.rh-runs > li.is-open { background: color-mix(in srgb, var(--teal) 5%, transparent); }
 .rh-run { display: grid; grid-template: "face fight value value go" auto "face end stars time go" auto / 44px minmax(5.7em, 1fr) minmax(0, auto) minmax(0, auto) 18px; gap: 1px 12px; align-items: center; box-sizing: border-box; width: 100%; padding: 9px 12px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.94rem; line-height: 1.35; text-align: start; text-decoration: none; cursor: pointer; }
 .rh-run:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .rh-run:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; border-radius: 10px; }

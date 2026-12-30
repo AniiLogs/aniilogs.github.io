@@ -237,7 +237,19 @@ test("Edit profile: what the last save said goes with the next change, and a mis
   const code = (name) => new RegExp(`function ${name}\\([^]*?\\n\\}\\n`, "u").exec(script)[0];
   assert.match(code("noteStep"), /pagePart\("status"\)\.textContent = "";/u);
   assert.match(code("startEditing"), /"\[data-overview-status\]"\)\.textContent = "";/u);
-  assert.match(script, /if \(!profileDisplayName\.value\.trim\(\)\) \{ openEditTab\("who"\); profileDisplayName\.focus\(\); \}/u);
+  assert.match(script, /if \(!profileDisplayName\.value\.trim\(\)\) \{ failed = "Enter a display name\."; openEditTab\("who"\); profileDisplayName\.focus\(\); \}/u);
+  // Undo and Redo change the page as well
+  assert.match(/\[\["undo", "undo", "redo"\][^]*?\n\}\);\n/u.exec(script)[0], /if \(!step\) return;\n  pagePart\("status"\)\.textContent = "";/u);
+});
+
+test("Edit profile: after Preview the player is back on their own tab, with Cancel as well", () => {
+  const code = (name) => new RegExp(`function ${name}\\([^]*?\\n\\}\\n`, "u").exec(script)[0];
+  const own = { tab: "season" };
+  new Function("ownPage", "PROFILE_VIEW", "AniiProfileTabs", "window", `${/function backToOwnTab\(\) \{.*\}\n/u.exec(script)[0]}; backToOwnTab();`)(
+    own, true, { fromAddress: (search) => (search === "?view=profile" ? "overview" : "wrong") }, { location: { search: "?view=profile" } });
+  assert.equal(own.tab, "overview");
+  assert.match(code("peekAsVisitor"), /if \(!on\) backToOwnTab\(\);\n  drawFixed\(\);/u);
+  assert.match(code("stopEditing"), /if \(edit\.peeking\) \{ backToOwnTab\(\); drawFixed\(\); \}\n  drawPage\(\);/u);
 });
 
 test("saving the page: signed in only, checked, with the About me text; visitors get what's public", async () => {

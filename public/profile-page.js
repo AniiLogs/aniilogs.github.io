@@ -1112,6 +1112,8 @@ function startEditing(first = "") {
   else if (first === "aniimo") addOwnBlock("aniimo");
   else pagePart("edit").scrollIntoView({ block: "start", behavior: "smooth" });
 }
+// Preview may have left a tab with nothing for visitors: back to the one the player had open
+function backToOwnTab() { if (PROFILE_VIEW) ownPage.tab = AniiProfileTabs.fromAddress(window.location.search); }
 function peekAsVisitor(on) {
   const { edit } = ownPage;
   if (!edit || edit.peeking === on) return;
@@ -1121,7 +1123,7 @@ function peekAsVisitor(on) {
   pagePart("peek").setAttribute("aria-pressed", String(on));
   pagePart("peek").textContent = on ? "Back to editing" : "Preview";
   pagePart("panel").hidden = on;
-  if (!on && PROFILE_VIEW) ownPage.tab = AniiProfileTabs.fromAddress(window.location.search);      // Preview may have left a tab with nothing for visitors
+  if (!on) backToOwnTab();
   drawFixed();
   drawEditing();
 }
@@ -1137,7 +1139,7 @@ function stopEditing() {
   pagePart("peek").setAttribute("aria-pressed", "false");
   pagePart("peek").textContent = "Preview";
   if (edit.form) void loadPrivateProfile(profileDisplayName.value);     // the form's own changes go too
-  if (edit.peeking) drawFixed();
+  if (edit.peeking) { backToOwnTab(); drawFixed(); }
   drawPage();
 }
 async function saveOwnPage() {
@@ -1158,8 +1160,8 @@ async function saveOwnPage() {
   try {
     if (edit.form) {
       if (!await saveProfileForm()) {
-        // what is missing stands beside the name, in its tab
-        if (!profileDisplayName.value.trim()) { openEditTab("who"); profileDisplayName.focus(); }      // profile-edit.js
+        // a missing name: said here in the bar, which stays in sight, and its field opens
+        if (!profileDisplayName.value.trim()) { failed = "Enter a display name."; openEditTab("who"); profileDisplayName.focus(); }      // profile-edit.js
         throw new Error("form");
       }
       edit.form = false;
@@ -1203,9 +1205,10 @@ for (const [button, from, to] of [["undo", "undo", "redo"], ["redo", "redo", "un
   const { edit } = ownPage;
   const step = edit?.[from].pop();
   if (!step) return;
+  pagePart("status").textContent = "";            // as in noteStep: the page is another one now
   edit[to].push(editSnapshot());
   Object.assign(edit, step);
   drawEditing();
 });
-profileEditor.addEventListener("input", () => { if (ownPage.edit) ownPage.edit.form = true; });
+profileEditor.addEventListener("input", () => { if (ownPage.edit) { ownPage.edit.form = true; pagePart("status").textContent = ""; } });
 window.addEventListener("beforeunload", (event) => { if (ownPage.edit && editChanged()) event.preventDefault(); });
