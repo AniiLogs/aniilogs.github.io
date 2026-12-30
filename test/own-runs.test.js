@@ -43,6 +43,8 @@ function call(env, path, { session, token, method = "GET", body } = {}) {
   return worker.fetch(new Request(`${API}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
 }
 
+// (a week from 4000 on: 20 stars left and right, 40 in the middle)
+const WEEK = { id: "4001", bosses: ["80000901", "80000902", "80000903"].map((id) => ({ id, name: "Somebody" })) };
 let nextId = 0;
 async function player(env, sqlite, name) {
   nextId += 1;
@@ -189,13 +191,26 @@ test("everybody keeps their own Aniimo: older aLogs put the party's names on the
   await send(env, briar, interlink("20261026_201000_Swapped", 600, { players: CARDS, extra: { lineup: named(["Briar", "Ansel", "Cleo", "Dorian"]) } }));
   const lobby = ["Uma", "Vito", "Wren", "Xeno"].map((name, slot) => ({ slot, name, aniimo: "Boulderan", cp: 1, ...(slot === 1 ? { self: true } : {}), team: [{ aniimo: "Boulderan" }] }));
   await send(env, briar, interlink("20261026_202000_Lobby", 1200, { players: CARDS, extra: { lineup: lobby } }));
-  // no card marked as the player's (their own name misread on it): the Party screen's seat says which team is theirs
-  await send(env, briar, interlink("20261026_203000_Unmarked", 1800, { players: CARDS.map(({ self: _self, ...card }) => card), extra: { lineup: PARTY } }));
-  const [unmarked, stale, swapped, plain] = (await runs(env, briar)).runs;
+  // no card marked as the player's: theirs is the one with their name, wherever the Party screen's mark went with it
+  const unmarkedCards = CARDS.map(({ self: _self, ...card }) => card);
+  await send(env, briar, interlink("20261026_203000_Unmarked", 1800, { players: unmarkedCards, extra: { lineup: PARTY } }));
+  const astray = named(["Briar", "Ansel", "Cleo", "Dorian"]).map(({ self: _self, ...entry }) => ({ ...entry, ...(entry.name === "Briar" ? { self: true } : {}) }));
+  await send(env, briar, interlink("20261026_204000_Astray", 2400, { players: unmarkedCards, extra: { lineup: astray } }));
+  // the lobby before, with one name read on two of its players
+  const doubled = lobby.map((entry, slot) => (slot < 2 ? { ...entry, name: "Briar" } : entry));
+  await send(env, briar, interlink("20261026_205000_Doubled", 3000, { players: CARDS, extra: { lineup: doubled } }));
+  const [twice, away, unmarked, stale, swapped, plain] = (await runs(env, briar)).runs;
   assert.deepEqual([shown(plain), plain.team], [right, own]);
   assert.deepEqual([shown(swapped), swapped.team], [right, own]);
   assert.deepEqual([shown(stale), stale.team], [CARDS.map((card) => [card.name, null, null]), []]);
   assert.deepEqual([shown(unmarked), unmarked.team], [right, own]);
+  assert.deepEqual([shown(away), away.team], [right, own]);
+  assert.deepEqual([shown(twice), twice.team], [CARDS.map((card) => [card.name, null, null]), []]);
+  // somebody with another name since: the site can't mark their card itself, and the Party's mark stands on another's seat
+  const renamed = await player(env, sqlite, "Quillon");
+  await send(env, renamed, interlink("20261026_210000_Renamed", 3600, { players: unmarkedCards, extra: { lineup: astray } }));
+  const [since] = (await runs(env, renamed)).runs;
+  assert.deepEqual([shown(since), since.players.some((card) => card.self), since.team], [right, false, own]);
 });
 
 test("a team mate's name put right by their own copy is the same in both lists", async () => {
@@ -221,14 +236,56 @@ test("a name that isn't settled is still the same in both lists", async () => {
   assert.deepEqual(shown((await runs(env, briar)).runs[0])[2], ["Cleo", "Turbo", 43000]);
 });
 
+test("fewer than four cards: each name stays with its own Aniimo, in both lists", async () => {
+  const { env, sqlite } = await setup();
+  const briar = await player(env, sqlite, "Briar");
+  const three = CARDS.slice(0, 3), [ansel, own, cleo] = PARTY;
+  // the Party in another order than the cards
+  await send(env, briar, interlink("20261026_200000_Order", 0, { players: three, extra: { lineup: [cleo, ansel, own].map((entry, slot) => ({ ...entry, slot })) } }));
+  // a name read twice in the Party goes to nobody
+  await send(env, briar, interlink("20261026_201000_Twice", 600, { players: three, extra: { lineup: [ansel, own, { ...cleo, name: "Ansel" }] } }));
+  // a name put right on its card since
+  await send(env, briar, interlink("20261026_202000_Since", 1200, { players: three.map((card) => (card.name === "Ansel" ? { ...card, name: "Anzel" } : card)), extra: { lineup: [{ ...ansel, name: "Anzel" }, own, cleo] } }));
+  sqlite.prepare("UPDATE leaderboard_submissions SET players_json = json_set(players_json, '$[0].name', 'Ansel') WHERE client_run_id = '20261026_202000_Since'").run();
+  // one player's card missing and another's slot: neither gets the other's
+  await send(env, briar, interlink("20261026_202500_Missing", 1500, { players: three, extra: { lineup: [ansel, own, { ...PARTY[3], slot: 2 }] } }));
+  sqlite.prepare("UPDATE leaderboard_submissions SET players_json = json_set(players_json, '$[2].name', 'Cleo') WHERE client_run_id = '20261026_202500_Missing'").run();
+  // no Party read, and a name that isn't settled: the mains off the picture
+  await send(env, briar, interlink("20261026_203000_Mains", 1800, { players: three }));
+  const mains = { v: 1, at: 1, cards: PARTY.slice(0, 3).map((entry, card) => ({ card, name: entry.aniimo })) };
+  sqlite.prepare("UPDATE leaderboard_submissions SET players_json = json_set(players_json, '$[2].unsettled', json('true')), extra_json = json_set(COALESCE(extra_json, '{}'), '$.mains', json(?)) WHERE client_run_id = '20261026_203000_Mains'").run(JSON.stringify(mains));
+  const [pictures, missing, since, twice, order] = (await runs(env, briar)).runs.map((run) => Object.fromEntries(shown(run).filter(([name]) => name).map(([name, aniimo, cp]) => [name, [aniimo, cp]])));
+  const right = { Ansel: ["Celestis", 41000], Briar: ["Somniwing", 42000], Cleo: ["Turbo", 43000] };
+  assert.deepEqual([order, since], [right, right]);
+  assert.deepEqual([twice.Briar, twice.Ansel?.[0] === "Turbo"], [["Somniwing", 42000], false]);
+  assert.deepEqual([missing.Ansel, missing.Briar, missing.Cleo?.[0] ?? null], [right.Ansel, right.Briar, null]);
+  assert.deepEqual(pictures, { Ansel: ["Celestis", null], Briar: ["Somniwing", null], Cleo: ["Turbo", null] });
+});
+
+test("what the run's own pictures showed goes before what aLogs read: a lead off the Party picture, a main off Battle Data", async () => {
+  const { env, sqlite } = await setup();
+  const briar = await player(env, sqlite, "Briar");
+  await send(env, briar, interlink("20261026_200000_Pictures", 0, { players: CARDS, extra: { lineup: PARTY } }));
+  const put = (path, value) => sqlite.prepare(`UPDATE leaderboard_submissions SET extra_json = json_set(extra_json, '$.${path}', json(?))`).run(JSON.stringify(value));
+  put("leads", { v: 1, at: 1, cards: [{ card: 0, name: "Emberpup", sent: "Celestis" }] });
+  put("mains", { v: 1, at: 1, cards: [{ card: 0, name: "Emberpup" }, { card: 3, name: "Besauce" }] });
+  const { runs: [run] } = await runs(env, briar);
+  assert.deepEqual(shown(run), [["Ansel", "Emberpup", 41000], ["Briar", "Somniwing", 42000], ["Cleo", "Turbo", 43000], ["Dorian", "Besauce", null]]);
+  assert.deepEqual(run.lineup[0].team, [{ aniimo: "Emberpup" }, { aniimo: "Ansel's second" }]);
+});
+
 test("what older aLogs didn't send and the site knows: the week's stars, and the mains off the Battle Data picture", async () => {
   const { env, sqlite } = await setup();
   const briar = await player(env, sqlite, "Briar");
   await send(env, briar, interlink("20261026_200000_Time", 0, { stars: 6, clearTimeS: 180, cleared: false, players: CARDS }));
   await send(env, briar, interlink("20261026_201000_Unknown", 600, { boss: { id: "1", name: "Somebody", level: 1 }, cycle: "9999" }));
+  sqlite.prepare("INSERT INTO interlink_cycles (id, season, start_at, end_at, bosses_json, updated_by, updated_at) VALUES (?, 4, 1, 2, ?, 'x', 1)").run(WEEK.id, JSON.stringify(WEEK.bosses));
+  const caps = [["3005", "80000107"], ...WEEK.bosses.slice(0, 2).map((boss) => [WEEK.id, boss.id])];
+  for (const [n, [cycle, id]] of caps.entries()) await send(env, briar, interlink(`20261026_21000${n}_Cap`, 1200 + n, { cycle, boss: { id, name: "Somebody", level: 60 } }));
   const mains = { v: 1, at: 1, cards: PARTY.map((entry, card) => ({ card, name: entry.aniimo })) };
   sqlite.prepare("UPDATE leaderboard_submissions SET extra_json = json_set(COALESCE(extra_json, '{}'), '$.mains', json(?)) WHERE client_run_id = '20261026_200000_Time'").run(JSON.stringify(mains));
-  const [unknown, time] = (await runs(env, briar)).runs;
+  const [centre, side, before, unknown, time] = (await runs(env, briar)).runs;
+  assert.deepEqual([before.starCap, side.starCap, centre.starCap], [30, 20, 40]);
   assert.deepEqual([time.starCap, unknown.starCap, unknown.lineup], [15, null, []]);
   assert.deepEqual(shown(time), PARTY.map((entry) => [entry.name, entry.aniimo, null]));
   assert.deepEqual(time.team, []);

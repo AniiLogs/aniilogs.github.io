@@ -5114,18 +5114,29 @@ async function ownSimTeams(request, env) {
 // run has: "result" at /api/leaderboard/submissions/<id>/evidence, "battle" at .../evidence?shot=battle.
 const OWN_RUNS_PAGE = 200;
 const OWN_RUN_FACTS = ["starCap", "timeLimitS", "endedByLeader", "trackedFromStart", "trial", "setup.team", "lineup", "leads", "mains"];
-// The party as the run viewer lists it (runLineup, of this copy alone): by the cards' seats, since older aLogs put names on
-// the wrong slots or sent the lobby before, each lead and main as the run's own pictures showed them. Each name as its card
-// has it (`players`): the record finds a player's card and party by the name.
+// The party as the run viewer lists it (runLineup), but of this copy alone (its team mates' copies would cost a search for
+// each run; what only they read is missing here): by the cards' seats, since older aLogs put names on the wrong slots, gave
+// two players one name or sent the lobby before, each lead and main as the run's own pictures showed them. Each name as its
+// card has it (`players`): the record finds a player's card and party by the name.
 function ownRunParty(cards, sent, leads, mains) {
-  const seated = seatedLineup(publicLineup(sent), cards, true);
+  const read = mergedLineup(publicLineup(sent), []);
+  // (fewer than four cards aren't in the seats' order: a name put right on its card since is found by how near the two are,
+  // never by who is left over: one player's card and another's slot can be missing)
+  const seats = cards.length < 4 && read ? cardSeats(cards, read) : [];
+  const named = read && read.map((entry) => {
+    const name = Number.isInteger(entry.slot) ? cards[seats.indexOf(entry.slot + 1)]?.name : null;
+    return name && entry.name && seatNameSimilarity(name, entry.name) >= NEAR_FLOOR ? { ...entry, name } : entry;
+  });
+  const seated = seatedLineup(named, cards, true);
   const party = (seated ? lineupWithMains(lineupWithLeads(seated, leads), cards, mains) : lineupFromMains(cards, mains)) || [];
   const byCard = party.length === cards.length && (cards.length === 4 || !seated);
   const lineup = party.map((entry, index) => ({ slot: entry.slot ?? null, name: (byCard ? cards[index]?.name : null) ?? entry.name ?? null, self: entry.self === true,
     ai: entry.ai === true, aniimo: entry.aniimo ?? null, aniimoLevel: entry.aniimoLevel ?? null, cp: entry.cp ?? null, team: (entry.team || []).map(({ aniimo }) => ({ aniimo })) }));
-  // (no card marked as the player's: the seat their own Party screen said)
-  const seat = Array.isArray(sent) ? sent.find((entry) => entry?.self === true)?.slot : null;
-  const own = lineup.find((entry) => entry.self) || lineup.find((entry) => entry.slot !== null && entry.slot === seat);
+  // whose team it is: the card marked as the player's, else the one with their name. (Not the Party's seat for it: the mark
+  // went to the wrong slot together with the name.)
+  const mine = (Array.isArray(sent) ? sent : []).filter((entry) => entry?.self === true && entry.name).map((entry) => nameSkeleton(entry.name));
+  const called = mine.length === 1 ? lineup.filter((entry) => entry.name && nameSkeleton(entry.name) === mine[0]) : [];
+  const own = lineup.find((entry) => entry.self) || (called.length === 1 ? called[0] : null);
   return { lineup, team: (own?.team || []).map((member) => member.aniimo) };
 }
 async function ownRuns(request, env) {
