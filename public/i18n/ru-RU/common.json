@@ -367,5 +367,6 @@
  "common.span_run_checks_span_b": "<span>Проверка забегов</span><b></b>",
  "common.december_10_2026": "10 декабря 2026 г.",
  "common.search_several_tip": "Ставьте ; между словами, чтобы искать сразу несколько вещей",
- "common.search_several_hint": "Сразу несколько: a; b"
+ "common.search_several_hint": "Сразу несколько: a; b",
+ "common.defeat": "Поражение"
 }

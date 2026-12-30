@@ -22,7 +22,7 @@ const AniiRunHistory = (() => {
     if (run.kind === "interlink_best") return ["", "Menu best"];
     if (run.kind === "eggheist_season") return ["", "Season rank"];
     if (run.mode === "eggheist") return run.cleared == null ? ["", "Finished"] : run.cleared ? ["won", "Extracted"] : ["lost", "Failed"];
-    if (run.mode === "sim") return run.cleared === false ? ["", "Finished"] : ["won", "Cleared"];
+    if (run.mode === "sim") return run.outcome === "failed" ? ["lost", "Defeat"] : run.cleared === false ? ["", "Finished"] : ["won", "Cleared"];
     const known = { cleared: ["won", "Cleared"], "ended-early": ["won", "Cleared"], "time-up": ["lost", "Time up"], invalid: ["lost", "Quit"], unconfirmed: ["", "Finished"] };
     return known[run.outcome] || (run.cleared ? ["won", "Cleared"] : ["", "Finished"]);
   }
@@ -290,7 +290,7 @@ function runActions(run) {
   const note = element("span", "rh-note");
   note.setAttribute("role", "status");
   // anyone can open a run's link but a hidden one's, or one that is on no board
-  if (!run.hidden && run.outcome !== "invalid" && /_(?:run|match)$/u.test(run.kind)) {
+  if (!run.hidden && !["invalid", "failed"].includes(run.outcome) && /_(?:run|match)$/u.test(run.kind)) {
     const copy = element("button", "profile-tool-button", "Copy link");
     copy.type = "button";
     copy.addEventListener("click", async () => {

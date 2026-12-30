@@ -683,5 +683,6 @@
  "home.own_normal": "Normal",
  "home.own_hard": "Difícil",
  "home.own_challenge": "Desafio",
- "home.own_defense": "Defesa"
+ "home.own_defense": "Defesa",
+ "home.this_run_was_lost": "Esta partida foi perdida: não está em nenhuma tabela."
 }

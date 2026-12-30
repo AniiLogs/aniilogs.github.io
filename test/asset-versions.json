@@ -136,8 +136,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.56-profile-tabs",
-    "sha256": "056ec82f76fe4a13b736003ebdfdf2d7f8b379f13f56b44b98bfc20baf5769fe"
+    "tag": "0.8.59-profile-tabs",
+    "sha256": "3bb2a004ce25f1d9b3b68f7e3e9dca9b77e56bfc0215e63a646f6cc1f72c120d"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -316,24 +316,24 @@
     "sha256": "1c521413d24da32f4132921562ced15992ea534e50d730fe8c274f6f12ec9142"
   },
   "preview/mock/team-builder/app.css": {
-    "tag": "0.1.4",
-    "sha256": "10c7794d4b8d6623b7a355a40631f3973b9b471ac11dfd9407cd0962735ae051"
+    "tag": "0.1.6",
+    "sha256": "599105f5515c49c6dbbcee83f612921925c09b9a293b93495567767f89b400fb"
   },
   "preview/mock/team-builder/app.js": {
-    "tag": "0.1.4",
-    "sha256": "8f13d9e4125a2578356812eec7cbc5a5766486147825af3c0ce09bc657bb218f"
+    "tag": "0.1.6",
+    "sha256": "bcd67b90c1fd2d887a02572abbfdb517a1b28478b83f1b282167daf84b3d86cd"
   },
   "preview/mock/team-builder/damage-model.js": {
     "tag": "0.1.2",
     "sha256": "a1cf582fdbaa19f2c31b6d4e1fc81673fc8b1ffdf3b0554ae759522762fc31cf"
   },
   "preview/mock/team-builder/data-live.js": {
-    "tag": "0.1.2",
-    "sha256": "328a81ee88d02085b3bf523b7d2f301af27136922238d4c5dd4d5a0c60af2e06"
+    "tag": "0.1.5",
+    "sha256": "f453a8f3fca985f63e6600e7211990535709b64040ad59cbed398ed88a1b6716"
   },
   "preview/mock/team-builder/designs.js": {
-    "tag": "0.1.4",
-    "sha256": "f9e0144dea89cd198a45ef959d15cc9b067bea5b5284cc964e580b67e8e633e1"
+    "tag": "0.1.6",
+    "sha256": "e0f178e2f3f296b9c36b41d8af83df0a142a547cf6d83f6182ed74bbb3392948"
   },
   "preview/mock/team-builder/egg-talents.css": {
     "tag": "0.1.4",
@@ -348,24 +348,24 @@
     "sha256": "97ad8a35e7183b99b78c0b415a00231061cc8037016523261b0fc40caec5db65"
   },
   "preview/mock/team-builder/phone-ac.js": {
-    "tag": "0.1.4",
-    "sha256": "6f8bb81d1ba2798763ab774d4c1718c2a771f1259249cc718417e3b550f2e186"
+    "tag": "0.1.5",
+    "sha256": "7d0b0bf64a68c45c961964dafca9a22805c44f2dfe23e7efe8e1853bd5845eb5"
   },
   "preview/mock/team-builder/phone-de.css": {
-    "tag": "0.1.4",
-    "sha256": "7059c15c7947d8e846c3f987289eb8c219fd356a7dfe046fa8c4105b4a2eb351"
+    "tag": "0.1.5",
+    "sha256": "61d4879f7d2ed1e4b22f3d9a6f09238acd10ac8b3e7a94cd2c55d190473ff73b"
   },
   "preview/mock/team-builder/phone-de.js": {
-    "tag": "0.1.4",
-    "sha256": "fce4fe947dfde139d7e310847c5b5c95a0fe15f70cc9717a11e11503fc329208"
+    "tag": "0.1.5",
+    "sha256": "a4eff34e67ac474b5e6edfa04fcf223f0584ffe394b5c01bb69c4537d3323f2a"
   },
   "preview/mock/team-builder/phone.css": {
-    "tag": "0.1.4",
-    "sha256": "bbc62fb09c41574169e967f0487c6dda2be9098dac19f26ac208aafdc1105b4b"
+    "tag": "0.1.6",
+    "sha256": "59892d67e180409a3254a319120e677d1919fbcf35d45409628ec191a4836414"
   },
   "preview/mock/team-builder/phone.js": {
-    "tag": "0.1.4",
-    "sha256": "a9f0135193c84eb44ba121f037c4498c0ac9be1e5db0c2802444e55f96e41116"
+    "tag": "0.1.5",
+    "sha256": "813674614e36517dc585dc514fc5acc510ef8a5c8244e2457d7f5aa77c03debb"
   },
   "preview/preview.css": {
     "tag": "0.1.5-phone",
@@ -416,8 +416,8 @@
     "sha256": "f4b6a07821395da59857377db01e419236a5b5f9cf93a8dccabc9122b42c0099"
   },
   "profile-runs.js": {
-    "tag": "0.1.6-team-share",
-    "sha256": "40c936f2b73e4b3b22f0917067b66ae0e4fc9ea20c0f232a8c609d5c95681e1c"
+    "tag": "0.1.7-lost-sim-runs",
+    "sha256": "3f2e6a785170c008e08202efefe9840778a3c485d20e781708ebef22f9b8ca32"
   },
   "profile-tabs.css": {
     "tag": "0.1.3-whole-words",
@@ -432,24 +432,24 @@
     "sha256": "e2a8985292f8a7a605a307ad7a5377118269ceb61e1217421781d8df1c6fa234"
   },
   "profile.js": {
-    "tag": "0.3.3-second-check",
-    "sha256": "eb78b480a9c5691a4bf7a57864e889391f6a3008e68f8ade0ea51ba913e7d5a2"
+    "tag": "0.3.4-lost-sim-runs",
+    "sha256": "971961549cf0a4aa444492c2cc65168911189783c47a84784eace76d83e4a3e2"
   },
   "proof-viewer.css": {
     "tag": "0.2.21-second-check",
     "sha256": "a86e6b363c107cb40bf928c0e607940de6897fe53e433dbacfafe28243fcaa7c"
   },
   "proof-viewer.js": {
-    "tag": "0.2.36-second-check",
-    "sha256": "24d6e126ed0f0c20ec70c064acb2a323d4a152435c40e70497e3a5ed48f7a10d"
+    "tag": "0.2.37-lost-sim-runs",
+    "sha256": "3ad382ed7b5df8152380120db06655861d205e640e96815bb677f3313172e39b"
   },
   "run-checks.css": {
     "tag": "0.1.0",
     "sha256": "1ae5f2c7ba14b03c9d2f76e5e66d9f035e69e5ea31d471c341cfe5021387095d"
   },
   "run-checks.js": {
-    "tag": "0.1.0-languages",
-    "sha256": "d952043601fcbf827fad0cf31e92c0b5be39e45c33afbf223e99775a04bc2004"
+    "tag": "0.1.1-lost-sim-runs",
+    "sha256": "ce0963bb00893f840ad751c395918c24331ecfdaa00e9cda61d12bbf11514e99"
   },
   "site-chrome.css": {
     "tag": "0.6.2-app-bar",

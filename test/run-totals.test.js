@@ -50,6 +50,8 @@ test("run totals: a time zone the server doesn't know leaves today's offset, and
 test("run totals: what counts as won; a menu best and a season rank are no runs", () => {
   assert.equal(runWon({ kind: "interlink_run" }, "invalid"), false);
   assert.equal(runWon({ kind: "interlink_run" }, "unconfirmed"), false);
+  assert.equal(runWon({ kind: "sim_run", cleared: 1 }), true);
+  assert.equal(runWon({ kind: "sim_run", cleared: 0 }), false);             // lost: simEnding in src/index.js
   assert.equal(runWon({ kind: "eggheist_match", cleared: 1 }), true);
   assert.equal(runWon({ kind: "eggheist_match", cleared: null }), false);
   assert.equal(runWon({ kind: "interlink_best", cleared: 1 }), null);

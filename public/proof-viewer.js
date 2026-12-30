@@ -215,6 +215,7 @@
       if (has(fight.score)) facts.push(number(fight.score));
     } else if (fight.mode === "sim") {
       if (fight.difficulty) facts.push(fight.difficulty);
+      if (fight.failed) facts.push("Defeat");
     } else if (fight.kind === "eggheist_season") {
       if (has(fight.points)) facts.push(`${number(fight.points)} rank points`);
     } else {

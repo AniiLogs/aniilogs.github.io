@@ -683,5 +683,6 @@
  "home.own_normal": "Normal",
  "home.own_hard": "Difficile",
  "home.own_challenge": "Défi",
- "home.own_defense": "Défense"
+ "home.own_defense": "Défense",
+ "home.this_run_was_lost": "Cette partie a été perdue : elle ne figure sur aucun tableau."
 }

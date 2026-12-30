@@ -683,5 +683,6 @@
  "home.own_normal": "普通",
  "home.own_hard": "困難",
  "home.own_challenge": "挑戰",
- "home.own_defense": "鐵壁"
+ "home.own_defense": "鐵壁",
+ "home.this_run_was_lost": "本次對局失敗：不在任何榜單上。"
 }

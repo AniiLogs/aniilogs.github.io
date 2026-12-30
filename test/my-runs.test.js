@@ -35,7 +35,7 @@ test("My runs: one proof viewer, shared by the leaderboards and the profile, loa
   for (const page of [home, boards]) {
     assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=0.2.21-second-check">/u);
     // its Comments tab (comments.js) loads just before it
-    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.2-bell" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.36-second-check" defer><\/script>/u);
+    assert.match(page, /<script src="\/party-portraits\.js\?v=0\.1\.3-store-leads" defer><\/script>\s*<script src="\/comments\.js\?v=0\.1\.2-bell" defer><\/script>\s*<script src="\/proof-viewer\.js\?v=0.2.37-lost-sim-runs" defer><\/script>/u);
   }
   // the leaderboards use it rather than a copy of their own
   assert.doesNotMatch(leaderboard, /async function openProof/u);
@@ -192,6 +192,7 @@ test("Run History: how a run ended; an ending nobody knows isn't a clear or a lo
   assert.deepEqual(ending({ kind: "eggheist_match", mode: "eggheist", cleared: null }), ["", "Finished"]);
   assert.deepEqual(ending({ kind: "eggheist_match", mode: "eggheist", cleared: false }), ["lost", "Failed"]);
   assert.deepEqual(ending({ kind: "sim_run", mode: "sim" }), ["won", "Cleared"]);
+  assert.deepEqual(ending({ kind: "sim_run", mode: "sim", outcome: "failed", cleared: false }), ["lost", "Defeat"]);
 });
 
 test("Run History: a player's numbers go with what that player brought, by name, else by seat", () => {

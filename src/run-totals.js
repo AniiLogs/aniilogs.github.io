@@ -9,7 +9,7 @@ export const RUN_FACTS = `submission_id, kind, cycle, boss_id, score, stars, cle
 const DAY_S = 24 * 60 * 60;
 
 // Whether a run was won. outcome: how an Interlink run ended (interlinkOutcome); a team that had every star when its
-// leader ended the run won it too. A Sim run is only sent when it's cleared; an Egg Heist match says so itself. A best
+// leader ended the run won it too. A lost Sim run is stored as not cleared (simEnding in index.js); an Egg Heist match says so itself. A best
 // from the game's menu and a season rank are no runs: null.
 export function runWon(row, outcome) {
   if (row.kind === "interlink_run") return outcome === "cleared" || outcome === "ended-early";

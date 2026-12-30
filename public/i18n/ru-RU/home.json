@@ -683,5 +683,6 @@
  "home.own_normal": "Обычно",
  "home.own_hard": "Сложно",
  "home.own_challenge": "Вызов",
- "home.own_defense": "Защита"
+ "home.own_defense": "Защита",
+ "home.this_run_was_lost": "Этот забег проигран: его нет ни в одной таблице."
 }

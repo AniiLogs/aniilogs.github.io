@@ -180,7 +180,7 @@
     } else if (run.kind === "eggheist_season") {
       parts.push(run.rankName, run.score == null ? null : `${number(run.score)} rank points`);
     } else {
-      parts.push(run.clearTimeS == null ? null : `cleared in ${clock(run.clearTimeS)}`);
+      parts.push(run.clearTimeS == null ? null : `${run.cleared === 0 ? "lost after" : "cleared in"} ${clock(run.clearTimeS)}`);
     }
     return parts.filter(Boolean).join(" · ");
   }
