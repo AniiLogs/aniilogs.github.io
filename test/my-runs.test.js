@@ -180,6 +180,9 @@ test("Run History: a player's numbers go with what that player brought, by name,
   // a seat nobody read before it: the others keep their own seat
   assert.deepEqual(plain(names({ players: [{ name: null, avgDps: null }, { name: null, avgDps: 10 }], lineup: [{ name: "C", aniimo: "Azuki" }, { name: "A", aniimo: "Celestis" }] })), [["A", "Celestis"]]);
   assert.deepEqual(plain(names({ players: [], lineup: [{ name: "A", aniimo: "Celestis" }] })), [["A", "Celestis"]]);
+  // beside the main Aniimo only the others: aLogs sends it as the first of the team
+  assert.deepEqual(plain(history.companions({ aniimo: "Glameep", team: [{ aniimo: "Glameep" }, { aniimo: "Sherro" }, { aniimo: "Glameep" }] })), ["Sherro", "Glameep"]);
+  assert.deepEqual(plain([history.companions({ team: [{ aniimo: "Sherro" }, {}] }), history.companions({ aniimo: "Glameep" }), history.companions(null)]), [["Sherro"], [], []]);
   assert.deepEqual(plain(history.shares([{ avgDps: 30 }, { avgDps: 10 }])), [75, 25]);
   assert.deepEqual(plain(history.shares([{ avgDps: 30 }, { avgDps: null }])), [null, null]);
 });

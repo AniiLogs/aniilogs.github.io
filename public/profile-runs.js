@@ -47,6 +47,12 @@ const AniiRunHistory = (() => {
     });
     return lines;
   }
+  // the Aniimo beside a player's main one, by name: aLogs lists the main one in the team too, and it isn't repeated
+  function companions(entry) {
+    const names = (entry?.team || []).map((member) => member?.aniimo).filter(Boolean);
+    const lead = names.indexOf(entry?.aniimo);
+    return names.filter((_, index) => index !== lead);
+  }
   // each player's share of what the team did per second, in percent; null without every number
   function shares(lines) {
     const total = lines.reduce((sum, line) => sum + (line.avgDps ?? NaN), 0);
@@ -64,7 +70,7 @@ const AniiRunHistory = (() => {
     return { split, best: Boolean(split) && params.get("best") === "1", label: split ? String(params.get("label") || "").slice(0, 40) : "",
       open: /^#run-([A-Za-z0-9_-]{1,80})$/u.exec(hash || "")?.[1] || "" };
   }
-  return { PAGE_SIZES, MODES, SORTS, HEADINGS, sortBy, ending, party, shares, pageNumbers, fromAddress };
+  return { PAGE_SIZES, MODES, SORTS, HEADINGS, sortBy, ending, party, companions, shares, pageNumbers, fromAddress };
 })();
 window.AniiRunHistory = AniiRunHistory;
 
@@ -226,7 +232,7 @@ function runBattle(run) {
       return box;
     };
     const team = element("span", "rh-with");
-    const others = (line.entry?.team || []).map((member) => member?.aniimo).filter(Boolean);
+    const others = AniiRunHistory.companions(line.entry);
     if (others.length) team.append(element("small", "rh-label", "With"), ...others.flatMap((name, at) => [at ? ", " : "", aniimoNameLink(name)]));
     item.append(runPlayer(line, index, run), runMain(line.entry), team);
     if (read) {
