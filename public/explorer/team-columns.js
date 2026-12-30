@@ -1,6 +1,6 @@
 // game-audit: 1.2.4238634 2026-12-30 who plays and who only supports in each mode, Egg Heist's level 60 (Team Mode), two skill places the Core skill shares (battle skill page)
 // The Team Builder as columns: every Aniimo of the team side by side, with its skills, its item and its stats
-// (/explorer/?view=team&layout=columns).
+// (/explorer/?view=team; with &layout=old the layout from before).
 //
 // team-builder.js keeps the teams, the data and every calculation and hands them over as window.AniilogsTeamParts; this
 // file and those beside it only show them and ask for changes. The page is written as "this is how it looks now" and put

@@ -43,10 +43,10 @@ const teamData = () => ({
 const aniilog = { entries: [{ form_id: 11, name: "Testling" }, { form_id: 22, name: "Mockling" }] };
 
 // The page as a browser with this storage opens it. Each call is a new visit. columns: in the layout of team-columns.js,
-// which is left out here like all drawing; `parts` is what that view calls. `hear` passes on an event of the window.
-function open(storage, { now = NOW, search = "?view=team", columns = false } = {}) {
+// which is left out here like all drawing, else in the one from before (layout=old); `parts` is what that view calls. `hear` passes on an event of the window.
+function open(storage, { now = NOW, search = "?view=team", columns = false, css } = {}) {
   const node = () => ({ append() {}, addEventListener() {}, setAttribute() {} });
-  const location = new URL(`https://site.test/explorer/${search}${columns ? "&layout=columns" : ""}`);
+  const location = new URL(`https://site.test/explorer/${search}`);
   const heard = {};
   const go = (state, title, url) => { location.href = String(url); };
   let ids = 0;
@@ -57,11 +57,13 @@ function open(storage, { now = NOW, search = "?view=team", columns = false } = {
       getItem: (key) => storage[key] ?? null,
       setItem: (key, value) => { storage[key] = String(value); },
     },
+    sessionStorage: { getItem: () => (columns ? null : "old"), setItem() {} },
     crypto: { randomUUID: () => `new-${now.slice(8, 10)}-${ids += 1}` },
     addEventListener: (type, listener) => { (heard[type] ||= []).push(listener); },
     confirm: () => true,
     ...(columns && { AniilogsTeamColumns: { isWhole: () => true, render() {}, leave() {}, closeSheet() {}, at: () => null } }),
     AniilogsDuel: { render: (options) => options },
+    ...(css && { CSS: css }),
   };
   const Clock = class extends Date { constructor(...values) { super(...(values.length ? values : [now])); } };
   const run = (code) => new Function("window", "document", "fetch", "Date", code)(window, { createElement: node, getElementById: () => ({ content: { children: [] } }) }, async () => ({ ok: true, json: async () => teamData() }), Clock);
@@ -308,7 +310,7 @@ test("new, renamed, switched and deleted teams", async () => {
   assert.deepEqual([page.written().loadouts.length, last.name, last.model], [1, "Team 1", untouched()], "the last one leaves an empty team");
 });
 
-test("two tabs in the layout everybody has: the one that writes last wins", async () => {
+test("two tabs in the old layout: the one that writes last wins", async () => {
   // A known fault: the store is read once when the page loads, so a team made in another tab is lost.
   const storage = {};
   const [one, two] = [open(storage), open(storage)];
@@ -543,7 +545,7 @@ test("a tab that is still loading goes on from what another tab saves meanwhile"
   assert.equal(early.written().loadouts.length, 2);
 });
 
-test("the layout everybody has doesn't listen to other tabs", async () => {
+test("the old layout doesn't listen to other tabs", async () => {
   const storage = {};
   const [one, two] = [open(storage), open(storage)];
   await one.show();
@@ -567,7 +569,7 @@ test("an id every object has (\"constructor\") is no Aniimo: the place is empty"
   assert.equal(page.memory().model.members[0].formId, "");
 });
 
-test("nothing is drawn once the page was left; files that came but don't work give today's layout", async () => {
+test("nothing is drawn once the page was left; files that came but don't work give the old layout", async () => {
   const page = open({}, { columns: true });
   let drawn = 0;
   let isWhole = true;
@@ -590,4 +592,18 @@ test("a team brought back gets a name of its own when another one took it meanwh
   page.parts.renameLoadout("a", "Second");
   assert.equal(bringBack(), true);
   assert.equal(new Set(page.memory().store.loadouts.map((entry) => entry.name)).size, 2);
+});
+
+test("the new layout is the normal one; layout=old and a browser that can't draw it get the one from before", async () => {
+  const drawnBy = async (options) => {
+    const page = open({}, { columns: true, ...options });
+    let drawn = 0;
+    page.window.AniilogsTeamColumns = { isWhole: () => true, render() { drawn += 1; }, leave() {}, at: () => null };
+    await page.show();
+    return drawn;
+  };
+  assert.equal(await drawnBy({}), 1);
+  assert.equal(await drawnBy({ search: "?view=team&layout=columns" }), 1);
+  assert.equal(await drawnBy({ search: "?view=team&layout=old" }), 0);
+  assert.equal(await drawnBy({ css: { supports: (rule) => !rule.includes(":has") } }), 0);
 });

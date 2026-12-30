@@ -44,6 +44,7 @@ async function open({ storage = {}, hash = "", clipboard = true } = {}) {
   const window = {
     location,
     history: { state: null, replaceState: go, pushState: go },
+    sessionStorage: { getItem: () => "old", setItem() {} },   // the layout from before: it needs no page around it
     localStorage: { getItem: (key) => storage[key] ?? null, setItem: (key, value) => { storage[key] = String(value); } },
     crypto: { randomUUID: () => `new-${ids += 1}` },
     addEventListener() {},

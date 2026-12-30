@@ -3474,30 +3474,32 @@
     renderPanel();
   }
 
-  // The new layout (team-columns.js), while it is being tried: only for who opened the address with &layout=columns. The
-  // browser tab keeps it on the way through the site, until the address says layout=old.
+  // team-columns.js draws the page. With &layout=old in the address it is the layout from before: the browser tab keeps
+  // that on the way through the site, until the address says layout=columns. The same for browsers that can't draw the new
+  // one (Safari before 16.2, for example).
   const LAYOUT_KEY = "aniilogs:team-layout";
+  const canDraw = (rule) => window.CSS?.supports?.(rule) ?? true;
   let layoutSeen = null;
-  let columnsChosen = false;
-  let columnsFailed = false;
+  let oldAsked = false;
+  let columnsFailed = !["container-type: inline-size", "selector(:has(a))", "color: color-mix(in srgb, red, blue)"].every(canDraw);
   function columnsWanted() {
     const address = window.location.search;
     if (address !== layoutSeen) {
       layoutSeen = address;
       const asked = new URLSearchParams(address).get("layout");
-      columnsChosen = asked === "columns" || (!asked && columnsChosen);
+      if (asked) oldAsked = asked === "old";
       try {
         if (asked) window.sessionStorage.setItem(LAYOUT_KEY, asked);
-        else columnsChosen = window.sessionStorage.getItem(LAYOUT_KEY) === "columns";
+        else oldAsked = window.sessionStorage.getItem(LAYOUT_KEY) === "old";
       } catch { /* no storage: only as long as the page is open */ }
     }
-    return columnsChosen && !columnsFailed;
+    return !oldAsked && !columnsFailed;
   }
   const columnsOpen = () => Boolean(window.AniilogsTeamColumns) && columnsWanted();
 
   // Its files are written in the page's head as a <template>, so they load when the layout is opened for the first time
   // and no other page of the explorer waits for them. They get in where the template stands: before the other styles.
-  // One that is missing or doesn't run: the layout everybody has.
+  // One that is missing or doesn't run: the layout from before.
   let columnsFiles = null;
   function loadColumns() {
     if (columnsFiles) return columnsFiles;
