@@ -663,5 +663,6 @@
  "home.own_normal": "Normal",
  "home.own_hard": "Schwer",
  "home.own_challenge": "Herausforderung",
- "home.own_defense": "Verteidigung"
+ "home.own_defense": "Verteidigung",
+ "home.this_run_was_lost": "Dieser Durchlauf ging verloren: Er steht in keiner Liste."
 }

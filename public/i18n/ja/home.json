@@ -663,5 +663,6 @@
  "home.own_normal": "ノーマル",
  "home.own_hard": "ハード",
  "home.own_challenge": "挑戦",
- "home.own_defense": "鉄壁"
+ "home.own_defense": "鉄壁",
+ "home.this_run_was_lost": "このプレイは失敗でした：どのボードにも載りません。"
 }

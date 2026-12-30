@@ -663,5 +663,6 @@
  "home.own_normal": "Normal",
  "home.own_hard": "Sulit",
  "home.own_challenge": "Tantangan",
- "home.own_defense": "Pertahanan"
+ "home.own_defense": "Pertahanan",
+ "home.this_run_was_lost": "Run ini kalah: run ini tidak ada di papan mana pun."
 }

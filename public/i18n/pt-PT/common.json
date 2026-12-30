@@ -367,5 +367,6 @@
  "common.span_run_checks_span_b": "<span>Verificar resultados</span><b></b>",
  "common.december_10_2026": "10 de dezembro de 2026",
  "common.search_several_tip": "Coloque ; entre as palavras para pesquisar várias coisas ao mesmo tempo",
- "common.search_several_hint": "Várias ao mesmo tempo: a; b"
+ "common.search_several_hint": "Várias ao mesmo tempo: a; b",
+ "common.defeat": "Derrota"
 }

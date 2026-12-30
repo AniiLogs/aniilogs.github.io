@@ -663,5 +663,6 @@
  "home.own_normal": "Thường",
  "home.own_hard": "Khó",
  "home.own_challenge": "Khiêu Chiến",
- "home.own_defense": "Phòng Thủ"
+ "home.own_defense": "Phòng Thủ",
+ "home.this_run_was_lost": "Lượt này đã thua: không có trên bảng nào."
 }
