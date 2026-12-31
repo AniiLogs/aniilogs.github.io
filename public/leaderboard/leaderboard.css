@@ -843,9 +843,10 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
   .lb-slot-switch button { flex-direction: column; justify-content: center; gap: 0; padding: 0.3rem; text-align: center; }
   .lb-slot-switch button small { font-size: 0.66rem; white-space: normal; overflow-wrap: anywhere; }
   /* the boss is in the picker above already: a low stage, so more of the list is on the screen */
-  .lb-stage { height: 112px; }
+  /* it grows with a two-boss name */
+  .lb-stage { height: auto; min-height: 112px; }
   .lb-stage .lb-pic { right: 4px; width: 45%; height: 108px; }
-  .lb-stage-text { gap: 0.25rem; max-width: 72%; padding: 0.55rem 0.8rem; }
+  .lb-stage-text { position: relative; gap: 0.25rem; max-width: 64%; padding: 0.55rem 0 0.55rem 0.8rem; }
   .lb-boss .lb-stage-text h2 { font-size: 1.2rem; }
   .lb-stage .lb-week-buff { white-space: nowrap; font-size: 0.72rem; }
   .lb-stage .lb-cap { top: 0.5rem; right: 0.5rem; bottom: auto; left: auto; padding: 0.1rem 0.45rem; font-size: 0.7rem; }
