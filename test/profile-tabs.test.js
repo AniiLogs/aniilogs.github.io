@@ -72,3 +72,10 @@ test("the numbers at the top are the ones this profile has, never a made-up 0", 
     [["Level", 61], ["Badges", 12]]);
   assert.deepEqual(plain(tabs.keyNumbers({ leaderboards: { interlinkParts: { current: { stars: 96 } } }, gameStats: { sparklingAniimo: 41 } })), [["Interlink stars", 96], ["Sparkling", 41]]);
 });
+
+test("Edit profile keeps the row of a part that stands on two tabs", () => {
+  const block = (id, size, column) => ({ id, type: id, size, column });
+  const page = { blocks: [block("about", "half", 3), block("interlink", "half", 0), block("history", "third", 4), block("trophies", "wide", 0)] };
+  const now = plain(tabs.settled(page, () => false)).blocks.map(({ id, size, column }) => `${id} ${size} ${column}`);
+  assert.deepEqual(now.slice(1, 3), ["interlink wide 0", "history third 4"]);
+});

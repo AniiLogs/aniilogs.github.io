@@ -67,7 +67,8 @@ const AniiProfileTabs = (() => {
   function settled(page, isOut) {
     if (page.tabbed) return page;
     const shown = page.blocks.filter((block) => !block.hidden);
-    const sizes = new Map(TABS.flatMap((tab) => [...closeUp(shown, (block) => of(block)[0] !== tab || isOut(block))]));
+    // a part on two tabs keeps the width of its first one, and counts as a neighbour on both
+    const sizes = new Map([...TABS].reverse().flatMap((tab) => [...closeUp(shown, (block) => !of(block).includes(tab) || isOut(block))]));
     return { ...page, tabbed: true, blocks: page.blocks.map((block) => {
       const now = sizes.get(block.id);
       if (!now) return block;

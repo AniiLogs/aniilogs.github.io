@@ -504,8 +504,8 @@
     "sha256": "a1f38a54a778a01f6214c8b2b5f65186ae4d52e2e8e5dcc23b33260bfff097b1"
   },
   "profile-tabs.js": {
-    "tag": "0.1.2-kept-sides",
-    "sha256": "3b9f91960f47e7785c63dfa6f0300ae282c366a4a35e0507cd39221eab5cec8e"
+    "tag": "0.1.3-kept-sides",
+    "sha256": "3949822d988eb665e0ff3f47ba207325761891e91951a0e875b5d0e038ac7980"
   },
   "profile-worn.js": {
     "tag": "0.1.1-tabs",
