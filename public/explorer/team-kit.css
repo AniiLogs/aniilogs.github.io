@@ -1,0 +1,163 @@
+/* What an Aniimo uses: skills, their texts, the held item, and the rest of the training (sheets "skill", "about", "item", "training", "loadout"). See team-columns.css. */
+
+.tck-list { display: grid; gap: 8px; }
+.tck-new { background: none; color: var(--tc-new); font-weight: 700; }
+.tck-gone { color: var(--tc-bad); }
+
+/* ---- A row to choose from: picture, name and numbers | where it is used, its text | ▾ */
+.tck-row { scroll-margin-bottom: 30px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; padding: 10px 12px; border: 1px solid var(--tc-edge); border-radius: 13px; background: var(--panel-2); }
+.tck-row:has(> button.tck-pick:hover) { border-color: var(--text); }
+.tck-row.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--panel-2)); box-shadow: inset 0 0 0 1px var(--accent); }
+.tck-row.is-off > :is(.tck-pick, .tck-text) { color: var(--muted); }
+.tck-row.is-off .tc-skill { opacity: .6; }
+.tck-row.is-still { border-color: var(--line); }
+.tc .tck-pick { display: flex; align-items: center; gap: 11px; min-height: 44px; }
+.tc button.tck-pick::before { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.tc button.tck-pick:focus-visible { outline: 0; }
+.tc button.tck-pick:focus-visible::before { outline: 3px solid var(--text); outline-offset: 2px; }
+.tck-pick :is(.tc-skill, .tc-item) { width: 44px; height: 44px; }
+.tck-top { display: block; line-height: 1.25; }
+.tck-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; }
+.tck-name strong { font-size: 16px; }
+.tck-facts > * { overflow: visible; white-space: normal; }
+.tc .tck-facts { color: var(--tc-second); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.tck-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; align-self: center; }
+.tck-used { padding: 2px 9px; border-radius: 8px; background: color-mix(in srgb, var(--text) 13%, transparent); font-size: 12.5px; font-weight: 750; line-height: 1.4; white-space: nowrap; }
+.tck-used.is-here { background: var(--text); color: var(--background); }
+.tck-text { grid-column: 1 / -1; padding: 5px 0 0 55px; color: var(--tc-second); font-size: 14px; line-height: 1.4; white-space: pre-line; }
+.tck-text.is-cut { display: -webkit-box; grid-column: 1; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.tc .tck-fold { position: relative; z-index: 1; grid-column: 2; justify-self: end; width: 44px; height: 44px; margin: -2px -8px -4px 0; border-radius: 10px; color: var(--tc-link); font-size: 20px; text-align: center; }
+.tc .tck-fold:hover { background: var(--tc-thin); }
+.tck-fold[aria-expanded="true"] { transform: rotate(180deg); }
+.tck-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 14px; grid-column: 1 / -1; padding-left: 55px; }
+.tck-more small { flex: 1 1 auto; }
+/* the whole text is out: ▾ goes to the end, beside the way to more */
+.tck-row.is-open > .tck-fold { order: 2; align-self: end; margin-bottom: -6px; }
+.tck-row.is-open > .tck-more { order: 1; grid-column: 1; align-self: center; justify-content: flex-start; }
+.tc .tck-how-link { position: relative; z-index: 1; padding: 5px 0 1px; font-size: 13.5px; }
+.tc .tck-empty { justify-self: start; min-height: 44px; }
+
+.tck-up { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; grid-column: 1 / -1; margin: 6px 0 0 55px; padding: 2px 11px; border-radius: 10px; background: var(--tc-well); }
+.tck-up > small { flex: 1 1 260px; padding: 4px 0; color: var(--tc-second); line-height: 1.3; }
+.tc p.tck-up { margin: 6px 0 0 55px; padding: 8px 11px; }
+.tck-up.is-trigger > small { flex-basis: 100%; }
+
+/* ---- One skill in full */
+.tck-about { display: grid; gap: 10px; }
+.tc .tck-about .tck-up { margin: 0; }
+.tck-line { display: flex; align-items: center; gap: 12px; }
+.tck-line > span:nth-child(2) { flex: 1; line-height: 1.3; }
+.tck-line .tc-skill { width: 52px; height: 52px; }
+.tck-line small { display: block; }
+.tck-numbers { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0; }
+.tck-numbers > div { padding: 4px 11px; border-radius: 9px; background: var(--panel-2); line-height: 1.3; }
+.tck-raised { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.tck-raised > span:first-child { flex: 1 0 100%; }
+.tck-numbers dt { color: var(--muted); font-size: 12.5px; }
+.tck-numbers dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tck-whole { font-size: 15.5px; line-height: 1.5; white-space: pre-line; }
+.tck-normal { grid-column: 1 / -1; margin-top: 8px; white-space: pre-line; }
+.tck-how { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* today's piece, without its frames and without what stands above already */
+.tck-how :is(.team-skill-icon, .team-skill-top, .team-section-heading, .team-skill-copy > small:not(.team-skill-behavior)) { display: none; }
+.tck-how :is(.team-config-section, .team-skill-summary) { display: block; margin: 0; padding: 0; border: 0; background: none; }
+.tck-how :is(p, small, li, summary, dt, dd, strong, span) { font-size: 13.5px; line-height: 1.4; }
+.tck-how summary { min-height: 32px; line-height: 32px; }
+.tck-tags { display: flex; flex-wrap: wrap; gap: 4px 0; }
+
+/* ---- Items */
+.tck-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.tc-sheet.tck-items { width: min(860px, calc(100vw - 32px)); }
+.tc .tck-tools .tc-search { flex: 1 1 190px; width: auto; }
+.tc.is-phone .tck-tools .tc-search { flex-basis: 90px; }
+.tck-level { display: flex; align-items: center; gap: 10px; color: var(--tc-second); font-size: 13.5px; font-weight: 700; }
+.tc .tck-level .tc-set button { height: 38px; }
+.tck-steps { display: inline-flex; flex: none; align-items: center; }
+.tck-steps b { min-width: 52px; color: var(--text); font-size: 16px; font-weight: 850; font-variant-numeric: tabular-nums; text-align: center; }
+.tc .tck-step { flex: none; width: 44px; padding: 0; font-size: 20px; }
+.tc .tck-step[aria-disabled="true"], .tc .tck-level .tc-set button[aria-disabled="true"] { opacity: .4; cursor: default; }
+.tck-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tc .tck-chips .tc-chip { max-width: 100%; min-height: 44px; }
+.tck-chips .tc-chip span { overflow: hidden; text-overflow: ellipsis; }
+.tck-quality { --q: var(--tc-blue); color: var(--tc-second); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.tck-quality::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; background: var(--q); transform: rotate(45deg); }
+.tck-quality.is-q4 { --q: #b48cf0; }
+.tck-quality.is-q5 { --q: var(--tc-gold); }
+html[data-color-mode="light"] .tck-quality.is-q4 { --q: #7443c4; }
+.tck-effect b { color: var(--text); white-space: nowrap; }
+.tck-text:not(.is-cut) .tck-effect { display: block; }
+.tck-effect.is-later { opacity: .6; }
+
+/* ---- All of it in one sheet: as high for every part, so that nothing jumps */
+.tck-loadout .tc-sheet-box { height: min(700px, calc(100dvh / var(--ui-scale, 1) - 16px)); }
+.tck-parts { display: flex; gap: 6px; }
+.tc .tck-part { flex: 1 1 0; flex-direction: column; justify-content: flex-start; gap: 4px; height: auto; min-height: 44px; padding: 7px 3px 6px; font-size: 12.5px; line-height: 1.15; text-align: center; white-space: normal; }
+.tck-part :is(.tc-skill, .tc-item, .tc-nothing) { width: 34px; height: 34px; }
+.tck-parts + .tck-tools { margin-top: 9px; }
+.is-phone .tck-row { padding: 9px 10px; }
+.is-phone .tck-text, .is-phone .tck-more { padding-left: 0; }
+.tc.is-phone .tck-up { margin-left: 0; }
+.is-phone .tck-how-link { min-height: 44px; }
+.is-phone .tck-level { flex: 1 1 100%; justify-content: space-between; }
+.is-phone .tck-level-name { display: none; }
+@media (max-width: 319px) { .is-phone .tck-level { flex-wrap: wrap; } }
+.tc.is-phone .tck-level .tc-set button { min-width: 34px; padding: 0; }
+/* 38 px high to see, 44 to press */
+.tc.is-phone :is(.tck-level, .tck-field) .tc-set button { position: relative; }
+.is-phone :is(.tck-level, .tck-field) .tc-set button::after { content: ""; position: absolute; inset: -3px 0; }
+.tck-row > .tc-note { grid-column: 1 / -1; margin-top: 8px; }
+@media (max-width: 350px) { .tck-parts { gap: 4px; } .tc .tck-part { padding-inline: 1px; font-size: 11.5px; letter-spacing: -.02em; } }
+
+/* ---- The rest of the training */
+.tc-sheet.tck-training { width: min(1080px, calc(100vw - 32px)); }
+.tck-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.tck-columns > div { display: grid; gap: 12px; }
+.tck-card { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--panel-2) 45%, var(--panel)); }
+.tck-card h3 { font-size: 16px; font-weight: 800; }
+.tck-card > small { line-height: 1.3; }
+.tck-field { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 44px; }
+.tck-field > span:not([class]) { flex: 1 1 120px; font-weight: 650; }
+.tck-field > b { margin-left: auto; font-size: 15px; white-space: nowrap; }
+.tck-field .tc-stages { flex: 1 1 190px; max-width: 236px; margin-left: -8px; }
+.tc .tck-field .tc-set button { min-width: 32px; height: 38px; padding: 0 4px; }
+.tck-toggle small { display: block; padding-left: 51px; line-height: 1.3; }
+.tck-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 650; }
+.tck-count small { display: block; font-weight: 400; }
+.tck-origins { display: grid; gap: 7px; }
+.tck-origins > div { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; column-gap: 7px; padding-bottom: 7px; border-bottom: 1px solid var(--tc-thin); }
+.tck-origins b { font-size: 17px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.tck-origins small { grid-column: 2 / -1; line-height: 1.4; }
+.tck-origins small > span + span::before { content: " · "; }
+.tck-card .team-build-subheading { margin: 4px 0 2px; color: var(--text); font-size: 14.5px; font-weight: 800; letter-spacing: normal; text-transform: none; }
+.tck-letters { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.tc .tck-letters button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 5px 10px; border: 1px solid var(--tc-edge); border-radius: 10px; background: var(--panel-2); line-height: 1.2; }
+.tc .tck-letters button:hover { border-color: var(--text); }
+.tck-letters b { flex: none; width: 28px; height: 28px; border-radius: 8px; color: var(--tc-blue); font-size: 17px; line-height: 28px; text-align: center; }
+.tck-letters .is-pink b { color: var(--tc-pink); }
+.tck-letters .is-on b { background: #6ab2ee; color: #12162a; }
+.tck-letters .is-on.is-pink b { background: #e879b3; }
+.tc .tck-letters .is-on { border-color: var(--tc-blue); box-shadow: inset 0 0 0 1px var(--tc-blue); }
+.tc .tck-letters .is-on.is-pink { border-color: var(--tc-pink); box-shadow: inset 0 0 0 1px var(--tc-pink); }
+.tck-letters strong { display: block; font-size: 14px; }
+@media (max-width: 350px) {
+  .tc .tck-letters button { gap: 6px; padding: 5px 4px; }
+  .tck-letters b { width: 24px; height: 24px; font-size: 15px; line-height: 24px; }
+  .tck-letters strong { font-size: 12px; hyphens: auto; overflow-wrap: anywhere; }
+}
+.tck-forms { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; }
+.tc .tck-forms button { display: grid; justify-items: center; gap: 4px; padding: 7px 4px; border: 1px solid var(--tc-edge); border-radius: 12px; background: var(--panel-2); font-size: 12.5px; font-weight: 650; line-height: 1.2; text-align: center; }
+.tc .tck-forms button:hover { border-color: var(--text); }
+.tc .tck-forms .is-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tck-forms img { width: 58px; height: 58px; object-fit: contain; }
+.tck-picks { margin-top: 12px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; }
+.tck-picks > summary { padding: 14px 0; line-height: 1.35; font-weight: 750; cursor: pointer; }
+.tck-picks .team-section-heading { flex-wrap: wrap; }
+.is-phone .tck-columns { grid-template-columns: minmax(0, 1fr); }
+.is-phone.tck-training { width: 100vw; }
+
+/* a phone on its side: little height, enough width */
+@media (max-height: 520px) and (min-width: 560px) {
+  .tc .tck-part { flex-direction: row; align-items: center; justify-content: center; gap: 7px; padding: 4px 6px; text-align: left; }
+  .is-phone .tck-level { flex: 0 0 auto; }
+}
+.tc .tck-columns .tck-up { margin: 0 0 12px; }

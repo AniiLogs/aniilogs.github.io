@@ -370,10 +370,34 @@ function drawRunsFrame(name) {
   back.append(runSign("go"), who);
   const title = element("h2", "", "Run History");
   title.id = "run-history-title";
-  runsPage.replaceChildren(back, title);
+  const head = element("div", "rh-head");
+  head.append(title);
+  runsPage.replaceChildren(back, head);
+  return head;
+}
+// The link of what the page shows, for anyone: without what only this window has (?embed=app, ?as=visitor)
+function runsShareUrl() {
+  const now = new URLSearchParams(window.location.search);
+  const kept = new URLSearchParams();
+  for (const key of ["profile", "history", ...RUNS_ADDRESS]) if (now.has(key)) kept.set(key, now.get(key));
+  return `${window.location.origin}/?${kept}${window.location.hash}`;
+}
+function runsShare() {
+  const share = element("div", "rh-share");
+  const button = element("button", "profile-tool-button", "Copy link");
+  button.type = "button";
+  const url = element("span", "rh-share-url");
+  url.dataset.i18nSkip = "";
+  url.hidden = true;
+  const note = element("span", "rh-share-note");
+  note.setAttribute("role", "status");
+  button.addEventListener("click", () => { url.textContent = runsShareUrl(); void copyLink(url, note); });
+  share.append(note, button, url);
+  return share;
 }
 function drawRunsPage(name) {
-  drawRunsFrame(name);
+  const head = drawRunsFrame(name);
+  if (runsNow.publicId || runsNow.isPublic) head.append(runsShare());    // a list only its owner sees has no link
   const note = element("p", "rh-note", runsNow.publicId
     ? "Every run aLogs captured for this player, newest first, including runs a teammate's app captured with them in the party."
     : runsWhoSees(runsNow.isPublic));

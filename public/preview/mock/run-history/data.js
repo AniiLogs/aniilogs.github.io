@@ -72,5 +72,7 @@ MIKA.forEach((a, i) => BASE.push(make(a, 'm' + i, 'Mika')));
     BASE.push(make([b, 27 - Math.floor(i / 5), 14 + i % 5 + ':' + (10 + i * 3), won ? 'c' : 'n', won ? (sim ? 1500 + i * 9 : 140 + i * 2) : sim ? 0 : 180, sim ? 0 : 17 + g() * 6, sim ? (won ? 8 : 4) : won ? 0 : 10 + Math.floor(g() * 40), won ? '' : sim ? 'Given up on level 4 of 8' : 'Time ran out'], 'j' + i, 'Juno'));
   }
 }
+// what the site has of Mika's and this PC doesn't: cleared runs with their pictures, back to October
+const WEB = []; { const f = rng(31); for (let i = 0; i < 26; i++) { const b = ['sug', 'lum', 'geo', 'min', 'roo', 'bla'][i % 6], w = i < 3 ? 0 : i < 7 ? -7 : -28 - 7 * (i % 8); const r = make([b, weekOf(w) + i % (w ? 5 : 4), 16 + i % 3 + ':' + (11 + i), 'c', (B[b][3] === 40 ? 163 : 117) + i, 26 + f() * 6, 0], 'w' + i, 'Mika', true); r.shot = r.sent = r.web = true; r.shot2 = r.bd; WEB.push(r); } }
 // what the folder on the backup drive holds already
 const ELSE = []; { const f = rng(23); for (let i = 0; i < 38; i++) { const b = ['bla', 'geo', 'roo', 'she'][i % 4], won = f() < .6; ELSE.push(make([b, -95 - Math.floor(i / 3), 19 + i % 3 + ':' + (10 + i), won ? 'c' : 'n', won ? 118 + i : 180, 21 + f() * 6, won ? 0 : 6 + Math.floor(f() * 30), won ? '' : 'Time ran out'], 'x' + i, 'Mika')); } }

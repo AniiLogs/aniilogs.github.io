@@ -1013,8 +1013,10 @@ async function loadProfileOverview(publicId = "") {
       if (parts) profileOverview.querySelector(`[data-overview-panel="${panel}"]`).hidden = !parts.includes(part);
     }
     renderPhotos(overview.photos, Boolean(publicId));
-    showProfileLink(publicId, overview.profile);
-    showRuns({ publicId, name: overview.profile?.displayName || "", isPublic: Boolean(overview.profile?.runsPublic), allowed: !parts || parts.includes("history") });   // profile-runs.js
+    // whether visitors see your runs: a public profile, My runs open, and the card not hidden (as the server answers them)
+    const runsSeen = Boolean(overview.profile?.publicId && overview.profile.runsPublic) && !overview.layout?.hidden?.includes("history");
+    showProfileLink(publicId, overview.profile, runsSeen);
+    showRuns({ publicId, name: overview.profile?.displayName || "", isPublic: runsSeen, allowed: !parts || parts.includes("history") });   // profile-runs.js
     // the player's own page around the cards: its look, its blocks and, for its owner, Edit profile (profile-page.js)
     showProfilePage(overview, publicId);
     overviewStatus.textContent = overview.leaderboards ? "" : "Leaderboard standing appears here once leaderboards open.";
@@ -1143,7 +1145,7 @@ if (PROFILE_VIEW) {
 
 // The profile's address: a public profile's link (the address bar shows it on your own too, with Copy link); a
 // private profile has none, and its owner is told where to make one.
-function showProfileLink(publicId, profile) {
+function showProfileLink(publicId, profile, runsSeen) {
   const share = profileOverview.querySelector("[data-profile-share]");
   const id = publicId || (profile?.publicId ? profile.profileUid || profile.publicId : "");
   const url = share.querySelector("[data-profile-share-url]");
@@ -1164,20 +1166,24 @@ function showProfileLink(publicId, profile) {
     // your own profile: its public address in the address bar, or back to the Profiles page once it's private again
     const kept = {};                                           // the open tab, and the Run History page with its picks
     for (const [key, value] of new URLSearchParams(window.location.search)) if (["tab", "history", ...RUNS_ADDRESS].includes(key)) kept[key] = value;
-    const address = profileHref({ ...(id ? { profile: id } : { view: "profile" }), ...kept });
+    // Run History that nobody else sees keeps the address only its owner can open
+    const shared = id && (!HISTORY_VIEW || runsSeen);
+    const address = profileHref({ ...(shared ? { profile: id } : { view: "profile" }), ...kept });
     if (`${window.location.pathname}${window.location.search}` !== address) window.history.replaceState(null, "", `${address}${window.location.hash}`);
   }
 }
-profileOverview.querySelector("[data-profile-copy]").addEventListener("click", async () => {
-  const text = profileOverview.querySelector("[data-profile-share-url]").textContent;
-  const note = profileOverview.querySelector("[data-profile-share-note]");
+async function copyLink(url, note) {
   try {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(url.textContent);
     note.textContent = "Link copied";
   } catch {
-    window.getSelection()?.selectAllChildren(profileOverview.querySelector("[data-profile-share-url]"));
+    url.hidden = false;
+    window.getSelection()?.selectAllChildren(url);
     note.textContent = "Press Ctrl+C to copy";
   }
+}
+profileOverview.querySelector("[data-profile-copy]").addEventListener("click", () => {
+  void copyLink(profileOverview.querySelector("[data-profile-share-url]"), profileOverview.querySelector("[data-profile-share-note]"));
 });
 
 function showAsOwner() {

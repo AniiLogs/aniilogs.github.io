@@ -1,6 +1,9 @@
 /* The mock-ups of planned features (/preview/, preview.js). Colours from the theme (theme-shell.js). */
 .pv-badge { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px; background: var(--gold); color: var(--on-highlight, #1b1404);
   font-size: 13px; font-weight: 800; line-height: 1.35; }
+/* a design that is live says so in the mock-up's place */
+.pv-badge-live { background: var(--accent); color: var(--on-primary, #08110f); }
+.pv-stage:not(.is-live) .pv-badge-live, .pv-stage.is-live .pv-badge:not(.pv-badge-live) { display: none; }
 
 /* the list */
 .pv-main { box-sizing: border-box; width: min(100%, 980px); margin: 0 auto; padding: 32px 18px 48px; }
@@ -33,6 +36,7 @@
 .pv-open .cm-tab-count { background: var(--panel); color: var(--text); }
 .pv-body { flex: 1 1 auto; display: flex; min-height: 0; }
 .pv-view { position: relative; flex: 1 1 auto; display: flex; min-width: 0; }
+.pv-view[hidden] { display: none; }
 .pv-loader { position: absolute; inset: 0; display: grid; place-items: center; background: #05090b; pointer-events: none; }
 .pv-loader > span { width: 112px; }
 .pv-frame { flex: 1 1 auto; display: block; width: 100%; min-width: 0; height: 100%; border: 0; background: #05090b; }
@@ -74,4 +78,8 @@
   .pv-designs b { font-size: 16px; }
   .pv-designs em { font-size: 11px; }
   .pv-designs span { order: 1; flex: 0 0 100%; }
+}
+/* the narrowest phones: that it is the live page has to do */
+@media (max-width: 374px) {
+  .pv-badge-live span + span { display: none; }
 }

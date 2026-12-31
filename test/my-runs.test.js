@@ -320,3 +320,15 @@ test("Battle History: a hidden run's pictures are fetched with the sign-in, so i
   assert.deepEqual(await run(true), { asked: ["/leaderboard/submissions/x/evidence?shot=gizmo1"], src: "blob:1", events: [] });
   assert.deepEqual((await run(false)).events, ["error"]);
 });
+
+test("Run History has a link of its own, unless only its owner sees the list", () => {
+  const profile = read("public/profile.js");
+  // seen by visitors: public, My runs open, the card not hidden (publicBattleHistory in src/index.js)
+  assert.match(profile, /const runsSeen = Boolean\(overview\.profile\?\.publicId && overview\.profile\.runsPublic\) && !overview\.layout\?\.hidden\?\.includes\("history"\);/u);
+  assert.match(profile, /const shared = id && \(!HISTORY_VIEW \|\| runsSeen\);\s+const address = profileHref\(\{ \.\.\.\(shared \? \{ profile: id \} : \{ view: "profile" \}\), \.\.\.kept \}\);/u);
+  assert.match(runs, /if \(runsNow\.publicId \|\| runsNow\.isPublic\) head\.append\(runsShare\(\)\);/u);
+  const source = /function runsShareUrl\(\) \{[\s\S]*?\n\}/u.exec(runs)[0];
+  const url = (search, hash = "") => vm.runInNewContext(`${source}; runsShareUrl()`, { URLSearchParams, RUNS_ADDRESS: ["split", "best", "label"], window: { location: { origin: "https://aniilogs.app", search, hash } } });
+  assert.equal(url("?embed=app&uid=5&profile=abcdefgh12&history=1&as=visitor"), "https://aniilogs.app/?profile=abcdefgh12&history=1");
+  assert.equal(url("?profile=abcdefgh12&history=1&split=5&best=1", "#run-x1"), "https://aniilogs.app/?profile=abcdefgh12&history=1&split=5&best=1#run-x1");
+});

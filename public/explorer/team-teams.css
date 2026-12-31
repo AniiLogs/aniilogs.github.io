@@ -1,0 +1,72 @@
+/* The Team Builder as columns: saved teams, another mode, import, card, PvP and "more" (team-teams.js) */
+
+.tct-face { position: relative; flex: none; display: block; width: 42px; height: 42px; }
+.tct-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.tct-none { padding: 14px 0; text-align: center; }
+
+/* ---- Saved teams */
+.tc .tct-team { gap: 2px; padding: 0 6px 0 0; }
+.tc .tct-open { flex: 1; min-height: 72px; padding: 8px 4px 8px 12px; border-radius: 11px; }
+.tct-team:hover { border-color: var(--text); }
+.tct-name { display: flex; align-items: center; gap: 8px; font-size: 15.5px; overflow-wrap: anywhere; }
+.tc .tct-name .tc-tag { flex: none; margin: 0; background: color-mix(in srgb, var(--accent) 45%, var(--panel)); }
+.tct-faces { display: flex; gap: 4px; min-height: 38px; align-items: center; }
+.tct-faces .tct-face { width: 38px; height: 38px; }
+.tc .tct-tool { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: var(--tc-second); }
+.tc .tct-tool:hover { background: var(--tc-thin); color: var(--text); }
+.tct-tool svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tc .tct-renaming { flex-wrap: wrap; gap: 8px; padding: 10px; }
+.tc .tct-renaming .tc-search { flex: 1 1 220px; width: auto; }
+
+.tc.is-phone .tct-renaming .tc-search { flex-basis: 100%; }
+.tc.is-phone .tct-renaming .tc-btn { flex: 1; }
+
+.tct-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tct-foot > .is-strong { flex: 1 1 auto; }
+.tct-others { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tct-others b { color: var(--tc-second); }
+.tc.is-phone .tct-others .tc-chip { height: 44px; }
+
+/* ---- Another mode */
+.tct-modes { display: flex; gap: 6px; margin-top: 8px; }
+/* little room: all six in one grid, each as wide as the others */
+.tc.is-low .tct-both { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; margin-top: 8px; }
+.tc.is-low .tct-modes { display: contents; }
+.tc.is-low .tct-modes .tc-mode { height: 44px; }
+.tct-modes:empty { display: none; }
+.tc .tct-modes .tc-mode { height: 58px; padding: 0 4px; line-height: 1.15; white-space: normal; }
+.tc .tct-modes .tct-pvp { height: 44px; }
+.tct-copy h3, .tct-import h3 { margin: 14px 0 7px; font-size: 15.5px; font-weight: 800; }
+.tct-copy h3:first-child, .tct-import section:first-child h3 { margin-top: 4px; }
+.tc-note + .tct-who { margin-top: 10px; }
+.tct-who { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 7px; }
+.tc .tct-who button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 3px; border: 1px solid color-mix(in srgb, var(--el) 45%, var(--tc-edge)); border-radius: 13px; background: linear-gradient(color-mix(in srgb, var(--el) 40%, var(--panel)), var(--panel)); font-size: 13.5px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.tc .tct-who button:hover { border-color: var(--text); }
+.tc .tct-who .is-on { border-color: var(--text); box-shadow: 0 0 0 2px var(--text); }
+.tct-who .tct-face { width: min(100%, 72px); height: 72px; }
+.tct-who button > span:last-child { max-width: 100%; }
+.tc.is-phone .tct-who { gap: 5px; }
+.tc.is-phone .tct-who button { padding: 6px 0 7px; font-size: 11px; letter-spacing: -.03em; hyphens: auto; }
+.tc.is-phone .tct-who .tct-face { height: 56px; }
+.tct-along { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 18px; margin: 0; padding: 0; list-style: none; }
+.tct-along li { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid var(--tc-thin); }
+.tct-along :is(strong, small) { display: block; line-height: 1.25; }
+.tct-along small { color: var(--tc-second); }
+.tct-along .is-bad { color: var(--tc-bad); font-weight: 700; }
+
+/* ---- Rows with a line about them: PvP, more, teams from the game */
+.tc .tct-line { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; color: var(--text); text-decoration: none; }
+.tc a.tct-line:hover { border-color: var(--text); }
+.tct-line > strong { font-size: 15.5px; }
+.tct-line > span { color: var(--tc-second); font-size: 13.5px; line-height: 1.35; }
+.tct-more { display: grid; gap: 12px; }
+.tct-more > * + * { padding-top: 12px; border-top: 1px solid var(--line); }
+.tct-more .tc-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+
+/* ---- Import */
+.tct-import section + section { margin-top: 16px; padding-top: 2px; border-top: 1px solid var(--line); }
+.tct-import section > .tc-note { margin-bottom: 9px; }
+.tct-import h4 { font-size: 14px; }
+.tct-import .tc-choices + .tc-choices { margin-top: 12px; }
+.tc a.tc-btn { color: var(--text); text-decoration: none; }
+.tct-export .tc-note { flex: 1 1 240px; }

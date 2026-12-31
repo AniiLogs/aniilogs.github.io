@@ -10,7 +10,10 @@ body.has-page-wall .rh { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; 
 .rh-back { display: inline-flex; gap: 4px; align-items: center; min-height: 40px; color: var(--teal); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 .rh-back:hover { text-decoration: underline; }
 .rh-back .rh-sign { transform: rotate(180deg); }
-.rh > h2 { margin: 0; color: var(--ink); font-size: 1.8rem; line-height: 1.2; letter-spacing: -0.02em; }
+.rh-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; }
+.rh-share { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: var(--ink-soft); font-size: 0.85rem; }
+.rh-share-url { flex-basis: 100%; overflow-wrap: anywhere; }
+.rh-head > h2 { margin: 0; color: var(--ink); font-size: 1.8rem; line-height: 1.2; letter-spacing: -0.02em; }
 .rh-note, .rh > p { margin: 4px 0 14px; color: var(--ink-soft); font-size: 0.88rem; line-height: 1.45; }
 .rh-sign { flex: none; width: 18px; height: 18px; }
 
