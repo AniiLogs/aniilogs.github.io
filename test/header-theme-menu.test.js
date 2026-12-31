@@ -61,7 +61,7 @@ test("on big screens the page under the bar grows with it, and stays inside the 
     ["profile-page.css", ".pp-dialog { width"]]) {
     assert.match(await rule(file, start), /\d+(?:vw|vh) \/ var\(--ui-scale, 1\)/u, `${file}: ${start}`);
   }
-  for (const [file, node] of [["buff-info.js", "box"], ["explorer/aniimo-picker.js", "list"], ["profile-fit.js", "pageGrid"]]) {
+  for (const [file, node] of [["buff-info.js", "box"], ["explorer/aniimo-picker.js", "list"], ["profile-edit.js", "node"]]) {
     assert.ok((await read(file)).includes(`${node}.currentCSSZoom || 1`), file);
   }
 });
