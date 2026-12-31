@@ -1,6 +1,9 @@
 /* The mock-ups of planned features (/preview/, preview.js). Colours from the theme (theme-shell.js). */
 .pv-badge { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px; background: var(--gold); color: var(--on-highlight, #1b1404);
   font-size: 13px; font-weight: 800; line-height: 1.35; }
+/* a design that is live says so in the mock-up's place */
+.pv-badge-live { background: var(--accent); color: var(--on-primary, #08110f); }
+.pv-stage:not(.is-live) .pv-badge-live, .pv-stage.is-live .pv-badge:not(.pv-badge-live) { display: none; }
 
 /* the list */
 .pv-main { box-sizing: border-box; width: min(100%, 980px); margin: 0 auto; padding: 32px 18px 48px; }
@@ -9,7 +12,7 @@
 .pv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
 .pv-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .pv-card h2 { margin: 0; font-size: 20px; }
-.pv-card p { margin: 0 0 8px; color: var(--muted); }
+.pv-card p:not(.pv-badge) { margin: 0 0 8px; color: var(--muted); }
 .pv-card .primary-button { margin-top: auto; }
 
 /* one mock-up: everything between the site's bar and, on a phone, its tabs */
@@ -33,6 +36,7 @@
 .pv-open .cm-tab-count { background: var(--panel); color: var(--text); }
 .pv-body { flex: 1 1 auto; display: flex; min-height: 0; }
 .pv-view { position: relative; flex: 1 1 auto; display: flex; min-width: 0; }
+.pv-view[hidden] { display: none; }
 .pv-loader { position: absolute; inset: 0; display: grid; place-items: center; background: #05090b; pointer-events: none; }
 .pv-loader > span { width: 112px; }
 .pv-frame { flex: 1 1 auto; display: block; width: 100%; min-width: 0; height: 100%; border: 0; background: #05090b; }
@@ -44,7 +48,8 @@
 .pv-tabs button[hidden] { display: none; }
 .pv-tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text); }
 .pv-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--text); font-size: 24px; line-height: 1; cursor: pointer; }
-/* what came of people's ideas, above their comments */
+/* until when the page takes ideas, then what came of them, above the comments */
+.pv-until { flex: none; margin: 10px 14px 0; color: var(--text); font-size: 14px; font-weight: 750; line-height: 1.4; }
 .pv-news { flex: none; margin: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--accent) 9%, var(--panel)); font-size: 13.5px; line-height: 1.4; }
 .pv-news summary { padding: 11px 12px; color: var(--text); font-size: 14px; font-weight: 750; cursor: pointer; }
 .pv-news ul { margin: 0; padding: 0 14px 12px 30px; color: var(--muted); }
@@ -74,4 +79,8 @@
   .pv-designs b { font-size: 16px; }
   .pv-designs em { font-size: 11px; }
   .pv-designs span { order: 1; flex: 0 0 100%; }
+}
+/* the narrowest phones: that it is the live page has to do */
+@media (max-width: 374px) {
+  .pv-badge-live span + span { display: none; }
 }

@@ -6,7 +6,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 import worker from "../src/index.js";
-import { CAPTIONS_MAX, cleanLink, cleanProfilePage, layoutOfPage, pageForVisitor, PHOTO_ORDER_MAX, SITE_BLOCKS, storedProfilePage } from "../src/profile-page.js";
+import { CAPTIONS_MAX, cleanLink, cleanProfilePage, keptPage, layoutOfPage, pageForVisitor, PHOTO_ORDER_MAX, SITE_BLOCKS, storedProfilePage } from "../src/profile-page.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const script = read("public/profile-page.js");
@@ -48,31 +48,7 @@ test("the site's own page, and a page from before with its cards arranged", () =
   assert.equal(saved.blocks.length, 5);
 });
 
-test("moving, adding, sizing: hidden and empty cards are stepped over, the page before stays as it was", () => {
-  const page = cleanProfilePage(PAGE);
-  assert.deepEqual(ids(pages.moveBlock(page, "photos", { step: 1 })), ["aniimo-1", "about", "sim (hidden)", "text-1", "photos"]);
-  assert.deepEqual(ids(pages.moveBlock(page, "photos", { step: -1, skip: ["about"] })), ["photos", "aniimo-1", "about", "sim (hidden)", "text-1"]);
-  assert.deepEqual(ids(pages.moveBlock(page, "text-1", { step: 1 })), ids(page));
-  assert.deepEqual(ids(pages.moveBlock(page, "text-1", { before: "about" })), ["aniimo-1", "text-1", "about", "photos", "sim (hidden)"]);
-  assert.equal(ids(pages.moveBlock(page, "aniimo-1", { before: "" })).at(-1), "aniimo-1");
-  assert.equal(page.blocks[0].id, "aniimo-1");
-  let more = page;
-  for (let count = 0; count < 10; count += 1) more = pages.addBlock(more, "text").page;
-  assert.equal(more.blocks[0].id, "text-11");
-  assert.equal(pages.addBlock(more, "aniimo"), null);
-  assert.ok(cleanProfilePage(more), "the server takes as many as the page offers");
-  assert.deepEqual([0.1, 0.45, 0.6, 0.95].map((share) => window.AniiProfilePage.sizeAt(share)), ["third", "half", "wide", "full"]);
-});
-
-test("a dragged part keeps its side, with another width the nearest; the server keeps only places a width has", () => {
-  const page = cleanProfilePage(PAGE);
-  const placed = pages.placeBlock(page, "text-1", { before: "about", columns: { "aniimo-1": 2, "text-1": 3, about: 4, photos: 0 } });
-  assert.deepEqual(placed.blocks.map((block) => `${block.id} ${block.column ?? "-"}`), ["aniimo-1 2", "text-1 3", "about 4", "photos -", "sim -"]);
-  assert.equal(pages.change(placed, "text-1", { size: "third" }).blocks[1].column, 2);
-  assert.equal(pages.change(placed, "text-1", { size: "wide" }).blocks[1].column, 2);
-  assert.equal(pages.change(placed, "text-1", { size: "full" }).blocks[1].column, undefined);
-  assert.deepEqual(cleanProfilePage(placed).blocks, placed.blocks);
-  assert.deepEqual(pageForVisitor(cleanProfilePage(placed), { about: true, photos: true }).blocks.map((block) => block.column), [2, 3, 4, undefined]);
+test("a page from before: only places a width has", () => {
   const odd = cleanProfilePage({ ...PAGE, blocks: [{ id: "sim", type: "sim", size: "half", column: 1 }, { id: "about", type: "about", size: "full", column: 0 }] });
   assert.deepEqual(odd.blocks.map((block) => block.column), [undefined, undefined]);
 });
@@ -217,6 +193,57 @@ async function setup() {
   return { sqlite, call };
 }
 
+test("Preview shows the page a visitor gets, whatever the player keeps to themselves", () => {
+  const code = /function pageSeen\(page\) \{[^]*?\n\}\n/u.exec(read("public/profile-tabs.js"))[0];
+  const seen = (page, kept, edit = { peeking: true }) => plain(new Function("ownPage", "keptPrivate", "AniiProfileBlocks", "page", `${code}; return pageSeen(page);`)(
+    { edit }, () => kept, { isOwn: (block) => ["text", "aniimo", "photo", "line"].includes(block.type) }, page));
+  const page = { ...cleanProfilePage({ ...PAGE, status: "Hello there", links: ["x.com/someone"] }), look: { ...PAGE.look, background: "photo:abcdefgh" } };
+  page.blocks = page.blocks.map((block) => (block.id === "photos" ? { ...block, captions: { abcdefgh: "A day out" } } : block));
+  for (const about of [true, false]) for (const photos of [true, false]) {
+    const visitor = plain(pageForVisitor(page, { about, photos, photoIds: ["abcdefgh"] }));
+    const preview = seen(page, { about: !about, photos: !photos });
+    // the cards themselves are left out by what is in them (findEmptyCards)
+    preview.blocks = preview.blocks.filter((block) => !block.hidden && (about || block.type !== "about"));
+    assert.deepEqual(preview, visitor, `about ${about}, photos ${photos}`);
+  }
+  assert.deepEqual(seen(page, { about: true, photos: true }, { peeking: false }), plain(page));
+});
+
+test("Edit profile: what the last save said goes with the next change, and a missing name opens its tab", () => {
+  const code = (name) => new RegExp(`function ${name}\\([^]*?\\n\\}\\n`, "u").exec(script)[0];
+  assert.match(code("noteStep"), /pagePart\("status"\)\.textContent = "";/u);
+  assert.match(code("startEditing"), /"\[data-overview-status\]"\)\.textContent = "";/u);
+  assert.match(script, /if \(!profileDisplayName\.value\.trim\(\)\) \{ failed = "Enter a display name\."; openEditTab\("who"\); profileDisplayName\.focus\(\); \}/u);
+  // Undo and Redo change the page as well
+  assert.match(/\[\["undo", "undo", "redo"\][^]*?\n\}\);\n/u.exec(script)[0], /if \(!step\) return;\n  pagePart\("status"\)\.textContent = "";/u);
+});
+
+test("an Aniimo without a portrait shows the picture of its own page, and its head only when that is missing too", () => {
+  const code = /      const left = \[contentFile[^]*?\n      \}\);\n/u.exec(script)[0];
+  const run = (icon, fails) => {
+    const classes = new Set(), kept = { look: "" }, picture = { src: "portrait", removed: false, remove() { this.removed = true; }, addEventListener(_, act) { this.fail = act; }, parentElement: { classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) } } };
+    new Function("contentFile", "known", "picture", "kept", code)((path) => path, { id: "1068300", icon }, picture, kept);
+    for (let i = 0; i < fails; i += 1) picture.fail();
+    return [picture.src, [...classes].join(" "), Boolean(kept.gone), picture.removed];
+  };
+  assert.deepEqual(run("head.webp", 0), ["portrait", "", false, false]);
+  assert.deepEqual(run("head.webp", 1), ["assets/aniimo-art/large/1068300.webp", "is-whole", false, false]);
+  assert.deepEqual(run("head.webp", 2), ["head.webp", "is-head", false, false]);
+  assert.deepEqual(run("head.webp", 3).slice(2), [true, true]);
+  assert.deepEqual(run("", 2).slice(2), [true, true]);
+  assert.match(read("public/profile-faces.js"), /assets\/profile\/aniimo\/\$\{form\}\.webp`\), faceFile\(`assets\/aniimo-art\/large\/\$\{form\}\.webp`\), faceFile\(icons/u);
+});
+
+test("Edit profile: after Preview the player is back on their own tab, with Cancel as well", () => {
+  const code = (name) => new RegExp(`function ${name}\\([^]*?\\n\\}\\n`, "u").exec(script)[0];
+  const own = { tab: "season" };
+  new Function("ownPage", "PROFILE_VIEW", "AniiProfileTabs", "window", `${/function backToOwnTab\(\) \{.*\}\n/u.exec(script)[0]}; backToOwnTab();`)(
+    own, true, { fromAddress: (search) => (search === "?view=profile" ? "overview" : "wrong") }, { location: { search: "?view=profile" } });
+  assert.equal(own.tab, "overview");
+  assert.match(code("peekAsVisitor"), /if \(!on\) backToOwnTab\(\);\n  drawFixed\(\);/u);
+  assert.match(code("stopEditing"), /if \(edit\.peeking\) \{ backToOwnTab\(\); drawFixed\(\); \}\n  drawPage\(\);/u);
+});
+
 test("saving the page: signed in only, checked, with the About me text; visitors get what's public", async () => {
   const { sqlite, call } = await setup();
   const put = (body, as = OWNER) => call("/api/profile/page", { as, method: "PUT", body });
@@ -287,6 +314,40 @@ test("reports: once per account, for staff only, who take the words off or close
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM profile_reports").get().n, 0);
 });
 
+test("the photos on the page itself show to visitors without the Photos block; the others, and a hidden block's, don't", async () => {
+  const { sqlite, call } = await setup();
+  for (const id of ["cover-0001", "inblock-01", "hidden-001", "others-001"]) {
+    sqlite.prepare("INSERT INTO profile_photos (photo_id, discord_id, game_photo_id, size_bytes, photo_key, created_at) VALUES (?, ?, ?, 1, ?, 1)").run(id, OWNER, `game-${id}`, `photos/${id}`);
+  }
+  const page = (gallery) => ({
+    v: 2, look: { background: "night", cover: "photo:cover-0001" }, headline: "Said", rows: [{ tab: "all", widths: [12], cover: true }, { tab: "photos", widths: [12] }],
+    blocks: [{ id: "name", type: "name", row: 0, col: 0 }, { id: "quote", type: "quote", hidden: true }, { id: "photo-1", type: "photo", row: 1, col: 0, photo: "inblock-01" },
+      { id: "photo-2", type: "photo", hidden: true, photo: "hidden-001" }, { id: "photos", type: "photos", ...(gallery ? { row: 1, col: 0 } : { hidden: true }) }],
+  });
+  const seen = async () => (await call("/api/profiles/pubpubpub1", { as: OTHER })).body;
+  const file = async (id) => {
+    const response = await worker.fetch(new Request(`https://aniilogs-api.pages.dev/api/photos/${id}`), {
+      DB: { prepare: (sql) => ({ bind: (...values) => ({ async first() { return sqlite.prepare(sql).get(...values) ?? null; }, async all() { return { results: sqlite.prepare(sql).all(...values) }; } }) }) },
+      EVIDENCE: { async get() { return { body: "x" }; } }, PUBLIC_SITE_ORIGIN: "https://aniilogs.github.io", LEADERBOARD_PUBLIC: "true",
+    }, { waitUntil() {}, passThroughOnException() {} });
+    return response.status;
+  };
+  assert.equal((await call("/api/profile/page", { as: OWNER, method: "PUT", body: page(false) })).status, 200);
+  const less = await seen();
+  assert.deepEqual(less.photos.map((photo) => photo.id).sort(), ["cover-0001", "inblock-01"]);
+  assert.deepEqual([less.page.look.cover, less.page.blocks.find((block) => block.id === "photo-1").photo, less.page.headline], ["photo:cover-0001", "inblock-01", ""]);
+  assert.ok(!/hidden-001|others-001|Said/u.test(JSON.stringify(less)));
+  assert.deepEqual([await file("cover-0001"), await file("inblock-01"), await file("hidden-001"), await file("others-001")], [200, 200, 404, 404]);
+  // with the block all of them
+  await call("/api/profile/page", { as: OWNER, method: "PUT", body: page(true) });
+  assert.equal((await seen()).photos.length, 4);
+  // photos kept private: none, wherever they stand
+  sqlite.prepare("UPDATE profiles SET preferences_json = json_set(preferences_json, '$.visibility', json(?)) WHERE discord_id = ?").run(JSON.stringify({ mode: "custom", parts: ["about"] }), OWNER);
+  const none = await seen();
+  assert.deepEqual([none.photos, none.page.look.cover, /cover-0001|inblock-01/u.test(JSON.stringify(none))], [[], "", false]);
+  assert.deepEqual([await file("cover-0001"), await file("inblock-01")], [404, 404]);
+});
+
 test("a hidden Battle History sends no runs to visitors, though My runs is public", async () => {
   const { sqlite, call } = await setup();
   sqlite.prepare("UPDATE profiles SET preferences_json = '{\"runsPublic\":true}' WHERE discord_id = ?").run(OWNER);
@@ -326,10 +387,34 @@ test("the page's script: the player's words are drawn as text and never translat
   assert.match(script, /const playerText = \(tag, className, text\) => \{\n\s+const node = element\(tag, className, text\);\n\s+node\.dataset\.i18nSkip = "";/u);
   assert.match(script, /field\.placeholder = tall \? pageText\(placeholder\)/u, "a textarea's hint is translated here: the site's translator skips it");
   const home = read("public/index.html");
-  assert.match(home, /<script src="\/profile\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-faces\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-page\.js\?v=[^"]+" defer><\/script>/u);
+  assert.match(home, /<script src="\/profile\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-faces\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-blocks\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-page\.js\?v=[^"]+" defer><\/script>/u);
   // the page offers exactly what the server takes
   const names = (source, name) => [...new RegExp(`const ${name} = [^;]*;`, "u").exec(source)[0].matchAll(/\["([a-z]+)",/gu)].map((match) => match[1]);
   for (const color of names(script, "PAGE_COLORS")) assert.ok(cleanProfilePage({ ...PAGE, look: { ...PAGE.look, color } }), color);
-  for (const font of names(script, "PAGE_FONTS")) assert.ok(cleanProfilePage({ ...PAGE, look: { ...PAGE.look, font } }), font);
+  const rows = { v: 2, rows: [], blocks: [] };
+  for (const font of names(script, "PAGE_FONTS")) assert.ok(cleanProfilePage({ ...rows, look: { font } }), font);
   for (const background of [...names(script, "PAGE_BACKGROUNDS"), "plain"]) assert.ok(cleanProfilePage({ ...PAGE, look: { ...PAGE.look, background } }), background);
+});
+
+test("a page of the new editor is kept in the old form too, for a server from before; staff take the words off both", async () => {
+  const { sqlite, call } = await setup();
+  const rows = { v: 2, look: { background: "color", color: "gold", font: "hand" }, status: "Up late", links: [], headline: "Hello", line: "",
+    rows: [{ tab: "all", widths: [4, 8], cover: true }, { tab: "overview", widths: [12] }],
+    blocks: [{ id: "quote", type: "quote", row: 0, col: 1, align: "right", stand: "top" }, { id: "text-1", type: "text", text: "Mine", row: 0, col: 0 }, { id: "about", type: "about", row: 1, col: 0 }, { id: "sim", type: "sim", hidden: true }] };
+  const saved = (await call("/api/profile/page", { as: OWNER, method: "PUT", body: rows })).body.page;
+  assert.equal(saved.blocks[0].stand, "top");
+  const kept = () => JSON.parse(sqlite.prepare("SELECT preferences_json AS prefs FROM profiles WHERE discord_id = ?").get(OWNER).prefs);
+  assert.deepEqual((await call("/api/profile/overview", { as: OWNER })).body.page, saved);
+  const { rows: marked, ...old } = kept().profilePage;
+  assert.equal(marked, true);
+  assert.deepEqual([old.headline, old.status, old.look.background, old.look.font], ["Hello", "Up late", "plain", "classic"]);
+  assert.deepEqual(old.blocks.map((block) => [block.id, block.size, Boolean(block.hidden)]), [["text-1", "third", false], ["about", "full", false], ["sim", "full", true]]);
+  assert.deepEqual(cleanProfilePage(old), old);
+  // a server from before saves the old form alone: that page counts from then on, and the rows are still there
+  assert.equal(storedProfilePage(JSON.stringify({ ...kept(), profilePage: { ...old, headline: "Later" } })).headline, "Later");
+  assert.deepEqual(keptPage(cleanProfilePage(old))[1], "null");
+  sqlite.prepare("INSERT INTO developer_roles (discord_id, role, granted_by_discord_id, created_at) VALUES (?, 'administrator', ?, 1)").run(OTHER, OTHER);
+  assert.equal((await call("/api/admin/profile-reports/pubpubpub1", { as: OTHER, method: "POST", body: { remove: true } })).status, 200);
+  assert.ok(!/Hello|Up late|Mine/u.test(JSON.stringify(kept())));
+  assert.equal((await call("/api/profile/overview", { as: OWNER })).body.page.v, 2);
 });

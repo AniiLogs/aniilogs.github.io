@@ -132,6 +132,11 @@ test("a lost run is stored, on no board and in no count, and only its player see
   // the player's own history has it, as failed; the list for aLogs says it isn't cleared; the run viewer says it too
   assert.deepEqual((await history(briar)).map((run) => [run.submissionId, run.outcome, run.cleared, run.clearTimeS]), [[lost.submissionId, "failed", false, 500]]);
   assert.deepEqual((await history(aster)).map((run) => [run.outcome, run.cleared]), [[null, true], ["failed", false]]);
+  // Run History: a loss is a run and no clear, in the totals and on its day, and by result it stands below a slower win
+  const page = await call("/api/profile/history?page=1&sort=result", { as: aster.session });
+  assert.deepEqual([page.totals.runs, page.totals.cleared, Object.values(page.days).reduce((sum, day) => sum + day.cleared, 0)], [2, 1, 1]);
+  assert.deepEqual(page.runs.map((run) => run.outcome), [null, "failed"]);
+  assert.deepEqual((await call("/api/profile/history?page=1&sort=result&order=asc", { as: aster.session })).runs.map((run) => run.outcome), ["failed", null]);
   // (a visitor of the open list doesn't)
   sqlite.prepare("UPDATE profiles SET preferences_json = ?").run(JSON.stringify({ runsPublic: true }));
   assert.deepEqual((await call(`/api/profiles/${aster.publicId}/history`)).runs.map((run) => run.submissionId), [won.submissionId]);
@@ -272,13 +277,14 @@ test("after a deploy the stored runs follow by themselves, ten a turn, beside wh
 
 test("My runs and the run's viewer say Defeat, in the game's own words, with the time", () => {
   const page = readFileSync(resolve(import.meta.dirname, "..", "public", "profile.js"), "utf8");
-  const part = page.slice(page.indexOf("function historyNumbers("), page.indexOf("// \"Party at the start\""));
+  const part = page.slice(page.indexOf("function historyNumbers("), page.indexOf("// Battle Data's Total Damage"));
   const { historyNumbers, historyChips } = new Function("clockTime", "numberFormat", "element", `${part}; return { historyNumbers, historyChips };`)(
     (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`, { format: String }, (_tag, cls, text) => ({ cls, text }));
   const lost = { mode: "sim", kind: "sim_run", outcome: "failed", cleared: false, clearTimeS: 605 };
   assert.equal(historyNumbers(lost), "10:05");
   assert.deepEqual(historyChips(lost), [{ cls: "history-chip is-invalid", text: "Defeat", title: "This run was lost: it's on no board." }]);
   assert.deepEqual([historyNumbers({ ...lost, outcome: null, cleared: true }), historyChips({ ...lost, outcome: null, cleared: true })], ["cleared in 10:05", []]);
+  assert.deepEqual(historyChips({ ...lost, newBests: ["time"] }).map((chip) => chip.text), ["Defeat"]);       // a loss is nobody's best
   const word = (language) => JSON.parse(readFileSync(resolve(import.meta.dirname, "..", "public", "i18n", language, "common.json"), "utf8"))["common.defeat"];
   assert.deepEqual(["en", "de-DE", "es-ES", "fr-FR", "id-ID", "ja", "ko", "pt-PT", "ru-RU", "th-TH", "vi-VN", "zh-CN", "zh-TW"].map(word),
     ["Defeat", "Niederlage", "Derrota", "Défaite", "Kalah", "失敗", "실패", "Derrota", "Поражение", "พ่ายแพ้", "Bại Trận", "失败", "失敗"]);

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter with live maps for Egg Heist and the open world, a 3D Aniilog of every Aniimo, and player profiles built from your records.">
     <meta name="theme-color" content="#f5eecb">
-    <meta name="aniilogs-i18n" content="7452ef7ee469 common api home runs names">
+    <meta name="aniilogs-i18n" content="3ba151ec467f common api home runs names">
     <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
     <script src="/carry-in.js?v=0.1.0"></script>
     <script src="/theme-shell.js?v=0.3.9-app-bar"></script>
@@ -25,8 +25,8 @@
     <meta property="og:image:alt" content="AniiLogs: competitive Aniimo leaderboards and an ad-free DPS meter">
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AniiLogs","url":"https://aniilogs.app/","description":"AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter with live maps for Egg Heist and the open world, a 3D Aniilog of every Aniimo, and player profiles built from your records."}</script>
-    <link rel="stylesheet" href="/styles.css?v=0.17.93-app-bar">
-    <link rel="stylesheet" href="/proof-viewer.css?v=0.2.18-larger-pages">
+    <link rel="stylesheet" href="/styles.css?v=0.17.97-second-check">
+    <link rel="stylesheet" href="/proof-viewer.css?v=0.2.21-second-check">
     <link rel="stylesheet" href="/buff-info.css?v=0.1.0">
     <link rel="stylesheet" href="/site-chrome.css?v=0.6.2-app-bar">
     <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
@@ -34,36 +34,41 @@
     <link rel="stylesheet" href="/comments.css?v=0.1.3-preview">
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
-    <link rel="stylesheet" href="/site-sidebar.css?v=0.1.4">
-    <link rel="stylesheet" href="/profile-page.css?v=0.3.14-app-bar">
+    <link rel="stylesheet" href="/site-sidebar.css?v=0.1.5-under-profiles">
+    <link rel="stylesheet" href="/profile-page.css?v=0.5.1-grab">
+    <link rel="stylesheet" href="/profile-edit.css?v=0.1.2-words">
+    <link rel="stylesheet" href="/profile-runs.css?v=0.1.7-run-history-link">
     <!-- not deferred: runs before the first paint -->
     <script src="/profile-first.js?v=0.1.0"></script>
     <link rel="stylesheet" href="/home-community.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.8.58-lost-sim-runs" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
+    <script src="/explorer/in-frame.js?v=0.2.0-answers" defer></script>
+    <script src="/explorer/localization.js?v=0.8.69-page-blocks" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.2-sign-out" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
     <script src="/notifications.js?v=0.1.1-preview" defer></script>
     <script src="/run-checks.js?v=0.1.1-lost-sim-runs" defer></script>
-    <script src="/site-sidebar.js?v=0.1.1-languages" defer></script>
+    <script src="/site-sidebar.js?v=0.1.3-under-profiles" defer></script>
     <script src="/home-community.js?v=0.1.2" defer></script>
     <script src="/aniimo-link.js?v=0.1.2" defer></script>
     <script src="/multi-search.js?v=0.1.1-as-typed" defer></script>
-    <script src="/explorer/aniimo-picker.js?v=0.1.10-as-typed" defer></script>
     <script src="/buff-info.js?v=0.1.4" defer></script>
     <script src="/party-portraits.js?v=0.1.3-store-leads" defer></script>
     <script src="/comments.js?v=0.1.2-bell" defer></script>
-    <script src="/proof-viewer.js?v=0.2.33-lost-sim-runs" defer></script>
+    <script src="/proof-viewer.js?v=0.2.37-lost-sim-runs" defer></script>
     <script src="/table-sort.js?v=0.1.0-languages" defer></script>
-    <script src="/app.js?v=0.15.3-sign-out" defer></script>
+    <script src="/app.js?v=0.15.4-blocks" defer></script>
     <script src="/profile-collection.js?v=0.1.0-collection-lists" defer></script>
-    <script src="/profile-worn.js?v=0.1.0-title-badges" defer></script>
-    <script src="/profile.js?v=0.2.14-lost-sim-runs" defer></script>
-    <script src="/profile-faces.js?v=0.1.3-collection-lists" defer></script>
-    <script src="/profile-page.js?v=0.3.13-larger-pages" defer></script>
-    <script src="/profile-edit.js?v=0.1.4-larger-pages" defer></script>
-    <script src="/profile-fit.js?v=0.1.4-larger-pages" defer></script>
+    <script src="/profile-worn.js?v=0.1.2-blocks" defer></script>
+    <script src="/profile-progress.js?v=0.1.0-numbers-history" defer></script>
+    <script src="/profile.js?v=0.3.6-blocks" defer></script>
+    <script src="/profile-faces.js?v=0.1.5-whole-aniimo" defer></script>
+    <script src="/profile-blocks.js?v=0.1.1-grab" defer></script>
+    <script src="/profile-page.js?v=0.5.2-several" defer></script>
+    <script src="/profile-tabs.js?v=0.2.0-blocks" defer></script>
+    <script src="/profile-runs.js?v=0.1.9-pb" defer></script>
+    <script src="/profile-edit.js?v=0.3.2-words" defer></script>
     <script src="/profile-report.js?v=0.1.1-photo-removal" defer></script>
   </head>
   <body class="site-chrome-page" data-site-sidebar="profile">
@@ -494,6 +499,16 @@
           </label>
           <ul class="profile-search-results" id="profile-search-results" role="listbox" hidden data-profile-search-results></ul>
           <a class="profile-search-back" href="/?view=profile" hidden data-profile-back>Back to my profile</a>
+          <div class="pp-share profile-share" data-profile-share hidden>
+            <span class="pp-visibility" data-overview-visibility>Private · only you can see this</span>
+            <span data-overview-bio hidden></span>
+            <span class="profile-share-note" role="status" aria-live="polite" data-profile-share-note></span>
+            <button class="pp-report" type="button" data-page-report hidden>Report this page</button>
+            <a class="profile-tool-button" data-profile-preview-link hidden>View as visitor</a>
+            <button class="profile-tool-button" type="button" data-profile-copy>Copy link</button>
+            <button class="profile-tool-button is-primary" type="button" data-page-open hidden>Edit profile</button>
+            <span class="profile-share-url" data-profile-share-url></span>
+          </div>
         </div>
         <div class="profile-signin" data-profile-signin hidden>
           <strong>Sign in to see your profile.</strong>
@@ -503,38 +518,107 @@
         <p class="profile-preview-bar" data-profile-preview-bar hidden>You're seeing your profile the way other players do. <a>Back to my profile</a></p>
         <div class="pp-edit" data-page-edit hidden>
           <div class="pp-edit-bar">
-            <p data-page-edit-note>You are editing your page. Visitors see it after Save.</p>
+            <p data-page-edit-note>Drag anything on your page. Press it to change it.</p>
             <div class="pp-edit-actions">
               <button class="profile-tool-button pp-undo" type="button" data-page-undo disabled>Undo</button>
               <button class="profile-tool-button pp-undo is-redo" type="button" data-page-redo disabled>Redo</button>
+              <button class="profile-tool-button pp-as-phone" type="button" data-page-phone aria-pressed="false">Phone</button>
               <button class="profile-tool-button" type="button" data-page-peek aria-pressed="false">Preview</button>
               <button class="profile-tool-button" type="button" data-page-cancel>Cancel</button>
               <button class="profile-tool-button is-primary" type="button" data-page-save>Save</button>
             </div>
             <span class="pp-edit-status" role="status" aria-live="polite" data-page-status></span>
           </div>
-          <div class="pp-edit-panel" data-page-panel>
+        </div>
+        <p class="profile-overview-status" role="status" aria-live="polite" data-overview-status></p>
+        <section class="pp-reports" data-page-reports hidden></section>
+        <div class="pp-studio" data-page-studio>
+          <div class="pp" data-page>
+            <div class="pp-wall" aria-hidden="true" data-page-wall></div>
+            <section class="pp-start" data-page-start hidden></section>
+            <div class="pp-frame">
+              <div class="pp-rows" data-page-rows></div>
+            </div>
+            <p class="pp-empty" data-page-empty hidden></p>
+            <!-- every part of a page; profile-page.js puts the ones that show into the rows -->
+            <div data-page-bank hidden>
+              <div class="pp-face-place" data-part="picture">
+                <div class="pp-picture" data-page-picture></div>
+                <button class="pp-picture-change" type="button" title="Change picture" aria-label="Change picture" data-page-picture-change hidden>✎</button>
+              </div>
+              <div class="pp-names" data-part="name">
+                <h2 id="my-profile-title" data-overview-name>My profile</h2>
+                <p class="pp-title" data-page-title data-i18n-skip hidden></p>
+                <span class="profile-presence" data-overview-presence hidden></span>
+              </div>
+              <div class="pp-social" data-part="social" data-page-social hidden></div>
+              <header class="pp-headline" data-part="quote" data-page-headline hidden></header>
+              <ul class="pp-keys" data-part="numbers" data-page-keys hidden></ul>
+              <div class="pp-nav" role="tablist" aria-label="Profile" data-part="tabs" data-page-nav>
+                <button type="button" role="tab" id="pp-nav-overview" data-nav="overview">Overview</button>
+                <button type="button" role="tab" id="pp-nav-season" data-nav="season">Season</button>
+                <button type="button" role="tab" id="pp-nav-collection" data-nav="collection">Collection</button>
+                <button type="button" role="tab" id="pp-nav-photos" data-nav="photos">Photos</button>
+              </div>
+              <div data-part="share">
+                <button class="profile-tool-button" type="button" data-page-copy>Copy the link to this page</button>
+              </div>
+              <article class="profile-panel" data-part="facts" data-page-facts hidden>
+                <h3>About</h3>
+                <dl class="pp-facts"></dl>
+              </article>
+              <article class="profile-panel pp-worn" data-part="badges" data-page-badges hidden>
+                <h3>Badges</h3>
+                <ul></ul>
+              </article>
+              <article class="profile-panel" data-part="places" data-page-places hidden>
+                <h3>Places</h3>
+                <ul class="pp-places"></ul>
+              </article>
+              <article class="profile-panel" data-part="stats" data-page-stats hidden>
+                <h3 data-overview-stats-title hidden>In game</h3>
+                <ul class="profile-game-stats pp-stats" data-overview-stats aria-label="In-game collection" hidden></ul>
+              </article>
+              <article class="profile-panel" data-part="about" data-overview-panel="about">
+                <h3>About me</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel profile-trophies" data-part="trophies" data-overview-panel="trophies">
+                <h3>Trophies</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel" data-part="interlink" data-overview-panel="interlink">
+                <h3>Holo-Battle Interlink</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel" data-part="sim" data-overview-panel="sim">
+                <h3>Holo-Battle Sim</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel" data-part="eggheist" data-overview-panel="eggheist">
+                <h3>Egg Heist</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel" data-part="collection" data-overview-panel="collection">
+                <h3>Collection</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel profile-history" data-part="history" data-overview-panel="history">
+                <h3>Latest runs</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel profile-photos" data-part="photos" data-overview-panel="photos">
+                <h3>Photos</h3>
+                <div data-overview-body></div>
+              </article>
+            </div>
+          </div>
+          <aside class="pp-panel" aria-label="Edit profile" data-page-panel hidden>
             <div class="pp-tabs" data-page-tabs></div>
-            <p class="pp-tab-note pp-press-hint" data-page-press-hint>Press a part or a photo on your page to get its buttons.</p>
-            <div class="pp-tab-box" id="pp-tab-ready" data-tab-box="ready" hidden>
-              <div class="pp-ready-row" data-page-ready></div>
-              <p class="pp-tab-note">Your texts, photos and picture stay. Undo brings the old page back.</p>
-            </div>
-            <div class="pp-tab-box pp-edit-looks" id="pp-tab-look" data-tab-box="look" data-page-looks hidden></div>
-            <div class="pp-tab-box pp-parts" id="pp-tab-parts" data-tab-box="parts" hidden>
-              <section>
-                <p class="pp-tab-note">Your page, small: drag a part to move it, press it to change it.</p>
-                <p class="pp-tab-note is-phone">On a phone every part takes the whole row.</p>
-                <div class="pp-map" data-page-map></div>
-              </section>
-              <section>
-                <div class="pp-part-tools" data-page-part-tools></div>
-                <div class="pp-edit-group pp-add-group">
-                  <h3>Add a part</h3>
-                  <div class="pp-tray" data-page-tray></div>
-                </div>
-              </section>
-            </div>
+            <div class="pp-tab-box" id="pp-tab-look" data-tab-box="look" hidden></div>
+            <div class="pp-tab-box" id="pp-tab-page" data-tab-box="page" hidden></div>
+            <div class="pp-tab-box" id="pp-tab-parts" data-tab-box="parts" hidden></div>
+            <div class="pp-tab-box" id="pp-tab-part" data-tab-box="part" hidden></div>
             <div class="pp-tab-box" id="pp-tab-who" data-tab-box="who" hidden>
               <p class="pp-tab-note">Undo doesn't reach these choices. Cancel drops them too.</p>
               <div data-page-character></div>
@@ -542,114 +626,9 @@
                 <summary>Name and who can see your page</summary>
               </details>
             </div>
-          </div>
-        </div>
-        <p class="profile-overview-status" role="status" aria-live="polite" data-overview-status></p>
-        <section class="pp-reports" data-page-reports hidden></section>
-        <div class="pp" data-page>
-          <div class="pp-wall" aria-hidden="true" data-page-wall></div>
-          <aside class="pp-side">
-            <header class="profile-overview-header pp-who">
-              <div class="pp-picture" data-page-picture></div>
-              <button class="pp-picture-change" type="button" title="Change picture" aria-label="Change picture" data-page-picture-change hidden>✎</button>
-              <div class="pp-names">
-                <h2 id="my-profile-title" data-overview-name>My profile</h2>
-                <p class="pp-title" data-page-title data-i18n-skip hidden></p>
-                <span class="profile-presence" data-overview-presence hidden></span>
-                <p class="pp-visibility" data-overview-visibility>Private · only you can see this</p>
-                <span data-overview-bio hidden></span>
-              </div>
-              <div class="pp-social" data-page-social hidden></div>
-              <section class="pp-worn" data-page-badges hidden>
-                <h3>Badges</h3>
-                <ul></ul>
-              </section>
-            </header>
-            <div class="pp-part pp-share profile-share" data-profile-share hidden>
-              <button class="profile-tool-button is-primary" type="button" data-page-open hidden>Edit profile</button>
-              <button class="profile-tool-button" type="button" data-profile-copy>Copy link</button>
-              <a class="profile-tool-button" data-profile-preview-link hidden>View public profile</a>
-              <span class="profile-share-url" data-profile-share-url></span>
-              <span class="profile-share-note" role="status" aria-live="polite" data-profile-share-note></span>
-              <button class="pp-report" type="button" data-page-report hidden>Report this page</button>
-            </div>
-            <div class="pp-more">
-              <dl class="pp-part pp-facts" data-page-facts hidden></dl>
-              <section class="pp-part" data-page-places hidden>
-                <h3>Places</h3>
-                <ul class="pp-places"></ul>
-              </section>
-              <section class="pp-part" data-page-stats hidden>
-                <h3 data-overview-stats-title hidden>In game</h3>
-                <ul class="profile-game-stats pp-stats" data-overview-stats aria-label="In-game collection" hidden></ul>
-              </section>
-            </div>
           </aside>
-          <div class="pp-main">
-            <header class="pp-headline" data-page-headline hidden></header>
-            <section class="pp-start" data-page-start hidden></section>
-            <div class="profile-overview-grid">
-              <article class="profile-panel" data-overview-panel="about" hidden>
-                <h3>About me</h3>
-                <div data-overview-body></div>
-              </article>
-              <article class="profile-panel profile-trophies" data-overview-panel="trophies" hidden>
-                <h3>Trophies</h3>
-                <div data-overview-body></div>
-              </article>
-              <article class="profile-panel" data-overview-panel="interlink">
-                <h3>Holo-Battle Interlink</h3>
-                <div data-overview-body></div>
-              </article>
-              <article class="profile-panel" data-overview-panel="sim">
-                <h3>Holo-Battle Sim</h3>
-                <div data-overview-body></div>
-              </article>
-              <article class="profile-panel" data-overview-panel="eggheist">
-                <h3>Egg Heist</h3>
-                <div data-overview-body></div>
-              </article>
-              <article class="profile-panel" data-overview-panel="collection">
-                <h3>Collection</h3>
-                <div data-overview-body></div>
-              </article>
-              <article class="profile-panel profile-history" data-overview-panel="history">
-                <h3>Battle History</h3>
-                <div data-overview-body></div>
-              </article>
-              <article class="profile-panel profile-photos" data-overview-panel="photos" hidden>
-                <h3>Photos</h3>
-                <div data-overview-body></div>
-              </article>
-            </div>
-          </div>
         </div>
-        <section class="profile-history-full" aria-labelledby="history-title" data-history-full hidden>
-          <div class="profile-history-head">
-            <h3 id="history-title">Battle History</h3>
-            <a class="profile-tool-button" href="/?view=profile" data-history-back>Back to the profile</a>
-          </div>
-          <p class="profile-history-intro" data-history-intro>Every run captured by aLogs, newest first, including runs a teammate's app captured with this player in the party. The leaderboards keep only each player's best.</p>
-          <div class="profile-history-filters">
-            <label class="myruns-search" data-myruns-only hidden><span>Search</span><input type="search" data-history-search placeholder="Boss, teammate, mode or date" autocomplete="off" maxlength="200" enterkeyhint="search"></label>
-            <label><span>Mode</span><select data-history-filter="mode"><option value="">All modes</option></select></label>
-            <label><span>Boss</span><select data-history-filter="boss"><option value="">All bosses</option></select></label>
-            <label><span>Week</span><select data-history-filter="cycle"><option value="">All weeks</option></select></label>
-            <label data-myruns-only hidden><span>Per page</span><select data-history-page-size><option value="20">20</option><option value="30">30</option><option value="50">50</option></select></label>
-          </div>
-          <p class="myruns-scope" data-myruns-scope hidden></p>
-          <p class="myruns-summary" data-myruns-summary data-myruns-only hidden></p>
-          <div class="myruns-wrap" data-myruns-only hidden>
-            <table class="myruns-table">
-              <thead><tr><th scope="col" data-myruns-sort="mode">Mode</th><th scope="col" data-myruns-sort="fight">Fight</th><th scope="col" data-myruns-sort="played" aria-sort="descending">Played</th><th scope="col" data-myruns-sort="result">Result</th><th scope="col" data-myruns-sort="party">Party</th><th scope="col">Proof</th></tr></thead>
-              <tbody data-myruns-rows></tbody>
-            </table>
-          </div>
-          <ol class="profile-history-list" data-history-list></ol>
-          <p class="profile-history-status" role="status" aria-live="polite" data-history-status></p>
-          <nav class="myruns-pager" aria-label="My runs pages" data-myruns-pager data-myruns-only hidden></nav>
-          <button class="profile-tool-button" type="button" data-history-more hidden>Load more</button>
-        </section>
+        <section class="rh" aria-labelledby="run-history-title" data-run-history hidden></section>
         <form class="profile-editor" data-profile-editor hidden>
           <div class="profile-editor-heading">
             <strong>My profile</strong>
@@ -688,7 +667,7 @@
               <label><input type="checkbox" value="directory"> Show me in Online now, Recently joined and the player search</label>
             </fieldset>
             <label class="profile-runs-visibility">
-              <span>Who can see My runs</span>
+              <span>Who can see my Run History</span>
               <select name="runsPublic" data-profile-runs-public>
                 <option value="private">Private: only me</option>
                 <option value="public">Public: on my public profile</option>
