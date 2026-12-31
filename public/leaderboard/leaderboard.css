@@ -881,6 +881,11 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
   .lb-fbar { gap: 0.45rem; margin: 0 0 0.6rem; clip-path: none; }
   .lb-g { margin: 0; padding: 0; border: 0; }
   .lb-seg button { min-height: 2.1rem; padding: 0 0.5rem; }
+  /* long words (the Sim's seasons in most languages) go onto a second line instead of making the page wider */
+  .lb-g:not(.lb-period) { max-width: 100%; }
+  .lb-g:not(.lb-period) > .lb-seg { flex-wrap: wrap; }
+  /* the last of them leaves room for the filter button, so the button never has a row to itself */
+  .lb-bar-main > .lb-g:last-child:not(.lb-period, .lb-show) { flex: 1 1 12rem; }
   .lb-period { flex: 1 1 auto; justify-content: space-between; }
   .lb-period:has(> .lb-seg) { flex-basis: 100%; }
   .lb-bar-main .lb-g > small { display: none; }
@@ -924,6 +929,12 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
   .lb-slim .lb-ghost, .lb-aniimo-back span { display: none; }
   .lb-seg:has([data-value="damage"] ~ [data-value="points"]) button { padding: 0 0.34rem; font-size: 0.78rem; }
   .lb-fbar:has([data-value="damage"] ~ [data-value="points"], [data-seg="Difficulty"], [data-seg="Rank by"] [data-value="points"]) .lb-more-button span { display: none; }
+  .lb-seg:has([data-value="Trial"]) button { padding: 0 0.36rem; }
+  /* Egg Heist's difficulties fill a row: the filter button stands beside the season, where its other tab has it */
+  .lb-fbar:has(.lb-seg [data-value="Nightmare"]) .lb-more-button { order: 1; }
+  .lb-fbar:has(.lb-seg [data-value="Nightmare"]) .lb-more-button span { display: inline; }
+  .lb-fbar .lb-g:has(> .lb-seg [data-value="Nightmare"]) { order: 2; }
+  .lb-fbar:has(.lb-seg [data-value="Nightmare"]) .lb-bar-more { order: 3; }
   .lb-filters { padding: 0; }
   /* no podium and no cards on a phone (the owner, 30 Dec): the first three are rows like the rest, one list */
   .lb-podium, .lb-podium[data-count], .lb-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); }

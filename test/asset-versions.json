@@ -300,11 +300,11 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.4.4-faces",
-    "sha256": "e33ba61d7080a190421d768beaa2cc0dd3f29650b58afb600dbe2c8048c8b8d2"
+    "tag": "0.4.5-faces",
+    "sha256": "4c8383f5b2b9f56b79542b6158e423a3338bd844f24613c9a9cd611d84fb3673"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.4.4-faces",
+    "tag": "0.4.5-faces",
     "sha256": "64ebff52b0f5800ff0a769e31ba91f4932c8179c88eb1a2bba8ef44d76b23bc0"
   },
   "leaderboard/share.css": {
