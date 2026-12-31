@@ -5949,16 +5949,22 @@ test("the podium's three carry the Aniimo picked as the profile's picture: publi
   const rows = async () => {
     const aniimo = await (await call(env, "/api/leaderboard/interlink/aniimo?aniimo=Emberpup")).json();
     const points = await (await call(env, "/api/leaderboard/interlink/points?season=1")).json();
-    return [aniimo.entries[0], points.standings[0]].map((row) => [row.player, row.profileId || null, row.picture || null]);
+    return [aniimo.entries[0], points.standings[0]].map((row) => [row.player, row.profileId || null, row.picture || null, row.frame || null]);
   };
   const profile = (isPublic, prefs) => sqlite.prepare("UPDATE profiles SET is_public = ?, public_id = 'pubdev01', preferences_json = ? WHERE discord_id = ?").run(isPublic, JSON.stringify(prefs), IDS.dev);
   const page = { look: { background: "plains", color: "mint", font: "classic", picture: "1002100" }, status: "", links: [], headline: "", line: "", blocks: [] };
+  const both = (...row) => [row, row];
   profile(1, { profilePage: page });
-  assert.deepEqual(await rows(), [["DevOne", "pubdev01", "1002100"], ["DevOne", "pubdev01", "1002100"]]);
+  assert.deepEqual(await rows(), both("DevOne", "pubdev01", "1002100", null));
+  // the avatar frame their character wears in the game, with the part of the profile that shows it
+  sqlite.prepare("UPDATE game_characters SET stats_json = ? WHERE discord_id = ?").run(JSON.stringify({ headFrame: 3 }), IDS.dev);
+  assert.deepEqual(await rows(), both("DevOne", "pubdev01", "1002100", 3));
+  profile(1, { profilePage: page, visibility: { mode: "custom", parts: ["standings"] } });
+  assert.deepEqual(await rows(), both("DevOne", "pubdev01", "1002100", null));
   profile(1, {});                                                                    // none picked: the page shows their most used
-  assert.deepEqual(await rows(), [["DevOne", "pubdev01", null], ["DevOne", "pubdev01", null]]);
+  assert.deepEqual(await rows(), both("DevOne", "pubdev01", null, 3));
   profile(0, { profilePage: page });
-  assert.deepEqual(await rows(), [["DevOne", null, null], ["DevOne", null, null]]);
+  assert.deepEqual(await rows(), both("DevOne", null, null, null));
 });
 
 test("the boards' public answers can be read by a page without an origin (the live design on a mock-up page), never a write", async () => {
