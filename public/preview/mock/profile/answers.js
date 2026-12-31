@@ -10,13 +10,14 @@ window.AniiLogsSampleAnswers = (() => {
   const ID = "sampleplayer1";
 
   // ------------------------------------------------ the profile
-  const bosses = [["80000101", "Alpha Scorchhowl"], ["80000107", "Omega Infergon"], ["80000103", "Alpha Vulkarion"]];
+  const bosses = [["80000101", "Alpha Bouldus"], ["80000107", "Omega Infergon"], ["80000103", "Alpha Luminelle"]];
   const week = (cycle, back, scores, stars) => ({
     cycle, start: now - DAY * (3 + 7 * back), end: now - DAY * (7 * back - 3), current: back === 0,
     total: scores.reduce((a, b) => a + b, 0), stars: stars.reduce((a, b) => a + b, 0), maxStars: 80,
-    bosses: bosses.map(([id, name], i) => ({ id, name, score: scores[i], stars: stars[i], clearTimeS: 101 + i * 34 + back * 7, outcome: i === 1 ? "time-up" : "cleared", proofId: "" })),
+    bosses: bosses.map(([id, name], i) => ({ id, name, score: scores[i], stars: stars[i], clearTimeS: i === 1 ? 180 : 101 + i * 17 + back * 7, outcome: i === 1 ? "time-up" : "cleared", proofId: "" })),
   });
-  const weeks = [week("5003", 0, [28190, 48400, 31250], [18, 34, 20]), week("5002", 1, [24870, 47620, 26290], [16, 34, 18]), week("5001", 2, [27950, 46940, 30980], [18, 34, 20])];
+  // (as the game counts: a star for every 1,000 points, and all of them, 20 or the Center's 40, only once the boss is down)
+  const weeks = [week("5003", 0, [28190, 34420, 31250], [20, 34, 20]), week("5002", 1, [26870, 33610, 26290], [20, 33, 20]), week("5001", 2, [27950, 36940, 30980], [20, 36, 20])];
   const sum = (key) => weeks.reduce((all, item) => all + item[key], 0);
   const season = { label: "Season 2.0", season: 2, split: "5", total: sum("total"), stars: sum("stars"), weeksPlayed: weeks.length, rank: 41, players: 1830, weeks };
   const trophy = (id, label, unit, value, mode, position, players, more = {}) => ({ id, label, unit, value, mode,
@@ -37,7 +38,7 @@ window.AniiLogsSampleAnswers = (() => {
       sim_run: [{ clearTimeS: 412, floors: 10, partySize: 4, position: 12, players: 640 }],
       eggheist_season: [{ cycle: "Season 2", seasonRank: { tier: 5, name: "Egg Baron" }, score: 1337, position: 88, players: 2100, seasonProgress: { nextRankAt: 2370, lastGain: 42 } }],
     },
-    trophies: [trophy("a", "Best score", "score", 48400, "interlink", 3, 900, { boss: { id: "80000107", name: "Omega Infergon" } }), trophy("b", "Fastest clear", "time", 101, "interlink", 18, 900, { boss: { id: "80000101", name: "Alpha Scorchhowl" } }),
+    trophies: [trophy("a", "Best score", "score", 36940, "interlink", 3, 900, { boss: { id: "80000107", name: "Omega Infergon" } }), trophy("b", "Fastest clear", "time", 101, "interlink", 18, 900, { boss: { id: "80000101", name: "Alpha Bouldus" } }),
       trophy("c", "Best Avg DPS", "number", 187960, "interlink", 41, 880), trophy("d", "Fastest clear", "time", 412, "sim", 12, 640, { trialName: "Fire Training" })],
     gameStats: { aniimoPoint: 206, sparklingAniimo: 77, stylePoints: 6115, prismanaAniimo: 27, seenAt: now - DAY, growth: { since: now - 30 * DAY, aniimoPoint: 12, sparklingAniimo: 9, stylePoints: 640 } },
     collection: { aniilog: { standard: 143, sparkling: 77, forms: 256, special: 2, specialTotal: 3 }, lumens: { collected: 231, total: 320 }, pins: { collected: 980 },
@@ -68,8 +69,10 @@ window.AniiLogsSampleAnswers = (() => {
     if (mode === "eggheist") return { ...run, kind: "eggheist_match", cycle: "S2", rank: { tier: 5, name: "Egg Baron" }, score: 1337 - i * 4, cleared: i % 4 === 0 };
     const back = Math.min(2, Math.floor((now - playedAt) / (7 * DAY)));
     const at = i % 3, [id, name] = bosses[at], best = first(`${back} ${at}`), top = weeks[back].bosses[at];
+    const outcome = best ? top.outcome : at === 1 ? "time-up" : ["cleared", "time-up", "cleared", "ended-early"][i % 4], up = outcome === "time-up";
+    const stars = best || !up ? top.stars : top.stars - 1 - (i % 5);
     return { ...run, ...team, kind: "interlink_run", cycle: weeks[back].cycle, week: { cycle: weeks[back].cycle, start: weeks[back].start, end: weeks[back].end }, split: "5", boss: { id, name },
-      score: best ? top.score : top.score - 900 - i * 61, stars: best ? top.stars : top.stars - (i % 4), clearTimeS: best ? top.clearTimeS : top.clearTimeS + 6 + i * 2, outcome: best ? top.outcome : ["cleared", "time-up", "cleared", "ended-early"][i % 4],
+      score: best ? top.score : up ? stars * 1000 + (i * 137) % 1000 : top.score - 150 - (i * 17) % 1100, stars, clearTimeS: best ? top.clearTimeS : up ? 180 : outcome === "ended-early" ? null : top.clearTimeS + 3 + (i % 9), outcome,
       buffs: [{ name: "Joint Defense", level: 7 }], ...(best ? { best: true, newBests: ["score"] } : {}) };
   });
   const won = (run) => ["cleared", "ended-early"].includes(run.outcome) || (run.mode !== "interlink" && run.cleared);

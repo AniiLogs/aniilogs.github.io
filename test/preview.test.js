@@ -238,13 +238,13 @@ test("the live profile on its mock-up pages shows a made-up player: nothing is a
   scripts[0].onload();
   const get = async (path, options) => { const response = await window.fetch(`https://aniilogs-api.pages.dev/api${path}`, options); return [response.status, await response.json()]; };
   const [status, player] = await get("/profiles/sampleplayer1");
-  assert.deepEqual([status, player.profile.displayName, player.leaderboards.interlinkParts.current.stars], [200, "Sample Player", 212]);
+  assert.deepEqual([status, player.profile.displayName, player.leaderboards.interlinkParts.current.stars], [200, "Sample Player", 223]);
   const list = async (query) => (await get(`/profiles/sampleplayer1/history?${query}`))[1];
   const all = await list("page=1&limit=20&sort=played&order=desc");
   assert.deepEqual([all.runs.length, all.total, all.pages, all.totals.runs], [20, 64, 4, 64]);
   assert.equal(Object.values(all.days).reduce((sum, day) => sum + day.runs, 0), 64);
   const best = await list("page=1&limit=50&best=1&sort=result&order=desc");
-  assert.ok(best.runs.every((run) => run.best) && best.runs[0].score === 48400);
+  assert.ok(best.runs.every((run) => run.best) && best.runs[0].score === 36940);
   assert.equal(new Set(best.runs.map((run) => `${run.cycle} ${run.boss.id}`)).size, best.total, "one best a week and boss");
   assert.equal((await list(`page=1&limit=20&run=${(await list("page=3&limit=20")).runs[0].submissionId}`)).page, 3);
   assert.equal((await list("page=1&limit=20&mode=sim&q=nobody")).total, 0);
