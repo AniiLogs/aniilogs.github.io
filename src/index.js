@@ -1,7 +1,7 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
 import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
-import { KEEP_PAGE, cleanProfilePage, keptPage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, placedPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
+import { KEEP_PAGE, cleanProfilePage, keptPage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, placedPhotos, shownPhotos, storedProfilePage, withoutHiddenFacts, wordsOfPage } from "./profile-page.js";
 import { cleanWorn, statsWithoutWorn, wornForProfile } from "./profile-worn.js";
 import { keepNumbers, numbersGrowth } from "./profile-history.js";
 import { profileReportsApi } from "./profile-reports.js";
@@ -3394,8 +3394,10 @@ async function publicProfile(request, env, id) {
     const hidden = new Set(storedHiddenTrophies(profile.prefs));
     trophies = hiddenCards.has("trophies") ? null : trophies.filter((trophy) => !hidden.has(trophy.id));
   }
-  const photos = photosPublic(1, profile.prefs) ? await profilePhotos(env, profile.discordId, false) : [];
-  return json({
+  const allPhotos = photosPublic(1, profile.prefs);
+  const onPage = allPhotos ? [] : photosOnPage(1, profile.prefs);
+  const photos = allPhotos || onPage.length ? (await profilePhotos(env, profile.discordId, false)).filter((photo) => allPhotos || onPage.includes(photo.id)) : [];
+  return json(withoutHiddenFacts({
     // the display name only when its owner lets players find them by it; otherwise their main character's name
     // or their Discord name (marked) when they picked it
     profile: { ...(profile.discordName ? { displayName: profile.discordName, nameSource: "discord" }
@@ -3405,7 +3407,7 @@ async function publicProfile(request, env, id) {
     ...(viewer?.discordId === profile.discordId ? { own: true } : {}),
     parts,                                 // the parts this profile shows (the page leaves out the rest)
     layout,
-    page: pageForVisitor(storedPage, { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden, photoIds: photos.map((photo) => photo.id) }),
+    page: pageForVisitor(storedPage, { about: shows("about"), photos: allPhotos || onPage.length > 0, hidden: layout.hidden, photoIds: photos.map((photo) => photo.id) }),
     characters: shows("about") ? (characters.results || []).map((row) => ({ name: row.name, ...characterDetails(row) })) : [],
     presence: await profilePresence(env, profile.discordId),
     leaderboards,
@@ -3415,7 +3417,7 @@ async function publicProfile(request, env, id) {
     gameStats: shows("collection") && !hiddenCards.has(storedPage?.v === 2 ? "stats" : "collection") ? profileScreenNumbers(stats.gameStats) : null,
     worn: shows("about") ? stats.worn : null,
     collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)) : null,
-  });
+  }, storedPage));
 }
 
 // Profile photos: pictures players took in Aniimo, uploaded from the aLogs app (WebP, kept privately in R2 under
@@ -3552,8 +3554,14 @@ async function deleteProfilePhoto(request, env, photoId) {
 }
 
 // Photos are for anyone while the profile shows them: public, with Photos ticked (Custom) and the card not hidden.
+const photosTicked = (isPublic, prefsJson) => profileVisibility(isPublic, prefsJson).parts.includes("photos");
 function photosPublic(isPublic, prefsJson) {
-  return profileVisibility(isPublic, prefsJson).parts.includes("photos") && !storedProfileLayout(prefsJson).hidden.includes("photos");
+  return photosTicked(isPublic, prefsJson) && !storedProfileLayout(prefsJson).hidden.includes("photos");
+}
+// On a page of rows the photos on the page itself (background, cover, a photo's own block) show without that card too.
+function photosOnPage(isPublic, prefsJson) {
+  const page = storedProfilePage(prefsJson);
+  return page?.v === 2 && photosTicked(isPublic, prefsJson) ? shownPhotos(page) : [];
 }
 
 // The picture itself: for anyone while its profile shows photos, else for its owner (and developers) only.
@@ -3563,7 +3571,7 @@ async function profilePhotoImage(request, env, photoId) {
      FROM profile_photos p LEFT JOIN profiles pr ON pr.discord_id = p.discord_id WHERE p.photo_id = ?`,
   ).bind(photoId).first();
   if (!row || !env.EVIDENCE) return json({ error: "Photo not found." }, 404);
-  const visible = photosPublic(row.isPublic, row.prefs);
+  const visible = photosPublic(row.isPublic, row.prefs) || photosOnPage(row.isPublic, row.prefs).includes(photoId);
   if (!visible) {
     const account = await leaderboardAccount(request, env);
     if (!account || (account.discordId !== row.discordId && !account.developerModeAvailable)) return json({ error: "Photo not found." }, 404);
