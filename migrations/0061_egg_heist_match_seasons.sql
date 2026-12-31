@@ -6,4 +6,4 @@ UPDATE leaderboard_submissions
 SET cycle = CASE WHEN COALESCE(played_at, created_at) <= 1796860799 THEN 'S1' ELSE 'S2' END
 WHERE kind = 'eggheist_match' AND cycle IS NULL
   AND (COALESCE(played_at, created_at) BETWEEN 1789502400 AND 1796860799      -- S1: 15 Sep 2026 20:00 - 9 Dec 23:59:59 UTC
-    OR COALESCE(played_at, created_at) BETWEEN 1796868000 AND 1804118399);    -- S2: 10 Dec 2026 02:00 - 4 Mar 2027 01:59:59 UTC
+    OR COALESCE(played_at, created_at) BETWEEN 1796868000 AND 1804118399);    -- S2: 10 Dec 2026 02:00 - 3 Mar 2027 23:59:59 UTC

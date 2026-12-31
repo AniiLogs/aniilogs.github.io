@@ -3792,7 +3792,7 @@ function simSeasonLabel(cycle) {
 // start to the last one's end, in seconds). A new season goes in here once the game's files have it.
 const EGG_SEASONS = Object.freeze([
   Object.freeze({ cycle: "S1", start: 1789502400, end: 1796860799 }),       // 2026-09-15 20:00 - 2026-12-09 23:59:59 UTC
-  Object.freeze({ cycle: "S2", start: 1796868000, end: 1804118399 }),       // 2026-12-10 02:00 - 2027-03-04 01:59:59 UTC
+  Object.freeze({ cycle: "S2", start: 1796868000, end: 1804118399 }),       // 2026-12-10 02:00 - 2027-03-03 23:59:59 UTC
 ]);
 // the season a match was played in; null between and outside the known ones
 function eggSeasonAt(at) {
