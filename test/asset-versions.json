@@ -185,7 +185,7 @@
   },
   "explorer/team-columns.css": {
     "tag": "0.1.2-builds",
-    "sha256": "ebcfc20a6c7a2ba270b65de584f3f1fe29abfee85145d09fc4c971d0f2fadc58"
+    "sha256": "452c41aa6b0695c8da99e8d1ab3e14b95a382c43124c8e941ccab91d829880dc"
   },
   "explorer/team-columns.js": {
     "tag": "0.1.3-builds",
@@ -217,11 +217,11 @@
   },
   "explorer/team-phone.css": {
     "tag": "0.1.2-builds",
-    "sha256": "fc217b3fde6eaf207501d6e75f606669a287efe6d72652d08b27ff70fad8c1da"
+    "sha256": "78d3aec56e5df8da78e9aa6c4ed460718dac5a13ad14b037ae7ec5bc5432857d"
   },
   "explorer/team-phone.js": {
     "tag": "0.1.3-builds",
-    "sha256": "f88be1d25604941e3ed9414a5bf388e8590ff82fef9cd4d59800bb4369379a9d"
+    "sha256": "c141c47c24d7d35f2921f790d0217c915664a508b2975cc62ae2267ccbe87228"
   },
   "explorer/team-picker.css": {
     "tag": "0.1.1-builds",
@@ -257,7 +257,7 @@
   },
   "explorer/team-teams.js": {
     "tag": "0.1.5-builds",
-    "sha256": "e92e9088e7496283160253caad7253c300f27f2c6a08ec2ae138be7f232ed4c8"
+    "sha256": "f8400493549c3a5ff7ef21b647f9c41211699b88881aaa968c994bc565b4e98b"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.3-aniilogs-page",

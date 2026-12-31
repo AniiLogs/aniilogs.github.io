@@ -441,11 +441,11 @@
   const unreadOf = (build) => Own().understand(build, T().data).unread;
   const nobody = () => ({ formId: "", activeSkills: ["", ""] });
 
-  // A head of a party. The check: its training comes along. "": an empty place; no form, or one that isn't in the Team
+  // A head of a party. The check: its whole training comes along; pale: only who it is. "": an empty place; no form, or one that isn't in the Team
   // Builder: "?"
   function headOf({ form, build }) {
     if (!T().data.forms[form]) return h`<span class="tct-face tct-nobody">${form === "" ? "" : "?"}</span>`;
-    return h`<span class="tct-face ${build ? "has-build" : "is-bare"}" title="${fullName(form)}">${C.figure(form, { size: "small" })}${build && h`<i class="tct-check">✓</i>`}</span>`;
+    return h`<span class="tct-face ${!build && "is-bare"}" title="${fullName(form)}">${C.figure(form, { size: "small" })}${build && !unreadOf(build).length && h`<i class="tct-check">✓</i>`}</span>`;
   }
   // "Puffby, Eko (Skills, Held item)": of whom nothing was read, and what of whom
   const missingOf = (places) => places.filter(({ form }) => T().data.forms[form]).map(({ form, build }) => {

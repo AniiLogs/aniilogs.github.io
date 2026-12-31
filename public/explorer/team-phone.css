@@ -257,6 +257,6 @@ html[data-embed="app"] .tc.is-phone .tc-tabs button { scroll-margin-top: calc(62
 
 /* ---- Not everything of it is from the player's game: its Training sheet says what */
 .tcm-check { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--text); color: var(--background); font-size: 12px; font-style: normal; font-weight: 900; line-height: 1; }
-.tcm-numbers { position: relative; }
-.tcm-numbers > .tcm-check { position: absolute; top: 4px; right: 4px; z-index: 1; }
+.tcm-build .tcm-check { flex: none; width: 14px; height: 14px; font-size: 10.5px; }
+.tcm-train > .tc-game { margin: 0 0 9px; }
 .tcm-tells { color: var(--text); }
