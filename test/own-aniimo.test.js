@@ -83,3 +83,7 @@ test("which build stands at a place: the same form with the same CP, the newest"
   assert.equal(Own.buildOfSpecies(list, ["100", "101"], 6), list[3]);
   assert.equal(Own.buildOfSpecies(list, ["100", "101"], 5), null);   // two forms fit
 });
+
+test("built up: more CP than the strongest Aniimo has at level 60 with nothing put into it (1,693)", () => {
+  assert.deepEqual([188, 1693, 1700, 1701, 2563].map((cp) => Own.isBuilt({ cp })), [false, false, false, true, true]);
+});

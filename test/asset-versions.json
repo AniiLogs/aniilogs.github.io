@@ -157,7 +157,7 @@
   },
   "explorer/own-aniimo.js": {
     "tag": "0.1.0",
-    "sha256": "1b3b22bd623e584b232974889af1e0ac013204d954a1afd7acf99660a707c08c"
+    "sha256": "4442e999f504770510a95b9a66cb0d4be24ad3720acfc290d45c31c43ea6fc8f"
   },
   "explorer/party-picture.js": {
     "tag": "0.1.0",
@@ -229,7 +229,7 @@
   },
   "explorer/team-picker.js": {
     "tag": "0.1.2-builds",
-    "sha256": "74d12bb00ddd32a84224b77524780d96e935029e8a587c537d198488fd591152"
+    "sha256": "0ff6063f3eedc96b27c6561e90fb8efd7a27ab0ad8a1a766b060c16d39e9b477"
   },
   "explorer/team-scale.js": {
     "tag": "0.1.1",
@@ -257,7 +257,7 @@
   },
   "explorer/team-teams.js": {
     "tag": "0.1.5-builds",
-    "sha256": "f8400493549c3a5ff7ef21b647f9c41211699b88881aaa968c994bc565b4e98b"
+    "sha256": "d6b5925d4484f2e9d91e7d7e488e3043635b307fec435d550b9f9de8d5e4ccff"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.3-aniilogs-page",

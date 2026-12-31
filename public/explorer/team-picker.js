@@ -360,10 +360,16 @@
       <span class="tcp-mine-build"><b>${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: build.level })}</b><b>${C.cpText(build)}</b>${build.star?.[0] > 0 && h`<b>${C.starOf({ star: build.star[0], options: { starUp: { level: build.star[1] } } })}${build.star[0]}</b>`}${build.personality && h`<b>${C.lettersOf([...build.personality])}</b>`}</span>
       ${(parties.length > 0 || form) && h`<small>${[form, parties.join(", ")].filter(Boolean).join(" · ")}</small>`}</span>${here.length > 0 && h`<em class="tcp-mine-place">${here.map(shortPlace).join(", ")}</em>`}</button>`;
   }
+  // Of the ones that are in no party only those somebody built up; the others wait behind a button. While something is searched
+  // or filtered, and for a player who has none built up yet, all of them.
   function ownWall(rows) {
-    const group = (title, list) => list.length > 0 && h`<section class="tcp-mines"><h3>${title}</h3><div class="tcp-mine-list">${list.map(ownRow)}</div></section>`;
+    const group = (title, list, more) => (list.length > 0 || more) && h`<section class="tcp-mines"><h3>${title}</h3>${list.length > 0 && h`<div class="tcp-mine-list">${list.map(ownRow)}</div>`}${more}</section>`;
+    const others = rows.filter(({ isUsed }) => !isUsed);
+    const built = others.filter(({ isBuilt }) => isBuilt);
+    const isCut = !visit.allOwn && built.length < others.length && rows.length === ownOnes().length && rows.some(({ isBuilt }) => isBuilt);
     return [group(tx("columns.in_battle_parties", "In your Battle Parties"), rows.filter(({ isUsed }) => isUsed)),
-      group(tx("columns.other_aniimo", "Other Aniimo"), rows.filter(({ isUsed }) => !isUsed))];
+      group(tx("columns.other_aniimo", "Other Aniimo"), isCut ? built : others,
+        isCut && h`<button type="button" class="tc-btn tct-all" data-do="tcpOwnAll">${tx("columns.show_all_n", "Show all {n}", { n: others.length })}</button>`)];
   }
 
   // ---- The foot --------------------------------------------------------------------------------------------
@@ -467,6 +473,10 @@
       yours = !yours;
       visit.forms = "";
       redraw({ toStart: true });
+    },
+    tcpOwnAll: () => {
+      visit.allOwn = true;
+      redraw();
     },
     tcpMine: ({ ownKey }) => {
       const { slot } = visit;

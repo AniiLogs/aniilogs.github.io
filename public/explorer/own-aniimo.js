@@ -170,5 +170,10 @@
     return new Set(hits.map((build) => build.form)).size === 1 ? newest(hits) : null;
   }
 
-  window.AniilogsOwnAniimo = Object.freeze({ PARTS: Object.keys(PARTS), WHOLE, understand, check, memberOf, onlyWho, buildAt, buildOfSpecies, leftOf, differs, normalize });
+  // Somebody trained it to use it, rather than only looking at it in storage. No Aniimo has more CP than this at level 60 with
+  // nothing put into it: the strongest one, caught with the best potential there is, has 1,693 (game build 4263658).
+  const BUILT_CP = 1700;
+  const isBuilt = (build) => build.cp > BUILT_CP;
+
+  window.AniilogsOwnAniimo = Object.freeze({ PARTS: Object.keys(PARTS), WHOLE, understand, check, memberOf, onlyWho, buildAt, buildOfSpecies, isBuilt, leftOf, differs, normalize });
 })();

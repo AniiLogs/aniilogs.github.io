@@ -508,12 +508,13 @@
 
   // ---- The player's own Aniimo, for choosing one ----------------------------------------------------------
 
-  // [{ build, key, parties: [names], isUsed }]: the ones of a Battle Party first, each group by CP.
+  // [{ build, key, parties: [names], isUsed, isBuilt }]: the ones of a Battle Party first, each group by CP. isBuilt: more
+  // CP than one nobody put anything into.
   pieces.ownAniimo = {
     ask: () => askOwn({ again: false }),
     list: () => [...builds].flatMap(([uid, own]) => own.map((build, index) => {
       const at = parties.filter((party) => party.gameUid === uid && placesOf(party).some((place) => place.build === build));
-      return { build, key: `${uid}-${index}`, parties: [...new Set(at.map(({ name }) => name).filter(Boolean))], isUsed: at.length > 0 || build.party === true };
+      return { build, key: `${uid}-${index}`, parties: [...new Set(at.map(({ name }) => name).filter(Boolean))], isUsed: at.length > 0 || build.party === true, isBuilt: Own().isBuilt(build) };
     })).sort((left, right) => Number(right.isUsed) - Number(left.isUsed) || right.build.cp - left.build.cp),
     memberOf,
   };
