@@ -8,6 +8,14 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
+# The explorer is the one page of the site that may stand in a frame, on the site's own pages only: a mock-up page shows a
+# design that is live by the page itself (/preview/team-builder/, explorer/in-frame.js). The policy is the site's otherwise.
+/explorer/*
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; connect-src 'self' blob: https://api.github.com https://aniilogs-api.pages.dev https://cloudflareinsights.com; font-src 'self'; form-action 'self' https://aniilogs-renderer-qa-3634150.pages.dev; frame-ancestors 'self'; frame-src 'self' https://aniilogs-renderer-qa-3634150.pages.dev; img-src 'self' data: blob: https://aniilogs-api.pages.dev https://cdn.discordapp.com https://worldx-website-cdn.aniimo.com; media-src 'self' blob: https://aniilogs-api.pages.dev; object-src 'none'; script-src 'self' https://aniilogs-api.pages.dev https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'
+  X-Frame-Options: SAMEORIGIN
+
 # The mock-ups of planned features: people get them by a link, search engines don't list them.
 /preview/*
   X-Robots-Tag: noindex
