@@ -135,12 +135,12 @@
         <span class="pv-badge pv-badge-live"><span>This is the live page.</span> <span>The player and the runs are made up.</span></span>
         <button type="button" class="pv-open" data-preview-open aria-expanded="false" aria-controls="pvComments"><span>Comments</span><b class="cm-tab-count" data-preview-total hidden></b></button>
       </div>
-      <!-- What is live is the page itself, in a frame of its own (preview.js, explorer/in-frame.js), with a made-up player. -->
-      <script type="application/json" data-preview-live>
-        { "design": "", "page": "/?profile=sampleplayer1&history=1&embed=app", "answers": "/preview/mock/profile/answers.js?v=0.1.0", "storage": {} }
-      </script>
       <p class="pv-one"><span>This page has one layout.</span> <a href="/preview/run-history/">Run History in aLogs has four</a></p>
       <div class="pv-body">
+        <!-- What is live is the page itself, in a frame of its own (preview.js, explorer/in-frame.js), with a made-up player. -->
+        <script type="application/json" data-preview-live>
+          { "design": "", "page": "/?profile=sampleplayer1&history=1&embed=app", "answers": "/preview/mock/profile/answers.js?v=0.1.0", "storage": {} }
+        </script>
         <!-- preview.js opens it on the design of the address. No allow-same-origin: the mock-up can't reach the site's sign-in or storage. -->
         <iframe class="pv-frame" data-preview-frame title="Mock-up" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
         <aside class="pv-comments" id="pvComments" aria-label="Comments" hidden>
