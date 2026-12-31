@@ -393,9 +393,8 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-stack-teamdps small { font-size: 0.7rem; }
   .lb-stack-when .lb-when, .lb-stack-when time { font-size: 0.76rem; }
 }
-.lb-aniimo-icon { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; overflow: hidden;
-  border-radius: 50%; background: color-mix(in srgb, var(--accent) 18%, var(--panel)); color: var(--text); font-size: 0.65rem; font-weight: 800; }
-.lb-aniimo-icon img { width: 100%; height: 100%; object-fit: cover; }
+.lb-aniimo-icon { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; color: var(--text); font-size: 0.65rem; font-weight: 800; }
+.lb-aniimo-icon img { width: 100%; height: 100%; object-fit: contain; }
 .lb-aniimo-icon.is-big { width: 36px; height: 36px; }
 .lb-aniimo-icon.is-small { width: 22px; height: 22px; font-size: 0.55rem; }
 .lb-aniimo-back { padding: 0.35rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
@@ -539,12 +538,10 @@ span.lb-parse { display: inline-block; text-align: center; cursor: default; }
 .sim-bar { display: block; width: 8rem; height: 6px; margin-top: 0.3rem; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--muted) 15%, transparent); }
 .sim-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #e5cc80); }
 .sim-team { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
-.sim-head { position: relative; display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; overflow: hidden; border: 2px solid color-mix(in srgb, var(--muted) 35%, transparent);
-  border-radius: 50%; background: color-mix(in srgb, var(--muted) 12%, transparent); color: var(--muted); font-size: 0.85rem; }
-.sim-head img { width: 100%; height: 100%; object-fit: cover; }
-.sim-head.is-mvp { border-color: #e5cc80; box-shadow: 0 0 0 2px rgba(229, 204, 128, 0.25); }
-.sim-head.is-swap { border-style: dashed; border-color: var(--accent); }
-.sim-head.is-empty { border-style: dashed; }
+.sim-head { position: relative; display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border-bottom: 3px solid transparent; color: var(--muted); font-size: 0.85rem; }
+.sim-head img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.sim-head.is-mvp { border-bottom-color: #e5cc80; }
+.sim-head.is-swap { border-bottom: 3px dashed var(--accent); }
 .sim-core { padding: 0.1rem 0.5rem; border: 1px solid rgba(229, 204, 128, 0.45); border-radius: 999px; background: rgba(229, 204, 128, 0.08); color: #e5cc80; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
 .sim-style { display: inline-block; padding: 0.1rem 0.6rem; border: 1px solid color-mix(in srgb, var(--muted) 40%, transparent); border-radius: 999px; color: var(--muted); font-size: 0.74rem; font-weight: 800; }
 .sim-style.is-energy { border-color: #3d8db3; background: rgba(61, 141, 179, 0.15); color: #7ad8ff; }
@@ -605,16 +602,20 @@ span.lb-parse { display: inline-block; text-align: center; cursor: default; }
 .lb-bar-main, .lb-bar-more, .lb-bar-extra { display: contents; }
 .lb-g { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; margin: 0; padding-left: 0.7rem; border-left: 1px solid var(--line); }
 .lb-g[hidden] { display: none; }
+.lb-bar-last { order: 9; }
 .lb-g > small { color: var(--muted); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
 .lb-seg { display: inline-flex; flex: 0 1 auto; gap: 2px; min-width: 0; min-height: 0; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: color-mix(in srgb, var(--panel-2) 60%, transparent); }
-.lb-seg button { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 0.35rem; min-width: 1.9rem; min-height: 1.9rem; padding: 0 0.6rem; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 750; white-space: nowrap; cursor: pointer; }
-.lb-seg button:hover { color: var(--text); }
+.lb-seg button { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 0.35rem; min-width: 1.9rem; min-height: 1.9rem; padding: 0 0.48rem; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 750; white-space: nowrap; cursor: pointer; }
+.lb-seg button:hover:not(:disabled) { color: var(--text); }
+.lb-seg button:disabled { opacity: 0.45; cursor: default; }
 .lb-seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-primary); }
 .lb-g select, .lb-aniimo-pick .aniimo-picker-input { min-height: 2.2rem; max-width: 13rem; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 11px; background-color: var(--panel-2); color: var(--text); font: inherit; font-size: 0.85rem; }
+.lb-bar-extra .lb-g select[aria-label="Boss"] { width: 13rem; }
+.lb-g select:disabled { opacity: 0.45; }
 .lb-g select option { background-color: var(--panel); color: var(--text); }
 .lb-stepper { display: inline-flex; align-items: center; min-height: 2.2rem; border: 1px solid var(--line); border-radius: 11px; }
-.lb-stepper.is-all { border-color: transparent; }
-.lb-step { display: grid; place-items: center; width: 2.1rem; height: 2.2rem; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
+.lb-stepper .lb-room { height: 0; overflow: hidden; visibility: hidden; white-space: nowrap; }
+.lb-step { display: grid; place-items: center; width: 1.8rem; height: 2.2rem; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
 .lb-step:hover:not(:disabled) { color: var(--accent); }
 .lb-step:disabled { opacity: 0.3; cursor: default; }
 .lb-when-shown { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0 0.3rem; font-size: 0.85rem; line-height: 1.15; }
@@ -695,7 +696,7 @@ span.lb-parse { display: inline-block; text-align: center; cursor: default; }
 .lb-solo { grid-template-columns: 2rem 2.6rem minmax(0, 1fr) auto; gap: 0 0.7rem; }
 .lb-open { position: absolute; inset: 0; z-index: 1; border: 0; border-radius: inherit; background: none; cursor: pointer; }
 .lb-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.lb-row a, .lb-pil a, .lb-row [title]:not(.lb-open, .lb-who-name, .lb-end, .lb-face), .lb-pil .lb-parse, .lb-card a { position: relative; z-index: 2; }
+.lb-row a, .lb-pil a, .lb-row [title]:not(.lb-open, .lb-who-name, .lb-end, .lb-face), .lb-pil .lb-parse, .lb-line a { position: relative; z-index: 2; }
 .lb-rk { color: var(--muted); font-size: 1.05rem; font-weight: 900; font-variant-numeric: tabular-nums; text-align: center; }
 [data-place="1"] > .lb-rk, tr[data-place="1"] > .lb-rank { color: #e8b923; }
 [data-place="2"] > .lb-rk, tr[data-place="2"] > .lb-rank { color: #a9b6ba; }
@@ -709,10 +710,11 @@ span.lb-parse { display: inline-block; text-align: center; cursor: default; }
 .lb-seat4 { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; min-width: 0; }
 .lb-seat4 > .lb-who-name { justify-content: center; width: 100%; font-size: 0.78rem; line-height: 1.2; gap: 0.2rem; }
 .lb-seat4 .lb-ai { display: none; }
-.lb-face { display: inline-grid; flex: none; place-items: center; width: 1.7rem; height: 1.7rem; overflow: hidden; border: 1px solid color-mix(in srgb, var(--slot, var(--line)) 55%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--slot, var(--accent)) 16%, var(--panel-2)); }
+/* an Aniimo's head, bare as on the game's Party screen: a circle or a frame means a player's profile picture */
+.lb-head-tile { display: block; width: 100%; height: 100%; background-repeat: no-repeat; }
+.lb-face { display: inline-grid; flex: none; place-items: center; width: 1.9rem; height: 1.9rem; }
 .lb-face img { width: 100%; height: 100%; object-fit: contain; }
 .lb-face.is-main, .lb-face.is-seat { width: 2.6rem; height: 2.6rem; }
-.lb-face.is-seat { border-style: dashed; background: none; }
 .lb-face .lb-seat { width: auto; height: auto; margin: 0; }
 .lb-face .lb-seat img { width: auto; height: 1.3rem; }
 .lb-faces { display: inline-flex; align-items: center; gap: 0.2rem; }
@@ -795,15 +797,22 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
 .lb-pod-weeks .lb-parse-list { justify-content: center; }
 .lb-pil .is-unclaimed .lb-name, .lb-pil .lb-name.is-unclaimed { color: inherit; }
 
-/* Per Aniimo: from the fourth on, a card each */
-.lb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
-.lb-card { position: relative; display: grid; justify-items: center; gap: 1px; min-width: 0; padding: 0.7rem 0.6rem; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); text-align: center; }
-.lb-card:hover { border-color: var(--accent); }
-.lb-card.is-own { background: color-mix(in srgb, var(--accent-2) 12%, var(--panel)); }
-.lb-card img { width: 100%; height: 104px; object-fit: contain; }
-.lb-card .lb-rk { position: absolute; top: 0.45rem; left: 0.7rem; }
-.lb-card .lb-pod-value { color: var(--accent); font-size: 1.05rem; }
-.lb-card small { max-width: 100%; overflow: hidden; color: var(--muted); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+/* the list under the podium, from the fourth place on: every figure in its column */
+.lb-list { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); list-style: none; }
+.lb-line { position: relative; display: grid; grid-template-columns: 2.4rem 2.8rem minmax(7rem, 1fr) minmax(7rem, 1.1fr) minmax(12rem, 1.7fr) 6.5rem 8rem; align-items: center; gap: 0 0.9rem; min-height: 3.2rem; padding: 0.25rem 1rem; border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent); }
+.lb-line.is-head { min-height: 2.2rem; border-top: 0; color: var(--muted); font-size: 0.75rem; font-weight: 800; }
+.lb-line.is-head > :is(.lb-rk, .lb-pod-value) { color: inherit; font-size: inherit; }
+.lb-line:not(.is-head):hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.lb-line.is-own { background: color-mix(in srgb, var(--accent-2) 12%, transparent); }
+.lb-line > .lb-rk { grid-column: 1; justify-self: center; font-size: 1.05rem; }
+.lb-line > .lb-face { grid-column: 2; }
+.lb-line-name { grid-column: 3; min-width: 0; }
+.lb-line-who { grid-column: 4; min-width: 0; }
+.lb-line-note { grid-column: 5; color: var(--muted); font-size: 0.85rem; }
+.lb-line-more { grid-column: 6; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.lb-line .lb-pod-value { grid-column: 7; justify-self: end; color: var(--accent); font-size: 1.05rem; }
+.lb-list.is-players .lb-line { grid-template-columns: 2.4rem 0 minmax(9rem, 1.6fr) 0 minmax(12rem, 1.4fr) 8rem 8rem; }
+.lb-pod-head { display: none; }
 
 .lb-after { display: grid; gap: 0.6rem; margin-top: 1rem; }
 .lb-about > summary { width: fit-content; padding: 0.4rem 0; color: var(--muted); font-size: 0.85rem; font-weight: 750; cursor: pointer; }
@@ -842,7 +851,7 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
   .lb-period .lb-seg button { padding: 0 0.42rem; font-size: 0.8rem; }
   .lb-stepper { flex: 1 1 auto; justify-content: space-between; min-width: 0; }
   .lb-when-shown { min-width: 0; padding: 0; font-size: 0.8rem; }
-  .lb-when-shown .lb-ico { display: none; }
+  .lb-when-shown .lb-ico, .lb-stepper .lb-room { display: none; }
   .lb-step { width: 1.7rem; height: 2.4rem; }
   .lb-more-button { display: inline-flex; margin-left: auto; min-height: 2.5rem; }
   .lb-bar-more { display: none; flex: 1 1 100%; flex-wrap: wrap; gap: 0.6rem; padding: 0.7rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
@@ -879,26 +888,28 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
   .lb-fbar:has([data-value="damage"] ~ [data-value="points"], [data-seg="Difficulty"], [data-seg="Rank by"] [data-value="points"]) .lb-more-button span { display: none; }
   .lb-filters { padding: 0; }
   /* no podium and no cards on a phone (the owner, 30 Dec): the first three are rows like the rest, one list */
-  .lb-podium, .lb-podium[data-count], .lb-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); }
-  .lb-podium:has(+ .lb-cards) { margin-bottom: -0.9rem; border-bottom: 0; border-radius: 14px 14px 0 0; }
-  .lb-podium + .lb-cards { border-radius: 0 0 14px 14px; }
-  .lb-pil[data-step], .lb-card { display: grid; order: 0; margin: 0; grid-template: "rank art name value" auto "rank art line more" auto / 1.8rem 2.6rem minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 0 0.6rem; padding: 0.4rem 0.7rem; border: 0; border-radius: 0; background: none; text-align: left; }
-  .lb-pil + .lb-pil, .lb-card { border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent); }
-  .lb-pil.is-own, .lb-card.is-own { background: color-mix(in srgb, var(--accent-2) 14%, transparent); }
+  .lb-podium, .lb-podium[data-count], .lb-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); }
+  .lb-podium:has(+ .lb-list) { margin-bottom: -0.9rem; border-bottom: 0; border-radius: 14px 14px 0 0; }
+  .lb-podium + .lb-list { border-radius: 0 0 14px 14px; }
+  .lb-pil[data-step], .lb-line, .lb-list.is-players .lb-line { display: grid; order: 0; margin: 0; grid-template: "rank art name value" auto "rank art line more" auto / 1.8rem 2.6rem minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 0 0.6rem; padding: 0.4rem 0.7rem; border: 0; border-radius: 0; background: none; text-align: left; }
+  .lb-pil + .lb-pil, .lb-line { border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent); }
+  .lb-pil.is-own, .lb-line.is-own { background: color-mix(in srgb, var(--accent-2) 14%, transparent); }
   .lb-pil.is-own .lb-pod-name { color: inherit; }
   .lb-pil .lb-step-box { display: contents; }
-  .lb-pil[data-step] .lb-pod-art, .lb-card img { grid-area: art; width: 2.6rem; height: 2.6rem; margin: 0; }
-  .lb-pod-art > img { filter: none; }
+  .lb-pil[data-step] .lb-pod-art, .lb-line > .lb-face { grid-area: art; width: 2.6rem; height: 2.6rem; margin: 0; }
+  .lb-pod-art > img { display: none; }
+  .lb-pod-head { display: grid; }
+  .lb-line { min-height: 0; }
   .lb-pil[data-step] .lb-avatar { --face: 2.4rem; }
   .lb-pil[data-step] .lb-avatar.has-frame { --face: 1.95rem; }
   .lb-avatar-face { box-shadow: none; }
-  .lb-pil[data-step] .lb-rk, .lb-card .lb-rk { position: static; grid-area: rank; justify-self: center; font-size: 1.05rem; }
+  .lb-pil[data-step] .lb-rk, .lb-line > .lb-rk { position: static; grid-area: rank; justify-self: center; font-size: 1.05rem; }
   .lb-pil[data-place="1"] .lb-rk { color: #e8b923; }
   .lb-pil[data-place="2"] .lb-rk { color: #a9b6ba; }
   .lb-pil[data-place="3"] .lb-rk { color: #d08a5a; }
-  .lb-pod-name, .lb-card-name { grid-area: name; font-size: 0.92rem; }
-  .lb-pil[data-step] .lb-pod-value, .lb-card .lb-pod-value { grid-area: value; justify-self: end; color: var(--accent); font-size: 1.05rem; line-height: 1.3; }
-  .lb-pil .lb-pod-line, .lb-pil .lb-pod-note, .lb-card small { grid-area: line; color: var(--muted); font-size: 0.76rem; }
+  .lb-pod-name, .lb-line-name { grid-area: name; font-size: 0.92rem; }
+  .lb-pil[data-step] .lb-pod-value, .lb-line .lb-pod-value { grid-area: value; justify-self: end; color: var(--accent); font-size: 1.05rem; line-height: 1.3; }
+  .lb-pil .lb-pod-line, .lb-pil .lb-pod-note, .lb-line-who, .lb-list.is-eggs .lb-line-note { grid-area: line; color: var(--muted); font-size: 0.76rem; }
   .lb-pil .lb-pod-note { grid-column: 3 / -1; }
   .lb-pod-line { justify-content: flex-start; }
   .lb-pil .lb-pod-line small { color: inherit; }
@@ -910,8 +921,9 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
   .lb-podium:last-child { margin-bottom: -0.8rem; }
   .lb-interlink:has(.lb-podium:last-child) ~ .lb-table-wrap:not([hidden]) { border-top-left-radius: 0; border-top-right-radius: 0; }
   .lb-board:has(.lb-table-wrap:not([hidden])) .lb-podium:last-child { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-  .lb-card small:last-child { grid-area: more; justify-self: end; }
-  .lb-pil .lb-faces, .lb-pil .lb-pod-weeks, .lb-pil .lb-end, .lb-step-box > small:not(.lb-pod-note), .lb-pod-line ~ .lb-pod-note, .lb-card .lb-card-boss { display: none; }
+  .lb-line-more { grid-area: more; justify-self: end; font-size: 0.76rem; }
+  .lb-list.is-eggs .lb-line-who, .lb-list:not(.is-eggs) .lb-line-note, .lb-list.is-players .lb-line-more, .lb-line.is-head { display: none; }
+  .lb-pil .lb-faces, .lb-pil .lb-pod-weeks, .lb-pil .lb-end, .lb-step-box > small:not(.lb-pod-note), .lb-pod-line ~ .lb-pod-note { display: none; }
   .sim-showcase .sim-podium { display: none; }
   .lb-week-art small, .lb-week-boss .lb-face { display: none; }
   .lb-week-art img { width: 2rem; height: 2rem; }

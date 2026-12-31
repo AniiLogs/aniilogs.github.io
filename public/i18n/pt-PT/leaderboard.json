@@ -495,5 +495,15 @@
  "leaderboard.no_runs_in_this_week": "Ainda não há partidas nesta semana.",
  "leaderboard.week_total_rule": "A melhor pontuação de cada jogador em cada um dos três chefes da semana, somadas.",
  "leaderboard.sim_overview_rule": "A vitória mais rápida de cada jogador. «Ver tudo» mostra a equipa, as engenhocas e os tempos parciais de cada partida.",
- "leaderboard.kill_time_value": "Tempo do abate {time}"
+ "leaderboard.kill_time_value": "Tempo do abate {time}",
+ "leaderboard.out_of_matches": "{extractions} de {matches, plural, one {# partida} other {# partidas}}",
+ "leaderboard.safe_extractions": "Extrações conseguidas",
+ "leaderboard.best_loot": "Melhor saque",
+ "leaderboard.no_matches_with_main": "Ainda não há partidas com um Aniimo principal conhecido aqui.",
+ "leaderboard.egg_player_rule": "As extrações conseguidas por cada jogador com este Aniimo como principal (o líder no ecrã de Formação).",
+ "leaderboard.egg_aniimo_rule": "Todos os Aniimo, ordenados pelas extrações que os jogadores conseguiram com cada um como principal (o líder no ecrã de Formação).",
+ "leaderboard.egg_ties_rule": "Em caso de empate, fica à frente a maior percentagem de partidas com extração. As partidas cujo resultado ou formação não foi lido não contam.",
+ "leaderboard.rows_one_player": "Aqui cada linha é um jogador: partidas a solo ou uma classificação com o valor próprio de cada jogador.",
+ "leaderboard.points_per_season": "Os AniiPoints são contados por etapa ou temporada.",
+ "leaderboard.team_size": "Tamanho da equipa"
 }

@@ -495,5 +495,15 @@
  "leaderboard.no_runs_in_this_week": "Belum ada run di minggu ini.",
  "leaderboard.week_total_rule": "Skor terbaik tiap pemain melawan masing-masing dari tiga bos minggu itu, dijumlahkan.",
  "leaderboard.sim_overview_rule": "Kemenangan tercepat tiap pemain. Lihat semua menampilkan tim, gizmo, dan waktu per tahap setiap run.",
- "leaderboard.kill_time_value": "Waktu kill {time}"
+ "leaderboard.kill_time_value": "Waktu kill {time}",
+ "leaderboard.out_of_matches": "{extractions} dari {matches} match",
+ "leaderboard.safe_extractions": "Ekstraksi berhasil",
+ "leaderboard.best_loot": "Jarahan terbaik",
+ "leaderboard.no_matches_with_main": "Belum ada match dengan Aniimo utama yang diketahui di sini.",
+ "leaderboard.egg_player_rule": "Ekstraksi berhasil setiap pemain dengan Aniimo ini sebagai utamanya (pemimpin mereka di layar Roster).",
+ "leaderboard.egg_aniimo_rule": "Setiap Aniimo, diurutkan menurut ekstraksi berhasil para pemain dengan Aniimo itu sebagai utama (pemimpin mereka di layar Roster).",
+ "leaderboard.egg_ties_rule": "Jika seri, persentase match dengan ekstraksi yang lebih tinggi menang. Match yang hasil atau roster-nya tidak terbaca tidak dihitung.",
+ "leaderboard.rows_one_player": "Di sini setiap baris adalah satu pemain: run solo, atau peringkat menurut angka milik tiap pemain.",
+ "leaderboard.points_per_season": "AniiPoints dihitung per babak atau musim.",
+ "leaderboard.team_size": "Ukuran tim"
 }

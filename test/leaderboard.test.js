@@ -2566,6 +2566,41 @@ test("Egg Heist matches: loot, time, escaped or not, difficulty and Total Defeat
   assert.deepEqual(facets.difficulties.map((d) => d.value), ["Hard", "Normal"]);
 });
 
+test("Egg Heist per Aniimo: safe extractions with an Aniimo as the main one, ties by the share of matches, unread ones left out", async () => {
+  const index = { forms: [{ id: "1001100", name: "Emberpup", basic: true, icon: "" }, { id: "1002100", name: "Pawney", basic: true, icon: "" }] };
+  const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
+  const a = await namedToken(env, SESSIONS.dev);
+  const b = await namedToken(env, SESSIONS.user);
+  let count = 0;
+  const send = async (token, aniimo, cleared, over = {}) => {
+    count += 1;
+    const response = await call(env, "/api/leaderboard/submissions", { token, method: "POST", body: { kind: "eggheist_match", clientRunId: `egg-${count}`, cycle: "S2", score: 1000 * count, clearTimeS: 200 + count,
+      ...(cleared === null ? {} : { cleared }), difficulty: "Normal", defeats: 1, playedAt: Math.floor(Date.now() / 1000) - count * 400, extra: { lineup: [{ slot: 0, name: "Me", self: true, aniimo }, { slot: 1, name: "Mate", aniimo: "Rookey" }] }, ...over } });
+    assert.equal(response.status, 201, await response.clone().text());
+    return (await response.json()).submissionId;
+  };
+  await send(a, "Emberpup", true);
+  const best = await send(a, "Emberpup", true, { cycle: "S1", difficulty: "Hard" });
+  await send(a, "Emberpup", false);
+  await send(b, "Emberpup", true);
+  await send(b, "Pawney", true);
+  await send(a, "Pawney", true);
+  await send(b, "Pawney", true);
+  await send(b, "Pawney", null);               // its outcome wasn't read
+  await send(b, "Not an Aniimo", true);
+  const board = async (query = "") => (await call(env, `/api/leaderboard/eggheist/aniimo?${query}`)).json();
+  const all = await board();
+  assert.deepEqual(all.overview.map((e) => [e.rank, e.name, e.player, e.extractions, e.matches, e.players]), [[1, "Pawney", "UserOne", 3, 3, 2], [2, "Emberpup", "DevOne", 3, 4, 2]]);
+  assert.deepEqual(all.entries, []);
+  const one = await board("aniimo=emberpup");
+  assert.equal(one.aniimo.name, "Emberpup");
+  assert.deepEqual(one.entries.map((e) => [e.rank, e.player, e.extractions, e.matches, e.bestLoot]), [[1, "DevOne", 2, 3, 2000], [2, "UserOne", 1, 1, 4000]]);
+  assert.equal(one.entries[0].submissionId, best);
+  assert.deepEqual((await board("cycle=S1")).overview.map((e) => [e.name, e.extractions]), [["Emberpup", 1]]);
+  assert.deepEqual((await board("difficulty=Hard&aniimo=Pawney")).entries, []);
+});
+
 test("Matches sort by difficulty (Chaos > Nightmare > Hard > Normal), player name and date; each player's row stays their best loot", async () => {
   const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
   const a = await namedToken(env, SESSIONS.dev);

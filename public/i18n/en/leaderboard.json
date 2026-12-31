@@ -495,5 +495,15 @@
  "leaderboard.no_runs_in_this_week": "No runs in this week yet.",
  "leaderboard.week_total_rule": "Each player's best score on each of the week's three bosses, added together.",
  "leaderboard.sim_overview_rule": "Each player's fastest Victory. View all has the whole team, gizmos and splits of every run.",
- "leaderboard.kill_time_value": "Kill time {time}"
+ "leaderboard.kill_time_value": "Kill time {time}",
+ "leaderboard.out_of_matches": "{extractions} of {matches, plural, one {# match} other {# matches}}",
+ "leaderboard.safe_extractions": "Safe extractions",
+ "leaderboard.best_loot": "Best loot",
+ "leaderboard.no_matches_with_main": "No Egg Heist matches with a known main Aniimo here yet.",
+ "leaderboard.egg_player_rule": "Each player's safe extractions with this Aniimo as their main (their lead on the Party screen).",
+ "leaderboard.egg_aniimo_rule": "Every Aniimo, ranked by the safe extractions players made with it as their main (their lead on the Party screen).",
+ "leaderboard.egg_ties_rule": "Ties go to the higher share of matches extracted. Matches whose outcome or party wasn't read aren't counted.",
+ "leaderboard.rows_one_player": "Here every row is one player: solo runs, or a ladder of each player's own figure.",
+ "leaderboard.points_per_season": "AniiPoints are counted per split or season.",
+ "leaderboard.team_size": "Team size"
 }

@@ -495,5 +495,15 @@
  "leaderboard.no_runs_in_this_week": "На этой неделе пока нет забегов.",
  "leaderboard.week_total_rule": "Лучший счёт каждого игрока на каждом из трёх боссов недели, сложенный вместе.",
  "leaderboard.sim_overview_rule": "Самая быстрая победа каждого игрока. В полном списке видны команда, гаджеты и время по этапам каждого забега.",
- "leaderboard.kill_time_value": "Время победы {time}"
+ "leaderboard.kill_time_value": "Время победы {time}",
+ "leaderboard.out_of_matches": "{extractions} из {matches, plural, one {# матча} few {# матчей} many {# матчей} other {# матчей}}",
+ "leaderboard.safe_extractions": "Успешные эвакуации",
+ "leaderboard.best_loot": "Лучшая добыча",
+ "leaderboard.no_matches_with_main": "Здесь пока нет матчей с известным основным анимо.",
+ "leaderboard.egg_player_rule": "Успешные эвакуации каждого игрока, у которого этот анимо был основным (первым на экране группы).",
+ "leaderboard.egg_aniimo_rule": "Все анимо по числу успешных эвакуаций игроков, у которых этот анимо был основным (первым на экране группы).",
+ "leaderboard.egg_ties_rule": "При равенстве выше тот, у кого больше доля матчей с эвакуацией. Матчи, где не удалось прочитать итог или группу, не считаются.",
+ "leaderboard.rows_one_player": "Здесь каждая строка — один игрок: одиночные забеги или рейтинг по собственным показателям игроков.",
+ "leaderboard.points_per_season": "AniiPoints считаются за сплит или сезон.",
+ "leaderboard.team_size": "Размер команды"
 }

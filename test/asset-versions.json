@@ -148,8 +148,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.65-pb",
-    "sha256": "bbf90c6e93259abb06f9bb8064f49d7dee8ac3dcee1491ab25680c93b3fc7d41"
+    "tag": "0.8.66-egg-aniimo",
+    "sha256": "ee49a22b9cc65d72e71029204404b6124cc7a2705f72f784bb50b746b2cde714"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -300,12 +300,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.4.2-profile-pictures",
-    "sha256": "57ef060deaf00e3c184bb1f520bb2e141b25ad68789c348a48b6d8e7b4b03f5e"
+    "tag": "0.4.3-lists",
+    "sha256": "5ae946b9a2d0dd4f7f7087c35b27b7be16c2de5dce4e1658ad243220d773a66a"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.4.2-profile-pictures",
-    "sha256": "7eae63a012bd875b1d1a652550af117ad4bcf80235abaa1c124659aa230297f4"
+    "tag": "0.4.3-lists",
+    "sha256": "e5f2fc71050ccc7fb92dc03dde925f7bf1c1dfa709309f0c83fd4b322a7203ae"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -340,16 +340,16 @@
     "sha256": "f6d72a9a315ca00d608fdca9793fb3aa0f610fe4a276a734de99c4c2b8df1a38"
   },
   "preview/mock/leaderboards/app.js": {
-    "tag": "0.1.5",
-    "sha256": "12c6bc2a097c050fd33aa69d1863cc465388944bbf0fe5a449f29f2b0bf47869"
+    "tag": "0.1.6",
+    "sha256": "2705643ce177d05d9535c66c0504504a51af3c3c6fe1903661803e01fafcb758"
   },
   "preview/mock/leaderboards/data.js": {
     "tag": "0.1.3",
     "sha256": "846444bcfd4c50fbe9ca448a1b6b0ea3d3b2640c29f5c68d3d0c63cb2e3a965e"
   },
   "preview/mock/leaderboards/style.css": {
-    "tag": "0.1.5",
-    "sha256": "ab223771b1f0e0014d791ea4f3b97a41e8f8d2f058363f741b50661777b145c2"
+    "tag": "0.1.6",
+    "sha256": "6ac650763599e81e1da3d1630b0515bbba3f0f37f4207e236259f332818447fc"
   },
   "preview/mock/profile/art.js": {
     "tag": "0.1.1",
