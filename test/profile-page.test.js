@@ -314,6 +314,40 @@ test("reports: once per account, for staff only, who take the words off or close
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM profile_reports").get().n, 0);
 });
 
+test("the photos on the page itself show to visitors without the Photos block; the others, and a hidden block's, don't", async () => {
+  const { sqlite, call } = await setup();
+  for (const id of ["cover-0001", "inblock-01", "hidden-001", "others-001"]) {
+    sqlite.prepare("INSERT INTO profile_photos (photo_id, discord_id, game_photo_id, size_bytes, photo_key, created_at) VALUES (?, ?, ?, 1, ?, 1)").run(id, OWNER, `game-${id}`, `photos/${id}`);
+  }
+  const page = (gallery) => ({
+    v: 2, look: { background: "night", cover: "photo:cover-0001" }, headline: "Said", rows: [{ tab: "all", widths: [12], cover: true }, { tab: "photos", widths: [12] }],
+    blocks: [{ id: "name", type: "name", row: 0, col: 0 }, { id: "quote", type: "quote", hidden: true }, { id: "photo-1", type: "photo", row: 1, col: 0, photo: "inblock-01" },
+      { id: "photo-2", type: "photo", hidden: true, photo: "hidden-001" }, { id: "photos", type: "photos", ...(gallery ? { row: 1, col: 0 } : { hidden: true }) }],
+  });
+  const seen = async () => (await call("/api/profiles/pubpubpub1", { as: OTHER })).body;
+  const file = async (id) => {
+    const response = await worker.fetch(new Request(`https://aniilogs-api.pages.dev/api/photos/${id}`), {
+      DB: { prepare: (sql) => ({ bind: (...values) => ({ async first() { return sqlite.prepare(sql).get(...values) ?? null; }, async all() { return { results: sqlite.prepare(sql).all(...values) }; } }) }) },
+      EVIDENCE: { async get() { return { body: "x" }; } }, PUBLIC_SITE_ORIGIN: "https://aniilogs.github.io", LEADERBOARD_PUBLIC: "true",
+    }, { waitUntil() {}, passThroughOnException() {} });
+    return response.status;
+  };
+  assert.equal((await call("/api/profile/page", { as: OWNER, method: "PUT", body: page(false) })).status, 200);
+  const less = await seen();
+  assert.deepEqual(less.photos.map((photo) => photo.id).sort(), ["cover-0001", "inblock-01"]);
+  assert.deepEqual([less.page.look.cover, less.page.blocks.find((block) => block.id === "photo-1").photo, less.page.headline], ["photo:cover-0001", "inblock-01", ""]);
+  assert.ok(!/hidden-001|others-001|Said/u.test(JSON.stringify(less)));
+  assert.deepEqual([await file("cover-0001"), await file("inblock-01"), await file("hidden-001"), await file("others-001")], [200, 200, 404, 404]);
+  // with the block all of them
+  await call("/api/profile/page", { as: OWNER, method: "PUT", body: page(true) });
+  assert.equal((await seen()).photos.length, 4);
+  // photos kept private: none, wherever they stand
+  sqlite.prepare("UPDATE profiles SET preferences_json = json_set(preferences_json, '$.visibility', json(?)) WHERE discord_id = ?").run(JSON.stringify({ mode: "custom", parts: ["about"] }), OWNER);
+  const none = await seen();
+  assert.deepEqual([none.photos, none.page.look.cover, /cover-0001|inblock-01/u.test(JSON.stringify(none))], [[], "", false]);
+  assert.deepEqual([await file("cover-0001"), await file("inblock-01")], [404, 404]);
+});
+
 test("a hidden Battle History sends no runs to visitors, though My runs is public", async () => {
   const { sqlite, call } = await setup();
   sqlite.prepare("UPDATE profiles SET preferences_json = '{\"runsPublic\":true}' WHERE discord_id = ?").run(OWNER);

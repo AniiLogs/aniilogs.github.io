@@ -192,3 +192,46 @@ test("a visitor gets no hidden block, no photo that is private or gone, and no w
   assert.ok(!JSON.stringify(none).includes("abc123def456") && !/Hello|Here|Words/u.test(JSON.stringify(none)));
   assert.match(JSON.stringify(server.wordsOfPage(kept)), /Hello.*Words|Words.*Hello/u);
 });
+
+test("what only a hidden block shows is not in a visitor's answer, and the page still shows the same", () => {
+  const seen = { window: {}, document: undefined, AniiProfileBlocks: blocks };
+  const script = readFileSync(new URL("../public/profile-tabs.js", import.meta.url), "utf8");
+  vm.runInNewContext(script.slice(0, script.indexOf("// the profile as whoever looks at it gets it")), seen);
+  const { keyNumbers } = seen.window.AniiProfileTabs;
+  const answer = {
+    profile: { displayName: "Sample", joinedAt: 5 }, main: { name: "Sample" },
+    characters: [{ name: "Other", level: 9, server: "Asia" }, { name: "Sample", level: 62, exp: 1, expNeeded: 2, server: "Asia", gender: "female" }],
+    gameStats: { aniimoPoint: 700, sparklingAniimo: 77, stylePoints: 123, prismanaAniimo: 4, seenAt: 8, growth: { days: 30 } },
+    worn: { titles: [1, 2], gender: "female", headFrame: 38, shownBadges: [101, 102] },
+    leaderboards: { interlinkParts: { current: { stars: 223 } } }, collection: { aniilog: { sparkling: 70 }, lists: [{ id: "badges", done: 44 }], lumens: { collected: 12 } },
+  };
+  const sent = (hide, pick) => {
+    let page = { ...blocks.start(), headline: "Quoted", line: "Below it", status: "Up late", links: ["https://x.com/name"] };
+    page = { ...page, look: { ...page.look, picture: "1021204" } };
+    if (pick) page.blocks.find((block) => block.id === "numbers").pick = pick;
+    for (const id of hide) page = blocks.hide(page, id);
+    const kept = server.cleanProfilePage(plain(page));
+    const facts = server.withoutHiddenFacts(answer, kept);
+    if (!hide.includes("numbers")) assert.deepEqual(plain(keyNumbers(facts, kept.blocks.find((block) => block.id === "numbers").pick)), plain(keyNumbers(answer, pick)), String(hide));
+    return { ...facts, page: server.pageForVisitor(kept, { about: true, photos: true }), older: server.olderPage(kept) };
+  };
+  assert.deepEqual(plain({ ...sent([]), page: 0, older: 0 }), plain({ ...answer, page: 0, older: 0 }));
+  const { page: quiet, older } = sent(["quote", "social", "picture"]);
+  // nor does the old form say it, which has no way to hide these
+  assert.deepEqual([older.headline, older.line, older.status, older.links, sent([]).older.headline], ["", "", "", [], "Quoted"]);
+  assert.deepEqual([quiet.headline, quiet.line, quiet.status, quiet.links, quiet.look.picture], ["", "", "", [], undefined]);
+  assert.deepEqual(sent(["badges"]).worn, { titles: [1, 2], gender: "female", headFrame: 38 });
+  assert.deepEqual(sent(["name", "picture"]).worn, { shownBadges: [101, 102] });
+  assert.equal(sent(["name", "picture", "badges"]).worn, null);
+  // the level stands in the numbers too, the rest of About doesn't
+  const less = sent(["facts"]);
+  assert.deepEqual([less.characters, less.profile.joinedAt, less.main.name], [[{ name: "Sample", level: 62 }], null, "Sample"]);
+  assert.deepEqual(sent(["facts"], ["stars"]).characters, []);
+  assert.deepEqual(sent(["facts", "numbers"]).characters, []);
+  // the numbers of the game's Profile screen: only the ones at the top, or none
+  assert.deepEqual(sent(["stats"]).gameStats, { sparklingAniimo: 77 });
+  assert.deepEqual(sent(["stats"], ["style", "level"]).gameStats, { stylePoints: 123 });
+  assert.equal(sent(["stats", "numbers"]).gameStats, null);
+  // a page from before has no such blocks: nothing changes
+  assert.equal(server.withoutHiddenFacts(answer, null), answer);
+});

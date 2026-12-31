@@ -262,9 +262,11 @@ export function olderPage(page) {
   const old = page.blocks.filter(({ type }) => SITE_BLOCKS.includes(type) || Object.hasOwn(OWN_BLOCKS, type))
     .map((block, index) => ({ block, index, at: spot(block) })).sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1] || a.index - b.index);
   const own = old.filter(({ block }) => Object.hasOwn(OWN_BLOCKS, block.type)).slice(0, OWN_BLOCKS_MAX);
+  const off = hiddenOn(page);                      // the old page has no way to hide these: left out, the page with rows keeps them
   return {
     look: { background: BACKGROUNDS.includes(background) || photoOf(background) ? background : "plain", color, font: FONTS.includes(font) ? font : "classic", ...(picture ? { picture } : {}) },
-    status: page.status, links: page.links, headline: page.headline, line: page.line, tabbed: true,
+    status: off.has("social") ? "" : page.status, links: off.has("social") ? [] : page.links,
+    headline: off.has("quote") ? "" : page.headline, line: off.has("quote") ? "" : page.line, tabbed: true,
     blocks: old.filter((entry) => SITE_BLOCKS.includes(entry.block.type) || own.includes(entry)).map(({ block }) => {
       const width = block.hidden ? 12 : page.rows[block.row].widths[block.col];
       const { id, type, title, height, hidden, text, form, cover, order, captions } = block;
@@ -282,6 +284,8 @@ export const KEEP_PAGE = "json_set(COALESCE(preferences_json, '{}'), '$.profileP
 const photoOf = (value) => PHOTO.exec(value || "")?.[1] || "";
 export const backgroundPhoto = (page) => photoOf(page?.look?.background);
 export const placedPhotos = (page) => [...new Set([backgroundPhoto(page), photoOf(page?.look?.cover), ...(page?.blocks || []).map((block) => block.photo)].filter(Boolean))];
+// the ones of them a visitor sees: not those of a hidden block
+export const shownPhotos = (page) => placedPhotos({ ...page, blocks: page.blocks.filter((block) => !block.hidden) });
 
 // The same arrangement as { order, hidden, widths, heights } of the site's cards (profileLayout): what keeps a hidden
 // card's data on the server, and what an older copy of the page still reads.
@@ -322,21 +326,28 @@ export function pageWithPhotos(page, photoIds) {
   };
 }
 
-// What a visitor gets: no hidden block, the player's own words only while "About me" is public, and a photo as the
-// background only while the photos are. photoIds: the photos they get; nothing is said about any other (a deleted one).
+// the blocks the player hid on a page of rows; an older page has only the cards, which the arrangement leaves out
+const hiddenOn = (page) => new Set(page?.v === 2 ? page.blocks.filter((block) => block.hidden).map((block) => block.id) : []);
+
+// What a visitor gets: no hidden block and nothing it says, the player's own words only while "About me" is public, and a
+// photo as the background only while the photos are. photoIds: the photos they get; nothing is said about any other (a
+// deleted one).
 export function pageForVisitor(page, { about, photos, hidden = [], photoIds = [] }) {
   if (!page) return null;
   const gone = new Set(hidden);
   const there = new Set(photoIds);
   const { background, ...look } = page.look;
   if (photoOf(look.cover) && !there.has(photoOf(look.cover))) look.cover = "";
+  const off = hiddenOn(page);
+  if (off.has("picture")) delete look.picture;
+  const says = (id) => about && !off.has(id);
   return {
     ...(page.v === 2 ? { v: 2, rows: page.rows } : {}),
     look: { ...look, background: backgroundPhoto(page) && !photos ? "plain" : background },
-    status: about ? page.status : "",
-    links: about ? page.links : [],
-    headline: about ? page.headline : "",
-    line: about ? page.line : "",
+    status: says("social") ? page.status : "",
+    links: says("social") ? page.links : [],
+    headline: says("quote") ? page.headline : "",
+    line: says("quote") ? page.line : "",
     ...(page.tabbed ? { tabbed: true } : {}),
     blocks: page.blocks
       .filter((block) => !block.hidden && !gone.has(block.id) && (about || !(Object.hasOwn(PAGE_OWN, block.type) || block.type === "about")))
@@ -345,6 +356,34 @@ export function pageForVisitor(page, { about, photos, hidden = [], photoIds = []
         ...(block.type === "photos" ? blockWithPhotos(block, there, about) : block),
         ...(title && about ? { title } : {}),
       })),
+  };
+}
+
+// The rest of a visitor's answer (publicProfile in src/index.js) without what only a hidden block shows: "A block you hide
+// is never sent to anyone else" (public/privacy.html). The cards of the boards are left out there, by the arrangement.
+const GAME_NUMBERS = Object.freeze({ sparkling: "sparklingAniimo", aniimo: "aniimoPoint", style: "stylePoints", prismana: "prismanaAniimo" });
+const WORN_IN = Object.freeze({ titles: "name", gender: "name", headFrame: "picture", shownBadges: "badges" });
+const mainOf = ({ characters, main }) => characters.find((character) => character.name && character.name === main?.name) || characters[0];
+// the numbers the page shows: the picked ones, else the first four it has (keyNumbers in public/profile-tabs.js)
+function numbersShown(answer, pick) {
+  const { leaderboards, gameStats, collection } = answer;
+  const values = { level: mainOf(answer)?.level, stars: leaderboards?.interlinkParts?.current?.stars, sparkling: gameStats?.sparklingAniimo ?? collection?.aniilog?.sparkling,
+    badges: (collection?.lists || []).find((list) => list?.id === "badges")?.done, aniimo: gameStats?.aniimoPoint, style: gameStats?.stylePoints,
+    prismana: gameStats?.prismanaAniimo, lumin: collection?.lumens?.collected };
+  const has = PAGE_NUMBERS.filter((key) => Number.isInteger(values[key]) && values[key] > 0);
+  return pick ? has.filter((key) => pick.includes(key)) : has.slice(0, 4);
+}
+export function withoutHiddenFacts(answer, page) {
+  const off = hiddenOn(page);
+  if (!off.size) return answer;
+  const numbers = off.has("numbers") ? [] : numbersShown(answer, page.blocks.find((block) => block.id === "numbers")?.pick);
+  const some = (entries) => (entries.length ? Object.fromEntries(entries) : null);
+  const main = mainOf(answer);
+  return {
+    ...answer,
+    ...(off.has("facts") ? { profile: { ...answer.profile, joinedAt: null }, characters: main && numbers.includes("level") ? [{ name: main.name, level: main.level }] : [] } : {}),
+    gameStats: off.has("stats") && answer.gameStats ? some(numbers.filter((key) => Number.isInteger(answer.gameStats[GAME_NUMBERS[key]])).map((key) => [GAME_NUMBERS[key], answer.gameStats[GAME_NUMBERS[key]]])) : answer.gameStats,
+    worn: answer.worn && some(Object.entries(answer.worn).filter(([key]) => !off.has(WORN_IN[key]))),
   };
 }
 
