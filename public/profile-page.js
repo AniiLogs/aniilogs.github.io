@@ -869,7 +869,7 @@ function pickerDialog(title) {
   dialog.showModal();
   return dialog;
 }
-const foldName = (text) => String(text || "").normalize("NFD").replace(/[̀-ͯ]/gu, "").toLowerCase();
+const foldName = (text) => window.AniilogsSearch.plain(text).normalize("NFD").replace(/[̀-ͯ]/gu, "").toLowerCase();
 function pickAniimo(put) {
   const dialog = pickerDialog("Pick an Aniimo");
   const search = element("input", "pp-dialog-search");
@@ -895,9 +895,9 @@ function pickAniimo(put) {
     });
     list.append(...items.map(({ item }) => item));
     search.addEventListener("input", () => {
-      const asked = foldName(search.value).split(/\s+/u).filter(Boolean);
+      const asked = window.AniilogsSearch.parts(foldName(search.value)).map((part) => part.split(/\s+/u).filter(Boolean));
       let shown = 0;
-      for (const { item, words } of items) { item.hidden = !asked.every((word) => words.includes(word)); if (!item.hidden) shown += 1; }
+      for (const { item, words } of items) { item.hidden = !window.AniilogsSearch.any(asked, (one) => one.every((word) => words.includes(word))); if (!item.hidden) shown += 1; }
       note.textContent = shown ? "" : "No Aniimo matches that.";
     });
   });

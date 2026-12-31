@@ -356,7 +356,7 @@
     // A name that is the word comes first, then one that begins with it, one with a word that does, one that has it
     // anywhere, and then everyone found by something else; among equals the list's order stays.
     const rank = (card, word) => Math.min(...[card.face.name, api.translate(card.face.name)].map((name) => {
-      const said = api.withoutAccents(String(name).toLocaleLowerCase());
+      const said = api.withoutAccents(window.AniilogsSearch.plain(name).toLocaleLowerCase());
       if (said === word) return 0;
       if (said.startsWith(word)) return 1;
       if (said.split(/[\s-]+/u).some((part) => part.startsWith(word))) return 2;
@@ -366,7 +366,7 @@
     const look = () => {
       all ||= cards.map(rowOf);
       const word = input.value.trim();
-      const low = api.withoutAccents(word.toLocaleLowerCase());
+      const low = api.withoutAccents(window.AniilogsSearch.plain(word).toLocaleLowerCase());
       rows.replaceChildren(...(word ? all.map((node) => [rank(node.card, low), node]).sort((a, b) => a[0] - b[0]).map((pair) => pair[1]) : all));
       hits = word ? new Set(api.search(word)) : null;
       for (const node of rows.children) {

@@ -44,8 +44,8 @@
     "sha256": "8c3d70568b71c0b5be68c3ce23d8385fa3a90d9a94f89605c09564ce0270ebb3"
   },
   "explorer/aniilog-entry.js": {
-    "tag": "0.1.4",
-    "sha256": "eb41cf83cff571e4cb1006483b3ed5cdea84b444a2e90b681fc79712d0d4c8e0"
+    "tag": "0.1.5",
+    "sha256": "08c6a178417892ada144c6016bd3866a98dae5ff86b2ab31bc24c1e0d03ef22d"
   },
   "explorer/aniilog-filters.js": {
     "tag": "0.1.3",
@@ -68,16 +68,16 @@
     "sha256": "0642ca8963b7f6b3082e802200d08c4ba9e5d93ccb97884cedadcdaeb26be567"
   },
   "explorer/aniimo-picker.js": {
-    "tag": "0.1.9-larger-pages",
-    "sha256": "7ad443f8190273d7374d83340d8ede289ce6bb77efff49195dc004e906f5fa53"
+    "tag": "0.1.10-as-typed",
+    "sha256": "6e69ef9f7a9a33c4469100d6c5d3f38c5b19b737f70f670e425f0a57d1d74163"
   },
   "explorer/app-config.js": {
     "tag": "20261224-build4238634-r111",
     "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
   },
   "explorer/app.js": {
-    "tag": "0.21.11-columns",
-    "sha256": "2fe41bfcaad2c7bfe5e42f3bfa682e1a7c764898e4e35a23637cd2deee6ec5f9"
+    "tag": "0.21.12-as-typed",
+    "sha256": "62f4b992fbe3b33df41156c34a4bc39478fc564a54e8c3ebb187b6b3a69a09da"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.0",
@@ -284,8 +284,8 @@
     "sha256": "d597ad5fb0aca9ec91214e703c31da88cd2cac0b35389479462a7e9bc0948a0d"
   },
   "guides/skill-list.js": {
-    "tag": "0.4.6-text-only",
-    "sha256": "9af40fa807021fc00ef0ffb55aeb0827c2d1a018532e298d6442ec31ca562eb2"
+    "tag": "0.4.7-as-typed",
+    "sha256": "40739803f42c1e48a62424f16598f0bcd8e0357fdd4c5a0022de99608f68d624"
   },
   "home-community.css": {
     "tag": "0.1.0",
@@ -324,8 +324,8 @@
     "sha256": "3e8b360ad4f46662551d01d042ecb5ad9d10a622d0d283bc8b8780570da41f71"
   },
   "multi-search.js": {
-    "tag": "0.1.0",
-    "sha256": "eec5b4cbd7915aa70f23b5d83e88af1067fa1115b78e9b766039a9a240ebc927"
+    "tag": "0.1.1-as-typed",
+    "sha256": "4a9f6a5cb6f28aa5f89e57a0b77f5779b571bdc6e40f732f2b3bfe84f817bdf1"
   },
   "notifications.css": {
     "tag": "0.1.0",
@@ -484,8 +484,8 @@
     "sha256": "e1eda818cb5ab53a40ca7df1712ae5fbd854fae5039b06b8611654fce82879a3"
   },
   "profile-page.js": {
-    "tag": "0.5.1-grab",
-    "sha256": "ed213421ecfc2616bc169ef46ab3c251693d986682f1db9342a06add6ec08bb5"
+    "tag": "0.5.2-several",
+    "sha256": "17f8db1c6d5333a6ef9361712945439b2cde39338359f5b3707e4a9983f8fc26"
   },
   "profile-progress.js": {
     "tag": "0.1.0-numbers-history",
