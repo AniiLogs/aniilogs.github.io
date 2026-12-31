@@ -9568,18 +9568,23 @@ async function addBoardMains(env, bosses, runSeats, labelProof) {
 // ---------------------------------------------------------------- Per Aniimo board (Interlink)
 // Every credited Interlink run with its lineup and the player's seat on it (each card's Avg DPS, else its name): the
 // runs the Per Aniimo board and the Rating (interlinkRating) rank. filters: { cycle, boss, party, server, unlinked }.
-async function interlinkMainRuns(env, list, { cycle = null, boss = null, party = null, server = null, unlinked = false } = {}) {
-  const fold = (value) => String(value ?? "").trim().toLowerCase();
+const foldName = (value) => String(value ?? "").trim().toLowerCase();
+// folded name -> { name, icon, role, elements } (the basic form's art first). elements: every form's, as a lineup
+// names the Aniimo but not its form
+async function aniimoSpecies(env) {
   const index = await aniimoIndexOf(env);
-  // folded name -> { name, icon, role, elements } (the basic form's art first). elements: every form's, as a lineup
-  // names the Aniimo but not its form
   const species = new Map();
   for (const form of index?.forms || []) {
-    const key = fold(form.name);
+    const key = foldName(form.name);
     const elements = new Set([...(species.get(key)?.elements || []), ...(form.elements || []).map((element) => element.label)]);
     if (!species.has(key) || (form.basic && !species.get(key).basic)) species.set(key, { name: form.name, icon: form.icon, basic: form.basic, role: form.role });
     species.get(key).elements = [...elements];
   }
+  return species;
+}
+async function interlinkMainRuns(env, list, { cycle = null, boss = null, party = null, server = null, unlinked = false } = {}) {
+  const fold = foldName;
+  const species = await aniimoSpecies(env);
   const binds = [];
   let where = `r.kind = 'interlink_run' AND r.status = 'visible' AND COALESCE(r.outcome, '') <> 'invalid'
     AND r.boss_id IS NOT NULL AND r.cycle IS NOT NULL AND typeof(r.p_dps) IN ('integer', 'real') AND r.p_dps > 0 AND ${onBoards(unlinked, "r")}`;
@@ -9803,6 +9808,69 @@ async function interlinkAniimoBoard(request, env) {
           runs: runsOf.get(key),
         };
       }),
+    updatedAt: Math.floor(Date.now() / 1000),
+  });
+}
+
+// Egg Heist per Aniimo (the owner, 30 Dec): every Aniimo by the matches a player got out of with it as their main (the
+// lead on their Party screen), and one Aniimo's players by the same count. A match counts once its end screen says
+// whether the player got out; only the sender's own seat counts, as on the Matches board. Ties go to the higher share
+// of matches got out of. ?aniimo= (a species name), ?cycle= (S1, S2 ...), ?difficulty=, ?server=, ?unlinked=1.
+async function eggAniimoBoard(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!leaderboardAllowed(account, env)) return gatedResponse(account);
+  const params = new URL(request.url).searchParams;
+  const asked = foldName(params.get("aniimo")).slice(0, 40);
+  const binds = [];
+  let where = `r.status = 'visible' AND r.cleared IS NOT NULL AND ${onBoards(params.get("unlinked") === "1", "r")}`;
+  for (const name of ["cycle", "difficulty", "server"]) {
+    const value = String(params.get(name) || "").trim().slice(0, 40);
+    if (value) { where += ` AND r.${name} = ?`; binds.push(value); }
+  }
+  const [species, { results }] = await Promise.all([aniimoSpecies(env), env.DB.prepare(
+    `SELECT r.who AS discordId, r.submission_id AS runId, r.score, r.cleared, r.created_at AS firstAt,
+       json_extract(r.extra_json, '$.lineup') AS lineup, json_extract(r.extra_json, '$.leads') AS leads,
+       COALESCE((SELECT character_name FROM game_characters gc WHERE gc.discord_id = r.who AND gc.game_uid = r.game_uid),
+         (SELECT character_name FROM game_characters gc WHERE gc.discord_id = r.who AND gc.character_name IS NOT NULL
+          ORDER BY gc.last_seen_at DESC LIMIT 1)) AS player,
+       (SELECT CASE WHEN p.is_public = 1 THEN p.public_id END FROM profiles p WHERE p.discord_id = r.who) AS profileId
+     FROM ${creditedRuns("'eggheist_match'")} r WHERE ${where}`,
+  ).bind(...binds).all()]);
+  const mains = new Map();                                     // folded species -> who -> their matches with it
+  for (const row of results || []) {
+    const seat = (lineupWithLeads(publicLineup(parseJsonColumn(row.lineup)), parseJsonColumn(row.leads)) || []).find((one) => one.self);
+    const key = foldName(seat?.aniimo);
+    if (!species.has(key)) continue;
+    if (!mains.has(key)) mains.set(key, new Map());
+    const players = mains.get(key);
+    const held = players.get(row.discordId) || { discordId: row.discordId, player: row.player, profileId: row.profileId, matches: 0, extractions: 0, bestLoot: null, runId: null, firstAt: row.firstAt };
+    held.matches += 1;
+    held.firstAt = Math.min(held.firstAt, row.firstAt);
+    if (row.cleared) {
+      held.extractions += 1;
+      if (held.runId === null || Number(row.score) > Number(held.bestLoot)) { held.bestLoot = row.score; held.runId = row.runId; }
+    }
+    players.set(row.discordId, held);
+  }
+  const byExtractions = (a, b) => b.extractions - a.extractions || b.extractions / b.matches - a.extractions / a.matches;
+  const who = (row) => ({ player: row.player || "Pathfinder", ...(row.profileId ? { profileId: row.profileId } : {}), ...(account && row.discordId === account.discordId ? { own: true } : {}) });
+  const boards = [...mains].map(([key, players]) => {
+    const rows = placed([...players.values()], byExtractions);
+    const sum = (field) => rows.reduce((total, row) => total + row[field], 0);
+    return { key, rows, matches: sum("matches"), extractions: sum("extractions"), firstAt: Math.min(...rows.map((row) => row.firstAt)) };
+  });
+  const one = species.get(asked);
+  const rows = boards.find((board) => board.key === asked)?.rows || [];
+  const entries = rows.slice(0, PER_ANIIMO_LIMIT).map((row) => ({ rank: row.rank, ...who(row), extractions: row.extractions, matches: row.matches, bestLoot: row.bestLoot, submissionId: row.runId }));
+  await addProfilePictures(env, entries);
+  return json({
+    aniimo: one ? { name: one.name, icon: one.icon || null } : null,
+    total: rows.length,
+    entries,
+    mains: boards.map(({ key, rows: players }) => ({ name: species.get(key).name, icon: species.get(key).icon || null, players: players.length }))
+      .sort((a, b) => b.players - a.players || a.name.localeCompare(b.name)),
+    overview: placed(boards, byExtractions).map((board) => ({ rank: board.rank, name: species.get(board.key).name, icon: species.get(board.key).icon || null,
+      ...who(board.rows[0]), extractions: board.extractions, matches: board.matches, players: board.rows.length })),
     updatedAt: Math.floor(Date.now() / 1000),
   });
 }
@@ -11723,6 +11791,7 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/entries" && request.method === "GET") return reusedBriefly(await leaderboardEntries(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink" && request.method === "GET") return reusedBriefly(await interlinkBoards(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink/aniimo" && request.method === "GET") return reusedBriefly(await interlinkAniimoBoard(request, env), url);
+  if (url.pathname === "/api/leaderboard/eggheist/aniimo" && request.method === "GET") return reusedBriefly(await eggAniimoBoard(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink/points" && request.method === "GET") return reusedBriefly(await interlinkPointsBoard(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink/teams" && request.method === "GET") return await interlinkTeamsBoard(request, env);
   if (url.pathname === "/api/links" && request.method === "POST") return placementLinks.create(request, env);

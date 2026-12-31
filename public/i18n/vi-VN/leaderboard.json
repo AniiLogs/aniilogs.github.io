@@ -495,5 +495,14 @@
  "leaderboard.no_runs_in_this_week": "Tuần này chưa có lượt chơi nào.",
  "leaderboard.week_total_rule": "Điểm cao nhất của mỗi người chơi với từng Trùm trong ba Trùm của tuần, cộng lại.",
  "leaderboard.sim_overview_rule": "Chiến thắng nhanh nhất của mỗi người chơi. Phần xem tất cả có đội, gizmo và thời gian từng chặng của mỗi lượt.",
- "leaderboard.kill_time_value": "Thời gian hạ gục {time}"
+ "leaderboard.kill_time_value": "Thời gian hạ gục {time}",
+ "leaderboard.out_of_matches": "{extractions} trên {matches} trận",
+ "leaderboard.safe_extractions": "Trích xuất thành công",
+ "leaderboard.best_loot": "Chiến lợi phẩm cao nhất",
+ "leaderboard.no_matches_with_main": "Chưa có trận nào biết Aniimo chính ở đây.",
+ "leaderboard.egg_player_rule": "Số lần trích xuất thành công của mỗi người chơi với Aniimo này là chính (Aniimo dẫn đầu ở màn hình Đội Hình).",
+ "leaderboard.egg_aniimo_rule": "Mọi Aniimo, xếp hạng theo số lần người chơi trích xuất thành công khi nó là Aniimo chính (Aniimo dẫn đầu ở màn hình Đội Hình).",
+ "leaderboard.egg_ties_rule": "Nếu bằng nhau, tỷ lệ trận trích xuất cao hơn xếp trước. Trận không đọc được kết quả hoặc đội hình thì không tính.",
+ "leaderboard.rows_one_player": "Ở đây mỗi hàng là một người chơi: lượt chơi đơn, hoặc bảng xếp hạng theo số liệu riêng của từng người.",
+ "leaderboard.points_per_season": "AniiPoints được tính theo giai đoạn hoặc mùa."
 }

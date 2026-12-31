@@ -495,5 +495,14 @@
  "leaderboard.no_runs_in_this_week": "ยังไม่มีการเล่นในสัปดาห์นี้",
  "leaderboard.week_total_rule": "คะแนนสูงสุดของผู้เล่นแต่ละคนกับบอสทั้งสามตัวของสัปดาห์นั้น รวมกัน",
  "leaderboard.sim_overview_rule": "ชัยชนะที่เร็วที่สุดของผู้เล่นแต่ละคน หน้าดูทั้งหมดมีทีม กิซโม และเวลาแต่ละช่วงของทุกการเล่น",
- "leaderboard.kill_time_value": "เวลาปราบ {time}"
+ "leaderboard.kill_time_value": "เวลาปราบ {time}",
+ "leaderboard.out_of_matches": "{extractions} จาก {matches} แมตช์",
+ "leaderboard.safe_extractions": "หลบหนีสำเร็จ",
+ "leaderboard.best_loot": "ของที่ได้มากที่สุด",
+ "leaderboard.no_matches_with_main": "ยังไม่มีแมตช์ที่รู้แอนีโมตัวหลักที่นี่",
+ "leaderboard.egg_player_rule": "จำนวนครั้งที่ผู้เล่นแต่ละคนหลบหนีสำเร็จโดยใช้แอนีโมตัวนี้เป็นตัวหลัก (ตัวนำในหน้าจอปาร์ตี้)",
+ "leaderboard.egg_aniimo_rule": "แอนีโมทุกตัว จัดอันดับตามจำนวนครั้งที่ผู้เล่นหลบหนีสำเร็จโดยใช้แอนีโมตัวนั้นเป็นตัวหลัก (ตัวนำในหน้าจอปาร์ตี้)",
+ "leaderboard.egg_ties_rule": "หากเท่ากัน ผู้ที่มีสัดส่วนแมตช์ที่หลบหนีสำเร็จสูงกว่าจะอยู่ก่อน แมตช์ที่อ่านผลหรือปาร์ตี้ไม่ได้จะไม่ถูกนับ",
+ "leaderboard.rows_one_player": "ที่นี่แต่ละแถวคือผู้เล่นหนึ่งคน: รอบที่เล่นคนเดียว หรืออันดับตามตัวเลขของผู้เล่นแต่ละคนเอง",
+ "leaderboard.points_per_season": "AniiPoints นับแยกตามช่วงหรือซีซัน"
 }

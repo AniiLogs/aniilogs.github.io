@@ -495,5 +495,14 @@
  "leaderboard.no_runs_in_this_week": "这一周还没有记录。",
  "leaderboard.week_total_rule": "每位玩家在当周三个 BOSS上各自的最高分相加。",
  "leaderboard.sim_overview_rule": "每位玩家最快的胜利。“查看全部”里有每次挑战的队伍、回路和分段用时。",
- "leaderboard.kill_time_value": "击杀用时 {time}"
+ "leaderboard.kill_time_value": "击杀用时 {time}",
+ "leaderboard.out_of_matches": "{matches} 场中 {extractions} 场",
+ "leaderboard.safe_extractions": "成功撤离",
+ "leaderboard.best_loot": "最高收获",
+ "leaderboard.no_matches_with_main": "这里还没有已知主控伊莫的对局。",
+ "leaderboard.egg_player_rule": "每位玩家以这只伊莫为主控（其在队伍界面的首位）的成功撤离次数。",
+ "leaderboard.egg_aniimo_rule": "所有伊莫，按玩家以其为主控（其在队伍界面的首位）的成功撤离次数排名。",
+ "leaderboard.egg_ties_rule": "次数相同时，成功撤离的对局占比更高者在前。未能读取结果或队伍的对局不计入。",
+ "leaderboard.rows_one_player": "这里每一行都是一位玩家：单人对局，或按每位玩家自身数据排列的榜单。",
+ "leaderboard.points_per_season": "AniiPoints 按赛段或赛季计算。"
 }

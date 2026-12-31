@@ -495,5 +495,14 @@
  "leaderboard.no_runs_in_this_week": "この週の記録はまだありません。",
  "leaderboard.week_total_rule": "その週の3体のBOSSそれぞれでの、各プレイヤーの最高スコアを合計したものです。",
  "leaderboard.sim_overview_rule": "各プレイヤーの最速勝利です。「すべて見る」では、各記録のチーム、回路、区間タイムがわかります。",
- "leaderboard.kill_time_value": "撃破タイム {time}"
+ "leaderboard.kill_time_value": "撃破タイム {time}",
+ "leaderboard.out_of_matches": "{matches}試合中{extractions}回",
+ "leaderboard.safe_extractions": "脱出成功",
+ "leaderboard.best_loot": "最高の戦利品",
+ "leaderboard.no_matches_with_main": "メインアニモがわかる試合は、まだここにはありません。",
+ "leaderboard.egg_player_rule": "このアニモをメイン（チーム画面の先頭）にした、各プレイヤーの脱出成功回数。",
+ "leaderboard.egg_aniimo_rule": "すべてのアニモを、そのアニモをメイン（チーム画面の先頭）にしたプレイヤーの脱出成功回数順に並べます。",
+ "leaderboard.egg_ties_rule": "同数の場合は、脱出できた試合の割合が高いほうが上です。結果またはチームを読み取れなかった試合は数えません。",
+ "leaderboard.rows_one_player": "ここでは1行が1人のプレイヤーです（ソロのプレイ、または各プレイヤー自身の数値のランキング）。",
+ "leaderboard.points_per_season": "AniiPointsはスプリットまたはシーズンごとに数えます。"
 }

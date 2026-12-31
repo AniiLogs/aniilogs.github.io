@@ -85,15 +85,30 @@ test("the podium: AniiPoints and Per Aniimo, the first three, the list from the 
   assert.match(boards, /if \(!items\.length\) return null;/u);
   // a player stands there with their profile's picture, an Aniimo with its own
   assert.equal(boards.match(/art: playerPicture\(entry, data\.aniimo\?\.name\)/gu)?.length, 2);
-  assert.equal(boards.match(/art: artPicture\(entry\.name\)/gu)?.length, 1);
-  assert.equal(boards.match(/podium\((?:top|list|entries)/gu)?.length, 3);
+  assert.match(boards, /art: aniimoArt\(entry\.name\), value: figure\(entry\)/u);
+  assert.equal(boards.match(/podium\((?:top|list|entries)/gu)?.length, 4);
+  // the owner, 30 Dec: under it a list, on both Per Aniimo boards
+  assert.equal(boards.match(/list\.slice\(PODIUM\)\.map/gu)?.length, 2);
+  assert.doesNotMatch(boards + css, /lb-card/u);
   assert.match(boards, /standings: all\.length > PODIUM \? all\.slice\(PODIUM\) : \[\]/u);
   assert.match(css, /\.lb-podium\[data-count="1"\]/u);
   assert.match(css, /\.lb-podium\[data-count="2"\]/u);
   // the owner, 30 Dec: on a phone a list, no cards but the bosses' own
   const phone = css.slice(css.lastIndexOf("@media (max-width: 760px)"));
-  assert.match(phone, /\.lb-podium, \.lb-podium\[data-count\], \.lb-cards \{ display: grid; grid-template-columns: minmax\(0, 1fr\); gap: 0;/u);
+  assert.match(phone, /\.lb-podium, \.lb-podium\[data-count\], \.lb-list \{ display: grid; grid-template-columns: minmax\(0, 1fr\); gap: 0;/u);
   assert.match(phone, /\.sim-showcase \.sim-podium \{ display: none; \}/u);
+});
+
+test("an Aniimo's head is bare; only a player's profile picture is round", () => {
+  for (const name of ["lb-face", "lb-aniimo-icon", "sim-head", "lb-head-tile"]) assert.doesNotMatch(css, new RegExp(`\\.${name}[^{}]*\\{[^}]*border-radius: 50%`, "u"), name);
+  assert.match(css, /\.lb-avatar-face \{[^}]*border-radius: 50%/u);
+});
+
+test("the bar keeps its place: a choice that doesn't apply is dimmed, not taken away", () => {
+  assert.match(boards, /els\.rowsPick\.hidden = board\(\)\.custom !== "boss";/u);
+  assert.match(boards, /button\.disabled = !applies;/u);
+  assert.match(boards, /class: "lb-room", "aria-hidden": "true"/u);
+  assert.doesNotMatch(boards, /lb-stepper is-all/u);
 });
 
 test("a team row lists its run's bots in their seats: the Ai mark, plain softer text, never a link, never claimed or you", () => {

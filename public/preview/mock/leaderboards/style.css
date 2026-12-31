@@ -317,3 +317,4 @@ a,button{-webkit-tap-highlight-color:transparent}button{cursor:pointer}a:focus-v
 /* small repairs: Season and Difficulty stay inside their frame at 320 px, 44 px to tap, a long name stays out of the next column, an empty podium keeps its boss whole */
 @media(max-width:350px){.ph .wrap .seg a{padding:5px 3px;font-size:12.500px}}.ph .seg a,.ph .two .seg a{min-height:44px}.ph .lt .va{min-height:44px}
 .vp>span{min-width:0;overflow:hidden}.pst:not(:has(.podium)){min-height:264px;margin-bottom:12px}.ph .pst:not(:has(.podium)){min-height:172px}
+.ag.top3{grid-template-columns:1fr 1.15fr 1fr;align-items:end;margin-bottom:12px}.top3 .r1{order:2;padding-top:22px}.top3 .r2{order:1}.top3 .r3{order:3}.top3 .r1 img{height:170px}.mline{display:flex;align-items:center;gap:12px}.mline img{width:42px;height:42px;object-fit:contain}.mline>span{display:grid}.row .fig>small{color:var(--mut)}

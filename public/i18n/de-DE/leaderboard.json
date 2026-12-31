@@ -495,5 +495,14 @@
  "leaderboard.no_runs_in_this_week": "In dieser Woche gibt es noch keine Durchläufe.",
  "leaderboard.week_total_rule": "Die beste Punktzahl jedes Spielers bei jedem der drei Bosse der Woche, zusammengezählt.",
  "leaderboard.sim_overview_rule": "Der schnellste Sieg jedes Spielers. „Alle ansehen“ zeigt Team, Gizmos und Zwischenzeiten jedes Durchlaufs.",
- "leaderboard.kill_time_value": "Kill-Zeit {time}"
+ "leaderboard.kill_time_value": "Kill-Zeit {time}",
+ "leaderboard.out_of_matches": "{extractions} von {matches, plural, one {# Match} other {# Matches}}",
+ "leaderboard.safe_extractions": "Sichere Extraktionen",
+ "leaderboard.best_loot": "Beste Beute",
+ "leaderboard.no_matches_with_main": "Hier gibt es noch keine Matches mit bekanntem Haupt-Aniimo.",
+ "leaderboard.egg_player_rule": "Die sicheren Extraktionen jedes Spielers mit diesem Aniimo als Haupt-Aniimo (sein Anführer auf dem Team-Bildschirm).",
+ "leaderboard.egg_aniimo_rule": "Jedes Aniimo, geordnet nach den sicheren Extraktionen, die Spieler mit ihm als Haupt-Aniimo geschafft haben (ihr Anführer auf dem Team-Bildschirm).",
+ "leaderboard.egg_ties_rule": "Bei Gleichstand zählt der höhere Anteil der Matches mit Extraktion. Matches, deren Ergebnis oder Team nicht gelesen wurde, zählen nicht.",
+ "leaderboard.rows_one_player": "Hier ist jede Zeile ein Spieler: Solo-Durchläufe oder eine Rangliste der eigenen Werte jedes Spielers.",
+ "leaderboard.points_per_season": "AniiPoints werden pro Teil oder Saison gezählt."
 }
