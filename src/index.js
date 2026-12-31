@@ -9404,7 +9404,7 @@ function eggHeistTrophies(seasons, loot, escape) {
     character: entry.character || null,
     submissionId: entry.submissionId,
     placement: { position: entry.position, players: entry.players },
-    board: { mode: "eggheist", kind: "eggheist_match", ...(sort ? { sort } : {}) },
+    board: { mode: "eggheist", kind: "eggheist_match", cycle: "all", ...(sort ? { sort } : {}) },     // the place is over all seasons
     proof: { id: entry.submissionId, shot: "summary" },
   });
   match(loot?.[0], "eggheist-loot", "Best Egg Heist loot", "score", loot?.[0]?.score, null);
