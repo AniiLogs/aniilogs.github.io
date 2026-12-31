@@ -504,5 +504,6 @@
  "leaderboard.egg_aniimo_rule": "Mọi Aniimo, xếp hạng theo số lần người chơi trích xuất thành công khi nó là Aniimo chính (Aniimo dẫn đầu ở màn hình Đội Hình).",
  "leaderboard.egg_ties_rule": "Nếu bằng nhau, tỷ lệ trận trích xuất cao hơn xếp trước. Trận không đọc được kết quả hoặc đội hình thì không tính.",
  "leaderboard.rows_one_player": "Ở đây mỗi hàng là một người chơi: lượt chơi đơn, hoặc bảng xếp hạng theo số liệu riêng của từng người.",
- "leaderboard.points_per_season": "AniiPoints được tính theo giai đoạn hoặc mùa."
+ "leaderboard.points_per_season": "AniiPoints được tính theo giai đoạn hoặc mùa.",
+ "leaderboard.team_size": "Số người trong đội"
 }

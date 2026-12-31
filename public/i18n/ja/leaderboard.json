@@ -504,5 +504,6 @@
  "leaderboard.egg_aniimo_rule": "すべてのアニモを、そのアニモをメイン（チーム画面の先頭）にしたプレイヤーの脱出成功回数順に並べます。",
  "leaderboard.egg_ties_rule": "同数の場合は、脱出できた試合の割合が高いほうが上です。結果またはチームを読み取れなかった試合は数えません。",
  "leaderboard.rows_one_player": "ここでは1行が1人のプレイヤーです（ソロのプレイ、または各プレイヤー自身の数値のランキング）。",
- "leaderboard.points_per_season": "AniiPointsはスプリットまたはシーズンごとに数えます。"
+ "leaderboard.points_per_season": "AniiPointsはスプリットまたはシーズンごとに数えます。",
+ "leaderboard.team_size": "チーム人数"
 }

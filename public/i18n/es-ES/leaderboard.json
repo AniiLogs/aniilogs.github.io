@@ -504,5 +504,6 @@
  "leaderboard.egg_aniimo_rule": "Todos los Aniimo, ordenados por las extracciones que lograron los jugadores con cada uno como principal (el líder en la pantalla de Alineación).",
  "leaderboard.egg_ties_rule": "En caso de empate, va primero el mayor porcentaje de partidas con extracción. No cuentan las partidas cuyo resultado o alineación no se pudo leer.",
  "leaderboard.rows_one_player": "Aquí cada fila es un jugador: partidas en solitario o una clasificación con la cifra propia de cada jugador.",
- "leaderboard.points_per_season": "Los AniiPoints se cuentan por fase o temporada."
+ "leaderboard.points_per_season": "Los AniiPoints se cuentan por fase o temporada.",
+ "leaderboard.team_size": "Tamaño del equipo"
 }

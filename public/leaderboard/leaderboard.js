@@ -644,7 +644,11 @@
     const at = simArt.heads?.at.get(bareName(name));
     if (at === undefined) return simArt.icons[name] ? el("img", { src: contentUrl(simArt.icons[name]), alt: "", decoding: "async" }) : null;
     const { cols, rows } = simArt.heads;
-    return el("span", { class: "lb-head-tile", style: `background-image: url("${contentUrl("assets/party-heads/heads.webp")}"); background-size: ${cols * 100}% ${rows * 100}%; background-position: ${((at % cols) / (cols - 1)) * 100}% ${(Math.floor(at / cols) / (rows - 1)) * 100}%` });
+    const tile = el("span", { class: "lb-head-tile" });
+    tile.style.backgroundImage = `url("${contentUrl("assets/party-heads/heads.webp")}")`;
+    tile.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+    tile.style.backgroundPosition = `${((at % cols) / (cols - 1)) * 100}% ${(Math.floor(at / cols) / (rows - 1)) * 100}%`;
+    return tile;
   }
   // the small picture of an Aniimo
   function face(name, className = "lb-face") {

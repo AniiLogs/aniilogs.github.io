@@ -504,5 +504,6 @@
  "leaderboard.egg_aniimo_rule": "Jedes Aniimo, geordnet nach den sicheren Extraktionen, die Spieler mit ihm als Haupt-Aniimo geschafft haben (ihr Anführer auf dem Team-Bildschirm).",
  "leaderboard.egg_ties_rule": "Bei Gleichstand zählt der höhere Anteil der Matches mit Extraktion. Matches, deren Ergebnis oder Team nicht gelesen wurde, zählen nicht.",
  "leaderboard.rows_one_player": "Hier ist jede Zeile ein Spieler: Solo-Durchläufe oder eine Rangliste der eigenen Werte jedes Spielers.",
- "leaderboard.points_per_season": "AniiPoints werden pro Teil oder Saison gezählt."
+ "leaderboard.points_per_season": "AniiPoints werden pro Teil oder Saison gezählt.",
+ "leaderboard.team_size": "Teamgröße"
 }

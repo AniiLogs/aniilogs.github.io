@@ -149,7 +149,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.8.66-egg-aniimo",
-    "sha256": "74ea52417df958f9508deb6f388cbcec804ccff4eb89c0a543222d4e0c321b8d"
+    "sha256": "ee49a22b9cc65d72e71029204404b6124cc7a2705f72f784bb50b746b2cde714"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -305,7 +305,7 @@
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.4.3-lists",
-    "sha256": "9ef4826fe2c70fd1c069b6cd58bc5b123a5971224b3472eece41e619d1ddfb5b"
+    "sha256": "e5f2fc71050ccc7fb92dc03dde925f7bf1c1dfa709309f0c83fd4b322a7203ae"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -349,7 +349,7 @@
   },
   "preview/mock/leaderboards/style.css": {
     "tag": "0.1.6",
-    "sha256": "e8ac7059d729e11ce68483cff7d84609ba93825411b818e227a716087bc7538c"
+    "sha256": "6ac650763599e81e1da3d1630b0515bbba3f0f37f4207e236259f332818447fc"
   },
   "preview/mock/profile/art.js": {
     "tag": "0.1.1",

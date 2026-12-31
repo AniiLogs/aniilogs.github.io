@@ -504,5 +504,6 @@
  "leaderboard.egg_aniimo_rule": "Chaque Aniimo, classé selon les extractions réussies par les joueurs qui l’avaient comme principal (leur meneur sur l’écran de Composition).",
  "leaderboard.egg_ties_rule": "En cas d’égalité, la plus grande part de matchs avec extraction l’emporte. Les matchs dont le résultat ou la composition n’a pas été lu ne comptent pas.",
  "leaderboard.rows_one_player": "Ici, chaque ligne est un joueur : parties en solo ou classement selon le chiffre propre à chaque joueur.",
- "leaderboard.points_per_season": "Les AniiPoints sont comptés par période ou par saison."
+ "leaderboard.points_per_season": "Les AniiPoints sont comptés par période ou par saison.",
+ "leaderboard.team_size": "Taille de l’équipe"
 }

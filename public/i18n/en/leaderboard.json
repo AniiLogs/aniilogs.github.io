@@ -504,5 +504,6 @@
  "leaderboard.egg_aniimo_rule": "Every Aniimo, ranked by the safe extractions players made with it as their main (their lead on the Party screen).",
  "leaderboard.egg_ties_rule": "Ties go to the higher share of matches extracted. Matches whose outcome or party wasn't read aren't counted.",
  "leaderboard.rows_one_player": "Here every row is one player: solo runs, or a ladder of each player's own figure.",
- "leaderboard.points_per_season": "AniiPoints are counted per split or season."
+ "leaderboard.points_per_season": "AniiPoints are counted per split or season.",
+ "leaderboard.team_size": "Team size"
 }
