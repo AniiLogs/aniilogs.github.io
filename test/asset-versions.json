@@ -148,8 +148,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.72-duel-languages",
-    "sha256": "318f22eace038c2aa6024fe3c6c34501d0e5b0a04e00b1cadc5d0f07f6915e5c"
+    "tag": "0.8.73-duel-columns",
+    "sha256": "a668f8e446324cad96752e21b4d035fe5ae053b3d2ac5ae1653fe3422312043f"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -464,20 +464,20 @@
     "sha256": "9ee901a4559ddb8dbb8b8c19efaafd010508fab998008b5dfaeb22c5b3ebbf0f"
   },
   "profile-blocks.js": {
-    "tag": "0.1.1-grab",
-    "sha256": "7af27405904b9b563e861d310a191ddbd98c83e99273326968455a882e63b8a8"
+    "tag": "0.2.1-canvas",
+    "sha256": "8d281acd772b293ce41e32ba55cddd7cec81abac092d73a6bf263c944cfc5bb0"
   },
   "profile-collection.js": {
     "tag": "0.1.0-collection-lists",
     "sha256": "0b1ecc725369efbd235b1272c2ec74fd5a6788e4178858ce7103a13ed330c8ec"
   },
   "profile-edit.css": {
-    "tag": "0.1.2-words",
-    "sha256": "554ace736c2b02e5ece973aeae852210e305da9588de5ca85c814cbb31aaf2d4"
+    "tag": "0.2.0-canvas",
+    "sha256": "4078d572fb9a4f32bdd309d4b9813c17a15644e72d373d7dc6922efabfabfa50"
   },
   "profile-edit.js": {
-    "tag": "0.3.2-words",
-    "sha256": "88c8ee7d67f088da464dad055b1010e8eb621a83bc85ab0e2b858ebaa7af8da4"
+    "tag": "0.4.0-canvas",
+    "sha256": "54d3aa8dce19901d489430cc1513f8796c8c5e26f448d663a9ed32325f404ae7"
   },
   "profile-faces.js": {
     "tag": "0.1.5-whole-aniimo",
@@ -488,12 +488,12 @@
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-page.css": {
-    "tag": "0.5.1-grab",
-    "sha256": "e1eda818cb5ab53a40ca7df1712ae5fbd854fae5039b06b8611654fce82879a3"
+    "tag": "0.6.2-canvas",
+    "sha256": "1078444668228a1c9b72efb232325ceae8c825ce4d2ca652d234f8d4a84f061a"
   },
   "profile-page.js": {
-    "tag": "0.5.2-several",
-    "sha256": "17f8db1c6d5333a6ef9361712945439b2cde39338359f5b3707e4a9983f8fc26"
+    "tag": "0.6.1-canvas",
+    "sha256": "9808f9e6f249eb752d89160eda4456cb8d3680eb2cf7782979ed0a1e53e899f9"
   },
   "profile-progress.js": {
     "tag": "0.1.0-numbers-history",
@@ -512,8 +512,8 @@
     "sha256": "1433b7e1b9c0ac55889dc3bd976fc0ddac31a4abe83e7407c3b6828d28a04ab5"
   },
   "profile-tabs.js": {
-    "tag": "0.2.0-blocks",
-    "sha256": "372d8eaeefec61aad979cc4294d5fe60c54032e5376d4fbf399bbb5b208ce1d8"
+    "tag": "0.3.0-canvas",
+    "sha256": "8018e0ee25dc363db7c15af4f8457fb76927631034999717846ba18b7e82d5a0"
   },
   "profile-worn.js": {
     "tag": "0.1.2-blocks",

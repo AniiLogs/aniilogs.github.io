@@ -11,7 +11,11 @@
 // align, color, pick, ... }] }: public/profile-blocks.js says what they mean. The old form is still read, and saved by an
 // older copy of the page. One with rows is kept as $.profilePageRows, and beside it in $.profilePage the same page in the old
 // form with rows: true (olderPage): a server from before reads that one and never touches the other, and what it saves
-// has no such mark, so it counts from then on. Whatever writes a page writes both (keptPage).
+// has no such mark, so it counts from then on.
+// Since the canvas (v: 3) a page is { v: 3, look, status, links, headline, line, phoneOwn, blocks: [{ id, type, on, at: [x, y, width, height,
+// sized], phone: [the same], hidden, ... }] }: every block at its place on a canvas 1180 wide, on a phone 345. Kept as
+// $.profilePageFree, and in $.profilePage in the oldest form with free: true, by the same rule. Whatever writes a page writes all
+// of it (keptPage).
 // Everything the player writes is plain text; the page draws it as text, never as HTML.
 
 // the site's own blocks (one of each; their id is their type) and the player's (several of each, "text-1", "aniimo-2")
@@ -19,9 +23,12 @@ export const SITE_BLOCKS = Object.freeze(["about", "trophies", "photos", "interl
 const OWN_BLOCKS = Object.freeze({ text: 1000, aniimo: 300 });      // type -> the longest text
 // with rows: every part of the page is a block, and there are two more of the player's
 export const PAGE_BLOCKS = Object.freeze(["picture", "name", "social", "quote", "about", "facts", "badges", "numbers", "places", "trophies", "interlink", "sim", "eggheist",
-  "history", "stats", "collection", "photos", "tabs", "share"]);
+  "history", "stats", "collection", "photos", "cover", "tabs", "share"]);
 export const PAGE_OWN = Object.freeze({ text: 1000, aniimo: 300, photo: 120, line: 0 });
 const PAGE_OWN_MAX = 20;
+export const CANVAS = Object.freeze({ at: 1180, phone: 345 });      // how wide a page is, as public/profile-blocks.js has it
+const LOWEST = 40000;                             // no block stands further down
+const HIGHEST = 8000;
 const ROWS_MAX = 40;
 const ROW_TABS = Object.freeze(["all", "overview", "season", "collection", "photos"]);
 // what a look or a block may be, by the name it is kept under; the first is what goes without saying
@@ -157,6 +164,14 @@ function cleanRow(raw) {
   if (!allowed("tall", raw.tall) || !allowed("place", raw.place)) return null;
   return { tab: raw.tab, widths: [...raw.widths], ...(raw.cover ? { cover: true } : {}), ...(raw.tall ? { tall: raw.tall } : {}), ...(raw.place ? { place: raw.place } : {}) };
 }
+// a place on a canvas as [x, y, width, height], with a 1 when the player pulled it to that height; null when it isn't one
+function cleanPlace(raw, width) {
+  if (!Array.isArray(raw) || raw.length < 4 || raw.length > 5 || !raw.every(Number.isInteger)) return null;
+  const [x, y, w, h, sized = 0] = raw;
+  if (x < 0 || y < 0 || y > LOWEST || w < 20 || x + w > width + 1 || h < 0 || h > HIGHEST) return null;
+  return [x, y, Math.min(w, width - x), h, ...(sized === 1 ? [1] : [])];
+}
+// rows: the page's, null on a canvas
 function cleanPageBlock(raw, rows) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const { id, type } = raw;
@@ -164,16 +179,26 @@ function cleanPageBlock(raw, rows) {
   if (own ? !new RegExp(`^${type}-[1-9]\\d{0,2}$`, "u").test(id) : !(PAGE_BLOCKS.includes(type) && id === type)) return null;
   const block = { id, type };
   if (raw.hidden) block.hidden = true;
-  else {
+  if (!rows) {
+    if (raw.on !== undefined && !ROW_TABS.includes(raw.on)) return null;
+    if (raw.on) block.on = raw.on;
+    for (const [name, width] of Object.entries(CANVAS)) {
+      if (raw[name] === undefined) continue;
+      const place = cleanPlace(raw[name], width);
+      if (!place) return null;
+      block[name] = place;
+    }
+    if (!raw.hidden && !(block.on && block.at)) return null;
+  } else if (!raw.hidden) {
     if (!Number.isInteger(raw.row) || !Number.isInteger(raw.col) || !(rows[raw.row]?.widths[raw.col] > 0)) return null;
     Object.assign(block, { row: raw.row, col: raw.col });
   }
   const title = words(raw.title, TITLE_MAX);
   if (title === null) return null;
   if (title) block.title = title;
-  if (raw.height && !HEIGHTS.includes(raw.height)) return null;
-  if (raw.height) block.height = raw.height;
-  for (const name of ["back", "bar", "scale", "align", "stand"]) {
+  if (rows && raw.height && !HEIGHTS.includes(raw.height)) return null;
+  if (rows && raw.height) block.height = raw.height;
+  for (const name of ["back", "bar", "scale", "align", ...(rows ? ["stand"] : [])]) {
     if (!allowed(name, raw[name])) return null;
     if (raw[name]) block[name] = raw[name];
   }
@@ -205,7 +230,8 @@ function cleanPageBlock(raw, rows) {
   }
   return block;
 }
-function cleanRowsPage(raw) {
+// a page of rows (v: 2) or on a canvas (v: 3): { look, rows, blocks }
+function cleanBlocksPage(raw) {
   const look = raw.look ?? {};
   if (typeof look !== "object" || Array.isArray(look)) return null;
   const { background = "plains", color = "mint", font = "classic", picture = "", back = "glass", bar = "plain", corners = "round", cover = "", frame = "", side = "" } = look;
@@ -213,9 +239,9 @@ function cleanRowsPage(raw) {
   if (cover && (cover === "plain" || !PAGE_BACKGROUNDS.includes(cover)) && !PHOTO.test(cover)) return null;
   if (!COLORS.includes(color) || !PAGE_FONTS.includes(font) || (picture && !FORM.test(String(picture)))) return null;
   if (!allowed("back", back) || !allowed("bar", bar) || !allowed("corners", corners) || !allowed("frame", frame) || !allowed("side", side)) return null;
-  if (!Array.isArray(raw.rows) || raw.rows.length > ROWS_MAX) return null;
-  const rows = raw.rows.map(cleanRow);
-  if (rows.includes(null) || rows.filter((row) => row.cover).length > 1) return null;
+  if (raw.v === 2 && (!Array.isArray(raw.rows) || raw.rows.length > ROWS_MAX)) return null;
+  const rows = raw.v === 2 ? raw.rows.map(cleanRow) : null;
+  if (rows && (rows.includes(null) || rows.filter((row) => row.cover).length > 1)) return null;
   if (!Array.isArray(raw.blocks) || raw.blocks.length > PAGE_BLOCKS.length + PAGE_OWN_MAX) return null;
   const blocks = raw.blocks.map((block) => cleanPageBlock(block, rows));
   if (blocks.includes(null) || new Set(blocks.map((block) => block.id)).size !== blocks.length) return null;
@@ -226,10 +252,12 @@ function cleanRowsPage(raw) {
 // A page as sent or stored, cleaned; null when anything in it isn't allowed.
 export function cleanProfilePage(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  if (raw.v === 2) {
-    const made = cleanRowsPage(raw);
+  if (raw.v === 2 || raw.v === 3) {
+    const made = cleanBlocksPage(raw);
     const said = made && cleanWords(raw);
-    return said ? { v: 2, look: made.look, ...said, rows: made.rows, blocks: made.blocks } : null;
+    if (!said) return null;
+    return raw.v === 2 ? { v: 2, look: made.look, ...said, rows: made.rows, blocks: made.blocks }
+      : { v: 3, look: made.look, ...said, ...(raw.phoneOwn === true ? { phoneOwn: true } : {}), blocks: made.blocks };
   }
   const look = raw.look ?? {};
   if (typeof look !== "object" || Array.isArray(look)) return null;
@@ -247,18 +275,18 @@ export function cleanProfilePage(raw) {
 
 export function storedProfilePage(prefsJson) {
   try {
-    const { profilePage, profilePageRows } = JSON.parse(prefsJson || "{}") || {};
-    return (profilePage?.rows === true && cleanProfilePage(profilePageRows)) || cleanProfilePage(profilePage);
+    const { profilePage, profilePageRows, profilePageFree } = JSON.parse(prefsJson || "{}") || {};
+    return (profilePage?.free === true && cleanProfilePage(profilePageFree)) || (profilePage?.rows === true && cleanProfilePage(profilePageRows)) || cleanProfilePage(profilePage);
   } catch {
     return null;
   }
 }
 
-// A page with rows in the old form, as near as it gets: the cards in their order, as wide as their columns, what is hidden
+// A page with rows, or on a canvas, in the old form, as near as it gets: the cards in their order, about as wide as they are, what is hidden
 // and every word. No places on a row: the old page picks them.
 export function olderPage(page) {
   const { background, color, font, picture } = page.look;
-  const spot = (block) => (block.hidden ? [ROWS_MAX, 0] : [block.row, block.col]);
+  const spot = (block) => (block.hidden ? [LOWEST * 9, 0] : page.v === 2 ? [block.row, block.col] : [ROW_TABS.indexOf(block.on) * LOWEST + block.at[1], block.at[0]]);
   const old = page.blocks.filter(({ type }) => SITE_BLOCKS.includes(type) || Object.hasOwn(OWN_BLOCKS, type))
     .map((block, index) => ({ block, index, at: spot(block) })).sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1] || a.index - b.index);
   const own = old.filter(({ block }) => Object.hasOwn(OWN_BLOCKS, block.type)).slice(0, OWN_BLOCKS_MAX);
@@ -268,7 +296,7 @@ export function olderPage(page) {
     status: off.has("social") ? "" : page.status, links: off.has("social") ? [] : page.links,
     headline: off.has("quote") ? "" : page.headline, line: off.has("quote") ? "" : page.line, tabbed: true,
     blocks: old.filter((entry) => SITE_BLOCKS.includes(entry.block.type) || own.includes(entry)).map(({ block }) => {
-      const width = block.hidden ? 12 : page.rows[block.row].widths[block.col];
+      const width = block.hidden ? 12 : page.v === 2 ? page.rows[block.row].widths[block.col] : Math.round((block.at[2] * 12) / CANVAS.at);
       const { id, type, title, height, hidden, text, form, cover, order, captions } = block;
       const size = width <= 4 ? "third" : width <= 6 ? "half" : width <= 9 ? "wide" : "full";
       return JSON.parse(JSON.stringify({ id, type, title, size, height, hidden, text, form, cover, order, captions }));
@@ -276,22 +304,23 @@ export function olderPage(page) {
   };
 }
 
-// what to store for a page, as two JSON texts: [$.profilePage, $.profilePageRows]
-export const keptPage = (page) => (page.v === 2 ? [JSON.stringify({ ...olderPage(page), rows: true }), JSON.stringify(page)] : [JSON.stringify(page), "null"]);
-export const KEEP_PAGE = "json_set(COALESCE(preferences_json, '{}'), '$.profilePage', json(?), '$.profilePageRows', json(?))";
+// what to store for a page, as three JSON texts: [$.profilePage, $.profilePageRows, $.profilePageFree]
+export const keptPage = (page) => (page.v === 2 ? [JSON.stringify({ ...olderPage(page), rows: true }), JSON.stringify(page), "null"]
+  : page.v === 3 ? [JSON.stringify({ ...olderPage(page), free: true }), "null", JSON.stringify(page)] : [JSON.stringify(page), "null", "null"]);
+export const KEEP_PAGE = "json_set(COALESCE(preferences_json, '{}'), '$.profilePage', json(?), '$.profilePageRows', json(?), '$.profilePageFree', json(?))";
 
 // the photo a page has as its background, or ""; and all it shows outside the photos' block: background, cover, blocks
 const photoOf = (value) => PHOTO.exec(value || "")?.[1] || "";
 export const backgroundPhoto = (page) => photoOf(page?.look?.background);
 export const placedPhotos = (page) => [...new Set([backgroundPhoto(page), photoOf(page?.look?.cover), ...(page?.blocks || []).map((block) => block.photo)].filter(Boolean))];
 // the ones of them a visitor sees: not those of a hidden block
-export const shownPhotos = (page) => placedPhotos({ ...page, blocks: page.blocks.filter((block) => !block.hidden) });
+export const shownPhotos = (page) => placedPhotos({ ...page, look: hiddenOn(page).has("cover") ? { ...page.look, cover: "" } : page.look, blocks: page.blocks.filter((block) => !block.hidden) });
 
 // The same arrangement as { order, hidden, widths, heights } of the site's cards (profileLayout): what keeps a hidden
 // card's data on the server, and what an older copy of the page still reads.
 export function layoutOfPage(page) {
   // the numbers of the game's Profile screen stand in two blocks: hidden once both are
-  const numbers = page.v === 2 && ["stats", "numbers"].every((id) => page.blocks.find((block) => block.id === id)?.hidden) ? ["stats"] : [];
+  const numbers = page.v >= 2 && ["stats", "numbers"].every((id) => page.blocks.find((block) => block.id === id)?.hidden) ? ["stats"] : [];
   const site = page.blocks.filter((block) => SITE_BLOCKS.includes(block.type));
   const pick = (value) => Object.fromEntries(site.map((block) => [block.id, value(block)]).filter(([, size]) => size));
   const widths = pick((block) => ({ wide: 2, full: 3 })[block.size]);
@@ -326,8 +355,8 @@ export function pageWithPhotos(page, photoIds) {
   };
 }
 
-// the blocks the player hid on a page of rows; an older page has only the cards, which the arrangement leaves out
-const hiddenOn = (page) => new Set(page?.v === 2 ? page.blocks.filter((block) => block.hidden).map((block) => block.id) : []);
+// the blocks the player hid on a page of rows or on a canvas; an older page has only the cards, which the arrangement leaves out
+const hiddenOn = (page) => new Set(page?.v >= 2 ? page.blocks.filter((block) => block.hidden).map((block) => block.id) : []);
 
 // What a visitor gets: no hidden block and nothing it says, the player's own words only while "About me" is public, and a
 // photo as the background only while the photos are. photoIds: the photos they get; nothing is said about any other (a
@@ -340,22 +369,28 @@ export function pageForVisitor(page, { about, photos, hidden = [], photoIds = []
   if (photoOf(look.cover) && !there.has(photoOf(look.cover))) look.cover = "";
   const off = hiddenOn(page);
   if (off.has("picture")) delete look.picture;
+  if (off.has("cover")) look.cover = "";
+  // What the player keeps to themselves leaves only its place on the canvas: the blocks under it move up by it.
+  const seen = (block) => !block.hidden && !gone.has(block.id);
+  const allowedToSay = (block) => about || !(Object.hasOwn(PAGE_OWN, block.type) || block.type === "about");
+  const places = page.v === 3 ? page.blocks.filter((block) => !block.hidden && !(seen(block) && allowedToSay(block)))
+    .map(({ on, at, phone }, index) => ({ id: `gone-${index + 1}`, type: "gone", on, at, ...(phone ? { phone } : {}) })) : [];
   const says = (id) => about && !off.has(id);
   return {
-    ...(page.v === 2 ? { v: 2, rows: page.rows } : {}),
+    ...(page.v === 2 ? { v: 2, rows: page.rows } : page.v === 3 ? { v: 3, ...(page.phoneOwn ? { phoneOwn: true } : {}) } : {}),
     look: { ...look, background: backgroundPhoto(page) && !photos ? "plain" : background },
     status: says("social") ? page.status : "",
     links: says("social") ? page.links : [],
     headline: says("quote") ? page.headline : "",
     line: says("quote") ? page.line : "",
     ...(page.tabbed ? { tabbed: true } : {}),
-    blocks: page.blocks
-      .filter((block) => !block.hidden && !gone.has(block.id) && (about || !(Object.hasOwn(PAGE_OWN, block.type) || block.type === "about")))
+    blocks: [...page.blocks
+      .filter((block) => seen(block) && allowedToSay(block))
       .map((block) => (block.photo && !there.has(block.photo) ? withoutPhoto(block) : block))
       .map(({ title, ...block }) => ({
         ...(block.type === "photos" ? blockWithPhotos(block, there, about) : block),
         ...(title && about ? { title } : {}),
-      })),
+      })), ...places],
   };
 }
 

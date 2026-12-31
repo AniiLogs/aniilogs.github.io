@@ -3272,14 +3272,14 @@ async function saveProfilePage(request, env) {
   if (!placedPhotos(page).every((photo) => photoIds.includes(photo))) return json({ error: "That photo isn't on your profile any more." }, 400);
   page = pageWithPhotos(page, photoIds);
   const now = Math.floor(Date.now() / 1000);
-  const [pageJson, rowsJson] = keptPage(page);
+  const [pageJson, rowsJson, freeJson] = keptPage(page);
   const layout = layoutOfPage(page);
   await env.DB.prepare(
     `INSERT INTO profiles (discord_id, display_name, bio, is_public, public_id, created_at, updated_at, preferences_json)
-     VALUES (?1, NULL, NULLIF(?5, ''), 1, lower(hex(randomblob(8))), ?2, ?2, json_object('profilePage', json(?3), 'profilePageRows', json(?6), 'profileLayout', json(?4)))
+     VALUES (?1, NULL, NULLIF(?5, ''), 1, lower(hex(randomblob(8))), ?2, ?2, json_object('profilePage', json(?3), 'profilePageRows', json(?6), 'profilePageFree', json(?7), 'profileLayout', json(?4)))
      ON CONFLICT(discord_id) DO UPDATE SET updated_at = ?2, bio = CASE WHEN ?5 IS NULL THEN bio ELSE NULLIF(?5, '') END,
-       preferences_json = json_set(COALESCE(preferences_json, '{}'), '$.profilePage', json(?3), '$.profilePageRows', json(?6), '$.profileLayout', json(?4))`,
-  ).bind(account.discordId, now, pageJson, JSON.stringify(layout), bio, rowsJson).run();
+       preferences_json = json_set(COALESCE(preferences_json, '{}'), '$.profilePage', json(?3), '$.profilePageRows', json(?6), '$.profilePageFree', json(?7), '$.profileLayout', json(?4))`,
+  ).bind(account.discordId, now, pageJson, JSON.stringify(layout), bio, rowsJson, freeJson).run();
   return json({ page, layout, ...(bio === null ? {} : { bio: bio || null }) });
 }
 
@@ -3414,7 +3414,7 @@ async function publicProfile(request, env, id) {
     trophies,
     photos,
     // the Profile screen's numbers go with the collection, what the character wears with the characters
-    gameStats: shows("collection") && !hiddenCards.has(storedPage?.v === 2 ? "stats" : "collection") ? profileScreenNumbers(stats.gameStats) : null,
+    gameStats: shows("collection") && !hiddenCards.has(storedPage?.v >= 2 ? "stats" : "collection") ? profileScreenNumbers(stats.gameStats) : null,
     worn: shows("about") ? stats.worn : null,
     collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)) : null,
   }, storedPage));
@@ -3558,10 +3558,10 @@ const photosTicked = (isPublic, prefsJson) => profileVisibility(isPublic, prefsJ
 function photosPublic(isPublic, prefsJson) {
   return photosTicked(isPublic, prefsJson) && !storedProfileLayout(prefsJson).hidden.includes("photos");
 }
-// On a page of rows the photos on the page itself (background, cover, a photo's own block) show without that card too.
+// On a page of blocks the photos on the page itself (background, cover, a photo's own block) show without that card too.
 function photosOnPage(isPublic, prefsJson) {
   const page = storedProfilePage(prefsJson);
-  return page?.v === 2 && photosTicked(isPublic, prefsJson) ? shownPhotos(page) : [];
+  return page?.v >= 2 && photosTicked(isPublic, prefsJson) ? shownPhotos(page) : [];
 }
 
 // The picture itself: for anyone while its profile shows photos, else for its owner (and developers) only.
