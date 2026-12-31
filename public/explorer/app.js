@@ -11291,10 +11291,20 @@ function renderTeamBuilder() {
       if (!response.ok) throw new Error(response.status === 401 ? "Sign in to import your teams from the game." : "Couldn't get your teams from the game right now.");
       return (await response.json()).teams || [];
     },
-    // the signed-in player's own Battle Parties, as aLogs read them in the game: [{ gameUid, character, name, forms }]
+    // the signed-in player's own Battle Parties, as aLogs read them in the game: [{ gameUid, character, name, forms, cp }]
     battleParties: async () => {
       const response = await apiFetch("/leaderboard/characters/battle-parties");
       return response.ok ? (await response.json()).parties || [] : [];
+    },
+    // the training of their own Aniimo: [{ gameUid, character, aniimo: [build] }]
+    ownAniimo: async () => {
+      const response = await apiFetch("/leaderboard/characters/aniimo");
+      return response.ok ? (await response.json()).characters || [] : [];
+    },
+    // the last different teams of their own runs, newest first
+    runTeams: async () => {
+      const response = await apiFetch("/leaderboard/characters/run-teams");
+      return response.ok ? (await response.json()).teams || [] : [];
     },
   });
 }

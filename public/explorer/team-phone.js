@@ -107,7 +107,8 @@
   function numbersCell(a) {
     const stats = inOrder(a).map((bar) => `${C.word(bar.stat)} ${C.num(bar.value)}`).join(", ");
     const label = tx("columns.training_now", "Training of {name}: level {level}, Star-Up {star}. {stats}", { name: a.name, level: a.level, star: a.star, stats: [a.letters.join(""), stats].filter(Boolean).join(", ") });
-    return h`<button type="button" class="tcm-numbers ${a.isFixed && "is-fixed"}" data-do="trainer" data-slot="${a.slot}" style="${cell(a.slot, 3)};--el:${a.color}" aria-label="${label}">
+    const note = C.gameNoteOf(a);
+    return h`<button type="button" class="tcm-numbers ${a.isFixed && "is-fixed"}" data-do="trainer" data-slot="${a.slot}" style="${cell(a.slot, 3)};--el:${a.color}" aria-label="${[label, note].filter(Boolean).join(". ")}">${note && h`<i class="tcm-check">!</i>`}
       <span class="tcm-build"><b>${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: a.level })}</b><b>${C.starOf(a)}${a.star}</b></span>
       <span class="tcm-letters">${T().PERSONALITY_PAIRS.map((pair) => {
         const letter = pair.find((one) => a.letters.includes(one));
@@ -131,7 +132,8 @@
     return h`<section class="tcm-table ${slots.length > 4 && "is-five"}" style="--places:${slots.length}" aria-label="${tx("columns.the_team", "The team")}" data-i18n-skip>
       ${caption(1, tx("columns.skills_and_item", "Skills and held item"), tx("columns.tap_to_change", "Tap to change"))}
       ${caption(2, tx("columns.training_and_stats", "Training and stats"),
-        C.filled().some((slot) => C.at(slot).isRaised) ? h`<b class="tc-up">${tx("columns.green_short", "Green: with talents and gear")}</b>` : tx("columns.full_bar", "Full bar: the most possible"))}
+        C.filled().some((slot) => C.gameNoteOf(C.at(slot))) ? h`<b class="tcm-tells"><i class="tcm-check">!</i> ${tx("columns.tap_what_is_missing", "Not all from your game: tap")}</b>`
+          : C.filled().some((slot) => C.at(slot).isRaised) ? h`<b class="tc-up">${tx("columns.green_short", "Green: with talents and gear")}</b>` : tx("columns.full_bar", "Full bar: the most possible"))}
       ${slots.map((slot) => {
         const a = C.at(slot);
         return a ? [figureCell(a), usedCell(a), numbersCell(a)] : emptyCells(slot, some);
@@ -169,7 +171,7 @@
     return {
       className: "tcm-trainer",
       head: C.whoHead(slot),
-      body: h`<div class="tcm-train" style="--el:${a.color}" data-i18n-skip>
+      body: h`<div class="tcm-train" style="--el:${a.color}" data-i18n-skip>${C.gameNote(a)}
         <div class="tcm-build-rows">${a.isFixed ? h`<p class="tc-note tcm-fixed"><span>${C.fixedText(a)}</span><button type="button" class="tc-btn" data-do="fullTraining" data-slot="${a.slot}">${tx("common.more", "More")}</button></p>` : [levelField(a), C.starRow(a)]}${C.lettersRow(a)}</div>
         ${C.statBars(a)}${C.wordsLine("tc-words tcm-words")}</div>`,
     };

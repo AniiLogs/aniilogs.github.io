@@ -247,6 +247,9 @@
     // team from before has no answer yet; it keeps both of its picks.
     if ([-1, 0, 1].includes(value?.corePlace)) member.corePlace = value.corePlace;
     if (["m", "f"].includes(value?.gender)) member.gender = value.gender;
+    // From the player's own game: which parts weren't read there (own-aniimo.js).
+    const game = window.AniilogsOwnAniimo?.normalize(value?.game);
+    if (game) member.game = game;
     return member;
   }
 

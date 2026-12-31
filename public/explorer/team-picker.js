@@ -11,7 +11,7 @@
   const C = window.AniilogsTeamColumns;
   const T = () => window.AniilogsTeamParts;
   const Site = () => window.AniilogsParts;
-  const { h, tx, actions, sheets } = C;
+  const { h, tx, actions, sheets, pieces } = C;
 
   const MOST_ELEMENTS = 2;
   // the order of the filters' signs; whatever else the data has comes after them
@@ -23,6 +23,7 @@
   // elements: [{ name, levels }], no levels: any. reach: whom the Core skill has to help (C.REACHES), supports only.
   const noFilters = () => ({ roles: [], elements: [], any: false, reach: "" });
   const filters = { full: noFilters(), support: noFilters() };
+  let yours = false;   // only the player's own Aniimo, as aLogs read them in the game: stays on for the next place too
 
   // This opening of the sheet. forms: the species whose forms are open in the foot; peek: the form a mouse or the
   // keyboard is on, its card shows it; active: the card the arrow keys are on; gone: the element a third one took out.
@@ -222,6 +223,10 @@
   }
   const gone = () => visit.gone && h`<span class="tcp-gone" role="status" data-key="gone">${tx("explorer.al_at_most", "{count} at most: {name} is off", { count: MOST_ELEMENTS, name: C.word(C.elementName(visit.gone)) })}</span>`;
 
+  // The player's own ones: there only when there are some. Not in 1v1, whose sides hold their builds in their own way.
+  const ownOnes = () => (C.isDuel() ? [] : pieces.ownAniimo?.list() || []);
+  const ownChip = (count) => count > 0 && h`<button type="button" class="tc-btn tcp-own ${yours && "is-on"}" data-do="tcpOwn" data-key="own" aria-pressed="${String(yours)}">${tx("columns.yours", "Yours")}<b>${count}</b></button>`;
+
   const isBusy = () => Boolean(visit.search.trim() || howMany(chosen()));
   const clear = () => isBusy() && h`<button type="button" class="tc-btn tcp-clear" data-do="tcpClear" data-key="clear">${tx("common.clear", "Clear")}</button>`;
 
@@ -230,12 +235,12 @@
     return h`<input type="search" class="tc-search tcp-search" data-own="title" placeholder="${example}" aria-label="${tx("columns.search_label", "Search. Several searches: put ; between them")}" value="${visit.search}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"/>`;
   }
 
-  function tools(leaves) {
+  function tools(leaves, own) {
     if (compact()) {
       const count = howMany(chosen());
-      return h`<div class="tcp-tools" data-i18n-skip>${searchBox()}<button type="button" class="tc-btn tcp-fold ${count && "is-on"}" data-do="tcpFold" aria-expanded="${String(visit.unfolded)}">${tx("explorer.al_filters", "Filters")}${count > 0 && h`<b>${count}</b>`}<span aria-hidden="true">▾</span></button></div>`;
+      return h`<div class="tcp-tools" data-i18n-skip>${searchBox()}${ownChip(own)}<button type="button" class="tc-btn tcp-fold ${count && "is-on"}" data-do="tcpFold" aria-expanded="${String(visit.unfolded)}">${tx("explorer.al_filters", "Filters")}${count > 0 && h`<b>${count}</b>`}<span aria-hidden="true">▾</span></button></div>`;
     }
-    return h`<div class="tcp-tools" data-i18n-skip>${searchBox()}${elementMore(leaves)}<div class="tcp-filters" data-key="filters">${kind() === "support" && reachButtons(leaves)}${roleButtons(leaves)}${elementButtons(leaves)}${gone()}${clear()}</div></div>`;
+    return h`<div class="tcp-tools" data-i18n-skip>${searchBox()}${ownChip(own)}${elementMore(leaves)}<div class="tcp-filters" data-key="filters">${kind() === "support" && reachButtons(leaves)}${roleButtons(leaves)}${elementButtons(leaves)}${gone()}${clear()}</div></div>`;
   }
   // where they fold they stand above the wall and scroll with it: on a phone on its side they would fill the window
   const unfolded = (leaves) => compact() && visit.unfolded && h`<div class="tcp-filters is-open" data-key="filters">${kind() === "support" && reachButtons(leaves)}
@@ -337,6 +342,30 @@
     ${chosen().elements.length > 1 && !chosen().any && leaves({ any: true }) && h`<button type="button" class="tc-btn is-strong" data-do="tcpMatch" data-any="1">${tx("columns.match_any_element", "Match any element")}</button>`}
     <button type="button" class="tc-btn" data-do="tcpClear">${tx("common.clear", "Clear")}</button></div>`;
 
+  // ---- The player's own Aniimo ---------------------------------------------------------------------------
+  // One row for each build: several of the same Aniimo are told apart by level, CP and the parties they are in.
+
+  function ownFound(all) {
+    const asked = searches();
+    const wanted = chosen();
+    const rows = all.map((row) => ({ ...row, fact: species().byId.get(row.build.form) }))
+      .filter(({ fact, parties }) => fact && inPool(fact) && (!asked.length || asked.some((words) => words.every((word) => holds(fact, word) || fold(parties.join(" ")).includes(word)))));
+    return { rows: rows.filter(({ fact }) => fits(fact, wanted)), leaves: (change) => rows.some(({ fact }) => fits(fact, { ...wanted, ...change })) };
+  }
+  function ownRow({ build, fact, key, parties }) {
+    const here = C.filled().filter((slot) => C.member(slot).formId === build.form && C.member(slot).game?.cp === build.cp);
+    const form = species().all.find((one) => one.base === fact.base).forms.length > 1 && formName(fact);
+    return h`<button type="button" class="tc-choice tcp-mine ${here.length > 0 && "is-on"}" data-key="${key}" data-do="tcpMine" data-own-key="${key}" style="--el:${Site().iconColor(fact.elements[0]?.name)}">
+      <span class="tcp-mine-face">${picture(fact, "small")}</span><span class="tcp-mine-text"><span class="tcp-mine-name"><strong>${fact.entry.name}${build.gender && C.genderMark({ gender: build.gender }, { press: false })}</strong><span class="tcp-elements">${roleSign(fact.entry)}${elementSigns(fact)}</span></span>
+      <span class="tcp-mine-build"><b>${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: build.level })}</b><b>${C.cpText(build)}</b>${build.star?.[0] > 0 && h`<b>${C.starOf({ star: build.star[0], options: { starUp: { level: build.star[1] } } })}${build.star[0]}</b>`}${build.personality && h`<b>${C.lettersOf([...build.personality])}</b>`}</span>
+      ${(parties.length > 0 || form) && h`<small>${[form, parties.join(", ")].filter(Boolean).join(" · ")}</small>`}</span>${here.length > 0 && h`<em class="tcp-mine-place">${here.map(shortPlace).join(", ")}</em>`}</button>`;
+  }
+  function ownWall(rows) {
+    const group = (title, list) => list.length > 0 && h`<section class="tcp-mines"><h3>${title}</h3><div class="tcp-mine-list">${list.map(ownRow)}</div></section>`;
+    return [group(tx("columns.in_battle_parties", "In your Battle Parties"), rows.filter(({ isUsed }) => isUsed)),
+      group(tx("columns.other_aniimo", "Other Aniimo"), rows.filter(({ isUsed }) => !isUsed))];
+  }
+
   // ---- The foot --------------------------------------------------------------------------------------------
   // On a computer the forms of the one that stands here. Where the page shows its small table also what else can be done
   // with this place; with a finger the forms take the place of these buttons while they are open.
@@ -389,18 +418,22 @@
     if (!visit || (params !== visit.params && !going)) {
       visit = open(params);
       queueMicrotask(fromTheStart);   // the wall is where it was scrolled to last time
+      queueMicrotask(() => pieces.ownAniimo?.ask());
     }
     visit.params = params;
     const places = placesOfAll();
-    const { rows, leaves } = found(places);
+    const mine = ownOnes();
+    const isOwn = yours && mine.length > 0;
+    const { rows, leaves } = isOwn ? ownFound(mine) : found(places);
     wall = { rows: new Map(rows.map((row) => [row.base, row])), places, first: rows[0]?.base || "" };
+    if (isOwn) wall = { rows: new Map(), places, first: "" };
     const isSupport = kind() === "support";
     const there = going && new Map([...document.querySelectorAll(".tcp-wall > .tcp-card")].map((node) => [node.dataset.key, node.dataset.same]));
     return {
       className: `is-wide tcp-sheet ${compact() && "is-compact"}`.replace("false", ""),
       head: h`<h2 id="tcSheetTitle" data-i18n-skip>${title(visit.slot)} <small aria-live="polite">${tx("explorer.count_aniimo", "{count} Aniimo", { count: rows.length })}</small></h2>`,
-      sub: tools(leaves),
-      body: h`<div class="tcp-body" data-i18n-skip>${unfolded(leaves)}${rows.length ? h`<div class="tcp-wall ${isSupport && "is-helpers"} ${compact() && isWordy() && "is-wordy"}">${rows.map((row) => card(row, there || null))}</div>` : nothing(leaves)}
+      sub: tools(leaves, mine.length),
+      body: h`<div class="tcp-body" data-i18n-skip>${unfolded(leaves)}${isOwn && rows.length ? ownWall(rows) : rows.length ? h`<div class="tcp-wall ${isSupport && "is-helpers"} ${compact() && isWordy() && "is-wordy"}">${rows.map((row) => card(row, there || null))}</div>` : nothing(leaves)}
         ${isSupport && h`<p class="tc-note">${tx("columns.no_core_not_listed", "Aniimo without a Core skill aren't listed: as a support they can do nothing.")}</p>`}</div>`,
       foot: foot(),
       focus: compact() ? ".tc-close" : ".tcp-search",
@@ -430,6 +463,19 @@
   }
 
   Object.assign(actions, {
+    tcpOwn: () => {
+      yours = !yours;
+      visit.forms = "";
+      redraw({ toStart: true });
+    },
+    tcpMine: ({ ownKey }) => {
+      const { slot } = visit;
+      const row = pieces.ownAniimo.list().find(({ key }) => key === ownKey);
+      if (!row) return;
+      C.closeSheet();
+      C.state.focus = `[data-do="pick"][data-slot="${slot}"]`;
+      C.putBuild(slot, pieces.ownAniimo.memberOf(row.build));
+    },
     tcpTake: ({ id }) => take(id),
     tcpAgain: ({ id }) => take(id, { again: true }),
     tcpRole: ({ name }) => change({ roles: toggled(chosen().roles, name) }),

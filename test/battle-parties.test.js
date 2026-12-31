@@ -1,5 +1,6 @@
-// The player's own Battle Parties from the desktop app (migration 0060, aLogs issue 546): POST and GET
-// /api/leaderboard/characters/battle-parties. Every player, UID and team here is made up.
+// The player's own Battle Parties and the training of their own Aniimo from the desktop app (migration 0060, aLogs issue
+// 546): POST and GET /api/leaderboard/characters/battle-parties and /aniimo, and the teams of their own runs
+// (/run-teams). Every player, UID and team here is made up.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -94,6 +95,9 @@ test("the app sends its own Battle Parties; kept are public forms, and only that
   // a newer list replaces the old one; names in one clean line of at most 40 letters
   await post(briar, [{ ...PARTY, name: "  Grün\u202e\n\u0007 チーム  " }, { ...PARTY, name: `<b>${"🦊".repeat(50)}` }]);
   assert.deepEqual((await mine(briar)).map((p) => p.name), ["Grün チーム", `<b>${"🦊".repeat(37)}`]);
+  // each one's CP, where it is known and somebody known stands there; the form without the word "Form" too
+  await post(briar, [{ ...PARTY, cp: [321, null, null, 45] }, { name: "", aniimo: ["Samplepup · Highland", "Samplepup · Basic"] }]);
+  assert.deepEqual((await mine(briar)).map((p) => [p.forms, p.cp]), [[["9000101", "9000100", "", null], [321, null, null, null]], [["9000101", "9000100"], []]]);
   await post(briar, []);
   assert.deepEqual(await mine(briar), []);
 });
@@ -125,6 +129,70 @@ test("refused: from the browser, for another account's character, malformed, or 
   assert.equal(await post(own([{ ...PARTY, aniimo: ["x".repeat(81)] }])), 400);
   assert.equal(await post(own([{ aniimo: ["Samplepup"] }])), 400);
   assert.equal(await post(own(Array(17).fill(PARTY))), 400);
+  assert.equal(await post(own([{ ...PARTY, cp: ["321"] }])), 400);
   assert.equal(await post(own([PARTY]), { token: briar.token }, { ...env, CONTENT: contentOf([]) }), 503);
   assert.equal(count(sqlite), 0);
+});
+
+const aniimoPath = "/api/leaderboard/characters/aniimo";
+const BUILD = { aniimo: "Samplepup · Highland", at: 1700000000, party: true, level: 12, cp: 345, gender: "f", star: [1, 0], perfect: true, personality: "INTJ",
+  potential: [1, 2, 3, 4, 5, 6], stats: [900, 40, 30, 20, 10, 5], skills: ["ui_skillicon_made_up_1", null], ultimate: "ui_skillicon_made_up_9", core_up: false,
+  item: { icon: "ui_item_900001", quality: 5, level: 15 } };
+
+test("the training of the player's own Aniimo: what isn't right is left out, and only they read it back", async () => {
+  const { env, sqlite } = await setup();
+  const briar = await player(env, sqlite, "Briar");
+  const ansel = await player(env, sqlite, "Ansel");
+  const post = (aniimo, auth = { token: briar.token }, gameUid = briar.gameUid) => call(env, aniimoPath, { ...auth, method: "POST", body: { gameUid, aniimo } });
+  const mine = async (who) => (await (await call(env, aniimoPath, { session: who.session })).json()).characters;
+  const bare = { aniimo: "Lunafox", at: 1700000001, level: 3, cp: 20 };
+  const answer = await post([{ ...BUILD, called: "not kept", item: { ...BUILD.item, note: "not kept" } }, bare, { ...bare, aniimo: "Nobody · Basic" }, { ...bare, cp: "20" }, { ...bare, level: undefined }, null,
+    { ...bare, item: null, gender: "", potential: [1, 2, 3, 4, 5, 21], personality: "XXXX", stats: [1, 2, 3], star: [1], skills: ["../x", null], ultimate: "<b>", perfect: 1, party: "yes", core_up: null }]);
+  assert.deepEqual(await answer.json(), { ok: true, kept: 3 });
+  const { aniimo: _name, ...kept } = BUILD;
+  const [{ gameUid, character, aniimo }, ...others] = await mine(briar);
+  assert.deepEqual([gameUid, character, others.length], [briar.gameUid, "Briar", 0]);
+  assert.deepEqual(aniimo, [{ form: "9000101", ...kept }, { form: "9000300", at: 1700000001, level: 3, cp: 20 }, { form: "9000300", at: 1700000001, level: 3, cp: 20, gender: "", item: null }]);
+  assert.deepEqual(await mine(ansel), []);
+  assert.equal((await call(env, aniimoPath)).status, 401);
+  assert.equal((await post([bare], { session: briar.session })).status, 403);
+  assert.equal((await post([bare], { token: briar.token }, ansel.gameUid)).status, 404);
+  assert.equal((await post(Array(401).fill(bare))).status, 400);
+  assert.equal((await post(Array(400).fill(BUILD))).status, 200);   // the longest list there is still fits
+  // gone with the unlinked character, and with the account
+  const rows = () => sqlite.prepare("SELECT COUNT(*) AS n FROM own_aniimo").get().n;
+  assert.equal(rows(), 1);
+  await call(env, `/api/leaderboard/characters/${briar.gameUid}`, { session: briar.session, method: "DELETE" });
+  assert.equal(rows(), 0);
+  assert.equal((await post([bare], { token: ansel.token }, ansel.gameUid)).status, 200);
+  assert.equal((await call(env, "/api/account", { session: ansel.session, method: "DELETE", body: { confirmation: "DELETE" } })).status, 200);
+  assert.equal(rows(), 0);
+});
+
+test("the last different teams out of the player's own runs, the main one first", async () => {
+  const { env, sqlite } = await setup();
+  const briar = await player(env, sqlite, "Briar");
+  const ansel = await player(env, sqlite, "Ansel");
+  let count = 0;
+  const run = (who, kind, extra, more = {}) => {
+    count += 1;
+    const row = { submission_id: `run-${count}-made-up`, discord_id: who.discordId, game_uid: who.gameUid, mode: kind === "sim_run" ? "sim" : "interlink", kind, client_run_id: `client-${count}`, created_at: 1700000000 + count,
+      players_json: "[]", extra_json: JSON.stringify(extra), status: "visible", ...more };
+    const given = new Set(Object.keys(row));   // and whatever else the table wants
+    for (const { name, notnull, dflt_value: preset, type } of sqlite.prepare("PRAGMA table_info(leaderboard_submissions)").all()) if (notnull && preset === null && !given.has(name)) row[name] = type === "TEXT" ? "" : 0;
+    sqlite.prepare(`INSERT INTO leaderboard_submissions (${Object.keys(row).join()}) VALUES (${Object.keys(row).map(() => "?").join()})`).run(...Object.values(row));
+  };
+  const lineup = [{ slot: 0, name: "Briar", self: true, aniimo: "Lunafox", aniimoLevel: 60, cp: 2000, team: [{ aniimo: "Samplepup", aniimoLevel: 50, cp: 1500 }, { aniimo: "Lunafox", aniimoLevel: 60, cp: 2000 }] },
+    { slot: 1, name: "Somebody", aniimo: "Samplepup", team: [{ aniimo: "Samplepup" }] }];
+  run(briar, "interlink_run", { lineup }, { boss_name: "Made-up Alpha", boss_level: 60 });
+  run(briar, "sim_run", { trial: "Made-up Trial", setup: { team: [{ name: "Samplepup", level: 40, form: "9000101" }, { name: "Nobody" }], prep: { party: [{ slot: 1, name: "Samplepup", cp: 900 }] } } }, { difficulty: "Hard" });
+  run(briar, "interlink_run", { lineup }, { boss_name: "Another Alpha", boss_level: 70 });   // the same team again: listed once, as the newest
+  run(briar, "sim_run", { setup: { team: [{ name: "Lunafox" }] } }, { status: "hidden" });
+  run(ansel, "sim_run", { setup: { team: [{ name: "Lunafox" }] } });
+  const { teams } = await (await call(env, "/api/leaderboard/characters/run-teams", { session: briar.session })).json();
+  assert.deepEqual(teams.map(({ mode, boss, trial, level, difficulty, gameUid }) => [mode, boss ?? trial, level ?? difficulty, gameUid]),
+    [["interlink", "Another Alpha", 70, briar.gameUid], ["holosim", "Made-up Trial", "Hard", briar.gameUid]]);
+  assert.deepEqual(teams[0].aniimo, [{ form: "9000300", sure: true, level: 60, cp: 2000 }, { form: "9000100", sure: false, level: 50, cp: 1500 }]);   // two forms are called Samplepup
+  assert.deepEqual(teams[1].aniimo, [{ form: "9000101", sure: true, level: 40, cp: 900 }, null]);
+  assert.equal((await call(env, "/api/leaderboard/characters/run-teams")).status, 401);
 });

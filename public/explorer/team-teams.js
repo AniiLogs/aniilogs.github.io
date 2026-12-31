@@ -6,7 +6,7 @@
 
   const C = window.AniilogsTeamColumns;
   const T = () => window.AniilogsTeamParts;
-  const { h, tx, actions, sheets } = C;
+  const { h, tx, actions, sheets, pieces } = C;
 
   const SEARCH_FROM = 9;       // this many teams and more get a search box
   const DRAWING_EVERY = 2600;  // a message stays 2.8 seconds: while a card takes longer, it is said again
@@ -14,8 +14,12 @@
   const find = { text: "" };                      // what is typed in the search box of the teams
   const shots = { parties: [], busy: 0, note: "", mode: "", open: "", last: 0 };   // read from screenshots of the game
   const game = { loading: false, error: "", all: false };     // asking for the teams from the game
-  let parties = [];            // the player's Battle Parties from aLogs: [{ gameUid, character, name, forms }]
+  let parties = [];            // the player's Battle Parties from aLogs: [{ gameUid, character, name, forms, cp }]
+  let builds = new Map();      // the training of their own Aniimo from aLogs: character's UID -> [build] (own-aniimo.js)
+  const runs = { teams: [], all: false };   // the last teams of their own runs, newest first
   const GAME_TEAMS = 6;        // of the teams from the game this many show at first
+  const RUN_TEAMS = 3;         // and of the teams from runs this many
+  const ASK_AGAIN = 60000;     // choosing an Aniimo asks for the own ones once a minute at most
 
   const modeOf = (id) => C.MODES.find((entry) => entry.id === id);
   const inTeam = (loadout) => loadout.model.members.slice(0, T().slotCount(loadout.model.mode)).filter((member) => T().formFor(member));
@@ -405,59 +409,149 @@
 
   // ---- The Battle Parties aLogs read in the game -----------------------------------------------------
 
-  async function askParties() {
-    if (!T().host.signedIn?.() || !T().host.battleParties) {
+  const Own = () => window.AniilogsOwnAniimo;
+  let asked = 0;
+
+  // The own parties and Aniimo, for the Import sheet and for choosing an Aniimo.
+  async function askOwn({ again = true } = {}) {
+    const { host } = T();
+    if (!host.signedIn?.() || !host.battleParties) {
       parties = [];
+      builds = new Map();
+      runs.teams = [];
+      asked = 0;
       return;
     }
-    try {
-      parties = await T().host.battleParties();
-    } catch {
-      return;   // what was there before stays; without any, the sheet has no such part
-    }
+    if (!again && Date.now() - asked < ASK_AGAIN) return;
+    asked = Date.now();
+    // (what was there before stays when an answer doesn't come; without any, there is no such part)
+    const [newParties, newBuilds] = await Promise.all([host.battleParties(), host.ownAniimo()].map((answer) => answer.catch(() => null)));
+    if (newParties) parties = newParties;
+    if (newBuilds) builds = new Map(newBuilds.map(({ gameUid, aniimo }) => [gameUid, aniimo.filter(({ form }) => T().data.forms[form])]));
+    if (["import", "aniimo"].includes(C.sheetNow()?.name)) C.draw();
+  }
+  async function askRuns() {
+    if (!T().host.signedIn?.() || !T().host.runTeams) return;
+    runs.teams = await T().host.runTeams().catch(() => runs.teams);
     if (importOpen()) C.draw();
   }
 
-  // "": an empty place; null, or a form that isn't in the Team Builder: "?"
-  function partyRow(party) {
-    const face = (form) => (T().data.forms[form] ? h`<span class="tct-face" title="${fullName(form)}">${C.figure(form, { size: "small" })}</span>`
-      : h`<span class="tct-face tct-nobody">${form === "" ? "" : "?"}</span>`);
-    const who = party.forms.filter((form) => form !== "").map((form) => (T().data.forms[form] ? C.nameOf(form) : "?")).join(", ");
-    return h`<button type="button" class="tc-choice tct-party" data-do="partyImport" data-index="${parties.indexOf(party)}"><span class="tct-line"><strong>${party.name || C.firstName(shotMode())}</strong><span>${who}</span></span><span class="tct-faces" aria-hidden="true">${party.forms.map(face)}</span></button>`;
+  const sources = () => ({ data: T().data, aniilog: T().aniilog, damage: window.AniilogsDamage });
+  const memberOf = (build) => Own().memberOf(build, C.newMember(build.form), sources());
+  const unreadOf = (build) => Own().understand(build, T().data).unread;
+  const nobody = () => ({ formId: "", activeSkills: ["", ""] });
+
+  // A head of a party. The check: its training comes along. "": an empty place; no form, or one that isn't in the Team
+  // Builder: "?"
+  function headOf({ form, build }) {
+    if (!T().data.forms[form]) return h`<span class="tct-face tct-nobody">${form === "" ? "" : "?"}</span>`;
+    return h`<span class="tct-face ${build ? "has-build" : "is-bare"}" title="${fullName(form)}">${C.figure(form, { size: "small" })}${build && h`<i class="tct-check">✓</i>`}</span>`;
   }
+  // "Puffby, Eko (Skills, Held item)": of whom nothing was read, and what of whom
+  const missingOf = (places) => places.filter(({ form }) => T().data.forms[form]).map(({ form, build }) => {
+    if (!build) return C.nameOf(form);
+    const parts = unreadOf(build);
+    return parts.length > 0 && tx("columns.name_and_parts", "{name} ({parts})", { name: C.nameOf(form), parts: C.partNames(parts) });
+  }).filter(Boolean).join(", ");
+
+  const placesOf = (party) => party.forms.map((form, place) => ({ form, cp: party.cp?.[place], build: Own().buildAt(builds.get(party.gameUid) || [], form, party.cp?.[place]) }));
+  function partyRow(party) {
+    const places = placesOf(party);
+    const missing = missingOf(places);
+    const who = party.forms.filter((form) => form !== "").map((form) => (T().data.forms[form] ? C.nameOf(form) : "?")).join(", ");
+    return h`<button type="button" class="tc-choice tct-party" data-do="partyImport" data-index="${parties.indexOf(party)}"><span class="tct-line"><strong>${party.name || C.firstName(shotMode())}</strong><span class="tct-names">${who}</span></span><span class="tct-faces" aria-hidden="true">${places.map(headOf)}</span>
+      ${missing && h`<small class="tct-missing">${tx("columns.not_read_yet", "Not read yet: {who}", { who: missing })}</small>`}</button>`;
+  }
+
+  // The way in the game, once for all parties: its places as the game calls them.
+  const howToRead = () => h`<p class="tc-note">${C.rich(tx("columns.how_to_read", "For the others, once in the game with aLogs running: *Aniimo page > the party > click the Aniimo > first two tabs*."))}</p>`;
 
   function fromParties() {
     const characters = [...new Set(parties.map(({ gameUid }) => gameUid))];
+    const some = parties.some((party) => missingOf(placesOf(party)));
     return h`<section class="tct-parties"><h3>${tx("columns.battle_parties_from_alogs", "Battle Parties from aLogs")}</h3>
-      ${isFull() ? fullNote() : [h`<p class="tc-note">${tx("columns.game_teams_note", "Only who is in the team comes along. Set the skills, items and training yourself.")}</p>`, modeChips()]}
+      ${isFull() ? fullNote() : [h`<p class="tc-note tct-legend"><i class="tct-check">✓</i><span>${tx("columns.check_means", "Its training, skills and held item come along.")}</span></p>`, some && howToRead(), modeChips()]}
       ${characters.map((uid) => {
         const own = parties.filter(({ gameUid }) => gameUid === uid);
         return h`<div class="tc-choices" data-key="parties-${uid}">${characters.length > 1 && h`<h4>${own[0].character}</h4>`}${own.map(partyRow)}</div>`;
       })}</section>`;
   }
 
+  // ---- The teams of the player's own runs ---------------------------------------------------------------
+
+  // The form of an Aniimo is sure, or a build of its species with the run's CP says which one it is.
+  const runPlaces = (team) => team.aniimo.map((one) => {
+    if (!one) return { form: null };
+    const own = builds.get(team.gameUid) || [];
+    const base = T().entryForForm(one.form)?.base_id;
+    const kin = base === undefined ? [one.form] : T().aniilog.entries.filter((entry) => entry.base_id === base).map((entry) => String(entry.form_id));
+    const build = one.sure ? Own().buildAt(own, one.form, one.cp) : Own().buildOfSpecies(own, kin, one.cp);
+    return { form: build?.form || one.form, sure: one.sure || Boolean(build), level: one.level, cp: one.cp, build };
+  });
+  const runTitle = (team) => (team.mode === "interlink" ? [T().gameName(team.boss || "Interlink"), team.level && tx("common.level_level", "Level {level}", { level: team.level })]
+    : [T().gameName(team.trial || "Holo-Battle Sim"), team.difficulty && T().gameName(team.difficulty)]).filter(Boolean).join(" · ");
+  const runDate = ({ at }) => new Date(at * 1000).toLocaleDateString(window.AniipediaI18n?.intlLocale, { day: "numeric", month: "short" });
+
+  function runRow(team) {
+    const places = runPlaces(team);
+    const unsure = places.filter(({ form, sure }) => T().data.forms[form] && !sure).map(({ form }) => C.nameOf(form)).join(", ");
+    return h`<button type="button" class="tc-choice tct-party" data-do="runImport" data-index="${runs.teams.indexOf(team)}"><span class="tct-line"><strong>${runTitle(team)}</strong><span>${runDate(team)}</span></span><span class="tct-faces" aria-hidden="true">${places.map(headOf)}</span>
+      ${unsure && h`<small class="tct-missing">${tx("columns.form_not_known", "Form not known: {who}", { who: unsure })}</small>`}</button>`;
+  }
+  function fromRuns() {
+    const shown = runs.all || runs.teams.length <= RUN_TEAMS + 1 ? runs.teams : runs.teams.slice(0, RUN_TEAMS);
+    return h`<section class="tct-parties"><h3>${tx("columns.from_your_runs", "From your runs")}</h3>
+      ${isFull() ? fullNote() : h`<p class="tc-note">${tx("columns.from_your_runs_note", "Your last teams in Interlink and the Holo-Battle Sim. What a run doesn't know you set yourself.")}</p>`}
+      <div class="tc-choices">${shown.map(runRow)}</div>
+      ${shown.length < runs.teams.length && h`<button type="button" class="tc-btn tct-all" data-do="runsAll">${tx("columns.show_all_n", "Show all {n}", { n: runs.teams.length })}</button>`}</section>`;
+  }
+
+  // ---- The player's own Aniimo, for choosing one ----------------------------------------------------------
+
+  // [{ build, key, parties: [names], isUsed }]: the ones of a Battle Party first, each group by CP.
+  pieces.ownAniimo = {
+    ask: () => askOwn({ again: false }),
+    list: () => [...builds].flatMap(([uid, own]) => own.map((build, index) => {
+      const at = parties.filter((party) => party.gameUid === uid && placesOf(party).some((place) => place.build === build));
+      return { build, key: `${uid}-${index}`, parties: [...new Set(at.map(({ name }) => name).filter(Boolean))], isUsed: at.length > 0 || build.party === true };
+    })).sort((left, right) => Number(right.isUsed) - Number(left.isUsed) || right.build.cp - left.build.cp),
+    memberOf,
+  };
+
+  // A new team out of places that are known; what came along is on the page.
+  function importPlaces(name, mode, places) {
+    const members = places.map(({ form, build, level, cp }) => (!T().data.forms[form] ? nobody() : build ? memberOf(build) : Own().onlyWho(C.newMember(form), { level, cp })));
+    if (!T().newTeam(name || C.firstName(mode), { mode, members })) {
+      C.tellStatus();
+      return;
+    }
+    shots.mode = "";
+    closeAll();
+    T().takeStatus();
+    C.toast(tx("columns.one_team_imported", "{name} imported", { name: C.team().name }));
+  }
+
   Object.assign(actions, {
     partyImport: ({ index }) => {
       const party = parties[Number(index)];
-      const mode = shotMode();
-      if (!party) return;
-      const forms = Array.from({ length: 4 }, (_, slot) => (T().data.forms[party.forms[slot]] ? party.forms[slot] : ""));
-      if (!T().newTeam(party.name || C.firstName(mode), { mode, members: membersOf(forms) })) {
-        C.tellStatus();
-        return;
-      }
-      shots.mode = "";
-      closeAll();
-      T().takeStatus();
-      C.toast(tx("columns.one_team_imported", "{name} imported", { name: C.team().name }));
+      if (party) importPlaces(party.name, shotMode(), placesOf(party));
+    },
+    runImport: ({ index }) => {
+      const team = runs.teams[Number(index)];
+      if (team) importPlaces(runTitle(team), team.mode, runPlaces(team));
+    },
+    runsAll: () => {
+      runs.all = true;
+      C.changeSheet({});
     },
   });
 
   sheets.import = () => ({
     title: tx("columns.import_team", "Import a team"),
-    // with parties from a screenshot in it, the sheet is about them alone
-    body: h`<div class="tct-import" data-i18n-skip>${fromPicture()}
-      ${!shots.parties.length && parties.length > 0 && fromParties()}
+    // with parties from a screenshot in it, the sheet is about them alone; parties from the game itself know more, so they come first
+    body: h`<div class="tct-import" data-i18n-skip>${!shots.parties.length && parties.length > 0 && fromParties()}
+      ${fromPicture()}
+      ${!shots.parties.length && runs.teams.length > 0 && fromRuns()}
       ${!shots.parties.length && h`<section><h3>${tx("columns.sim_teams_from_alogs", "Holo-Battle Sim teams from aLogs")}</h3>${fromGame()}</section>`}
       ${!shots.parties.length && h`<section><h3>${tx("columns.from_a_file", "From a file")}</h3><p class="tc-note">${tx("columns.from_a_file_note", "A team somebody exported here. The file ends in .aniiteam.")}</p>
         <button type="button" class="tc-btn" data-do="teamFile">${tx("columns.choose_file", "Choose a file")}</button><input type="file" hidden data-tct="file" accept=".aniiteam,application/json" tabindex="-1"/></section>`}</div>`,
@@ -487,9 +581,11 @@
     import: () => {
       Object.assign(shots, { note: "", open: "" });
       game.all = false;
+      runs.all = false;
       C.openSheet("import");
       askGame();
-      askParties();
+      askOwn();
+      askRuns();
     },
     gameAll: () => {
       game.all = true;

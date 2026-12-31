@@ -161,6 +161,7 @@ async function authenticatedTestDatabase() {
                 || sql === "DELETE FROM player_sightings WHERE seen_by = ?"
                 || sql === "DELETE FROM sim_teams WHERE discord_id = ?"
                 || sql === "DELETE FROM battle_parties WHERE discord_id = ?"
+                || sql === "DELETE FROM own_aniimo WHERE discord_id = ?"
                 || sql === "DELETE FROM profile_photos WHERE discord_id = ?") {
                 return { meta: { changes: 0 } };
               }
