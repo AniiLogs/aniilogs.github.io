@@ -480,8 +480,8 @@
     "sha256": "7378917ebd953ecd843327dda264a8947945f9bfe26920135aa03219a0c14e67"
   },
   "profile-page.js": {
-    "tag": "0.4.4-whole-aniimo",
-    "sha256": "7b78a5df302facc9d41a8acf56f977d236555278b6c77fafbe781a57284b825f"
+    "tag": "0.4.5-kept-sides",
+    "sha256": "674ccc5ffcb65a673a5c066438f79ac47339ce0e476b5e3ccfded8f811cb66c0"
   },
   "profile-progress.js": {
     "tag": "0.1.0-numbers-history",
@@ -504,8 +504,8 @@
     "sha256": "a1f38a54a778a01f6214c8b2b5f65186ae4d52e2e8e5dcc23b33260bfff097b1"
   },
   "profile-tabs.js": {
-    "tag": "0.1.1-second-check",
-    "sha256": "07b2821323e05f8552d9ba52de526a697e5debd1fcac6e1fc134cc9784e541c8"
+    "tag": "0.1.2-kept-sides",
+    "sha256": "3b9f91960f47e7785c63dfa6f0300ae282c366a4a35e0507cd39221eab5cec8e"
   },
   "profile-worn.js": {
     "tag": "0.1.1-tabs",
