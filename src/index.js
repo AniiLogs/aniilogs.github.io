@@ -1062,9 +1062,10 @@ function corsResponse(request, env, response) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
   const origin = request.headers.get("origin") || "";
-  // the boards' public answers, for the leaderboards page inside a mock-up page's frame, which has no origin
+  // the boards' public answers and the Aniimo icons' list, for the leaderboards page inside a mock-up page's frame, which has no origin
   // (/preview/leaderboards/, public/explorer/in-frame.js): read only, and never with a sign-in ("*" sends no cookie)
-  if (origin === "null" && request.method === "GET" && (url.pathname.startsWith("/api/leaderboard/") || url.pathname.startsWith("/api/sim-art/"))) {
+  if (origin === "null" && request.method === "GET"
+    && (url.pathname.startsWith("/api/leaderboard/") || url.pathname.startsWith("/api/sim-art/") || url.pathname === "/api/aniimo/icons")) {
     const headers = new Headers(response.headers);
     headers.set("access-control-allow-origin", "*");
     headers.append("vary", "Origin");
@@ -9639,16 +9640,23 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
 // player's own team. ?aniimo= (a species name; none: only the list of mains), ?cycle=, ?boss=, ?party=1-4, ?server=,
 // ?unlinked=1. The list of mains (with how many players each) always comes back, for the board's picker.
 const PER_ANIIMO_LIMIT = 200;
-// The podium's three: picture, the Aniimo (form id) the player picked as their profile's picture. Public profiles only
+// The podium's three: picture, the Aniimo (form id) the player picked as their profile's picture, and frame, the game's
+// avatar frame their main character wears (with the profile's "about" part, as there). Public profiles only
 // (a row's profileId is one's), and only what the profile page itself shows a visitor.
 async function addProfilePictures(env, rows) {
   const top = rows.slice(0, 3).filter((row) => row.profileId);
   if (!top.length) return;
   try {
-    const { results } = await env.DB.prepare(`SELECT public_id AS id, preferences_json AS prefs FROM profiles WHERE is_public = 1 AND public_id IN (${top.map(() => "?").join(", ")})`)
+    const { results } = await env.DB.prepare(`SELECT public_id AS id, discord_id AS discordId, preferences_json AS prefs FROM profiles WHERE is_public = 1 AND public_id IN (${top.map(() => "?").join(", ")})`)
       .bind(...top.map((row) => row.profileId)).all();
-    const pictures = new Map((results || []).map((row) => [row.id, storedProfilePage(row.prefs)?.look.picture]));
-    for (const row of top) if (pictures.get(row.profileId)) row.picture = pictures.get(row.profileId);
+    const looks = new Map(await Promise.all((results || []).map(async ({ id, discordId, prefs }) => {
+      const picture = storedProfilePage(prefs)?.look.picture;
+      const main = profileVisibility(1, prefs).parts.includes("about") ? await mainCharacter(env, discordId) : null;
+      const stats = main?.gameUid ? await env.DB.prepare("SELECT stats_json AS stats FROM game_characters WHERE game_uid = ?").bind(main.gameUid).first() : null;
+      const frame = wornForProfile(parseJsonColumn(stats?.stats) || {})?.headFrame;
+      return [id, { ...(picture ? { picture } : {}), ...(frame ? { frame } : {}) }];
+    })));
+    for (const row of top) Object.assign(row, looks.get(row.profileId));
   } catch (error) {
     console.error("Could not read the podium's pictures", error);      // the board still shows, with the Aniimo's own
   }
