@@ -5168,7 +5168,7 @@ function catalogSearchTest(view, words) {
     if (!texts.has(entry)) texts.set(entry, catalogEntrySearchText(entry));
     return texts.get(entry);
   };
-  const searches = AniilogsSearch.parts(String(words || "").toLowerCase()).map((query) => {
+  const searches = AniilogsSearch.parts(AniilogsSearch.plain(words).toLowerCase()).map((query) => {
     // Searching just an element name ("fire") lists every Aniimo of that element, not only text mentions of it.
     // "hauling 4", "fire 3": the ability or element at that level.
     const named = (alike) => {
@@ -5207,7 +5207,7 @@ function aniilogNameByTextId(one) {
 }
 // A word as it is compared: a full-width "３" is a 3, and the game's marks for line breaks inside a word don't count.
 function aniilogSearchWord(text) {
-  return String(text || "").normalize("NFKC").replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/gu, "").replace(/\s+/gu, " ").trim().toLowerCase();
+  return AniilogsSearch.plain(String(text || "").normalize("NFKC")).replace(/\s+/gu, " ").trim().toLowerCase();
 }
 // "água" is found by "agua", "độc" by "doc". Only the accents of letters go: the marks of Japanese and Thai make another word.
 function withoutAccents(text) {
@@ -11066,6 +11066,7 @@ function updateWorkspaceTabs() {
   els.mapSurface.hidden = fullPanelView;
   els.catalogPanel.hidden = !catalogView;
   els.teamPanel.hidden = state.sidebarView !== "team";
+  if (state.sidebarView !== "team") window.AniilogsTeamColumns?.leave();
   els.checklistPanel.hidden = state.sidebarView !== "checklist";
   els.mapPanel.classList.toggle("catalog-active", fullPanelView);
   document.body.classList.toggle("catalog-view-active", fullPanelView);
@@ -11521,7 +11522,7 @@ function catalogSearchShortcutTarget() {
   if (view === "aniilog" || view === "itemlog") node = els.catalogSidebarContent?.querySelector(".catalog-search");
   else if (view === "checklist") node = els.checklistFilterInput;
   // On the Try-Hard Guide it goes back to the contents instead.
-  else if (view === "team") node = document.getElementById("guide-contents") || document.querySelector("#teamSidebarContent .team-sidebar-heading");
+  else if (view === "team") node = document.getElementById("guide-contents") || document.querySelector("#teamSidebarContent .team-sidebar-heading, #teamPanel .tc-team");
   else node = document.getElementById("searchInput");
   return node && node.getClientRects().length ? node : null;
 }
@@ -12628,7 +12629,7 @@ function updateCoordinateReadout(event) {
 
 // What is typed in the map's or the checklist's search, as its parts ("wind; fire": multi-search.js)
 function normalizedSearch(value) {
-  return AniilogsSearch.parts(value.toLowerCase());
+  return AniilogsSearch.parts(AniilogsSearch.plain(value).toLowerCase());
 }
 
 function searchHits(text, searches) {
@@ -12649,7 +12650,7 @@ function searchText(parts) {
       append(part);
     }
   });
-  return values.join(" ").toLowerCase();
+  return AniilogsSearch.plain(values.join(" ")).toLowerCase();
 }
 
 // Icons load only when they come near the screen (a list can hold hundreds), except map pins and the map selection,

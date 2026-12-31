@@ -308,7 +308,7 @@
 
     const tagsOf = (row) => [row.y, row.e, ...(row.t || [])].filter(Boolean);
     // the words of each search typed ("wind; fire": /multi-search.js)
-    const searches = () => window.AniilogsSearch.parts(search.value.toLowerCase()).map((part) => part.split(/\s+/u).filter(Boolean));
+    const searches = () => window.AniilogsSearch.parts(window.AniilogsSearch.plain(search.value).toLowerCase()).map((part) => part.split(/\s+/u).filter(Boolean));
     const matches = (group) => {
       const wanted = searches();
       return group.rows.filter((row) => {
@@ -316,7 +316,7 @@
           const words = [row.n, ...(row.w || []), ...tagsOf(row), row.d || "", ...(row.st || []), ...row.l.map((effect) => `${effect.v} ${effect.t}`)];
           // in another language: what is shown too, so a search in that language finds it
           if (TEXT) words.push(...words.map(tr), own(group.id, row)?.d || "", own(group.id, row)?.n || "");
-          text.set(row, words.join(" ").toLowerCase());
+          text.set(row, window.AniilogsSearch.plain(words.join(" ")).toLowerCase());
         }
         return [...picked].every((tag) => tagsOf(row).includes(tag)) && window.AniilogsSearch.any(wanted, (words) => words.every((word) => text.get(row).includes(word)));
       });

@@ -65,8 +65,8 @@ async function settle(request, env, deps, id) {
     const page = deps.storedProfilePage(profile.prefs);
     done.push(env.DB.prepare("UPDATE profiles SET bio = NULL, updated_at = ? WHERE discord_id = ?").bind(Math.floor(Date.now() / 1000), profile.discordId));
     if (page) {
-      done.push(env.DB.prepare("UPDATE profiles SET preferences_json = json_set(preferences_json, '$.profilePage', json(?)) WHERE discord_id = ?")
-        .bind(JSON.stringify(deps.pageWithoutWords(page)), profile.discordId));
+      done.push(env.DB.prepare(`UPDATE profiles SET preferences_json = ${deps.KEEP_PAGE} WHERE discord_id = ?`)
+        .bind(...deps.keptPage(deps.pageWithoutWords(page)), profile.discordId));
     }
   }
   await env.DB.batch(done);

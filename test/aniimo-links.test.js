@@ -14,6 +14,7 @@ const duel = await read("../public/explorer/duel.js");
 const guidePage = await read("../public/explorer/guide-page.js");
 const picker = await read("../public/explorer/aniimo-picker.js");
 const leaderboard = await read("../public/leaderboard/leaderboard.js");
+const runs = await read("../public/profile-runs.js");
 const home = await read("../public/app.js") + await read("../public/profile.js");
 
 // Just enough DOM for aniimo-link.js: elements that keep attributes and listeners.
@@ -147,7 +148,7 @@ test("the leaderboard pushes board changes and restores them on Back", () => {
   assert.match(leaderboard, /window\.addEventListener\("popstate", async \(event\) => \{[\s\S]*?readUrl\(\);[\s\S]*?await loadEntries\(\);[\s\S]*?window\.scrollTo\(0, scroll\)/u);
   for (const trigger of [/state\.push = true;\s*state\.kind = kind;/u, /state\.push = true;\s*state\.mode = tab\.dataset\.modeTab;/u,
     /state\.push = true;\s*if \(!state\.range\) \{ state\.returnWeek = state\.week;/u,
-    /state\.push = true;\s*state\.range = event\.target\.value;/u]) assert.match(leaderboard, trigger);
+    /state\.push = true;\s*state\.range = range \? value : "";/u]) assert.match(leaderboard, trigger);
 });
 
 test("the take-me-there icon is next to every Aniimo the site names", () => {
@@ -178,8 +179,9 @@ test("the take-me-there icon is next to every Aniimo the site names", () => {
   assert.match(leaderboard, /member\.name \? window\.AniilogsAniimoLink\?\.create\(member\.name, member\.name\) : null/u);
   // the profile: the Aniimo's name is itself the link (no separate icon)
   assert.match(home, /const href = name \? window\.AniilogsAniimoLink\?\.url\(name\) : "";/u);
-  assert.match(home, /lead\.append\(aniimoNameLink\(player\.aniimo\)\);/u);
-  assert.match(home, /chip\.append\(aniimoNameLink\(member\.aniimo\)\);/u);
+  // Run History: the main Aniimo and the ones with it
+  assert.match(runs, /name\.append\(aniimoNameLink\(entry\.aniimo\)\);/u);
+  assert.match(runs, /\[at \? ", " : "", aniimoNameLink\(name\)\]/u);
   assert.doesNotMatch(home, /AniilogsAniimoLink\?\.(?:create|inline|wrapCorner)\(/u);
   assert.match(home, /chip\.href = window\.AniilogsAniimoLink\?\.url\(id\)/u);
 });

@@ -148,6 +148,11 @@ test("trophies: each personal best a board ranks, with its place on that ladder 
   const bravo = byId((await (await call(env, "/api/profile/overview", SESSIONS.bravo)).json()).trophies);
   assert.deepEqual(place(bravo.get("interlink-score")), [25000, 1, 2]);
   assert.equal(bravo.has("interlink-break"), false);                                     // never sent a BREAK figure
+  // healing that never happened is no trophy
+  sqlite.prepare("UPDATE leaderboard_submissions SET players_json = json_set(players_json, '$[0].heal', 0) WHERE submission_id LIKE 'run-a-%'").run();
+  const never = byId((await (await call(env, "/api/profile/overview", SESSIONS.alpha)).json()).trophies);
+  assert.equal(never.has("interlink-heal"), false);
+  assert.deepEqual(place(never.get("interlink-break")), [900, 1, 1]);
 });
 
 test("trophies: the proof is the run behind the figure; a Battle Data figure opens on that screen and says whose row it is", async () => {
@@ -227,7 +232,7 @@ test("the Trophies card: a profile panel of tiles, placement linking to the boar
   const app = read("public/app.js") + read("public/profile.js");
   const viewer = read("public/proof-viewer.js");
   // one of the page's blocks, hidden until there is a trophy
-  assert.match(home, /<article class="profile-panel profile-trophies" data-overview-panel="trophies" hidden>/u);
+  assert.match(home, /<article class="profile-panel profile-trophies" data-part="trophies" data-overview-panel="trophies">/u);
   assert.match(app, /renderTrophies\(overview\.leaderboards \? overview\.trophies : null, \{ owner: !publicId, hidden: overview\.hiddenTrophies \}\);/u);
   // Edit profile: a switch per tile, saved to /api/profile/trophies; visitors get no toolbar
   assert.match(app, /apiFetch\("\/profile\/trophies", \{\s*method: "PUT",/u);

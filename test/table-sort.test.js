@@ -6,11 +6,9 @@ import vm from "node:vm";
 
 const read = (path) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replaceAll("\r\n", "\n");
 const helperSource = read("public/table-sort.js");
-const home = read("public/index.html");
 const boards = read("public/leaderboard/index.html");
 const explorer = read("public/explorer/index.html");
 const leaderboard = read("public/leaderboard/leaderboard.js");
-const app = read("public/app.js") + read("public/profile.js");
 const duel = read("public/explorer/duel.js");
 
 const context = { window: {}, Intl };
@@ -44,7 +42,7 @@ test("table-sort: a new column starts in its natural order, the same column flip
 });
 
 test("table-sort is loaded before each page script that uses it", () => {
-  for (const [page, script] of [[home, "/app.js"], [boards, "/leaderboard/leaderboard.js"], [explorer, "./duel.js"]]) {
+  for (const [page, script] of [[boards, "/leaderboard/leaderboard.js"], [explorer, "./duel.js"]]) {
     const helper = page.search(/<script[^>]+src="(\.\.)?\/table-sort\.js\?v=/u);
     assert.ok(helper > 0 && helper < page.indexOf(`src="${script}?v=`), script);
   }
@@ -66,12 +64,6 @@ test("leaderboards: no Rank by menu or ladder chips; column headers sort every b
   assert.match(leaderboard, /"aria-sort": active \? \(order === "asc" \? "ascending" : "descending"\) : null/u);
   // no inline style attributes (the CSP has no 'unsafe-inline' for styles)
   assert.doesNotMatch(leaderboard, /style: `/u);
-});
-
-test("My runs: Played newest first by default, the headers sort on the server, rows shown as sent", () => {
-  assert.match(app, /const myRuns = \{[^}]*sort: "played", order: "desc" \};/u);
-  assert.match(app, /sort: myRuns\.sort, order: myRuns\.order \}\);/u);
-  assert.match(app, /rows\.replaceChildren\(\.\.\.page\.runs\.map\(myRunRow\)\);/u);
 });
 
 test("1v1: the attack tables sort by their column headers", () => {

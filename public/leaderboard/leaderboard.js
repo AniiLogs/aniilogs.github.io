@@ -13,6 +13,8 @@
     // Per Boss: a week's three boards; Season Ladder: a split's (or a whole season's) weeks added up.
     interlink: [
       { kind: "interlink_boss", label: "Per Boss", custom: "boss", sorts: [], fields: [] },
+      // each player's best on the week's three bosses, added up (the API's week)
+      { kind: "interlink_week", label: "Week Total", custom: "week", sorts: [], fields: [] },
       { kind: "interlink_ladder", label: "Season Ladder", custom: "season", sorts: [], fields: [] },
       // Per Aniimo: each player's best Avg DPS with that Aniimo as their main (the owner, 29 Nov)
       { kind: "interlink_aniimo", label: "Per Aniimo", custom: "aniimo", sorts: [], fields: [] },
@@ -29,6 +31,8 @@
       { kind: "eggheist_season", label: "Season standings", sorts: ["standing", "score", "stars", "player", "cycle", "played_at"], fields: ["cycle"] },
       // each match, from the game's end screen; best loot per player unless "every run"
       { kind: "eggheist_match", label: "Matches", sorts: ["score", "difficulty", "cleared", "clear_time_s", "player", "cycle", "played_at"], fields: ["cycle", "difficulty", "cleared"] },
+      // every Aniimo by the matches a player got out of with it as their main (the owner, 30 Dec)
+      { kind: "eggheist_aniimo", label: "Per Aniimo", custom: "egg", sorts: [], fields: ["cycle", "difficulty"] },
       { kind: "eggheist_pvp", label: "PvP (coming soon)", soon: true },
     ],
   });
@@ -83,20 +87,23 @@
     boardTabs: $("[data-board-tabs]"), summary: $("[data-summary]"),
     head: $("[data-head]"), rows: $("[data-rows]"), prev: $("[data-prev]"), next: $("[data-next]"), page: $("[data-page]"),
     login: $("[data-login]"),
-    serverPick: $("[data-server-pick]"), serverSelect: $("[data-server-select]"), unlinked: $("[data-unlinked]"), rowsPick: $("[data-rows-pick]"),
-    partyPick: $("[data-party-pick]"), partySelect: $("[data-party-select]"),
+    barMain: $("[data-bar-main]"), barExtra: $("[data-bar-extra]"), barMore: $("[data-bar-more]"), moreButton: $("[data-more-button]"), moreCount: $("[data-more-count]"),
+    after: $("[data-after]"), serverPick: $("[data-server-pick]"), serverSeg: $("[data-server-seg]"), unlinked: $("[data-unlinked]"), rowsPick: $("[data-rows-pick]"),
+    partyPick: $("[data-party-pick]"), partySeg: $("[data-party-seg]"),
     interlink: $("[data-interlink]"), tableWrap: $("[data-table-wrap]"),
   };
   const state = {
     mode: "interlink", kind: "interlink_boss", sort: "", order: "", offset: 0, server: "",
-    // Interlink: the week shown, the board opened with "View all" and its ladder, each board's ladder, the boss a phone
-    // shows (0 left, 1 center, 2 right), and the Season Ladder's season, split ("all": the whole season) and order
-    week: "", viewBoss: "", viewLadder: "score", ladders: {}, slot: 1, pair: false, season: "", split: "", rank: "score", rankOrder: "",
+    // Interlink: the week shown, the board opened with "View all", the ladder of the boards, the boss a phone shows
+    // (0 left, 1 center, 2 right), the Week Total's sorted column, and the Season Ladder's season, split ("all": the whole season) and order
+    week: "", viewBoss: "", viewLadder: "score", slot: 1, weekSort: "total", weekOrder: "", pair: false, season: "", split: "", rank: "score", rankOrder: "",
     // the team ladders' rows: "teams" (one row per run, its players together) or "players" (one row each), every board
     rows: "teams",
     // more weeks than one: "all", "season-<number>" or "split-<id>" (Per Boss, Per Aniimo), and one side of the three
     // bosses: "left", "center" or "right" (Season Ladder, Per Aniimo)
     range: "", side: "",
+    // Holo-Battle Sim: one training's whole board ("View all"), or the season's three trainings side by side
+    simAll: false,
     status: null, facets: null, total: 0, expanded: new Set(), requestId: 0, push: false,
   };
 
@@ -194,7 +201,13 @@
   }
   // One player's line: the name (cut with "…" only when it alone is too long), then its marks and `extra` (their own
   // copy's pictures), which never wrap away from it. An unclaimed player's line is marked is-unclaimed.
+  // The player's small profile picture comes first (the owner, 30 Dec); plainName is for where a big one stands beside it.
   function nameLine(entry, ...extra) {
+    const line = plainName(entry, ...extra);
+    line.prepend(miniPicture(entry));
+    return line;
+  }
+  function plainName(entry, ...extra) {
     return el("span", { class: ["lb-who-name", entry.unclaimed ? "is-unclaimed" : "", entry.own ? "is-own-name" : ""].filter(Boolean).join(" "),
       title: entry.unclaimed ? unclaimedText(entry) : null },
       fullTitle(rowName(entry, { class: "lb-name" })), ...nameMarks(entry), ...extra);
@@ -256,10 +269,12 @@
     state.rank = Object.hasOwn(SEASON_SORTS, params.get("rank") || "") ? params.get("rank") : "score";
     state.rankOrder = board().custom === "season" && ["asc", "desc"].includes(state.order) ? state.order : "";
     state.server = params.get("server") || "";
-    state.aniimo = board().custom === "aniimo" ? (params.get("aniimo") || "").slice(0, 40) : "";
+    state.aniimo = ["aniimo", "egg"].includes(board().custom) ? (params.get("aniimo") || "").slice(0, 40) : "";
     state.aniimoBoss = board().custom === "aniimo" ? (params.get("boss") || "") : "";
     state.aniimoSort = board().custom === "aniimo" && ["damage", "points"].includes(params.get("rank")) ? params.get("rank") : "";
     state.unlinked = params.get("unlinked") === "1"; els.unlinked.checked = state.unlinked;
+    state.simAll = state.mode === "sim" && ["trial", "style", "party", "buff", "player", "sort", "best", "hidden", "offset"].some((name) => params.has(name));
+    if (state.mode === "sim" && !params.has("trial")) state.simSeason = params.get("cycle") || "";
     for (const name of ["cycle", "boss", "level", "difficulty", "trial", "style", "party", "buff", "player"]) {
       const field = els.filters.elements[name];
       if (field && params.get(name)) field.dataset.pending = params.get(name);
@@ -284,7 +299,11 @@
         params.set("ladder", state.viewLadder);
         if (state.viewOrder) params.set("order", state.viewOrder);
         if (state.offset) params.set("offset", String(state.offset));
-      }
+      } else if (state.viewLadder !== "score") params.set("ladder", state.viewLadder);
+      return params;
+    }
+    if (board().custom === "week") {
+      if (state.week) params.set("week", state.week);
       return params;
     }
     if (board().custom === "aniimo") {
@@ -297,6 +316,11 @@
       if (state.players) params.set("players", state.players);
       if (state.aniimoSort === "points" && state.season) params.set("season", state.season);
       if (state.aniimoSort === "points" && state.split) params.set("split", state.split);
+      return params;
+    }
+    if (board().custom === "egg") {
+      if (state.aniimo) params.set("aniimo", state.aniimo);
+      for (const name of board().fields) if (els.filters.elements[name].value) params.set(name, els.filters.elements[name].value);
       return params;
     }
     if (board().custom === "teams") {
@@ -319,6 +343,7 @@
     const fields = board().fields;
     for (const name of ["cycle", "boss", "level", "difficulty", "trial", "style", "party", "buff"]) {
       let value = els.filters.elements[name]?.value;
+      if (name === "trial" && state.mode === "sim" && !state.simAll) continue;      // the three trainings side by side
       if (name === "trial") value = String(value || "").split("|").pop();   // "<season>|<stage>|<element>": the API takes the element
       if (value && fields.includes(name)) params.set(name, value);
     }
@@ -350,6 +375,314 @@
     }
   }
 
+  // ---------------------------------------------------------------- the bar over the boards
+  // Every choice is a row of buttons (the owner: no drop-downs in awkward places), each group with a line after it. On a
+  // phone the bar keeps the choices of the board itself; server, team size and the rest are behind "Filters".
+  const ICONS = Object.freeze({
+    trophy: '<path d="M7 4h10v4a5 5 0 0 1-10 0zM7 5H3a4 4 0 0 0 4 5M17 5h4a4 4 0 0 1-4 5M12 13v4M8 20h8M10 17h4"/>',
+    star: '<path d="m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9.5l6.300-.7z" fill="currentColor"/>',
+    clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+    team: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6M14 14c4-1 8 1 8 6"/>',
+    left: '<path d="m15 5-7 7 7 7"/>', right: '<path d="m9 5 7 7-7 7"/>',
+    calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  });
+  function icon(name) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", "lb-ico"); svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = ICONS[name];
+    return svg;
+  }
+  // the buttons of one choice: [value, text or nodes, title, off]. off: it has nothing to show here; the button stays,
+  // dimmed, so the bar never moves under the pointer (the owner, 30 Dec)
+  function putSeg(box, items, current, pick) {
+    keepFocus(box, () => box.replaceChildren(...items.map(([value, content, title, off]) => el("button", { type: "button", "data-value": value,
+      "aria-pressed": String(value === current), title, disabled: Boolean(off), onclick: () => { if (value !== current) pick(value); } }, content))));
+    return box;
+  }
+  function seg(label, items, current, pick) {
+    return putSeg(el("div", { class: "lb-seg", role: "group", "aria-label": label, "data-seg": label }), items, current, pick);
+  }
+  function group(label, ...nodes) {
+    return el("div", { class: "lb-g" }, label ? el("small", { text: label }) : null, ...nodes);
+  }
+  // draws `draw` and gives the keyboard focus back to the same button (its group and value)
+  function keepFocus(box, draw) {
+    const held = box.contains(document.activeElement) ? document.activeElement : null;
+    const own = held?.dataset.value ?? null;
+    const of = held?.closest("[data-seg]")?.dataset.seg;
+    draw();
+    if (own === null) return;
+    const same = [...box.querySelectorAll("[data-value]")].find((node) => node.dataset.value === own && node.closest("[data-seg]")?.dataset.seg === of);
+    same?.focus({ preventScroll: true });
+  }
+  function drawBar(main, extra = []) {
+    keepFocus(els.barMain, () => els.barMain.replaceChildren(...main.filter(Boolean)));
+    keepFocus(els.barExtra, () => els.barExtra.replaceChildren(...extra.filter(Boolean)));
+    countFilters();
+  }
+  function drawServers() {
+    const servers = state.servers || [];
+    els.serverPick.hidden = !servers.length;
+    putSeg(els.serverSeg, [["", "All"], ...servers.map((name) => [name, String(name).replace(/^Aniimo-/u, ""), name])],
+      servers.includes(state.server) ? state.server : "", (value) => { state.server = value; state.offset = 0; drawServers(); void loadEntries(); });
+  }
+  // how many filters are set, on the phone's Filters button
+  function countFilters() {
+    const form = els.filters.hidden ? 0 : ["style", "party", "buff", "player"].filter((name) => els.filters.elements[name]?.value).length
+      + ["cleared", "best"].filter((name) => els.filters.elements[name].checked).length;
+    const own = [state.server, state.unlinked, !els.partyPick.hidden && state.players, ["aniimo", "season"].includes(board().custom) && state.side, board().custom === "aniimo" && state.aniimoBoss].filter(Boolean).length;
+    els.moreCount.textContent = form + own ? String(form + own) : "";
+  }
+  // The time a board covers: Week, Split, Season or All, then the one shown between two arrows. value: a week's id,
+  // "split-<id>", "season-<number>" or "all"; kinds: which of the four this board has.
+  const PERIODS = Object.freeze({ week: "Week", split: "Split", season: "Season", all: "All" });
+  const periodKind = (value) => (value === "all" ? "all" : /^(split|season)-/u.exec(value)?.[1] || "week");
+  function periodLists(seasons, weeks) {
+    const now = Date.now() / 1000;
+    const ordered = [...(seasons || [])].sort((a, b) => a.start - b.start || a.season - b.season);
+    const name = (season) => season.label || `Season ${season.season}`;
+    return {
+      week: [...(weeks || [])].filter((week) => week.start <= now || week.shown).sort((a, b) => a.start - b.start)
+        .map((week) => ({ id: String(week.id), start: week.start, text: weekDays(week), note: weekAgo(week) })),
+      split: ordered.flatMap((season) => [...season.splits].sort((a, b) => a.start - b.start)
+        .map((split) => ({ id: `split-${split.id}`, start: split.start, text: dotted([name(season), split.label]), note: weekDays(split) }))),
+      season: ordered.map((season) => ({ id: `season-${season.season}`, start: Math.min(...season.splits.map((split) => split.start)), text: name(season),
+        note: weekDays({ start: Math.min(...season.splits.map((split) => split.start)), end: Math.max(...season.splits.map((split) => split.end)) }) })),
+      all: [{ id: "all", start: 0, text: "All seasons", note: "" }],
+    };
+  }
+  function periodPick(value, { kinds, seasons, weeks, off = {} }, pick) {
+    const lists = periodLists(seasons, weeks);
+    const kind = periodKind(value);
+    const at = lists[kind].findIndex((item) => item.id === value);
+    const here = lists[kind][at];
+    if (kind !== "all" && here) state.periodAt = here.start;
+    // another kind of period: the one the shown period lies in (from All: where the visitor was, else the newest)
+    const into = (next) => (state.periodAt == null ? null : [...lists[next]].reverse().find((item) => item.start <= state.periodAt)) || lists[next].at(-1);
+    const step = (by, name, label) => {
+      const other = lists[kind][at + by];
+      return el("button", { type: "button", class: "lb-step", "data-value": name, "aria-label": label, disabled: !other, onclick: () => pick(other.id) }, icon(name));
+    };
+    const differ = kind === "week" && here && SERVER_HOURS[state.server] == null && here.start >= SERVER_WEEKS_FROM;
+    // the box keeps the width of the longest text any of its periods has, so nothing beside it moves on a switch
+    const longest = (field) => kinds.flatMap((id) => lists[id].map((item) => item[field]).map((text) => [].concat(text).join("")).sort((a, b) => b.length - a.length).slice(0, 3));
+    const room = [...longest("text").map((text) => el("b", { class: "lb-room", "aria-hidden": "true", text })), ...longest("note").map((text) => el("small", { class: "lb-room", "aria-hidden": "true", text }))];
+    return el("div", { class: "lb-g lb-period" },
+      kinds.length > 1 ? seg("Period", kinds.map((id) => [id, PERIODS[id], off[id], Boolean(off[id])]), kind, (next) => pick(into(next)?.id || "all")) : null,
+      el("div", { class: "lb-stepper", "data-seg": "step" }, step(-1, "left", "Earlier"),
+        el("span", { class: "lb-when-shown", title: differ ? "Each server opens and closes a week at its own time. Pick your server for its days." : null }, icon("calendar"),
+          el("span", {}, el("b", {}, here?.text || value), here?.note ? el("small", { text: here.note }) : null, ...room)),
+        step(1, "right", "Later")));
+  }
+  // The ladders as one row of buttons over the boards (it scrolls sideways where it doesn't fit)
+  const LADDER_ICONS = Object.freeze({ score: "trophy", stars: "star", clear: "clock", teamDps: "team", dps: "dps", break: "break", heal: "heal" });
+  function ladderChips(current, pick, ids = null, extra = []) {
+    const mark = (id) => (Object.hasOwn(ICONS, LADDER_ICONS[id]) ? icon(LADDER_ICONS[id]) : el("img", { class: "lb-role", src: contentUrl(`assets/game-icons/${LADDER_ICONS[id]}.png`), alt: "" }));
+    const row = el("div", { class: "lb-lads", role: "group", "aria-label": "Rank by", "data-seg": "ladder" }, ...LADDERS.filter((item) => !ids || ids.includes(item.id)).map((item) =>
+      el("button", { type: "button", class: item.id === "dps" ? "lb-lad is-first-own" : "lb-lad", "data-value": item.id, "aria-pressed": String(item.id === current), title: item.label,
+        onclick: () => pick(item.id) }, mark(item.id), el("span", { text: item.chip || item.short || item.label }))), ...extra);
+    const more = () => { row.classList.toggle("has-more", row.scrollWidth - row.clientWidth - row.scrollLeft > 4); };
+    row.addEventListener("scroll", more, { passive: true });
+    window.requestAnimationFrame(() => {
+      const on = row.querySelector("[aria-pressed='true']");
+      if (on && on.offsetLeft + on.offsetWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - 40;
+      more();
+    });
+    return row;
+  }
+  // What the marks, the stars and the figures mean, once under the boards: closed until pressed
+  function aboutBoards(updated, ...nodes) {
+    els.after.replaceChildren(el("details", { class: "lb-about" }, el("summary", {}, el("span", { text: "About these boards" })), el("div", { class: "lb-about-body" }, ...nodes)),
+      ...(updated === undefined ? [] : [updatedLine(updated)]));
+  }
+
+  // Egg Heist's bar: the season, and a match's difficulty; the pickers behind them stay the form's own (query, writeUrl)
+  function formSeg(label, name, all) {
+    const field = els.filters.elements[name];
+    const current = field.dataset.pending ?? field.value;
+    const options = [...field.options].filter((option) => option.value);
+    if (!options.length) return null;
+    return group(label, seg(label, [["", all], ...options.map((option) => [option.value, name === "cycle" ? option.value : option.text])], current, (value) => {
+      delete field.dataset.pending; field.value = value; state.offset = 0; renderControls(); void loadEntries();
+    }));
+  }
+  function eggBar() {
+    drawBar([formSeg("Season", "cycle", "All"), board().fields.includes("difficulty") ? formSeg("Difficulty", "difficulty", "Any") : null]);
+    els.after.replaceChildren();
+  }
+  // Holo-Battle Sim's bar: the season, its stage (when it has more than one) and the difficulty
+  function simBar() {
+    const seasons = state.facets?.mode === "sim" ? state.facets.simRules?.seasons : null;
+    if (!seasons?.length) return;
+    const f = els.filters.elements;
+    const [seasonId, stageId, element] = f.trial.value.split("|");
+    const season = seasons.find((item) => String(item.season) === seasonId);
+    if (!season) return;
+    const go = (nextSeason, stage, difficulty) => {
+      const one = nextSeason.elements.includes(element) ? element : nextSeason.elements[0];
+      f.trial.value = `${nextSeason.season}|${stage.id}|${one}`;
+      if (difficulty) f.difficulty.value = difficulty;
+      state.simSeason = String(nextSeason.season); state.offset = 0;
+      fillSimPickers();
+      renderControls();
+      void loadEntries();
+    };
+    const stage = season.stages.find((item) => item.id === stageId) || season.stages[0];
+    // every difficulty any season has, the ones this stage lacks dimmed; a season's stages stand at the bar's end
+    const every = [...new Set(seasons.flatMap((item) => item.stages.flatMap((one) => one.difficulties)))];
+    drawBar([group("Season", seg("Season", seasons.map((item) => [String(item.season), item.label || `Season ${item.season}`]), seasonId, (value) => { const next = seasons.find((item) => String(item.season) === value); go(next, next.stages[0]); })),
+      group("Difficulty", seg("Difficulty", every.map((name) => [name, name, null, !stage.difficulties.includes(name)]), f.difficulty.value, (value) => go(season, stage, value))),
+      season.stages.length > 1 ? el("div", { class: "lb-g lb-bar-last" }, seg("Stage", season.stages.map((item) => [item.id, item.label]), stage.id, (value) => go(season, season.stages.find((item) => item.id === value)))) : null]);
+    els.after.replaceChildren();
+    const trial = (one) => { state.push = true; state.simAll = true; state.offset = 0; f.trial.value = `${season.season}|${stage.id}|${one}`; renderControls(); void loadEntries(); };
+    if (state.simAll) els.interlink.replaceChildren(el("div", { class: "lb-crumbs" },
+      el("button", { type: "button", class: "lb-btn lb-back", onclick: () => { state.push = true; state.simAll = false; state.offset = 0; state.sort = ""; state.order = ""; clearForm(); renderControls(); void loadEntries(); } }, icon("left"), el("span", { text: "All trials" })),
+      seg("Trial", season.elements.map((one) => [one, one]), element, trial)));
+  }
+  function clearForm() {
+    const f = els.filters.elements;
+    for (const name of ["style", "party", "buff", "player"]) { f[name].value = ""; delete f[name].dataset.pending; pickers.get(f[name])?.refresh(); }
+    for (const name of ["cleared", "best", "hidden"]) f[name].checked = false;
+  }
+  // The season's trainings side by side, as the Interlink's three bosses: each with its boss, the best five and the way
+  // to all of them (the whole table with its filters).
+  async function loadSim(requestId) {
+    writeUrl();
+    els.tableWrap.hidden = true;
+    const seasons = state.facets?.simRules?.seasons || [];
+    const f = els.filters.elements;
+    const [seasonId, stageId] = f.trial.value.split("|");
+    const season = seasons.find((item) => String(item.season) === seasonId);
+    const stage = simStageOf(seasonId, stageId);
+    if (!season || !stage) { els.summary.textContent = "The leaderboard could not be loaded."; return; }
+    const difficulty = f.difficulty.value;
+    const ask = (element) => {
+      const params = new URLSearchParams({ mode: "sim", kind: "sim_run", trial: element, difficulty, cycle: seasonId, limit: String(BOARD_ROWS) });
+      if (state.server) params.set("server", state.server);
+      if (state.unlinked) params.set("unlinked", "1");
+      return apiFetch(`/leaderboard/entries?${params}`).then((response) => (response.ok ? response.json() : null));
+    };
+    const [results] = await Promise.all([Promise.all(season.elements.map(ask)), loadSimArt()]);
+    if (requestId !== state.requestId) return;
+    els.summary.textContent = "";
+    if (!season.elements.includes(state.simShown)) state.simShown = season.elements[0];
+    const boards = season.elements.map((element, index) => {
+      const result = results[index];
+      const art = (simArt.trials[seasonId]?.[element] || []).find((row) => row.difficulty === difficulty) || null;
+      const count = result?.total || 0;
+      const picture = art?.poster ? el("img", { src: simArtUrl("boss", art.poster), alt: "", decoding: "async" }) : null;
+      picture?.addEventListener("error", () => picture.remove(), { once: true });
+      const plural = count === 1 ? "" : "s";
+      return el("article", { class: "lb-boss is-sim", "data-element": element, "data-shown": String(element === state.simShown) },
+        el("div", { class: "lb-stage" }, art?.backdrop ? el("img", { class: "lb-backdrop", src: simArtUrl("backdrop", art.backdrop), alt: "", decoding: "async" }) : null, el("span", { class: "lb-ghost", "aria-hidden": "true", "data-i18n-skip": "", text: element }), picture ? el("span", { class: "lb-pic is-poster", "aria-hidden": "true" }, picture) : null,
+          el("div", { class: "lb-stage-text" }, el("small", { class: "lb-slot", text: stage.label }), el("h2", { text: stage.name.replace("{element}", element) }), art?.level ? el("small", { class: "lb-lv", text: `Lv ${art.level}` }) : null),
+          el("span", { class: "lb-cap", text: countText(count, "player", "players") })),
+        count ? el("ol", { class: "lb-rows" }, result.entries.map(simRow)) : el("p", { class: "lb-empty", text: "No records match these filters yet." }),
+        count ? el("button", { type: "button", class: "lb-more", text: `View all ${number(count)} player${plural} →`, onclick: () => { state.push = true; state.simAll = true; state.offset = 0; f.trial.value = `${season.season}|${stage.id}|${element}`; renderControls(); void loadEntries(); } }) : null);
+    });
+    const tabs = el("div", { class: "lb-slot-switch", role: "tablist", "aria-label": "Trial" }, season.elements.map((element) => el("button", { type: "button", role: "tab", "data-element": element, "aria-selected": String(element === state.simShown),
+      onclick: () => {
+        state.simShown = element;
+        for (const node of els.interlink.querySelectorAll(".lb-boss")) node.dataset.shown = String(node.dataset.element === element);
+        for (const node of tabs.children) node.setAttribute("aria-selected", String(node.dataset.element === element));
+      } }, el("span", { text: element }))));
+    els.interlink.replaceChildren(tabs, el("div", { class: "lb-bosses" }, boards));
+    aboutBoards(undefined, el("p", { class: "lb-note", text: "Each player's fastest Victory. View all has the whole team, gizmos and splits of every run." }));
+  }
+  // the player's picture and name, then their team: the MVP big, the others small beside it (the owner, 30 Dec)
+  function simRow(entry) {
+    const team = simSetupOf(entry).team || [];
+    const style = simSetupOf(entry).style;
+    const mvp = simMvp(entry) || team[0];
+    return el("li", { class: entry.own ? "lb-row lb-solo lb-sim-row is-own" : "lb-row lb-solo lb-sim-row", "data-place": String(entry.rank) },
+      entry.hasEvidence ? el("button", { type: "button", class: "lb-open", title: "Open the run", "aria-label": "Open the run",
+        onclick: () => { void proofViewer.open(entry.submissionId, null, null, { link: { run: entry.submissionId, ladder: "simClear" } }); } }) : null,
+      el("span", { class: "lb-rk", text: String(entry.rank) }), playerPicture(entry),
+      el("span", { class: "lb-who" }, plainName(entry)),
+      el("span", { class: "lb-sim-team" }, mvp ? simHead(mvp.name, "lb-face is-main", mvp.form) : null,
+        el("span", { class: "lb-sim-rest" }, team.filter((member) => member !== mvp).slice(0, 4).map((member) => simHead(member.name, "lb-face", member.form)))),
+      el("span", { class: "lb-figs" }, el("b", { class: "lb-val", text: duration(entry.clearTimeS) }), style ? el("span", { class: "lb-row-rest", text: style }) : null));
+  }
+
+  // ---------------------------------------------------------------- pictures
+  // An Aniimo cut out of its film (the content store's aniimo-art, by the form's id: the one its head icon belongs to);
+  // its head icon until then, or when there is no such picture
+  function artId(name) {
+    const head = simArt.icons[name];
+    if (!head) return null;
+    simArt.ids ||= new Map(Object.entries(simArt.forms).map(([id, path]) => [path, id]));
+    return simArt.ids.get(head) || null;
+  }
+  const bareName = (name) => String(name || "").replace(/^(Alpha|Omega) /u, "");
+  function artPicture(name, size = "large", props = {}) {
+    const id = artId(name);
+    const head = simArt.icons[name];
+    if (!head) return null;
+    const picture = el("img", { alt: "", decoding: "async", title: name, ...props, src: contentUrl(id ? `assets/aniimo-art/${size}/${id}.webp` : head) });
+    if (id) picture.addEventListener("error", () => { picture.src = contentUrl(head); }, { once: true });
+    return picture;
+  }
+  // A player's picture on the podium, as their profile page shows it to visitors: round, the head of the Aniimo they
+  // picked, else of the one they earn the most AniiPoints with (this season's points, asked once), else of the board's
+  // Aniimo, else their name's first letter; around it the avatar frame their character wears in the game
+  const mostUsed = { asked: null, of: new Map() };
+  function askMostUsed() {
+    mostUsed.asked ||= apiFetch("/leaderboard/interlink/points").then(async (response) => {
+      for (const entry of (response.ok ? await response.json() : {}).standings || []) if (entry.profileId && entry.mains?.length) mostUsed.of.set(entry.profileId, entry.mains[0].name);
+    }).catch(() => { mostUsed.asked = null; });
+    return mostUsed.asked;
+  }
+  async function loadPictures(rows) {
+    if (rows.slice(0, PODIUM).every((row) => !row.profileId || row.picture || row.mains?.length)) return;
+    await askMostUsed();
+  }
+  function playerPicture(entry, board, className = "lb-avatar") {
+    const own = simArt.forms[entry.picture] || simArt.icons[entry.mains?.[0]?.name || mostUsed.of.get(entry.profileId)];
+    const letter = el("span", { class: "lb-aniimo-letters", "data-i18n-skip": "", text: [...String(entry.discordName || entry.player || entry.name || "?")][0].toUpperCase() });
+    const inside = el("span", { class: "lb-avatar-face" }, letter);
+    const show = (head) => {
+      const picture = el("img", { alt: "", decoding: "async", src: contentUrl(head) });
+      picture.addEventListener("error", () => picture.replaceWith(letter), { once: true });
+      inside.replaceChildren(picture);
+    };
+    if (own || simArt.icons[board]) show(own || simArt.icons[board]);
+    // none picked: the board doesn't wait for their most used Aniimo. The circle stays empty until it is known.
+    else if (entry.profileId && !entry.mains) {
+      letter.hidden = true;
+      void Promise.all([askMostUsed(), loadSimArt()]).then(() => {
+        const head = simArt.forms[entry.picture] || simArt.icons[mostUsed.of.get(entry.profileId)];
+        letter.hidden = false;
+        if (head) show(head);
+      });
+    }
+    const holder = el("span", { class: className, "aria-hidden": "true" }, inside);
+    if (Number.isInteger(entry.frame)) {
+      const frame = el("img", { class: "lb-avatar-frame", alt: "" });
+      frame.addEventListener("load", () => { holder.classList.add("has-frame"); holder.append(frame); }, { once: true });
+      frame.src = contentUrl(`assets/profile/worn/frame-${entry.frame}.webp`);     // one the site doesn't have yet: none
+    }
+    return holder;
+  }
+  // the same picture, small, before a name in a row
+  const miniPicture = (entry) => playerPicture(entry, null, "lb-mini");
+  // An Aniimo's head as the game's Party screen shows it, cut out and never in a circle or a frame: that is how a
+  // player's profile picture looks (the owner, 30 Dec). From the sheet of the Party screen's heads (its first tile of a
+  // name is the basic form); a newer Aniimo the sheet doesn't have: its own icon, which is cut out as well.
+  function headPicture(name) {
+    const at = simArt.heads?.at.get(bareName(name));
+    if (at === undefined) return simArt.icons[name] ? el("img", { src: contentUrl(simArt.icons[name]), alt: "", decoding: "async" }) : null;
+    const { cols, rows } = simArt.heads;
+    const tile = el("span", { class: "lb-head-tile" });
+    tile.style.backgroundImage = `url("${contentUrl("assets/party-heads/heads.webp")}")`;
+    tile.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+    tile.style.backgroundPosition = `${((at % cols) / (cols - 1)) * 100}% ${(Math.floor(at / cols) / (rows - 1)) * 100}%`;
+    return tile;
+  }
+  // the small picture of an Aniimo
+  function face(name, className = "lb-face") {
+    return el("span", { class: className, title: name || null }, headPicture(name) || el("span", { class: "lb-aniimo-letters", text: String(name || "?").slice(0, 2) }));
+  }
+
   // ---------------------------------------------------------------- filters
   function fillSelect(select, options, emptyLabel) {
     const pending = select.dataset.pending ?? select.value;
@@ -365,14 +698,14 @@
   // that fills or sets one calls its picker's refresh().
   const pickers = new Map();
   function enhanceFilters() {
-    for (const name of ["cycle", "boss", "trial", "buff"]) {
+    for (const name of ["boss", "buff"]) {
       const select = els.filters.elements[name];
       const picker = window.AniilogsPicker?.makeCombobox(select, { placeholder: select.options[0]?.text || "Type to filter", emptyText: "No matches" });
       if (picker) pickers.set(select, picker);
     }
   }
   function renderControls() {
-    $("[data-mode-note]").hidden = state.mode !== "eggheist";
+    $("[data-mode-note]").hidden = state.mode !== "eggheist" || Boolean(board().custom);
     $("[data-cycle-label]").textContent = state.mode === "eggheist" ? "Season" : "Week";
     document.querySelectorAll("[data-mode-tab]").forEach((tab) => {
       tab.setAttribute("aria-selected", String(tab.dataset.modeTab === state.mode));
@@ -386,31 +719,27 @@
       state.offset = 0;
       state.viewBoss = "";
       state.expanded.clear();
+      els.after.replaceChildren();
       renderControls();
       void loadEntries();
     };
-    // Egg Heist's boards are ranked ladders, picked from one "Ladders" dropdown (PvP listed, not yet selectable)
-    if (state.mode === "eggheist") {
-      const select = el("select", { "aria-label": "Ladder", onchange: (event) => pickBoard(event.target.value) },
-        ...BOARDS.eggheist.map((item) => el("option", { value: item.kind, text: item.label, disabled: item.soon ? "" : null })));
-      select.value = state.kind;
-      els.boardTabs.replaceChildren(el("label", { class: "lb-ladders" }, el("span", { text: "Ladders" }), select));
-      els.boardTabs.hidden = false;
-    } else els.boardTabs.replaceChildren(...BOARDS[state.mode].filter((item) => !item.dev || devBoards()).map((item) => el("button", {
-      type: "button", role: "tab", "aria-selected": String(item.kind === state.kind), "data-kind": item.kind,
+    els.boardTabs.replaceChildren(...BOARDS[state.mode].filter((item) => !item.dev || devBoards()).map((item) => el("button", {
+      type: "button", role: "tab", "aria-selected": String(item.kind === state.kind), "data-kind": item.kind, disabled: Boolean(item.soon),
       onclick: () => pickBoard(item.kind),
     }, item.label, item.dev ? el("span", { class: "lb-wip is-dev", text: "DEV" }) : null)));
-    if (state.mode !== "eggheist") els.boardTabs.hidden = BOARDS[state.mode].length < 2;
+    els.boardTabs.hidden = BOARDS[state.mode].length < 2;
     const custom = board().custom;
-    if (state.kind !== "sim_run") simShowcase.hide();
-    els.filters.hidden = Boolean(custom);
-    els.interlink.hidden = !custom;
+    if (state.kind !== "sim_run" || !state.simAll) simShowcase.hide();
+    els.filters.hidden = Boolean(custom) || (state.kind === "sim_run" && !state.simAll);
+    els.interlink.hidden = !custom && state.kind !== "sim_run";
     els.tableWrap.hidden = false;
-    for (const node of [els.prev, els.next, els.page]) node.hidden = Boolean(custom);
+    for (const node of [els.prev, els.next, els.page]) node.hidden = Boolean(custom) || (state.kind === "sim_run" && !state.simAll);
     if (custom !== "boss") showRowsPick();          // Season Ladder and the other modes: no Show switch
     els.partyPick.hidden = custom !== "boss" && custom !== "aniimo";   // the Party filter: Interlink's boss and Aniimo boards
-    els.partySelect.value = state.players;
-    if (custom) return;
+    putSeg(els.partySeg, [["", "Any"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], state.players, (value) => { state.players = value; state.offset = 0; void loadEntries(); });
+    drawServers();
+    if (custom) { countFilters(); return; }
+    if (state.mode === "eggheist") eggBar(); else simBar();
     const sorts = board().sorts;
     if (!sorts.includes(state.sort)) { state.sort = sorts[0]; state.order = ""; }
     const clearedLabel = els.filters.querySelector("[data-cleared-label]");
@@ -418,7 +747,10 @@
     for (const label of els.filters.querySelectorAll("[data-field]")) {
       label.hidden = !board().fields.includes(label.dataset.field);
     }
+    // these are buttons in the bar (simBar, eggBar)
+    for (const name of ["cycle", "trial", "difficulty"]) els.filters.querySelector(`[data-field="${name}"]`).hidden = true;
     for (const node of document.querySelectorAll("[data-mod-only]")) node.hidden = !state.status?.canModerate;
+    countFilters();
   }
   async function loadFacets() {
     const response = await apiFetch(`/leaderboard/facets?mode=${state.mode}`);
@@ -427,10 +759,8 @@
     state.facets = facets;
     // the game servers this mode has records from (records from older apps have none and show under "All servers")
     const servers = facets.servers || [];
-    els.serverPick.hidden = !servers.length;
-    els.serverSelect.replaceChildren(el("option", { value: "", text: "All servers" }),
-      ...servers.map((row) => el("option", { value: row.value, text: row.value })));
-    els.serverSelect.value = servers.some((row) => row.value === state.server) ? state.server : "";
+    state.servers = servers.map((row) => row.value);
+    drawServers();
     const f = els.filters.elements;
     const seasonMode = state.mode === "eggheist";
     fillSelect(f.cycle, facets.cycles.map((row) => ({ value: row.value, label: seasonMode ? `Season ${row.value}` : `Cycle ${row.value}` })),
@@ -465,6 +795,10 @@
         text: `${stage.name.replace("{element}", element)}${stage.alias ? ` (${stage.alias.replace("{element}", element)})` : ""}` }))))));
     f.trial.value = [...f.trial.options].some((option) => option.value === chosen) ? chosen : f.trial.options[0].value;
     delete f.trial.dataset.pending;
+    if (!pendingElement && state.simSeason && !state.simAll) {
+      const own = [...f.trial.options].find((option) => option.value.startsWith(`${state.simSeason}|`));
+      if (own && !f.trial.value.startsWith(`${state.simSeason}|`)) f.trial.value = own.value;
+    }
     const [seasonId, stageId, element] = f.trial.value.split("|");
     const levels = simStageOf(seasonId, stageId).difficulties;
     const withRuns = (state.facets.trials || []).filter((row) => String(row.season) === seasonId && row.trial === element && levels.includes(row.difficulty))
@@ -473,7 +807,6 @@
     f.difficulty.replaceChildren(...levels.map((name) => el("option", { value: name, text: name })));
     f.difficulty.value = levels.includes(level) ? level : [...levels].reverse().find((name) => withRuns.includes(name)) || levels.at(-1);
     delete f.difficulty.dataset.pending;
-    pickers.get(f.trial)?.refresh();
   }
   function simStageOf(seasonId, stageId) {
     return state.facets?.simRules?.seasons?.find((item) => String(item.season) === seasonId)?.stages.find((item) => item.id === stageId) || null;
@@ -492,14 +825,15 @@
   // difficulty names, levels and posters), and each Aniimo's card portrait (index/cards) for the top three's MVPs. The
   // team column uses the Aniilog's head icons (/api/aniimo/icons: by name, and each form's by its Aniilog id). Anything
   // missing just isn't drawn.
-  const simArt = { loaded: null, cards: {}, trials: {}, icons: {}, forms: {} };
+  const simArt = { loaded: null, cards: {}, trials: {}, icons: {}, forms: {}, heads: null };
   const simArtUrl = (kind, name) => `${API_URL}/sim-art/${kind}/${encodeURIComponent(name)}.webp`;
   const SIM_FORM = /^\d{5,9}$/u;
   async function loadSimArt() {
     if (!simArt.loaded) {
       const grab = async (url) => { try { const r = await fetch(url); return r.ok ? r.json() : null; } catch { return null; } };
-      simArt.loaded = Promise.all([grab(`${API_URL}/sim-art/index/cards.json`), grab(`${API_URL}/sim-art/index/trial-art.json`), grab(`${API_URL}/aniimo/icons`)])
-        .then(([cards, trials, icons]) => {
+      simArt.loaded = Promise.all([grab(`${API_URL}/sim-art/index/cards.json`), grab(`${API_URL}/sim-art/index/trial-art.json`), grab(`${API_URL}/aniimo/icons`), grab(contentUrl("data/party_heads.json"))])
+        .then(([cards, trials, icons, heads]) => {
+          if (heads?.names) simArt.heads = { cols: heads.cols, rows: Math.ceil((heads.names.length + 1) / heads.cols), at: new Map(heads.names.map((name, index) => [name, index]).reverse()) };
           simArt.cards = cards || {}; simArt.trials = trials || {}; simArt.icons = icons?.icons || {}; simArt.forms = icons?.forms || {};
         });
     }
@@ -541,13 +875,12 @@
   const simFormIcon = (form) => { const key = String(form); return simArt.forms[key.length === 5 ? `${key}00` : key] || null; };
   const simHead = (name, className = "sim-head", form = null) => {
     const box = el("span", { class: className, title: name || null });
-    const icon = simArt.icons[name];
-    const base = () => (icon ? el("img", { src: contentUrl(icon), alt: "", decoding: "async" }) : el("span", { class: "lb-aniimo-letters", text: String(name || "?").slice(0, 2) }));
+    const base = () => (headPicture(name) || el("span", { class: "lb-aniimo-letters", text: String(name || "?").slice(0, 2) }));
     if (SIM_FORM.test(String(form || ""))) {
       const img = el("img", { src: simArtUrl("head", form), alt: "", decoding: "async" });
       img.addEventListener("error", () => {
-        const own = simFormIcon(form);
-        if (!own) { img.replaceWith(base()); return; }
+        const own = simFormIcon(form);               // a "PlayerHead" one has a circle drawn in: the bare head instead
+        if (!own || own.includes("PlayerHead")) { img.replaceWith(base()); return; }
         const ownImg = el("img", { src: contentUrl(own), alt: "", decoding: "async" });
         ownImg.addEventListener("error", () => ownImg.replaceWith(base()), { once: true });
         img.replaceWith(ownImg);
@@ -725,7 +1058,7 @@
     const parts = [];
     if (entry.players?.length) {
       const rows = entry.players.map((player) => el("tr", {},
-        el("td", {}, profileName(player.name || "—", player.profileId, {}, player.ai ? null : player.uid || null), player.ai ? el("span", { class: "lb-ai", text: "AI" }) : null,
+        el("td", {}, player.ai ? null : miniPicture(player), profileName(player.name || "—", player.profileId, {}, player.ai ? null : player.uid || null), player.ai ? el("span", { class: "lb-ai", text: "AI" }) : null,
           player.lookalike ? el("span", { class: "lb-mark lb-lookalike", title: "This name looks like a claimed player's name. Only the UID tells players apart.", text: "≈" }) : null),
         el("td", { text: player.stat ? `${player.stat}: ${number(player.value)}` : "—" }),
         el("td", { text: number(player.avgDps) }),
@@ -786,7 +1119,7 @@
       const open = state.expanded.has(entry.submissionId);
       const cells = [
         el("td", { class: "lb-rank", text: String(entry.rank) }),
-        el("td", { class: entry.unclaimed ? "lb-player is-unclaimed" : "lb-player", title: entry.unclaimed ? unclaimedText(entry) : null }, el("button", {
+        el("td", { class: entry.unclaimed ? "lb-player is-unclaimed" : "lb-player", title: entry.unclaimed ? unclaimedText(entry) : null }, miniPicture(entry), el("button", {
           type: "button", class: "lb-expand", "aria-expanded": String(open), text: entry.discordName ? null : entry.player || "—",
           title: [entry.discordName ? `Discord name · character ${entry.player}` : "", entry.uid || entry.seenUid ? `UID ${entry.uid || entry.seenUid}` : ""].filter(Boolean).join(" · ") || null,
           onclick: () => {
@@ -817,29 +1150,6 @@
     svg.innerHTML = '<circle cx="12" cy="12" r="11" fill="#f2c230" stroke="#c98e12" stroke-width="1.5"/>'
       + '<path d="M12 5.2l1.95 4.1 4.5.55-3.3 3.1.85 4.45L12 15.2l-4 2.2.85-4.45-3.3-3.1 4.5-.55z" fill="#7a4b00"/>';
     return svg;
-  }
-  // The line icon for a row's "last updated": a calendar (drawn here).
-  function calendarIcon() {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", "lb-line-icon"); svg.setAttribute("aria-hidden", "true");
-    svg.innerHTML = '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></g>';
-    return svg;
-  }
-  // A Per Boss row's "Submitted": a calendar icon, last in the row's icons; hover or tap shows when that player's
-  // best run reached AniiLogs.
-  function updatedIcon(unix) {
-    if (!unix) return el("span", { class: "lb-row-when" });
-    const at = new Date(unix * 1000);
-    const tip = `Submitted ${at.toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} (${agoText(unix)})`;
-    const button = el("button", { type: "button", class: "lb-row-when", title: tip, "aria-label": tip, "data-tip": tip,
-      onclick: (event) => {
-        event.stopPropagation();
-        const open = !button.classList.contains("is-open");
-        for (const other of document.querySelectorAll(".lb-row-when.is-open")) other.classList.remove("is-open");
-        button.classList.toggle("is-open", open);
-      } });
-    button.append(calendarIcon());
-    return button;
   }
   function stars(value) {
     return el("span", { class: "lb-stars" }, starIcon(), el("span", { text: number(value) }));
@@ -886,7 +1196,7 @@
   const LADDERS = [
     { id: "score", label: "Score", proof: "score", value: (e) => number(e.score) },
     { id: "stars", label: "Stars", proof: "score", value: (e) => number(e.score) },
-    { id: "clear", label: "Fastest clear", short: "Time", proof: "clear", value: (e, boss) => clearText(e, boss) },
+    { id: "clear", label: "Fastest clear", short: "Time", chip: "Fastest", proof: "clear", value: (e, boss) => clearText(e, boss) },
     { id: "teamDps", label: "Team DPS", proof: "teamDps", value: (e) => number(e.teamDps) },
     { id: "dps", label: "Avg DPS (one player)", short: "Avg DPS", proof: "dps", value: (e) => number(e.avgDps) },
     { id: "break", label: "BREAK damage (one player)", short: "BREAK", proof: "break", value: (e) => number(e.breakValue) },
@@ -895,7 +1205,7 @@
   function ladderOf(id) {
     return LADDERS.find((ladder) => ladder.id === id) || LADDERS[0];
   }
-  const BOARD_ROWS = 10;                                  // a boss board's top rows; "View all" pages the rest
+  const BOARD_ROWS = 5;                                   // a boss board's top rows; "View all" pages the rest
   const FULL_ROWS = 25;
   const SLOT_CLASSES = ["is-left", "is-center", "is-right"];
   const SIDES = Object.freeze([["left", "Left"], ["center", "Center"], ["right", "Right"]]);
@@ -945,7 +1255,11 @@
   }
   function weekDays(week) {
     const own = serverWeek(week);
-    return `${shortDate(own.start)} – ${shortDate(own.end)}`;
+    const [start, end] = [own.start, own.end].map((unix) => new Date(unix * 1000));
+    // within a month the month once, as the language says it ("Dec 23 – 28", "23.–28. Dez."): it fits the phone's picker
+    return start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()
+      ? new Intl.DateTimeFormat(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric" }).formatRange(start, end)
+      : `${shortDate(own.start)} – ${shortDate(own.end)}`;
   }
   // A two-boss fight (weeks 4003-4005's center: the second boss comes when the first dies, in the same run) is named by
   // both bosses: "Alpha Blazen + Omega Tucking", on its tab "Blazen + Tucking".
@@ -997,12 +1311,16 @@
     return el("time", { class: "lb-when", datetime: at.toISOString(), title: `New best sent ${at.toLocaleString(window.AniipediaI18n?.intlLocale)} (${agoText(unix)})`,
       text: `${label}${at.toLocaleString(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` });
   }
+  // the run a row shows on a ladder, and the link to that place: a place over several weeks has none of its own, the row
+  // links to its week's board (fightLink)
+  function runOf(entry, ladder) {
+    const proofId = entry.proofIds?.[ladder.proof] || entry.proofId;
+    return { proofId, link: proofId && !entry.fight ? { run: proofId, ladder: ladder.id, player: ONE_PLAYER_COLUMNS.includes(ladder.id) ? entry.player : undefined } : null };
+  }
   // How a board row's run ended, with its proof pictures beside it: [Solo / Duo / Trio tag, text, pictures, link]. The
   // link (share.js) is the row's place on this ladder: a one-player ladder's is the player's own row.
   function resultLine(entry, ladder, boss = null) {
-    const proofId = entry.proofIds?.[ladder.proof] || entry.proofId;
-    // a place over several weeks has no link of its own: the row links to its week's board (fightLink)
-    const link = proofId && !entry.fight ? { run: proofId, ladder: ladder.id, player: ONE_PLAYER_COLUMNS.includes(ladder.id) ? entry.player : undefined } : null;
+    const { proofId, link } = runOf(entry, ladder);
     return [share?.tag(entry.realPlayers) || null, clearText(entry, boss),
       proofButton(proofId, rowCheck(entry, ladder), entry.menuProofId, link ? { link: { ...link, realPlayers: entry.realPlayers } } : {}),
       (link && share?.button(link)) || null];
@@ -1042,7 +1360,7 @@
         void loadEntries().then(() => { if (document.activeElement === document.body) focusKind(); });
         return;
       }
-      for (const node of els.interlink.querySelectorAll(".lb-boss[data-bosses]")) node.hidden = kindHidden(Number(node.dataset.bosses));
+      for (const node of els.interlink.querySelectorAll("[data-bosses]")) node.hidden = kindHidden(Number(node.dataset.bosses));
       focusKind();                                               // the same button, on the board now showing
       writeUrl();
       showRowsPick();
@@ -1051,7 +1369,7 @@
       el("button", { type: "button", "data-boss-count": count, "aria-pressed": String((count === "2") === two), text, onclick: pick })));
   }
   function focusKind() {
-    els.interlink.querySelector(":is(.lb-boss:not([hidden]), .lb-full-head) .lb-kind [aria-pressed='true']")?.focus({ preventScroll: true });
+    els.interlink.querySelector(":is(.lb-boss:not([hidden]), .lb-slim) .lb-kind [aria-pressed='true']")?.focus({ preventScroll: true });
   }
   function kindHidden(bosses) {
     return Boolean(bosses) && (bosses === 2) !== state.pair;
@@ -1059,13 +1377,31 @@
   function boardName(boss) {
     return boss.bosses ? kindName(boss.slot, boss.bosses === 2) : bossName(boss);
   }
-  function bossHead(boss, className, detail = "") {
-    return el("div", { class: className },
-      el("div", {}, state.range ? null : el("div", { class: "lb-slot", text: [boss.slot || "Boss", detail].filter(Boolean).join(" · ") }),
-        el("h3", {}, boss.bosses ? boss.slot : bossName(boss), boss.level ? el("small", { text: ` · Lv ${boss.level}` }) : null),
-        weekBuffLine(boss.weekBuffs)),
-      boss.bosses ? kindPick(boss) : null,
-      boss.starCap ? el("div", { class: "lb-cap" }, el("span", { text: "Max stars" }), stars(boss.starCap)) : null);
+  // The Aniimo that stand on a board's stage: its boss, both of a two-boss fight, over several weeks the leader's
+  const BOSS_ANIIMO = Object.freeze({ Tucking: "Tuckin" });       // two of the game's own texts for one Aniimo
+  function stageNames(boss) {
+    const shown = boss.entries?.[0]?.fight?.boss || boss;
+    return [shown.name, shown.second?.name].filter(Boolean).flatMap((name) => String(name).split(" + ")).map(bareName).map((name) => BOSS_ANIIMO[name] || name);
+  }
+  function stagePicture(names) {
+    const pictures = names.map((name) => artPicture(name)).filter(Boolean);
+    return pictures.length ? el("span", { class: pictures.length > 1 ? "lb-pic is-duo" : "lb-pic", "aria-hidden": "true" }, pictures) : null;
+  }
+  function countText(count, one, many) {
+    return `${number(count)} ${count === 1 ? one : many}`;
+  }
+  // A board's stage: the boss big over its side's colour, its name, the week's effect and mechanic, the stars to earn
+  // and how many are on the board. className: the board's own ("lb-stage") or the flat one over View all ("lb-slim").
+  function stageHead(boss, className, teams) {
+    const names = stageNames(boss);
+    const count = teams ? countText(boss.teams, "team", "teams") : countText(boss.total, "player", "players");
+    return el("div", { class: `${className} ${SLOT_CLASSES[boss.slotIndex] || ""}` },
+      el("span", { class: "lb-ghost", "aria-hidden": "true", "data-i18n-skip": "", text: names[0] || "" }), stagePicture(names),
+      el("div", { class: "lb-stage-text" },
+        boss.bosses || boss.name === boss.slot ? null : el("small", { class: "lb-slot", text: boss.slot || "Boss" }),
+        el("h2", {}, boss.bosses ? boss.slot : bossName(boss)),
+        weekBuffLine(boss.weekBuffs), boss.bosses ? kindPick(boss) : null),
+      el("span", { class: "lb-cap" }, boss.starCap ? [el("span", { title: "Max stars" }, stars(boss.starCap)), " · "] : null, el("span", { text: count })));
   }
   // Under a board's boss: its effect and arena mechanic that week (the API's weekBuffs), each with its icon and, on
   // hover or a tap, the game's full text (buff-info.js), as the Per Aniimo rows show them
@@ -1079,6 +1415,7 @@
       if (!buffs) return el("span", { class: "lb-week-buff", title: `${desc}${desc ? "\n\n" : ""}${WEEK_BUFF_NOTES[kind]}` }, el("span", { text: buff.name }), tag);
       const node = buffs.label(buff.name, { kind, desc, note: WEEK_BUFF_NOTES[kind], className: "lb-week-buff" });
       node.append(tag);
+      node.title ||= WEEK_BUFF_NOTES[kind];
       return node;
     });
     return items.length ? el("div", { class: "lb-week-buffs" }, items) : null;
@@ -1120,7 +1457,7 @@
     }
     return teams;
   }
-  // a team row's "last updated": when the first of its players' copies reached AniiLogs
+  // when the first of a team's copies reached AniiLogs ("Submitted")
   function teamUpdated(members) {
     const times = members.map((entry) => entry.updatedAt).filter(Boolean);
     return times.length ? Math.min(...times) : null;
@@ -1191,10 +1528,6 @@
   // unlinked players are never claimed and never "you".
   const BOT_TEXT = "A bot the game added to fill the team.";
   const UNKNOWN_PLAYER = "Unknown player";
-  function teamNames(members, ladder) {
-    const proofs = copyProofs(members, ladder);
-    return teamSeats(members).map((item) => seatLine(item, item.kind === "player" ? [memberProof(item.entry, proofs, ladder)] : []));
-  }
   // an also-player's place behind the name and in its tooltip: "(2nd)" is English only, so the other languages get a
   // text with the bare number ("(1st)" has its own translation)
   function alsoPlace(rank, english = (window.AniipediaI18n?.locale || "en") === "en") {
@@ -1205,7 +1538,7 @@
     const mark = seatMark(item.seat, item.kind === "bot");
     if (item.kind === "bot") return el("span", { class: "lb-who-name lb-bot", title: BOT_TEXT }, mark, fullTitle(el("span", { class: "lb-name", text: item.entry.name })));
     if (item.kind === "unlinked") {
-      return el("span", { class: "lb-who-name is-unclaimed lb-unlinked-line", title: UNCLAIMED_TEXT }, mark,
+      return el("span", { class: "lb-who-name is-unclaimed lb-unlinked-line", title: UNCLAIMED_TEXT }, mark, miniPicture(item.entry),
         fullTitle(el("span", { class: "lb-name", text: item.entry.player ? String(item.entry.player) : UNKNOWN_PLAYER })));
     }
     if (item.kind === "also") {
@@ -1213,7 +1546,7 @@
       const [place, title] = alsoPlace(other.rank);
       const name = other.discordName ? profileName(other.discordName, other.profileId, { class: "lb-name" }, null, other.player)
         : profileName(other.player || "Pathfinder", other.profileId, { class: "lb-name" }, other.seenUid || null);
-      return el("span", { class: "lb-who-name lb-also-line", title }, mark, fullTitle(name),
+      return el("span", { class: "lb-who-name lb-also-line", title }, mark, miniPicture(other), fullTitle(name),
         el("span", { class: "lb-also-place", text: place }));
     }
     const line = nameLine(item.entry, ...extra);
@@ -1228,15 +1561,49 @@
     const [tag, text, proof, link] = resultLine(lead, ladder, boss);
     return [tag, text, checkBadge(rowCheck(lead, ladder)), proof, link];
   }
-  // A Per Boss row's right column, right-aligned, top to bottom: the ladder's figure, the stars, how the run ended (the
-  // Solo / Duo / Trio tag, then "Boss Killed: 1:55"), then one line of icons: the run's check, its pictures, its link
-  // and the "last updated" calendar. The same in both views (Teams: the lead's copy; Players: the player's own best).
-  function rowFigures(entry, ladder, boss, updatedAt) {
-    const [tag, text, proof, link] = resultLine(entry, ladder, boss);
-    return el("span", { class: "lb-figs" },
-      el("span", { class: "lb-val", text: ladder.value(entry, boss) }), stars(entry.stars),
-      el("small", { class: "lb-row-result" }, tag, el("span", { class: "lb-outcome", text })),
-      el("span", { class: "lb-row-icons" }, checkBadge(rowCheck(entry, ladder)), proof, link, updatedIcon(updatedAt)));
+  // How a run ended, in a word: its time in green for a kill, "Timed Out", "Early Exit: 1:40"; all of it on hover
+  function runEnd(entry, boss) {
+    const text = clearText(entry, boss);
+    const killed = /^(?:Boss|Both) Killed/u.test(text);
+    return el("span", { class: killed ? "lb-end is-kill" : "lb-end", title: text,
+      text: killed ? duration(entry.runTimeS ?? entry.clearTimeS) : text.startsWith("Timed Out") ? "Timed Out" : text });
+  }
+  // One of a team's four places on a row: the player's main Aniimo with the name under it (the game's seat mark until
+  // the main is known, its Ai mark for a bot). The rest of the team is in the run, which a click on the row opens.
+  function seatCell(item) {
+    const line = seatLine(item);
+    const mark = line.querySelector(".lb-seat");
+    mark?.remove();
+    const main = item.kind === "bot" ? null : item.entry.main;
+    return el("span", { class: "lb-seat4" }, main ? face(main, "lb-face is-main") : el("span", { class: "lb-face is-seat" }, mark), line);
+  }
+  // A board's row. The whole row opens its run (pictures, Battle Data, every player's party, the link to this place);
+  // a name with a public profile stays a link of its own.
+  function openRow(entry, ladder) {
+    const { proofId, link } = runOf(entry, ladder);
+    if (!proofId) return null;
+    return el("button", { type: "button", class: "lb-open", title: "Open the run", "aria-label": "Open the run",
+      onclick: () => { void proofViewer.open(proofId, rowCheck(entry, ladder), entry.menuProofId, link ? { link: { ...link, realPlayers: entry.realPlayers } } : {}); } });
+  }
+  function rowFigure(entry, ladder, boss) {
+    return el("b", { class: "lb-val" }, ladder.id === "stars" ? stars(entry.stars) : ladder.id === "clear" ? duration(entry.runTimeS ?? entry.clearTimeS) : ladder.value(entry, boss));
+  }
+  function rowRest(entry, ladder, boss) {
+    return el("span", { class: "lb-row-rest" }, share?.tag(entry.realPlayers) || null, ladder.id === "score" ? null : el("span", { title: "Score", text: number(entry.score) }),
+      ladder.id === "stars" ? null : stars(entry.stars), ladder.id === "clear" ? null : runEnd(entry, boss), checkBadge(rowCheck(entry, ladder)));
+  }
+  function teamRow(members, ladder, boss) {
+    const lead = members[0];
+    return el("li", { class: members.some((entry) => entry.own) ? "lb-row lb-team is-own" : "lb-row lb-team", "data-place": String(lead.rank) },
+      openRow(lead, ladder), el("span", { class: "lb-rk", text: String(lead.rank) }), rowFigure(lead, ladder, boss), rowRest(lead, ladder, boss),
+      el("span", { class: "lb-four" }, ...teamSeats(members).map(seatCell)), fightLink(lead, ladder));
+  }
+  function playerRow(entry, ladder, boss) {
+    return el("li", { class: entry.own ? "lb-row lb-solo is-own" : "lb-row lb-solo", "data-place": String(entry.rank) },
+      openRow(entry, ladder), el("span", { class: "lb-rk", text: String(entry.rank) }),
+      entry.main ? face(entry.main, "lb-face is-main") : el("span", { class: "lb-face is-seat" }, seatMark(seatOf(entry.seat))),
+      el("span", { class: "lb-who" }, nameLine(entry), entry.main ? el("small", { text: entry.main }) : null, fightLink(entry, ladder)),
+      el("span", { class: "lb-figs" }, rowFigure(entry, ladder, boss), rowRest(entry, ladder, boss)));
   }
   // The page's one Teams / Players switch (beside Server and Show unlinked): it changes every board on the page, or
   // View all's table. The control stays in place while the boards reload, so keyboard focus stays on the pressed button.
@@ -1245,15 +1612,11 @@
     state.rows = value;
     storeRows(value);
     showRowsPick();
-    if (state.viewBoss) { state.offset = 0; void loadEntries(); return; }
-    writeUrl();
-    // every board on the page in the new view, each with its own ladder
-    for (const node of els.interlink.querySelectorAll(".lb-boss[data-board-id]")) {
-      const { boardId, week } = node.dataset;
-      void loadBoard(boardId, state.ladders[`${week}:${boardId}`], week);
-    }
+    state.offset = 0;
+    void loadEntries();
   }
-  // Shown only where it changes something: a Per Boss page (or View all) with at least one board on a team ladder
+  // Always in its place on Per Boss (the owner, 30 Dec: a control that comes and goes moves the bar), and pressable where
+  // it changes something: a Per Boss page (or View all) with at least one board on a team ladder
   // (Score, Stars, Fastest clear, Team DPS) that has team rows. Boards mark that with data-teams; View all with
   // state.fullTeams. Only boards on screen count: a phone shows one boss at a time (the Left / Center / Right tabs).
   // Called after every draw of a board, when the boss tab changes and when the page crosses the phone width.
@@ -1261,8 +1624,12 @@
     const interlink = board().custom === "boss" && !els.interlink.hidden;
     const shown = [...els.interlink.querySelectorAll(".lb-boss[data-teams]")].some((node) => node.offsetParent !== null);
     const applies = interlink && (state.viewBoss ? Boolean(state.fullTeams) : shown);
-    els.rowsPick.hidden = !applies;
-    for (const button of els.rowsPick.querySelectorAll("[data-rows-choice]")) button.setAttribute("aria-pressed", String(button.dataset.rowsChoice === state.rows));
+    els.rowsPick.hidden = board().custom !== "boss";
+    els.rowsPick.title = applies ? "Teams: one row per run, its players together. Players: one row each." : "Here every row is one player: solo runs, or a ladder of each player's own figure.";
+    for (const button of els.rowsPick.querySelectorAll("[data-rows-choice]")) {
+      button.disabled = !applies;
+      button.setAttribute("aria-pressed", String(button.dataset.rowsChoice === (applies ? state.rows : "players")));
+    }
   }
 
   // Over several weeks: what makes some of them differ on this board, said where it decides who leads: the stars there
@@ -1271,71 +1638,31 @@
     const text = ladder.id === "stars" && boss.starCaps ? `The earliest of these weeks had at most ${boss.starCaps[0]} stars here, the later ones ${boss.starCaps[1]}.` : "";
     return text ? el("p", { class: "lb-note lb-range-note", text }) : null;
   }
+  // Per Boss: a stage per side, the boss big in front, the best five below it and the way to all of them. One ladder
+  // for the three (ladderChips).
   function bossBoard(boss, cycleId = state.week) {
-    const ladder = ladderOf(state.ladders[`${cycleId}:${boss.id}`]);
-    const select = el("select", { "aria-label": `Rank the ${boss.slot || boss.name} board by`,
-      onchange: (event) => { void loadBoard(boss.id, event.target.value, cycleId); } },
-    ...LADDERS.map((item) => el("option", { value: item.id, text: item.label })));
-    select.value = ladder.id;
+    const ladder = ladderOf(state.viewLadder);
     const teams = teamView(boss, ladder);
-    // A row, both views: three columns, top-aligned: the place | one line per seat (Teams: players, players ranked with another run, bots) | the
-    // ladder's figure, stars, outcome and icons (rowFigures).
-    const playerRow = (entry) => el("li", { class: entry.own ? "lb-row is-own" : "lb-row", "data-place": String(entry.rank) },
-      el("span", { class: "lb-rk", text: String(entry.rank) }),
-      el("span", { class: "lb-who" }, nameLine(entry), fightLink(entry, ladder)),
-      rowFigures(entry, ladder, boss, entry.updatedAt));
-    const teamRow = (members) => {
-      const lead = members[0];
-      return el("li", { class: members.some((entry) => entry.own) ? "lb-row lb-team is-own" : "lb-row lb-team", "data-place": String(lead.rank) },
-        el("span", { class: "lb-rk", text: String(lead.rank) }),
-        el("span", { class: "lb-who" }, ...teamNames(members, ladder), fightLink(lead, ladder)),
-        rowFigures(lead, ladder, boss, teamUpdated(members)));
-    };
-    const rows = teams ? teamsOf(boss.entries).map(teamRow) : boss.entries.map(playerRow);
-    // over the rows: what each column is
-    const head = el("div", { class: "lb-rows-head", "aria-hidden": "true" }, el("span", { text: "#" }), el("span", { text: teams ? "Team" : "Player" }),
-      el("span", { text: ladder.label.replace(/ \(one player\)$/u, "") }));
+    const rows = teams ? teamsOf(boss.entries).map((members) => teamRow(members, ladder, boss)) : boss.entries.map((entry) => playerRow(entry, ladder, boss));
     const count = teams ? boss.teams : boss.total;
     // whole phrases, so each language words them its own way (localization.js)
     const plural = count === 1 ? "" : "s";
-    const viewAll = boss.teams === undefined ? `View all ${number(count)} →`
-      : teams ? `View all ${number(count)} team${plural} →` : `View all ${number(count)} player${plural} →`;
+    const viewAll = teams ? `View all ${number(count)} team${plural} →` : `View all ${number(count)} player${plural} →`;
     return el("article", { class: `lb-boss ${SLOT_CLASSES[boss.slotIndex] || ""}`, "data-board-id": boss.id, "data-week": cycleId,
       "data-bosses": boss.bosses || null, hidden: kindHidden(boss.bosses) ? "" : null,
       "data-shown": String(boss.slotIndex == null || boss.slotIndex === state.slot),
       "data-teams": hasTeams(boss, ladder) && boss.total ? "" : null },      // the page's Show switch applies (nothing to switch on an empty board)
-    bossHead(boss, "lb-boss-head"),
-    el("label", { class: "lb-ladder" }, el("span", { text: "Ladder" }), select),
+    stageHead(boss, "lb-stage", teams),
     rangeNote(boss, ladder),
-    rows.length ? head : null,
     rows.length ? el("ol", { class: "lb-rows" }, rows)
       : el("p", { class: "lb-empty", text: boss.bosses === 2 && !boss.weeks ? "No weeks with two bosses in this period yet."
-        : state.players ? "No runs of this party size on this board." : state.range ? "No runs on this ladder yet." : ladder.id === "score" ? "No runs on this boss yet." : `No ${ladder.label.replace(/ \(one player\)$/u, "").toLowerCase()} on this boss yet.` }),
+        : state.players ? "No runs of this party size on this board." : state.range ? "No runs on this ladder yet." : "No runs on this boss yet." }),
     boss.total ? el("button", { type: "button", class: "lb-more", text: viewAll,
       onclick: () => {
         state.push = true;
         if (!state.range) { state.returnWeek = state.week; state.week = cycleId; }     // back from "View all" returns to this page
-        state.viewBoss = boss.id; state.viewLadder = ladder.id; state.viewOrder = ""; state.offset = 0; void loadEntries();
+        state.viewBoss = boss.id; state.viewOrder = ""; state.offset = 0; void loadEntries();
       } }) : null);
-  }
-  // One board's ladder changed: reload just that board.
-  async function loadBoard(bossId, ladderId, cycleId) {
-    const key = `${cycleId}:${bossId}`;
-    state.ladders[key] = ladderOf(ladderId).id;
-    const ask = new URLSearchParams({ [state.range ? "range" : "cycle"]: cycleId, boss: bossId, ladder: state.ladders[key], limit: String(BOARD_ROWS) });
-    if (state.rows === "teams") ask.set("rows", "teams");       // the top rows are team rows
-    if (state.players) ask.set("players", state.players);
-    if (state.server) ask.set("server", state.server);
-    if (state.unlinked) ask.set("unlinked", "1");
-    const response = await apiFetch(`/leaderboard/interlink?${ask}`);
-    const boss = response.ok ? (await response.json()).bosses?.[0] : null;
-    const old = els.interlink.querySelector(`[data-week="${CSS.escape(cycleId)}"][data-board-id="${CSS.escape(bossId)}"]`);
-    if (!boss || !old) return;
-    const menuFocused = old.querySelector(".lb-ladder select") === document.activeElement;
-    const fresh = bossBoard(boss, cycleId);
-    old.replaceWith(fresh);
-    if (menuFocused) fresh.querySelector(".lb-ladder select")?.focus();      // the Ladder menu just used keeps the focus
-    showRowsPick();
   }
   function showSlot() {
     for (const node of els.interlink.querySelectorAll(".lb-boss")) {
@@ -1346,8 +1673,8 @@
     }
     showRowsPick();
   }
-  // the one-board width (leaderboard.css: one boss at a time from 1200px down): which boards are on screen changes
-  window.matchMedia?.("(max-width: 1200px)").addEventListener?.("change", () => showRowsPick());
+  // the one-board width (leaderboard.css: one boss at a time from 900px down): which boards are on screen changes
+  window.matchMedia?.("(max-width: 900px)").addEventListener?.("change", () => showRowsPick());
   // The time the boards cover: one week (the default), or the best of a split, a season or every season. A range's name
   // is its option's text, so the page says it the same way everywhere.
   function rangeOptions(seasons) {
@@ -1359,44 +1686,36 @@
   function rangeName(data) {
     return data.range.id === "all" ? "All seasons" : rangeOptions(data.seasons).find(([id]) => id === data.range.id)?.[1] || "";
   }
-  function rangePick(data) {
-    const pick = el("select", { "aria-label": "Period", onchange: (event) => {
-      state.push = true;
-      state.range = event.target.value; state.week = ""; state.ladders = {}; state.viewBoss = ""; state.offset = 0;
-      void loadEntries();
-    } }, el("option", { value: "", text: "One week" }), el("option", { value: "all", text: "All seasons" }),
-    ...rangeOptions(data.seasons).map(([value, text]) => el("option", { value, text })));
-    pick.value = state.range;
-    return el("label", { class: "lb-split lb-range" }, el("span", { text: "Period" }), pick);
-  }
   // one side of the three bosses, or all of them (Season Ladder, Per Aniimo): the sides the period has (the API's)
-  function sidePick(sides = SIDES.map(([id]) => id), change = null) {
-    const pick = el("select", { "aria-label": "Side", onchange: (event) => { state.side = event.target.value; change?.(); void loadEntries(); } },
-      el("option", { value: "", text: "All three" }), ...sides.map((id) => el("option", { value: id, text: sideText(id, sides) })));
-    // one week has each side once: the choice between the center's two lists waits for the next period with both
-    pick.value = sides.includes(state.side) ? state.side : state.side.split("-")[0];
-    return el("label", { class: "lb-split" }, el("span", { text: "Side" }), pick);
+  function sideGroup(sides = SIDES.map(([id]) => id), change = null) {
+    const [side] = state.side.split("-");
+    const go = (value) => { state.side = value; change?.(); void loadEntries(); };
+    // the center's weeks with two bosses in one run are a choice of their own
+    const items = [...SIDES.map(([id, label]) => [id, label, null, !sides.some((one) => one.split("-")[0] === id)]), ["center-2", "2 bosses", "Center - 2 bosses", !sides.includes("center-2")]];
+    return group("Bosses", seg("Bosses", [["", "All"], ...items], items.some(([id, , , off]) => id === state.side && !off) ? state.side : side, go));
   }
-  function weekNav(data) {
-    const now = Date.now() / 1000;
-    const weeks = data.weeks.filter((week) => week.start <= now || week.id === data.cycle.id);   // in time order
-    const at = weeks.findIndex((week) => week.id === data.cycle.id);
-    const go = (week) => { state.push = true; state.week = week.id; state.ladders = {}; state.viewBoss = ""; state.offset = 0; void loadEntries(); };
-    const when = weekAgo(data.cycle);
-    const differ = SERVER_HOURS[state.server] == null && data.cycle.start >= SERVER_WEEKS_FROM;
-    return el("div", { class: "lb-week-pick" }, el("div", { class: "lb-week-nav" },
-      el("button", { type: "button", "aria-label": "Previous week", text: "‹", disabled: at <= 0, onclick: () => go(weeks[at - 1]) }),
-      el("span", {}, weekRange(data.cycle), el("small", { text: ` · ${when}` })),
-      el("button", { type: "button", "aria-label": "Next week", text: "›", disabled: at < 0 || at >= weeks.length - 1, onclick: () => go(weeks[at + 1]) })),
-      differ ? el("p", { class: "lb-week-note", text: "Each server opens and closes a week at its own time. Pick your server for its days." }) : null);
+  // the bar of Per Boss and of its View all: the time shown. A board opened with View all stays on its side.
+  function bossBar(data) {
+    const slot = data.bosses[0]?.slotIndex ?? 1;
+    drawBar([periodPick(data.range ? data.range.id : data.cycle.id, { kinds: board().custom === "week" ? ["week"] : ["week", "split", "season", "all"], seasons: data.seasons,
+      weeks: data.weeks.map((week) => (week.id === data.cycle?.id ? { ...week, shown: true } : week)) }, (value) => {
+      const range = periodKind(value) !== "week";
+      state.push = true;
+      state.range = range ? value : ""; state.week = range ? "" : value; state.offset = 0;
+      if (state.viewBoss) {
+        const week = data.weeks.find((one) => String(one.id) === value);
+        state.viewBoss = range ? SIDES[slot][0] : week?.bosses?.[slot]?.id || "";
+        delete state.returnWeek;
+      }
+      void loadEntries();
+    })]);
   }
-  // A week's heading over its boards when two weeks show: this (or the coming) week, then last week.
-  function weekHead(data, dates = true) {
-    const now = Date.now() / 1000;
-    const { start, end } = serverWeek(data.cycle);
-    const label = start > now ? `Next week · starts ${shortDate(start)}` : end >= now ? "This week" : "Last week";
-    return el("div", { class: "lb-week-head" }, el("h3", { text: label }), dates ? el("span", { text: weekRange(data.cycle) }) : null,
-      start <= now ? updatedLine(data.updatedAt) : null);
+  // the three boards' pictures: which one a phone shows, or which one View all shows
+  function slotSwitch(bosses, current, pick, className = "lb-slot-switch") {
+    return el("div", { class: className, role: "tablist", "aria-label": "Boss" }, ...bosses.map((boss) => el("button", {
+      type: "button", role: "tab", "data-slot-index": boss.slotIndex, "aria-selected": String(boss.slotIndex === current),
+      class: SLOT_CLASSES[boss.slotIndex], onclick: () => pick(boss) },
+    artPicture(stageNames(boss)[0], "small", { title: null }), el("span", {}, boss.slot, boss.bosses || boss.name === boss.slot ? null : el("small", { text: bossTab(boss) })))));
   }
   // What the game's own boss screen says about this week and the ones to come (the API's advice): closed until pressed,
   // one week at a time. Its Aniimo pictures load when it is first opened.
@@ -1440,31 +1759,26 @@
       el("span", {}, el("span", { class: "lb-legend-also", text: "Name (1st)" }), " ranked with another run"),
       el("span", {}, checkBadge("verified"), " verified run"));
   }
-  function renderPerBoss(data, last = null) {
+  function renderPerBoss(data) {
     const range = data.range;
-    const caps = data.rules?.starCaps || [];
-    const clear = data.rules?.clearStars || [];
-    // a tab per side: the center's two lists share theirs
+    // a picture per side: the center's two lists share theirs
     const slotted = data.bosses.filter((boss, index) => boss.slotIndex != null && data.bosses.findIndex((one) => one.slotIndex === boss.slotIndex) === index);
-    const rules = rulesLine(caps, clear, data.rules?.slots || [], slotted);
-    els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar" }, rangePick(data), range ? null : weekNav(data), marksLegend(), last ? null : updatedLine(data.updatedAt)),
-      ...[range ? null : weekBrief(data)].filter(Boolean),
+    const rules = rulesLine(data.rules?.starCaps || [], data.rules?.clearStars || [], data.rules?.slots || [], slotted);
+    bossBar(data);
+    keepFocus(els.interlink, () => els.interlink.replaceChildren(
+      ladderChips(state.viewLadder, (id) => { if (id !== state.viewLadder) { state.viewLadder = id; void loadEntries(); } }),
+      slotSwitch(slotted, state.slot, (boss) => { state.slot = boss.slotIndex; showSlot(); }),
+      el("div", { class: "lb-bosses" }, data.bosses.map((boss) => bossBoard(boss, range ? range.id : data.cycle.id))),
+      ...[range ? null : weekBrief(data)].filter(Boolean)));
+    aboutBoards(data.updatedAt, marksLegend(),
       el("p", { class: "lb-rules" },
         ...rules.filter((part) => !part.pair).map((part) => (part.label
           ? el("span", {}, el("b", { text: part.label }), part.text) : el("span", { text: part.text }))),
         el("span", { text: range ? "Each player's best on each side, whichever boss stood there" : "Best run per player per boss" }),
         range ? el("span", { text: "Runs without proof pictures aren't listed" }) : null,
-        el("span", { text: "Ranked by score; pick another ladder in each board's menu" }),
         // a two-boss fight's sentence, on a line of its own
         ...rules.filter((part) => part.pair).map((part) => el("span", { class: "lb-pair-note", text: part.text }))),
-      el("div", { class: "lb-slot-switch", role: "tablist", "aria-label": "Boss" }, ...slotted.map((boss) => el("button", {
-        type: "button", role: "tab", "data-slot-index": boss.slotIndex, "aria-selected": String(boss.slotIndex === state.slot),
-        class: SLOT_CLASSES[boss.slotIndex], onclick: () => { state.slot = boss.slotIndex; showSlot(); },
-      }, boss.slot, range ? null : el("small", { text: bossTab(boss) })))),
-      ...(last ? [weekHead(data, false)] : []),            // its dates are in the week menu just above
-      el("div", { class: range ? "lb-bosses is-range" : "lb-bosses" }, data.bosses.map((boss) => bossBoard(boss, range ? range.id : data.cycle.id))),
-      ...(last ? [weekHead(last), el("div", { class: "lb-bosses" }, last.bosses.map((boss) => bossBoard(boss, last.cycle.id)))] : []),
+      range ? null : el("p", { class: "lb-note", text: "Each server opens and closes a week at its own time. Pick your server for its days." }),
       el("p", { class: "lb-note", text: "Only what the result screens show: score, stars, clear time, team DPS and each player's Avg DPS, BREAK damage and healing." }),
       el("p", { class: "lb-note lb-check-legend" }, checkBadge("verified"), " confirmed by another player's copy of the run or by its pictures · ",
         checkBadge("pending"), " its check hasn't run yet · ",
@@ -1472,6 +1786,44 @@
     els.tableWrap.hidden = true;
     els.summary.textContent = "";
     showRowsPick();
+  }
+
+  // Week Total: each player's best on the week's three bosses and their sum, from the same answer as the boards. A
+  // figure opens its run, a header sorts by its column.
+  function renderWeek(data) {
+    bossBar(data);
+    showStack();
+    const bosses = data.cycle.bosses.map((boss, slotIndex) => ({ ...boss, slotIndex, slot: data.rules?.slots?.[slotIndex] || "Boss" }));
+    const person = (entry) => `${entry.uid || entry.seenUid || ""}|${entry.player}`;
+    const runs = new Map(data.bosses.map((boss) => [boss.id, new Map(boss.entries.map((entry) => [person(entry), entry]))]));
+    const columns = [...bosses.map((boss) => ({ id: boss.id, boss, value: (entry) => entry.scores?.[boss.id] ?? null })),
+      { id: "stars", label: "Stars", value: (entry) => entry.stars }, { id: "total", label: "Total", value: (entry) => entry.total }];
+    const sorted = columns.find((column) => column.id === state.weekSort) || columns.at(-1);
+    const order = state.weekOrder || "desc";
+    els.interlink.replaceChildren();
+    els.head.replaceChildren(el("tr", {}, el("th", { scope: "col", text: "#" }), el("th", { scope: "col", text: "Player" }), columns.map((column) => {
+      const cell = headCell(column.boss ? column.boss.slot : column.label, { sortable: true, active: column === sorted, order, className: column.boss ? `lb-week-boss ${SLOT_CLASSES[column.boss.slotIndex]}` : "lb-week-sum",
+        onSort: () => { state.weekOrder = column === sorted && order === "desc" ? "asc" : ""; state.weekSort = column.id; renderWeek(data); } });
+      if (column.boss) cell.prepend(el("span", { class: "lb-week-art" }, artPicture(stageNames(column.boss)[0], "small", { title: null }), el("small", { text: bossTab(column.boss) })));
+      return cell;
+    })));
+    const shown = window.AniilogsTableSort.sortRows(data.week || [], sorted.value, order);
+    const score = LADDERS[0];
+    els.rows.replaceChildren(...(shown.length ? shown.map((entry) => el("tr", { class: entry.own ? "is-own" : null, "data-place": String(entry.rank) },
+      el("td", { class: "lb-rank", text: String(entry.rank) }), el("td", { class: "lb-player" }, playerName(entry)),
+      columns.map((column) => {
+        if (!column.boss) return el("td", { class: `lb-week-sum${column === sorted ? " is-ranked" : ""}`, "data-col": column.id }, column.id === "stars" ? stars(entry.stars) : number(entry.total));
+        const value = column.value(entry);
+        const run = runs.get(column.id)?.get(person(entry));
+        const { proofId, link } = run ? runOf(run, score) : {};
+        const inside = [run?.main ? face(run.main) : null, el("b", { text: number(value) })];
+        return el("td", { class: `lb-week-boss ${SLOT_CLASSES[column.boss.slotIndex]}${column === sorted ? " is-ranked" : ""}` }, value == null ? "–" : proofId
+          ? el("button", { type: "button", class: "lb-week-run", title: "Open the run", onclick: () => { void proofViewer.open(proofId, rowCheck(run, score), run.menuProofId, link ? { link: { ...link, realPlayers: run.realPlayers } } : {}); } }, inside)
+          : el("span", { class: "lb-week-run" }, inside));
+      }))) : [el("tr", {}, el("td", { colspan: "7", class: "lb-empty", text: "No runs in this week yet." }))]));
+    els.tableWrap.hidden = false;
+    els.summary.textContent = countText((data.week || []).length, "player", "players");
+    aboutBoards(data.updatedAt, el("p", { class: "lb-note", text: "Each player's best score on each of the week's three bosses, added together." }));
   }
 
   // "View all": one board, every player, paged, with every figure; a figure's column header ranks the board by it
@@ -1519,16 +1871,20 @@
     };
     const ranked = (column) => [column.id === ladder.id ? "is-ranked" : "", fold(column, ladder), column.shared === "start" ? "lb-shared-start" : "", column.shared ? "" : "lb-own-fig"]
       .join(" ").trim() || null;
-    els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar" },
-        el("div", { class: "lb-crumbs" }, el("button", { type: "button", class: "lb-back", text: "← Per Boss", onclick: back }),
-          el("span", { }, dotted(data.range ? [boardName(boss), rangeName(data)]
-            : [boss.slot ? `${boss.slot} ${boss.second ? "bosses" : "boss"}` : bossName(boss), weekRange(data.cycle)]))),
-        updatedLine(data.updatedAt)),
-      bossHead(boss, `lb-full-head ${SLOT_CLASSES[boss.slotIndex] || ""}`), ...[rangeNote(boss, ladder)].filter(Boolean));
+    const teams = teamView(boss, ladder);
+    // the three boards beside "back": the same side of another week, or over several weeks, keeps its place
+    const others = data.range ? SIDES.map(([id, slot], slotIndex) => ({ id, slot, slotIndex, bosses: 1, entries: slotIndex === boss.slotIndex ? boss.entries : [] }))
+      : data.cycle.bosses.map((one, slotIndex) => ({ ...one, slotIndex, slot: data.rules?.slots?.[slotIndex] || "Boss" }));
+    bossBar(data);
+    const submittedChip = el("button", { type: "button", class: "lb-lad is-first-own", "data-value": "date", "aria-pressed": String(submitted), onclick: () => sortBy("date") }, icon("calendar"), el("span", { text: "Submitted" }));
+    keepFocus(els.interlink, () => els.interlink.replaceChildren(
+      el("div", { class: "lb-crumbs" }, el("button", { type: "button", class: "lb-btn lb-back", onclick: back }, icon("left"), el("span", { text: "All three bosses" })),
+        slotSwitch(others, boss.slotIndex, (one) => { if (one.slotIndex !== boss.slotIndex) { state.push = true; state.slot = one.slotIndex; state.viewBoss = one.id; state.offset = 0; void loadEntries(); } }, "lb-slot-picks")),
+      stageHead(boss, "lb-slim", teams), ...[rangeNote(boss, ladder)].filter(Boolean),
+      ladderChips(submitted ? "" : ladder.id, (id) => sortBy(id), null, [submittedChip])));
+    aboutBoards(data.updatedAt, marksLegend());
     state.fullTeams = hasTeams(boss, ladder) && Boolean(boss.total);       // the page's Show switch applies
     showRowsPick();
-    const teams = teamView(boss, ladder);
     els.head.replaceChildren(el("tr", {}, el("th", { scope: "col", text: "#" }), el("th", { scope: "col", text: "Player" }),
       columns.map((column) => headCell(column.label, {
         sortable: column.id === "date" || LADDERS.some((item) => item.id === column.id),
@@ -1538,7 +1894,7 @@
       }))));
     const playerRow = (entry) => el("tr", { class: entry.own ? "is-own" : null },
       el("td", { class: "lb-rank", text: String(entry.rank) }),
-      el("td", { class: "lb-player" }, playerName(entry, rowCheck(entry, ladder))),
+      el("td", { class: "lb-player" }, el("span", { class: "lb-player-main" }, entry.main ? face(entry.main) : null, playerName(entry, rowCheck(entry, ladder)))),
       columns.map((column) => el("td", { class: ranked(column) },
         column.id === "clear" ? el("span", { class: "lb-result" }, ...resultLine(entry, ladder, boss)) : column.value(entry, boss, ladder))));
     // Teams: one block of rows per team row, one row per seat (teamSeats: its players, the players ranked with another
@@ -1559,7 +1915,7 @@
         const row = el("tr", { class: ["lb-team-row", index ? "" : "lb-team-first", index === items.length - 1 ? "lb-team-last" : "", own ? "is-own" : ""]
           .filter(Boolean).join(" "), onmouseenter: hover(true), onmouseleave: hover(false) },
         index ? null : el("td", { class: "lb-rank", rowspan: span, text: String(lead.rank) }),
-        el("td", { class: "lb-player" }, seatLine(item, item.kind === "player" ? [memberProof(item.entry, proofs, ladder)] : [])),
+        el("td", { class: "lb-player" }, withMain(seatLine(item, item.kind === "player" ? [memberProof(item.entry, proofs, ladder)] : []), item)),
         columns.map((column) => {
           if (!column.shared) return el("td", { class: ranked(column) }, item.kind === "bot" ? "—" : column.value(item.entry, boss));
           if (index) return null;
@@ -1573,7 +1929,7 @@
     const shown = teams ? teamsOf(boss.entries) : boss.entries;
     els.rows.replaceChildren(...(shown.length ? shown.flatMap((item) => (teams ? teamRows(item) : [playerRow(item)]))
       : [el("tr", {}, el("td", { colspan: String(columns.length + 2), class: "lb-empty", text: "No runs on this ladder yet." }))]));
-    showStack(fullStack({ boss, ladder, teams, shown, submitted, order, sortBy }));
+    showStack(fullStack({ boss, ladder, teams, shown }));
     els.tableWrap.hidden = false;
     // Teams pages by team rows
     const count = teams ? boss.teams : boss.total;
@@ -1588,15 +1944,18 @@
       submitted ? (state.viewOrder === "submitted" ? "newest submitted first" : "oldest submitted first") : "",
       teams ? `${number(boss.teams)} team${boss.teams === 1 ? "" : "s"}` : "", players]));
   }
+  // a seat's line in View all: the player's main Aniimo in the place of the seat mark, once it is known
+  function withMain(line, item) {
+    if (item.kind !== "bot" && item.entry.main) line.querySelector(".lb-seat")?.replaceWith(face(item.entry.main));
+    return line;
+  }
   // View all on a phone (1200px and under, where the regrouped table no longer fits without scrolling): a block per team (or per player
   // in the Players view), no sideways scrolling. Left: the place, then one line per seat (mark, name, claimed check)
   // with that player's Avg DPS, BREAK and healing in three narrow columns, named once above the first block. Right,
   // after the same column line: the run's score and stars on one line, its team DPS, how it ended, when it was submitted,
   // then its icons (the Solo / Duo / Trio tag first, so the outcome never wraps). The visitor's own name takes the
-  // "you" pill's colour (no room for the pill). A Sort by menu and a direction button do what the headers do.
-  const SORT_CHOICES = [["score", "Score"], ["stars", "Stars"], ["clear", "Time"], ["teamDps", "Team DPS"], ["date", "Submitted"],
-    ["dps", "Avg DPS"], ["break", "BREAK"], ["heal", "Healing"]];
-  function fullStack({ boss, ladder, teams, shown, submitted, order, sortBy }) {
+  // "you" pill's colour (no room for the pill). The ladders' buttons above do what the headers do.
+  function fullStack({ boss, ladder, teams, shown }) {
     const figure = (id, entry) => el("span", { class: "lb-stack-num" }, entry ? FULL_COLUMNS.find((column) => column.id === id).value(entry, boss) : "—");
     const line = (name, entry) => el("div", { class: "lb-stack-line" }, name, ...["dps", "break", "heal"].map((id) => figure(id, entry)));
     const run = (lead, updatedAt) => {
@@ -1614,19 +1973,10 @@
     const blocks = shown.map((item) => {
       if (!teams) return block(item.rank, item.own, [line(nameLine(item), item)], item, item.updatedAt);
       // a line is only the mark, the name and its check here: a teammate's own copy's pictures are in the table's view
-      return block(item[0].rank, item.some((entry) => entry.own), teamSeats(item).map((seat) => line(seatLine(seat), seat.kind === "bot" ? null : seat.entry)),
+      return block(item[0].rank, item.some((entry) => entry.own), teamSeats(item).map((seat) => line(withMain(seatLine(seat), seat), seat.kind === "bot" ? null : seat.entry)),
       item[0], teamUpdated(item));
     });
-    const current = submitted ? "date" : ladder.id;
-    const ascending = submitted ? state.viewOrder === "submitted_asc" : order === "asc";
-    const now = current === "date" ? (ascending ? "oldest first" : "newest first") : ascending ? "lowest first" : "highest first";
-    const pick = el("select", { "aria-label": "Sort by", onchange: (event) => sortBy(event.target.value, false) },
-      ...SORT_CHOICES.map(([id, label]) => el("option", { value: id, text: label })));
-    pick.value = current;
     return el("div", { class: "lb-stack" },
-      el("div", { class: "lb-stack-sort" }, el("label", {}, el("span", { text: "Sort by" }), pick),
-        el("button", { type: "button", class: "lb-stack-dir", title: `Now ${now}; press to reverse`, "aria-label": `Reverse the order (now ${now})`,
-          text: ascending ? "▲" : "▼", onclick: () => sortBy(current) })),
       blocks.length ? el("div", { class: "lb-stack-head", "aria-hidden": "true" }, el("span", { text: "#" }),
         el("div", { class: "lb-stack-line" }, el("span", { text: teams ? "Team" : "Player" }), el("span", { text: "Avg DPS" }), el("span", { text: "Break" }), el("span", { text: "Healing" })),
         el("span", { class: "lb-stack-runhead", text: "Run" })) : null,
@@ -1657,22 +2007,13 @@
   function renderSeason(data) {
     showStack();
     state.seasonData = data;
-    const pick = el("select", { "aria-label": "Period", onchange: (event) => {
-      [state.season, state.split] = event.target.value.split("|");
-      void loadEntries();
-    } }, el("option", { value: "all|all", text: "All seasons" }), ...[...data.seasons].sort((a, b) => b.end - a.end).flatMap((season) => [
-      ...[...season.splits].reverse().map((split) => el("option", { value: `${season.season}|${split.id}`,
-        text: `${season.label || `Season ${season.season}`} · ${split.label} (${weekDays(split)})` })),
-      el("option", { value: `${season.season}|all`, text: `${season.label || `Season ${season.season}`} · whole season` }),
-    ]));
-    pick.value = `${data.season}|${data.split ?? "all"}`;
     const now = Date.now() / 1000;
     const played = data.weeks.filter((week) => week.start <= now).length;
-    els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar" }, el("label", { class: "lb-split" }, el("span", { text: "Period" }), pick), sidePick(data.sides), ladderViewSwitch(), updatedLine(data.updatedAt)),
-      el("p", { class: "lb-rules" }, el("span", { text: state.side ? "Only the side you picked: your best run there each week, every week added up."
-        : "Each week: your best run on the left, center and right boss, added together; then every week added up." }),
-      data.season === "all" ? null : el("span", { text: "Stars reset when a split starts, so the current split shows first." })));
+    drawBar([seasonPeriod(data, ["split", "season", "all"]), ladderViewSwitch()], [sideGroup(data.sides)]);
+    els.interlink.replaceChildren();
+    aboutBoards(data.updatedAt, el("p", { class: "lb-rules" }, el("span", { text: state.side ? "Only the side you picked: your best run there each week, every week added up."
+      : "Each week: your best run on the left, center and right boss, added together; then every week added up." }),
+    data.season === "all" ? null : el("span", { text: "Stars reset when a split starts, so the current split shows first." })));
     const most = Math.max(1, ...data.standings.map((entry) => Number(entry.stars) || 0));
     const order = seasonOrder();
     const cellClass = (key) => [state.rank === key ? "is-ranked" : "", SEASON_SORTS[key].small && state.rank !== key ? "lb-hide-sm" : ""]
@@ -1693,7 +2034,7 @@
     els.rows.replaceChildren(...(shown.length ? shown.map((entry) => {
       const bar = el("i");
       bar.style.width = `${Math.round((Number(entry.stars) || 0) / most * 100)}%`;
-      return el("tr", { class: entry.own ? "is-own" : null },
+      return el("tr", { class: entry.own ? "is-own" : null, "data-place": String(entry.rank) },
         el("td", { class: "lb-rank", text: String(entry.rank) }),
         el("td", { class: state.rank === "player" ? "lb-player is-ranked" : "lb-player" }, playerName(entry), playerUpdated(entry.updatedAt),
           el("span", { class: "lb-bar", "aria-hidden": "true" }, bar)),
@@ -1703,7 +2044,20 @@
         el("td", { class: cellClass("bestWeek"), text: number(entry.bestWeek) }));
     }) : [el("tr", {}, el("td", { colspan: "6", class: "lb-empty", text: "No scores in this split yet." }))]));
     els.tableWrap.hidden = false;
-    els.summary.textContent = `${pick.selectedOptions[0]?.textContent || `Season ${data.season}`} · ${number(data.standings.length)} player${data.standings.length === 1 ? "" : "s"}`;
+    els.summary.textContent = countText(data.standings.length, "player", "players");
+  }
+
+  // the period of a board that adds up a season or a split (data.season, data.split)
+  // AniiPoints count within one season: a week and all seasons stay in the bar, dimmed
+  const POINTS_OFF = "AniiPoints are counted per split or season.";
+  function seasonPeriod(data, kinds, off = {}) {
+    const value = data.season === "all" ? "all" : data.split == null ? `season-${data.season}` : `split-${data.split}`;
+    return periodPick(value, { kinds, seasons: data.seasons, weeks: state.weekList, off }, (next) => {
+      const [kind, id] = next.split("-");
+      const season = kind === "split" ? (data.seasons || []).find((item) => item.splits.some((split) => String(split.id) === id))?.season : id;
+      state.season = kind === "all" ? "all" : String(season); state.split = kind === "split" ? id : "all";
+      void loadEntries();
+    });
   }
 
   async function loadInterlink(requestId) {
@@ -1735,6 +2089,8 @@
         const data = await response.json();
         if (requestId !== state.requestId) return;
         writeUrl();
+        await loadPictures(data.standings || []);
+        if (requestId !== state.requestId) return;
         renderSeasonPoints(data);
         return;
       }
@@ -1746,9 +2102,10 @@
       renderSeason(data);
       return;
     }
-    // the plain Per Boss page (no week picked): this week's boards - or the coming week's, between weeks - over last week's
-    const twoWeeks = !state.viewBoss && !state.week && !state.range;
-    if (state.range) ask.set("range", state.range);
+    // the plain page (no week picked): this week's boards - or the coming week's, between weeks - and last week's as long
+    // as nobody has a run in it
+    const newest = !state.viewBoss && !state.week && !state.range;
+    if (state.range && board().custom === "boss") ask.set("range", state.range);
     else if (state.week) ask.set("cycle", state.week);
     if (state.viewBoss) {
       ask.set("boss", state.viewBoss);
@@ -1756,22 +2113,26 @@
       if (state.viewOrder) ask.set("order", state.viewOrder);
       ask.set("limit", String(FULL_ROWS));
       ask.set("offset", String(state.offset));
-    } else {
-      state.ladders = {};
+    } else if (board().custom === "week") {
       ask.set("ladder", "score");
+      ask.set("limit", "100");
+    } else {
+      ask.set("ladder", state.viewLadder);
       ask.set("limit", String(BOARD_ROWS));
     }
-    if (state.rows === "teams") ask.set("rows", "teams");       // limit and offset count team rows
+    if (board().custom === "week") state.players = "";
+    else if (state.rows === "teams") ask.set("rows", "teams");       // limit and offset count team rows
     if (state.players) ask.set("players", state.players);       // the Party filter: rows hidden, places kept
     const response = await apiFetch(`/leaderboard/interlink?${ask}`);
     if (requestId !== state.requestId || unknownRange(response)) return;
     const data = response.ok ? await response.json() : null;
     if (requestId !== state.requestId) return;
     if (!data) { failed(); return; }
-    if (!twoWeeks) {
+    if (!newest) {
       if (!data.range) state.week = data.cycle.id;
       writeUrl();
-      if (state.viewBoss) renderFull(data);
+      if (board().custom === "week") renderWeek(data);
+      else if (state.viewBoss) renderFull(data);
       else renderPerBoss(data);
       return;
     }
@@ -1780,11 +2141,12 @@
     const top = ordered.find((week) => week.start <= now && now <= week.end) || ordered.find((week) => week.start > now) || data.cycle;
     const prev = ordered[ordered.findIndex((week) => week.id === top.id) - 1] || null;
     const weekData = (id) => (id === data.cycle.id ? data : get(new URLSearchParams([...ask, ["cycle", id]])));
-    const [topData, lastData] = await Promise.all([weekData(top.id), prev ? weekData(prev.id) : null]);
+    let shown = await weekData(top.id);
+    if (shown && prev && !shown.bosses.some((boss) => boss.total)) shown = await weekData(prev.id) || shown;
     if (requestId !== state.requestId) return;
-    if (!topData) { failed(); return; }
+    if (!shown) { failed(); return; }
     writeUrl();
-    renderPerBoss(topData, lastData);
+    if (board().custom === "week") renderWeek(shown); else renderPerBoss(shown);
   }
 
   // ---------------------------------------------------------------- Points and Parses (WIP)
@@ -1801,24 +2163,8 @@
   function ladderViewSwitch() {
     // switching opens each view on its own default: Points the whole season, the game score the current split
     const go = (view) => { if (state.ladderView === view) return; state.push = true; state.ladderView = view; state.split = ""; state.season = ""; void loadEntries(); };
-    return el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Rank by" },
-      el("span", { text: "Rank by" }),
-      el("button", { type: "button", class: state.ladderView ? null : "is-on", "aria-pressed": String(!state.ladderView), text: "Game score", onclick: () => go("") }),
-      el("button", { type: "button", class: state.ladderView === "points" ? "is-on" : null, "aria-pressed": String(state.ladderView === "points"),
-        title: "AniiPoints and Parses (work in progress)", onclick: () => go("points") }, "AniiPoints", el("span", { class: "lb-wip", text: "WIP" })));
-  }
-  // The split picker the Points views share (a season's splits, or the whole season)
-  function pointsSplitPick(data) {
-    const pick = el("select", { "aria-label": "Period", onchange: (event) => {
-      [state.season, state.split] = event.target.value.split("|");
-      void loadEntries();
-    } }, ...[...(data.seasons || [])].reverse().flatMap((season) => [
-      ...[...(season.splits || [])].reverse().map((split) => el("option", { value: `${season.season}|${split.id}`,
-        text: `${season.label || `Season ${season.season}`} · ${split.label} (${weekDays(split)})` })),
-      el("option", { value: `${season.season}|all`, text: `${season.label || `Season ${season.season}`} · whole season` }),
-    ]));
-    pick.value = `${data.season}|${data.split ?? "all"}`;
-    return el("label", { class: "lb-split" }, el("span", { text: "Period" }), pick);
+    return group("Rank by", seg("Rank by", [["", [icon("trophy"), el("span", { text: "Game score" })]],
+      ["points", [icon("star"), el("span", { text: "AniiPoints" }), el("span", { class: "lb-wip", text: "WIP" })], "AniiPoints and Parses (work in progress)"]], state.ladderView, go));
   }
   // One fight's chip: its Parse, coloured; the boss, week, points and figure on hover; a click opens the run
   function fightChip(fight, figure) {
@@ -1878,32 +2224,79 @@
   const fightFigure = (fight) => [PART_FIGURES[fight.measure]?.(number(fight.value)) || `Avg DPS ${number(fight.avgDps)}`,
     `team score ${number(fight.score)}`, fight.killTimeS != null ? `killed in ${duration(fight.killTimeS)}` : "no kill"];
   function pointsRules(text) {
-    return el("p", { class: "lb-rules lb-points-rules" }, el("span", { class: "lb-wip", text: "WIP" }), el("span", { text }),
-      el("a", { href: "/guides/?guide=rating", text: "How AniiPoints work" }));
+    return el("p", { class: "lb-rules lb-points-rules" }, el("span", { class: "lb-wip", text: "WIP" }), el("span", { text }), pointsGuide());
+  }
+  const pointsGuide = () => el("a", { class: "lb-guide-link", href: "/guides/?guide=rating", text: "How AniiPoints work" });
+
+  // The podium: the first three of a board that ranks one player or one Aniimo (AniiPoints, Per Aniimo; the owner,
+  // 29 Dec), each with their Aniimo big on their step. The rest of the board is the list below, from the fourth on.
+  // Fewer than three: their own steps, nothing in the empty places. An item: { rank, own, art, faces, value, name,
+  // lines, open, label }.
+  function podium(items) {
+    if (!items.length) return null;
+    return el("ol", { class: "lb-podium", "data-count": String(items.length) }, items.map((item, index) => el("li", { class: item.own ? "lb-pil is-own" : "lb-pil", "data-step": String(index + 1), "data-place": String(item.rank) },
+      item.open ? el("button", { type: "button", class: "lb-open", title: item.label, "aria-label": item.label, onclick: item.open }) : null,
+      el("span", { class: "lb-pod-art", "aria-hidden": "true" }, item.art),
+      el("div", { class: "lb-step-box" }, el("span", { class: "lb-rk", text: String(item.rank) }), el("b", { class: "lb-pod-value" }, item.value), el("span", { class: "lb-pod-name" }, item.name),
+        mainFaces(item.faces || []), ...(item.lines || []).filter(Boolean)))));
+  }
+  const PODIUM = 3;
+  // an Aniimo on the podium: all of it on a wide screen, its head where the podium is a plain list (a phone)
+  const aniimoArt = (name) => [artPicture(name), face(name, "lb-face is-main lb-pod-head")];
+  // The list under the podium, from the fourth place on: a row each, every figure in its column. heads: the columns'
+  // names; an item: { rank, own, title, label, open, art, name, line, note, more, value }.
+  function podiumList(heads, items, className = "lb-list") {
+    if (!items.length) return null;
+    const cells = ([name, line, note, more, value], art = null) => [art, el("span", { class: "lb-line-name" }, name), el("span", { class: "lb-line-who" }, line), el("span", { class: "lb-line-note" }, note),
+      el("span", { class: "lb-line-more" }, more), el("span", { class: "lb-pod-value" }, value)];
+    return el("ol", { class: className }, el("li", { class: "lb-line is-head", "aria-hidden": "true" }, el("span", { class: "lb-rk", text: "#" }), ...cells(heads)),
+      items.map((item) => el("li", { class: item.own ? "lb-line is-own" : "lb-line", title: item.title }, item.open ? el("button", { type: "button", class: "lb-open", "aria-label": item.label, onclick: item.open }) : null,
+        el("span", { class: "lb-rk", text: String(item.rank) }), ...cells([item.name, item.line, item.note, item.more, item.value], item.art))));
+  }
+  // the "Best player" of an Aniimo's row: the small picture and the name, without the marks
+  const bestPlayer = (entry) => el("span", { class: "lb-who-name" }, miniPicture(entry), rowName(entry, { class: "lb-name" }));
+  function pointsPodium(data) {
+    const top = (data.standings || []).slice(0, PODIUM);
+    return podium(top.map((entry) => ({ rank: entry.rank, own: entry.own, art: playerPicture(entry, data.aniimo?.name), faces: (entry.mains || []).map((main) => main.name),
+      value: points1(entry.points), name: plainName(entry), lines: [
+        el("span", { class: "lb-pod-line" }, parseBadge(entry.avgParse, "The average of this player's Parses on the fights they played (the middle fight counts double)"), el("small", { text: `${number(entry.played)} of ${number(data.fights)} fights` })),
+        entry.provisional ? el("small", { class: "lb-pod-note", text: `Provisional: ${number(entry.provisional)} of ${number(data.trustedRuns)} runs` }) : null,
+        el("span", { class: "lb-pod-weeks" }, fightWeeks(entry.fights, fightFigure))] })));
+  }
+  // the points list from the fourth place on (nothing under a podium that holds everyone)
+  function pointsList(data, options) {
+    const all = data.standings || [];
+    const count = renderPointsRows({ ...data, standings: all.length > PODIUM ? all.slice(PODIUM) : [] }, options);
+    els.tableWrap.hidden = Boolean(all.length) && !count;
+    return all.length;
+  }
+  // the Aniimo a player scored with, best first: four faces, how many more there are, all of them by name on hover
+  function mainFaces(names) {
+    return names.length ? el("span", { class: "lb-faces", title: names.join(", ") }, names.slice(0, 4).map((name) => face(name)), names.length > 4 ? el("small", { text: `+${names.length - 4}` }) : null) : null;
+  }
+  // a player's name with the Aniimo they scored most with
+  function pointsName(entry) {
+    return el("span", { class: "lb-player-main" }, playerName(entry), mainFaces((entry.mains || []).map((main) => main.name)));
   }
   function renderSeasonPoints(data) {
     showStack();
-    els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar" }, pointsSplitPick(data), sidePick(data.sides), ladderViewSwitch(), updatedLine(data.updatedAt)),
-      pointsRules(`Each fight gives up to 120 points: up to 60 for your part (the damage you caused, BREAK included) and up to 60 for the team's score, where a fast kill scores most. Players with fewer than ${number(data.trustedRuns)} runs are provisional. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
+    drawBar([seasonPeriod(data, ["split", "season", "all"], { all: POINTS_OFF }), ladderViewSwitch()], [sideGroup(data.sides)]);
+    els.interlink.replaceChildren(...[pointsPodium(data)].filter(Boolean));
+    aboutBoards(data.updatedAt, pointsRules(`Each fight gives up to 120 points: up to 60 for your part (the damage you caused, BREAK included) and up to 60 for the team's score, where a fast kill scores most. Players with fewer than ${number(data.trustedRuns)} runs are provisional. Points add up over the ${number(data.fights)} fights (the middle fight counts double; ${number(data.maxPoints)} at most); the average Parse is shown, not ranked by.`));
     const most = (entry) => entry.mains?.[0] ? `best Aniimo ${entry.mains[0].name}` : "";
-    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: fightFigure,
+    const count = pointsList(data, { who: pointsName, figure: fightFigure,
       empty: "No Interlink runs in this split yet.", extra: { line: most } });
-    els.summary.textContent = `${number(count)} player${count === 1 ? "" : "s"} · AniiPoints (WIP)`;
+    els.summary.replaceChildren(`${number(count)} player${count === 1 ? "" : "s"} · AniiPoints (WIP)`, " ", pointsGuide());
   }
   // Per Aniimo's Points: one Aniimo's own field
-  function renderAniimoPoints(data, picker, filters) {
+  function renderAniimoPoints(data) {
     showStack();
-    els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar lb-aniimo-bar" },
-        el("button", { type: "button", class: "lb-aniimo-back", text: "← All Aniimo", onclick: () => picker.go("") }),
-        el("label", { class: "lb-split lb-aniimo-pick" }, aniimoIcon(data.aniimo?.name, data.aniimo?.icon, "lb-aniimo-icon is-big"), el("span", { text: "Aniimo" }), picker.pick),
-        pointsSplitPick(data), filters.side, filters.rankSwitch, updatedLine(data.updatedAt)),
-      pointsRules(`Only runs where ${data.aniimo?.name || "this Aniimo"} was the player's main (their lead on the Party screen), compared with each other: their part in the fight and the team's score, up to 120 AniiPoints. AniiPoints add up over the season's fights.`));
-    picker.ready();
-    const count = renderPointsRows(data, { who: (entry) => playerName(entry), figure: fightFigure,
+    const picker = aniimoBar(data);
+    els.interlink.replaceChildren(aniimoHead(data, (data.standings || []).length, picker), ...[pointsPodium(data)].filter(Boolean));
+    aboutBoards(data.updatedAt, pointsRules(`Only runs where ${data.aniimo?.name || "this Aniimo"} was the player's main (their lead on the Party screen), compared with each other: their part in the fight and the team's score, up to 120 AniiPoints. AniiPoints add up over the season's fights.`));
+    const count = pointsList(data, { who: (entry) => playerName(entry), figure: fightFigure,
       empty: "No runs with this Aniimo as main in this split yet." });
-    els.summary.textContent = `${data.aniimo?.name || "Aniimo"} · ${number(count)} player${count === 1 ? "" : "s"} · AniiPoints (WIP)`;
+    els.summary.replaceChildren(`${data.aniimo?.name || "Aniimo"} · ${number(count)} player${count === 1 ? "" : "s"} · AniiPoints (WIP)`, " ", pointsGuide());
   }
   // ---------------------------------------------------------------- Teams (developer only)
   async function loadTeams(requestId) {
@@ -1924,8 +2317,10 @@
     showStack();
     const speed = data.metric !== "execution";
     const go = (metric) => { state.teamMetric = metric; void loadEntries(); };
+    drawBar([seasonPeriod(data, ["split", "season"])]);
+    els.after.replaceChildren();
     els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar" }, pointsSplitPick(data),
+      el("div", { class: "lb-subbar" },
         el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Ranked by" }, el("span", { text: "Ranked by" }),
           el("button", { type: "button", class: speed ? "is-on" : null, "aria-pressed": String(speed), text: "Speed", onclick: () => go("speed") }),
           el("button", { type: "button", class: speed ? null : "is-on", "aria-pressed": String(!speed), text: "Execution", onclick: () => go("execution") })),
@@ -1977,8 +2372,9 @@
       if (requestId !== state.requestId) return;
       state.season = data.season == null ? "" : String(data.season);
       writeUrl();
-      const picker = aniimoPicker(data);
-      renderAniimoPoints(data, picker, aniimoFilters(data));
+      await loadPictures(data.standings || []);
+      if (requestId !== state.requestId) return;
+      renderAniimoPoints(data);
       return;
     }
     const response = await apiFetch(`/leaderboard/interlink/aniimo?${ask}`);
@@ -1987,6 +2383,8 @@
     const data = await response.json();
     if (requestId !== state.requestId) return;
     writeUrl();
+    if (state.aniimo) await loadPictures(data.entries || []);
+    if (requestId !== state.requestId) return;
     if (state.aniimo) renderAniimo(data); else renderAniimoOverview(data);
   }
   // the Aniimo picker (a search box): "All Aniimo" is the overview, a name its details
@@ -2002,27 +2400,16 @@
   }
   // The Per Aniimo filters, on the overview and the details alike: the week, the boss, and Rank by (Avg DPS, or Total
   // damage: the player's Avg DPS x the fight's time, the result screen's Total Damage Dealt; the owner, 29 Nov)
-  function aniimoFilters(data) {
-    const byDamage = data.rank === "damage" && state.aniimoSort !== "points";
+  function aniimoBar(data) {
+    const picker = aniimoPicker(data);
+    const points = Boolean(state.aniimo) && state.aniimoSort === "points";
     const rankBy = (sort) => { state.aniimoSort = sort; void loadEntries(); };
-    const rankSwitch = el("div", { class: "lb-rank-switch", role: "group", "aria-label": "Rank by" },
-      el("span", { text: "Rank by" }),
-      el("button", { type: "button", class: byDamage ? null : "is-on", "aria-pressed": String(!byDamage), text: "Avg DPS", onclick: () => rankBy("") }),
-      el("button", { type: "button", class: byDamage ? "is-on" : null, "aria-pressed": String(byDamage), text: "Total damage",
-        title: "The player's total damage in the fight: their Avg DPS x the fight's time (the result screen's Total Damage Dealt)", onclick: () => rankBy("damage") }),
+    const rank = group("Rank by", seg("Rank by", [["", "Avg DPS"],
+      ["damage", "Total damage", "The player's total damage in the fight: their Avg DPS x the fight's time (the result screen's Total Damage Dealt)"],
       // Points (WIP): this Aniimo's players by points over the season, within that Aniimo
-      state.aniimo ? el("button", { type: "button", class: state.aniimoSort === "points" ? "is-on" : null, "aria-pressed": String(state.aniimoSort === "points"),
-        title: "This Aniimo's players ranked by AniiPoints over the season (work in progress)", onclick: () => rankBy("points") }, "AniiPoints", el("span", { class: "lb-wip", text: "WIP" })) : null);
+      ...(state.aniimo ? [["points", [el("span", { text: "AniiPoints" }), el("span", { class: "lb-wip", text: "WIP" })], "This Aniimo's players ranked by AniiPoints over the season (work in progress)"]] : [])],
+    points ? "points" : data.rank === "damage" ? "damage" : "", rankBy));
     const weeks = [...(state.weekList || [])].sort((a, b) => b.start - a.start);
-    const pickWeek = el("select", { "aria-label": "Period", onchange: (event) => {
-      const range = event.target.value.includes("-");           // "season-2", "split-5"; a week is its number
-      state.range = range ? event.target.value : ""; state.week = range ? "" : event.target.value;
-      state.aniimoBoss = ""; void loadEntries();
-    } },
-      el("option", { value: "", text: "All seasons" }),
-      ...rangeOptions(state.seasonList).map(([value, text]) => el("option", { value, text })),
-      ...weeks.map((week) => el("option", { value: week.id, text: weekDays(week) })));
-    pickWeek.value = state.range === "all" ? "" : state.range || state.week;      // every week is the default here
     const inRange = rangeWeeks(state.range);
     const [sideId, two] = state.side.split("-");
     const slot = SIDES.findIndex(([id]) => id === sideId);
@@ -2037,7 +2424,22 @@
       el("option", { value: "", text: "All bosses" }),
       ...[...bosses].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => el("option", { value: id, text: name })));
     pickBoss.value = state.aniimoBoss;
-    return { byDamage, rankSwitch, pickWeek, pickBoss, side: sidePick(data.sides, () => { state.aniimoBoss = ""; }) };
+    pickBoss.disabled = points;
+    // every week is the default here
+    const period = points ? seasonPeriod(data, ["week", "split", "season", "all"], { week: POINTS_OFF, all: POINTS_OFF }) : periodPick(state.range || state.week || "all", { kinds: ["week", "split", "season", "all"], seasons: state.seasonList, weeks }, (value) => {
+      const kind = periodKind(value);
+      state.week = kind === "week" ? value : ""; state.range = kind === "split" || kind === "season" ? value : "";
+      state.aniimoBoss = ""; void loadEntries();
+    });
+    drawBar([period, rank], [sideGroup(data.sides, () => { state.aniimoBoss = ""; }), group("Boss", pickBoss), el("div", { class: "lb-g lb-aniimo-pick" }, el("small", { text: "Aniimo" }), picker.pick)]);
+    picker.ready();
+    return picker;
+  }
+  // over one Aniimo's board: back to all of them, the Aniimo, how many players
+  function aniimoHead(data, count, picker) {
+    const name = data.aniimo?.name || "Aniimo";
+    return el("div", { class: "lb-slim is-aniimo" }, el("button", { type: "button", class: "lb-btn lb-aniimo-back", onclick: () => picker.go("") }, icon("left"), el("span", { text: "All Aniimo" })),
+      stagePicture([name]), el("div", { class: "lb-stage-text" }, el("small", { class: "lb-slot", text: "As main Aniimo" }), el("h2", { text: name })), el("span", { class: "lb-cap", text: countText(count, "player", "players") }));
   }
   // A row's second line on a phone (the owner, 2 Dec: each listing as slim as a leaderboard list): the rest of the row's
   // figures are hidden there and this short line stands in for them; on wider screens it isn't shown (leaderboard.css)
@@ -2060,46 +2462,72 @@
   }
   function renderAniimoOverview(data) {
     showStack();
-    const picker = aniimoPicker(data);
-    const { byDamage, rankSwitch, pickWeek, pickBoss, side } = aniimoFilters(data);
+    const picker = aniimoBar(data);
+    const byDamage = data.rank === "damage";
     const scope = state.aniimoBoss ? "on this boss" : (state.range && state.range !== "all") || state.side ? "on the fights picked here" : state.week ? "that week" : "across every week and boss";
-    els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar lb-aniimo-bar" },
-        el("label", { class: "lb-split lb-aniimo-pick" }, el("span", { text: "Aniimo" }), picker.pick),
-        el("label", { class: "lb-split" }, el("span", { text: "Period" }), pickWeek),
-        side,
-        el("label", { class: "lb-split" }, el("span", { text: "Boss" }), pickBoss),
-        rankSwitch,
-        updatedLine(data.updatedAt)),
-      el("p", { class: "lb-rules" },
-        el("span", { text: byDamage ? `Every Aniimo, ranked by the most total damage a player dealt on a run where it was their main, ${scope}. Ties go to the higher Avg DPS.`
-          : `Every Aniimo, ranked by the best Avg DPS of a run where it was the player's main, ${scope}.` }),
-        el("span", { text: "Click an Aniimo to see its players, bosses, buffs and team comps." })));
+    const list = data.overview || [];
+    const figure = (entry) => (byDamage ? (entry.totalDamage ? number(entry.totalDamage) : "—") : number(entry.avgDps));
+    // the rest of a row's figures on hover: the other figure, the kill time, the runs
+    const facts = (entry) => [byDamage ? `Avg DPS ${number(entry.avgDps)}` : entry.totalDamage ? `Total damage ${number(entry.totalDamage)}` : "",
+      Number.isFinite(entry.killTimeS) ? `Kill time ${duration(entry.killTimeS)}` : "", countText(entry.runs, "run", "runs")].filter(Boolean).join(" · ");
+    const fight = (entry) => [entry.boss?.name, entry.week ? weekDays(entry.week) : ""];
+    els.interlink.replaceChildren(...[podium(list.slice(0, PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own, art: aniimoArt(entry.name), value: figure(entry), name: el("b", { text: entry.name }),
+      label: `Open ${entry.name}`, open: () => picker.go(entry.name),
+      lines: [el("span", { class: "lb-pod-line" }, playerName(entry)), el("small", { class: "lb-pod-note", text: fight(entry).filter(Boolean).join(" · ") }),
+        el("small", { text: countText(entry.players, "player", "players") })] }))),
+    podiumList(["Aniimo", "Best player", "Boss · week", "Players", byDamage ? "Total damage" : "Avg DPS"], list.slice(PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own, title: facts(entry),
+      label: `Open ${entry.name}`, open: () => picker.go(entry.name), art: face(entry.name, "lb-face is-main"), name: el("b", { text: entry.name }),
+      line: bestPlayer(entry), note: dotted(fight(entry)), more: countText(entry.players, "player", "players"), value: figure(entry) }))),
+    list.length ? null : el("p", { class: "lb-empty", text: "No Interlink runs yet." })].filter(Boolean));
+    els.tableWrap.hidden = true;
+    els.summary.textContent = `${number(list.length)} Aniimo`;
+    aboutBoards(data.updatedAt, el("p", { class: "lb-rules" },
+      el("span", { text: byDamage ? `Every Aniimo, ranked by the most total damage a player dealt on a run where it was their main, ${scope}. Ties go to the higher Avg DPS.`
+        : `Every Aniimo, ranked by the best Avg DPS of a run where it was the player's main, ${scope}.` }),
+      el("span", { text: "Click an Aniimo to see its players, bosses, buffs and team comps." })));
+  }
+  // Egg Heist per Aniimo: the matches got out of with an Aniimo as main, every Aniimo or one Aniimo's players
+  async function loadEggAniimo(requestId) {
+    const ask = query();
+    ask.delete("mode"); ask.delete("kind");
+    const response = await apiFetch(`/leaderboard/eggheist/aniimo?${ask}`);
+    if (requestId !== state.requestId) return;
+    if (!response.ok) { els.summary.textContent = "The leaderboard could not be loaded."; els.interlink.replaceChildren(); els.tableWrap.hidden = true; return; }
+    const data = await response.json();
+    if (data.aniimo) await loadPictures(data.entries || []);
+    if (requestId !== state.requestId) return;
+    writeUrl();
+    renderEggAniimo(data);
+  }
+  function renderEggAniimo(data) {
+    showStack();
+    els.tableWrap.hidden = true;
+    const picker = aniimoPicker(data);
+    drawBar([formSeg("Season", "cycle", "All"), formSeg("Difficulty", "difficulty", "Any")], [el("div", { class: "lb-g lb-aniimo-pick" }, el("small", { text: "Aniimo" }), picker.pick)]);
     picker.ready();
-    els.head.replaceChildren(el("tr", {}, ["#", "Aniimo", byDamage ? "Avg DPS" : "Best Avg DPS ▼", byDamage ? "Most total damage ▼" : "Total damage", "Kill time", "Best player", "Mained by", "Runs"]
-      .map((text, index) => el("th", { scope: "col", class: index >= 7 ? "lb-hide-sm" : null, text }))));
-    // data-label: what each figure is, shown before it on a phone, where the overview is a card per Aniimo
-    // (leaderboard.css, .lb-aniimo-over)
-    const labelled = labelledCell;
-    const rows = (data.overview || []).map((entry) => el("tr", { class: entry.own ? "is-own lb-aniimo-row lb-aniimo-over" : "lb-aniimo-row lb-aniimo-over", tabindex: "0",
-      title: `Open ${entry.name}`, onclick: (event) => { if (!event.target.closest("a, button")) picker.go(entry.name); },
-      onkeydown: (event) => { if (event.key === "Enter") picker.go(entry.name); } },
-      el("td", { class: "lb-rank", text: String(entry.rank) }),
-      el("td", { class: "lb-over-name" }, el("span", { class: "lb-aniimo-name" }, aniimoIcon(entry.name, entry.icon), el("b", { text: entry.name }))),
-      labelled(el("td", { class: `lb-dps lb-over-best${byDamage ? "" : " is-ranked"}` }, el("span", { text: number(entry.avgDps) }),
-        el("small", { class: "lb-sub", text: [entry.boss?.name || "—", entry.week ? weekDays(entry.week) : ""].filter(Boolean).join(" · ") })), "Best Avg DPS"),
-      labelled(damageCell(entry, byDamage), "Total damage"),
-      labelled(killCell(entry), "Kill time"),
-      labelled(el("td", { class: "lb-player" }, playerName(entry)), "Best player"),
-      labelled(el("td", { text: `${number(entry.players)} player${entry.players === 1 ? "" : "s"}` }), "Mained by"),
-      labelled(el("td", { class: "lb-hide-sm", text: `${number(entry.runs)} run${entry.runs === 1 ? "" : "s"}` }), "Runs"),
-      phoneLine(entry.player ? el("span", { "data-i18n-skip": "", text: entry.player }) : "", entry.boss?.name || "", `${number(entry.players)} player${entry.players === 1 ? "" : "s"}`)));
-    els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "8", class: "lb-empty", text: "No Interlink runs yet." }))]));
-    els.tableWrap.hidden = false;
-    els.summary.textContent = `${number(rows.length)} Aniimo`;
+    const one = data.aniimo;
+    const list = (one ? data.entries : data.overview) || [];
+    const matches = (entry) => dotted([`${number(entry.extractions)} of ${countText(entry.matches, "match", "matches")}`, `${Math.round((100 * entry.extractions) / entry.matches)}%`]);
+    const loot = (entry) => (entry.bestLoot === null ? "—" : number(entry.bestLoot));
+    const open = (entry) => (one ? entry.submissionId ? { label: "Open the run", open: () => { void proofViewer.open(entry.submissionId); } } : {} : { label: `Open ${entry.name}`, open: () => picker.go(entry.name) });
+    const players = (entry) => countText(entry.players, "player", "players");
+    els.interlink.replaceChildren(...[one ? aniimoHead(data, data.total, picker) : null,
+      podium(list.slice(0, PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own, ...open(entry), value: number(entry.extractions),
+        art: one ? playerPicture(entry, one.name) : aniimoArt(entry.name), name: one ? plainName(entry) : el("b", { text: entry.name }),
+        lines: [el("small", { class: "lb-pod-note" }, matches(entry)), el("small", {}, one ? ["Best loot", " ", loot(entry)] : playerName(entry)), one ? null : el("small", { text: players(entry) })] }))),
+      podiumList([one ? "Player" : "Aniimo", one ? "" : "Best player", "Matches", one ? "Best loot" : "Players", "Safe extractions"], list.slice(PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own, ...open(entry),
+        art: one ? null : face(entry.name, "lb-face is-main"), name: one ? playerName(entry) : el("b", { text: entry.name }), line: one ? null : bestPlayer(entry),
+        note: matches(entry), more: one ? loot(entry) : players(entry), value: number(entry.extractions) })), one ? "lb-list is-eggs is-players" : "lb-list is-eggs"),
+      list.length ? null : el("p", { class: "lb-empty", text: "No Egg Heist matches with a known main Aniimo here yet." })].filter(Boolean));
+    els.summary.textContent = one ? `${one.name} · ${countText(data.total, "player", "players")}` : `${number(list.length)} Aniimo`;
+    aboutBoards(data.updatedAt, el("p", { class: "lb-rules" },
+      el("span", { text: one ? "Each player's safe extractions with this Aniimo as their main (their lead on the Party screen)." : "Every Aniimo, ranked by the safe extractions players made with it as their main (their lead on the Party screen)." }),
+      el("span", { text: "Ties go to the higher share of matches extracted. Matches whose outcome or party wasn't read aren't counted." })));
   }
   function aniimoIcon(name, icon, className = "lb-aniimo-icon") {
     const box = el("span", { class: className, title: name || null });
+    const head = headPicture(name);
+    if (head) { box.append(head); return box; }
     const letters = el("span", { class: "lb-aniimo-letters", text: String(name || "?").slice(0, 2) });
     if (!icon) { box.append(letters); return box; }
     const picture = el("img", { src: contentUrl(icon), alt: "", decoding: "async" });
@@ -2110,23 +2538,18 @@
   function renderAniimo(data) {
     showStack();
     const icons = new Map([...(data.mains || []).map((main) => [main.name, main.icon]), ...Object.entries(data.icons || {})]);
-    const picker = aniimoPicker(data);
-    const pickAniimo = picker.pick;
-    const { byDamage, rankSwitch, pickWeek, pickBoss, side } = aniimoFilters(data);
-    els.interlink.replaceChildren(
-      el("div", { class: "lb-subbar lb-aniimo-bar" },
-        el("button", { type: "button", class: "lb-aniimo-back", text: "← All Aniimo", onclick: () => picker.go("") }),
-        el("label", { class: "lb-split lb-aniimo-pick" }, aniimoIcon(data.aniimo?.name, data.aniimo?.icon, "lb-aniimo-icon is-big"), el("span", { text: "Aniimo" }), pickAniimo),
-        el("label", { class: "lb-split" }, el("span", { text: "Period" }), pickWeek),
-        side,
-        el("label", { class: "lb-split" }, el("span", { text: "Boss" }), pickBoss),
-        rankSwitch,
-        updatedLine(data.updatedAt)),
-      el("p", { class: "lb-rules" },
-        el("span", { text: byDamage ? "Each player's most total damage (Avg DPS x the fight's time) on a run where this Aniimo was their main (their lead on the Party screen). Ties go to the higher Avg DPS."
-          : "Each player's best Avg DPS on a run where this Aniimo was their main (their lead on the Party screen)." }),
-        el("span", { text: "Avg DPS is the game's Battle Data figure for the player's whole team." })));
-    picker.ready();
+    const picker = aniimoBar(data);
+    const byDamage = data.rank === "damage";
+    const entries = data.entries || [];
+    els.interlink.replaceChildren(aniimoHead(data, data.total ?? entries.length, picker), ...[podium(entries.slice(0, PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own,
+      art: playerPicture(entry, data.aniimo?.name), faces: (entry.party || []).filter((name) => name !== data.aniimo?.name), value: byDamage ? (entry.totalDamage ? number(entry.totalDamage) : "—") : number(entry.avgDps), name: plainName(entry),
+      label: "Open the run", open: () => { void proofViewer.open(entry.submissionId); },
+      lines: [el("small", { class: "lb-pod-note", text: [entry.boss?.name, entry.week ? weekDays(entry.week) : ""].filter(Boolean).join(" · ") }),
+        Number.isFinite(entry.killTimeS) ? el("span", { class: "lb-end is-kill", title: "Kill time", text: duration(entry.killTimeS) }) : null] })))].filter(Boolean));
+    aboutBoards(data.updatedAt, el("p", { class: "lb-rules" },
+      el("span", { text: byDamage ? "Each player's most total damage (Avg DPS x the fight's time) on a run where this Aniimo was their main (their lead on the Party screen). Ties go to the higher Avg DPS."
+        : "Each player's best Avg DPS on a run where this Aniimo was their main (their lead on the Party screen)." }),
+      el("span", { text: "Avg DPS is the game's Battle Data figure for the player's whole team." })));
     // the game's words: the team is the players, a player's party is their Aniimo
     els.head.replaceChildren(el("tr", {}, ["#", "Player", `Avg DPS${byDamage ? "" : " ▼"}`, `Total damage${byDamage ? " ▼" : ""}`, "Kill time", "Boss · week", "Buffs", "Party", "Team"]
       .map((text) => el("th", { scope: "col", text }))));
@@ -2144,8 +2567,7 @@
       return chip;
     };
     const partyIcons = (names, size = "is-small") => el("span", { class: "lb-party-icons" }, ...(names || []).map((name) => aniimoIcon(name, icons.get(name), `lb-aniimo-icon ${size}`)));
-    const entries = data.entries || [];
-    const rows = entries.map((entry) => {
+    const rows = entries.slice(PODIUM).map((entry) => {
       // hovering (or tapping) a buff shows its full description (the game's text, numbers filled in)
       const picked = (entry.buffs || []).map((buff) => buffChip(buff.name, "picked",
         { level: buff.level, id: buff.id ?? null, desc: buff.desc || "", note: "Picked by the team on the Party screen." }));
@@ -2184,7 +2606,7 @@
     });
     els.rows.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: "9", class: "lb-empty",
       text: data.aniimo ? "No runs with this Aniimo as main yet." : "No Interlink runs yet." }))]));
-    els.tableWrap.hidden = false;
+    els.tableWrap.hidden = Boolean(entries.length) && !rows.length;
     els.summary.textContent = data.aniimo ? `${data.aniimo.name} · ${number(data.total)} player${data.total === 1 ? "" : "s"}` : "";
   }
 
@@ -2196,7 +2618,17 @@
     if (board().custom === "aniimo") {
       renderControls();
       els.summary.textContent = "Loading…";
+      await loadSimArt();                                    // the Aniimo's pictures
+      if (requestId !== state.requestId) return;
       await loadAniimo(requestId);
+      return;
+    }
+    if (board().custom === "egg") {
+      renderControls();
+      els.summary.textContent = "Loading…";
+      await loadSimArt();
+      if (requestId !== state.requestId) return;
+      await loadEggAniimo(requestId);
       return;
     }
     if (board().custom === "teams") {
@@ -2208,7 +2640,14 @@
     if (board().custom) {
       renderControls();
       els.summary.textContent = "Loading…";
+      await loadSimArt();
+      if (requestId !== state.requestId) return;
       await loadInterlink(requestId);
+      return;
+    }
+    if (state.kind === "sim_run" && !state.simAll) {
+      els.summary.textContent = "Loading…";
+      await loadSim(requestId);
       return;
     }
     writeUrl();
@@ -2282,12 +2721,17 @@
       state.push = true;
       state.mode = tab.dataset.modeTab;
       state.kind = BOARDS[state.mode][0].kind;
+      state.simAll = false;
+      state.aniimo = "";
+      els.after.replaceChildren();
       state.sort = "";
       state.order = "";
       state.offset = 0;
       state.expanded.clear();
       renderControls();
       await loadFacets();
+      if (state.mode !== tab.dataset.modeTab) return;      // already on another tab: that one draws
+      renderControls();                                    // the bar's seasons and difficulties are this mode's now
       void loadEntries();
     });
   });
@@ -2305,9 +2749,12 @@
   els.filters.addEventListener("input", (event) => { if (!event.target.classList.contains("aniimo-picker-input")) onFilter(event.target); });
   els.filters.addEventListener("change", (event) => { if (pickers.has(event.target)) onFilter(event.target); });
   els.filters.addEventListener("submit", (event) => event.preventDefault());
-  els.serverSelect.addEventListener("change", () => { state.server = els.serverSelect.value; state.offset = 0; void loadEntries(); });
   els.unlinked.addEventListener("change", () => { state.unlinked = els.unlinked.checked; state.offset = 0; void loadEntries(); });
-  els.partySelect.addEventListener("change", () => { state.players = els.partySelect.value; state.offset = 0; void loadEntries(); });
+  els.moreButton.addEventListener("click", () => {
+    const open = els.moreButton.getAttribute("aria-expanded") !== "true";
+    els.moreButton.setAttribute("aria-expanded", String(open));
+    els.barMore.classList.toggle("is-open", open);
+  });
   for (const button of els.rowsPick.querySelectorAll("[data-rows-choice]")) button.addEventListener("click", () => setRows(button.dataset.rowsChoice));
   // a board opened with "View all" pages by FULL_ROWS, the record boards by PAGE_SIZE
   const pageSize = () => (board().custom ? FULL_ROWS : PAGE_SIZE);

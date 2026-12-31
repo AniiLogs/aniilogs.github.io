@@ -1,8 +1,9 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
 import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
-import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
+import { KEEP_PAGE, cleanProfilePage, keptPage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, placedPhotos, shownPhotos, storedProfilePage, withoutHiddenFacts, wordsOfPage } from "./profile-page.js";
 import { cleanWorn, statsWithoutWorn, wornForProfile } from "./profile-worn.js";
+import { keepNumbers, numbersGrowth } from "./profile-history.js";
 import { profileReportsApi } from "./profile-reports.js";
 import { LINK_STANDS, playerLinksApi } from "./player-links.js";
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "./card-glyphs.js";
@@ -78,6 +79,7 @@ import { feedbackThreads } from "./feedback-threads.js";
 import { WAITING, discord, reviewConfig, reviewInteraction, syncReviews } from "./review-post.js";
 import { SIM_BOSS_NAMES } from "./sim-bosses.js";
 import { ENDING_READER_VERSION, gizmosWithRow, headNames, mergedGizmos, MAINS_READER_VERSION, packArts, PICTURE_READER_VERSION, pictureReader, unpackArts } from "./picture-reader.js";
+import { RUN_FACTS, pageOfRun, runTotals, viewerClock } from "./run-totals.js";
 import { sanitizeStages, simLevelFlags, simLevels, simLevelsLogLine, simRoute } from "./sim-levels.js";
 const DISCORD_API = "https://discord.com/api/v10";
 const SESSION_COOKIE = "__Host-aniilogs_session";
@@ -322,7 +324,8 @@ const SITE_CONTENT_SECURITY_POLICY = [
   // the settings hand-off to the in-progress Aniimo viewer posts its one-use ticket there (submitDeveloperPreviewHandoff)
   "form-action 'self' https://aniilogs-renderer-qa-3634150.pages.dev",
   "frame-ancestors 'none'",
-  // 'self': the mock-ups of public/preview/, the only files of the site that may be framed (public/_headers)
+  // 'self': on the mock-up pages (public/preview/), whose mock-ups, the explorer and the start page are the only files of
+  // the site that may be framed (public/_headers)
   "frame-src 'self' https://aniilogs-renderer-qa-3634150.pages.dev",
   "img-src 'self' data: blob: https://aniilogs-api.pages.dev https://cdn.discordapp.com https://worldx-website-cdn.aniimo.com",
   "media-src 'self' blob: https://aniilogs-api.pages.dev",
@@ -1059,6 +1062,15 @@ function corsResponse(request, env, response) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
   const origin = request.headers.get("origin") || "";
+  // the boards' public answers and the Aniimo icons' list, for the leaderboards page inside a mock-up page's frame, which has no origin
+  // (/preview/leaderboards/, public/explorer/in-frame.js): read only, and never with a sign-in ("*" sends no cookie)
+  if (origin === "null" && request.method === "GET"
+    && (url.pathname.startsWith("/api/leaderboard/") || url.pathname.startsWith("/api/sim-art/") || url.pathname === "/api/aniimo/icons")) {
+    const headers = new Headers(response.headers);
+    headers.set("access-control-allow-origin", "*");
+    headers.append("vary", "Origin");
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
   if (!siteOriginAllowed(origin, env)) return response;
   const headers = new Headers(response.headers);
   headers.set("access-control-allow-origin", origin);
@@ -2171,7 +2183,7 @@ const HISTORY_PAGE = 20;
 const HISTORY_PAGE_SIZES = Object.freeze([20, 30, 50]);
 // My runs' search box (the owner's own view only): every word has to match something about the run - the boss, the
 // trial or rank, a teammate's name (Battle Data or the Party screen), a lead Aniimo (as sent, or as the Party picture
-// showed it: extra.leads), the mode, or the day it was played (in the viewer's time zone, ?tz= minutes east of UTC:
+// showed it: extra.leads), the mode, or the day it was played (in the viewer's time zone, ?zone= and ?tz=:
 // "2026-11-03", "Nov", "November 3"). Never a UID. "boss; name" finds the runs that match either search; the words of
 // all of them together are capped, which keeps the query well inside D1's limits (100 values, 100 KB).
 const HISTORY_SEARCH_WORDS = 18;
@@ -2179,6 +2191,8 @@ const HISTORY_MODE_WORDS = Object.freeze({ interlink: "holo-battle interlink", s
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // A two-boss fight is found by either boss: its runs are stored under the first one's name (list: the weeks), in the
 // weeks where that boss was half of the pair.
+// the viewer's time zone: ?zone= its name, ?tz= today's minutes east of UTC for a zone the server doesn't know
+const clockOf = (params) => viewerClock({ zone: params.get("zone") || "", minutes: Number.parseInt(params.get("tz") || "0", 10) });
 function historySearch(params, binds, list = []) {
   const fights = fightsOf(list);
   const pairs = [...fights].flatMap(([id, kinds]) => [...kinds].filter(([other]) => other)
@@ -2190,9 +2204,7 @@ function historySearch(params, binds, list = []) {
     return words;
   }).filter((words) => words.length);
   if (!searches.length) return [];
-  const tz = Number.parseInt(params.get("tz") || "0", 10);
-  const shift = Number.isInteger(tz) && Math.abs(tz) <= 14 * 60 ? tz * 60 : 0;
-  const local = `at + ${shift}, 'unixepoch'`;
+  const local = `at + ${clockOf(params).sql("at")}, 'unixepoch'`;
   const day = `strftime('%Y-%m-%d', ${local}) || ' ' || (CASE strftime('%m', ${local}) ${MONTH_NAMES.map((name, i) => `WHEN '${String(i + 1).padStart(2, "0")}' THEN '${name}'`).join(" ")} END)
     || ' ' || CAST(strftime('%d', ${local}) AS INTEGER)`;
   const like = (n) => `LIKE ?${n} ESCAPE '\\'`;
@@ -2463,7 +2475,22 @@ export function mergedLineup(own, copies) {
 // worked out in the viewer from their Avg DPS and the fight's time.
 const RESULT_TOTAL_DAMAGE = "Total Damage Dealt";
 export function cardTotalDamage(card) {
-  return card?.stat === RESULT_TOTAL_DAMAGE && Number.isInteger(card.value) && card.value > 0 ? { stat: card.stat, value: card.value } : {};
+  return { ...(card?.stat === RESULT_TOTAL_DAMAGE && Number.isInteger(card.value) && card.value > 0 ? { stat: card.stat, value: card.value } : {}), ...card?.figures };
+}
+// An Interlink card's other figures for the run viewer: BREAK, damage taken and healing off Battle Data, and the result
+// screen's highlight. They go where the card's Avg DPS and Total Damage go (cardTotalDamage passes `figures` on), so
+// never to a player the card isn't surely of. Only the game's ten highlights are passed on, as read: any other text can
+// be a misread. aLogs 0.1.49 and older sent "Least Hits Taken" as "Most Hits Taken", its opposite, so that one is left
+// out for them. The game gives a title to lower places too, so it never means the team's best.
+const RESULT_HIGHLIGHTS = new Set([RESULT_TOTAL_DAMAGE, "Best Strike Damage", "Total BREAK Damage", "Dealt the Last Strike", "Targets Defeated",
+  "Most Damage Taken", "Most Healing", "Most Hits Taken", "Least Hits Taken", "Most Support Provided"]);
+const HITS_TAKEN_SURE_AFTER = "0.1.49";
+export function cardFigures(card, clientVersion) {
+  const count = (value) => (Number.isInteger(value) && value >= 0 ? value : undefined);
+  const known = RESULT_HIGHLIGHTS.has(card?.stat)
+    && (card.stat !== "Most Hits Taken" || clientVersionRank(clientVersion) > clientVersionRank(HITS_TAKEN_SURE_AFTER));
+  return JSON.parse(JSON.stringify({ breakValue: count(card?.breakValue), damageTaken: count(card?.damageTaken), heal: count(card?.heal),
+    highlight: known ? { title: card.stat, value: card.stat === "Dealt the Last Strike" ? undefined : count(card.value) } : undefined }));
 }
 export function lineupDps(lineup, players) {
   if (!Array.isArray(lineup)) return lineup;
@@ -2605,10 +2632,13 @@ export function lineupWithMains(lineup, players, mains) {
 // The run's players as the run viewer lists them (and the placement card): the Party screen's lineup filled in from every
 // copy (mergedLineup), then seatedLineup (by seat on a four-card run; else each with their Avg DPS (lineupDps), and
 // players only the Battle Data cards had (lineupWithCards)). extra: the copy's parsed extra_json; playersJson its
-// players_json. Null when the copy has no Party read. copiesOf: sharedCopies' answer when the caller read it already.
-async function runLineup(env, submissionId, extra, playersJson, { leads = true, copiesOf = null } = {}) {
+// players_json. clientVersion: the copy's aLogs, for the run viewer of an Interlink run: each player then has their
+// card's other figures too (cardFigures). Null when the copy has no Party read. copiesOf: sharedCopies' answer when the caller read it already.
+async function runLineup(env, submissionId, extra, playersJson, { leads = true, copiesOf = null, clientVersion = null } = {}) {
   const copies = extra?.sharedRun ? ((copiesOf || await sharedCopies(env, [extra.sharedRun])).get(extra.sharedRun) || []) : [];
-  const players = parseJsonColumn(playersJson);
+  const cards = parseJsonColumn(playersJson);
+  const players = clientVersion && Array.isArray(cards)
+    ? cards.map((card) => (card && typeof card === "object" ? { ...card, figures: cardFigures(card, clientVersion) } : card)) : cards;
   const lineup = seatedLineup(mergedLineup(publicLineup(extra?.lineup), copies.filter((copy) => copy.id !== submissionId).map((copy) => copy.lineup)),
     players, true);
   if (!Array.isArray(lineup)) return lineupFromMains(players, extra?.mains);
@@ -2753,14 +2783,15 @@ async function pendingLeadReads(request, env) {
 }
 
 // My runs' sortable columns (?sort=&order=): Played (newest first, the default), Mode, Fight (the boss, trial or
-// rank's name), Result (score, then the fastest time) and Party (its size). Rows without the value go last either
+// rank's name), Result (score, then the fastest time; a lost Sim run is below every won one) and Party (its size). Rows without the value go last either
 // way; ties stay newest first.
 const HISTORY_SORTS = Object.freeze({
   played: { natural: "DESC", sql: () => [] },
   mode: { natural: "ASC", sql: (dir) => [`mode ${dir}`, `kind ${dir}`] },
   fight: { natural: "ASC", sql: (dir) => [`(COALESCE(boss_name, trial, rank_name) IS NULL)`, `LOWER(COALESCE(boss_name, trial, rank_name)) ${dir}`, `difficulty ${dir}`] },
-  result: { natural: "DESC", sql: (dir) => ["(score IS NULL)", `score ${dir}`, "(clear_time_s IS NULL)", `clear_time_s ${dir === "DESC" ? "ASC" : "DESC"}`] },
+  result: { natural: "DESC", sql: (dir) => ["(score IS NULL)", `score ${dir}`, `(kind = 'sim_run' AND COALESCE(outcome, '') = 'invalid') ${dir === "DESC" ? "ASC" : "DESC"}`, "(clear_time_s IS NULL)", `clear_time_s ${dir === "DESC" ? "ASC" : "DESC"}`] },
   party: { natural: "DESC", sql: (dir) => ["(party_size IS NULL)", `party_size ${dir}`] },
+  dps: { natural: "DESC", sql: (dir) => ["(team_dps IS NULL)", `team_dps ${dir}`] },
 });
 export function historyOrder(params) {
   const sort = Object.hasOwn(HISTORY_SORTS, params?.get("sort") || "") ? params.get("sort") : "played";
@@ -2810,15 +2841,16 @@ async function battleHistory(env, discordId, params, { owner }) {
   // a part of an Interlink season (?split=<week id block>, Season 1.0 is 3, 1.1 is 4), and with ?best=1 only the
   // runs that are this player's best of each boss and week in it (as the boards and the season totals count them)
   const split = /^\d{1,4}$/u.test(String(params.get("split") || "")) ? Number(params.get("split")) : null;
-  if (split !== null) {
-    where.push(`mode = 'interlink' AND CAST(cycle AS INTEGER) / ${INTERLINK_RULES.splitBlock} = ?${binds.push(split)}`);
-    if (params.get("best") === "1") {
-      const list = await interlinkCycles(env);
-      const cycles = list.filter((cycle) => interlinkSplitOf(cycle.id) === split).map((cycle) => cycle.id);
-      const ids = (await interlinkBests(env, cycles, list)).filter((row) => row.discordId === discordId).map((row) => row.runId);
-      where.push(ids.length ? `submission_id IN (${ids.map((id) => `?${binds.push(id)}`).join(", ")})` : "0");
-    }
-  }
+  if (split !== null) where.push(`mode = 'interlink' AND CAST(cycle AS INTEGER) / ${INTERLINK_RULES.splitBlock} = ?${binds.push(split)}`);
+  // which runs are those bests: asked for all weeks, as the profile does (profileBoards), so both read it once
+  let bests = null;
+  const bestRuns = async () => {
+    if (bests) return bests;
+    const played = (await tallied()).some((item) => item.mode === "interlink");
+    const rows = played ? await interlinkBests(env, weekList.map((cycle) => cycle.id), weekList) : [];
+    bests = new Set(rows.filter((row) => row.discordId === discordId).map((row) => row.runId));
+    return bests;
+  };
   const boss = String(params.get("boss") || "");
   const cycle = /^[A-Za-z0-9_.-]{1,24}$/u.test(params.get("cycle") || "") ? params.get("cycle") : null;
   const fight = fightSql(fightsOf(weekList), boss, undefined, cycle);   // a boss's id, or one of its two-boss fights
@@ -2832,6 +2864,7 @@ async function battleHistory(env, discordId, params, { owner }) {
       GROUP BY mode, kind, boss_id, boss_name, cycle`).bind(discordId).all()).results || []);
     return tally;
   };
+  if (params.get("best") === "1") where.push(`submission_id IN (SELECT value FROM json_each(?${binds.push(JSON.stringify([...await bestRuns()]))}))`);
   const filtered = `${all}${where.length ? ` WHERE ${where.join(" AND ")}` : ""}`;
   // the page after "<at>.<submissionId>" (newest first)
   const before = String(params.get("before") || "").match(/^(\d{1,12})\.([A-Za-z0-9_-]{8,40})$/u);
@@ -2839,19 +2872,21 @@ async function battleHistory(env, discordId, params, { owner }) {
     ? `SELECT * FROM (${filtered}) WHERE at < ?${binds.push(Number(before[1]))} OR (at = ?${binds.length} AND submission_id < ?${binds.push(before[2])})`
     : filtered;
   // My runs pages by number (?page=, 20, 30 or 50 a page) with the total; the profile card by "before"
-  const pageNumber = !before ? Number.parseInt(params.get("page") || "", 10) : NaN;
-  const numbered = Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= 10000;
+  const asked = !before ? Number.parseInt(params.get("page") || "", 10) : NaN;
+  const numbered = Number.isInteger(asked) && asked >= 1 && asked <= 10000;
   const limit = numbered ? (HISTORY_PAGE_SIZES.includes(Number(params.get("limit"))) ? Number(params.get("limit")) : HISTORY_PAGE)
     : Math.min(Math.max(Number.parseInt(params.get("limit") || String(HISTORY_PAGE), 10) || HISTORY_PAGE, 1), 50);
   const pageBinds = [...binds];
   // My runs' column headers (numbered pages only; the profile card and "before" stay newest first)
   const { sort, order, sql: orderSql } = historyOrder(numbered ? params : null);
-  const wantsMenus = !before && (!numbered || pageNumber === 1);
-  const [{ results }, counted] = await Promise.all([
-    env.DB.prepare(`${page} ORDER BY ${orderSql} LIMIT ${limit + 1}${numbered ? ` OFFSET ${(pageNumber - 1) * limit}` : ""}`).bind(...binds).all(),
-    !numbered ? null : !where.length && wantsMenus ? tallied().then((list) => ({ total: list.reduce((sum, item) => sum + item.count, 0) }))
-      : env.DB.prepare(`SELECT COUNT(*) AS total FROM (${filtered})`).bind(...pageBinds).first(),
-  ]);
+  const wantsMenus = !before && (!numbered || asked === 1);
+  // the whole filtered list in its order, a few columns of it: the totals and the days over it, and the page a run
+  // is on (?run=<id>, a link to one run)
+  const whole = numbered ? (await env.DB.prepare(`SELECT ${RUN_FACTS} FROM (${filtered}) ORDER BY ${orderSql}`).bind(...pageBinds).all()).results || [] : null;
+  const pageNumber = numbered && params.get("run") ? pageOfRun(whole, params.get("run"), limit) : asked;
+  const clock = clockOf(params);
+  const counted = numbered ? runTotals(whole, { outcomeOf: (row) => interlinkOutcome(row, weekList), best: await bestRuns(), clock }) : null;
+  const { results } = await env.DB.prepare(`${page} ORDER BY ${orderSql} LIMIT ${limit + 1}${numbered ? ` OFFSET ${(pageNumber - 1) * limit}` : ""}`).bind(...binds).all();
   const rows = (results || []).slice(0, limit);
   // My runs: a run whose stars and score a menu best of the same boss and week matches opens with the menu's picture
   // beside its own (as on the boards, menuProofId)
@@ -2884,7 +2919,11 @@ async function battleHistory(env, discordId, params, { owner }) {
     const bosses = fightMenu(weekList, list.filter((item) => item.bossId != null).map((item) => ({ ...item, id: item.bossId, name: item.bossName })));
     const weeks = groups(list.filter((item) => item.cycle != null && item.mode === "interlink"), (item) => item.cycle)
       .map(({ value, count }) => ({ value, count })).sort((x, y) => (Number.parseInt(y.value, 10) || 0) - (Number.parseInt(x.value, 10) || 0) || text(x.value, y.value));
-    filters = { modes, bosses,
+    // the parts of the Interlink seasons (Season 1.0, 1.1), newest first
+    const seasons = [...interlinkPartsOf(weekList).values()].map((part) => ({ value: String(part.split), label: part.label, start: part.start,
+      count: weeks.filter((row) => part.cycles.some((cycle) => String(cycle.id) === String(row.value))).reduce((sum, row) => sum + row.count, 0) }))
+      .filter((part) => part.count).sort((x, y) => y.start - x.start).map(({ start: _start, ...part }) => part);
+    filters = { modes, bosses, seasons,
       weeks: weeks.map((row) => ({ ...row, ...weekDates(row.value) })) };
     const menus = list.filter((item) => item.kind === "interlink_best").reduce((sum, item) => sum + item.count, 0);
     if (menus) filters.modes.push({ value: "menu", count: menus });
@@ -2934,12 +2973,14 @@ async function battleHistory(env, discordId, params, { owner }) {
         ...(row.kind === "interlink_run" && menuOf.get(`${row.cycle}|${row.boss_id}|${row.stars}|${row.score}`)
           ? { menuProofId: menuOf.get(`${row.cycle}|${row.boss_id}|${row.stars}|${row.score}`) } : {}),
         ...(owner && row.status !== "visible" ? { hidden: true } : {}),
+        ...(bests?.has(row.submission_id) ? { best: true } : {}),      // this player's best of its boss and week
         playedAt: row.played_at,
+        ...(counted ? { day: clock.day(row.at) } : {}),
       };
     }),
     next: (results || []).length > limit && last ? `${last.at}.${last.submission_id}` : null,
-    ...(numbered ? { sort, order, page: pageNumber, pageSize: limit, total: Number(counted?.total) || 0,
-      pages: Math.max(1, Math.ceil((Number(counted?.total) || 0) / limit)) } : {}),
+    ...(counted ? { sort, order, page: pageNumber, pageSize: limit, total: whole.length, pages: Math.max(1, Math.ceil(whole.length / limit)),
+      totals: counted.totals, days: Object.fromEntries(rows.map((row) => clock.day(row.at)).map((day) => [day, counted.days[day]])) } : {}),
     ...(filters ? { filters } : {}),
   };
 }
@@ -3227,19 +3268,18 @@ async function saveProfilePage(request, env) {
   let page = cleanProfilePage(body);
   const bio = body?.bio === undefined ? null : String(body.bio || "").trim();
   if (!page || (bio !== null && bio.length > 500)) return json({ error: "This page can't be saved: one of its parts isn't allowed or is too long." }, 400);
-  const photo = backgroundPhoto(page);
   const photoIds = await photoIdsOf(env, account.discordId);
-  if (photo && !photoIds.includes(photo)) return json({ error: "That photo isn't on your profile any more." }, 400);
+  if (!placedPhotos(page).every((photo) => photoIds.includes(photo))) return json({ error: "That photo isn't on your profile any more." }, 400);
   page = pageWithPhotos(page, photoIds);
   const now = Math.floor(Date.now() / 1000);
-  const pageJson = JSON.stringify(page);
+  const [pageJson, rowsJson] = keptPage(page);
   const layout = layoutOfPage(page);
   await env.DB.prepare(
     `INSERT INTO profiles (discord_id, display_name, bio, is_public, public_id, created_at, updated_at, preferences_json)
-     VALUES (?1, NULL, NULLIF(?5, ''), 1, lower(hex(randomblob(8))), ?2, ?2, json_object('profilePage', json(?3), 'profileLayout', json(?4)))
+     VALUES (?1, NULL, NULLIF(?5, ''), 1, lower(hex(randomblob(8))), ?2, ?2, json_object('profilePage', json(?3), 'profilePageRows', json(?6), 'profileLayout', json(?4)))
      ON CONFLICT(discord_id) DO UPDATE SET updated_at = ?2, bio = CASE WHEN ?5 IS NULL THEN bio ELSE NULLIF(?5, '') END,
-       preferences_json = json_set(COALESCE(preferences_json, '{}'), '$.profilePage', json(?3), '$.profileLayout', json(?4))`,
-  ).bind(account.discordId, now, pageJson, JSON.stringify(layout), bio).run();
+       preferences_json = json_set(COALESCE(preferences_json, '{}'), '$.profilePage', json(?3), '$.profilePageRows', json(?6), '$.profileLayout', json(?4))`,
+  ).bind(account.discordId, now, pageJson, JSON.stringify(layout), bio, rowsJson).run();
   return json({ page, layout, ...(bio === null ? {} : { bio: bio || null }) });
 }
 
@@ -3327,6 +3367,7 @@ async function publicProfile(request, env, id) {
   // the blocks the owner hid never leave the server: the page only gets the ids, to leave them out
   const layout = storedProfileLayout(profile.prefs);
   const hiddenCards = new Set(layout.hidden);
+  const storedPage = storedProfilePage(profile.prefs);
   const parts = profileVisibility(1, profile.prefs).parts.filter((part) => part !== "history" || !hiddenCards.has("history"));
   const shows = (part) => parts.includes(part);
   const [characters, main] = await Promise.all([
@@ -3353,8 +3394,10 @@ async function publicProfile(request, env, id) {
     const hidden = new Set(storedHiddenTrophies(profile.prefs));
     trophies = hiddenCards.has("trophies") ? null : trophies.filter((trophy) => !hidden.has(trophy.id));
   }
-  const photos = photosPublic(1, profile.prefs) ? await profilePhotos(env, profile.discordId, false) : [];
-  return json({
+  const allPhotos = photosPublic(1, profile.prefs);
+  const onPage = allPhotos ? [] : photosOnPage(1, profile.prefs);
+  const photos = allPhotos || onPage.length ? (await profilePhotos(env, profile.discordId, false)).filter((photo) => allPhotos || onPage.includes(photo.id)) : [];
+  return json(withoutHiddenFacts({
     // the display name only when its owner lets players find them by it; otherwise their main character's name
     // or their Discord name (marked) when they picked it
     profile: { ...(profile.discordName ? { displayName: profile.discordName, nameSource: "discord" }
@@ -3364,17 +3407,17 @@ async function publicProfile(request, env, id) {
     ...(viewer?.discordId === profile.discordId ? { own: true } : {}),
     parts,                                 // the parts this profile shows (the page leaves out the rest)
     layout,
-    page: pageForVisitor(storedProfilePage(profile.prefs), { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden, photoIds: photos.map((photo) => photo.id) }),
+    page: pageForVisitor(storedPage, { about: shows("about"), photos: allPhotos || onPage.length > 0, hidden: layout.hidden, photoIds: photos.map((photo) => photo.id) }),
     characters: shows("about") ? (characters.results || []).map((row) => ({ name: row.name, ...characterDetails(row) })) : [],
     presence: await profilePresence(env, profile.discordId),
     leaderboards,
     trophies,
     photos,
     // the Profile screen's numbers go with the collection, what the character wears with the characters
-    gameStats: shows("collection") && !hiddenCards.has("collection") ? profileScreenNumbers(stats.gameStats) : null,
+    gameStats: shows("collection") && !hiddenCards.has(storedPage?.v === 2 ? "stats" : "collection") ? profileScreenNumbers(stats.gameStats) : null,
     worn: shows("about") ? stats.worn : null,
     collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)) : null,
-  });
+  }, storedPage));
 }
 
 // Profile photos: pictures players took in Aniimo, uploaded from the aLogs app (WebP, kept privately in R2 under
@@ -3493,8 +3536,8 @@ async function dropPhoto(env, photo, also = []) {
   const left = page ? (await photoIdsOf(env, photo.discordId)).filter((id) => id !== photo.id) : [];
   await env.DB.batch([
     env.DB.prepare("DELETE FROM profile_photos WHERE photo_id = ?").bind(photo.id),
-    ...(page ? [env.DB.prepare("UPDATE profiles SET preferences_json = json_set(preferences_json, '$.profilePage', json(?)) WHERE discord_id = ?")
-      .bind(JSON.stringify(pageWithPhotos(page, left)), photo.discordId)] : []),
+    ...(page ? [env.DB.prepare(`UPDATE profiles SET preferences_json = ${KEEP_PAGE} WHERE discord_id = ?`)
+      .bind(...keptPage(pageWithPhotos(page, left)), photo.discordId)] : []),
     ...also,
   ]);
 }
@@ -3511,8 +3554,14 @@ async function deleteProfilePhoto(request, env, photoId) {
 }
 
 // Photos are for anyone while the profile shows them: public, with Photos ticked (Custom) and the card not hidden.
+const photosTicked = (isPublic, prefsJson) => profileVisibility(isPublic, prefsJson).parts.includes("photos");
 function photosPublic(isPublic, prefsJson) {
-  return profileVisibility(isPublic, prefsJson).parts.includes("photos") && !storedProfileLayout(prefsJson).hidden.includes("photos");
+  return photosTicked(isPublic, prefsJson) && !storedProfileLayout(prefsJson).hidden.includes("photos");
+}
+// On a page of rows the photos on the page itself (background, cover, a photo's own block) show without that card too.
+function photosOnPage(isPublic, prefsJson) {
+  const page = storedProfilePage(prefsJson);
+  return page?.v === 2 && photosTicked(isPublic, prefsJson) ? shownPhotos(page) : [];
 }
 
 // The picture itself: for anyone while its profile shows photos, else for its owner (and developers) only.
@@ -3522,7 +3571,7 @@ async function profilePhotoImage(request, env, photoId) {
      FROM profile_photos p LEFT JOIN profiles pr ON pr.discord_id = p.discord_id WHERE p.photo_id = ?`,
   ).bind(photoId).first();
   if (!row || !env.EVIDENCE) return json({ error: "Photo not found." }, 404);
-  const visible = photosPublic(row.isPublic, row.prefs);
+  const visible = photosPublic(row.isPublic, row.prefs) || photosOnPage(row.isPublic, row.prefs).includes(photoId);
   if (!visible) {
     const account = await leaderboardAccount(request, env);
     if (!account || (account.discordId !== row.discordId && !account.developerModeAvailable)) return json({ error: "Photo not found." }, 404);
@@ -7545,6 +7594,9 @@ async function saveCharacterStats(request, env) {
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare("UPDATE game_characters SET stats_json = ?, stats_at = ? WHERE game_uid = ? AND discord_id = ?")
     .bind(JSON.stringify(merged), now, gameUid, account.discordId).run();
+  // the numbers are saved either way: without the day's row only "how much they grew" misses a step
+  await keepNumbers(env, gameUid, { sent: stats, before: saved, after: merged, now })
+    .catch((error) => console.error("Keeping the day's profile numbers failed", error));
   return json({ ok: true, gameUid, stats: merged });
 }
 
@@ -7721,7 +7773,7 @@ function characterDetails(row) {
   };
 }
 
-// The main character's stats, for a profile: { gameStats: {aniimoPoint, ..., seenAt} or null, worn: its title, avatar
+// The main character's stats, for a profile: { gameStats: {aniimoPoint, ..., seenAt, growth?} or null, worn: its title, avatar
 // frame and badges or null }.
 async function characterStats(env, main) {
   const none = { gameStats: null, worn: null };
@@ -7733,7 +7785,9 @@ async function characterStats(env, main) {
     const stats = cleanCharacterStats(JSON.parse(row.statsJson));
     if (!stats) return none;
     const numbers = statsWithoutWorn(stats);
-    return { gameStats: Object.keys(numbers).length ? { ...numbers, seenAt: Number(row.statsAt) || null } : null, worn: wornForProfile(stats) };
+    const growth = await numbersGrowth(env, main.gameUid, numbers, Math.floor(Date.now() / 1000))
+      .catch((error) => { console.error("Reading how the profile numbers grew failed", error); return null; });
+    return { gameStats: Object.keys(numbers).length ? { ...numbers, seenAt: Number(row.statsAt) || null, ...(growth ? { growth } : {}) } : null, worn: wornForProfile(stats) };
   } catch {
     return none;
   }
@@ -7742,7 +7796,7 @@ async function characterStats(env, main) {
 const PROFILE_SCREEN_NUMBERS = Object.freeze(["aniimoPoint", "sparklingAniimo", "stylePoints", "prismanaAniimo"]);
 function profileScreenNumbers(stats) {
   const shown = PROFILE_SCREEN_NUMBERS.filter((key) => stats?.[key] !== undefined).map((key) => [key, stats[key]]);
-  return shown.length ? { ...Object.fromEntries(shown), seenAt: stats.seenAt } : null;
+  return shown.length ? { ...Object.fromEntries(shown), seenAt: stats.seenAt, ...(stats.growth ? { growth: stats.growth } : {}) } : null;
 }
 
 // "That character is mine": a player whose proof was refused because another account proved the UID first sends their
@@ -9105,11 +9159,7 @@ async function interlinkSeasonStanding(env, discordId, season = null, pre = null
 // never count toward 1.1). The current part comes with its weeks, newest first, each with this player's best of each
 // boss (as the boards count them); earlier parts with their totals only. Ranks are among every player on the boards.
 // pre: { list, rows } already read (the weeks and interlinkBests over all of them), so the profile reads them once
-async function interlinkProfileParts(env, discordId, pre = null) {
-  const list = pre?.list || await interlinkCycles(env);
-  if (!list.length) return null;
-  const now = Math.floor(Date.now() / 1000);
-  const currentWeek = currentInterlinkCycle(list, now);
+function interlinkPartsOf(list) {
   const parts = new Map();
   for (const season of interlinkSeasons(list)) {
     season.splits.forEach((split, index) => {
@@ -9119,6 +9169,14 @@ async function interlinkProfileParts(env, discordId, pre = null) {
     });
   }
   for (const cycle of list) parts.get(`${cycle.season}|${interlinkSplitOf(cycle.id)}`)?.cycles.push(cycle);
+  return parts;
+}
+async function interlinkProfileParts(env, discordId, pre = null) {
+  const list = pre?.list || await interlinkCycles(env);
+  if (!list.length) return null;
+  const now = Math.floor(Date.now() / 1000);
+  const currentWeek = currentInterlinkCycle(list, now);
+  const parts = interlinkPartsOf(list);
   const rows = pre?.rows || await interlinkBests(env, list.map((cycle) => cycle.id), list);
   const partOf = (cycleId) => {
     const cycle = interlinkCycle(list, cycleId);
@@ -9158,9 +9216,10 @@ async function interlinkProfileParts(env, discordId, pre = null) {
       cycle: cycle.id, start: cycle.start, end: cycle.end, current: cycle.id === currentWeek.id,
       total: bests.reduce((sum, row) => sum + (Number(row.score) || 0), 0),
       stars: bests.reduce((sum, row) => sum + (Number(row.stars) || 0), 0),
+      maxStars: interlinkStarCaps(cycle.id).reduce((sum, cap) => sum + cap, 0),
       bosses: bests.sort((a, b) => slot(a.bossId) - slot(b.bossId)).map((row) => ({
         id: row.bossId, name: bossLabel(cycle, row), ...pairField([cycle], row.bossId, cycle.id),
-        score: row.score, stars: row.stars, outcome: row.outcome || null,
+        score: row.score, stars: row.stars, maxStars: interlinkStarCaps(cycle.id)[slot(row.bossId)] ?? null, outcome: row.outcome || null,
         clearTimeS: row.clearTimeS ?? null, runTimeS: row.runTimeS ?? null, runId: row.runId,
         ...(row.hasProof ? { proofId: row.runId } : {}), ...(row.menuProofId ? { menuProofId: row.menuProofId } : {}),
       })),
@@ -9239,7 +9298,7 @@ function interlinkTrophies(rows, list, discordId) {
         counts: teams ? "teams" : "players", firstAt: row.firstAt, row: placed };
       if (betterTrophy(candidate, best, ladder.ascending)) best = candidate;
     }
-    if (!best) continue;
+    if (!(best?.value > 0)) continue;                 // a 0 is nobody's best: a player who never healed has no "Best healing"
     const { row } = best;
     const week = interlinkCycle(list, row.cycle);
     // the board's proof for this figure: the row's one run, or the run a menu best took the figure from
@@ -9481,23 +9540,59 @@ function unlinkedOfRun(run, shown, members = new Set(), uids = new Set()) {
     .sort((a, b) => (a.item.seat ?? 9) - (b.item.seat ?? 9) || a.index - b.index).map(({ item }) => item);
 }
 
+// The main Aniimo of every player a boss board lists (entries, their "also" and "unlinked" players): main, the species'
+// name, read as the Per Aniimo board reads it (interlinkMainRuns: every copy's Party screen, the picture's leads, the
+// Battle Data cards' mains). The seat: the row's own, else the one with its Avg DPS. A nickname no picture settled, or a
+// seat not found, gives none.
+async function addBoardMains(env, bosses, runSeats, labelProof) {
+  const shown = bosses.flatMap((boss) => boss.entries.map((entry) => ({ entry, id: entry.proofIds[labelProof] || entry.proofIds.score })))
+    .filter(({ id }) => runSeats.has(id));
+  if (!shown.length) return;
+  try {
+    const fold = (value) => String(value ?? "").trim().toLowerCase();
+    const species = new Map(((await aniimoIndexOf(env))?.forms || []).map((form) => [fold(form.name), form.name]));
+    const copiesOf = await sharedCopies(env, shown.map(({ id }) => runSeats.get(id).sharedRun));
+    const lineups = new Map();
+    for (const { entry, id } of shown) {
+      if (!lineups.has(id)) {
+        const { players, ...extra } = runSeats.get(id);
+        lineups.set(id, (await runLineup(env, id, extra, JSON.stringify(players), { copiesOf })) || []);
+      }
+      const seats = lineups.get(id).filter((seat) => seat && !seat.ai);
+      for (const player of [entry, ...(entry.also || []), ...(entry.unlinked || [])]) {
+        const byDps = seats.filter((seat) => seat.avgDps != null && Number(seat.avgDps) === Number(player.avgDps));
+        const seat = seats.find((one) => player.seat && one.slot === player.seat - 1) || (byDps.length === 1 ? byDps[0] : null);
+        const main = seat && species.get(fold(seat.aniimo));
+        if (main) player.main = main;
+      }
+    }
+  } catch (error) {
+    console.error("Could not read the boards' main Aniimo", error);      // the boards still show, without them
+  }
+}
+
 // internal: the week's answer as an object, not a response (placement links read the board through it); null when the
 // boards aren't open to everyone
 // ---------------------------------------------------------------- Per Aniimo board (Interlink)
 // Every credited Interlink run with its lineup and the player's seat on it (each card's Avg DPS, else its name): the
 // runs the Per Aniimo board and the Rating (interlinkRating) rank. filters: { cycle, boss, party, server, unlinked }.
-async function interlinkMainRuns(env, list, { cycle = null, boss = null, party = null, server = null, unlinked = false } = {}) {
-  const fold = (value) => String(value ?? "").trim().toLowerCase();
+const foldName = (value) => String(value ?? "").trim().toLowerCase();
+// folded name -> { name, icon, role, elements } (the basic form's art first). elements: every form's, as a lineup
+// names the Aniimo but not its form
+async function aniimoSpecies(env) {
   const index = await aniimoIndexOf(env);
-  // folded name -> { name, icon, role, elements } (the basic form's art first). elements: every form's, as a lineup
-  // names the Aniimo but not its form
   const species = new Map();
   for (const form of index?.forms || []) {
-    const key = fold(form.name);
+    const key = foldName(form.name);
     const elements = new Set([...(species.get(key)?.elements || []), ...(form.elements || []).map((element) => element.label)]);
     if (!species.has(key) || (form.basic && !species.get(key).basic)) species.set(key, { name: form.name, icon: form.icon, basic: form.basic, role: form.role });
     species.get(key).elements = [...elements];
   }
+  return species;
+}
+async function interlinkMainRuns(env, list, { cycle = null, boss = null, party = null, server = null, unlinked = false } = {}) {
+  const fold = foldName;
+  const species = await aniimoSpecies(env);
   const binds = [];
   let where = `r.kind = 'interlink_run' AND r.status = 'visible' AND COALESCE(r.outcome, '') <> 'invalid'
     AND r.boss_id IS NOT NULL AND r.cycle IS NOT NULL AND typeof(r.p_dps) IN ('integer', 'real') AND r.p_dps > 0 AND ${onBoards(unlinked, "r")}`;
@@ -9558,6 +9653,38 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
 // player's own team. ?aniimo= (a species name; none: only the list of mains), ?cycle=, ?boss=, ?party=1-4, ?server=,
 // ?unlinked=1. The list of mains (with how many players each) always comes back, for the board's picker.
 const PER_ANIIMO_LIMIT = 200;
+// The profile picture beside every player's name on the boards (the owner, 30 Dec): the Aniimo picked on the profile and
+// the avatar frame the main character wears, with the part of the profile that shows it. Public profiles only (nobody
+// else has a profileId here); a player who picked none gets none, and the page shows their most used Aniimo. Every
+// object of the answer that names a player with a profile gets them.
+async function withPictures(env, answer) {
+  const rows = [];
+  const walk = (value) => {
+    if (!value || typeof value !== "object") return;
+    if (typeof value.profileId === "string") rows.push(value);
+    for (const inner of Object.values(value)) walk(inner);
+  };
+  walk(answer);
+  if (!rows.length) return answer;
+  try {
+    // the main character as mainCharacter() picks it
+    const found = await allIn(env, [...new Set(rows.map((row) => row.profileId))], (list) => `SELECT p.public_id AS id, p.preferences_json AS prefs,
+        (SELECT gc.stats_json FROM game_characters gc WHERE gc.discord_id = p.discord_id
+         ORDER BY gc.game_uid IS (SELECT main.main_game_uid FROM profiles main WHERE main.discord_id = gc.discord_id) DESC,
+           gc.verified_at IS NOT NULL DESC, gc.last_seen_at DESC LIMIT 1) AS stats
+      FROM profiles p WHERE p.is_public = 1 AND p.public_id IN (${list})`);
+    const looks = new Map(found.map(({ id, prefs, stats }) => {
+      const picture = storedProfilePage(prefs)?.look.picture;
+      const frame = profileVisibility(1, prefs).parts.includes("about") ? wornForProfile(parseJsonColumn(stats) || {})?.headFrame : null;
+      return [id, { ...(picture ? { picture } : {}), ...(frame ? { frame } : {}) }];
+    }));
+    for (const row of rows) Object.assign(row, looks.get(row.profileId));
+  } catch (error) {
+    console.error("Could not read the players' pictures", error);      // the board still shows, with a letter instead
+  }
+  return answer;
+}
+
 async function interlinkAniimoBoard(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!leaderboardAllowed(account, env)) return gatedResponse(account);
@@ -9664,7 +9791,7 @@ async function interlinkAniimoBoard(request, env) {
       if (known?.icon) icons[known.name] = known.icon;
     }
   }
-  return json({
+  return json(await withPictures(env, {
     aniimo: species.get(asked) ? { name: species.get(asked).name, icon: species.get(asked).icon || null } : null,
     total: best.size,
     rank: rankBy,
@@ -9699,7 +9826,69 @@ async function interlinkAniimoBoard(request, env) {
         };
       }),
     updatedAt: Math.floor(Date.now() / 1000),
+  }));
+}
+
+// Egg Heist per Aniimo (the owner, 30 Dec): every Aniimo by the matches a player got out of with it as their main (the
+// lead on their Party screen), and one Aniimo's players by the same count. A match counts once its end screen says
+// whether the player got out; only the sender's own seat counts, as on the Matches board. Ties go to the higher share
+// of matches got out of. ?aniimo= (a species name), ?cycle= (S1, S2 ...), ?difficulty=, ?server=, ?unlinked=1.
+async function eggAniimoBoard(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!leaderboardAllowed(account, env)) return gatedResponse(account);
+  const params = new URL(request.url).searchParams;
+  const asked = foldName(params.get("aniimo")).slice(0, 40);
+  const binds = [];
+  let where = `r.status = 'visible' AND r.cleared IS NOT NULL AND ${onBoards(params.get("unlinked") === "1", "r")}`;
+  for (const name of ["cycle", "difficulty", "server"]) {
+    const value = String(params.get(name) || "").trim().slice(0, 40);
+    if (value) { where += ` AND r.${name} = ?`; binds.push(value); }
+  }
+  const [species, { results }] = await Promise.all([aniimoSpecies(env), env.DB.prepare(
+    `SELECT r.who AS discordId, r.submission_id AS runId, r.score, r.cleared, r.created_at AS firstAt,
+       json_extract(r.extra_json, '$.lineup') AS lineup, json_extract(r.extra_json, '$.leads') AS leads,
+       COALESCE((SELECT character_name FROM game_characters gc WHERE gc.discord_id = r.who AND gc.game_uid = r.game_uid),
+         (SELECT character_name FROM game_characters gc WHERE gc.discord_id = r.who AND gc.character_name IS NOT NULL
+          ORDER BY gc.last_seen_at DESC LIMIT 1)) AS player,
+       (SELECT CASE WHEN p.is_public = 1 THEN p.public_id END FROM profiles p WHERE p.discord_id = r.who) AS profileId
+     FROM ${creditedRuns("'eggheist_match'")} r WHERE ${where}`,
+  ).bind(...binds).all()]);
+  const mains = new Map();                                     // folded species -> who -> their matches with it
+  for (const row of results || []) {
+    const seat = (lineupWithLeads(publicLineup(parseJsonColumn(row.lineup)), parseJsonColumn(row.leads)) || []).find((one) => one.self);
+    const key = foldName(seat?.aniimo);
+    if (!species.has(key)) continue;
+    if (!mains.has(key)) mains.set(key, new Map());
+    const players = mains.get(key);
+    const held = players.get(row.discordId) || { discordId: row.discordId, player: row.player, profileId: row.profileId, matches: 0, extractions: 0, bestLoot: null, runId: null, firstAt: row.firstAt };
+    held.matches += 1;
+    held.firstAt = Math.min(held.firstAt, row.firstAt);
+    if (row.cleared) {
+      held.extractions += 1;
+      if (held.runId === null || Number(row.score) > Number(held.bestLoot)) { held.bestLoot = row.score; held.runId = row.runId; }
+    }
+    players.set(row.discordId, held);
+  }
+  const byExtractions = (a, b) => b.extractions - a.extractions || b.extractions / b.matches - a.extractions / a.matches;
+  const who = (row) => ({ player: row.player || "Pathfinder", ...(row.profileId ? { profileId: row.profileId } : {}), ...(account && row.discordId === account.discordId ? { own: true } : {}) });
+  const boards = [...mains].map(([key, players]) => {
+    const rows = placed([...players.values()], byExtractions);
+    const sum = (field) => rows.reduce((total, row) => total + row[field], 0);
+    return { key, rows, matches: sum("matches"), extractions: sum("extractions"), firstAt: Math.min(...rows.map((row) => row.firstAt)) };
   });
+  const one = species.get(asked);
+  const rows = boards.find((board) => board.key === asked)?.rows || [];
+  const entries = rows.slice(0, PER_ANIIMO_LIMIT).map((row) => ({ rank: row.rank, ...who(row), extractions: row.extractions, matches: row.matches, bestLoot: row.bestLoot, submissionId: row.runId }));
+  return json(await withPictures(env, {
+    aniimo: one ? { name: one.name, icon: one.icon || null } : null,
+    total: rows.length,
+    entries,
+    mains: boards.map(({ key, rows: players }) => ({ name: species.get(key).name, icon: species.get(key).icon || null, players: players.length }))
+      .sort((a, b) => b.players - a.players || a.name.localeCompare(b.name)),
+    overview: placed(boards, byExtractions).map((board) => ({ rank: board.rank, name: species.get(board.key).name, icon: species.get(board.key).icon || null,
+      ...who(board.rows[0]), extractions: board.extractions, matches: board.matches, players: board.rows.length })),
+    updatedAt: Math.floor(Date.now() / 1000),
+  }));
 }
 
 // Interlink points and Parses (WIP, the owner, 2 Dec; src/interlink-rating.js). The runs both boards
@@ -9869,7 +10058,7 @@ async function interlinkPointsBoard(request, env) {
   }));
   const fieldFights = askedAniimo ? new Set(source.flatMap((entry) => entry.fights.map((fight) => fight.fight))) : null;
   const fights = askedAniimo ? overall.fights.filter((fight) => fieldFights.has(fight.fight)) : overall.fights;
-  return json({
+  return json(await withPictures(env, {
     wip: true, season: filters.season, split: filters.split, ...(side !== null ? { side } : {}), party: filters.party,
     sides: interlinkSidesOf(startedWeeks(list).filter((week) => week.season === filters.season && (filters.split === null || interlinkSplitOf(week.id) === filters.split))),
     seasons: filters.seasons.map(({ season, label, splits }) => ({ season, label, splits: splits.map(({ id, label: name, start, end }) => ({ id, label: name, start, end })) })),
@@ -9877,7 +10066,7 @@ async function interlinkPointsBoard(request, env) {
     ...(askedAniimo ? { aniimo: { name: askedAniimo, icon: iconOf(askedAniimo) } } : {}),
     mains: [...playersOf].map(([name, players]) => ({ name, icon: iconOf(name), players })).sort((a, b) => b.players - a.players || a.name.localeCompare(b.name)),
     standings, updatedAt: Math.floor(Date.now() / 1000),
-  });
+  }));
 }
 
 // Team boards (developer only until Aniimo has guilds; the owner, 2 Dec): the same players together as one team, Speed
@@ -9975,12 +10164,12 @@ async function interlinkBoards(request, env, internal = false) {
     const standings = placed([...players.values()], SEASON_ORDERS[order]).map(({ discordId, weeks: played, weekTotals, firstAt, ...row }) => ({
       ...row, weeks: played.size, bestWeek: Math.max(0, ...weekTotals.values()), own: own(discordId),
     }));
-    return json({
+    return json(await withPictures(env, {
       season, split, ...(side !== null ? { side } : {}), sides: interlinkSidesOf(startedWeeks(list).filter((cycle) => cycles.includes(cycle.id))), sort: order === "stars" ? "stars" : "score",
       weeks: weeks.filter((week) => (everySeason || week.season === season) && (split === null || interlinkSplitOf(week.id) === split)),
       seasons: interlinkSeasons(list), updatedAt: await interlinkUpdatedAt(env, cycles),
       standings, server, servers,
-    });
+    }));
   }
   // One week: the three boss boards and the week total. ?range= is the best of more weeks: the three boards are the
   // sides (their ids: interlinkSidesOf), each row a player's best there with its boss and week (bestPerSide). A run
@@ -10014,6 +10203,7 @@ async function interlinkBoards(request, env, internal = false) {
       const chunk = proofRunIds.slice(i, i + 90);
       const { results } = await env.DB.prepare(
         `SELECT submission_id AS id, verify_state AS state, players_json AS playersJson, json_extract(extra_json, '$.lineup') AS lineupJson,
+           json_extract(extra_json, '$.leads') AS leadsJson, json_extract(extra_json, '$.mains') AS mainsJson, json_extract(extra_json, '$.sharedRun') AS sharedRun,
            discord_id AS senderId, game_uid AS senderUid FROM leaderboard_submissions WHERE submission_id IN (${chunk.map(() => "?").join(", ")})`,
       ).bind(...chunk).all();
       for (const result of results || []) {
@@ -10022,7 +10212,8 @@ async function interlinkBoards(request, env, internal = false) {
         runBots.set(result.id, botsOf(result.playersJson, result.lineupJson));
         const players = parseJsonColumn(result.playersJson) || [];
         runSeats.set(result.id, { seats: lineupSeats(result.lineupJson), players, cardSeats: cardSeats(players, result.lineupJson),
-          lineup: parseJsonColumn(result.lineupJson), sender: result.senderId, senderUid: result.senderUid });
+          lineup: parseJsonColumn(result.lineupJson), sender: result.senderId, senderUid: result.senderUid,
+          leads: parseJsonColumn(result.leadsJson), mains: parseJsonColumn(result.mainsJson), sharedRun: result.sharedRun });
       }
     }
   } catch (error) {
@@ -10158,6 +10349,7 @@ async function interlinkBoards(request, env, internal = false) {
       entries,
     };
   });
+  if (!internal) await addBoardMains(env, bosses, runSeats, labelProof);
   const totals = new Map();
   for (const [index, row] of range ? [] : bests.entries()) {  // the week's own bests, never another ladder's runs
     const score = asked === "score" ? rows[index].score : row.score;
@@ -10184,11 +10376,11 @@ async function interlinkBoards(request, env, internal = false) {
   if (range) {
     payload.range = { id: range.id, weeks: range.weeks.length };
     payload.rules = { slots: INTERLINK_RULES.slots, ladders: Object.keys(INTERLINK_LADDERS) };
-    return json(payload);
+    return json(await withPictures(env, payload));
   }
   const advice = internal ? null : interlinkAdvice(list, cycle);
   if (advice) payload.advice = advice;
-  return internal ? payload : json(payload);
+  return internal ? payload : json(await withPictures(env, payload));
 }
 
 async function leaderboardEntries(request, env) {
@@ -10293,7 +10485,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
   const lineupOf = (row, lineup) => withUids(lineupBase(row, lineup));
   const teammates = await nameIdentities(env, (results || []).filter((row) => row.teammate).map((row) => row.teammate));
   const weeks = kind === "interlink_run" || kind === "interlink_best" ? await interlinkCycles(env) : [];
-  return json({
+  return json(await withPictures(env, {
     kind,
     sort: sortKey,
     order: order.toLowerCase(),
@@ -10364,7 +10556,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
       playedAt: row.played_at,
       submittedAt: row.created_at,
     })),
-  });
+  }));
 }
 
 // Distinct values present in the data, for the page's filter menus.
@@ -10617,11 +10809,36 @@ function runBreaks(extra) {
   return perBoss.length ? perBoss
     : Number.isInteger(extra.breaks) && extra.breaks >= 0 && extra.breaks <= 999 ? [{ name: null, breaks: extra.breaks }] : [];
 }
+// A two-boss fight's bosses with how long each took and the damage it had, off the boss's HP bar (extra.bosses). Only a
+// boss with its seconds: a first boss aLogs didn't see has none, and its damage was worked out, not read.
+function runBossTimes(extra) {
+  const bosses = Array.isArray(extra.bosses) ? extra.bosses.slice(0, 2) : [];
+  if (bosses.length < 2) return [];
+  return bosses.filter((boss) => typeof boss?.name === "string" && Number.isFinite(boss.seconds) && boss.seconds > 0 && Number.isInteger(boss.damage) && boss.damage > 0)
+    .map((boss) => ({ name: boss.name.slice(0, 40), seconds: Math.round(boss.seconds), damage: boss.damage }));
+}
+// Whether an Interlink run was against two bosses: by its own list of them, else by its week.
+async function twoBossRun(env, row, extra) {
+  return (Array.isArray(extra.bosses) && extra.bosses.length > 1) || Boolean(interlinkSideOf(await interlinkCycles(env), row)?.endsWith("-2"));
+}
+// How often the run's sender used their support Aniimo's Core skills and their own Ultimate (extra.skillUses), only when
+// the viewer's list says for sure who the sender is, and aLogs watched the whole fight: it looks about once a second
+// (skillUses.looks), so a run it only came to halfway has far fewer looks than seconds, and its counts are too low.
+function runSkillUses(extra, lineup, seconds) {
+  const { looks } = extra.skillUses || {};
+  if (!(Number(seconds) > 0) || !(looks >= seconds * (extra.trackedFromStart === false ? 0.8 : 0.5))) return null;
+  const senders = (lineup || []).filter((entry) => entry?.self);
+  const skills = (Array.isArray(extra.skillUses?.skills) ? extra.skillUses.skills : []).slice(0, 4)
+    .filter((skill) => typeof skill?.aniimo === "string" && skill.aniimo && Number.isInteger(skill.uses) && skill.uses >= 0 && skill.uses <= 999)
+    .map((skill) => ({ aniimo: skill.aniimo.slice(0, 40), uses: skill.uses }));
+  return senders.length === 1 && senders[0].name && skills.length ? { player: senders[0].name, skills } : null;
+}
 async function submissionEvidence(request, env, submissionId) {
   const row = await env.DB.prepare(
     `SELECT discord_id AS discordId, evidence_key AS evidenceKey, battle_evidence_key AS battleKey, extra_json AS extraJson, status,
        moderation_json AS moderationJson, buffs_json AS buffsJson, kind, server, cycle, boss_id AS bossId, boss_name AS bossName, boss_level AS bossLevel, ${RUN_SCORE("s")} AS score,
-       stars, clear_time_s AS clearTimeS, cleared, difficulty, trial, rank_name AS rankName, team_dps AS teamDps, players_json AS playersJson, outcome
+       stars, clear_time_s AS clearTimeS, cleared, difficulty, trial, rank_name AS rankName, team_dps AS teamDps, players_json AS playersJson,
+       outcome, client_version AS clientVersion
      FROM leaderboard_submissions s WHERE submission_id = ?`,
   ).bind(submissionId).first();
   const shot = new URL(request.url).searchParams.get("shot");
@@ -10680,20 +10897,27 @@ async function submissionEvidence(request, env, submissionId) {
   if (shot === "list") {
     // the run's other copies (sharedCopies), read once for its lineup and its buffs
     const copiesOf = typeof extra.sharedRun === "string" ? await sharedCopies(env, [extra.sharedRun]) : new Map();
-    const lineup = await runLineup(env, submissionId, extra, row.playersJson, { copiesOf });
+    const lineup = await runLineup(env, submissionId, extra, row.playersJson, { copiesOf, ...(row.kind === "interlink_run" ? { clientVersion: row.clientVersion || "?" } : {}) });
+    const skillUses = row.kind === "interlink_run" ? runSkillUses(extra, lineup, row.clearTimeS) : null;
+    let bossTimes = row.kind === "interlink_run" ? runBossTimes(extra) : [];
     const teamDps = Number.isInteger(row.teamDps) && row.teamDps > 0 ? row.teamDps : null;
     // the break counter (the owner, 29 Nov): how many times each boss the app saw was broken (extra.bosses, aLogs PR 230)
     let breaks = runBreaks(extra);
     // a copy without one shows another copy's (the owner, 30 Nov): every player in a run saw the same boss broken, and
     // only the copies sent with a count, or that their app added a past count to, have one
-    if (!breaks.length && row.kind === "interlink_run") {
+    // (and the same for a two-boss fight's times, from a copy the boards show; a fight against one boss has none, so
+    // nothing is searched for it)
+    if (row.kind === "interlink_run" && (!breaks.length
+      || (bossTimes.length < 2 && typeof extra.sharedRun === "string" && await twoBossRun(env, row, extra)))) {
       const group = typeof extra.sharedRun === "string" ? extra.sharedRun : submissionId;
       const { results } = await env.DB.prepare(
-        `SELECT extra_json AS extraJson FROM leaderboard_submissions WHERE kind = 'interlink_run' AND submission_id != ?
+        `SELECT extra_json AS extraJson, status FROM leaderboard_submissions WHERE kind = 'interlink_run' AND submission_id != ?
            AND (submission_id = ? OR json_extract(extra_json, '$.sharedRun') = ?) ORDER BY created_at LIMIT 8`,
       ).bind(submissionId, group, group).all();
-      const counts = (results || []).map((copy) => runBreaks(parseJsonColumn(copy.extraJson) || {})).filter((list) => list.length);
-      breaks = counts.find((list) => list.some((boss) => boss.name)) || counts[0] || [];
+      const extras = (results || []).map((copy) => parseJsonColumn(copy.extraJson) || {});
+      const counts = extras.map(runBreaks).filter((list) => list.length);
+      bossTimes = [bossTimes, ...extras.filter((_, i) => results[i].status === "visible").map(runBossTimes)].sort((a, b) => b.length - a.length)[0];
+      if (!breaks.length) breaks = counts.find((list) => list.some((boss) => boss.name)) || counts[0] || [];
     }
     // a team run's buffs: what any copy read where this one read nothing (mergedBuffs)
     const buffs = shownBuffs(row.kind, submissionId, row.buffsJson, extra.sharedRun, copiesOf).slice(0, 12).filter((buff) => buff?.name)
@@ -10752,6 +10976,7 @@ async function submissionEvidence(request, env, submissionId) {
       ? { hiddenReason: hiddenReason(row.moderationJson, viewer) } : {}) };
     const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(run?.id ? { runProof: run.id } : {}), ...(hiddenBy || {}),
       ...(fight ? { fight } : {}), ...(lineup?.length ? { lineup } : {}), ...(teamDps ? { teamDps } : {}), ...(buffs.length ? { buffs } : {}), ...(breaks.length ? { breaks } : {}),
+      ...(bossTimes.length ? { bossTimes } : {}), ...(skillUses ? { skillUses } : {}),
       ...(times ? { fightShots: times } : {}), ...(log ? { fightLog: log } : {}), ...(simLogList.length ? { fightLogs: simLogList } : {}),
       ...(route ? { simRoute: route } : {}),
       ...(staff && clips.length ? { clips: clips.map(({ n, at, t }) => ({ n, at, t })) } : {}),
@@ -10790,6 +11015,14 @@ async function submissionEvidence(request, env, submissionId) {
   return new Response(object.body, { status: 200, headers });
 }
 
+// The seconds a cleared run had left: the clock aLogs read as the fight started (extra.timeLimitS, only a clock the game
+// has) less its time.
+function timeLeftOf(row, time) {
+  if (row.kind !== "interlink_run" || row.outcome !== "cleared" || time === undefined) return undefined;
+  const { durationS, overtimeS } = interlinkClock(row.cycle);
+  const limit = (parseJsonColumn(row.extraJson) || {}).timeLimitS;
+  return [durationS, durationS + overtimeS].includes(limit) && time < limit - 2 ? Math.round(limit - time) : undefined;
+}
 // Which fight a run's pictures are of, for the line over them in the proof viewer (the owner, 14 Nov: a picture is
 // never shown without its context): the mode, the fight's name (the boss, the training, Egg Heist's difficulty or
 // rank), and what the record has of the boss's level, the Interlink week, stars, score, rank points and time.
@@ -10803,7 +11036,7 @@ async function proofFight(env, row) {
     // a two-boss fight by both bosses
     fight = { mode, kind: row.kind, title: week ? interlinkBossName([week], row.bossId, row.bossName || null, week.id) : row.bossName || null, level: whole(row.bossLevel),
       week: week ? serverWeekDays(week, row.server) : undefined, stars: whole(row.stars), score: whole(row.score),
-      time: row.kind === "interlink_run" ? time : undefined,
+      time: row.kind === "interlink_run" ? time : undefined, timeLeft: timeLeftOf(row, time),
       // the boss's effect and arena mechanic that week (the run viewer lists them with the run's buffs)
       weekBuffs: week ? interlinkWeekBuffs(week.id, week.bosses.findIndex((one) => one.id === String(row.bossId))) || undefined : undefined };
   } else if (mode === "sim") {
@@ -11534,7 +11767,7 @@ async function api(request, env) {
   if (url.pathname === "/api/profiles/directory" && request.method === "GET") return profilesDirectory(env);
   if (url.pathname === "/api/profile/layout" && request.method === "PUT") return saveProfileLayout(request, env);
   if (url.pathname === "/api/profile/page" && request.method === "PUT") return saveProfilePage(request, env);
-  const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords, dropPhoto });
+  const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords, keptPage, KEEP_PAGE, dropPhoto });
   if (profileReports) return profileReports;
   const playerLinks = playerLinksApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, nameSkeleton, corroborateRun });
   if (playerLinks) return playerLinks;
@@ -11573,6 +11806,7 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/entries" && request.method === "GET") return reusedBriefly(await leaderboardEntries(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink" && request.method === "GET") return reusedBriefly(await interlinkBoards(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink/aniimo" && request.method === "GET") return reusedBriefly(await interlinkAniimoBoard(request, env), url);
+  if (url.pathname === "/api/leaderboard/eggheist/aniimo" && request.method === "GET") return reusedBriefly(await eggAniimoBoard(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink/points" && request.method === "GET") return reusedBriefly(await interlinkPointsBoard(request, env), url);
   if (url.pathname === "/api/leaderboard/interlink/teams" && request.method === "GET") return await interlinkTeamsBoard(request, env);
   if (url.pathname === "/api/links" && request.method === "POST") return placementLinks.create(request, env);

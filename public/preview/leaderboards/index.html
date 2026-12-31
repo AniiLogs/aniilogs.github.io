@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex">
     <meta name="description" content="A new look for the leaderboards, in five designs.">
     <meta name="theme-color" content="#f5eecb">
-    <meta name="aniilogs-i18n" content="eb343fe92028 common api preview runs">
+    <meta name="aniilogs-i18n" content="0b8637b49e11 common api preview runs">
     <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
     <script src="/carry-in.js?v=0.1.0"></script>
     <script src="/theme-shell.js?v=0.3.9-app-bar"></script>
@@ -25,23 +25,23 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Leaderboards, mock-up">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="stylesheet" href="/styles.css?v=0.17.93-app-bar">
+    <link rel="stylesheet" href="/styles.css?v=0.17.97-second-check">
     <link rel="stylesheet" href="/comments.css?v=0.1.3-preview">
-    <link rel="stylesheet" href="/preview/preview.css?v=0.1.5-phone">
+    <link rel="stylesheet" href="/preview/preview.css?v=0.1.7-until">
     <link rel="stylesheet" href="/site-chrome.css?v=0.6.2-app-bar">
     <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
     <link rel="stylesheet" href="/app-bar.css?v=0.1.0">
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111-game4263658" defer></script>
-    <script src="/explorer/localization.js?v=0.8.59-update-4263658" data-auto-start="true" data-i18n-areas="preview runs" defer></script>
+    <script src="/explorer/localization.js?v=0.8.70-update-4263658" data-auto-start="true" data-i18n-areas="preview runs" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.2-sign-out" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
     <script src="/notifications.js?v=0.1.1-preview" defer></script>
     <script src="/run-checks.js?v=0.1.1-lost-sim-runs" defer></script>
     <script src="/comments.js?v=0.1.2-bell" defer></script>
-    <script src="/preview/preview.js?v=0.1.5-ideas" defer></script>
+    <script src="/preview/preview.js?v=0.1.9-live-first" defer></script>
   </head>
   <body class="site-chrome-page pv-viewer">
     <div class="sky-speckles" aria-hidden="true"></div>
@@ -132,8 +132,13 @@
           <p>A new look for the leaderboards, in five designs.</p>
         </div>
         <span class="pv-badge">Mock-up, not the real thing yet</span>
+        <span class="pv-badge pv-badge-live"><span>This is the live page.</span> <span>What you change here isn't saved.</span></span>
         <button type="button" class="pv-open" data-preview-open aria-expanded="false" aria-controls="pvComments"><span>Comments</span><b class="cm-tab-count" data-preview-total hidden></b></button>
       </div>
+      <!-- Design A is live: preview.js shows the site's own page there, in a frame that keeps nothing (explorer/in-frame.js). -->
+      <script type="application/json" data-preview-live>
+        { "design": "A", "page": "/leaderboard/?embed=app", "storage": {} }
+      </script>
       <div class="pv-body">
         <!-- preview.js opens it on the design of the address. No allow-same-origin: the mock-up can't reach the site's sign-in or storage. -->
         <iframe class="pv-frame" data-preview-frame title="Mock-up" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
@@ -145,15 +150,21 @@
             </div>
             <button type="button" class="pv-close" data-preview-close aria-label="Close the comments">×</button>
           </div>
+          <p class="pv-until">Suggestions are open until December 31.</p>
           <details class="pv-news" data-preview-news open>
             <summary>New, thanks to your ideas</summary>
             <ul>
+              <li>Design A is live. What you see there is the real Leaderboards page.</li>
+              <li>Every name has the player's profile picture in front. Without a public profile it is the first letter.</li>
+              <li>Holo-Battle Sim: the MVP Aniimo is big, the rest of the team is small next to it.</li>
+              <li>AniiPoints and Per Aniimo show the first three on the podium of design E, the rest in a list.</li>
+              <li>Filters stay in their place when you change one of them.</li>
               <li>“Report” and “Share run” stand at the two ends of one row at the bottom of a run.</li>
               <li>Teams show the four main Aniimo, Players show all four of one player. Open a run to see every team in full.</li>
               <li>Holo-Battle Sim has the same layout as Interlink and shows the final boss of the chosen difficulty.</li>
               <li>The week's total has a tab of its own in every design.</li>
               <li>Designs B and E keep the other two bosses in sight.</li>
-              <li>An idea to try: Egg Heist by Aniimo, counted in safe extractions.</li>
+              <li>Egg Heist by Aniimo, counted in safe extractions, is on the live page now, with real matches.</li>
             </ul>
           </details>
           <div class="pv-thread" id="pvThread" role="tabpanel"></div>

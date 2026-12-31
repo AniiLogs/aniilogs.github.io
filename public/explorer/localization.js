@@ -18,7 +18,7 @@
   const AUTO_START = document.currentScript?.dataset.autoStart === "true";
   const SCRIPT = document.currentScript;
   // written by `node scripts/i18n.mjs --write` from the catalogues' contents: a change gets a new URL
-  const CATALOGUE_VERSION = "eb343fe92028";
+  const CATALOGUE_VERSION = "0b8637b49e11";
 
   const ASSET_VERSION = String(window.ANIILOGS_CONFIG?.contentRevision || "20260915-build3509129-eggs-traits-video-r3");
   const CONTENT_BASE_URL = String(window.ANIILOGS_CONFIG?.contentBaseUrl || ".").replace(/\/+$/u, "");
@@ -262,13 +262,15 @@
       literal += piece;
       pattern += escapePattern(piece.replace(/\s+/gu, " "));
     });
-    // a template needs words of its own, tags aside ("{a} · {b}" or "{a} <a>#</a>" would match anything)
-    if (!names.length || literal.replace(/<[^>]*>/gu, "").replace(/[^\p{L}]/gu, "").length < 2) return null;
+    // a template needs words of its own, tags aside ("{a} · {b}" or "{a} <a>#</a>" would match anything); between
+    // numbers only, one letter does ("≈ {seconds} s")
+    const letters = literal.replace(/<[^>]*>/gu, "").replace(/[^\p{L}]/gu, "").length;
+    if (!names.length || letters < (names.every((name) => NUMERIC.test(name)) ? 1 : 2)) return null;
     // texts are matched with their spaces collapsed (matchTemplates); a weak template ("{a} of {b}", "{a} to {b}": a
     // short word between open values, which a sentence could fit by chance) only fits a short text
     const literals = pieces.filter((piece, index) => index % 2 === 0).map((piece) => piece.replace(/\s+/gu, " ")).filter(Boolean);
     return {
-      id, names, literals, weak: !pieces[0] && !pieces.at(-1) && literal.replace(/<[^>]*>/gu, "").replace(/[^\p{L}]/gu, "").length < 4,
+      id, names, literals, weak: !pieces[0] && !pieces.at(-1) && letters < 4,
       regex: new RegExp(`^${pattern}$`, "u"),
       prefix: pieces[0].replace(/\s+/gu, " "), suffix: pieces.at(-1).replace(/\s+/gu, " "),
     };
