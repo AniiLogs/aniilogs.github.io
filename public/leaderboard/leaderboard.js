@@ -1201,7 +1201,11 @@
   }
   function weekDays(week) {
     const own = serverWeek(week);
-    return `${shortDate(own.start)} – ${shortDate(own.end)}`;
+    const [start, end] = [own.start, own.end].map((unix) => new Date(unix * 1000));
+    // within a month the month once, as the language says it ("Dec 23 – 28", "23.–28. Dez."): it fits the phone's picker
+    return start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()
+      ? new Intl.DateTimeFormat(window.AniipediaI18n?.intlLocale, { month: "short", day: "numeric" }).formatRange(start, end)
+      : `${shortDate(own.start)} – ${shortDate(own.end)}`;
   }
   // A two-boss fight (weeks 4003-4005's center: the second boss comes when the first dies, in the same run) is named by
   // both bosses: "Alpha Blazen + Omega Tucking", on its tab "Blazen + Tucking".
@@ -1652,7 +1656,7 @@
     return el("div", { class: className, role: "tablist", "aria-label": "Boss" }, ...bosses.map((boss) => el("button", {
       type: "button", role: "tab", "data-slot-index": boss.slotIndex, "aria-selected": String(boss.slotIndex === current),
       class: SLOT_CLASSES[boss.slotIndex], onclick: () => pick(boss) },
-    artPicture(stageNames(boss)[0], "small", { title: null }), el("span", {}, boss.slot, boss.bosses ? null : el("small", { text: bossTab(boss) })))));
+    artPicture(stageNames(boss)[0], "small", { title: null }), el("span", {}, boss.slot, boss.bosses || boss.name === boss.slot ? null : el("small", { text: bossTab(boss) })))));
   }
   // What the game's own boss screen says about this week and the ones to come (the API's advice): closed until pressed,
   // one week at a time. Its Aniimo pictures load when it is first opened.

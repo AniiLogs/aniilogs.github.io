@@ -301,11 +301,11 @@
   },
   "leaderboard/leaderboard.css": {
     "tag": "0.4.0-three-stages",
-    "sha256": "758d5a36ceb91ca68dfcaa4cdbfb66b12bcfb2555ed2e711ae163cd38e721790"
+    "sha256": "57ef060deaf00e3c184bb1f520bb2e141b25ad68789c348a48b6d8e7b4b03f5e"
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.4.0-three-stages",
-    "sha256": "ebc2ed4bb3741d0147c4d1a8bfbdfe24b05a971318baa01a822bb7f49016ad47"
+    "sha256": "7eae63a012bd875b1d1a652550af117ad4bcf80235abaa1c124659aa230297f4"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
