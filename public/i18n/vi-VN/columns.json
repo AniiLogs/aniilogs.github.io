@@ -15,6 +15,7 @@
   "columns.bars_fixed": "Game quy định các lối xây dựng này. Vạch mảnh: các Aniimo khác với lối xây dựng của chúng, có màu nếu Aniimo của bạn mạnh hơn. #1 là mạnh nhất trong tất cả {n}.",
   "columns.bars_long": "Màu đậm: tiềm năng 0. Nhạt hơn: phần bạn thêm. Mờ: phần còn lại đến 20. Vạch mảnh: các Aniimo khác có cùng Hành Trang và huấn luyện, ở tiềm năng 20, có màu nếu Aniimo của bạn mạnh hơn. #1 là mạnh nhất trong tất cả {n}.",
   "columns.bars_short": "Màu đậm: tiềm năng 0. Nhạt hơn: phần bạn thêm. Vạch mảnh: các Aniimo khác được huấn luyện như nhau, có màu nếu Aniimo của bạn mạnh hơn.",
+  "columns.battle_parties_from_alogs": "Đội Hình Chiến Đấu từ aLogs",
   "columns.bonuses": "Thưởng",
   "columns.can_do_nothing": "{name} không làm được gì ở đó: không có kỹ năng cốt lõi",
   "columns.cant_be_changed": "Không thể đổi những gì đi kèm Aniimo.",

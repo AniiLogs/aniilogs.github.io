@@ -14,6 +14,7 @@
   const find = { text: "" };                      // what is typed in the search box of the teams
   const shots = { parties: [], busy: 0, note: "", mode: "", open: "", last: 0 };   // read from screenshots of the game
   const game = { loading: false, error: "", all: false };     // asking for the teams from the game
+  let parties = [];            // the player's Battle Parties from aLogs: [{ gameUid, character, name, forms }]
   const GAME_TEAMS = 6;        // of the teams from the game this many show at first
 
   const modeOf = (id) => C.MODES.find((entry) => entry.id === id);
@@ -249,6 +250,9 @@
   const importOpen = () => C.sheetNow()?.name === "import";
   const CROSS = "M6 6l12 12M18 6L6 18";
 
+  const modeChips = () => h`<div class="tct-for" role="group" aria-label="${tx("columns.import_for", "For")}"><b>${tx("columns.import_for", "For")}</b>${C.MODES.filter(({ pvp }) => !pvp).map(({ id, name, short }) => h`<button type="button" class="tc-chip" data-do="shotMode" data-id="${id}" aria-pressed="${String(id === shotMode())}">${(short || name)()}</button>`)}</div>`;
+  const membersOf = (forms) => forms.map((form) => (form ? C.newMember(form) : { formId: "", activeSkills: ["", ""] }));
+
   async function readShots(files) {
     const pictures = [...files].filter(({ type }) => type.startsWith("image/"));
     if (!pictures.length) return;
@@ -309,7 +313,7 @@
     const any = parties.length > 0;
     return h`<section class="tct-picture"><h3>${tx("columns.from_a_screenshot", "From a screenshot")}</h3>
       ${!any && h`<div class="tct-how">${sketch()}<p class="tc-note">${tx("columns.screenshot_how", "In the game, open your Aniimo and press the party's name: the list of your Battle Parties opens. Take a screenshot of it and add it here. It is read on your device and isn't sent anywhere.")}</p></div>`}
-      ${any && [h`<div class="tct-for" role="group" aria-label="${tx("columns.import_for", "For")}"><b>${tx("columns.import_for", "For")}</b>${C.MODES.filter(({ pvp }) => !pvp).map(({ id, name, short }) => h`<button type="button" class="tc-chip" data-do="shotMode" data-id="${id}" aria-pressed="${String(id === shotMode())}">${(short || name)()}</button>`)}</div>`,
+      ${any && [modeChips(),
         h`<div class="tct-shots">${parties.map(shotRow)}</div>`]}
       ${busy > 0 && h`<p class="tc-note" role="status">${tx("columns.screenshot_reading", "Reading the picture…")}</p>`}
       ${note && h`<p class="tc-note" role="status">${note}</p>`}
@@ -323,7 +327,7 @@
     const room = T().MAX_LOCAL_LOADOUTS - T().store.loadouts.length;
     const now = shots.parties.slice(0, room);
     [...now].reverse().forEach(({ title, places }) => T().newTeam(title.trim() || C.firstName(mode),
-      { mode, members: places.map(({ form }) => (form ? C.newMember(form) : { formId: "", activeSkills: ["", ""] })) }));
+      { mode, members: membersOf(places.map(({ form }) => form)) }));
     Object.assign(shots, { parties: shots.parties.slice(room), note: "", open: "", mode: "" });
     closeAll();
     T().takeStatus();
@@ -399,10 +403,61 @@
       isLong && h`<button type="button" class="tc-btn tct-all" data-do="gameAll">${tx("columns.show_all_n", "Show all {n}", { n: teams.length })}</button>`];
   }
 
+  // ---- The Battle Parties aLogs read in the game -----------------------------------------------------
+
+  async function askParties() {
+    if (!T().host.signedIn?.() || !T().host.battleParties) {
+      parties = [];
+      return;
+    }
+    try {
+      parties = await T().host.battleParties();
+    } catch {
+      return;   // what was there before stays; without any, the sheet has no such part
+    }
+    if (importOpen()) C.draw();
+  }
+
+  // "": an empty place; null, or a form that isn't in the Team Builder: "?"
+  function partyRow(party) {
+    const face = (form) => (T().data.forms[form] ? h`<span class="tct-face" title="${fullName(form)}">${C.figure(form, { size: "small" })}</span>`
+      : h`<span class="tct-face tct-nobody">${form === "" ? "" : "?"}</span>`);
+    const who = party.forms.filter((form) => form !== "").map((form) => (T().data.forms[form] ? C.nameOf(form) : "?")).join(", ");
+    return h`<button type="button" class="tc-choice tct-party" data-do="partyImport" data-index="${parties.indexOf(party)}"><span class="tct-line"><strong>${party.name || C.firstName(shotMode())}</strong><span>${who}</span></span><span class="tct-faces" aria-hidden="true">${party.forms.map(face)}</span></button>`;
+  }
+
+  function fromParties() {
+    const characters = [...new Set(parties.map(({ gameUid }) => gameUid))];
+    return h`<section class="tct-parties"><h3>${tx("columns.battle_parties_from_alogs", "Battle Parties from aLogs")}</h3>
+      ${isFull() ? fullNote() : [h`<p class="tc-note">${tx("columns.game_teams_note", "Only who is in the team comes along. Set the skills, items and training yourself.")}</p>`, modeChips()]}
+      ${characters.map((uid) => {
+        const own = parties.filter(({ gameUid }) => gameUid === uid);
+        return h`<div class="tc-choices" data-key="parties-${uid}">${characters.length > 1 && h`<h4>${own[0].character}</h4>`}${own.map(partyRow)}</div>`;
+      })}</section>`;
+  }
+
+  Object.assign(actions, {
+    partyImport: ({ index }) => {
+      const party = parties[Number(index)];
+      const mode = shotMode();
+      if (!party) return;
+      const forms = Array.from({ length: 4 }, (_, slot) => (T().data.forms[party.forms[slot]] ? party.forms[slot] : ""));
+      if (!T().newTeam(party.name || C.firstName(mode), { mode, members: membersOf(forms) })) {
+        C.tellStatus();
+        return;
+      }
+      shots.mode = "";
+      closeAll();
+      T().takeStatus();
+      C.toast(tx("columns.one_team_imported", "{name} imported", { name: C.team().name }));
+    },
+  });
+
   sheets.import = () => ({
     title: tx("columns.import_team", "Import a team"),
     // with parties from a screenshot in it, the sheet is about them alone
     body: h`<div class="tct-import" data-i18n-skip>${fromPicture()}
+      ${!shots.parties.length && parties.length > 0 && fromParties()}
       ${!shots.parties.length && h`<section><h3>${tx("columns.sim_teams_from_alogs", "Holo-Battle Sim teams from aLogs")}</h3>${fromGame()}</section>`}
       ${!shots.parties.length && h`<section><h3>${tx("columns.from_a_file", "From a file")}</h3><p class="tc-note">${tx("columns.from_a_file_note", "A team somebody exported here. The file ends in .aniiteam.")}</p>
         <button type="button" class="tc-btn" data-do="teamFile">${tx("columns.choose_file", "Choose a file")}</button><input type="file" hidden data-tct="file" accept=".aniiteam,application/json" tabindex="-1"/></section>`}</div>`,
@@ -434,6 +489,7 @@
       game.all = false;
       C.openSheet("import");
       askGame();
+      askParties();
     },
     gameAll: () => {
       game.all = true;

@@ -50,7 +50,7 @@
  "privacy.infrastructure_and_project_boundaries": "基礎架構與專案範圍",
  "privacy.account_data_is_stored_in_cloudflare": "帳號資料儲存在 Cloudflare D1，並由 AniiLogs 帳號 API 提供服務。AniiLogs 沒有任何廣告。造訪次數以 Cloudflare Web Analytics 計算，它不會設定 Cookie，也不會在其他網站追蹤你：它會記錄頁面、造訪來源、國家、裝置與瀏覽器類型，以及頁面的載入速度。來自歐盟的訪客不會被計算。私人的解析工作、原始遊戲封包、封包擷取和通訊協定檔案不會隨網站公開。",
  "privacy.the_public_source_is_available_on": "公開的原始碼可在以下位置取得：",
- "privacy.last_updated_december_29_2026": "最後更新於 2026年12月29日。",
+ "privacy.last_updated_december_31_2026": "最後更新於 2026年12月31日。",
  "privacy.unofficial_and_independent_not_affiliated_with": "非官方且獨立。與 Aniimo 及其開發商無關。",
  "privacy.privacy_aniilogs": "隱私權 — AniiLogs",
  "privacy.how_aniilogs_handles_discord_identity_progress": "AniiLogs 如何處理 Discord 身分、進度、個人檔案和分享的地圖連結。",
@@ -65,5 +65,5 @@
  "privacy.the_public_source_is_available_on_2": "公開的原始碼可在 <a>GitHub</a> 上取得。",
  "privacy.aniilogs_unofficial_and_independent_not_affiliated": "<a>AniiLogs <span>✦</span></a> <span>非官方且獨立。與 Aniimo 及其開發商無關。</span> <span><a>地圖</a><a>GitHub</a></span>",
  "privacy.when_you_open_another_players_profile": "當你在 aLogs 執行並已連結角色的情況下，在 Aniimo 中開啟其他玩家的個人資訊時，應用程式會傳送該個人資訊顯示的名稱和 UID（不會傳送其中的其他內容）。它們只用於確定對局的歸屬：如果你在某場對局前後 7 天內看過該名稱與該 UID 一起出現，你傳送的這場對局中該隊友的位置就會得到這個 UID，這樣當對方連結角色時，這場對局就已經屬於對方。以這種方式取得對局歸屬的 UID，可能會與該對局一起顯示在排行榜上（當有人指向或長按該玩家的名稱時），與其他已記錄的 UID 一樣；絕不會顯示是誰看到的。你所看到內容的記錄會隨你的帳號一起刪除。",
- "privacy.while_sending_is_on_the_app": "在傳送功能開啟期間，應用程式也會傳送你自己的全像訓練隊伍，也就是每個關卡各個位置上的 Aniimo（只包含種類，從遊戲的訓練詳情畫面得知；絕不傳送遊戲為你的 Aniimo 設定的 ID）。只有你登入後才能看到它們，用於將隊伍匯入隊伍建立器；應用程式每次傳送時都會取代它們，它們也會隨你的帳號一起刪除。"
+ "privacy.while_sending_is_on_the_app": "在傳送功能開啟期間，應用程式也會傳送你自己的全像訓練隊伍，也就是每個關卡各個位置上的 Aniimo（只包含種類，從遊戲的訓練詳情畫面得知；絕不傳送遊戲為你的 Aniimo 設定的 ID）。只有你登入後才能看到它們，用於將隊伍匯入隊伍建立器；應用程式每次傳送時都會取代它們，它們也會隨你的帳號一起刪除。當你在遊戲中開啟出戰隊伍列表時，應用程式也會傳送每個隊伍的名稱以及其中四隻 Aniimo 及其形態。它們同樣適用上述規則，並且在你取消連結角色時也會被刪除。"
 }

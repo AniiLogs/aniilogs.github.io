@@ -15,6 +15,7 @@
   "columns.bars_fixed": "这些配置由游戏固定。细线：使用各自固定配置的其他伊莫，你的更强时会显示颜色。#1 是全部 {n} 只中最强的。",
   "columns.bars_long": "实色：潜力 0 时的数值。浅色：你增加的部分。暗色：到潜力 20 为止的剩余部分。细线：携带物和养成相同、潜力为 20 的其他伊莫，你的更强时会显示颜色。#1 是全部 {n} 只中最强的。",
   "columns.bars_short": "实色：潜力 0 时的数值。浅色：你增加的部分。细线：养成相同的其他伊莫，你的更强时会显示颜色。",
+  "columns.battle_parties_from_alogs": "来自 aLogs 的出战编队",
   "columns.bonuses": "加成",
   "columns.can_do_nothing": "{name}没有核心技能，在那里起不到任何作用",
   "columns.cant_be_changed": "伊莫自带的内容无法更改。",

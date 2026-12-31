@@ -15,6 +15,7 @@
   "columns.bars_fixed": "El juego fija estas configuraciones. Líneas finas: los demás Aniimo con la suya, en color si el tuyo es más fuerte. #1 es el más fuerte de los {n}.",
   "columns.bars_long": "Intenso: potencial 0. Más claro: lo que añades. Tenue: el resto hasta 20. Líneas finas: los demás Aniimo con el mismo objeto y entrenamiento, con potencial 20, en color si el tuyo es más fuerte. #1 es el más fuerte de los {n}.",
   "columns.bars_short": "Intenso: potencial 0. Más claro: lo que añades. Líneas finas: los demás, con el mismo entrenamiento, en color si el tuyo es más fuerte.",
+  "columns.battle_parties_from_alogs": "Alineaciones de combate desde aLogs",
   "columns.bonuses": "Bonus",
   "columns.can_do_nothing": "{name} no puede hacer nada ahí: no tiene habilidad de núcleo",
   "columns.cant_be_changed": "Lo que viene con el Aniimo no se puede cambiar.",

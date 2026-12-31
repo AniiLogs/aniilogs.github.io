@@ -15,6 +15,7 @@
   "columns.bars_fixed": "Build ini ditetapkan oleh game. Garis tipis: Aniimo lain dengan build mereka, berwarna jika milikmu lebih kuat. #1 adalah yang terkuat dari semua {n}.",
   "columns.bars_long": "Pekat: potensi 0. Lebih terang: yang kamu tambahkan. Redup: sisanya sampai 20. Garis tipis: Aniimo lain dengan item dan latihan yang sama, pada potensi 20, berwarna jika milikmu lebih kuat. #1 adalah yang terkuat dari semua {n}.",
   "columns.bars_short": "Pekat: potensi 0. Lebih terang: yang kamu tambahkan. Garis tipis: Aniimo lain dengan latihan yang sama, berwarna jika milikmu lebih kuat.",
+  "columns.battle_parties_from_alogs": "Roster Pertempuran dari aLogs",
   "columns.bonuses": "Bonus",
   "columns.can_do_nothing": "{name} tidak bisa apa-apa di sana: tidak punya skill inti",
   "columns.cant_be_changed": "Bawaan Aniimo ini tidak bisa diubah.",

@@ -15,6 +15,7 @@
   "columns.bars_fixed": "Diese Builds gibt das Spiel vor. Dünne Linien: die anderen Aniimo mit ihren, farbig, wenn deins stärker ist. #1 ist das stärkste von allen {n}.",
   "columns.bars_long": "Kräftig: Potenzial 0. Heller: was du dazugibst. Blass: der Rest bis 20. Dünne Linien: die anderen Aniimo mit gleichem Gegenstand und Training, bei Potenzial 20, farbig, wenn deins stärker ist. #1 ist das stärkste von allen {n}.",
   "columns.bars_short": "Kräftig: Potenzial 0. Heller: was du dazugibst. Dünne Linien: die anderen, gleich trainiert, farbig, wenn deins stärker ist.",
+  "columns.battle_parties_from_alogs": "Kampfteams aus aLogs",
   "columns.bonuses": "Boni",
   "columns.can_do_nothing": "{name} kann dort nichts tun: Es hat keine Kernfähigkeit",
   "columns.cant_be_changed": "Was fest zum Aniimo gehört, lässt sich nicht ändern.",

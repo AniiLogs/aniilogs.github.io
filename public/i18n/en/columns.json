@@ -15,6 +15,7 @@
   "columns.bars_fixed": "The game fixes these builds. Thin lines: the other Aniimo with theirs, colored if yours is stronger. #1 is the strongest of all {n}.",
   "columns.bars_long": "Solid: potential 0. Lighter: what you add. Dim: the rest up to 20. Thin lines: the other Aniimo with the same item and training, at potential 20, colored if yours is stronger. #1 is the strongest of all {n}.",
   "columns.bars_short": "Solid: potential 0. Lighter: what you add. Thin lines: the others, trained the same, colored if yours is stronger.",
+  "columns.battle_parties_from_alogs": "Battle Parties from aLogs",
   "columns.bonuses": "Bonuses",
   "columns.can_do_nothing": "{name} can do nothing there: it has no Core skill",
   "columns.cant_be_changed": "What comes with the Aniimo can't be changed.",

@@ -15,6 +15,7 @@
   "columns.bars_fixed": "O jogo fixa estas composições. Linhas finas: os outros Aniimo com a sua, a cores se o seu for mais forte. #1 é o mais forte de todos os {n}.",
   "columns.bars_long": "Cor cheia: potencial 0. Mais claro: o que você acrescenta. Apagado: o resto até 20. Linhas finas: os outros Aniimo com o mesmo item e treino, com potencial 20, a cores se o seu for mais forte. #1 é o mais forte de todos os {n}.",
   "columns.bars_short": "Cor cheia: potencial 0. Mais claro: o que você acrescenta. Linhas finas: os outros com o mesmo treino, a cores se o seu for mais forte.",
+  "columns.battle_parties_from_alogs": "Formações a partir do aLogs",
   "columns.bonuses": "Bónus",
   "columns.can_do_nothing": "{name} não pode fazer nada aí: não tem Habilidade de Núcleo",
   "columns.cant_be_changed": "O que vem com o Aniimo não pode ser mudado.",

@@ -15,6 +15,7 @@
   "columns.bars_fixed": "Le jeu impose ces builds. Lignes fines : les autres Aniimo avec le leur, en couleur si le vôtre est plus fort. #1 est le plus fort des {n}.",
   "columns.bars_long": "Plein : potentiel 0. Plus clair : ce que vous ajoutez. Pâle : le reste jusqu’à 20. Lignes fines : les autres Aniimo avec le même objet et le même entraînement, au potentiel 20, en couleur si le vôtre est plus fort. #1 est le plus fort des {n}.",
   "columns.bars_short": "Plein : potentiel 0. Plus clair : ce que vous ajoutez. Lignes fines : les autres, entraînés pareil, en couleur si le vôtre est plus fort.",
+  "columns.battle_parties_from_alogs": "Compositions de combat depuis aLogs",
   "columns.bonuses": "Bonus",
   "columns.can_do_nothing": "{name} ne peut rien y faire : pas de compétence principale",
   "columns.cant_be_changed": "Ce qui vient avec l’Aniimo ne peut pas être changé.",
