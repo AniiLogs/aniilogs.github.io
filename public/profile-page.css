@@ -1,5 +1,4 @@
-/* The player's own page on their profile (public/profile-page.js): rows of one to three columns with blocks in them, on the
-   background, in the colour and the letters they picked. What "Edit profile" puts around it: profile-edit.css. */
+/* The player's own page on their profile (public/profile-page.js): blocks anywhere on a canvas, on the background, in the colour and the letters they picked. What "Edit profile" puts around it: profile-edit.css. */
 body { --pp-sans: Inter, ui-sans-serif, system-ui, sans-serif; }
 .pp { --pp-me: #62d9b3; --pp-me-ink: #07231b; --pp-gap: 18px; --pp-round: 14px; min-width: 0; color: var(--ink); }
 .pp[hidden] { display: none; }
@@ -14,12 +13,12 @@ body { --pp-sans: Inter, ui-sans-serif, system-ui, sans-serif; }
 
 /* ---- the background: behind everything, standing still. Its own colours show until the picture is there. */
 .pp-wall { position: fixed; z-index: -1; inset: 0; background: center / cover no-repeat; }
-.pp[data-background="plains"] .pp-wall, .pp-row[data-cover="plains"], [data-background="plains"]:is(.pp-choice, .pp-ready-page) { background-color: #2f6d8f; background-image: linear-gradient(#3b82b5, #7fb9c9 45%, #4f8a57); }
-.pp[data-background="coral"] .pp-wall, .pp-row[data-cover="coral"], [data-background="coral"]:is(.pp-choice, .pp-ready-page) { background-color: #5b6fa8; background-image: linear-gradient(#5d7fc2, #c08fae 55%, #3d6f86); }
-.pp[data-background="night"] .pp-wall, .pp-row[data-cover="night"], [data-background="night"]:is(.pp-choice, .pp-ready-page) { background-color: #1d1147; background-image: linear-gradient(#150c38, #4a2a8a 60%, #1b1145); }
-.pp[data-background="emblem"] .pp-wall, .pp-row[data-cover="emblem"], [data-background="emblem"]:is(.pp-choice, .pp-ready-page) { background-color: #3a2470; background-image: linear-gradient(#2b1a52, #5b3fa8 50%, #2f1d66); }
-.pp[data-background="color"] .pp-wall, .pp-row[data-cover="color"], [data-background="color"]:is(.pp-choice, .pp-ready-page) { background-color: #0b1316; background-image: radial-gradient(120% 90% at 15% 0, color-mix(in srgb, var(--pp-me) 62%, #0b1316), transparent 70%), linear-gradient(color-mix(in srgb, var(--pp-me) 26%, #0b1316), #0b1316); }
-.pp[data-background="photo"] .pp-wall, .pp-row[data-cover="photo"] { background-color: #14242a; }
+.pp[data-background="plains"] .pp-wall, .pp-cover[data-cover="plains"], [data-background="plains"]:is(.pp-choice, .pp-ready-page) { background-color: #2f6d8f; background-image: linear-gradient(#3b82b5, #7fb9c9 45%, #4f8a57); }
+.pp[data-background="coral"] .pp-wall, .pp-cover[data-cover="coral"], [data-background="coral"]:is(.pp-choice, .pp-ready-page) { background-color: #5b6fa8; background-image: linear-gradient(#5d7fc2, #c08fae 55%, #3d6f86); }
+.pp[data-background="night"] .pp-wall, .pp-cover[data-cover="night"], [data-background="night"]:is(.pp-choice, .pp-ready-page) { background-color: #1d1147; background-image: linear-gradient(#150c38, #4a2a8a 60%, #1b1145); }
+.pp[data-background="emblem"] .pp-wall, .pp-cover[data-cover="emblem"], [data-background="emblem"]:is(.pp-choice, .pp-ready-page) { background-color: #3a2470; background-image: linear-gradient(#2b1a52, #5b3fa8 50%, #2f1d66); }
+.pp[data-background="color"] .pp-wall, .pp-cover[data-cover="color"], [data-background="color"]:is(.pp-choice, .pp-ready-page) { background-color: #0b1316; background-image: radial-gradient(120% 90% at 15% 0, color-mix(in srgb, var(--pp-me) 62%, #0b1316), transparent 70%), linear-gradient(color-mix(in srgb, var(--pp-me) 26%, #0b1316), #0b1316); }
+.pp[data-background="photo"] .pp-wall, .pp-cover[data-cover="photo"] { background-color: #14242a; }
 .pp[data-background="plain"] .pp-wall, .pp:not([data-background]) .pp-wall { display: none; }
 body.has-page-wall .sky-speckles { display: none; }
 body.has-page-wall .profile-search-field input, body.has-page-wall .profile-search-results { background: var(--cream); }
@@ -40,39 +39,25 @@ body.has-page-wall .profile-overview-status:not(:empty), body.has-page-wall .pro
 body.has-page-wall .pp-share { --line: rgba(255, 255, 255, 0.3); }
 body.has-page-wall .pp-share :is(.pp-visibility, .profile-share-note, .pp-report, .profile-share-url.is-note) { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
 
-/* ---- the rows. Where there is no room their columns stand under each other, the widest first. */
-.pp-frame { container: pp / inline-size; min-width: 0; }
-.pp-rows, .pp-row, .pp-col { display: grid; gap: var(--pp-gap); min-width: 0; }
-.pp-rows { position: relative; grid-template-columns: minmax(0, 1fr); }
-.pp-row { grid-template-columns: minmax(0, 1fr); align-items: start; }
-.pp-col { position: relative; order: var(--phone, 0); grid-template-columns: minmax(0, 1fr); align-content: start; }
-@container pp (min-width: 700px) {
-  .pp-row { grid-template-columns: var(--cols); }
-  .pp-col { order: 0; }
-  .pp-row.is-level { align-items: stretch; }
-  .is-level > .pp-col { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
-}
+/* ---- the canvas: always as wide as it is, drawn larger or smaller as a whole (zoom, profile-page.js), so a page looks the
+   same in every window; every block stands where its player put it */
+.pp-frame { min-width: 0; }
+.pp-rows { position: relative; margin-inline: auto; }
+.pp-rows > .pp-block { position: absolute; box-sizing: border-box; }
 /* a player's words read on any picture: on a background their part is dark in both themes */
 .pp:not([data-background="plain"])[data-background] .pp-frame { --ink: #f6f3ea; --ink-soft: #c9d4d2; --cream: #131f24; --paper: #0b1215; --mint: #62d9b3; --teal: color-mix(in srgb, var(--pp-me) 88%, #fff); --gold: #f4bd4f; --coral: #f48972; --line: rgba(255, 255, 255, 0.17); color: var(--ink); }
 .pp:not([data-background="plain"])[data-background] .pp-block[data-color] { --teal: color-mix(in srgb, var(--pp-me) 88%, #fff); }
 
-/* ---- the cover: a wide picture, or the background itself, with blocks on it */
-.pp-row.is-cover { min-height: 220px; padding: 26px; align-items: end; border-radius: var(--pp-round); background-position: center; background-size: cover; }
-.pp-row.is-cover[data-tall="low"] { min-height: 0; }
-.pp-row.is-cover[data-tall="tall"] { min-height: 360px; }
-.pp-row.is-cover[data-place="top"] { align-items: start; }
-.pp-row.is-cover[data-place="middle"] { align-items: center; }
-.pp-row.is-cover[data-cover="open"] { padding-inline: 8px; }
-.pp[data-background="plain"] .pp-row.is-cover[data-cover="open"] { padding-inline: 26px; background: linear-gradient(120deg, color-mix(in srgb, var(--pp-me) 34%, var(--cream)), color-mix(in srgb, var(--pp-me) 10%, var(--cream))); }
-.pp-row.is-cover:not([data-cover="open"]) { --ink: #f6f3ea; --ink-soft: #dbe3e1; --cream: #131f24; --paper: #0b1215; --line: rgba(255, 255, 255, 0.25); color: var(--ink); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.28); }
-.is-cover > .pp-col { gap: 10px; }
+/* ---- the cover: a wide picture under the blocks that stand on it */
+.pp-cover { height: 100%; border-radius: var(--pp-round); background-position: center; background-size: cover; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.28); }
+.is-on-cover[data-back="none"] { --ink: #f6f3ea; --ink-soft: #dbe3e1; --cream: #131f24; --paper: #0b1215; --line: rgba(255, 255, 255, 0.25); color: var(--ink); }
 
 /* ---- a block: what it stands on, its title, its letters */
 .pp-block { --head: 700 1.12rem/1.25 var(--pp-sans); position: relative; min-width: 0; padding: 16px 18px 18px; border: 1px solid transparent; border-radius: var(--pp-round); container-type: inline-size; }
 .pp-block[data-back="glass"] { border-color: color-mix(in srgb, var(--ink) 13%, transparent); background: color-mix(in srgb, var(--cream) 80%, transparent); backdrop-filter: blur(14px); }
 .pp-block[data-back="solid"] { border-color: var(--line); background: var(--cream); }
 .pp-block[data-back="none"] { padding: 0; border: 0; }
-.pp:not([data-background="plain"])[data-background] .pp-block[data-back="none"], .is-cover:not([data-cover="open"]) .pp-block[data-back="none"] { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 12px rgba(0, 0, 0, 0.55); }
+.pp:not([data-background="plain"])[data-background] .pp-block[data-back="none"], .is-on-cover[data-back="none"] { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 12px rgba(0, 0, 0, 0.55); }
 .pp-block > .profile-panel { min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); }
 .pp-block > .profile-panel:is([hidden], .is-away) { display: none; }
 .pp-block > .profile-panel > h3 { margin: 0 0 12px; color: var(--ink); font: var(--head); letter-spacing: var(--head-space, 0); text-transform: var(--head-case, none); overflow-wrap: anywhere; }
@@ -92,28 +77,28 @@ body.has-page-wall .pp-share :is(.pp-visibility, .profile-share-note, .pp-report
 .pp-block[data-scale="s"] > :first-child { zoom: 0.86; }
 .pp-block[data-scale="l"] > :first-child { zoom: 1.18; }
 .pp-block[data-scale="xl"] > :first-child { zoom: 1.42; }
-/* a block that has its column to itself may stand anywhere in it */
-.pp-col:has(> [data-stand]) { display: flex; flex-direction: column; align-self: stretch; }
-.pp-block[data-stand="top"] { margin-bottom: auto; }
-.pp-block[data-stand="middle"] { margin-block: auto; }
-.pp-block[data-stand="bottom"] { margin-top: auto; }
+/* pulled to a height of its own: a list scrolls in it, a photo fills it, the others are never lower than what is in them */
+.pp-block.is-sized { display: grid; grid-template-rows: minmax(0, 1fr); align-items: center; }
+.pp-block.is-sized > .profile-panel { display: flex; flex-direction: column; align-self: stretch; min-height: 0; }
+.pp-block.is-sized > .profile-panel > * { flex: none; }
+.pp-block.is-sized > .profile-panel > :last-child:not(h3) { flex: 1 1 auto; min-height: 0; }
+.pp-block.is-sized:is([data-type="trophies"], [data-type="interlink"], [data-type="sim"], [data-type="eggheist"], [data-type="collection"], [data-type="history"], [data-type="photos"]) > .profile-panel > :last-child { overflow-y: auto; scrollbar-width: thin; }
+.is-sized > .profile-panel > .pp-photo { display: flex; flex-direction: column; }
+.is-sized .pp-photo img { flex: 1 1 0; min-height: 0; object-fit: cover; }
 .pp-block[data-align="center"] { text-align: center; }
 .pp-block[data-align="right"] { text-align: right; }
-.pp-block[data-height="short"] > .profile-panel > :not(h3) { max-height: 250px; overflow-y: auto; scrollbar-width: thin; }
-.pp-block[data-height="medium"] > .profile-panel > :not(h3) { max-height: 410px; overflow-y: auto; scrollbar-width: thin; }
-.pp-block[data-height="tall"] > .profile-panel > :not(h3) { max-height: 650px; overflow-y: auto; scrollbar-width: thin; }
 
 /* ---- picture and name */
 /* the avatar frame from the game: a square of 288 with an opening of 170 in its middle, the picture just under its edge */
-.pp-face-place { --pp-face: min(132px, 100cqw); position: relative; width: fit-content; }
-.pp-face-place:has(.has-frame:not(.no-frame)) { --pp-face: min(124px, 72cqw); margin: calc(var(--pp-face) * 0.2) calc(var(--pp-face) * 0.22); }
+.pp-face-place { --pp-face: 100cqw; position: relative; width: fit-content; }
+.pp-face-place:has(.has-frame:not(.no-frame)) { --pp-face: 69.4cqw; margin: calc(var(--pp-face) * 0.2) calc(var(--pp-face) * 0.22); }
 [data-align="center"] > .pp-face-place { margin-inline: auto; }
 [data-align="right"] > .pp-face-place { margin-left: auto; }
 .pp-picture { position: relative; display: grid; place-items: center; }
 .pp-picture > * { width: var(--pp-face); height: var(--pp-face); border-radius: 50%; background: color-mix(in srgb, var(--pp-me) 20%, #fffaf0); box-shadow: 0 0 0 4px var(--cream), 0 6px 22px rgba(0, 0, 0, 0.35); object-fit: cover; }
 .pp-picture.has-frame:not(.no-frame)::after { content: ""; position: absolute; top: 50%; left: 50%; width: calc(var(--pp-face) * 1.655); aspect-ratio: 1; transform: translate(-50%, -50%); background: var(--pp-frame) center / contain no-repeat; pointer-events: none; }
 .pp-letter { display: grid; place-items: center; color: var(--pp-me-ink); font-size: 3.2rem; font-weight: 800; text-shadow: none; }
-.pp-names h2 { margin: 0 0 0.3rem; color: var(--ink); font: var(--head-weight) clamp(1.7rem, 9cqw, 2.5rem) / 1.12 var(--face); letter-spacing: var(--head-space); text-transform: var(--head-case); overflow-wrap: anywhere; }
+.pp-names h2 { margin: 0 0 0.3rem; color: var(--ink); font: var(--head-weight) clamp(1.7rem, 11cqw, 2.5rem) / 1.12 var(--face); letter-spacing: var(--head-space); text-transform: var(--head-case); overflow-wrap: anywhere; }
 .pp-names .profile-presence { padding-left: 0.15rem; background: none; color: inherit; }
 :is([data-align="center"], [data-align="right"]) > .pp-names .pp-title { margin-inline: auto; }
 [data-align="right"] > .pp-names .pp-title { margin-right: 0; }
@@ -124,7 +109,7 @@ body.has-page-wall .pp-share :is(.pp-visibility, .profile-share-note, .pp-report
 [data-align="center"] .pp-links { justify-content: center; }
 [data-align="right"] .pp-links { justify-content: flex-end; }
 .pp:not([data-background="plain"])[data-background] :is(.pp-status, .pp-link) { background: rgba(10, 18, 21, 0.62); text-shadow: none; }
-.pp-row.is-cover .pp-link { background: rgba(10, 18, 21, 0.55); color: #f6f3ea; text-shadow: none; }
+.is-on-cover .pp-link { background: rgba(10, 18, 21, 0.55); color: #f6f3ea; text-shadow: none; }
 
 /* ---- the quote, the numbers, the tabs, a line */
 .pp-headline[hidden] { display: none; }
@@ -146,8 +131,6 @@ body.has-page-wall .pp-share :is(.pp-visibility, .profile-share-note, .pp-report
 .pp-nav button[aria-selected="true"] { background: var(--pp-me); color: var(--pp-me-ink); }
 .pp-nav button:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 @container (max-width: 420px) { .pp-nav { width: 100%; } .pp-nav button { padding: 0 8px; font-size: 0.88rem; } }
-/* the tabs stay in sight when they have a row to themselves */
-body:not(.is-editing-page) .pp-row:not(.is-cover):has(> .pp-col:only-child > [data-type="tabs"]:only-child) { position: sticky; z-index: 6; top: 8px; }
 .pp-line { width: 100%; height: 0; margin: 4px 0; border: 0; border-top: 2px solid color-mix(in srgb, var(--pp-me) 70%, transparent); }
 .pp-photo { margin: 0; }
 .pp-photo img { display: block; width: 100%; border-radius: calc(var(--pp-round) - 4px); }
@@ -244,10 +227,10 @@ body:not(.is-editing-page) .pp-row:not(.is-cover):has(> .pp-col:only-child > [da
 .pp .profile-photo-grid:has(> .profile-photo:only-child) { grid-template-columns: 1fr; }
 /* on a phone two beside each other; one while editing: the tools need the room */
 @container (max-width: 520px) {
-  .pp:not(.is-editing) .profile-photo-grid:has(> .profile-photo:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
-  .pp:not(.is-editing) .profile-photo:not(.is-cover, :only-child) > a { border-radius: 10px; }
+  .pp .profile-photo-grid:not(:has(.pp-photo-tools)):has(> .profile-photo:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+  .pp .profile-photo-grid:not(:has(.pp-photo-tools)) > .profile-photo:not(.is-cover, :only-child) > a { border-radius: 10px; }
   /* no photo alone in a row */
-  .pp:not(.is-editing) .profile-photo-grid:not(:has(> .is-cover)) > .profile-photo:last-child:nth-child(odd), .pp:not(.is-editing) .profile-photo-grid:has(> .is-cover) > .profile-photo:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .pp .profile-photo-grid:not(:has(.pp-photo-tools)):not(:has(> .is-cover)) > .profile-photo:last-child:nth-child(odd), .pp .profile-photo-grid:not(:has(.pp-photo-tools)):has(> .is-cover) > .profile-photo:last-child:nth-child(even) { grid-column: 1 / -1; }
 }
 .pp .profile-photo.is-cover { grid-column: 1 / -1; }
 .pp p.pp-caption { margin: 0; color: var(--ink); font-size: 0.95rem; line-height: 1.4; overflow-wrap: anywhere; }
@@ -415,17 +398,9 @@ body:not(.is-editing-page) .pp-row:not(.is-cover):has(> .pp-col:only-child > [da
 /* a private profile, or none: its name line alone */
 .pp.is-gone :is(.pp-start, .pp-empty) { display: none; }
 
-/* ---- a phone's width, also where a row is only as wide: the picture beside the name */
-@container pp (max-width: 699px) {
-  .pp-rows, .pp-row, .pp-col { --pp-gap: 14px; }
-  .pp-row.is-cover { min-height: 170px; align-items: center; padding: 16px; gap: 14px; }
-  .pp-row.is-cover[data-cover="open"] { padding-inline: 2px; }
-  .pp-row.is-cover[data-tall="tall"] { min-height: 260px; }
-  .pp-row.is-cover:has(> .pp-col:first-child:not(:only-child) > [data-type="picture"]:only-child) { grid-template-columns: 104px minmax(0, 1fr); }
-  .pp-row.is-cover > .pp-col:nth-child(n + 3) { grid-column: 1 / -1; }
-  .pp-block:not([data-back="none"]) { padding: 14px; }
-  .pp-block[data-bar="bar"]:not([data-back="none"]) > .profile-panel > h3 { margin: -14px -14px 12px; padding-inline: 14px; }
-}
+/* ---- the phone's canvas */
+.is-phone .pp-block:not([data-back="none"]) { padding: 14px; }
+.is-phone .pp-block[data-bar="bar"]:not([data-back="none"]) > .profile-panel > h3 { margin: -14px -14px 12px; padding-inline: 14px; }
 @media (max-width: 820px) {
   .pp-share { flex-basis: 100%; justify-content: flex-start; }
   .pp-share .pp-visibility { flex-basis: 100%; }
@@ -438,4 +413,3 @@ body:not(.is-editing-page) .pp-row:not(.is-cover):has(> .pp-col:only-child > [da
   .pp .lb-proof { position: relative; }
   .pp .lb-proof::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 40px); height: 40px; transform: translate(-50%, -50%); }
 }
-@media (max-width: 820px) { body:not(.is-editing-page) .pp-row:not(.is-cover):has(> .pp-col:only-child > [data-type="tabs"]:only-child) { top: calc(var(--app-bar, 58px) + 6px); } }

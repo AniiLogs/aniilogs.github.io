@@ -197,13 +197,15 @@ test("Preview shows the page a visitor gets, whatever the player keeps to themse
   const code = /function pageSeen\(page\) \{[^]*?\n\}\n/u.exec(read("public/profile-tabs.js"))[0];
   const seen = (page, kept, edit = { peeking: true }) => plain(new Function("ownPage", "keptPrivate", "AniiProfileBlocks", "page", `${code}; return pageSeen(page);`)(
     { edit }, () => kept, { isOwn: (block) => ["text", "aniimo", "photo", "line"].includes(block.type) }, page));
-  const page = { ...cleanProfilePage({ ...PAGE, status: "Hello there", links: ["x.com/someone"] }), look: { ...PAGE.look, background: "photo:abcdefgh" } };
+  const at = (page) => ({ ...page, v: 3, blocks: page.blocks.map(({ size, column, height, stand, ...block }, index) => ({ ...block, on: "all", at: [0, index * 100, 1180, 80] })) });
+  const page = cleanProfilePage(at({ ...PAGE, status: "Hello there", links: ["x.com/someone"], look: { ...PAGE.look, background: "photo:abcdefgh" } }));
   page.blocks = page.blocks.map((block) => (block.id === "photos" ? { ...block, captions: { abcdefgh: "A day out" } } : block));
   for (const about of [true, false]) for (const photos of [true, false]) {
     const visitor = plain(pageForVisitor(page, { about, photos, photoIds: ["abcdefgh"] }));
     const preview = seen(page, { about: !about, photos: !photos });
-    // the cards themselves are left out by what is in them (findEmptyCards)
-    preview.blocks = preview.blocks.filter((block) => !block.hidden && (about || block.type !== "about"));
+    // of what the player keeps to themselves both have only the place
+    const bare = ({ gone, type, id, on, at: place, ...rest }) => (gone || type === "gone" || (!about && type === "about") ? { on, at: place } : { id, type, on, at: place, ...rest });
+    for (const one of [preview, visitor]) one.blocks = one.blocks.filter((block) => !block.hidden).map(bare).sort((a, b) => a.at[1] - b.at[1]);
     assert.deepEqual(preview, visitor, `about ${about}, photos ${photos}`);
   }
   assert.deepEqual(seen(page, { about: true, photos: true }, { peeking: false }), plain(page));
@@ -413,8 +415,20 @@ test("a page of the new editor is kept in the old form too, for a server from be
   // a server from before saves the old form alone: that page counts from then on, and the rows are still there
   assert.equal(storedProfilePage(JSON.stringify({ ...kept(), profilePage: { ...old, headline: "Later" } })).headline, "Later");
   assert.deepEqual(keptPage(cleanProfilePage(old))[1], "null");
+  // a page on the canvas: the same, and the rows from before are gone
+  const free = { ...rows, v: 3, rows: undefined, phoneOwn: true, blocks: [{ id: "quote", type: "quote", on: "all", at: [600, 20, 380, 60], phone: [0, 0, 345, 54], align: "right" },
+    { id: "text-1", type: "text", text: "Mine", on: "all", at: [0, 0, 500, 200, 1] }, { id: "about", type: "about", on: "overview", at: [0, 0, 1180, 95] }, { id: "sim", type: "sim", hidden: true, on: "season", at: [0, 0, 581, 400] }] };
+  const canvas = (await call("/api/profile/page", { as: OWNER, method: "PUT", body: free })).body.page;
+  assert.deepEqual(canvas.blocks, free.blocks);
+  assert.deepEqual([canvas.v, canvas.phoneOwn], [3, true]);
+  assert.deepEqual((await call("/api/profile/overview", { as: OWNER })).body.page, canvas);
+  const { free: mark, ...before } = kept().profilePage;
+  assert.deepEqual([mark, kept().profilePageRows ?? null], [true, null]);
+  assert.deepEqual(before.blocks.map((block) => [block.id, block.size, Boolean(block.hidden)]), [["text-1", "half", false], ["about", "full", false], ["sim", "full", true]]);
+  assert.deepEqual(cleanProfilePage(before), before);
+  assert.equal(storedProfilePage(JSON.stringify({ ...kept(), profilePage: { ...before, headline: "Later" } })).headline, "Later");
   sqlite.prepare("INSERT INTO developer_roles (discord_id, role, granted_by_discord_id, created_at) VALUES (?, 'administrator', ?, 1)").run(OTHER, OTHER);
   assert.equal((await call("/api/admin/profile-reports/pubpubpub1", { as: OTHER, method: "POST", body: { remove: true } })).status, 200);
   assert.ok(!/Hello|Up late|Mine/u.test(JSON.stringify(kept())));
-  assert.equal((await call("/api/profile/overview", { as: OWNER })).body.page.v, 2);
+  assert.equal((await call("/api/profile/overview", { as: OWNER })).body.page.v, 3);
 });
