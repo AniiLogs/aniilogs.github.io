@@ -5967,6 +5967,7 @@ test("the boards' public answers can be read by a page without an origin (the li
   const open = await ask("/api/leaderboard/status");
   assert.equal(open.headers.get("access-control-allow-origin"), "*");
   assert.equal(open.headers.get("access-control-allow-credentials"), null);
+  assert.equal((await ask("/api/aniimo/icons")).headers.get("access-control-allow-origin"), "*", "the Aniimo's pictures in the frame");
   for (const [path, method, origin] of [["/api/leaderboard/submissions", "POST"], ["/api/leaderboard/status", "GET", "https://elsewhere.example"], ["/api/profile/overview", "GET"]]) {
     assert.equal((await ask(path, method, origin)).headers.get("access-control-allow-origin"), null, `${method} ${path}`);
   }

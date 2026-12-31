@@ -1062,9 +1062,10 @@ function corsResponse(request, env, response) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
   const origin = request.headers.get("origin") || "";
-  // the boards' public answers, for the leaderboards page inside a mock-up page's frame, which has no origin
+  // the boards' public answers and the Aniimo icons' list, for the leaderboards page inside a mock-up page's frame, which has no origin
   // (/preview/leaderboards/, public/explorer/in-frame.js): read only, and never with a sign-in ("*" sends no cookie)
-  if (origin === "null" && request.method === "GET" && (url.pathname.startsWith("/api/leaderboard/") || url.pathname.startsWith("/api/sim-art/"))) {
+  if (origin === "null" && request.method === "GET"
+    && (url.pathname.startsWith("/api/leaderboard/") || url.pathname.startsWith("/api/sim-art/") || url.pathname === "/api/aniimo/icons")) {
     const headers = new Headers(response.headers);
     headers.set("access-control-allow-origin", "*");
     headers.append("vary", "Origin");
