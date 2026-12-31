@@ -833,7 +833,7 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
   .lb-stepper { flex: 1 1 auto; justify-content: space-between; min-width: 0; }
   .lb-when-shown { min-width: 0; padding: 0; font-size: 0.8rem; }
   .lb-when-shown .lb-ico { display: none; }
-  .lb-step { width: 1.9rem; height: 2.4rem; }
+  .lb-step { width: 1.7rem; height: 2.4rem; }
   .lb-more-button { display: inline-flex; margin-left: auto; min-height: 2.5rem; }
   .lb-bar-more { display: none; flex: 1 1 100%; flex-wrap: wrap; gap: 0.6rem; padding: 0.7rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
   .lb-bar-more.is-open { display: flex; }
@@ -903,4 +903,9 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
   .lb-week-art img { width: 2rem; height: 2rem; }
   .lb-table .lb-week-boss, .lb-table .lb-week-sum { padding-inline: 0.2rem; }
   .lb-table .lb-week-sum[data-col="stars"], .lb-table th.lb-week-sum:nth-last-child(2) { display: none; }
+  .lb-table:has(th.lb-week-boss) :is(th, td) { padding-left: 0.2rem; padding-right: 0.2rem; }
+}
+/* Week Total fits the phone's screen: the numbers take what they need, a long name gives way */
+@media (min-width: 341px) and (max-width: 760px) {
+  .lb-table:has(th.lb-week-boss) .lb-player { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
