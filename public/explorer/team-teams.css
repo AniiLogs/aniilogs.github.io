@@ -63,15 +63,17 @@
 .tct-more > * + * { padding-top: 12px; border-top: 1px solid var(--line); }
 .tct-more .tc-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
 
-/* ---- Import the Battle Parties from aLogs: a party a row, its Aniimo at the end (below its name on a phone) */
+/* ---- Import the Battle Parties from aLogs: a party a row, its Aniimo at the end */
 .tct-parties .tct-for { margin: 10px 0; }
 .tct-parties .tc-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
 .tct-parties .tc-choices h4 { grid-column: 1 / -1; }
 .tc .tct-party { flex-wrap: wrap; justify-content: space-between; gap: 6px 11px; text-align: left; }
 .tct-party .tct-line { display: flex; flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
-.tct-faces { display: flex; gap: 5px; }
-.tct-faces .tct-face { width: 42px; height: 42px; }
-.tct-faces .tct-nobody { border: 1px dashed var(--tc-edge); border-radius: 10px; font-size: 18px; }
+.tct-party .tct-nobody { border: 1px dashed var(--tc-edge); border-radius: 10px; font-size: 18px; }
+/* a phone: one line a party, its pictures say who is in it (the names stay for a screen reader) */
+.tc.is-phone .tct-party { flex-wrap: nowrap; }
+.tc.is-phone .tct-party .tct-line { flex-basis: 0; }
+.tc.is-phone .tct-party .tct-line > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---- Import from a screenshot */
 .tct-how { display: flex; align-items: center; gap: 14px; margin-bottom: 11px; }
