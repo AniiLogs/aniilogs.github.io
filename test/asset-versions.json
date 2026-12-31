@@ -76,8 +76,8 @@
     "sha256": "00d661813d04c1f400a4a5d7e803a411bf3efe9ada5254ca8f2956479ca8768c"
   },
   "explorer/app.js": {
-    "tag": "0.21.12-as-typed",
-    "sha256": "62f4b992fbe3b33df41156c34a4bc39478fc564a54e8c3ebb187b6b3a69a09da"
+    "tag": "0.21.14-builds",
+    "sha256": "432ab90ceb5a0a829ffd6bc1c6b149d4a285ba4f4adb7ec02e0d64223435b65b"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.1-rv-park",
@@ -100,8 +100,8 @@
     "sha256": "a3f9127c3a3c17e225fff40f3ae02b28a8be05e96aba494e6987145b952b3632"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.22-fixed-builds",
-    "sha256": "a1cf582fdbaa19f2c31b6d4e1fc81673fc8b1ffdf3b0554ae759522762fc31cf"
+    "tag": "0.1.23-page-stats",
+    "sha256": "88f59096b6a99412346945f58db8d1ef980ddf2b3818e32e250369971e181dbb"
   },
   "explorer/dom-morph.js": {
     "tag": "0.1.0",
@@ -148,12 +148,16 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.74-party-and-park",
-    "sha256": "2e874a36951baf98668718e4b0db7ca811d5abdab710e8d304e096b36d354b0b"
+    "tag": "0.8.76-builds",
+    "sha256": "904675e531aa67fc2472dca1dc5b29a62a3090c0d95ea6232c70ffb373e2e723"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
     "sha256": "ffce908e559b4c01246445641b104380a65aaf75d76709424d2ed7a366d0a61e"
+  },
+  "explorer/own-aniimo.js": {
+    "tag": "0.1.0",
+    "sha256": "4442e999f504770510a95b9a66cb0d4be24ad3720acfc290d45c31c43ea6fc8f"
   },
   "explorer/party-picture.js": {
     "tag": "0.1.0",
@@ -176,16 +180,16 @@
     "sha256": "7bb955de2f7bce683861e0a192800424a5d094c7c11d62e0c5696caaa757b390"
   },
   "explorer/team-builder.js": {
-    "tag": "0.11.0-duel",
-    "sha256": "da54ab8ab7431b8e6cf84888e6d4704cfc0714c21e24a06699b7e368edb40f2f"
+    "tag": "0.11.1-builds",
+    "sha256": "458caf09b68caf9071d09d54fa61bfb4637b7b60ba8b501930c49e5def5be4dd"
   },
   "explorer/team-columns.css": {
-    "tag": "0.1.1",
-    "sha256": "82dfb71f881f2070a7f444a38d3c1b62213d1a4851d9ad655a158e5b123fd4f5"
+    "tag": "0.1.2-builds",
+    "sha256": "452c41aa6b0695c8da99e8d1ab3e14b95a382c43124c8e941ccab91d829880dc"
   },
   "explorer/team-columns.js": {
-    "tag": "0.1.2",
-    "sha256": "4e8cb3859e6bab673dca269636c2017a6f6e42a33572c3b348a854e165b0f40a"
+    "tag": "0.1.3-builds",
+    "sha256": "1c6c8a4bfcf896aa8235977242d1331aa337e054447f5ec1931549941867ea0a"
   },
   "explorer/team-duel.css": {
     "tag": "0.1.1",
@@ -212,20 +216,20 @@
     "sha256": "4713ca1f1a2c2a3e5b9112ea535ac6cfa63c58b2143e48085ffcaee5d8109e1e"
   },
   "explorer/team-phone.css": {
-    "tag": "0.1.1",
-    "sha256": "a44d05c2013d68e12d83e9923cc9449e2967fb5b8f58caee176f503cfbe8eb25"
+    "tag": "0.1.2-builds",
+    "sha256": "78d3aec56e5df8da78e9aa6c4ed460718dac5a13ad14b037ae7ec5bc5432857d"
   },
   "explorer/team-phone.js": {
-    "tag": "0.1.2",
-    "sha256": "025f2b12b69335c989cb76bb9ca413c258a97d718fc500ee17a2e92da9953bb7"
+    "tag": "0.1.3-builds",
+    "sha256": "c141c47c24d7d35f2921f790d0217c915664a508b2975cc62ae2267ccbe87228"
   },
   "explorer/team-picker.css": {
-    "tag": "0.1.0",
-    "sha256": "0c7543b6800c76bce512e7387b455e929d7b5b68e52659ab9ee6fb21d6ec821d"
+    "tag": "0.1.1-builds",
+    "sha256": "421ed4ae224f014e3788b3f49645ac17e743603d213458091ba51d1f24602e3d"
   },
   "explorer/team-picker.js": {
-    "tag": "0.1.1",
-    "sha256": "cc3057c53a8de806c746c7858be36d30931535526f4d6362400189794d34fc27"
+    "tag": "0.1.2-builds",
+    "sha256": "0ff6063f3eedc96b27c6561e90fb8efd7a27ab0ad8a1a766b060c16d39e9b477"
   },
   "explorer/team-scale.js": {
     "tag": "0.1.1",
@@ -248,12 +252,12 @@
     "sha256": "3bbec03d80be782c55532217a157b3ab770ff85ba93241714f7299bf66871b36"
   },
   "explorer/team-teams.css": {
-    "tag": "0.1.1-screenshot",
-    "sha256": "aa2f0c13324477775e1114ba701021903c1ff890f9f94d85fe5fc984fe4245d3"
+    "tag": "0.1.3-builds",
+    "sha256": "52b32dd2a9cb0f335cea14f00d4c02048c898567cf937c26d7320ce4ddb543b3"
   },
   "explorer/team-teams.js": {
-    "tag": "0.1.3-screenshot",
-    "sha256": "b58cac5d7f74270b9d40352a2aaf75816c84a971b7c805bc36a5ddb66e1214f9"
+    "tag": "0.1.5-builds",
+    "sha256": "d6b5925d4484f2e9d91e7d7e488e3043635b307fec435d550b9f9de8d5e4ccff"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.3-aniilogs-page",

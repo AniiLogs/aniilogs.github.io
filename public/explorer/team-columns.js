@@ -259,6 +259,7 @@
     const lost = T().skillsOf(T().data.forms[id], "skill").filter((skill) => isLocked(skill, id) && !isLocked(skill, build.formId)).map((skill) => String(skill.id));
     build.formId = String(id);
     build.activeSkills = build.activeSkills.map((skill) => (lost.includes(skill) ? "" : skill));
+    delete build.game;
   });
 
   const keptKey = (formId) => `${teamId()}:${formId}`;
@@ -291,6 +292,27 @@
       edit(slot, (_, model) => { model.members[slot] = structuredClone(build); });
     };
     if (old) withUndo(tx("columns.is_in_out", "{a} is in, {b} is out", { a: name, b: old.name }), change, focus);
+    else change();
+  }
+
+  // Puts a build of the player's own at a place (team-teams.js makes it). The same Aniimo, the one with that CP, is in a
+  // team once: standing somewhere else already, it changes places with who is here.
+  function putBuild(slot, build) {
+    const name = nameOf(build.formId);
+    const old = at(slot);
+    const focus = `[data-do="pick"][data-slot="${slot}"]`;
+    const from = T().slotIndexes().find((index) => index !== slot && member(index).formId === build.formId && member(index).game?.cp === build.game.cp);
+    const change = () => {
+      keep(member(slot));
+      edit(slot, (_, model) => {
+        if (from !== undefined) model.members[from] = structuredClone(model.members[slot]);
+        model.members[slot] = structuredClone(build);
+      });
+    };
+    if (from !== undefined && old) withUndo(tx("columns.changed_places", "{a} and {b} changed places", { a: name, b: old.name }), change, focus);
+    else if (from !== undefined) withUndo(tx("columns.moved_here", "{name} moved here", { name }), change, focus);
+    else if (old && old.id !== build.formId) withUndo(tx("columns.is_in_out", "{a} is in, {b} is out", { a: name, b: old.name }), change, focus);
+    else if (old) withUndo(tx("columns.own_build_in", "{name}: your own build is in", { name }), change, focus);
     else change();
   }
 
@@ -730,6 +752,25 @@
   // "Lv 70 · (sign) 5 · ESTJ · CP 12,345"
   const buildLine = (a) => h`<span class="tc-line">${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: a.level })} · ${starOf(a)}${a.star}${a.letters.length ? [" · ", lettersOf(a.letters)] : ""}</span>`;
 
+  // What of an Aniimo from the player's own game isn't a reading, in plain words; "" when there is nothing to say.
+  const PART_NAMES = {
+    potential: () => tx("columns.potential", "Potential"), star: () => tx("common.star_up", "Star-Up"), personality: () => tx("team.personality", "Personality"),
+    perfect: () => tx("team.perfect_quality", "Perfect quality"), skills: () => tx("common.skills", "Skills"), item: () => tx("team.held_item", "Held item"),
+    gender: () => tx("columns.gender", "Gender"),
+  };
+  const partNames = (parts) => parts.map((part) => PART_NAMES[part]()).join(", ");
+  function gameNoteOf(a) {
+    const Own = window.AniilogsOwnAniimo;
+    const left = Own?.leftOf(a.member) || [];
+    return [left.includes(Own?.WHOLE) ? tx("columns.only_who_known", "Only the Aniimo is from your game. Set its training yourself.")
+      : left.length > 0 && tx("columns.parts_not_read", "Not read in your game: {parts}.", { parts: partNames(left) }),
+    Own?.differs(a.member) && tx("columns.stats_differ", "The stats in the game are different. Check this one.")].filter(Boolean).join(" ");
+  }
+  const gameNote = (a) => {
+    const text = gameNoteOf(a);
+    return text && h`<p class="tc-game" data-key="game">${text}</p>`;
+  };
+
   function levelRow(a) {
     if (a.isFixed || T().model.mode === "eggheist") return h`<div class="tc-level"><span>${tx("common.level", "Level")}</span><b>${a.level}</b><small>${tx("columns.level_set", "{mode} sets every Aniimo to {n}", { mode: (mode().setsLevel || mode().name)(), n: a.level })}</small></div>`;
     return h`<label class="tc-level"><span>${tx("common.level", "Level")}</span><input type="range" min="1" max="${levelCap()}" value="${a.level}" data-level="${a.slot}"/><b>${a.level}</b></label>`;
@@ -787,7 +828,7 @@
         <button type="button" class="tc-btn tc-train" data-do="training" data-slot="${slot}" aria-expanded="${String(open)}" aria-controls="${open && `tcTraining${slot}`}">${tx("columns.training", "Training")}<span aria-hidden="true">▴</span></button>
         <button type="button" class="tc-btn" data-do="pick" data-slot="${slot}">${tx("columns.change", "Change")}</button>
         ${!isDuel() && h`<button type="button" class="tc-btn tc-remove" data-do="remove" data-slot="${slot}" title="${tx("common.remove", "Remove")}"><span>${tx("common.remove", "Remove")}</span></button>`}
-      </div>
+      </div>${gameNote(a)}
     </div>`;
   }
 
@@ -1397,8 +1438,8 @@
     h, tx, rich, num, word, STATS, MODES, POTENTIAL_CAP,
     mode, isDuel, oneMain, isReserve, isSupport, placeName, layout, low,
     member, filled, team, teamId, at, ranks, nameOf, itemName, isLocked, newMember,
-    draw, edit, put, swap, changeForm, placeSkill, setSkill, touch, withUndo, toast, hush, elementName, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
-    figure, whoHead, nameLink, formName, cpText, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, raised, raisedBy, gameSay, opposites, traitLine, genderMark, genderButtons, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
+    draw, edit, put, putBuild, swap, changeForm, placeSkill, setSkill, touch, withUndo, toast, hush, elementName, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
+    figure, whoHead, nameLink, formName, cpText, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, raised, raisedBy, gameSay, opposites, traitLine, genderMark, genderButtons, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, gameNote, gameNoteOf, partNames, rankText,
     statBars, sixValues, levelRow, starRow, starOf, stageButtons, lettersRow, fixedText, wordsLine, emptyPlace, rows, asset, background,
   });
 })();

@@ -3624,6 +3624,8 @@ async function deleteOwnAccount(request, env) {
     env.DB.prepare("DELETE FROM interlink_presence WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM player_sightings WHERE seen_by = ?").bind(discordId),
     env.DB.prepare("DELETE FROM sim_teams WHERE discord_id = ?").bind(discordId),
+    env.DB.prepare("DELETE FROM battle_parties WHERE discord_id = ?").bind(discordId),
+    env.DB.prepare("DELETE FROM own_aniimo WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM profile_photos WHERE discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM map_shares WHERE creator_discord_id = ?").bind(discordId),
     env.DB.prepare("DELETE FROM progress_snapshots WHERE discord_id = ?").bind(discordId),
@@ -5168,6 +5170,228 @@ async function ownSimTeams(request, env) {
   return json({ teams: (results || []).map(({ team, ...row }) => ({ ...row, gameUid: String(row.gameUid), aniimo: parseJsonColumn(team) || [] })) });
 }
 
+// The player's own Battle Parties (aLogs issue 546, migration 0060): POST /api/leaderboard/characters/battle-parties with
+// { gameUid, parties: [{ name, aniimo: ["Name · Form" | "Name" | "" (an empty place) | null (not known)], cp: [each one's CP | null] }] } from the
+// desktop app (token only), for one of the account's own characters, in the game's order. The list replaces what that
+// character had. Kept are the forms' ids, of the forms the Aniilog has; any other is null. GET (signed in) gives them
+// back for the Team Builder's import; nobody else reads them.
+const BATTLE_PARTIES_MAX = 16;
+const BATTLE_PARTY_SLOTS = 4;
+// The form a name is: "Name · Form" is that one (with or without the word "Form" at its end), "Name" its basic form (its
+// first, when it has none).
+function formsByName(forms) {
+  const plain = (text) => String(text ?? "").toLowerCase().replace(/\s+/gu, " ").trim();
+  const ids = new Map();
+  for (const { id, name, form, basic } of forms) {
+    const whole = `${plain(name)} · ${plain(form)}`;
+    for (const called of form ? [whole, whole.replace(/ form$/u, "")] : []) if (!ids.has(called)) ids.set(called, id);
+    if (basic || !ids.has(plain(name))) ids.set(plain(name), id);
+  }
+  return (text) => ids.get(plain(text)) ?? null;
+}
+// A name of the player's own: one line without control or format characters, at most 40.
+const partyName = (text) => [...String(text ?? "").normalize("NFC").replace(/[\p{Cf}\p{Cs}]/gu, "").replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, " ").trim()].slice(0, 40).join("").trim();
+async function saveBattleParties(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!account || !leaderboardAllowed(account, env)) return gatedResponse(account);
+  if (!account.viaToken) return json({ error: "Battle Parties are sent by the desktop app." }, 403);
+  let body;
+  try {
+    body = await readJsonBody(request, 16384);
+  } catch (error) {
+    return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
+  }
+  const gameUid = boundedText(body?.gameUid, 20, /^\d{6,20}$/u);
+  const list = Array.isArray(body?.parties) ? body.parties : null;
+  const isPlace = (one) => one === null || (typeof one === "string" && one.length <= 80);
+  const isCps = (cp) => cp === undefined || cp === null || (Array.isArray(cp) && cp.length <= BATTLE_PARTY_SLOTS && cp.every((one) => one === null || isCp(one)));
+  if (!gameUid || !list || list.length > BATTLE_PARTIES_MAX
+    || !list.every((one) => typeof one?.name === "string" && Array.isArray(one.aniimo) && one.aniimo.length <= BATTLE_PARTY_SLOTS && one.aniimo.every(isPlace) && isCps(one.cp))) {
+    return json({ error: `Send a numeric gameUid and 0 to ${BATTLE_PARTIES_MAX} parties: { name, aniimo: up to ${BATTLE_PARTY_SLOTS} names, "" or null, cp: the same places' CP or null }.` }, 400);
+  }
+  const own = await env.DB.prepare("SELECT 1 AS yes FROM game_characters WHERE discord_id = ? AND game_uid = ?").bind(account.discordId, gameUid).first();
+  if (!own) return json({ error: "That character isn't linked to this account." }, 404);
+  const forms = (await aniimoIndexOf(env))?.forms;
+  if (!forms?.length) return json({ error: "The Aniimo list can't be read right now." }, 503);   // (the app sends it again)
+  const formOf = formsByName(forms);
+  const parties = list.map(({ name, aniimo, cp }) => {
+    const team = aniimo.map((one) => (one === "" ? "" : formOf(one)));
+    return { name: partyName(name), team, cps: team.map((form, place) => (form && cp?.[place]) || null) };
+  }).filter(({ team }) => team.some(Boolean));
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM battle_parties WHERE game_uid = ?").bind(gameUid),
+    ...parties.map(({ name, team, cps }, place) => env.DB.prepare(
+      "INSERT INTO battle_parties (game_uid, place, discord_id, name, team_json, cp_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).bind(gameUid, place, account.discordId, name, JSON.stringify(team), cps.some(Boolean) ? JSON.stringify(cps) : null, now)),
+  ]);
+  return json({ ok: true, kept: parties.length });
+}
+async function ownBattleParties(request, env) {
+  const account = await currentAccount(request, env);
+  if (!account) return json({ error: "Authentication required." }, 401);
+  let results = [];
+  try {
+    ({ results } = await env.DB.prepare(
+      `SELECT p.game_uid AS gameUid, gc.character_name AS character, p.name, p.team_json AS team, p.cp_json AS cp, p.updated_at AS updatedAt
+       -- only characters still linked to this account
+       FROM battle_parties p JOIN game_characters gc ON gc.game_uid = p.game_uid AND gc.discord_id = p.discord_id
+       WHERE p.discord_id = ? ORDER BY p.game_uid, p.place`,
+    ).bind(account.discordId).all());
+  } catch (error) {
+    if (!/no such table/iu.test(String(error?.message || error))) throw error;
+  }
+  return json({ parties: (results || []).map(({ team, cp, ...row }) => ({ ...row, gameUid: String(row.gameUid), forms: parseJsonColumn(team) || [], cp: parseJsonColumn(cp) || [] })) });
+}
+
+// The training of the player's own Aniimo, as the desktop app reads it off the game's Aniimo page (migration 0060): POST
+// /api/leaderboard/characters/aniimo with { gameUid, aniimo: [build] } from the desktop app (token only), for one of the
+// account's own characters, always the whole list. A build:
+//   { aniimo: "Name · Form", at, level, cp                    always there, or the build is left out
+//     party: seen in one of the player's Battle Parties       everything from here on only when it was read: a part with
+//     gender: "m" | "f" | "" (it has none)                    anything wrong in it is left out like one that wasn't read
+//     star: [stage, step], perfect, personality: "ENTJ", potential: [6], stats: [6] (HP, ATK, P.DEF, REGEN, M.DEF, BREAK),
+//     skills: [2 picture names | null], ultimate: a picture's name, core_up, item: { icon, quality, level } | null (none) }
+// Pictures stay names here: which skill or item of the current data one is, the Team Builder finds out (own-aniimo.js), so
+// that a list sent on the day of a game update isn't cut down to what the site knew the day before. GET (signed in) gives
+// the lists back, each build with its `form` in place of the name; nobody else reads them.
+const OWN_ANIIMO_MAX = 400;
+const isWhole = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
+const isCp = (value) => isWhole(value, 1, 9999999);
+const isSix = (value, high) => Array.isArray(value) && value.length === 6 && value.every((one) => isWhole(one, 0, high));
+const SKILL_PICTURE = /^ui_skillicon_[a-z0-9_]{1,60}$/u;
+const ITEM_PICTURE = /^ui_item_\d{1,9}$/u;
+const isSkill = (name) => typeof name === "string" && SKILL_PICTURE.test(name);
+const OWN_ANIIMO_PARTS = {
+  party: (value) => typeof value === "boolean",
+  gender: (value) => ["m", "f", ""].includes(value),
+  star: (value) => Array.isArray(value) && value.length === 2 && value.every((one) => isWhole(one, 0, 20)),
+  perfect: (value) => typeof value === "boolean",
+  personality: (value) => typeof value === "string" && /^[EI][SN][TF][JP]$/u.test(value),
+  potential: (value) => isSix(value, 20),
+  stats: (value) => isSix(value, 9999999),
+  skills: (value) => Array.isArray(value) && value.length === 2 && value.some(isSkill) && value.every((one) => one === null || isSkill(one)),
+  ultimate: isSkill,
+  core_up: (value) => typeof value === "boolean",
+  item: (value) => value === null || (typeof value === "object" && ITEM_PICTURE.test(String(value.icon)) && isWhole(value.quality, 1, 9) && isWhole(value.level, 0, 50)),
+};
+function ownAniimo(build, formOf, now) {
+  if (!build || typeof build !== "object" || typeof build.aniimo !== "string" || build.aniimo.length > 80) return null;
+  const form = formOf(build.aniimo);
+  if (!form || !isWhole(build.level, 1, 200) || !isCp(build.cp) || !isWhole(build.at, 1, 1e11)) return null;
+  const parts = Object.entries(OWN_ANIIMO_PARTS).filter(([part, isRight]) => build[part] !== undefined && isRight(build[part]))
+    .map(([part]) => [part, part === "item" && build.item ? { icon: build.item.icon, quality: build.item.quality, level: build.item.level } : build[part]]);
+  return { form, at: Math.min(build.at, now), level: build.level, cp: build.cp, ...Object.fromEntries(parts) };   // (a PC's clock can be ahead)
+}
+async function saveOwnAniimo(request, env) {
+  const account = await leaderboardAccount(request, env);
+  if (!account || !leaderboardAllowed(account, env)) return gatedResponse(account);
+  if (!account.viaToken) return json({ error: "Your Aniimo are sent by the desktop app." }, 403);
+  let body;
+  try {
+    body = await readJsonBody(request, 393216);
+  } catch (error) {
+    return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
+  }
+  const gameUid = boundedText(body?.gameUid, 20, /^\d{6,20}$/u);
+  const list = Array.isArray(body?.aniimo) ? body.aniimo : null;
+  if (!gameUid || !list || list.length > OWN_ANIIMO_MAX) return json({ error: `Send a numeric gameUid and 0 to ${OWN_ANIIMO_MAX} Aniimo.` }, 400);
+  const own = await env.DB.prepare("SELECT 1 AS yes FROM game_characters WHERE discord_id = ? AND game_uid = ?").bind(account.discordId, gameUid).first();
+  if (!own) return json({ error: "That character isn't linked to this account." }, 404);
+  const forms = (await aniimoIndexOf(env))?.forms;
+  if (!forms?.length) return json({ error: "The Aniimo list can't be read right now." }, 503);   // (the app sends it again)
+  const formOf = formsByName(forms);
+  const now = Math.floor(Date.now() / 1000);
+  const kept = list.map((build) => ownAniimo(build, formOf, now)).filter(Boolean);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM own_aniimo WHERE game_uid = ?").bind(gameUid),
+    ...(kept.length ? [env.DB.prepare("INSERT INTO own_aniimo (game_uid, discord_id, list_json, updated_at) VALUES (?, ?, ?, ?)")
+      .bind(gameUid, account.discordId, JSON.stringify(kept), now)] : []),
+  ]);
+  return json({ ok: true, kept: kept.length });
+}
+async function readOwnAniimo(request, env) {
+  const account = await currentAccount(request, env);
+  if (!account) return json({ error: "Authentication required." }, 401);
+  let results = [];
+  try {
+    ({ results } = await env.DB.prepare(
+      `SELECT o.game_uid AS gameUid, gc.character_name AS character, o.updated_at AS updatedAt, o.list_json AS list
+       -- only characters still linked to this account
+       FROM own_aniimo o JOIN game_characters gc ON gc.game_uid = o.game_uid AND gc.discord_id = o.discord_id
+       WHERE o.discord_id = ? ORDER BY o.game_uid`,
+    ).bind(account.discordId).all());
+  } catch (error) {
+    if (!/no such table/iu.test(String(error?.message || error))) throw error;
+  }
+  return json({ characters: (results || []).map(({ list, ...row }) => ({ ...row, gameUid: String(row.gameUid), aniimo: parseJsonColumn(list) || [] })) });
+}
+
+// The last different teams the signed-in player went into Interlink and the Holo-Battle Sim with, out of their own runs,
+// newest first, for the Team Builder's import: GET /api/leaderboard/characters/run-teams ->
+// { teams: [{ mode, at, gameUid, character, boss | trial, level, aniimo: [{ form, sure, level, cp } | null] }] }, the main one first.
+// sure: the run says which form it is; else only the species is known, and `form` is its basic one. What isn't known is
+// left out. Hidden runs don't count.
+const RUN_TEAMS = 8;
+const RUN_TEAMS_LOOK = 80;
+async function ownRunTeams(request, env) {
+  const account = await currentAccount(request, env);
+  if (!account) return json({ error: "Authentication required." }, 401);
+  const forms = (await aniimoIndexOf(env))?.forms;
+  if (!forms?.length) return json({ error: "The Aniimo list can't be read right now." }, 503);
+  const { results } = await env.DB.prepare(
+    `SELECT s.kind, s.game_uid AS gameUid, COALESCE(s.played_at, s.created_at) AS at, s.cycle, s.boss_name AS bossName, s.boss_level AS bossLevel, s.difficulty, s.trial,
+       gc.character_name AS character, s.players_json AS players,
+       json_extract(s.extra_json, '$.trial', '$.setup', '$.simForms', '$.lineup', '$.leads', '$.mains') AS facts
+     FROM leaderboard_submissions s JOIN game_characters gc ON gc.game_uid = s.game_uid AND gc.discord_id = s.discord_id
+     WHERE s.discord_id = ?1 AND s.kind IN ('interlink_run', 'sim_run') AND s.status = 'visible'
+     ORDER BY s.created_at DESC LIMIT ${RUN_TEAMS_LOOK}`,
+  ).bind(account.discordId).all();
+  const formOf = formsByName(forms);
+  const byId = new Map(forms.map((form) => [String(form.id), form]));
+  const speciesOf = (id) => String(byId.get(String(id))?.name ?? "").toLowerCase();
+  const many = new Set();   // species with more than one form
+  const once = new Set();
+  for (const { name } of forms) (once.has(name.toLowerCase()) ? many : once).add(name.toLowerCase());
+  const one = ({ name, form, level, cp }) => {
+    const id = byId.has(String(form)) ? String(form) : name && formOf(name);
+    if (!id) return null;
+    return { form: String(id), sure: byId.has(String(form)) || /·/u.test(name) || !many.has(speciesOf(id)), ...(level && { level }), ...(cp && { cp }) };
+  };
+  const teams = new Map();
+  for (const row of results || []) {
+    if (teams.size === RUN_TEAMS) break;
+    const [trial, setup, simForms, sentLineup, leads, mains] = parseJsonColumn(row.facts) || [];
+    const isInterlink = row.kind === "interlink_run";
+    const team = (isInterlink ? ownRunMembers(parseJsonColumn(row.players) || [], sentLineup, leads, mains) : ownSimMembers(setup, simForms)).map(one);
+    if (!team.some(Boolean)) continue;
+    const key = `${row.kind} ${team.map((member) => member?.form ?? "").join()}`;
+    if (teams.has(key)) continue;
+    teams.set(key, { mode: isInterlink ? "interlink" : "holosim", at: row.at, gameUid: String(row.gameUid), character: row.character, aniimo: team,
+      ...(isInterlink ? { boss: row.bossName, level: row.bossLevel } : { trial: trial || simStageName(row.trial, row.difficulty, row.cycle), difficulty: row.difficulty }) });
+  }
+  return json({ teams: [...teams.values()] });
+}
+// The player's own team of an Interlink run, the one they fought with first: [{ name, level, cp }].
+function ownRunMembers(cards, sent, leads, mains) {
+  const { own } = ownRunParty(cards, sent, leads, mains);
+  const main = own?.aniimo ? { name: own.aniimo, level: own.aniimoLevel, cp: own.cp } : null;
+  const team = (own?.team || []).map((member) => ({ name: member.aniimo, level: member.aniimoLevel, cp: member.cp }));
+  const same = (left, right) => String(left).toLowerCase().split("·")[0].trim() === String(right).toLowerCase().split("·")[0].trim();
+  const at = main ? team.findIndex((member) => same(member.name, main.name)) : -1;
+  if (at >= 0) return [{ ...team[at], ...JSON.parse(JSON.stringify(main)) }, ...team.filter((_, index) => index !== at)].slice(0, 4);
+  return [main, ...team].filter(Boolean).slice(0, 4);
+}
+// The team of a Sim run: [{ name, form, level, cp }], the CP from its Training Details, where one of that name is there.
+function ownSimMembers(setup, read) {
+  const clean = publicSimSetup(setup, read);
+  const party = clean?.prep?.party || [];
+  return (clean?.team || []).map(({ name, form, level }) => {
+    const [seen, ...more] = party.filter((member) => member.name === name);
+    return { name, form, level, cp: more.length ? undefined : seen?.cp };
+  });
+}
+
 // A player's own Interlink and Holo-Battle Sim runs, for the record aLogs keeps of them on the player's PC (its Run
 // History; the owner, 29 Dec): the ones this account has of one character, newest first, OWN_RUNS_PAGE at a time;
 // `before` is the `next` of the answer before. Hidden runs are left out. A team mate's UID isn't in it. The pictures a
@@ -5197,7 +5421,7 @@ function ownRunParty(cards, sent, leads, mains) {
   const mine = (Array.isArray(sent) ? sent : []).filter((entry) => entry?.self === true && entry.name).map((entry) => nameSkeleton(entry.name));
   const called = mine.length === 1 ? lineup.filter((entry) => entry.name && nameSkeleton(entry.name) === mine[0]) : [];
   const own = lineup.find((entry) => entry.self) || (called.length === 1 ? called[0] : null);
-  return { lineup, team: (own?.team || []).map((member) => member.aniimo) };
+  return { lineup, team: (own?.team || []).map((member) => member.aniimo), own: own ? party[lineup.indexOf(own)] : null };
 }
 async function ownRuns(request, env) {
   const account = await leaderboardAccount(request, env);
@@ -7985,6 +8209,11 @@ async function unlinkCharacter(request, env, gameUid) {
     "DELETE FROM game_characters WHERE game_uid = ? AND (discord_id = ? OR ? = 1)",
   ).bind(gameUid, account.discordId, account.developerModeAvailable ? 1 : 0).run();
   if (Number(result.meta?.changes || 0) < 1) return json({ error: "Character not found." }, 404);
+  // (its Battle Parties and its Aniimo go with it; were that to fail, nobody would see them: ownBattleParties, readOwnAniimo)
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM battle_parties WHERE game_uid = ?").bind(gameUid),
+    env.DB.prepare("DELETE FROM own_aniimo WHERE game_uid = ?").bind(gameUid),
+  ]).catch((error) => console.error("Deleting an unlinked character's Battle Parties and Aniimo failed", error));
   return json({ ok: true });
 }
 
@@ -11878,6 +12107,11 @@ async function api(request, env) {
   if (url.pathname === "/api/leaderboard/characters/sightings" && request.method === "POST") return saveSightings(request, env);
   if (url.pathname === "/api/leaderboard/characters/sim-teams" && request.method === "POST") return saveSimTeams(request, env);
   if (url.pathname === "/api/leaderboard/characters/sim-teams" && request.method === "GET") return ownSimTeams(request, env);
+  if (url.pathname === "/api/leaderboard/characters/battle-parties" && request.method === "POST") return saveBattleParties(request, env);
+  if (url.pathname === "/api/leaderboard/characters/battle-parties" && request.method === "GET") return ownBattleParties(request, env);
+  if (url.pathname === "/api/leaderboard/characters/aniimo" && request.method === "POST") return saveOwnAniimo(request, env);
+  if (url.pathname === "/api/leaderboard/characters/aniimo" && request.method === "GET") return readOwnAniimo(request, env);
+  if (url.pathname === "/api/leaderboard/characters/run-teams" && request.method === "GET") return ownRunTeams(request, env);
   if (url.pathname === "/api/leaderboard/characters/runs" && request.method === "GET") return ownRuns(request, env);
   if (url.pathname === "/api/account/preferences" && ["GET", "POST", "PUT"].includes(request.method)) return accountPreferences(request, env);
   if (url.pathname === "/api/admin/character-disputes" && request.method === "GET") return listCharacterDisputes(request, env);
