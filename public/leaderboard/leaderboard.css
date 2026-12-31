@@ -865,6 +865,7 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
   .lb-slim .lb-cap { position: absolute; top: 0.45rem; right: 0.5rem; bottom: auto; left: auto; padding: 0.1rem 0.45rem; font-size: 0.7rem; }
   .lb-slim .lb-week-buff { white-space: nowrap; }
   .lb-slim .lb-ghost, .lb-aniimo-back span { display: none; }
+  .lb-seg:has([data-value="damage"] ~ [data-value="points"]) button { padding: 0 0.34rem; font-size: 0.78rem; }
   .lb-fbar:has([data-value="damage"] ~ [data-value="points"], [data-seg="Difficulty"], [data-seg="Rank by"] [data-value="points"]) .lb-more-button span { display: none; }
   .lb-filters { padding: 0; }
   /* no podium and no cards on a phone (the owner, 30 Dec): the first three are rows like the rest, one list */

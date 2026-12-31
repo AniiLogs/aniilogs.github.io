@@ -1649,7 +1649,7 @@
     return el("div", { class: className, role: "tablist", "aria-label": "Boss" }, ...bosses.map((boss) => el("button", {
       type: "button", role: "tab", "data-slot-index": boss.slotIndex, "aria-selected": String(boss.slotIndex === current),
       class: SLOT_CLASSES[boss.slotIndex], onclick: () => pick(boss) },
-    artPicture(stageNames(boss)[0], "small", { title: null }), el("span", {}, boss.slot, boss.bosses ? null : el("small", { text: bossTab(boss) })))));
+    artPicture(stageNames(boss)[0], "small", { title: null }), el("span", {}, boss.slot, boss.bosses || boss.name === boss.slot ? null : el("small", { text: bossTab(boss) })))));
   }
   // What the game's own boss screen says about this week and the ones to come (the API's advice): closed until pressed,
   // one week at a time. Its Aniimo pictures load when it is first opened.
