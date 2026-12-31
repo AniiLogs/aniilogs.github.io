@@ -316,12 +316,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.4.5-faces",
-    "sha256": "4c8383f5b2b9f56b79542b6158e423a3338bd844f24613c9a9cd611d84fb3673"
+    "tag": "0.4.6-two-names",
+    "sha256": "54ef58ee21098fbfb81efa8e016b38daef3b6c137d6c351bc49d1d31a4279bfa"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.4.6-season",
-    "sha256": "f11ec89eb1849f71bb93f31b29b8670568bb2bd7c60d91180778360c9bfefd8c"
+    "tag": "0.4.7-two-names",
+    "sha256": "247c5b0d856e54cc1be7f25cb246cf14629f0f464f54f1901e32fa59f50e407e"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

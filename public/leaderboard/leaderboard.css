@@ -664,6 +664,8 @@ span.lb-parse { display: inline-block; text-align: center; cursor: default; }
 .lb-stage { height: 276px; border-bottom: 3px solid var(--slot, var(--accent)); background: radial-gradient(ellipse at 72% 60%, color-mix(in srgb, var(--slot, var(--accent)) 45%, var(--bg-deep)), var(--bg-deep) 45%, #121d21 100%); }
 .lb-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; }
 .lb-ghost { position: absolute; top: -0.1em; right: 0; color: #fff; font-size: 5.6rem; font-weight: 900; line-height: 1; letter-spacing: -0.04em; white-space: nowrap; opacity: 0.06; pointer-events: none; }
+/* a two-boss fight: the second name along the bottom, from the left */
+.lb-ghost.is-second { top: auto; right: auto; bottom: 0; left: 0; }
 .lb-pic { position: absolute; right: 8px; bottom: -6px; display: flex; align-items: flex-end; justify-content: flex-end; width: 68%; height: 252px; pointer-events: none; }
 .lb-pic img { max-width: 100%; height: 100%; object-fit: contain; object-position: right bottom; filter: drop-shadow(0 12px 10px rgb(0 0 0 / 55%)); }
 .lb-pic.is-duo { width: 78%; }
