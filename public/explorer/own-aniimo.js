@@ -115,7 +115,7 @@
     const form = data.forms[build.form];
     const options = {
       level: fields.level, potential: fields.potential, starUp: fields.starUp || null, personality: fields.personality, useTemplate: Boolean(fields.perfect),
-      heldItems: fields.heldItem ? [{ ...fields.heldItem }] : [],
+      heldItems: fields.heldItem ? [{ ...fields.heldItem }] : [], isOut: false,
     };
     const work = (more) => damage.statTotals(data, aniilog, String(build.form), { ...options, ...more });
     const research = (form.form_research || []).map((row) => String(row.form_id));

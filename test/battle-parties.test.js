@@ -164,7 +164,9 @@ test("the training of the player's own Aniimo: what isn't right is left out, and
   assert.equal(rows(), 1);
   await call(env, `/api/leaderboard/characters/${briar.gameUid}`, { session: briar.session, method: "DELETE" });
   assert.equal(rows(), 0);
-  assert.equal((await post([bare], { token: ansel.token }, ansel.gameUid)).status, 200);
+  // (a PC whose clock is ahead: read now at the latest, never left out)
+  assert.deepEqual(await (await post([{ ...bare, at: 4000000000 }], { token: ansel.token }, ansel.gameUid)).json(), { ok: true, kept: 1 });
+  assert.ok((await mine(ansel))[0].aniimo[0].at <= Date.now() / 1000);
   assert.equal((await call(env, "/api/account", { session: ansel.session, method: "DELETE", body: { confirmation: "DELETE" } })).status, 200);
   assert.equal(rows(), 0);
 });

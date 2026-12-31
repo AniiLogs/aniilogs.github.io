@@ -5268,10 +5268,10 @@ const OWN_ANIIMO_PARTS = {
 function ownAniimo(build, formOf, now) {
   if (!build || typeof build !== "object" || typeof build.aniimo !== "string" || build.aniimo.length > 80) return null;
   const form = formOf(build.aniimo);
-  if (!form || !isWhole(build.level, 1, 200) || !isCp(build.cp) || !isWhole(build.at, 1, now + 86400)) return null;
+  if (!form || !isWhole(build.level, 1, 200) || !isCp(build.cp) || !isWhole(build.at, 1, 1e11)) return null;
   const parts = Object.entries(OWN_ANIIMO_PARTS).filter(([part, isRight]) => build[part] !== undefined && isRight(build[part]))
     .map(([part]) => [part, part === "item" && build.item ? { icon: build.item.icon, quality: build.item.quality, level: build.item.level } : build[part]]);
-  return { form, at: build.at, level: build.level, cp: build.cp, ...Object.fromEntries(parts) };
+  return { form, at: Math.min(build.at, now), level: build.level, cp: build.cp, ...Object.fromEntries(parts) };   // (a PC's clock can be ahead)
 }
 async function saveOwnAniimo(request, env) {
   const account = await leaderboardAccount(request, env);

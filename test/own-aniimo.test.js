@@ -29,8 +29,9 @@ const data = {
 const entry = (id, key) => ({ form_id: String(id), base_id: "1", name: "Samplepup", form_key: key, role: "DPS", stats: [] });
 const aniilog = { stat_growth: growth, entries: [entry(100, "basic"), entry(101, "highland"), entry(102, "rainbow")] };
 // the stats of a made-up game: HP 100 and ATK 40, each with its bonuses; the CP 200 and what the core skill, item and forms add
-const damage = { statTotals: (_data, _aniilog, _id, { formResearch = [], coreUpgraded = false, heldItems = [] }) => ({
-  total: { HP: formResearch.includes("101") ? 150 : 100, ATK: formResearch.includes("102") ? 60 : 40, "P.DEF": 1, REGEN: 2, "M.DEF": 3, BREAK: 4 },
+// (and 9 ATK for the Aniimo in the field, which the game's page leaves out)
+const damage = { statTotals: (_data, _aniilog, _id, { formResearch = [], coreUpgraded = false, heldItems = [], isOut = true }) => ({
+  total: { HP: formResearch.includes("101") ? 150 : 100, ATK: (formResearch.includes("102") ? 60 : 40) + (isOut ? 9 : 0), "P.DEF": 1, REGEN: 2, "M.DEF": 3, BREAK: 4 },
   cp: 200 + (coreUpgraded ? 21 : 0) + heldItems.reduce((sum, { itemId, level }) => sum + data.held_item_catalog[itemId].cp + 5 * level, 0),
 }) };
 const START = { formId: "100", activeSkills: ["2", ""], corePlace: 1 };

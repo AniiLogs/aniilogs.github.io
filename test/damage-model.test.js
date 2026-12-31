@@ -167,6 +167,10 @@ test("stat totals use own potential plus Star Up and held-item potential, and CP
   assert.equal(result.total.ATK, Math.ceil((base + 80) * 1.2 - 1e-9));
   const ownOnly = D.statTotals(data, aniilog, "1", { level: 65, potential: { ATK: 20, BREAK: 20 } });
   assert.equal(result.cp, ownOnly.cp);
+  // what only the Aniimo in the field gets counts, but not for the numbers on the game's own page
+  data.held_item_catalog[9].tiers[0].buffs.push({ id: 7, attributes: [], conditional_attributes: [{ key: "pet_individual_point_atk", value: 2, on: "active Aniimo" }] });
+  const held = (more) => D.statTotals(data, aniilog, "1", { level: 65, heldItems: [{ itemId: 9, level: 10 }], ...more }).potential;
+  assert.deepEqual([held({}).ATK.total, held({ isOut: false }).ATK.total, held({ isOut: false }).BREAK.total], [2, 0, 2]);
 });
 
 test("a researched form's Form Research bonus adds to every form of the species", () => {

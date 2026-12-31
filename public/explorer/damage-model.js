@@ -132,7 +132,8 @@
   // options: { level, potential: number | {stat: own points}, personality: [letter], starUp: { stage, level },
   //            heldItems: [{ itemId, level, timed }], species: {stat: points}, useTemplate, extra: [{ key, value, source }],
   //            coreUpgraded, formsCollected, rainbowForms (these three only feed CP),
-  //            speciesExtra: {stat: points on top}, heldStats: false (a held item's effects only: fixed PvP builds) }
+  //            speciesExtra: {stat: points on top}, heldStats: false (a held item's effects only: fixed PvP builds),
+  //            isOut: false (as the game's Aniimo page counts: without what only the Aniimo in the field gets) }
   // Returns { level, base, total, potential: {stat: { own, star_up, held_items, other, total }}, bonus,
   //           modifiers: {combat attribute: value} from those sources, cp }.
   function statTotals(data, aniilog, formId, options = {}) {
@@ -207,7 +208,7 @@
       gated.forEach((buffRow) => (buffRow.conditional_attributes || []).forEach((attribute) => {
         if (attribute.condition || attribute.per_stack) return;
         if (attribute.on === "self" && !(attribute.roles || []).includes(wearerRole)) return;
-        if (attribute.on !== "self" && attribute.on !== "active Aniimo") return;
+        if (attribute.on !== "self" && (attribute.on !== "active Aniimo" || options.isOut === false)) return;
         if (attribute.on === "active Aniimo") {
           const once = `${attribute.buff || buffRow.id}:${attribute.key}`;
           if (activeOnce.has(once)) return;

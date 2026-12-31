@@ -100,8 +100,8 @@
     "sha256": "a3f9127c3a3c17e225fff40f3ae02b28a8be05e96aba494e6987145b952b3632"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.22-fixed-builds",
-    "sha256": "a1cf582fdbaa19f2c31b6d4e1fc81673fc8b1ffdf3b0554ae759522762fc31cf"
+    "tag": "0.1.23-page-stats",
+    "sha256": "88f59096b6a99412346945f58db8d1ef980ddf2b3818e32e250369971e181dbb"
   },
   "explorer/dom-morph.js": {
     "tag": "0.1.0",
@@ -157,7 +157,7 @@
   },
   "explorer/own-aniimo.js": {
     "tag": "0.1.0",
-    "sha256": "9475c65499095310c4c3749b001c374a865f41e8fe9a2fb9c7f1786b8f0b063b"
+    "sha256": "1b3b22bd623e584b232974889af1e0ac013204d954a1afd7acf99660a707c08c"
   },
   "explorer/party-picture.js": {
     "tag": "0.1.0",
