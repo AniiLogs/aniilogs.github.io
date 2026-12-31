@@ -148,8 +148,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.68-last-round",
-    "sha256": "ac3339d1ba537cb6610e744f98ac7a2bba9be5e5ec6c07e85d254970f60cc46e"
+    "tag": "0.8.69-page-blocks",
+    "sha256": "a5138fb9adc7d76f1e09efbe6c363814605e4fa8458dd1d7be45eeaef40e8f16"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -464,12 +464,12 @@
     "sha256": "0b1ecc725369efbd235b1272c2ec74fd5a6788e4178858ce7103a13ed330c8ec"
   },
   "profile-edit.css": {
-    "tag": "0.1.1-grab",
-    "sha256": "d1971d252630ee6e95002f96253b827e5d47fcb24eabf7ffc9c76d93df21905c"
+    "tag": "0.1.2-words",
+    "sha256": "554ace736c2b02e5ece973aeae852210e305da9588de5ca85c814cbb31aaf2d4"
   },
   "profile-edit.js": {
-    "tag": "0.3.1-grab",
-    "sha256": "d6d52f73cb9a6313113e76c381a18d5cf75644be8110d663b1fbf0d26047cf0a"
+    "tag": "0.3.2-words",
+    "sha256": "88c8ee7d67f088da464dad055b1010e8eb621a83bc85ab0e2b858ebaa7af8da4"
   },
   "profile-faces.js": {
     "tag": "0.1.5-whole-aniimo",

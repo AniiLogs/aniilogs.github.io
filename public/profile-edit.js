@@ -499,7 +499,7 @@ function drawPageTab() {
     lookGroup("Color", ...colorChoices(look.color, (color) => setPage({ color }, `color-${color}`))),
     lookGroup("Letters", ...fontChoices(look.font, (font) => setPage({ font }, `font-${font}`))),
     segments("Behind the blocks", BACKS, look.back, (back) => setPage({ back }, `behind-${back}`), "behind"),
-    segments("Titles", BARS, look.bar, (bar) => setPage({ bar }, `bar-${bar}`), "bar"),
+    segments("Title bars", BARS, look.bar, (bar) => setPage({ bar }, `bar-${bar}`), "bar"),
     segments("Corners", [["round", "Round"], ["square", "Square"]], look.corners, (corners) => setPage({ corners }, `corners-${corners}`), "corners"),
     lookGroup("Picture", picture, noPicture), frameChoice(look),
     segments("Players online, under your page", [["", "Show"], ["none", "Hide"]], look.side || "", (side) => setLook({ side }, `side-${side}`), "side"));
