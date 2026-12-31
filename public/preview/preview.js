@@ -11,14 +11,14 @@
 // A new mock-up: its files, its page (a copy of run-history/index.html), a card on /preview/, and its line in MOCKUPS
 // here and in src/comments.js.
 (() => {
-  // the designs' letters and names, and the one the mock-up opens with; pick: the one chosen so far. frame: shows
+  // the designs' letters and names, and the one the mock-up opens with (the live one, once there is one); pick: the one chosen so far. frame: shows
   // another feature's mock-up; at: where it opens in it (a mock-up without designs has one thread only)
   const MOCKUPS = {
     "run-history": { designs: "ABCD", start: "A", names: ["Logbook", "Boss shelf", "Journal", "Side by side"], pick: "A" },
     "site-run-history": { designs: "", start: "", frame: "profile", at: "A-runs" },
-    profile: { designs: "ABC", start: "A", names: ["Cards", "Tabs", "Story"] },
+    profile: { designs: "ABC", start: "B", names: ["Cards", "Tabs", "Story"] },
     leaderboards: { designs: "ABCDE", start: "A", names: ["Three stages", "Main stage", "Lanes", "Score sheet", "Podium"] },
-    "team-builder": { designs: "ABCDE", start: "A", names: ["Stage", "Line-up", "Picture wall", "Loadout", "Battle plan"] },
+    "team-builder": { designs: "ABCDE", start: "B", names: ["Stage", "Line-up", "Picture wall", "Loadout", "Battle plan"] },
   };
   const LOADER_MS = 10_000; // the loader over a mock-up that hasn't drawn yet; never longer
   const DRAFT_KEY = "aniilogs:preview:draft:v1";
