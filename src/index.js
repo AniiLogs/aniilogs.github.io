@@ -111,6 +111,7 @@ const PUBLIC_RELEASE_DATA = new Set([
   "item_places.json", // where items are found (public/explorer/itemlog-places.js)
   "itemlog_data.json",
   "map_site_data.json",
+  "party_forms.json", // every form's head portrait, tile by tile (assets/party-heads/forms-*.webp): public/explorer/party-picture.js
   // the Party screen's head portraits, tile by tile (assets/party-heads/heads.webp): the run viewer reads each
   // player's lead Aniimo from the run's Party picture with them (public/party-portraits.js)
   "party_heads.json",

@@ -1001,6 +1001,69 @@ a.team-mode-button:focus-visible {
   grid-column: 1 / -1;
 }
 
+/* Bonuses that count together (RV Park): a button per element, and one for all of them. */
+.team-bonus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px 18px;
+  margin-top: 12px;
+}
+
+.team-bonus-several {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.team-bonus-several-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.team-bonus-elements {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.team-bonus-several .team-bonus-pick {
+  display: inline-flex;
+  min-width: 0;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(var(--background-rgb), 0.36);
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.team-bonus-several-head .team-bonus-pick {
+  height: 32px;
+  padding: 0 14px;
+}
+
+.team-bonus-several .team-bonus-pick:hover {
+  border-color: var(--text);
+}
+
+.team-bonus-several .team-bonus-pick[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 45%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.team-bonus-elements .aa-ico {
+  width: 22px;
+  height: 22px;
+}
+
 .team-skill-cards,
 .team-rune-sockets,
 .team-synergy-list {

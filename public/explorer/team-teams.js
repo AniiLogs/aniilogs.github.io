@@ -12,7 +12,9 @@
   const DRAWING_EVERY = 2600;  // a message stays 2.8 seconds: while a card takes longer, it is said again
 
   const find = { text: "" };                      // what is typed in the search box of the teams
-  const game = { loading: false, error: "" };     // asking for the teams from the game
+  const shots = { parties: [], busy: 0, note: "", mode: "", open: "", last: 0 };   // read from screenshots of the game
+  const game = { loading: false, error: "", all: false };     // asking for the teams from the game
+  const GAME_TEAMS = 6;        // of the teams from the game this many show at first
 
   const modeOf = (id) => C.MODES.find((entry) => entry.id === id);
   const inTeam = (loadout) => loadout.model.members.slice(0, T().slotCount(loadout.model.mode)).filter((member) => T().formFor(member));
@@ -239,6 +241,120 @@
     },
   });
 
+  // ---- From a screenshot of the game's party list ------------------------------------------------------
+  // party-picture.js reads it on this device. The parties it found stand in the sheet until they are imported or left out.
+
+  const shotMode = () => shots.mode || (C.mode().pvp ? "standard" : C.mode().id);
+  const shotOf = (id) => shots.parties.find((party) => party.id === Number(id));
+  const importOpen = () => C.sheetNow()?.name === "import";
+  const CROSS = "M6 6l12 12M18 6L6 18";
+
+  async function readShots(files) {
+    const pictures = [...files].filter(({ type }) => type.startsWith("image/"));
+    if (!pictures.length) return;
+    Object.assign(shots, { busy: shots.busy + 1, note: "", open: "" });
+    C.changeSheet({});
+    let found = 0;
+    let isCut = false;
+    let failed = "";
+    for (const file of pictures) {
+      try {
+        const { parties, cut } = await window.AniilogsPartyPicture.read(file, T().host.contentUrl);
+        isCut ||= cut > 0;
+        found += parties.length;
+        for (const { name, places } of parties) {
+          const known = places.map(({ form, others, sure }) => {
+            const choices = [form, ...others].filter((id) => id && T().data.forms[id]);
+            return { form: T().data.forms[form] ? form : "", sure, choices };
+          });
+          const key = known.map(({ form }) => form).join();
+          if (shots.parties.some((party) => party.key === key)) continue;   // the picture before showed it too
+          shots.last += 1;
+          shots.parties.push({ id: shots.last, key, name, title: "", places: known });
+        }
+      } catch (error) {
+        failed = error.message;
+      }
+    }
+    shots.busy -= 1;
+    if (failed === "picture") shots.note = tx("columns.screenshot_unreadable", "This file can't be opened as a picture.");
+    else if (failed) shots.note = tx("columns.screenshot_failed", "The Aniimo to compare with couldn't be loaded. Try again.");
+    else if (!found) shots.note = tx("columns.screenshot_nothing", "No Battle Party found in this picture. Whole cards of the list have to be in it: the party's name and its four Aniimo.");
+    else if (isCut) shots.note = tx("columns.screenshot_cut", "Cards that are cut off are left out. Scroll the list in the game and add another screenshot.");
+    if (importOpen()) C.changeSheet({});
+  }
+
+  // What the screenshot has to show: the list, a name and four portraits on each card.
+  const sketch = () => h`<svg class="tct-sketch" viewBox="0 0 104 92" aria-hidden="true"><rect x="1" y="1" width="102" height="90" rx="9"/><g><rect x="8" y="8" width="88" height="35" rx="5"/><rect x="8" y="49" width="88" height="35" rx="5"/></g><path d="M15 15.500h24M15 56.500h34"/><path d="M20.500 22l7 4v8l-7 4-7-4v-8zM41.500 22l7 4v8l-7 4-7-4v-8zM62.500 22l7 4v8l-7 4-7-4v-8zM83.500 22l7 4v8l-7 4-7-4v-8zM20.500 63l7 4v8l-7 4-7-4v-8zM41.500 63l7 4v8l-7 4-7-4v-8zM62.500 63l7 4v8l-7 4-7-4v-8zM83.500 63l7 4v8l-7 4-7-4v-8z"/></svg>`;
+
+  const toneOf = (form) => window.AniilogsParts.iconColor(T().entryForForm(form)?.elements?.[0]?.name);
+  const fullName = (form) => [C.nameOf(form), C.formName(T().entryForForm(form))].filter(Boolean).join(" · ");
+  const faceOf = (form, name = C.nameOf(form)) => (form ? [small(form), h`<span>${name}</span>`] : [h`<span class="tct-face tct-nobody">?</span>`, h`<span>${tx("team.empty", "Empty")}</span>`]);
+
+  function shotRow({ id, name, title, places }) {
+    const open = places.findIndex((_, slot) => shots.open === `${id}-${slot}`);
+    const choices = open < 0 ? [] : [...places[open].choices.slice(0, 5), ""];
+    // two forms of one Aniimo next to each other are told apart by the form's name
+    const label = (form) => (choices.filter((other) => C.nameOf(other) === C.nameOf(form)).length > 1 ? C.formName(T().entryForForm(form)) : "") || C.nameOf(form);
+    return h`<div class="tct-shot" data-key="shot-${id}">
+      <div class="tct-shot-head"><img src="${name}" alt=""/><input class="tc-search" data-tct="shotName" data-id="${id}" value="${title}" maxlength="60" autocomplete="off" placeholder="${tx("columns.name_it", "Name it")}" aria-label="${tx("columns.name_it", "Name it")}"/>
+        <button type="button" class="tct-tool" data-do="shotDrop" data-id="${id}" aria-label="${tx("columns.leave_party_out", "Leave this party out")}" title="${tx("columns.leave_party_out", "Leave this party out")}">${sign(CROSS)}</button></div>
+      <div class="tct-who">${places.map(({ form, sure }, slot) => h`<button type="button" class="${slot === open && "is-on"} ${!sure && "is-unsure"}" data-do="shotFix" data-id="${id}" data-slot="${slot}" aria-expanded="${String(slot === open)}" title="${form ? fullName(form) : ""}" style="--el:${form ? toneOf(form) : "var(--tc-edge)"}">${faceOf(form)}</button>`)}</div>
+      ${open >= 0 && h`<div class="tct-fix"><h4>${tx("columns.which_one_is_it", "Which one is it?")}</h4><div class="tct-who">${choices.map((form) => h`<button type="button" class="${form === places[open].form && "is-on"}" data-do="shotIs" data-id="${id}" data-slot="${open}" data-form="${form}" aria-pressed="${String(form === places[open].form)}" title="${form ? fullName(form) : ""}" style="--el:${form ? toneOf(form) : "var(--tc-edge)"}">${faceOf(form, form && label(form))}</button>`)}</div></div>`}
+    </div>`;
+  }
+
+  function fromPicture() {
+    const { parties, busy, note } = shots;
+    const any = parties.length > 0;
+    return h`<section class="tct-picture"><h3>${tx("columns.from_a_screenshot", "From a screenshot")}</h3>
+      ${!any && h`<div class="tct-how">${sketch()}<p class="tc-note">${tx("columns.screenshot_how", "In the game, open your Aniimo and press the party's name: the list of your Battle Parties opens. Take a screenshot of it and add it here. It is read on your device and isn't sent anywhere.")}</p></div>`}
+      ${any && [h`<div class="tct-for" role="group" aria-label="${tx("columns.import_for", "For")}"><b>${tx("columns.import_for", "For")}</b>${C.MODES.filter(({ pvp }) => !pvp).map(({ id, name, short }) => h`<button type="button" class="tc-chip" data-do="shotMode" data-id="${id}" aria-pressed="${String(id === shotMode())}">${(short || name)()}</button>`)}</div>`,
+        h`<div class="tct-shots">${parties.map(shotRow)}</div>`]}
+      ${busy > 0 && h`<p class="tc-note" role="status">${tx("columns.screenshot_reading", "Reading the picture…")}</p>`}
+      ${note && h`<p class="tc-note" role="status">${note}</p>`}
+      <div class="tct-add"><button type="button" class="tc-btn ${!any && "is-strong"}" data-do="shotChoose">${any ? tx("columns.another_screenshot", "Add another screenshot") : tx("columns.choose_screenshot", "Choose a screenshot")}</button>
+        ${C.layout() !== "phone" && h`<small>${tx("columns.screenshot_paste", "or paste it with Ctrl+V, or drop it here")}</small>`}<input type="file" hidden multiple data-tct="shot" accept="image/*" tabindex="-1"/></div></section>`;
+  }
+
+  // The first party is the one that is open afterwards, so it comes last.
+  function importShots() {
+    const mode = shotMode();
+    const room = T().MAX_LOCAL_LOADOUTS - T().store.loadouts.length;
+    const now = shots.parties.slice(0, room);
+    [...now].reverse().forEach(({ title, places }) => T().newTeam(title.trim() || C.firstName(mode),
+      { mode, members: places.map(({ form }) => (form ? C.newMember(form) : { formId: "", activeSkills: ["", ""] })) }));
+    Object.assign(shots, { parties: shots.parties.slice(room), note: "", open: "", mode: "" });
+    closeAll();
+    T().takeStatus();
+    C.toast(now.length === 1 ? tx("columns.one_team_imported", "{name} imported", { name: C.team().name }) : tx("columns.teams_imported", "{n} teams imported", { n: now.length }));
+  }
+
+  Object.assign(actions, {
+    shotChoose: (_, node) => node.parentElement.querySelector('[data-tct="shot"]').click(),
+    shotMode: ({ id }) => {
+      shots.mode = id;
+      C.changeSheet({});
+    },
+    shotFix: ({ id, slot }) => {
+      shots.open = shots.open === `${id}-${slot}` ? "" : `${id}-${slot}`;
+      C.changeSheet({});
+    },
+    shotIs: ({ id, slot, form }) => {
+      const party = shotOf(id);
+      if (party) Object.assign(party.places[Number(slot)], { form, sure: true });
+      shots.open = "";
+      C.changeSheet({});
+      document.querySelector(`.tc-sheet [data-do="shotFix"][data-id="${Number(id)}"][data-slot="${Number(slot)}"]`)?.focus();
+    },
+    shotDrop: ({ id }) => {
+      const parties = shots.parties.filter((party) => party.id !== Number(id));
+      Object.assign(shots, { parties, open: "", note: parties.length ? shots.note : "" });
+      C.changeSheet({});
+    },
+    shotsImport: importShots,
+  });
+
   // ---- Import and export -----------------------------------------------------------------------------
 
   const canAsk = () => Boolean(T().host.signedIn?.() && T().host.simTeams);
@@ -271,19 +387,28 @@
     if (!teams) return h`<p class="tc-note" role="status">${tx("team.getting_your_sim_teams", "Getting your Holo-Battle Sim teams from aLogs…")}</p>`;
     if (!teams.length) return h`<p class="tc-note">${tx("team.no_sim_teams_yet", "No Holo-Battle Sim teams from aLogs yet. With aLogs running and sending on, open a level's Training Details in the game.")}</p>`;
     const characters = [...new Set(teams.map((team) => team.gameUid))];
+    const isLong = !game.all && teams.length > GAME_TEAMS + 2;
+    const shown = isLong ? teams.slice(0, GAME_TEAMS) : teams;
     return [isFull() ? fullNote() : h`<p class="tc-note">${tx("columns.game_teams_note", "Only who is in the team comes along. Set the skills, items and training yourself.")}</p>`,
+      teams.some((team) => (team.aniimo || []).some((species) => !species))
+        && h`<p class="tc-note">${tx("columns.game_teams_unknown", "“?” is one of your Aniimo that aLogs hasn't seen yet. With aLogs running, open that level's Training Details in the game once.")}</p>`,
       characters.map((uid) => {
-        const own = teams.filter((team) => team.gameUid === uid);
-        return h`<div class="tc-choices" data-key="who-${uid}">${characters.length > 1 && h`<h4>${own.find((team) => team.name)?.name}</h4>`}${own.map(gameRow)}</div>`;
-      })];
+        const own = shown.filter((team) => team.gameUid === uid);
+        return own.length > 0 && h`<div class="tc-choices" data-key="who-${uid}">${characters.length > 1 && h`<h4>${own.find((team) => team.name)?.name}</h4>`}${own.map(gameRow)}</div>`;
+      }),
+      isLong && h`<button type="button" class="tc-btn tct-all" data-do="gameAll">${tx("columns.show_all_n", "Show all {n}", { n: teams.length })}</button>`];
   }
 
   sheets.import = () => ({
     title: tx("columns.import_team", "Import a team"),
-    body: h`<div class="tct-import" data-i18n-skip><section><h3>${tx("columns.from_the_game", "From the game")}</h3>${fromGame()}</section>
-      <section><h3>${tx("columns.from_a_file", "From a file")}</h3><p class="tc-note">${tx("columns.from_a_file_note", "A team somebody exported here. The file ends in .aniiteam.")}</p>
-        <button type="button" class="tc-btn" data-do="teamFile">${tx("columns.choose_file", "Choose a file")}</button><input type="file" hidden data-tct="file" accept=".aniiteam,application/json" tabindex="-1"/></section></div>`,
-    foot: h`<div class="tct-foot tct-export" data-i18n-skip><button type="button" class="tc-btn" data-do="teamExport">${tx("columns.export_team", "Export this team as a file")}</button><p class="tc-note">${tx("columns.what_is_shared", "Holds the mode, the Aniimo and their skills, not their item and training.")}</p></div>`,
+    // with parties from a screenshot in it, the sheet is about them alone
+    body: h`<div class="tct-import" data-i18n-skip>${fromPicture()}
+      ${!shots.parties.length && h`<section><h3>${tx("columns.sim_teams_from_alogs", "Holo-Battle Sim teams from aLogs")}</h3>${fromGame()}</section>`}
+      ${!shots.parties.length && h`<section><h3>${tx("columns.from_a_file", "From a file")}</h3><p class="tc-note">${tx("columns.from_a_file_note", "A team somebody exported here. The file ends in .aniiteam.")}</p>
+        <button type="button" class="tc-btn" data-do="teamFile">${tx("columns.choose_file", "Choose a file")}</button><input type="file" hidden data-tct="file" accept=".aniiteam,application/json" tabindex="-1"/></section>`}</div>`,
+    foot: shots.parties.length > 0 ? h`<div class="tct-foot" data-i18n-skip>${isFull() ? fullNote() : h`<button type="button" class="tc-btn is-strong" data-do="shotsImport">${shots.parties.length === 1
+      ? tx("columns.import_one_team", "Import this team") : tx("columns.import_n_teams", "Import {n} teams", { n: Math.min(shots.parties.length, T().MAX_LOCAL_LOADOUTS - T().store.loadouts.length) })}</button>`}</div>`
+      : h`<div class="tct-foot tct-export" data-i18n-skip><button type="button" class="tc-btn" data-do="teamExport">${tx("columns.export_team", "Export this team as a file")}</button><p class="tc-note">${tx("columns.what_is_shared", "Holds the mode, the Aniimo and their skills, not their item and training.")}</p></div>`,
   });
 
   // After something that opens a new team: it is on the page, or the sheet stays and says why not.
@@ -305,8 +430,14 @@
 
   Object.assign(actions, {
     import: () => {
+      Object.assign(shots, { note: "", open: "" });
+      game.all = false;
       C.openSheet("import");
       askGame();
+    },
+    gameAll: () => {
+      game.all = true;
+      C.changeSheet({});
     },
     gameAsk: () => {
       askGame();
@@ -406,11 +537,38 @@
     find.text = event.target.value;
     C.changeSheet({});
   });
+  document.addEventListener("input", (event) => {   // the name of a party from a screenshot
+    const party = fieldOf(event, "shotName") && shotOf(event.target.dataset.id);
+    if (party) party.title = event.target.value;
+  });
   document.addEventListener("change", (event) => {
+    if (fieldOf(event, "shot")) {
+      const pictures = [...event.target.files];
+      event.target.value = "";
+      readShots(pictures);
+      return;
+    }
     if (!fieldOf(event, "file")) return;
     const [file] = event.target.files || [];
     event.target.value = "";
     if (file) importFile(file);
+  });
+  // While the sheet is open a screenshot can be pasted or dropped anywhere, a team file can be dropped too.
+  document.addEventListener("paste", (event) => {
+    if (!importOpen() || !event.clipboardData?.files.length) return;
+    event.preventDefault();
+    readShots(event.clipboardData.files);
+  });
+  document.addEventListener("dragover", (event) => {
+    if (importOpen() && event.dataTransfer?.types.includes("Files")) event.preventDefault();
+  });
+  document.addEventListener("drop", (event) => {
+    if (!importOpen() || !event.dataTransfer?.files.length) return;
+    event.preventDefault();
+    const files = [...event.dataTransfer.files];
+    const pictures = files.filter(({ type }) => type.startsWith("image/"));
+    if (pictures.length) readShots(pictures);
+    else importFile(files[0]);
   });
   document.addEventListener("keydown", (event) => {
     if (!fieldOf(event, "name") || event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
