@@ -2566,6 +2566,56 @@ test("Egg Heist matches: loot, time, escaped or not, difficulty and Total Defeat
   assert.deepEqual(facets.difficulties.map((d) => d.value), ["Hard", "Normal"]);
 });
 
+// The game's own dates: S1 ends two hours before S2 starts
+const EGG_S1 = 1789502400, EGG_S1_END = 1796860799, EGG_S2 = 1796868000, EGG_S2_END = 1804118399;
+const EGG_EDGES = [["before-s1", EGG_S1 - 1, null], ["s1-start", EGG_S1, "S1"], ["s1-end", EGG_S1_END, "S1"], ["just-before-s2", EGG_S2 - 1, null],
+  ["s2-start", EGG_S2, "S2"], ["s2-end", EGG_S2_END, "S2"], ["after-s2", EGG_S2_END + 1, null]];
+
+test("an Egg Heist match sent without its season gets the one it was played in; a sent season stays", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const token = await namedToken(env, SESSIONS.dev);
+  const send = async (id, over) => {
+    const response = await call(env, "/api/leaderboard/submissions", { token, method: "POST",
+      body: { kind: "eggheist_match", clientRunId: id, score: 20000, clearTimeS: 224, cleared: true, difficulty: "Normal", defeats: 1, ...over } });
+    assert.ok([200, 201].includes(response.status), await response.clone().text());
+    return sqlite.prepare("SELECT cycle FROM leaderboard_submissions WHERE client_run_id = ?").get(id).cycle;
+  };
+  for (const [id, playedAt, season] of EGG_EDGES) assert.equal(await send(id, { playedAt }), season, id);
+  assert.equal(await send("sent", { playedAt: EGG_S2, cycle: "S1" }), "S1");
+  // without a played time: when it first arrived, on a re-send too
+  await send("timeless", {});
+  sqlite.prepare("UPDATE leaderboard_submissions SET created_at = ? WHERE client_run_id = 'timeless'").run(EGG_S1);
+  assert.equal(await send("timeless", {}), "S1");
+  // on the board of its season at once
+  const board = await (await call(env, "/api/leaderboard/entries?kind=eggheist_match&best=0&cycle=S2")).json();
+  assert.equal(board.total, 2);
+});
+
+test("migration 0061: stored Egg Heist matches without a season get theirs, nothing else changes, and kept boards are read anew", async () => {
+  const { sqlite } = await setup();
+  sqlite.exec("PRAGMA foreign_keys = OFF");
+  const add = (id, over) => {
+    const row = { submission_id: id, discord_id: "1", mode: "eggheist", kind: "eggheist_match", client_run_id: id, cycle: null, played_at: null, created_at: 1, updated_at: 1, ...over };
+    sqlite.prepare(`INSERT INTO leaderboard_submissions (${Object.keys(row).join(", ")}) VALUES (${Object.keys(row).map(() => "?").join(", ")})`).run(...Object.values(row));
+  };
+  for (const [id, at] of EGG_EDGES) add(id, { played_at: at, created_at: EGG_S2 + 5 });
+  add("no-time", { created_at: EGG_S1 + 5 });
+  add("read", { cycle: "S1", played_at: EGG_S2 });
+  add("standing", { kind: "eggheist_season", played_at: EGG_S2 });
+  add("interlink", { mode: "interlink", kind: "interlink_run", played_at: EGG_S2 });
+  const version = () => sqlite.prepare("SELECT version FROM board_version").get().version;
+  const before = version();
+  const sql = readFileSync(resolve(import.meta.dirname, "..", "migrations", "0061_egg_heist_match_seasons.sql"), "utf8");
+  sqlite.exec(sql);
+  const seasons = () => Object.fromEntries(sqlite.prepare("SELECT submission_id AS id, cycle FROM leaderboard_submissions").all().map((row) => [row.id, row.cycle]));
+  const want = { ...Object.fromEntries(EGG_EDGES.map(([id, , season]) => [id, season])), "no-time": "S1", read: "S1", standing: null, interlink: null };
+  assert.deepEqual(seasons(), want);
+  const after = version();
+  assert.ok(after > before);
+  sqlite.exec(sql);                                                             // a second time: nothing left to do
+  assert.deepEqual([seasons(), version()], [want, after]);
+});
+
 test("Egg Heist per Aniimo: safe extractions with an Aniimo as the main one, ties by the share of matches, unread ones left out", async () => {
   const index = { forms: [{ id: "1001100", name: "Emberpup", basic: true, icon: "" }, { id: "1002100", name: "Pawney", basic: true, icon: "" }] };
   const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
