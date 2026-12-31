@@ -1,7 +1,7 @@
 /* 1v1 as columns: two sides that face each other and the result between them (team-duel.js). See team-columns.css. */
 
 /* ---- The page of a computer */
-.tcd > .tcd-columns { grid-template-columns: minmax(240px, 350px) minmax(0, 1fr) minmax(240px, 350px); gap: 12px; padding-top: 12px; }
+.tcd > .tcd-columns { grid-template-columns: minmax(240px, min(350px, 25%)) minmax(0, 1fr) minmax(240px, min(350px, 25%)); gap: 12px; padding-top: 12px; }
 .tcd-result { container: tcd-result / inline-size; display: grid; gap: 12px; align-content: start; }
 .tcd-top { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .tcd-verdict { font-size: 26px; font-weight: 850; line-height: 1.15; text-align: center; }
@@ -11,7 +11,7 @@
 .tcd-halves, .tcd-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tcd-half { display: grid; gap: 2px; align-content: start; padding: 9px 13px; border: 1px solid color-mix(in srgb, var(--el) 45%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--el) 16%, var(--panel)); }
 .tcd-half.is-first { background: color-mix(in srgb, var(--el) 38%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--el) 60%, var(--text)); }
-.tcd-half strong { font-size: 20px; font-weight: 850; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tcd-half strong { font-size: 20px; font-weight: 850; line-height: 1.2; font-variant-numeric: tabular-nums; text-wrap: balance; }
 .tc .tcd-half small { color: var(--tc-second); }
 
 /* ---- What is assumed */
@@ -49,6 +49,10 @@
 .tcd-attack > .tcd-ko { color: var(--tc-second); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .tcd-attack.is-off > *, .tcd-line.is-off > :not(.tc-switch) { opacity: .5; }
 
+/* a narrow window: one list under the other, so that the names have room */
+@container tcd-result (max-width: 540px) { .is-columns .tcd-lists { grid-template-columns: minmax(0, 1fr); } }
+@container tcd-result (max-width: 700px) { .is-columns .tcd-attack-name strong { font-size: 13.5px; white-space: normal; overflow-wrap: anywhere; } }
+
 /* ---- The open team, beside the picture */
 .tcd .tc-art { position: relative; grid-template-columns: minmax(0, 1fr); }
 .tcd-team { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -75,6 +79,7 @@
 .tcd-use .tcm-values { grid-template-columns: 1fr 1fr; }
 .tcd-bar { display: flex; gap: 6px; padding: 6px 8px; }
 .tc .tcd-now { flex: 1; justify-content: space-between; background: var(--background); }
+.tc.is-phone .tcd-now { padding: 0 10px; font-size: 13px; }
 .tcd-now span { overflow: hidden; text-overflow: ellipsis; }
 .tcd-now i { color: var(--tc-link); font-style: normal; }
 .is-phone .tcd-verdict { font-size: 21px; }
