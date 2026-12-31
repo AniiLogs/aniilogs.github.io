@@ -1422,7 +1422,7 @@
     const names = stageNames(boss);
     const count = teams ? countText(boss.teams, "team", "teams") : countText(boss.total, "player", "players");
     return el("div", { class: `${className} ${SLOT_CLASSES[boss.slotIndex] || ""}` },
-      el("span", { class: "lb-ghost", "aria-hidden": "true", "data-i18n-skip": "", text: names[0] || "" }), stagePicture(names),
+      names.slice(0, 2).map((name, index) => el("span", { class: index ? "lb-ghost is-second" : "lb-ghost", "aria-hidden": "true", "data-i18n-skip": "", text: name })), stagePicture(names),
       el("div", { class: "lb-stage-text" },
         boss.bosses || boss.name === boss.slot ? null : el("small", { class: "lb-slot", text: boss.slot || "Boss" }),
         el("h2", {}, boss.bosses ? boss.slot : bossName(boss)),
