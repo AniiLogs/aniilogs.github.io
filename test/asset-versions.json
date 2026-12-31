@@ -148,12 +148,16 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.70-update-4263658",
-    "sha256": "6d70e933ff65cf35d214a76508919c24e85c01b389ce49aa43d1ffec55c54343"
+    "tag": "0.8.71-party-screenshot",
+    "sha256": "26fb1ee020d2428f556fe61e9a3e7ec839796684af42be919a74aed5e53e8228"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
     "sha256": "ffce908e559b4c01246445641b104380a65aaf75d76709424d2ed7a366d0a61e"
+  },
+  "explorer/party-picture.js": {
+    "tag": "0.1.0",
+    "sha256": "6904cac3f9411e9c0bd86259ed5068e7a819dd3980f45ed184c52b5d11ce9c36"
   },
   "explorer/potential-editor.js": {
     "tag": "0.1.11-held-triggers",
@@ -236,12 +240,12 @@
     "sha256": "3bbec03d80be782c55532217a157b3ab770ff85ba93241714f7299bf66871b36"
   },
   "explorer/team-teams.css": {
-    "tag": "0.1.0",
-    "sha256": "16aab2fe1fa385f1fc2736354e3d3fbcb00bd8fbd7d0cf3f29d7b3ee1f2a4207"
+    "tag": "0.1.1-screenshot",
+    "sha256": "aa2f0c13324477775e1114ba701021903c1ff890f9f94d85fe5fc984fe4245d3"
   },
   "explorer/team-teams.js": {
-    "tag": "0.1.1",
-    "sha256": "487e44e80a640f7dca4563153db1b3a34c019090b4be05ba4e63d76248b1cbfc"
+    "tag": "0.1.2-screenshot",
+    "sha256": "d549f07152888d9b26b1e2eacd5d2639ff5cb9fdff38ecd480e62f074ff6ebfb"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.3-aniilogs-page",

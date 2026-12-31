@@ -63,6 +63,36 @@
 .tct-more > * + * { padding-top: 12px; border-top: 1px solid var(--line); }
 .tct-more .tc-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
 
+/* ---- Import from a screenshot */
+.tct-how { display: flex; align-items: center; gap: 14px; margin-bottom: 11px; }
+.tct-sketch { flex: none; width: 104px; height: 92px; fill: none; stroke: var(--tc-second); stroke-width: 1.6; stroke-linecap: round; }
+.tct-sketch g { fill: var(--tc-thin); }
+.tct-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.tct-add small { color: var(--tc-second); font-size: 13.5px; }
+.tct-for { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tct-for b { margin-right: 4px; }
+.tct-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items: start; gap: 10px; margin: 10px 0; }
+.tct-shot { padding: 8px 10px 10px; border: 1px solid var(--tc-edge); border-radius: 13px; }
+.tct-shot-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tct-shot-head img { flex: 0 1 44%; min-width: 0; height: 30px; border-radius: 7px; object-fit: cover; object-position: left; }
+.tc .tct-shot-head .tc-search { flex: 1 1 120px; width: auto; min-width: 0; height: 40px; }
+.tc .tct-shot .tct-tool { margin-right: -8px; }
+.tct-shot .tct-face { height: 58px; }
+.tc .tct-shot .tct-who button { padding: 6px 0 7px; font-size: 12px; letter-spacing: -.02em; }
+.tc .tct-who .is-unsure { border-style: dashed; border-color: var(--text); }
+.tct-nobody { display: grid; place-items: center; color: var(--tc-second); font-size: 24px; font-weight: 800; }
+.tct-fix { margin-top: 9px; }
+.tct-fix h4 { margin: 0 0 6px; }
+.tct-fix .tct-who { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.tc .tct-fix .tct-who button { padding: 5px 0 6px; font-size: 10.5px; letter-spacing: -.02em; hyphens: auto; }
+.tct-fix .tct-face { height: 40px; }
+.tc.is-phone .tct-shot .tct-face { height: 50px; }
+.tc.is-phone .tct-for { flex-wrap: nowrap; gap: 5px; }
+.tc.is-phone .tct-for b { display: none; }
+.tc.is-phone .tct-for .tc-chip { flex: 1 1 auto; min-width: min-content; height: auto; min-height: 42px; padding: 0 4px; font-size: 13px; line-height: 1.15; letter-spacing: -.02em; white-space: normal; }
+.tc.is-phone .tct-shot .tct-fix .tct-face { height: 38px; }
+.tc .tct-all { margin-top: 10px; }
+
 /* ---- Import */
 .tct-import section + section { margin-top: 16px; padding-top: 2px; border-top: 1px solid var(--line); }
 .tct-import section > .tc-note { margin-bottom: 9px; }
