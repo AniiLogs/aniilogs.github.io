@@ -675,7 +675,8 @@ span.lb-parse { display: inline-block; text-align: center; cursor: default; }
 .lb-stage-text .lb-week-buffs { display: grid; justify-items: start; gap: 0.3rem; margin: 0.15rem 0 0; font-size: 0.78rem; }
 .lb-stage-text .lb-week-buff { padding: 0.15rem 0.55rem; border-radius: 8px; background: rgb(8 14 17 / 70%); color: #eef7f5; }
 .lb-stage-text .lb-week-buff i { color: #b9ccca; }
-.lb-stage .lb-cap .lb-stars { color: inherit; }
+.lb-stage .lb-cap { color: #d5e0e0; }
+.lb-stage .lb-cap .lb-stars { color: #fff; }
 .lb-cap { position: absolute; left: 1.1rem; bottom: 0.7rem; z-index: 1; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgb(8 14 17 / 72%); font-size: 0.78rem; font-weight: 750; }
 .lb-stage .lb-seg, .lb-slim .lb-seg { border-color: rgb(255 255 255 / 25%); background: rgb(8 14 17 / 72%); }
 .lb-stage .lb-seg button, .lb-slim .lb-seg button { color: #c6d6d4; }

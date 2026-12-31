@@ -301,7 +301,7 @@
   },
   "leaderboard/leaderboard.css": {
     "tag": "0.4.0-three-stages",
-    "sha256": "c9689268caa2931bebb91f68646a8d859aca4c8b1a5dbe921cfe119a01ef172a"
+    "sha256": "099c9dc90cc718bebaed33d3653aae09e46b3ee3ff64103ad174f6b4a3bf2637"
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.4.0-three-stages",
