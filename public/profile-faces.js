@@ -1,22 +1,24 @@
-// game-audit: 1.2.4238634 2026-12-26 puppet_data petPrototypeId, roguelike_data, rogue_difficulty_data (Interlink boss -> Aniimo form or Sim picture)
+// game-audit: 1.2.4238634 2026-12-29 puppet_data petPrototypeId and prefabResID, bossrush_guanka_data, roguelike_data, rogue_difficulty_data (Interlink boss -> Aniimo form or Sim picture)
 // The pictures on a profile's cards: an Aniimo's face, an Interlink boss, a Sim training's final boss. All of them are on
 // the site already: the Aniilog's icons (/api/aniimo/icons), the profile art of the content release and the boards'
 // Sim art (/api/sim-art). Loaded after profile.js and shares its names (element, siteConfig, API_URL, clockTime).
 
 const AniiProfileFaces = (() => {
   // Interlink boss -> the form it is, from the game's puppet_data (petPrototypeId), build 4238634. Most are the basic
-  // form, two are Prismana ones, so the name alone doesn't say it. The Omegas that can't be caught have no Aniilog entry.
+  // form, three are Prismana ones, so the name alone doesn't say it. Omega Jeburst has a number of its own there (9069300,
+  // 9069301), but Jeburst's own models (prefabResID $P_Parmon_10693, $P_Parmon_1069301), so those forms are its picture.
   const BOSS_FORMS = Object.freeze({
     80000095: "1016300", 80000096: "1028500", 80000097: "1018700", 80000098: "1005300", 80000099: "1021200",
     80000101: "1045400", 80000102: "1017400", 80000103: "1014300", 80000104: "1022200", 80000105: "1019400",
     80000106: "1050300", 80000108: "1002700", 80000109: "1019400", 80000111: "1028301", 80000112: "1058300",
-    80000113: "1058300", 80000115: "1040300", 80000116: "1059400", 80000117: "1059403", 80000120: "1022200",
-    80000121: "1040300", 80000122: "1058300", 80000124: "1050300", 80000125: "1067400", 80000126: "1068300",
+    80000113: "1058300", 80000114: "1069300", 80000115: "1040300", 80000116: "1059400", 80000117: "1059403", 80000120: "1022200",
+    80000121: "1040300", 80000122: "1058300", 80000123: "1069301", 80000124: "1050300", 80000125: "1067400", 80000126: "1068300",
     80000127: "1066400", 80000128: "1066400",
   });
-  // Omega Infergon isn't a form of the Aniilog. The Sim's Fire Training ends with the same creature (roguelike_data 309160:
-  // 9002500, the base form of this boss's 9002501; one model, 90025), so its picture there is this boss's too.
-  const BOSS_POSTERS = Object.freeze({ 80000107: "boss-2" });
+  // Omega Infergon and Omega Tucking aren't forms of the Aniilog. The Sim ends with the same creatures, model for model: its
+  // Fire Training with Infergon ($P_Monster_HelgonBoss), its harder Grass Trainings with Tuckin ($P_Monster_90207). So their
+  // pictures there are these bosses' too.
+  const BOSS_POSTERS = Object.freeze({ 80000100: "boss-5", 80000107: "boss-2", 80000110: "boss-2", 80000119: "boss-5" });
   // a Sim trophy's training: { cycle, trial, difficulty } -> its picture's name in the game's own table
   const trialPoster = (table, { cycle, trial, difficulty } = {}) => (table?.[cycle]?.[trial] || []).find((level) => level.difficulty === difficulty)?.poster || "";
   // a run names its training only ("Fire Training"): the one of the table's trainings that name has in it
@@ -107,7 +109,7 @@ function trophyArt(trophy) {
   const mark = () => { art.classList.add("is-mark"); return trophyIcon(trophy.unit); };
   const form = AniiProfileFaces.BOSS_FORMS[trophy.context?.boss?.id];
   if (form) {
-    void faceList("/aniimo/icons").then((icons) => putPicture(art, [faceFile(`assets/profile/aniimo/${form}.webp`), faceFile(icons?.forms?.[form])], mark));
+    void faceList("/aniimo/icons").then((icons) => putPicture(art, [faceFile(`assets/profile/aniimo/${form}.webp`), faceFile(`assets/aniimo-art/large/${form}.webp`), faceFile(icons?.forms?.[form])], mark));      // newer ones have no portrait
   } else if (AniiProfileFaces.BOSS_POSTERS[trophy.context?.boss?.id]) {
     putPicture(art, [posterFile(AniiProfileFaces.BOSS_POSTERS[trophy.context.boss.id])], mark);
   } else if (trophy.mode === "sim" && trophy.context?.trial) {

@@ -70,6 +70,25 @@ test("the public site discloses its unofficial status and links its privacy poli
   assert.match(privacy, /Map pin links \(aniilogs\.app\/m\/…\) are kept for good[^<]*no account is stored[^<]*kept for a day[^<]*then wiped/u);
 });
 
+test("the Collection Progress numbers kept day by day: what, what for, who sees it and when it goes, as the code does it", () => {
+  const history = readFileSync(new URL("../src/profile-history.js", import.meta.url), "utf8");
+  const table = readFileSync(new URL("../migrations/0057_character_numbers.sql", import.meta.url), "utf8");
+  assert.match(privacy, /The Collection Progress numbers are kept day by day, one line for each day on which one of them changed, to show on your profile how much they grew\./u);
+  assert.match(table, /PRIMARY KEY \(game_uid, day\)/u);
+  assert.match(history, /ON CONFLICT\(game_uid, day\) DO UPDATE/u);
+  // others: the growth and its day, with the collection's switch and card
+  assert.match(privacy, /Others see only that growth and since when, and only while your collection progress is public\./u);
+  assert.match(source, /gameStats: shows\("collection"\) && !hiddenCards\.has\("collection"\) \? profileScreenNumbers\(stats\.gameStats\) : null,/u);
+  // gone with the character, which goes when it is unlinked or the account is deleted
+  assert.match(privacy, /The lines are deleted when you unlink the character or delete your account;/u);
+  assert.match(table, /REFERENCES game_characters\(game_uid\) ON DELETE CASCADE/u);
+  assert.match(source, /DELETE FROM game_characters WHERE game_uid = \? AND/u);
+  for (const language of ["de-DE", "es-ES", "fr-FR", "id-ID", "ja", "ko", "pt-PT", "ru-RU", "th-TH", "vi-VN", "zh-CN", "zh-TW"]) {
+    const texts = JSON.parse(readFileSync(new URL(`../public/i18n/${language}/privacy.json`, import.meta.url), "utf8"));
+    assert.ok(texts["privacy.its_in_game_name_uid_level"].length > 100, language);
+  }
+});
+
 test("account deletion is confirmed, comprehensive, and exposed through CORS", () => {
   assert.match(source, /body\.confirmation !== "DELETE"/u);
   assert.match(source, /DELETE FROM auth_handoffs WHERE discord_id = \?/u);
@@ -81,5 +100,5 @@ test("account deletion is confirmed, comprehensive, and exposed through CORS", (
   assert.match(source, /GET, HEAD, OPTIONS, POST, PUT, PATCH, DELETE/u);
   assert.match(source, /DELETE FROM game_characters WHERE discord_id = \?/u);
   assert.match(source, /DELETE FROM profile_photos WHERE discord_id = \?/u);
-  assert.match(privacy, /permanently removes your account identity, profile and its settings, cloud progress, sessions, pending sign-in handoffs, active map shares, leaderboard entries and their screenshots, linked characters with their level, status, collection numbers, avatar frame and badges, and your uploaded photos/u);
+  assert.match(privacy, /permanently removes your account identity, profile and its settings, cloud progress, sessions, pending sign-in handoffs, active map shares, leaderboard entries and their screenshots, linked characters with their level, status, collection numbers \(the ones kept day by day too\), avatar frame and badges, and your uploaded photos/u);
 });
