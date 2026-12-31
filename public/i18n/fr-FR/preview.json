@@ -55,5 +55,7 @@
  "preview.new_leaderboards_3": "Le total de la semaine a son propre onglet dans chaque design.",
  "preview.new_leaderboards_4": "Dans les designs B et E, les deux autres boss restent toujours visibles.",
  "preview.new_leaderboards_5": "Une idée à essayer : la Chasse aux œufs par Aniimo, selon le nombre d’extractions réussies.",
- "preview.new_leaderboards_6": "« Report » et « Share run » se trouvent aux deux extrémités d’une même ligne, en bas d’une partie."
+ "preview.new_leaderboards_6": "« Report » et « Share run » se trouvent aux deux extrémités d’une même ligne, en bas d’une partie.",
+ "preview.new_leaderboards_live": "Le design A est en ligne. Ce que tu y vois est la vraie page Classements.",
+ "preview.new_leaderboards_podium": "AniiPoints et « Par Aniimo » montrent les trois premiers sur le podium du design E."
 }

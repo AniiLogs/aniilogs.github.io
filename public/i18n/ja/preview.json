@@ -55,5 +55,7 @@
  "preview.new_leaderboards_3": "どのデザインでも、週の合計に専用のタブがあります。",
  "preview.new_leaderboards_4": "デザインBとEでは、残りの2体のBOSSもいつでも見えます。",
  "preview.new_leaderboards_5": "お試しのアイデア：タマゴ争奪のアニモ別ランキング。脱出成功の回数で集計します。",
- "preview.new_leaderboards_6": "「Report」と「Share run」は、プレイ画面の一番下にある1行の両端にあります。"
+ "preview.new_leaderboards_6": "「Report」と「Share run」は、プレイ画面の一番下にある1行の両端にあります。",
+ "preview.new_leaderboards_live": "デザインAは公開中です。表示されているのは本物のリーダーボードページです。",
+ "preview.new_leaderboards_podium": "AniiPointsとアニモ別では、上位3つがデザインEの表彰台に並びます。"
 }

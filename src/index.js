@@ -1062,6 +1062,14 @@ function corsResponse(request, env, response) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
   const origin = request.headers.get("origin") || "";
+  // the boards' public answers, for the leaderboards page inside a mock-up page's frame, which has no origin
+  // (/preview/leaderboards/, public/explorer/in-frame.js): read only, and never with a sign-in ("*" sends no cookie)
+  if (origin === "null" && request.method === "GET" && (url.pathname.startsWith("/api/leaderboard/") || url.pathname.startsWith("/api/sim-art/"))) {
+    const headers = new Headers(response.headers);
+    headers.set("access-control-allow-origin", "*");
+    headers.append("vary", "Origin");
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
   if (!siteOriginAllowed(origin, env)) return response;
   const headers = new Headers(response.headers);
   headers.set("access-control-allow-origin", origin);
@@ -9523,6 +9531,37 @@ function unlinkedOfRun(run, shown, members = new Set(), uids = new Set()) {
     .sort((a, b) => (a.item.seat ?? 9) - (b.item.seat ?? 9) || a.index - b.index).map(({ item }) => item);
 }
 
+// The main Aniimo of every player a boss board lists (entries, their "also" and "unlinked" players): main, the species'
+// name, read as the Per Aniimo board reads it (interlinkMainRuns: every copy's Party screen, the picture's leads, the
+// Battle Data cards' mains). The seat: the row's own, else the one with its Avg DPS. A nickname no picture settled, or a
+// seat not found, gives none.
+async function addBoardMains(env, bosses, runSeats, labelProof) {
+  const shown = bosses.flatMap((boss) => boss.entries.map((entry) => ({ entry, id: entry.proofIds[labelProof] || entry.proofIds.score })))
+    .filter(({ id }) => runSeats.has(id));
+  if (!shown.length) return;
+  try {
+    const fold = (value) => String(value ?? "").trim().toLowerCase();
+    const species = new Map(((await aniimoIndexOf(env))?.forms || []).map((form) => [fold(form.name), form.name]));
+    const copiesOf = await sharedCopies(env, shown.map(({ id }) => runSeats.get(id).sharedRun));
+    const lineups = new Map();
+    for (const { entry, id } of shown) {
+      if (!lineups.has(id)) {
+        const { players, ...extra } = runSeats.get(id);
+        lineups.set(id, (await runLineup(env, id, extra, JSON.stringify(players), { copiesOf })) || []);
+      }
+      const seats = lineups.get(id).filter((seat) => seat && !seat.ai);
+      for (const player of [entry, ...(entry.also || []), ...(entry.unlinked || [])]) {
+        const byDps = seats.filter((seat) => seat.avgDps != null && Number(seat.avgDps) === Number(player.avgDps));
+        const seat = seats.find((one) => player.seat && one.slot === player.seat - 1) || (byDps.length === 1 ? byDps[0] : null);
+        const main = seat && species.get(fold(seat.aniimo));
+        if (main) player.main = main;
+      }
+    }
+  } catch (error) {
+    console.error("Could not read the boards' main Aniimo", error);      // the boards still show, without them
+  }
+}
+
 // internal: the week's answer as an object, not a response (placement links read the board through it); null when the
 // boards aren't open to everyone
 // ---------------------------------------------------------------- Per Aniimo board (Interlink)
@@ -9600,6 +9639,21 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
 // player's own team. ?aniimo= (a species name; none: only the list of mains), ?cycle=, ?boss=, ?party=1-4, ?server=,
 // ?unlinked=1. The list of mains (with how many players each) always comes back, for the board's picker.
 const PER_ANIIMO_LIMIT = 200;
+// The podium's three: picture, the Aniimo (form id) the player picked as their profile's picture. Public profiles only
+// (a row's profileId is one's), and only what the profile page itself shows a visitor.
+async function addProfilePictures(env, rows) {
+  const top = rows.slice(0, 3).filter((row) => row.profileId);
+  if (!top.length) return;
+  try {
+    const { results } = await env.DB.prepare(`SELECT public_id AS id, preferences_json AS prefs FROM profiles WHERE is_public = 1 AND public_id IN (${top.map(() => "?").join(", ")})`)
+      .bind(...top.map((row) => row.profileId)).all();
+    const pictures = new Map((results || []).map((row) => [row.id, storedProfilePage(row.prefs)?.look.picture]));
+    for (const row of top) if (pictures.get(row.profileId)) row.picture = pictures.get(row.profileId);
+  } catch (error) {
+    console.error("Could not read the podium's pictures", error);      // the board still shows, with the Aniimo's own
+  }
+}
+
 async function interlinkAniimoBoard(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!leaderboardAllowed(account, env)) return gatedResponse(account);
@@ -9698,6 +9752,7 @@ async function interlinkAniimoBoard(request, env) {
         playedAt: row.playedAt,
       };
     });
+  await addProfilePictures(env, entries);
   // the pictures of every Aniimo the rows name (their comps and teams)
   const icons = {};
   for (const entry of entries) {
@@ -9909,6 +9964,7 @@ async function interlinkPointsBoard(request, env) {
   const standings = placed(rows, (a, b) => b.points - a.points).map(({ discordId, firstAt, ...row }) => ({
     ...row, ...(account && discordId === account.discordId ? { own: true } : {}),
   }));
+  await addProfilePictures(env, standings);
   const fieldFights = askedAniimo ? new Set(source.flatMap((entry) => entry.fights.map((fight) => fight.fight))) : null;
   const fights = askedAniimo ? overall.fights.filter((fight) => fieldFights.has(fight.fight)) : overall.fights;
   return json({
@@ -10056,6 +10112,7 @@ async function interlinkBoards(request, env, internal = false) {
       const chunk = proofRunIds.slice(i, i + 90);
       const { results } = await env.DB.prepare(
         `SELECT submission_id AS id, verify_state AS state, players_json AS playersJson, json_extract(extra_json, '$.lineup') AS lineupJson,
+           json_extract(extra_json, '$.leads') AS leadsJson, json_extract(extra_json, '$.mains') AS mainsJson, json_extract(extra_json, '$.sharedRun') AS sharedRun,
            discord_id AS senderId, game_uid AS senderUid FROM leaderboard_submissions WHERE submission_id IN (${chunk.map(() => "?").join(", ")})`,
       ).bind(...chunk).all();
       for (const result of results || []) {
@@ -10064,7 +10121,8 @@ async function interlinkBoards(request, env, internal = false) {
         runBots.set(result.id, botsOf(result.playersJson, result.lineupJson));
         const players = parseJsonColumn(result.playersJson) || [];
         runSeats.set(result.id, { seats: lineupSeats(result.lineupJson), players, cardSeats: cardSeats(players, result.lineupJson),
-          lineup: parseJsonColumn(result.lineupJson), sender: result.senderId, senderUid: result.senderUid });
+          lineup: parseJsonColumn(result.lineupJson), sender: result.senderId, senderUid: result.senderUid,
+          leads: parseJsonColumn(result.leadsJson), mains: parseJsonColumn(result.mainsJson), sharedRun: result.sharedRun });
       }
     }
   } catch (error) {
@@ -10200,6 +10258,7 @@ async function interlinkBoards(request, env, internal = false) {
       entries,
     };
   });
+  if (!internal) await addBoardMains(env, bosses, runSeats, labelProof);
   const totals = new Map();
   for (const [index, row] of range ? [] : bests.entries()) {  // the week's own bests, never another ladder's runs
     const score = asked === "score" ? rows[index].score : row.score;

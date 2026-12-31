@@ -482,5 +482,18 @@
  "leaderboard.no_badge_not_confirmed": "無標章：兩者皆未確認",
  "leaderboard.fewer_stars_once": "其中最早的幾週，這一路最多 {low} 顆星，之後的幾週為 {high} 顆。",
  "leaderboard.one_side_only": "僅統計所選路線：每週在該路的最佳對局，所有週相加。",
- "leaderboard.on_the_fights_picked": "在此處所選的戰鬥中"
+ "leaderboard.on_the_fights_picked": "在此處所選的戰鬥中",
+ "leaderboard.filters": "篩選",
+ "leaderboard.earlier": "更早",
+ "leaderboard.later": "更晚",
+ "leaderboard.fastest": "最快",
+ "leaderboard.about_these_boards": "關於這些排行榜",
+ "leaderboard.all_three_bosses": "全部三個 BOSS",
+ "leaderboard.bosses_label": "BOSS",
+ "leaderboard.week_total": "本週總分",
+ "leaderboard.as_main_aniimo": "作為主力伊莫",
+ "leaderboard.no_runs_in_this_week": "這一週還沒有紀錄。",
+ "leaderboard.week_total_rule": "每位玩家在當週三個 BOSS上各自的最高分相加。",
+ "leaderboard.sim_overview_rule": "每位玩家最快的勝利。「查看全部」裡有每次挑戰的隊伍、迴路和分段用時。",
+ "leaderboard.kill_time_value": "擊殺時間 {time}"
 }

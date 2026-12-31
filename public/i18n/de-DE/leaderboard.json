@@ -482,5 +482,18 @@
  "leaderboard.no_badge_not_confirmed": "kein Abzeichen: durch keins von beidem bestätigt",
  "leaderboard.fewer_stars_once": "In den frühesten dieser Wochen gab es hier höchstens {low} Sterne, in den späteren {high}.",
  "leaderboard.one_side_only": "Nur die gewählte Seite: dein bester Durchlauf dort in jeder Woche, alle Wochen zusammengezählt.",
- "leaderboard.on_the_fights_picked": "in den hier gewählten Kämpfen"
+ "leaderboard.on_the_fights_picked": "in den hier gewählten Kämpfen",
+ "leaderboard.filters": "Filter",
+ "leaderboard.earlier": "Früher",
+ "leaderboard.later": "Später",
+ "leaderboard.fastest": "Schnellste",
+ "leaderboard.about_these_boards": "Über diese Bestenlisten",
+ "leaderboard.all_three_bosses": "Alle drei Bosse",
+ "leaderboard.bosses_label": "Bosse",
+ "leaderboard.week_total": "Wochensumme",
+ "leaderboard.as_main_aniimo": "Als Haupt-Aniimo",
+ "leaderboard.no_runs_in_this_week": "In dieser Woche gibt es noch keine Durchläufe.",
+ "leaderboard.week_total_rule": "Die beste Punktzahl jedes Spielers bei jedem der drei Bosse der Woche, zusammengezählt.",
+ "leaderboard.sim_overview_rule": "Der schnellste Sieg jedes Spielers. „Alle ansehen“ zeigt Team, Gizmos und Zwischenzeiten jedes Durchlaufs.",
+ "leaderboard.kill_time_value": "Kill-Zeit {time}"
 }

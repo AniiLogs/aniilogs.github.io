@@ -482,5 +482,18 @@
  "leaderboard.no_badge_not_confirmed": "sin insignia: no confirmada por ninguno de los dos",
  "leaderboard.fewer_stars_once": "En las primeras de estas semanas había aquí como máximo {low} estrellas; en las posteriores, {high}.",
  "leaderboard.one_side_only": "Solo el lado elegido: tu mejor partida allí cada semana, con todas las semanas sumadas.",
- "leaderboard.on_the_fights_picked": "en los combates elegidos aquí"
+ "leaderboard.on_the_fights_picked": "en los combates elegidos aquí",
+ "leaderboard.filters": "Filtros",
+ "leaderboard.earlier": "Anterior",
+ "leaderboard.later": "Siguiente",
+ "leaderboard.fastest": "Más rápido",
+ "leaderboard.about_these_boards": "Sobre estas clasificaciones",
+ "leaderboard.all_three_bosses": "Los tres jefes",
+ "leaderboard.bosses_label": "Jefes",
+ "leaderboard.week_total": "Total semanal",
+ "leaderboard.as_main_aniimo": "Como Aniimo principal",
+ "leaderboard.no_runs_in_this_week": "Aún no hay partidas en esta semana.",
+ "leaderboard.week_total_rule": "La mejor puntuación de cada jugador contra cada uno de los tres jefes de la semana, sumadas.",
+ "leaderboard.sim_overview_rule": "La victoria más rápida de cada jugador. «Ver todo» muestra el equipo, los gizmos y los tiempos parciales de cada partida.",
+ "leaderboard.kill_time_value": "Tiempo de victoria {time}"
 }

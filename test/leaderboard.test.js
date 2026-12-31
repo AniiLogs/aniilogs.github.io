@@ -4383,7 +4383,7 @@ test("the boards page: the rules line under a two-boss week says only what live 
   assert.match(app, /const killed = boss\.second \? "Both Killed" : "Boss Killed";/u);
   assert.match(page, /const killed = \(entry\.fight\?\.boss \|\| boss\)\?\.second \? "Both Killed" : "Boss Killed";/u);
   // "View all"'s crumb: "Center bosses" on a two-boss board, "Left boss" on the others
-  assert.match(page, /\$\{boss\.slot\} \$\{boss\.second \? "bosses" : "boss"\}/u);
+  assert.match(page, /boss\.name === boss\.slot \? null : el\("small", \{ class: "lb-slot", text: boss\.slot \|\| "Boss" \}\)/u);
 });
 
 test("a boss is named by both only where a week pairs it: an id a week lists alone stays one boss", async () => {
@@ -5922,6 +5922,54 @@ test("Per Aniimo board: a run with no Party read counts by the mains read off it
   assert.equal((await board("aniimo=Emberpup")).entries.length, 1);
   const entries = JSON.stringify(await (await call(env, "/api/leaderboard/entries?kind=interlink_run&best=0")).json());
   assert.equal(entries.includes("\"mains\""), false);
+});
+
+test("the boss boards name each player's main Aniimo, as the Per Aniimo board reads it: real species only, a bot has none", async () => {
+  const index = { forms: [{ id: "1001100", name: "Emberpup", basic: true, icon: "" }, { id: "1002100", name: "Celestis", basic: true, icon: "" }] };
+  const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
+  const token = await namedToken(env, SESSIONS.dev);
+  const body = (friend) => run(`mains-${friend}`, { partySize: 2,
+    players: [{ name: "DevOne", self: true, avgDps: 25000 }, { name: "Friend", avgDps: 21000 }, { name: "Mario", ai: true, avgDps: 3000 }],
+    extra: { lineup: [{ slot: 0, name: "DevOne", self: true, aniimo: "Emberpup" }, { slot: 1, name: "Friend", aniimo: friend }, { slot: 2, name: "Mario", ai: true, aniimo: "Celestis" }] } });
+  const board = async () => (await (await call(env, "/api/leaderboard/interlink?cycle=3005&unlinked=1")).json()).bosses.flatMap((boss) => boss.entries);
+  assert.equal((await sendRun(env, token, body("Celestis"), ["evidence", "evidence_full"])).status, 201);
+  const entries = await board();
+  assert.deepEqual(entries.map((entry) => [entry.player, entry.main]).sort(), [["DevOne", "Emberpup"], ["Friend", "Celestis"]]);
+  for (const entry of entries) for (const bot of entry.bots || []) assert.equal("main" in bot, false);
+});
+
+test("the podium's three carry the Aniimo picked as the profile's picture: public profiles only, on Per Aniimo and AniiPoints", async () => {
+  const index = { forms: [{ id: "1001100", name: "Emberpup", basic: true, icon: "" }] };
+  const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
+  const token = await namedToken(env, SESSIONS.dev);
+  assert.equal((await sendRun(env, token, run("picture", { partySize: 1, players: [{ name: "DevOne", self: true, avgDps: 25000 }],
+    extra: { lineup: [{ slot: 0, name: "DevOne", self: true, aniimo: "Emberpup" }] } }), ["evidence", "evidence_full"])).status, 201);
+  const rows = async () => {
+    const aniimo = await (await call(env, "/api/leaderboard/interlink/aniimo?aniimo=Emberpup")).json();
+    const points = await (await call(env, "/api/leaderboard/interlink/points?season=1")).json();
+    return [aniimo.entries[0], points.standings[0]].map((row) => [row.player, row.profileId || null, row.picture || null]);
+  };
+  const profile = (isPublic, prefs) => sqlite.prepare("UPDATE profiles SET is_public = ?, public_id = 'pubdev01', preferences_json = ? WHERE discord_id = ?").run(isPublic, JSON.stringify(prefs), IDS.dev);
+  const page = { look: { background: "plains", color: "mint", font: "classic", picture: "1002100" }, status: "", links: [], headline: "", line: "", blocks: [] };
+  profile(1, { profilePage: page });
+  assert.deepEqual(await rows(), [["DevOne", "pubdev01", "1002100"], ["DevOne", "pubdev01", "1002100"]]);
+  profile(1, {});                                                                    // none picked: the page shows their most used
+  assert.deepEqual(await rows(), [["DevOne", "pubdev01", null], ["DevOne", "pubdev01", null]]);
+  profile(0, { profilePage: page });
+  assert.deepEqual(await rows(), [["DevOne", null, null], ["DevOne", null, null]]);
+});
+
+test("the boards' public answers can be read by a page without an origin (the live design on a mock-up page), never a write", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const ask = (path, method = "GET", origin = "null") => worker.fetch(new Request(`https://api.aniilogs.example${path}`, { method, headers: { origin } }), env);
+  const open = await ask("/api/leaderboard/status");
+  assert.equal(open.headers.get("access-control-allow-origin"), "*");
+  assert.equal(open.headers.get("access-control-allow-credentials"), null);
+  for (const [path, method, origin] of [["/api/leaderboard/submissions", "POST"], ["/api/leaderboard/status", "GET", "https://elsewhere.example"], ["/api/profile/overview", "GET"]]) {
+    assert.equal((await ask(path, method, origin)).headers.get("access-control-allow-origin"), null, `${method} ${path}`);
+  }
 });
 
 test("Per Aniimo board: each player's best Avg DPS with that main, the week's buffs on that boss, the comp", async () => {

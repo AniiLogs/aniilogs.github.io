@@ -482,5 +482,18 @@
  "leaderboard.no_badge_not_confirmed": "バッジなし：どちらでも確認されていない",
  "leaderboard.fewer_stars_once": "この期間の最初の頃は、ここで獲得できる星は最大{low}個、その後は{high}個です。",
  "leaderboard.one_side_only": "選択したルートのみ:毎週のベストプレイを全週分合計します。",
- "leaderboard.on_the_fights_picked": "ここで選択した戦闘で"
+ "leaderboard.on_the_fights_picked": "ここで選択した戦闘で",
+ "leaderboard.filters": "フィルター",
+ "leaderboard.earlier": "前へ",
+ "leaderboard.later": "次へ",
+ "leaderboard.fastest": "最速",
+ "leaderboard.about_these_boards": "リーダーボードについて",
+ "leaderboard.all_three_bosses": "BOSS3体すべて",
+ "leaderboard.bosses_label": "BOSS",
+ "leaderboard.week_total": "週間合計",
+ "leaderboard.as_main_aniimo": "メインアニモとして",
+ "leaderboard.no_runs_in_this_week": "この週の記録はまだありません。",
+ "leaderboard.week_total_rule": "その週の3体のBOSSそれぞれでの、各プレイヤーの最高スコアを合計したものです。",
+ "leaderboard.sim_overview_rule": "各プレイヤーの最速勝利です。「すべて見る」では、各記録のチーム、回路、区間タイムがわかります。",
+ "leaderboard.kill_time_value": "撃破タイム {time}"
 }

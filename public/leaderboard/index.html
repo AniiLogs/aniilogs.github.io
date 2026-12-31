@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Competitive Aniimo leaderboards, every record backed by proof from the game: Holo-Battle Interlink scores and stars, Holo-Battle Sim clear times and Egg Heist season ranks, by server.">
     <meta name="theme-color" content="#f5eecb">
-    <meta name="aniilogs-i18n" content="f98f04309a55 common api leaderboard runs names">
+    <meta name="aniilogs-i18n" content="3d0b239624f7 common api leaderboard runs names">
     <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
     <script src="/carry-in.js?v=0.1.0"></script>
     <script src="/theme-shell.js?v=0.3.9-app-bar"></script>
@@ -27,7 +27,7 @@
     <link rel="stylesheet" href="/styles.css?v=0.17.97-second-check">
     <link rel="stylesheet" href="/proof-viewer.css?v=0.2.21-second-check">
     <link rel="stylesheet" href="/buff-info.css?v=0.1.0">
-    <link rel="stylesheet" href="/leaderboard/leaderboard.css?v=0.3.94-points-wip">
+    <link rel="stylesheet" href="/leaderboard/leaderboard.css?v=0.4.0-three-stages">
     <link rel="stylesheet" href="/leaderboard/share.css?v=0.1.0">
     <link rel="stylesheet" href="/site-chrome.css?v=0.6.2-app-bar">
     <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
@@ -36,8 +36,10 @@
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <link rel="stylesheet" href="/site-sidebar.css?v=0.1.4">
+    <!-- a mock-up page shows this page in a frame that keeps nothing -->
+    <script src="/explorer/in-frame.js?v=0.2.0-answers" defer></script>
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.8.63-run-history-link" data-auto-start="true" data-i18n-areas="leaderboard runs names" defer></script>
+    <script src="/explorer/localization.js?v=0.8.64-three-stages" data-auto-start="true" data-i18n-areas="leaderboard runs names" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.2-sign-out" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
@@ -53,7 +55,7 @@
     <script src="/proof-viewer.js?v=0.2.37-lost-sim-runs" defer></script>
     <script src="/table-sort.js?v=0.1.0-languages" defer></script>
     <script src="/leaderboard/share.js?v=0.2.1-link-cards" defer></script>
-    <script src="/leaderboard/leaderboard.js?v=0.3.94-points-wip" defer></script>
+    <script src="/leaderboard/leaderboard.js?v=0.4.0-three-stages" defer></script>
   </head>
   <body class="site-chrome-page" data-site-sidebar="always">
     <div class="sky-speckles" aria-hidden="true"></div>
@@ -137,11 +139,6 @@
     </header>
 
     <main class="lb-main">
-      <section class="lb-heading">
-        <h1>Leaderboards</h1>
-        <p class="lb-intro">Team records read from the game's own result screens by the AniiLogs desktop meter.</p>
-      </section>
-
       <section class="lb-gate" data-gate>
         <strong data-gate-title>Checking access…</strong>
         <p data-gate-detail></p>
@@ -150,60 +147,62 @@
       <section class="lb-board" data-board hidden>
         <div class="lb-preview-badge" data-preview-badge hidden>Developer preview · not public yet</div>
 
-        <div class="lb-tabs" role="tablist" aria-label="Game mode">
-          <button type="button" role="tab" data-mode-tab="interlink" aria-selected="true">Holo-Battle Interlink</button>
-          <button type="button" role="tab" data-mode-tab="sim" aria-selected="false">Holo-Battle Sim</button>
-          <button type="button" role="tab" data-mode-tab="eggheist" aria-selected="false">Egg Heist</button>
+        <div class="lb-head">
+          <h1>Leaderboards</h1>
+          <div class="lb-modes" role="tablist" aria-label="Game mode">
+            <button type="button" role="tab" data-mode-tab="interlink" aria-selected="true" title="Holo-Battle Interlink"><svg class="lb-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m9 11 6-4M9 13l6 4"/></svg><span>Interlink</span></button>
+            <button type="button" role="tab" data-mode-tab="sim" aria-selected="false"><svg class="lb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Holo-Battle Sim</span></button>
+            <button type="button" role="tab" data-mode-tab="eggheist" aria-selected="false"><svg class="lb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 0 7 6 7 10a7 7 0 0 1-14 0c0-4 3-10 7-10z"/></svg><span>Egg Heist</span></button>
+          </div>
+          <div class="lb-kinds" role="tablist" aria-label="Board" data-board-tabs></div>
         </div>
-        <div class="lb-pickers">
-          <div class="lb-tabs lb-board-tabs" role="tablist" aria-label="Board" data-board-tabs></div>
-          <label class="lb-server" data-server-pick hidden><span>Server</span>
-            <select data-server-select></select>
-          </label>
-          <label class="lb-unlinked" title="Also rank players who aren't linked: teammates known only by the name read off the screen, and app users whose character name was never read. For spotting doubles and misread names. Without it, a team row still lists its unlinked teammates, softer and unranked."><input type="checkbox" data-unlinked> Show unlinked</label>
-          <label class="lb-server lb-party-pick" title="Solo, Duo and Trio runs had bots in the team. This only hides rows: every run keeps its place on the whole board." data-party-pick hidden><span>Team</span>
-            <select data-party-select aria-label="Show runs by team size"><option value="">All</option><option value="4">Four players</option><option value="3">Trio</option><option value="2">Duo</option><option value="1">Solo</option></select>
-          </label>
-          <div class="lb-show" role="group" aria-label="Show teams or players" title="Teams: one row per run, its players together. Players: one row each." data-rows-pick hidden><span>Show</span>
-            <div class="lb-seg"><button type="button" data-rows-choice="teams" aria-pressed="true">Teams</button><button type="button" data-rows-choice="players" aria-pressed="false">Players</button></div>
+        <div class="lb-fbar" data-bar>
+          <div class="lb-bar-main" data-bar-main></div>
+          <div class="lb-g lb-show" role="group" aria-label="Show teams or players" title="Teams: one row per run, its players together. Players: one row each." data-rows-pick hidden>
+            <div class="lb-seg"><button type="button" data-rows-choice="teams" aria-pressed="true"><svg class="lb-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6M14 14c4-1 8 1 8 6"/></svg><span>Teams</span></button><button type="button" data-rows-choice="players" aria-pressed="false"><svg class="lb-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/></svg><span>Players</span></button></div>
+          </div>
+          <button type="button" class="lb-btn lb-more-button" aria-expanded="false" data-more-button><svg class="lb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filters</span><b data-more-count></b></button>
+          <div class="lb-bar-more" data-bar-more>
+            <div class="lb-bar-extra" data-bar-extra></div>
+            <div class="lb-g" data-server-pick hidden><small>Server</small><div class="lb-seg" role="group" aria-label="Server" data-server-seg></div></div>
+            <div class="lb-g" title="Solo, Duo and Trio runs had bots in the team. This only hides rows: every run keeps its place on the whole board." data-party-pick hidden><small>Team size</small><div class="lb-seg" role="group" aria-label="Show runs by team size" data-party-seg></div></div>
+            <label class="lb-g lb-unlinked" title="Also rank players who aren't linked: teammates known only by the name read off the screen, and app users whose character name was never read. For spotting doubles and misread names. Without it, a team row still lists its unlinked teammates, softer and unranked."><input type="checkbox" role="switch" data-unlinked> Show unlinked</label>
+            <form class="lb-filters" data-filters>
+              <label data-field="cycle"><span data-cycle-label>Week</span>
+                <select name="cycle"><option value="">All weeks</option></select>
+              </label>
+              <label data-field="boss">Boss
+                <select name="boss"><option value="">All bosses</option></select>
+              </label>
+              <label data-field="level">Level
+                <select name="level"><option value="">Any</option></select>
+              </label>
+              <label data-field="trial">Trial
+                <select name="trial"><option value="">All trials</option></select>
+              </label>
+              <label data-field="difficulty">Difficulty
+                <select name="difficulty"><option value="">Any difficulty</option></select>
+              </label>
+              <label data-field="style">Training Style
+                <select name="style"><option value="">Any style</option></select>
+              </label>
+              <label data-field="party">Team
+                <select name="party"><option value="">Any size</option></select>
+              </label>
+              <label data-field="buff">Rogue buff
+                <select name="buff"><option value="">Any buff</option></select>
+              </label>
+              <label class="lb-filter-wide">Player
+                <input type="search" name="player" maxlength="200" placeholder="Name or teammate">
+              </label>
+              <label class="lb-check" data-field="cleared"><input type="checkbox" name="cleared" value="1"> <span data-cleared-label>Kills only</span></label>
+              <label class="lb-check"><input type="checkbox" name="best" value="0"> Every run (not just each player's best)</label>
+              <label class="lb-check" data-mod-only hidden><input type="checkbox" name="hidden" value="1"> Show hidden</label>
+            </form>
           </div>
         </div>
         <div class="lb-interlink" data-interlink hidden></div>
 
-        <form class="lb-filters" data-filters>
-          <label data-field="cycle"><span data-cycle-label>Week</span>
-            <select name="cycle"><option value="">All weeks</option></select>
-          </label>
-          <label data-field="boss">Boss
-            <select name="boss"><option value="">All bosses</option></select>
-          </label>
-          <label data-field="level">Level
-            <select name="level"><option value="">Any</option></select>
-          </label>
-          <label data-field="trial">Trial
-            <select name="trial"><option value="">All trials</option></select>
-          </label>
-          <label data-field="difficulty">Difficulty
-            <select name="difficulty"><option value="">Any difficulty</option></select>
-          </label>
-          <label data-field="style">Training Style
-            <select name="style"><option value="">Any style</option></select>
-          </label>
-          <label data-field="party">Team
-            <select name="party"><option value="">Any size</option></select>
-          </label>
-          <label data-field="buff">Rogue buff
-            <select name="buff"><option value="">Any buff</option></select>
-          </label>
-          <label class="lb-filter-wide">Player
-            <input type="search" name="player" maxlength="200" placeholder="Name or teammate">
-          </label>
-          <label class="lb-check" data-field="cleared"><input type="checkbox" name="cleared" value="1"> <span data-cleared-label>Kills only</span></label>
-          <label class="lb-check"><input type="checkbox" name="best" value="0"> Every run (not just each player's best)</label>
-          <label class="lb-check" data-mod-only hidden><input type="checkbox" name="hidden" value="1"> Show hidden</label>
-        </form>
-
-        <p class="lb-facts" data-mode-note hidden>Egg Heist: season standings rank by rank, then Egg Emperor stars, then rank points (from the game's Rank Info screen). Matches come from each match's end screen.</p>
         <p class="lb-summary" data-summary role="status" aria-live="polite"></p>
         <div class="lb-table-wrap" data-table-wrap>
           <table class="lb-table">
@@ -216,6 +215,8 @@
           <span data-page></span>
           <button type="button" class="secondary-button" data-next>Next →</button>
         </div>
+        <p class="lb-facts" data-mode-note hidden>Egg Heist: season standings rank by rank, then Egg Emperor stars, then rank points (from the game's Rank Info screen). Matches come from each match's end screen.</p>
+        <div class="lb-after" data-after></div>
       </section>
 
     </main>

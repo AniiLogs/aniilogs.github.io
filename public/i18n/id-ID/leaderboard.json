@@ -482,5 +482,18 @@
  "leaderboard.no_badge_not_confirmed": "tanpa lencana: tidak dikonfirmasi oleh keduanya",
  "leaderboard.fewer_stars_once": "Minggu-minggu paling awal di sini paling banyak {low} bintang, yang berikutnya {high}.",
  "leaderboard.one_side_only": "Hanya sisi yang dipilih: run terbaikmu di sana tiap minggu, semua minggu dijumlahkan.",
- "leaderboard.on_the_fights_picked": "pada pertarungan yang dipilih di sini"
+ "leaderboard.on_the_fights_picked": "pada pertarungan yang dipilih di sini",
+ "leaderboard.filters": "Filter",
+ "leaderboard.earlier": "Sebelumnya",
+ "leaderboard.later": "Berikutnya",
+ "leaderboard.fastest": "Tercepat",
+ "leaderboard.about_these_boards": "Tentang papan peringkat ini",
+ "leaderboard.all_three_bosses": "Ketiga bos",
+ "leaderboard.bosses_label": "Bos",
+ "leaderboard.week_total": "Total Mingguan",
+ "leaderboard.as_main_aniimo": "Sebagai Aniimo utama",
+ "leaderboard.no_runs_in_this_week": "Belum ada run di minggu ini.",
+ "leaderboard.week_total_rule": "Skor terbaik tiap pemain melawan masing-masing dari tiga bos minggu itu, dijumlahkan.",
+ "leaderboard.sim_overview_rule": "Kemenangan tercepat tiap pemain. Lihat semua menampilkan tim, gizmo, dan waktu per tahap setiap run.",
+ "leaderboard.kill_time_value": "Waktu kill {time}"
 }

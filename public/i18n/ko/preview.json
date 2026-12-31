@@ -55,5 +55,7 @@
  "preview.new_leaderboards_3": "모든 디자인에 주간 합계 전용 탭이 있습니다.",
  "preview.new_leaderboards_4": "디자인 B와 E에서는 나머지 두 보스도 계속 보입니다.",
  "preview.new_leaderboards_5": "시험해 볼 아이디어: 애니모별 알 쟁탈 순위, 탈출 성공 횟수로 집계합니다.",
- "preview.new_leaderboards_6": "‘Report’와 ‘Share run’은 플레이 창 맨 아래 한 줄의 양 끝에 있습니다."
+ "preview.new_leaderboards_6": "‘Report’와 ‘Share run’은 플레이 창 맨 아래 한 줄의 양 끝에 있습니다.",
+ "preview.new_leaderboards_live": "디자인 A가 공개되었습니다. 거기에 보이는 것은 실제 리더보드 페이지입니다.",
+ "preview.new_leaderboards_podium": "AniiPoints와 애니모별 순위는 상위 셋을 디자인 E의 시상대에 보여 줍니다."
 }

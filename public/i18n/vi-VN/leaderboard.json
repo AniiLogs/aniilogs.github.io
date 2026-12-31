@@ -482,5 +482,18 @@
  "leaderboard.no_badge_not_confirmed": "không có huy hiệu: chưa được xác nhận theo cách nào",
  "leaderboard.fewer_stars_once": "Những tuần đầu tiên có tối đa {low} sao ở đây, các tuần sau là {high}.",
  "leaderboard.one_side_only": "Chỉ phía bạn chọn: lượt tốt nhất của bạn ở đó mỗi tuần, cộng tất cả các tuần.",
- "leaderboard.on_the_fights_picked": "trong các trận được chọn ở đây"
+ "leaderboard.on_the_fights_picked": "trong các trận được chọn ở đây",
+ "leaderboard.filters": "Bộ lọc",
+ "leaderboard.earlier": "Trước đó",
+ "leaderboard.later": "Sau đó",
+ "leaderboard.fastest": "Nhanh nhất",
+ "leaderboard.about_these_boards": "Về các bảng xếp hạng này",
+ "leaderboard.all_three_bosses": "Cả ba Trùm",
+ "leaderboard.bosses_label": "Trùm",
+ "leaderboard.week_total": "Tổng tuần",
+ "leaderboard.as_main_aniimo": "Làm Aniimo chính",
+ "leaderboard.no_runs_in_this_week": "Tuần này chưa có lượt chơi nào.",
+ "leaderboard.week_total_rule": "Điểm cao nhất của mỗi người chơi với từng Trùm trong ba Trùm của tuần, cộng lại.",
+ "leaderboard.sim_overview_rule": "Chiến thắng nhanh nhất của mỗi người chơi. Phần xem tất cả có đội, gizmo và thời gian từng chặng của mỗi lượt.",
+ "leaderboard.kill_time_value": "Thời gian hạ gục {time}"
 }
