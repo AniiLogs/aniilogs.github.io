@@ -78,7 +78,7 @@ test("the Collection Progress numbers kept day by day: what, what for, who sees 
   assert.match(history, /ON CONFLICT\(game_uid, day\) DO UPDATE/u);
   // others: the growth and its day, with the collection's switch and card
   assert.match(privacy, /Others see only that growth and since when, and only while your collection progress is public\./u);
-  assert.match(source, /gameStats: shows\("collection"\) && !hiddenCards\.has\("collection"\) \? profileScreenNumbers\(stats\.gameStats\) : null,/u);
+  assert.match(source, /gameStats: shows\("collection"\) && !hiddenCards\.has\(storedPage\?\.v === 2 \? "stats" : "collection"\) \? profileScreenNumbers\(stats\.gameStats\) : null,/u);
   // gone with the character, which goes when it is unlinked or the account is deleted
   assert.match(privacy, /The lines are deleted when you unlink the character or delete your account;/u);
   assert.match(table, /REFERENCES game_characters\(game_uid\) ON DELETE CASCADE/u);

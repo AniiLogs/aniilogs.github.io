@@ -1,14 +1,9 @@
 // game-audit: n/a (no game facts)
-// The top of a player's page and its four tabs. The page is saved as one list of parts (profile-page.js); here is
-// which tab each of them shows on, the picture and the numbers at the top, and the site's own parts beside them.
-// ?tab=season opens a tab; without it, or with one this profile has nothing for, it is the first that has something.
+// The tabs of a player's page: which are offered, which is open (?tab=season; without it, or with one this profile has
+// nothing for, the first that has something), and the numbers over them. Also the page as a visitor gets it, for Preview.
 
 const AniiProfileTabs = (() => {
-  const TABS = ["overview", "season", "collection", "photos"];
-  const PLACES = { about: ["overview"], history: ["overview", "season"], trophies: ["season"], interlink: ["season"], sim: ["season"], eggheist: ["season"],
-    collection: ["collection"], photos: ["photos"] };
-  const of = (block) => PLACES[block.type] || ["overview"];       // what the player wrote themselves: Overview
-  const has = (tab, block) => of(block).includes(tab);
+  const { TABS } = AniiProfileBlocks;
   function fromAddress(search) {
     const tab = new URLSearchParams(search).get("tab");
     return TABS.includes(tab) ? tab : "overview";
@@ -18,77 +13,28 @@ const AniiProfileTabs = (() => {
     if (tab === "overview") next.delete("tab"); else next.set("tab", tab);
     return `?${next}`;
   }
-  // The tabs to offer. blocks: the parts with something to show; fixed: the tabs the site's own parts are on (a headline
-  // is on Overview). The owner gets all four, a visitor only those that hold something, or Overview when none does;
-  // the runs, on Overview too, are no reason for a Season tab.
-  function shown({ blocks, fixed, owner }) {
-    const tabs = TABS.filter((tab) => owner || fixed.includes(tab) || blocks.some((block) => of(block)[0] === tab));
+  // The tabs to offer. filled: the tabs with a block that shows something; placed: the ones with any block. A visitor gets
+  // those that hold something, the owner also those that will, and all four while they edit; Overview when there is none.
+  function shown({ filled, placed = [], editing = false }) {
+    const tabs = TABS.filter((tab) => editing || filled.includes(tab) || placed.includes(tab));
     return tabs.length ? tabs : ["overview"];
   }
-  // Parts beside each other whose neighbour is out (in another tab, or empty) share the row it left: id -> { size,
-  // column }. A row where a part had its side keeps the order of the sides; without one the page picks (column "").
-  // blocks: the page's parts in order; a group ends at a part that takes the whole row. One that lost nobody stays.
-  const SPANS = { third: 2, half: 3, wide: 4, full: 6 };
-  function closeUp(blocks, isOut) {
-    const sizes = new Map();
-    let group = [];
-    const close = () => {
-      const left = group.filter((block) => !isOut(block));
-      if (left.length < group.length) {
-        const rows = [];
-        for (const block of left) {
-          const row = rows.at(-1);
-          const span = SPANS[block.size] || 6;
-          if (row && row.span + span <= 6) row.span += span; else rows.push({ span, parts: [] });
-          rows.at(-1).parts.push(block);
-        }
-        for (const { parts } of rows) {
-          const sided = parts.some(({ column }) => Number.isInteger(column));
-          if (sided) parts.sort((a, b) => (a.column ?? 0) - (b.column ?? 0));
-          const [ids, spans] = [parts.map(({ id }) => id), parts.map(({ size }) => SPANS[size] || 6)];
-          const [one, two] = spans;
-          const names = ids.length === 1 ? ["full"] : ids.length === 3 ? ["third", "third", "third"]
-            : one === two ? ["half", "half"] : one > two ? ["wide", "third"] : ["third", "wide"];
-          let column = 0;
-          ids.forEach((id, index) => {
-            sizes.set(id, { size: names[index], column: sided && names[index] !== "full" ? column : "" });
-            column += SPANS[names[index]];
-          });
-        }
-      }
-      group = [];
-    };
-    for (const block of blocks) if (block.size === "full" && !isOut(block)) close(); else group.push(block);
-    close();
-    return sizes;
-  }
-  // A page from before the tabs, with the widths and sides its tabs show: what Edit profile starts from, so that the page
-  // looks in it as it does outside, and from then on as it was arranged there (page.tabbed). isOut: the empty parts.
-  function settled(page, isOut) {
-    if (page.tabbed) return page;
-    const shown = page.blocks.filter((block) => !block.hidden);
-    const sizes = new Map(TABS.flatMap((tab) => [...closeUp(shown, (block) => of(block)[0] !== tab || isOut(block))]));
-    return { ...page, tabbed: true, blocks: page.blocks.map((block) => {
-      const now = sizes.get(block.id);
-      if (!now) return block;
-      const { column, ...rest } = block;
-      return { ...rest, size: now.size, ...(now.column === "" ? {} : { column: now.column }) };
-    }) };
-  }
-  // The numbers at the top: only the ones this profile has. [name, value]
-  function keyNumbers(overview) {
+  // The numbers a player can show, as [key, name, value]: only the ones this profile has. picked: which, in this order;
+  // without a choice the first four of the list.
+  const NUMBERS = [["level", "Level"], ["stars", "Interlink stars"], ["sparkling", "Sparkling"], ["badges", "Badges"], ["aniimo", "Aniimo Point"], ["style", "Style Points"],
+    ["prismana", "Prismana Aniimo"], ["lumin", "Lumin Amber"]];
+  function keyNumbers(overview, picked = null) {
     const characters = overview.characters || [];
     const main = characters.find((character) => character.name && character.name === overview.main?.name) || characters[0];
-    const { aniilog = {}, lists = [] } = overview.collection || {};
+    const { aniilog = {}, lists = [], lumens = {} } = overview.collection || {};
     const badges = (Array.isArray(lists) ? lists : []).find((list) => list?.id === "badges");
-    return [
-      ["Level", main?.level],
-      ["Interlink stars", overview.leaderboards?.interlinkParts?.current?.stars],
-      ["Sparkling", overview.gameStats?.sparklingAniimo ?? aniilog.sparkling],
-      ["Badges", badges?.done],
-    ].filter(([, value]) => Number.isInteger(value) && value > 0);
+    const { gameStats } = overview;
+    const values = { level: main?.level, stars: overview.leaderboards?.interlinkParts?.current?.stars, sparkling: gameStats?.sparklingAniimo ?? aniilog.sparkling, badges: badges?.done,
+      aniimo: gameStats?.aniimoPoint, style: gameStats?.stylePoints, prismana: gameStats?.prismanaAniimo, lumin: lumens.collected };
+    const has = NUMBERS.map(([key, name]) => [key, name, values[key]]).filter(([, , value]) => Number.isInteger(value) && value > 0);
+    return picked ? has.filter(([key]) => picked.includes(key)) : has.slice(0, 4);
   }
-  return { TABS, of, has, fromAddress, address, shown, closeUp, settled, keyNumbers };
+  return { TABS, NUMBERS, fromAddress, address, shown, keyNumbers };
 })();
 window.AniiProfileTabs = AniiProfileTabs;
 
@@ -109,35 +55,17 @@ function overviewSeen() {
 function pageSeen(page) {
   if (!ownPage.edit?.peeking) return page;
   const kept = keptPrivate();
-  const seen = kept.photos && page.look.background.startsWith("photo:") ? { ...page, look: { ...page.look, background: "plain" } } : page;
+  const isPhoto = (value) => String(value || "").startsWith("photo:");
+  const { look } = page;
+  const seen = !kept.photos ? page : { ...page, look: { ...look, ...(isPhoto(look.background) ? { background: "plain" } : {}), ...(isPhoto(look.cover) ? { cover: "" } : {}) },
+    blocks: page.blocks.map(({ photo, ...block }) => block) };
   return !kept.about ? seen : { ...seen, status: "", links: [], headline: "", line: "",
-    blocks: seen.blocks.filter((block) => !AniiProfilePage.isOwn(block)).map(({ title, captions, ...block }) => block) };
+    blocks: seen.blocks.filter((block) => !AniiProfileBlocks.isOwn(block)).map(({ title, captions, ...block }) => block) };
 }
 
-// ---- the top
-let artAsked = "";
-async function drawArt(page) {
-  const art = pagePart("art");
-  const block = page.blocks.find((item) => item.id === "photos");
-  const cover = block?.cover && !block.hidden && (overviewSeen().photos || []).find((photo) => String(photo.id) === block.cover);
-  const behind = /^photo:(.+)$/u.exec(page.look.background)?.[1];
-  const wanted = cover ? `cover:${cover.id}` : page.look.background;
-  if (wanted === artAsked) return;
-  artAsked = wanted;
-  art.classList.toggle("is-photo", Boolean(cover || behind));
-  art.style.removeProperty("background-image");
-  let source = "";
-  if (cover || behind) source = await photoSource(cover || { id: behind, url: `/api/photos/${encodeURIComponent(behind)}` }).catch(() => "");
-  else if (wanted !== "plain") source = contentFile(`assets/profile/backgrounds/${wanted}.webp`);
-  if (!source || wanted !== artAsked) return;
-  // until it is here, the background's own colours (profile-page.css)
-  const picture = new Image();
-  picture.addEventListener("load", () => { if (wanted === artAsked) art.style.backgroundImage = `url("${source}")`; });
-  picture.src = source;
-}
-function drawKeys(overview) {
+function drawKeys(overview, picked) {
   const list = pagePart("keys");
-  const items = AniiProfileTabs.keyNumbers(overview).map(([label, value]) => {
+  const items = AniiProfileTabs.keyNumbers(overview, picked).map(([, label, value]) => {
     const item = element("li");
     item.append(element("strong", "", numberFormat.format(value)), element("small", "", label));
     return item;
@@ -145,19 +73,12 @@ function drawKeys(overview) {
   list.replaceChildren(...items);
   list.hidden = !items.length;
 }
-// Edit profile and the link stand under the top for the owner; for a visitor the link and Report close the page
-function placeShare(visitor) {
-  const share = profileOverview.querySelector("[data-profile-share]");
-  share.classList.toggle("is-foot", visitor);
-  if (visitor) pageRoot.append(share); else pagePart("nav").before(share);
-}
 
 // ---- the site's own parts: the badges worn, About, the places, the numbers from the game's Profile screen
 let fixedForVisitor = false;
 function drawFixed() {
   const seen = overviewSeen();
   const visitor = Boolean(ownPage.publicId || ownPage.edit?.peeking);
-  drawKeys(seen);
   drawFacts({ overview: seen });
   drawPlaces({ overview: seen });
   renderGameStats(seen.gameStats);
@@ -167,6 +88,10 @@ function drawFixed() {
   fixedForVisitor = visitor;
   sitePanel("history").querySelector("[data-history-visibility]")?.toggleAttribute("hidden", visitor);
 }
+// the badges come later than the rest (profile-worn.js); nobody loses the field they are writing in for them
+function fixedCame() {
+  if (ownPage.page && !pageRows.contains(document.activeElement)) drawPage();
+}
 
 // ---- the tabs
 const TAB_EMPTY = {
@@ -175,18 +100,16 @@ const TAB_EMPTY = {
   collection: "Your Aniilog, Lumin Amber, pins and badges show up here once you play with aLogs open.",
   photos: "The photos you upload from the aLogs app show up here.",
 };
-const fixedParts = () => [...pagePart("fixed").querySelectorAll("[data-fixed]")];
-const partFilled = (block, editing) => !block.hidden && (AniiProfilePage.isOwn(block) ? Boolean(editing || block.text || block.form)
-  : !sitePanel(block.id).hidden && !ownPage.away.has(block.id));
 function tabsNow(page) {
-  const editing = Boolean(ownPage.edit) && !ownPage.edit.peeking;
+  const on = (blocks) => [...new Set(blocks.map((block) => page.rows[block.row].tab))];
+  const placed = page.blocks.filter((block) => !block.hidden);
   return AniiProfileTabs.shown({
-    blocks: page.blocks.filter((block) => partFilled(block, editing)),
-    fixed: [...fixedParts().filter((part) => !part.hidden).map((part) => part.dataset.fixed), ...(pagePart("headline").hidden ? [] : ["overview"])],
-    owner: !ownPage.publicId && !ownPage.edit?.peeking,
+    filled: on(placed.filter((block) => block.type !== "tabs" && blockFilled(block))),      // profile-page.js
+    placed: ownPage.publicId || ownPage.edit?.peeking ? [] : on(placed),
+    editing: Boolean(ownPage.edit) && !ownPage.edit.peeking,
   });
 }
-// before the parts are placed: a tab this profile has nothing for isn't open, but the first that has something
+// before the blocks are placed: a tab this profile has nothing for isn't open, but the first that has something
 function settleTab(page) {
   const tabs = tabsNow(page);
   if (!tabs.includes(ownPage.tab)) [ownPage.tab] = tabs;
@@ -194,34 +117,20 @@ function settleTab(page) {
 function drawTabs(page, editing) {
   const { tab } = ownPage;
   const tabs = tabsNow(page);
-  const nav = pagePart("nav");
-  const visitor = Boolean(ownPage.publicId || ownPage.edit?.peeking);
-  pageRoot.dataset.tab = tab;
-  nav.hidden = tabs.length < 2;
-  for (const button of nav.children) {
+  for (const button of pagePart("nav").children) {
     const open = button.dataset.nav === tab;
     button.hidden = !tabs.includes(button.dataset.nav);
     button.setAttribute("aria-selected", String(open));
     button.tabIndex = open ? 0 : -1;
   }
-  pagePart("body").setAttribute("aria-labelledby", `pp-nav-${tab}`);
-  for (const part of fixedParts()) part.classList.toggle("is-other-tab", part.dataset.fixed !== tab);
-  for (const name of ["headline", "start"]) pagePart(name).classList.toggle("is-other-tab", tab !== "overview");
-  // a tab without a part: its owner reads in a line how it fills, a visitor that there is nothing on the whole page
-  const parts = page.blocks.some((block) => AniiProfileTabs.has(tab, block) && partFilled(block, editing));
-  const fixed = fixedParts().some((part) => !part.hidden && part.dataset.fixed === tab);
-  const words = tab === "overview" && !(pagePart("headline").hidden && pagePart("start").hidden);
+  // a tab without anything: its owner reads in a line how it fills, a visitor that there is nothing on the whole page
+  const visitor = Boolean(ownPage.publicId || ownPage.edit?.peeking);
+  const all = !AniiProfileBlocks.hasTabs(page);
+  const filled = page.blocks.some((block) => !block.hidden && !["picture", "name", "tabs", "share", "line"].includes(block.type)
+    && (all || page.rows[block.row].tab === tab || (visitor && page.rows[block.row].tab === "all")) && blockFilled(block));
   const empty = pagePart("empty");
-  empty.textContent = parts || words ? "" : visitor ? (fixed || tabs.length > 1 ? "" : "Nothing here yet") : TAB_EMPTY[tab];
+  empty.textContent = editing || filled ? "" : visitor ? "Nothing here yet" : TAB_EMPTY[all ? "overview" : tab];
   empty.hidden = !empty.textContent;
-  pagePart("body").classList.toggle("has-side", fixed);
-  pagePart("body").classList.toggle("has-main", Boolean(parts || words || !empty.hidden));
-}
-// the badges come later than the rest (profile-worn.js)
-function fixedCame() {
-  if (!ownPage.page) return;
-  drawTabs(pageSeen(ownPage.edit?.page || ownPage.page), Boolean(ownPage.edit) && !ownPage.edit.peeking);
-  fitBlocks();                                     // profile-fit.js: the column beside them came or went
 }
 function setTab(tab) {
   ownPage.tab = tab;
@@ -230,16 +139,18 @@ function setTab(tab) {
 function openTab(tab) {
   if (!ownPage.page || tab === ownPage.tab) return;
   setTab(tab);
+  const nav = pagePart("nav");
+  const was = nav.getBoundingClientRect().top;
   if (ownPage.edit) drawEditing(); else drawPage();
-  // from far down on one tab to the start of the next
-  const under = pagePart("body").getBoundingClientRect().top - pagePart("nav").getBoundingClientRect().bottom;
-  if (under < 0) pageScroller().scrollBy({ top: under - 12, behavior: "instant" });      // profile-edit.js
+  // the tabs stay under the pointer, whatever is higher or lower now
+  const moved = nav.getBoundingClientRect().top - was;
+  if (Math.abs(moved) > 1) pageScroller().scrollBy({ top: moved, behavior: "instant" });      // profile-edit.js
 }
-// a part that was added or brought back opens its tab; true when that is another one
+// a block that was added, brought back or moved opens the tab it is on
 function followPart(block) {
-  if (!block || block.hidden || AniiProfileTabs.has(ownPage.tab, block)) return false;
-  setTab(AniiProfileTabs.of(block)[0]);
-  return true;
+  if (!block || block.hidden) return;
+  const { tab } = ownPage.edit.page.rows[block.row];
+  if (tab !== "all" && tab !== ownPage.tab) setTab(tab);
 }
 pagePart("nav").addEventListener("click", (event) => {
   const button = event.target.closest("[data-nav]");

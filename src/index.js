@@ -1,7 +1,7 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
 import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
-import { backgroundPhoto, cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
+import { cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, placedPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
 import { cleanWorn, statsWithoutWorn, wornForProfile } from "./profile-worn.js";
 import { keepNumbers, numbersGrowth } from "./profile-history.js";
 import { profileReportsApi } from "./profile-reports.js";
@@ -3268,9 +3268,8 @@ async function saveProfilePage(request, env) {
   let page = cleanProfilePage(body);
   const bio = body?.bio === undefined ? null : String(body.bio || "").trim();
   if (!page || (bio !== null && bio.length > 500)) return json({ error: "This page can't be saved: one of its parts isn't allowed or is too long." }, 400);
-  const photo = backgroundPhoto(page);
   const photoIds = await photoIdsOf(env, account.discordId);
-  if (photo && !photoIds.includes(photo)) return json({ error: "That photo isn't on your profile any more." }, 400);
+  if (!placedPhotos(page).every((photo) => photoIds.includes(photo))) return json({ error: "That photo isn't on your profile any more." }, 400);
   page = pageWithPhotos(page, photoIds);
   const now = Math.floor(Date.now() / 1000);
   const pageJson = JSON.stringify(page);
@@ -3368,6 +3367,7 @@ async function publicProfile(request, env, id) {
   // the blocks the owner hid never leave the server: the page only gets the ids, to leave them out
   const layout = storedProfileLayout(profile.prefs);
   const hiddenCards = new Set(layout.hidden);
+  const storedPage = storedProfilePage(profile.prefs);
   const parts = profileVisibility(1, profile.prefs).parts.filter((part) => part !== "history" || !hiddenCards.has("history"));
   const shows = (part) => parts.includes(part);
   const [characters, main] = await Promise.all([
@@ -3405,14 +3405,14 @@ async function publicProfile(request, env, id) {
     ...(viewer?.discordId === profile.discordId ? { own: true } : {}),
     parts,                                 // the parts this profile shows (the page leaves out the rest)
     layout,
-    page: pageForVisitor(storedProfilePage(profile.prefs), { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden, photoIds: photos.map((photo) => photo.id) }),
+    page: pageForVisitor(storedPage, { about: shows("about"), photos: photosPublic(1, profile.prefs), hidden: layout.hidden, photoIds: photos.map((photo) => photo.id) }),
     characters: shows("about") ? (characters.results || []).map((row) => ({ name: row.name, ...characterDetails(row) })) : [],
     presence: await profilePresence(env, profile.discordId),
     leaderboards,
     trophies,
     photos,
     // the Profile screen's numbers go with the collection, what the character wears with the characters
-    gameStats: shows("collection") && !hiddenCards.has("collection") ? profileScreenNumbers(stats.gameStats) : null,
+    gameStats: shows("collection") && !hiddenCards.has(storedPage?.v === 2 ? "stats" : "collection") ? profileScreenNumbers(stats.gameStats) : null,
     worn: shows("about") ? stats.worn : null,
     collection: shows("collection") && !hiddenCards.has("collection") ? collectionSummary(progress?.completed, await releaseChecklist(env), progress?.completedChanges, await releaseCollections(env)) : null,
   });

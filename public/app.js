@@ -117,8 +117,7 @@ function showSignedOut(message = "") {
   if (PROFILE_VIEW) {
     document.querySelector("[data-profile-signin]").hidden = Boolean(PUBLIC_PROFILE_ID);
     if (!PUBLIC_PROFILE_ID) {
-      profileOverview.querySelector(".profile-overview-header").hidden = true;
-      profileOverview.querySelector(".profile-overview-grid").hidden = true;
+      profileOverview.querySelector("[data-page]").hidden = true;
     }
   }
   status.textContent = message;

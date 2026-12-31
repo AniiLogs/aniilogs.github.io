@@ -232,7 +232,7 @@ test("the Trophies card: a profile panel of tiles, placement linking to the boar
   const app = read("public/app.js") + read("public/profile.js");
   const viewer = read("public/proof-viewer.js");
   // one of the page's blocks, hidden until there is a trophy
-  assert.match(home, /<article class="profile-panel profile-trophies" data-overview-panel="trophies" hidden>/u);
+  assert.match(home, /<article class="profile-panel profile-trophies" data-part="trophies" data-overview-panel="trophies">/u);
   assert.match(app, /renderTrophies\(overview\.leaderboards \? overview\.trophies : null, \{ owner: !publicId, hidden: overview\.hiddenTrophies \}\);/u);
   // Edit profile: a switch per tile, saved to /api/profile/trophies; visitors get no toolbar
   assert.match(app, /apiFetch\("\/profile\/trophies", \{\s*method: "PUT",/u);

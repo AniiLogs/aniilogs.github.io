@@ -48,31 +48,7 @@ test("the site's own page, and a page from before with its cards arranged", () =
   assert.equal(saved.blocks.length, 5);
 });
 
-test("moving, adding, sizing: hidden and empty cards are stepped over, the page before stays as it was", () => {
-  const page = cleanProfilePage(PAGE);
-  assert.deepEqual(ids(pages.moveBlock(page, "photos", { step: 1 })), ["aniimo-1", "about", "sim (hidden)", "text-1", "photos"]);
-  assert.deepEqual(ids(pages.moveBlock(page, "photos", { step: -1, skip: ["about"] })), ["photos", "aniimo-1", "about", "sim (hidden)", "text-1"]);
-  assert.deepEqual(ids(pages.moveBlock(page, "text-1", { step: 1 })), ids(page));
-  assert.deepEqual(ids(pages.moveBlock(page, "text-1", { before: "about" })), ["aniimo-1", "text-1", "about", "photos", "sim (hidden)"]);
-  assert.equal(ids(pages.moveBlock(page, "aniimo-1", { before: "" })).at(-1), "aniimo-1");
-  assert.equal(page.blocks[0].id, "aniimo-1");
-  let more = page;
-  for (let count = 0; count < 10; count += 1) more = pages.addBlock(more, "text").page;
-  assert.equal(more.blocks[0].id, "text-11");
-  assert.equal(pages.addBlock(more, "aniimo"), null);
-  assert.ok(cleanProfilePage(more), "the server takes as many as the page offers");
-  assert.deepEqual([0.1, 0.45, 0.6, 0.95].map((share) => window.AniiProfilePage.sizeAt(share)), ["third", "half", "wide", "full"]);
-});
-
-test("a dragged part keeps its side, with another width the nearest; the server keeps only places a width has", () => {
-  const page = cleanProfilePage(PAGE);
-  const placed = pages.placeBlock(page, "text-1", { before: "about", columns: { "aniimo-1": 2, "text-1": 3, about: 4, photos: 0 } });
-  assert.deepEqual(placed.blocks.map((block) => `${block.id} ${block.column ?? "-"}`), ["aniimo-1 2", "text-1 3", "about 4", "photos -", "sim -"]);
-  assert.equal(pages.change(placed, "text-1", { size: "third" }).blocks[1].column, 2);
-  assert.equal(pages.change(placed, "text-1", { size: "wide" }).blocks[1].column, 2);
-  assert.equal(pages.change(placed, "text-1", { size: "full" }).blocks[1].column, undefined);
-  assert.deepEqual(cleanProfilePage(placed).blocks, placed.blocks);
-  assert.deepEqual(pageForVisitor(cleanProfilePage(placed), { about: true, photos: true }).blocks.map((block) => block.column), [2, 3, 4, undefined]);
+test("a page from before: only places a width has", () => {
   const odd = cleanProfilePage({ ...PAGE, blocks: [{ id: "sim", type: "sim", size: "half", column: 1 }, { id: "about", type: "about", size: "full", column: 0 }] });
   assert.deepEqual(odd.blocks.map((block) => block.column), [undefined, undefined]);
 });
@@ -219,8 +195,8 @@ async function setup() {
 
 test("Preview shows the page a visitor gets, whatever the player keeps to themselves", () => {
   const code = /function pageSeen\(page\) \{[^]*?\n\}\n/u.exec(read("public/profile-tabs.js"))[0];
-  const seen = (page, kept, edit = { peeking: true }) => plain(new Function("ownPage", "keptPrivate", "AniiProfilePage", "page", `${code}; return pageSeen(page);`)(
-    { edit }, () => kept, { isOwn: (block) => ["text", "aniimo"].includes(block.type) }, page));
+  const seen = (page, kept, edit = { peeking: true }) => plain(new Function("ownPage", "keptPrivate", "AniiProfileBlocks", "page", `${code}; return pageSeen(page);`)(
+    { edit }, () => kept, { isOwn: (block) => ["text", "aniimo", "photo", "line"].includes(block.type) }, page));
   const page = { ...cleanProfilePage({ ...PAGE, status: "Hello there", links: ["x.com/someone"] }), look: { ...PAGE.look, background: "photo:abcdefgh" } };
   page.blocks = page.blocks.map((block) => (block.id === "photos" ? { ...block, captions: { abcdefgh: "A day out" } } : block));
   for (const about of [true, false]) for (const photos of [true, false]) {
@@ -377,10 +353,11 @@ test("the page's script: the player's words are drawn as text and never translat
   assert.match(script, /const playerText = \(tag, className, text\) => \{\n\s+const node = element\(tag, className, text\);\n\s+node\.dataset\.i18nSkip = "";/u);
   assert.match(script, /field\.placeholder = tall \? pageText\(placeholder\)/u, "a textarea's hint is translated here: the site's translator skips it");
   const home = read("public/index.html");
-  assert.match(home, /<script src="\/profile\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-faces\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-page\.js\?v=[^"]+" defer><\/script>/u);
+  assert.match(home, /<script src="\/profile\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-faces\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-blocks\.js\?v=[^"]+" defer><\/script>\s*<script src="\/profile-page\.js\?v=[^"]+" defer><\/script>/u);
   // the page offers exactly what the server takes
   const names = (source, name) => [...new RegExp(`const ${name} = [^;]*;`, "u").exec(source)[0].matchAll(/\["([a-z]+)",/gu)].map((match) => match[1]);
   for (const color of names(script, "PAGE_COLORS")) assert.ok(cleanProfilePage({ ...PAGE, look: { ...PAGE.look, color } }), color);
-  for (const font of names(script, "PAGE_FONTS")) assert.ok(cleanProfilePage({ ...PAGE, look: { ...PAGE.look, font } }), font);
+  const rows = { v: 2, rows: [], blocks: [] };
+  for (const font of names(script, "PAGE_FONTS")) assert.ok(cleanProfilePage({ ...rows, look: { font } }), font);
   for (const background of [...names(script, "PAGE_BACKGROUNDS"), "plain"]) assert.ok(cleanProfilePage({ ...PAGE, look: { ...PAGE.look, background } }), background);
 });
