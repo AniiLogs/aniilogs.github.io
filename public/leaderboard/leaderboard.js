@@ -445,8 +445,8 @@
       week: [...(weeks || [])].filter((week) => week.start <= now || week.shown).sort((a, b) => a.start - b.start)
         .map((week) => ({ id: String(week.id), start: week.start, text: weekDays(week), note: weekAgo(week) })),
       split: ordered.flatMap((season) => [...season.splits].sort((a, b) => a.start - b.start)
-        .map((split) => ({ id: `split-${split.id}`, start: split.start, text: dotted([name(season), split.label]), note: weekDays(split) }))),
-      season: ordered.map((season) => ({ id: `season-${season.season}`, start: Math.min(...season.splits.map((split) => split.start)), text: name(season),
+        .map((split) => ({ id: `split-${split.id}`, start: split.start, end: split.end, text: dotted([name(season), split.label]), note: weekDays(split) }))),
+      season: ordered.map((season) => ({ id: `season-${season.season}`, start: Math.min(...season.splits.map((split) => split.start)), end: Math.max(...season.splits.map((split) => split.end)), text: name(season),
         note: weekDays({ start: Math.min(...season.splits.map((split) => split.start)), end: Math.max(...season.splits.map((split) => split.end)) }) })),
       all: [{ id: "all", start: 0, text: "All seasons", note: "" }],
     };
@@ -456,8 +456,9 @@
     const kind = periodKind(value);
     const at = lists[kind].findIndex((item) => item.id === value);
     const here = lists[kind][at];
-    if (kind !== "all" && here) state.periodAt = here.start;
-    // another kind of period: the one the shown period lies in (from All: where the visitor was, else the newest)
+    // where the visitor is: the shown week, or the newest day so far of the shown split or season
+    if (kind !== "all" && here) state.periodAt = here.end ? Math.max(here.start, Math.min(here.end, Date.now() / 1000)) : here.start;
+    // another kind of period: the one the visitor is in (from All: where they were, else the newest)
     const into = (next) => (state.periodAt == null ? null : [...lists[next]].reverse().find((item) => item.start <= state.periodAt)) || lists[next].at(-1);
     const step = (by, name, label) => {
       const other = lists[kind][at + by];
@@ -497,14 +498,38 @@
   }
 
   // Egg Heist's bar: the season, and a match's difficulty; the pickers behind them stay the form's own (query, writeUrl)
+  // The season has "All" at the far right ("all" in the address) and starts on the newest one (newestSeason).
   function formSeg(label, name, all) {
     const field = els.filters.elements[name];
     const current = field.dataset.pending ?? field.value;
     const options = [...field.options].filter((option) => option.value);
     if (!options.length) return null;
-    return group(label, seg(label, [["", all], ...options.map((option) => [option.value, name === "cycle" ? option.value : option.text])], current, (value) => {
+    return group(label, seg(label, name === "cycle" ? options.map((option) => [option.value, option.value === ALL ? all : option.value]) : [["", all], ...options.map((option) => [option.value, option.text])], current, (value) => {
       delete field.dataset.pending; field.value = value; state.offset = 0; renderControls(); void loadEntries();
     }));
+  }
+  const ALL = "all";
+  // no season in the address, or one without records: the newest season the mode has records from
+  function newestSeason() {
+    const field = els.filters.elements.cycle;
+    const seasons = [...field.options].map((option) => option.value).filter((value) => value && value !== ALL);
+    if (!field.value && seasons.length) field.value = seasons.sort((a, b) => a.localeCompare(b, "en", { numeric: true })).at(-1);
+  }
+  // Back and Forward inside Egg Heist: the season and difficulty of the address, whose lists are filled already
+  function eggFromUrl() {
+    for (const name of ["cycle", "difficulty"]) {
+      const field = els.filters.elements[name];
+      const wanted = field.dataset.pending || "";
+      field.value = [...field.options].some((option) => option.value === wanted) ? wanted : "";
+      delete field.dataset.pending;
+    }
+    newestSeason();
+  }
+  // what the page asks the API: the address's own choices, without "all" (the API's way to say it is no season)
+  function apiQuery() {
+    const params = query();
+    if (params.get("cycle") === ALL) params.delete("cycle");
+    return params;
   }
   function eggBar() {
     drawBar([formSeg("Season", "cycle", "All"), board().fields.includes("difficulty") ? formSeg("Difficulty", "difficulty", "Any") : null]);
@@ -763,8 +788,9 @@
     drawServers();
     const f = els.filters.elements;
     const seasonMode = state.mode === "eggheist";
-    fillSelect(f.cycle, facets.cycles.map((row) => ({ value: row.value, label: seasonMode ? `Season ${row.value}` : `Cycle ${row.value}` })),
-      seasonMode ? "All seasons" : "All weeks");
+    fillSelect(f.cycle, facets.cycles.map((row) => ({ value: row.value, label: seasonMode ? `Season ${row.value}` : `Cycle ${row.value}` }))
+      .concat(seasonMode && facets.cycles.length ? [{ value: ALL, label: "All seasons" }] : []), seasonMode ? "All seasons" : "All weeks");
+    if (seasonMode) newestSeason();
     fillSelect(f.boss, facets.bosses.map((row) => ({ value: row.id, label: row.name || row.id })), "All bosses");
     fillSelect(f.level, facets.levels.map((row) => ({ value: row.value, label: `Lv ${row.value}` })), "Any");
     if (f.difficulty) fillSelect(f.difficulty, (facets.difficulties || []).map((row) => ({ value: row.value, label: row.value })), "Any difficulty");
@@ -2340,16 +2366,21 @@
   // their main (their lead on the Party screen). A row: the player, their Avg DPS (the game's Battle Data figure, for
   // their whole team), the boss and week, the buffs the party picked, that boss's fixed buffs that week, every player's
   // main in seat order (theirs marked) and their own team. A click on the row opens the run.
+  // The weeks it covers: the ones picked, else the running season's. The default stays out of the address and of
+  // state.range, so it doesn't follow the visitor to Per Boss, and an address without a period is always the current season.
+  const aniimoRange = () => state.range || (state.week ? "" : state.seasonNow || "");
   async function loadAniimo(requestId) {
     if (!state.weekList) {
       const response = await apiFetch("/leaderboard/interlink?limit=1");
       if (requestId !== state.requestId) return;
       const first = response.ok ? await response.json() : {};
       state.weekList = first.weeks || []; state.seasonList = first.seasons || [];
+      state.seasonNow = state.seasonList.some((item) => item.season === first.cycle?.season) ? `season-${first.cycle.season}` : "";
     }
+    const range = aniimoRange();
     const ask = new URLSearchParams();
     if (state.aniimo) ask.set("aniimo", state.aniimo);
-    if (state.range) ask.set("range", state.range);
+    if (range) ask.set("range", range);
     else if (state.week) ask.set("cycle", state.week);
     if (state.side) ask.set("side", state.side);
     if (state.aniimoBoss) ask.set("boss", state.aniimoBoss);
@@ -2410,7 +2441,7 @@
       ...(state.aniimo ? [["points", [el("span", { text: "AniiPoints" }), el("span", { class: "lb-wip", text: "WIP" })], "This Aniimo's players ranked by AniiPoints over the season (work in progress)"]] : [])],
     points ? "points" : data.rank === "damage" ? "damage" : "", rankBy));
     const weeks = [...(state.weekList || [])].sort((a, b) => b.start - a.start);
-    const inRange = rangeWeeks(state.range);
+    const inRange = rangeWeeks(aniimoRange());
     const [sideId, two] = state.side.split("-");
     const slot = SIDES.findIndex(([id]) => id === sideId);
     // each fight once, by the name of its week: a boss alone and the same boss in a pair are two (the API's fight).
@@ -2425,10 +2456,9 @@
       ...[...bosses].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => el("option", { value: id, text: name })));
     pickBoss.value = state.aniimoBoss;
     pickBoss.disabled = points;
-    // every week is the default here
-    const period = points ? seasonPeriod(data, ["week", "split", "season", "all"], { week: POINTS_OFF, all: POINTS_OFF }) : periodPick(state.range || state.week || "all", { kinds: ["week", "split", "season", "all"], seasons: state.seasonList, weeks }, (value) => {
+    const period = points ? seasonPeriod(data, ["week", "split", "season", "all"], { week: POINTS_OFF, all: POINTS_OFF }) : periodPick(aniimoRange() || state.week || "all", { kinds: ["week", "split", "season", "all"], seasons: state.seasonList, weeks }, (value) => {
       const kind = periodKind(value);
-      state.week = kind === "week" ? value : ""; state.range = kind === "split" || kind === "season" ? value : "";
+      state.week = kind === "week" ? value : ""; state.range = kind === "week" ? "" : value;
       state.aniimoBoss = ""; void loadEntries();
     });
     drawBar([period, rank], [sideGroup(data.sides, () => { state.aniimoBoss = ""; }), group("Boss", pickBoss), el("div", { class: "lb-g lb-aniimo-pick" }, el("small", { text: "Aniimo" }), picker.pick)]);
@@ -2464,7 +2494,7 @@
     showStack();
     const picker = aniimoBar(data);
     const byDamage = data.rank === "damage";
-    const scope = state.aniimoBoss ? "on this boss" : (state.range && state.range !== "all") || state.side ? "on the fights picked here" : state.week ? "that week" : "across every week and boss";
+    const scope = state.aniimoBoss ? "on this boss" : !["", "all"].includes(aniimoRange()) || state.side ? "on the fights picked here" : state.week ? "that week" : "across every week and boss";
     const list = data.overview || [];
     const figure = (entry) => (byDamage ? (entry.totalDamage ? number(entry.totalDamage) : "—") : number(entry.avgDps));
     // the rest of a row's figures on hover: the other figure, the kill time, the runs
@@ -2488,7 +2518,7 @@
   }
   // Egg Heist per Aniimo: the matches got out of with an Aniimo as main, every Aniimo or one Aniimo's players
   async function loadEggAniimo(requestId) {
-    const ask = query();
+    const ask = apiQuery();
     ask.delete("mode"); ask.delete("kind");
     const response = await apiFetch(`/leaderboard/eggheist/aniimo?${ask}`);
     if (requestId !== state.requestId) return;
@@ -2653,7 +2683,7 @@
     writeUrl();
     renderHead();
     els.summary.textContent = "Loading…";
-    const params = query();
+    const params = apiQuery();
     params.set("limit", String(PAGE_SIZE));
     const response = await apiFetch(`/leaderboard/entries?${params}`);
     if (requestId !== state.requestId) return;
@@ -2777,6 +2807,7 @@
     readUrl();
     renderControls();
     if (state.mode !== mode) await loadFacets();
+    else if (state.mode === "eggheist") eggFromUrl();
     renderControls();
     await loadEntries();
     const scroll = Number(event.state?.scroll);

@@ -320,8 +320,8 @@
     "sha256": "4c8383f5b2b9f56b79542b6158e423a3338bd844f24613c9a9cd611d84fb3673"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.4.5-faces",
-    "sha256": "64ebff52b0f5800ff0a769e31ba91f4932c8179c88eb1a2bba8ef44d76b23bc0"
+    "tag": "0.4.6-season",
+    "sha256": "f11ec89eb1849f71bb93f31b29b8670568bb2bd7c60d91180778360c9bfefd8c"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

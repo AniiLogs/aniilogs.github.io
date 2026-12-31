@@ -3790,6 +3790,16 @@ function simSeasonOf(element, playedAt = null, cycle = null) {
 function simSeasonLabel(cycle) {
   return SIM_RULES.seasons.find((season) => String(season.season) === String(cycle ?? ""))?.label || null;
 }
+// Egg Heist's seasons, by the game's season_stage_timeline_data (the same on all four servers; from the first stage's
+// start to the last one's end, in seconds). A new season goes in here once the game's files have it.
+const EGG_SEASONS = Object.freeze([
+  Object.freeze({ cycle: "S1", start: 1789502400, end: 1796860799 }),       // 2026-09-15 20:00 - 2026-12-09 23:59:59 UTC
+  Object.freeze({ cycle: "S2", start: 1796868000, end: 1804118399 }),       // 2026-12-10 02:00 - 2027-03-03 23:59:59 UTC
+]);
+// the season a match was played in; null between and outside the known ones
+function eggSeasonAt(at) {
+  return EGG_SEASONS.find((season) => season.start <= at && at <= season.end)?.cycle || null;
+}
 function simDifficulty(difficulty) {
   return SIM_RULES.aliases[difficulty] || difficulty;
 }
@@ -6180,6 +6190,11 @@ async function submitLeaderboardRecord(request, env) {
   const uidCheck = sentBy ? (before === "accepted" || (before && !fightsSent) ? before : "waiting") : (before === "differs" && !fightsSent ? before : null);
   const zone = record.playedAt != null && playedAtAffected(record.kind, record.clientVersion) ? await senderZone(env, sender) : null;
   const played = arrivalPlayedAt(record.kind, record.clientVersion, record.playedAt, Number(existing?.createdAt) || now, zone);
+  // an Egg Heist match belongs to the season it was played in: aLogs up to 0.1.50 sends the one it last saw on Rank Info,
+  // which can be an old one or none. Outside the known seasons the sent one stays; without a played time, only a missing
+  // one is filled in, by when the match arrived (stored ones: migration 0061)
+  if (record.kind === "eggheist_match") record.cycle = played.playedAt != null ? eggSeasonAt(played.playedAt) ?? record.cycle
+    : record.cycle ?? eggSeasonAt(Number(existing?.createdAt) || now);
   // an Interlink run's cards take their own seat's Party CP (withSeatCp: the bot rule's "a card with CP is a person")
   if (record.kind === "interlink_run" && record.playersJson) {
     const players = parseJsonColumn(record.playersJson);
@@ -9633,7 +9648,7 @@ function eggHeistTrophies(seasons, loot, escape) {
     character: entry.character || null,
     submissionId: entry.submissionId,
     placement: { position: entry.position, players: entry.players },
-    board: { mode: "eggheist", kind: "eggheist_match", ...(sort ? { sort } : {}) },
+    board: { mode: "eggheist", kind: "eggheist_match", cycle: "all", ...(sort ? { sort } : {}) },     // the place is over all seasons
     proof: { id: entry.submissionId, shot: "summary" },
   });
   match(loot?.[0], "eggheist-loot", "Best Egg Heist loot", "score", loot?.[0]?.score, null);

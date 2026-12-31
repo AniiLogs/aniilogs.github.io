@@ -247,3 +247,15 @@ test("an also-player's place: 2nd in English, the bare number for the other lang
   assert.deepEqual(alsoPlace(1, false), ["(1st)", "Ranked 1st with another run."]);
   assert.deepEqual(alsoPlace(12, false), ["(place 12)", "Ranked in place 12 with another run."]);
 });
+
+test("season filters start on the current season, with All last and its own value in the address", () => {
+  // Egg Heist: the newest season with records; "all" stays in the address and never reaches the API
+  assert.match(boards, /if \(!field\.value && seasons\.length\) field\.value = seasons\.sort\(.*numeric: true.*\)\.at\(-1\);/u);
+  assert.match(boards, /\.concat\(seasonMode && facets\.cycles\.length \? \[\{ value: ALL, label: "All seasons" \}\] : \[\]\)/u);
+  assert.match(boards, /if \(params\.get\("cycle"\) === ALL\) params\.delete\("cycle"\);/u);
+  assert.match(boards, /const params = apiQuery\(\);\s*params\.set\("limit"/u);
+  assert.match(boards, /else if \(state\.mode === "eggheist"\) eggFromUrl\(\);/u);        // Back and Forward inside the mode
+  // Interlink, Per Aniimo: the running season unless the address names a week, a range or all
+  assert.match(boards, /const aniimoRange = \(\) => state\.range \|\| \(state\.week \? "" : state\.seasonNow \|\| ""\);/u);
+  assert.match(boards, /const PERIODS = Object\.freeze\(\{ week: "Week", split: "Split", season: "Season", all: "All" \}\);/u);
+});
