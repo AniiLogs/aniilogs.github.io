@@ -3501,7 +3501,7 @@
       return;
     }
     model.members.forEach(validateMember);
-    if (columnsWanted() && (viewState.page === "team" || duelOpen())) {
+    if (columnsWanted() && (["team", "types"].includes(viewState.page) || duelOpen())) {
       if (host.panel.hidden) return;   // an answer that comes after the page was left
       host.sidebar.textContent = "";
       if (window.AniilogsTeamColumns) window.AniilogsTeamColumns.render();
@@ -3655,6 +3655,9 @@
     // 1v1: the open team's own members, and what duel.js works with
     get teamMembers() { return model.members.slice(0, slotCount()).filter(formFor); },
     duelOptions: () => ({ ...duelOptions(), columns: true }),
+    // Type matchups: null on every other page
+    get isTypes() { return viewState.page === "types"; },
+    typesPage: () => (viewState.page === "types" ? renderTypesPage() : null),
     teamsOf, openMode, openTeam, newTeam, takeOutTeam, renameLoadout, saveViewState,
     openDuel, goToPage, shareTeam, exportLoadout, importLoadout, loadGameTeams, importGameTeam, makeShareCard,
   });

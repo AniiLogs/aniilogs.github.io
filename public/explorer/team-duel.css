@@ -149,3 +149,7 @@
 .tcd-stacks { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
 .tc .tcd-stacks .tc-btn { width: 44px; height: 40px; padding: 0; font-size: 20px; }
 .tcd-stacks [aria-disabled="true"] { opacity: .4; }
+
+/* ---- Type matchups: its own page under the same head */
+.tcd-types > .tcd-part:first-child { display: contents; }
+.tcd-types > .team-member-configuration { max-width: 1500px; margin: 0 auto; padding: 14px; }

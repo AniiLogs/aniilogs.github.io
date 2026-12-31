@@ -809,11 +809,12 @@
 
   function head() {
     const now = mode();
+    const isTypes = T().isTypes;
     const small = layout() === "phone";
-    const button = (entry) => h`<button type="button" class="tc-mode" data-do="mode" data-id="${entry.id}" aria-pressed="${String(entry === now)}">${dots(entry.dots)}<span>${small && entry.short ? entry.short() : entry.name()}</span></button>`;
+    const button = (entry) => h`<button type="button" class="tc-mode" data-do="mode" data-id="${entry.id}" aria-pressed="${String(entry === now && !isTypes)}">${dots(entry.dots)}<span>${small && entry.short ? entry.short() : entry.name()}</span></button>`;
     return h`<header class="tc-head" data-i18n-skip><h1>${tx("common.team_builder", "Team Builder")}</h1>
       <div class="tc-modes" role="group" aria-label="${tx("columns.what_for", "What is the team for?")}">${MODES.filter((entry) => !entry.pvp).map(button)}
-        <button type="button" class="tc-mode tc-pvp" data-do="pvp" aria-haspopup="dialog" aria-pressed="${String(Boolean(now.pvp))}"><b>PvP</b><span>${now.pvp ? now.name() : tx("columns.against_players", "Against players")}</span></button></div></header>`;
+        <button type="button" class="tc-mode tc-pvp" data-do="pvp" aria-haspopup="dialog" aria-pressed="${String(Boolean(now.pvp) && !isTypes)}"><b>PvP</b><span>${now.pvp ? now.name() : tx("columns.against_players", "Against players")}</span></button></div></header>`;
   }
 
   function teamBar() {
@@ -861,7 +862,7 @@
 
   function foot() {
     const build = document.querySelector("#appVersion")?.textContent.trim();
-    return h`<footer class="tc-foot" data-i18n-skip><button type="button" class="tc-link" data-do="types">${tx("common.type_matchups", "Type matchups")}</button><a class="tc-link" href="/guides/">${tx("common.guides", "Guides")}</a>
+    return h`<footer class="tc-foot" data-i18n-skip><button type="button" class="tc-link" data-do="types" aria-current="${T().isTypes && "page"}">${tx("common.type_matchups", "Type matchups")}</button><a class="tc-link" href="/guides/">${tx("common.guides", "Guides")}</a>
       ${build && h`<button type="button" class="tc-link" data-do="changelog">${build}</button>`}
       <span>${T().isSaved ? tx("columns.saved_here", "Teams are saved in this browser.") : notSaved()}</span></footer>`;
   }
@@ -889,6 +890,13 @@
     }
     if (state.tip && !at(state.tip.slot)) state.tip = null;
     const { panel } = T().host;
+    const types = T().typesPage();
+    if (types) {
+      drawTypes(panel, types);
+      return;
+    }
+    panel.classList.remove("tcd-types");
+    if (root?.classList.contains("tcd-part")) root = null;
     const fresh = page();
     let isFirst = false;
     if (root?.isConnected) root = morph(root, fresh);
@@ -920,6 +928,20 @@
   let toldUnsaved = false;
   const notSaved = () => tx("columns.not_saved", "This browser can't save right now: your changes last until you close the page.");
 
+  // Type matchups: the page as it was, under the head of all the others. It is drawn anew each time.
+  function drawTypes(panel, types) {
+    const place = document.scrollingElement.scrollTop;
+    const part = (inner) => h`<div class="tc is-${layout()} tcd-part">${inner}</div>`;
+    panel.classList.add("tcd-types");
+    panel.replaceChildren(part(head()), types, part(foot()));
+    document.scrollingElement.scrollTop = place;
+    root = panel.firstElementChild;
+    lastLayout = layout();
+    watch(panel);
+    document.body.classList.add("team-columns-open");
+    drawSheet();
+  }
+
   // While something is dragged: only the Aniimo it is about, or the sheet it is in.
   function drawOnly(slot) {
     known = new Map();
@@ -941,9 +963,10 @@
     observer.observe(panel);
   }
 
-  // The page is left: another section of the site, Type matchups, 1v1.
+  // The page is left: another section of the site, or the layout from before.
   function leave() {
     if (!root && !dialog) return;
+    T().host?.panel.classList.remove("tcd-types");
     endDrag(false);
     observer?.disconnect();
     document.body.classList.remove("team-columns-open");
