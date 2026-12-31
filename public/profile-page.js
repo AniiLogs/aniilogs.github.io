@@ -691,12 +691,13 @@ function drawBlocks(page, editing) {
 }
 
 // a part with the tab to itself takes the whole row, whatever width it keeps for the day it gets company; on the page
-// itself, parts whose neighbours are in another tab share the row between them (profile-tabs.js)
+// itself, parts whose neighbours are in another tab share the row between them (profile-tabs.js), until the player
+// arranges the page on its tabs (page.tabbed): then it stands exactly as they see it in Edit profile
 function drawAlone(shown, page, editing) {
-  if (!editing) for (const [id, size] of AniiProfileTabs.closeUp(page.blocks.filter((block) => !block.hidden), (block) => !shown.includes(block))) {
+  if (!editing && !page.tabbed) for (const [id, { size, column }] of AniiProfileTabs.closeUp(page.blocks.filter((block) => !block.hidden), (block) => !shown.includes(block))) {
     const panel = blockNode({ id });
     panel.dataset.size = size;
-    panel.dataset.column = "";
+    panel.dataset.column = column;
   }
   pageGrid.classList.toggle("is-alone", shown.length === 1);
   if (shown.length === 1) blockNode(shown[0]).dataset.size = "full";
@@ -1100,7 +1101,7 @@ function drawEditing() {
 function startEditing(first = "") {
   if (ownPage.edit || ownPage.publicId || !ownPage.page) return;
   if (first) ownPage.tab = "overview";
-  const page = structuredClone(ownPage.page);
+  const page = AniiProfileTabs.settled(structuredClone(ownPage.page), (block) => !AniiProfilePage.isOwn(block) && (sitePanel(block.id).hidden || ownPage.away.has(block.id)));
   const bio = ownPage.overview.profile?.bio || "";
   ownPage.edit = { page, bio, start: JSON.stringify([page, bio]), undo: [], redo: [], picked: "", tab: "look", peeking: false, saving: false, form: false,
     main: ownPage.overview.main?.gameUid || "", trophies: null, trophiesSaved: new Set(trophyCard.hidden) };

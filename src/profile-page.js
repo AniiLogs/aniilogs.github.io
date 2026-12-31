@@ -1,6 +1,7 @@
 // The player's own page on their profile: what may be saved, and what a visitor gets of it. Kept in
 // profiles.preferences_json as $.profilePage:
-//   { look: { background, color, font, picture }, status, links: [address], headline, line, blocks: [{ id, type, title, size, column, height, hidden, text, form }] }
+//   { look: { background, color, font, picture }, status, links: [address], headline, line, blocks: [{ id, type, title, size, column, height, hidden, text, form }], tabbed }
+// tabbed: arranged since the page has tabs; an older one closes up where a neighbour went to another tab.
 // column: where on the row's six columns a narrower part starts, kept once the player has dragged it. Without it the
 // page picks the side.
 // The photos' block also has { cover: photo id, order: [photo id], captions: { photo id: text } }: the cover first and
@@ -134,7 +135,7 @@ export function cleanProfilePage(raw) {
   const blocks = raw.blocks.map(cleanBlock);
   if (blocks.includes(null) || new Set(blocks.map((block) => block.id)).size !== blocks.length) return null;
   if (blocks.filter((block) => Object.hasOwn(OWN_BLOCKS, block.type)).length > OWN_BLOCKS_MAX) return null;
-  return { look: { background, color, font, ...(picture ? { picture: String(picture) } : {}) }, status, links: [...new Set(links)], headline, line, blocks };
+  return { look: { background, color, font, ...(picture ? { picture: String(picture) } : {}) }, status, links: [...new Set(links)], headline, line, blocks, ...(raw.tabbed === true ? { tabbed: true } : {}) };
 }
 
 export function storedProfilePage(prefsJson) {
@@ -196,6 +197,7 @@ export function pageForVisitor(page, { about, photos, hidden = [], photoIds = []
     links: about ? page.links : [],
     headline: about ? page.headline : "",
     line: about ? page.line : "",
+    ...(page.tabbed ? { tabbed: true } : {}),
     blocks: page.blocks
       .filter((block) => !block.hidden && !gone.has(block.id) && (about || !(Object.hasOwn(OWN_BLOCKS, block.type) || block.type === "about")))
       .map(({ title, ...block }) => ({

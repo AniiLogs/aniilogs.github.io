@@ -39,7 +39,7 @@ test("a visitor gets the tabs that hold something, the owner all four", () => {
 
 test("parts whose neighbour is in another tab share the row it left; a row that lost nobody stays", () => {
   const out = (...ids) => (block) => ids.includes(block.id);
-  const close = (blocks, isOut) => Object.fromEntries(tabs.closeUp(blocks, isOut));
+  const close = (blocks, isOut) => Object.fromEntries([...tabs.closeUp(blocks, isOut)].map(([id, { size }]) => [id, size]));
   const [a, b, c] = [{ id: "a", size: "wide" }, { id: "b", size: "third" }, { id: "c", size: "half" }];
   assert.deepEqual(close([a, b], out()), {});
   assert.deepEqual(close([a, b], out("b")), { a: "full" });
@@ -48,6 +48,22 @@ test("parts whose neighbour is in another tab share the row it left; a row that 
   assert.deepEqual(close([b, { id: "d", size: "third" }, a], out("a")), { b: "half", d: "half" });
   // two groups with a whole row between them: only the one that lost a part changes
   assert.deepEqual(close([a, b, { id: "f", size: "full" }, c, { id: "g", size: "half" }], out("g")), { c: "full" });
+});
+
+test("a part keeps the side its player gave it when its neighbour is in another tab", () => {
+  const blocks = [{ id: "a", size: "wide", column: 2 }, { id: "gone", size: "full" }, { id: "b", size: "third", column: 0 }];
+  const sizes = tabs.closeUp([...blocks, { id: "c", size: "half" }], (block) => ["gone", "c"].includes(block.id));
+  assert.deepEqual(plain([...sizes]), [["b", { size: "third", column: 0 }], ["a", { size: "wide", column: 2 }]]);
+});
+
+test("Edit profile starts from what the tabs show, and what is arranged there stays exactly so", () => {
+  const page = { headline: "x", blocks: [{ id: "about", type: "about", size: "half", column: 3, title: "Me" }, { id: "sim", type: "sim", size: "half" }, { id: "eggheist", type: "eggheist", size: "half", hidden: true }, { id: "text-1", type: "text", size: "half" }] };
+  const now = plain(tabs.settled(page, () => false));
+  assert.equal(now.tabbed, true);
+  assert.deepEqual(now.blocks.map(({ id, size, column = null, hidden = false }) => [id, size, column, hidden]),
+    [["about", "half", 3, false], ["sim", "full", null, false], ["eggheist", "half", null, true], ["text-1", "half", 0, false]]);
+  assert.equal(now.blocks[0].title, "Me");
+  assert.deepEqual(plain(tabs.settled(now, () => true)), now);
 });
 
 test("the numbers at the top are the ones this profile has, never a made-up 0", () => {

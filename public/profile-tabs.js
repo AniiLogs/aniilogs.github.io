@@ -25,7 +25,8 @@ const AniiProfileTabs = (() => {
     const tabs = TABS.filter((tab) => owner || fixed.includes(tab) || blocks.some((block) => of(block)[0] === tab));
     return tabs.length ? tabs : ["overview"];
   }
-  // Parts beside each other whose neighbour is out (in another tab, or empty) share the row it left: id -> width.
+  // Parts beside each other whose neighbour is out (in another tab, or empty) share the row it left: id -> { size,
+  // column }. A row where a part had its side keeps the order of the sides; without one the page picks (column "").
   // blocks: the page's parts in order; a group ends at a part that takes the whole row. One that lost nobody stays.
   const SPANS = { third: 2, half: 3, wide: 4, full: 6 };
   function closeUp(blocks, isOut) {
@@ -38,14 +39,21 @@ const AniiProfileTabs = (() => {
         for (const block of left) {
           const row = rows.at(-1);
           const span = SPANS[block.size] || 6;
-          if (row && row.span + span <= 6) { row.span += span; row.ids.push(block.id); } else rows.push({ span, ids: [block.id], spans: [] });
-          rows.at(-1).spans.push(span);
+          if (row && row.span + span <= 6) row.span += span; else rows.push({ span, parts: [] });
+          rows.at(-1).parts.push(block);
         }
-        for (const { ids, spans } of rows) {
+        for (const { parts } of rows) {
+          const sided = parts.some(({ column }) => Number.isInteger(column));
+          if (sided) parts.sort((a, b) => (a.column ?? 0) - (b.column ?? 0));
+          const [ids, spans] = [parts.map(({ id }) => id), parts.map(({ size }) => SPANS[size] || 6)];
           const [one, two] = spans;
           const names = ids.length === 1 ? ["full"] : ids.length === 3 ? ["third", "third", "third"]
             : one === two ? ["half", "half"] : one > two ? ["wide", "third"] : ["third", "wide"];
-          ids.forEach((id, index) => sizes.set(id, names[index]));
+          let column = 0;
+          ids.forEach((id, index) => {
+            sizes.set(id, { size: names[index], column: sided && names[index] !== "full" ? column : "" });
+            column += SPANS[names[index]];
+          });
         }
       }
       group = [];
@@ -53,6 +61,19 @@ const AniiProfileTabs = (() => {
     for (const block of blocks) if (block.size === "full" && !isOut(block)) close(); else group.push(block);
     close();
     return sizes;
+  }
+  // A page from before the tabs, with the widths and sides its tabs show: what Edit profile starts from, so that the page
+  // looks in it as it does outside, and from then on as it was arranged there (page.tabbed). isOut: the empty parts.
+  function settled(page, isOut) {
+    if (page.tabbed) return page;
+    const shown = page.blocks.filter((block) => !block.hidden);
+    const sizes = new Map(TABS.flatMap((tab) => [...closeUp(shown, (block) => of(block)[0] !== tab || isOut(block))]));
+    return { ...page, tabbed: true, blocks: page.blocks.map((block) => {
+      const now = sizes.get(block.id);
+      if (!now) return block;
+      const { column, ...rest } = block;
+      return { ...rest, size: now.size, ...(now.column === "" ? {} : { column: now.column }) };
+    }) };
   }
   // The numbers at the top: only the ones this profile has. [name, value]
   function keyNumbers(overview) {
@@ -67,7 +88,7 @@ const AniiProfileTabs = (() => {
       ["Badges", badges?.done],
     ].filter(([, value]) => Number.isInteger(value) && value > 0);
   }
-  return { TABS, of, has, fromAddress, address, shown, closeUp, keyNumbers };
+  return { TABS, of, has, fromAddress, address, shown, closeUp, settled, keyNumbers };
 })();
 window.AniiProfileTabs = AniiProfileTabs;
 
