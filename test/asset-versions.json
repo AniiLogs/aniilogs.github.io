@@ -149,7 +149,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.8.67-last-round",
-    "sha256": "c68e467a190f3928c2d3c1b4ae56644058cba14cc147d59e066ac43236b810a8"
+    "sha256": "ac3339d1ba537cb6610e744f98ac7a2bba9be5e5ec6c07e85d254970f60cc46e"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
