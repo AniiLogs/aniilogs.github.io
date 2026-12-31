@@ -148,7 +148,7 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.67-last-round",
+    "tag": "0.8.68-last-round",
     "sha256": "ac3339d1ba537cb6610e744f98ac7a2bba9be5e5ec6c07e85d254970f60cc46e"
   },
   "explorer/lumin-routes.js": {
