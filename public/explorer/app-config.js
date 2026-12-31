@@ -17,7 +17,7 @@
     // contentPackageVersion names the reviewed R2 release (releases/3535596/) and the live viewer's
     // approved package, so it stays put; gameBuild is only the game build shown to visitors.
     contentPackageVersion: 3535596,
-    gameBuild: 4238634,
+    gameBuild: 4263658,
     contentAvailable: true,
     aniilogAvailable: true,
     contentBaseUrl,

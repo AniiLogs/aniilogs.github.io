@@ -72,8 +72,8 @@
     "sha256": "6e69ef9f7a9a33c4469100d6c5d3f38c5b19b737f70f670e425f0a57d1d74163"
   },
   "explorer/app-config.js": {
-    "tag": "20261224-build4238634-r111",
-    "sha256": "1e1568668dda4b43e0de9ef7221f0003b7f57015b08c5d84c91d0c306849d3ce"
+    "tag": "20261224-build4238634-r111-game4263658",
+    "sha256": "00d661813d04c1f400a4a5d7e803a411bf3efe9ada5254ca8f2956479ca8768c"
   },
   "explorer/app.js": {
     "tag": "0.21.12-as-typed",
@@ -148,8 +148,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.69-page-blocks",
-    "sha256": "a5138fb9adc7d76f1e09efbe6c363814605e4fa8458dd1d7be45eeaef40e8f16"
+    "tag": "0.8.70-update-4263658",
+    "sha256": "6d70e933ff65cf35d214a76508919c24e85c01b389ce49aa43d1ffec55c54343"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",

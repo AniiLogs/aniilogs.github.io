@@ -762,5 +762,13 @@
  "home.block_pick_another_photo": "Escolher outra foto",
  "home.block_first_and_large": "Primeira e grande",
  "home.block_tabs_need_two": "Os visitantes as veem quando duas abas têm algo.",
- "home.block_nothing_for_visitors": "Ainda não há nada aqui. Os visitantes não veem isto."
+ "home.block_nothing_for_visitors": "Ainda não há nada aqui. Os visitantes não veem isto.",
+ "home.game_update_vanguards_whistle_and_small": "Atualização do jogo: Apito da Vanguarda e pequenas correções (versão 4263658)",
+ "home.december_29_2026": "29 de dezembro de 2026",
+ "home.in_the_game_read_from_its": "No jogo, lido nos seus ficheiros",
+ "home.vanguards_whistle_legendary_at_15_30": "<strong>Apito da Vanguarda (Lendário, a +15):</strong> volta a dar mais 30% de dano contra alvos acima de 90% de PV, com o crítico garantido. Desde 24 de dezembro só restava o crítico, embora a descrição prometesse ambos.",
+ "home.quick_ping_the_key_for_map": "<strong>Marcação rápida:</strong> a tecla dos sinais no mapa (botão do meio do rato) já pode ser alterada nas configurações.",
+ "home.badges_divine_peak_dawnbreak_and_icebound": "<strong>Insígnias:</strong> Alvorada do Pico Divino e Porto Gélido contam agora a sua pesquisa de Gutáqua e Famoeda na Forma Básica (antes, na Forma de Nevasca).",
+ "home.names_boxognito_is_now_think_inside": "<strong>Nomes:</strong> «Mistério Encaixotado» é agora «Pense Dentro da Caixa».",
+ "home.pomegg_highland_form_five_of_its": "<strong>Leleovo (Forma de Planalto):</strong> cinco dos seus locais na Ponte Terrestre Zeferina mudaram de sítio, entre 2 e 39 m."
 }

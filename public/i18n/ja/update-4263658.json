@@ -1,0 +1,17 @@
+{
+ "update-4263658.game_update_vanguards_whistle_and_small": "ゲームアップデート：先遣隊の笛と小さな修正（12月29日）· AniiLogs",
+ "update-4263658.game_update_vanguards_whistle_and_small_2": "ゲームアップデート：先遣隊の笛と小さな修正（12月29日）",
+ "update-4263658.december_29_2026": "2026年12月29日",
+ "update-4263658.game_build_4263658_v1_2_4263658": "ゲームビルド 4263658（v1.2.4263658）",
+ "update-4263658.how_we_know_we_compared_the": "<strong>確認方法：</strong>ダウンロードしたままのビルド 4238634（12月24日）とこのビルドのゲームファイルを比較しました。ゲームのサーバーだけで行われた変更は、ファイルからは見えません。また、ここにある内容は実際のプレイでは測定していません。",
+ "update-4263658.vanguards_whistle": "先遣隊の笛",
+ "update-4263658.legendary_at_15_against_targets_above": "<strong>レジェンダリー、+15時：</strong>HPが90%を超えるターゲットに対し、ダメージ30%増加と必ず会心になる効果の両方が再び得られます。説明文には両方が書かれていましたが、12月24日以降は会心の効果だけになっていました。HPが90%以下の場合は何も変わっていません。",
+ "update-4263658.map_pings": "マップのピン通知",
+ "update-4263658.quick_ping_the_key_for_map": "<strong>クイックピン：</strong>マップのピン通知のキーを、設定のこの名前の項目で変更できるようになりました。これまでは常にマウスの中ボタンで、初期設定は今もそのままです。",
+ "update-4263658.badges": "バッジ",
+ "update-4263658.divine_peak_dawnbreak_its_research_task": "<strong>神峰の夜明け：</strong>研究の条件（ドリッピーの解析度が虹に達する）は、基本フォームを数えるようになりました。以前は雪原フォームを数えていました。",
+ "update-4263658.icebound_harbor_the_same_for_coinwisp": "<strong>氷に閉ざされた領域：</strong>カネカムリも同様です。今は基本フォーム、以前は雪原フォームです。",
+ "update-4263658.names": "名前",
+ "update-4263658.accessory_boxognito_is_now_think_inside": "<strong>アクセサリー：</strong>「ハコの中身はだ～れだ？」は「謎の箱びと」になりました。",
+ "update-4263658.pomegg_highland_form_five_of_its": "<strong>チアトカゲ（高地フォーム）：</strong>岬ヶ丘の出現場所のうち5か所が、2～39m移動しました。"
+}

@@ -837,7 +837,7 @@ test("the shown game build is separate from the R2 release id", async () => {
   // The R2 release and the live viewer's approved package stay on 3535596.
   assert.match(config, /contentPackageVersion: 3535596,/u);
   assert.match(config, /releases\/3535596"/u);
-  assert.match(config, /gameBuild: 4238634,/u);
+  assert.match(config, /gameBuild: 4263658,/u);
   assert.match(explorer, /const GAME_BUILD = String\(SITE_CONFIG\.gameBuild \|\| CONTENT_PACKAGE_VERSION \|\| ""\)\.trim\(\);/u);
   assert.match(explorer, /\? `Game build \$\{GAME_BUILD\}`/u);
   assert.match(explorer, /sourcePackage !== CONTENT_PACKAGE_VERSION/u);

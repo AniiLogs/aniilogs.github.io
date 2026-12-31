@@ -762,5 +762,13 @@
  "home.block_pick_another_photo": "Pilih foto lain",
  "home.block_first_and_large": "Pertama dan besar",
  "home.block_tabs_need_two": "Pengunjung melihatnya setelah dua tab berisi sesuatu.",
- "home.block_nothing_for_visitors": "Belum ada apa pun di sini. Pengunjung tidak melihatnya."
+ "home.block_nothing_for_visitors": "Belum ada apa pun di sini. Pengunjung tidak melihatnya.",
+ "home.game_update_vanguards_whistle_and_small": "Pembaruan game: Siulan Perintis dan perbaikan kecil (build 4263658)",
+ "home.december_29_2026": "29 Desember 2026",
+ "home.in_the_game_read_from_its": "Di dalam game, dibaca dari filenya",
+ "home.vanguards_whistle_legendary_at_15_30": "<strong>Siulan Perintis (Legendaris, di +15):</strong> kembali memberi damage 30% lebih besar terhadap target dengan HP di atas 90%, bersama pasti crit. Sejak 24 Desember hanya pasti crit yang tersisa, meski deskripsinya menjanjikan keduanya.",
+ "home.quick_ping_the_key_for_map": "<strong>Ping Cepat:</strong> tombol untuk ping peta (tombol tengah mouse) kini bisa diubah di pengaturan.",
+ "home.badges_divine_peak_dawnbreak_and_icebound": "<strong>Lencana:</strong> Fajar Puncak Dewa dan Alam Es kini menghitung risetmu atas Dewlop dan Coinwisp dalam Bentuk Dasar (sebelumnya Bentuk Medan Salju).",
+ "home.names_boxognito_is_now_think_inside": "<strong>Nama:</strong> “Kardus Misterius nan Memikat” kini bernama “Hadiah Memikat”.",
+ "home.pomegg_highland_form_five_of_its": "<strong>Pomegg (Bentuk Dataran Tinggi):</strong> lima titiknya di Jembatan Darat Zephyrus berpindah 2 sampai 39 m."
 }

@@ -762,5 +762,13 @@
  "home.block_pick_another_photo": "換一張照片",
  "home.block_first_and_large": "置頂並放大",
  "home.block_tabs_need_two": "至少兩個分頁有內容時，訪客才會看到。",
- "home.block_nothing_for_visitors": "這裡還沒有內容，訪客看不到。"
+ "home.block_nothing_for_visitors": "這裡還沒有內容，訪客看不到。",
+ "home.game_update_vanguards_whistle_and_small": "遊戲更新：先遣哨笛與小修正（版本 4263658）",
+ "home.december_29_2026": "2026年12月29日",
+ "home.in_the_game_read_from_its": "遊戲內（讀取自遊戲檔案）",
+ "home.vanguards_whistle_legendary_at_15_30": "<strong>先遣哨笛（金色品質，+15 時）：</strong>對生命值高於 90% 的目標，重新提供 30% 增傷，並保留必定暴擊。說明一直寫著兩者都有，但自12月24日起只剩必定暴擊。",
+ "home.quick_ping_the_key_for_map": "<strong>快速標記：</strong>地圖標點的按鍵（滑鼠中鍵）現在可以在設定中更改。",
+ "home.badges_divine_peak_dawnbreak_and_icebound": "<strong>徽章：</strong>「神峰破曉」與「冰封之境」現在計算水露露與錢靈靈基礎型態的研究（先前為雪地型態）。",
+ "home.names_boxognito_is_now_think_inside": "<strong>名稱（僅英文）：</strong>「Boxognito」現為「Think Inside the Box」（箱當謎人）。",
+ "home.pomegg_highland_form_five_of_its": "<strong>啦啦蛋（高地型態）：</strong>海角丘谷的五個出現地點移動了 2 至 39 公尺。"
 }

@@ -762,5 +762,13 @@
  "home.block_pick_another_photo": "別の写真を選ぶ",
  "home.block_first_and_large": "最初に大きく表示",
  "home.block_tabs_need_two": "2つ以上のタブに内容があると、訪問者に表示されます。",
- "home.block_nothing_for_visitors": "まだ何もありません。訪問者には表示されません。"
+ "home.block_nothing_for_visitors": "まだ何もありません。訪問者には表示されません。",
+ "home.game_update_vanguards_whistle_and_small": "ゲームアップデート：先遣隊の笛と小さな修正（ビルド 4263658）",
+ "home.december_29_2026": "2026年12月29日",
+ "home.in_the_game_read_from_its": "ゲーム内（ゲームファイルより）",
+ "home.vanguards_whistle_legendary_at_15_30": "<strong>先遣隊の笛（レジェンダリー、+15時）：</strong>HPが90%を超えるターゲットへのダメージ30%増加が、必ず会心になる効果とともに戻りました。説明文には両方が書かれていましたが、12月24日以降は会心の効果だけになっていました。",
+ "home.quick_ping_the_key_for_map": "<strong>クイックピン：</strong>マップのピン通知のキー（マウスの中ボタン）を設定で変更できるようになりました。",
+ "home.badges_divine_peak_dawnbreak_and_icebound": "<strong>バッジ：</strong>「神峰の夜明け」と「氷に閉ざされた領域」は、ドリッピーとカネカムリの基本フォームの研究を数えるようになりました（以前は雪原フォーム）。",
+ "home.names_boxognito_is_now_think_inside": "<strong>名前：</strong>「ハコの中身はだ～れだ？」は「謎の箱びと」になりました。",
+ "home.pomegg_highland_form_five_of_its": "<strong>チアトカゲ（高地フォーム）：</strong>岬ヶ丘の出現場所のうち5か所が、2～39m移動しました。"
 }

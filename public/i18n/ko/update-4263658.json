@@ -1,0 +1,17 @@
+{
+ "update-4263658.game_update_vanguards_whistle_and_small": "게임 업데이트: 선봉대 호루라기와 작은 수정 (12월 29일) · AniiLogs",
+ "update-4263658.game_update_vanguards_whistle_and_small_2": "게임 업데이트: 선봉대 호루라기와 작은 수정 (12월 29일)",
+ "update-4263658.december_29_2026": "2026년 12월 29일",
+ "update-4263658.game_build_4263658_v1_2_4263658": "게임 빌드 4263658 (v1.2.4263658)",
+ "update-4263658.how_we_know_we_compared_the": "<strong>확인 방법:</strong> 다운로드된 상태 그대로 빌드 4238634(12월 24일)의 게임 파일을 이번 빌드의 파일과 비교했습니다. 게임 서버에서만 이루어진 변경은 파일에서 볼 수 없으며, 여기 내용은 실제 플레이에서 측정한 것이 아닙니다.",
+ "update-4263658.vanguards_whistle": "선봉대 호루라기",
+ "update-4263658.legendary_at_15_against_targets_above": "<strong>레전더리, +15:</strong> HP 90% 초과 대상에게 다시 피해 30% 증가와 확정 치명타를 줍니다. 설명에는 둘 다 적혀 있었지만, 12월 24일부터는 확정 치명타만 남아 있었습니다. HP 90% 이하에서는 바뀐 것이 없습니다.",
+ "update-4263658.map_pings": "지도 핑",
+ "update-4263658.quick_ping_the_key_for_map": "<strong>빠른 핑:</strong> 지도 핑 키를 이제 설정에서 이 이름으로 바꿀 수 있습니다. 지금까지는 항상 마우스 가운데 버튼이었고, 기본값은 그대로입니다.",
+ "update-4263658.badges": "배지",
+ "update-4263658.divine_peak_dawnbreak_its_research_task": "<strong>홀리피크의 여명:</strong> 연구 과제(아쿠루 연구도 천휘 레벨 달성)가 이제 기본 형태를 계산합니다. 이전에는 설원 형태를 계산했습니다.",
+ "update-4263658.icebound_harbor_the_same_for_coinwisp": "<strong>얼어붙은 땅:</strong> 코인블링도 마찬가지입니다. 이제 기본 형태, 이전에는 설원 형태입니다.",
+ "update-4263658.names": "이름",
+ "update-4263658.accessory_boxognito_is_now_think_inside": "<strong>액세서리:</strong> “수상한 매력의 상자”는 이제 “상자 속 수수께끼”입니다.",
+ "update-4263658.pomegg_highland_form_five_of_its": "<strong>라라에그(고지 형태):</strong> 바다끝 구릉의 출현 위치 다섯 곳이 2~39 m 옮겨졌습니다."
+}
