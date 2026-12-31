@@ -765,7 +765,17 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
 .lb-pil[data-step="3"] { order: 3; margin-top: 5.6rem; }
 .lb-pod-art { z-index: 1; display: block; height: 140px; margin-bottom: -12px; pointer-events: none; }
 .lb-pil[data-step="1"] .lb-pod-art { height: 185px; }
-.lb-pod-art img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 10px 8px rgb(0 0 0 / 65%)); }
+.lb-pod-art > img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 10px 8px rgb(0 0 0 / 65%)); }
+/* a player's picture, round as on their profile; with an avatar frame the face is smaller, so both take the same room */
+.lb-pod-art:has(> .lb-avatar) { display: grid; place-items: center; }
+.lb-avatar { --face: 108px; position: relative; display: grid; place-items: center; width: var(--face); height: var(--face); }
+.lb-pil[data-step="1"] .lb-avatar { --face: 142px; }
+.lb-avatar.has-frame { --face: 94px; }
+.lb-pil[data-step="1"] .lb-avatar.has-frame { --face: 122px; }
+.lb-avatar-face { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: #dfeee6; color: #1d3a35; font-size: calc(var(--face) * 0.42); box-shadow: 0 0 0 3px #fffaf0, 0 10px 16px rgb(0 0 0 / 45%); }
+.lb-avatar-face img { width: 100%; height: 100%; object-fit: cover; }
+.lb-avatar-face .lb-aniimo-letters { font-size: inherit; }
+.lb-avatar .lb-avatar-frame { position: absolute; top: 50%; left: 50%; width: 165.5%; max-width: none; height: 165.5%; object-fit: contain; transform: translate(-50%, -50%); }
 .lb-step-box { display: grid; align-content: start; justify-items: center; gap: 0.35rem; min-width: 0; min-height: 150px; padding: 0.9rem 0.8rem 0.8rem; border: 1px solid rgb(255 255 255 / 17%); border-bottom: 0; border-radius: 14px 14px 0 0; background: linear-gradient(#24383c, #142024); }
 .lb-pil[data-step="1"] .lb-step-box { min-height: 215px; border-color: #f4bd4f; background: linear-gradient(#6b5119, #1d2424); }
 .lb-pil:has(> .lb-open):hover .lb-step-box { border-color: #79e5c2; }
@@ -878,7 +888,10 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
   .lb-pil.is-own .lb-pod-name { color: inherit; }
   .lb-pil .lb-step-box { display: contents; }
   .lb-pil[data-step] .lb-pod-art, .lb-card img { grid-area: art; width: 2.6rem; height: 2.6rem; margin: 0; }
-  .lb-pod-art img { filter: none; }
+  .lb-pod-art > img { filter: none; }
+  .lb-pil[data-step] .lb-avatar { --face: 2.4rem; }
+  .lb-pil[data-step] .lb-avatar.has-frame { --face: 1.95rem; }
+  .lb-avatar-face { box-shadow: none; }
   .lb-pil[data-step] .lb-rk, .lb-card .lb-rk { position: static; grid-area: rank; justify-self: center; font-size: 1.05rem; }
   .lb-pil[data-place="1"] .lb-rk { color: #e8b923; }
   .lb-pil[data-place="2"] .lb-rk { color: #a9b6ba; }

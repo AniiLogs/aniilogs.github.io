@@ -600,8 +600,9 @@
     if (id) picture.addEventListener("error", () => { picture.src = contentUrl(head); }, { once: true });
     return picture;
   }
-  // A player's picture on the podium, as their profile page shows it to visitors: the Aniimo they picked, else the one
-  // they earn the most AniiPoints with (this season's points, asked once), else the board's Aniimo
+  // A player's picture on the podium, as their profile page shows it to visitors: round, the head of the Aniimo they
+  // picked, else of the one they earn the most AniiPoints with (this season's points, asked once), else of the board's
+  // Aniimo, else their name's first letter; around it the avatar frame their character wears in the game
   const mostUsed = { asked: null, of: new Map() };
   async function loadPictures(rows) {
     if (rows.slice(0, PODIUM).every((row) => !row.profileId || row.picture || row.mains?.length)) return;
@@ -611,11 +612,17 @@
     await mostUsed.asked;
   }
   function playerPicture(entry, board) {
-    const head = simArt.forms[entry.picture];
-    if (!head) return artPicture(entry.mains?.[0]?.name || mostUsed.of.get(entry.profileId) || board, "large", { title: "" });
-    const picture = el("img", { alt: "", decoding: "async", src: contentUrl(`assets/aniimo-art/large/${entry.picture}.webp`) });
-    picture.addEventListener("error", () => { picture.src = contentUrl(head); }, { once: true });
-    return picture;
+    const head = simArt.forms[entry.picture] || simArt.icons[entry.mains?.[0]?.name || mostUsed.of.get(entry.profileId) || board];
+    const letter = el("span", { class: "lb-aniimo-letters", "data-i18n-skip": "", text: [...String(entry.player || "?")][0].toUpperCase() });
+    const picture = head ? el("img", { alt: "", decoding: "async", src: contentUrl(head) }) : letter;
+    if (head) picture.addEventListener("error", () => picture.replaceWith(letter), { once: true });
+    const holder = el("span", { class: "lb-avatar" }, el("span", { class: "lb-avatar-face" }, picture));
+    if (Number.isInteger(entry.frame)) {
+      const frame = el("img", { class: "lb-avatar-frame", alt: "" });
+      frame.addEventListener("load", () => { holder.classList.add("has-frame"); holder.append(frame); }, { once: true });
+      frame.src = contentUrl(`assets/profile/worn/frame-${entry.frame}.webp`);     // one the site doesn't have yet: none
+    }
+    return holder;
   }
   // the small round picture of an Aniimo
   function face(name, className = "lb-face") {
