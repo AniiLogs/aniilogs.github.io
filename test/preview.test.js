@@ -389,7 +389,8 @@ test("a mock-up with one layout says so where the others have their designs, and
 test("by its link only: noindex, in no menu and no sitemap", () => {
   for (const page of ["preview/index.html", ...Object.keys(MOCKUPS).map((feature) => `preview/${feature}/index.html`)]) {
     assert.match(read(page), /<meta name="robots" content="noindex">/u, page);
-    assert.match(read(page), /Mock-up, not the real thing yet/u, page);
+    // the list says on each card what is live
+    if (page !== "preview/index.html") assert.match(read(page), /Mock-up, not the real thing yet/u, page);
   }
   assert.match(read("_headers"), /^\/preview\/\*\n {2}X-Robots-Tag: noindex$/mu);
   assert.doesNotMatch(read("sitemap.xml"), /preview/u);

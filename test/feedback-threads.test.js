@@ -203,7 +203,7 @@ test("our answer goes into the feature's own thread once, pings nobody, and can 
   assert.equal((await answer(env, "leaderboards", "admin", "PUT")).status, 200);
   assert.deepEqual(discord.edited, { path: `/channels/${id}/messages/${ours()[0].id}`, body: { content: replyMessage("leaderboards").content, allowed_mentions: { parse: [] } } });
   // among what people wrote it doesn't appear: only the one who quoted it
-  assert.equal((await (await call(env, LIST, { as: "admin" })).json()).comments.filter((comment) => /still there/u.test(comment.text)).length, 1);
+  assert.equal((await (await call(env, LIST, { as: "admin" })).json()).comments.filter((comment) => comment.text.includes(REPLIES.leaderboards.at(-1).split("\n")[0])).length, 1);
   discord.answer = (method, path) => (method === "POST" ? Response.json({}, { status: 403 }) : null);
   discord.messages[other] = [said(other, BOT, "our post", { author: { id: BOT, bot: true } }), ...earlier("team-builder")];
   assert.equal((await answer(env, "team-builder")).status, 502);
