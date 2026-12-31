@@ -148,8 +148,8 @@ function runRow(run, tag, { day = false } = {}) {
   end.append(element("span", "", text));
   if (run.best) {
     const mark = element("span", "rh-best");
-    mark.title = "This player's best of this boss and week";
-    mark.append(runSign("best"), element("span", "", "Best"));
+    mark.title = "Personal Best: this player's best of this boss and week";
+    mark.append(runSign("best"), element("span", "", "PB"));
     end.append(mark);
   }
   const value = element("span", "rh-value");
