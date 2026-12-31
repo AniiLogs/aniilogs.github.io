@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex">
     <meta name="description" content="A new look for the leaderboards, in five designs.">
     <meta name="theme-color" content="#f5eecb">
-    <meta name="aniilogs-i18n" content="12dde6ded4e8 common api preview runs">
+    <meta name="aniilogs-i18n" content="befa3db96f64 common api preview runs">
     <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
     <script src="/carry-in.js?v=0.1.0"></script>
     <script src="/theme-shell.js?v=0.3.9-app-bar"></script>
@@ -34,14 +34,14 @@
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
     <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.8.62-live-page" data-auto-start="true" data-i18n-areas="preview runs" defer></script>
+    <script src="/explorer/localization.js?v=0.8.63-three-stages" data-auto-start="true" data-i18n-areas="preview runs" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
     <script src="/site-chrome.js?v=0.1.2-sign-out" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
     <script src="/notifications.js?v=0.1.1-preview" defer></script>
     <script src="/run-checks.js?v=0.1.1-lost-sim-runs" defer></script>
     <script src="/comments.js?v=0.1.2-bell" defer></script>
-    <script src="/preview/preview.js?v=0.1.6-live" defer></script>
+    <script src="/preview/preview.js?v=0.1.7-boards-live" defer></script>
   </head>
   <body class="site-chrome-page pv-viewer">
     <div class="sky-speckles" aria-hidden="true"></div>
@@ -132,8 +132,13 @@
           <p>A new look for the leaderboards, in five designs.</p>
         </div>
         <span class="pv-badge">Mock-up, not the real thing yet</span>
+        <span class="pv-badge pv-badge-live"><span>This is the live page.</span> <span>What you change here isn't saved.</span></span>
         <button type="button" class="pv-open" data-preview-open aria-expanded="false" aria-controls="pvComments"><span>Comments</span><b class="cm-tab-count" data-preview-total hidden></b></button>
       </div>
+      <!-- Design A is live: preview.js shows the site's own page there, in a frame that keeps nothing (explorer/in-frame.js). -->
+      <script type="application/json" data-preview-live>
+        { "design": "A", "page": "/leaderboard/?embed=app", "storage": {} }
+      </script>
       <div class="pv-body">
         <!-- preview.js opens it on the design of the address. No allow-same-origin: the mock-up can't reach the site's sign-in or storage. -->
         <iframe class="pv-frame" data-preview-frame title="Mock-up" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
@@ -148,6 +153,8 @@
           <details class="pv-news" data-preview-news open>
             <summary>New, thanks to your ideas</summary>
             <ul>
+              <li>Design A is live. What you see there is the real Leaderboards page.</li>
+              <li>AniiPoints and Per Aniimo show the first three on the podium of design E.</li>
               <li>“Report” and “Share run” stand at the two ends of one row at the bottom of a run.</li>
               <li>Teams show the four main Aniimo, Players show all four of one player. Open a run to see every team in full.</li>
               <li>Holo-Battle Sim has the same layout as Interlink and shows the final boss of the chosen difficulty.</li>

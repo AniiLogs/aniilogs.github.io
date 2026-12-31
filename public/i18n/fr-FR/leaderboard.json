@@ -482,5 +482,18 @@
  "leaderboard.no_badge_not_confirmed": "sans badge : confirmée par aucun des deux",
  "leaderboard.fewer_stars_once": "Les premières de ces semaines offraient ici au plus {low} étoiles, les suivantes {high}.",
  "leaderboard.one_side_only": "Seulement le côté choisi : ta meilleure partie de chaque semaine, toutes les semaines additionnées.",
- "leaderboard.on_the_fights_picked": "dans les combats choisis ici"
+ "leaderboard.on_the_fights_picked": "dans les combats choisis ici",
+ "leaderboard.filters": "Filtres",
+ "leaderboard.earlier": "Précédent",
+ "leaderboard.later": "Suivant",
+ "leaderboard.fastest": "Plus rapide",
+ "leaderboard.about_these_boards": "À propos de ces classements",
+ "leaderboard.all_three_bosses": "Les trois boss",
+ "leaderboard.bosses_label": "Boss",
+ "leaderboard.week_total": "Total de la semaine",
+ "leaderboard.as_main_aniimo": "En Aniimo principal",
+ "leaderboard.no_runs_in_this_week": "Aucune partie cette semaine pour l'instant.",
+ "leaderboard.week_total_rule": "Le meilleur score de chaque joueur sur chacun des trois boss de la semaine, additionnés.",
+ "leaderboard.sim_overview_rule": "La victoire la plus rapide de chaque joueur. « Tout voir » montre l'équipe, les gizmos et les temps intermédiaires de chaque partie.",
+ "leaderboard.kill_time_value": "Temps de victoire {time}"
 }

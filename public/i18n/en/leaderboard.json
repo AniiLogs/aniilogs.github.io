@@ -482,5 +482,18 @@
  "leaderboard.no_badge_not_confirmed": "no badge: not confirmed by either",
  "leaderboard.fewer_stars_once": "The earliest of these weeks had at most {low} stars here, the later ones {high}.",
  "leaderboard.one_side_only": "Only the side you picked: your best run there each week, every week added up.",
- "leaderboard.on_the_fights_picked": "on the fights picked here"
+ "leaderboard.on_the_fights_picked": "on the fights picked here",
+ "leaderboard.filters": "Filters",
+ "leaderboard.earlier": "Earlier",
+ "leaderboard.later": "Later",
+ "leaderboard.fastest": "Fastest",
+ "leaderboard.about_these_boards": "About these boards",
+ "leaderboard.all_three_bosses": "All three bosses",
+ "leaderboard.bosses_label": "Bosses",
+ "leaderboard.week_total": "Week Total",
+ "leaderboard.as_main_aniimo": "As main Aniimo",
+ "leaderboard.no_runs_in_this_week": "No runs in this week yet.",
+ "leaderboard.week_total_rule": "Each player's best score on each of the week's three bosses, added together.",
+ "leaderboard.sim_overview_rule": "Each player's fastest Victory. View all has the whole team, gizmos and splits of every run.",
+ "leaderboard.kill_time_value": "Kill time {time}"
 }

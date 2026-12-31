@@ -482,5 +482,18 @@
  "leaderboard.no_badge_not_confirmed": "ไม่มีเครื่องหมาย: ไม่ได้รับการยืนยันจากทั้งสองอย่าง",
  "leaderboard.fewer_stars_once": "สัปดาห์แรกๆ ของช่วงนี้มีดาวที่นี่สูงสุด {low} ดวง สัปดาห์หลังจากนั้น {high} ดวง",
  "leaderboard.one_side_only": "เฉพาะฝั่งที่เลือก: รอบที่ดีที่สุดของคุณในแต่ละสัปดาห์ รวมกันทุกสัปดาห์",
- "leaderboard.on_the_fights_picked": "ในการต่อสู้ที่เลือกไว้ที่นี่"
+ "leaderboard.on_the_fights_picked": "ในการต่อสู้ที่เลือกไว้ที่นี่",
+ "leaderboard.filters": "ตัวกรอง",
+ "leaderboard.earlier": "ก่อนหน้า",
+ "leaderboard.later": "ถัดไป",
+ "leaderboard.fastest": "เร็วที่สุด",
+ "leaderboard.about_these_boards": "เกี่ยวกับกระดานเหล่านี้",
+ "leaderboard.all_three_bosses": "บอสทั้งสามตัว",
+ "leaderboard.bosses_label": "บอส",
+ "leaderboard.week_total": "รวมทั้งสัปดาห์",
+ "leaderboard.as_main_aniimo": "ใช้เป็นแอนีโมหลัก",
+ "leaderboard.no_runs_in_this_week": "ยังไม่มีการเล่นในสัปดาห์นี้",
+ "leaderboard.week_total_rule": "คะแนนสูงสุดของผู้เล่นแต่ละคนกับบอสทั้งสามตัวของสัปดาห์นั้น รวมกัน",
+ "leaderboard.sim_overview_rule": "ชัยชนะที่เร็วที่สุดของผู้เล่นแต่ละคน หน้าดูทั้งหมดมีทีม กิซโม และเวลาแต่ละช่วงของทุกการเล่น",
+ "leaderboard.kill_time_value": "เวลาปราบ {time}"
 }

@@ -54,5 +54,7 @@
  "preview.new_leaderboards_3": "El total de la semana tiene su propia pestaña en todos los diseños.",
  "preview.new_leaderboards_4": "Los diseños B y E mantienen a la vista los otros dos jefes.",
  "preview.new_leaderboards_5": "Una idea para probar: Robo de huevos por Aniimo, según el número de extracciones logradas.",
- "preview.new_leaderboards_6": "«Report» y «Share run» están en los dos extremos de una misma fila, al final de cada partida."
+ "preview.new_leaderboards_6": "«Report» y «Share run» están en los dos extremos de una misma fila, al final de cada partida.",
+ "preview.new_leaderboards_live": "El diseño A ya está publicado. Lo que ves ahí es la página real de Clasificaciones.",
+ "preview.new_leaderboards_podium": "AniiPoints y «Por Aniimo» muestran a los tres primeros en el podio del diseño E."
 }

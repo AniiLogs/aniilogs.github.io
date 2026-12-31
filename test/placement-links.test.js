@@ -664,8 +664,9 @@ test("the boards page: the link button and tag script before the boards, the Par
   const read = (path) => readFileSync(resolve(import.meta.dirname, "..", "public", path), "utf8");
   const page = read("leaderboard/index.html");
   assert.ok(page.indexOf('<script src="/leaderboard/share.js') > 0 && page.indexOf('<script src="/leaderboard/share.js') < page.indexOf('<script src="/leaderboard/leaderboard.js'));
-  assert.match(page, /<select data-party-select[^>]*><option value="">All<\/option><option value="4">Four players<\/option><option value="3">Trio<\/option><option value="2">Duo<\/option><option value="1">Solo<\/option><\/select>/u);
+  assert.match(page, /data-party-pick hidden><small>Team size<\/small><div class="lb-seg" role="group" aria-label="Show runs by team size" data-party-seg>/u);
   const boards = read("leaderboard/leaderboard.js");
+  assert.match(boards, /putSeg\(els\.partySeg, \[\["", "Any"\], \["1", "1"\], \["2", "2"\], \["3", "3"\], \["4", "4"\]\], state\.players,/u);
   assert.match(boards, /function openRunFromUrl\(\)/u);
   assert.match(boards, /\["comments"\]\.includes\(params\.get\("tab"\)\)/u);              // an unknown tab is ignored
   assert.match(boards, /for \(const key of \["run", "tab", "link"\]\) url\.searchParams\.delete\(key\)/u);

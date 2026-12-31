@@ -29,7 +29,7 @@ test("ordinal: 1st, 2nd, 3rd, 4th, and the teens with th", () => {
 test("a team row: the players ranked with another run are lines in their seats, \"Name (1st)\" in italics; no \"place N\"", () => {
   assert.match(boards, /el\("span", \{ class: "lb-who-name lb-also-line", title \}, mark, fullTitle\(name\),\s*el\("span", \{ class: "lb-also-place", text: place \}\)\)/u);
   assert.match(boards, /const \[place, title\] = alsoPlace\(other\.rank\);/u);
-  assert.match(boards, /el\("span", \{ class: "lb-who" \}, \.\.\.teamNames\(members, ladder\), fightLink\(lead, ladder\)\),/u);     // no "Also on this run" under the boards' names
+  assert.match(boards, /el\("span", \{ class: "lb-four" \}, \.\.\.teamSeats\(members\)\.map\(seatCell\)\), fightLink\(lead, ladder\)\);/u);     // no "Also on this run" under the boards' names
   // "(place 2)" is only what the other languages translate from: alsoPlace below
   assert.equal(boards.split("(place ${").length, 2);
   assert.match(css, /\.lb-also-line > \.lb-name, \.lb-also-place, \.lb-legend-also \{ color: color-mix\(in srgb, var\(--text\) 62%, transparent\); font-style: italic;/u);
@@ -68,17 +68,29 @@ test("a claimed player gets the blue badge after the name; an unclaimed one no p
   assert.doesNotMatch(boards, /lb-sep|lb-team-names/u);                      // no "·" between names any more
 });
 
-test("a row has three columns: the updated calendar moved into the result's icons; the head row has no icon column", () => {
-  assert.match(css, /\.lb-row \{ display: grid; grid-template-columns: 1\.6rem minmax\(0, 1fr\) auto; align-items: start;/u);
-  assert.match(css, /\.lb-rows-head \{ display: grid; grid-template-columns: 1\.6rem minmax\(0, 1fr\) auto;/u);
-  assert.doesNotMatch(css, /1\.4rem 4\.2rem|lb-rows-head-when/u);
-  assert.doesNotMatch(boards, /lb-rows-head-when|lineIcon\("update"\)/u);
-  // the right column: figure, stars, outcome, then check, pictures, link and calendar on one line
-  assert.match(boards, /el\("span", \{ class: "lb-row-icons" \}, checkBadge\(rowCheck\(entry, ladder\)\), proof, link, updatedIcon\(updatedAt\)\)/u);
-  assert.match(boards, /rowFigures\(entry, ladder, boss, entry\.updatedAt\)\)/u);
-  assert.match(boards, /rowFigures\(lead, ladder, boss, teamUpdated\(members\)\)\)/u);
-  // the link's words are a bubble over the button, so the row never moves
-  assert.match(css, /\.lb-row-icons \.lb-link-label \{ position: absolute; right: 0; bottom: calc\(100% \+ 4px\);/u);
+test("a row: place, the figure and the run's others, the team's four mains with names under it; a click opens the run", () => {
+  assert.match(css, /\.lb-team \{ grid-template-columns: 2rem auto minmax\(0, 1fr\);/u);
+  assert.match(css, /\.lb-four \{ display: grid; grid-column: 1 \/ -1; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/u);
+  assert.match(boards, /openRow\(lead, ladder\), el\("span", \{ class: "lb-rk", text: String\(lead\.rank\) \}\), rowFigure\(lead, ladder, boss\), rowRest\(lead, ladder, boss\),/u);
+  // the picture is the player's main; the seat mark stays until it is known, and for a bot
+  assert.match(boards, /const main = item\.kind === "bot" \? null : item\.entry\.main;/u);
+  assert.match(boards, /main \? face\(main, "lb-face is-main"\) : el\("span", \{ class: "lb-face is-seat" \}, mark\)/u);
+  // the whole row opens the viewer, with this place's link; a name's own link stays above it
+  assert.match(boards, /class: "lb-open", title: "Open the run"/u);
+  assert.match(css, /\.lb-row a, [^{]*\{ position: relative; z-index: 2; \}/u);
+});
+
+test("the podium: AniiPoints and Per Aniimo, the first three, the list from the fourth on; plain rows on a phone", () => {
+  assert.match(boards, /const PODIUM = 3;/u);
+  assert.match(boards, /if \(!items\.length\) return null;/u);
+  assert.equal(boards.match(/podium\((?:top|list|entries)/gu)?.length, 3);
+  assert.match(boards, /standings: all\.length > PODIUM \? all\.slice\(PODIUM\) : \[\]/u);
+  assert.match(css, /\.lb-podium\[data-count="1"\]/u);
+  assert.match(css, /\.lb-podium\[data-count="2"\]/u);
+  // the owner, 30 Dec: on a phone a list, no cards but the bosses' own
+  const phone = css.slice(css.lastIndexOf("@media (max-width: 760px)"));
+  assert.match(phone, /\.lb-podium, \.lb-podium\[data-count\], \.lb-cards \{ display: grid; grid-template-columns: minmax\(0, 1fr\); gap: 0;/u);
+  assert.match(phone, /\.sim-showcase \.sim-podium \{ display: none; \}/u);
 });
 
 test("a team row lists its run's bots in their seats: the Ai mark, plain softer text, never a link, never claimed or you", () => {
@@ -88,7 +100,7 @@ test("a team row lists its run's bots in their seats: the Ai mark, plain softer 
   assert.match(boards, /el\("span", \{ class: "lb-ai", title: BOT_TEXT, text: "AI" \}\)/u);           // the text in the Ai picture's place
   assert.match(boards, /\.\.\.\(Array\.isArray\(lead\?\.bots\) \? lead\.bots : \[\]\)/u);             // an older answer without bots: as before
   // the Players view's rows have none: one name line each
-  assert.match(boards, /el\("span", \{ class: "lb-who" \}, nameLine\(entry\), fightLink\(entry, ladder\)\),/u);
+  assert.match(boards, /el\("span", \{ class: "lb-who" \}, nameLine\(entry\), entry\.main \? el\("small", \{ text: entry\.main \}\) : null, fightLink\(entry, ladder\)\),/u);
   assert.match(css, /\.lb-bot \.lb-name \{ color: color-mix\(in srgb, var\(--text\) 62%, transparent\);/u);
   // the legend: the blue badge, the Ai mark, the italic form, the green check
   assert.match(boards, /claimedBadge\(\), " claimed player"\),\s*el\("span", \{\}, seatMark\(null, true\), " a bot"\),\s*el\("span", \{\}, el\("span", \{ class: "lb-legend-also", text: "Name \(1st\)" \}\), " ranked with another run"\),\s*el\("span", \{\}, checkBadge\("verified"\), " verified run"\)/u);
@@ -137,7 +149,7 @@ test("an unlinked team-mate's line: the seat mark, the softer unclaimed name and
   assert.match(css, /\.is-unclaimed \.lb-name, \.lb-player\.is-unclaimed \.lb-expand \{ color: color-mix\(in srgb, var\(--text\) 62%, transparent\);/u);
   // View all and the phone stack: this run's figures on its line (only a bot's are "—")
   assert.match(boards, /item\.kind === "bot" \? "—" : column\.value\(item\.entry, boss\)/u);
-  assert.match(boards, /line\(seatLine\(seat\), seat\.kind === "bot" \? null : seat\.entry\)/u);
+  assert.match(boards, /line\(withMain\(seatLine\(seat\), seat\), seat\.kind === "bot" \? null : seat\.entry\)/u);
   // the Show unlinked tip says they are still listed without it
   assert.match(read("leaderboard/index.html"), /Without it, a team row still lists its unlinked teammates, softer and unranked\./u);
 });
@@ -152,7 +164,7 @@ test("View all, Teams: one block per team, a row per seat; the place and the run
   // a row per seat, marks and bots included ("—" for a bot's figures); the shared cells only in the block's first row
   const rows = boards.slice(boards.indexOf("const teamRows = (members) => {"), boards.indexOf("const shown = teams ? teamsOf(boss.entries) : boss.entries;"));
   assert.match(rows, /const items = teamSeats\(members\);/u);
-  assert.match(rows, /seatLine\(item, item\.kind === "player" \? \[memberProof\(item\.entry, proofs, ladder\)\] : \[\]\)/u);
+  assert.match(rows, /withMain\(seatLine\(item, item\.kind === "player" \? \[memberProof\(item\.entry, proofs, ladder\)\] : \[\]\), item\)/u);
   assert.match(rows, /if \(!column\.shared\) return el\("td", \{ class: ranked\(column\) \}, item\.kind === "bot" \? "—" : column\.value\(item\.entry, boss\)\);/u);
   assert.match(rows, /if \(index\) return null;\s*return el\("td", \{ class: ranked\(column\), rowspan: span \},/u);
   // the block's classes and its hover covering every row of it
@@ -167,9 +179,8 @@ test("View all, Teams: one block per team, a row per seat; the place and the run
   assert.doesNotMatch(css, /\.lb-also \{|\.lb-table \.lb-also/u);
 });
 
-test("Submitted: the column and the calendar's tip are named so; it sorts newest first, again oldest first, places kept", () => {
+test("Submitted: a column and a button of View all; it sorts newest first, again oldest first, places kept", () => {
   assert.match(boards, /\{ id: "date", label: "Submitted", shared: true,/u);
-  assert.match(boards, /const tip = `Submitted \$\{at\.toLocaleString/u);
   assert.match(boards, /if \(id === "date"\) state\.viewOrder = flip && state\.viewOrder === "submitted" \? "submitted_asc" : "submitted";/u);
   assert.match(boards, /sortable: column\.id === "date" \|\| LADDERS\.some\(\(item\) => item\.id === column\.id\),/u);
   // the request: View all asks the API for that order (ask.set("order", state.viewOrder)), and a link keeps it
@@ -179,10 +190,9 @@ test("Submitted: the column and the calendar's tip are named so; it sorts newest
   assert.equal(boards.match(/label: "Last updated", sort: "played_at"/gu)?.length, 3);
 });
 
-test("View all on a phone: a block per team, the run's values stacked on the right, a Sort by menu doing what the headers do", () => {
-  assert.match(boards, /showStack\(fullStack\(\{ boss, ladder, teams, shown, submitted, order, sortBy \}\)\);/u);
-  assert.match(boards, /const SORT_CHOICES = \[\["score", "Score"\], \["stars", "Stars"\], \["clear", "Time"\], \["teamDps", "Team DPS"\], \["date", "Submitted"\],\s*\["dps", "Avg DPS"\], \["break", "BREAK"\], \["heal", "Healing"\]\];/u);
-  assert.match(boards, /el\("select", \{ "aria-label": "Sort by", onchange: \(event\) => sortBy\(event\.target\.value, false\) \}/u);
+test("View all on a phone: a block per team, the run's values stacked on the right, the ladders' buttons doing what the headers do", () => {
+  assert.match(boards, /showStack\(fullStack\(\{ boss, ladder, teams, shown \}\)\);/u);
+  assert.match(boards, /ladderChips\(submitted \? "" : ladder\.id, \(id\) => sortBy\(id\), null, \[submittedChip\]\)/u);
   // top to bottom: score and stars on one line, team DPS, the outcome, when it was submitted, then the tag and icons
   assert.match(boards, /el\("span", \{ class: "lb-stack-score" \}, el\("b", \{ text: number\(lead\.score\) \}\), stars\(lead\.stars\)\),\s*el\("span", \{ class: "lb-stack-teamdps" \}[^\n]*\n\s*el\("span", \{ class: "lb-stack-outcome", text \}\),\s*fightLink\(lead, ladder\),\s*el\("span", \{ class: "lb-stack-when" \}[^\n]*\n\s*el\("span", \{ class: "lb-stack-icons" \}, tag, checkBadge\(rowCheck\(lead, ladder\)\), proof, link\)\)/u);
   // the table hides for the stack from 1200px down; the visitor's name in the pill's colour there; names keep their full
@@ -199,16 +209,11 @@ test("View all on a phone: a block per team, the run's values stacked on the rig
   assert.match(css, /\.lb-table \.lb-own-fig \{ border-left: 1px solid color-mix\(in srgb, var\(--line\) 68%, transparent\);/u);
   // thumb-sized buttons on phones
   assert.match(css, /\.lb-stack-icons > \.lb-proof, \.lb-stack-icons > \.lb-link \{ width: 28px; height: 28px;/u);
-  assert.match(css, /\.lb-row-icons > \.lb-proof, \.lb-row-icons > \.lb-link, \.lb-row-icons > \.lb-row-when \{ width: 30px; height: 30px; \}/u);
 });
 
-test("the boards are one at a time from 1200px down, the same width at which View all stacks", () => {
-  // three boards side by side below that are too narrow for a line per seat (names were cut to a few letters)
-  assert.match(css, /@media \(max-width: 1200px\) \{\s*\.lb-bosses \{ grid-template-columns: minmax\(0, 1fr\); \}\s*\.lb-boss\[data-shown="false"\] \{ display: none; \}\s*\.lb-slot-switch \{ display: grid;/u);
-  assert.match(boards, /window\.matchMedia\?\.\("\(max-width: 1200px\)"\)\.addEventListener\?\.\("change", \(\) => showRowsPick\(\)\);/u);
-  // the bars above the boards and the tables' folded columns still change at 900px
-  assert.match(css, /@media \(max-width: 900px\) \{\s*\.lb-subbar \{ flex-direction: column; align-items: stretch; \}/u);
-  assert.doesNotMatch(css, /@media \(max-width: 900px\) \{\s*\.lb-bosses/u);
+test("three stages side by side, one at a time from 900px down; View all stacks from 1200px down", () => {
+  assert.match(css, /@media \(max-width: 900px\) \{\s*\.lb-bosses \{ grid-template-columns: minmax\(0, 1fr\); \}\s*\.lb-boss\[data-shown="false"\] \{ display: none; \}\s*\.lb-slot-switch \{ display: grid; \}/u);
+  assert.match(boards, /window\.matchMedia\?\.\("\(max-width: 900px\)"\)\.addEventListener\?\.\("change", \(\) => showRowsPick\(\)\);/u);
 });
 
 test("an also-player's place: 2nd in English, the bare number for the other languages' own texts", () => {

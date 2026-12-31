@@ -482,5 +482,18 @@
  "leaderboard.no_badge_not_confirmed": "без значка: не подтвержден ни тем, ни другим",
  "leaderboard.fewer_stars_once": "В самые ранние из этих недель здесь было не больше {low} звёзд, в более поздние — {high}.",
  "leaderboard.one_side_only": "Только выбранная сторона: ваш лучший забег там за каждую неделю, все недели суммируются.",
- "leaderboard.on_the_fights_picked": "в выбранных здесь боях"
+ "leaderboard.on_the_fights_picked": "в выбранных здесь боях",
+ "leaderboard.filters": "Фильтры",
+ "leaderboard.earlier": "Раньше",
+ "leaderboard.later": "Позже",
+ "leaderboard.fastest": "Быстрее всех",
+ "leaderboard.about_these_boards": "Об этих таблицах",
+ "leaderboard.all_three_bosses": "Все три босса",
+ "leaderboard.bosses_label": "Боссы",
+ "leaderboard.week_total": "Итог недели",
+ "leaderboard.as_main_aniimo": "Как основной анимо",
+ "leaderboard.no_runs_in_this_week": "На этой неделе пока нет забегов.",
+ "leaderboard.week_total_rule": "Лучший счёт каждого игрока на каждом из трёх боссов недели, сложенный вместе.",
+ "leaderboard.sim_overview_rule": "Самая быстрая победа каждого игрока. В полном списке видны команда, гаджеты и время по этапам каждого забега.",
+ "leaderboard.kill_time_value": "Время победы {time}"
 }

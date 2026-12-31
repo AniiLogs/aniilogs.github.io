@@ -17,7 +17,7 @@
     "run-history": { designs: "ABCD", start: "A", names: ["Logbook", "Boss shelf", "Journal", "Side by side"], pick: "A" },
     "site-run-history": { designs: "", start: "", frame: "profile", at: "A-runs" },
     profile: { designs: "ABC", start: "A", names: ["Cards", "Tabs", "Story"] },
-    leaderboards: { designs: "ABCDE", start: "B", names: ["Three stages", "Main stage", "Lanes", "Score sheet", "Podium"] },
+    leaderboards: { designs: "ABCDE", start: "A", names: ["Three stages", "Main stage", "Lanes", "Score sheet", "Podium"] },
     "team-builder": { designs: "ABCDE", start: "A", names: ["Stage", "Line-up", "Picture wall", "Loadout", "Battle plan"] },
   };
   const LOADER_MS = 10_000; // the loader over a mock-up that hasn't drawn yet; never longer

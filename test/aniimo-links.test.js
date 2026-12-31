@@ -147,7 +147,7 @@ test("the leaderboard pushes board changes and restores them on Back", () => {
   assert.match(leaderboard, /window\.addEventListener\("popstate", async \(event\) => \{[\s\S]*?readUrl\(\);[\s\S]*?await loadEntries\(\);[\s\S]*?window\.scrollTo\(0, scroll\)/u);
   for (const trigger of [/state\.push = true;\s*state\.kind = kind;/u, /state\.push = true;\s*state\.mode = tab\.dataset\.modeTab;/u,
     /state\.push = true;\s*if \(!state\.range\) \{ state\.returnWeek = state\.week;/u,
-    /state\.push = true;\s*state\.range = event\.target\.value;/u]) assert.match(leaderboard, trigger);
+    /state\.push = true;\s*state\.range = range \? value : "";/u]) assert.match(leaderboard, trigger);
 });
 
 test("the take-me-there icon is next to every Aniimo the site names", () => {

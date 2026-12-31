@@ -191,7 +191,13 @@ const policyOf = (path) => /^ {2}Content-Security-Policy: (.+)$/mu.exec(headerRu
 
 test("a design that is live is the site's own page, in a frame that reaches nothing of the visitor's", () => {
   const lives = Object.keys(MOCKUPS).filter((feature) => read(`preview/${feature}/index.html`).includes("data-preview-live"));
-  assert.deepEqual(lives, ["team-builder"]);
+  assert.deepEqual(lives, ["leaderboards", "team-builder"]);
+  // the leaderboards: the real page and its real boards, nothing kept
+  const boards = JSON.parse(/<script type="application\/json" data-preview-live>([\s\S]*?)<\/script>/u.exec(read("preview/leaderboards/index.html"))[1]);
+  assert.deepEqual(boards, { design: "A", page: "/leaderboard/?embed=app", storage: {} });
+  assert.match(read("preview/leaderboards/index.html"), /<span class="pv-badge pv-badge-live">/u);
+  const scripts = [...read("leaderboard/index.html").matchAll(/<script src="([^"?]+)[^"]*"[^>]* defer><\/script>/gu)].map((found) => found[1]);
+  assert.equal(scripts[0], "/explorer/in-frame.js", "before every script that could ask for the storage");
   const html = read("preview/team-builder/index.html");
   const live = JSON.parse(/<script type="application\/json" data-preview-live>([\s\S]*?)<\/script>/u.exec(html)[1]);
   assert.deepEqual([live.design, live.page], ["B", "/explorer/?view=team&embed=app"]);
@@ -216,7 +222,9 @@ test("a design that is live is the site's own page, in a frame that reaches noth
   assert.match(read("preview/preview.css"), /\.pv-stage:not\(\.is-live\) \.pv-badge-live, \.pv-stage\.is-live \.pv-badge:not\(\.pv-badge-live\) \{ display: none; \}/u);
 });
 
-test("only the explorer may stand in a frame, on the site's own pages, by the site's policy otherwise", () => {
+test("only the explorer and the leaderboards may stand in a frame, on the site's own pages, by the site's policy otherwise", () => {
+  assert.equal(policyOf("/leaderboard/*"), policyOf("/explorer/*"));
+  assert.match(headerRule("/leaderboard/*"), /^ {2}X-Frame-Options: SAMEORIGIN$/mu);
   assert.equal(policyOf("/explorer/*"), policyOf("/*").replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
   assert.match(headerRule("/explorer/*"), /^ {2}! Content-Security-Policy\n {2}! X-Frame-Options$/mu);
   assert.match(headerRule("/explorer/*"), /^ {2}X-Frame-Options: SAMEORIGIN$/mu);
