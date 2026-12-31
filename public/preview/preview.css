@@ -12,7 +12,7 @@
 .pv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
 .pv-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .pv-card h2 { margin: 0; font-size: 20px; }
-.pv-card p { margin: 0 0 8px; color: var(--muted); }
+.pv-card p:not(.pv-badge) { margin: 0 0 8px; color: var(--muted); }
 .pv-card .primary-button { margin-top: auto; }
 
 /* one mock-up: everything between the site's bar and, on a phone, its tabs */
@@ -48,7 +48,8 @@
 .pv-tabs button[hidden] { display: none; }
 .pv-tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text); }
 .pv-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--text); font-size: 24px; line-height: 1; cursor: pointer; }
-/* what came of people's ideas, above their comments */
+/* until when the page takes ideas, then what came of them, above the comments */
+.pv-until { flex: none; margin: 10px 14px 0; color: var(--text); font-size: 14px; font-weight: 750; line-height: 1.4; }
 .pv-news { flex: none; margin: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--accent) 9%, var(--panel)); font-size: 13.5px; line-height: 1.4; }
 .pv-news summary { padding: 11px 12px; color: var(--text); font-size: 14px; font-weight: 750; cursor: pointer; }
 .pv-news ul { margin: 0; padding: 0 14px 12px 30px; color: var(--muted); }

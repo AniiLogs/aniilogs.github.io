@@ -153,6 +153,8 @@ test("the page, the API and the files name the same mock-ups; each has its page 
   assert.deepEqual(folders("preview/").filter((name) => name !== "mock").sort(), Object.keys(MOCKUPS).sort());
   for (const [feature, { start, designs }] of Object.entries(list)) {
     assert.ok(designs.includes(start) && Boolean(designs) === Boolean(start), feature);
+    const live = /data-preview-live>([\s\S]*?)<\/script>/u.exec(read(`preview/${feature}/index.html`))?.[1];
+    if (designs && live) assert.equal(start, JSON.parse(live).design, `${feature}: opens on the live design`);
     assert.ok(`mockup-${feature}-A`.length <= 40, "fits a thread id");
     assert.ok(read("preview/index.html").includes(`href="/preview/${feature}/"`), feature);
     assert.ok(read(`preview/${feature}/index.html`).includes(`data-mockup="${feature}"`), feature);
@@ -389,7 +391,8 @@ test("a mock-up with one layout says so where the others have their designs, and
 test("by its link only: noindex, in no menu and no sitemap", () => {
   for (const page of ["preview/index.html", ...Object.keys(MOCKUPS).map((feature) => `preview/${feature}/index.html`)]) {
     assert.match(read(page), /<meta name="robots" content="noindex">/u, page);
-    assert.match(read(page), /Mock-up, not the real thing yet/u, page);
+    // the list says on each card what is live
+    if (page !== "preview/index.html") assert.match(read(page), /Mock-up, not the real thing yet/u, page);
   }
   assert.match(read("_headers"), /^\/preview\/\*\n {2}X-Robots-Tag: noindex$/mu);
   assert.doesNotMatch(read("sitemap.xml"), /preview/u);
