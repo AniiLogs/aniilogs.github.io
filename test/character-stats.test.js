@@ -484,3 +484,29 @@ test("the title, avatar frame and badges the character wears: kept beside the nu
   page = await visitor(["about"]);
   assert.deepEqual([page.worn, page.gameStats], [worn, null]);
 });
+
+test("how much the Profile numbers grew goes wherever the numbers go", async () => {
+  const { env, sqlite } = await setup();
+  const token = await appToken(env, SESSIONS.owner);
+  sqlite.prepare("UPDATE game_characters SET verified_at = 1 WHERE game_uid = ?").run("300000000042");
+  const send = async (stats) => (await app(env, token, "/api/leaderboard/characters/stats", { gameUid: "300000000042", stats })).status;
+  const own = async () => (await (await site(env, "/api/profile/overview", { session: SESSIONS.owner })).json()).gameStats;
+  assert.equal(await send(STATS), 200);
+  assert.equal((await own()).growth, undefined);
+  sqlite.prepare("UPDATE character_numbers SET day = day - 3").run();
+  assert.equal(await send({ ...STATS, sparklingAniimo: 80, level: 64 }), 200);
+  const { growth } = await own();
+  assert.equal(growth.sparklingAniimo, 3);
+  assert.deepEqual(Object.keys(growth).sort(), ["since", "sparklingAniimo"]);
+  const visitor = async (parts) => {
+    sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pub12345', preferences_json = ? WHERE discord_id = ?")
+      .run(JSON.stringify({ visibility: { mode: "custom", parts } }), IDS.owner);
+    return (await (await site(env, "/api/profiles/pub12345")).json()).gameStats;
+  };
+  assert.deepEqual((await visitor(["collection"])).growth, growth);
+  assert.equal(await visitor(["about"]), null);
+  // without the day's rows the numbers are still saved and shown
+  sqlite.exec("DROP TABLE character_numbers");
+  assert.equal(await send({ ...STATS, sparklingAniimo: 81 }), 200);
+  assert.equal((await own()).sparklingAniimo, 81);
+});

@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../public/profile-faces.js", import.meta.url), "utf8");
 const module = { exports: {} };
 vm.runInNewContext(source, { module });
-const { BOSS_FORMS, trialPoster, trialOf, betterPlace, pickBest } = module.exports;
+const { BOSS_FORMS, BOSS_POSTERS, trialPoster, trialOf, betterPlace, pickBest } = module.exports;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const trophy = (id, mode, position, players) => ({ id, mode, placement: position ? { position, players } : null });
 
@@ -26,6 +26,10 @@ test("a place nobody else is on doesn't count as the best", () => {
 test("a boss's picture is the form the game gives it, and a training's the one of its difficulty", () => {
   assert.equal(BOSS_FORMS["80000111"], "1028301");        // Alpha Magmarex is the Prismana form
   assert.notEqual(BOSS_FORMS["80000116"], BOSS_FORMS["80000117"]);
+  // the Omegas: Jeburst by its own model, the two nobody can catch by the Sim's picture of the same creature
+  assert.deepEqual([BOSS_FORMS["80000114"], BOSS_FORMS["80000123"]], ["1069300", "1069301"]);
+  assert.deepEqual(plain(BOSS_POSTERS), { 80000100: "boss-5", 80000107: "boss-2", 80000110: "boss-2", 80000119: "boss-5" });
+  for (const boss of Object.keys(BOSS_POSTERS)) assert.equal(BOSS_FORMS[boss], undefined);
   for (const [boss, form] of Object.entries(BOSS_FORMS)) { assert.match(boss, /^800001?0?\d{2,3}$/u); assert.match(form, /^10\d{5}$/u); }
   const table = { 3: { Fire: [{ difficulty: "Easy", poster: "boss-1" }, { difficulty: "Trial", poster: "boss-2" }] } };
   assert.equal(trialPoster(table, { cycle: "3", trial: "Fire", difficulty: "Trial" }), "boss-2");

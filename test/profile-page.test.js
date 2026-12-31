@@ -217,6 +217,57 @@ async function setup() {
   return { sqlite, call };
 }
 
+test("Preview shows the page a visitor gets, whatever the player keeps to themselves", () => {
+  const code = /function pageSeen\(page\) \{[^]*?\n\}\n/u.exec(read("public/profile-tabs.js"))[0];
+  const seen = (page, kept, edit = { peeking: true }) => plain(new Function("ownPage", "keptPrivate", "AniiProfilePage", "page", `${code}; return pageSeen(page);`)(
+    { edit }, () => kept, { isOwn: (block) => ["text", "aniimo"].includes(block.type) }, page));
+  const page = { ...cleanProfilePage({ ...PAGE, status: "Hello there", links: ["x.com/someone"] }), look: { ...PAGE.look, background: "photo:abcdefgh" } };
+  page.blocks = page.blocks.map((block) => (block.id === "photos" ? { ...block, captions: { abcdefgh: "A day out" } } : block));
+  for (const about of [true, false]) for (const photos of [true, false]) {
+    const visitor = plain(pageForVisitor(page, { about, photos, photoIds: ["abcdefgh"] }));
+    const preview = seen(page, { about: !about, photos: !photos });
+    // the cards themselves are left out by what is in them (findEmptyCards)
+    preview.blocks = preview.blocks.filter((block) => !block.hidden && (about || block.type !== "about"));
+    assert.deepEqual(preview, visitor, `about ${about}, photos ${photos}`);
+  }
+  assert.deepEqual(seen(page, { about: true, photos: true }, { peeking: false }), plain(page));
+});
+
+test("Edit profile: what the last save said goes with the next change, and a missing name opens its tab", () => {
+  const code = (name) => new RegExp(`function ${name}\\([^]*?\\n\\}\\n`, "u").exec(script)[0];
+  assert.match(code("noteStep"), /pagePart\("status"\)\.textContent = "";/u);
+  assert.match(code("startEditing"), /"\[data-overview-status\]"\)\.textContent = "";/u);
+  assert.match(script, /if \(!profileDisplayName\.value\.trim\(\)\) \{ failed = "Enter a display name\."; openEditTab\("who"\); profileDisplayName\.focus\(\); \}/u);
+  // Undo and Redo change the page as well
+  assert.match(/\[\["undo", "undo", "redo"\][^]*?\n\}\);\n/u.exec(script)[0], /if \(!step\) return;\n  pagePart\("status"\)\.textContent = "";/u);
+});
+
+test("an Aniimo without a portrait shows the picture of its own page, and its head only when that is missing too", () => {
+  const code = /      const left = \[contentFile[^]*?\n      \}\);\n/u.exec(script)[0];
+  const run = (icon, fails) => {
+    const classes = new Set(), kept = { look: "" }, picture = { src: "portrait", removed: false, remove() { this.removed = true; }, addEventListener(_, act) { this.fail = act; }, parentElement: { classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) } } };
+    new Function("contentFile", "known", "picture", "kept", code)((path) => path, { id: "1068300", icon }, picture, kept);
+    for (let i = 0; i < fails; i += 1) picture.fail();
+    return [picture.src, [...classes].join(" "), Boolean(kept.gone), picture.removed];
+  };
+  assert.deepEqual(run("head.webp", 0), ["portrait", "", false, false]);
+  assert.deepEqual(run("head.webp", 1), ["assets/aniimo-art/large/1068300.webp", "is-whole", false, false]);
+  assert.deepEqual(run("head.webp", 2), ["head.webp", "is-head", false, false]);
+  assert.deepEqual(run("head.webp", 3).slice(2), [true, true]);
+  assert.deepEqual(run("", 2).slice(2), [true, true]);
+  assert.match(read("public/profile-faces.js"), /assets\/profile\/aniimo\/\$\{form\}\.webp`\), faceFile\(`assets\/aniimo-art\/large\/\$\{form\}\.webp`\), faceFile\(icons/u);
+});
+
+test("Edit profile: after Preview the player is back on their own tab, with Cancel as well", () => {
+  const code = (name) => new RegExp(`function ${name}\\([^]*?\\n\\}\\n`, "u").exec(script)[0];
+  const own = { tab: "season" };
+  new Function("ownPage", "PROFILE_VIEW", "AniiProfileTabs", "window", `${/function backToOwnTab\(\) \{.*\}\n/u.exec(script)[0]}; backToOwnTab();`)(
+    own, true, { fromAddress: (search) => (search === "?view=profile" ? "overview" : "wrong") }, { location: { search: "?view=profile" } });
+  assert.equal(own.tab, "overview");
+  assert.match(code("peekAsVisitor"), /if \(!on\) backToOwnTab\(\);\n  drawFixed\(\);/u);
+  assert.match(code("stopEditing"), /if \(edit\.peeking\) \{ backToOwnTab\(\); drawFixed\(\); \}\n  drawPage\(\);/u);
+});
+
 test("saving the page: signed in only, checked, with the About me text; visitors get what's public", async () => {
   const { sqlite, call } = await setup();
   const put = (body, as = OWNER) => call("/api/profile/page", { as, method: "PUT", body });

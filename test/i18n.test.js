@@ -100,6 +100,17 @@ test("a number written with a space (Russian, French) fits a number's place in a
   for (const other of ["21 6", "21 6470", "21 dps"]) assert.doesNotMatch(`team score ${other}`, place);
 });
 
+test("a unit of one letter between numbers is translated (≈ 26 s); between other values a template needs more words", () => {
+  const engine = read("public/explorer/localization.js").replace(/\r\n/gu, "\n");
+  const [numeric, escape, compile] = [/const NUMERIC = .+;/u, /function escapePattern\([\s\S]*?\n {2}\}/u, /function compileTemplate\([\s\S]*?\n {2}\}/u].map((part) => part.exec(engine)[0]);
+  const template = new Function(`${numeric} ${escape} ${compile} return compileTemplate;`)();
+  assert.ok(read("public/proof-viewer.js").includes("`≈ ${number(b.seconds)} s`"));
+  const seconds = template("runs.about_seconds", catalogue("en", "runs")["runs.about_seconds"]);
+  assert.equal(seconds.regex.exec("≈ 1,026 s")[1], "1,026");
+  assert.equal(seconds.regex.test("≈ 26 stars"), false);
+  assert.deepEqual([template("x", "{ending}: {time}"), template("x", "{value} s"), template("x", "{n} {total}")], [null, null, null]);
+});
+
 test("API errors carry a stable code (and values) next to the English; every code a person sees is in the catalogue", () => {
   assert.deepEqual(withMessageCode({ error: "Sign in first." }), { error: "Sign in first.", code: "sign_in_first" });
   assert.deepEqual(withMessageCode({ error: "A comment can be at most 500 characters." }),

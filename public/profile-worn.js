@@ -65,6 +65,7 @@ async function drawWorn({ worn }) {
   });
   pagePart("badges").querySelector("ul").replaceChildren(...list);
   pagePart("badges").hidden = !list.length;
+  fixedCame();                                    // profile-tabs.js
 }
 
 // Around the picture once it is here; the picture itself is drawn anew by drawPicture (profile-page.js)

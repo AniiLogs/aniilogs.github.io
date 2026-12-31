@@ -48,6 +48,23 @@ test("texts added later replace what was remembered without them", async () => {
   assert.equal(i18n.translate("Name of the week"), "Name der Woche");
 });
 
+test("the run viewer's words, and whose number a trophy is, come out whole in every language", async () => {
+  const lists = new URL("../public/i18n/", import.meta.url);
+  const list = (language, area) => JSON.parse(readFileSync(new URL(`${language}/${area}.json`, lists), "utf8"));
+  const note = "Battle Data shows the whole party: this trophy is ";
+  for (const language of readdirSync(lists).filter((name) => /^[a-z]{2}(-[A-Z]{2})?$/u.test(name) && name !== "en")) {
+    const i18n = await translator(language, list);
+    await i18n.useAreas(["home", "runs", "names"]);                            // the lists the home page loads
+    const named = i18n.translate(`${note}Two Words's Avg DPS, 9,032.`);
+    assert.ok(named.includes("Two Words") && named.includes(i18n.translate("Avg DPS")) && named.includes("9,032"), `${language}: ${named}`);
+    for (const text of [named, i18n.translate(`${note}this player's Avg DPS, 9,032.`)]) assert.doesNotMatch(text, /'s |this|player|party/u, `${language}: ${text}`);
+    assert.doesNotMatch(i18n.translate("1 star"), /star/u, language);
+    // one second in one window: a fight's time and a boss's
+    assert.equal(`≈ ${i18n.translate("141 s")}`, i18n.translate("≈ 141 s"), language);
+    assert.equal(list(language, "runs")["runs.damage_taken"], list(language, "home")["home.damage_taken"], language);
+  }
+});
+
 test("rows of the map's data that look like a pattern (\"{label} map\", \"On {source}\") come out whole in every language", async () => {
   const lists = new URL("../public/i18n/", import.meta.url);
   const list = (language, area) => JSON.parse(readFileSync(new URL(`${language}/${area}.json`, lists), "utf8"));

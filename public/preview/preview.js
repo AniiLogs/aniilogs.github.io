@@ -72,7 +72,8 @@
     const tabs = { design: root.querySelector('[data-preview-tab="design"]'), all: root.querySelector('[data-preview-tab="all"]') };
     const phone = window.matchMedia("(max-width: 1099px)");
     const known = (letter) => typeof letter === "string" && letter.length === 1 && designs.includes(letter);
-    // { design, page: its address, storage: what the page finds saved, such as sample teams }, or null
+    // { design, page: its address, storage: what the page finds saved, such as sample teams, answers: a file that
+    // answers for the server }, or null
     const live = JSON.parse(find("live")?.textContent || "null");
 
     // The address: "#B"; from a notification and back from Discord "?design=B&comments=design|all" (the sign-in's answer
@@ -228,7 +229,7 @@
       const start = { ...live.storage, [settings]: { language: mine.language, theme: mine.theme, customTheme: mine.customTheme } };
       const page = el("iframe", { class: "pv-frame", title: root.querySelector("h1").textContent, referrerpolicy: "no-referrer", allow: "clipboard-write",
         sandbox: "allow-scripts allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox", src: live.page,
-        name: JSON.stringify({ localStorage: Object.fromEntries(Object.entries(start).map(([key, value]) => [key, JSON.stringify(value)])) }) });
+        name: JSON.stringify({ localStorage: Object.fromEntries(Object.entries(start).map(([key, value]) => [key, JSON.stringify(value)])), answers: live.answers }) });
       views.live = place(page);
       page.addEventListener("load", views.live.drawn);
     }

@@ -132,7 +132,7 @@ function widthButtons(block, put) {
 }
 
 // ---- the part whose tools show
-const partsShown = (page) => page.blocks.filter((block) => !block.hidden && (AniiProfilePage.isOwn(block) || !sitePanel(block.id).hidden));
+const partsShown = (page) => page.blocks.filter((block) => !block.hidden && !cardOut(block));      // on the open tab (profile-page.js)
 const pickedPart = () => {
   const shown = partsShown(ownPage.edit.page);
   return shown.find((block) => block.id === ownPage.edit.picked) || shown[0] || null;
@@ -210,7 +210,7 @@ function drawPartsTab() {
   map.replaceChildren(...shown.map((block) => {
     const tile = element("div", "pp-tile");
     tile.dataset.part = block.id;
-    tile.dataset.size = block.size;
+    tile.dataset.size = shown.length === 1 ? "full" : block.size;
     tile.classList.toggle("is-picked", block === picked);
     const drag = (event) => dragItem(event, {
       node: tile,
@@ -241,6 +241,7 @@ function drawPartsTab() {
   }));
   fitTiles(map);                                  // profile-fit.js: each on the side it has on the page
   const tools = pagePart("part-tools");
+  tools.classList.toggle("is-alone", shown.length === 1);
   tools.hidden = !picked;
   if (!picked) return;
   const at = shown.indexOf(picked);
@@ -309,6 +310,8 @@ function drawReadyTab() {
 function drawEditAround() {
   const editing = Boolean(ownPage.edit) && !ownPage.edit.peeking;
   pagePart("picture-change").hidden = !editing;
+  // the cover is one of the Photos card's: none while the player hides that card
+  pagePart("art-change").hidden = !editing || !ownPage.overview.photos?.length || Boolean(ownPage.edit.page.blocks.find((block) => block.id === "photos")?.hidden);
   if (!editing) return;
   drawEditTabs();
   drawReadyTab();
@@ -322,6 +325,11 @@ const changePicture = () => pickAniimo((form) => {
   commit({ ...page, look: { ...page.look, picture: form } });
 });
 pagePart("picture-change").addEventListener("click", changePicture);
+pagePart("art-change").addEventListener("click", () => pickPhoto((id) => {
+  const { page } = ownPage.edit;
+  const photos = page.blocks.find((block) => block.id === "photos");
+  if (photos.cover !== id) commit(AniiProfilePage.change(page, "photos", AniiProfilePage.coverPhoto(ownPage.overview.photos.map((photo) => String(photo.id)), photos, id)));
+}));
 pagePart("picture").addEventListener("click", () => { if (ownPage.edit && !ownPage.edit.peeking) changePicture(); });
 
 // ---- Ctrl+Z and Ctrl+Y (Shift+Ctrl+Z), outside the fields: those have their own

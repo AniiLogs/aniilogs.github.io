@@ -191,7 +191,7 @@ const policyOf = (path) => /^ {2}Content-Security-Policy: (.+)$/mu.exec(headerRu
 
 test("a design that is live is the site's own page, in a frame that reaches nothing of the visitor's", () => {
   const lives = Object.keys(MOCKUPS).filter((feature) => read(`preview/${feature}/index.html`).includes("data-preview-live"));
-  assert.deepEqual(lives, ["leaderboards", "team-builder"]);
+  assert.deepEqual(lives.sort(), ["leaderboards", "profile", "site-run-history", "team-builder"]);
   // the leaderboards: the real page and its real boards, nothing kept
   const boards = JSON.parse(/<script type="application\/json" data-preview-live>([\s\S]*?)<\/script>/u.exec(read("preview/leaderboards/index.html"))[1]);
   assert.deepEqual(boards, { design: "A", page: "/leaderboard/?embed=app", storage: {} });
@@ -222,12 +222,61 @@ test("a design that is live is the site's own page, in a frame that reaches noth
   assert.match(read("preview/preview.css"), /\.pv-stage:not\(\.is-live\) \.pv-badge-live, \.pv-stage\.is-live \.pv-badge:not\(\.pv-badge-live\) \{ display: none; \}/u);
 });
 
-test("only the explorer and the leaderboards may stand in a frame, on the site's own pages, by the site's policy otherwise", () => {
-  assert.equal(policyOf("/leaderboard/*"), policyOf("/explorer/*"));
-  assert.match(headerRule("/leaderboard/*"), /^ {2}X-Frame-Options: SAMEORIGIN$/mu);
-  assert.equal(policyOf("/explorer/*"), policyOf("/*").replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
-  assert.match(headerRule("/explorer/*"), /^ {2}! Content-Security-Policy\n {2}! X-Frame-Options$/mu);
-  assert.match(headerRule("/explorer/*"), /^ {2}X-Frame-Options: SAMEORIGIN$/mu);
+// the live profile and Run History: the start page's file with a made-up player, whom answers.js answers for
+test("the live profile on its mock-up pages shows a made-up player: nothing is asked of the API", async () => {
+  const texts = JSON.parse(read("i18n/en/preview.json"));
+  for (const [feature, design, page] of [["profile", "B", "/?profile=sampleplayer1&embed=app"], ["site-run-history", "", "/?profile=sampleplayer1&history=1&embed=app"]]) {
+    const html = read(`preview/${feature}/index.html`);
+    const live = JSON.parse(/<script type="application\/json" data-preview-live>([\s\S]*?)<\/script>/u.exec(html)[1]);
+    assert.deepEqual([live.design, live.page, live.storage], [design, page, {}], feature);
+    assert.match(live.answers, /^\/preview\/mock\/profile\/answers\.js\?v=[\w.-]+$/u);
+    assert.ok(html.includes(`pv-badge-live"><span>${texts["preview.live_page"]}</span> <span>${texts["preview.live_made_up"]}</span></span>`), feature);
+  }
+  assert.match(read("preview/preview.js"), /answers: live\.answers \}\)/u);
+  const asked = [], scripts = [];
+  const window = { origin: "null", name: JSON.stringify({ answers: "/preview/mock/profile/answers.js?v=1" }), parent: {}, location: { href: "https://aniilogs.app/?profile=sampleplayer1", pathname: "/", search: "?profile=sampleplayer1" },
+    fetch: async (url) => { asked.push(url); return "real"; } };
+  let click;
+  const document = { createElement: () => ({}), head: { append: (node) => { if (node.src) scripts.push(node); } }, addEventListener: (type, run) => { click = run; } };
+  vm.runInNewContext(read("explorer/in-frame.js"), { window, document, URL, URLSearchParams, Response });
+  assert.deepEqual(scripts.map((script) => script.src), ["/preview/mock/profile/answers.js?v=1"]);
+  vm.runInNewContext(read("preview/mock/profile/answers.js"), { window, Date, Math, URLSearchParams });
+  scripts[0].onload();
+  const get = async (path, options) => { const response = await window.fetch(`https://aniilogs-api.pages.dev/api${path}`, options); return [response.status, await response.json()]; };
+  const [status, player] = await get("/profiles/sampleplayer1");
+  assert.deepEqual([status, player.profile.displayName, player.leaderboards.interlinkParts.current.stars], [200, "Sample Player", 223]);
+  const list = async (query) => (await get(`/profiles/sampleplayer1/history?${query}`))[1];
+  const all = await list("page=1&limit=20&sort=played&order=desc");
+  assert.deepEqual([all.runs.length, all.total, all.pages, all.totals.runs], [20, 64, 4, 64]);
+  assert.equal(Object.values(all.days).reduce((sum, day) => sum + day.runs, 0), 64);
+  const best = await list("page=1&limit=50&best=1&sort=result&order=desc");
+  assert.ok(best.runs.every((run) => run.best) && best.runs[0].score === 36940);
+  assert.equal(new Set(best.runs.map((run) => `${run.cycle} ${run.boss.id}`)).size, best.total, "one best a week and boss");
+  assert.equal((await list(`page=1&limit=20&run=${(await list("page=3&limit=20")).runs[0].submissionId}`)).page, 3);
+  assert.equal((await list("page=1&limit=20&mode=sim&q=nobody")).total, 0);
+  // no such player, nothing can be sent, and the site's content files are the real ones
+  assert.equal((await get("/profiles/someoneelse"))[0], 404);
+  assert.equal((await get("/profiles/sampleplayer1", { method: "POST" }))[0], 404);
+  assert.deepEqual(asked, []);
+  assert.equal(await window.fetch("https://aniilogs-api.pages.dev/api/content/x.json"), "real");
+  // Run History and back stay in the frame, another player's page opens a tab
+  const follow = (href) => { const link = { target: "", href: `https://aniilogs.app${href}`, getAttribute: () => href }; click({ target: { closest: () => link } }); return link.target; };
+  assert.deepEqual([follow("/?profile=sampleplayer1&history=1"), follow("/?profile=someoneelse"), follow("/guides/")], ["", "_blank", "_blank"]);
+  // a frame's name can't bring a script from elsewhere
+  for (const answers of ["https://example.com/a.js?v=1", "//example.com/preview/mock/a.js?v=1", "/preview/mock/../../x.js?v=1"]) {
+    const none = [];
+    vm.runInNewContext(read("explorer/in-frame.js"), { window: { origin: "null", name: JSON.stringify({ answers }), parent: {} }, document: { createElement: () => ({}), head: { append: (node) => none.push(node.src) }, addEventListener() {} } });
+    assert.deepEqual(none, [undefined], answers);
+  }
+});
+
+test("only the explorer, the leaderboards and the start page may stand in a frame, on the site's own pages, by the site's policy otherwise", () => {
+  for (const path of ["/explorer/*", "/leaderboard/*", "/"]) {
+    assert.equal(policyOf(path), policyOf("/*").replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+    assert.match(headerRule(path), /^ {2}! Content-Security-Policy\n {2}! X-Frame-Options$/mu);
+    assert.match(headerRule(path), /^ {2}X-Frame-Options: SAMEORIGIN$/mu);
+  }
+  assert.equal(read("_headers").match(/frame-ancestors 'self'/gu).length, 5, "these three and the mock-ups");
   assert.match(headerRule("/*"), /^ {2}X-Frame-Options: DENY$/mu);
   assert.match(policyOf("/*"), /frame-ancestors 'none'/u);
 });
@@ -235,11 +284,11 @@ test("only the explorer and the leaderboards may stand in a frame, on the site's
 // explorer/in-frame.js, on a page of `origin`, in a frame or not, with what the frame's name says
 function inFrame({ origin, framed = true, name = "" }) {
   const heard = [], styles = [], themes = [], real = { getItem: () => "the visitor's own" };
-  const window = { origin, name, localStorage: real, sessionStorage: real,
+  const window = { origin, name, localStorage: real, sessionStorage: real, location: { href: "https://aniilogs.app/explorer/", pathname: "/explorer/", search: "" },
     AniiLogsTheme: { readPreferences: () => JSON.parse(window.localStorage.getItem("aniilogs:explorer:preferences:v1") || "{}"), apply: (...theme) => themes.push(theme) } };
   window.parent = framed ? {} : window;
   const document = { createElement: () => ({}), head: { append: (node) => styles.push(node.textContent) }, addEventListener: (type, run) => heard.push([type, run]) };
-  vm.runInNewContext(read("explorer/in-frame.js"), { window, document });
+  vm.runInNewContext(read("explorer/in-frame.js"), { window, document, URL, URLSearchParams });
   return { window, real, heard, styles, themes };
 }
 
@@ -278,6 +327,7 @@ test("the explorer gets its storage in the frame before any script of its own re
   const html = read("explorer/index.html");
   const deferred = [...html.replace(/<template[\s\S]*?<\/template>/gu, "").matchAll(/<script defer src="([^"?]+)/gu)].map((match) => match[1]);
   assert.equal(deferred[0], "./in-frame.js");
+  assert.equal(/<script src="([^"?]+)[^>]* defer><\/script>/u.exec(read("index.html").slice(read("index.html").indexOf("app-config.js") + 1))[1], "/explorer/in-frame.js", "the start page: before the first script that reads one");
 });
 
 test("all designs stand in one row under the title, by letter and name, and the mock-ups hide their own switch there", () => {
