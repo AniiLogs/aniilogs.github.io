@@ -300,12 +300,12 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.4.3-lists",
-    "sha256": "5ae946b9a2d0dd4f7f7087c35b27b7be16c2de5dce4e1658ad243220d773a66a"
+    "tag": "0.4.4-faces",
+    "sha256": "e33ba61d7080a190421d768beaa2cc0dd3f29650b58afb600dbe2c8048c8b8d2"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.4.3-lists",
-    "sha256": "e5f2fc71050ccc7fb92dc03dde925f7bf1c1dfa709309f0c83fd4b322a7203ae"
+    "tag": "0.4.4-faces",
+    "sha256": "64ebff52b0f5800ff0a769e31ba91f4932c8179c88eb1a2bba8ef44d76b23bc0"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",

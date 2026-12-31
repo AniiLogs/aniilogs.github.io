@@ -5974,7 +5974,7 @@ test("the boss boards name each player's main Aniimo, as the Per Aniimo board re
   for (const entry of entries) for (const bot of entry.bots || []) assert.equal("main" in bot, false);
 });
 
-test("the podium's three carry the Aniimo picked as the profile's picture: public profiles only, on Per Aniimo and AniiPoints", async () => {
+test("every board carries the Aniimo picked as the profile's picture: public profiles only", async () => {
   const index = { forms: [{ id: "1001100", name: "Emberpup", basic: true, icon: "" }] };
   const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
   const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
@@ -5984,11 +5984,13 @@ test("the podium's three carry the Aniimo picked as the profile's picture: publi
   const rows = async () => {
     const aniimo = await (await call(env, "/api/leaderboard/interlink/aniimo?aniimo=Emberpup")).json();
     const points = await (await call(env, "/api/leaderboard/interlink/points?season=1")).json();
-    return [aniimo.entries[0], points.standings[0]].map((row) => [row.player, row.profileId || null, row.picture || null, row.frame || null]);
+    const week = await (await call(env, "/api/leaderboard/interlink?cycle=3005")).json();
+    const entries = await (await call(env, "/api/leaderboard/entries?mode=interlink&kind=interlink_run")).json();
+    return [aniimo.entries[0], aniimo.overview[0], points.standings[0], week.week[0], week.bosses.find((boss) => boss.entries.length).entries[0], entries.entries[0]].map((row) => [row.player, row.profileId || null, row.picture || null, row.frame || null]);
   };
   const profile = (isPublic, prefs) => sqlite.prepare("UPDATE profiles SET is_public = ?, public_id = 'pubdev01', preferences_json = ? WHERE discord_id = ?").run(isPublic, JSON.stringify(prefs), IDS.dev);
   const page = { look: { background: "plains", color: "mint", font: "classic", picture: "1002100" }, status: "", links: [], headline: "", line: "", blocks: [] };
-  const both = (...row) => [row, row];
+  const both = (...row) => Array(6).fill(row);
   profile(1, { profilePage: page });
   assert.deepEqual(await rows(), both("DevOne", "pubdev01", "1002100", null));
   // the avatar frame their character wears in the game, with the part of the profile that shows it

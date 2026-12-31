@@ -201,7 +201,13 @@
   }
   // One player's line: the name (cut with "…" only when it alone is too long), then its marks and `extra` (their own
   // copy's pictures), which never wrap away from it. An unclaimed player's line is marked is-unclaimed.
+  // The player's small profile picture comes first (the owner, 30 Dec); plainName is for where a big one stands beside it.
   function nameLine(entry, ...extra) {
+    const line = plainName(entry, ...extra);
+    line.prepend(miniPicture(entry));
+    return line;
+  }
+  function plainName(entry, ...extra) {
     return el("span", { class: ["lb-who-name", entry.unclaimed ? "is-unclaimed" : "", entry.own ? "is-own-name" : ""].filter(Boolean).join(" "),
       title: entry.unclaimed ? unclaimedText(entry) : null },
       fullTitle(rowName(entry, { class: "lb-name" })), ...nameMarks(entry), ...extra);
@@ -583,15 +589,18 @@
     els.interlink.replaceChildren(tabs, el("div", { class: "lb-bosses" }, boards));
     aboutBoards(undefined, el("p", { class: "lb-note", text: "Each player's fastest Victory. View all has the whole team, gizmos and splits of every run." }));
   }
+  // the player's picture and name, then their team: the MVP big, the others small beside it (the owner, 30 Dec)
   function simRow(entry) {
     const team = simSetupOf(entry).team || [];
     const style = simSetupOf(entry).style;
-    return el("li", { class: entry.own ? "lb-row lb-solo is-own" : "lb-row lb-solo", "data-place": String(entry.rank) },
+    const mvp = simMvp(entry) || team[0];
+    return el("li", { class: entry.own ? "lb-row lb-solo lb-sim-row is-own" : "lb-row lb-solo lb-sim-row", "data-place": String(entry.rank) },
       entry.hasEvidence ? el("button", { type: "button", class: "lb-open", title: "Open the run", "aria-label": "Open the run",
         onclick: () => { void proofViewer.open(entry.submissionId, null, null, { link: { run: entry.submissionId, ladder: "simClear" } }); } }) : null,
-      el("span", { class: "lb-rk", text: String(entry.rank) }), simHead(simMvp(entry)?.name || team[0]?.name, "lb-face is-main", simMvp(entry)?.form || team[0]?.form),
-      el("span", { class: "lb-who" }, nameLine(entry),
-        el("span", { class: "lb-faces" }, team.filter((member) => member !== (simMvp(entry) || team[0])).map((member) => simHead(member.name, "lb-face", member.form)))),
+      el("span", { class: "lb-rk", text: String(entry.rank) }), playerPicture(entry),
+      el("span", { class: "lb-who" }, plainName(entry)),
+      el("span", { class: "lb-sim-team" }, mvp ? simHead(mvp.name, "lb-face is-main", mvp.form) : null,
+        el("span", { class: "lb-sim-rest" }, team.filter((member) => member !== mvp).slice(0, 4).map((member) => simHead(member.name, "lb-face", member.form)))),
       el("span", { class: "lb-figs" }, el("b", { class: "lb-val", text: duration(entry.clearTimeS) }), style ? el("span", { class: "lb-row-rest", text: style }) : null));
   }
 
@@ -617,19 +626,36 @@
   // picked, else of the one they earn the most AniiPoints with (this season's points, asked once), else of the board's
   // Aniimo, else their name's first letter; around it the avatar frame their character wears in the game
   const mostUsed = { asked: null, of: new Map() };
-  async function loadPictures(rows) {
-    if (rows.slice(0, PODIUM).every((row) => !row.profileId || row.picture || row.mains?.length)) return;
+  function askMostUsed() {
     mostUsed.asked ||= apiFetch("/leaderboard/interlink/points").then(async (response) => {
       for (const entry of (response.ok ? await response.json() : {}).standings || []) if (entry.profileId && entry.mains?.length) mostUsed.of.set(entry.profileId, entry.mains[0].name);
     }).catch(() => { mostUsed.asked = null; });
-    await mostUsed.asked;
+    return mostUsed.asked;
   }
-  function playerPicture(entry, board) {
-    const head = simArt.forms[entry.picture] || simArt.icons[entry.mains?.[0]?.name || mostUsed.of.get(entry.profileId) || board];
-    const letter = el("span", { class: "lb-aniimo-letters", "data-i18n-skip": "", text: [...String(entry.player || "?")][0].toUpperCase() });
-    const picture = head ? el("img", { alt: "", decoding: "async", src: contentUrl(head) }) : letter;
-    if (head) picture.addEventListener("error", () => picture.replaceWith(letter), { once: true });
-    const holder = el("span", { class: "lb-avatar" }, el("span", { class: "lb-avatar-face" }, picture));
+  async function loadPictures(rows) {
+    if (rows.slice(0, PODIUM).every((row) => !row.profileId || row.picture || row.mains?.length)) return;
+    await askMostUsed();
+  }
+  function playerPicture(entry, board, className = "lb-avatar") {
+    const own = simArt.forms[entry.picture] || simArt.icons[entry.mains?.[0]?.name || mostUsed.of.get(entry.profileId)];
+    const letter = el("span", { class: "lb-aniimo-letters", "data-i18n-skip": "", text: [...String(entry.discordName || entry.player || entry.name || "?")][0].toUpperCase() });
+    const inside = el("span", { class: "lb-avatar-face" }, letter);
+    const show = (head) => {
+      const picture = el("img", { alt: "", decoding: "async", src: contentUrl(head) });
+      picture.addEventListener("error", () => picture.replaceWith(letter), { once: true });
+      inside.replaceChildren(picture);
+    };
+    if (own || simArt.icons[board]) show(own || simArt.icons[board]);
+    // none picked: the board doesn't wait for their most used Aniimo. The circle stays empty until it is known.
+    else if (entry.profileId && !entry.mains) {
+      letter.hidden = true;
+      void Promise.all([askMostUsed(), loadSimArt()]).then(() => {
+        const head = simArt.forms[entry.picture] || simArt.icons[mostUsed.of.get(entry.profileId)];
+        letter.hidden = false;
+        if (head) show(head);
+      });
+    }
+    const holder = el("span", { class: className, "aria-hidden": "true" }, inside);
     if (Number.isInteger(entry.frame)) {
       const frame = el("img", { class: "lb-avatar-frame", alt: "" });
       frame.addEventListener("load", () => { holder.classList.add("has-frame"); holder.append(frame); }, { once: true });
@@ -637,6 +663,8 @@
     }
     return holder;
   }
+  // the same picture, small, before a name in a row
+  const miniPicture = (entry) => playerPicture(entry, null, "lb-mini");
   // An Aniimo's head as the game's Party screen shows it, cut out and never in a circle or a frame: that is how a
   // player's profile picture looks (the owner, 30 Dec). From the sheet of the Party screen's heads (its first tile of a
   // name is the basic form); a newer Aniimo the sheet doesn't have: its own icon, which is cut out as well.
@@ -1030,7 +1058,7 @@
     const parts = [];
     if (entry.players?.length) {
       const rows = entry.players.map((player) => el("tr", {},
-        el("td", {}, profileName(player.name || "—", player.profileId, {}, player.ai ? null : player.uid || null), player.ai ? el("span", { class: "lb-ai", text: "AI" }) : null,
+        el("td", {}, player.ai ? null : miniPicture(player), profileName(player.name || "—", player.profileId, {}, player.ai ? null : player.uid || null), player.ai ? el("span", { class: "lb-ai", text: "AI" }) : null,
           player.lookalike ? el("span", { class: "lb-mark lb-lookalike", title: "This name looks like a claimed player's name. Only the UID tells players apart.", text: "≈" }) : null),
         el("td", { text: player.stat ? `${player.stat}: ${number(player.value)}` : "—" }),
         el("td", { text: number(player.avgDps) }),
@@ -1091,7 +1119,7 @@
       const open = state.expanded.has(entry.submissionId);
       const cells = [
         el("td", { class: "lb-rank", text: String(entry.rank) }),
-        el("td", { class: entry.unclaimed ? "lb-player is-unclaimed" : "lb-player", title: entry.unclaimed ? unclaimedText(entry) : null }, el("button", {
+        el("td", { class: entry.unclaimed ? "lb-player is-unclaimed" : "lb-player", title: entry.unclaimed ? unclaimedText(entry) : null }, miniPicture(entry), el("button", {
           type: "button", class: "lb-expand", "aria-expanded": String(open), text: entry.discordName ? null : entry.player || "—",
           title: [entry.discordName ? `Discord name · character ${entry.player}` : "", entry.uid || entry.seenUid ? `UID ${entry.uid || entry.seenUid}` : ""].filter(Boolean).join(" · ") || null,
           onclick: () => {
@@ -1510,7 +1538,7 @@
     const mark = seatMark(item.seat, item.kind === "bot");
     if (item.kind === "bot") return el("span", { class: "lb-who-name lb-bot", title: BOT_TEXT }, mark, fullTitle(el("span", { class: "lb-name", text: item.entry.name })));
     if (item.kind === "unlinked") {
-      return el("span", { class: "lb-who-name is-unclaimed lb-unlinked-line", title: UNCLAIMED_TEXT }, mark,
+      return el("span", { class: "lb-who-name is-unclaimed lb-unlinked-line", title: UNCLAIMED_TEXT }, mark, miniPicture(item.entry),
         fullTitle(el("span", { class: "lb-name", text: item.entry.player ? String(item.entry.player) : UNKNOWN_PLAYER })));
     }
     if (item.kind === "also") {
@@ -1518,7 +1546,7 @@
       const [place, title] = alsoPlace(other.rank);
       const name = other.discordName ? profileName(other.discordName, other.profileId, { class: "lb-name" }, null, other.player)
         : profileName(other.player || "Pathfinder", other.profileId, { class: "lb-name" }, other.seenUid || null);
-      return el("span", { class: "lb-who-name lb-also-line", title }, mark, fullTitle(name),
+      return el("span", { class: "lb-who-name lb-also-line", title }, mark, miniPicture(other), fullTitle(name),
         el("span", { class: "lb-also-place", text: place }));
     }
     const line = nameLine(item.entry, ...extra);
@@ -2225,10 +2253,12 @@
       items.map((item) => el("li", { class: item.own ? "lb-line is-own" : "lb-line", title: item.title }, item.open ? el("button", { type: "button", class: "lb-open", "aria-label": item.label, onclick: item.open }) : null,
         el("span", { class: "lb-rk", text: String(item.rank) }), ...cells([item.name, item.line, item.note, item.more, item.value], item.art))));
   }
+  // the "Best player" of an Aniimo's row: the small picture and the name, without the marks
+  const bestPlayer = (entry) => el("span", { class: "lb-who-name" }, miniPicture(entry), rowName(entry, { class: "lb-name" }));
   function pointsPodium(data) {
     const top = (data.standings || []).slice(0, PODIUM);
     return podium(top.map((entry) => ({ rank: entry.rank, own: entry.own, art: playerPicture(entry, data.aniimo?.name), faces: (entry.mains || []).map((main) => main.name),
-      value: points1(entry.points), name: playerName(entry), lines: [
+      value: points1(entry.points), name: plainName(entry), lines: [
         el("span", { class: "lb-pod-line" }, parseBadge(entry.avgParse, "The average of this player's Parses on the fights they played (the middle fight counts double)"), el("small", { text: `${number(entry.played)} of ${number(data.fights)} fights` })),
         entry.provisional ? el("small", { class: "lb-pod-note", text: `Provisional: ${number(entry.provisional)} of ${number(data.trustedRuns)} runs` }) : null,
         el("span", { class: "lb-pod-weeks" }, fightWeeks(entry.fights, fightFigure))] })));
@@ -2447,7 +2477,7 @@
         el("small", { text: countText(entry.players, "player", "players") })] }))),
     podiumList(["Aniimo", "Best player", "Boss · week", "Players", byDamage ? "Total damage" : "Avg DPS"], list.slice(PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own, title: facts(entry),
       label: `Open ${entry.name}`, open: () => picker.go(entry.name), art: face(entry.name, "lb-face is-main"), name: el("b", { text: entry.name }),
-      line: rowName(entry, { class: "lb-name" }), note: dotted(fight(entry)), more: countText(entry.players, "player", "players"), value: figure(entry) }))),
+      line: bestPlayer(entry), note: dotted(fight(entry)), more: countText(entry.players, "player", "players"), value: figure(entry) }))),
     list.length ? null : el("p", { class: "lb-empty", text: "No Interlink runs yet." })].filter(Boolean));
     els.tableWrap.hidden = true;
     els.summary.textContent = `${number(list.length)} Aniimo`;
@@ -2483,10 +2513,10 @@
     const players = (entry) => countText(entry.players, "player", "players");
     els.interlink.replaceChildren(...[one ? aniimoHead(data, data.total, picker) : null,
       podium(list.slice(0, PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own, ...open(entry), value: number(entry.extractions),
-        art: one ? playerPicture(entry, one.name) : aniimoArt(entry.name), name: one ? playerName(entry) : el("b", { text: entry.name }),
+        art: one ? playerPicture(entry, one.name) : aniimoArt(entry.name), name: one ? plainName(entry) : el("b", { text: entry.name }),
         lines: [el("small", { class: "lb-pod-note" }, matches(entry)), el("small", {}, one ? ["Best loot", " ", loot(entry)] : playerName(entry)), one ? null : el("small", { text: players(entry) })] }))),
       podiumList([one ? "Player" : "Aniimo", one ? "" : "Best player", "Matches", one ? "Best loot" : "Players", "Safe extractions"], list.slice(PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own, ...open(entry),
-        art: one ? null : face(entry.name, "lb-face is-main"), name: one ? playerName(entry) : el("b", { text: entry.name }), line: one ? null : rowName(entry, { class: "lb-name" }),
+        art: one ? null : face(entry.name, "lb-face is-main"), name: one ? playerName(entry) : el("b", { text: entry.name }), line: one ? null : bestPlayer(entry),
         note: matches(entry), more: one ? loot(entry) : players(entry), value: number(entry.extractions) })), one ? "lb-list is-eggs is-players" : "lb-list is-eggs"),
       list.length ? null : el("p", { class: "lb-empty", text: "No Egg Heist matches with a known main Aniimo here yet." })].filter(Boolean));
     els.summary.textContent = one ? `${one.name} · ${countText(data.total, "player", "players")}` : `${number(list.length)} Aniimo`;
@@ -2512,7 +2542,7 @@
     const byDamage = data.rank === "damage";
     const entries = data.entries || [];
     els.interlink.replaceChildren(aniimoHead(data, data.total ?? entries.length, picker), ...[podium(entries.slice(0, PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own,
-      art: playerPicture(entry, data.aniimo?.name), faces: (entry.party || []).filter((name) => name !== data.aniimo?.name), value: byDamage ? (entry.totalDamage ? number(entry.totalDamage) : "—") : number(entry.avgDps), name: playerName(entry),
+      art: playerPicture(entry, data.aniimo?.name), faces: (entry.party || []).filter((name) => name !== data.aniimo?.name), value: byDamage ? (entry.totalDamage ? number(entry.totalDamage) : "—") : number(entry.avgDps), name: plainName(entry),
       label: "Open the run", open: () => { void proofViewer.open(entry.submissionId); },
       lines: [el("small", { class: "lb-pod-note", text: [entry.boss?.name, entry.week ? weekDays(entry.week) : ""].filter(Boolean).join(" · ") }),
         Number.isFinite(entry.killTimeS) ? el("span", { class: "lb-end is-kill", title: "Kill time", text: duration(entry.killTimeS) }) : null] })))].filter(Boolean));
@@ -2700,6 +2730,8 @@
       state.expanded.clear();
       renderControls();
       await loadFacets();
+      if (state.mode !== tab.dataset.modeTab) return;      // already on another tab: that one draws
+      renderControls();                                    // the bar's seasons and difficulties are this mode's now
       void loadEntries();
     });
   });
