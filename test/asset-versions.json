@@ -148,8 +148,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.71-duel-columns",
-    "sha256": "d5347e66cef20bc24bb987862954bbfcd52ee8ced6bc23873e9fa2c8f3e32f3c"
+    "tag": "0.8.72-duel-languages",
+    "sha256": "318f22eace038c2aa6024fe3c6c34501d0e5b0a04e00b1cadc5d0f07f6915e5c"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -184,8 +184,8 @@
     "sha256": "4e8cb3859e6bab673dca269636c2017a6f6e42a33572c3b348a854e165b0f40a"
   },
   "explorer/team-duel.css": {
-    "tag": "0.1.0",
-    "sha256": "0d59c60a8b2ece920c0c58a9fe5b2366382ab533e4571abd0db7824c8fcd4557"
+    "tag": "0.1.1",
+    "sha256": "513f5bddfece546e204314c8d63e049a6a77c4256cdbc805e4ef16dafe159f78"
   },
   "explorer/team-duel.js": {
     "tag": "0.1.0",
