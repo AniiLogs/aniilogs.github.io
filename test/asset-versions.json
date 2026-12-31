@@ -480,12 +480,12 @@
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-page.css": {
-    "tag": "0.6.0-canvas",
-    "sha256": "1455a52906c0900413370c4474f7e2f87029274ff02790825aaf2351135a9396"
+    "tag": "0.6.2-canvas",
+    "sha256": "1078444668228a1c9b72efb232325ceae8c825ce4d2ca652d234f8d4a84f061a"
   },
   "profile-page.js": {
-    "tag": "0.6.0-canvas",
-    "sha256": "76ba342e4c3f23565295f3f6cd94271a314b5bb154643451fe3ea211ee4a5d7e"
+    "tag": "0.6.1-canvas",
+    "sha256": "9808f9e6f249eb752d89160eda4456cb8d3680eb2cf7782979ed0a1e53e899f9"
   },
   "profile-progress.js": {
     "tag": "0.1.0-numbers-history",

@@ -700,8 +700,13 @@ function showPlaces(shown, except = "") {
     for (const item of part.items) {
       const node = nodes.get(item.id);
       if (!node || item.id === except) continue;
-      node.style.left = `${item.x}px`;
-      node.style.top = `${part.top + item.y}px`;
+      // the tabs stay in sight when nothing is beside them: the one block in the flow of the page, pushed to its place
+      const sticks = item.id === "tabs" && !(ownPage.edit && !ownPage.edit.peeking) && !covers.some((cover) => AniiProfileBlocks.onCover(cover, item))
+        && !part.items.some((other) => other !== item && !other.cover && other.h && other.y < item.y + item.h && item.y < other.y + other.h);
+      node.classList.toggle("is-sticky", sticks);
+      node.style.margin = sticks ? `${part.top + item.y}px 0 0 ${item.x}px` : "";
+      node.style.left = sticks ? "" : `${item.x}px`;
+      node.style.top = sticks ? "" : `${part.top + item.y}px`;
       node.style.width = `${item.w}px`;
       if (item.cover) node.style.height = `${item.h}px`;
       node.classList.toggle("is-on-cover", covers.some((cover) => cover !== item && AniiProfileBlocks.onCover(cover, item)));

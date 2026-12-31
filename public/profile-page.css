@@ -42,8 +42,10 @@ body.has-page-wall .pp-share :is(.pp-visibility, .profile-share-note, .pp-report
 /* ---- the canvas: always as wide as it is, drawn larger or smaller as a whole (zoom, profile-page.js), so a page looks the
    same in every window; every block stands where its player put it */
 .pp-frame { min-width: 0; }
-.pp-rows { position: relative; margin-inline: auto; }
+.pp-rows { position: relative; display: flow-root; margin-inline: auto; }
 .pp-rows > .pp-block { position: absolute; box-sizing: border-box; }
+.pp-rows > .pp-block.is-sticky { position: sticky; z-index: 6; top: 8px; }
+@media (max-width: 820px) { .pp-rows > .pp-block.is-sticky { top: calc(var(--app-bar, 58px) + 6px); } }
 /* a player's words read on any picture: on a background their part is dark in both themes */
 .pp:not([data-background="plain"])[data-background] .pp-frame { --ink: #f6f3ea; --ink-soft: #c9d4d2; --cream: #131f24; --paper: #0b1215; --mint: #62d9b3; --teal: color-mix(in srgb, var(--pp-me) 88%, #fff); --gold: #f4bd4f; --coral: #f48972; --line: rgba(255, 255, 255, 0.17); color: var(--ink); }
 .pp:not([data-background="plain"])[data-background] .pp-block[data-color] { --teal: color-mix(in srgb, var(--pp-me) 88%, #fff); }
