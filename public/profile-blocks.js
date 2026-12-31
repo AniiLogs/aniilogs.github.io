@@ -168,6 +168,7 @@ const AniiProfileBlocks = (() => {
     if (block.id !== id) return block;
     return Object.fromEntries(Object.entries({ ...block, ...values }).filter(([, value]) => value !== undefined));
   }) });
+  const alone = (page, { id, row, col }) => !page.blocks.some((block) => block.id !== id && !block.hidden && block.row === row && block.col === col);
   const changeRow = (page, index, values) => ({ ...page, rows: page.rows.map((row, at) => (at === index
     ? Object.fromEntries(Object.entries({ ...row, ...values }).filter(([, value]) => value !== undefined)) : row)) });
 
@@ -349,6 +350,6 @@ const AniiProfileBlocks = (() => {
     return arrange({ ...page, look: { ...LOOK, ...(page.look.picture ? { picture: page.look.picture } : {}) }, blocks }, "tabs");
   };
   return { TABS, COLUMNS, NARROWEST, COLUMNS_MAX, ROWS_MAX, OWN, OWN_MAX, SITE, SITE_IDS, LOOK, LOOKS, ARRANGEMENTS, isOwn, homeOf, find, open, put, hasTabs, rowsOn, endOf, toTab, hide, show, placeOf, back, remove, add,
-    change, changeRow, setColumns, split, moveRow, step, phoneOrder, widthsLeft, arrange, start, fromOld, pageOf, dress, startOver };
+    change, alone, changeRow, setColumns, split, moveRow, step, phoneOrder, widthsLeft, arrange, start, fromOld, pageOf, dress, startOver };
 })();
 window.AniiProfileBlocks = AniiProfileBlocks;

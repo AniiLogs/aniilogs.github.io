@@ -117,7 +117,11 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link], .profile
 .pp-drop { position: absolute; z-index: 9; height: 6px; margin: -3px 0 0; border-radius: 3px; background: #f4bd4f; box-shadow: 0 0 0 2px rgba(20, 16, 4, 0.55), 0 0 18px #f4bd4f; pointer-events: none; }
 .pp-drop.is-upright { width: 6px; margin: 0 0 0 -3px; }
 .pp .profile-photo-grid { position: relative; }
-.pp-chip { position: fixed; z-index: 99; top: 0; left: 0; max-width: 220px; padding: 8px 12px; overflow: hidden; border-radius: 9px; background: #f4bd4f; color: #2b1d00; font: 700 0.9rem/1.2 var(--pp-sans); text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); pointer-events: none; }
+.pp-drop.is-spot { margin: 0; border: 3px solid #f4bd4f; border-radius: 10px; background: rgba(244, 189, 79, 0.25); }
+/* the dragged block, under the pointer */
+.pp-ghost { position: absolute; z-index: 10; max-height: 320px; overflow: hidden; border-radius: var(--pp-round); opacity: 0.88; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.45)); }
+.pp-ghost, .pp-ghost * { pointer-events: none !important; }
+.pp.is-editing .pp-write:not(:focus) { cursor: grab; }
 body.is-dragging-block, body.is-dragging-block * { cursor: grabbing !important; user-select: none; }
 /* a photo's tools only on the one that is picked, under the mouse, or reached with the keyboard */
 .pp.is-editing .profile-photo:not(.is-picked, :focus-within, .is-dragging) > .pp-photo-tools { opacity: 0; pointer-events: none; }
@@ -127,7 +131,7 @@ body.is-dragging-block, body.is-dragging-block * { cursor: grabbing !important; 
 .pp-picture-change[hidden] { display: none; }
 .pp-picture-change:is(:hover, :focus-visible) { outline: 3px solid var(--ink); outline-offset: 1px; }
 .pp.is-editing :is(.pp-write, .trophy-toggle) { cursor: auto; }
-.pp-write { width: 100%; padding: 0.5rem 0.65rem; border: 1px dashed color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--paper) 45%, transparent); color: var(--ink); font: inherit; line-height: 1.5; resize: none; }
+.pp-write { width: 100%; text-align: inherit; padding: 0.5rem 0.65rem; border: 1px dashed color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--paper) 45%, transparent); color: var(--ink); font: inherit; line-height: 1.5; resize: none; }
 .pp-write::placeholder { color: var(--ink-soft); opacity: 0.9; }
 .pp-write:focus { border-style: solid; border-color: #f4bd4f; outline: 2px solid #f4bd4f; outline-offset: 0; }
 .pp-write.is-line { margin-top: 8px; }

@@ -1,7 +1,7 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
 import { KEPT, withReadCache } from "./read-cache.js";
 import { commentsApi, commentsPath } from "./comments.js";
-import { cleanProfilePage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, placedPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
+import { KEEP_PAGE, cleanProfilePage, keptPage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, placedPhotos, storedProfilePage, wordsOfPage } from "./profile-page.js";
 import { cleanWorn, statsWithoutWorn, wornForProfile } from "./profile-worn.js";
 import { keepNumbers, numbersGrowth } from "./profile-history.js";
 import { profileReportsApi } from "./profile-reports.js";
@@ -3272,14 +3272,14 @@ async function saveProfilePage(request, env) {
   if (!placedPhotos(page).every((photo) => photoIds.includes(photo))) return json({ error: "That photo isn't on your profile any more." }, 400);
   page = pageWithPhotos(page, photoIds);
   const now = Math.floor(Date.now() / 1000);
-  const pageJson = JSON.stringify(page);
+  const [pageJson, rowsJson] = keptPage(page);
   const layout = layoutOfPage(page);
   await env.DB.prepare(
     `INSERT INTO profiles (discord_id, display_name, bio, is_public, public_id, created_at, updated_at, preferences_json)
-     VALUES (?1, NULL, NULLIF(?5, ''), 1, lower(hex(randomblob(8))), ?2, ?2, json_object('profilePage', json(?3), 'profileLayout', json(?4)))
+     VALUES (?1, NULL, NULLIF(?5, ''), 1, lower(hex(randomblob(8))), ?2, ?2, json_object('profilePage', json(?3), 'profilePageRows', json(?6), 'profileLayout', json(?4)))
      ON CONFLICT(discord_id) DO UPDATE SET updated_at = ?2, bio = CASE WHEN ?5 IS NULL THEN bio ELSE NULLIF(?5, '') END,
-       preferences_json = json_set(COALESCE(preferences_json, '{}'), '$.profilePage', json(?3), '$.profileLayout', json(?4))`,
-  ).bind(account.discordId, now, pageJson, JSON.stringify(layout), bio).run();
+       preferences_json = json_set(COALESCE(preferences_json, '{}'), '$.profilePage', json(?3), '$.profilePageRows', json(?6), '$.profileLayout', json(?4))`,
+  ).bind(account.discordId, now, pageJson, JSON.stringify(layout), bio, rowsJson).run();
   return json({ page, layout, ...(bio === null ? {} : { bio: bio || null }) });
 }
 
@@ -3534,8 +3534,8 @@ async function dropPhoto(env, photo, also = []) {
   const left = page ? (await photoIdsOf(env, photo.discordId)).filter((id) => id !== photo.id) : [];
   await env.DB.batch([
     env.DB.prepare("DELETE FROM profile_photos WHERE photo_id = ?").bind(photo.id),
-    ...(page ? [env.DB.prepare("UPDATE profiles SET preferences_json = json_set(preferences_json, '$.profilePage', json(?)) WHERE discord_id = ?")
-      .bind(JSON.stringify(pageWithPhotos(page, left)), photo.discordId)] : []),
+    ...(page ? [env.DB.prepare(`UPDATE profiles SET preferences_json = ${KEEP_PAGE} WHERE discord_id = ?`)
+      .bind(...keptPage(pageWithPhotos(page, left)), photo.discordId)] : []),
     ...also,
   ]);
 }
@@ -11759,7 +11759,7 @@ async function api(request, env) {
   if (url.pathname === "/api/profiles/directory" && request.method === "GET") return profilesDirectory(env);
   if (url.pathname === "/api/profile/layout" && request.method === "PUT") return saveProfileLayout(request, env);
   if (url.pathname === "/api/profile/page" && request.method === "PUT") return saveProfilePage(request, env);
-  const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords, dropPhoto });
+  const profileReports = profileReportsApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, resolveProfileId, storedProfilePage, wordsOfPage, pageWithoutWords, keptPage, KEEP_PAGE, dropPhoto });
   if (profileReports) return profileReports;
   const playerLinks = playerLinksApi(request, env, { currentAccount, json, readJsonBody, browserWriteAllowed, nameSkeleton, corroborateRun });
   if (playerLinks) return playerLinks;

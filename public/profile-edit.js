@@ -44,6 +44,36 @@ const AniiProfileEdit = (() => {
     const top = next ? next.top - 8 : others.length ? others.at(-1).bottom + 8 : row.top + 12;
     return { to: { row: row.row, col: row.cols.indexOf(col), before: next?.id || "" }, line: { left: col.left, top, width: col.right - col.left } };
   }
+  // Where in its column a block would stand: { align, stand, line }. A block without a card of its own (bare) goes to the
+  // left, the middle or the right; one that has the column to itself also to its top, middle or bottom, where the row
+  // is taller than the block. place: placeAt's answer, null over the block's own column. Null when there is nothing to choose.
+  const third = (share, names) => names[share < 0.33 ? 0 : share > 0.67 ? 2 : 1];
+  function spotAt({ x, y }, rows, id, place, { bare, stands = true, height = 0 }) {
+    const to = place?.to;
+    if (to?.column !== undefined) return null;
+    if (to?.between) {
+      if (!bare) return null;
+      const { left, top, width } = place.line;
+      const align = third((x - left) / width, ["left", "center", "right"]);
+      return { align, line: { left: left + { left: 0, center: 1, right: 2 }[align] * width / 3, top, width: width / 3 } };
+    }
+    const row = to ? rows.find((item) => item.row === to.row) : rows.find((item) => item.cols.some((col) => col.blocks.some((block) => block.id === id)));
+    const col = to ? row.cols[to.col] : row?.cols.find((item) => item.blocks.some((block) => block.id === id));
+    if (!col || (!to && (y < row.top - EDGE || y > row.bottom + EDGE))) return null;
+    const [ceiling, floor] = [row.top + (row.pad || 0), row.bottom - (row.pad || 0)];
+    const free = stands && col.blocks.every((block) => block.id === id) && floor - ceiling - height > 24;
+    if (!bare && !free) return null;
+    const width = col.right - col.left;
+    const align = bare ? third((x - col.left) / width, ["left", "center", "right"]) : "";
+    const stand = free ? third((y - row.top) / (row.bottom - row.top), ["top", "middle", "bottom"]) : "";
+    const room = floor - ceiling;
+    const tall = Math.min(height, room);
+    const line = { left: col.left + (bare ? { left: 0, center: 1, right: 2 }[align] * width / 3 : 0), width: bare ? width / 3 : width };
+    if (free) Object.assign(line, { top: ceiling + { top: 0, middle: 0.5, bottom: 1 }[stand] * (room - tall), height: tall });
+    else if (to) line.top = place.line.top;
+    else { const own = col.blocks.find((block) => block.id === id); Object.assign(line, { top: own.top, height: own.bottom - own.top }); }
+    return { ...(align ? { align } : {}), ...(stand ? { stand } : {}), line };
+  }
   // How far the page has to scroll to bring a block into the strip that is still seen (top to bottom, in px): its middle
   // to the strip's middle, or its top to the strip's top when it is taller than that.
   function scrollFor({ top, height }, strip) {
@@ -53,7 +83,7 @@ const AniiProfileEdit = (() => {
   }
   // the usual ways to share a row
   const SPLITS = { 2: [[6, 6], [8, 4], [4, 8], [9, 3], [3, 9]], 3: [[4, 4, 4], [3, 6, 3], [6, 3, 3], [3, 3, 6]] };
-  return { placeAt, scrollFor, SPLITS };
+  return { placeAt, spotAt, scrollFor, SPLITS };
 })();
 window.AniiProfileEdit = AniiProfileEdit;
 
@@ -107,7 +137,7 @@ function followPointer(event, { move, end }) {
 
 // ---- moving a block
 const box = (node) => { const { left, top, right, bottom } = node.getBoundingClientRect(); return { left, top, right, bottom }; };
-const rowsNow = () => [...pageRows.querySelectorAll(":scope > .pp-row")].map((row) => ({ row: Number(row.dataset.row), ...box(row),
+const rowsNow = () => [...pageRows.querySelectorAll(":scope > .pp-row")].map((row) => ({ row: Number(row.dataset.row), ...box(row), pad: parseFloat(getComputedStyle(row).paddingTop) * pageZoom(),
   cols: [...row.querySelectorAll(":scope > .pp-col")].map((col) => ({ ...box(col), blocks: [...col.querySelectorAll(":scope > .pp-block")].map((node) => ({ id: node.dataset.block, ...box(node) })) })) }));
 // a new row between two that are seen: on the open tab, or on every tab when both sides are
 function betweenRows(page, [over, under]) {
@@ -117,22 +147,41 @@ function betweenRows(page, [over, under]) {
   if (all) return { at, tab: page.rows[over]?.tab !== "all" && !Blocks.hasTabs(page) ? page.rows[over]?.tab || "all" : "all" };
   return { at: over === tabs && under >= 0 && page.rows[under].tab === ownPage.tab ? under : at, tab: ownPage.tab };
 }
+// The block itself under the pointer: a copy of it in the page, so that it looks as it does there.
+function liftBlock(id, x, y) {
+  const node = blockNode(id);
+  const from = node.getBoundingClientRect();
+  const copy = node.cloneNode(true);
+  const written = node.querySelectorAll("input, textarea");
+  copy.querySelectorAll("input, textarea").forEach((field, index) => { field.value = written[index].value; });
+  for (const part of [copy, ...copy.querySelectorAll("[data-part], [data-block]")]) { delete part.dataset.part; delete part.dataset.block; }
+  copy.querySelector(":scope > .pp-tools")?.remove();
+  copy.classList.remove("is-picked");
+  const ghost = element("div", "pp-ghost");
+  ghost.inert = true;
+  ghost.append(copy);
+  return { ghost, by: [x - from.left, Math.min(y - from.top, 60)], width: from.width, height: from.height };
+}
 function dragBlock(event, id) {
   const stands = !choicesAreSheet() && !ownPage.edit.phone;        // under each other there are no sides
-  const chip = element("div", "pp-chip");
-  chip.append(partName(Blocks.find(ownPage.edit.page, id)));
+  const bare = BARE.has(Blocks.find(ownPage.edit.page, id).type);
+  const { ghost, by, width, height } = liftBlock(id, event.clientX, event.clientY);
   const line = element("div", "pp-drop");
-  document.body.append(chip);
   document.body.classList.add("is-dragging-block");
   let place = null;
+  let spot = null;
   let tabTimer = 0;
   let over = null;
+  const setAt = (node, { left, top, width, height: tall }) => {
+    if (node.parentElement !== pageRows) pageRows.append(node);
+    const area = pageRows.getBoundingClientRect();
+    const scale = pageZoom();
+    Object.assign(node.style, { left: `${(left - area.left) / scale}px`, top: `${(top - area.top) / scale}px`, width: width ? `${width / scale}px` : "", height: tall ? `${tall / scale}px` : "" });
+  };
   followPointer(event, {
     move(x, y) {
-      const node = blockNode(id);
-      node?.classList.add("is-dragging");
-      const { zoom } = { zoom: Number(getComputedStyle(chip).zoom) || 1 };
-      chip.style.translate = `${x / zoom + 14}px ${y / zoom + 12}px`;
+      blockNode(id)?.classList.add("is-dragging");
+      setAt(ghost, { left: x - by[0], top: y - by[1], width });
       // over a tab: it opens, to go on there
       const tab = document.elementFromPoint(x, y)?.closest?.("[data-nav]")?.dataset.nav;
       if (tab !== over) {
@@ -140,24 +189,28 @@ function dragBlock(event, id) {
         over = tab;
         if (tab && tab !== ownPage.tab) tabTimer = setTimeout(() => openTab(tab), 450);
       }
-      place = tab ? null : AniiProfileEdit.placeAt({ x, y }, rowsNow(), id, stands ? Blocks.COLUMNS_MAX : 0);
-      if (!place) { line.remove(); return; }
-      if (!line.isConnected || line.parentElement !== pageRows) pageRows.append(line);
-      const area = pageRows.getBoundingClientRect();
-      const scale = pageZoom();
-      line.classList.toggle("is-upright", Boolean(place.line.height));
-      Object.assign(line.style, { left: `${(place.line.left - area.left) / scale}px`, top: `${(place.line.top - area.top) / scale}px`,
-        width: place.line.width ? `${place.line.width / scale}px` : "", height: place.line.height ? `${place.line.height / scale}px` : "" });
+      const rows = rowsNow();
+      place = tab ? null : AniiProfileEdit.placeAt({ x, y }, rows, id, stands ? Blocks.COLUMNS_MAX : 0);
+      spot = tab ? null : AniiProfileEdit.spotAt({ x, y }, rows, id, place, { bare, stands, height });
+      const show = spot?.line || place?.line;
+      if (!show) { line.remove(); return; }
+      line.classList.toggle("is-upright", Boolean(!spot && show.height));
+      line.classList.toggle("is-spot", Boolean(spot && show.height));
+      setAt(line, show);
     },
     end(dropped) {
       clearTimeout(tabTimer);
       line.remove();
-      chip.remove();
+      ghost.remove();
       document.body.classList.remove("is-dragging-block");
       blockNode(id)?.classList.remove("is-dragging");
-      if (!dropped || !place) return;
+      if (!dropped || (!place && !spot)) return;
       const { page } = ownPage.edit;
-      commit(Blocks.put(page, id, place.to.between ? betweenRows(page, place.to.between) : place.to), id);
+      const put = place ? Blocks.put(page, id, place.to.between ? betweenRows(page, place.to.between) : place.to) : page;
+      const now = Blocks.find(put, id);
+      const values = { stand: spot?.stand || (place ? undefined : now.stand), align: spot?.align ? (spot.align === "left" ? undefined : spot.align) : now.align };
+      if (put === page && values.stand === now.stand && values.align === now.align) return;
+      commit(Blocks.change(put, id, values), id);
     },
   });
 }
@@ -171,12 +224,21 @@ pageRows.addEventListener("pointerdown", (event) => {
   const id = node.dataset.block;
   const handle = event.target.closest(".pp-handle") && !event.target.closest(".pp-photo-tools");
   if (handle) { event.preventDefault(); pickPart(id); dragBlock(event, id); return; }
-  if (event.target.closest(FIELDS)) { if (!event.target.closest(".pp-tools")) pickPart(id); return; }
-  if (event.pointerType !== "mouse") return;       // the click picks it, a swipe scrolls
+  // Text to write in is a block's inside too: the mouse takes the block along, until it is being written in. Then a drag
+  // marks words, and takes the block along once it has left the field.
+  const field = event.target.closest(".pp-write");
+  const writing = field && document.activeElement === field;
+  if (!field && event.target.closest(FIELDS)) { if (!event.target.closest(".pp-tools")) pickPart(id); return; }
+  if (event.pointerType !== "mouse") { if (field) pickPart(id); return; }       // the click picks it, a swipe scrolls
   const start = [event.clientX, event.clientY];
   const pull = (next) => {
     if (Math.hypot(next.clientX - start[0], next.clientY - start[1]) < 6) return;
+    if (writing) {
+      const { left, top, right, bottom } = field.getBoundingClientRect();
+      if (next.clientX > left - 8 && next.clientX < right + 8 && next.clientY > top - 8 && next.clientY < bottom + 8) return;
+    }
     stop();
+    if (field) document.activeElement?.blur();
     window.getSelection()?.removeAllRanges();
     pickPart(id);
     dragBlock(next, id);
@@ -584,6 +646,9 @@ function drawPartTab() {
     if (!bare && block.type !== "numbers") groups.push(segments("Title", BARS, block.bar || look.bar, put("bar", "bar"), "bar"));
     groups.push(segments("Size", [["s", "S"], ["", "M"], ["l", "L"], ["xl", "XL"]], block.scale || "", put("scale", "scale"), "scale"),
       segments("Align", [["left", "Left"], ["center", "Middle"], ["right", "Right"]], block.align || "left", put("align", "align"), "align"));
+    if (Blocks.alone(page, block) && (row.cover || row.widths.length > 1)) {
+      groups.push(segments("Up or down", [["top", "Top"], ["middle", "Middle"], ["bottom", "Bottom"]], block.stand || (row.cover ? row.place || "bottom" : "top"), put("stand", "stand"), "stand"));
+    }
     if (!["picture", "tabs", "share"].includes(block.type)) groups.push(lookGroup("Letters", ...fontChoices(block.font || "", put("font", "font"), true)));
   }
   groups.push(lookGroup("Color", ...colorChoices(block.color || "", put("color", "color"), true)));

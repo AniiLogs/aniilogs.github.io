@@ -6,7 +6,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 import worker from "../src/index.js";
-import { CAPTIONS_MAX, cleanLink, cleanProfilePage, layoutOfPage, pageForVisitor, PHOTO_ORDER_MAX, SITE_BLOCKS, storedProfilePage } from "../src/profile-page.js";
+import { CAPTIONS_MAX, cleanLink, cleanProfilePage, keptPage, layoutOfPage, pageForVisitor, PHOTO_ORDER_MAX, SITE_BLOCKS, storedProfilePage } from "../src/profile-page.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const script = read("public/profile-page.js");
@@ -360,4 +360,27 @@ test("the page's script: the player's words are drawn as text and never translat
   const rows = { v: 2, rows: [], blocks: [] };
   for (const font of names(script, "PAGE_FONTS")) assert.ok(cleanProfilePage({ ...rows, look: { font } }), font);
   for (const background of [...names(script, "PAGE_BACKGROUNDS"), "plain"]) assert.ok(cleanProfilePage({ ...PAGE, look: { ...PAGE.look, background } }), background);
+});
+
+test("a page of the new editor is kept in the old form too, for a server from before; staff take the words off both", async () => {
+  const { sqlite, call } = await setup();
+  const rows = { v: 2, look: { background: "color", color: "gold", font: "hand" }, status: "Up late", links: [], headline: "Hello", line: "",
+    rows: [{ tab: "all", widths: [4, 8], cover: true }, { tab: "overview", widths: [12] }],
+    blocks: [{ id: "quote", type: "quote", row: 0, col: 1, align: "right", stand: "top" }, { id: "text-1", type: "text", text: "Mine", row: 0, col: 0 }, { id: "about", type: "about", row: 1, col: 0 }, { id: "sim", type: "sim", hidden: true }] };
+  const saved = (await call("/api/profile/page", { as: OWNER, method: "PUT", body: rows })).body.page;
+  assert.equal(saved.blocks[0].stand, "top");
+  const kept = () => JSON.parse(sqlite.prepare("SELECT preferences_json AS prefs FROM profiles WHERE discord_id = ?").get(OWNER).prefs);
+  assert.deepEqual((await call("/api/profile/overview", { as: OWNER })).body.page, saved);
+  const { rows: marked, ...old } = kept().profilePage;
+  assert.equal(marked, true);
+  assert.deepEqual([old.headline, old.status, old.look.background, old.look.font], ["Hello", "Up late", "plain", "classic"]);
+  assert.deepEqual(old.blocks.map((block) => [block.id, block.size, Boolean(block.hidden)]), [["text-1", "third", false], ["about", "full", false], ["sim", "full", true]]);
+  assert.deepEqual(cleanProfilePage(old), old);
+  // a server from before saves the old form alone: that page counts from then on, and the rows are still there
+  assert.equal(storedProfilePage(JSON.stringify({ ...kept(), profilePage: { ...old, headline: "Later" } })).headline, "Later");
+  assert.deepEqual(keptPage(cleanProfilePage(old))[1], "null");
+  sqlite.prepare("INSERT INTO developer_roles (discord_id, role, granted_by_discord_id, created_at) VALUES (?, 'administrator', ?, 1)").run(OTHER, OTHER);
+  assert.equal((await call("/api/admin/profile-reports/pubpubpub1", { as: OTHER, method: "POST", body: { remove: true } })).status, 200);
+  assert.ok(!/Hello|Up late|Mine/u.test(JSON.stringify(kept())));
+  assert.equal((await call("/api/profile/overview", { as: OWNER })).body.page.v, 2);
 });

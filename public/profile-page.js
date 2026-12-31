@@ -671,7 +671,7 @@ function blockBox(block, page, editing) {
   const panel = blockPanel(block, editing);
   const bare = BARE.has(block.type);
   Object.assign(box.dataset, { block: block.id, type: block.type, back: block.back || (bare ? "none" : look.back), bar: block.bar || look.bar });
-  for (const name of ["color", "font", "scale", "align", "height"]) if (block[name]) box.dataset[name] = block[name];
+  for (const name of ["color", "font", "scale", "align", "stand", "height"]) if (block[name]) box.dataset[name] = block[name];
   const heading = panel.querySelector(":scope > h3");
   if (heading) {
     const title = block.title || "";
@@ -722,7 +722,7 @@ function rowBox(page, index, editing) {
     box.append(column);
   });
   // one card in every column: they end level
-  const cards = (blocks) => blocks.length === 1 && !BARE.has(blocks[0].type) && blocks[0].type !== "numbers";
+  const cards = (blocks) => blocks.length === 1 && !blocks[0].stand && !BARE.has(blocks[0].type) && blocks[0].type !== "numbers";
   box.classList.toggle("is-level", !row.cover && seen.every((blocks, col) => gone.has(col) || cards(blocks)));
   return box;
 }

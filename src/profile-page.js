@@ -1,5 +1,5 @@
 // The player's own page on their profile: what may be saved, and what a visitor gets of it. Kept in
-// profiles.preferences_json as $.profilePage:
+// profiles.preferences_json as $.profilePage (and $.profilePageRows, below):
 //   { look: { background, color, font, picture }, status, links: [address], headline, line, blocks: [{ id, type, title, size, column, height, hidden, text, form }], tabbed }
 // tabbed: arranged since the page has tabs; an older one closes up where a neighbour went to another tab.
 // column: where on the row's six columns a narrower part starts, kept once the player has dragged it. Without it the
@@ -9,7 +9,9 @@
 // Since the editor with rows (v: 2) a page is { v: 2, look: { ..., back, bar, corners, cover }, status, links, headline, line,
 // rows: [{ tab, widths, cover, tall, place }], blocks: [{ id, type, row, col, hidden, title, height, back, bar, scale, font,
 // align, color, pick, ... }] }: public/profile-blocks.js says what they mean. The old form is still read, and saved by an
-// older copy of the page.
+// older copy of the page. One with rows is kept as $.profilePageRows, and beside it in $.profilePage the same page in the old
+// form with rows: true (olderPage): a server from before reads that one and never touches the other, and what it saves
+// has no such mark, so it counts from then on. Whatever writes a page writes both (keptPage).
 // Everything the player writes is plain text; the page draws it as text, never as HTML.
 
 // the site's own blocks (one of each; their id is their type) and the player's (several of each, "text-1", "aniimo-2")
@@ -24,7 +26,7 @@ const ROWS_MAX = 40;
 const ROW_TABS = Object.freeze(["all", "overview", "season", "collection", "photos"]);
 // what a look or a block may be, by the name it is kept under; the first is what goes without saying
 export const PAGE_CHOICES = Object.freeze({
-  back: ["glass", "solid", "none"], bar: ["plain", "bar", "none"], corners: ["round", "square"], scale: ["", "s", "l", "xl"], align: ["", "left", "center", "right"],
+  back: ["glass", "solid", "none"], bar: ["plain", "bar", "none"], corners: ["round", "square"], scale: ["", "s", "l", "xl"], align: ["", "left", "center", "right"], stand: ["", "top", "middle", "bottom"],
   frame: ["", "none"], side: ["", "none"], tall: ["", "low", "tall"], place: ["", "top", "middle"],
 });
 export const PAGE_NUMBERS = Object.freeze(["level", "stars", "sparkling", "badges", "aniimo", "style", "prismana", "lumin"]);
@@ -171,7 +173,7 @@ function cleanPageBlock(raw, rows) {
   if (title) block.title = title;
   if (raw.height && !HEIGHTS.includes(raw.height)) return null;
   if (raw.height) block.height = raw.height;
-  for (const name of ["back", "bar", "scale", "align"]) {
+  for (const name of ["back", "bar", "scale", "align", "stand"]) {
     if (!allowed(name, raw[name])) return null;
     if (raw[name]) block[name] = raw[name];
   }
@@ -245,11 +247,36 @@ export function cleanProfilePage(raw) {
 
 export function storedProfilePage(prefsJson) {
   try {
-    return cleanProfilePage(JSON.parse(prefsJson || "{}")?.profilePage);
+    const { profilePage, profilePageRows } = JSON.parse(prefsJson || "{}") || {};
+    return (profilePage?.rows === true && cleanProfilePage(profilePageRows)) || cleanProfilePage(profilePage);
   } catch {
     return null;
   }
 }
+
+// A page with rows in the old form, as near as it gets: the cards in their order, as wide as their columns, what is hidden
+// and every word. No places on a row: the old page picks them.
+export function olderPage(page) {
+  const { background, color, font, picture } = page.look;
+  const spot = (block) => (block.hidden ? [ROWS_MAX, 0] : [block.row, block.col]);
+  const old = page.blocks.filter(({ type }) => SITE_BLOCKS.includes(type) || Object.hasOwn(OWN_BLOCKS, type))
+    .map((block, index) => ({ block, index, at: spot(block) })).sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1] || a.index - b.index);
+  const own = old.filter(({ block }) => Object.hasOwn(OWN_BLOCKS, block.type)).slice(0, OWN_BLOCKS_MAX);
+  return {
+    look: { background: BACKGROUNDS.includes(background) || photoOf(background) ? background : "plain", color, font: FONTS.includes(font) ? font : "classic", ...(picture ? { picture } : {}) },
+    status: page.status, links: page.links, headline: page.headline, line: page.line, tabbed: true,
+    blocks: old.filter((entry) => SITE_BLOCKS.includes(entry.block.type) || own.includes(entry)).map(({ block }) => {
+      const width = block.hidden ? 12 : page.rows[block.row].widths[block.col];
+      const { id, type, title, height, hidden, text, form, cover, order, captions } = block;
+      const size = width <= 4 ? "third" : width <= 6 ? "half" : width <= 9 ? "wide" : "full";
+      return JSON.parse(JSON.stringify({ id, type, title, size, height, hidden, text, form, cover, order, captions }));
+    }),
+  };
+}
+
+// what to store for a page, as two JSON texts: [$.profilePage, $.profilePageRows]
+export const keptPage = (page) => (page.v === 2 ? [JSON.stringify({ ...olderPage(page), rows: true }), JSON.stringify(page)] : [JSON.stringify(page), "null"]);
+export const KEEP_PAGE = "json_set(COALESCE(preferences_json, '{}'), '$.profilePage', json(?), '$.profilePageRows', json(?))";
 
 // the photo a page has as its background, or ""; and all it shows outside the photos' block: background, cover, blocks
 const photoOf = (value) => PHOTO.exec(value || "")?.[1] || "";

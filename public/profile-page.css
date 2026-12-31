@@ -92,6 +92,11 @@ body.has-page-wall .pp-share :is(.pp-visibility, .profile-share-note, .pp-report
 .pp-block[data-scale="s"] > :first-child { zoom: 0.86; }
 .pp-block[data-scale="l"] > :first-child { zoom: 1.18; }
 .pp-block[data-scale="xl"] > :first-child { zoom: 1.42; }
+/* a block that has its column to itself may stand anywhere in it */
+.pp-col:has(> [data-stand]) { display: flex; flex-direction: column; align-self: stretch; }
+.pp-block[data-stand="top"] { margin-bottom: auto; }
+.pp-block[data-stand="middle"] { margin-block: auto; }
+.pp-block[data-stand="bottom"] { margin-top: auto; }
 .pp-block[data-align="center"] { text-align: center; }
 .pp-block[data-align="right"] { text-align: right; }
 .pp-block[data-height="short"] > .profile-panel > :not(h3) { max-height: 250px; overflow-y: auto; scrollbar-width: thin; }

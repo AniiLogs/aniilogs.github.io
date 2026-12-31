@@ -52,3 +52,21 @@ test("the editor's files load in order, and its tabs have a box each", () => {
   assert.deepEqual([...tabs, "part"].sort(), [...home.matchAll(/data-tab-box="(\w+)"/gu)].map(([, id]) => id).sort());
 });
 
+test("a dropped block stands left, middle or right, and higher or lower where its space is taller than it", () => {
+  const rows = [{ row: 0, left: 0, right: 900, top: 0, bottom: 300, pad: 0, cols: [{ left: 0, right: 600, blocks: [{ id: "name", top: 0, bottom: 300 }] }, { left: 600, right: 900, blocks: [{ id: "quote", top: 200, bottom: 300 }] }] }];
+  const at = (x, y, id, place = null, more = {}) => { const spot = edit.spotAt({ x, y }, rows, id, place, { bare: true, height: 100, ...more }); return spot && plain({ align: spot.align, stand: spot.stand }); };
+  assert.deepEqual(at(880, 10, "quote"), { align: "right", stand: "top" });
+  assert.deepEqual(at(750, 150, "quote"), { align: "center", stand: "middle" });
+  assert.deepEqual(at(610, 290, "quote"), { align: "left", stand: "bottom" });
+  assert.equal(at(750, 900, "quote"), null);                                              // far from its row: nothing
+  assert.deepEqual(at(300, 10, "quote", { to: { row: 0, col: 0, before: "name" }, line: { top: 0 } }), { align: "center" });
+  assert.deepEqual(at(750, 10, "quote", null, { stands: false }), { align: "center" });     // on a phone the columns are as tall as what is in them
+  assert.deepEqual(at(750, 10, "quote", null, { bare: false }), { stand: "top" });
+  assert.deepEqual(at(850, 310, "quote", { to: { between: [0, -1] }, line: { left: 0, top: 308, width: 900 } }), { align: "right" });
+});
+
+test("the mouse takes a block along by its words too, until they are being written in", () => {
+  const code = read("public/profile-edit.js");
+  assert.match(code, /const field = event\.target\.closest\("\.pp-write"\);/u);
+  assert.match(code, /if \(!field && event\.target\.closest\(FIELDS\)\)/u);
+});
