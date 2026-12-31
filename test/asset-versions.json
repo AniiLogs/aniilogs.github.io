@@ -80,8 +80,8 @@
     "sha256": "62f4b992fbe3b33df41156c34a4bc39478fc564a54e8c3ebb187b6b3a69a09da"
   },
   "explorer/bonuses.js": {
-    "tag": "0.1.0",
-    "sha256": "90a3b3a280128d7b183837e9e24acfb02ede39feb98bce0b5bf0b902d76a7456"
+    "tag": "0.1.1-rv-park",
+    "sha256": "fc2d643d220f40465e9e346d03dbd79972def083620b6c5f8a745c3a238078e6"
   },
   "explorer/build-card.js": {
     "tag": "0.2.8-two-places",
@@ -168,8 +168,8 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.22.4-transmog-note",
-    "sha256": "6f8b9e3d4d633382ff7d912b1463af39a181f888df3ec7ac3347acd160e4f85c"
+    "tag": "0.22.5-rv-park",
+    "sha256": "7bb955de2f7bce683861e0a192800424a5d094c7c11d62e0c5696caaa757b390"
   },
   "explorer/team-builder.js": {
     "tag": "0.10.1-gender-gear",
