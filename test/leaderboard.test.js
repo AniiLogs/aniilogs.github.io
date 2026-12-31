@@ -5939,6 +5939,28 @@ test("the boss boards name each player's main Aniimo, as the Per Aniimo board re
   for (const entry of entries) for (const bot of entry.bots || []) assert.equal("main" in bot, false);
 });
 
+test("the podium's three carry the Aniimo picked as the profile's picture: public profiles only, on Per Aniimo and AniiPoints", async () => {
+  const index = { forms: [{ id: "1001100", name: "Emberpup", basic: true, icon: "" }] };
+  const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
+  const token = await namedToken(env, SESSIONS.dev);
+  assert.equal((await sendRun(env, token, run("picture", { partySize: 1, players: [{ name: "DevOne", self: true, avgDps: 25000 }],
+    extra: { lineup: [{ slot: 0, name: "DevOne", self: true, aniimo: "Emberpup" }] } }), ["evidence", "evidence_full"])).status, 201);
+  const rows = async () => {
+    const aniimo = await (await call(env, "/api/leaderboard/interlink/aniimo?aniimo=Emberpup")).json();
+    const points = await (await call(env, "/api/leaderboard/interlink/points?season=1")).json();
+    return [aniimo.entries[0], points.standings[0]].map((row) => [row.player, row.profileId || null, row.picture || null]);
+  };
+  const profile = (isPublic, prefs) => sqlite.prepare("UPDATE profiles SET is_public = ?, public_id = 'pubdev01', preferences_json = ? WHERE discord_id = ?").run(isPublic, JSON.stringify(prefs), IDS.dev);
+  const page = { look: { background: "plains", color: "mint", font: "classic", picture: "1002100" }, status: "", links: [], headline: "", line: "", blocks: [] };
+  profile(1, { profilePage: page });
+  assert.deepEqual(await rows(), [["DevOne", "pubdev01", "1002100"], ["DevOne", "pubdev01", "1002100"]]);
+  profile(1, {});                                                                    // none picked: the page shows their most used
+  assert.deepEqual(await rows(), [["DevOne", "pubdev01", null], ["DevOne", "pubdev01", null]]);
+  profile(0, { profilePage: page });
+  assert.deepEqual(await rows(), [["DevOne", null, null], ["DevOne", null, null]]);
+});
+
 test("the boards' public answers can be read by a page without an origin (the live design on a mock-up page), never a write", async () => {
   const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
   const ask = (path, method = "GET", origin = "null") => worker.fetch(new Request(`https://api.aniilogs.example${path}`, { method, headers: { origin } }), env);

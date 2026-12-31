@@ -600,6 +600,23 @@
     if (id) picture.addEventListener("error", () => { picture.src = contentUrl(head); }, { once: true });
     return picture;
   }
+  // A player's picture on the podium, as their profile page shows it to visitors: the Aniimo they picked, else the one
+  // they earn the most AniiPoints with (this season's points, asked once), else the board's Aniimo
+  const mostUsed = { asked: null, of: new Map() };
+  async function loadPictures(rows) {
+    if (rows.slice(0, PODIUM).every((row) => !row.profileId || row.picture || row.mains?.length)) return;
+    mostUsed.asked ||= apiFetch("/leaderboard/interlink/points").then(async (response) => {
+      for (const entry of (response.ok ? await response.json() : {}).standings || []) if (entry.profileId && entry.mains?.length) mostUsed.of.set(entry.profileId, entry.mains[0].name);
+    }).catch(() => { mostUsed.asked = null; });
+    await mostUsed.asked;
+  }
+  function playerPicture(entry, board) {
+    const head = simArt.forms[entry.picture];
+    if (!head) return artPicture(entry.mains?.[0]?.name || mostUsed.of.get(entry.profileId) || board, "large", { title: "" });
+    const picture = el("img", { alt: "", decoding: "async", src: contentUrl(`assets/aniimo-art/large/${entry.picture}.webp`) });
+    picture.addEventListener("error", () => { picture.src = contentUrl(head); }, { once: true });
+    return picture;
+  }
   // the small round picture of an Aniimo
   function face(name, className = "lb-face") {
     return el("span", { class: className, title: name || null }, artPicture(name, "small") || el("span", { class: "lb-aniimo-letters", text: String(name || "?").slice(0, 2) }));
@@ -2000,6 +2017,8 @@
         const data = await response.json();
         if (requestId !== state.requestId) return;
         writeUrl();
+        await loadPictures(data.standings || []);
+        if (requestId !== state.requestId) return;
         renderSeasonPoints(data);
         return;
       }
@@ -2145,14 +2164,14 @@
     if (!items.length) return null;
     return el("ol", { class: "lb-podium", "data-count": String(items.length) }, items.map((item, index) => el("li", { class: item.own ? "lb-pil is-own" : "lb-pil", "data-step": String(index + 1), "data-place": String(item.rank) },
       item.open ? el("button", { type: "button", class: "lb-open", title: item.label, "aria-label": item.label, onclick: item.open }) : null,
-      el("span", { class: "lb-pod-art", "aria-hidden": "true" }, item.art ? artPicture(item.art) : null),
+      el("span", { class: "lb-pod-art", "aria-hidden": "true" }, item.art),
       el("div", { class: "lb-step-box" }, el("span", { class: "lb-rk", text: String(item.rank) }), el("b", { class: "lb-pod-value" }, item.value), el("span", { class: "lb-pod-name" }, item.name),
         mainFaces(item.faces || []), ...(item.lines || []).filter(Boolean)))));
   }
   const PODIUM = 3;
   function pointsPodium(data) {
     const top = (data.standings || []).slice(0, PODIUM);
-    return podium(top.map((entry) => ({ rank: entry.rank, own: entry.own, art: entry.mains?.[0]?.name || data.aniimo?.name, faces: (entry.mains || []).slice(1).map((main) => main.name),
+    return podium(top.map((entry) => ({ rank: entry.rank, own: entry.own, art: playerPicture(entry, data.aniimo?.name), faces: (entry.mains || []).map((main) => main.name),
       value: points1(entry.points), name: playerName(entry), lines: [
         el("span", { class: "lb-pod-line" }, parseBadge(entry.avgParse, "The average of this player's Parses on the fights they played (the middle fight counts double)"), el("small", { text: `${number(entry.played)} of ${number(data.fights)} fights` })),
         entry.provisional ? el("small", { class: "lb-pod-note", text: `Provisional: ${number(entry.provisional)} of ${number(data.trustedRuns)} runs` }) : null,
@@ -2267,6 +2286,8 @@
       if (requestId !== state.requestId) return;
       state.season = data.season == null ? "" : String(data.season);
       writeUrl();
+      await loadPictures(data.standings || []);
+      if (requestId !== state.requestId) return;
       renderAniimoPoints(data);
       return;
     }
@@ -2276,6 +2297,8 @@
     const data = await response.json();
     if (requestId !== state.requestId) return;
     writeUrl();
+    if (state.aniimo) await loadPictures(data.entries || []);
+    if (requestId !== state.requestId) return;
     if (state.aniimo) renderAniimo(data); else renderAniimoOverview(data);
   }
   // the Aniimo picker (a search box): "All Aniimo" is the overview, a name its details
@@ -2366,7 +2389,7 @@
       el("span", { class: "lb-rk", text: String(entry.rank) }), artPicture(entry.name, "large", { title: null }), el("b", { class: "lb-card-name", text: entry.name }),
       el("span", { class: "lb-pod-value", text: figure(entry) }), el("small", {}, best(entry)),
       entry.boss ? el("small", { class: "lb-card-boss" }, dotted([entry.boss.name, entry.week ? weekDays(entry.week) : ""])) : null, el("small", { text: countText(entry.players, "player", "players") }));
-    els.interlink.replaceChildren(...[podium(list.slice(0, PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own, art: entry.name, value: figure(entry), name: el("b", { text: entry.name }),
+    els.interlink.replaceChildren(...[podium(list.slice(0, PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own, art: artPicture(entry.name), value: figure(entry), name: el("b", { text: entry.name }),
       label: `Open ${entry.name}`, open: () => picker.go(entry.name),
       lines: [el("span", { class: "lb-pod-line" }, playerName(entry)), el("small", { class: "lb-pod-note", text: [entry.boss?.name, entry.week ? weekDays(entry.week) : ""].filter(Boolean).join(" · ") }),
         el("small", { text: countText(entry.players, "player", "players") })] }))),
@@ -2395,7 +2418,7 @@
     const byDamage = data.rank === "damage";
     const entries = data.entries || [];
     els.interlink.replaceChildren(aniimoHead(data, data.total ?? entries.length, picker), ...[podium(entries.slice(0, PODIUM).map((entry) => ({ rank: entry.rank, own: entry.own,
-      art: data.aniimo?.name, faces: (entry.party || []).filter((name) => name !== data.aniimo?.name), value: byDamage ? (entry.totalDamage ? number(entry.totalDamage) : "—") : number(entry.avgDps), name: playerName(entry),
+      art: playerPicture(entry, data.aniimo?.name), faces: (entry.party || []).filter((name) => name !== data.aniimo?.name), value: byDamage ? (entry.totalDamage ? number(entry.totalDamage) : "—") : number(entry.avgDps), name: playerName(entry),
       label: "Open the run", open: () => { void proofViewer.open(entry.submissionId); },
       lines: [el("small", { class: "lb-pod-note", text: [entry.boss?.name, entry.week ? weekDays(entry.week) : ""].filter(Boolean).join(" · ") }),
         Number.isFinite(entry.killTimeS) ? el("span", { class: "lb-end is-kill", title: "Kill time", text: duration(entry.killTimeS) }) : null] })))].filter(Boolean));

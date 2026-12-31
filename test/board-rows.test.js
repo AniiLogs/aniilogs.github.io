@@ -83,6 +83,9 @@ test("a row: place, the figure and the run's others, the team's four mains with 
 test("the podium: AniiPoints and Per Aniimo, the first three, the list from the fourth on; plain rows on a phone", () => {
   assert.match(boards, /const PODIUM = 3;/u);
   assert.match(boards, /if \(!items\.length\) return null;/u);
+  // a player stands there with their profile's picture, an Aniimo with its own
+  assert.equal(boards.match(/art: playerPicture\(entry, data\.aniimo\?\.name\)/gu)?.length, 2);
+  assert.equal(boards.match(/art: artPicture\(entry\.name\)/gu)?.length, 1);
   assert.equal(boards.match(/podium\((?:top|list|entries)/gu)?.length, 3);
   assert.match(boards, /standings: all\.length > PODIUM \? all\.slice\(PODIUM\) : \[\]/u);
   assert.match(css, /\.lb-podium\[data-count="1"\]/u);

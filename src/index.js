@@ -9639,6 +9639,21 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
 // player's own team. ?aniimo= (a species name; none: only the list of mains), ?cycle=, ?boss=, ?party=1-4, ?server=,
 // ?unlinked=1. The list of mains (with how many players each) always comes back, for the board's picker.
 const PER_ANIIMO_LIMIT = 200;
+// The podium's three: picture, the Aniimo (form id) the player picked as their profile's picture. Public profiles only
+// (a row's profileId is one's), and only what the profile page itself shows a visitor.
+async function addProfilePictures(env, rows) {
+  const top = rows.slice(0, 3).filter((row) => row.profileId);
+  if (!top.length) return;
+  try {
+    const { results } = await env.DB.prepare(`SELECT public_id AS id, preferences_json AS prefs FROM profiles WHERE is_public = 1 AND public_id IN (${top.map(() => "?").join(", ")})`)
+      .bind(...top.map((row) => row.profileId)).all();
+    const pictures = new Map((results || []).map((row) => [row.id, storedProfilePage(row.prefs)?.look.picture]));
+    for (const row of top) if (pictures.get(row.profileId)) row.picture = pictures.get(row.profileId);
+  } catch (error) {
+    console.error("Could not read the podium's pictures", error);      // the board still shows, with the Aniimo's own
+  }
+}
+
 async function interlinkAniimoBoard(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!leaderboardAllowed(account, env)) return gatedResponse(account);
@@ -9737,6 +9752,7 @@ async function interlinkAniimoBoard(request, env) {
         playedAt: row.playedAt,
       };
     });
+  await addProfilePictures(env, entries);
   // the pictures of every Aniimo the rows name (their comps and teams)
   const icons = {};
   for (const entry of entries) {
@@ -9948,6 +9964,7 @@ async function interlinkPointsBoard(request, env) {
   const standings = placed(rows, (a, b) => b.points - a.points).map(({ discordId, firstAt, ...row }) => ({
     ...row, ...(account && discordId === account.discordId ? { own: true } : {}),
   }));
+  await addProfilePictures(env, standings);
   const fieldFights = askedAniimo ? new Set(source.flatMap((entry) => entry.fights.map((fight) => fight.fight))) : null;
   const fights = askedAniimo ? overall.fights.filter((fight) => fieldFights.has(fight.fight)) : overall.fights;
   return json({
