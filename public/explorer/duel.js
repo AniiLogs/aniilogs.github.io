@@ -7,6 +7,8 @@
   // CombatActionTool's crit, element and same-element rules). Stats come from the Aniilog's stat_growth, so they
   // match the Aniimo page. Every number assumes the attack lands: dodges, misses, positioning and buffs are not
   // simulated.
+  // The page is drawn by team-duel.js (Team Builder as columns), which gets its numbers from calculate(); render() is the
+  // layout from before (&layout=old).
   // Team Builder mounts it with render({ aniilog, data, members, memberStats, formLabel, contentUrl, developerMode, rerender }).
   const STORAGE_KEY = "aniilogs:duel:v1";
   const RULES = Object.freeze({
@@ -55,6 +57,7 @@
       off: {},
       buffs: {},
       steps: {},
+      equipped: false, // columns view: only the skills equipped on each side count
     };
     try {
       const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "null");
@@ -379,6 +382,12 @@
     return result;
   }
 
+  // The two skills a side has equipped (columns view): the Core skill stands at corePlace, the picks at the other places.
+  function equippedIds(data, side) {
+    const core = (data?.forms?.[String(side.formId)]?.skills || []).find((skill) => skill.type === "skill" && skill.core);
+    return new Set([0, 1].map((place) => String((core && side.corePlace === place ? core.id : side.activeSkills?.[place]) || "")).filter(Boolean));
+  }
+
   const hitsFor = (bar, breakPerHit) => (bar && breakPerHit > 0 ? Math.ceil(bar / breakPerHit) : null);
 
   function matchup(aniilog, data, attackerSide, defenderSide, scenario) {
@@ -386,6 +395,8 @@
     const defender = sideModel(aniilog, data, defenderSide, { rules: scenario.rules, extra: scenario.defenderExtra });
     if (!attacker.entry || !defender.entry) return null;
     const maxHp = defender.stats.HP || 0;
+    const equipped = scenario.equipped ? equippedIds(data, attackerSide) : null;
+    const isUsed = (attack) => !settings.off[attack.id] && (!equipped || attack.group === "Normal" || attack.group === "Ultimate" || equipped.has(attack.id));
     const breakBar = defender.breakBar ?? window.AniilogsDamage?.breakBar?.(data, defender.level) ?? null;
     const rows = attacks(data, attacker.entry).map((attack) => {
       const result = modelHit(attacker, defender, attack, scenario);
@@ -407,7 +418,7 @@
           critMultiplier: result.critMultiplier,
           steps: result.steps || [],
           ignored: result.ignored || "",
-          enabled: !settings.off[attack.id],
+          enabled: isUsed(attack),
         };
       }
       const normal = hpDamage(attacker, defender, attack, scenario, false);
@@ -422,7 +433,7 @@
         breakNormal,
         breakAverage: averaged(breakNormal, breakCrit),
         steps: [],
-        enabled: !settings.off[attack.id],
+        enabled: isUsed(attack),
       };
     });
     const startHp = maxHp * (scenario.startHp / 100);
@@ -1064,11 +1075,46 @@
     return box;
   }
 
+  // Both directions with everything that is set. options as for render(); equipped: only the equipped skills may count.
+  function calculate(options) {
+    const effects = teamEffects(options);
+    if (carryPicks(options, effects)) saveSettings();
+    const mods = pickedModifiers(effects);
+    const scenario = {
+      data: options.data,
+      startHp: settings.startHp,
+      broken: settings.broken,
+      brokenBonus: settings.broken ? settings.brokenBonus : 0,
+      pvp: settings.pvp || Boolean(settings.rules),
+      rules: settings.rules,
+      actionSeconds: settings.actionSeconds,
+      equipped: Boolean(options.columns && settings.equipped),
+    };
+    const yours = fightOf(options, "you").extra;
+    const youHit = matchup(options.aniilog, options.data, settings.you, settings.foe, { ...scenario, attackerExtra: yours, attackerMods: mods.you, defenderMods: mods.foe });
+    // The opponent's attack back on you always starts from your full HP and isn't broken.
+    const foeHit = matchup(options.aniilog, options.data, settings.foe, settings.you, { ...scenario, startHp: 100, broken: false, brokenBonus: 0, defenderExtra: yours, attackerMods: mods.foe, defenderMods: mods.you });
+    return { effects, youHit, foeHit };
+  }
+
+  // Your side starts as the first Aniimo on your team; modes the data has no builds for fall away.
+  function prepare(options) {
+    if (!options.data.pvp?.rules) settings.rules = "";
+    defaultYourAniimo(options);
+    team.members = [settings.you, settings.foe];
+  }
+
+  // The two sides as a team of two places, for the columns view; saveTeam keeps what was changed there.
+  const team = { mode: "duel", activeSlot: 0, scenario: {}, members: [settings.you, settings.foe] };
+  function saveTeam() {
+    [settings.you, settings.foe] = team.members;
+    saveSettings();
+  }
+
   let bonusesOpen = false;
 
   function render(options) {
-    if (!options.data.pvp?.rules) settings.rules = "";
-    defaultYourAniimo(options);
+    prepare(options);
     const root = el("div", "duel");
     const rerender = options.rerender;
     const banner = el("p", "duel-banner");
@@ -1081,23 +1127,8 @@
     const bonuses = window.AniilogsBonuses?.render?.({ data: options.data, mode: FIXED_RULES[settings.rules]?.[1] || "duel", onChange: rerender,
       isOpen: bonusesOpen, onToggle: (open) => { bonusesOpen = open; } });
     if (bonuses) root.append(bonuses);
-    const effects = teamEffects(options);
-    if (carryPicks(options, effects)) saveSettings();
-    const mods = pickedModifiers(effects);
+    const { effects, youHit, foeHit } = calculate(options);
     root.append(renderBuffs(options, effects, rerender));
-    const scenario = {
-      data: options.data,
-      startHp: settings.startHp,
-      broken: settings.broken,
-      brokenBonus: settings.broken ? settings.brokenBonus : 0,
-      pvp: settings.pvp || Boolean(settings.rules),
-      rules: settings.rules,
-      actionSeconds: settings.actionSeconds,
-    };
-    const yours = fightOf(options, "you").extra;
-    const youHit = matchup(options.aniilog, options.data, settings.you, settings.foe, { ...scenario, attackerExtra: yours, attackerMods: mods.you, defenderMods: mods.foe });
-    // The opponent's attack back on you always starts from your full HP and isn't broken.
-    const foeHit = matchup(options.aniilog, options.data, settings.foe, settings.you, { ...scenario, startHp: 100, broken: false, brokenBonus: 0, defenderExtra: yours, attackerMods: mods.foe, defenderMods: mods.you });
     const verdict = verdictText(youHit, foeHit);
     if (verdict) root.append(el("p", "duel-verdict", verdict));
     const results = el("div", "duel-results");
@@ -1112,5 +1143,11 @@
     return root;
   }
 
-  window.AniilogsDuel = Object.freeze({ render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat, matchup, mergedEffects, unpick, pickedModifiers, carryPicks, rulePicks, rulesPick, rulesOf });
+  window.AniilogsDuel = Object.freeze({
+    // for the columns view
+    team, saveTeam, prepare, calculate, copyBuild, saveSettings, fightOf, effectValue, formatEffect, pickedStacks, clamp, percent, seconds, whole, chosenRate,
+    get settings() { return settings; },
+    modeOf: () => FIXED_RULES[settings.rules] || ["", "duel"],
+    render, rules: RULES, hpDamage, breakDamage, roleAttack, rotation, grownStat, matchup, mergedEffects, unpick, pickedModifiers, carryPicks, rulePicks, rulesPick, rulesOf,
+  });
 })();

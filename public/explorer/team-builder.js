@@ -1058,13 +1058,31 @@
   }
 
   // extra: bonuses from outside the build ({ key, value, source } rows, damage-model.js statTotals)
+  // 1v1 in the columns view: "You" and "Opponent" stand there like a team of two (duel.js keeps them), so that the parts
+  // that show and change a team show and change them.
+  const duelOpen = () => viewState.page === DUEL_TAB[0] && Boolean(window.AniilogsDuel);
+  const shownModel = () => (duelOpen() ? window.AniilogsDuel.team : model);
+  const DUEL_STORE = Object.freeze({ activeId: "duel", loadouts: Object.freeze([Object.freeze({ id: "duel", name: DUEL_TAB[1] })]) });
+  function changeDuel(edit, { redraw = true } = {}) {
+    const { team, saveTeam } = window.AniilogsDuel;
+    edit(team);
+    team.members.forEach((member) => {
+      if (!Array.isArray(member.activeSkills)) member.activeSkills = ["", ""];
+      validateMember(member);
+      // "no item" is saved as null here: the suggested one is written out
+      if (member.formId && member.heldItem === undefined) member.heldItem = heldItemOf(member);
+    });
+    saveTeam();
+    if (redraw) render();
+  }
+
   function memberCardStats(member, extra = []) {
     const damage = window.AniilogsDamage;
     const growth = aniilog?.stat_growth;
     if (!damage?.statTotals || !growth || !member?.formId) return null;
     const cap = Number(growth.level_cap) || 70;
     const editor = window.AniilogsPotentialEditor;
-    const options = (columnsOpen() && window.AniilogsTeamColumns.at(model.members.indexOf(member))?.options)
+    const options = (columnsOpen() && window.AniilogsTeamColumns.at(shownModel().members.indexOf(member))?.options)
       || (editor ? editor.totalsOptions(memberBuild(member), cap, data) : { level: member.level ?? cap, potential: member.potential ?? 0 });
     return damage.statTotals(data, aniilog, member.formId, { ...options, extra: [...(options.extra || []), ...extra] })?.total || null;
   }
@@ -2982,7 +3000,7 @@
 
   // A skill's own effects quote the stats of the Aniimo that has it ("At this build's 929 ATK: …").
   function withStatsOf(index, make) {
-    scalingStats = memberCardStats(model.members[index]);
+    scalingStats = memberCardStats(shownModel().members[index]);
     try {
       return make();
     } finally {
@@ -3447,7 +3465,11 @@
   }
 
   function renderDuelPage() {
-    return window.AniilogsDuel.render({
+    return window.AniilogsDuel.render(duelOptions());
+  }
+
+  function duelOptions() {
+    return {
       aniilog,
       data,
       members: model.members.map((member) => member?.formId).filter(Boolean).map(String),
@@ -3460,7 +3482,7 @@
       contentUrl: host.contentUrl,
       developerMode: typeof window.developerModeEnabled === "function" && window.developerModeEnabled(),
       rerender: renderPanel,
-    });
+    };
   }
 
   function renderLoading() {
@@ -3479,7 +3501,7 @@
       return;
     }
     model.members.forEach(validateMember);
-    if (columnsWanted() && viewState.page === "team") {
+    if (columnsWanted() && (viewState.page === "team" || duelOpen())) {
       if (host.panel.hidden) return;   // an answer that comes after the page was left
       host.sidebar.textContent = "";
       if (window.AniilogsTeamColumns) window.AniilogsTeamColumns.render();
@@ -3592,8 +3614,8 @@
   // What the columns view (team-columns.js and the files beside it) works with. The variables are replaced now and then:
   // read them where they are needed, never keep them. Everything under "changes" saves, and draws the page again.
   window.AniilogsTeamParts = Object.freeze({
-    get model() { return model; },
-    get store() { return store; },
+    get model() { return shownModel(); },
+    get store() { return duelOpen() ? DUEL_STORE : store; },
     get view() { return viewState; },
     get data() { return data; },
     get aniilog() { return aniilog; },
@@ -3607,13 +3629,17 @@
     },
     get gameTeams() { return gameTeams; },
     // lists
-    MODES, PERSONALITY_PAIRS, RESERVE_SLOT, MAX_LOCAL_LOADOUTS,
+    get MODES() { return duelOpen() ? [...MODES, { id: DUEL_TAB[0], rules: window.AniilogsDuel.settings.rules }] : MODES; },
+    PERSONALITY_PAIRS, RESERVE_SLOT, MAX_LOCAL_LOADOUTS,
     // words
     say, word, gameName, roleWord, gameText, formatNumber, formatValues,
     // the Aniimo
     entryForForm, formFor, formLabel, aniimoKeywords, elementIds, availabilityBadge,
     // places
-    slotIndexes, slotCount, mainSlot, supportOnly,
+    slotIndexes: () => (duelOpen() ? [0, 1] : slotIndexes()),
+    slotCount: () => (duelOpen() ? 2 : slotCount()),
+    mainSlot: () => (duelOpen() ? null : mainSlot()),
+    supportOnly: (index) => !duelOpen() && supportOnly(index),
     // skills
     skillsOf, skillFor, skillPlaces, coreSkill, coreUpgrade, memberSkills, panelNumbers, conditionText, valueText, countText,
     // the build
@@ -3623,7 +3649,13 @@
     // finished pieces of today's page
     renderSkillCard, renderTraits, renderScenario, renderBonuses, renderHoloSim, renderRecommended, withStatsOf,
     // changes
-    changeTeam, swapSlots, replaceTeam, teamsOf, openMode, openTeam, newTeam, takeOutTeam, renameLoadout, saveViewState,
+    changeTeam: (edit, options) => (duelOpen() ? changeDuel : changeTeam)(edit, options),
+    swapSlots: (from, to) => (duelOpen() ? changeDuel(({ members }) => { [members[from], members[to]] = [members[to], members[from]]; }) : swapSlots(from, to)),
+    replaceTeam: (saved) => (duelOpen() ? changeDuel((team) => Object.assign(team, structuredClone(saved))) : replaceTeam(saved)),
+    // 1v1: the open team's own members, and what duel.js works with
+    get teamMembers() { return model.members.slice(0, slotCount()).filter(formFor); },
+    duelOptions: () => ({ ...duelOptions(), columns: true }),
+    teamsOf, openMode, openTeam, newTeam, takeOutTeam, renameLoadout, saveViewState,
     openDuel, goToPage, shareTeam, exportLoadout, importLoadout, loadGameTeams, importGameTeam, makeShareCard,
   });
 

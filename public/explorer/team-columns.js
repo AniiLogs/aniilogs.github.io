@@ -14,6 +14,7 @@
 //   team-phone.js      the small table of a narrow window
 //   team-talents.js    Egg Heist's talents
 //   team-gear.js       Egg Heist's gear, the player's own
+//   team-duel.js       1v1: two sides that face each other
 //
 // The others add themselves to window.AniilogsTeamColumns: `actions` (what a press on data-do="name" does), `sheets`,
 // `tabs` and `pieces`. They load when this layout is opened (team-builder.js loadColumns). The data and the teams are
@@ -85,7 +86,10 @@
     { id: "eggheistpvp", pvp: true, name: () => tx("columns.egg_heist_pvp", "Egg Heist PvP"),
       rule: () => tx("columns.rule_eggheistpvp", "You play the first one, the other three only come in for their Core skill. The game gives every Aniimo its own fixed build. This mode is closed in the game for now.") },
   ]);
-  const mode = () => MODES.find((entry) => entry.id === T().model.mode) || MODES[0];
+  // 1v1 is a page of its own: "You" and "Opponent" are its two places (team-duel.js).
+  const DUEL = Object.freeze({ id: "duel", pvp: true, name: () => "1v1", setsLevel: () => pieces.duelRulesName(), rule: () => "" });
+  const isDuel = () => T().model.mode === DUEL.id;
+  const mode = () => (isDuel() ? DUEL : MODES.find((entry) => entry.id === T().model.mode) || MODES[0]);
   const oneMain = () => T().mainSlot() !== null;
   const isReserve = (slot) => T().model.mode === "holosim" && slot === T().RESERVE_SLOT;
   const isSupport = (slot) => T().supportOnly(slot);
@@ -93,6 +97,7 @@
   const fixedRules = () => T().MODES.find((entry) => entry.id === T().model.mode)?.rules || null;
 
   function placeName(slot) {
+    if (isDuel()) return slot ? tx("team.opponent", "Opponent") : tx("columns.you", "You");
     if (isReserve(slot)) return tx("team.reserve", "Reserve");
     if (oneMain()) return slot === T().mainSlot() ? tx("common.main_aniimo", "Main Aniimo") : tx("team.support_index", "Support {index}", { index: slot });
     return tx("columns.slot_n", "Slot {n}", { n: slot + 1 });
@@ -164,11 +169,13 @@
     const fixed = rules ? damage.fixedBuild(data, rules, own.formId, entry.role, build) : null;
     if (!fixed && model.mode === "eggheist") build.level = EGG_HEIST_LEVEL;
     // Egg Heist counts the player's talents and gear in
-    const given = !fixed && model.mode === "eggheist" ? gives.flatMap((give) => give()) : [];
-    const options = fixed || (given.length ? { ...build, extra: [...(build.extra || []), ...given] } : build);
+    // and 1v1 the bonuses the player picked, on the own side
+    const given = isDuel() ? window.AniilogsDuel.fightOf(T().duelOptions(), slot ? "foe" : "you").extra : !fixed && model.mode === "eggheist" ? gives.flatMap((give) => give()) : [];
+    const base = fixed || build;
+    const options = given.length ? { ...base, extra: [...(base.extra || []), ...given] } : base;
     const level = options.level;
     const totals = damage.statTotals(data, aniilog, own.formId, options);
-    const plain = given.length ? damage.statTotals(data, aniilog, own.formId, build) : totals;
+    const plain = given.length ? damage.statTotals(data, aniilog, own.formId, base) : totals;
     const bars = ranks().bars(own.formId, options, { rules: fixed ? rules : null }) || STATS.map(([stat]) => ({ ...NO_BAR, stat }));
     return {
       slot, member: own, form, entry, options, level, isFixed: Boolean(fixed), rules: fixed ? rules : null,
@@ -263,9 +270,16 @@
   function put(slot, formId, { again = false, focus = `[data-do="pick"][data-slot="${slot}"]` } = {}) {
     const id = String(formId);
     const name = nameOf(id);
-    const from = again ? -1 : T().slotIndexes().find((index) => member(index).formId === id) ?? -1;
+    const from = again || isDuel() ? -1 : T().slotIndexes().find((index) => member(index).formId === id) ?? -1;
     if (from === slot) return;
     const old = at(slot);
+    if (isDuel()) {   // the same one may stand on both sides
+      if (old?.id === id) return;
+      const take = () => edit(slot, (_, model) => { model.members[slot] = pieces.duelBuild(slot, id); });
+      if (old) withUndo(tx("columns.is_in_out", "{a} is in, {b} is out", { a: name, b: old.name }), take, focus);
+      else take();
+      return;
+    }
     if (from >= 0) {
       const text = old ? tx("columns.changed_places", "{a} and {b} changed places", { a: name, b: old.name }) : tx("columns.moved_here", "{name} moved here", { name });
       withUndo(text, () => swap(from, slot), focus);
@@ -609,7 +623,7 @@
       const about = low()
         ? tx("columns.bars_short", "Solid: potential 0. Lighter: what you add. Thin lines: the others, trained the same, colored if yours is stronger.")
         : tx("columns.bars_long", "Solid: potential 0. Lighter: what you add. Dim: the rest up to 20. Thin lines: the other Aniimo with the same item and training, at potential 20, colored if yours is stronger. #1 is the strongest of all {n}.", { n: ranks().count });
-      return filled().some((slot) => at(slot).isRaised) ? [h`<b class="tc-up">${tx("columns.green_is_raised", "Green: raised by your talents, your gear or its held item.")}</b>`, " ", about] : about;
+      return filled().some((slot) => at(slot).isRaised) ? [h`<b class="tc-up">${isDuel() ? tx("columns.duel_green", "Green: raised by your bonuses.") : tx("columns.green_is_raised", "Green: raised by your talents, your gear or its held item.")}</b>`, " ", about] : about;
     }
     const bar = a.bars.find(({ stat }) => stat === state.tip.stat);
     const most = ranks().most(a.level)[bar.stat];
@@ -623,7 +637,7 @@
     return [
       ...rich(tx("columns.stat_place", "*{name}, {stat} {value}* is #{n} of all {total} Aniimo, if the others have the same item and training, at potential 20.", about)), " ",
       tx("columns.stat_range", "It has {low} at potential 0 and {high} at potential 20.", { low: num(bar.from), high: num(bar.to) }), " ",
-      ...(bar.plus > 0 ? [h`<b class="tc-up">${tx("columns.stat_plus", "{n} of it comes from your talents and gear.", { n: num(bar.plus) })}</b>`, " "] : []),
+      ...(bar.plus > 0 ? [h`<b class="tc-up">${isDuel() ? tx("columns.duel_stat_plus", "{n} of it comes from your bonuses.", { n: num(bar.plus) }) : tx("columns.stat_plus", "{n} of it comes from your talents and gear.", { n: num(bar.plus) })}</b>`, " "] : []),
       best.item ? tx("columns.stat_most_item", "The most possible at level {level} is {most}: {best} with {item}.", best) : tx("columns.stat_most", "The most possible at level {level} is {most}: {best}.", best),
     ];
   }
@@ -717,7 +731,7 @@
   const buildLine = (a) => h`<span class="tc-line">${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: a.level })} · ${starOf(a)}${a.star}${a.letters.length ? [" · ", lettersOf(a.letters)] : ""}</span>`;
 
   function levelRow(a) {
-    if (a.isFixed || T().model.mode === "eggheist") return h`<div class="tc-level"><span>${tx("common.level", "Level")}</span><b>${a.level}</b><small>${tx("columns.level_set", "{mode} sets every Aniimo to {n}", { mode: mode().name(), n: a.level })}</small></div>`;
+    if (a.isFixed || T().model.mode === "eggheist") return h`<div class="tc-level"><span>${tx("common.level", "Level")}</span><b>${a.level}</b><small>${tx("columns.level_set", "{mode} sets every Aniimo to {n}", { mode: (mode().setsLevel || mode().name)(), n: a.level })}</small></div>`;
     return h`<label class="tc-level"><span>${tx("common.level", "Level")}</span><input type="range" min="1" max="${levelCap()}" value="${a.level}" data-level="${a.slot}"/><b>${a.level}</b></label>`;
   }
 
@@ -750,20 +764,20 @@
     : tx("columns.fixed_build_plain", "Fixed build: Lv {level}, no Star-Up. Your held item and your personality count.", { level: a.level }));
 
   function emptyPlace(slot) {
-    const text = isReserve(slot) ? tx("columns.add_reserve", "Add a reserve") : isSupport(slot) ? tx("columns.add_support", "Add a support") : tx("columns.add_aniimo", "Add an Aniimo");
+    const text = isDuel() ? (slot ? tx("columns.choose_opponent", "Choose the opponent") : tx("columns.choose_yours", "Choose your Aniimo")) : isReserve(slot) ? tx("columns.add_reserve", "Add a reserve") : isSupport(slot) ? tx("columns.add_support", "Add a support") : tx("columns.add_aniimo", "Add an Aniimo");
     return h`<button type="button" class="tc-empty" data-do="pick" data-slot="${slot}"><b aria-hidden="true">+</b><span>${text}</span></button>`;
   }
 
   function column(slot) {
     const a = at(slot);
-    if (!a) return h`<div class="tc-column is-empty" data-key="column-${slot}" data-column="${slot}">${emptyPlace(slot)}</div>`;
+    if (!a) return h`<div class="tc-column is-empty" data-key="column-${slot}" data-column="${slot}">${emptyPlace(slot)}${isDuel() && pieces.duelTeam(slot)}</div>`;
     const open = state.training.has(slot);
     const isMain = oneMain() && slot === T().mainSlot();
     const move = isSupport(slot) ? ["main", tx("columns.make_main", "Make main")]
       : T().model.mode === "holosim" && !isReserve(slot) && at(T().RESERVE_SLOT) ? ["bench", tx("columns.to_reserve", "To reserve")] : null;
     return h`<div class="tc-column" data-key="column-${slot}" data-column="${slot}" role="group" aria-label="${placeName(slot)}: ${a.name}" style="--el:${a.color}">
       <span class="tc-place">${isMain ? tx("columns.main_you_play", "Main Aniimo, you play it") : placeName(slot)}</span>
-      <div class="tc-art">${figure(a.id)}</div>
+      <div class="tc-art">${figure(a.id)}${isDuel() && pieces.duelTeam(slot)}</div>
       <div class="tc-name" style="--em:${(Number(widthOf(a.name)) + (a.gender ? 0.95 : 0)).toFixed(2)}">${signs(a.entry)}<h2>${nameLink(a)}${genderMark(a)}</h2></div>
       ${move && h`<button type="button" class="tc-btn tc-move" data-do="${move[0]}" data-slot="${slot}">${move[1]}</button>`}
       <small class="tc-about">${buildLine(a)} · ${cpText(a)}</small>
@@ -772,7 +786,7 @@
       <div class="tc-acts">
         <button type="button" class="tc-btn tc-train" data-do="training" data-slot="${slot}" aria-expanded="${String(open)}" aria-controls="${open && `tcTraining${slot}`}">${tx("columns.training", "Training")}<span aria-hidden="true">▴</span></button>
         <button type="button" class="tc-btn" data-do="pick" data-slot="${slot}">${tx("columns.change", "Change")}</button>
-        <button type="button" class="tc-btn tc-remove" data-do="remove" data-slot="${slot}" title="${tx("common.remove", "Remove")}"><span>${tx("common.remove", "Remove")}</span></button>
+        ${!isDuel() && h`<button type="button" class="tc-btn tc-remove" data-do="remove" data-slot="${slot}" title="${tx("common.remove", "Remove")}"><span>${tx("common.remove", "Remove")}</span></button>`}
       </div>
     </div>`;
   }
@@ -786,7 +800,7 @@
   function layout() {
     const width = T().host.panel.clientWidth;
     if (width <= 760 || (width <= 1000 && isLow())) return "phone";
-    return width <= (T().slotIndexes().length > 4 ? 1060 : 900) ? "table" : "columns";
+    return width <= (T().slotIndexes().length > 4 || isDuel() ? 1060 : 900) ? "table" : "columns";
   }
   // Little room in height too: shorter words.
   const low = () => layout() === "phone" || isLow();
@@ -855,6 +869,7 @@
   function page() {
     const kind = layout();
     const slots = T().slotIndexes();
+    if (isDuel()) return pieces.duel(head(), foot());
     return h`<div class="tc is-${kind} ${low() && "is-low"}" aria-live="off">${head()}${kind === "phone" && pieces.phoneBar ? pieces.phoneBar() : teamBar()}${coreHint()}${pieces.talents?.()}
       ${kind !== "columns" && pieces.table ? pieces.table()
         : h`<div class="tc-columns" style="--places:${slots.length}" data-i18n-skip>${slots.map(column)}</div>`}
@@ -866,6 +881,7 @@
   function draw() {
     if (!T()?.host || !T().data || T().host.panel.hidden) return;   // an answer that comes after the page was left
     known = new Map();
+    if (isDuel()) pieces.duelReady();
     if (state.trainingOf !== teamId()) {
       state.trainingOf = teamId();
       state.training.clear();
@@ -912,6 +928,8 @@
       const old = root?.querySelector(`[data-column="${slot}"]`);
       if (old) morph(old, column(slot));
       else if (root?.isConnected) morph(root, page());
+      const beside = isDuel() && root?.querySelector(".tcd-result");
+      if (old && beside) morph(beside, pieces.duelResult());
     }
     document.querySelectorAll(".tc .tc-words").forEach((line) => morph(line, wordsLine(line.className)));
   }
@@ -1345,14 +1363,16 @@
   });
 
   // Whether the files beside this one came too, and work.
-  const isWhole = () => ["aniimo", "skill", "teams", "trainer", "talents", "gear"].every((name) => sheets[name]) && tabs.length > 0;
+  const isWhole = () => ["aniimo", "skill", "teams", "trainer", "talents", "gear", "duelAttack"].every((name) => sheets[name]) && tabs.length > 0;
+
+  pieces.column = column;
 
   window.AniilogsTeamColumns = Object.freeze({
     render: draw, leave, isWhole,
     actions, sheets, tabs, pieces, gives, state,
     // for the files beside this one
     h, tx, rich, num, word, STATS, MODES, POTENTIAL_CAP,
-    mode, oneMain, isReserve, isSupport, placeName, layout, low,
+    mode, isDuel, oneMain, isReserve, isSupport, placeName, layout, low,
     member, filled, team, teamId, at, ranks, nameOf, itemName, isLocked, newMember,
     draw, edit, put, swap, changeForm, placeSkill, setSkill, touch, withUndo, toast, hush, elementName, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
     figure, whoHead, nameLink, formName, cpText, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, raised, raisedBy, gameSay, opposites, traitLine, genderMark, genderButtons, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, rankText,
