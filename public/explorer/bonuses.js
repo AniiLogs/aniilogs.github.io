@@ -1,4 +1,4 @@
-// game-audit: 1.2.4238634 2026-12-26 Talents (player_skill_data, attribute_entry_data), food and drinks, RV Park ornaments, gestures, Interlink season buffs, Egg Heist gear (robegg_equip_data, robegg_chip_data)
+// game-audit: 1.2.4263658 2026-12-31 Talents (player_skill_data, attribute_entry_data), food and drinks, RV Park ornaments (home_addon_data), gestures, Interlink season buffs, Egg Heist gear (robegg_equip_data, robegg_chip_data)
 // Bonuses from outside an Aniimo's build, for the Team Builder's Build tab and the 1v1: your own Talents, food, the RV
 // Park, gestures, and what Interlink and Egg Heist add. What each one gives is in team_builder_data.json `bonuses`;
 // without it nothing shows. The picks are kept in this browser, apart from saved teams and share links.
@@ -19,6 +19,11 @@
   const kindsFor = (mode) => (mode === "interlink" ? [...EVERYWHERE, "interlink"]
     : mode === "eggheist" || mode === "eggheistpvp" ? [...EVERYWHERE, "eggheist"]
       : mode === "pvpfair" ? [] : EVERYWHERE);
+
+  // Where several count at the same time. An RV Park gives every essence placed in it at once, all 18 at most, and the
+  // 2% and the 5% of one element add up to 7% (HomeLandUtils.getCampAddOnIds, HomeCarBuffUIUtils.getMergedBuffList).
+  // These picks are kept as "id,id"; a single one from before still reads right.
+  const SEVERAL = Object.freeze(["park"]);
 
   // How each attribute is shown: a catalogue id, the game's text id, or the English the catalogue knows.
   const LABELS = Object.freeze({
@@ -84,20 +89,23 @@
 
   const groupsFor = (data, mode) => (data?.bonuses?.groups || []).filter((group) => kindsFor(mode).includes(group.kind));
 
+  // What is picked in a group: one choice, or every one of them where several count.
+  function chosenOf(group, chosen = picks) {
+    const ids = String(chosen[group.id] ?? "").split(",");
+    const found = group.choices.filter((choice) => ids.includes(choice.id));
+    return SEVERAL.includes(group.kind) ? found : found.slice(0, 1);
+  }
+
   // What the picks add in this mode: rows for damage-model.js statTotals (`extra`), stats and damage bonuses alike.
   function extra(data, mode, chosen = picks) {
-    return groupsFor(data, mode).flatMap((group) => {
-      const choice = group.choices.find((row) => row.id === chosen[group.id]);
-      return (choice?.effects || []).map(({ key, value }) => ({ key, value, source: named(group.name) }));
-    });
+    return groupsFor(data, mode).flatMap((group) => chosenOf(group, chosen).flatMap((choice) => choice.effects || [])
+      .map(({ key, value }) => ({ key, value, source: named(group.name) })));
   }
 
   const labelOf = (key) => (LABELS[key]?.id ? text(LABELS[key].id, LABELS[key].text) : LABELS[key] ? named(LABELS[key]) : key);
 
-  function effectText(effect) {
-    const amount = `${(Math.round(effect.value * 10000) / 100).toLocaleString(window.AniipediaI18n?.intlLocale)}%`;
-    return `${labelOf(effect.key)} +${amount}`;
-  }
+  const percent = (value) => `${(Math.round(value * 10000) / 100).toLocaleString(window.AniipediaI18n?.intlLocale)}%`;
+  const effectText = (effect) => `${labelOf(effect.key)} +${percent(effect.value)}`;
 
   function field(group, onChange) {
     const label = el("label", "team-field");
@@ -130,6 +138,45 @@
     return label;
   }
 
+  // Several of a group at once: a button per element with the game's sign for it, and one for all of them.
+  function several(data, group, onChange) {
+    const on = chosenOf(group).map((choice) => choice.id);
+    const all = on.length === group.choices.length;
+    const pick = (words, pressed, ids) => {
+      const node = el("button", "team-bonus-pick", words);
+      node.type = "button";
+      node.setAttribute("aria-pressed", String(pressed));
+      node.addEventListener("click", () => {
+        if (ids.length) picks[group.id] = ids.join(",");
+        else delete picks[group.id];
+        save();
+        onChange();
+      });
+      return node;
+    };
+    const box = el("div", "team-bonus-several");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", named(group.name));
+    const head = el("div", "team-bonus-several-head");
+    const every = pick(named({ text: "All" }), all, all ? [] : group.choices.map((choice) => choice.id));
+    every.dataset.key = `${group.id}-all`;
+    head.append(el("span", "team-field-label", `${named(group.name)} +${percent(group.choices[0]?.effects[0]?.value)}`), every);
+    const row = el("div", "team-bonus-elements");
+    group.choices.forEach((choice) => {
+      const pressed = on.includes(choice.id);
+      const element = Object.values(data.elements || {}).find(({ key }) => choice.effects[0]?.key === `dmg_${String(key).toLowerCase()}_add_ratio`);
+      const sign = element ? window.AniilogsParts?.icon?.(element.name) : null;
+      const node = pick(sign ? "" : named(choice.name), pressed, pressed ? on.filter((id) => id !== choice.id) : [...on, choice.id]);
+      node.dataset.key = `${group.id}-${choice.id}`;
+      node.title = `${named(choice.name)} · ${choice.effects.map((effect) => effectText(effect)).join(", ")}`;
+      node.setAttribute("aria-label", node.title);
+      if (sign) node.append(sign);
+      row.append(node);
+    });
+    box.append(head, row);
+    return box;
+  }
+
   // options: { data, mode, onChange, rows: [{ name, stats, withBonuses }], statNames, stat(name), isOpen, onToggle(open) }
   function render(options) {
     const { data, mode } = options;
@@ -137,7 +184,7 @@
     if (!groups.length) return null;
     const section = el("section", "team-config-section team-holo team-bonuses");
     section.setAttribute("data-i18n-skip", "");
-    const on = groups.filter((group) => group.choices.some((choice) => choice.id === picks[group.id]));
+    const on = groups.filter((group) => chosenOf(group).length);
     const details = el("details", "team-holo-group");
     details.open = Boolean(options.isOpen);
     details.addEventListener("toggle", () => options.onToggle?.(details.open));
@@ -148,8 +195,9 @@
     Object.entries(KINDS).forEach(([kind, [id, english]]) => {
       const rows = groups.filter((group) => group.kind === kind);
       if (!rows.length) return;
-      const grid = el("div", "team-field-grid");
-      rows.forEach((group) => grid.append(field(group, options.onChange)));
+      const together = SEVERAL.includes(kind);
+      const grid = el("div", together ? "team-bonus-grid" : "team-field-grid");
+      rows.forEach((group) => grid.append(together ? several(data, group, options.onChange) : field(group, options.onChange)));
       details.append(el("h3", "team-build-subheading", text(id, english)), grid);
       if (kind === "talent") details.append(el("p", "team-data-note", text("team.bonus_talent_note", "Twine Sync, BREAK Techniques and Enhanced Twining only count for the Aniimo you twine with. Damage to Alpha and Omega and the Ultimate’s charging speed aren’t part of the 1v1.")));
       if (kind === "interlink") details.append(el("p", "team-data-note", text("team.bonus_interlink_note", "Coordinated Offensive gives the same bonus once more against elements your Aniimo counters. That second part isn’t counted here.")));

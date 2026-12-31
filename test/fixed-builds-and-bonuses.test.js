@@ -53,6 +53,22 @@ test("bonuses from outside the build count only where they do in the game, and n
   assert.deepEqual(plain(B.extra({}, "standard", picks)), []);
 });
 
+test("RV Park: every essence placed there counts at the same time, 2% and 5% of an element make 7%", () => {
+  const essence = (id, key, value) => ({ id, name: { text: id }, effects: [{ key: `dmg_${key}_add_ratio`, value }, { key: `dmg_${key}_dec_ratio`, value }] });
+  const park = { bonuses: { groups: [
+    { id: "essence", kind: "park", name: { text: "Essence" }, choices: [essence("1", "fire", 0.02), essence("2", "ice", 0.02)] },
+    { id: "pure", kind: "park", name: { text: "Pure Essence" }, choices: [essence("3", "fire", 0.05), essence("4", "ice", 0.05)] },
+    { id: "food", kind: "food", name: { text: "Food" }, choices: [{ id: "a", effects: [{ key: "hp_max_p", value: 0.05 }] }, { id: "b", effects: [{ key: "def_p", value: 0.05 }] }] },
+  ] } };
+  const sums = (picks) => plain(B.extra(park, "standard", picks)).reduce((all, { key, value }) => ({ ...all, [key]: Math.round(((all[key] || 0) + value) * 100) / 100 }), {});
+  assert.deepEqual(sums({ essence: "1,2", pure: "3,4" }), { dmg_fire_add_ratio: 0.07, dmg_fire_dec_ratio: 0.07, dmg_ice_add_ratio: 0.07, dmg_ice_dec_ratio: 0.07 });
+  // One picked before several could be, and one that is gone from the data.
+  assert.deepEqual(sums({ essence: "2" }), { dmg_ice_add_ratio: 0.02, dmg_ice_dec_ratio: 0.02 });
+  assert.deepEqual(sums({ pure: "3,gone" }), { dmg_fire_add_ratio: 0.05, dmg_fire_dec_ratio: 0.05 });
+  // Everything else stays one of a kind.
+  assert.deepEqual(sums({ food: "a,b" }), { hp_max_p: 0.05 });
+});
+
 test("Team Builder's names go by the game's text id, and the notes on hover are translated sentence by sentence", async () => {
   const team = await read("team-builder.js");
   assert.match(team, /function nameById\(/u);
