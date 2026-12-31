@@ -153,6 +153,8 @@ test("the page, the API and the files name the same mock-ups; each has its page 
   assert.deepEqual(folders("preview/").filter((name) => name !== "mock").sort(), Object.keys(MOCKUPS).sort());
   for (const [feature, { start, designs }] of Object.entries(list)) {
     assert.ok(designs.includes(start) && Boolean(designs) === Boolean(start), feature);
+    const live = /data-preview-live>([\s\S]*?)<\/script>/u.exec(read(`preview/${feature}/index.html`))?.[1];
+    if (designs && live) assert.equal(start, JSON.parse(live).design, `${feature}: opens on the live design`);
     assert.ok(`mockup-${feature}-A`.length <= 40, "fits a thread id");
     assert.ok(read("preview/index.html").includes(`href="/preview/${feature}/"`), feature);
     assert.ok(read(`preview/${feature}/index.html`).includes(`data-mockup="${feature}"`), feature);

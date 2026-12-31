@@ -452,8 +452,8 @@
     "sha256": "9e419706edc92e03388f3ab053f01dd833d8a19ccfac299f5ff26770f410141c"
   },
   "preview/preview.js": {
-    "tag": "0.1.8-boards-live",
-    "sha256": "1e2f01d001e01bf4df3a3638c1758ade0ff65670862f5d7f82d05e0c41305aa9"
+    "tag": "0.1.9-live-first",
+    "sha256": "9ee901a4559ddb8dbb8b8c19efaafd010508fab998008b5dfaeb22c5b3ebbf0f"
   },
   "profile-collection.js": {
     "tag": "0.1.0-collection-lists",
