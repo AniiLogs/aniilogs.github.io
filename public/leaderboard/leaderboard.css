@@ -777,7 +777,7 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
 .lb-avatar-face { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: #dfeee6; color: #1d3a35; font-size: calc(var(--face) * 0.42); box-shadow: 0 0 0 3px #fffaf0, 0 10px 16px rgb(0 0 0 / 45%); }
 .lb-avatar-face img { width: 100%; height: 100%; object-fit: cover; }
 .lb-avatar-face .lb-aniimo-letters { font-size: inherit; }
-.lb-avatar .lb-avatar-frame { position: absolute; top: 50%; left: 50%; width: 165.5%; max-width: none; height: 165.5%; object-fit: contain; transform: translate(-50%, -50%); }
+:is(.lb-avatar, .lb-mini) .lb-avatar-frame { position: absolute; top: 50%; left: 50%; width: 165.5%; max-width: none; height: 165.5%; object-fit: contain; transform: translate(-50%, -50%); }
 .lb-step-box { display: grid; align-content: start; justify-items: center; gap: 0.35rem; min-width: 0; min-height: 150px; padding: 0.9rem 0.8rem 0.8rem; border: 1px solid rgb(255 255 255 / 17%); border-bottom: 0; border-radius: 14px 14px 0 0; background: linear-gradient(#24383c, #142024); }
 .lb-pil[data-step="1"] .lb-step-box { min-height: 215px; border-color: #f4bd4f; background: linear-gradient(#6b5119, #1d2424); }
 .lb-pil:has(> .lb-open):hover .lb-step-box { border-color: #79e5c2; }
@@ -813,6 +813,43 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
 .lb-line .lb-pod-value { grid-column: 7; justify-self: end; color: var(--accent); font-size: 1.05rem; }
 .lb-list.is-players .lb-line { grid-template-columns: 2.4rem 0 minmax(9rem, 1.6fr) 0 minmax(12rem, 1.4fr) 8rem 8rem; }
 .lb-pod-head { display: none; }
+
+/* the same picture small, before a player's name in a row; the frame reaches over the gaps around it */
+.lb-mini { --face: 1.35rem; position: relative; display: inline-grid; flex: none; place-items: center; width: 1.45rem; height: 1.45rem; vertical-align: middle; }
+.lb-mini.has-frame { --face: 1.05rem; }
+.lb-mini > .lb-avatar-face { width: var(--face); height: var(--face); box-shadow: 0 0 0 1px #fffaf0; }
+.lb-mini > .lb-avatar-face .lb-aniimo-letters { font-size: 0.72rem; font-weight: 900; line-height: 1; }
+.lb-mini > .lb-avatar-frame { width: calc(var(--face) * 1.655); height: calc(var(--face) * 1.655); }
+.lb-seat4 .lb-mini { --face: 1rem; width: 1rem; height: 1rem; }
+.lb-seat4 > .lb-also-line { gap: 0.15rem; font-size: 0.74rem; }
+.lb-seat4 .lb-mini.has-frame { --face: 0.85rem; }
+.lb-seat4 .lb-mini .lb-aniimo-letters { font-size: 0.62rem; }
+.lb-table td.lb-player > .lb-mini, .lb-table td > .lb-mini { margin-right: 0.4rem; }
+
+/* a Holo-Battle Sim row: the player's picture and name, then the team they won with, the MVP big */
+.lb-sim-row { grid-template-columns: 2rem 2.8rem minmax(0, 1fr) auto 4.4rem; }
+.lb-sim-row .lb-avatar { --face: 2.6rem; }
+.lb-sim-row .lb-avatar.has-frame { --face: 1.9rem; }
+.lb-sim-row .lb-avatar-face { box-shadow: 0 0 0 2px #fffaf0; }
+.lb-sim-team { display: flex; align-items: center; gap: 0.35rem; }
+.lb-sim-team > .lb-face.is-main { width: 3.3rem; height: 3.3rem; }
+.lb-sim-rest { display: grid; grid-template-columns: repeat(2, 1.55rem); gap: 0.1rem 0.15rem; }
+.lb-sim-rest .lb-face { width: 1.55rem; height: 1.55rem; }
+/* by the card's own width: three cards beside each other are as narrow as a phone */
+.lb-boss.is-sim .lb-rows { container-type: inline-size; }
+@container (max-width: 26rem) {
+  .lb-sim-row { grid-template-columns: 1.2rem 2.1rem minmax(0, 1fr) auto 3.3rem; gap: 0 0.45rem; }
+  .lb-sim-row .lb-avatar { --face: 2.1rem; }
+  .lb-sim-row .lb-avatar.has-frame { --face: 1.5rem; }
+  .lb-sim-team { gap: 0.2rem; }
+  .lb-sim-team > .lb-face.is-main { width: 2.5rem; height: 2.5rem; }
+  .lb-sim-rest { grid-template-columns: repeat(2, 1.2rem); gap: 0.05rem; }
+  .lb-sim-rest .lb-face { width: 1.2rem; height: 1.2rem; }
+}
+@container (max-width: 21rem) {
+  .lb-sim-row { column-gap: 0.35rem; padding-inline: 0.5rem; }
+  .lb-sim-row .lb-claimed { display: none; }
+}
 
 .lb-after { display: grid; gap: 0.6rem; margin-top: 1rem; }
 .lb-about > summary { width: fit-content; padding: 0.4rem 0; color: var(--muted); font-size: 0.85rem; font-weight: 750; cursor: pointer; }
@@ -877,6 +914,7 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
   .lb-stage .lb-ghost { display: none; }
   .lb-row { padding: 0.4rem 0.6rem; }
   .lb-seat4 .lb-face { width: 2.2rem; height: 2.2rem; }
+  .lb-seat4 .lb-claimed { display: none; }
   .lb-crumbs { flex-wrap: nowrap; }
   .lb-crumbs .lb-back span { display: none; }
   .lb-slot-picks { flex: 1 1 auto; }

@@ -27,7 +27,7 @@ test("ordinal: 1st, 2nd, 3rd, 4th, and the teens with th", () => {
 });
 
 test("a team row: the players ranked with another run are lines in their seats, \"Name (1st)\" in italics; no \"place N\"", () => {
-  assert.match(boards, /el\("span", \{ class: "lb-who-name lb-also-line", title \}, mark, fullTitle\(name\),\s*el\("span", \{ class: "lb-also-place", text: place \}\)\)/u);
+  assert.match(boards, /el\("span", \{ class: "lb-who-name lb-also-line", title \}, mark, miniPicture\(other\), fullTitle\(name\),\s*el\("span", \{ class: "lb-also-place", text: place \}\)\)/u);
   assert.match(boards, /const \[place, title\] = alsoPlace\(other\.rank\);/u);
   assert.match(boards, /el\("span", \{ class: "lb-four" \}, \.\.\.teamSeats\(members\)\.map\(seatCell\)\), fightLink\(lead, ladder\)\);/u);     // no "Also on this run" under the boards' names
   // "(place 2)" is only what the other languages translate from: alsoPlace below
@@ -102,6 +102,13 @@ test("the podium: AniiPoints and Per Aniimo, the first three, the list from the 
 test("an Aniimo's head is bare; only a player's profile picture is round", () => {
   for (const name of ["lb-face", "lb-aniimo-icon", "sim-head", "lb-head-tile"]) assert.doesNotMatch(css, new RegExp(`\\.${name}[^{}]*\\{[^}]*border-radius: 50%`, "u"), name);
   assert.match(css, /\.lb-avatar-face \{[^}]*border-radius: 50%/u);
+  // the small one before every player's name, and none beside a big one (the owner, 30 Dec)
+  assert.match(boards, /const line = plainName\(entry, \.\.\.extra\);\s*line\.prepend\(miniPicture\(entry\)\);/u);
+  assert.equal(boards.match(/line: (?:one \? null : )?bestPlayer\(entry\)/gu)?.length, 2);
+  // Holo-Battle Sim: the player's picture and name, then the team, the MVP big and the others small
+  assert.match(boards, /playerPicture\(entry\),\s*el\("span", \{ class: "lb-who" \}, plainName\(entry\)\),\s*el\("span", \{ class: "lb-sim-team" \}, mvp \? simHead\(mvp\.name, "lb-face is-main", mvp\.form\) : null,/u);
+  // after another mode's tab is pressed the bar is drawn again, with that mode's own seasons and difficulties
+  assert.match(boards, /await loadFacets\(\);\s*if \(state\.mode !== tab\.dataset\.modeTab\) return;[^\n]*\s*renderControls\(\);/u);
 });
 
 test("the bar keeps its place: a choice that doesn't apply is dimmed, not taken away", () => {
@@ -157,7 +164,7 @@ test("a team row lists its unlinked team-mates: a seat line each, in seat order 
 
 test("an unlinked team-mate's line: the seat mark, the softer unclaimed name and its tip, \"Unknown player\" without a name; no check, place or link", () => {
   const line = boards.slice(boards.indexOf('if (item.kind === "unlinked") {'), boards.indexOf('if (item.kind === "also") {'));
-  assert.match(line, /el\("span", \{ class: "lb-who-name is-unclaimed lb-unlinked-line", title: UNCLAIMED_TEXT \}, mark,\s*fullTitle\(el\("span", \{ class: "lb-name", text: item\.entry\.player \? String\(item\.entry\.player\) : UNKNOWN_PLAYER \}\)\)\);/u);
+  assert.match(line, /el\("span", \{ class: "lb-who-name is-unclaimed lb-unlinked-line", title: UNCLAIMED_TEXT \}, mark, miniPicture\(item\.entry\),\s*fullTitle\(el\("span", \{ class: "lb-name", text: item\.entry\.player \? String\(item\.entry\.player\) : UNKNOWN_PLAYER \}\)\)\);/u);
   assert.match(boards, /const UNKNOWN_PLAYER = "Unknown player";/u);
   // a plain name span: never profileName (a link), claimedBadge, "you" or a place
   assert.doesNotMatch(line, /profileName|claimedBadge|nameMarks|ordinal|lb-also-place|lb-you/u);

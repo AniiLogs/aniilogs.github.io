@@ -9645,26 +9645,36 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
 // player's own team. ?aniimo= (a species name; none: only the list of mains), ?cycle=, ?boss=, ?party=1-4, ?server=,
 // ?unlinked=1. The list of mains (with how many players each) always comes back, for the board's picker.
 const PER_ANIIMO_LIMIT = 200;
-// The podium's three: picture, the Aniimo (form id) the player picked as their profile's picture, and frame, the game's
-// avatar frame their main character wears (with the profile's "about" part, as there). Public profiles only
-// (a row's profileId is one's), and only what the profile page itself shows a visitor.
-async function addProfilePictures(env, rows) {
-  const top = rows.slice(0, 3).filter((row) => row.profileId);
-  if (!top.length) return;
+// The profile picture beside every player's name on the boards (the owner, 30 Dec): the Aniimo picked on the profile and
+// the avatar frame the main character wears, with the part of the profile that shows it. Public profiles only (nobody
+// else has a profileId here); a player who picked none gets none, and the page shows their most used Aniimo. Every
+// object of the answer that names a player with a profile gets them.
+async function withPictures(env, answer) {
+  const rows = [];
+  const walk = (value) => {
+    if (!value || typeof value !== "object") return;
+    if (typeof value.profileId === "string") rows.push(value);
+    for (const inner of Object.values(value)) walk(inner);
+  };
+  walk(answer);
+  if (!rows.length) return answer;
   try {
-    const { results } = await env.DB.prepare(`SELECT public_id AS id, discord_id AS discordId, preferences_json AS prefs FROM profiles WHERE is_public = 1 AND public_id IN (${top.map(() => "?").join(", ")})`)
-      .bind(...top.map((row) => row.profileId)).all();
-    const looks = new Map(await Promise.all((results || []).map(async ({ id, discordId, prefs }) => {
+    // the main character as mainCharacter() picks it
+    const found = await allIn(env, [...new Set(rows.map((row) => row.profileId))], (list) => `SELECT p.public_id AS id, p.preferences_json AS prefs,
+        (SELECT gc.stats_json FROM game_characters gc WHERE gc.discord_id = p.discord_id
+         ORDER BY gc.game_uid IS (SELECT main.main_game_uid FROM profiles main WHERE main.discord_id = gc.discord_id) DESC,
+           gc.verified_at IS NOT NULL DESC, gc.last_seen_at DESC LIMIT 1) AS stats
+      FROM profiles p WHERE p.is_public = 1 AND p.public_id IN (${list})`);
+    const looks = new Map(found.map(({ id, prefs, stats }) => {
       const picture = storedProfilePage(prefs)?.look.picture;
-      const main = profileVisibility(1, prefs).parts.includes("about") ? await mainCharacter(env, discordId) : null;
-      const stats = main?.gameUid ? await env.DB.prepare("SELECT stats_json AS stats FROM game_characters WHERE game_uid = ?").bind(main.gameUid).first() : null;
-      const frame = wornForProfile(parseJsonColumn(stats?.stats) || {})?.headFrame;
+      const frame = profileVisibility(1, prefs).parts.includes("about") ? wornForProfile(parseJsonColumn(stats) || {})?.headFrame : null;
       return [id, { ...(picture ? { picture } : {}), ...(frame ? { frame } : {}) }];
-    })));
-    for (const row of top) Object.assign(row, looks.get(row.profileId));
+    }));
+    for (const row of rows) Object.assign(row, looks.get(row.profileId));
   } catch (error) {
-    console.error("Could not read the podium's pictures", error);      // the board still shows, with the Aniimo's own
+    console.error("Could not read the players' pictures", error);      // the board still shows, with a letter instead
   }
+  return answer;
 }
 
 async function interlinkAniimoBoard(request, env) {
@@ -9765,7 +9775,6 @@ async function interlinkAniimoBoard(request, env) {
         playedAt: row.playedAt,
       };
     });
-  await addProfilePictures(env, entries);
   // the pictures of every Aniimo the rows name (their comps and teams)
   const icons = {};
   for (const entry of entries) {
@@ -9774,7 +9783,7 @@ async function interlinkAniimoBoard(request, env) {
       if (known?.icon) icons[known.name] = known.icon;
     }
   }
-  return json({
+  return json(await withPictures(env, {
     aniimo: species.get(asked) ? { name: species.get(asked).name, icon: species.get(asked).icon || null } : null,
     total: best.size,
     rank: rankBy,
@@ -9809,7 +9818,7 @@ async function interlinkAniimoBoard(request, env) {
         };
       }),
     updatedAt: Math.floor(Date.now() / 1000),
-  });
+  }));
 }
 
 // Egg Heist per Aniimo (the owner, 30 Dec): every Aniimo by the matches a player got out of with it as their main (the
@@ -9862,8 +9871,7 @@ async function eggAniimoBoard(request, env) {
   const one = species.get(asked);
   const rows = boards.find((board) => board.key === asked)?.rows || [];
   const entries = rows.slice(0, PER_ANIIMO_LIMIT).map((row) => ({ rank: row.rank, ...who(row), extractions: row.extractions, matches: row.matches, bestLoot: row.bestLoot, submissionId: row.runId }));
-  await addProfilePictures(env, entries);
-  return json({
+  return json(await withPictures(env, {
     aniimo: one ? { name: one.name, icon: one.icon || null } : null,
     total: rows.length,
     entries,
@@ -9872,7 +9880,7 @@ async function eggAniimoBoard(request, env) {
     overview: placed(boards, byExtractions).map((board) => ({ rank: board.rank, name: species.get(board.key).name, icon: species.get(board.key).icon || null,
       ...who(board.rows[0]), extractions: board.extractions, matches: board.matches, players: board.rows.length })),
     updatedAt: Math.floor(Date.now() / 1000),
-  });
+  }));
 }
 
 // Interlink points and Parses (WIP, the owner, 2 Dec; src/interlink-rating.js). The runs both boards
@@ -10040,10 +10048,9 @@ async function interlinkPointsBoard(request, env) {
   const standings = placed(rows, (a, b) => b.points - a.points).map(({ discordId, firstAt, ...row }) => ({
     ...row, ...(account && discordId === account.discordId ? { own: true } : {}),
   }));
-  await addProfilePictures(env, standings);
   const fieldFights = askedAniimo ? new Set(source.flatMap((entry) => entry.fights.map((fight) => fight.fight))) : null;
   const fights = askedAniimo ? overall.fights.filter((fight) => fieldFights.has(fight.fight)) : overall.fights;
-  return json({
+  return json(await withPictures(env, {
     wip: true, season: filters.season, split: filters.split, ...(side !== null ? { side } : {}), party: filters.party,
     sides: interlinkSidesOf(startedWeeks(list).filter((week) => week.season === filters.season && (filters.split === null || interlinkSplitOf(week.id) === filters.split))),
     seasons: filters.seasons.map(({ season, label, splits }) => ({ season, label, splits: splits.map(({ id, label: name, start, end }) => ({ id, label: name, start, end })) })),
@@ -10051,7 +10058,7 @@ async function interlinkPointsBoard(request, env) {
     ...(askedAniimo ? { aniimo: { name: askedAniimo, icon: iconOf(askedAniimo) } } : {}),
     mains: [...playersOf].map(([name, players]) => ({ name, icon: iconOf(name), players })).sort((a, b) => b.players - a.players || a.name.localeCompare(b.name)),
     standings, updatedAt: Math.floor(Date.now() / 1000),
-  });
+  }));
 }
 
 // Team boards (developer only until Aniimo has guilds; the owner, 2 Dec): the same players together as one team, Speed
@@ -10149,12 +10156,12 @@ async function interlinkBoards(request, env, internal = false) {
     const standings = placed([...players.values()], SEASON_ORDERS[order]).map(({ discordId, weeks: played, weekTotals, firstAt, ...row }) => ({
       ...row, weeks: played.size, bestWeek: Math.max(0, ...weekTotals.values()), own: own(discordId),
     }));
-    return json({
+    return json(await withPictures(env, {
       season, split, ...(side !== null ? { side } : {}), sides: interlinkSidesOf(startedWeeks(list).filter((cycle) => cycles.includes(cycle.id))), sort: order === "stars" ? "stars" : "score",
       weeks: weeks.filter((week) => (everySeason || week.season === season) && (split === null || interlinkSplitOf(week.id) === split)),
       seasons: interlinkSeasons(list), updatedAt: await interlinkUpdatedAt(env, cycles),
       standings, server, servers,
-    });
+    }));
   }
   // One week: the three boss boards and the week total. ?range= is the best of more weeks: the three boards are the
   // sides (their ids: interlinkSidesOf), each row a player's best there with its boss and week (bestPerSide). A run
@@ -10361,11 +10368,11 @@ async function interlinkBoards(request, env, internal = false) {
   if (range) {
     payload.range = { id: range.id, weeks: range.weeks.length };
     payload.rules = { slots: INTERLINK_RULES.slots, ladders: Object.keys(INTERLINK_LADDERS) };
-    return json(payload);
+    return json(await withPictures(env, payload));
   }
   const advice = internal ? null : interlinkAdvice(list, cycle);
   if (advice) payload.advice = advice;
-  return internal ? payload : json(payload);
+  return internal ? payload : json(await withPictures(env, payload));
 }
 
 async function leaderboardEntries(request, env) {
@@ -10470,7 +10477,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
   const lineupOf = (row, lineup) => withUids(lineupBase(row, lineup));
   const teammates = await nameIdentities(env, (results || []).filter((row) => row.teammate).map((row) => row.teammate));
   const weeks = kind === "interlink_run" || kind === "interlink_best" ? await interlinkCycles(env) : [];
-  return json({
+  return json(await withPictures(env, {
     kind,
     sort: sortKey,
     order: order.toLowerCase(),
@@ -10541,7 +10548,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
       playedAt: row.played_at,
       submittedAt: row.created_at,
     })),
-  });
+  }));
 }
 
 // Distinct values present in the data, for the page's filter menus.
