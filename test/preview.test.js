@@ -179,10 +179,97 @@ test("the frame: scripts only, no site origin, and the headers say the same when
   assert.match(own, /^ {2}! Content-Security-Policy$/mu);
   assert.equal(/^ {2}Content-Security-Policy: (.+)$/mu.exec(own)[1], policy.join("; ").replace("connect-src 'none'", "connect-src https://aniilogs-api.pages.dev/api/content/"));
   assert.equal(read("_headers").match(/^\/preview\/mock\//gmu).length, 2);
-  assert.match(read("preview/preview.js"), /event\.source !== frame\.contentWindow \|\| event\.data\?\.mockup !== folder\) return;\s+drawn\(\);\s+if \(known\(event\.data\.design\)\) setDesign\(event\.data\.design\);/u);
+  assert.match(read("preview/preview.js"), /event\.source !== frame\.contentWindow \|\| event\.data\?\.mockup !== folder\) return;\s+views\.mock\?\.drawn\(\);\s+if \(known\(event\.data\.design\) && !root\.classList\.contains\("is-live"\)\) setDesign\(event\.data\.design\);/u);
   // the loader goes at the first message, and after ten seconds in any case
   assert.match(read("preview/preview.js"), /const drawn = \(\) => loader\.remove\(\);\s+window\.setTimeout\(drawn, LOADER_MS\);/u);
   assert.match(read("preview/preview.js"), /const LOADER_MS = 10_000;/u);
+});
+
+// The policy of a rule in public/_headers, and what it takes away first.
+const headerRule = (path) => read("_headers").split(/\n(?=\S)/u).find((part) => part.startsWith(`${path}\n`));
+const policyOf = (path) => /^ {2}Content-Security-Policy: (.+)$/mu.exec(headerRule(path))[1];
+
+test("a design that is live is the site's own page, in a frame that reaches nothing of the visitor's", () => {
+  const lives = Object.keys(MOCKUPS).filter((feature) => read(`preview/${feature}/index.html`).includes("data-preview-live"));
+  assert.deepEqual(lives, ["team-builder"]);
+  const html = read("preview/team-builder/index.html");
+  const live = JSON.parse(/<script type="application\/json" data-preview-live>([\s\S]*?)<\/script>/u.exec(html)[1]);
+  assert.deepEqual([live.design, live.page], ["B", "/explorer/?view=team&embed=app"]);
+  assert.ok(MOCKUPS["team-builder"].designs.includes(live.design), "its thread stays");
+  // sample teams, one for each mode of the game that is not against players
+  assert.deepEqual(Object.keys(live.storage), ["aniilogs:team-builder:v1"]);
+  const { activeId, loadouts } = live.storage["aniilogs:team-builder:v1"];
+  assert.deepEqual(loadouts.map(({ model }) => [model.mode, model.members.length]), [["standard", 4], ["interlink", 4], ["holosim", 5], ["eggheist", 4]]);
+  assert.equal(activeId, loadouts[0].id);
+  assert.ok(loadouts[3].model.talents && loadouts[3].model.gear, "Egg Heist with talents and gear");
+  // the frame: no way to the site's storage, sign-in or address bar
+  const source = read("preview/preview.js");
+  const sandbox = /sandbox: "([^"]+)", src: live\.page/u.exec(source)[1].split(" ");
+  assert.ok(sandbox.includes("allow-scripts"));
+  for (const no of ["allow-same-origin", "allow-top-navigation", "allow-top-navigation-by-user-activation"]) assert.ok(!sandbox.includes(no), no);
+  assert.doesNotMatch(source, /allow-same-origin/u);
+  // what it gets to know of the visitor: language and theme
+  assert.match(source, /\[settings\]: \{ language: mine\.language, theme: mine\.theme, customTheme: mine\.customTheme \}/u);
+  // it says so in the place of "Mock-up, not the real thing yet"
+  const texts = JSON.parse(read("i18n/en/preview.json"));
+  assert.ok(html.includes(`<span class="pv-badge">Mock-up, not the real thing yet</span>\n        <span class="pv-badge pv-badge-live"><span>${texts["preview.live_page"]}</span> <span>${texts["preview.live_not_saved"]}</span></span>`));
+  assert.match(read("preview/preview.css"), /\.pv-stage:not\(\.is-live\) \.pv-badge-live, \.pv-stage\.is-live \.pv-badge:not\(\.pv-badge-live\) \{ display: none; \}/u);
+});
+
+test("only the explorer may stand in a frame, on the site's own pages, by the site's policy otherwise", () => {
+  assert.equal(policyOf("/explorer/*"), policyOf("/*").replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+  assert.match(headerRule("/explorer/*"), /^ {2}! Content-Security-Policy\n {2}! X-Frame-Options$/mu);
+  assert.match(headerRule("/explorer/*"), /^ {2}X-Frame-Options: SAMEORIGIN$/mu);
+  assert.match(headerRule("/*"), /^ {2}X-Frame-Options: DENY$/mu);
+  assert.match(policyOf("/*"), /frame-ancestors 'none'/u);
+});
+
+// explorer/in-frame.js, on a page of `origin`, in a frame or not, with what the frame's name says
+function inFrame({ origin, framed = true, name = "" }) {
+  const heard = [], styles = [], themes = [], real = { getItem: () => "the visitor's own" };
+  const window = { origin, name, localStorage: real, sessionStorage: real,
+    AniiLogsTheme: { readPreferences: () => JSON.parse(window.localStorage.getItem("aniilogs:explorer:preferences:v1") || "{}"), apply: (...theme) => themes.push(theme) } };
+  window.parent = framed ? {} : window;
+  const document = { createElement: () => ({}), head: { append: (node) => styles.push(node.textContent) }, addEventListener: (type, run) => heard.push([type, run]) };
+  vm.runInNewContext(read("explorer/in-frame.js"), { window, document });
+  return { window, real, heard, styles, themes };
+}
+
+test("the page in the frame keeps everything in memory; on the site itself nothing changes", () => {
+  for (const page of [{ origin: "https://aniilogs.app", framed: false }, { origin: "https://aniilogs.app", framed: true }, { origin: "null", framed: false }]) {
+    const { window, real, heard, styles, themes } = inFrame({ ...page, name: '{"localStorage":{"a":"1"}}' });
+    assert.ok(window.localStorage === real && window.sessionStorage === real, JSON.stringify(page));
+    assert.deepEqual([heard.length, styles.length, themes.length, window.name], [0, 0, 0, '{"localStorage":{"a":"1"}}']);
+  }
+  const settings = "aniilogs:explorer:preferences:v1";
+  const start = { localStorage: { [settings]: '{"language":"de-DE","theme":"meadow"}', teams: "[1]" } };
+  const { window, styles, themes, heard } = inFrame({ origin: "null", name: JSON.stringify(start) });
+  const { localStorage: kept, sessionStorage: visit } = window;
+  assert.deepEqual([kept.getItem("teams"), kept.getItem("other"), kept.length, kept.key(1), visit.length], ["[1]", null, 2, "teams", 0]);
+  assert.deepEqual(themes, [["meadow", undefined]]);
+  assert.match(styles[0], /--app-bar: 0px !important/u);
+  kept.setItem("teams", 2);
+  visit.setItem("once", "yes");
+  // loaded again, the frame still has it: a "reload once" (theme-shell.js) can't turn into a loop
+  const again = inFrame({ origin: "null", name: window.name }).window;
+  assert.deepEqual([again.localStorage.getItem("teams"), again.sessionStorage.getItem("once")], ["2", "yes"]);
+  again.localStorage.removeItem("teams");
+  again.sessionStorage.clear();
+  assert.deepEqual([again.localStorage.getItem("teams"), again.sessionStorage.length, JSON.parse(again.name)], [null, 0, { localStorage: { [settings]: start.localStorage[settings] }, sessionStorage: {} }]);
+  // no name, or one that isn't from the mock-up page: an empty storage
+  for (const name of ["", "x", "null"]) assert.equal(inFrame({ origin: "null", name }).window.localStorage.length, 0, name);
+  // a link to another page opens a tab of its own, one within the page doesn't
+  const [[type, click]] = heard;
+  assert.equal(type, "click");
+  const follow = (href, target = "") => { const link = { target, getAttribute: () => href }; click({ target: { closest: () => link } }); return link.target; };
+  assert.deepEqual([follow("/guides/"), follow("#top"), follow("/a", "_self")], ["_blank", "", "_self"]);
+  click({ target: { closest: () => null } });
+});
+
+test("the explorer gets its storage in the frame before any script of its own reads one", () => {
+  const html = read("explorer/index.html");
+  const deferred = [...html.replace(/<template[\s\S]*?<\/template>/gu, "").matchAll(/<script defer src="([^"?]+)/gu)].map((match) => match[1]);
+  assert.equal(deferred[0], "./in-frame.js");
 });
 
 test("all designs stand in one row under the title, by letter and name, and the mock-ups hide their own switch there", () => {
