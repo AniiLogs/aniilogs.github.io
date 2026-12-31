@@ -57,10 +57,11 @@ function pageSeen(page) {
   const kept = keptPrivate();
   const isPhoto = (value) => String(value || "").startsWith("photo:");
   const { look } = page;
+  const gone = ({ id, type, on, at, phone, hidden }) => ({ id, type, on, at, phone, hidden, gone: true });      // only its place
   const seen = !kept.photos ? page : { ...page, look: { ...look, ...(isPhoto(look.background) ? { background: "plain" } : {}), ...(isPhoto(look.cover) ? { cover: "" } : {}) },
     blocks: page.blocks.map(({ photo, ...block }) => block) };
   return !kept.about ? seen : { ...seen, status: "", links: [], headline: "", line: "",
-    blocks: seen.blocks.filter((block) => !AniiProfileBlocks.isOwn(block)).map(({ title, captions, ...block }) => block) };
+    blocks: seen.blocks.map(({ title, captions, ...block }) => (AniiProfileBlocks.isOwn(block) ? gone(block) : block)) };
 }
 
 function drawKeys(overview, picked) {
@@ -90,7 +91,8 @@ function drawFixed() {
 }
 // the badges come later than the rest (profile-worn.js); nobody loses the field they are writing in for them
 function fixedCame() {
-  if (ownPage.page && !pageRows.contains(document.activeElement)) drawPage();
+  if (!ownPage.page || pageRows.contains(document.activeElement)) return;
+  if (ownPage.edit) redrawPage(); else drawPage();      // profile-edit.js
 }
 
 // ---- the tabs
@@ -101,7 +103,7 @@ const TAB_EMPTY = {
   photos: "The photos you upload from the aLogs app show up here.",
 };
 function tabsNow(page) {
-  const on = (blocks) => [...new Set(blocks.map((block) => page.rows[block.row].tab))];
+  const on = (blocks) => [...new Set(blocks.map((block) => block.on))];
   const placed = page.blocks.filter((block) => !block.hidden);
   return AniiProfileTabs.shown({
     filled: on(placed.filter((block) => block.type !== "tabs" && blockFilled(block))),      // profile-page.js
@@ -126,8 +128,8 @@ function drawTabs(page, editing) {
   // a tab without anything: its owner reads in a line how it fills, a visitor that there is nothing on the whole page
   const visitor = Boolean(ownPage.publicId || ownPage.edit?.peeking);
   const all = !AniiProfileBlocks.hasTabs(page);
-  const filled = page.blocks.some((block) => !block.hidden && !["picture", "name", "tabs", "share", "line"].includes(block.type)
-    && (all || page.rows[block.row].tab === tab || (visitor && page.rows[block.row].tab === "all")) && blockFilled(block));
+  const filled = page.blocks.some((block) => !block.hidden && !["picture", "name", "tabs", "share", "line", "cover"].includes(block.type)
+    && (all || block.on === tab || (visitor && block.on === "all")) && blockFilled(block));
   const empty = pagePart("empty");
   empty.textContent = editing || filled ? "" : visitor ? "Nothing here yet" : TAB_EMPTY[all ? "overview" : tab];
   empty.hidden = !empty.textContent;
@@ -149,8 +151,7 @@ function openTab(tab) {
 // a block that was added, brought back or moved opens the tab it is on
 function followPart(block) {
   if (!block || block.hidden) return;
-  const { tab } = ownPage.edit.page.rows[block.row];
-  if (tab !== "all" && tab !== ownPage.tab) setTab(tab);
+  if (block.on !== "all" && block.on !== ownPage.tab && AniiProfileBlocks.hasTabs(ownPage.edit.page)) setTab(block.on);
 }
 pagePart("nav").addEventListener("click", (event) => {
   const button = event.target.closest("[data-nav]");

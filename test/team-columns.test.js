@@ -4,7 +4,7 @@ import test from "node:test";
 
 // The Team Builder as columns (public/explorer/team-columns.js and the files beside it): its rules and its texts.
 const folder = new URL("../public/explorer/", import.meta.url);
-const FILES = ["team-columns", "team-picker", "team-kit", "team-teams", "team-tabs", "team-phone", "team-talents", "team-gear"];
+const FILES = ["team-columns", "team-picker", "team-kit", "team-teams", "team-tabs", "team-phone", "team-talents", "team-gear", "team-duel"];
 const read = (name) => readFile(new URL(name, folder), "utf8");
 const code = Object.fromEntries(await Promise.all(FILES.map(async (name) => [name, await read(`${name}.js`)])));
 const page = await read("index.html");
@@ -33,7 +33,7 @@ test("the parts only ask for the page's code when something is drawn", () => {
 });
 
 test("the styles stay with the page: every rule is about .tc or the page's own switch", async () => {
-  const names = (await readdir(folder)).filter((name) => /^team-(?:columns|picker|kit|teams|tabs|phone|talents|gear)\.css$/u.test(name));
+  const names = (await readdir(folder)).filter((name) => /^team-(?:columns|picker|kit|teams|tabs|phone|talents|gear|duel)\.css$/u.test(name));
   assert.ok(names.length);
   for (const name of names) {
     const css = (await read(name)).replace(/\/\*[\s\S]*?\*\//gu, "");

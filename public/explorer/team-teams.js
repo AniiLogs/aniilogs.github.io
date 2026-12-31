@@ -228,7 +228,7 @@
     body: h`<div class="tc-choices" data-i18n-skip>${C.MODES.filter(({ pvp }) => pvp).map(({ id, name, rule }) => {
       const on = id === T().model.mode;
       return h`<button type="button" class="tc-choice tct-line ${on && "is-on"}" data-do="pvpOpen" data-id="${id}" aria-current="${on && "true"}"><strong>${name()}</strong><span>${rule()}</span></button>`;
-    })}<button type="button" class="tc-choice tct-line" data-do="pvpDuel"><strong>1v1</strong><span>${tx("team.how_much_one_aniimos_attacks_take", "How much one Aniimo’s attacks take off another, and how fast each side gets the KO.")}</span></button></div>`,
+    })}<button type="button" class="tc-choice tct-line ${C.isDuel() && "is-on"}" data-do="pvpDuel" aria-current="${C.isDuel() && "true"}"><strong>1v1</strong><span>${tx("team.how_much_one_aniimos_attacks_take", "How much one Aniimo’s attacks take off another, and how fast each side gets the KO.")}</span></button></div>`,
   });
   Object.assign(actions, {
     pvpOpen: (data) => {

@@ -1,4 +1,4 @@
-// The player's own page: rows of blocks (profile-blocks.js) in the look they picked, on a background. The server checks and
+// The player's own page: blocks on a canvas (profile-blocks.js) in the look they picked, on a background. The server checks and
 // keeps it (src/profile-page.js); showProfilePage() draws it, "Edit profile" changes it in place (profile-edit.js).
 // Loaded after profile.js and shares its names (element, profileOverview, apiFetch, siteConfig, trophyCard, ownPhotoUrl,
 // saveProfileForm).
@@ -7,7 +7,7 @@
 const AniiProfilePage = (() => {
   const SITE_BLOCKS = ["about", "trophies", "photos", "interlink", "sim", "eggheist", "collection", "history"];
   const HEIGHTS = ["", "short", "medium", "tall"];
-  // the page from before the rows, for the ones that were never saved since (profile-blocks.js makes rows of it)
+  // the page from before the canvas, for the ones that were never saved since (profile-blocks.js puts it on one)
   const SITE_SIZES = { interlink: "half", sim: "half", eggheist: "half", collection: "half" };
   const siteBlock = (id) => ({ id, type: id, size: SITE_SIZES[id] || "full" });
   function defaultPage() {
@@ -97,7 +97,8 @@ const PAGE_HEIGHT_NAMES = { "": "Auto", short: "Short", medium: "Medium", tall: 
 
 const pageRoot = profileOverview.querySelector("[data-page]");
 const pagePart = (name) => profileOverview.querySelector(`[data-page-${name}]`);
-const pageRows = pagePart("rows");
+const pageRows = pagePart("rows");                 // the canvas
+const pageFrame = pageRows.parentElement;
 const pageBank = pagePart("bank");
 // every part of a page once; the ones that aren't on it wait in the bank
 const pageParts = new Map([...pageBank.children].map((node) => [node.dataset.part, node]));
@@ -110,7 +111,7 @@ const contentFile = (path) => {
 const pageText = (english) => window.AniipediaI18n?.translate(english) || english;
 
 // what is on screen: the profile as the server sent it, the page drawn from it, and the edit while there is one
-const ownPage = { overview: null, publicId: "", page: null, edit: null, tab: "overview", noRuns: false, away: new Set() };
+const ownPage = { overview: null, publicId: "", page: null, edit: null, tab: "overview", noRuns: false, away: new Set(), canvas: null };
 
 // every Aniimo by its form id: { id, name, icon, label }, path: the icon's in the content release
 let pageAniimo = null;
@@ -185,10 +186,12 @@ async function drawLook(look) {
   picture.addEventListener("load", () => { if (asked === wallAsked) wall.style.backgroundImage = `url("${source}")`; });
   picture.src = source;
 }
-// the cover's picture; without one the background shows through
+// the cover's picture
 const coverPictures = new Map();                 // what is picked -> its address, once it is here
-function drawCover(node, cover) {
-  node.dataset.cover = !cover ? "open" : cover.startsWith("photo:") ? "photo" : cover;
+function drawCover(cover) {
+  const node = sitePanel("cover");
+  node.dataset.cover = cover.startsWith("photo:") ? "photo" : cover;
+  node.style.removeProperty("background-image");
   if (!cover || cover === "color") return;
   const show = () => { node.style.backgroundImage = `linear-gradient(transparent 35%, rgba(6, 12, 15, 0.72)), url("${coverPictures.get(cover)}")`; };
   if (coverPictures.has(cover)) { show(); return; }
@@ -199,8 +202,7 @@ function drawCover(node, cover) {
     const picture = new Image();
     picture.addEventListener("load", () => {
       coverPictures.set(cover, source);
-      const now = pageRows.querySelector(".pp-row.is-cover");
-      if (now && (ownPage.edit?.page || ownPage.page).look.cover === cover) { node = now; show(); }
+      if ((ownPage.edit?.page || ownPage.page).look.cover === cover) show();
     });
     picture.src = source;
   })();
@@ -277,7 +279,7 @@ function drawPlaces({ overview }) {
   part.hidden = !rows.length;
 }
 
-// text the player types on the page itself: saved with the page, one Undo step per visit to the field
+// a field the player types in: saved with the page, one Undo step per visit to it
 // a textarea as high as its text; it must be on the page
 function growField(field) { field.style.height = "auto"; field.style.height = `${field.scrollHeight + 2}px`; }
 function writingField({ value, max, label, placeholder = "", lines = false, wraps = false, className = "", put }) {
@@ -307,18 +309,11 @@ const playerText = (tag, className, text) => {
   return node;
 };
 
-function drawHeadline(page, editing) {
+function drawHeadline(page) {
   const box = pagePart("headline");
   box.replaceChildren();
-  if (editing) {
-    box.append(
-      writingField({ value: page.headline, max: 80, label: "Headline", placeholder: "Write a headline", className: "is-headline", wraps: true, put: (text) => { ownPage.edit.page.headline = text; } }),
-      writingField({ value: page.line, max: 120, label: "Line under the headline", placeholder: "One line about you", className: "is-line", wraps: true, put: (text) => { ownPage.edit.page.line = text; } }),
-    );
-  } else {
-    if (page.headline) box.append(playerText("p", "pp-headline-text", page.headline));
-    if (page.line) box.append(playerText("p", "pp-headline-line", page.line));
-  }
+  if (page.headline) box.append(playerText("p", "pp-headline-text", page.headline));
+  if (page.line) box.append(playerText("p", "pp-headline-line", page.line));
   box.hidden = !box.childElementCount;
 }
 
@@ -341,67 +336,25 @@ function linkIcon(site) {
   icon.append(path);
   return icon;
 }
-function linkRow(text, index) {
-  const row = element("li", "pp-link-row");
-  const mark = element("span", "pp-link-mark");
-  const note = element("small");
-  const show = (value) => {
-    const link = AniiProfilePage.linkOf(value);
-    mark.replaceChildren(...(link ? [linkIcon(link.site)] : []));
-    note.textContent = link || !value.trim() ? "" : "Only Discord, YouTube, Twitch, X and Steam links work here.";
-  };
-  const field = writingField({ value: text, max: 300, label: "Link", placeholder: "youtube.com/@name", className: "is-link", put: (value) => {
-    const { page } = ownPage.edit;
-    ownPage.edit.page = { ...page, links: page.links.map((link, at) => (at === index ? value : link)) };
-    show(value);
-  } });
-  field.inputMode = "url";
-  field.dataset.i18nSkip = "";
-  const remove = element("button", "profile-tool-button", "✕");
-  remove.type = "button";
-  remove.title = "Remove this link";
-  remove.setAttribute("aria-label", "Remove this link");
-  remove.addEventListener("click", () => { const { page } = ownPage.edit; commit({ ...page, links: page.links.filter((link, at) => at !== index) }); });
-  show(text);
-  row.append(mark, field, remove, note);
-  return row;
-}
-function drawSocial(page, editing) {
+function drawSocial(page) {
   const box = pagePart("social");
-  const links = page.links || [];
   box.replaceChildren();
-  if (editing) {
-    box.append(writingField({ value: page.status || "", max: 80, label: "Status", placeholder: "What are you up to?", className: "is-status", wraps: true, put: (text) => { ownPage.edit.page.status = text; } }));
-    const list = element("ul", "pp-link-rows");
-    list.append(...links.map(linkRow));
-    const add = element("button", "profile-tool-button pp-add", "Link");
-    add.type = "button";
-    add.title = "Discord, YouTube, Twitch, X or Steam";
-    add.disabled = links.length >= AniiProfilePage.LINKS_MAX;
-    add.addEventListener("click", () => {
-      const { page: now } = ownPage.edit;               // with what was typed since this was drawn
-      commit({ ...now, links: [...(now.links || []), ""] });
-      pagePart("social").querySelector("li:last-child input")?.focus();
-    });
-    box.append(list, add);
-  } else {
-    if (page.status) box.append(playerText("p", "pp-status", page.status));
-    const list = element("ul", "pp-links");
-    for (const link of links.map(AniiProfilePage.linkOf).filter(Boolean)) {
-      const item = element("li");
-      const button = element("a", "pp-link");
-      button.href = link.url;
-      button.target = "_blank";
-      button.rel = "noopener noreferrer nofollow ugc";
-      button.dataset.i18nSkip = "";
-      button.title = link.handle ? `${link.name}: ${link.handle}` : link.name;
-      button.setAttribute("aria-label", button.title);
-      button.append(linkIcon(link.site), element("span", "", link.handle || link.name));
-      item.append(button);
-      list.append(item);
-    }
-    if (list.childElementCount) box.append(list);
+  if (page.status) box.append(playerText("p", "pp-status", page.status));
+  const list = element("ul", "pp-links");
+  for (const link of (page.links || []).map(AniiProfilePage.linkOf).filter(Boolean)) {
+    const item = element("li");
+    const button = element("a", "pp-link");
+    button.href = link.url;
+    button.target = "_blank";
+    button.rel = "noopener noreferrer nofollow ugc";
+    button.dataset.i18nSkip = "";
+    button.title = link.handle ? `${link.name}: ${link.handle}` : link.name;
+    button.setAttribute("aria-label", button.title);
+    button.append(linkIcon(link.site), element("span", "", link.handle || link.name));
+    item.append(button);
+    list.append(item);
   }
+  if (list.childElementCount) box.append(list);
   box.hidden = !box.childElementCount;
 }
 
@@ -434,18 +387,13 @@ function drawStart(show) {
 // has its full height at once and nothing below it jumps.
 let aniimoKnown = null;
 const aniimoPictures = new Map();                 // block id -> { form, picture, look }
-function aniimoBody(block, editing) {
+function aniimoBody(block) {
   const body = element("div", "pp-aniimo");
   const art = element("div", "pp-aniimo-art");
   const words = element("div", "pp-aniimo-words");
-  const name = element("h4", "", editing ? "No Aniimo picked yet" : "");
+  const name = element("h4", "", block.form ? "" : "No Aniimo picked yet");
   words.append(name);
-  if (editing) {
-    const pick = element("button", "profile-tool-button", block.form ? "Pick another" : "Pick an Aniimo");
-    pick.type = "button";
-    pick.addEventListener("click", () => pickAniimo((form) => commit(AniiProfileBlocks.change(ownPage.edit.page, block.id, { form }), block.id)));
-    words.append(pick, writingField({ value: block.text || "", max: 300, lines: true, label: "Why this Aniimo", placeholder: "Say why", put: (text) => { putBlock(block.id, { text }); } }));
-  } else if (block.text) words.append(playerText("p", "", block.text));
+  if (block.text) words.append(playerText("p", "", block.text));
   body.append(words, art);
   const fill = (forms) => {
     const known = forms.get(block.form);
@@ -482,7 +430,7 @@ function aniimoBody(block, editing) {
 
 // one of the player's photos by itself, with a line under it
 const placedPhotos = new Map();                  // photo id -> its picture, kept so that a change of the page doesn't load it anew
-function photoBody(block, editing) {
+function photoBody(block) {
   const body = element("figure", "pp-photo");
   if (block.photo) {
     let picture = placedPhotos.get(block.photo);
@@ -494,38 +442,27 @@ function photoBody(block, editing) {
     }
     body.append(picture);
   }
-  if (editing) {
-    const pick = element("button", "profile-tool-button", block.photo ? "Pick another photo" : "Pick a photo");
-    pick.type = "button";
-    pick.disabled = !ownPage.overview.photos?.length;
-    if (pick.disabled) pick.title = "Photos come from the aLogs app. You have none on your profile yet.";
-    pick.addEventListener("click", () => pickPhoto((photo) => commit(AniiProfileBlocks.change(ownPage.edit.page, block.id, { photo }), block.id)));
-    body.append(pick, writingField({ value: block.text || "", max: 120, label: "Caption", placeholder: "Write a caption", put: (text) => { putBlock(block.id, { text }); } }));
-  } else if (block.text) body.append(playerText("figcaption", "", block.text));
+  if (block.text) body.append(playerText("figcaption", "", block.text));
   return body;
 }
 
 // the block's element: the site's own part, or a new one for the player's
-function blockPanel(block, editing) {
+function blockPanel(block) {
   if (!AniiProfileBlocks.isOwn(block)) return sitePanel(block.id);
   if (block.type === "line") return element("hr", "pp-line");
   const panel = element("article", "profile-panel is-own");
   panel.append(element("h3"));
-  if (block.type === "aniimo") panel.append(aniimoBody(block, editing));
-  else if (block.type === "photo") panel.append(photoBody(block, editing));
-  else if (editing) panel.append(writingField({ value: block.text || "", max: 1000, lines: true, label: "Text", placeholder: "Write something", put: (text) => { putBlock(block.id, { text }); } }));
+  if (block.type === "aniimo") panel.append(aniimoBody(block));
+  else if (block.type === "photo") panel.append(photoBody(block));
   else panel.append(playerText("p", "pp-text", block.text || ""));
   return panel;
 }
 const blockTitle = (block) => ({ text: "Text", aniimo: "Aniimo", photo: "Photo", line: "Line" })[block.type] || siteTitles.get(block.id);
 
-function drawAbout(editing) {
-  const panel = sitePanel("about");
-  const bio = editing ? ownPage.edit.bio : ownPage.edit?.bio ?? ownPage.overview.profile?.bio ?? "";
-  panel.hidden = !editing && (!bio || Boolean(ownPage.edit?.peeking && keptPrivate().about));
-  overviewBody("about").replaceChildren(editing
-    ? writingField({ value: bio, max: 500, lines: true, label: "About me", placeholder: "A little about your Aniimo adventure…", put: (text) => { ownPage.edit.bio = text; } })
-    : playerText("p", "pp-text", bio));
+function drawAbout() {
+  const bio = aboutText();
+  sitePanel("about").hidden = !bio || Boolean(ownPage.edit?.peeking && keptPrivate().about);
+  overviewBody("about").replaceChildren(playerText("p", "pp-text", bio));
 }
 
 // the photos' card (its pictures are renderPhotos's in profile.js): the player's cover, order and captions, and while
@@ -573,7 +510,7 @@ function drawPhotos(page, editing) {
   grid.parentElement.querySelector(":scope > .pp-unfold")?.remove();
   for (const figure of grid.children) delete figure.dataset.folded;
   const first = PHOTOS_SHOWN + (cover ? 1 : 0);
-  if (!editing && !choice.height && ids.length > first + 1) grid.after(foldButton(grid, first, `Show all ${ids.length}`));
+  if (!editing && !ownPage.sized.has("photos") && ids.length > first + 1) grid.after(foldButton(grid, first, `Show all ${ids.length}`));
 }
 function photoTools(id, isCover, index, count) {
   const ids = ownPage.overview.photos.map((photo) => String(photo.id));
@@ -648,15 +585,18 @@ window.hideEmptyRuns = (none) => {
 };
 const blockNode = (id) => pageRows.querySelector(`[data-block="${id}"]`);
 
-// ---- a block with what stands around it: its backdrop, its title and, while editing, a word when it is empty
-const BARE = new Set(["picture", "name", "social", "quote", "tabs", "share", "line"]);       // they stand on the page by themselves
+// ---- a block with what stands around it: its backdrop and its title. While editing it is drawn as a visitor gets it, or the
+// page would look different then; only a block of the player's own that is still empty says so.
+const BARE = new Set(["picture", "name", "social", "quote", "tabs", "share", "line", "cover"]);       // they stand on the page by themselves
 // whether a visitor sees anything of it
 function blockFilled(block) {
+  if (block.gone || block.type === "gone") return false;                    // what the player keeps to themselves: only its place is left
   switch (block.type) {
     case "text": return Boolean(block.text);
     case "aniimo": return Boolean(block.form || block.text);
     case "photo": return Boolean(block.photo);
     case "line": case "picture": case "name": return true;
+    case "cover": return Boolean(ownPage.drawn.look.cover);
     case "social": return Boolean(ownPage.drawn.status || ownPage.drawn.links?.length);
     case "quote": return Boolean(ownPage.drawn.headline || ownPage.drawn.line);
     case "tabs": return tabsNow(ownPage.drawn).length > 1;
@@ -665,80 +605,127 @@ function blockFilled(block) {
     default: return !sitePanel(block.id).hidden && !ownPage.away.has(block.id);
   }
 }
-function blockBox(block, page, editing) {
+function blockBox(block, page) {
   const { look } = page;
   const box = element("div", "pp-block");
-  const panel = blockPanel(block, editing);
+  const panel = blockPanel(block);
   const bare = BARE.has(block.type);
   Object.assign(box.dataset, { block: block.id, type: block.type, back: block.back || (bare ? "none" : look.back), bar: block.bar || look.bar });
-  for (const name of ["color", "font", "scale", "align", "stand", "height"]) if (block[name]) box.dataset[name] = block[name];
+  for (const name of ["color", "font", "scale", "align"]) if (block[name]) box.dataset[name] = block[name];
   const heading = panel.querySelector(":scope > h3");
   if (heading) {
     const title = block.title || "";
     heading.toggleAttribute("data-i18n-skip", Boolean(title));
-    if (editing) {
-      heading.replaceChildren(writingField({ value: title, max: 40, label: `Heading: ${blockTitle(block)}`, placeholder: pageText(AniiProfileBlocks.isOwn(block) ? "Heading" : blockTitle(block)), className: `is-title${AniiProfileBlocks.isOwn(block) ? "" : " has-name"}`, put: (text) => { putBlock(block.id, { title: text }); } }));
-    } else heading.textContent = title || (AniiProfileBlocks.isOwn(block) ? "" : blockTitle(block));
-    heading.hidden = box.dataset.bar === "none" || (!editing && !heading.textContent);
+    heading.textContent = title || (AniiProfileBlocks.isOwn(block) ? "" : blockTitle(block));
+    heading.hidden = box.dataset.bar === "none" || !heading.textContent;
   }
   if (panel.nodeName === "ARTICLE" && !AniiProfileBlocks.isOwn(block)) panel.classList.toggle("is-away", ownPage.away.has(block.id));
-  if (editing && !blockFilled(block) && !["social", "quote", "text", "aniimo", "photo", "about"].includes(block.type)) {
+  box.append(panel);
+  if (!blockFilled(block)) {
     box.classList.add("is-empty");
     const words = element("p", "pp-nothing");
     words.append(element("strong", "", blockTitle(block)), " ", element("span", "", block.type === "tabs" ? "Visitors see them once two tabs have something." : "Nothing here yet. Visitors don't see it."));
     box.append(words);
-    if (block.type !== "tabs") { box.prepend(panel); panel.classList.add("is-away"); return box; }
   }
-  box.prepend(panel);
   return box;
 }
 
-// ---- a row: its columns side by side, under each other where there is no room (profile-page.css). For a visitor a column
-// whose blocks are all empty gives its room to the others.
-function rowBox(page, index, editing) {
-  const row = page.rows[index];
-  const cols = row.widths.map((_, col) => page.blocks.filter((block) => !block.hidden && block.row === index && block.col === col));
-  const seen = cols.map((blocks) => (editing ? blocks : blocks.filter(blockFilled)));
-  if (!editing && !seen.flat().length) return null;
-  const gone = new Set(editing ? [] : cols.flatMap((blocks, col) => (blocks.length && !seen[col].length ? [col] : [])));
-  const box = element("div", "pp-row");
-  box.dataset.row = index;
-  const widths = AniiProfileBlocks.widthsLeft(row.widths, gone);
-  box.style.setProperty("--cols", widths.map((width) => `minmax(0, ${width}fr)`).join(" "));
-  if (row.cover) {
-    box.classList.add("is-cover");
-    box.dataset.tall = row.tall || "";
-    box.dataset.place = row.place || "";
-    drawCover(box, page.look.cover);
-  }
-  const order = AniiProfileBlocks.phoneOrder(row);
-  seen.forEach((blocks, col) => {
-    if (gone.has(col)) return;
-    const column = element("div", "pp-col");
-    column.dataset.col = col;
-    column.style.setProperty("--phone", order.indexOf(col));
-    column.append(...blocks.map((block) => blockBox(block, page, editing)));
-    if (editing) dressColumn(column, page, index, col, blocks.length);       // profile-edit.js
-    box.append(column);
+// ---- the canvas. It is as wide as it is on every screen (AniiProfileBlocks.CANVAS) and is drawn larger or smaller as a
+// whole, so nothing on it changes its place with the window or the browser's zoom. Narrow windows get the phone's.
+const PHONE_BELOW = 760;                         // px of room for the page
+const deviceNow = () => ((ownPage.edit ? ownPage.edit.phone || choicesAreSheet() : pageFrame.clientWidth < PHONE_BELOW) ? "phone" : "at");      // profile-edit.js
+function fitCanvas() {
+  const { width } = AniiProfileBlocks.CANVAS[ownPage.canvas.device];
+  const most = ownPage.canvas.device === "at" ? 4 : ownPage.edit && !choicesAreSheet() ? 1.1 : 1.5;
+  pageRows.style.width = `${width}px`;
+  pageRows.style.zoom = Math.min(most, pageFrame.clientWidth / width);
+}
+function drawBlocks(page, editing) {
+  const Blocks = AniiProfileBlocks;
+  const device = deviceNow();
+  const items = Blocks.itemsOf(page, device);
+  ownPage.sized = new Set(items.filter((item) => item.sized).map((item) => item.id));
+  drawAbout();
+  drawPhotos(page, editing && ownPage.edit.choosing === "photos");
+  const nodes = new Map();
+  const parts = (Blocks.hasTabs(page) ? ["all", ownPage.tab] : ["all"]).map((on) => {
+    const own = items.filter(Blocks.inPart(page, on));
+    const empty = new Set();
+    for (const { id } of own) {
+      const block = Blocks.find(page, id);
+      if (blockFilled(block) || (editing && (Blocks.isOwn(block) || ownPage.edit.picked === id))) nodes.set(id, blockBox(block, page)); else empty.add(id);
+    }
+    return { on, items: Blocks.widen(own, empty, Blocks.CANVAS[device].gap) };
   });
-  // one card in every column: they end level
-  const cards = (blocks) => blocks.length === 1 && !blocks[0].stand && !BARE.has(blocks[0].type) && blocks[0].type !== "numbers";
-  box.classList.toggle("is-level", !row.cover && seen.every((blocks, col) => gone.has(col) || cards(blocks)));
-  return box;
-}
-
-const aboutText = () => ownPage.edit?.bio ?? ownPage.overview.profile?.bio ?? "";
-function drawRows(page, editing) {
-  drawAbout(editing);
-  drawPhotos(page, editing);
-  const rows = AniiProfileBlocks.rowsOn(page, ownPage.tab).map((index) => rowBox(page, index, editing)).filter(Boolean);
-  const placed = new Set(rows.flatMap((row) => [...row.querySelectorAll("[data-part]")]));
-  pageRows.replaceChildren(...rows);
+  ownPage.canvas = { device, parts, nodes };
+  pageRoot.classList.toggle("is-phone", device === "phone");
+  fitCanvas();
+  // in the order they are read in, a cover under the others
+  const order = parts.flatMap((part) => [...part.items].sort((a, b) => Number(Boolean(b.cover)) - Number(Boolean(a.cover)) || a.y - b.y || a.x - b.x));
+  pageRows.replaceChildren(...order.map(({ id }) => nodes.get(id)).filter(Boolean));
+  const placed = new Set(pageRows.querySelectorAll("[data-part]"));
   pageBank.append(...[...pageParts.values()].filter((part) => !placed.has(part)));
   drawTabs(page, editing);                       // profile-tabs.js
-  for (const field of pageRows.querySelectorAll("textarea.pp-write")) growField(field);
+  placeBlocks();
+  blockSizes.disconnect();
+  for (const node of nodes.values()) blockSizes.observe(node);
 }
+// every block at its place: first as wide as it is, then, with the height it has at that width, under each other
+function sizeBlock(node, { w, h, sized, id }) {
+  node.style.width = `${w}px`;
+  const type = node.dataset.type;
+  const keeps = sized && (AniiProfileBlocks.SCROLLS.has(type) || type === "photo");
+  node.classList.toggle("is-sized", Boolean(sized));
+  node.style.height = keeps ? `${h}px` : "";
+  node.style.minHeight = sized && !keeps ? `${h}px` : "";
+}
+function placeBlocks(parts = ownPage.canvas.parts) {
+  const { nodes, device } = ownPage.canvas;
+  const { gap } = AniiProfileBlocks.CANVAS[device];
+  for (const { items } of parts) for (const item of items) if (nodes.has(item.id) && !item.cover) sizeBlock(nodes.get(item.id), item);
+  let top = 0;
+  const shown = parts.map(({ on, items }) => {
+    const there = AniiProfileBlocks.settle(items, (item) => nodes.get(item.id)?.offsetHeight || 0, gap);
+    const part = { on, top, items: there };
+    top += Math.max(0, ...there.filter((item) => item.h).map((item) => item.y + item.h + gap));
+    return part;
+  });
+  showPlaces(shown);
+  ownPage.canvas.shown = shown;
+}
+function showPlaces(shown, except = "") {
+  const { nodes, device } = ownPage.canvas;
+  for (const part of shown) {
+    const covers = part.items.filter((item) => item.cover && nodes.has(item.id));
+    for (const item of part.items) {
+      const node = nodes.get(item.id);
+      if (!node || item.id === except) continue;
+      // the tabs stay in sight when nothing is beside them: the one block in the flow of the page, pushed to its place
+      const sticks = item.id === "tabs" && !(ownPage.edit && !ownPage.edit.peeking) && !covers.some((cover) => AniiProfileBlocks.onCover(cover, item))
+        && !part.items.some((other) => other !== item && !other.cover && other.h && other.y < item.y + item.h && item.y < other.y + other.h);
+      node.classList.toggle("is-sticky", sticks);
+      node.style.margin = sticks ? `${part.top + item.y}px 0 0 ${item.x}px` : "";
+      node.style.left = sticks ? "" : `${item.x}px`;
+      node.style.top = sticks ? "" : `${part.top + item.y}px`;
+      node.style.width = `${item.w}px`;
+      if (item.cover) node.style.height = `${item.h}px`;
+      node.classList.toggle("is-on-cover", covers.some((cover) => cover !== item && AniiProfileBlocks.onCover(cover, item)));
+    }
+  }
+  const end = Math.max(0, ...shown.flatMap((part) => part.items.filter((item) => item.h).map((item) => part.top + item.y + item.h)));
+  pageRows.style.height = `${end + (ownPage.edit && !ownPage.edit.peeking ? 160 : 0)}px`;
+  return device;
+}
+// pictures and lists that come later, and a list that is unfolded, move what is under them
+const blockSizes = new ResizeObserver(() => { if (ownPage.canvas && !ownPage.canvas.held) placeBlocks(); });
+let frameWidth = 0;
+new ResizeObserver(() => {
+  if (!ownPage.canvas || pageFrame.clientWidth === frameWidth) return;
+  frameWidth = pageFrame.clientWidth;
+  if (deviceNow() === ownPage.canvas.device) fitCanvas(); else if (ownPage.edit) drawEditing(); else drawPage();
+}).observe(pageFrame);
 
+const aboutText = () => ownPage.edit?.bio ?? ownPage.overview.profile?.bio ?? "";
 function drawPage() {
   const editing = Boolean(ownPage.edit) && !ownPage.edit.peeking;
   const page = pageSeen(ownPage.edit?.page || ownPage.page);      // profile-tabs.js
@@ -748,21 +735,22 @@ function drawPage() {
   document.body.classList.toggle("is-editing-page", Boolean(ownPage.edit));
   void drawLook(page.look);
   drawPicture(page.look.picture);
-  drawSocial(page, editing);
-  drawHeadline(page, editing);
+  drawCover(page.look.cover || "");
+  drawSocial(page);
+  drawHeadline(page);
   drawKeys(overviewSeen(), page.blocks.find((block) => block.id === "numbers")?.pick);      // profile-tabs.js
   drawStart(!ownPage.publicId && !ownPage.edit && !ownPage.overview.page);
   settleTab(page);                               // profile-tabs.js
-  drawRows(page, editing);
+  drawBlocks(page, editing);
 }
 // a private profile, or none: only its name
-window.showGonePage = () => pageRows.replaceChildren(sitePanel("name"));
+window.showGonePage = () => { ownPage.canvas = null; pageRows.removeAttribute("style"); pageRows.replaceChildren(sitePanel("name")); };
 
 function showProfilePage(overview, publicId = "") {
   if (ownPage.edit) return;                      // a reload under an open edit would throw it away
   const { page: saved, layout } = overview;
-  // from before the rows: the page as it was saved, or only its cards in an order
-  const old = saved?.v !== 2 && (saved || layout?.order?.length || layout?.hidden?.length) ? AniiProfilePage.pageOf(saved, layout) : null;
+  // from before the canvas: the page as it was saved, or only its cards in an order
+  const old = !(saved?.v >= 2) && (saved || layout?.order?.length || layout?.hidden?.length) ? AniiProfilePage.pageOf(saved, layout) : null;
   Object.assign(ownPage, { overview, publicId, page: AniiProfileBlocks.pageOf(old || saved) });
   ownPage.tab = AniiProfileTabs.fromAddress(window.location.search);
   pagePart("open").hidden = Boolean(publicId);
@@ -790,13 +778,13 @@ function commit(page, id = "", tool = "") {
   ownPage.edit.page = page;
   if (id) { ownPage.edit.picked = id; followPart(AniiProfileBlocks.find(page, id)); }
   drawEditing();
-  if (tool) pagePart("panel").querySelector(`[data-tool="${tool}"]:not(:disabled)`)?.focus({ preventScroll: true });
+  if (tool) editPanel.querySelector(`[data-tool="${tool}"]:not(:disabled)`)?.focus({ preventScroll: true });
 }
 const editChanged = () => {
   const { edit } = ownPage;
-  const trophies = trophyCard.draft || edit.trophies;
+  const trophies = trophyCard.draft || trophyCard.hidden;
   return JSON.stringify([edit.page, edit.bio]) !== edit.start || edit.form || edit.main !== (ownPage.overview.main?.gameUid || "")
-    || Boolean(trophies && (trophies.size !== edit.trophiesSaved.size || [...trophies].some((key) => !edit.trophiesSaved.has(key))));
+    || trophies.size !== edit.trophiesSaved.size || [...trophies].some((key) => !edit.trophiesSaved.has(key));
 };
 function syncEditBar() {
   const { edit } = ownPage;
@@ -942,9 +930,8 @@ function startEditing(first = "") {
   if (first) ownPage.tab = "overview";
   const page = structuredClone(ownPage.page);
   const bio = ownPage.overview.profile?.bio || "";
-  ownPage.edit = { page, bio, start: JSON.stringify([page, bio]), undo: [], redo: [], picked: "", tab: "look", phone: false, peeking: false, saving: false, form: false,
-    main: ownPage.overview.main?.gameUid || "", trophies: null, trophiesSaved: new Set(trophyCard.hidden) };
-  chooseTrophies(true);
+  ownPage.edit = { page, bio, start: JSON.stringify([page, bio]), undo: [], redo: [], picked: "", choosing: "", tab: "parts", phone: false, peeking: false, saving: false, form: false,
+    main: ownPage.overview.main?.gameUid || "", trophiesSaved: new Set(trophyCard.hidden) };
   // whoever came to write gets the block to write in; on a phone the choices wait folded
   if (first === "headline" || first === "status") {
     const id = first === "status" ? "social" : "quote";
@@ -955,7 +942,7 @@ function startEditing(first = "") {
   pagePart("status").textContent = "";
   profileOverview.querySelector("[data-overview-status]").textContent = "";      // "Your page is saved." of the last time
   drawEditing();
-  if (first === "headline" || first === "status") pagePart(first === "status" ? "social" : first).querySelector("textarea")?.focus();
+  if (first === "headline" || first === "status") editPanel.querySelector("[data-tab-box=part] .pp-write")?.focus();
   else if (first === "aniimo") addOwnBlock("aniimo");
   else pagePart("edit").scrollIntoView({ block: "start", behavior: "smooth" });
 }
@@ -965,8 +952,7 @@ function peekAsVisitor(on) {
   const { edit } = ownPage;
   if (!edit || edit.peeking === on) return;
   edit.peeking = on;
-  if (on) { edit.trophies = trophyCard.draft; chooseTrophies(false); if (edit.trophies) { trophyCard.hidden = edit.trophies; drawTrophies(); } }
-  else { trophyCard.hidden = edit.trophies || trophyCard.hidden; chooseTrophies(true); edit.trophies = null; }
+  if (on) stopChoosing();                        // profile-edit.js
   pagePart("peek").setAttribute("aria-pressed", String(on));
   pagePart("peek").textContent = on ? "Back to editing" : "Preview";
   if (!on) backToOwnTab();
@@ -981,8 +967,6 @@ function stopEditing() {
   chooseTrophies(false);
   pagePart("edit").hidden = true;
   pagePart("panel").hidden = true;
-  pagePart("studio").classList.remove("as-phone");
-  pagePart("picture-change").hidden = true;
   pagePart("peek").setAttribute("aria-pressed", "false");
   pagePart("peek").textContent = "Preview";
   if (edit.form) void loadPrivateProfile(profileDisplayName.value);     // the form's own changes go too
@@ -993,11 +977,13 @@ async function saveOwnPage() {
   const { edit } = ownPage;
   if (!edit || edit.saving) return;
   if (edit.peeking) peekAsVisitor(false);
+  stopChoosing();
   const note = pagePart("status");
   const links = (edit.page.links || []).map((link) => link.trim()).filter(Boolean);
   if (!links.every(AniiProfilePage.linkOf)) {
     note.textContent = "Only Discord, YouTube, Twitch, X and Steam links work here.";
-    [...pagePart("social").querySelectorAll(".is-link")].find((field) => field.value.trim() && !AniiProfilePage.linkOf(field.value))?.focus();
+    pickPart("social");
+    [...editPanel.querySelectorAll(".is-link")].find((field) => field.value.trim() && !AniiProfilePage.linkOf(field.value))?.focus();
     return;
   }
   edit.saving = true;
@@ -1017,10 +1003,12 @@ async function saveOwnPage() {
       const main = await apiFetch("/profile/main", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ gameUid: edit.main }) });
       if (!main.ok) throw new Error("main");
     }
-    const choice = trophyCard.draft;
-    trophyCard.hidden = edit.trophiesSaved;
-    if (!await saveTrophyChoice()) throw new Error("trophies");
-    edit.trophiesSaved = new Set(choice || trophyCard.hidden);
+    const choice = trophyCard.hidden;
+    Object.assign(trophyCard, { hidden: edit.trophiesSaved, draft: new Set(choice) });
+    const saved = await saveTrophyChoice();
+    Object.assign(trophyCard, { hidden: choice, draft: null });
+    if (!saved) throw new Error("trophies");
+    edit.trophiesSaved = new Set(choice);
     const response = await apiFetch("/profile/page", {
       method: "PUT",
       headers: { "content-type": "application/json" },

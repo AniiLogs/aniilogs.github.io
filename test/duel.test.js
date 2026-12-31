@@ -105,7 +105,7 @@ test("the page says every number assumes the attacks land, covers crits, and mar
 
 test("Team Builder has a 1v1 tab that hands off to duel.js", () => {
   assert.match(teamBuilder, /\["duel", "1v1"\]/u);
-  assert.match(teamBuilder, /window\.AniilogsDuel\.render\(\{/u);
+  assert.match(teamBuilder, /window\.AniilogsDuel\.render\(duelOptions\(\)\)/u);
   assert.match(explorerHtml, /<script defer src="\.\/duel\.js\?v=[^"]+"><\/script>/u);
 });
 

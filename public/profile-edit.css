@@ -1,8 +1,11 @@
 /* Edit profile (public/profile-edit.js): the bar over the page, the choices beside it (on a phone a sheet under it), and
    what shows on the page itself while its owner arranges it. */
 .pp-edit, .pp-panel, .pp-studio { --edit: #f4bd4f; --edit-ink: #2b1d00; }
-body.is-editing-page main { width: min(1560px, 95vw); }
-body.is-editing-page :is([data-page-open], [data-profile-preview-link], .profile-search, .site-sidebar) { display: none !important; }
+/* the page keeps its place and size where the choices fit beside it; else it is drawn a little smaller */
+@media (min-width: 821px) {
+  body.is-editing-page main { --seen: calc(100vw / var(--ui-scale, 1)); --page: min(1180px, var(--seen) - 372px); width: var(--page); margin-right: 0; margin-left: max(16px, min((var(--seen) - var(--page)) / 2, var(--seen) - 356px - var(--page))); }
+}
+body.is-editing-page :is([data-page-open], [data-profile-preview-link], .profile-search, .site-sidebar:not(.is-docked)) { display: none !important; }
 .pp-edit { position: sticky; z-index: 20; top: 6px; margin-bottom: 14px; }
 .pp-edit[hidden], .pp-panel[hidden] { display: none; }
 .pp-edit-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 9px 14px; border-radius: 12px; background: var(--edit); color: var(--edit-ink); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
@@ -11,7 +14,10 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link], .profile
 .pp-edit-bar .profile-tool-button { min-height: 38px; border-color: rgba(0, 0, 0, 0.22); border-radius: 8px; background: rgba(255, 255, 255, 0.42); color: var(--edit-ink); }
 .pp-edit-bar .profile-tool-button:is(:hover, :focus-visible):not(:disabled) { border-color: var(--edit-ink); background: rgba(255, 255, 255, 0.7); color: var(--edit-ink); }
 .pp-edit-bar .profile-tool-button.is-primary, .pp-edit-bar .profile-tool-button.is-primary:is(:hover, :focus-visible):not(:disabled) { border-color: transparent; background: var(--edit-ink); color: #fff; }
-.pp-edit-bar .pp-as-phone { min-width: 92px; }
+.pp-devices { display: flex; overflow: hidden; border: 1px solid rgba(0, 0, 0, 0.3); border-radius: 8px; }
+.pp-devices button { min-height: 36px; padding: 0 14px; border: 0; background: rgba(255, 255, 255, 0.42); color: var(--edit-ink); font: 700 0.88rem/1 var(--pp-sans); cursor: pointer; }
+.pp-devices button[aria-pressed="true"] { background: var(--edit-ink); color: #fff; }
+.pp-devices button:focus-visible { outline: 3px solid var(--edit-ink); outline-offset: -4px; }
 .pp-edit-status { flex-basis: 100%; font-size: 0.88rem; font-weight: 650; }
 .pp-edit-status:empty { display: none; }
 
@@ -45,15 +51,29 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link], .profile
 .pp-choice.is-segment { background: var(--cream); flex: 1 1 auto; min-height: 40px; padding: 0 8px; border: 0; border-radius: 0; font: 650 0.84rem/1.15 var(--pp-sans); }
 .pp-choice.is-segment[aria-pressed="true"] { outline: 0; background: var(--edit); color: var(--edit-ink); }
 .pp-choice.is-segment:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--ink) 9%, var(--cream)); }
-.pp-choice.is-split { display: grid; gap: 3px; width: 62px; height: 38px; padding: 5px; }
-.pp-choice.is-split i { border-radius: 2px; background: color-mix(in srgb, var(--ink) 45%, transparent); }
 .pp-choice[aria-pressed="true"] { outline: 3px solid var(--edit); outline-offset: 1px; }
 .pp-choice:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .pp-choice.is-segment:focus-visible { outline-offset: -3px; }
 .pp-choice:disabled { cursor: default; opacity: 0.45; }
 .pp-switch { display: flex; gap: 10px; align-items: center; justify-content: space-between; min-height: 42px; padding: 4px 2px; border-top: 1px solid var(--line); font-size: 0.92rem; font-weight: 600; cursor: pointer; }
 .pp-switch:first-child { border-top: 0; }
-.pp-switch > span { order: -1; min-width: 0; overflow-wrap: anywhere; }
+.pp-switch > span { min-width: 0; overflow-wrap: anywhere; }
+.pp-switch-name { flex: 1; min-width: 0; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.pp-switch-name:is(:hover, :focus-visible):not(:disabled) { outline: none; text-decoration: underline; text-underline-offset: 3px; }
+.pp-switch-name:disabled { color: var(--ink-soft); cursor: default; }
+.pp-switch-name small { display: block; color: var(--ink-soft); font-size: 0.78rem; font-weight: 500; }
+.pp-field { display: grid; gap: 6px; padding: 9px 0; }
+.pp-field > span { font-size: 0.86rem; font-weight: 750; }
+.pp-choices.is-links { display: grid; }
+.pp-choices.is-links .pp-link-rows { margin: 0; }
+.pp-letters { min-width: 58px; font-size: 1.05rem; }
+.pp-more { margin-top: 6px; border-top: 1px solid var(--line); }
+.pp-more > summary { min-height: 42px; padding: 11px 0; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.pp-more:not([open]) + .pp-edit-group { border-top: 1px solid var(--line); }
+.pp-panel .pp-tab-box > .profile-tool-button { margin: 8px 0 4px; }
+.pp-phone-note { margin: 4px 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--edit) 20%, transparent); font-size: 0.88rem; line-height: 1.45; }
+.pp-phone-note p { margin: 0; }
+.pp-phone-note .profile-tool-button { margin-top: 8px; }
 .pp-switch input { position: relative; flex: none; width: 42px; height: 24px; margin: 0; appearance: none; border-radius: 12px; background: color-mix(in srgb, var(--ink) 28%, transparent); cursor: pointer; transition: background 0.15s; }
 .pp-switch input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: translate 0.15s; }
 .pp-switch input:checked { background: #2fa77f; }
@@ -82,77 +102,74 @@ body.is-editing-page :is([data-page-open], [data-profile-preview-link], .profile
 .is-way i { height: calc(4px + var(--tall) * 5px); border-radius: 2px; background: color-mix(in srgb, var(--ink) 45%, transparent); }
 .is-way > .is-cover { padding: 3px; border-radius: 3px; background: color-mix(in srgb, var(--edit) 65%, transparent); }
 
-/* ---- the page while it is arranged */
-.pp-studio.as-phone > .pp { width: 100%; max-width: 390px; margin-inline: auto; }
+/* ---- the page while it is arranged: nothing here may change the place or the size of anything on it */
+.pp-studio.as-phone .pp-rows { outline: 10px solid rgba(10, 16, 19, 0.85); outline-offset: 12px; border-radius: 10px; }
+.pp-studio.as-phone .pp-frame { padding-top: 26px; }
 .pp.is-editing .pp-block { cursor: grab; }
 .pp.is-editing .pp-block > :first-child { min-width: 0; }
-.pp.is-editing .pp-block::after { content: ""; position: absolute; z-index: 2; inset: -4px; border: 1.5px dashed transparent; border-radius: calc(var(--pp-round) + 3px); pointer-events: none; }
+.pp.is-editing .pp-block::after { content: ""; position: absolute; z-index: 2; inset: -3px; border: 1.5px dashed transparent; border-radius: calc(var(--pp-round) + 3px); pointer-events: none; }
 @media (hover: hover) { .pp.is-editing .pp-block:hover::after { border-color: #f4bd4f; } }
-.pp.is-editing .pp-block.is-picked::after { border: 3px solid #f4bd4f; }
-.pp.is-editing .pp-block.is-picked { z-index: 5; }
-.pp.is-editing .pp-block.is-dragging { opacity: 0.4; }
-.pp.is-editing .pp-col { min-height: 44px; }
-.pp.is-editing .pp-social { justify-items: stretch; }
+.pp.is-editing .pp-block.is-picked::after { border: 2.5px solid #f4bd4f; }
+.pp.is-editing .pp-block.is-picked:not([data-type="cover"]) { z-index: 5; }
+.pp.is-editing .pp-block.is-dragging { z-index: 8 !important; opacity: 0.85; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.45)); transition: none; }
+.is-dragging > .pp-grip { display: none; }
+:is(.is-dragging-block, .is-sizing-block) .pp-rows > .pp-block { transition: top 0.13s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pp-rows > .pp-block { transition: none !important; } }
+.pp-block.is-empty { min-height: 44px; }
 .pp-nothing { margin: 0; color: var(--ink-soft); font-size: 0.88rem; line-height: 1.4; }
 .pp-nothing strong { color: var(--ink); }
-[data-type="tabs"] > .pp-nothing { display: none; }
-.pp-add-here { min-height: 90px; width: 100%; border: 2px dashed color-mix(in srgb, var(--ink) 45%, transparent); border-radius: var(--pp-round); background: color-mix(in srgb, var(--cream) 45%, transparent); color: var(--ink); font: 700 0.92rem/1.2 var(--pp-sans); cursor: pointer; }
-.pp-add-here:is(:hover, :focus-visible) { border-color: #f4bd4f; outline: none; }
-.pp-tools { position: absolute; z-index: 7; top: -40px; right: -4px; display: flex; max-width: calc(100cqw + 40px); overflow: hidden; border-radius: 8px; background: #f4bd4f; color: #2b1d00; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); cursor: default; text-shadow: none; }
+.pp:not(.is-editing) .pp-nothing, [data-type="tabs"] > .pp-nothing { display: none; }
+.pp-tools { position: absolute; z-index: 7; bottom: calc(100% + 6px); right: -3px; display: flex; width: max-content; overflow: hidden; border-radius: 8px; background: #f4bd4f; color: #2b1d00; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); cursor: default; text-align: left; text-shadow: none; }
+.is-low > .pp-tools { right: auto; left: -3px; }
+.is-high > .pp-tools { top: calc(100% + 6px); bottom: auto; }
 .pp-tools > * { min-width: 34px; min-height: 34px; padding: 0 8px; border: 0; border-left: 1px solid rgba(0, 0, 0, 0.18); background: transparent; color: #2b1d00; font: 700 0.9rem/1 var(--pp-sans); }
 .pp-tools > :first-child { border-left: 0; }
-.pp-tools > .pp-part-name { display: grid; flex: 0 1 auto; min-width: 0; max-width: 130px; align-items: center; padding: 0 10px 0 2px; overflow: hidden; border: 0; font-size: 0.82rem; text-overflow: ellipsis; white-space: nowrap; }
-@container (max-width: 190px) { .pp-tools > .pp-part-name { display: none; } }
+.pp-tools > .pp-part-name { display: grid; max-width: 150px; align-items: center; padding: 0 10px 0 2px; overflow: hidden; border: 0; font-size: 0.82rem; text-overflow: ellipsis; white-space: nowrap; }
 .pp-tools button { cursor: pointer; }
-.pp-tools button:disabled { cursor: default; opacity: 0.35; }
-.pp-tools button:is(:hover, :focus-visible):not(:disabled) { outline: none; background: rgba(255, 255, 255, 0.5); }
+.pp-tools button:is(:hover, :focus-visible) { outline: none; background: rgba(255, 255, 255, 0.5); }
+.pp:not(.is-phone) .pp-tools > :is([data-tool="up"], [data-tool="down"]) { display: none; }
 .pp-handle { display: grid; place-items: center; font-size: 1.1rem !important; cursor: grab; touch-action: none; user-select: none; }
-/* the line between two columns */
-.pp-divider { position: absolute; z-index: 4; top: 0; bottom: 0; left: calc(var(--pp-gap) * -0.5 - 10px); width: 20px; padding: 0; border: 0; background: none; cursor: col-resize; touch-action: none; }
-.pp-divider::before { content: ""; position: absolute; top: 50%; left: 7px; width: 6px; height: min(56px, 80%); transform: translateY(-50%); border-radius: 3px; background: #f4bd4f; box-shadow: 0 0 0 1px rgba(20, 16, 4, 0.5); opacity: 0.75; }
-:is(.pp-divider:is(:hover, :focus-visible), .is-sizing .pp-divider)::before { height: 100%; opacity: 1; }
-.pp-divider:focus-visible { outline: none; }
-@container pp (max-width: 699px) { .pp-divider { display: none; } }
-/* where a dragged block will go: over the page, so that nothing moves under the pointer */
+/* what a block is pulled by: its edges, and a dot at each corner and side */
+.pp-grip { position: absolute; z-index: 6; touch-action: none; }
+.pp-grip::before { content: ""; position: absolute; top: 50%; left: 50%; width: 11px; height: 11px; transform: translate(-50%, -50%); border: 2px solid #2b1d00; border-radius: 50%; background: #f4bd4f; }
+.pp-grip:is(.is-n, .is-s) { right: 12px; left: 12px; height: 18px; cursor: ns-resize; }
+.pp-grip:is(.is-e, .is-w) { top: 12px; bottom: 12px; width: 18px; cursor: ew-resize; }
+.pp-grip:is(.is-ne, .is-nw, .is-se, .is-sw) { width: 24px; height: 24px; }
+.pp-grip.is-n { top: -11px; } .pp-grip.is-s { bottom: -11px; } .pp-grip.is-e { right: -11px; } .pp-grip.is-w { left: -11px; }
+.pp-grip:is(.is-ne, .is-nw) { top: -14px; } .pp-grip:is(.is-se, .is-sw) { bottom: -14px; }
+.pp-grip:is(.is-ne, .is-se) { right: -14px; } .pp-grip:is(.is-nw, .is-sw) { left: -14px; }
+.pp-grip:is(.is-ne, .is-sw) { cursor: nesw-resize; } .pp-grip:is(.is-nw, .is-se) { cursor: nwse-resize; }
+/* where a dragged block will stand, and what it stands in line with */
+.pp-landing { position: absolute; z-index: 1; box-sizing: border-box; border: 2.5px dashed #f4bd4f; border-radius: var(--pp-round); background: rgba(244, 189, 79, 0.22); pointer-events: none; }
+.pp-guide { position: absolute; z-index: 9; background: #ff5fa2; pointer-events: none; }
+.pp-guide.is-left { top: 0; bottom: 0; width: 1.5px; } .pp-guide.is-top { right: 0; left: 0; height: 1.5px; }
+body.is-dragging-block, body.is-dragging-block * { cursor: grabbing !important; user-select: none; }
+body.is-sizing-block, body.is-sizing-block * { user-select: none; }
+body.is-sizing-block:is([data-edge="n"], [data-edge="s"]) * { cursor: ns-resize !important; }
+body.is-sizing-block:is([data-edge="e"], [data-edge="w"]) * { cursor: ew-resize !important; }
+body.is-sizing-block:is([data-edge="ne"], [data-edge="sw"]) * { cursor: nesw-resize !important; }
+body.is-sizing-block:is([data-edge="nw"], [data-edge="se"]) * { cursor: nwse-resize !important; }
+/* a dragged photo's place (Order and captions) */
+.pp .profile-photo-grid { position: relative; }
 .pp-drop { position: absolute; z-index: 9; height: 6px; margin: -3px 0 0; border-radius: 3px; background: #f4bd4f; box-shadow: 0 0 0 2px rgba(20, 16, 4, 0.55), 0 0 18px #f4bd4f; pointer-events: none; }
 .pp-drop.is-upright { width: 6px; margin: 0 0 0 -3px; }
-.pp .profile-photo-grid { position: relative; }
-.pp-drop.is-spot { margin: 0; border: 3px solid #f4bd4f; border-radius: 10px; background: rgba(244, 189, 79, 0.25); }
-/* the dragged block, under the pointer */
-.pp-ghost { position: absolute; z-index: 10; max-height: 320px; overflow: hidden; border-radius: var(--pp-round); opacity: 0.88; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.45)); }
-.pp-ghost, .pp-ghost * { pointer-events: none !important; }
-.pp.is-editing .pp-write:not(:focus) { cursor: grab; }
-body.is-dragging-block, body.is-dragging-block * { cursor: grabbing !important; user-select: none; }
 /* a photo's tools only on the one that is picked, under the mouse, or reached with the keyboard */
 .pp.is-editing .profile-photo:not(.is-picked, :focus-within, .is-dragging) > .pp-photo-tools { opacity: 0; pointer-events: none; }
 @media (hover: hover) { .pp.is-editing .profile-photo:hover > .pp-photo-tools { opacity: 1; pointer-events: auto; } }
 .pp.is-editing .profile-photo.is-picked > a { outline: 3px solid #f4bd4f; outline-offset: 2px; }
-.pp-picture-change { position: absolute; z-index: 2; right: -6px; bottom: -2px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #f4bd4f; color: #2b1d00; font: 700 1.15rem/1 var(--pp-sans); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); cursor: pointer; }
-.pp-picture-change[hidden] { display: none; }
-.pp-picture-change:is(:hover, :focus-visible) { outline: 3px solid var(--ink); outline-offset: 1px; }
-.pp.is-editing :is(.pp-write, .trophy-toggle) { cursor: auto; }
 .pp-write { width: 100%; text-align: inherit; padding: 0.5rem 0.65rem; border: 1px dashed color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--paper) 45%, transparent); color: var(--ink); font: inherit; line-height: 1.5; resize: none; }
 .pp-write::placeholder { color: var(--ink-soft); opacity: 0.9; }
 .pp-write:focus { border-style: solid; border-color: #f4bd4f; outline: 2px solid #f4bd4f; outline-offset: 0; }
-.pp-write.is-line { margin-top: 8px; }
-.pp-write.is-title { padding: 2px 6px; border-color: color-mix(in srgb, var(--pp-me-ink) 50%, transparent); background: transparent; color: inherit; font-weight: inherit; }
-.pp-write.is-title::placeholder { color: inherit; opacity: 0.5; }
-.pp-write.has-name::placeholder { opacity: 1; }
-.pp-aniimo-words .pp-write { margin-top: 10px; }
-.pp-aniimo-words .profile-tool-button { display: block; margin-top: 8px; }
-.pp-write.is-title { letter-spacing: inherit; text-transform: inherit; }
 
 /* ---- the choices beside the page */
 @media (min-width: 821px) {
-  body.is-editing-page .pp-studio:has(> .pp-panel:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 26px; align-items: start; }
-  .pp-panel { position: sticky; top: 76px; max-height: calc(100vh / var(--ui-scale, 1) - 170px); }
-  .pp.is-editing { padding-top: 34px; }
+  .pp-panel { position: fixed; z-index: 15; top: calc(var(--app-bar, 58px) + 1.1rem); right: 16px; width: 324px; max-height: calc(100vh / var(--ui-scale, 1) - var(--app-bar, 58px) - 2.2rem); }
 }
 /* ---- a phone: the bar stays at the top; the choices lie at the bottom like a sheet, in reach of the thumb */
 @media (max-width: 820px) {
   .pp-edit { top: calc(var(--app-bar, 58px) + 2px); }
   .pp-edit-bar { padding: 7px 9px; }
-  .pp-edit-bar :is(p, .pp-as-phone) { display: none; }
+  .pp-edit-bar :is(p, .pp-devices) { display: none; }
   .pp-edit-actions { flex: 1; flex-wrap: nowrap; gap: 4px; justify-content: space-between; }
   .pp-edit-bar .profile-tool-button { min-width: 0; min-height: 40px; padding: 0.3rem 0.6rem; font-size: 0.84rem; }
   /* Undo and Redo as arrows (their names stay for screen readers) */
@@ -166,13 +183,12 @@ body.is-dragging-block, body.is-dragging-block * { cursor: grabbing !important; 
   html[data-embed="app"] .pp-panel { bottom: 0; }     /* the aLogs app has no tabs of the site at the bottom */
   .pp-tab { min-height: 46px; }
   .pp-tab-box { padding-inline: 14px; }
-  body.is-editing-page main { width: 92vw; padding-bottom: 50vh; }
-  .pp.is-editing { padding-top: 42px; }
-  .pp-tools { top: -48px; max-width: max(100cqw + 40px, 180px); }
+  body.is-editing-page main { padding-bottom: 50vh; }
+  .pp-grip:is(.is-n, .is-s) { height: 30px; } .pp-grip:is(.is-e, .is-w) { width: 26px; } .pp-grip:is(.is-ne, .is-nw, .is-se, .is-sw) { width: 34px; height: 34px; }
+  .pp-grip::before { width: 14px; height: 14px; }
   .pp-tools > * { min-width: 42px; min-height: 42px; }
-  .pp-col:first-child:not(:last-child) > .pp-block > .pp-tools { right: auto; left: -4px; }     /* wider than a small picture: into the page, not out of it */
 }
 @media (pointer: coarse), (max-width: 820px) {
-  .pp.is-editing :is(.trophy-tile label, .pp-write, .profile-tool-button) { min-height: 40px; }
+  .pp.is-editing :is(.trophy-tile label, .pp-write), .pp-panel .profile-tool-button { min-height: 40px; }
   .pp.is-editing .trophy-toggle input { width: 24px; height: 24px; }
 }

@@ -378,6 +378,9 @@
     else field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
   }
 
+  // for 1v1 (team-duel.js)
+  Object.assign(C.pieces, { old: oldPiece, bonusChosen });
+
   const notInBars = () => h`<p class="tc-note" data-i18n-skip>${tx("columns.not_in_bars", "The stat bars don't count these.")}</p>`;
 
   function bonuses() {

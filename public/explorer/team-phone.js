@@ -59,7 +59,7 @@
   // The place in as few letters as there is room for: "1", "Main", "Support 1", "Reserve". Where the word is too long,
   // it is cut and the number stays.
   function placeShort(slot) {
-    const text = !C.oneMain() ? (C.isReserve(slot) ? C.placeName(slot) : String(slot + 1)) : C.isSupport(slot) ? tx("columns.support_short", "Support {n}", { n: slot }) : tx("columns.main", "Main");
+    const text = C.isDuel() ? C.placeName(slot) : !C.oneMain() ? (C.isReserve(slot) ? C.placeName(slot) : String(slot + 1)) : C.isSupport(slot) ? tx("columns.support_short", "Support {n}", { n: slot }) : tx("columns.main", "Main");
     const at = text.indexOf(String(slot));
     if (!C.isSupport(slot) || at < 1) return h`<span>${text}</span>`;
     return [h`<span>${text.slice(0, at).trimEnd()}</span>`, h`<b>${text.slice(at)}</b>`];
@@ -118,11 +118,12 @@
   }
 
   const emptyCells = (slot, more) => {
-    const text = C.isReserve(slot) ? tx("columns.add_reserve", "Add a reserve") : C.isSupport(slot) ? tx("columns.add_support", "Add a support") : tx("columns.add_aniimo", "Add an Aniimo");
+    const text = C.isDuel() ? (slot ? tx("columns.choose_opponent", "Choose the opponent") : tx("columns.choose_yours", "Choose your Aniimo")) : C.isReserve(slot) ? tx("columns.add_reserve", "Add a reserve") : C.isSupport(slot) ? tx("columns.add_support", "Add a support") : tx("columns.add_aniimo", "Add an Aniimo");
     return [h`<button type="button" class="tcm-empty" data-do="pick" data-slot="${slot}" style="${cell(slot, 1)}" aria-label="${`${C.placeName(slot)}: ${text}`}"><b aria-hidden="true">+</b><span class="tcm-place">${placeShort(slot)}</span></button>`,
       ...(more ? [2, 3].map((row) => h`<i class="tcm-hollow" style="${cell(slot, row)}"></i>`) : [])];
   };
 
+  pieces.cells = { figureCell, usedCell, numbersCell, emptyCells };
   pieces.table = () => {
     const slots = T().slotIndexes();
     const some = C.filled().length > 0;

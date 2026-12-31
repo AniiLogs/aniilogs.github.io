@@ -355,7 +355,7 @@
     const forms = here ? species().all.find((one) => one.base === here.base).forms.filter(inPool).length : 0;
     const move = !a ? null : C.isSupport(visit.slot) ? ["main", tx("columns.make_main", "Make main")]
       : T().model.mode === "holosim" && !C.isReserve(visit.slot) && C.at(T().RESERVE_SLOT) ? ["bench", tx("columns.to_reserve", "To reserve")] : null;
-    const buttons = a && C.layout() !== "columns" && [
+    const buttons = a && C.layout() !== "columns" && !C.isDuel() && [
       h`<button type="button" class="tc-btn" data-key="remove" data-do="tcpPlace" data-act="remove">${tx("common.remove", "Remove")}</button>`,
       move && h`<button type="button" class="tc-btn" data-key="move" data-do="tcpPlace" data-act="${move[0]}">${move[1]}</button>`,
     ];
@@ -378,6 +378,7 @@
   // ---- The sheet ---------------------------------------------------------------------------------------------
 
   function title(slot) {
+    if (C.isDuel()) return slot ? tx("columns.choose_opponent", "Choose the opponent") : tx("columns.choose_yours", "Choose your Aniimo");
     if (C.isReserve(slot)) return tx("columns.choose_reserve", "Choose the reserve");
     if (C.isSupport(slot)) return tx("columns.choose_support", "Choose support {index}", { index: slot });
     if (C.oneMain()) return tx("columns.choose_main", "Choose your main Aniimo");
