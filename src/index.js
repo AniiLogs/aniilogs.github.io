@@ -5966,9 +5966,11 @@ async function submitLeaderboardRecord(request, env) {
   const uidCheck = sentBy ? (before === "accepted" || (before && !fightsSent) ? before : "waiting") : (before === "differs" && !fightsSent ? before : null);
   const zone = record.playedAt != null && playedAtAffected(record.kind, record.clientVersion) ? await senderZone(env, sender) : null;
   const played = arrivalPlayedAt(record.kind, record.clientVersion, record.playedAt, Number(existing?.createdAt) || now, zone);
-  // aLogs up to 0.1.50 knows a match's season only once the player opened Rank Info: without one it is the one it was
-  // played in (stored ones: migration 0061)
-  if (record.kind === "eggheist_match" && !record.cycle) record.cycle = eggSeasonAt(played.playedAt ?? (Number(existing?.createdAt) || now));
+  // an Egg Heist match belongs to the season it was played in: aLogs up to 0.1.50 sends the one it last saw on Rank Info,
+  // which can be an old one or none. Outside the known seasons the sent one stays; without a played time, only a missing
+  // one is filled in, by when the match arrived (stored ones: migration 0061)
+  if (record.kind === "eggheist_match") record.cycle = played.playedAt != null ? eggSeasonAt(played.playedAt) ?? record.cycle
+    : record.cycle ?? eggSeasonAt(Number(existing?.createdAt) || now);
   // an Interlink run's cards take their own seat's Party CP (withSeatCp: the bot rule's "a card with CP is a person")
   if (record.kind === "interlink_run" && record.playersJson) {
     const players = parseJsonColumn(record.playersJson);

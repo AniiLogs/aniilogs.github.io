@@ -2571,7 +2571,7 @@ const EGG_S1 = 1789502400, EGG_S1_END = 1796860799, EGG_S2 = 1796868000, EGG_S2_
 const EGG_EDGES = [["before-s1", EGG_S1 - 1, null], ["s1-start", EGG_S1, "S1"], ["s1-end", EGG_S1_END, "S1"], ["just-before-s2", EGG_S2 - 1, null],
   ["s2-start", EGG_S2, "S2"], ["s2-end", EGG_S2_END, "S2"], ["after-s2", EGG_S2_END + 1, null]];
 
-test("an Egg Heist match sent without its season gets the one it was played in; a sent season stays", async () => {
+test("an Egg Heist match belongs to the season it was played in, whatever was sent; outside the known ones the sent season stays", async () => {
   const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
   const token = await namedToken(env, SESSIONS.dev);
   const send = async (id, over) => {
@@ -2581,17 +2581,21 @@ test("an Egg Heist match sent without its season gets the one it was played in; 
     return sqlite.prepare("SELECT cycle FROM leaderboard_submissions WHERE client_run_id = ?").get(id).cycle;
   };
   for (const [id, playedAt, season] of EGG_EDGES) assert.equal(await send(id, { playedAt }), season, id);
-  assert.equal(await send("sent", { playedAt: EGG_S2, cycle: "S1" }), "S1");
+  assert.equal(await send("stale", { playedAt: EGG_S2, cycle: "S1" }), "S2");
+  assert.equal(await send("right", { playedAt: EGG_S1_END, cycle: "S1" }), "S1");
+  assert.equal(await send("later", { playedAt: EGG_S2_END + 1, cycle: "S3" }), "S3");
+  assert.equal(await send("between", { playedAt: EGG_S2 - 1, cycle: "S1" }), "S1");
   // without a played time: when it first arrived, on a re-send too
   await send("timeless", {});
   sqlite.prepare("UPDATE leaderboard_submissions SET created_at = ? WHERE client_run_id = 'timeless'").run(EGG_S1);
   assert.equal(await send("timeless", {}), "S1");
+  assert.equal(await send("timeless", { cycle: "S2" }), "S2");                  // when it arrived doesn't outweigh a sent season
   // on the board of its season at once
   const board = await (await call(env, "/api/leaderboard/entries?kind=eggheist_match&best=0&cycle=S2")).json();
-  assert.equal(board.total, 2);
+  assert.equal(board.total, 4);
 });
 
-test("migration 0061: stored Egg Heist matches without a season get theirs, nothing else changes, and kept boards are read anew", async () => {
+test("migration 0061: stored Egg Heist matches get the season they were played in, nothing else changes, and kept boards are read anew", async () => {
   const { sqlite } = await setup();
   sqlite.exec("PRAGMA foreign_keys = OFF");
   const add = (id, over) => {
@@ -2600,7 +2604,11 @@ test("migration 0061: stored Egg Heist matches without a season get theirs, noth
   };
   for (const [id, at] of EGG_EDGES) add(id, { played_at: at, created_at: EGG_S2 + 5 });
   add("no-time", { created_at: EGG_S1 + 5 });
-  add("read", { cycle: "S1", played_at: EGG_S2 });
+  add("stale", { cycle: "S1", played_at: EGG_S2 });
+  add("right", { cycle: "S1", played_at: EGG_S1_END });
+  add("later", { cycle: "S3", played_at: EGG_S2_END + 1 });
+  add("between", { cycle: "S1", played_at: EGG_S2 - 1 });
+  add("sent-no-time", { cycle: "S1", created_at: EGG_S2 + 5 });
   add("standing", { kind: "eggheist_season", played_at: EGG_S2 });
   add("interlink", { mode: "interlink", kind: "interlink_run", played_at: EGG_S2 });
   const version = () => sqlite.prepare("SELECT version FROM board_version").get().version;
@@ -2608,10 +2616,10 @@ test("migration 0061: stored Egg Heist matches without a season get theirs, noth
   const sql = readFileSync(resolve(import.meta.dirname, "..", "migrations", "0061_egg_heist_match_seasons.sql"), "utf8");
   sqlite.exec(sql);
   const seasons = () => Object.fromEntries(sqlite.prepare("SELECT submission_id AS id, cycle FROM leaderboard_submissions").all().map((row) => [row.id, row.cycle]));
-  const want = { ...Object.fromEntries(EGG_EDGES.map(([id, , season]) => [id, season])), "no-time": "S1", read: "S1", standing: null, interlink: null };
+  const want = { ...Object.fromEntries(EGG_EDGES.map(([id, , season]) => [id, season])), "no-time": "S1", stale: "S2", right: "S1", later: "S3", between: "S1", "sent-no-time": "S1", standing: null, interlink: null };
   assert.deepEqual(seasons(), want);
   const after = version();
-  assert.ok(after > before);
+  assert.equal(after - before, 6);                                              // only the rows that change: four edges, no-time, stale
   sqlite.exec(sql);                                                             // a second time: nothing left to do
   assert.deepEqual([seasons(), version()], [want, after]);
 });
@@ -2631,7 +2639,7 @@ test("Egg Heist per Aniimo: safe extractions with an Aniimo as the main one, tie
     return (await response.json()).submissionId;
   };
   await send(a, "Emberpup", true);
-  const best = await send(a, "Emberpup", true, { cycle: "S1", difficulty: "Hard" });
+  const best = await send(a, "Emberpup", true, { cycle: "S1", playedAt: EGG_S1 + 5, difficulty: "Hard" });
   await send(a, "Emberpup", false);
   await send(b, "Emberpup", true);
   await send(b, "Pawney", true);
