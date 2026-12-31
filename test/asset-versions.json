@@ -108,8 +108,8 @@
     "sha256": "2260e9f79ed3118e13bb905f10570f7a66f9f872f98984f48ba1691c61c67288"
   },
   "explorer/duel.js": {
-    "tag": "0.6.22-builds-row",
-    "sha256": "f91e149fd5fae22eabda7b930300eaabea691f525c446c7a2208432e5759e3bd"
+    "tag": "0.7.0-columns",
+    "sha256": "d36678b2c5951a0b9341cdbc121842c3c1a65bd70e8fcb66f09695c4960a2bab"
   },
   "explorer/guide-page.js": {
     "tag": "0.7.2-own-rule",
@@ -148,8 +148,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.71-profile-canvas",
-    "sha256": "7921f9eeb14675d973b28622262d7ac7f51b1ba4eaf1a720adef143718718556"
+    "tag": "0.8.73-duel-columns",
+    "sha256": "a668f8e446324cad96752e21b4d035fe5ae053b3d2ac5ae1653fe3422312043f"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -172,16 +172,24 @@
     "sha256": "6f8b9e3d4d633382ff7d912b1463af39a181f888df3ec7ac3347acd160e4f85c"
   },
   "explorer/team-builder.js": {
-    "tag": "0.10.1-gender-gear",
-    "sha256": "95ed9dfdc01b6a4557698e8f24592c69dfb35eccb00c770db7e1fd7cfc8caae2"
+    "tag": "0.11.0-duel",
+    "sha256": "da54ab8ab7431b8e6cf84888e6d4704cfc0714c21e24a06699b7e368edb40f2f"
   },
   "explorer/team-columns.css": {
     "tag": "0.1.1",
     "sha256": "82dfb71f881f2070a7f444a38d3c1b62213d1a4851d9ad655a158e5b123fd4f5"
   },
   "explorer/team-columns.js": {
+    "tag": "0.1.2",
+    "sha256": "4e8cb3859e6bab673dca269636c2017a6f6e42a33572c3b348a854e165b0f40a"
+  },
+  "explorer/team-duel.css": {
     "tag": "0.1.1",
-    "sha256": "4de288c9db8d1375e31c3dc1ec02ae99db3d4b098ae2d889ffe74025971ac23f"
+    "sha256": "513f5bddfece546e204314c8d63e049a6a77c4256cdbc805e4ef16dafe159f78"
+  },
+  "explorer/team-duel.js": {
+    "tag": "0.1.0",
+    "sha256": "c96631e7e79591a901fabc384f572757a143638347e0d76f06bb26c322d71ff9"
   },
   "explorer/team-gear.css": {
     "tag": "0.1.0",
@@ -204,16 +212,16 @@
     "sha256": "a44d05c2013d68e12d83e9923cc9449e2967fb5b8f58caee176f503cfbe8eb25"
   },
   "explorer/team-phone.js": {
-    "tag": "0.1.1",
-    "sha256": "0ec8e0077517215ba598365c4273cd34f3629b8161f4f67d6860152a24972456"
+    "tag": "0.1.2",
+    "sha256": "025f2b12b69335c989cb76bb9ca413c258a97d718fc500ee17a2e92da9953bb7"
   },
   "explorer/team-picker.css": {
     "tag": "0.1.0",
     "sha256": "0c7543b6800c76bce512e7387b455e929d7b5b68e52659ab9ee6fb21d6ec821d"
   },
   "explorer/team-picker.js": {
-    "tag": "0.1.0",
-    "sha256": "d3c520fdf338772a3f40e07e940bc97d6cdc0d2cfe5231d5fb6a5acbfffc8549"
+    "tag": "0.1.1",
+    "sha256": "cc3057c53a8de806c746c7858be36d30931535526f4d6362400189794d34fc27"
   },
   "explorer/team-scale.js": {
     "tag": "0.1.1",
@@ -224,8 +232,8 @@
     "sha256": "519259537a603425e823b28005772f2ae05e410308f106601cde701e0888515f"
   },
   "explorer/team-tabs.js": {
-    "tag": "0.1.1",
-    "sha256": "66a392cf4aee46dc7b5f0d068b99d300985b001bfcf61068f7950039186a1a3d"
+    "tag": "0.1.2",
+    "sha256": "8874b8e026924d0d5a1a073d39bf8b372c71d325f21f4cb04e5fe3b1ff5c3d99"
   },
   "explorer/team-talents.css": {
     "tag": "0.1.1",
@@ -240,8 +248,8 @@
     "sha256": "16aab2fe1fa385f1fc2736354e3d3fbcb00bd8fbd7d0cf3f29d7b3ee1f2a4207"
   },
   "explorer/team-teams.js": {
-    "tag": "0.1.1",
-    "sha256": "487e44e80a640f7dca4563153db1b3a34c019090b4be05ba4e63d76248b1cbfc"
+    "tag": "0.1.2",
+    "sha256": "476f08a47a560e57aa2ceb0fe53f90e470bf34f157f0118a12f5e9802496307f"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.3-aniilogs-page",
