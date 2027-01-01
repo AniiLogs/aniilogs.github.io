@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { bossRecords, copiesAgree, copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, interlinkCards, interlinkCheckLimits, interlinkVerdict, limitPreview, outliersOf, screenCheckLimits, screenChecks, staffReasons } from "../src/run-checks.js";
+import { bossRecords, copiesAgree, copyAgreement, eggCheckLimits, eggOutliers, eggStandingChecks, interlinkCards, interlinkCheckLimits, interlinkVerdict, limitPreview, outliersOf, screenCheckLimits, screenChecks, staffReasons, withoutTreasure } from "../src/run-checks.js";
 import { slotIsBot } from "../src/bots.js";
 import { ARENA_EFFECTS, withoutArena } from "../src/arena-effects.js";
 import { INTERLINK_WEEK_BUFFS } from "../src/interlink-week-buffs.js";
@@ -81,15 +81,7 @@ test("Egg Heist and screen limits: only from their secrets, any part may be left
   assert.equal(eggCheckLimits({}), null);
   assert.equal(eggCheckLimits({ EGG_CHECK_LIMITS: "{oops" }), null);
   assert.equal(eggCheckLimits({ EGG_CHECK_LIMITS: "{}" }), null);
-  const limits = eggCheckLimits({ EGG_CHECK_LIMITS: JSON.stringify({ maxLoot: { Easy: 10, Hard: 30 }, minTimeS: { Easy: 50, Hard: 70 }, maxDefeats: 9 }) });
-  const match = (over) => ({ score: 5, clearTimeS: 100, cleared: 1, difficulty: "Easy", defeats: 1, ...over });
-  assert.deepEqual(eggMatchChecks(match(), limits), []);
-  assert.deepEqual(eggMatchChecks(match({ score: 11 }), limits).map((f) => f.rule), ["egg loot"]);
-  // an unknown difficulty takes the most lenient numbers
-  assert.deepEqual(eggMatchChecks(match({ score: 29, difficulty: "New", clearTimeS: 55 }), limits), []);
-  // a lost match isn't judged by the time floor
-  assert.deepEqual(eggMatchChecks(match({ clearTimeS: 10, cleared: 0 }), limits), []);
-  assert.deepEqual(eggMatchChecks(match({ defeats: 2.5 }), limits).map((f) => f.rule), ["egg defeats"]);
+  assert.equal(eggCheckLimits({ EGG_CHECK_LIMITS: JSON.stringify({ maxLoot: { Easy: 10 }, minTimeS: { Easy: 50 }, maxDefeats: 9 }) }), null);   // the old fixed limits say nothing
   const points = eggCheckLimits({ EGG_CHECK_LIMITS: JSON.stringify({ maxPointsPerMatch: 10, minMatchS: 100 }) });
   assert.deepEqual(eggStandingChecks({ score: 125, at: 1000 }, { score: 100, at: 990 }, 0, points).map((f) => f.rule), ["egg points"]);
   assert.deepEqual(eggStandingChecks({ score: 125, at: 1000 }, { score: 100, at: 990 }, 3, points), []);          // three matches sent
@@ -110,6 +102,31 @@ test("staff read every reason as a sentence", () => {
   assert.deepEqual(staffReasons({ reviewOnly: { flags: [{ rule: "egg loot" }], decision: { decision: "confirmed" } } }, null), []);
   // checks stored before 21 Nov
   assert.match(staffReasons({ rules: { flags: [{ rule: "Avg DPS add up to the meter's DPS", sent: 1, expected: 2 }] } }, "mismatch")[0], /note only/u);
+});
+
+test("Egg Heist matches: compared with the best of the other players at their difficulty; loot without one rare treasure; time the other way round", () => {
+  const rule = { top: 0.5, least: 2, others: 3, times: 4 };
+  const match = (id, who, over = {}) => ({ id, who, counts: true, loot: 100, defeats: 10, timeS: 400, ...over });
+  const others = [match("a", "1", { loot: 300 }), match("b", "2", { loot: 100, defeats: 30, timeS: 200 }), match("c", "3"), match("d", "4")];
+  const flags = (one, rows = others) => eggOutliers([...rows, one], rule).get(one.id);
+  // the others' best: loot 300 and 100 average 200, defeats 30 and 10 average 20, times 200 and 400 average 300
+  assert.equal(flags(match("x", "9", { loot: 800, defeats: 80, timeS: 75 })), undefined);           // at it is not past it
+  assert.deepEqual(flags(match("x", "9", { loot: 801, defeats: 81, timeS: 74 })), [{ rule: "egg outlier", figure: "loot", sent: 801, average: 200 },
+    { rule: "egg outlier", figure: "defeats", sent: 81, average: 20 }, { rule: "egg outlier", figure: "time", sent: 74, average: 300 }]);
+  assert.equal(flags(match("x", "9", { timeS: null })), undefined);                                 // not won: no time to judge
+  // their own other matches, and rejected ones, are no measure
+  assert.equal(flags(match("x", "9", { loot: 801 }), [...others, match("y", "9", { loot: 900 }), match("z", "8", { loot: 900, counts: false })]).length, 1);
+  assert.equal(flags(match("x", "9", { loot: 801 }), [...others, match("z", "8", { loot: 900 })]), undefined);   // somebody else came near: no outlier any more
+  assert.equal(flags(match("x", "9", { loot: 1e6 }), others.slice(0, 2)), undefined);               // too few others
+  assert.deepEqual([...eggOutliers(others, null)], []);
+  // one rare treasure is luck: it comes off, and off the measure too
+  assert.deepEqual([withoutTreasure(10000700), withoutTreasure(7777777), withoutTreasure(900)], [{ value: 700, treasure: 10000000 }, { value: 0, treasure: 7777777 }, { value: 900, treasure: null }]);
+  assert.equal(flags(match("x", "9", { loot: 10000700 })), undefined);
+  assert.deepEqual(flags(match("x", "9", { loot: 10000900 })), [{ rule: "egg outlier", figure: "loot", sent: 10000900, average: 200, compared: 900, treasure: 10000000 }]);
+  assert.equal(flags(match("x", "9", { loot: 801 }), [match("t", "7", { loot: 10000050 }), ...others]).length, 1);
+  assert.deepEqual(staffReasons({ reviewOnly: { flags: [...flags(match("x", "9", { loot: 10000900 })), { rule: "egg outlier", figure: "defeats", sent: 84, average: 39, difficulty: "Chaos" },
+    { rule: "egg outlier", figure: "time", sent: 74, average: 300, difficulty: "Chaos" }] } }, null),
+  ["10,000,900 loot (900 without one treasure of 10,000,000); the best of the others average 200.", "84 defeats; the most of the others at Chaos average 39.", "Won in 74 s; the fastest of the others at Chaos average 300 s."]);
 });
 
 // ---------------------------------------------------------------- Interlink: compared with the best of its boss, made-up numbers

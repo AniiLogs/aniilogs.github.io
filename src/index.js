@@ -74,7 +74,7 @@ import { cardPngResponse, createCardLetters, createPlacementLinks, escapeLinkHtm
 import { ANIIMO_CARD_PATH, ANIIMO_INDEX_VERSION, ANIIMO_PATH, aniimoLinkIndex, createAniimoLinks } from "./aniimo-links.js";
 import { createMapLinks, MAP_LINK_API_PATH, MAP_LINK_PATH } from "./map-links.js";
 import { createOutings, OUTINGS_PICTURE_PATH } from "./outings.js";
-import { bossRecords, copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fightLogChecks, interlinkCards, interlinkCheckLimits, interlinkVerdict, limitPreview, outliersOf, RETIRED_RULES, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
+import { bossRecords, copyAgreement, eggCheckLimits, eggFigureOf, eggOutliers, eggStandingChecks, fightLogChecks, interlinkCards, interlinkCheckLimits, interlinkVerdict, limitPreview, outliersOf, RETIRED_RULES, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
 import { fightStats, parseFightCsv } from "./fight-log.js";
 import { feedbackThreads } from "./feedback-threads.js";
 import { WAITING, discord, reviewConfig, reviewInteraction, syncReviews } from "./review-post.js";
@@ -6317,6 +6317,12 @@ async function submitLeaderboardRecord(request, env) {
   // the review-only checks (Egg Heist's figures, a result read off the screen, the fight log): listed for staff,
   // nothing else changes
   await reviewOnlyCheck(env, submissionId, record, existing).catch((error) => { console.error("Review-only checks failed", error); });
+  // a match compared with the others of its difficulty, and they with it
+  if (record.kind === "eggheist_match" && record.difficulty) {
+    const comparing = checkEggMatches(env, record.difficulty).catch((error) => { console.error("Comparing Egg Heist matches failed", error); });
+    if (env.waitUntil) env.waitUntil(comparing);
+    else await comparing;
+  }
   try {
     await storeRunOutcome(env, submissionId);
   } catch (error) {
@@ -7418,10 +7424,6 @@ async function reviewOnlyCheck(env, submissionId, record, previous) {
   // a Sim win whose level counter skipped (simLevels: "skip" or "jump"); a lost run is on no board
   if (record.kind === "sim_run" && record.cleared !== 0) flags.push(...simLevelFlags(simLevels((parseJsonColumn(record.extraJson) || {}).stages, record.clearTimeS)));
   const egg = record.kind.startsWith("eggheist_") ? eggCheckLimits(env) : null;
-  if (record.kind === "eggheist_match") {
-    flags.push(...eggMatchChecks({ score: record.score, clearTimeS: record.clearTimeS, cleared: record.cleared == null ? null : Number(record.cleared),
-      difficulty: record.difficulty, defeats: record.defeats }, egg));
-  }
   if (record.kind === "eggheist_season" && egg?.maxPointsPerMatch && previous?.score != null && previous.updatedAt) {
     const since = await env.DB.prepare(
       "SELECT COUNT(*) AS matches FROM leaderboard_submissions WHERE discord_id = (SELECT discord_id FROM leaderboard_submissions WHERE submission_id = ?) AND kind = 'eggheist_match' AND created_at > ?",
@@ -7431,6 +7433,11 @@ async function reviewOnlyCheck(env, submissionId, record, previous) {
   const stored = await env.DB.prepare("SELECT verify_json AS verifyJson, uid_check AS uidCheck FROM leaderboard_submissions WHERE submission_id = ?").bind(submissionId).first();
   flags.push(...uidFlags(stored?.uidCheck));
   const before = (parseJsonColumn(stored?.verifyJson) || {}).reviewOnly || null;
+  // what is on record about the match's own figures stays while they are the same (checkEggMatches judges them)
+  if (record.kind === "eggheist_match") {
+    const figures = { loot: record.score, defeats: record.defeats, time: record.clearTimeS };
+    flags.push(...(before?.flags || []).filter((flag) => eggFigureOf(flag) && Number(figures[eggFigureOf(flag)]) === Number(flag.sent)));
+  }
   if (!flags.length && !before) return;
   if (before && stableJson(before.flags) === stableJson(flags)) return;
   if (!flags.length && decidedOnDps({ reviewOnly: before })) return;           // what staff decided about its DPS stays
@@ -7443,6 +7450,39 @@ async function reviewOnlyCheck(env, submissionId, record, previous) {
     `UPDATE leaderboard_submissions SET verify_json = json_set(COALESCE(CASE WHEN json_valid(verify_json) THEN verify_json END, '{}'), '$.reviewOnly', json(?))
      WHERE submission_id = ?`,
   ).bind(JSON.stringify({ flags, at: Math.floor(Date.now() / 1000) }), submissionId).run();
+}
+
+// The Egg Heist matches of one difficulty, each compared with the best of the others (run-checks.js eggOutliers), so the staff
+// list follows the records by itself: a match others have come near leaves it. Run as a match arrives, and by the recheck.
+// Left alone: what staff decided, and (never listed anew) a match whose pictures are deleted. dryRun: nothing is written.
+// -> { matches, listed, changed }
+async function checkEggMatches(env, difficulty, { dryRun = false } = {}) {
+  const { results } = await env.DB.prepare(
+    `SELECT submission_id AS id, discord_id AS discordId, game_uid AS gameUid, status, outcome, score, defeats, clear_time_s AS clearTimeS, cleared,
+       evidence_key AS battleKey, proof_pruned_at AS prunedAt, verify_state AS state, CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.reviewOnly') END AS reviewJson
+     FROM leaderboard_submissions WHERE mode = 'eggheist' AND kind = 'eggheist_match' AND status IN ('visible', 'hidden') AND difficulty = ?`,
+  ).bind(difficulty).all();
+  const number = (value) => (value === null || value === undefined ? null : Number(value));
+  const rows = (results || []).map((row) => ({ ...row, review: parseJsonColumn(row.reviewJson) || null }));
+  const outliers = eggOutliers(rows.map((row) => ({
+    id: row.id, who: row.gameUid || row.discordId, counts: row.status === "visible" && row.outcome !== "invalid" && row.state !== "rejected" && row.review?.decision?.decision !== "rejected",
+    loot: number(row.score), defeats: number(row.defeats), timeS: Number(row.cleared) === 1 ? number(row.clearTimeS) : null,
+  })), interlinkCheckLimits(env)?.outlier);
+  let listed = 0;
+  let changed = 0;
+  for (const row of rows) {
+    if (row.review?.decision || row.state === "confirmed" || row.state === "rejected") continue;
+    const own = picturesGone(row) ? [] : (outliers.get(row.id) || []).map((flag) => ({ ...flag, difficulty }));
+    const flags = [...(row.review?.flags || []).filter((flag) => !eggFigureOf(flag)), ...own];
+    if (own.length) listed += 1;
+    if (stableJson(flags) === stableJson(row.review?.flags || [])) continue;
+    changed += 1;
+    if (dryRun) continue;
+    await env.DB.prepare(`UPDATE leaderboard_submissions SET verify_json = ${flags.length
+      ? "json_set(COALESCE(CASE WHEN json_valid(verify_json) THEN verify_json END, '{}'), '$.reviewOnly', json(?))" : "json_remove(verify_json, ?)"} WHERE submission_id = ?`)
+      .bind(flags.length ? JSON.stringify({ flags, at: Math.floor(Date.now() / 1000) }) : "$.reviewOnly", row.id).run();
+  }
+  return { matches: rows.length, listed, changed };
 }
 
 // The review list by state (administrators and the owner, like log reports): runs in one check state (?state=,
@@ -7573,6 +7613,7 @@ async function reviewRunCheck(request, env, submissionId) {
 // the cursor the last call answered. A dry run unless apply is true. Never touches a run a staff member decided, never
 // reads a picture (a run that needs a reading is queued, with apply), and changes nothing but the check's own columns.
 // The fixed Avg DPS limits' flags (RETIRED_RULES) come off the review list where staff hadn't decided (retired: how many runs).
+// The Egg Heist matches are compared again with the first call (eggs, per difficulty: matches, how many are listed, how many changed).
 // Counts only: per outcome, per staff reason, the misreads per rule and app build (for fixing the app's reader), and
 // the readings whose difference didn't count, per reason (readingAgainst).
 // retryUnreadable: true sets aside a stored reading that read nothing, so the run is read again (queued, with apply) -
@@ -7631,7 +7672,13 @@ async function recheckRunChecks(request, env) {
     }
   }
   const last = rows.at(-1);
-  return json({ dryRun: !apply, rows: rows.length, outcomes, changed, changes: was, staff, retired, misread, readingNotes,
+  // with the first rows: the Egg Heist matches, a difficulty at a time (checkEggMatches)
+  const eggs = {};
+  if (!after) {
+    const { results: difficulties } = await env.DB.prepare("SELECT DISTINCT difficulty FROM leaderboard_submissions WHERE kind = 'eggheist_match' AND difficulty IS NOT NULL").all();
+    for (const { difficulty } of difficulties || []) eggs[difficulty] = await checkEggMatches(env, difficulty, { dryRun: !apply });
+  }
+  return json({ dryRun: !apply, rows: rows.length, ...(after ? {} : { eggs }), outcomes, changed, changes: was, staff, retired, misread, readingNotes,
     next: (results || []).length > max && last ? `${last.at}.${last.id}` : null });
 }
 

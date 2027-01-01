@@ -5600,7 +5600,7 @@ test("run checks: an unreadable reading records why, and one run can be read aga
 });
 
 // made-up limits (the real ones are secrets)
-const EGG_LIMITS = JSON.stringify({ maxLoot: { Normal: 50000 }, minTimeS: { Normal: 60 }, maxDefeats: 30, maxPointsPerMatch: 100, minMatchS: 120 });
+const EGG_LIMITS = JSON.stringify({ maxPointsPerMatch: 100, minMatchS: 120 });
 const SCREEN_LIMITS = JSON.stringify({ maxOver40: 10, copyFailed: true });
 // the public answers, without what differs between two databases by chance (random ids, clocks)
 function publicView(value) {
@@ -5611,7 +5611,10 @@ async function reviewOnlyWorld(extraEnv) {
   const token = await namedToken(env, SESSIONS.user);
   const send = (body) => call(env, "/api/leaderboard/submissions", { token, method: "POST", body });
   const now = Math.floor(Date.now() / 1000);
-  // a match over every made-up limit, and a normal one
+  // a match far from every figure of the others (their runs are put in below), and a normal one
+  const others = [1, 2, 3].map((n) => [`egg-other-${n}`, `30300000020${n}`]);
+  for (const [id, uid] of others) sqlite.prepare(`INSERT INTO leaderboard_submissions (submission_id, discord_id, mode, kind, client_run_id, game_uid, cycle, score, clear_time_s, cleared, difficulty, defeats, evidence_key, created_at, updated_at)
+    VALUES (?, ?, 'eggheist', 'eggheist_match', ?, ?, 'S1', 20000, 240, 1, 'Normal', 5, 'x', 1, 1)`).run(id, IDS.dev, id, uid);
   assert.equal((await send({ kind: "eggheist_match", clientRunId: "egg-big", cycle: "S1", score: 90000, clearTimeS: 30, cleared: true, difficulty: "Normal", defeats: 99, playedAt: now })).status, 201);
   assert.equal((await send({ kind: "eggheist_match", clientRunId: "egg-ok", cycle: "S1", score: 20000, clearTimeS: 224, cleared: true, difficulty: "Normal", defeats: 1, playedAt: now })).status, 201);
   // a standing, then the same standing 400 points higher a moment later (no match can give that)
@@ -5633,7 +5636,7 @@ async function reviewOnlyWorld(extraEnv) {
 
 test("review-only checks: a flagged Egg Heist or screen-read run is listed for staff, and nothing public changes", async () => {
   const plain = await reviewOnlyWorld({});
-  const flagged = await reviewOnlyWorld({ EGG_CHECK_LIMITS: EGG_LIMITS, SCREEN_CHECK_LIMITS: SCREEN_LIMITS });
+  const flagged = await reviewOnlyWorld({ EGG_CHECK_LIMITS: EGG_LIMITS, SCREEN_CHECK_LIMITS: SCREEN_LIMITS, INTERLINK_CHECK_LIMITS: COMPARED });
   const staff = async (world) => (await call(world.env, "/api/admin/run-checks/staff", { session: SESSIONS.dev })).json();
   // without the secrets nothing is checked
   assert.equal((await staff(plain)).count, 0);
@@ -5641,7 +5644,8 @@ test("review-only checks: a flagged Egg Heist or screen-read run is listed for s
   assert.equal(listed.count, 3);
   assert.deepEqual(listed.runs.map((r) => r.decides), ["badge", "badge", "badge"]);
   const rules = (id) => stateOf(flagged.sqlite, id).check.reviewOnly.flags.map((flag) => flag.rule);
-  assert.deepEqual(rules("egg-big"), ["egg loot", "egg time", "egg defeats"]);
+  assert.deepEqual(stateOf(flagged.sqlite, "egg-big").check.reviewOnly.flags, [{ rule: "egg outlier", figure: "loot", sent: 90000, average: 20000, difficulty: "Normal" },
+    { rule: "egg outlier", figure: "defeats", sent: 99, average: 5, difficulty: "Normal" }, { rule: "egg outlier", figure: "time", sent: 30, average: 240, difficulty: "Normal" }]);
   assert.deepEqual(rules("eggheist-S1"), ["egg points"]);
   assert.deepEqual(rules("screen"), ["screen differs"]);
   assert.equal(stateOf(flagged.sqlite, "egg-ok").check.reviewOnly, undefined);
@@ -5664,17 +5668,55 @@ test("review-only checks: a flagged Egg Heist or screen-read run is listed for s
   assert.equal((await staff(broken)).count, 0);
 });
 
+test("Egg Heist matches on the staff list: one others come near leaves it by itself; old fixed-limit flags go with the recheck; what staff decided stays, sent again too", async () => {
+  const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev, INTERLINK_CHECK_LIMITS: COMPARED });
+  const token = await namedToken(env, SESSIONS.user);
+  const add = (id, uid, loot, more = {}) => sqlite.prepare(`INSERT INTO leaderboard_submissions (submission_id, discord_id, mode, kind, client_run_id, game_uid, cycle, score, clear_time_s, cleared, difficulty, defeats, evidence_key, verify_json, proof_pruned_at, created_at, updated_at)
+    VALUES (?, ?, 'eggheist', 'eggheist_match', ?, ?, 'S1', ?, 240, 1, 'Chaos', 5, ?, ?, ?, 1, 1)`).run(id, IDS.dev, id, uid, loot, more.gone ? null : "x", more.check ? JSON.stringify(more.check) : null, more.gone ? 1 : null);
+  const old = { rule: "egg loot", sent: 20000, limit: 10000 };
+  const decision = { by: IDS.dev, decision: "confirmed", at: 1 };
+  const screen = { rule: "screen differs", screen: "result", field: "over40", sent: 50, limit: 10 };
+  add("egg-m1", "303000000201", 20000, { check: { reviewOnly: { flags: [old], at: 1 } } });
+  add("egg-m2", "303000000202", 20000, { check: { reviewOnly: { flags: [screen, old], at: 1 } } });
+  add("egg-m3", "303000000203", 20000, { check: { reviewOnly: { flags: [old], at: 1, decision } } });
+  add("egg-gone", "303000000204", 999999, { gone: true });
+  sqlite.prepare("UPDATE leaderboard_submissions SET status = 'hidden' WHERE submission_id = 'egg-gone'").run();
+  const flags = (id) => stateOf(sqlite, id).check.reviewOnly?.flags;
+  const recheck = async (body) => (await call(env, "/api/admin/run-checks/recheck", { session: SESSIONS.dev, method: "POST", body })).json();
+  assert.deepEqual((await recheck({})).eggs, { Chaos: { matches: 4, listed: 0, changed: 2 } });
+  assert.deepEqual(flags("egg-m1"), [old]);                                      // a dry run writes nothing
+  assert.deepEqual((await recheck({ apply: true })).eggs, { Chaos: { matches: 4, listed: 0, changed: 2 } });
+  assert.deepEqual([flags("egg-m1"), flags("egg-m2"), flags("egg-m3"), flags("egg-gone")], [undefined, [screen], [old], undefined]);
+  assert.deepEqual((await recheck({})).eggs.Chaos.changed, 0);
+  const send = (loot, id) => call(env, "/api/leaderboard/submissions", { token, method: "POST", body: { kind: "eggheist_match", clientRunId: id, cycle: "S1", score: loot, clearTimeS: 300, cleared: true, difficulty: "Chaos", defeats: 5, playedAt: Math.floor(Date.now() / 1000) } });
+  assert.equal((await send(100000, "egg-high")).status, 201);
+  assert.deepEqual(flags("egg-high"), [{ rule: "egg outlier", figure: "loot", sent: 100000, average: 20000, difficulty: "Chaos" }]);
+  const staff = async () => (await (await call(env, "/api/admin/run-checks/staff", { session: SESSIONS.dev })).json()).runs.map((one) => one.submissionId);
+  assert.deepEqual((await staff()).sort(), ["egg-m2", idOf(sqlite, "egg-high")].sort());
+  // decided, and sent again with the same figures: the decision stands; with others it is judged anew
+  const verify = () => call(env, `/api/admin/run-checks/${idOf(sqlite, "egg-high")}`, { session: SESSIONS.dev, method: "POST", body: { decision: "rejected" } });
+  assert.equal((await verify()).status, 200);
+  assert.ok([200, 201].includes((await send(100000, "egg-high")).status));
+  assert.equal(stateOf(sqlite, "egg-high").check.reviewOnly.decision.decision, "rejected");
+  assert.ok([200, 201].includes((await send(110000, "egg-high")).status));
+  assert.deepEqual([flags("egg-high")[0].sent, stateOf(sqlite, "egg-high").check.reviewOnly.decision], [110000, undefined]);
+  // two others come near it
+  add("egg-m5", "303000000205", 90000);
+  add("egg-m6", "303000000206", 80000);
+  assert.equal((await send(20000, "egg-low")).status, 201);
+  assert.equal(flags("egg-high"), undefined);
+});
+
 test("limit previews: counts and distributions only, for candidate limits sent in the request", async () => {
   const world = await reviewOnlyWorld({});
   const preview = (body, session = SESSIONS.dev) => call(world.env, "/api/admin/run-checks/limits", { session, method: "POST", body });
   assert.equal((await preview({}, SESSIONS.user)).status, 403);
   const none = await (await preview({})).json();
-  assert.deepEqual([none.egg.limits, none.egg.matchesFlagged, none.screen.limits, none.screen.rowsFlagged], [null, 0, null, 0]);
-  assert.equal(none.egg.matches, 2);
-  assert.deepEqual(none.egg.byDifficulty.Normal.loot, { rows: 2, min: 20000, p10: 20000, p50: 20000, p90: 20000, p99: 20000, max: 90000 });
+  assert.deepEqual([none.egg.limits, none.egg.matchesFlagged, none.screen.limits, none.screen.rowsFlagged], [null, undefined, null, 0]);
+  assert.equal(none.egg.matches, 5);
+  assert.deepEqual(none.egg.byDifficulty.Normal.loot, { rows: 5, min: 20000, p10: 20000, p50: 20000, p90: 20000, p99: 20000, max: 90000 });
   assert.deepEqual(none.screen.bySource, { "screen, copy ok": 1 });
   const some = await (await preview({ egg: JSON.parse(EGG_LIMITS), screen: { maxOver40: 100 } })).json();
-  assert.deepEqual(some.egg.flagged, { "egg loot": 1, "egg time": 1, "egg defeats": 1 });
   assert.equal(some.screen.rowsFlagged, 0);                                     // 50 is under 100
   assert.equal(JSON.stringify(some).includes("UserOne"), false);
 });
