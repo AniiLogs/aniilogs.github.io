@@ -199,7 +199,6 @@
  "runs.about_damage": "≈ {n} 伤害",
  "runs.about_seconds": "≈ {seconds} 秒",
  "runs.seconds": "{n} 秒",
- "runs.highlight_tip": "游戏结算画面上该玩家的亮点数据",
  "runs.boss_time_tip": "AniiLogs 应用从该 BOSS 血条读取的用时和伤害",
  "runs.skill_uses_tip": "该玩家使用支援伙伴核心技能和自身终结技的次数，由 AniiLogs 应用统计",
  "runs.highlight_total_damage_dealt": "造成总伤害",
@@ -212,5 +211,6 @@
  "runs.highlight_most_support_provided": "辅助次数最多",
  "runs.highlight_best_strike_damage": "最强一击伤害",
  "runs.highlight_dealt_the_last_strike": "造成最后一击",
- "runs.damage_taken": "承伤"
+ "runs.damage_taken": "承伤",
+ "runs.you": "你"
 }

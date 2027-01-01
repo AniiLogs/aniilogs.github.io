@@ -2482,14 +2482,14 @@ export function cardTotalDamage(card) {
 // screen's highlight. They go where the card's Avg DPS and Total Damage go (cardTotalDamage passes `figures` on), so
 // never to a player the card isn't surely of. Only the game's ten highlights are passed on, as read: any other text can
 // be a misread. aLogs 0.1.49 and older sent "Least Hits Taken" as "Most Hits Taken", its opposite, so that one is left
-// out for them. The game gives a title to lower places too, so it never means the team's best.
+// out for them, unless it was checked on the run's picture (statChecked, migration 0062). The game gives a title to lower places too, so it never means the team's best.
 const RESULT_HIGHLIGHTS = new Set([RESULT_TOTAL_DAMAGE, "Best Strike Damage", "Total BREAK Damage", "Dealt the Last Strike", "Targets Defeated",
   "Most Damage Taken", "Most Healing", "Most Hits Taken", "Least Hits Taken", "Most Support Provided"]);
 const HITS_TAKEN_SURE_AFTER = "0.1.49";
 export function cardFigures(card, clientVersion) {
   const count = (value) => (Number.isInteger(value) && value >= 0 ? value : undefined);
   const known = RESULT_HIGHLIGHTS.has(card?.stat)
-    && (card.stat !== "Most Hits Taken" || clientVersionRank(clientVersion) > clientVersionRank(HITS_TAKEN_SURE_AFTER));
+    && (card.stat !== "Most Hits Taken" || card.statChecked === true || clientVersionRank(clientVersion) > clientVersionRank(HITS_TAKEN_SURE_AFTER));
   return JSON.parse(JSON.stringify({ breakValue: count(card?.breakValue), damageTaken: count(card?.damageTaken), heal: count(card?.heal),
     highlight: known ? { title: card.stat, value: card.stat === "Dealt the Last Strike" ? undefined : count(card.value) } : undefined }));
 }

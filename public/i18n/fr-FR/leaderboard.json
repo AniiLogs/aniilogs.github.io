@@ -505,6 +505,5 @@
  "leaderboard.egg_ties_rule": "En cas d’égalité, la plus grande part de matchs avec extraction l’emporte. Les matchs dont le résultat ou la composition n’a pas été lu ne comptent pas.",
  "leaderboard.rows_one_player": "Ici, chaque ligne est un joueur : parties en solo ou classement selon le chiffre propre à chaque joueur.",
  "leaderboard.points_per_season": "Les AniiPoints sont comptés par période ou par saison.",
- "leaderboard.team_size": "Taille de l’équipe",
- "leaderboard.you": "Vous"
+ "leaderboard.team_size": "Taille de l’équipe"
 }

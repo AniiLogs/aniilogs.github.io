@@ -505,6 +505,5 @@
  "leaderboard.egg_ties_rule": "หากเท่ากัน ผู้ที่มีสัดส่วนแมตช์ที่หลบหนีสำเร็จสูงกว่าจะอยู่ก่อน แมตช์ที่อ่านผลหรือปาร์ตี้ไม่ได้จะไม่ถูกนับ",
  "leaderboard.rows_one_player": "ที่นี่แต่ละแถวคือผู้เล่นหนึ่งคน: รอบที่เล่นคนเดียว หรืออันดับตามตัวเลขของผู้เล่นแต่ละคนเอง",
  "leaderboard.points_per_season": "AniiPoints นับแยกตามช่วงหรือซีซัน",
- "leaderboard.team_size": "ขนาดทีม",
- "leaderboard.you": "คุณ"
+ "leaderboard.team_size": "ขนาดทีม"
 }

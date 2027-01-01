@@ -199,7 +199,6 @@
  "runs.about_damage": "≈ {n} de daño",
  "runs.about_seconds": "≈ {seconds} s",
  "runs.seconds": "{n} s",
- "runs.highlight_tip": "Lo más destacado de este jugador en la pantalla de resultados del juego",
  "runs.boss_time_tip": "El tiempo y el daño de este jefe, según los leyó la app AniiLogs en su barra de PS",
  "runs.skill_uses_tip": "Cuántas veces usó este jugador las habilidades de núcleo de sus Aniimo de apoyo y su propia definitiva, según el recuento de la app AniiLogs",
  "runs.highlight_total_damage_dealt": "Daño infligido total",
@@ -212,5 +211,6 @@
  "runs.highlight_most_support_provided": "Mayor soporte otorgado",
  "runs.highlight_best_strike_damage": "Daño de mejor golpe",
  "runs.highlight_dealt_the_last_strike": "Infligió el último golpe",
- "runs.damage_taken": "Daño recibido"
+ "runs.damage_taken": "Daño recibido",
+ "runs.you": "Tú"
 }

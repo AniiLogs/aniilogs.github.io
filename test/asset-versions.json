@@ -24,12 +24,12 @@
     "sha256": "afd6f2c5ba082b55536721fe32f49f59bb9aaf90242ed7dffb95fa3e7d3420c5"
   },
   "comments.css": {
-    "tag": "0.1.3-preview",
-    "sha256": "8ea47420d68a181e88fc02585d9b8fb1736899f7b639a6bb412d73f932c9d995"
+    "tag": "0.1.4-you",
+    "sha256": "75d7e9b9b0deb0be980004e6c988b86618033ee9989add471d41653a5832e921"
   },
   "comments.js": {
-    "tag": "0.1.2-bell",
-    "sha256": "899e97b1ff4c534070cf0c9cafb90c192343bb82b797bc65550f6be63b4f7cfd"
+    "tag": "0.1.3-you",
+    "sha256": "23f807b7dea6c8e71fdd44d7039f949ad26cfc8e244526fe20840eeb7433c22f"
   },
   "companion/companion.css": {
     "tag": "0.3.2-boss-name",
@@ -148,16 +148,16 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.79-you",
-    "sha256": "ab442bed0cba584f7f13aca7ea9f50c47ea9f38e865b951c9e20566872a453d6"
+    "tag": "0.8.80-awards",
+    "sha256": "69dc13f9d1fc238fb7c91559a15183d712ed06d059addd04ec6fce412d458b4e"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
     "sha256": "ffce908e559b4c01246445641b104380a65aaf75d76709424d2ed7a366d0a61e"
   },
   "explorer/own-aniimo.js": {
-    "tag": "0.1.1-by-name",
-    "sha256": "e2459da5e6b0bdb9e0efef7451590bcc23417cb60355d173bb927727796e61ae"
+    "tag": "0.1.2-ring",
+    "sha256": "a6f83e729d00c366a27aefde7e28bdc3fd9e19c7a9eeb5e1c2808e5159a27944"
   },
   "explorer/party-picture.js": {
     "tag": "0.1.0",
@@ -536,8 +536,8 @@
     "sha256": "a86e6b363c107cb40bf928c0e607940de6897fe53e433dbacfafe28243fcaa7c"
   },
   "proof-viewer.js": {
-    "tag": "0.2.37-lost-sim-runs",
-    "sha256": "3ad382ed7b5df8152380120db06655861d205e640e96815bb677f3313172e39b"
+    "tag": "0.2.38-awards",
+    "sha256": "7f05422a37b6c71c2535181853de9e64c94a29c3ca3046fc6d447da2754f21c6"
   },
   "run-checks.css": {
     "tag": "0.1.0",

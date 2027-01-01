@@ -199,7 +199,6 @@
  "runs.about_damage": "≈ {n} урона",
  "runs.about_seconds": "≈ {seconds} с",
  "runs.seconds": "{n} с",
- "runs.highlight_tip": "Достижение этого игрока на экране результатов игры",
  "runs.boss_time_tip": "Время и урон по этому боссу, считанные приложением AniiLogs с его полосы ОЗ",
  "runs.skill_uses_tip": "Сколько раз игрок применил основные навыки своих Aniimo поддержки и собственный супернавык, по подсчёту приложения AniiLogs",
  "runs.highlight_total_damage_dealt": "Общий нанесенный урон",
@@ -212,5 +211,6 @@
  "runs.highlight_most_support_provided": "Больше всего поддержки",
  "runs.highlight_best_strike_damage": "Урон от лучшего удара",
  "runs.highlight_dealt_the_last_strike": "Нанесение последнего удара",
- "runs.damage_taken": "Полученный урон"
+ "runs.damage_taken": "Полученный урон",
+ "runs.you": "Вы"
 }

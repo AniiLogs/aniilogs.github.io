@@ -505,6 +505,5 @@
  "leaderboard.egg_ties_rule": "횟수가 같으면 탈출한 대전의 비율이 높은 쪽이 앞섭니다. 결과나 편성을 읽지 못한 대전은 세지 않습니다.",
  "leaderboard.rows_one_player": "여기서는 한 줄이 플레이어 한 명입니다. 솔로 플레이이거나 각 플레이어 자신의 수치로 매긴 순위입니다.",
  "leaderboard.points_per_season": "AniiPoints는 스플릿 또는 시즌별로 집계합니다.",
- "leaderboard.team_size": "팀 인원",
- "leaderboard.you": "나"
+ "leaderboard.team_size": "팀 인원"
 }

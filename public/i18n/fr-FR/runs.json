@@ -199,7 +199,6 @@
  "runs.about_damage": "≈ {n} dégâts",
  "runs.about_seconds": "≈ {seconds} s",
  "runs.seconds": "{n} s",
- "runs.highlight_tip": "Le fait marquant de ce joueur sur l'écran de résultats du jeu",
  "runs.boss_time_tip": "Le temps et les dégâts sur ce boss, lus par l'application AniiLogs sur sa barre de PV",
  "runs.skill_uses_tip": "Combien de fois ce joueur a utilisé les compétences Noyau de ses Aniimo de soutien et son propre Ultime, d'après le décompte de l'application AniiLogs",
  "runs.highlight_total_damage_dealt": "Total de dégâts infligés",
@@ -212,5 +211,6 @@
  "runs.highlight_most_support_provided": "Plus de soutien fourni",
  "runs.highlight_best_strike_damage": "Dégâts de meilleur attaquant",
  "runs.highlight_dealt_the_last_strike": "A infligé la dernière frappe",
- "runs.damage_taken": "Dégâts subis"
+ "runs.damage_taken": "Dégâts subis",
+ "runs.you": "Vous"
 }
