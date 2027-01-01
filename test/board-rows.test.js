@@ -45,7 +45,7 @@ test("seats: lines in seat order only when every line has one; else players, als
   assert.match(boards, /box\.replaceChildren\(bot \? botPill\(\) : el\("span", \{ class: "lb-seat-text", text: label \}\)\)/u);
   assert.match(boards, /el\("img", \{ src, alt: label, width: bot \? 93 : 90, height: bot \? 87 : 85, decoding: "async"/u);
   assert.doesNotMatch(boards, /loading: "lazy"/u);
-  assert.match(css, /\.lb-seat \{ display: inline-grid; flex: none; place-items: center; width: 1\.65rem;/u);
+  assert.match(css, /\.lb-seat \{ display: inline-grid; flex: none; place-items: center; width: 1\.9rem;/u);
 });
 
 test("a claimed player gets the blue badge after the name; an unclaimed one no pill, a softer line that says why", () => {

@@ -109,7 +109,7 @@
   "columns.from_source": "{n} {stat} grâce à : {source}",
   "columns.from_species": "Espèce {n}",
   "columns.from_talents": "{n} {stat} grâce à vos talents",
-  "columns.from_teammate": "{n} {stat} grâce à : {item} de {name}",
+  "columns.from_teammate": "{n} {stat} grâce à : {item} de {name}, tant que cet Aniimo est actif",
   "columns.from_your_runs": "Depuis vos parties",
   "columns.from_your_runs_note": "Vos dernières équipes en Nexus et au Simulateur de holo-combat. Réglez vous-même ce qu’une partie ne sait pas.",
   "columns.full_bar": "Barre pleine : le maximum",

@@ -109,7 +109,7 @@
   "columns.from_source": "{source}：{stat} {n}",
   "columns.from_species": "物种 {n}",
   "columns.from_talents": "你的天赋：{stat} {n}",
-  "columns.from_teammate": "{name}的{item}：{stat} {n}",
+  "columns.from_teammate": "{name}的{item}：{stat} {n}（该伊莫出场时）",
   "columns.from_your_runs": "来自你的战斗记录",
   "columns.from_your_runs_note": "你最近在全息协战和全息训练中使用的队伍。记录里没有的内容请自行设置。",
   "columns.full_bar": "满条：可达到的最高值",

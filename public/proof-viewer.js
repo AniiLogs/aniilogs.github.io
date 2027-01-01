@@ -148,7 +148,7 @@
     const figure = (label, value) => cell(label, value != null ? el("span", { class: "lb-party-figure", text: number(value) }) : el("span", { class: "lb-party-none", text: "—" }));
     // the award under the player's name, as the game's cards name it ("Best DPS"); what it is for ("Total Damage Dealt", the
     // API's title) on hover, and beside it with its number only when the row doesn't show that number already
-    // the game's "Last Strike" stamp is on one card beside any award; the award of that name says it already
+    // the game's "Last Strike" stamp is on one card for each boss, beside any award; the award of that name says it already
     const LAST_STRIKE = "Dealt the Last Strike";
     const highlight = (p) => {
       const stamp = p.lastStrike === true && p.highlight?.title !== LAST_STRIKE ? el("span", { class: "lb-last-strike", title: LAST_STRIKE, text: AWARDS[LAST_STRIKE] }) : null;

@@ -109,7 +109,7 @@
   "columns.from_source": "{source}で{stat}{n}",
   "columns.from_species": "種族値 {n}",
   "columns.from_talents": "タレントで{stat}{n}",
-  "columns.from_teammate": "{name}の{item}で{stat}{n}",
+  "columns.from_teammate": "{name}の{item}で{stat}{n}（このアニモが出撃中のとき）",
   "columns.from_your_runs": "あなたのプレイ記録から",
   "columns.from_your_runs_note": "協力バトルとホログラフィ訓練での最近のチームです。記録にないものは自分で設定してください。",
   "columns.full_bar": "バーの右端：可能な最大値",

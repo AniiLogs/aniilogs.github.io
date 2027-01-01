@@ -4045,8 +4045,8 @@ export function leaderboardSubmission(value) {
     if (record.kind === "interlink_run" && player.lastStrike === true) clean.lastStrike = true;
     cleanPlayers.push(clean);
   }
-  // the game stamps one card: on two it was misread, so it is nobody's
-  if (cleanPlayers.filter((player) => player.lastStrike).length > 1) for (const player of cleanPlayers) delete player.lastStrike;
+  // one stamp for each boss, and a run has two at most: more were misread, so they are nobody's (two: submitLeaderboardRecord)
+  if (cleanPlayers.filter((player) => player.lastStrike).length > 2) for (const player of cleanPlayers) delete player.lastStrike;
 
   const buffs = value.buffs ?? [];
   if (!Array.isArray(buffs) || buffs.length > 64) return { error: "buffs must be a list of up to 64." };
@@ -6017,6 +6017,11 @@ async function submitLeaderboardRecord(request, env) {
       if (!boss) return json({ error: "That boss isn't one of this week's Interlink bosses." }, 400);
       record.bossName = boss.name;
     }
+  }
+  // two "Last Strike" stamps are one for each boss; against a single boss they were misread, so they are nobody's
+  const stamped = parseJsonColumn(record.playersJson) || [];
+  if (stamped.filter((player) => player.lastStrike).length === 2 && !await twoBossRun(env, record, parseJsonColumn(record.extraJson) || {})) {
+    record.playersJson = JSON.stringify(stamped.map(({ lastStrike, ...player }) => player));
   }
   // A record belongs to the game account (UID) it was played on: it goes to the account that holds the UID, whoever is
   // signed in to aLogs on that PC (the owner, 22 Dec). sent_by keeps who sent it, when that is somebody else.

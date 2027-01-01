@@ -109,7 +109,7 @@
   "columns.from_source": "{source}: {stat} {n}",
   "columns.from_species": "종 {n}",
   "columns.from_talents": "어빌리티로 {stat} {n}",
-  "columns.from_teammate": "{name}의 {item}: {stat} {n}",
+  "columns.from_teammate": "{name}의 {item}: {stat} {n} (이 애니모가 출전 중일 때)",
   "columns.from_your_runs": "내 플레이 기록에서",
   "columns.from_your_runs_note": "협동전과 홀로그램 훈련의 최근 팀입니다. 기록에 없는 것은 직접 설정하세요.",
   "columns.full_bar": "가득 찬 막대: 최고치",

@@ -4044,13 +4044,17 @@ test("the run viewer's highlights: only the game's ten titles, and no Most Hits 
   assert.deepEqual(lineupDps([{ name: "Ann" }, { name: "Bea" }], [card("Ann", 1), card("Ann", 2), card("Bea", 3)]).map((entry) => entry.breakValue), [undefined, 6]);
 });
 
-test("the Last Strike stamp: taken as sent on one player, kept apart from the award, nobody's when two have it; a run without it as before", async () => {
+test("the Last Strike stamp: one for each boss, kept apart from the award, nobody's when more have it than there were bosses; a run without it as before", async () => {
   const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
   const token = await namedToken(env, SESSIONS.dev);
+  const now = Math.floor(Date.now() / 1000);
+  sqlite.prepare("INSERT INTO interlink_cycles (id, season, start_at, end_at, bosses_json, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run("4005", 3, now - 86400, now + 86400,
+    JSON.stringify([{ id: "80000122", name: "Alpha One" }, { id: "80000124", name: "Alpha Grizbo", second: { id: "80000123", name: "Omega Jeburst" } }, { id: "80000126", name: "Alpha Three" }]), IDS.dev, now);
   let count = 0;
-  const stored = async (...players) => {
+  const stored = (...players) => storedIn("3005", "80000109", ...players);
+  const storedIn = async (cycle, bossId, ...players) => {
     count += 1;
-    const response = await call(env, "/api/leaderboard/submissions", { token, method: "POST", body: { kind: "interlink_run", clientRunId: `last-strike-${count}`, cycle: "3005", boss: { id: "80000109", name: "Omega Sherro", level: 60 }, score: 1000 + count, stars: 20, clearTimeS: 150, cleared: true,
+    const response = await call(env, "/api/leaderboard/submissions", { token, method: "POST", body: { kind: "interlink_run", clientRunId: `last-strike-${count}`, cycle, boss: { id: bossId, name: "Omega Sherro", level: 60 }, score: 1000 + count, stars: 20, clearTimeS: 150, cleared: true,
       players: players.map((player, i) => ({ name: `P${i}`, stat: "Total Damage Dealt", value: 5, avgDps: 10 + i, self: i === 0, ...player })) } });
     assert.equal(response.status, 201, await response.clone().text());
     return JSON.parse(sqlite.prepare("SELECT players_json AS p FROM leaderboard_submissions WHERE client_run_id = ?").get(`last-strike-${count}`).p);
@@ -4059,6 +4063,12 @@ test("the Last Strike stamp: taken as sent on one player, kept apart from the aw
   const one = await stored({}, { lastStrike: true });
   assert.deepEqual([marks(one), one[1].stat], [[undefined, true], "Total Damage Dealt"]);
   assert.deepEqual(marks(await stored({ lastStrike: true }, { lastStrike: true })), [undefined, undefined]);
+  // two bosses, two stamps: both stay, sent under either boss; one alone too; a side with one boss that week keeps none of two
+  const both = [{ lastStrike: true }, {}, { lastStrike: true }];
+  for (const bossId of ["80000124", "80000123"]) assert.deepEqual(marks(await storedIn("4005", bossId, ...both)), [true, undefined, true]);
+  assert.deepEqual(marks(await storedIn("4005", "80000124", {}, { lastStrike: true })), [undefined, true]);
+  assert.deepEqual(marks(await storedIn("4005", "80000122", ...both)), [undefined, undefined, undefined]);
+  assert.deepEqual(marks(await storedIn("4005", "80000124", ...both, { lastStrike: true })), [undefined, undefined, undefined, undefined]);
   for (const other of [false, null, "true", 1]) assert.deepEqual(marks(await stored({ lastStrike: other }, {})), [undefined, undefined]);
   const without = await stored({}, {});
   assert.equal(without.some((player) => "lastStrike" in player), false);
