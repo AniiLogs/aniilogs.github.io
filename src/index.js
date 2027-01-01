@@ -2491,7 +2491,8 @@ export function cardFigures(card, clientVersion) {
   const known = RESULT_HIGHLIGHTS.has(card?.stat)
     && (card.stat !== "Most Hits Taken" || card.statChecked === true || clientVersionRank(clientVersion) > clientVersionRank(HITS_TAKEN_SURE_AFTER));
   return JSON.parse(JSON.stringify({ breakValue: count(card?.breakValue), damageTaken: count(card?.damageTaken), heal: count(card?.heal),
-    highlight: known ? { title: card.stat, value: card.stat === "Dealt the Last Strike" ? undefined : count(card.value) } : undefined }));
+    highlight: known ? { title: card.stat, value: card.stat === "Dealt the Last Strike" ? undefined : count(card.value) } : undefined,
+    lastStrike: card?.lastStrike === true ? true : undefined }));
 }
 export function lineupDps(lineup, players) {
   if (!Array.isArray(lineup)) return lineup;
@@ -4040,8 +4041,12 @@ export function leaderboardSubmission(value) {
     };
     if (Object.values(clean).some((field) => field === undefined)) return { error: "A player field is invalid." };
     if (clean.name) clean.skel = nameSkeleton(clean.name);
+    // the "Last Strike" stamp on their Battle Data card (aLogs above 0.1.54), beside any award; older ones don't send it
+    if (record.kind === "interlink_run" && player.lastStrike === true) clean.lastStrike = true;
     cleanPlayers.push(clean);
   }
+  // the game stamps one card: on two it was misread, so it is nobody's
+  if (cleanPlayers.filter((player) => player.lastStrike).length > 1) for (const player of cleanPlayers) delete player.lastStrike;
 
   const buffs = value.buffs ?? [];
   if (!Array.isArray(buffs) || buffs.length > 64) return { error: "buffs must be a list of up to 64." };
@@ -4481,8 +4486,10 @@ function cardsOnTheirPlayers(work) {
   const fold = (value) => String(value ?? "").trim().toLowerCase();
   // a card by the two numbers every read of it has (an old build put the missed card's other values on its neighbour)
   const keyOf = (slot) => (hasCard(slot) ? `${slot.avgDps}|${slot.breakValue}` : null);
-  const numbers = (slot) => Object.fromEntries(BATTLE_DATA_FIELDS.filter((field) => slot && Object.hasOwn(slot, field)).map((field) => [field, slot[field]]));
-  const put = (slot, values) => { for (const field of BATTLE_DATA_FIELDS) delete slot[field]; Object.assign(slot, values); };
+  // (the Last Strike stamp is on the card, so it goes where the card's numbers go)
+  const onCard = [...BATTLE_DATA_FIELDS, "lastStrike"];
+  const numbers = (slot) => Object.fromEntries(onCard.filter((field) => slot && Object.hasOwn(slot, field)).map((field) => [field, slot[field]]));
+  const put = (slot, values) => { for (const field of onCard) delete slot[field]; Object.assign(slot, values); };
   const whole = (players) => players.every((slot) => slot && typeof slot === "object");
   // a
   const before = work.map(({ players }) => players.map(keyOf));

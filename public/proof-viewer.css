@@ -62,6 +62,9 @@
    player is a block of labelled lines, the three side by side under them */
 .lb-party-grid.has-figures { grid-template-columns: minmax(8.5rem, 1.2fr) minmax(8rem, 1.2fr) minmax(8rem, 2fr) repeat(2, minmax(6.5rem, auto)) repeat(3, minmax(4.5rem, auto)); }
 .lb-party-figure { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+/* the game's own stamp: white on its red-orange */
+.lb-last-strike { display: inline-block; margin-left: 0.5em; padding: 0 0.5em; border-radius: 999px; background: #c8431a; color: #fff; font-weight: 750; white-space: nowrap; }
+.lb-last-strike:first-child { margin-left: 0; }
 .lb-party-highlight { flex-basis: 100%; color: var(--ink-soft); font-size: 0.8em; font-variant-numeric: tabular-nums; }
 @media (max-width: 960px) {
   .lb-party-grid.has-figures { display: block; }

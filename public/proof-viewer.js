@@ -148,14 +148,17 @@
     const figure = (label, value) => cell(label, value != null ? el("span", { class: "lb-party-figure", text: number(value) }) : el("span", { class: "lb-party-none", text: "—" }));
     // the award under the player's name, as the game's cards name it ("Best DPS"); what it is for ("Total Damage Dealt", the
     // API's title) on hover, and beside it with its number only when the row doesn't show that number already
+    // the game's "Last Strike" stamp is on one card beside any award; the award of that name says it already
+    const LAST_STRIKE = "Dealt the Last Strike";
     const highlight = (p) => {
-      if (!p.highlight?.title) return null;
+      const stamp = p.lastStrike === true && p.highlight?.title !== LAST_STRIKE ? el("span", { class: "lb-last-strike", title: LAST_STRIKE, text: AWARDS[LAST_STRIKE] }) : null;
+      if (!p.highlight?.title) return stamp ? el("small", { class: "lb-party-highlight" }, stamp) : null;
       const { title, value } = p.highlight;
       const inRow = { "Total BREAK Damage": p.breakValue, "Most Damage Taken": p.damageTaken, "Most Healing": p.heal };
       const repeated = title === RESULT_TOTAL_DAMAGE || (Object.hasOwn(inRow, title) && inRow[title] === value);
       const award = AWARDS[title];
       return el("small", { class: "lb-party-highlight", title: award ? title : null }, el("b", { text: award || title }),
-        value != null && !repeated ? [" · ", el("span", { text: title }), ` ${number(value)}`] : null);
+        value != null && !repeated ? [" · ", el("span", { text: title }), ` ${number(value)}`] : null, stamp ? [" ", stamp] : null);
     };
     const bossTimes = (details.bossTimes || []).filter((b) => b?.name && Number.isFinite(b.seconds) && Number.isFinite(b.damage));
     const skillUses = details.skillUses?.skills?.length ? details.skillUses : null;
