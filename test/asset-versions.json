@@ -92,8 +92,8 @@
     "sha256": "7069907ea38f53db4177e4db45bae4cf734462ce28da6bf3693ab7adbdbb2fa0"
   },
   "explorer/checklist.js": {
-    "tag": "0.3.5-transmog",
-    "sha256": "ddc08f8c6a2b0c22f00243ac90d55a8a4391a2b06313103da173c1e6efc4e5de"
+    "tag": "0.3.6-by-type",
+    "sha256": "8869e1948d738c2ed5a68c6d13eb24420a862da368397a5eeaff33878ff88c8c"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.21-break-damage",
@@ -148,8 +148,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.76-builds",
-    "sha256": "904675e531aa67fc2472dca1dc5b29a62a3090c0d95ea6232c70ffb373e2e723"
+    "tag": "0.8.77-sparkling",
+    "sha256": "4ce95e7c79bc21e32f05ca7f970cc2fccd3f84d6024a3372835a0fe3e703578b"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
