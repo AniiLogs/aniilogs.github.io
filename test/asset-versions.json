@@ -537,7 +537,7 @@
   },
   "proof-viewer.js": {
     "tag": "0.2.38-awards",
-    "sha256": "a7598c74fc6158c794e355062436a991fde81e68eb049730db20d394caf016e0"
+    "sha256": "7f05422a37b6c71c2535181853de9e64c94a29c3ca3046fc6d447da2754f21c6"
   },
   "run-checks.css": {
     "tag": "0.1.0",

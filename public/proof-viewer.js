@@ -1,3 +1,4 @@
+// game-audit: 1.2.4263658 2027-01-01 bossrush_fun_data name / desc (text_en): the ten awards
 // The run's proof viewer, shared by the leaderboards and My runs: every picture of a run in its own tab (the result
 // screen, Battle Data, Holo-Battle Sim's Gizmo screen, the Party screen; for staff, the fight's pictures together in
 // one Fight tab), a menu best's picture beside its run's, and
