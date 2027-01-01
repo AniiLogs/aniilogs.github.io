@@ -1511,6 +1511,18 @@ async function getCompletion(request, env) {
   return json({ revision: Number(row?.revision || 0), completed: progress?.completed || [] });
 }
 
+// Which of the checklist's ticks stand for which pages of the game's Journey Journal, for aLogs, which reads the pages in the
+// game: a find on the map can hold several pages, one page can lie in several places, and some have no place at all.
+// Nobody's own data: the same for everyone.
+async function journalTicks(env) {
+  const [checklist, lists] = await Promise.all([releaseChecklist(env), releaseCollections(env)]);
+  if (!Array.isArray(checklist?.entries) || !lists?.journal) return json({ error: "The checklist isn't available right now." }, 503);
+  const pins = checklist.entries.filter((entry) => entry?.category === "journal" && entry.counts_toward_total !== false && entry.journal_pages?.length)
+    .map((entry) => ({ id: String(entry.completion_states?.[0]?.id || ""), pages: entry.journal_pages.map(Number) }));
+  const rows = lists.journal.map(({ id }) => ({ id, pages: [Number(id.slice("page:".length))] }));
+  return json({ ticks: [...pins, ...rows].filter(({ id, pages }) => id && pages.every(Number.isSafeInteger)) });
+}
+
 function completionIds(value) {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > 5000) return null;
@@ -12122,6 +12134,7 @@ async function api(request, env) {
   if (url.pathname === "/api/progress" && request.method === "PUT") return putProgress(request, env);
   if (url.pathname === "/api/progress/completed" && request.method === "GET") return getCompletion(request, env);
   if (url.pathname === "/api/progress/completed" && request.method === "PATCH") return patchCompletion(request, env);
+  if (url.pathname === "/api/progress/journal" && request.method === "GET") return journalTicks(env);
   if (url.pathname === "/api/profile" && request.method === "GET") return ownProfile(request, env);
   if (url.pathname === "/api/profile" && request.method === "PATCH") return updateOwnProfile(request, env);
   if (url.pathname === "/api/profile/overview" && request.method === "GET") return ownProfileOverview(request, env);
