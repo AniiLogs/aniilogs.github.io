@@ -3721,6 +3721,41 @@ test("every star at the clock's end is Timed Out (the team hit for score until t
   assert.deepEqual([row.score, row.outcome, row.runTimeS], [20062, "time-up", 180]);   // "Timed Out: 3:00"
 });
 
+// The result screen's time can't tell a kill at 2:59 or 3:00 from a run that timed out; the score can (killedAtTheEnd).
+test("a boss that falls in the clock's last two seconds is a kill by its score, at the left and right bosses only", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const now = Math.floor(Date.now() / 1000);
+  const week = { id: "4003", start: now - 86400, end: now + 86400 * 5,
+    bosses: [{ id: "80000109", name: "Omega Sherro" }, { id: "80000120", name: "Alpha Blazen", second: { id: "80000119", name: "Omega Tucking" } }, { id: "80000101", name: "Alpha Bouldus" }] };
+  sqlite.prepare("INSERT INTO interlink_cycles (id, season, start_at, end_at, bosses_json, updated_by, updated_at) VALUES (?, 1, ?, ?, ?, ?, ?)")
+    .run(week.id, week.start, week.end, JSON.stringify(week.bosses), IDS.dev, week.start);
+  const token = await namedToken(env, SESSIONS.dev);
+  const [left, middle, right] = week.bosses.map(({ id, name }) => ({ boss: { id, name, level: 60 } }));
+  let played = now - 9000;
+  const send = async (id, boss, values) => assert.equal((await sendRun(env, token, run(id, { cycle: "4003", ...boss, stars: 20, cleared: false, extra: { timeLimitS: 180 }, playedAt: played += 600, ...values }))).status, 201);
+  await send("late-kill", left, { score: 25489, clearTimeS: 179, cleared: true });
+  await send("late-full", left, { score: 22073, clearTimeS: 179 });                                // every star, no kill
+  await send("last-moment", right, { score: 25039, clearTimeS: 180 });                            // the app can't tell: not cleared
+  await send("overtime", right, { score: 25000, clearTimeS: 240, extra: { timeLimitS: 240 } });
+  await send("two-bosses", middle, { score: 125120, stars: 40, clearTimeS: 180 });                // the second one still stood
+  const history = (await historyOf(env, "/api/profile/history", SESSIONS.dev)).runs;
+  const endings = Object.fromEntries(history.map((r) => [r.score, [r.outcome, r.cleared]]));
+  assert.deepEqual(endings, { 25489: ["cleared", true], 22073: ["time-up", false], 25039: ["cleared", true], 25000: ["cleared", true], 125120: ["time-up", false] });
+  const board = async (ladder) => (await (await call(env, `/api/leaderboard/interlink?cycle=4003&ladder=${ladder}`)).json()).bosses
+    .map((b) => b.entries.map((e) => [e.score, e.outcome, e.clearTimeS, e.runTimeS]));
+  const kills = [[[25489, "cleared", 179, 179]], [[25039, "cleared", 180, 180]]];
+  assert.deepEqual(await board("score"), [kills[0], [[125120, "time-up", null, 180]], kills[1]]);
+  assert.deepEqual(await board("clear"), [kills[0], [], kills[1]], "and they count for Fastest Clear");
+
+  // the runs stored before: brought up to date by the migration, and only they
+  const stored = () => sqlite.prepare("SELECT score, outcome, cleared FROM leaderboard_submissions ORDER BY played_at").all().map((r) => [r.score, r.outcome, r.cleared]);
+  const after = stored();
+  sqlite.exec("UPDATE leaderboard_submissions SET outcome = 'time-up', cleared = 0 WHERE clear_time_s >= 180");
+  assert.notDeepEqual(stored(), after);
+  sqlite.exec(readFileSync(new URL("../migrations/0064_last_second_kills.sql", import.meta.url), "utf8"));
+  assert.deepEqual(stored(), after);
+});
+
 test("Show me by: a board row carries the account's Discord name only when its player picked it", async () => {
   const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
   sqlite.prepare("UPDATE users SET discord_global_name = 'Dev On Discord' WHERE discord_id = ?").run(IDS.dev);
