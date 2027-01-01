@@ -171,7 +171,6 @@
  "runs.grenadier": "Lính Ném Lựu Đạn",
  "runs.rolling_aniipod": "Aniipod Lăn",
  "runs.season_buff": "Bùa Lợi Mùa Giải",
- "runs.special_offering": "Ưu Đãi Đặc Biệt",
  "runs.assist": "Hỗ Trợ",
  "runs.value_more": "+{value} nữa",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,5 +211,8 @@
  "runs.highlight_best_strike_damage": "Sát Thương Chiêu Thức Mạnh Nhất",
  "runs.highlight_dealt_the_last_strike": "Tung Đòn Kết Liễu",
  "runs.damage_taken": "ST Gánh Chịu",
- "runs.you": "Bạn"
+ "runs.you": "Bạn",
+ "runs.blessings": "Phước Lành",
+ "runs.season_buffs": "Bùa Lợi Mùa Giải",
+ "runs.season_buffs_tip": "Bùa Lợi Mùa Giải mặc định có hiệu lực. Trong tổ đội, Bùa Lợi Mùa Giải của đội trưởng sẽ áp dụng cho toàn đội."
 }

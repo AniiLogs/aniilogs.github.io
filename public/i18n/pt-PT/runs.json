@@ -171,7 +171,6 @@
  "runs.grenadier": "Granadeiro",
  "runs.rolling_aniipod": "Aniicápsula Rolante",
  "runs.season_buff": "Bônus da temporada",
- "runs.special_offering": "Oferta especial",
  "runs.assist": "Assistência",
  "runs.value_more": "+{value} mais",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,5 +211,8 @@
  "runs.highlight_best_strike_damage": "Dano de melhor golpe",
  "runs.highlight_dealt_the_last_strike": "Desferiu o último golpe",
  "runs.damage_taken": "Dano recebido",
- "runs.you": "Você"
+ "runs.you": "Você",
+ "runs.blessings": "Bênçãos",
+ "runs.season_buffs": "Bônus da temporada",
+ "runs.season_buffs_tip": "Os Bônus da Temporada ficam ativos por padrão. No modo cooperativo, os Bônus da Temporada do líder da formação serão aplicados."
 }

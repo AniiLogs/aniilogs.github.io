@@ -1792,7 +1792,7 @@
                 el("dd", {}, el("span", { class: "lb-brief-lucky" }, aniimoIcon(tips.lucky, simArt.icons?.[tips.lucky], "lb-aniimo-icon is-small"), el("span", { text: tips.lucky })))))) : null;
         })),
         el("p", { class: "lb-note", text: "Defeat the Alpha with its Lucky Aniimo for 10,000 Credits." }),
-        buffs("Special Offering", advice.offers, "offering"), buffs("Assist", advice.assists, "assist"));
+        buffs(advice.offers.length > 1 ? "Blessings" : "Blessing", advice.offers, "offering"), buffs("Assist", advice.assists, "assist"));
     };
     const box = el("details", { class: "lb-brief" }, el("summary", { text: "This week in the game: tips, Lucky Aniimo and buffs" }), body);
     const fill = () => { draw(); if (!simArt.loaded) void loadSimArt().then(() => { if (box.isConnected) draw(); }); };
@@ -2611,7 +2611,7 @@
     // a buff chip: its icon and name, its kind after it, and its full text on hover or a tap (buff-info.js)
     const buffChip = (name, kind, { level = null, id = null, desc = "", note = "" } = {}) => {
       const buffs = window.AniilogsBuffs;
-      const tag = el("i", { text: { picked: "Picked", effect: "Effect", mechanic: "Mechanic" }[kind] });
+      const tag = el("i", { text: { picked: "Blessing", season: "Season Buff", effect: "Effect", mechanic: "Mechanic" }[kind] });
       if (!buffs) {
         return el("span", { class: `lb-buff-chip is-${kind}`, title: `${desc}${desc ? "\n\n" : ""}${note}` },
           el("span", { text: `${name}${level ? ` Lv ${level}` : ""}` }), tag);
@@ -2623,8 +2623,8 @@
     const partyIcons = (names, size = "is-small") => el("span", { class: "lb-party-icons" }, ...(names || []).map((name) => aniimoIcon(name, icons.get(name), `lb-aniimo-icon ${size}`)));
     const rows = entries.slice(PODIUM).map((entry) => {
       // hovering (or tapping) a buff shows its full description (the game's text, numbers filled in)
-      const picked = (entry.buffs || []).map((buff) => buffChip(buff.name, "picked",
-        { level: buff.level, id: buff.id ?? null, desc: buff.desc || "", note: "Picked by the team on the Party screen." }));
+      const lists = (window.AniilogsBuffs?.groups(entry.buffs || []) || [{ id: "picked", note: "", buffs: entry.buffs || [] }]).map((group) => group.buffs.map((buff) => buffChip(buff.name, group.id,
+        { level: buff.level, id: buff.id ?? null, desc: buff.desc || "", note: group.note })));
       const fixed = ["effect", "mechanic"].filter((kind) => entry.weekBuffs?.[kind]?.name).map((kind) => buffChip(entry.weekBuffs[kind].name, kind,
         { desc: entry.weekBuffs[kind].desc || entry.weekBuffs[kind].short || "", note: WEEK_BUFF_NOTES[kind] }));
       // the party as pictures (each Aniimo's name on hover), to keep the rows narrow
@@ -2652,7 +2652,7 @@
             href: `?${new URLSearchParams({ mode: "interlink", kind: "interlink_boss", week: String(entry.cycle), boss: entry.boss.id, ladder: "dps" })}` },
           el("span", { text: entry.boss.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) }), entry.playedAt ? el("small", { class: "lb-sub", text: `Played ${date(entry.playedAt)}` }) : null)
           : [el("span", { text: entry.boss?.name || "—" }), el("small", { class: "lb-sub", text: weekLabel(entry) }), entry.playedAt ? el("small", { class: "lb-sub", text: `Played ${date(entry.playedAt)}` }) : null]),
-        el("td", { class: "lb-buff-cell" }, picked.length ? el("span", { class: "lb-buff-list" }, ...picked) : null, fixed.length ? el("span", { class: "lb-buff-list" }, ...fixed) : null),
+        el("td", { class: "lb-buff-cell" }, lists.filter((list) => list.length).map((list) => el("span", { class: "lb-buff-list" }, ...list)), fixed.length ? el("span", { class: "lb-buff-list" }, ...fixed) : null),
         el("td", { "data-label": "Party" }, party),
         el("td", { "data-label": "Team" }, team),
         phoneLine(entry.boss?.name || "", weekLabel(entry), Number.isFinite(entry.killTimeS) ? `killed in ${duration(entry.killTimeS)}` : ""),

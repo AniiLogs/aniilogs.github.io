@@ -5,6 +5,7 @@
 //     neutral glyph when the game has no icon for the name (a read the app couldn't settle, "A or B") and fallback is
 //     set; null otherwise. A picture that doesn't load turns into the same glyph.
 //   kind(name) - "season" | "offering" | "effect" | "mechanic" | "assist" | null
+//   groups(buffs) - a run's buffs as [{ id, label, note, buffs }]: the Season Buffs, the picked Blessing
 //   label(name, { level, kind, desc, note, className }) - the icon and the name together, with the pop-up (below)
 //   tip(node, { title, text, note }) - makes node show the pop-up: on hover or keyboard focus, and on a tap or click
 //     (a phone has no hover), closed by a tap elsewhere, Esc or moving away. Text only: pictures never open on hover.
@@ -68,7 +69,7 @@
     "Coordinated Offensive": ["ui_icon_bossrush_affix_204", "season"],
     "Joint Defense": ["ui_icon_bossrush_affix_403", "season"],
   });
-  const KIND_LABELS = Object.freeze({ season: "Season Buff", offering: "Special Offering", effect: "Effect", mechanic: "Mechanic", assist: "Assist" });
+  const KIND_LABELS = Object.freeze({ season: "Season Buff", offering: "Blessing", effect: "Effect", mechanic: "Mechanic", assist: "Assist" });
   // Names the site also uses for something else (Bubble, a skill; Turf, a terrain; Resurgence, a buff of earlier weeks:
   // the API sends that one's id), where the game has another word for the buff in some languages: the buff's own words
   const OWN_WORDS = Object.freeze({ Bubble: "names.buff_bubble", Turf: "names.buff_turf", 109: "names.buff_resurgence_109" });
@@ -264,5 +265,16 @@
     const forKind = known || kind(name);
     return tip(node, { title: [shown, KIND_LABELS[forKind]].filter(Boolean).join(" · "), text: desc, note });
   }
-  window.AniilogsBuffs = Object.freeze({ icon, kind, tip, label, KIND_LABELS });
+  // A run's buffs in two lists, never in one (the owner, 1 Jan): the Season Buffs (Joint Defense, Coordinated Offensive; season
+  // stars), which always apply, and the Blessing the team picked (Elemental Concerto ...; the game's "Special Offering")
+  function groups(buffs) {
+    const season = buffs.filter((buff) => kind(buff.name) === "season");
+    const blessings = buffs.filter((buff) => !season.includes(buff));
+    return [
+      { id: "season", label: "Season Buffs", note: "Season Buffs are active by default. In co-op, the team leader’s Season Buffs will apply.", buffs: season },
+      { id: "picked", label: blessings.length > 1 ? "Blessings" : "Blessing", note: "Picked by the team on the Party screen.", buffs: blessings },
+    ].filter((group) => group.buffs.length);
+  }
+
+  window.AniilogsBuffs = Object.freeze({ icon, kind, tip, label, groups, KIND_LABELS });
 })();

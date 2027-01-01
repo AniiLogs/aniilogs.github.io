@@ -249,7 +249,8 @@ function runBattle(run) {
   const extra = element("p", "rh-extra");
   const add = (label, ...value) => { const box = element("span"); box.append(element("b", "", label), " ", ...value); extra.append(box); };
   if (run.teamDps > 0) add("Team avg DPS", numberFormat.format(Math.round(run.teamDps)));
-  if (run.buffs?.length) add("Buffs", ...facts(run.buffs.map((buff) => {
+  const buffGroups = run.mode === "interlink" && window.AniilogsBuffs ? window.AniilogsBuffs.groups(run.buffs || []) : run.buffs?.length ? [{ label: "Buffs", buffs: run.buffs }] : [];
+  for (const group of buffGroups) add(group.label, ...facts(group.buffs.map((buff) => {
     const name = element("span", "", buff.name);
     return Number.isInteger(buff.level) ? `${name.textContent} Lv ${buff.level}` : name;
   })));
