@@ -1,0 +1,32 @@
+/* The team card's window (team-card.js): the picture beside its choices, on a phone above them. */
+.tc-sheet.tca-sheet:not(.is-phone) { width: min(980px, calc(100vw - 32px)); }
+.tca { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 24px; align-items: start; }
+.tca-stage { position: sticky; top: 0; }
+.tca-show { display: grid; place-items: center; width: min(100%, (100dvh / var(--ui-scale, 1) - 210px) * var(--wide) / var(--high)); aspect-ratio: var(--wide) / var(--high); margin: 0 auto; border-radius: 12px; overflow: hidden; background: var(--tc-well); }
+.tca-show img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tca-choices { display: grid; gap: 16px; }
+.tca-designs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tc .tca-designs .tc-btn { justify-content: center; min-height: 48px; font-size: 15.5px; font-weight: 800; }
+.tc .tca-designs .is-on { border-color: var(--text); background: color-mix(in srgb, var(--accent) 45%, var(--panel)); box-shadow: inset 0 0 0 1px var(--text); }
+.tca-who { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 7px; }
+.tc .tca-who button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 6px 2px 7px; border: 1px solid color-mix(in srgb, var(--el) 45%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--el) 16%, var(--panel)); font-size: 12px; font-weight: 700; line-height: 1.15; text-align: center; }
+.tca-who img { width: 100%; height: 56px; object-fit: contain; }
+.tca-who span { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
+.tca-themes h3 { margin-bottom: 7px; color: var(--tc-second); font-size: 13.5px; font-weight: 700; }
+.tca-themes > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.tc .tca-themes button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 13px 0 8px; border: 1px solid var(--tc-edge); border-radius: 11px; font-size: 14.5px; font-weight: 700; }
+.tc :is(.tca-themes, .tca-who) button:hover { border-color: var(--text); }
+.tc .tca-themes .is-on { border-color: var(--text); background: color-mix(in srgb, var(--accent) 30%, var(--panel)); box-shadow: inset 0 0 0 1px var(--text); }
+.tc .tca-who .is-on { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.tca-swatch { flex: none; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(90deg, var(--a) 34%, var(--b) 34% 67%, var(--c) 67%); box-shadow: inset 0 0 0 1px var(--tc-thin); }
+.tca-do { display: flex; flex-wrap: wrap; gap: 8px; }
+.tc .tca-do .tc-btn { flex: 1 1 0; justify-content: center; min-height: 46px; padding: 4px 8px; line-height: 1.15; text-align: center; text-decoration: none; white-space: normal; }
+.tc .tca-do [aria-disabled="true"] { opacity: .5; cursor: default; }
+/* On a phone the picture stays in sight while the themes are tried, and each kind of them is one row that slides. */
+.is-phone .tca { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.is-phone .tca-stage { top: -4px; z-index: 3; margin: 0 calc(-1 * var(--side)); padding: 4px var(--side) 10px; background: var(--panel); box-shadow: 0 8px 12px -6px rgba(0, 0, 0, .45); }
+.is-phone .tca-show { width: min(100%, 42dvh * var(--wide) / var(--high)); }
+.is-phone .tca-show img { border-radius: 9px; }
+.is-phone .tca-themes > div { flex-wrap: nowrap; margin: 0 calc(-1 * var(--side)); padding: 1px var(--side); overflow-x: auto; scrollbar-width: none; }
+.is-phone .tca-themes button { flex: none; }
+@media (max-width: 760px) { .tc-sheet.tca-sheet:not(.is-phone) .tca { grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 16px; } }

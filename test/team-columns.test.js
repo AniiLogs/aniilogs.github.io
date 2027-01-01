@@ -4,17 +4,17 @@ import test from "node:test";
 
 // The Team Builder as columns (public/explorer/team-columns.js and the files beside it): its rules and its texts.
 const folder = new URL("../public/explorer/", import.meta.url);
-const FILES = ["team-columns", "team-picker", "team-kit", "team-teams", "team-tabs", "team-phone", "team-talents", "team-gear", "team-duel"];
+const FILES = ["team-columns", "team-picker", "team-kit", "team-teams", "team-tabs", "team-phone", "team-talents", "team-gear", "team-duel", "team-card"];
 const read = (name) => readFile(new URL(name, folder), "utf8");
 const code = Object.fromEntries(await Promise.all(FILES.map(async (name) => [name, await read(`${name}.js`)])));
 const page = await read("index.html");
 
 test("the files load with the layout, in the order they need each other, and not with the page", () => {
   const [, files] = page.match(/<link rel="stylesheet" href="\.\/styles\.css\?v=[^"]+">\s*<!--[^>]*-->\s*<template id="teamColumnsFiles">([\s\S]*?)<\/template>/u);
-  assert.deepEqual([...files.matchAll(/<script src="\.\/([\w-]+)\.js\?v=[^"]+"><\/script>/gu)].map((match) => match[1]), ["html", "dom-morph", "team-scale", ...FILES.flatMap((name) => (name === "team-teams" ? ["party-picture", name] : [name]))]);
+  assert.deepEqual([...files.matchAll(/<script src="\.\/([\w-]+)\.js\?v=[^"]+"><\/script>/gu)].map((match) => match[1]), ["html", "dom-morph", "team-scale", ...FILES.flatMap((name) => ({ "team-teams": ["party-picture", name], "team-card": ["card-themes", "card-draw", name] }[name] || [name]))]);
   assert.deepEqual([...files.matchAll(/<link rel="stylesheet" href="\.\/([\w-]+)\.css\?v=[^"]+">/gu)].map((match) => match[1]), FILES);
   const rest = page.replace(files, "");
-  for (const name of ["html", "dom-morph", "team-scale", "party-picture", ...FILES]) assert.equal(rest.includes(`./${name}.`), false, name);
+  for (const name of ["html", "dom-morph", "team-scale", "party-picture", "card-themes", "card-draw", ...FILES]) assert.equal(rest.includes(`./${name}.`), false, name);
 });
 
 test("values never become markup, and nothing is fetched or run from a text", () => {
@@ -33,7 +33,7 @@ test("the parts only ask for the page's code when something is drawn", () => {
 });
 
 test("the styles stay with the page: every rule is about .tc or the page's own switch", async () => {
-  const names = (await readdir(folder)).filter((name) => /^team-(?:columns|picker|kit|teams|tabs|phone|talents|gear|duel)\.css$/u.test(name));
+  const names = (await readdir(folder)).filter((name) => /^team-(?:columns|picker|kit|teams|tabs|phone|talents|gear|duel|card)\.css$/u.test(name));
   assert.ok(names.length);
   for (const name of names) {
     const css = (await read(name)).replace(/\/\*[\s\S]*?\*\//gu, "");
