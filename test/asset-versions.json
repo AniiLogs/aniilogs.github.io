@@ -317,11 +317,11 @@
   },
   "leaderboard/leaderboard.css": {
     "tag": "0.4.7-names",
-    "sha256": "33de5d176b35bb7cf82c09729f0ba0bf7c13d6d2a3779c636e8cb0e782db98e1"
+    "sha256": "5c45be0a8038642f6fbaa94822191e2c7180690cab78886f6586f720ed050abc"
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.4.8-names",
-    "sha256": "5c6c749a2dadafbc20e8ea35e791d0f7f10a00618520c2587c0783dbf551ead0"
+    "sha256": "d426c70bbe20299a5717e560b9b50545a9532ec1ceefeea99277dfa8f48da2bb"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
