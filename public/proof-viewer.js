@@ -754,7 +754,8 @@
       button.remove();
       if (proofOpenFor !== submissionId) return;
       dialog.querySelector(".lb-proof-tabs > .lb-check")?.remove();
-      dialog.querySelector(".lb-proof-tabs")?.append(checkBadge(answer.check) || "");
+      const tabs = dialog.querySelector(".lb-proof-tabs");
+      tabs?.insertBefore(checkBadge(answer.check) || document.createTextNode(""), tabs.querySelector(".lb-proof-share"));
     } }, el("span", { class: "lb-check is-staff", "aria-hidden": "true", text: "✓" }), el("span", { text: "Verify" }));
     actionRow(dialog).append(button);
   }

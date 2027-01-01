@@ -553,7 +553,7 @@
   },
   "proof-viewer.js": {
     "tag": "0.2.41-ticks",
-    "sha256": "f1f5552ae1e763189141248792977aa6b3fb028280461e9aa8aeb7fd1322bfe3"
+    "sha256": "532b908fb1a65116ec0c5ccef7fdc92c743ce537d6ace2ab4c52ad7f6e61053e"
   },
   "run-checks.css": {
     "tag": "0.1.0",
