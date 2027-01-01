@@ -6268,7 +6268,7 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   const { env } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
   const token = await namedToken(env, SESSIONS.dev);
   const party = (dps, main, friendDps) => ({
-    players: [{ name: "DevOne", self: true, avgDps: dps }, { name: "Friend", avgDps: friendDps }, { name: "Mario", ai: true, avgDps: 3000 }], teamDps: dps + friendDps + 3000,
+    players: [{ name: "DevOne", self: true, avgDps: dps }, { name: "Friend", avgDps: friendDps }, { name: "Mario", ai: true, avgDps: 3000 }],
     extra: { lineup: [
       { slot: 0, name: "DevOne", self: true, aniimo: main, team: [{ aniimo: main }, { aniimo: "Celestis" }] },
       { slot: 1, name: "Friend", aniimo: "Celestis" },
@@ -6280,7 +6280,7 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   assert.equal((await sendRun(env, token, run("a2", { ...party(30000, "Emberpup", 20000), boss: sherro, partySize: 2, cleared: true, clearTimeS: 150,
     // id 6027 is Joint Defense Lv 7, which the game's own text named "Twine Defense" for a few days
     buffs: [{ name: "Coordinated Offensive", level: 7 }, { id: 6027, name: "Twine Defense", level: 7 }] }))).status, 201);
-  assert.equal((await sendRun(env, token, run("a3", { ...party(99000, "Tiamat", 1000), partySize: 2 }))).status, 201);              // a nickname: no board
+  assert.equal((await sendRun(env, token, run("a3", { ...party(99000, "Tiamat", 1000), teamDps: 103000, partySize: 2 }))).status, 201);              // a nickname: no board
   const board = async (q) => (await call(env, `/api/leaderboard/interlink/aniimo?${q}`)).json();
 
   const ember = await board("aniimo=emberpup");
@@ -6299,7 +6299,7 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   assert.deepEqual(row.party, ["Emberpup", "Celestis"]);
   assert.deepEqual(row.team, [{ name: "DevOne", ai: false, main: "Emberpup", party: ["Emberpup", "Celestis"], self: true },
     { name: "Friend", ai: false, main: "Celestis", party: [] }, { name: null, ai: true, main: "Chirpi", party: [] }]);
-  assert.deepEqual([row.killTimeS, row.teamDps], [150, 53000]);
+  assert.deepEqual([row.killTimeS, row.teamDps], [150, 40000]);
   assert.deepEqual(ember.icons, { Emberpup: "assets/emberpup.png", Celestis: "assets/celestis.png" });   // Chirpi has none
   // the list of mains: linked players only by default (Friend is known only by name); a nickname is no Aniimo
   assert.deepEqual(ember.mains.map((m) => [m.name, m.players]), [["Emberpup", 1]]);
