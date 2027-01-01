@@ -109,7 +109,7 @@
   "columns.from_source": "{n} de {stat} por {source}",
   "columns.from_species": "Especie {n}",
   "columns.from_talents": "{n} de {stat} por tus talentos",
-  "columns.from_teammate": "{n} de {stat} por {item} de {name}",
+  "columns.from_teammate": "{n} de {stat} por {item} de {name}, mientras este Aniimo está activo",
   "columns.from_your_runs": "De tus partidas",
   "columns.from_your_runs_note": "Tus últimos equipos en Interconexión y el Holosimulador de batalla. Lo que una partida no sabe lo pones tú.",
   "columns.full_bar": "Barra llena: el máximo",

@@ -109,7 +109,7 @@
   "columns.from_source": "{n} {stat} from {source}",
   "columns.from_species": "Species {n}",
   "columns.from_talents": "{n} {stat} from your talents",
-  "columns.from_teammate": "{n} {stat} from {name}'s {item}",
+  "columns.from_teammate": "{n} {stat} from {name}'s {item}, while this Aniimo is on the field",
   "columns.from_your_runs": "From your runs",
   "columns.from_your_runs_note": "Your last teams in Interlink and the Holo-Battle Sim. What a run doesn't know you set yourself.",
   "columns.full_bar": "Full bar: the most possible",

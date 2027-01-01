@@ -148,8 +148,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.82-bar-zone",
-    "sha256": "542aed45bbb0b1048a38ab8c99099f96cc4310d847169d7d4e372c2e80492fda"
+    "tag": "0.8.84-on-field",
+    "sha256": "c2259fe99ef55bbc5fce6ad4dd5ed1bfca81dbfb19bf062ad80a0a905ed3caef"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -184,12 +184,12 @@
     "sha256": "458caf09b68caf9071d09d54fa61bfb4637b7b60ba8b501930c49e5def5be4dd"
   },
   "explorer/team-columns.css": {
-    "tag": "0.1.4-bar-zone",
-    "sha256": "8544c8c3fde5c0a6875d5c5d4b2553b8f4cec2ca9bc0f70371cdf94b4fd0c51e"
+    "tag": "0.1.5-words",
+    "sha256": "d23cd5c158467c0b48ed53212052789992d54359be81d21f9ab209d80b876e07"
   },
   "explorer/team-columns.js": {
-    "tag": "0.1.5-bar-zone",
-    "sha256": "0e1d9e99218b931948146f9f2e1f5d6fdd6614dc8c893cd3d16a23d46b108864"
+    "tag": "0.1.6-on-field",
+    "sha256": "d323a7e321ed5de02ecc295b684e03685dfa9f5322ae87f0e401633e925b5934"
   },
   "explorer/team-duel.css": {
     "tag": "0.1.1",

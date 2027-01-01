@@ -109,7 +109,7 @@
   "columns.from_source": "{n} {stat} từ {source}",
   "columns.from_species": "Loài {n}",
   "columns.from_talents": "{n} {stat} từ năng khiếu của bạn",
-  "columns.from_teammate": "{n} {stat} từ {item} của {name}",
+  "columns.from_teammate": "{n} {stat} từ {item} của {name}, khi Aniimo này đang ra trận",
   "columns.from_your_runs": "Từ các lượt chơi của bạn",
   "columns.from_your_runs_note": "Các đội gần đây của bạn trong Liên Kết và Mô Phỏng Chiến Đấu Holo. Điều lượt chơi không ghi thì bạn tự đặt.",
   "columns.full_bar": "Thanh đầy: mức tối đa",

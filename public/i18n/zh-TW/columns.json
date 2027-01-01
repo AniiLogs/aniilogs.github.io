@@ -109,7 +109,7 @@
   "columns.from_source": "{source}：{stat} {n}",
   "columns.from_species": "物種 {n}",
   "columns.from_talents": "你的天賦：{stat} {n}",
-  "columns.from_teammate": "{name}的{item}：{stat} {n}",
+  "columns.from_teammate": "{name}的{item}：{stat} {n}（該伊莫出場時）",
   "columns.from_your_runs": "來自你的戰鬥紀錄",
   "columns.from_your_runs_note": "你最近在全像協戰和全像訓練中使用的隊伍。紀錄裡沒有的內容請自行設定。",
   "columns.full_bar": "滿條：可達到的最高值",
