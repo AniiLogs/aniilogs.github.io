@@ -1,4 +1,4 @@
-// game-audit: n/a server rules for the run checks; no game data
+// game-audit: 1.2.4263658 2027-01-01 item_data sellPrice (Egg Heist's rarest treasures); the rest are server rules, no game data
 // The run checks' rules, apart from the database (src/index.js stores and reads; this decides). The checks work by
 // themselves: a run that hangs together passes with nobody looking, and only a run that looks possibly cheated goes to
 // staff. No limit of any check is in this file (the repository is public): they come from secrets.
@@ -14,7 +14,6 @@
 
 const objectOf = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : null);
 const whole = (value) => (Number.isInteger(value) && value > 0 && value <= 1e9 ? value : null);
-const perName = (value) => Object.fromEntries(Object.entries(objectOf(value) || {}).filter(([, item]) => whole(item) !== null));
 function parsedSecret(text) {
   try {
     return objectOf(JSON.parse(text || "null"));
@@ -24,41 +23,55 @@ function parsedSecret(text) {
 }
 
 // ---------------------------------------------------------------- Egg Heist (review only)
-// EGG_CHECK_LIMITS (a secret), JSON: {"maxLoot": {"<difficulty>": loot, ...}, "minTimeS": {"<difficulty>": seconds, ...},
-// "maxDefeats": n, "maxPointsPerMatch": n, "minMatchS": seconds}. Any part can be left out (that rule is then off);
-// without the secret, or with one that doesn't parse, nothing is checked. A difficulty without its own number takes the
-// most lenient one given (the highest loot, the lowest time).
+// EGG_CHECK_LIMITS (a secret), JSON: {"maxPointsPerMatch": n, "minMatchS": seconds}: a season standing's points. Without it, or
+// with one that doesn't parse, standings aren't checked. A match has no fixed limit (the owner, 1 Jan): eggOutliers.
 export function eggCheckLimits(env) {
   const sent = parsedSecret(env?.EGG_CHECK_LIMITS);
-  if (!sent) return null;
-  const limits = {
-    maxLoot: perName(sent.maxLoot), minTimeS: perName(sent.minTimeS), maxDefeats: whole(sent.maxDefeats),
-    maxPointsPerMatch: whole(sent.maxPointsPerMatch), minMatchS: whole(sent.minMatchS),
-  };
-  const any = Object.keys(limits.maxLoot).length || Object.keys(limits.minTimeS).length || limits.maxDefeats || limits.maxPointsPerMatch;
-  return any ? limits : null;
+  const limits = { maxPointsPerMatch: whole(sent?.maxPointsPerMatch), minMatchS: whole(sent?.minMatchS) };
+  return limits.maxPointsPerMatch ? limits : null;
 }
-const lenient = (table, key, pick) => {
-  const values = Object.values(table);
-  return table[key] ?? (values.length ? pick(...values) : null);
-};
-// One match (eggheist_match: score is the loot, clear_time_s the match time, cleared a success).
-export function eggMatchChecks(row, limits) {
-  const flags = [];
-  if (!limits) return flags;
-  const loot = Number(row.score);
-  const cap = lenient(limits.maxLoot, row.difficulty, Math.max);
-  if (cap !== null && row.score != null && Number.isFinite(loot) && loot > cap) flags.push({ rule: "egg loot", sent: loot, limit: cap });
-  const time = Number(row.clearTimeS);
-  const floor = lenient(limits.minTimeS, row.difficulty, Math.min);
-  if (floor !== null && row.cleared === 1 && row.clearTimeS != null && Number.isFinite(time) && time < floor) {
-    flags.push({ rule: "egg time", sent: time, limit: floor });
-  }
-  if (limits.maxDefeats && row.defeats != null && (!Number.isInteger(Number(row.defeats)) || Number(row.defeats) < 0 || Number(row.defeats) > limits.maxDefeats)) {
-    flags.push({ rule: "egg defeats", sent: row.defeats, limit: limits.maxDefeats });
-  }
-  return flags;
+// What the game's rarest Egg Heist treasures sell for (item_data sellPrice, build 4263658). One of them makes a match's loot
+// many times an ordinary one's, by luck alone: it comes off before loot is compared.
+const TREASURES = Object.freeze([10000000, 7777777, 5000000, 3600000, 3048552, 2094283]);
+export function withoutTreasure(loot) {
+  const treasure = TREASURES.find((price) => price <= loot) || null;
+  return { value: loot - (treasure || 0), treasure };
 }
+// Matches of one difficulty compared as Interlink runs are (rule: interlinkCheckLimits' outlier): a figure far from the
+// average of the best of the OTHER players, each with their best one, over all seasons. loot and defeats: far above; the time of
+// a won match: far below. rows: { id, who, counts (false: staff rejected it, or it is hidden), loot, defeats, timeS (null: not
+// won) }. Returns Map(id -> [{ rule: "egg outlier", figure, sent, average, compared?, treasure? }]), only the ones with any.
+const EGG_FIGURES = Object.freeze({ loot: { of: (row) => (row.loot == null ? null : withoutTreasure(row.loot).value) }, defeats: { of: (row) => row.defeats }, time: { of: (row) => row.timeS, least: true } });
+export function eggOutliers(rows, rule) {
+  const found = new Map();
+  if (!rule) return found;
+  for (const [figure, { of, least }] of Object.entries(EGG_FIGURES)) {
+    const better = (a, b) => (least ? a - b : b - a);
+    const best = new Map();
+    for (const row of rows) {
+      const value = of(row);
+      if (row.counts && value !== null && value !== undefined && (!best.has(row.who) || better(value, best.get(row.who)) < 0)) best.set(row.who, value);
+    }
+    const sorted = [...best].sort((a, b) => better(a[1], b[1]));
+    for (const row of rows) {
+      const value = of(row);
+      if (value === null || value === undefined) continue;
+      const others = sorted.filter(([who]) => who !== row.who);
+      if (others.length < rule.others) continue;
+      const top = others.slice(0, Math.max(rule.least, Math.ceil(others.length * rule.top)));
+      const average = top.reduce((total, [, one]) => total + one, 0) / top.length;
+      if (!(average > 0) || !(least ? value * rule.times < average : value > average * rule.times)) continue;
+      const sent = figure === "loot" ? row.loot : value;
+      const treasure = figure === "loot" ? withoutTreasure(row.loot).treasure : null;
+      found.set(row.id, [...(found.get(row.id) || []), { rule: "egg outlier", figure, sent, average: Math.round(average), ...(treasure ? { compared: value, treasure } : {}) }]);
+    }
+  }
+  return found;
+}
+// A stored flag about a match's own figure, by this rule or by the fixed limits before it: the figure as it was sent, else null
+export const EGG_FLAG_FIGURES = Object.freeze({ "egg loot": "loot", "egg defeats": "defeats", "egg time": "time" });
+export const eggFigureOf = (flag) => (flag?.rule === "egg outlier" ? flag.figure : EGG_FLAG_FIGURES[flag?.rule] ?? null);
+
 // A season standing against the same record's previous standing (eggheist_season is one record a season, replaced as
 // it changes): rank points gained since then, against what the matches in between could give. The matches in between
 // are the more of those aLogs sent (matchesSince) and those that fit in the time between (minMatchS a match), so a
@@ -362,6 +375,13 @@ function flagWords(flag) {
     case "gizmos of a full run": return `${n(flag.sent)} gizmos; a full run has at least ${n(flag.expected)}.`;
     case "sim levels skipped": return `The level counter reached ${n(flag.of)}/${n(flag.of)} after ${flag.lastBefore == null ? "no earlier level" : `level ${n(flag.lastBefore)}`} (levels seen: ${(flag.seen || []).join(", ")}); ${n(flag.fightsSeen)} fights seen, ${n(flag.fightSeconds)} s of fighting, cleared in ${n(flag.clearTimeS)} s.`;
     case "sim level jump": return `The level counter went from ${n(flag.from)}/${n(flag.of)} to ${n(flag.to)}/${n(flag.of)} while aLogs was watching (visit ${n(flag.visit)}).`;
+    case "egg outlier": {
+      const at = flag.difficulty ? ` at ${flag.difficulty}` : "";
+      if (flag.figure === "time") return `Won in ${n(flag.sent)} s; the fastest of the others${at} average ${n(flag.average)} s.`;
+      if (flag.figure === "defeats") return `${n(flag.sent)} defeats; the most of the others${at} average ${n(flag.average)}.`;
+      return `${n(flag.sent)} loot${flag.treasure ? ` (${n(flag.compared)} without one treasure of ${n(flag.treasure)})` : ""}; the best of the others${at} average ${n(flag.average)}.`;
+    }
+    // the fixed limits of 22 Nov to 1 Jan
     case "egg loot": return `${n(flag.sent)} loot; a match at this difficulty gives at most ${n(flag.limit)}.`;
     case "egg time": return `Won in ${n(flag.sent)} s; the fastest possible at this difficulty is ${n(flag.limit)} s.`;
     case "egg defeats": return `${n(flag.sent)} defeats sent; that isn't a count a match can have.`;
@@ -465,8 +485,6 @@ export function limitPreview(rows, limits = {}, isBot = aiFlag) {
         loot: spread(list.map((row) => row.score)), wonTimeS: spread(list.filter((row) => row.cleared === 1).map((row) => row.clearTimeS)),
         defeats: spread(list.map((row) => row.defeats)),
       }])),
-      flagged: tally(matches.map((row) => eggMatchChecks(row, egg))),
-      matchesFlagged: matches.filter((row) => eggMatchChecks(row, egg).length).length,
       standings: standings.length,
       // what one match gave (extra.lastGain, as aLogs read it): the basis for maxPointsPerMatch; a standing's history
       // isn't stored (each replaces the last), so the points rule can only be previewed on new standings
