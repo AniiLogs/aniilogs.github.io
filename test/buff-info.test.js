@@ -138,15 +138,15 @@ test("the week's boss-screen facts: three bosses a week from the game's table, e
   assert.match(advice(weeks, weeks[1], 250).buffs.Overtime, /60s/u);
 });
 
-test("a run's Season Buffs and its picked Battle Buff are never one list, under the game's own words in every language", () => {
+test("a run's Blessings (the game's Season Buffs) and its picked Battle Buff are never one list", () => {
   const groups = new Function("kind", `${script.match(/  function groups\(buffs\) \{[^]*?\n  \}/u)[0]}\nreturn groups;`)((name) => (["Joint Defense", "Coordinated Offensive"].includes(name) ? "season" : "offering"));
   const names = (list) => groups(list.map((name) => ({ name }))).map((group) => [group.label, ...group.buffs.map((buff) => buff.name)]);
-  assert.deepEqual(names(["Joint Defense", "Coordinated Offensive", "Elemental Concerto"]), [["Battle Buffs", "Elemental Concerto"], ["Season Buffs", "Joint Defense", "Coordinated Offensive"]]);
-  assert.deepEqual(names(["Joint Defense"]), [["Season Buffs", "Joint Defense"]]);
+  assert.deepEqual(names(["Joint Defense", "Coordinated Offensive", "Elemental Concerto"]), [["Battle Buffs", "Elemental Concerto"], ["Blessings", "Joint Defense", "Coordinated Offensive"]]);
+  assert.deepEqual(names(["Joint Defense"]), [["Blessings", "Joint Defense"]]);
   assert.deepEqual(names([]), []);
   for (const name of ["Joint Defense", "Coordinated Offensive"]) assert.match(script, new RegExp(`"${name}": \\["ui_[^"]+", "season"\\]`, "u"));
   const english = JSON.parse(read("public/i18n/en/runs.json"));
-  for (const [id, text] of [["battle_buffs", "Battle Buffs"], ["season_buffs", "Season Buffs"]]) assert.equal(english[`runs.${id}`], text);
-  assert.ok(script.includes(english["runs.season_buffs_tip"]));
+  for (const [id, text] of [["battle_buffs", "Battle Buffs"], ["blessings", "Blessings"]]) assert.equal(english[`runs.${id}`], text);
+  assert.ok(script.includes(english["runs.blessings_tip"]));
   for (const page of ["public/proof-viewer.js", "public/profile-runs.js", "public/leaderboard/leaderboard.js"]) assert.match(read(page), /\.groups\(/u, page);
 });

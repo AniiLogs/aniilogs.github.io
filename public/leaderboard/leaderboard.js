@@ -2611,7 +2611,7 @@
     // a buff chip: its icon and name, its kind after it, and its full text on hover or a tap (buff-info.js)
     const buffChip = (name, kind, { level = null, id = null, desc = "", note = "" } = {}) => {
       const buffs = window.AniilogsBuffs;
-      const tag = el("i", { text: { picked: "Picked", season: "Season Buff", effect: "Effect", mechanic: "Mechanic" }[kind] });
+      const tag = el("i", { text: { picked: "Picked", season: "Blessing", effect: "Effect", mechanic: "Mechanic" }[kind] });
       if (!buffs) {
         return el("span", { class: `lb-buff-chip is-${kind}`, title: `${desc}${desc ? "\n\n" : ""}${note}` },
           el("span", { text: `${name}${level ? ` Lv ${level}` : ""}` }), tag);

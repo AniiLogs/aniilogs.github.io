@@ -170,7 +170,6 @@
  "runs.reversal_strike": "พลิก​สถานการณ์",
  "runs.grenadier": "พลทหารระเบิด",
  "runs.rolling_aniipod": "แอนีพ็อดกลิ้ง",
- "runs.season_buff": "บัฟ​ฤดูกาล",
  "runs.special_offering": "ข้อเสนอ​พิเศษ",
  "runs.assist": "ช่วยเหลือ",
  "runs.value_more": "+อีก {value}",
@@ -214,6 +213,6 @@
  "runs.damage_taken": "ดาเมจที่ได้รับ",
  "runs.you": "คุณ",
  "runs.battle_buffs": "บัฟต่อสู้",
- "runs.season_buffs": "บัฟฤดูกาล",
- "runs.season_buffs_tip": "บัฟซีซันจะเปิดใช้งานเป็นค่าเริ่มต้น ในโหมดผู้เล่นหลายคน บัฟซีซันของหัวหน้าปาร์ตี้จะมีผล"
+ "runs.blessings": "พร",
+ "runs.blessings_tip": "บัฟฤดูกาลของเกม: มีผลเสมอ ในโหมดผู้เล่นหลายคนจะใช้ของหัวหน้าปาร์ตี้"
 }

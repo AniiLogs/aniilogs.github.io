@@ -170,7 +170,6 @@
  "runs.reversal_strike": "Reversal Strike",
  "runs.grenadier": "Grenadier",
  "runs.rolling_aniipod": "Rolling Aniipod",
- "runs.season_buff": "Season Buff",
  "runs.special_offering": "Special Offering",
  "runs.assist": "Assist",
  "runs.value_more": "+{value} more",
@@ -214,6 +213,6 @@
  "runs.damage_taken": "Damage Taken",
  "runs.you": "You",
  "runs.battle_buffs": "Battle Buffs",
- "runs.season_buffs": "Season Buffs",
- "runs.season_buffs_tip": "Season Buffs are active by default. In co-op, the team leader’s Season Buffs will apply."
+ "runs.blessings": "Blessings",
+ "runs.blessings_tip": "The game's Season Buffs: always active. In co-op, the team leader's count."
 }
