@@ -170,7 +170,7 @@
  "runs.reversal_strike": "形勢逆転",
  "runs.grenadier": "擲弾兵",
  "runs.rolling_aniipod": "アニポッド転がし",
- "runs.special_offering": "今期の特別提供",
+ "runs.season_buff": "シーズンバフ",
  "runs.assist": "支援",
  "runs.value_more": "+{value}件",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,7 +212,7 @@
  "runs.highlight_dealt_the_last_strike": "とどめの一撃を与える",
  "runs.damage_taken": "被ダメージ",
  "runs.you": "あなた",
- "runs.battle_buffs": "戦闘バフ",
  "runs.blessings": "祝福",
- "runs.blessings_tip": "ゲーム内のシーズンバフです。常に有効で、チームモード時はリーダーのものが適用されます。"
+ "runs.season_buffs": "シーズンバフ",
+ "runs.season_buffs_tip": "シーズンバフはデフォルトで有効です。チームモード時はリーダーのシーズンバフが有効になります。"
 }

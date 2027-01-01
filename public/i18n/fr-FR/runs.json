@@ -170,7 +170,7 @@
  "runs.reversal_strike": "Renverser la marée",
  "runs.grenadier": "Grenadier",
  "runs.rolling_aniipod": "Aniipod roulant",
- "runs.special_offering": "Offre spéciale",
+ "runs.season_buff": "Buff de saison",
  "runs.assist": "Assistance",
  "runs.value_more": "+{value} de plus",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,7 +212,7 @@
  "runs.highlight_dealt_the_last_strike": "A infligé la dernière frappe",
  "runs.damage_taken": "Dégâts subis",
  "runs.you": "Vous",
- "runs.battle_buffs": "Buffs de combat",
  "runs.blessings": "Bénédictions",
- "runs.blessings_tip": "Les Buffs de saison du jeu : toujours actifs. En coopération, ceux du chef d'équipe comptent."
+ "runs.season_buffs": "Buffs de saison",
+ "runs.season_buffs_tip": "Les Buffs de saison sont actifs par défaut. En coopération, les Buffs de saison du chef de la composition s'appliqueront."
 }

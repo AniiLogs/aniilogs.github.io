@@ -170,7 +170,7 @@
  "runs.reversal_strike": "Xoay Chuyển Tình Thế",
  "runs.grenadier": "Lính Ném Lựu Đạn",
  "runs.rolling_aniipod": "Aniipod Lăn",
- "runs.special_offering": "Ưu Đãi Đặc Biệt",
+ "runs.season_buff": "Bùa Lợi Mùa Giải",
  "runs.assist": "Hỗ Trợ",
  "runs.value_more": "+{value} nữa",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,7 +212,7 @@
  "runs.highlight_dealt_the_last_strike": "Tung Đòn Kết Liễu",
  "runs.damage_taken": "ST Gánh Chịu",
  "runs.you": "Bạn",
- "runs.battle_buffs": "Bùa Lợi Chiến Đấu",
  "runs.blessings": "Phước Lành",
- "runs.blessings_tip": "Bùa Lợi Mùa Giải của trò chơi: luôn có hiệu lực. Trong tổ đội, áp dụng của đội trưởng."
+ "runs.season_buffs": "Bùa Lợi Mùa Giải",
+ "runs.season_buffs_tip": "Bùa Lợi Mùa Giải mặc định có hiệu lực. Trong tổ đội, Bùa Lợi Mùa Giải của đội trưởng sẽ áp dụng cho toàn đội."
 }

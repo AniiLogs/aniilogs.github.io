@@ -170,7 +170,7 @@
  "runs.reversal_strike": "Membalikkan Keadaan",
  "runs.grenadier": "Grenadir",
  "runs.rolling_aniipod": "Aniipod Bergulir",
- "runs.special_offering": "Penawaran Spesial",
+ "runs.season_buff": "Buff Musim",
  "runs.assist": "Pendukung",
  "runs.value_more": "+{value} lainnya",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,7 +212,7 @@
  "runs.highlight_dealt_the_last_strike": "Memberikan Hantam Terakhir",
  "runs.damage_taken": "Damage Diterima",
  "runs.you": "Kamu",
- "runs.battle_buffs": "Buff Tempur",
  "runs.blessings": "Berkah",
- "runs.blessings_tip": "Buff Musim di dalam game: selalu aktif. Dalam mode co-op, milik pemimpin tim yang berlaku."
+ "runs.season_buffs": "Buff Musim",
+ "runs.season_buffs_tip": "Buff Musim aktif secara default. Dalam mode co-op, Buff Musim milik pemimpin tim yang akan berlaku."
 }
