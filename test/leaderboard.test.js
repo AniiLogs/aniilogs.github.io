@@ -133,7 +133,7 @@ function run(id, overrides = {}) {
     teamDps: 40000,
     meterDps: 40100,
     players: [
-      { name: "MinMax", stat: "Total Damage Dealt", value: 2457849, avgDps: 25913 },
+      { name: "MinMax", stat: "Total Damage Dealt", value: 25913 * (overrides.clearTimeS ?? 180), avgDps: 25913 },
       { name: "Leonard", avgDps: 3469, ai: true },
     ],
     playedAt: 1792700000,
@@ -1299,13 +1299,14 @@ test("free checks on every run; the AI reading only for runs that matter, and at
   await send("ordinary", { score: 19000, stars: 19 });
   assert.equal(AI.calls, 2);
   assert.deepEqual([state("ordinary").state, JSON.parse(state("ordinary").json).rules.flags], [null, []]);
-  // 36,230 with 6 stars: stars don't track score; Avg DPS far above the team's: misreads - no tick, no mark, not staff's
+  // 36,230 with 6 stars: stars don't track score, a misread - no tick, no mark, not staff's; an Avg DPS far above the team's is left out
   await send("odd", { score: 36230, stars: 6, cycle: "4000", boss: { id: "80000098", name: "Alpha Scorchhowl", level: 60 },
     players: [{ name: "MinMax", avgDps: 1371292, self: true }] }, false);
   const odd = JSON.parse(state("odd").json).rules;
   assert.equal(state("odd").state, null);
   assert.deepEqual(odd.flags, []);
-  assert.ok(["stars track score", "Avg DPS plausible", "Avg DPS add up to team DPS"].every((rule) => odd.misread.some((flag) => flag.rule === rule)));
+  assert.deepEqual(odd.misread.map((flag) => flag.rule), ["stars track score"]);
+  assert.equal(JSON.parse(sqlite.prepare("SELECT players_json AS p FROM leaderboard_submissions WHERE client_run_id = 'odd'").get().p)[0].avgDps, null);
   // more stars than the boss gives: impossible, so the staff list
   await send("over", { score: 45000, stars: 45, cycle: "4000", boss: { id: "80000098", name: "Alpha Scorchhowl", level: 60 }, players: [] }, false);
   assert.equal(state("over").state, "mismatch");
@@ -6210,7 +6211,7 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   const { env } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
   const token = await namedToken(env, SESSIONS.dev);
   const party = (dps, main, friendDps) => ({
-    players: [{ name: "DevOne", self: true, avgDps: dps }, { name: "Friend", avgDps: friendDps }, { name: "Mario", ai: true, avgDps: 3000 }],
+    players: [{ name: "DevOne", self: true, avgDps: dps }, { name: "Friend", avgDps: friendDps }, { name: "Mario", ai: true, avgDps: 3000 }], teamDps: dps + friendDps + 3000,
     extra: { lineup: [
       { slot: 0, name: "DevOne", self: true, aniimo: main, team: [{ aniimo: main }, { aniimo: "Celestis" }] },
       { slot: 1, name: "Friend", aniimo: "Celestis" },
