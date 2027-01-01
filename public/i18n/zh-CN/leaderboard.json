@@ -505,6 +505,5 @@
  "leaderboard.egg_ties_rule": "次数相同时，成功撤离的对局占比更高者在前。未能读取结果或队伍的对局不计入。",
  "leaderboard.rows_one_player": "这里每一行都是一位玩家：单人对局，或按每位玩家自身数据排列的榜单。",
  "leaderboard.points_per_season": "AniiPoints 按赛段或赛季计算。",
- "leaderboard.team_size": "队伍人数",
- "leaderboard.you": "你"
+ "leaderboard.team_size": "队伍人数"
 }

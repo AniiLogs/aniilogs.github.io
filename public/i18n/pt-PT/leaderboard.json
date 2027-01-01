@@ -505,6 +505,5 @@
  "leaderboard.egg_ties_rule": "Em caso de empate, fica à frente a maior percentagem de partidas com extração. As partidas cujo resultado ou formação não foi lido não contam.",
  "leaderboard.rows_one_player": "Aqui cada linha é um jogador: partidas a solo ou uma classificação com o valor próprio de cada jogador.",
  "leaderboard.points_per_season": "Os AniiPoints são contados por etapa ou temporada.",
- "leaderboard.team_size": "Tamanho da equipa",
- "leaderboard.you": "Você"
+ "leaderboard.team_size": "Tamanho da equipa"
 }

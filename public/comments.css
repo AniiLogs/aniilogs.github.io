@@ -38,8 +38,7 @@
 .cm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13.5px; }
 .cm-name { color: var(--text); font-weight: 800; text-decoration: none; overflow-wrap: anywhere; }
 a.cm-name:hover, a.cm-name:focus-visible { color: var(--accent); }
-.cm-you { padding: 1px 7px; border-radius: 999px; background: var(--gold); color: var(--on-highlight, #08110f); font-size: 10px;
-  font-weight: 900; text-transform: uppercase; }
+.cm-name.is-you, a.cm-name.is-you:is(:hover, :focus-visible) { padding: 1px 8px; border-radius: 999px; background: var(--gold); color: var(--on-highlight, #08110f); font-weight: 900; }
 .cm-tag { padding: 0 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; font-weight: 700; }
 .cm-tag.is-reported { border-color: color-mix(in srgb, var(--coral, #f48972) 60%, var(--line)); color: var(--coral, #f48972); }
 .cm-age { color: var(--muted); font-size: 12px; }

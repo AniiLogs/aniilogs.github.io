@@ -199,7 +199,6 @@
  "runs.about_damage": "≈ {n} damage",
  "runs.about_seconds": "≈ {seconds} s",
  "runs.seconds": "{n} s",
- "runs.highlight_tip": "The highlight on the game's result screen for this player",
  "runs.boss_time_tip": "This boss's time and damage, as the AniiLogs app read them off its HP bar",
  "runs.skill_uses_tip": "How often this player used their support Aniimo's Core skills and their own Ultimate, as the AniiLogs app counted them",
  "runs.highlight_total_damage_dealt": "Total Damage Dealt",
@@ -212,5 +211,6 @@
  "runs.highlight_most_support_provided": "Most Support Provided",
  "runs.highlight_best_strike_damage": "Best Strike Damage",
  "runs.highlight_dealt_the_last_strike": "Dealt the Last Strike",
- "runs.damage_taken": "Damage Taken"
+ "runs.damage_taken": "Damage Taken",
+ "runs.you": "You"
 }

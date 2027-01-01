@@ -40,6 +40,13 @@
   // else: their Avg DPS x the fight's time (timeS), an estimate, shown with "≈" (within 1% of the game's on 132 of 133
   // checked results; fast clears read up to ~0.9% high, the screen shows whole seconds). null without both.
   const RESULT_TOTAL_DAMAGE = "Total Damage Dealt";
+  // The game's ten awards (bossrush_fun_data): what each is for, as aLogs reads it off the result screen -> its name on
+  // the result screen and on the Battle Data cards (names.json has the game's own words for it in every language)
+  const AWARDS = Object.freeze({
+    "Total Damage Dealt": "Best DPS", "Best Strike Damage": "Best Strike", "Total BREAK Damage": "BREAK Expert",
+    "Dealt the Last Strike": "Last Strike", "Targets Defeated": "Reaper", "Most Damage Taken": "I Took It All",
+    "Most Healing": "Help the wounded", "Most Hits Taken": "Always me", "Least Hits Taken": "Flexible", "Most Support Provided": "Best Support",
+  });
   const TOTAL_DAMAGE_TIPS = Object.freeze({
     exact: "The result screen's Total Damage Dealt for this player: the game's own number",
     estimate: "Estimated: the player's Avg DPS x the fight's time. The result screen didn't show this player's Total Damage Dealt",
@@ -138,14 +145,16 @@
     // an Interlink run's other Battle Data figures and the result screen's highlight, when the API sent them
     const figures = dps && players.some((p) => p.breakValue != null || p.damageTaken != null || p.heal != null);
     const figure = (label, value) => cell(label, value != null ? el("span", { class: "lb-party-figure", text: number(value) }) : el("span", { class: "lb-party-none", text: "—" }));
-    // the highlight under the player's name: the game's title and its number, left out when the row has that number
+    // the award under the player's name, as the game's cards name it ("Best DPS"); what it is for ("Total Damage Dealt", the
+    // API's title) on hover, and beside it with its number only when the row doesn't show that number already
     const highlight = (p) => {
       if (!p.highlight?.title) return null;
       const { title, value } = p.highlight;
       const inRow = { "Total BREAK Damage": p.breakValue, "Most Damage Taken": p.damageTaken, "Most Healing": p.heal };
       const repeated = title === RESULT_TOTAL_DAMAGE || (Object.hasOwn(inRow, title) && inRow[title] === value);
-      return el("small", { class: "lb-party-highlight", title: "The highlight on the game's result screen for this player" },
-        el("span", { text: title }), value != null && !repeated ? ` ${number(value)}` : null);
+      const award = AWARDS[title];
+      return el("small", { class: "lb-party-highlight", title: award ? title : null }, el("b", { text: award || title }),
+        value != null && !repeated ? [" · ", el("span", { text: title }), ` ${number(value)}`] : null);
     };
     const bossTimes = (details.bossTimes || []).filter((b) => b?.name && Number.isFinite(b.seconds) && Number.isFinite(b.damage));
     const skillUses = details.skillUses?.skills?.length ? details.skillUses : null;

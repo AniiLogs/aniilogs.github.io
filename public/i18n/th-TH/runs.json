@@ -199,7 +199,6 @@
  "runs.about_damage": "≈ {n} ดาเมจ",
  "runs.about_seconds": "≈ {seconds} วินาที",
  "runs.seconds": "{n} วินาที",
- "runs.highlight_tip": "ไฮไลต์ของผู้เล่นนี้บนหน้าจอผลลัพธ์ของเกม",
  "runs.boss_time_tip": "เวลาและดาเมจของบอสนี้ ตามที่แอป AniiLogs อ่านจากแถบ HP",
  "runs.skill_uses_tip": "จำนวนครั้งที่ผู้เล่นนี้ใช้สกิลแก่นของ Aniimo สนับสนุนและอัลติเมทของตนเอง ตามที่แอป AniiLogs นับ",
  "runs.highlight_total_damage_dealt": "ดาเมจที่สร้างได้ทั้งหมด",
@@ -212,5 +211,6 @@
  "runs.highlight_most_support_provided": "สนับสนุนสูงสุด",
  "runs.highlight_best_strike_damage": "ดาเมจโจมตีดีที่สุด",
  "runs.highlight_dealt_the_last_strike": "ลงมือโจมตีครั้งสุดท้าย",
- "runs.damage_taken": "ดาเมจที่ได้รับ"
+ "runs.damage_taken": "ดาเมจที่ได้รับ",
+ "runs.you": "คุณ"
 }
