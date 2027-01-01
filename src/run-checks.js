@@ -129,7 +129,8 @@ export function interlinkCheckLimits(env) {
   return outlier || fight ? { ...(outlier ? { outlier } : {}), ...(fight ? { fight } : {}) } : null;
 }
 // runs: every stored run of one fight, { id, counts (false: staff rejected it, or it is hidden), players: [{ card, uid, name, avgDps }] }
-// - the real players whose Avg DPS was read, name folded by the caller. A card without a UID is the player of that name
+// - the real players whose Avg DPS was read, name folded by the caller; avgDps is the one to compare by, sent the card's own
+// where the week's effect gave them more (effect: its name; arena-effects.js). A card without a UID is the player of that name
 // when the boss's runs give the name one UID; a card with neither is nobody's record.
 export function bossRecords(runs) {
   const uids = new Map();
@@ -144,7 +145,7 @@ export function bossRecords(runs) {
   }
   return { whoOf, best: [...best].sort((a, b) => b[1] - a[1]) };
 }
-// A run's outliers: [{ rule: "outlier", card, sent, average }]. A card is named by its position, never by name or UID.
+// A run's outliers: [{ rule: "outlier", card, sent, average, compared?, effect? }]. A card is named by its position, never by name or UID.
 export function outliersOf(players, records, rule) {
   if (!rule) return [];
   return players.flatMap((player) => {
@@ -153,7 +154,8 @@ export function outliersOf(players, records, rule) {
     if (others.length < rule.others) return [];
     const top = others.slice(0, Math.max(rule.least, Math.ceil(others.length * rule.top)));
     const average = top.reduce((total, [, avgDps]) => total + avgDps, 0) / top.length;
-    return player.avgDps > average * rule.times ? [{ rule: "outlier", card: player.card, sent: player.avgDps, average: Math.round(average) }] : [];
+    return player.avgDps > average * rule.times ? [{ rule: "outlier", card: player.card, sent: player.sent ?? player.avgDps, average: Math.round(average),
+      ...(player.effect ? { compared: player.avgDps, effect: player.effect } : {}) }] : [];
   });
 }
 // The fixed Avg DPS limits before that, in stored checks: taken out by a recheck where staff hadn't decided
@@ -352,7 +354,7 @@ function fightLogWords(flag) {
 }
 function flagWords(flag) {
   switch (flag.rule) {
-    case "outlier": return `Player ${n(flag.card)}: ${n(flag.sent)} DPS; the best of the others at ${flag.boss || "this boss"} average ${n(flag.average)}.${meterWords(flag)}`;
+    case "outlier": return `Player ${n(flag.card)}: ${n(flag.sent)} DPS${flag.effect ? ` (${n(flag.compared)} without ${flag.effect})` : ""}; the best of the others at ${flag.boss || "this boss"} average ${n(flag.average)}.${meterWords(flag)}`;
     case "fight log": return fightLogWords(flag);
     case "stars above the cap": return `${n(flag.sent)} stars sent; this boss gives at most ${n(flag.expected)}.`;
     case "clear time possible for the difficulty": return `Cleared in ${n(flag.sent)} s; the fastest possible at this difficulty is ${n(flag.expected)} s.`;
