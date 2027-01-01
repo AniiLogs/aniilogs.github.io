@@ -117,6 +117,16 @@
       * levelValue * formula.scale);
   }
 
+  // What a held item gives the Aniimo that is out, whoever of the team wears it: its buff stays on while the wearer is
+  // off the field (isUnSummonKeep). Rows { once, key, value }: one `once` counts a single time, however many wear it.
+  function givenToActive(data, { itemId, level } = {}) {
+    const item = data?.held_item_catalog?.[itemId];
+    if (!item) return [];
+    return [...(item.core_buffs || []), ...(item.tiers || []).filter((tier) => (Number(level) || 0) >= tier.level && !tier.need_energy).flatMap((tier) => tier.buffs)]
+      .flatMap((buffRow) => (buffRow.conditional_attributes || []).filter((row) => row.on === "active Aniimo" && !row.condition && !row.per_stack)
+        .map(({ buff, key, value }) => ({ once: `${buff || buffRow.id}:${key}`, key, value })));
+  }
+
   // A pet's six stats the way PetAttributeCalcUtils adds them up (exact unless noted):
   //   stat = (formula value + flat base bonuses) x (1 + % bonuses) + flat bonuses + conversions
   // The formula value uses the stat's total potential: your own (rolled + awakened, up to 20,
@@ -207,15 +217,14 @@
         .flatMap((tier) => tier.buffs)];
       gated.forEach((buffRow) => (buffRow.conditional_attributes || []).forEach((attribute) => {
         if (attribute.condition || attribute.per_stack) return;
-        if (attribute.on === "self" && !(attribute.roles || []).includes(wearerRole)) return;
-        if (attribute.on !== "self" && (attribute.on !== "active Aniimo" || options.isOut === false)) return;
-        if (attribute.on === "active Aniimo") {
-          const once = `${attribute.buff || buffRow.id}:${attribute.key}`;
-          if (activeOnce.has(once)) return;
-          activeOnce.add(once);
-        }
+        if (attribute.on !== "self" || !(attribute.roles || []).includes(wearerRole)) return;
         add(attribute.key, attribute.value, source, "held_items");
       }));
+      if (options.isOut !== false) givenToActive(data, { itemId, level: itemLevel }).forEach(({ once, key, value }) => {
+        if (activeOnce.has(once)) return;
+        activeOnce.add(once);
+        add(key, value, source, "held_items");
+      });
       // `triggered`: what the item adds once its trigger is met, at full stacks. Only when the player asks (timed).
       if (timed) gated.forEach((buffRow) => (buffRow.triggered || []).forEach((effect) => {
         if (effect.on === "target") target[effect.key] = (target[effect.key] || 0) + effect.value;
@@ -657,6 +666,6 @@
   }
 
   window.AniilogsDamage = Object.freeze({
-    STATS, STAT_ALIASES, BRACKETS, ROLES, bracketOf, roleOf, roleAttack, baseValue, statTotals, fixedBuild, combatPower, elementMatchup, duelBoost, hit, toughnessDrain, breakBar, hitsToBreak, scaledValue, scaledRange, scalingNote, traitLinks, skillLinks, options, carryTicks,
+    STATS, STAT_ALIASES, BRACKETS, ROLES, bracketOf, roleOf, roleAttack, baseValue, givenToActive, statTotals, fixedBuild, combatPower, elementMatchup, duelBoost, hit, toughnessDrain, breakBar, hitsToBreak, scaledValue, scaledRange, scalingNote, traitLinks, skillLinks, options, carryTicks,
   });
 })();

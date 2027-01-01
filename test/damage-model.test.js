@@ -373,3 +373,12 @@ test("a skill's debuff on what it hits is on the opponent, unless the same skill
   D.carryTicks(ticks, ["2126304:dmg_dark_dec_ratio:enemy"]);
   assert.deepEqual(ticks, { "2126304:dmg_dark_dec_ratio:enemy": 1 });
 });
+
+test("what a held item gives whoever is out: from its level on, without what needs a trigger", () => {
+  const row = (more) => ({ key: "pet_individual_point_atk", value: 2, on: "active Aniimo", buff: 70, ...more });
+  const own = { held_item_catalog: { 9: { core_buffs: [{ id: 1, conditional_attributes: [row({ on: "self", roles: ["SUP"] }), row({ per_stack: true })] }],
+    tiers: [{ level: 15, need_energy: 0, buffs: [{ id: 7, conditional_attributes: [row(), row({ key: "pet_individual_point_bp_atk", buff: undefined }), row({ condition: "On a hit" })] }] }] } } };
+  const given = (held) => JSON.parse(JSON.stringify(D.givenToActive(own, held)));
+  assert.deepEqual(given({ itemId: 9, level: 15 }), [{ once: "70:pet_individual_point_atk", key: "pet_individual_point_atk", value: 2 }, { once: "7:pet_individual_point_bp_atk", key: "pet_individual_point_bp_atk", value: 2 }]);
+  assert.deepEqual([given({ itemId: 9, level: 14 }), given({ itemId: 8, level: 15 }), given()], [[], [], []]);
+});
