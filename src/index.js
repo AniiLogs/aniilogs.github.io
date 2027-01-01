@@ -8725,10 +8725,18 @@ function killedByScore(cycleId, slot, score) {
   if (!(Number(cycleId) >= 4000) || !(slot >= 0) || score == null) return null;
   return Number(score) >= INTERLINK_KILL_SCORE * (slot === 1 ? 2 : 1);
 }
+// A boss that fell in the clock's last two seconds (the owner, 1 Jan 2027): the result screen's time can't tell it from a run
+// that timed out, the score can. At the left and right bosses every run since week 4000 has either 25,000 and more or less
+// than 23,000, and only the first ever show who dealt the last strike. In the middle the score doesn't tell: with two bosses
+// it goes far above a kill's while the second still stands.
+function killedAtTheEnd(cycleId, slot, score) {
+  return slot !== 1 && killedByScore(cycleId, slot, score) === true;
+}
 // How an Interlink run ended. The game lets the leader end a run early only once the team has every star; otherwise
 // it's a kill (more score) or the clock running out. So:
 // - "cleared": every star for its slot that week (or the cap aLogs read), under the clock - a kill (every star at
-//   the clock's end is "time-up": a team at full stars keeps hitting for score until time runs out);
+//   the clock's end is "time-up": a team at full stars keeps hitting for score until time runs out; unless the score is
+//   a kill's: killedAtTheEnd);
 // - "ended-early": every star, and the leader ended it (aLogs read the game's "The team leader has ended the
 //   challenge." notice: extra.endedByLeader; or the score is below any kill's: killedByScore) - valid, but the boss wasn't
 //   killed, so it's on no fastest clear board (the owner, 19 Dec);
@@ -8744,7 +8752,7 @@ function interlinkOutcome(row, weeks) {
   const underClock = Number(row.clear_time_s) < runTimeLimit(row.extra_json, row.clear_time_s, row.cycle);
   if ((Number(row.stars) || 0) >= clear) {
     const left = (parseJsonColumn(row.extra_json) || {}).endedByLeader === true || (underClock && killedByScore(row.cycle, slot, row.score) === false);
-    return left ? "ended-early" : underClock ? "cleared" : "time-up";
+    return left ? "ended-early" : underClock || killedAtTheEnd(row.cycle, slot, row.score) ? "cleared" : "time-up";
   }
   return underClock ? "invalid" : "time-up";
 }
@@ -8774,8 +8782,12 @@ async function storeRunOutcome(env, submissionId) {
     "SELECT kind, cycle, boss_id, stars, score, cleared, clear_time_s, extra_json FROM leaderboard_submissions WHERE submission_id = ?",
   ).bind(submissionId).first();
   if (!row || row.kind !== "interlink_run") return;
-  await env.DB.prepare("UPDATE leaderboard_submissions SET outcome = ? WHERE submission_id = ?")
-    .bind(interlinkOutcome(row, await interlinkCycles(env)), submissionId).run();
+  await outcomeUpdate(env, submissionId, interlinkOutcome(row, await interlinkCycles(env))).run();
+}
+// (the app sends a kill at the clock's very end as not cleared: the same 3:00 as a run that timed out)
+function outcomeUpdate(env, submissionId, outcome) {
+  return env.DB.prepare("UPDATE leaderboard_submissions SET outcome = ?1, cleared = CASE WHEN ?1 = 'cleared' AND CAST(cycle AS INTEGER) >= 4000 THEN 1 ELSE cleared END WHERE submission_id = ?2")
+    .bind(outcome, submissionId);
 }
 // Runs stored before the outcome column existed (or whose write failed) get theirs by themselves: the first API read
 // in each worker fills up to 500 before it answers, so the boards never show an old invalid run, and once nothing is
@@ -8803,7 +8815,7 @@ async function fillRunOutcomes(env, max = 500) {
     await env.DB.batch(rows.map((row) => {
       const outcome = interlinkOutcome(row, weeks);
       counts[outcome] = (counts[outcome] || 0) + 1;
-      return env.DB.prepare("UPDATE leaderboard_submissions SET outcome = ? WHERE submission_id = ?").bind(outcome, row.submission_id);
+      return outcomeUpdate(env, row.submission_id, outcome);
     }));
   }
   const left = Math.max(0, (results || []).length - rows.length);
@@ -9159,9 +9171,10 @@ const INTERLINK_LADDERS = Object.freeze({
 // stars then score still picks the row a board shows when it isn't ranked by a figure, and the week's totals.
 const OWN_BEST_LADDERS = Object.freeze(["score", "clear", "teamDps", "dps", "break", "heal"]);
 // A run's own columns as a board row carries them (interlinkBests' names). cleared: it counts as a clear there.
-function boardRun(run, cleared) {
+// atTheEnd: its score says the boss fell in the clock's last seconds (killedAtTheEnd).
+function boardRun(run, cleared, atTheEnd) {
   // full stars at the clock's end is time-up, as everywhere on the boards
-  const timeUp = run.outcome === "cleared" && run.clear != null && run.clear >= timeLimitOf(run.sentLimit, run.clear, run.cycle);
+  const timeUp = run.outcome === "cleared" && run.clear != null && !atTheEnd && run.clear >= timeLimitOf(run.sentLimit, run.clear, run.cycle);
   return { kind: run.kind, runId: run.runId, hasProof: Boolean(run.hasProof), score: run.score, stars: run.stars,
     clearTimeS: cleared ? run.clear : null, runTimeS: run.clear, outcome: timeUp ? "time-up" : run.outcome,
     teamDps: run.teamDps, avgDps: run.dps, breakValue: run.break, damageTaken: run.taken, heal: run.heal,
@@ -9454,9 +9467,10 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
     const slot = week ? week.bosses.findIndex((boss) => boss.id === String(run.bossId)) : -1;
     const rule = runStarRule(run.cycle, slot, Number.isInteger(run.sentCap) && run.sentCap >= 10 && run.sentCap <= 100 ? run.sentCap : null).clear;
     const cleared = run.cleared === 1 && (!rule || (Number(run.stars) || 0) >= rule) && run.outcome !== "ended-early" && killedByScore(run.cycle, slot, run.score) !== false;
+    const atTheEnd = killedAtTheEnd(run.cycle, slot, run.score);
     if (run.kind === "interlink_run") {
       const mine = `${run.who}|${run.runGroup}`;
-      copiesOf.set(mine, [...(copiesOf.get(mine) || []), boardRun(run, cleared)]);
+      copiesOf.set(mine, [...(copiesOf.get(mine) || []), boardRun(run, cleared, atTheEnd)]);
     }
     for (const ladderId of OWN_BEST_LADDERS) {
       if (ladderId !== "score" && run.kind !== "interlink_run") continue;   // a menu best has only its score
@@ -9466,7 +9480,7 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
       const best = own[ladderId];
       if (!best || (INTERLINK_LADDERS[ladderId].ascending ? value < best.value : value > best.value)) {
         own[ladderId] = { value, runId: run.runId, hasProof: Boolean(run.hasProof), group: run.runGroup, first: run.runFirst, server: run.server,
-          run: run.kind === "interlink_run" ? boardRun(run, cleared) : null, memberUid: run.memberUid };
+          run: run.kind === "interlink_run" ? boardRun(run, cleared, atTheEnd) : null, memberUid: run.memberUid };
       }
     }
     ownBests.set(key, own);
@@ -9541,7 +9555,8 @@ async function interlinkBests(env, cycles, list, server = null, unlinked = false
     if (row.kind === "interlink_run" && row.outcome === "cleared" && killedByScore(row.cycle, slot, row.score) === false) row.outcome = "ended-early";
     if (row.outcome === "ended-early") row.clearTimeS = null;
     // stored before full stars at the clock's end counted as time-up (2 Nov): read as it is now
-    if (row.outcome === "cleared" && row.runTimeS != null && row.runTimeS >= timeLimitOf(row.sentLimit, row.runTimeS, row.cycle)) row.outcome = "time-up";
+    if (row.outcome === "cleared" && row.runTimeS != null && !killedAtTheEnd(row.cycle, slot, row.score)
+      && row.runTimeS >= timeLimitOf(row.sentLimit, row.runTimeS, row.cycle)) row.outcome = "time-up";
     delete row.sentCap; delete row.sentLimit;
     return row;
   });
