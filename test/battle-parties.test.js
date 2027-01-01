@@ -136,7 +136,7 @@ test("refused: from the browser, for another account's character, malformed, or 
 
 const aniimoPath = "/api/leaderboard/characters/aniimo";
 const BUILD = { aniimo: "Samplepup · Highland", at: 1700000000, party: true, level: 12, cp: 345, gender: "f", star: [1, 0], perfect: true, personality: "INTJ",
-  potential: [1, 2, 3, 4, 5, 6], stats: [900, 40, 30, 20, 10, 5], skills: ["ui_skillicon_made_up_1", null], ultimate: "ui_skillicon_made_up_9", core_up: false,
+  potential: [1, 2, 3, 4, 5, 6], stats: [900, 40, 30, 20, 10, 5], skills: ["ui_skillicon_made_up_1", null], skill_ids: ["10300001", null], ultimate: "ui_skillicon_made_up_9", trait: "ui_feature_made_up_1", grade: 2, core_up: false,
   item: { icon: "ui_item_900001", quality: 5, level: 15 } };
 
 test("the training of the player's own Aniimo: what isn't right is left out, and only they read it back", async () => {
@@ -147,7 +147,7 @@ test("the training of the player's own Aniimo: what isn't right is left out, and
   const mine = async (who) => (await (await call(env, aniimoPath, { session: who.session })).json()).characters;
   const bare = { aniimo: "Lunafox", at: 1700000001, level: 3, cp: 20 };
   const answer = await post([{ ...BUILD, called: "not kept", item: { ...BUILD.item, note: "not kept" } }, bare, { ...bare, aniimo: "Nobody · Basic" }, { ...bare, cp: "20" }, { ...bare, level: undefined }, null,
-    { ...bare, item: null, gender: "", potential: [1, 2, 3, 4, 5, 21], personality: "XXXX", stats: [1, 2, 3], star: [1], skills: ["../x", null], ultimate: "<b>", perfect: 1, party: "yes", core_up: null }]);
+    { ...bare, item: null, gender: "", potential: [1, 2, 3, 4, 5, 21], personality: "XXXX", stats: [1, 2, 3], star: [1], skills: ["../x", null], skill_ids: ["x", null], trait: "../x", grade: 9, ultimate: "<b>", perfect: 1, party: "yes", core_up: null }]);
   assert.deepEqual(await answer.json(), { ok: true, kept: 3 });
   const { aniimo: _name, ...kept } = BUILD;
   const [{ gameUid, character, aniimo }, ...others] = await mine(briar);

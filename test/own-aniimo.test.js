@@ -60,6 +60,8 @@ test("what wasn't read keeps the Team Builder's start and is named until the pla
   // two skills with one picture, a picture and an item nobody knows: blank, never a guess
   assert.deepEqual([member({ skills: ["ui_skillicon_twin", "ui_skillicon_made_c"] }).activeSkills, member({ skills: ["ui_skillicon_new", "ui_skillicon_made_b"] }).activeSkills], [["", ""], ["", "2"]]);
   assert.deepEqual(plain(Own.leftOf(member({ skills: ["ui_skillicon_twin", "ui_skillicon_made_c"], item: { icon: "ui_item_901", quality: 5, level: 1 } }))), ["skills", "item"]);
+  // ...unless aLogs read the name under it: then its number tells which (the number of none of them changes nothing)
+  assert.deepEqual([["6", null], ["9", null]].map((skill_ids) => plain(member({ skills: ["ui_skillicon_twin", "ui_skillicon_made_c"], skill_ids }).activeSkills)), [["6", ""], ["", ""]]);
   const bare = Own.onlyWho(START, { level: 12, cp: 77 });
   assert.deepEqual([bare.level, plain(Own.leftOf(bare)), plain(Own.leftOf({ ...bare, level: 13 }))], [12, ["build"], []]);
 });

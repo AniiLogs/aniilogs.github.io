@@ -85,7 +85,12 @@
     const core = form.skills.find((skill) => skill.type === "skill" && skill.core);
     if (!build.skills) unread.push("skills");
     else {
-      const found = build.skills.map((picture) => (picture ? skillsWith(form, build.form, picture) : []));
+      // Two skills with one picture: the name under it told aLogs which (skill_ids, since 0.1.54).
+      const found = build.skills.map((picture, place) => {
+        const hits = picture ? skillsWith(form, build.form, picture) : [];
+        const named = hits.filter((skill) => String(skill.id) === build.skill_ids?.[place]);
+        return named.length ? named : hits;
+      });
       const picks = found.map((hits) => (hits.length === 1 ? hits[0] : null));
       const corePlace = core ? picks.indexOf(core) : -1;
       Object.assign(fields, { activeSkills: picks.map((skill) => (skill && skill !== core ? String(skill.id) : "")), corePlace });
