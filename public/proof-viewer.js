@@ -166,7 +166,7 @@
     const summary = [
       teamDps ? el("span", { class: "lb-party-sum" }, el("span", { class: "lb-party-sum-label", text: "Team avg DPS" }), ` ${number(teamDps)}`) : null,
       // each buff with its full description on hover or a tap (Interlink: the game's text, with its icon); Interlink's
-      // Season Buffs are a fact of their own beside the picked Battle Buff (the owner, 1 Jan)
+      // Blessings (the game's Season Buffs) are a fact of their own beside the picked Battle Buff (the owner, 1 Jan)
       ...(buffInfo ? buffInfo.groups(buffs) : buffs.length ? [{ label: "Buffs", note: "", buffs }] : []).map((group) => el("span", { class: "lb-party-sum lb-party-buffs" },
         el("span", { class: "lb-party-sum-label", text: group.label }), " ",
         group.buffs.flatMap((b, index) => [index ? " · " : null, buffName(b.name, { level: Number.isInteger(b.level) ? b.level : null, id: b.id ?? null, desc: b.desc || "",

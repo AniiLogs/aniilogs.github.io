@@ -5,7 +5,7 @@
 //     neutral glyph when the game has no icon for the name (a read the app couldn't settle, "A or B") and fallback is
 //     set; null otherwise. A picture that doesn't load turns into the same glyph.
 //   kind(name) - "season" | "offering" | "effect" | "mechanic" | "assist" | null
-//   groups(buffs) - a run's buffs as [{ id, label, note, buffs }]: the picked Battle Buffs, the Season Buffs
+//   groups(buffs) - a run's buffs as [{ id, label, note, buffs }]: the picked Battle Buffs, the Blessings
 //   label(name, { level, kind, desc, note, className }) - the icon and the name together, with the pop-up (below)
 //   tip(node, { title, text, note }) - makes node show the pop-up: on hover or keyboard focus, and on a tap or click
 //     (a phone has no hover), closed by a tap elsewhere, Esc or moving away. Text only: pictures never open on hover.
@@ -69,7 +69,7 @@
     "Coordinated Offensive": ["ui_icon_bossrush_affix_204", "season"],
     "Joint Defense": ["ui_icon_bossrush_affix_403", "season"],
   });
-  const KIND_LABELS = Object.freeze({ season: "Season Buff", offering: "Special Offering", effect: "Effect", mechanic: "Mechanic", assist: "Assist" });
+  const KIND_LABELS = Object.freeze({ season: "Blessing", offering: "Special Offering", effect: "Effect", mechanic: "Mechanic", assist: "Assist" });
   // Names the site also uses for something else (Bubble, a skill; Turf, a terrain; Resurgence, a buff of earlier weeks:
   // the API sends that one's id), where the game has another word for the buff in some languages: the buff's own words
   const OWN_WORDS = Object.freeze({ Bubble: "names.buff_bubble", Turf: "names.buff_turf", 109: "names.buff_resurgence_109" });
@@ -265,13 +265,13 @@
     const forKind = known || kind(name);
     return tip(node, { title: [shown, KIND_LABELS[forKind]].filter(Boolean).join(" · "), text: desc, note });
   }
-  // A run's buffs under the game's own two headings (gamestring_config_data BOSS_RUSH_BATTLE_BUFF and BOSS_RUSH_CHALLENGE_TIP1),
-  // never in one list: the Battle Buff the team picked, and the Season Buffs (season stars), which always apply
+  // A run's buffs in two lists, never in one: the Battle Buff the team picked (the game's heading, gamestring_config_data
+  // BOSS_RUSH_BATTLE_BUFF), and the Blessings, which always apply: the owner's name (1 Jan) for the game's Season Buffs
   function groups(buffs) {
     const season = (buff) => kind(buff.name) === "season";
     return [
       { id: "picked", label: "Battle Buffs", note: "Picked by the team on the Party screen.", buffs: buffs.filter((buff) => !season(buff)) },
-      { id: "season", label: "Season Buffs", note: "Season Buffs are active by default. In co-op, the team leader’s Season Buffs will apply.", buffs: buffs.filter(season) },
+      { id: "season", label: "Blessings", note: "The game's Season Buffs: always active. In co-op, the team leader's count.", buffs: buffs.filter(season) },
     ].filter((group) => group.buffs.length);
   }
 

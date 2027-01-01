@@ -170,7 +170,6 @@
  "runs.reversal_strike": "Vire o jogo",
  "runs.grenadier": "Granadeiro",
  "runs.rolling_aniipod": "Aniicápsula Rolante",
- "runs.season_buff": "Bônus da temporada",
  "runs.special_offering": "Oferta especial",
  "runs.assist": "Assistência",
  "runs.value_more": "+{value} mais",
@@ -214,6 +213,6 @@
  "runs.damage_taken": "Dano recebido",
  "runs.you": "Você",
  "runs.battle_buffs": "Bônus da Batalha",
- "runs.season_buffs": "Bônus da temporada",
- "runs.season_buffs_tip": "Os Bônus da Temporada ficam ativos por padrão. No modo cooperativo, os Bônus da Temporada do líder da formação serão aplicados."
+ "runs.blessings": "Bênçãos",
+ "runs.blessings_tip": "Os Bônus da Temporada do jogo: sempre ativos. No modo cooperativo, valem os do líder da equipe."
 }

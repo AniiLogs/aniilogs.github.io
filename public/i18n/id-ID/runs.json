@@ -170,7 +170,6 @@
  "runs.reversal_strike": "Membalikkan Keadaan",
  "runs.grenadier": "Grenadir",
  "runs.rolling_aniipod": "Aniipod Bergulir",
- "runs.season_buff": "Buff Musim",
  "runs.special_offering": "Penawaran Spesial",
  "runs.assist": "Pendukung",
  "runs.value_more": "+{value} lainnya",
@@ -214,6 +213,6 @@
  "runs.damage_taken": "Damage Diterima",
  "runs.you": "Kamu",
  "runs.battle_buffs": "Buff Tempur",
- "runs.season_buffs": "Buff Musim",
- "runs.season_buffs_tip": "Buff Musim aktif secara default. Dalam mode co-op, Buff Musim milik pemimpin tim yang akan berlaku."
+ "runs.blessings": "Berkah",
+ "runs.blessings_tip": "Buff Musim di dalam game: selalu aktif. Dalam mode co-op, milik pemimpin tim yang berlaku."
 }
