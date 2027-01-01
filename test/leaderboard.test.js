@@ -5629,25 +5629,30 @@ test("run checks: a run far above what the best of the others reach at its boss 
   const solo = await send([me(900000), { name: "Flora", avgDps: 100 }, { name: "Mario", avgDps: 100 }, { name: "Tammy", avgDps: 100 }]);
   assert.deepEqual([at(solo).check.rules.misread, at(solo).check.outlier], [[], undefined]);
   assert.equal((await staff()).count, 0);
-  const before = at(solo).state;
-  assert.equal(before, "match");
+  assert.equal(at(solo).state, "match");
   env.INTERLINK_CHECK_LIMITS = COMPARED;
-  await recheck({ apply: true });
-  assert.equal(at(solo).state, before);                                          // no others yet: nothing to compare with
+  const gone = await send([{ name: "Xan", uid: "303000000007", avgDps: 900000 }]);
+  sqlite.prepare("UPDATE leaderboard_submissions SET verify_state = NULL, battle_evidence_key = NULL, proof_pruned_at = 1, status = 'hidden' WHERE client_run_id = ?").run(gone);
+  const early = await send([me(900000)]);                                        // no others yet: nothing to compare with
+  assert.equal(at(early).state, "match");
+  sqlite.prepare("UPDATE leaderboard_submissions SET verify_state = NULL WHERE client_run_id = ?").run(early);
   // three others on the boss: the stored run stands out now (they average 1,000 and 800: 900)
   const three = await send([me(10), ...mates(1000, 800, 600)]);
-  assert.equal(at(solo).state, null);
-  assert.deepEqual(at(solo).check.outlier, [{ rule: "outlier", card: 1, sent: 900000, average: 900, boss: "Omega Infergon" }]);
+  // ... but not one that has its tick, nor one whose pictures are gone
+  assert.deepEqual([at(solo).state, at(solo).check.outlier], ["match", undefined]);
+  assert.deepEqual([at(gone).state, at(gone).check.outlier], [null, undefined]);
+  assert.equal(at(early).state, null);
+  assert.deepEqual(at(early).check.outlier, [{ rule: "outlier", card: 1, sent: 900000, average: 900, boss: "Omega Infergon" }]);
   assert.equal(at(three).check.outlier, undefined);
-  assert.equal(at(solo).status, "visible");
+  assert.equal(at(early).status, "visible");
   const listed = await staff();
-  assert.deepEqual([listed.count, listed.runs[0].submissionId, listed.runs[0].decides], [1, at(solo).sid, "badge"]);
+  assert.deepEqual([listed.count, listed.runs[0].submissionId, listed.runs[0].decides], [1, at(early).sid, "badge"]);
   assert.match(listed.runs[0].reasons.join(" "), /^Player 1: 900,000 DPS; the best of the others at Omega Infergon average 900\.$/u);
   const dry = await recheck({});
-  assert.deepEqual([dry.staff, dry.changed], [{ outlier: 1 }, 0]);
+  assert.deepEqual([dry.staff, Object.keys(dry.changes).filter((move) => /^match/u.test(move))], [{ outlier: 1 }, []]);
   // others reach such numbers: it leaves the list by itself and stands as it did
   await send([me(10), ...mates(300000, 280000)]);
-  assert.deepEqual([at(solo).check.outlier, at(solo).state, (await staff()).count], [undefined, before, 0]);
+  assert.deepEqual([at(early).check.outlier, at(early).state, (await staff()).count], [undefined, "match", 0]);
   // an outlier staff confirm has its tick, one they reject has none and is no measure for anybody
   const high = await send([me(5000000)]);
   assert.deepEqual((await staff()).runs.map((item) => item.submissionId), [at(high).sid]);
@@ -5660,6 +5665,26 @@ test("run checks: a run far above what the best of the others reach at its boss 
   assert.deepEqual([at(wrong).state, (await staff()).runs.map((item) => item.submissionId)], ["rejected", [at(after).sid]]);
   await recheck({ apply: true });
   assert.deepEqual([at(high).state, at(wrong).state, at(after).state], ["confirmed", "rejected", null]);   // decisions stay
+});
+
+test("run checks: a fight against two bosses is compared with the same pair only", async () => {
+  const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev, INTERLINK_CHECK_LIMITS: COMPARED });
+  const now = Math.floor(Date.now() / 1000);
+  const pair = { id: "80000124", name: "Alpha Grizbo", second: { id: "80000123", name: "Omega Jeburst" } };
+  const weeks = { 4005: pair, 4006: { id: pair.id, name: pair.name }, 4007: { ...pair, second: { id: "80000121", name: "Omega Tucking" } }, 4008: pair };
+  for (const [id, middle] of Object.entries(weeks)) {
+    sqlite.prepare("INSERT INTO interlink_cycles (id, season, start_at, end_at, bosses_json, updated_by, updated_at) VALUES (?, 3, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET bosses_json = excluded.bosses_json")
+      .run(id, now - 86400, now + 86400, JSON.stringify([{ id: "80000122", name: "Alpha One" }, middle, { id: "80000126", name: "Alpha Three" }]), IDS.dev, now);
+  }
+  const token = await namedToken(env, SESSIONS.user);
+  const send = async (id, cycle, ...dps) => assert.equal((await sendWithScreens(env, token, run(id, { cycle, boss: { id: pair.id, name: pair.name, level: 60 }, teamDps: dps.reduce((a, b) => a + b),
+    players: dps.map((avgDps, i) => ({ name: `Mate${"ABCD"[i]}${dps.length}`, uid: `3030000000${dps.length}${i}`, avgDps })) }))).status, 201);
+  await send("alone", "4006", 1000, 1000, 1000, 1000);
+  await send("other-pair", "4007", 1000, 1000, 1000, 1000);
+  await send("high", "4005", 90000);
+  assert.equal(stateOf(sqlite, "high").check.outlier, undefined);                // nobody else fought this pair
+  await send("same-pair", "4008", 2000, 1000, 1000);
+  assert.deepEqual(stateOf(sqlite, "high").check.outlier.map(({ sent, average, boss }) => [sent, average, boss]), [[90000, 1500, "Alpha Grizbo + Omega Jeburst"]]);
 });
 
 test("run checks: the fixed limits' old flags leave the review list with a recheck; what staff decided stays", async () => {

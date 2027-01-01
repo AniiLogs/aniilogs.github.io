@@ -110,8 +110,8 @@ const fold = (name) => String(name || "").toLocaleLowerCase().replace(/\s+/gu, "
 
 // ---------------------------------------------------------------- Interlink: compared with the best of its boss
 // There is no fixed DPS limit: what a boss allows is what its best players reach (the owner, 1 Jan). A real player's Avg
-// DPS is compared with the average of the best of the OTHER players at that boss, each with their best run there, over all
-// its weeks. Far above that, the run is an outlier: no tick by itself, listed for staff, its tick once they confirm it.
+// DPS is compared with the average of the best of the OTHER players in the same fight (that boss; a pair of bosses: the same
+// pair), each with their best run there, over all its weeks. Far above that, the run is an outlier: no tick by itself, listed for staff, its tick once they confirm it.
 // Nothing else changes (not its place, visibility or points). As others reach such numbers it stops being one by itself.
 // INTERLINK_CHECK_LIMITS (a secret), JSON: {"outlier": {"top": share of the others that counts as the best, "least": at
 // least so many of them, "others": with fewer other players than this nothing is compared, "times": how far above}, "fight":
@@ -128,7 +128,7 @@ export function interlinkCheckLimits(env) {
   const fight = fightLimits(sent.fight);
   return outlier || fight ? { ...(outlier ? { outlier } : {}), ...(fight ? { fight } : {}) } : null;
 }
-// runs: every stored run of one boss, { id, counts (false: staff rejected or hid it), players: [{ card, uid, name, avgDps }] }
+// runs: every stored run of one fight, { id, counts (false: staff rejected it, or it is hidden), players: [{ card, uid, name, avgDps }] }
 // - the real players whose Avg DPS was read, name folded by the caller. A card without a UID is the player of that name
 // when the boss's runs give the name one UID; a card with neither is nobody's record.
 export function bossRecords(runs) {

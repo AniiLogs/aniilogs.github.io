@@ -6813,7 +6813,8 @@ async function aiReadingsLeft(env) {
 
 const RUN_CHECK_COLUMNS = `SELECT discord_id AS discordId, kind, cycle, boss_id AS bossId, score, stars, cleared,
   clear_time_s AS clearTimeS, team_dps AS teamDps, meter_dps AS meterDps, players_json AS playersJson, extra_json AS extraJson,
-  client_version AS version, verify_state AS verifyState, verify_json AS verifyJson, boss_name AS bossName FROM leaderboard_submissions WHERE submission_id = ?`;
+  client_version AS version, verify_state AS verifyState, verify_json AS verifyJson, boss_name AS bossName,
+  battle_evidence_key AS battleKey, proof_pruned_at AS prunedAt FROM leaderboard_submissions WHERE submission_id = ?`;
 // Writes a run's check. The review-only checks' part ($.reviewOnly, reviewOnlyCheck) is kept as it is.
 const saveRunCheck = (env, submissionId, state, detail) => {
   const text = JSON.stringify(detail);
@@ -6838,27 +6839,34 @@ async function runCopyRows(env, submissionId, row) {
   return { me, copies: [me, ...(results || []).map(({ playersJson, ...copy }) => ({ ...copy, players: parseJsonColumn(playersJson) || [] }))] };
 }
 
-// What the players of one boss reached, over all its weeks (run-checks.js bossRecords), for comparing a run with the best of
-// them: { runs: Map(id -> { state, players, settled }), records }. kept: a Map for one piece of work that checks several
-// runs (boss id -> this), so each boss is read once.
+// What the players of one fight reached, over all its weeks (run-checks.js bossRecords), for comparing a run with the best of
+// them: { runs: Map(id -> { state, listed, settled, counts, players }), records }. The fight is the boss with its second boss
+// of that week: a pair is compared with the same pair only, for two bosses at once give other numbers than one of them. kept:
+// a Map for one piece of work that checks several runs, so each fight is read once.
 const decidedOnDps = (check) => Boolean(check?.reviewOnly?.decision) && (check.reviewOnly.flags || []).some((flag) => RETIRED_RULES.includes(flag.rule));
-async function bossField(env, bossId, { cycles = null, kept = null } = {}) {
-  const key = String(bossId);
+// once a run's pictures are deleted there is nothing staff could look at
+const picturesGone = (row) => Boolean(row.prunedAt) && !row.battleKey;
+async function bossField(env, { bossId, cycle }, { cycles = null, kept = null } = {}) {
+  const id = String(bossId);
+  const list = cycles || await interlinkCycles(env);
+  const fightOf = (week) => { const boss = week?.bosses.find((one) => String(one.id) === id); return boss ? `${id}+${boss.second?.id ?? ""}` : null; };
+  const key = fightOf(interlinkCycle(list, cycle));
+  if (!key) return null;
   if (kept?.has(key)) return kept.get(key);
-  const weeks = (cycles || await interlinkCycles(env)).filter((cycle) => cycle.bosses.some((boss) => String(boss.id) === key)).map((cycle) => cycle.id);
+  const weeks = list.filter((week) => fightOf(week) === key).map((week) => week.id);
   const { results } = await env.DB.prepare(
     `SELECT submission_id AS id, status, outcome, game_uid AS gameUid, verify_state AS state, players_json AS playersJson,
-       json_extract(extra_json, '$.lineup') AS lineupJson, CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.reviewOnly') END AS reviewJson,
+       battle_evidence_key AS battleKey, proof_pruned_at AS prunedAt, json_extract(extra_json, '$.lineup') AS lineupJson, CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.reviewOnly') END AS reviewJson,
        CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.outlier[0]') IS NOT NULL ELSE 0 END AS listed
      FROM leaderboard_submissions WHERE mode = 'interlink' AND kind = 'interlink_run' AND status IN ('visible', 'hidden')
        AND cycle IN (SELECT value FROM json_each(?)) AND boss_id = ?`,
-  ).bind(JSON.stringify(weeks), key).all();
+  ).bind(JSON.stringify(weeks), id).all();
   const runs = new Map((results || []).map((row) => {
     const reviewOnly = parseJsonColumn(row.reviewJson);
     const { cards } = interlinkCards({ players: parseJsonColumn(row.playersJson) || [], lineup: parseJsonColumn(row.lineupJson) }, slotIsBot);
     return [row.id, {
       id: row.id, state: row.state ?? null, listed: Boolean(row.listed),
-      settled: row.state === "confirmed" || row.state === "rejected" || decidedOnDps({ reviewOnly }),
+      settled: row.state === "confirmed" || row.state === "rejected" || decidedOnDps({ reviewOnly }) || picturesGone(row),
       counts: row.status === "visible" && row.outcome !== "invalid" && row.state !== "rejected" && reviewOnly?.decision?.decision !== "rejected",
       players: cards.filter((item) => item.avgDps > 0).map(({ card, player, avgDps }) => ({ card, avgDps,
         uid: player.uid || (player.self === true && row.gameUid) || null, name: player.name ? player.skel || nameSkeleton(player.name) : null })),
@@ -6868,15 +6876,14 @@ async function bossField(env, bossId, { cycles = null, kept = null } = {}) {
   kept?.set(key, field);
   return field;
 }
-// A run comes in: the boss's other runs that now stand differently (others reached what one was listed for, or there are
-// players to compare with at last) are checked again, and the listed ones' numbers brought up to date.
+// A run comes in: the fight's other runs that now stand differently (others reached what one was listed for, or there are
+// players to compare with at last) are checked again, and the listed ones' numbers brought up to date. A tick stays.
 async function checkOutliersAgain(env, submissionId, kept) {
   const rule = interlinkCheckLimits(env)?.outlier;
-  const row = rule && await env.DB.prepare("SELECT boss_id AS bossId FROM leaderboard_submissions WHERE submission_id = ?").bind(submissionId).first();
-  if (!row?.bossId) return;
-  const { runs, records } = await bossField(env, row.bossId, { kept });
-  const again = [...runs.values()].filter((run) => run.id !== submissionId && !run.settled && run.state !== "mismatch"
-    && (run.listed || outliersOf(run.players, records, rule).length > 0));
+  const row = rule && await env.DB.prepare("SELECT boss_id AS bossId, cycle FROM leaderboard_submissions WHERE submission_id = ?").bind(submissionId).first();
+  const field = row?.bossId ? await bossField(env, row, { kept }) : null;
+  const again = [...(field?.runs.values() || [])].filter((run) => run.id !== submissionId && (run.listed
+    || (!run.settled && run.state !== "mismatch" && run.state !== "match" && outliersOf(run.players, field.records, rule).length > 0)));
   for (const { id } of again.slice(0, 20)) await checkRun(env, id, { kept });
 }
 
@@ -6892,11 +6899,12 @@ async function checkRun(env, submissionId, { fresh = false, ai = true, dryRun = 
   const decided = row.verifyState === "confirmed" || row.verifyState === "rejected" || Boolean(before.review);
   if (decided && !force) return { outcome: "staff decided (left alone)", state: row.verifyState, changed: false, misread: [], version: row.version, staff: [] };
   const { flags, misread, notes, cap } = freeRunChecks(row, interlinkCycle(cycles || await interlinkCycles(env), row.cycle));
-  // far above what the best of the others reach at its boss: staff look first. The rest of its check goes on as for any run,
-  // so it has its tick at once when it is no outlier any more.
-  const rule = decided || decidedOnDps(before) ? null : interlinkCheckLimits(env)?.outlier;
-  const field = rule && row.bossId ? await bossField(env, row.bossId, { cycles, kept }) : null;
-  const outlier = outliersOf(field?.runs.get(submissionId)?.players || [], field?.records, rule).map((flag) => ({ ...flag, boss: row.bossName || null }));
+  // far above what the best of the others reach in the same fight: staff look first. The rest of its check goes on as for any
+  // run, so it has its tick at once when it is no outlier any more. A stored run keeps the tick it has.
+  const rule = decided || decidedOnDps(before) || picturesGone(row) || (!fresh && row.verifyState === "match") ? null : interlinkCheckLimits(env)?.outlier;
+  const list = cycles || await interlinkCycles(env);
+  const field = rule && row.bossId ? await bossField(env, row, { cycles: list, kept }) : null;
+  const outlier = outliersOf(field?.runs.get(submissionId)?.players || [], field?.records, rule).map((flag) => ({ ...flag, boss: interlinkBossName(list, row.bossId, row.bossName, row.cycle) }));
   if (outlier.length) {
     const { meterFarOff, meter, sum } = interlinkCards({ players: parseJsonColumn(row.playersJson) || [], meterDps: row.meterDps });
     if (meterFarOff) for (const flag of outlier) Object.assign(flag, { meterDps: meter, cardsSum: sum });
@@ -7437,7 +7445,7 @@ const proofLinks = (submissionId) => ({ crop: `/api/leaderboard/submissions/${su
   battleFull: `/api/leaderboard/submissions/${submissionId}/evidence?shot=battle_full` });
 
 // The runs waiting for a staff decision: possible cheats only - an Interlink run the checks put on the staff list, one far
-// above what the best of the others reach at its boss (an outlier), a
+// above what the best of the others reach in the same fight (an outlier), a
 // Holo-Battle Sim run they hold off the boards, and any run a review-only check flagged - with no decision yet.
 const STAFF_LISTED = `((s.verify_state = 'mismatch' AND json_extract(s.verify_json, '$.review') IS NULL
     AND (s.kind = 'interlink_run' OR (s.kind = 'sim_run' AND json_extract(s.verify_json, '$.held') = 1)))
