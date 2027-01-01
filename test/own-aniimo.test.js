@@ -24,14 +24,17 @@ const data = {
   },
   star_up: { 1: { 0: { stats: [], cp: 0 } } }, personality: { traits: [] }, potential_cp: [], held_item_levels: { 0: {}, 5: {} },
   held_item_catalog: { 551: { name: "Bell", quality: 3, icon: "assets/item-icons-1/ui_item_900.png", stats: [], conversions: [], tiers: [], cp: 50, cp_per_level: 5 },
-    553: { name: "Bell", quality: 5, icon: "assets/item-icons-1/ui_item_900.png", stats: [], conversions: [], tiers: [], cp: 150, cp_per_level: 5 } },
+    553: { name: "Bell", quality: 5, icon: "assets/item-icons-1/ui_item_900.png", stats: [], conversions: [], tiers: [], cp: 150, cp_per_level: 5 },
+    563: { name: "Ring", quality: 5, icon: "assets/item-icons-1/ui_item_903.png", stats: [], conversions: [], cp: 150, cp_per_level: 5, core_buffs: [{ id: 1, conditional_attributes: [{ key: "atk_p", value: 1, on: "self" }] }],
+      tiers: [{ level: 15, buffs: [{ id: 2, conditional_attributes: [{ key: "pet_individual_point_atk", value: 2, on: "active Aniimo" }, { key: "pet_individual_point_bp_atk", value: 2, on: "active Aniimo" }] }] }] } },
 };
 const entry = (id, key) => ({ form_id: String(id), base_id: "1", name: "Samplepup", form_key: key, role: "DPS", stats: [] });
 const aniilog = { stat_growth: growth, entries: [entry(100, "basic"), entry(101, "highland"), entry(102, "rainbow")] };
 // the stats of a made-up game: HP 100 and ATK 40, each with its bonuses; the CP 200 and what the core skill, item and forms add
 // (and 9 ATK for the Aniimo in the field, which the game's page leaves out)
-const damage = { statTotals: (_data, _aniilog, _id, { formResearch = [], coreUpgraded = false, heldItems = [], isOut = true }) => ({
-  total: { HP: formResearch.includes("101") ? 150 : 100, ATK: (formResearch.includes("102") ? 60 : 40) + (isOut ? 9 : 0), "P.DEF": 1, REGEN: 2, "M.DEF": 3, BREAK: 4 },
+const points = (extra, key) => extra.filter((one) => one.key === `pet_individual_point_${key}`).reduce((sum, one) => sum + one.value, 0);
+const damage = { statTotals: (_data, _aniilog, _id, { formResearch = [], coreUpgraded = false, heldItems = [], isOut = true, extra = [] }) => ({
+  total: { HP: formResearch.includes("101") ? 150 : 100, ATK: (formResearch.includes("102") ? 60 : 40) + (isOut ? 9 : 0) + 7 * points(extra, "atk"), "P.DEF": 1, REGEN: 2, "M.DEF": 3, BREAK: 4 + 3 * points(extra, "bp_atk") },
   cp: 200 + (coreUpgraded ? 21 : 0) + heldItems.reduce((sum, { itemId, level }) => sum + data.held_item_catalog[itemId].cp + 5 * level, 0),
 }) };
 const START = { formId: "100", activeSkills: ["2", ""], corePlace: 1 };
@@ -49,6 +52,20 @@ test("everything that was read is filled in, and there is nothing to say about i
   assert.equal(member({ skills: ["ui_skillicon_made_b", "ui_skillicon_made_c_up"], core_up: true, cp: 221 }).coreUpgraded, true);
 });
 
+test("a teammate's item that shows in the stats is no reason to doubt them, and the Form Research is found all the same", () => {
+  const stats = (ATK, BREAK, HP = 100) => [HP, ATK, 1, 2, 3, BREAK];
+  // (2 points each of ATK and BREAK potential from a teammate's Ring: 14 and 6 in this made-up game)
+  const beside = member({ stats: stats(54, 10) }), researched = member({ stats: stats(74, 10) });
+  assert.deepEqual([Own.differs(beside), beside.formResearch, beside.potential.ATK], [false, undefined, 2]);
+  assert.deepEqual([Own.differs(researched), plain(researched.formResearch)], [false, ["102"]]);
+  // without it the numbers add up already: it isn't looked for
+  assert.deepEqual(plain(member({ stats: stats(60, 4) }).formResearch), ["102"]);
+  // the game rounds a stat up now and then: 1 off is no reason either, 2 are
+  assert.deepEqual([61, 62, 75].map((atk) => { const made = member({ stats: stats(atk, atk === 75 ? 10 : 4) }); return [Own.differs(made), plain(made.formResearch || [])]; }), [[false, ["102"]], [true, []], [false, ["102"]]]);
+  // half of what the item gives is something else
+  assert.equal(Own.differs(member({ stats: stats(54, 4) })), true);
+});
+
 test("what wasn't read keeps the Team Builder's start and is named until the player sets it", () => {
   const made = member({ skills: undefined, item: undefined, personality: undefined });
   assert.deepEqual([made.activeSkills, made.corePlace, "heldItem" in made, "personality" in made], [["2", ""], 1, false, false]);
@@ -60,6 +77,8 @@ test("what wasn't read keeps the Team Builder's start and is named until the pla
   // two skills with one picture, a picture and an item nobody knows: blank, never a guess
   assert.deepEqual([member({ skills: ["ui_skillicon_twin", "ui_skillicon_made_c"] }).activeSkills, member({ skills: ["ui_skillicon_new", "ui_skillicon_made_b"] }).activeSkills], [["", ""], ["", "2"]]);
   assert.deepEqual(plain(Own.leftOf(member({ skills: ["ui_skillicon_twin", "ui_skillicon_made_c"], item: { icon: "ui_item_901", quality: 5, level: 1 } }))), ["skills", "item"]);
+  // ...unless aLogs read the name under it: then its number tells which (the number of none of them changes nothing)
+  assert.deepEqual([["6", null], ["9", null]].map((skill_ids) => plain(member({ skills: ["ui_skillicon_twin", "ui_skillicon_made_c"], skill_ids }).activeSkills)), [["6", ""], ["", ""]]);
   const bare = Own.onlyWho(START, { level: 12, cp: 77 });
   assert.deepEqual([bare.level, plain(Own.leftOf(bare)), plain(Own.leftOf({ ...bare, level: 13 }))], [12, ["build"], []]);
 });
@@ -67,7 +86,7 @@ test("what wasn't read keeps the Team Builder's start and is named until the pla
 test("the numbers: bonuses the game doesn't show are found when one mix alone fits, else the Aniimo is marked", () => {
   assert.deepEqual(member({ stats: [150, 60, 1, 2, 3, 4] }).formResearch, ["101", "102"]);
   assert.deepEqual([member({ cp: 215 }).formsCaught, member({ cp: 215 }).prismanaCaught], [3, 1]);
-  for (const wrong of [{ stats: [101, 40, 1, 2, 3, 4] }, { cp: 203 }, { cp: 220 }, { cp: 195 }]) {
+  for (const wrong of [{ stats: [102, 40, 1, 2, 3, 4] }, { cp: 203 }, { cp: 220 }, { cp: 195 }]) {
     const made = member(wrong);
     assert.equal(Own.differs(made), true, JSON.stringify(wrong));
     assert.equal(Own.differs({ ...made, level: 31 }), false);   // the player has changed it since
