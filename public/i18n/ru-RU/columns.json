@@ -109,7 +109,7 @@
   "columns.from_source": "{n} {stat}: {source}",
   "columns.from_species": "Вид {n}",
   "columns.from_talents": "{n} {stat}: ваши таланты",
-  "columns.from_teammate": "{n} {stat}: {item} ({name})",
+  "columns.from_teammate": "{n} {stat}: {item} ({name}), пока этот анимо активен",
   "columns.from_your_runs": "Из ваших забегов",
   "columns.from_your_runs_note": "Ваши последние команды в «Командном бою» и «Голосимуляторе боя». Чего забег не знает, задайте сами.",
   "columns.full_bar": "Полная: максимум",

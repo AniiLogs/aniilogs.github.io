@@ -109,7 +109,7 @@
   "columns.from_source": "{stat} {n} จาก {source}",
   "columns.from_species": "สายพันธุ์ {n}",
   "columns.from_talents": "{stat} {n} จากพรสวรรค์ของคุณ",
-  "columns.from_teammate": "{stat} {n} จาก {item} ของ {name}",
+  "columns.from_teammate": "{stat} {n} จาก {item} ของ {name} ขณะที่แอนีโมตัวนี้อยู่ในสนาม",
   "columns.from_your_runs": "จากรอบที่คุณเล่น",
   "columns.from_your_runs_note": "ทีมล่าสุดของคุณในอินเตอร์ลิงก์และจำลองศึกโฮโล สิ่งที่รอบนั้นไม่ได้บันทึกไว้ ให้ตั้งค่าเอง",
   "columns.full_bar": "เต็มแถบ: ค่าสูงสุดที่ทำได้",

@@ -109,7 +109,7 @@
   "columns.from_source": "{n} {stat} dari {source}",
   "columns.from_species": "Spesies {n}",
   "columns.from_talents": "{n} {stat} dari bakatmu",
-  "columns.from_teammate": "{n} {stat} dari {item} milik {name}",
+  "columns.from_teammate": "{n} {stat} dari {item} milik {name}, selama Aniimo ini sedang bertarung",
   "columns.from_your_runs": "Dari run-mu",
   "columns.from_your_runs_note": "Tim terakhirmu di Interlink dan Sim Tempur Holo. Yang tidak tercatat di run, atur sendiri.",
   "columns.full_bar": "Bar penuh: nilai maksimal",

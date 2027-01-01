@@ -109,7 +109,7 @@
   "columns.from_source": "{n} de {stat}: {source}",
   "columns.from_species": "Espécie {n}",
   "columns.from_talents": "{n} de {stat} dos seus talentos",
-  "columns.from_teammate": "{n} de {stat}: {item} de {name}",
+  "columns.from_teammate": "{n} de {stat}: {item} de {name}, enquanto este Aniimo está ativo",
   "columns.from_your_runs": "Das tuas partidas",
   "columns.from_your_runs_note": "As tuas últimas equipas na Interligação e no Simulador de Holobatalha. O que uma partida não sabe defines tu.",
   "columns.full_bar": "Barra cheia: máximo possível",

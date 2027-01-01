@@ -203,7 +203,7 @@
       .map(({ key, value }) => ({ key, value, source: "A teammate's item", giver: index })));
   }
 
-  // "+37 ATK from Streap's Ring of Tidal Surge": where the part of a stat comes from that isn't the Aniimo's own. Counted
+  // "+37 ATK from Streap's Ring of Tidal Surge, while this Aniimo is on the field": where the part of a stat comes from that isn't the Aniimo's own. Counted
   // one on top of the other, so that the lines add up to the whole. only: "item" for the teammates' items alone.
   function outsideLines(a, stat, only = "") {
     const { data, aniilog } = T();
@@ -213,7 +213,7 @@
       talents: () => tx("columns.from_talents", "{n} {stat} from your talents", values),
       gear: () => tx("columns.from_gear", "{n} {stat} from your gear", values),
       bonus: () => tx("columns.from_source", "{n} {stat} from {source}", values),
-      item: () => tx("columns.from_teammate", "{n} {stat} from {name}'s {item}", values),
+      item: () => tx("columns.from_teammate", "{n} {stat} from {name}'s {item}, while this Aniimo is on the field", values),
     })[kind]();
     const parts = new Map();
     const part = (kind, key, row, values) => {

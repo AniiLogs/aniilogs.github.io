@@ -109,7 +109,7 @@
   "columns.from_source": "{n} {stat} durch {source}",
   "columns.from_species": "Art {n}",
   "columns.from_talents": "{n} {stat} durch deine Talente",
-  "columns.from_teammate": "{n} {stat} durch {item} von {name}",
+  "columns.from_teammate": "{n} {stat} durch {item} von {name}, solange dieses Aniimo eingesetzt ist",
   "columns.from_your_runs": "Aus deinen Runs",
   "columns.from_your_runs_note": "Deine letzten Teams in Interlink und der Holo-Kampfsimulation. Was ein Run nicht weiß, stellst du selbst ein.",
   "columns.full_bar": "Voller Balken: das Maximum",
