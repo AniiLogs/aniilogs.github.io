@@ -612,6 +612,7 @@
  "explorer.base_shiny_odds": "โอกาสพื้นฐานเป็นร่างส่องประกาย",
  "explorer.1_in_value_base_rate": "1 ใน {value} (อัตราพื้นฐาน)",
  "explorer.only_through_aniimo_transmog": "ได้จากการแปลงรูปลักษณ์แอนีโมเท่านั้น",
+ "explorer.tick_the_types_you_have": "ติ๊กประเภทที่คุณมี แล้ว “ส่องประกาย” จะถูกติ๊กไปด้วย",
  "explorer.base_rate_from_the_game_tables": "อัตราพื้นฐานจากตารางข้อมูลเกม อาจมีโบนัสจากฝั่งเซิร์ฟเวอร์เพิ่มเติม",
  "explorer.happy": "มีความสุข",
  "explorer.alert": "การตื่นตัว",

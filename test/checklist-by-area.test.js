@@ -101,24 +101,42 @@ test("a redraw leaves the cards that stay where they are, and what was clicked a
   assert.equal(Math.round(panel.scrollTop), 930);
 });
 
-test("a type ticked by mistake takes the Sparkling it brought with it again; one ticked for itself stays", () => {
+test("Sparkling comes with the first of its types and goes with the last; by itself it opens them", () => {
   const completed = new Set();
-  const view = { kept: new Set(), sparklingByType: new Set() };
+  const view = { kept: new Set(), openTypes: new Set(), asksType: "" };
   const set = (id, on) => (on ? completed.add(id) : completed.delete(id));
-  const entry = { completion_states: [{ id: "standard" }, { id: "sparkling" }, { id: "type-1", counts_toward_total: false }, { id: "type-2", counts_toward_total: false }] };
-  const update = new Function("state", "checklistView", "setCompletion", "setLinkedCompletion", "checklistSparklingStateId", "checklistStateCounts",
-    "persistLocalTracking", "isMapPinChecklistEntry", "refreshLuminCompletionViews", "renderChecklist", "renderSettings",
-    `const checklistSamePageIds = () => [];\n${block("function updateChecklistCompletion")}return updateChecklistCompletion;`)(
-    { completed }, view, set, set, () => "sparkling", (one) => one.counts_toward_total !== false, () => {}, () => false, () => {}, () => {}, () => {});
-  const tick = (index, on) => { update(entry, entry.completion_states[index], on); return [...completed].sort(); };
-  assert.deepEqual(tick(2, true), ["sparkling", "type-1"]);
-  assert.ok(view.kept.has("sparkling"), "the card stays under \"Only what is missing\"");
-  assert.deepEqual(tick(3, true), ["sparkling", "type-1", "type-2"]);
-  assert.deepEqual(tick(2, false), ["sparkling", "type-2"]);
-  assert.deepEqual(tick(3, false), []);
-  tick(1, true);
-  tick(2, true);
-  assert.deepEqual(tick(2, false), ["sparkling"]);
+  const form = (id, kinds) => ({ id, completion_states: kinds.map((kind) => ({ id: `aniimo:${id}:${kind}` })) });
+  let drawn = 0;
+  const update = new Function("state", "checklistView", "setCompletion", "setLinkedCompletion", "persistLocalTracking", "isMapPinChecklistEntry",
+    "refreshLuminCompletionViews", "renderChecklist", "renderSettings",
+    `const checklistSamePageIds = () => [];\n${block("function checklistSparklingTypes")}${block("function checklistSparklingStateId")}${block("function updateChecklistCompletion")}return updateChecklistCompletion;`)(
+    { completed }, view, set, set, () => {}, () => false, () => {}, () => { drawn += 1; }, () => {});
+  const entry = form("7", ["standard", "sparkling", "type1", "type10", "dazzling", "shadow"]);
+  const tick = (kind, on, one = entry) => {
+    update(one, one.completion_states.find(({ id }) => id.endsWith(`:${kind}`)), on);
+    return [...completed].map((id) => id.split(":").pop()).sort();
+  };
+  // not without a type: a tap opens them, and says so
+  assert.deepEqual(tick("sparkling", true), []);
+  assert.deepEqual([view.openTypes.has("7"), view.asksType, drawn], [true, "7", 1]);
+  assert.deepEqual(tick("type10", true), ["sparkling", "type10"]);
+  assert.ok(view.kept.has("aniimo:7:sparkling"), "the card stays under \"Only what is missing\"");
+  assert.equal(view.asksType, "", "answered");
+  assert.deepEqual(tick("shadow", true), ["shadow", "sparkling", "type10"]);
+  // with a type it stays
+  assert.deepEqual(tick("sparkling", false), ["shadow", "sparkling", "type10"]);
+  assert.equal(view.asksType, "7");
+  assert.deepEqual(tick("type10", false), ["shadow", "sparkling"]);
+  assert.deepEqual(tick("shadow", false), []);
+  assert.deepEqual(tick("standard", true), ["standard"]);
+  tick("standard", false);
+  // one that was ticked without a type before can be taken away
+  completed.add("aniimo:7:sparkling");
+  assert.deepEqual(tick("sparkling", false), []);
+  // Irisalis and Tempestra have no types
+  const transmog = form("1021300", ["standard", "sparkling"]);
+  assert.deepEqual(tick("sparkling", true, transmog), ["sparkling"]);
+  assert.deepEqual(tick("sparkling", false, transmog), []);
 });
 
 test("the search reads what a find holds and its quest, not the site's own ids", () => {
@@ -173,9 +191,9 @@ test("a Journal page that lies in several places is done with one tick, and open
   const set = (id, on) => (on ? completed.add(id) : completed.delete(id));
   const { done, update } = new Function("state", "checklistView", "setLinkedCompletion", "checklistSparklingStateId", "checklistStateCounts",
     "persistLocalTracking", "isMapPinChecklistEntry", "refreshLuminCompletionViews",
-    `${block("const checklistPages")}${block("let checklistSamePages")}${block("function checklistEntryDone")}${block("function updateChecklistCompletion")}
+    `${block("const checklistPages")}${block("let checklistSamePages")}${block("function checklistEntryDone")}${block("function checklistSparklingTypes")}${block("function updateChecklistCompletion")}
     return { done: checklistEntryDone, update: updateChecklistCompletion };`)(
-    { completed, checklistData: { entries: [here, there, other] } }, { kept: new Set(), sparklingByType: new Set() }, set, () => "", () => true, () => {}, () => true, () => {});
+    { completed, checklistData: { entries: [here, there, other] } }, { kept: new Set(), openTypes: new Set(), asksType: "" }, set, () => "", () => true, () => {}, () => true, () => {});
   update(here, here.completion_states[0], true);
   assert.deepEqual([here, there, other].map(done), [true, true, false]);
   assert.deepEqual([...completed], ["a"]);

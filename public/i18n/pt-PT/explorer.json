@@ -612,6 +612,7 @@
  "explorer.base_shiny_odds": "Probabilidade base de Cintilante",
  "explorer.1_in_value_base_rate": "1 em {value} (taxa base)",
  "explorer.only_through_aniimo_transmog": "Só através da Transmogrificação de Aniimo",
+ "explorer.tick_the_types_you_have": "Assinale os tipos que tem. “Cintilante” é assinalado com eles.",
  "explorer.base_rate_from_the_game_tables": "Taxa base das tabelas do jogo; podem aplicar-se bónus do servidor.",
  "explorer.happy": "Feliz",
  "explorer.alert": "Alerta",

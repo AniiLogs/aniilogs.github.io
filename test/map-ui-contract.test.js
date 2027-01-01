@@ -414,8 +414,8 @@ test("Aniimo checklist cards have a tick per rarity, and the rare ones stay out 
   assert.match(explorer, /const uncounted = states\.filter\(\(\{ completionState \}\) => !checklistStateCounts\(completionState\)\);/u);
   assert.match(explorer, /function checklistStateCounts\(completionState\) \{\s*return completionState\?\.counts_toward_total !== false;/u);
   assert.match(explorer, /\(entry\?\.completion_states \|\| \[\]\)\.filter\(checklistStateCounts\)\.forEach\(\(completionState\) => \{\s*const id = String\(completionState\?\.id \|\| ""\)\.trim\(\);\s*if \(!id \|\| seen\.has\(id\)\) return;/u);
-  // A rare Sparkling is a Sparkling: ticking one ticks the form's Sparkling too.
-  assert.match(explorer, /if \(checked && !checklistStateCounts\(completionState\) && sparklingId && !state\.completed\.has\(sparklingId\)\) \{\s*setCompletion\(sparklingId, true\);/u);
+  // Sparkling goes by its types, the rare ones too: it comes with the first and goes with the last (checklist-by-area.test.js).
+  assert.match(explorer, /if \(types\.includes\(completionId\) && state\.completed\.has\(sparklingId\) !== typed\(\)\) \{\s*setCompletion\(sparklingId, typed\(\)\);/u);
   // One box narrows the list: the one above it.
   assert.doesNotMatch(explorerHtml + explorer, /checklistSearchInput/u);
   assert.match(explorerHtml, /<input id="checklistFilterInput" class="search" type="search"[^>]*>\s*<\/div>\s*<\/div>\s*<div id="checklistList"/u);

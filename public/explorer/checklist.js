@@ -390,6 +390,19 @@ function updateChecklistCompletion(entry, completionState, checked) {
   const completionId = String(completionState?.id || "").trim();
   if (!completionId) return;
 
+  // Sparkling goes by the form's types, as in the game: it comes with the first one and goes with the last, and is never ticked
+  // by itself. A tap on it opens them. (Irisalis and Tempestra get theirs only through Aniimo Transmog and have no types.)
+  const sparklingId = checklistSparklingStateId(entry);
+  const types = checklistSparklingTypes(entry).map(({ id }) => id);
+  const typed = () => types.some((id) => state.completed.has(id));
+  checklistView.asksType = "";
+  if (types.length && completionId === sparklingId && (checked || typed())) {
+    checklistView.openTypes.add(entry.id);
+    checklistView.asksType = entry.id;
+    renderChecklist();
+    return;
+  }
+
   if (checked && entry?.choice_group) {
     checklistSpecialEntries().forEach((candidate) => {
       if (candidate?.id === entry.id || candidate?.choice_group !== entry.choice_group) return;
@@ -404,19 +417,9 @@ function updateChecklistCompletion(entry, completionState, checked) {
   // (a Journal page that lies in several places is one page: with its tick, those of the other places go too)
   if (!checked) checklistSamePageIds(entry).filter((id) => state.completed.has(id)).forEach((id) => setLinkedCompletion(id, false));
   if (checked) checklistView.kept.add(completionId);
-  // A Dazzling or Shadow Sparkling is a Sparkling, so ticking one ticks the form's Sparkling too.
-  const sparklingId = checklistSparklingStateId(entry);
-  if (completionId === sparklingId) checklistView.sparklingByType.delete(sparklingId);
-  if (checked && !checklistStateCounts(completionState) && sparklingId && !state.completed.has(sparklingId)) {
-    setCompletion(sparklingId, true);
-    checklistView.kept.add(sparklingId);
-    checklistView.sparklingByType.add(sparklingId);
-  }
-  // A Sparkling that came only with a type goes again with the last type: the tap may have been a slip.
-  if (!checked && !checklistStateCounts(completionState) && checklistView.sparklingByType.has(sparklingId)
-    && !entry.completion_states.some((candidate) => !checklistStateCounts(candidate) && state.completed.has(candidate.id))) {
-    setCompletion(sparklingId, false);
-    checklistView.sparklingByType.delete(sparklingId);
+  if (types.includes(completionId) && state.completed.has(sparklingId) !== typed()) {
+    setCompletion(sparklingId, typed());
+    if (typed()) checklistView.kept.add(sparklingId);
   }
   persistLocalTracking();
   // (map pins ticked here too)
@@ -473,7 +476,7 @@ function appendChecklistAniimoLink(name, entry) {
 const checklistView = {
   map: "", area: "", region: "", byArea: false, missing: { finds: true, aniimo: false, lists: false }, kept: new Set(), bulk: null,
   openTypes: new Set(), areas: null, areasRequest: null, worlds: new Map(), closeUp: null, cards: new Map(), regions: new Map(),
-  areasSettled: false, sparklingByType: new Set(), status: null, pressed: "",
+  areasSettled: false, asksType: "", status: null, pressed: "",
 };
 const CHECKLIST_OTHER_AREA = "other";
 const CHECKLIST_PIN_COLORS = Object.freeze({ ambers: "#ffd36b", journal: "#f4f4e9", chests: "#e2a06a" });
@@ -482,7 +485,7 @@ const CHECKLIST_PIN_COLORS = Object.freeze({ ambers: "#ffd36b", journal: "#f4f4e
 function forgetChecklistTicks() {
   checklistView.bulk = null;
   checklistView.kept.clear();
-  checklistView.sparklingByType.clear();
+  checklistView.asksType = "";
 }
 
 function changeChecklistView(changes = {}) {
@@ -1228,6 +1231,11 @@ function renderChecklistCard(entry) {
     `Types ${numbered.filter(({ completionState }) => state.completed.has(completionState.id)).length} / ${numbered.length}`));
   card.append(toggle);
   if (open) {
+    if (checklistView.asksType === entry.id) {
+      const note = checklistElement("small", "checklist-card-note", "Tick the types you have. Sparkling is ticked with them.");
+      note.setAttribute("role", "status");
+      card.append(note);
+    }
     const chips = checklistElement("div", "checklist-card-types");
     types.forEach(({ key, completionState, type }) => {
       const chip = renderChecklistTick(entry, completionState, `checklist-type${type ? "" : " is-rare"}`, type ? undefined : completionState.label);
@@ -1247,7 +1255,7 @@ function renderChecklistCard(entry) {
 
 // (a card whose ticks haven't changed is used again: the pictures stay, and a tick stays quick with 200 cards)
 function checklistCard(entry) {
-  const ticks = [checklistView.openTypes.has(entry.id), ...entry.completion_states.map(({ id }) => state.completed.has(id))].join();
+  const ticks = [checklistView.openTypes.has(entry.id), checklistView.asksType === entry.id, ...entry.completion_states.map(({ id }) => state.completed.has(id))].join();
   const kept = checklistView.cards.get(entry.id);
   if (kept?.ticks === ticks) return kept.card;
   const card = renderChecklistCard(entry);
@@ -1330,6 +1338,11 @@ function renderLuminGuide() {
   });
   section.append(heading, list);
   return section;
+}
+
+// A form's Sparkling types: I to X, Dazzling and Shadow.
+function checklistSparklingTypes(entry) {
+  return (entry?.completion_states || []).filter((completionState) => /:(?:type\d+|dazzling|shadow)$/u.test(String(completionState?.id || "")));
 }
 
 function checklistSparklingStateId(entry) {
