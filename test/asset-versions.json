@@ -100,8 +100,8 @@
     "sha256": "a3f9127c3a3c17e225fff40f3ae02b28a8be05e96aba494e6987145b952b3632"
   },
   "explorer/damage-model.js": {
-    "tag": "0.1.23-page-stats",
-    "sha256": "88f59096b6a99412346945f58db8d1ef980ddf2b3818e32e250369971e181dbb"
+    "tag": "0.1.24-bar-zone",
+    "sha256": "118f5a93c920df42124dd8e8390e7e9ca0fd262239c25a04627394cfb638b696"
   },
   "explorer/dom-morph.js": {
     "tag": "0.1.0",
@@ -148,8 +148,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.81-season-buffs",
-    "sha256": "a3c7f494d9377a556b119b4448307659733b7fcd646bb257906bb1dfbb323056"
+    "tag": "0.8.82-bar-zone",
+    "sha256": "542aed45bbb0b1048a38ab8c99099f96cc4310d847169d7d4e372c2e80492fda"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -184,12 +184,12 @@
     "sha256": "458caf09b68caf9071d09d54fa61bfb4637b7b60ba8b501930c49e5def5be4dd"
   },
   "explorer/team-columns.css": {
-    "tag": "0.1.2-builds",
-    "sha256": "452c41aa6b0695c8da99e8d1ab3e14b95a382c43124c8e941ccab91d829880dc"
+    "tag": "0.1.4-bar-zone",
+    "sha256": "8544c8c3fde5c0a6875d5c5d4b2553b8f4cec2ca9bc0f70371cdf94b4fd0c51e"
   },
   "explorer/team-columns.js": {
-    "tag": "0.1.3-builds",
-    "sha256": "1c6c8a4bfcf896aa8235977242d1331aa337e054447f5ec1931549941867ea0a"
+    "tag": "0.1.5-bar-zone",
+    "sha256": "0e1d9e99218b931948146f9f2e1f5d6fdd6614dc8c893cd3d16a23d46b108864"
   },
   "explorer/team-duel.css": {
     "tag": "0.1.1",
@@ -204,24 +204,24 @@
     "sha256": "7e6b46773ecdcacac075668027b780d37e71997e7c74c457268eb759212d6851"
   },
   "explorer/team-gear.js": {
-    "tag": "0.1.0",
-    "sha256": "01f190caf9d535386d8a9754b6a156c48a504ff415c0b5bde3715c73da107ae8"
+    "tag": "0.1.1",
+    "sha256": "ae4f52d2f91fcf7ccd362687e8089f17c814aad97733090f0323e14edea3bcae"
   },
   "explorer/team-kit.css": {
     "tag": "0.1.1",
     "sha256": "ba105eb2d781034003cfb60fd7b617e96f0ca71fc8e4ddc76a6bd82b68e6a1b3"
   },
   "explorer/team-kit.js": {
-    "tag": "0.1.1",
-    "sha256": "4713ca1f1a2c2a3e5b9112ea535ac6cfa63c58b2143e48085ffcaee5d8109e1e"
+    "tag": "0.1.2",
+    "sha256": "16b62e160e3787e4a70eed3ce9ae1fea09ec8349038b357b6e87a4a3f8877a72"
   },
   "explorer/team-phone.css": {
-    "tag": "0.1.2-builds",
-    "sha256": "78d3aec56e5df8da78e9aa6c4ed460718dac5a13ad14b037ae7ec5bc5432857d"
+    "tag": "0.1.4-bar-zone",
+    "sha256": "747f4b268a947cd44c7909e7906a68f60e01cd15885aef9204360f65c733eaf9"
   },
   "explorer/team-phone.js": {
-    "tag": "0.1.3-builds",
-    "sha256": "c141c47c24d7d35f2921f790d0217c915664a508b2975cc62ae2267ccbe87228"
+    "tag": "0.1.4-bar-zone",
+    "sha256": "cd3ac91807da148d493bfb10b2582659032648acaecaccc61b55d5b152aff03f"
   },
   "explorer/team-picker.css": {
     "tag": "0.1.1-builds",
@@ -232,8 +232,8 @@
     "sha256": "0ff6063f3eedc96b27c6561e90fb8efd7a27ab0ad8a1a766b060c16d39e9b477"
   },
   "explorer/team-scale.js": {
-    "tag": "0.1.1",
-    "sha256": "2bc6389d03dec6b1302d9da0d984e1559e3fe976ec8c678b7bf03ee33847b00d"
+    "tag": "0.1.2",
+    "sha256": "b2ac2b8229f85a82d9829a54db036c171cb2c596211ae638fc4a87687b563487"
   },
   "explorer/team-tabs.css": {
     "tag": "0.1.0",
@@ -248,8 +248,8 @@
     "sha256": "822ca3f206454cfd18672949dafa76e656c0dbe97f0176fed1838c843155c1d7"
   },
   "explorer/team-talents.js": {
-    "tag": "0.1.1",
-    "sha256": "3bbec03d80be782c55532217a157b3ab770ff85ba93241714f7299bf66871b36"
+    "tag": "0.1.2",
+    "sha256": "0074b5e7e3604bee432c56ca8a9ae64cf07087cf44800a2f624a0d2d5135b244"
   },
   "explorer/team-teams.css": {
     "tag": "0.1.3-builds",

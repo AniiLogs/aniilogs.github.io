@@ -78,7 +78,7 @@
 
   // It counts in the numbers of the page.
   C.gives.push(() => (data() ? PLACES : []).map(worn).filter(Boolean).flatMap(({ piece, chips, main }) => [piece, main, ...chips].filter(Boolean)
-    .flatMap((part) => Object.entries(part.adds).map(([key, value]) => ({ key, value, source: C.gameSay(piece.name) })))));
+    .flatMap((part) => Object.entries(part.adds).map(([key, value]) => ({ key, value, source: C.gameSay(piece.name), from: "gear" })))));
 
   // ---- Changes ---------------------------------------------------------------------------------
 

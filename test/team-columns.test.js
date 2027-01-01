@@ -126,3 +126,17 @@ test("two skill places: what is put at one, and what happens to the other", () =
   check({ activeSkills: [A, B], corePlace: 0 }, 1, "", CORE, [CORE, ""], [A, ""], 0);
   check({ activeSkills: [A, B] }, 0, B, "", [B, A], [B, A], undefined);
 });
+
+test("a teammate's item: once, not from the reserve, and only where all of them fight", () => {
+  const [body] = code["team-columns"].match(/ {2}function fromTeammates\([\s\S]+?\n {2}\}\n/u);
+  const gives = (items, { slot = 0, reserve = -1, main = false, duel = false } = {}) => {
+    const window = { AniilogsDamage: { givenToActive: (_, item) => (item.ring ? [{ once: "70:atk", key: "atk", value: 2 }] : []) } };
+    return new Function("T", "window", "member", "filled", "isReserve", "oneMain", "isDuel", `${body}; return fromTeammates;`)(
+      () => ({ data: {}, heldItemOf: (own) => own.item }), window, (index) => ({ item: items[index] }), () => items.map((_, index) => index), (index) => index === reserve, () => main, () => duel)(slot).map(({ giver }) => giver);
+  };
+  const ring = { ring: true };
+  assert.deepEqual(gives([null, ring, ring, null]), [1], "two of them count once");
+  assert.deepEqual(gives([ring, ring]), [], "its own counts in its own build");
+  assert.deepEqual([gives([null, ring], { reserve: 1 }), gives([ring, null], { slot: 1, reserve: 1 })], [[], [0]]);
+  assert.deepEqual([gives([null, ring], { main: true }), gives([null, ring], { duel: true })], [[], []]);
+});

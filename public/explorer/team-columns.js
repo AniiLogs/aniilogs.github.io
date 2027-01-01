@@ -33,13 +33,13 @@
   const QUICK_POTENTIAL = Object.freeze([0, 16, 20]);
   const EGG_HEIST_LEVEL = 60;
   // for an Aniimo whose stats the site doesn't have yet
-  const NO_BAR = Object.freeze({ points: 0, value: NaN, from: NaN, to: NaN, start: 0, end: 0, true: 0, knob: 0, rank: 1, of: 1, others: Object.freeze([]) });
+  const NO_BAR = Object.freeze({ points: 0, value: NaN, from: NaN, to: NaN, start: 0, end: 0, true: 0, knob: 0, own: NaN, plus: 0, sum: 0, rank: 1, of: 1, others: Object.freeze([]) });
 
   const actions = {};   // name: (data, node, event) => …
   const sheets = {};    // name: (params) => { title, body, … } (see sheet())
   const tabs = [];      // { id, label(), shown(), render() }
   const pieces = {};    // table() and phoneBar() for a narrow window, talents() and gear() above the columns
-  const gives = [];     // Egg Heist: () => [{ key, value, source }], what talents and gear raise (damage-model.js `extra`)
+  const gives = [];     // Egg Heist: () => [{ key, value, source, from }], what talents and gear raise (damage-model.js `extra`)
 
   // What only this visit knows.
   const state = {
@@ -47,6 +47,7 @@
     trainingOf: "",
     risen: -1,             // the slot whose panel was opened just now: it comes up once
     tip: null,             // { slot, stat }: the bar the words below the columns tell about
+    gain: null,            // { slot, stat, stays }: the bar that shows what comes from outside; stays: it was pressed, not only pointed at
     kept: new Map(),       // builds of Aniimo that were taken out, by team and form: chosen again, they have them again
     focus: "",             // where the focus goes when what had it is gone (a selector)
   };
@@ -172,21 +173,64 @@
     // and 1v1 the bonuses the player picked, on the own side
     const given = isDuel() ? window.AniilogsDuel.fightOf(T().duelOptions(), slot ? "foe" : "you").extra : !fixed && model.mode === "eggheist" ? gives.flatMap((give) => give()) : [];
     const base = fixed || build;
-    const options = given.length ? { ...base, extra: [...(base.extra || []), ...given] } : base;
+    const rings = fromTeammates(slot);
+    const outside = [...given, ...rings];
+    const options = outside.length ? { ...base, extra: [...(base.extra || []), ...outside] } : base;
+    // Without what comes from outside the Aniimo: that is what its potential is set on.
+    const alone = outside.length || base.formResearch?.length ? { ...base, formResearch: [] } : options;
     const level = options.level;
     const totals = damage.statTotals(data, aniilog, own.formId, options);
-    const plain = given.length ? damage.statTotals(data, aniilog, own.formId, base) : totals;
-    const bars = ranks().bars(own.formId, options, { rules: fixed ? rules : null }) || STATS.map(([stat]) => ({ ...NO_BAR, stat }));
+    const bars = ranks().bars(own.formId, options, { rules: fixed ? rules : null, own: alone, outside }) || STATS.map(([stat]) => ({ ...NO_BAR, stat }));
     return {
-      slot, member: own, form, entry, options, level, isFixed: Boolean(fixed), rules: fixed ? rules : null,
+      slot, member: own, form, entry, options, alone, research: base.formResearch || [], given, rings, level, isFixed: Boolean(fixed), rules: fixed ? rules : null,
       id: String(own.formId), name: entry.name || form.name, item: T().heldItemOf(own),
       star: options.starUp?.stage || 0, letters: own.personality || [],
       core, color: Site().iconColor(entry.elements?.[0]?.name),
       gender: genderOf(own), canBeBoth: canBeBoth(own),
-      cp: totals?.cp, modifiers: totals?.modifiers || {}, isRaised: given.length > 0,
-      // plus: what talents and gear add
-      bars: bars.map((bar) => ({ ...bar, plus: bar.value - plain?.total[bar.stat] || 0 })),
+      cp: totals?.cp, modifiers: totals?.modifiers || {}, isRaised: bars.some((bar) => bar.plus > 0), bars,
     };
+  }
+
+  // What the items of the others give this one while it is out, each effect once (its own item counts in its build). Only
+  // where all of them fight: what a support's item does isn't known.
+  function fromTeammates(slot) {
+    if (isDuel() || oneMain()) return [];
+    const { data } = T();
+    const gifts = (index) => window.AniilogsDamage.givenToActive(data, T().heldItemOf(member(index)) || {});
+    const had = new Set(gifts(slot).map(({ once }) => once));
+    return filled().filter((index) => index !== slot && !isReserve(index)).flatMap((index) => gifts(index)
+      .filter(({ once }) => !had.has(once) && had.add(once))
+      .map(({ key, value }) => ({ key, value, source: "A teammate's item", giver: index })));
+  }
+
+  // "+37 ATK from Streap's Ring of Tidal Surge": where the part of a stat comes from that isn't the Aniimo's own. Counted
+  // one on top of the other, so that the lines add up to the whole. only: "item" for the teammates' items alone.
+  function outsideLines(a, stat, only = "") {
+    const { data, aniilog } = T();
+    const count = (options) => window.AniilogsDamage.statTotals(data, aniilog, a.id, options)?.total[stat];
+    const say = (kind, values) => ({
+      research: () => tx("columns.from_research", "{n} {stat} from Form Research", values),
+      talents: () => tx("columns.from_talents", "{n} {stat} from your talents", values),
+      gear: () => tx("columns.from_gear", "{n} {stat} from your gear", values),
+      bonus: () => tx("columns.from_source", "{n} {stat} from {source}", values),
+      item: () => tx("columns.from_teammate", "{n} {stat} from {name}'s {item}", values),
+    })[kind]();
+    const parts = new Map();
+    const part = (kind, key, row, values) => {
+      if (!parts.has(key)) parts.set(key, { kind, values, rows: [] });
+      parts.get(key).rows.push(row);
+    };
+    a.given.forEach((row) => part(row.from || "bonus", row.from || row.source, row, { source: row.source }));
+    a.rings.forEach((row) => part("item", row.giver, row, { name: nameOf(member(row.giver).formId), item: itemName(T().heldItemOf(member(row.giver)).itemId) }));
+    let options = { ...a.alone, formResearch: a.research };
+    let before = count(a.alone);
+    return [{ kind: "research", rows: [] }, ...parts.values()].map(({ kind, rows: added, values }) => {
+      options = { ...options, extra: [...(options.extra || []), ...added] };
+      const now = count(options);
+      const n = now - before;
+      before = now;
+      return n && (!only || kind === only) ? say(kind, { ...values, n: `${n < 0 ? "−" : "+"}${num(Math.abs(n))}`, stat: word(stat) }) : "";
+    }).filter(Boolean);
   }
 
   // ---- Changes -------------------------------------------------------------------------------
@@ -367,6 +411,7 @@
       if (new Set(at(index).bars.map((bar) => bar.points)).size < 2) return change();
       return withUndo(tx("columns.all_six_to", "Potential {n} for all six", { n: Number(points) }), change, `[data-do="all"][data-slot="${index}"][data-points="${points}"]`);
     },
+    gain: ({ slot, stat }) => (state.gain?.stays && state.gain.slot === Number(slot) && state.gain.stat === stat ? tellGain(null) : tellGain(Number(slot), stat, true)),
     step: ({ slot, stat, by }) => setPotential(Number(slot), stat, pointsOf(Number(slot), stat) + Number(by)),
     star: ({ slot, stage }) => edit(Number(slot), (build) => {
       const now = Number(build.starUp?.stage) || 0;
@@ -598,6 +643,8 @@
   // One bar for each stat, and it is the slider for that stat's potential. The groove is one scale for all Aniimo
   // (team-scale.js). The full part is what this one has at potential 0, the lighter part is what its potential adds, the
   // dim part how far 20 would go. The thin lines are the other Aniimo, lit up to where this one stands.
+  // What comes from outside (Form Research, a teammate's item, talents …) is a part of its own right of the knob and goes
+  // along with it: it only shows, no press sets anything in there. The number counts it in, green, with "+56" beside it.
 
   const pointsOf = (slot, stat) => at(slot).bars.find((bar) => bar.stat === stat).points;
   const rankText = (bar) => tx("columns.rank_of", "#{n} of {total}", { n: bar.rank, total: bar.of });
@@ -609,17 +656,20 @@
     const held = drag?.on && drag.slot === slot && drag.stat === bar.stat;
     const others = [...bar.others].sort((left, right) => right - left);
     const step = (by, label) => h`<button type="button" data-do="step" data-hold data-slot="${slot}" data-stat="${bar.stat}" data-by="${by}" tabindex="-1" aria-label="${label}" aria-disabled="${String(bar.points === (by < 0 ? 0 : POTENTIAL_CAP))}">${by < 0 ? "−" : "+"}</button>`;
-    return h`<div class="tc-bar ${held && "is-held"} ${locked && "is-fixed"}" data-row="${slot}:${bar.stat}" style="--a:${bar.start};--z:${bar.end};--x:${held ? drag.at : bar.knob};--t:${bar.true}">
+    const told = bar.plus > 0 && state.gain?.slot === slot && state.gain.stat === bar.stat && !held;
+    const plus = () => h`<button type="button" class="tc-plus" data-do="gain" data-slot="${slot}" data-stat="${bar.stat}" aria-expanded="${String(told)}" aria-label="${`${word(bar.stat)}: ${outsideLines(at(slot), bar.stat).join(", ")}`}">+${num(bar.plus)}</button>`;
+    const tip = () => h`<div class="tc-gain" data-key="gain" aria-hidden="true"><b>${tx("columns.its_own", "{n} of its own, and on top:", { n: num(bar.own) })}</b>${outsideLines(at(slot), bar.stat).map((line) => h`<span>${line}</span>`)}</div>`;
+    return h`<div class="tc-bar ${held && "is-held"} ${locked && "is-fixed"} ${told && "is-told"}" data-row="${slot}:${bar.stat}" style="--a:${bar.start};--z:${bar.end};--x:${held ? drag.at : bar.knob};--t:${bar.true};--g:${bar.sum}">
       <span class="tc-bar-name">${statIcon(bar.stat)}<span>${word(bar.stat)}</span></span>
-      <b class="tc-bar-value ${bar.plus > 0 && "tc-up"}">${num(bar.value)}${bar.plus > 0 && h`<em class="tc-plus">+${num(bar.plus)}</em>`}</b>
+      <b class="tc-bar-value ${bar.plus > 0 && "tc-up"}">${num(bar.value)}${bar.plus > 0 && plus()}</b>
       <small class="tc-bar-rank"><span class="tc-short">#${bar.rank}</span><span class="tc-long">${rankText(bar)}</span></small>
       ${!locked && h`<span class="tc-bar-points">${step(-1, tx("columns.one_less", "{stat}: potential one less", { stat: word(bar.stat) }))}<b>${bar.points}</b>${step(1, tx("columns.one_more", "{stat}: potential one more", { stat: word(bar.stat) }))}</span>`}
-      ${locked ? h`<div class="tc-track">${grooves(others, bar)}</div>`
-        : h`<div class="tc-track" data-bar="${slot}:${bar.stat}" role="slider" tabindex="0" aria-label="${tx("team.stat_potential", "{stat} potential", { stat: word(bar.stat) })}" aria-valuemin="0" aria-valuemax="${POTENTIAL_CAP}" aria-valuenow="${bar.points}" aria-valuetext="${barText(bar)}">${grooves(others, bar)}<s class="tc-knob"></s></div>
+      ${locked ? h`<div class="tc-track">${grooves(others, bar)}${told && tip()}</div>`
+        : h`<div class="tc-track" data-bar="${slot}:${bar.stat}" role="slider" tabindex="0" aria-label="${tx("team.stat_potential", "{stat} potential", { stat: word(bar.stat) })}" aria-valuemin="0" aria-valuemax="${POTENTIAL_CAP}" aria-valuenow="${bar.points}" aria-valuetext="${barText(bar)}">${grooves(others, bar)}<s class="tc-knob"></s>${told && tip()}</div>
           <div class="tc-bubble" aria-hidden="true"><b>${bar.points}</b><span>${word(bar.stat)} <em>${num(bar.value)}</em><small>${rankText(bar)}</small></span></div>`}
     </div>`;
   }
-  const grooves = (others, bar) => h`<i class="tc-groove"><u class="tc-room"></u><u class="tc-now"></u><u class="tc-base"></u></i>
+  const grooves = (others, bar) => h`<i class="tc-groove"><u class="tc-room"></u>${bar.plus > 0 && h`<u class="tc-more"></u>`}<u class="tc-now"></u><u class="tc-base"></u></i>
     <svg class="tc-marks" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true"><path class="tc-stronger" d="${marks(others.slice(0, bar.rank - 1))}"/><path class="tc-weaker" d="${marks(others.slice(bar.rank - 1))}"/></svg>`;
 
   // "All six 0 16 20"
@@ -645,7 +695,7 @@
       const about = low()
         ? tx("columns.bars_short", "Solid: potential 0. Lighter: what you add. Thin lines: the others, trained the same, colored if yours is stronger.")
         : tx("columns.bars_long", "Solid: potential 0. Lighter: what you add. Dim: the rest up to 20. Thin lines: the other Aniimo with the same item and training, at potential 20, colored if yours is stronger. #1 is the strongest of all {n}.", { n: ranks().count });
-      return filled().some((slot) => at(slot).isRaised) ? [h`<b class="tc-up">${isDuel() ? tx("columns.duel_green", "Green: raised by your bonuses.") : tx("columns.green_is_raised", "Green: raised by your talents, your gear or its held item.")}</b>`, " ", about] : about;
+      return filled().some((slot) => at(slot).isRaised) ? [h`<b class="tc-up">${low() ? `${tx("columns.outside_short", "Green: added from outside")}.` : tx("columns.outside_green", "Green and the bar's dark end: added from outside. Press the green number to see what.")}</b>`, " ", about] : about;
     }
     const bar = a.bars.find(({ stat }) => stat === state.tip.stat);
     const most = ranks().most(a.level)[bar.stat];
@@ -659,7 +709,7 @@
     return [
       ...rich(tx("columns.stat_place", "*{name}, {stat} {value}* is #{n} of all {total} Aniimo, if the others have the same item and training, at potential 20.", about)), " ",
       tx("columns.stat_range", "It has {low} at potential 0 and {high} at potential 20.", { low: num(bar.from), high: num(bar.to) }), " ",
-      ...(bar.plus > 0 ? [h`<b class="tc-up">${isDuel() ? tx("columns.duel_stat_plus", "{n} of it comes from your bonuses.", { n: num(bar.plus) }) : tx("columns.stat_plus", "{n} of it comes from your talents and gear.", { n: num(bar.plus) })}</b>`, " "] : []),
+      ...(bar.plus > 0 ? [h`<b class="tc-up">${tx("columns.stat_outside", "{n} of it comes from outside.", { n: num(bar.plus) })}</b>`, " "] : []),
       best.item ? tx("columns.stat_most_item", "The most possible at level {level} is {most}: {best} with {item}.", best) : tx("columns.stat_most", "The most possible at level {level} is {most}: {best}.", best),
     ];
   }
@@ -669,6 +719,17 @@
     if (state.tip?.slot === slot && state.tip.stat === stat) return;
     state.tip = slot === null ? null : { slot, stat };
     document.querySelectorAll(".tc .tc-words").forEach((line) => morph(line, wordsLine(line.className)));
+  }
+  // Shows where the part from outside comes from, above the bar; null puts it away.
+  function tellGain(slot, stat, stays = false) {
+    const old = state.gain;
+    if (slot === null ? !old : old?.slot === slot && old.stat === stat && old.stays === stays) return;
+    state.gain = slot === null ? null : { slot, stat, stays };
+    [old, state.gain].filter(Boolean).forEach((one) => {
+      const a = at(one.slot);
+      const bar = a?.bars.find((entry) => entry.stat === one.stat);
+      if (bar) document.querySelectorAll(`.tc .tc-bar[data-row="${one.slot}:${one.stat}"]`).forEach((row) => morph(row, statBar(one.slot, bar, a.isFixed)));
+    });
   }
   const wordsLine = (className = "tc-words") => h`<p class="${className}" data-i18n-skip>${words()}</p>`;
 
@@ -1224,6 +1285,25 @@
     return { slot: Number(slot), stat };
   };
 
+  // Whether a place on the screen is on the part from outside: from the knob's edge (a bar without a knob: from the
+  // Aniimo's own end) to its end, as the styles draw it, and a little more for a finger.
+  const MORE_LEAST = 6;
+  function onMore(event) {
+    const track = event.target.closest?.(".tc .tc-track");
+    if (!track) return null;
+    const [slot, stat] = track.closest(".tc-bar").dataset.row.split(":");
+    const a = at(Number(slot));
+    const bar = a?.bars.find((entry) => entry.stat === stat);
+    if (!(bar?.plus > 0)) return null;
+    const box = track.getBoundingClientRect();
+    const zoom = track.currentCSSZoom || 1;
+    const spot = (place) => box.left + GRIP * zoom + (box.width - 2 * GRIP * zoom) * place;
+    const from = a.isFixed ? spot(bar.true) : spot(bar.knob) + GRIP * zoom;
+    const to = Math.max(spot(bar.sum), from + MORE_LEAST * zoom) + (event.pointerType === "mouse" ? 2 : 8) * zoom;
+    const aside = Math.abs(event.clientY - box.top - box.height / 2);
+    return event.clientX > from && event.clientX <= to && aside < 15 * zoom ? { slot: Number(slot), stat } : null;
+  }
+
   function startDrag(event, node) {
     const { slot, stat } = aim(node);
     const a = at(slot);
@@ -1235,9 +1315,9 @@
     const down = event.clientY - box.top - box.height / 2;
     drag = {
       node, slot, stat, who: a.id, id: event.pointerId, x: event.clientX, y: event.clientY, grip, before: a.member.potential, on: false, at: bar.knob,
-      low: bar.start, high: bar.end, off: Math.abs(off) > grip ? 0 : off,
+      low: bar.start, high: bar.end, isMore: Boolean(onMore(event)), off: Math.abs(off) > grip && !onMore(event) ? 0 : off,
       // where the knob stands at each of the 21 steps
-      steps: Array.from({ length: POTENTIAL_CAP + 1 }, (_, points) => ranks().bars(a.id, { ...a.options, potential: { ...own, [stat]: points } }).find((entry) => entry.stat === stat).knob),
+      steps: Array.from({ length: POTENTIAL_CAP + 1 }, (_, points) => ranks().bars(a.id, { ...a.alone, potential: { ...own, [stat]: points } }).find((entry) => entry.stat === stat).knob),
       isTap: down > -12 * (node.currentCSSZoom || 1) && down < 17 * (node.currentCSSZoom || 1) && performance.now() - rolled > 120,
     };
   }
@@ -1256,6 +1336,7 @@
   }
   function grab() {
     drag.on = true;
+    tellGain(null);
     drag.node.setPointerCapture?.(drag.id);
     drag.node.focus({ preventScroll: true });
     drag.node.closest(".tc-bar")?.classList.add("is-held");
@@ -1336,6 +1417,8 @@
       actions[node.dataset.do]?.(node.dataset, node, event);
       return;
     }
+    const more = event.target.closest?.(".tc .tc-bar.is-fixed") && onMore(event);   // (a bar with a knob: pointerup)
+    if (more) actions.gain(more);
     const row = event.target.closest?.(".tc .tc-bar");   // a press beside a bar tells about it
     if (row) tellAbout(Number(row.dataset.row.split(":")[0]), row.dataset.row.split(":")[1]);
   });
@@ -1353,9 +1436,11 @@
 
   document.addEventListener("pointerdown", (event) => {
     const node = trackOf(event);
+    if (state.gain?.stays && !event.target.closest?.(".tc-plus") && !onMore(event)) tellGain(null);
     if (!node || drag || event.button) return;
     startDrag(event, node);
-    if (event.pointerType !== "mouse") return;
+    // On the part from outside nothing is set: a press tells about it, and who drags from there has the knob in hand.
+    if (event.pointerType !== "mouse" || drag.isMore) return;
     grab();
     follow(event.clientX);
   });
@@ -1365,6 +1450,9 @@
       const row = event.target.closest?.(".tc .tc-bar");
       if (row) tellAbout(Number(row.dataset.row.split(":")[0]), row.dataset.row.split(":")[1]);
       else if (state.tip) tellAbout(null);
+      const plus = event.target.closest?.(".tc .tc-plus");
+      const more = plus ? { slot: Number(plus.dataset.slot), stat: plus.dataset.stat } : onMore(event);
+      if (!state.gain?.stays) tellGain(more ? more.slot : null, more?.stat);
       return;
     }
     if (event.pointerId !== drag.id) return;
@@ -1381,15 +1469,18 @@
   });
   document.addEventListener("pointerup", (event) => {
     if (!drag || event.pointerId !== drag.id) return;
-    if (!drag.on && drag.isTap && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 10) {
-      const points = nearest(placeUnder(drag.x));
+    if (!drag.on && drag.isMore) {
+      if (drag.isTap && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 10) actions.gain(drag);
+    } else if (!drag.on && drag.isTap && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 10) {
+      drag.at = placeUnder(drag.x);   // endDrag goes by it
       grab();
-      putPotential(drag.slot, drag.stat, points);
+      putPotential(drag.slot, drag.stat, nearest(drag.at));
     }
     endDrag(true);
   });
   document.addEventListener("pointercancel", (event) => { if (drag && event.pointerId === drag.id) endDrag(false); });
 
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && state.gain) tellGain(null); });
   document.addEventListener("focusin", (event) => {
     const node = trackOf(event);
     if (node?.matches(":focus-visible") && !drag) tellAbout(aim(node).slot, aim(node).stat);
@@ -1439,7 +1530,7 @@
     mode, isDuel, oneMain, isReserve, isSupport, placeName, layout, low,
     member, filled, team, teamId, at, ranks, nameOf, itemName, isLocked, newMember,
     draw, edit, put, putBuild, swap, changeForm, placeSkill, setSkill, touch, withUndo, toast, hush, elementName, openSheet, closeSheet, changeSheet, sheetNow, tellStatus, firstName,
-    figure, whoHead, nameLink, formName, cpText, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, raised, raisedBy, gameSay, opposites, traitLine, genderMark, genderButtons, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, gameNote, gameNoteOf, partNames, rankText,
+    outsideLines, figure, whoHead, nameLink, formName, cpText, signs, dots, skillPicture, itemPicture, statIcon, facts, factLine, raised, raisedBy, gameSay, opposites, traitLine, genderMark, genderButtons, reachOf, reachTag, REACHES, coreNow, lettersOf, tint, buildLine, gameNote, gameNoteOf, partNames, rankText,
     statBars, sixValues, levelRow, starRow, starOf, stageButtons, lettersRow, fixedText, wordsLine, emptyPlace, rows, asset, background,
   });
 })();
