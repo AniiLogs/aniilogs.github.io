@@ -166,8 +166,16 @@
   // a board row's name: its Discord name when its player picked that, else the character's
   function rowName(entry, props = {}) {
     const uid = entry.uid || entry.seenUid || null;
-    return entry.discordName ? profileName(entry.discordName, entry.profileId, props, uid, entry.player)
+    const name = entry.discordName ? profileName(entry.discordName, entry.profileId, props, uid, entry.player)
       : profileName(entry.player, entry.profileId, props, uid);
+    return entry.own ? ownName(name) : name;
+  }
+  // The visitor's own name: on a coloured pill, and "You" is all it says on hover (the owner, 1 Jan)
+  function ownName(node) {
+    node.classList.add("is-you");
+    for (const inner of node.querySelectorAll("[title]")) inner.removeAttribute("title");
+    node.title = "You";
+    return node;
   }
   // A claimed player's badge: a filled blue seal with a white tick, after the name. It differs from the run's green
   // check (proof-viewer.js) in shape as well as colour: this one is about who the player is, that one about the run.
@@ -187,13 +195,12 @@
       + '<path d="M7.6 12.4l3 3 5.8-6.2" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     return badge;
   }
-  // Marks after a name, in this order: the blue badge when the player is claimed, "you", an app user without a
+  // Marks after a name, in this order: the blue badge when the player is claimed, an app user without a
   // character name, a name that looks like a claimed one. An unclaimed player gets no mark: their line is softer and
   // says why on hover (nameLine).
   function nameMarks(entry) {
     return [
       entry.unclaimed ? null : claimedBadge(),
-      entry.own ? el("span", { class: "lb-you", text: "you" }) : null,
       // shown with "Show unlinked": an app user whose character name was never read (no UID to show either)
       !entry.unclaimed && !entry.uid && state.unlinked && entry.player === "Pathfinder" ? el("span", { class: "lb-mark", title: "An aLogs user whose app hasn't read their character's name yet.", text: "no character" }) : null,
       entry.lookalike ? el("span", { class: "lb-mark lb-lookalike", title: "This name looks like a claimed player's name but isn't theirs. Only the UID tells players apart.", text: "≈" }) : null,
@@ -208,12 +215,13 @@
     return line;
   }
   function plainName(entry, ...extra) {
-    return el("span", { class: ["lb-who-name", entry.unclaimed ? "is-unclaimed" : "", entry.own ? "is-own-name" : ""].filter(Boolean).join(" "),
+    return el("span", { class: entry.unclaimed ? "lb-who-name is-unclaimed" : "lb-who-name",
       title: entry.unclaimed ? unclaimedText(entry) : null },
       fullTitle(rowName(entry, { class: "lb-name" })), ...nameMarks(entry), ...extra);
   }
   // a name that may be cut with "…" keeps all of it on hover: the shown name first in its title
   function fullTitle(node) {
+    if (node.classList.contains("is-you")) return node;
     const shown = node.textContent.trim();
     if (shown && !String(node.title || "").startsWith(shown)) node.title = [shown, node.title].filter(Boolean).join(" · ");
     return node;
@@ -1145,7 +1153,7 @@
       const open = state.expanded.has(entry.submissionId);
       const cells = [
         el("td", { class: "lb-rank", text: String(entry.rank) }),
-        el("td", { class: entry.unclaimed ? "lb-player is-unclaimed" : "lb-player", title: entry.unclaimed ? unclaimedText(entry) : null }, miniPicture(entry), el("button", {
+        el("td", { class: entry.unclaimed ? "lb-player is-unclaimed" : "lb-player", title: entry.unclaimed ? unclaimedText(entry) : null }, miniPicture(entry), (entry.own ? ownName : (node) => node)(el("button", {
           type: "button", class: "lb-expand", "aria-expanded": String(open), text: entry.discordName ? null : entry.player || "—",
           title: [entry.discordName ? `Discord name · character ${entry.player}` : "", entry.uid || entry.seenUid ? `UID ${entry.uid || entry.seenUid}` : ""].filter(Boolean).join(" · ") || null,
           onclick: () => {
@@ -1153,7 +1161,7 @@
             else state.expanded.add(entry.submissionId);
             renderRows(entries);
           },
-        }, entry.discordName ? shownName(entry.discordName, "discord") : null), ...nameMarks(entry),
+        }, entry.discordName ? shownName(entry.discordName, "discord") : null)), ...nameMarks(entry),
         entry.hasEvidence ? proofButton(entry.submissionId) : null,
         // a Sim row's place on its board (a row per player): its short link, as Interlink rows have (share.js)
         state.kind === "sim_run" && !els.filters.elements.best.checked ? share?.button({ run: entry.submissionId, ladder: "simClear" }) || null : null,
@@ -1618,11 +1626,25 @@
     return el("span", { class: "lb-row-rest" }, share?.tag(entry.realPlayers) || null, ladder.id === "score" ? null : el("span", { title: "Score", text: number(entry.score) }),
       ladder.id === "stars" ? null : stars(entry.stars), ladder.id === "clear" ? null : runEnd(entry, boss), checkBadge(rowCheck(entry, ladder)));
   }
+  // A team's four names stand whole on one line (the owner, 1 Jan: never cut, never wrapped). A long one takes room from
+  // its neighbours (leaderboard.css); only when all four together are too long do that row's names get smaller.
+  const fitter = typeof ResizeObserver === "function" ? new ResizeObserver((changes) => changes.forEach(({ target }) => fitNames(target))) : null;
+  function fitted(row) {
+    fitter?.observe(row);
+    return row;
+  }
+  function fitNames(row) {
+    const width = row.clientWidth;
+    if (!width || row.dataset.fitted === String(width)) return;      // not shown, or only its height changed
+    row.dataset.fitted = String(width);
+    row.style.removeProperty("--fit");
+    for (let fit = 0.95; fit >= 0.5 && row.scrollWidth > width; fit -= 0.05) row.style.setProperty("--fit", fit.toFixed(2));
+  }
   function teamRow(members, ladder, boss) {
     const lead = members[0];
     return el("li", { class: members.some((entry) => entry.own) ? "lb-row lb-team is-own" : "lb-row lb-team", "data-place": String(lead.rank) },
       openRow(lead, ladder), el("span", { class: "lb-rk", text: String(lead.rank) }), rowFigure(lead, ladder, boss), rowRest(lead, ladder, boss),
-      el("span", { class: "lb-four" }, ...teamSeats(members).map(seatCell)), fightLink(lead, ladder));
+      fitted(el("span", { class: "lb-four" }, ...teamSeats(members).map(seatCell))), fightLink(lead, ladder));
   }
   function playerRow(entry, ladder, boss) {
     return el("li", { class: entry.own ? "lb-row lb-solo is-own" : "lb-row lb-solo", "data-place": String(entry.rank) },
@@ -1979,10 +2001,11 @@
   // in the Players view), no sideways scrolling. Left: the place, then one line per seat (mark, name, claimed check)
   // with that player's Avg DPS, BREAK and healing in three narrow columns, named once above the first block. Right,
   // after the same column line: the run's score and stars on one line, its team DPS, how it ended, when it was submitted,
-  // then its icons (the Solo / Duo / Trio tag first, so the outcome never wraps). The visitor's own name takes the
-  // "you" pill's colour (no room for the pill). The ladders' buttons above do what the headers do.
+  // then its icons (the Solo / Duo / Trio tag first, so the outcome never wraps). The ladders' buttons above do what
+  // the headers do. A tap on a block opens its run. On a phone (640px) each player's three figures are only there, not in
+  // the list (the owner, 1 Jan), but for the one the list is ranked by.
   function fullStack({ boss, ladder, teams, shown }) {
-    const figure = (id, entry) => el("span", { class: "lb-stack-num" }, entry ? FULL_COLUMNS.find((column) => column.id === id).value(entry, boss) : "—");
+    const figure = (id, entry) => el("span", { class: id === ladder.id ? "lb-stack-num is-ranked" : "lb-stack-num" }, entry ? FULL_COLUMNS.find((column) => column.id === id).value(entry, boss) : "—");
     const line = (name, entry) => el("div", { class: "lb-stack-line" }, name, ...["dps", "break", "heal"].map((id) => figure(id, entry)));
     const run = (lead, updatedAt) => {
       const [tag, text, proof, link] = resultLine(lead, ladder, boss);
@@ -1995,16 +2018,17 @@
         el("span", { class: "lb-stack-icons" }, tag, checkBadge(rowCheck(lead, ladder)), proof, link));
     };
     const block = (rank, own, lines, lead, updatedAt) => el("li", { class: own ? "lb-stack-team is-own" : "lb-stack-team", "data-place": String(rank) },
-      el("span", { class: "lb-stack-rank", text: String(rank) }), el("div", { class: "lb-stack-players" }, lines), run(lead, updatedAt));
+      openRow(lead, ladder), el("span", { class: "lb-stack-rank", text: String(rank) }), el("div", { class: "lb-stack-players" }, lines), run(lead, updatedAt));
     const blocks = shown.map((item) => {
       if (!teams) return block(item.rank, item.own, [line(nameLine(item), item)], item, item.updatedAt);
       // a line is only the mark, the name and its check here: a teammate's own copy's pictures are in the table's view
       return block(item[0].rank, item.some((entry) => entry.own), teamSeats(item).map((seat) => line(withMain(seatLine(seat), seat), seat.kind === "bot" ? null : seat.entry)),
       item[0], teamUpdated(item));
     });
-    return el("div", { class: "lb-stack" },
+    const head = (id, text) => el("span", { class: id === ladder.id ? "is-ranked" : null, text });
+    return el("div", { class: ONE_PLAYER_COLUMNS.includes(ladder.id) ? "lb-stack has-figure" : "lb-stack" },
       blocks.length ? el("div", { class: "lb-stack-head", "aria-hidden": "true" }, el("span", { text: "#" }),
-        el("div", { class: "lb-stack-line" }, el("span", { text: teams ? "Team" : "Player" }), el("span", { text: "Avg DPS" }), el("span", { text: "Break" }), el("span", { text: "Healing" })),
+        el("div", { class: "lb-stack-line" }, el("span", { text: teams ? "Team" : "Player" }), head("dps", "Avg DPS"), head("break", "Break"), head("heal", "Healing")),
         el("span", { class: "lb-stack-runhead", text: "Run" })) : null,
       blocks.length ? el("ol", { class: "lb-stack-list" }, blocks) : el("p", { class: "lb-empty", text: "No runs on this ladder yet." }));
   }

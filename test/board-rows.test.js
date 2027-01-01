@@ -29,7 +29,7 @@ test("ordinal: 1st, 2nd, 3rd, 4th, and the teens with th", () => {
 test("a team row: the players ranked with another run are lines in their seats, \"Name (1st)\" in italics; no \"place N\"", () => {
   assert.match(boards, /el\("span", \{ class: "lb-who-name lb-also-line", title \}, mark, miniPicture\(other\), fullTitle\(name\),\s*el\("span", \{ class: "lb-also-place", text: place \}\)\)/u);
   assert.match(boards, /const \[place, title\] = alsoPlace\(other\.rank\);/u);
-  assert.match(boards, /el\("span", \{ class: "lb-four" \}, \.\.\.teamSeats\(members\)\.map\(seatCell\)\), fightLink\(lead, ladder\)\);/u);     // no "Also on this run" under the boards' names
+  assert.match(boards, /el\("span", \{ class: "lb-four" \}, \.\.\.teamSeats\(members\)\.map\(seatCell\)\)\), fightLink\(lead, ladder\)\);/u);     // no "Also on this run" under the boards' names
   // "(place 2)" is only what the other languages translate from: alsoPlace below
   assert.equal(boards.split("(place ${").length, 2);
   assert.match(css, /\.lb-also-line > \.lb-name, \.lb-also-place, \.lb-legend-also \{ color: color-mix\(in srgb, var\(--text\) 62%, transparent\); font-style: italic;/u);
@@ -51,9 +51,9 @@ test("seats: lines in seat order only when every line has one; else players, als
 test("a claimed player gets the blue badge after the name; an unclaimed one no pill, a softer line that says why", () => {
   assert.match(boards, /const CLAIMED_TEXT = "Claimed: this run is tied to this player's own UID\.";/u);
   assert.match(boards, /el\("span", \{ class: "lb-claimed", role: "img", title: CLAIMED_TEXT, "aria-label": CLAIMED_TEXT \}\)/u);
-  assert.match(boards, /entry\.unclaimed \? null : claimedBadge\(\),\s*entry\.own \? el\("span", \{ class: "lb-you", text: "you" \}\) : null,/u);
+  assert.match(boards, /return \[\s*entry\.unclaimed \? null : claimedBadge\(\),/u);
   assert.doesNotMatch(boards, /text: "unclaimed"/u);                         // the old grey pill is gone
-  assert.match(boards, /class: \["lb-who-name", entry\.unclaimed \? "is-unclaimed" : "", entry\.own \? "is-own-name" : ""\]\.filter\(Boolean\)\.join\(" "\),\s*title: entry\.unclaimed \? unclaimedText\(entry\) : null/u);
+  assert.match(boards, /class: entry\.unclaimed \? "lb-who-name is-unclaimed" : "lb-who-name",\s*title: entry\.unclaimed \? unclaimedText\(entry\) : null/u);
   assert.match(boards, /const UNCLAIMED_TEXT = "From a teammate's run\. Not claimed: no UID was recorded for this player with the run\.";/u);
   // the tables use the same marks: the claimed badge and the softer unclaimed name there too
   assert.match(boards, /class: entry\.unclaimed \? "lb-player is-unclaimed" : "lb-player", title: entry\.unclaimed \? unclaimedText\(entry\) : null/u);
@@ -70,7 +70,7 @@ test("a claimed player gets the blue badge after the name; an unclaimed one no p
 
 test("a row: place, the figure and the run's others, the team's four mains with names under it; a click opens the run", () => {
   assert.match(css, /\.lb-team \{ grid-template-columns: 2rem auto minmax\(0, 1fr\);/u);
-  assert.match(css, /\.lb-four \{ display: grid; grid-column: 1 \/ -1; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/u);
+  assert.match(css, /\.lb-four \{ display: grid; grid-column: 1 \/ -1; grid-template-columns: repeat\(4, minmax\(max-content, 1fr\)\);/u);
   assert.match(boards, /openRow\(lead, ladder\), el\("span", \{ class: "lb-rk", text: String\(lead\.rank\) \}\), rowFigure\(lead, ladder, boss\), rowRest\(lead, ladder, boss\),/u);
   // the picture is the player's main; the seat mark stays until it is known, and for a bot
   assert.match(boards, /const main = item\.kind === "bot" \? null : item\.entry\.main;/u);
@@ -220,10 +220,11 @@ test("View all on a phone: a block per team, the run's values stacked on the rig
   assert.match(boards, /ladderChips\(submitted \? "" : ladder\.id, \(id\) => sortBy\(id\), null, \[submittedChip\]\)/u);
   // top to bottom: score and stars on one line, team DPS, the outcome, when it was submitted, then the tag and icons
   assert.match(boards, /el\("span", \{ class: "lb-stack-score" \}, el\("b", \{ text: number\(lead\.score\) \}\), stars\(lead\.stars\)\),\s*el\("span", \{ class: "lb-stack-teamdps" \}[^\n]*\n\s*el\("span", \{ class: "lb-stack-outcome", text \}\),\s*fightLink\(lead, ladder\),\s*el\("span", \{ class: "lb-stack-when" \}[^\n]*\n\s*el\("span", \{ class: "lb-stack-icons" \}, tag, checkBadge\(rowCheck\(lead, ladder\)\), proof, link\)\)/u);
-  // the table hides for the stack from 1200px down; the visitor's name in the pill's colour there; names keep their full
-  // text on hover; the list always fits its frame, down to a 360px screen: a long name takes a second line there
+  // on a phone each player's figures are in the run, a tap away: the list keeps only the one it is ranked by
+  assert.match(boards, /openRow\(lead, ladder\), el\("span", \{ class: "lb-stack-rank"/u);
+  assert.match(css, /\.lb-stack-num:not\(\.is-ranked\), \.lb-stack-head \.lb-stack-line > span:not\(:first-child, \.is-ranked\) \{ display: none; \}/u);
+  // the table hides for the stack from 1200px down; names keep their full text on hover; the list always fits its frame, down to a 360px screen:
   assert.match(css, /@media \(max-width: 1200px\) \{\s*\.lb-table-wrap\.has-stack \.lb-table \{ display: none; \}/u);
-  assert.match(css, /\.lb-stack \.lb-you \{ display: none; \}\s*\.lb-stack \.is-own-name > \.lb-name \{ color: var\(--accent-2\); \}/u);
   assert.match(boards, /function fullTitle\(node\)/u);
   assert.match(css, /\.lb-stack \{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*\}/u);
   assert.doesNotMatch(css, /\.lb-stack \{[^}]*min-width/u);
@@ -258,4 +259,20 @@ test("season filters start on the current season, with All last and its own valu
   // Interlink, Per Aniimo: the running season unless the address names a week, a range or all
   assert.match(boards, /const aniimoRange = \(\) => state\.range \|\| \(state\.week \? "" : state\.seasonNow \|\| ""\);/u);
   assert.match(boards, /const PERIODS = Object\.freeze\(\{ week: "Week", split: "Split", season: "Season", all: "All" \}\);/u);
+});
+
+test("the visitor's own name stands on the coloured pill and says \"You\" on hover, in every language; no tag beside it", () => {
+  assert.match(boards, /return entry\.own \? ownName\(name\) : name;/u);
+  assert.match(boards, /node\.classList\.add\("is-you"\);[^]{0,120}removeAttribute\("title"\);\s*node\.title = "You";/u);
+  assert.match(boards, /\(entry\.own \? ownName : \(node\) => node\)\(el\("button", \{\s*type: "button", class: "lb-expand"/u);
+  assert.doesNotMatch(boards + css, /lb-you|is-own-name/u);
+  assert.match(css, /\.lb-main \.is-you \{[^}]*background: var\(--accent-2\); color: var\(--on-highlight\);/u);
+});
+
+test("names on the cards are whole and on one line: a long one takes room from its neighbours, a row of long ones gets smaller", () => {
+  assert.match(css, /\.lb-four \{[^}]*grid-template-columns: repeat\(4, minmax\(max-content, 1fr\)\);/u);
+  assert.match(css, /\.lb-seat4 > \.lb-who-name \{[^}]*font-size: calc\(0\.78rem \* var\(--fit, 1\)\);/u);
+  assert.match(css, /\.lb-who-name > \.lb-name \{[^}]*white-space: nowrap; \}/u);
+  assert.doesNotMatch(css, /line-clamp/u);
+  assert.match(boards, /fitted\(el\("span", \{ class: "lb-four" \}, \.\.\.teamSeats\(members\)\.map\(seatCell\)\)\)/u);
 });
