@@ -11,6 +11,7 @@ import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, le
 import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
 import { INTERLINK_WEEK_ADVICE } from "./interlink-week-advice.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
+import { withoutArena } from "./arena-effects.js";
 import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
 import { supportShares } from "./support-share.js";
 import { fightKey, fightMenu, fightsOf, fightSql, secondOf } from "./interlink-fights.js";
@@ -2814,9 +2815,11 @@ export function historyOrder(params) {
   const newest = sort === "played" ? [`at ${dir}`, `submission_id ${dir}`] : ["at DESC", "submission_id DESC"];
   return { sort, order: dir.toLowerCase(), sql: [...HISTORY_SORTS[sort].sql(dir), ...newest].join(", ") };
 }
+// what staff (or Claude) said when they verified a run (runCheckBadge)
+const CHECK_REVIEW = (s) => `CASE WHEN ${s}.verify_state = 'confirmed' AND json_valid(${s}.verify_json) THEN json_extract(${s}.verify_json, '$.review') END`;
 const HISTORY_COLUMNS = `c.submission_id, c.discord_id, c.kind, c.mode, c.server, c.cycle, c.boss_id, c.boss_name, c.boss_level, c.score, c.stars,
   c.clear_time_s, c.cleared, c.floors, c.team_dps, c.party_size, c.difficulty, c.trial, c.rank_tier, c.rank_subtier, c.rank_name,
-  c.players_json, c.buffs_json, c.extra_json, c.evidence_key, c.battle_evidence_key, c.proof_pruned_at, c.verify_state, c.status, c.outcome, c.played_at,
+  c.players_json, c.buffs_json, c.extra_json, c.evidence_key, c.battle_evidence_key, c.proof_pruned_at, c.verify_state, ${CHECK_REVIEW("c")} AS check_review, c.status, c.outcome, c.played_at,
   c.created_at, COALESCE(c.played_at, c.created_at) AS at`;
 
 async function battleHistory(env, discordId, params, { owner }) {
@@ -2983,7 +2986,7 @@ async function battleHistory(env, discordId, params, { owner }) {
         gizmoShots: Array.isArray(extra.proofGizmos) ? extra.proofGizmos.length : 0,
         captures: Math.max(1, (copiesOf.get(extra.sharedRun) || []).length),     // how many players' apps captured this run
         proofPrunedAt: row.proof_pruned_at || null,
-        check: runCheckBadge(row.verify_state),
+        check: runCheckBadge(row.verify_state, row.check_review),
         ...(row.kind === "interlink_run" && menuOf.get(`${row.cycle}|${row.boss_id}|${row.stars}|${row.score}`)
           ? { menuProofId: menuOf.get(`${row.cycle}|${row.boss_id}|${row.stars}|${row.score}`) } : {}),
         ...(owner && row.status !== "visible" ? { hidden: true } : {}),
@@ -4325,7 +4328,7 @@ async function runCopies(env, submissionId) {
   const linked = [...new Set([me, ...matches].map((row) => (parseJsonColumn(row.extraJson) || {}).sharedRun).filter((id) => typeof id === "string"))].slice(0, 40);
   const { results: rows } = await env.DB.prepare(
     `SELECT submission_id AS id, discord_id AS discordId, game_uid AS gameUid, players_json AS playersJson, extra_json AS extraJson,
-       client_version AS version, created_at AS at, cycle, boss_id AS bossId
+       client_version AS version, created_at AS at, cycle, boss_id AS bossId, ${CHECK_REVIEW("leaderboard_submissions")} AS review
      FROM leaderboard_submissions
      WHERE kind = 'interlink_run' AND (submission_id IN (${ids.map(() => "?").join(", ")})${linked.length
        ? ` OR json_extract(extra_json, '$.sharedRun') IN (${linked.map(() => "?").join(", ")})` : ""})
@@ -4364,7 +4367,8 @@ async function runCopies(env, submissionId) {
       // for the "I was in this run" notes (presenceNotesFor): the fight's instance, week and boss
       instanceId: typeof extra.instanceId === "string" && extra.instanceId ? extra.instanceId : null, cycle: row.cycle ?? null, bossId: row.bossId ?? null,
       copy: { id: row.id, discordId: row.discordId || null, gameUid: row.gameUid || null, ownName: (row.gameUid && named.get(String(row.gameUid))) || null, version: row.version,
-        at: row.at, players: parseJsonColumn(row.playersJson) || [], lineup: Array.isArray(extra.lineup) ? extra.lineup : null, mains: extra.mains || null, known, met },
+        at: row.at, players: parseJsonColumn(row.playersJson) || [], lineup: Array.isArray(extra.lineup) ? extra.lineup : null, mains: extra.mains || null, known, met,
+        ...(correctedByClaude(row.review) ? { corrected: true } : {}) },
     };
   });
 }
@@ -4600,7 +4604,10 @@ export function settledRun(input) {
   });
   // what the app read, kept for slot.read
   const sent = work.map(({ players }) => players.map((slot) => (slot && typeof slot === "object" ? { name: slot.name ?? null, ai: slot.ai ?? null, self: slot.self ?? null } : null)));
+  // (a copy corrected by hand keeps its numbers where they are)
+  const byHand = work.filter(({ copy }) => copy.corrected).map((one) => [one, one.players.map((slot) => ({ ...slot }))]);
   cardsOnTheirPlayers(work);
+  for (const [one, players] of byHand) one.players = players;
   const known = new Set(copies.flatMap((copy) => copy.known || []).map((name) => nameSkeleton(name)));
   const met = new Map();                          // skeleton -> how many other runs of the senders have it
   for (const [name, runs] of copies.flatMap((copy) => copy.met || [])) met.set(nameSkeleton(name), Math.max(runs, met.get(nameSkeleton(name)) || 0));
@@ -6050,7 +6057,8 @@ async function submitLeaderboardRecord(request, env) {
   const now = Math.floor(Date.now() / 1000);
   const existing = await env.DB.prepare(
     `SELECT submission_id AS submissionId, evidence_key AS evidenceKey, battle_evidence_key AS battleKey, extra_json AS extraJson, created_at AS createdAt,
-       score, updated_at AS updatedAt, status, sent_by AS sentBy, uid_check AS uidCheck, outcome FROM leaderboard_submissions
+       score, updated_at AS updatedAt, status, sent_by AS sentBy, uid_check AS uidCheck, outcome, players_json AS playersJson, team_dps AS teamDps,
+       ${CHECK_REVIEW("leaderboard_submissions")} AS review FROM leaderboard_submissions
      WHERE discord_id = ? AND kind = ? AND client_run_id = ? LIMIT 1`,
   ).bind(holder, record.kind, record.clientRunId).first();
   // somebody else's sign-in never changes a run its holder (or a third account) sent
@@ -6245,6 +6253,8 @@ async function submitLeaderboardRecord(request, env) {
   // one is filled in, by when the match arrived (stored ones: migration 0061)
   if (record.kind === "eggheist_match") record.cycle = played.playedAt != null ? eggSeasonAt(played.playedAt) ?? record.cycle
     : record.cycle ?? eggSeasonAt(Number(existing?.createdAt) || now);
+  // a run corrected by hand keeps its numbers, whatever an old copy of it says
+  if (existing && correctedByClaude(existing.review)) Object.assign(record, { playersJson: existing.playersJson, teamDps: existing.teamDps, score: existing.score });
   // an Interlink run's cards take their own seat's Party CP (withSeatCp: the bot rule's "a card with CP is a person")
   if (record.kind === "interlink_run" && record.playersJson) {
     const players = parseJsonColumn(record.playersJson);
@@ -6867,20 +6877,26 @@ async function bossField(env, { bossId, cycle }, { cycles = null, kept = null } 
   if (kept?.has(key)) return kept.get(key);
   const weeks = list.filter((week) => fightOf(week) === key).map((week) => week.id);
   const { results } = await env.DB.prepare(
-    `SELECT submission_id AS id, status, outcome, game_uid AS gameUid, verify_state AS state, players_json AS playersJson,
-       battle_evidence_key AS battleKey, proof_pruned_at AS prunedAt, json_extract(extra_json, '$.lineup') AS lineupJson, CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.reviewOnly') END AS reviewJson,
+    `SELECT submission_id AS id, cycle, status, outcome, game_uid AS gameUid, verify_state AS state, players_json AS playersJson,
+       battle_evidence_key AS battleKey, proof_pruned_at AS prunedAt, json_extract(extra_json, '$.lineup') AS lineupJson, json_extract(extra_json, '$.mains') AS mainsJson, CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.reviewOnly') END AS reviewJson,
        CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.outlier[0]') IS NOT NULL ELSE 0 END AS listed
      FROM leaderboard_submissions WHERE mode = 'interlink' AND kind = 'interlink_run' AND status IN ('visible', 'hidden')
        AND cycle IN (SELECT value FROM json_each(?)) AND boss_id = ?`,
   ).bind(JSON.stringify(weeks), id).all();
   const runs = new Map((results || []).map((row) => {
     const reviewOnly = parseJsonColumn(row.reviewJson);
-    const { cards } = interlinkCards({ players: parseJsonColumn(row.playersJson) || [], lineup: parseJsonColumn(row.lineupJson) }, slotIsBot);
+    const all = parseJsonColumn(row.playersJson) || [];
+    const lineup = parseJsonColumn(row.lineupJson) || [];
+    const { cards } = interlinkCards({ players: all, lineup }, slotIsBot);
+    // what the week's arena effect gave a player alone comes off first (arena-effects.js), by their card and main Aniimo
+    const effect = INTERLINK_WEEK_BUFFS[row.cycle]?.[interlinkCycle(list, row.cycle)?.bosses.findIndex((one) => String(one.id) === id)]?.effect?.name;
+    const mains = new Map(mainCards(all, parseJsonColumn(row.mainsJson)).map((item) => [item.card, item.name]));
+    const mainOf = (player, card) => mains.get(card - 1) || (player.name && lineup.find((entry) => entry?.name === player.name)?.aniimo) || null;
     return [row.id, {
       id: row.id, state: row.state ?? null, listed: Boolean(row.listed),
       settled: row.state === "confirmed" || row.state === "rejected" || decidedOnDps({ reviewOnly }) || picturesGone(row),
       counts: row.status === "visible" && row.outcome !== "invalid" && row.state !== "rejected" && reviewOnly?.decision?.decision !== "rejected",
-      players: cards.filter((item) => item.avgDps > 0).map(({ card, player, avgDps }) => ({ card, avgDps,
+      players: cards.filter((item) => item.avgDps > 0).map(({ card, player, avgDps }) => ({ card, sent: avgDps, ...withoutArena(player, effect, mainOf(player, card)),
         uid: player.uid || (player.self === true && row.gameUid) || null, name: player.name ? player.skel || nameSkeleton(player.name) : null })),
     }];
   }));
@@ -7371,11 +7387,17 @@ async function readPicturesNow(request, env) {
   return json({ read: await readWaitingPictures(env, max), endings });
 }
 
-// The public badge for a run's check: "verified" when copies of the run agreed, the second reading agreed or staff
-// confirmed it; "pending" only while its check hasn't run yet (queued for the second reading). A run on the staff list,
-// one the checks couldn't confirm, and one staff rejected show nothing.
-function runCheckBadge(state) {
-  return state === "match" || state === "confirmed" ? "verified" : state === "pending" ? "pending" : null;
+// The public badge for a run's check: "verified" (the green tick) when copies of the run agreed or the second reading did;
+// { by: "staff", name? } (blue) when a staff member verified it, with their character's name; { by: "claude" } (orange) for a run
+// Claude checked and corrected by hand (migration 0063); "pending" only while its check hasn't run yet (queued for the second
+// reading). A run on the staff list, one the checks couldn't confirm, and one staff rejected show nothing.
+// review: the check's $.review (CHECK_REVIEW); never its account id.
+const correctedByClaude = (review) => (typeof review === "string" ? parseJsonColumn(review) : review)?.by === "claude";
+function runCheckBadge(state, review = null) {
+  if (state !== "confirmed") return state === "match" ? "verified" : state === "pending" ? "pending" : null;
+  if (correctedByClaude(review)) return { by: "claude" };
+  const name = (typeof review === "string" ? parseJsonColumn(review) : review)?.name;
+  return { by: "staff", ...(typeof name === "string" && name ? { name } : {}) };
 }
 
 // Review-only checks (Egg Heist's figures, a result read off the screen, an Interlink run's fight log): a run that fails
@@ -7498,14 +7520,15 @@ async function staffRunChecks(request, env) {
         read: read ? { score: readNumber(read.score), stars: readNumber(read.stars), time: read.time ?? null } : null,
         copies: check.copies?.senders || 1,
         // what Confirm / Reject do: "boards" (a held Sim run goes on the boards or stays off), "badge" (an Interlink run's
-        // badge: Confirm shows verified), "nothing" (a review-only check: the decision is recorded, nothing changes)
-        decides: listed ? (row.kind === "sim_run" ? "boards" : "badge") : "nothing",
+        // badge: Verify shows the blue tick), "nothing" (a review-only check on a run with its tick: the decision is recorded)
+        decides: listed && row.kind === "sim_run" ? "boards" : listed || state !== "match" ? "badge" : "nothing",
         proof: proofLinks(row.submissionId),
       };
     }),
   });
 }
 
+const VERIFIED_KINDS = new Set(["interlink_run", "interlink_best", "sim_run", "eggheist_match", "eggheist_season"]);
 async function reviewRunCheck(request, env, submissionId) {
   const account = await leaderboardAccount(request, env);
   if (!can(account, "logs.read")) return json({ error: "Access denied." }, 403);
@@ -7518,19 +7541,23 @@ async function reviewRunCheck(request, env, submissionId) {
   }
   if (!["confirmed", "rejected"].includes(body.decision)) return json({ error: "decision must be confirmed or rejected." }, 400);
   const row = await env.DB.prepare(
-    `SELECT verify_state AS state, verify_json AS verifyJson FROM leaderboard_submissions
-     WHERE submission_id = ? AND (verify_state IS NOT NULL OR (json_valid(verify_json) AND (json_extract(verify_json, '$.reviewOnly') IS NOT NULL OR json_extract(verify_json, '$.outlier[0]') IS NOT NULL)))`,
+    `SELECT kind, verify_state AS state, verify_json AS verifyJson FROM leaderboard_submissions WHERE submission_id = ?`,
   ).bind(submissionId).first();
-  if (!row) return json({ error: "No check for this run." }, 404);
-  const decision = { by: account.discordId, decision: body.decision, at: Math.floor(Date.now() / 1000) };
+  // any run can be verified (the blue tick); only one the checks have something on can be rejected
+  const checked = row && (row.state !== null || parseJsonColumn(row.verifyJson)?.reviewOnly || parseJsonColumn(row.verifyJson)?.outlier?.length);
+  if (!row || (!checked && (body.decision === "rejected" || !VERIFIED_KINDS.has(row.kind)))) return json({ error: "No check for this run." }, 404);
+  const name = body.decision === "confirmed" ? (await mainCharacter(env, account.discordId))?.name || null : null;
+  const decision = { by: account.discordId, ...(name ? { name } : {}), decision: body.decision, at: Math.floor(Date.now() / 1000) };
   const check = parseJsonColumn(row.verifyJson) || {};
   if (check.reviewOnly) check.reviewOnly = { ...check.reviewOnly, decision };
-  // a review-only flag alone: the decision is recorded there and nothing else changes (not the state, so not the badge)
-  if (check.reviewOnly && row.state !== "mismatch" && !(row.state === null && check.outlier?.length)) {
+  // a review-only flag alone: the decision is recorded there and nothing else changes (not the state, so not the badge) - but a
+  // run without a tick that staff verify gets theirs
+  if (check.reviewOnly && row.state !== "mismatch" && !(row.state === null && check.outlier?.length) && !(body.decision === "confirmed" && row.state !== "match")) {
     await env.DB.prepare("UPDATE leaderboard_submissions SET verify_json = ? WHERE submission_id = ?").bind(JSON.stringify(check), submissionId).run();
     return json({ ok: true, submissionId, state: row.state ?? null, reviewOnly: true });
   }
   check.review = decision;
+  delete check.queued;                                       // it waits for no reading any more
   if (check.rules?.sim && body.decision === "rejected") check.held = true;
   await env.DB.prepare("UPDATE leaderboard_submissions SET verify_state = ?, verify_json = ? WHERE submission_id = ?")
     .bind(body.decision, JSON.stringify(check), submissionId).run();
@@ -7538,7 +7565,7 @@ async function reviewRunCheck(request, env, submissionId) {
     await env.DB.prepare(body.decision === "confirmed" ? FREED_BY_CHECK : HELD_BY_CHECK).bind(submissionId).run();
     await reviewsInLine(env);
   }
-  return json({ ok: true, submissionId, state: body.decision });
+  return json({ ok: true, submissionId, state: body.decision, check: runCheckBadge(body.decision, decision) });
 }
 
 // POST /api/admin/run-checks/recheck {apply?, max?, after?} (administrators and the owner): checks stored Interlink runs
@@ -9801,7 +9828,7 @@ async function profileTrophies(env, discordId, { list, rows, leaderboards }) {
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
     const { results } = await env.DB.prepare(
-      `SELECT submission_id AS id, COALESCE(played_at, created_at) AS at, verify_state AS state, proof_pruned_at AS prunedAt,
+      `SELECT submission_id AS id, COALESCE(played_at, created_at) AS at, verify_state AS state, ${CHECK_REVIEW("leaderboard_submissions")} AS review, proof_pruned_at AS prunedAt,
          evidence_key IS NOT NULL AS summary, battle_evidence_key IS NOT NULL AS battle,
          json_extract(extra_json, '$.proofParty') IS NOT NULL AS party, json_extract(extra_json, '$.proofGizmos') IS NOT NULL AS gizmos
        FROM leaderboard_submissions WHERE submission_id IN (${chunk.map(() => "?").join(", ")})`,
@@ -9816,7 +9843,7 @@ async function profileTrophies(env, discordId, { list, rows, leaderboards }) {
       // no Battle Data picture: the run's first one, and nothing to say about rows
       const battle = trophy.proof.shot === "battle" && Number(shown.battle) === 1;
       const { slice, ...rest } = trophy.proof;
-      proof = { ...rest, shot: battle ? "battle" : "summary", check: runCheckBadge(shown.state), ...(battle && slice ? { slice } : {}) };
+      proof = { ...rest, shot: battle ? "battle" : "summary", check: runCheckBadge(shown.state, shown.review), ...(battle && slice ? { slice } : {}) };
     }
     return { ...trophy, playedAt: run ? Number(run.at) || null : null, proof };
   });
@@ -10567,7 +10594,7 @@ async function interlinkBoards(request, env, internal = false) {
       .map(([metric]) => [metric, metric in figureRuns ? figureRuns[metric] : (hasProof ? runId : null)]).filter(([, id]) => id));
     row.proofId = row.proofIds.score || null;
   }
-  // each best's check badge, from the run behind it: { score: "verified", dps: "pending", ... }
+  // each best's check badge (runCheckBadge), from the run behind it: { score: "verified", dps: { by: "staff", name }, ... }
   const proofRunIds = [...new Set(rows.flatMap((row) => Object.values(row.proofIds)))];
   const badges = new Map();
   const realPlayers = new Map();                             // Solo / Duo / Trio (realPlayersOf): the run had bots
@@ -10577,12 +10604,12 @@ async function interlinkBoards(request, env, internal = false) {
     for (let i = 0; i < proofRunIds.length; i += 90) {
       const chunk = proofRunIds.slice(i, i + 90);
       const { results } = await env.DB.prepare(
-        `SELECT submission_id AS id, verify_state AS state, players_json AS playersJson, json_extract(extra_json, '$.lineup') AS lineupJson,
+        `SELECT submission_id AS id, verify_state AS state, ${CHECK_REVIEW("leaderboard_submissions")} AS review, players_json AS playersJson, json_extract(extra_json, '$.lineup') AS lineupJson,
            json_extract(extra_json, '$.leads') AS leadsJson, json_extract(extra_json, '$.mains') AS mainsJson, json_extract(extra_json, '$.sharedRun') AS sharedRun,
            discord_id AS senderId, game_uid AS senderUid FROM leaderboard_submissions WHERE submission_id IN (${chunk.map(() => "?").join(", ")})`,
       ).bind(...chunk).all();
       for (const result of results || []) {
-        badges.set(result.id, runCheckBadge(result.state));
+        badges.set(result.id, runCheckBadge(result.state, result.review));
         realPlayers.set(result.id, realPlayersOf(result.playersJson, result.lineupJson));
         runBots.set(result.id, botsOf(result.playersJson, result.lineupJson));
         const players = parseJsonColumn(result.playersJson) || [];
@@ -10832,7 +10859,7 @@ function boardRowsSql(kind, sortKey, order, filters, { bestPerPlayer = true, cyc
     : kind === "eggheist_season" ? "s.who, s.cycle"
       : kind === "sim_run" ? "s.who, s.cycle, s.trial, s.difficulty" : "s.who";   // Sim: a best per season, trial and difficulty
   const base = `
-    SELECT s.*, gc.character_name AS characterName,
+    SELECT s.*, ${CHECK_REVIEW("s")} AS check_review, gc.character_name AS characterName,
       (SELECT character_name FROM game_characters WHERE discord_id = s.who AND character_name IS NOT NULL
        ORDER BY last_seen_at DESC LIMIT 1) AS anyCharacter,
       (SELECT game_uid FROM game_characters WHERE discord_id = s.who AND character_name IS NOT NULL
@@ -10924,7 +10951,7 @@ async function leaderboardEntriesAnswer(env, account, { kind, sortKey, order, be
         ...(proofFull ? { hasFullScreens: Object.keys(proofFull) } : {}) }))(parseJsonColumn(row.extra_json) || {}),
       hasEvidence: Boolean(row.evidence_key),
       hasBattleEvidence: Boolean(row.battle_evidence_key),
-      check: runCheckBadge(row.verify_state),
+      check: runCheckBadge(row.verify_state, row.check_review),
       status: row.status,
       // why staff hid it: for staff only
       ...(account?.developerModeAvailable && row.status === "hidden" && hiddenReason(row.moderation_json, account) ? { hiddenReason: hiddenReason(row.moderation_json, account) } : {}),
@@ -11213,7 +11240,8 @@ async function submissionEvidence(request, env, submissionId) {
     `SELECT discord_id AS discordId, evidence_key AS evidenceKey, battle_evidence_key AS battleKey, extra_json AS extraJson, status,
        moderation_json AS moderationJson, buffs_json AS buffsJson, kind, server, cycle, boss_id AS bossId, boss_name AS bossName, boss_level AS bossLevel, ${RUN_SCORE("s")} AS score,
        stars, clear_time_s AS clearTimeS, cleared, difficulty, trial, rank_name AS rankName, team_dps AS teamDps, players_json AS playersJson,
-       outcome, client_version AS clientVersion
+       outcome, client_version AS clientVersion, verify_state AS verifyState, ${CHECK_REVIEW("s")} AS review,
+       CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.correction') END AS correction
      FROM leaderboard_submissions s WHERE submission_id = ?`,
   ).bind(submissionId).first();
   const shot = new URL(request.url).searchParams.get("shot");
@@ -11349,7 +11377,12 @@ async function submissionEvidence(request, env, submissionId) {
     const viewer = visible ? null : await viewerAccount();
     const hiddenBy = visible ? null : { hidden: true, ...(viewer?.developerModeAvailable && hiddenReason(row.moderationJson, viewer)
       ? { hiddenReason: hiddenReason(row.moderationJson, viewer) } : {}) };
-    const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(run?.id ? { runProof: run.id } : {}), ...(hiddenBy || {}),
+    const tick = runCheckBadge(row.verifyState, row.review);
+    // staff verify a run that has no tick of its own (reviewRunCheck), from the viewer
+    const canVerify = visible && row.verifyState !== "match" && row.verifyState !== "confirmed" && row.outcome !== "invalid" && can(await viewerAccount(), "logs.read");
+    const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(tick ? { check: tick } : {}), ...(canVerify ? { canVerify } : {}),
+      // what was wrong with a run Claude corrected (the note on its Comments tab)
+      ...(correctedByClaude(row.review) && typeof row.correction === "string" ? { correction: row.correction } : {}), ...(run?.id ? { runProof: run.id } : {}), ...(hiddenBy || {}),
       ...(fight ? { fight } : {}), ...(lineup?.length ? { lineup } : {}), ...(teamDps ? { teamDps } : {}), ...(buffs.length ? { buffs } : {}), ...(breaks.length ? { breaks } : {}),
       ...(bossTimes.length ? { bossTimes } : {}), ...(skillUses ? { skillUses } : {}),
       ...(times ? { fightShots: times } : {}), ...(log ? { fightLog: log } : {}), ...(simLogList.length ? { fightLogs: simLogList } : {}),

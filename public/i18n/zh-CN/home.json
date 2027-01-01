@@ -137,7 +137,6 @@
  "home.time_up": "时间到",
  "home.quit_at_cleartimes": "于 {clearTimeS} 退出",
  "home.no_clear": "未通关",
- "home.confirmed_another_player_s_copy_of": "已确认：另一位玩家提交的同一对局与之相符，或网站重新识别其图片后结果一致。",
  "home.its_check_hasn_t_run_yet": "尚未检查：网站很快会重新识别其图片。",
  "home.new_best": "新纪录",
  "home.this_run_beat_one_of_the": "记录此对局时，它刷新了该玩家的一项最佳成绩。",

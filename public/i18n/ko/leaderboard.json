@@ -119,7 +119,6 @@
  "leaderboard.best_run_per_player_per_boss": "플레이어별, 보스별 최고 플레이",
  "leaderboard.ranked_by_score_pick_another_ladder": "점수순. 각 보드의 메뉴에서 다른 래더를 고를 수 있습니다",
  "leaderboard.only_what_the_result_screens_show": "결과 화면에 표시되는 정보만: 점수, 별, 클리어 시간, 팀 DPS, 각 플레이어의 평균 DPS, BREAK 피해, 치유량.",
- "leaderboard.confirmed_by_another_player_s_copy": "다른 플레이어가 보낸 같은 플레이 기록이나 그 사진으로 확인됨 ·",
  "leaderboard.its_check_hasn_t_run_yet": "아직 확인이 진행되지 않음 ·",
  "leaderboard.sent_without_proof_pictures_no_badge": "증거 사진 없이 전송됨 · 배지 없음: 어느 쪽으로도 확인되지 않음",
  "leaderboard.submitted": "제출",
@@ -281,7 +280,6 @@
  "leaderboard.name_1st_ranked_with_another_run": "<span>이름 (1위)</span> 다른 플레이로 순위에 오름",
  "leaderboard.verified_run_2": "<span>✓</span> 인증된 플레이",
  "leaderboard.team_score": "<span>#</span><span>팀</span><span>점수</span>",
- "leaderboard.confirmed_by_another_player_s_copy_2": "<span>✓</span> 다른 플레이어가 보낸 같은 플레이 기록이나 그 사진으로 확인됨 · <span>i</span> 아직 확인이 진행되지 않음 · <span>✕</span> 증거 사진 없이 전송됨 · 배지 없음: 어느 쪽으로도 확인되지 않음",
  "leaderboard.game_mode": "게임 모드",
  "leaderboard.board": "보드",
  "leaderboard.also_rank_players_who_aren_t": "연결되지 않은 플레이어도 순위에 넣습니다: 화면에서 읽은 이름으로만 알려진 팀원과, 캐릭터 이름을 한 번도 읽지 못한 앱 사용자입니다. 중복이나 잘못 읽은 이름을 찾는 용도입니다. 끄면 팀 행에는 연결되지 않은 팀원이 흐리게, 순위 없이 표시됩니다.",
@@ -505,5 +503,8 @@
  "leaderboard.egg_ties_rule": "횟수가 같으면 탈출한 대전의 비율이 높은 쪽이 앞섭니다. 결과나 편성을 읽지 못한 대전은 세지 않습니다.",
  "leaderboard.rows_one_player": "여기서는 한 줄이 플레이어 한 명입니다. 솔로 플레이이거나 각 플레이어 자신의 수치로 매긴 순위입니다.",
  "leaderboard.points_per_season": "AniiPoints는 스플릿 또는 시즌별로 집계합니다.",
- "leaderboard.team_size": "팀 인원"
+ "leaderboard.team_size": "팀 인원",
+ "leaderboard.legend_auto_verified": "자동 검증됨: 다른 플레이어의 기록이나 사진으로 확인됨 ·",
+ "leaderboard.legend_staff": "운영진이 검증함 ·",
+ "leaderboard.legend_claude": "Claude가 확인하고 수정함 ·"
 }

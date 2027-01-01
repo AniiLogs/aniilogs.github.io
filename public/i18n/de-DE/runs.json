@@ -214,5 +214,9 @@
  "runs.you": "Du",
  "runs.blessings": "Segen",
  "runs.season_buffs": "Saison-Buffs",
- "runs.season_buffs_tip": "Saison-Buffs sind standardmäßig aktiv. Im Koop-Modus gelten die Saison-Buffs des Teamleiters."
+ "runs.season_buffs_tip": "Saison-Buffs sind standardmäßig aktiv. Im Koop-Modus gelten die Saison-Buffs des Teamleiters.",
+ "runs.fix_slipped": "aLogs hat die Kampfdaten dieses Durchlaufs damals falsch gelesen: Einige Zahlen waren um eine Stelle verrutscht. Jetzt stehen sie wieder richtig.",
+ "runs.fix_swapped": "aLogs hatte damals in diesem Durchlauf die Karten zweier Spieler vertauscht. Jetzt hat jeder wieder seine eigenen Zahlen.",
+ "runs.fix_card": "aLogs hatte damals in diesem Durchlauf einem Spieler die Karte von jemand anderem gegeben. Jetzt stehen dort wieder die eigenen Zahlen.",
+ "runs.fix_award": "aLogs hatte damals in diesem Durchlauf die Zahl einer Auszeichnung falsch gelesen. Jetzt stimmt sie wieder."
 }

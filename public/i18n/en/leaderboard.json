@@ -119,7 +119,6 @@
  "leaderboard.best_run_per_player_per_boss": "Best run per player per boss",
  "leaderboard.ranked_by_score_pick_another_ladder": "Ranked by score; pick another ladder in each board's menu",
  "leaderboard.only_what_the_result_screens_show": "Only what the result screens show: score, stars, clear time, team DPS and each player's Avg DPS, BREAK damage and healing.",
- "leaderboard.confirmed_by_another_player_s_copy": "confirmed by another player's copy of the run or by its pictures ·",
  "leaderboard.its_check_hasn_t_run_yet": "its check hasn't run yet ·",
  "leaderboard.sent_without_proof_pictures_no_badge": "sent without proof pictures · no badge: not confirmed by either",
  "leaderboard.submitted": "Submitted",
@@ -281,7 +280,6 @@
  "leaderboard.name_1st_ranked_with_another_run": "<span>Name (1st)</span> ranked with another run",
  "leaderboard.verified_run_2": "<span>✓</span> verified run",
  "leaderboard.team_score": "<span>#</span><span>Team</span><span>Score</span>",
- "leaderboard.confirmed_by_another_player_s_copy_2": "<span>✓</span> confirmed by another player's copy of the run or by its pictures · <span>i</span> its check hasn't run yet · <span>✕</span> sent without proof pictures · no badge: not confirmed by either",
  "leaderboard.game_mode": "Game mode",
  "leaderboard.board": "Board",
  "leaderboard.also_rank_players_who_aren_t": "Also rank players who aren't linked: teammates known only by the name read off the screen, and app users whose character name was never read. For spotting doubles and misread names. Without it, a team row still lists its unlinked teammates, softer and unranked.",
@@ -505,5 +503,8 @@
  "leaderboard.egg_ties_rule": "Ties go to the higher share of matches extracted. Matches whose outcome or party wasn't read aren't counted.",
  "leaderboard.rows_one_player": "Here every row is one player: solo runs, or a ladder of each player's own figure.",
  "leaderboard.points_per_season": "AniiPoints are counted per split or season.",
- "leaderboard.team_size": "Team size"
+ "leaderboard.team_size": "Team size",
+ "leaderboard.legend_auto_verified": "auto verified: another player's copy of the run or its pictures confirm it ·",
+ "leaderboard.legend_staff": "verified by staff ·",
+ "leaderboard.legend_claude": "checked and corrected by Claude ·"
 }

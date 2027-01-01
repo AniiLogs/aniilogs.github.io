@@ -214,5 +214,9 @@
  "runs.you": "你",
  "runs.blessings": "祝福",
  "runs.season_buffs": "赛季增益",
- "runs.season_buffs_tip": "赛季增益默认生效，组队模式下会生效队长的赛季增益。"
+ "runs.season_buffs_tip": "赛季增益默认生效，组队模式下会生效队长的赛季增益。",
+ "runs.fix_slipped": "当时 aLogs 读错了这场对局的战斗数据：有些数字错开了一位。现在已放回正确的位置。",
+ "runs.fix_swapped": "当时 aLogs 把这场对局中两名玩家的卡片弄混了。现在每名玩家的数字都已恢复正确。",
+ "runs.fix_card": "当时 aLogs 在这场对局中把别人的卡片给了一名玩家。现在该玩家的数字已恢复正确。",
+ "runs.fix_award": "当时 aLogs 读错了这场对局中一个奖项的数字。现在已经正确。"
 }

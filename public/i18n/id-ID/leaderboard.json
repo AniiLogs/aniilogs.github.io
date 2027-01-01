@@ -119,7 +119,6 @@
  "leaderboard.best_run_per_player_per_boss": "Run terbaik per pemain per bos",
  "leaderboard.ranked_by_score_pick_another_ladder": "Diurutkan menurut skor; pilih tangga peringkat lain di menu tiap papan",
  "leaderboard.only_what_the_result_screens_show": "Hanya yang ditampilkan layar hasil: skor, bintang, waktu penyelesaian, DPS tim, serta DPS Rata-rata, damage BREAK, dan heal setiap pemain.",
- "leaderboard.confirmed_by_another_player_s_copy": "dikonfirmasi oleh salinan run milik pemain lain atau oleh gambarnya ·",
  "leaderboard.its_check_hasn_t_run_yet": "pemeriksaannya belum dijalankan ·",
  "leaderboard.sent_without_proof_pictures_no_badge": "dikirim tanpa gambar bukti · tanpa lencana: tidak dikonfirmasi oleh keduanya",
  "leaderboard.submitted": "Dikirim",
@@ -281,7 +280,6 @@
  "leaderboard.name_1st_ranked_with_another_run": "<span>Nama (ke-1)</span> berperingkat dengan run lain",
  "leaderboard.verified_run_2": "<span>✓</span> run terverifikasi",
  "leaderboard.team_score": "<span>#</span><span>Tim</span><span>Skor</span>",
- "leaderboard.confirmed_by_another_player_s_copy_2": "<span>✓</span> dikonfirmasi oleh salinan run milik pemain lain atau oleh gambarnya · <span>i</span> pemeriksaannya belum dijalankan · <span>✕</span> dikirim tanpa gambar bukti · tanpa lencana: tidak dikonfirmasi oleh keduanya",
  "leaderboard.game_mode": "Mode game",
  "leaderboard.board": "Papan",
  "leaderboard.also_rank_players_who_aren_t": "Ikut beri peringkat pemain yang tidak tertaut: rekan tim yang hanya dikenal dari nama yang terbaca di layar, dan pengguna aplikasi yang nama karakternya tidak pernah terbaca. Berguna untuk menemukan duplikat dan nama yang salah baca. Tanpa ini, baris tim tetap mencantumkan rekan tim yang tidak tertaut, dengan tampilan lebih samar dan tanpa peringkat.",
@@ -505,5 +503,8 @@
  "leaderboard.egg_ties_rule": "Jika seri, persentase match dengan ekstraksi yang lebih tinggi menang. Match yang hasil atau roster-nya tidak terbaca tidak dihitung.",
  "leaderboard.rows_one_player": "Di sini setiap baris adalah satu pemain: run solo, atau peringkat menurut angka milik tiap pemain.",
  "leaderboard.points_per_season": "AniiPoints dihitung per babak atau musim.",
- "leaderboard.team_size": "Ukuran tim"
+ "leaderboard.team_size": "Ukuran tim",
+ "leaderboard.legend_auto_verified": "terverifikasi otomatis: salinan pemain lain atau gambar run mengonfirmasinya ·",
+ "leaderboard.legend_staff": "diverifikasi oleh staf ·",
+ "leaderboard.legend_claude": "diperiksa dan diperbaiki oleh Claude ·"
 }

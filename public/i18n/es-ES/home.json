@@ -137,7 +137,6 @@
  "home.time_up": "tiempo agotado",
  "home.quit_at_cleartimes": "abandonado a los {clearTimeS}",
  "home.no_clear": "sin superar",
- "home.confirmed_another_player_s_copy_of": "Confirmada: la copia de otro jugador de esta partida coincide, o la web ha vuelto a leer sus imágenes y concuerdan.",
  "home.its_check_hasn_t_run_yet": "Aún no se ha comprobado: la web volverá a leer sus imágenes pronto.",
  "home.new_best": "Nuevo récord",
  "home.this_run_beat_one_of_the": "Esta partida superó uno de los récords del jugador cuando se capturó.",

@@ -137,7 +137,6 @@
  "home.time_up": "시간 종료",
  "home.quit_at_cleartimes": "{clearTimeS}에 포기",
  "home.no_clear": "클리어 실패",
- "home.confirmed_another_player_s_copy_of": "확인됨: 다른 플레이어가 보낸 같은 플레이 기록이 일치하거나, 사이트가 사진을 다시 읽어 결과가 일치했습니다.",
  "home.its_check_hasn_t_run_yet": "아직 확인이 진행되지 않았습니다. 사이트가 곧 사진을 다시 읽습니다.",
  "home.new_best": "새 최고 기록",
  "home.this_run_beat_one_of_the": "이 플레이는 기록 당시 플레이어의 최고 기록 중 하나를 넘어섰습니다.",

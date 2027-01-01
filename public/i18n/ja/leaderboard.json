@@ -119,7 +119,6 @@
  "leaderboard.best_run_per_player_per_boss": "プレイヤーごと・BOSSごとのベストプレイ",
  "leaderboard.ranked_by_score_pick_another_ladder": "スコア順。各ボードのメニューで別のラダーを選べます",
  "leaderboard.only_what_the_result_screens_show": "リザルト画面に表示される内容のみ：スコア、星、クリアタイム、チームDPS、各プレイヤーの平均DPS・ブレイクダメージ・回復量。",
- "leaderboard.confirmed_by_another_player_s_copy": "別のプレイヤーのプレイのコピー、またはその画像で確認済み ·",
  "leaderboard.its_check_hasn_t_run_yet": "まだチェックが行われていない ·",
  "leaderboard.sent_without_proof_pictures_no_badge": "証拠画像なしで送信 · バッジなし：どちらでも確認されていない",
  "leaderboard.submitted": "送信日時",
@@ -281,7 +280,6 @@
  "leaderboard.name_1st_ranked_with_another_run": "<span>名前（1位）</span> 別のプレイでランクイン",
  "leaderboard.verified_run_2": "<span>✓</span> 確認済みのプレイ",
  "leaderboard.team_score": "<span>#</span><span>チーム</span><span>スコア</span>",
- "leaderboard.confirmed_by_another_player_s_copy_2": "<span>✓</span> 別のプレイヤーのプレイのコピー、またはその画像で確認済み · <span>i</span> まだチェックが行われていない · <span>✕</span> 証拠画像なしで送信 · バッジなし：どちらでも確認されていない",
  "leaderboard.game_mode": "ゲームモード",
  "leaderboard.board": "ボード",
  "leaderboard.also_rank_players_who_aren_t": "紐付けされていないプレイヤーもランク付けします：画面から読み取った名前でしか分からないチームメイトや、キャラクター名が一度も読み取られていないアプリユーザーです。重複や名前の誤読を見つけるためのものです。オフの場合も、チームの行には紐付けのないチームメイトが薄く、順位なしで表示されます。",
@@ -505,5 +503,8 @@
  "leaderboard.egg_ties_rule": "同数の場合は、脱出できた試合の割合が高いほうが上です。結果またはチームを読み取れなかった試合は数えません。",
  "leaderboard.rows_one_player": "ここでは1行が1人のプレイヤーです（ソロのプレイ、または各プレイヤー自身の数値のランキング）。",
  "leaderboard.points_per_season": "AniiPointsはスプリットまたはシーズンごとに数えます。",
- "leaderboard.team_size": "チーム人数"
+ "leaderboard.team_size": "チーム人数",
+ "leaderboard.legend_auto_verified": "自動確認済み：ほかのプレイヤーの記録かプレイの画像で確認 ·",
+ "leaderboard.legend_staff": "スタッフが確認済み ·",
+ "leaderboard.legend_claude": "Claude が確認・修正済み ·"
 }

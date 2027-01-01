@@ -67,7 +67,6 @@
  "common.off": "ปิด",
  "common.cancel": "ยกเลิก",
  "common.verified": "ยืนยันแล้ว",
- "common.verified_another_player_s_copy_of": "ยืนยันแล้ว: สำเนารอบนี้ของผู้เล่นอื่นหรือรูปภาพของรอบนี้ยืนยันผล",
  "common.pending": "รอตรวจสอบ",
  "common.pending_its_check_hasn_t_run": "รอตรวจสอบ: ยังไม่ได้ตรวจสอบ",
  "common.invalid": "ไม่ถูกต้อง",
@@ -368,5 +367,9 @@
  "common.december_10_2026": "10 ธันวาคม 2026",
  "common.search_several_tip": "ใส่ ; คั่นระหว่างคำเพื่อค้นหาหลายอย่างพร้อมกัน",
  "common.search_several_hint": "หลายอย่างพร้อมกัน: a; b",
- "common.defeat": "พ่ายแพ้"
+ "common.defeat": "พ่ายแพ้",
+ "common.auto_verified": "ตรวจสอบอัตโนมัติแล้ว",
+ "common.verified_by_name": "ตรวจสอบโดย {name}",
+ "common.verified_by_staff": "ตรวจสอบโดยทีมงาน",
+ "common.checked_and_corrected_by_claude": "Claude ตรวจสอบและแก้ไขแล้ว"
 }

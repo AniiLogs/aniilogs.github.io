@@ -214,5 +214,9 @@
  "runs.you": "Kamu",
  "runs.blessings": "Berkah",
  "runs.season_buffs": "Buff Musim",
- "runs.season_buffs_tip": "Buff Musim aktif secara default. Dalam mode co-op, Buff Musim milik pemimpin tim yang akan berlaku."
+ "runs.season_buffs_tip": "Buff Musim aktif secara default. Dalam mode co-op, Buff Musim milik pemimpin tim yang akan berlaku.",
+ "runs.fix_slipped": "Saat itu aLogs salah membaca data pertarungan run ini: beberapa angka bergeser satu tempat. Sekarang semuanya sudah kembali ke tempatnya.",
+ "runs.fix_swapped": "Saat itu aLogs menukar kartu dua pemain di run ini. Sekarang setiap pemain kembali memiliki angkanya sendiri.",
+ "runs.fix_card": "Saat itu aLogs memberi seorang pemain kartu milik orang lain di run ini. Sekarang angkanya sendiri sudah kembali.",
+ "runs.fix_award": "Saat itu aLogs salah membaca angka sebuah penghargaan di run ini. Sekarang sudah benar."
 }

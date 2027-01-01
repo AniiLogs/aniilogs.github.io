@@ -19,7 +19,7 @@ test("every page with the account menu loads notifications.js and its styles onc
   // the pages with the run viewer load its Comments tab and the site's loader
   for (const page of ["index.html", "leaderboard/index.html"]) {
     const html = read(page);
-    assert.match(html, /href="\/comments\.css\?v=0\.1\.4-you"/u, page);
+    assert.match(html, /href="\/comments\.css\?v=0\.1\.5-note"/u, page);
     assert.match(html, /src="\/icons\/alogs-loader\.js\?v=0\.4\.0"/u, page);
   }
 });
@@ -52,13 +52,13 @@ test("a run link opens the viewer on the tab it names; the Comments tab can be p
   assert.match(boards, /proofViewer\.open\(runId, null, null, \{ \.\.\.\(tab \? \{ tab \} : \{\}\), link: \{ run: runId, ladder, code \} \}\)/u);
   const viewer = read("proof-viewer.js");
   assert.match(viewer, /options\?\.tab === "comments"/u);
-  assert.match(viewer, /window\.AniilogsComments\.mount\(commentsRun\)/u);
+  assert.match(viewer, /window\.AniilogsComments\.mount\(commentsRun, \{ note: CORRECTIONS\[details\.correction\] \}\)/u);
 });
 
 test("run checks for staff: on every page with the account menu, text only, the aLogs loader, the server decides who sees it", () => {
   for (const page of PAGES) {
     const html = read(page);
-    assert.equal(html.match(/<script [^>]*src="\/run-checks\.js\?v=0\.1\.1-lost-sim-runs"/gu)?.length, 1, page);
+    assert.equal(html.match(/<script [^>]*src="\/run-checks\.js\?v=0\.1\.2-verify"/gu)?.length, 1, page);
     assert.equal(html.match(/href="\/run-checks\.css\?v=0\.1\.0"/gu)?.length, 1, page);
   }
   const source = read("run-checks.js");

@@ -214,5 +214,9 @@
  "runs.you": "Vous",
  "runs.blessings": "Bénédictions",
  "runs.season_buffs": "Buffs de saison",
- "runs.season_buffs_tip": "Les Buffs de saison sont actifs par défaut. En coopération, les Buffs de saison du chef de la composition s'appliqueront."
+ "runs.season_buffs_tip": "Les Buffs de saison sont actifs par défaut. En coopération, les Buffs de saison du chef de la composition s'appliqueront.",
+ "runs.fix_slipped": "aLogs avait mal lu les données de combat de cette partie à l'époque : certains nombres étaient décalés d'une place. Ils sont de nouveau à leur place.",
+ "runs.fix_swapped": "À l'époque, aLogs avait échangé les cartes de deux joueurs dans cette partie. Chaque joueur a retrouvé ses propres nombres.",
+ "runs.fix_card": "À l'époque, aLogs avait donné à un joueur la carte de quelqu'un d'autre dans cette partie. Il a retrouvé ses propres nombres.",
+ "runs.fix_award": "À l'époque, aLogs avait mal lu le nombre d'une récompense dans cette partie. Il est de nouveau correct."
 }

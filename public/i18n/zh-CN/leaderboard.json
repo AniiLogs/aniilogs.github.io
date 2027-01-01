@@ -119,7 +119,6 @@
  "leaderboard.best_run_per_player_per_boss": "每位玩家每个 BOSS 的最佳对局",
  "leaderboard.ranked_by_score_pick_another_ladder": "按分数排名；可在各榜单菜单中选择其他天梯",
  "leaderboard.only_what_the_result_screens_show": "仅包含结算界面显示的内容：分数、星数、通关时间、队伍 DPS，以及每位玩家的平均 DPS、BREAK 伤害和治疗量。",
- "leaderboard.confirmed_by_another_player_s_copy": "已由另一位玩家的对局副本或其图片证实 ·",
  "leaderboard.its_check_hasn_t_run_yet": "尚未完成检查 ·",
  "leaderboard.sent_without_proof_pictures_no_badge": "发送时未附带凭证图片 · 无标记：两者均未证实",
  "leaderboard.submitted": "提交时间",
@@ -281,7 +280,6 @@
  "leaderboard.name_1st_ranked_with_another_run": "<span>名称（第 1）</span> 以另一场对局上榜",
  "leaderboard.verified_run_2": "<span>✓</span> 已验证对局",
  "leaderboard.team_score": "<span>#</span><span>队伍</span><span>分数</span>",
- "leaderboard.confirmed_by_another_player_s_copy_2": "<span>✓</span> 已由另一位玩家的对局副本或其图片证实 · <span>i</span> 尚未完成检查 · <span>✕</span> 发送时未附带凭证图片 · 无标记：两者均未证实",
  "leaderboard.game_mode": "游戏模式",
  "leaderboard.board": "榜单",
  "leaderboard.also_rank_players_who_aren_t": "同时为未关联的玩家排名：仅通过屏幕上读取的名称识别的队友，以及从未读取到角色名称的应用用户。用于发现重复和误读的名称。关闭时，队伍行仍会列出其未关联的队友，以较淡的样式显示且不计排名。",
@@ -505,5 +503,8 @@
  "leaderboard.egg_ties_rule": "次数相同时，成功撤离的对局占比更高者在前。未能读取结果或队伍的对局不计入。",
  "leaderboard.rows_one_player": "这里每一行都是一位玩家：单人对局，或按每位玩家自身数据排列的榜单。",
  "leaderboard.points_per_season": "AniiPoints 按赛段或赛季计算。",
- "leaderboard.team_size": "队伍人数"
+ "leaderboard.team_size": "队伍人数",
+ "leaderboard.legend_auto_verified": "自动验证：另一名玩家的记录或对局的图片可以证实 ·",
+ "leaderboard.legend_staff": "由管理人员验证 ·",
+ "leaderboard.legend_claude": "由 Claude 检查并更正 ·"
 }

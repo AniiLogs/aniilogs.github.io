@@ -61,17 +61,56 @@
     if (!Number.isFinite(dps) || dps < 0 || !Number.isFinite(time) || time <= 0) return null;
     return { value: Math.round(dps * time), exact: false, tip: TOTAL_DAMAGE_TIPS.estimate };
   }
-  // The run check's badge (shadow mode: nothing is held either way). Verified: copies of the run agree, or its pictures
-  // do; Pending: its check hasn't run yet. A run that waits for staff shows nothing.
+  // The run check's badge (shadow mode: nothing is held either way), check as the API gives it: "verified" (green: copies of
+  // the run agree, or its pictures do), { by: "staff", name? } (blue: a staff member verified it), { by: "claude" } (orange: Claude
+  // checked and corrected it), "pending" (its check hasn't run yet). A run that waits for staff shows nothing. Each tick has a
+  // shape of its own too. On a phone, where nothing hovers, a tap says the same.
   const CHECK_BADGES = Object.freeze({
-    verified: { text: "✓", label: "Verified", title: "Verified: another player's copy of the run or its pictures confirm it" },
+    verified: { text: "✓", label: "Auto verified" },
+    claude: { text: "✓", label: "Checked and corrected by Claude" },
+    staff: { text: "✓", label: "Verified by staff" },
     pending: { text: "i", label: "Pending", title: "Pending: its check hasn't run yet" },
-    invalid: { text: "✕", label: "Invalid", title: "Invalid" },
+    invalid: { text: "✕", label: "Invalid" },
   });
-  function checkBadge(check) {
-    const badge = CHECK_BADGES[check];
-    return badge ? el("span", { class: `lb-check is-${check}`, title: badge.title, "aria-label": badge.label, text: badge.text }) : null;
+  const checkKind = (check) => (check && typeof check === "object" ? check.by : check);
+  function checkLabel(check) {
+    return checkKind(check) === "staff" && check.name ? `Verified by ${check.name}` : CHECK_BADGES[checkKind(check)]?.label || null;
   }
+  function checkBadge(check) {
+    const kind = checkKind(check);
+    const badge = Object.hasOwn(CHECK_BADGES, kind ?? "") ? CHECK_BADGES[kind] : null;
+    if (!badge) return null;
+    const label = checkLabel(check);
+    return el("span", { class: `lb-check is-${kind}`, role: "img", title: badge.title || label, "aria-label": label, text: badge.text, onclick: tellCheck });
+  }
+  let checkTip = null;
+  function closeCheckTip() { checkTip?.remove(); checkTip = null; }
+  function tellCheck(event) {
+    if (window.matchMedia?.("(hover: hover)").matches) return;       // a mouse has the title
+    event.stopPropagation();
+    event.preventDefault();
+    const badge = event.currentTarget;
+    const open = checkTip?.badge === badge;
+    closeCheckTip();
+    if (open) return;
+    checkTip = el("div", { class: "lb-check-tip", role: "status", text: badge.title });
+    checkTip.badge = badge;
+    (badge.closest("dialog") || document.body).append(checkTip);
+    const at = badge.getBoundingClientRect();
+    const size = checkTip.getBoundingClientRect();
+    const wide = document.documentElement.clientWidth;
+    checkTip.style.left = `${Math.max(8, Math.min(wide - size.width - 8, at.left + at.width / 2 - size.width / 2))}px`;
+    checkTip.style.top = `${at.top - size.height - 8 > 0 ? at.top - size.height - 8 : at.bottom + 8}px`;
+  }
+  document.addEventListener("click", closeCheckTip);
+  document.addEventListener("scroll", closeCheckTip, { capture: true, passive: true });
+  // what was wrong with a run Claude corrected: the note on its Comments tab
+  const CORRECTIONS = Object.freeze({
+    slipped: "aLogs misread this run's Battle Data back then: some numbers slipped one place. They are back where they belong.",
+    swapped: "aLogs mixed up two players' cards in this run back then. Each player has their own numbers again.",
+    card: "aLogs gave one player somebody else's card in this run back then. They have their own numbers again.",
+    award: "aLogs misread an award's number in this run back then. It is right again.",
+  });
   // A picture icon next to a name when the run has proof pictures, for anyone: a click (or tap) opens them (the
   // result screen, Battle Data, Holo-Battle Sim's Gizmo screen), one per tab. Never on hover.
   const proofImages = new Map();                       // submission id|shot -> object URL, loaded once per page
@@ -680,6 +719,7 @@
   function drawActions(dialog, submissionId, details) {
     actionsFor = { dialog, submissionId, details };
     dialog.querySelector(".lb-proof-actions")?.remove();
+    verifyAction(dialog, submissionId, details);
     moderateAction(dialog, submissionId, details);
     deleteAction(dialog, submissionId, details);
   }
@@ -697,6 +737,27 @@
       proofLists.delete(id);
     }
     return true;
+  }
+  // Staff verify a run that has no tick of its own (the API says when: canVerify): it gets the blue one with their name
+  function verifyAction(dialog, submissionId, details) {
+    if (!details.canVerify) return;
+    const button = el("button", { type: "button", class: "secondary-button lb-verify", onclick: async () => {
+      if (!window.confirm("Verify this run? It gets a blue tick with your name.")) return;
+      button.disabled = true;
+      const response = await apiFetch(`/admin/run-checks/${encodeURIComponent(submissionId)}`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "confirmed" }) }).catch(() => null);
+      const answer = response?.ok ? await response.json().catch(() => null) : null;
+      if (!answer) { button.disabled = false; window.alert("Could not verify this run. Try again."); return; }
+      delete details.canVerify;
+      details.check = answer.check;
+      proofLists.delete(submissionId);
+      button.remove();
+      if (proofOpenFor !== submissionId) return;
+      dialog.querySelector(".lb-proof-tabs > .lb-check")?.remove();
+      const tabs = dialog.querySelector(".lb-proof-tabs");
+      tabs?.insertBefore(checkBadge(answer.check) || document.createTextNode(""), tabs.querySelector(".lb-proof-share"));
+    } }, el("span", { class: "lb-check is-staff", "aria-hidden": "true", text: "✓" }), el("span", { text: "Verify" }));
+    actionRow(dialog).append(button);
   }
   function moderateAction(dialog, submissionId, details) {
     if (!moderator?.on) return;
@@ -889,7 +950,7 @@
     if (!details.menu) void drawLinks(dialog, submissionId);
     // the run's comments (comments.js): a tab after the pictures; a menu best's go to its run
     const commentsRun = details.menu ? details.runProof : submissionId;
-    const comments = commentsRun && window.AniilogsComments ? window.AniilogsComments.mount(commentsRun) : null;
+    const comments = commentsRun && window.AniilogsComments ? window.AniilogsComments.mount(commentsRun, { note: CORRECTIONS[details.correction] }) : null;
     dialog.classList.remove("is-comments");
     const showComments = () => {
       for (const tab of tabs.querySelectorAll("[data-proof-shot]")) tab.setAttribute("aria-selected", "false");
@@ -927,8 +988,8 @@
       comments.tab.addEventListener("click", showComments);
       tabs.append(comments.tab);
     }
-    // the run check's badge beside the tabs
-    const badge = checkBadge(check);
+    // the run check's badge beside the tabs (a run opened from a link has it from the API alone)
+    const badge = checkBadge(details.check || check);
     if (badge) tabs.append(badge);
     // options.link (the boards): the run's Solo / Duo / Trio tag and a link to its place (leaderboard/share.js)
     const share = options?.link && window.AniilogsShare;
@@ -945,5 +1006,5 @@
     const start = options?.shot ? pictures.findIndex((picture) => picture.id === submissionId && picture.shot === options.shot) : -1;
     await show(Math.max(0, start));
   }
-  window.AniilogsProof = Object.freeze({ open: openProof, button: proofButton, checkBadge, partyPanel, allowDelete, allowModerate, readLeads, totalDamage });
+  window.AniilogsProof = Object.freeze({ open: openProof, button: proofButton, checkBadge, checkLabel, partyPanel, allowDelete, allowModerate, readLeads, totalDamage });
 })();

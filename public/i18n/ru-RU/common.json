@@ -67,7 +67,6 @@
  "common.off": "Выкл.",
  "common.cancel": "Отмена",
  "common.verified": "Подтвержден",
- "common.verified_another_player_s_copy_of": "Подтвержден: копия забега другого игрока или его изображения подтверждают его",
  "common.pending": "Ожидает",
  "common.pending_its_check_hasn_t_run": "Ожидает: проверка еще не проводилась",
  "common.invalid": "Недействителен",
@@ -368,5 +367,9 @@
  "common.december_10_2026": "10 декабря 2026 г.",
  "common.search_several_tip": "Ставьте ; между словами, чтобы искать сразу несколько вещей",
  "common.search_several_hint": "Сразу несколько: a; b",
- "common.defeat": "Поражение"
+ "common.defeat": "Поражение",
+ "common.auto_verified": "Проверено автоматически",
+ "common.verified_by_name": "Проверено: {name}",
+ "common.verified_by_staff": "Проверено командой сайта",
+ "common.checked_and_corrected_by_claude": "Проверено и исправлено Claude"
 }
