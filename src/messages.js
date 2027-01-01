@@ -192,6 +192,7 @@ export const MESSAGES = Object.freeze({
   send_gameuid_name_and_linked: "Send gameUid, name and linked.",
   staff_accounts_cant_be_stopped_from_commenting: "Staff accounts can't be stopped from commenting.",
   staff_have_stopped_this_account_from_commenting: "Staff have stopped this account from commenting.",
+  suggestions_are_closed_thank_you_for_every_idea: "Suggestions are closed. Thank you for every idea!",
   stats_must_be_whole_numbers_aniimopoint_sparklinganiimo_stylepoints: "Stats must be whole numbers (aniimoPoint, sparklingAniimo, stylePoints, prismanaAniimo, level; exp with expNeeded, exp no more than expNeeded), gender female or male, server a name.",
   status_must_be_visible_or_hidden: "status must be visible or hidden.",
   storage_is_unavailable: "Storage is unavailable.",

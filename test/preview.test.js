@@ -14,8 +14,8 @@ const ORIGIN = "https://aniilogs.app";
 const read = (path) => readFileSync(new URL(`../public/${path}`, import.meta.url), "utf8").replace(/\r\n/gu, "\n");
 const IDS = { ada: "100000000000000001", ben: "100000000000000002", admin: "100000000000000005", owner: "100000000000000006", dev: "100000000000000007" };
 const SESSIONS = Object.fromEntries(Object.keys(IDS).map((key, index) => [key, String.fromCharCode(97 + index).repeat(48)]));
-const DESIGN = "mockup-run-history-B";
-const WHOLE = "mockup-run-history";
+const DESIGN = "mockup-profile-B";       // (the profile's suggestions are open)
+const WHOLE = "mockup-profile";
 
 const realNow = Date.now;
 let clock = realNow();
@@ -63,8 +63,9 @@ async function post(env, thread, as, text, wait = 11_000) {
 const json = async (response) => (await response).json();
 
 test("only the known mock-ups and their designs have a thread", async () => {
-  assert.deepEqual(mockupOf(DESIGN), { feature: "run-history", design: "B", name: "Run History in aLogs" });
-  assert.deepEqual(mockupOf(WHOLE), { feature: "run-history", design: "", name: "Run History in aLogs" });
+  assert.deepEqual(mockupOf(DESIGN), { feature: "profile", design: "B", name: "Profile" });
+  assert.deepEqual(mockupOf(WHOLE), { feature: "profile", design: "", name: "Profile" });
+  assert.deepEqual(mockupOf("mockup-run-history-D"), { feature: "run-history", design: "D", name: "Run History in aLogs", closed: true });
   const { env, sqlite } = await setup();
   for (const id of ["mockup-run-history-Z", "mockup-run-history-b", "mockup-run-history-BB", "mockup-nothing", "mockup-constructor", "mockup-__proto__", "mockup-run-history-", "mockup-site-run-history-A"]) {
     assert.equal(mockupOf(id), null, id);
@@ -92,7 +93,7 @@ test("anyone reads; writing needs a sign-in, the site's address, and keeps the r
   assert.deepEqual(design.viewer, { signedIn: false, staff: false, banned: false, following: false, notifications: false });
   assert.doesNotMatch(JSON.stringify(design), new RegExp(IDS.ada, "u"), "no Discord id");
   assert.equal((await json(call(env, `/api/runs/${WHOLE}/comments`))).comments[0].text, "the whole thing");
-  assert.equal((await json(call(env, "/api/runs/mockup-run-history-A/comments"))).count, 0);
+  assert.equal((await json(call(env, "/api/runs/mockup-profile-A/comments"))).count, 0);
 });
 
 test("who commented hears about the next comment, with a way to the design; turning it off works", async () => {
@@ -102,13 +103,35 @@ test("who commented hears about the next comment, with a way to the design; turn
   await post(env, DESIGN, "ben", "second");
   const { count, entries } = await json(call(env, "/api/notifications", { as: "ada" }));
   assert.equal(count, 1);
-  assert.equal(entries[0].title, "Run History in aLogs · Design B");
-  assert.deepEqual(entries[0].mockup, { feature: "run-history", design: "B" });
+  assert.equal(entries[0].title, "Profile · Design B");
+  assert.deepEqual(entries[0].mockup, { feature: "profile", design: "B" });
   assert.equal(entries[0].runId, DESIGN);
   assert.equal(entries[0].relation, "commenter");
   assert.equal((await call(env, `/api/runs/${DESIGN}/thread/notifications`, { as: "ada", method: "PUT", body: { on: false } })).status, 200);
   assert.equal((await json(call(env, "/api/notifications", { as: "ada" }))).entries.length, 0);
   assert.equal((await call(env, `/api/runs/${DESIGN}/thread/notifications`, { as: "dev", method: "PUT", body: { on: true } })).status, 409, "nobody follows without a comment");
+});
+
+test("a mock-up whose suggestions are closed takes nothing new; what is there stays readable and its author's own", async () => {
+  const { env, sqlite } = await setup();
+  const closed = Object.keys(MOCKUPS).filter((feature) => MOCKUPS[feature].closed);
+  assert.deepEqual(closed.sort(), ["leaderboards", "run-history", "site-run-history", "team-builder"]);
+  for (const feature of closed) {
+    const thread = `mockup-${feature}`;
+    const page = readFileSync(resolve(import.meta.dirname, "..", "public", "preview", feature, "index.html"), "utf8");
+    assert.match(page, /<p class="pv-until">Suggestions are closed\. Thank you for every idea!<\/p>/u, feature);
+    for (const as of ["ada", "owner"]) {
+      const answer = await post(env, thread, as, "one more idea");
+      assert.deepEqual([answer.status, (await answer.json()).error], [403, "Suggestions are closed. Thank you for every idea!"], `${feature}, ${as}`);
+    }
+    // one written before
+    await post(env, WHOLE, "ada", `about ${feature}`);
+    sqlite.prepare("UPDATE run_comments SET thread_key = ? WHERE thread_key = ?").run(thread, WHOLE);
+    const shown = await json(call(env, `/api/runs/${thread}/comments`, { as: "ada" }));
+    assert.deepEqual([shown.closed, shown.comments.map((comment) => comment.text)], [true, [`about ${feature}`]]);
+    assert.equal((await call(env, `/api/comments/${shown.comments[0].id}`, { as: "ada", method: "DELETE" })).status, 200);
+  }
+  assert.equal((await json(call(env, `/api/runs/${WHOLE}/comments`))).closed, undefined, "the open one says nothing");
 });
 
 test("staff hide a comment in its thread, others can't; nobody gets a list of all mock-ups' comments", async () => {

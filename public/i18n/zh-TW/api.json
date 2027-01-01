@@ -65,6 +65,7 @@
  "api.sign_in_code_expired_or_was_already_used": "登入代碼已過期或已被使用。請重新登入。",
  "api.sign_in_handoff_expired_or_was_already_used": "登入交接已過期或已被使用。",
  "api.staff_have_stopped_this_account_from_commenting": "工作人員已禁止此帳號留言。",
+ "api.suggestions_are_closed_thank_you_for_every_idea": "建議徵集已結束。感謝每一個想法！",
  "api.storage_is_unavailable": "儲存空間目前無法使用。",
  "api.stored_progress_is_invalid": "已儲存的進度無效。",
  "api.submission_is_too_large": "提交的內容太大。",
