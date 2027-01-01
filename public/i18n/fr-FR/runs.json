@@ -171,7 +171,6 @@
  "runs.grenadier": "Grenadier",
  "runs.rolling_aniipod": "Aniipod roulant",
  "runs.season_buff": "Buff de saison",
- "runs.special_offering": "Offre spéciale",
  "runs.assist": "Assistance",
  "runs.value_more": "+{value} de plus",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,5 +211,8 @@
  "runs.highlight_best_strike_damage": "Dégâts de meilleur attaquant",
  "runs.highlight_dealt_the_last_strike": "A infligé la dernière frappe",
  "runs.damage_taken": "Dégâts subis",
- "runs.you": "Vous"
+ "runs.you": "Vous",
+ "runs.blessings": "Bénédictions",
+ "runs.season_buffs": "Buffs de saison",
+ "runs.season_buffs_tip": "Les Buffs de saison sont actifs par défaut. En coopération, les Buffs de saison du chef de la composition s'appliqueront."
 }

@@ -171,7 +171,6 @@
  "runs.grenadier": "Гренадер",
  "runs.rolling_aniipod": "Катящийся анипод",
  "runs.season_buff": "Сезонное усиление",
- "runs.special_offering": "Особое предложение",
  "runs.assist": "Подкрепление",
  "runs.value_more": "+ еще {value}",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,5 +211,8 @@
  "runs.highlight_best_strike_damage": "Урон от лучшего удара",
  "runs.highlight_dealt_the_last_strike": "Нанесение последнего удара",
  "runs.damage_taken": "Полученный урон",
- "runs.you": "Вы"
+ "runs.you": "Вы",
+ "runs.blessings": "Благословения",
+ "runs.season_buffs": "Сезонные усиления",
+ "runs.season_buffs_tip": "Сезонные усиления действуют по умолчанию. В совместном режиме применяется сезонное усиление лидера группы."
 }
