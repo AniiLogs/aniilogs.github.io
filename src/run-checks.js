@@ -8,7 +8,8 @@
 //   or, for a run no second copy confirms, the reading of its pictures agrees (verifiedBy "reading").
 // - "pending": its check hasn't run yet (queued for the second reading). The only public "pending".
 // - "mismatch": on the staff list (possibly cheated). No public mark of it.
-// - "unreadable", or none: no tick, no mark (a misread, a picture the reading couldn't make out, or nothing to check).
+// - "unreadable", or none: no tick, no mark (a misread, a picture the reading couldn't make out, or nothing to check; an
+//   outlier, which is on the staff list: see "compared with the best of its boss").
 // - "confirmed" / "rejected": a staff decision; the checks leave such a run alone.
 
 const objectOf = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : null);
@@ -107,24 +108,56 @@ export function screenChecks(extra, limits) {
 
 const fold = (name) => String(name || "").toLocaleLowerCase().replace(/\s+/gu, "");
 
-// ---------------------------------------------------------------- Interlink (review only)
-// A damage multiplier makes the game itself count the inflated damage, so the cheater's Battle Data card shows a real
-// but far too high Avg DPS. INTERLINK_CHECK_LIMITS (a secret), JSON: {"maxPlayerAvgDps": n, "maxAvgDpsPerCp": x,
-// "maxTeamDps": n} (maxAvgDpsPerCp may be a decimal). Any part can be left out (that rule is then off); without the
-// secret, or with one that doesn't parse, nothing is checked. Review only: a flagged run is listed for staff, nothing
-// else changes (not its place, visibility or badge). Who is a bot: isBot(card, lineup), which src/index.js passes as the
-// site's one rule (bots.js slotIsBot; this file is inlined into the worker and can't import it); without one, the
-// card's own ai flag.
-const dpsLimit = (value) => (Number.isInteger(value) && value > 0 && value <= 1e12 ? value : null);
-const ratioLimit = (value) => (typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 1e6 ? value : null);
+// ---------------------------------------------------------------- Interlink: compared with the best of its boss
+// There is no fixed DPS limit: what a boss allows is what its best players reach (the owner, 1 Jan). A real player's Avg
+// DPS is compared with the average of the best of the OTHER players at that boss, each with their best run there, over all
+// its weeks. Far above that, the run is an outlier: no tick by itself, listed for staff, its tick once they confirm it.
+// Nothing else changes (not its place, visibility or points). As others reach such numbers it stops being one by itself.
+// INTERLINK_CHECK_LIMITS (a secret), JSON: {"outlier": {"top": share of the others that counts as the best, "least": at
+// least so many of them, "others": with fewer other players than this nothing is compared, "times": how far above}, "fight":
+// {...}}. Either part can be left out; without the secret, or with one that doesn't parse, nothing is checked.
+const aboveZero = (value, max) => typeof value === "number" && Number.isFinite(value) && value > 0 && value <= max;
+function outlierRule(value) {
+  const { top, least, others, times } = objectOf(value) || {};
+  return aboveZero(top, 1) && whole(least) !== null && whole(others) !== null && aboveZero(times, 1e6) && times >= 1 ? { top, least, others, times } : null;
+}
 export function interlinkCheckLimits(env) {
   const sent = parsedSecret(env?.INTERLINK_CHECK_LIMITS);
   if (!sent) return null;
+  const outlier = outlierRule(sent.outlier);
   const fight = fightLimits(sent.fight);
-  const limits = { maxPlayerAvgDps: dpsLimit(sent.maxPlayerAvgDps), maxAvgDpsPerCp: ratioLimit(sent.maxAvgDpsPerCp), maxTeamDps: dpsLimit(sent.maxTeamDps),
-    ...(fight ? { fight } : {}) };
-  return limits.maxPlayerAvgDps !== null || limits.maxAvgDpsPerCp !== null || limits.maxTeamDps !== null || fight ? limits : null;
+  return outlier || fight ? { ...(outlier ? { outlier } : {}), ...(fight ? { fight } : {}) } : null;
 }
+// runs: every stored run of one boss, { id, counts (false: staff rejected or hid it), players: [{ card, uid, name, avgDps }] }
+// - the real players whose Avg DPS was read, name folded by the caller. A card without a UID is the player of that name
+// when the boss's runs give the name one UID; a card with neither is nobody's record.
+export function bossRecords(runs) {
+  const uids = new Map();
+  for (const { players } of runs) for (const { uid, name } of players) if (uid && name) uids.set(name, uids.has(name) && uids.get(name) !== uid ? null : uid);
+  const whoOf = ({ uid, name }) => (uid ? `u:${uid}` : name ? (uids.get(name) ? `u:${uids.get(name)}` : `n:${name}`) : null);
+  const best = new Map();
+  for (const { counts, players } of runs) {
+    for (const player of counts ? players : []) {
+      const who = whoOf(player);
+      if (who && player.avgDps > (best.get(who) || 0)) best.set(who, player.avgDps);
+    }
+  }
+  return { whoOf, best: [...best].sort((a, b) => b[1] - a[1]) };
+}
+// A run's outliers: [{ rule: "outlier", card, sent, average }]. A card is named by its position, never by name or UID.
+export function outliersOf(players, records, rule) {
+  if (!rule) return [];
+  return players.flatMap((player) => {
+    const who = records.whoOf(player);
+    const others = records.best.filter(([other]) => other !== who);
+    if (others.length < rule.others) return [];
+    const top = others.slice(0, Math.max(rule.least, Math.ceil(others.length * rule.top)));
+    const average = top.reduce((total, [, avgDps]) => total + avgDps, 0) / top.length;
+    return player.avgDps > average * rule.times ? [{ rule: "outlier", card: player.card, sent: player.avgDps, average: Math.round(average) }] : [];
+  });
+}
+// The fixed Avg DPS limits before that, in stored checks: taken out by a recheck where staff hadn't decided
+export const RETIRED_RULES = Object.freeze(["player avg dps", "player avg dps per cp", "team dps"]);
 
 // ---------------------------------------------------------------- Interlink: the fight log (review only)
 // The figures the server keeps from an Interlink run's fight log (extra.fightStats; src/fight-log.js computes them, and
@@ -167,49 +200,26 @@ export function fightLogChecks(stats, limits) {
 }
 // A hint for staff, not a skip. The meter's own estimate from the boss's HP bar (meter_dps) is independent of the cards
 // (team_dps isn't: the app sends it as the cards' sum). When the cards' sum is more than this factor away from it,
-// either way, the run is still checked, and each flag carries meterDps and cardsSum so staff look at the Battle Data
-// picture for a misread first. Skipping such runs would be a blind spot in a cheat's own direction: in the stored runs
-// the meter was the one that under-read (it started following the fight late, which a player can cause on purpose),
-// and the decimal-point misreads of the cards it was meant for only came from app builds that no longer send checks.
+// either way, an outlier carries meterDps and cardsSum, so staff look at the Battle Data picture for a misread first.
+// Skipping such runs would be a blind spot in a cheat's own direction: in the stored runs the meter was the one that
+// under-read (it started following the fight late, which a player can cause on purpose).
 const MISREAD_FACTOR = 3;
 const cardDps = (card) => (card && typeof card === "object" && typeof card.avgDps === "number" && Number.isFinite(card.avgDps) && card.avgDps >= 0 ? card.avgDps : null);
 const aiFlag = (card) => Boolean(card.ai);
-// row: { players, lineup, teamDps, meterDps } (players_json and extra.lineup parsed). -> { flags, read, meterFarOff,
-// cards, sum }: read, whether any card's Avg DPS was read (an unread card is left out; with none read there is nothing
-// to check); sum, the read cards' Avg DPS (bots included; a lower bound when a card is unread, so "above the limit"
-// still holds); cards, the real players' { card, avgDps, cp }. A card is named by its 1-based position in the full
-// players list (card), never by its name or UID. A card's CP: from partyOf(players, lineup) -> [entry | null] per card
-// when it gives an answer (the site passes bots.js partyBySeat: on a four-card run, the Party entry of the card's own
-// seat, whatever name it carries); else the one lineup entry of the card's name.
-function interlinkDps(row, limits, isBot = aiFlag, partyOf = null) {
+// row: { players, lineup, meterDps } (players_json and extra.lineup parsed). -> { read, meterFarOff, meter, cards, sum }:
+// read, whether any card's Avg DPS was read (an unread card is left out); sum, the read cards' Avg DPS (bots included);
+// cards, the real players' { card, player, avgDps }, card the 1-based position in the full players list. Who is a bot:
+// isBot(card, lineup), which src/index.js passes as the site's one rule (bots.js slotIsBot; this file is inlined into the
+// worker and can't import it); without one, the card's own ai flag.
+export function interlinkCards(row, isBot = aiFlag) {
   const players = Array.isArray(row?.players) ? row.players : [];
   const readCards = players.map((card, index) => ({ card, index, avgDps: cardDps(card) })).filter((item) => item.avgDps !== null);
-  if (!readCards.length) return { flags: [], read: false, meterFarOff: false, cards: [], sum: null };
-  const sum = readCards.reduce((total, item) => total + item.avgDps, 0);
-  const meter = Number(row.meterDps);
-  const meterFarOff = row.meterDps != null && Number.isFinite(meter) && meter > 0 && (sum > meter * MISREAD_FACTOR || sum * MISREAD_FACTOR < meter);
-  const lineup = (Array.isArray(row.lineup) ? row.lineup : []).filter(objectOf);
-  const seated = typeof partyOf === "function" ? partyOf(players, lineup) : null;
-  const cards = readCards.filter(({ card }) => !isBot(card, lineup)).map(({ card, index, avgDps }) => {
-    const entries = Array.isArray(seated) ? (seated[index] ? [seated[index]] : [])
-      : fold(card.name) ? lineup.filter((entry) => fold(entry.name) === fold(card.name)) : [];
-    const cp = entries.length === 1 && entries[0].cp != null ? Number(entries[0].cp) : NaN;
-    return { card: index + 1, avgDps, cp: Number.isFinite(cp) && cp > 0 ? cp : null };
-  });
-  const flags = [];
-  if (limits) {
-    for (const { card, avgDps, cp } of cards) {
-      if (limits.maxPlayerAvgDps !== null && avgDps > limits.maxPlayerAvgDps) flags.push({ rule: "player avg dps", card, sent: avgDps, limit: limits.maxPlayerAvgDps });
-      if (limits.maxAvgDpsPerCp !== null && cp !== null && avgDps / cp > limits.maxAvgDpsPerCp) {
-        flags.push({ rule: "player avg dps per cp", card, sent: Math.round((avgDps / cp) * 10) / 10, avgDps, cp, limit: limits.maxAvgDpsPerCp });
-      }
-    }
-    if (limits.maxTeamDps !== null && sum > limits.maxTeamDps) flags.push({ rule: "team dps", sent: sum, limit: limits.maxTeamDps });
-  }
-  return { flags: meterFarOff ? flags.map((flag) => ({ ...flag, meterDps: meter, cardsSum: sum })) : flags, read: true, meterFarOff, cards, sum };
-}
-export function interlinkDpsChecks(row, limits, isBot = aiFlag, partyOf = null) {
-  return limits ? interlinkDps(row, limits, isBot, partyOf).flags : [];
+  const sum = readCards.length ? readCards.reduce((total, item) => total + item.avgDps, 0) : null;
+  const meter = Number(row?.meterDps);
+  const meterFarOff = sum !== null && row.meterDps != null && Number.isFinite(meter) && meter > 0 && (sum > meter * MISREAD_FACTOR || sum * MISREAD_FACTOR < meter);
+  const lineup = (Array.isArray(row?.lineup) ? row.lineup : []).filter(objectOf);
+  return { read: readCards.length > 0, meterFarOff, meter, sum,
+    cards: readCards.filter(({ card }) => !isBot(card, lineup)).map(({ card, index, avgDps }) => ({ card: index + 1, player: card, avgDps })) };
 }
 
 // ---------------------------------------------------------------- players' copies of one Interlink run
@@ -342,6 +352,7 @@ function fightLogWords(flag) {
 }
 function flagWords(flag) {
   switch (flag.rule) {
+    case "outlier": return `Player ${n(flag.card)}: ${n(flag.sent)} DPS; the best of the others at ${flag.boss || "this boss"} average ${n(flag.average)}.${meterWords(flag)}`;
     case "fight log": return fightLogWords(flag);
     case "stars above the cap": return `${n(flag.sent)} stars sent; this boss gives at most ${n(flag.expected)}.`;
     case "clear time possible for the difficulty": return `Cleared in ${n(flag.sent)} s; the fastest possible at this difficulty is ${n(flag.expected)} s.`;
@@ -353,6 +364,7 @@ function flagWords(flag) {
     case "egg time": return `Won in ${n(flag.sent)} s; the fastest possible at this difficulty is ${n(flag.limit)} s.`;
     case "egg defeats": return `${n(flag.sent)} defeats sent; that isn't a count a match can have.`;
     case "egg points": return `${n(flag.sent)} rank points gained since the last standing; ${n(flag.matches)} matches can give at most ${n(flag.limit)}.`;
+    // the fixed limits of 22 Nov to 1 Jan (RETIRED_RULES)
     case "player avg dps": return `Player ${n(flag.card)}'s Avg DPS is ${n(flag.sent)}; the limit for review is ${n(flag.limit)}.${meterWords(flag)}`;
     case "player avg dps per cp": return `Player ${n(flag.card)}'s Avg DPS is ${n(flag.sent)} per point of CP (${n(flag.avgDps)} at CP ${n(flag.cp)}); the limit for review is ${n(flag.limit)}.${meterWords(flag)}`;
     case "team dps": return `The team's Avg DPS add up to ${n(flag.sent)}; the limit for review is ${n(flag.limit)}.${meterWords(flag)}`;
@@ -379,7 +391,7 @@ function pictureWords(item) {
 }
 // The reasons a run is on the staff list, as sentences: check is the stored verify_json, state its verify_state.
 export function staffReasons(check, state) {
-  const reasons = [];
+  const reasons = (state == null && check?.outlier || []).map(flagWords);
   if (state === "mismatch") {
     for (const item of check?.staff || []) {
       if (item.why === "copies contradict") reasons.push(`Another player's copy of this run shows other numbers, and this copy's own picture shows less than was sent: ${pictureWords(item)}.`);
@@ -424,14 +436,14 @@ function oneCopyEach(rows) {
 }
 // rows: stored rows ({ kind, score, clearTimeS, cleared, difficulty, defeats, extra }; an Interlink run also
 // { submissionId, createdAt, players, teamDps, meterDps }); limits: candidate limits as the secrets would hold them
-// ({ egg, screen, interlink }); isBot, partyOf: as for interlinkDpsChecks. Counts and distributions only.
-export function limitPreview(rows, limits = {}, isBot = aiFlag, partyOf = null) {
+// ({ egg, screen, interlink }); isBot: as for interlinkCards. Counts and distributions only.
+export function limitPreview(rows, limits = {}, isBot = aiFlag) {
   const egg = eggCheckLimits({ EGG_CHECK_LIMITS: JSON.stringify(limits.egg ?? null) });
   const screen = screenCheckLimits({ SCREEN_CHECK_LIMITS: JSON.stringify(limits.screen ?? null) });
   const interlink = interlinkCheckLimits({ INTERLINK_CHECK_LIMITS: JSON.stringify(limits.interlink ?? null) });
   const interlinkRows = rows.filter((row) => row.kind === "interlink_run");
   const runs = oneCopyEach(interlinkRows);
-  const checked = runs.map((row) => interlinkDps({ players: row.players, lineup: objectOf(row.extra)?.lineup, teamDps: row.teamDps, meterDps: row.meterDps }, interlink, isBot, partyOf));
+  const checked = runs.map((row) => interlinkCards({ players: row.players, lineup: objectOf(row.extra)?.lineup, meterDps: row.meterDps }, isBot));
   const kept = checked.filter((result) => result.read);
   const cards = kept.flatMap((result) => result.cards);
   const matches = rows.filter((row) => row.kind === "eggheist_match");
@@ -475,7 +487,7 @@ export function limitPreview(rows, limits = {}, isBot = aiFlag, partyOf = null) 
     },
     // each run counted once (one copy per extra.instanceId); runsChecked: runs with at least one card read (the
     // distributions come from those); noAvgDps: runs with no card read; meterFarOff: checked runs whose cards' sum is
-    // more than MISREAD_FACTOR from the meter's estimate (their flags carry the hint for staff)
+    // more than MISREAD_FACTOR from the meter's estimate. (Outliers: a dry run of the recheck counts them.)
     interlink: {
       limits: interlink,
       copies: interlinkRows.length,
@@ -484,10 +496,7 @@ export function limitPreview(rows, limits = {}, isBot = aiFlag, partyOf = null) 
       noAvgDps: checked.filter((result) => !result.read).length,
       meterFarOff: kept.filter((result) => result.meterFarOff).length,
       playerAvgDps: spread(cards.map((card) => card.avgDps)),
-      avgDpsPerCp: spread(cards.filter((card) => card.cp !== null).map((card) => Math.round((card.avgDps / card.cp) * 10) / 10)),
       teamDps: spread(kept.map((result) => result.sum)),
-      flagged: tally(checked.map((result) => result.flags)),
-      runsFlagged: checked.filter((result) => result.flags.length).length,
       // the fight log's figures (extra.fightStats), for candidate interlink.fight limits: runs with stored figures, each
       // figure's spread, and how many runs each figure would flag
       fight: (() => {

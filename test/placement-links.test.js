@@ -10,8 +10,6 @@ import test from "node:test";
 import worker, { lineupSlots, lineupWithCards } from "../src/index.js";
 import { cardPlayers, PLACEMENT_LADDERS, TEAM_TAGS } from "../src/placement-links.js";
 import { botSql, botsOf, cardSeats, LINEUP_MIN_MATCHES, lineupBelongs, lineupBySeat, lineupSeats, nameSimilarity, NEAR_FLOOR, NEAR_MARGIN, partyBySeat, realPlayersOf, slotIsBot, withSeatCp } from "../src/bots.js";
-import { interlinkCheckLimits, interlinkDpsChecks } from "../src/run-checks.js";
-const interlinkCheckLimitsOf = (value) => interlinkCheckLimits({ INTERLINK_CHECK_LIMITS: JSON.stringify(value) });
 import { CARD_ATLAS, CARD_ATLAS_BYTES, CARD_FONTS } from "../src/card-glyphs.js";
 import { CARD_HEIGHT, CARD_TITLE_FONTS, CARD_WIDTH, cardTextLayout, cardTitleFont, drawPlacementCard, packBlocksFor } from "../src/placement-card.js";
 import { readGlyphPack } from "../src/placement-links.js";
@@ -800,10 +798,6 @@ test("a lineup that is another lobby's (fewer than two of its names on the cards
   assert.equal(lineupBelongs(cards, stale), false);
   assert.deepEqual(partyBySeat(cards, stale), [null, null, null, null]);
   assert.deepEqual(lineupBySeat(cards, stale), [{ name: "Ansel", ai: false, self: true }, { name: "Flora", ai: true }, { name: "Mario", ai: true }, { name: "Tammy", ai: true }]);
-  // the per-CP check finds no CP for it
-  const limits = interlinkCheckLimitsOf({ maxAvgDpsPerCp: 0.1 });
-  const row = { players: cards.map((c) => ({ ...c, avgDps: 9000 })), lineup: stale, teamDps: 36000, meterDps: null };
-  assert.deepEqual(interlinkDpsChecks(row, limits, slotIsBot, partyBySeat), []);
   // one name of four on the cards: still not this run's; two: this run's, by seat
   const four = [card("Ansel"), card("Bodie"), card("Corin"), card("Delph")];
   const one = [{ slot: 0, name: "Ansel", cp: 1 }, { slot: 1, name: "Xylo", cp: 2 }, { slot: 2, name: "Yarrow", cp: 3 }, { slot: 3, name: "Zinnia", cp: 4 }];

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { copiesAgree, copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, interlinkCheckLimits, interlinkDpsChecks, interlinkVerdict, limitPreview, screenCheckLimits, screenChecks, staffReasons } from "../src/run-checks.js";
-import { partyBySeat, slotIsBot } from "../src/bots.js";
+import { bossRecords, copiesAgree, copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, interlinkCards, interlinkCheckLimits, interlinkVerdict, limitPreview, outliersOf, screenCheckLimits, screenChecks, staffReasons } from "../src/run-checks.js";
+import { slotIsBot } from "../src/bots.js";
 
 // made-up rows and limits only
 const copy = (id, sender, score, stars = 20, extra = {}) => ({ id, sender, score, stars, clearTimeS: 180, players: [], ...extra });
@@ -110,108 +110,59 @@ test("staff read every reason as a sentence", () => {
   assert.match(staffReasons({ rules: { flags: [{ rule: "Avg DPS add up to the meter's DPS", sent: 1, expected: 2 }] } }, "mismatch")[0], /note only/u);
 });
 
-// ---------------------------------------------------------------- Interlink Avg DPS (review only), made-up limits
-const LIMITS = { maxPlayerAvgDps: 1000, maxAvgDpsPerCp: 2.5, maxTeamDps: 1500 };
+// ---------------------------------------------------------------- Interlink: compared with the best of its boss, made-up numbers
+const RULE = { top: 0.5, least: 2, others: 3, times: 4 };
 const secret = (value) => interlinkCheckLimits({ INTERLINK_CHECK_LIMITS: JSON.stringify(value) });
-const dpsRow = (players, extra = {}) => ({
-  players,
-  lineup: [{ name: "Alpha", slot: 0, cp: 400 }, { name: "Beta", slot: 1, cp: 500 }, { name: "Flora", slot: 2 }],
-  teamDps: players.reduce((total, card) => total + (Number(card.avgDps) || 0), 0),
-  meterDps: null,
-  ...extra,
+
+test("Interlink comparison: from the secret only; either part can be left out; a missing, broken or incomplete secret checks nothing", () => {
+  for (const text of [undefined, "{oops", "[1]", "{}"]) assert.equal(interlinkCheckLimits({ INTERLINK_CHECK_LIMITS: text }), null);
+  assert.deepEqual(secret({ outlier: RULE }), { outlier: RULE });
+  for (const part of Object.keys(RULE)) assert.equal(secret({ outlier: { ...RULE, [part]: undefined } }), null, part);
+  for (const wrong of [{ top: 1.5 }, { top: 0 }, { least: 0 }, { others: "3" }, { times: 0.5 }]) assert.equal(secret({ outlier: { ...RULE, ...wrong } }), null);
+  assert.deepEqual(secret({ maxPlayerAvgDps: 5, maxTeamDps: 5, fight: { clockRate: { max: 2 } } }), { fight: { clockRate: { max: 2 } } });   // the old limits say nothing
+  assert.deepEqual(outliersOf([{ card: 1, uid: "1", name: "a", avgDps: 1e9 }], bossRecords([]), null), []);
 });
 
-// the site's one bot rule, as src/index.js passes it
-const checks = (row, limits) => interlinkDpsChecks(row, limits, slotIsBot);
-
-test("Interlink limits: from the secret only; any part can be left out; a missing or broken secret checks nothing", () => {
-  assert.equal(interlinkCheckLimits({}), null);
-  assert.equal(interlinkCheckLimits({ INTERLINK_CHECK_LIMITS: "{oops" }), null);
-  assert.equal(interlinkCheckLimits({ INTERLINK_CHECK_LIMITS: "[1]" }), null);
-  assert.equal(secret({}), null);
-  assert.equal(secret({ maxPlayerAvgDps: -5, maxAvgDpsPerCp: "2", maxTeamDps: 1.5 }), null);
-  assert.deepEqual(secret(LIMITS), LIMITS);
-  assert.deepEqual(secret({ maxAvgDpsPerCp: 2.5 }), { maxPlayerAvgDps: null, maxAvgDpsPerCp: 2.5, maxTeamDps: null });
-  assert.deepEqual(checks(dpsRow([{ name: "Alpha", avgDps: 99999 }]), null), []);
+test("Interlink comparison: a run far above the best of the other players; their own runs, rejected ones and too few players don't count", () => {
+  const player = (uid, avgDps, name = null, card = 1) => ({ card, uid, name, avgDps });
+  const run = (id, players, counts = true) => ({ id, counts, players });
+  const field = (...more) => bossRecords([run("a", [player("1", 100), player("2", 60, null, 2)]), run("b", [player("1", 90), player("3", 20, null, 2)]), run("c", [player("4", 40)]), ...more]);
+  // the others' best, each once: 100, 60, 40, 20; the best half of them average 80
+  const high = [player("9", 321)];
+  assert.deepEqual(outliersOf(high, field(run("x", high)), RULE), [{ rule: "outlier", card: 1, sent: 321, average: 80 }]);
+  assert.deepEqual(outliersOf([player("9", 320)], field(), RULE), []);                       // at it is not above it
+  // the player's own runs are no measure for them, under their name neither once the boss's runs give it their UID
+  assert.equal(outliersOf(high, field(run("x", high), run("y", [player("9", 300)])), RULE).length, 1);
+  const named = [player("9", 321, "ansel")];
+  assert.equal(outliersOf(named, field(run("x", named), run("y", [player(null, 300, "ansel")])), RULE).length, 1);
+  assert.equal(outliersOf(high, field(run("y", [player("8", 300)])), RULE).length, 0);        // somebody else reached it: no outlier any more
+  assert.equal(outliersOf(high, field(run("y", [player("8", 300)], false)), RULE).length, 1); // ... but not by a run staff rejected
+  // a name two UIDs have is nobody's
+  const two = bossRecords([run("a", [player("1", 10, "ansel"), player("2", 20, "ansel", 2), player(null, 5, "ansel", 3)])]);
+  assert.deepEqual(two.best, [["u:2", 20], ["u:1", 10], ["n:ansel", 5]]);
+  // too few others: nothing to compare with
+  assert.deepEqual(outliersOf([player("9", 1e6)], bossRecords([run("a", [player("1", 1), player("2", 1)])]), RULE), []);
+  // at least so many of the best, however small the share
+  assert.equal(outliersOf(high, field(), { ...RULE, top: 0.01, least: 3 })[0].average, 67);
 });
 
-test("Interlink Avg DPS: each rule on and off, bots skipped, a card by its position only", () => {
-  const players = [{ name: "Alpha", uid: "123456", avgDps: 1200 }, { name: "Beta", avgDps: 900 }, { name: "Flora", avgDps: 5000, ai: true }];
-  const flags = checks(dpsRow(players), secret(LIMITS));
-  assert.deepEqual(flags, [
-    { rule: "player avg dps", card: 1, sent: 1200, limit: 1000 },
-    { rule: "player avg dps per cp", card: 1, sent: 3, avgDps: 1200, cp: 400, limit: 2.5 },
-    { rule: "team dps", sent: 7100, limit: 1500 },
-  ]);
-  // never a name or a UID in a flag, nor in its sentence
-  const text = JSON.stringify(flags) + staffReasons({ reviewOnly: { flags } }, null).join(" ");
-  for (const word of ["Alpha", "Beta", "Flora", "123456"]) assert.equal(text.includes(word), false);
-  assert.deepEqual(staffReasons({ reviewOnly: { flags } }, null), [
-    "Player 1's Avg DPS is 1,200; the limit for review is 1,000.",
-    "Player 1's Avg DPS is 3 per point of CP (1,200 at CP 400); the limit for review is 2.5.",
-    "The team's Avg DPS add up to 7,100; the limit for review is 1,500.",
-  ]);
-  // each rule alone
-  assert.deepEqual(checks(dpsRow(players), secret({ maxPlayerAvgDps: 1000 })).map((f) => f.rule), ["player avg dps"]);
-  assert.deepEqual(checks(dpsRow(players), secret({ maxAvgDpsPerCp: 2.5 })).map((f) => f.rule), ["player avg dps per cp"]);
-  assert.deepEqual(checks(dpsRow(players), secret({ maxTeamDps: 1500 })).map((f) => f.rule), ["team dps"]);
-  // at the limit is not above it; the ratio rounds to one decimal in the flag
-  assert.deepEqual(checks(dpsRow([{ name: "Alpha", avgDps: 1000 }]), secret(LIMITS)), []);
-  assert.deepEqual(checks(dpsRow([{ name: "Beta", avgDps: 1283 }]), secret({ maxAvgDpsPerCp: 2.5 })),
-    [{ rule: "player avg dps per cp", card: 1, sent: 2.6, avgDps: 1283, cp: 500, limit: 2.5 }]);
-  // a bot (one of the game's bot names, no CP on its Party card) is never flagged as a player, but counts in the team
-  assert.deepEqual(checks(dpsRow([{ name: "Beta", avgDps: 10 }, { name: "Flora", avgDps: 5000 }]), secret(LIMITS)),
-    [{ rule: "team dps", sent: 5010, limit: 1500 }]);
-  // a real player with a bot's name (CP on the Party card) is checked
-  assert.deepEqual(checks(dpsRow([{ name: "Flora", avgDps: 1200 }], { lineup: [{ name: "Flora", slot: 0, cp: 4000 }] }), secret(LIMITS)).map((f) => f.card), [1]);
-  // without a bot rule passed in, the card's own ai flag decides
-  assert.deepEqual(interlinkDpsChecks(dpsRow([{ name: "Gamma", avgDps: 5000, ai: true }]), secret({ maxPlayerAvgDps: 1000 })), []);
-  assert.equal(interlinkDpsChecks(dpsRow([{ name: "Flora", avgDps: 5000 }]), secret({ maxPlayerAvgDps: 1000 })).length, 1);
+test("Interlink comparison in words: the card by its place, the boss, and the hint when the meter says something else", () => {
+  const flag = { rule: "outlier", card: 2, sent: 285000, average: 113000, boss: "Alpha Luminelle" };
+  assert.deepEqual(staffReasons({ outlier: [flag] }, null), ["Player 2: 285,000 DPS; the best of the others at Alpha Luminelle average 113,000."]);
+  assert.match(staffReasons({ outlier: [{ ...flag, meterDps: 2100, cardsSum: 21000 }] }, null)[0], /look at the Battle Data picture for a misread first/u);
+  assert.deepEqual(staffReasons({ outlier: [flag] }, "confirmed"), []);                       // decided: nothing to look at
 });
 
-test("Interlink Avg DPS per CP: no CP, a name on two Party entries, or no Party entry is skipped", () => {
-  const perCp = secret({ maxAvgDpsPerCp: 2.5 });
-  const card = [{ name: "Gamma", avgDps: 1200 }];
-  assert.deepEqual(checks(dpsRow(card), perCp), []);
-  const twice = [{ name: "Gamma", slot: 0, cp: 100 }, { name: "gam ma", slot: 1, cp: 9000 }];
-  assert.deepEqual(checks(dpsRow(card, { lineup: twice }), perCp), []);
-  assert.deepEqual(checks(dpsRow(card, { lineup: [{ name: "Gamma", slot: 0 }] }), perCp), []);
-  assert.deepEqual(checks(dpsRow(card, { lineup: [{ name: "Gamma", slot: 0, cp: 0 }] }), perCp), []);
-  // the name is folded (case and spaces)
-  assert.equal(checks(dpsRow(card, { lineup: [{ name: "GAM MA", slot: 0, cp: 100 }] }), perCp).length, 1);
-});
-
-test("Interlink Avg DPS: cards far from the meter are still checked, with a hint for staff; unread cards are left out", () => {
-  const players = [{ name: "Alpha", avgDps: 12000 }, { name: "Beta", avgDps: 9000 }];
-  const all = secret(LIMITS);
-  // ten times the meter's figure: flagged all the same, every flag carrying the meter's figure and the cards' sum
-  const far = checks(dpsRow(players, { meterDps: 2100 }), all);
-  assert.equal(far.length, 5);
-  for (const flag of far) assert.deepEqual([flag.meterDps, flag.cardsSum], [2100, 21000]);
-  assert.deepEqual(far[0], { rule: "player avg dps", card: 1, sent: 12000, limit: 1000, meterDps: 2100, cardsSum: 21000 });
-  const words = staffReasons({ reviewOnly: { flags: far } }, null);
-  assert.equal(words[0], "Player 1's Avg DPS is 12,000; the limit for review is 1,000. aLogs' own estimate from the boss's HP bar is 2,100 for the team against the cards' 21,000: look at the Battle Data picture for a misread first.");
-  assert.equal(words.at(-1), "The team's Avg DPS add up to 21,000; the limit for review is 1,500. aLogs' own estimate from the boss's HP bar is 2,100 for the team against the cards' 21,000: look at the Battle Data picture for a misread first.");
-  for (const word of ["Alpha", "Beta"]) assert.equal((JSON.stringify(far) + words.join(" ")).includes(word), false);
-  // a third of it the other way: the same hint
-  assert.ok(checks(dpsRow(players, { meterDps: 70000 }), all).every((flag) => flag.meterDps === 70000));
-  // within the factor, or no meter figure: no hint (team_dps is never compared: it is the same sum)
-  for (const meterDps of [15000, null, 0]) {
-    const near = checks(dpsRow(players, { meterDps, teamDps: 1 }), all);
-    assert.equal(near.length, 5);
-    assert.ok(near.every((flag) => !("meterDps" in flag) && !("cardsSum" in flag)));
-  }
-  // an unread card is left out; the others are checked, by their place in the full list, and the team rule takes the
-  // read cards' sum
-  const unread = [{ name: "Gamma", avgDps: null }, { name: "Alpha", avgDps: 1200 }, "not a card", { name: "Beta", avgDps: -1 }, { name: "Beta", avgDps: 600 }];
-  assert.deepEqual(checks(dpsRow(unread), all), [
-    { rule: "player avg dps", card: 2, sent: 1200, limit: 1000 },
-    { rule: "player avg dps per cp", card: 2, sent: 3, avgDps: 1200, cp: 400, limit: 2.5 },
-    { rule: "team dps", sent: 1800, limit: 1500 },
-  ]);
-  // no card read: nothing to check
-  assert.deepEqual(checks(dpsRow([{ name: "Alpha" }, { name: "Beta", avgDps: null }]), all), []);
-  assert.deepEqual(checks(dpsRow([]), all), []);
+test("Interlink cards: real players by their place, bots and unread cards out, far from the meter noted", () => {
+  const lineup = [{ name: "Alpha", slot: 0, cp: 400 }, { name: "Flora", slot: 2 }];
+  const players = [{ name: "Gamma", avgDps: null }, { name: "Alpha", avgDps: 1200 }, "not a card", { name: "Beta", avgDps: -1 }, { name: "Flora", avgDps: 600 }];
+  const read = (meterDps, list = players) => interlinkCards({ players: list, lineup, meterDps }, slotIsBot);
+  assert.deepEqual([read(null).read, read(null).sum, read(null).cards.map((item) => [item.card, item.avgDps])], [true, 1800, [[2, 1200]]]);
+  assert.deepEqual([5000, 6000, 700, 500, null, 0].map((meter) => read(meter).meterFarOff), [false, true, false, true, false, false]);
+  assert.deepEqual([read(500, []).read, read(500, []).sum, read(500, []).meterFarOff], [false, null, false]);
+  // a real player with a bot's name (CP on the Party card) is one; without a bot rule the card's own ai flag decides
+  assert.equal(interlinkCards({ players: [{ name: "Flora", avgDps: 5 }], lineup: [{ name: "Flora", cp: 4000 }] }, slotIsBot).cards.length, 1);
+  assert.equal(interlinkCards({ players: [{ name: "Gamma", avgDps: 5, ai: true }] }).cards.length, 0);
 });
 
 test("Interlink limit preview: each run once across its copies, runs without Avg DPS and far from the meter counted, no names", () => {
@@ -229,34 +180,14 @@ test("Interlink limit preview: each run once across its copies, runs without Avg
     { kind: "interlink_run", submissionId: "d1", createdAt: 14, players: [card("Beta", null)], meterDps: 900, extra: { lineup } },
     { kind: "eggheist_match", score: 1, extra: {} },
   ];
-  const preview = limitPreview(rows, { interlink: LIMITS }, slotIsBot).interlink;
-  assert.deepEqual(preview.limits, LIMITS);
+  const preview = limitPreview(rows, { interlink: { outlier: RULE } }, slotIsBot).interlink;
+  assert.deepEqual(preview.limits, { outlier: RULE });
   assert.equal("skippedAsMisread" in preview, false);
-  assert.deepEqual([preview.copies, preview.runs, preview.runsChecked, preview.noAvgDps, preview.meterFarOff, preview.runsFlagged], [5, 4, 3, 1, 1, 2]);
-  assert.deepEqual(preview.flagged, { "player avg dps": 2, "player avg dps per cp": 2, "team dps": 2 });
+  assert.deepEqual([preview.copies, preview.runs, preview.runsChecked, preview.noAvgDps, preview.meterFarOff], [5, 4, 3, 1, 1]);
   assert.deepEqual(preview.playerAvgDps, { rows: 4, min: 500, p10: 500, p50: 900, p90: 1200, p99: 1200, max: 9000 });
-  assert.deepEqual(preview.avgDpsPerCp, { rows: 4, min: 1.3, p10: 1.3, p50: 1.8, p90: 3, p99: 3, max: 22.5 });
   assert.deepEqual(preview.teamDps, { rows: 3, min: 500, p10: 500, p50: 2100, p90: 2100, p99: 2100, max: 9000 });
   assert.equal(/Alpha|Beta/u.test(JSON.stringify(preview)), false);
   // without candidate limits: the distributions, nothing flagged
   const none = limitPreview(rows, {}, slotIsBot).interlink;
-  assert.deepEqual([none.limits, none.runsFlagged, none.flagged, none.runs, none.runsChecked], [null, 0, {}, 4, 3]);
-});
-
-test("Interlink Avg DPS per CP: on a four-card run, each card's CP is its own seat's (partyBySeat), whatever name the entry carries", () => {
-  // rotated names: the Party data is right for each seat, the names one seat along
-  const players = [{ name: "Ansel", avgDps: 3000 }, { name: "Bodie", avgDps: 5600 }, { name: "Corin", avgDps: 3802 }, { name: "Delph", avgDps: 6000 }];
-  const lineup = [{ slot: 0, name: "Ansel", cp: 3971 }, { slot: 1, name: "Delph", cp: 3686 }, { slot: 2, name: "Bodie", cp: 3802 }, { slot: 3, name: "Corin", cp: 4088 }];
-  const row = { players, lineup, teamDps: 18402, meterDps: null };
-  const limits = secret({ maxAvgDpsPerCp: 1.5 });
-  // by seat: Bodie's 5,600 on seat 2's CP 3,686 is over; Delph's 6,000 on seat 4's CP 4,088 isn't
-  assert.deepEqual(interlinkDpsChecks(row, limits, slotIsBot, partyBySeat).map((flag) => [flag.card, flag.cp]), [[2, 3686]]);
-  // by name (no partyOf, as before): the other way round
-  assert.deepEqual(interlinkDpsChecks(row, limits, slotIsBot).map((flag) => [flag.card, flag.cp]), [[4, 3686]]);
-  // fewer than four cards: by name, as before
-  assert.deepEqual(interlinkDpsChecks({ ...row, players: players.slice(1) }, limits, slotIsBot, partyBySeat).map((flag) => [flag.card, flag.cp]), [[3, 3686]]);
-  // the limit preview counts the same way
-  const preview = limitPreview([{ kind: "interlink_run", submissionId: "r1", createdAt: 1, players, extra: { lineup }, teamDps: 18402, meterDps: null }],
-    { interlink: { maxAvgDpsPerCp: 1.5 } }, slotIsBot, partyBySeat);
-  assert.equal(preview.interlink.avgDpsPerCp.max, 1.5);                     // by name it would be 1.6 (6,000 / 3,686)
+  assert.deepEqual([none.limits, none.runs, none.runsChecked], [null, 4, 3]);
 });
