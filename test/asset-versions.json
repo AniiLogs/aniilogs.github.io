@@ -548,12 +548,12 @@
     "sha256": "0ecf66cd66df8bad5be3831f331af9033f27b02678c1ffd98590bbbe6c092183"
   },
   "proof-viewer.css": {
-    "tag": "0.2.21-second-check",
-    "sha256": "a86e6b363c107cb40bf928c0e607940de6897fe53e433dbacfafe28243fcaa7c"
+    "tag": "0.2.22-last-strike",
+    "sha256": "b57004ade058dacd0e25ee36844c5ee2d3a191239961114d01f019e55a668371"
   },
   "proof-viewer.js": {
-    "tag": "0.2.39-season-buffs",
-    "sha256": "fdc1183b6690ed876f2244304cc80f5031acd2665ca0e9760720b026fd641669"
+    "tag": "0.2.40-last-strike",
+    "sha256": "98989faa71048409dc649e29fc5af485dff02ea1044c1d45a5627ecd68f44305"
   },
   "run-checks.css": {
     "tag": "0.1.0",
