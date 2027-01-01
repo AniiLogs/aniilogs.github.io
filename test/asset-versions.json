@@ -184,8 +184,8 @@
     "sha256": "458caf09b68caf9071d09d54fa61bfb4637b7b60ba8b501930c49e5def5be4dd"
   },
   "explorer/team-columns.css": {
-    "tag": "0.1.4-bar-zone",
-    "sha256": "8544c8c3fde5c0a6875d5c5d4b2553b8f4cec2ca9bc0f70371cdf94b4fd0c51e"
+    "tag": "0.1.5-words",
+    "sha256": "d23cd5c158467c0b48ed53212052789992d54359be81d21f9ab209d80b876e07"
   },
   "explorer/team-columns.js": {
     "tag": "0.1.6-on-field",
