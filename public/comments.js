@@ -246,6 +246,7 @@
     // the box at the bottom: "Your comment", a character counter and Post; signed out, a sign-in link (where the draft
     // is kept: the box too, with the link in Post's place)
     function composer(viewer) {
+      if (state.data.closed) return null;     // a mock-up whose suggestions are closed: the page says so above
       if (!viewer.signedIn && !options.draft) {
         return el("p", { class: "cm-signin" }, el("a", { class: "cm-signin-link", href: signInHref(), text: "Sign in to comment" }));
       }

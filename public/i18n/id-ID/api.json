@@ -65,6 +65,7 @@
  "api.sign_in_code_expired_or_was_already_used": "Kode masuk kedaluwarsa atau sudah dipakai. Coba masuk lagi.",
  "api.sign_in_handoff_expired_or_was_already_used": "Serah terima masuk kedaluwarsa atau sudah dipakai.",
  "api.staff_have_stopped_this_account_from_commenting": "Staf telah melarang akun ini berkomentar.",
+ "api.suggestions_are_closed_thank_you_for_every_idea": "Masa saran sudah ditutup. Terima kasih untuk setiap idenya!",
  "api.storage_is_unavailable": "Penyimpanan tidak tersedia.",
  "api.stored_progress_is_invalid": "Progres yang tersimpan tidak valid.",
  "api.submission_is_too_large": "Kiriman terlalu besar.",
