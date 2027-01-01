@@ -68,7 +68,7 @@ function interlinkWeekBuffs(cycleId, slot) {
   if (!kinds.length) return null;
   return Object.fromEntries(kinds.map(([kind, buff]) => [kind, { ...buff, ...(interlinkBuffText(buff.name) ? { desc: interlinkBuffText(buff.name) } : {}) }]));
 }
-import { botSql, botsOf, cardSeats, lineupBySeat, lineupSeats, nameSkeleton, NEAR_FLOOR, partyBySeat, realPlayersOf, seatKey, seatNameSimilarity, slotIsBot, withSeatCp } from "./bots.js";
+import { botName, botSql, botsOf, cardSeats, lineupBySeat, lineupSeats, nameSkeleton, NEAR_FLOOR, partyBySeat, realPlayersOf, seatKey, seatNameSimilarity, slotIsBot, withSeatCp } from "./bots.js";
 import { cardPngResponse, createCardLetters, createPlacementLinks, escapeLinkHtml, GLYPH_PACK_BLOCK, glyphPackKey, isLinkCrawler, LB_BOARDS, LB_PATH, linkOriginOf, linkPage, PLACEMENT_CARD_PATH, PLACEMENT_CODE, PLACEMENT_PATH, readGlyphPack } from "./placement-links.js";
 import { ANIIMO_CARD_PATH, ANIIMO_INDEX_VERSION, ANIIMO_PATH, aniimoLinkIndex, createAniimoLinks } from "./aniimo-links.js";
 import { createMapLinks, MAP_LINK_API_PATH, MAP_LINK_PATH } from "./map-links.js";
@@ -2231,7 +2231,7 @@ function publicLineup(lineup) {
   // the Party screen's slot, 0-3 (seat 1-4): 0 is the first seat, kept
   const slot = (value) => (Number.isInteger(value) && value >= 0 && value <= 3 ? value : undefined);
   return lineup.slice(0, 4).filter((item) => item && typeof item === "object").map((item) => JSON.parse(JSON.stringify({
-    slot: slot(item.slot), name: text(item.name), ai: slotIsBot(item), self: item.self === true || undefined,
+    slot: slot(item.slot), name: text(slotIsBot(item, lineup) ? botName(item.name) : item.name), ai: slotIsBot(item, lineup), self: item.self === true || undefined,
     // every player's lead, its level and CP, and the team they went in with (public, the owner's decision)
     aniimo: text(item.aniimo) ?? text(item.lead?.name) ?? text(item.lead), aniimoLevel: level(item.aniimoLevel) ?? level(item.lead?.level),
     cp: Number.isInteger(item.cp) && item.cp >= 0 && item.cp <= 10000000 ? item.cp : undefined,
@@ -2545,7 +2545,7 @@ export function lineupWithCards(lineup, players) {
     if (!key(card.name) && !bot && dpsOf(card) === null) continue;      // nothing to show
     if (dpsOf(card) !== null && taken.has(dpsOf(card))) continue;                     // its card is already on a slot
     const named = typeof card.name === "string" && card.name.trim() && !card.unsettled;
-    out.push({ ...(named ? { name: String(card.name).slice(0, 40) } : { unnamed: true }), ai: bot, avgDps: dpsOf(card), ...cardTotalDamage(card), fromBattleData: true });
+    out.push({ ...(named ? { name: (bot ? botName(card.name) : String(card.name)).slice(0, 40) } : { unnamed: true }), ai: bot, avgDps: dpsOf(card), ...cardTotalDamage(card), fromBattleData: true });
     made.set(out[out.length - 1], card);
     count += 1;
   }
@@ -5483,7 +5483,7 @@ async function ownRuns(request, env) {
         score: row.score, stars: row.stars, starCap: starCap ?? (slot >= 0 ? runStarRule(row.cycle, slot, null).cap : null), endedByLeader: endedByLeader === true, fromStart: fromStart ?? null,
         teamDps: row.teamDps, damage: row.damage,
         players: cards.filter(Boolean).map((player) => ({
-          name: player.name ?? null, self: player.self === true, ai: slotIsBot(player, sentLineup), stat: player.stat ?? null, value: player.value ?? null,
+          name: slotIsBot(player, sentLineup) ? botName(player.name) : player.name ?? null, self: player.self === true, ai: slotIsBot(player, sentLineup), stat: player.stat ?? null, value: player.value ?? null,
           avgDps: player.avgDps ?? null, breakValue: player.breakValue ?? null, damageTaken: player.damageTaken ?? null, heal: player.heal ?? null })),
         lineup, team: team.filter(Boolean),
         pictures: [row.result && "result", row.battle && "battle"].filter(Boolean),
@@ -8445,7 +8445,8 @@ function withProfiles(players, profiles, lineup = null) {
     // server-only marks: the folded name, recorded UIDs, and what the app read before the copies settled a name
     const { skel: _skeleton, uid: _uid, confirmed: _confirmed, read: _read, unsettled: _unsettled, noted: _noted, cp: _cp, ...shown } = player;
     const ai = slotIsBot(player, lineup);
-    if (!player.name || ai) return { ...shown, ai };
+    if (ai) return { ...shown, name: botName(player.name), ai };
+    if (!player.name) return { ...shown, ai };
     // a UID the run's evidence put on the seat (confirmed) is public (owner, 17 Dec); an unconfirmed read stays hidden
     if (player.confirmed === true && player.uid && /^\d{6,20}$/u.test(String(player.uid))) shown.uid = String(player.uid);
     const publicId = profiles.get(String(player.name).toLowerCase());
