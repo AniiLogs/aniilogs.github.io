@@ -3,6 +3,8 @@ import test from "node:test";
 
 import { bossRecords, copiesAgree, copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, interlinkCards, interlinkCheckLimits, interlinkVerdict, limitPreview, outliersOf, screenCheckLimits, screenChecks, staffReasons } from "../src/run-checks.js";
 import { slotIsBot } from "../src/bots.js";
+import { ARENA_EFFECTS, withoutArena } from "../src/arena-effects.js";
+import { INTERLINK_WEEK_BUFFS } from "../src/interlink-week-buffs.js";
 
 // made-up rows and limits only
 const copy = (id, sender, score, stars = 20, extra = {}) => ({ id, sender, score, stars, clearTimeS: 180, players: [], ...extra });
@@ -150,7 +152,28 @@ test("Interlink comparison in words: the card by its place, the boss, and the hi
   const flag = { rule: "outlier", card: 2, sent: 285000, average: 113000, boss: "Alpha Luminelle" };
   assert.deepEqual(staffReasons({ outlier: [flag] }, null), ["Player 2: 285,000 DPS; the best of the others at Alpha Luminelle average 113,000."]);
   assert.match(staffReasons({ outlier: [{ ...flag, meterDps: 2100, cardsSum: 21000 }] }, null)[0], /look at the Battle Data picture for a misread first/u);
+  assert.deepEqual(staffReasons({ outlier: [{ ...flag, compared: 120000, effect: "Berserker" }] }, null), ["Player 2: 285,000 DPS (120,000 without Berserker); the best of the others at Alpha Luminelle average 113,000."]);
   assert.deepEqual(staffReasons({ outlier: [flag] }, "confirmed"), []);                       // decided: nothing to look at
+});
+
+test("arena effects: Berserker by the HP a card lost, of its main Aniimo; any other effect, or none, changes nothing", () => {
+  const card = (damageTaken, heal = 0) => ({ avgDps: 28000, damageTaken, heal });
+  const dps = (one, effect = "Berserker", aniimo = "Nobody yet") => withoutArena(one, effect, aniimo).avgDps;      // 13,500 HP
+  assert.deepEqual([0, 1349, 1350, 6750, 12200, 99999].map((lost) => dps(card(lost))), [28000, 28000, 23333, 14000, 10000, 10000]);
+  assert.equal(dps(card(8000, 1250)), 14000);                                    // healed is not lost
+  assert.equal(dps(card(1000, 5000)), 28000);
+  assert.equal(dps({ avgDps: 28000, damageTaken: null, heal: null }), 28000);
+  assert.ok(dps(card(9000), "Berserker", "Helmut") < dps(card(9000), "Berserker", "Buffby"));                    // the smaller one lost more of its HP
+  assert.deepEqual(withoutArena(card(9000), "Charge Crit"), { avgDps: 28000, effect: null });
+  assert.deepEqual(withoutArena(card(9000), undefined), { avgDps: 28000, effect: null });
+  // the effects are the game's names, as the weeks have them
+  const names = new Set(Object.values(INTERLINK_WEEK_BUFFS).flat().map((one) => one?.effect?.name));
+  for (const name of Object.keys(ARENA_EFFECTS)) assert.ok(names.has(name), name);
+  // compared without it, told with it
+  const records = bossRecords([{ id: "a", counts: true, players: [1, 2, 3, 4].map((uid) => ({ card: 1, uid: String(uid), name: null, avgDps: 100 })) }]);
+  const mine = (lost) => [{ card: 1, uid: "9", name: null, sent: 1000, ...withoutArena({ avgDps: 1000, damageTaken: lost }, "Berserker") }];
+  assert.deepEqual(outliersOf(mine(99999), records, RULE), []);
+  assert.deepEqual(outliersOf(mine(1350), records, RULE), [{ rule: "outlier", card: 1, sent: 1000, average: 100, compared: 833, effect: "Berserker" }]);
 });
 
 test("Interlink cards: real players by their place, bots and unread cards out, far from the meter noted", () => {

@@ -11,6 +11,7 @@ import { cardText, decodePng, drawAniimoCard, drawMapCard, drawPlacementCard, le
 import { createLinkTexts, gameTextIndex, LINK_LANGUAGES } from "./link-language.js";
 import { INTERLINK_WEEK_ADVICE } from "./interlink-week-advice.js";
 import { INTERLINK_WEEK_BUFFS } from "./interlink-week-buffs.js";
+import { withoutArena } from "./arena-effects.js";
 import { BEST_POINTS, combinedPoints, damageCaused, MIDDLE_WEIGHT, seasonPoints } from "./interlink-rating.js";
 import { supportShares } from "./support-share.js";
 import { fightKey, fightMenu, fightsOf, fightSql, secondOf } from "./interlink-fights.js";
@@ -6855,20 +6856,26 @@ async function bossField(env, { bossId, cycle }, { cycles = null, kept = null } 
   if (kept?.has(key)) return kept.get(key);
   const weeks = list.filter((week) => fightOf(week) === key).map((week) => week.id);
   const { results } = await env.DB.prepare(
-    `SELECT submission_id AS id, status, outcome, game_uid AS gameUid, verify_state AS state, players_json AS playersJson,
-       battle_evidence_key AS battleKey, proof_pruned_at AS prunedAt, json_extract(extra_json, '$.lineup') AS lineupJson, CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.reviewOnly') END AS reviewJson,
+    `SELECT submission_id AS id, cycle, status, outcome, game_uid AS gameUid, verify_state AS state, players_json AS playersJson,
+       battle_evidence_key AS battleKey, proof_pruned_at AS prunedAt, json_extract(extra_json, '$.lineup') AS lineupJson, json_extract(extra_json, '$.mains') AS mainsJson, CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.reviewOnly') END AS reviewJson,
        CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.outlier[0]') IS NOT NULL ELSE 0 END AS listed
      FROM leaderboard_submissions WHERE mode = 'interlink' AND kind = 'interlink_run' AND status IN ('visible', 'hidden')
        AND cycle IN (SELECT value FROM json_each(?)) AND boss_id = ?`,
   ).bind(JSON.stringify(weeks), id).all();
   const runs = new Map((results || []).map((row) => {
     const reviewOnly = parseJsonColumn(row.reviewJson);
-    const { cards } = interlinkCards({ players: parseJsonColumn(row.playersJson) || [], lineup: parseJsonColumn(row.lineupJson) }, slotIsBot);
+    const all = parseJsonColumn(row.playersJson) || [];
+    const lineup = parseJsonColumn(row.lineupJson) || [];
+    const { cards } = interlinkCards({ players: all, lineup }, slotIsBot);
+    // what the week's arena effect gave a player alone comes off first (arena-effects.js), by their card and main Aniimo
+    const effect = INTERLINK_WEEK_BUFFS[row.cycle]?.[interlinkCycle(list, row.cycle)?.bosses.findIndex((one) => String(one.id) === id)]?.effect?.name;
+    const mains = new Map(mainCards(all, parseJsonColumn(row.mainsJson)).map((item) => [item.card, item.name]));
+    const mainOf = (player, card) => mains.get(card - 1) || (player.name && lineup.find((entry) => entry?.name === player.name)?.aniimo) || null;
     return [row.id, {
       id: row.id, state: row.state ?? null, listed: Boolean(row.listed),
       settled: row.state === "confirmed" || row.state === "rejected" || decidedOnDps({ reviewOnly }) || picturesGone(row),
       counts: row.status === "visible" && row.outcome !== "invalid" && row.state !== "rejected" && reviewOnly?.decision?.decision !== "rejected",
-      players: cards.filter((item) => item.avgDps > 0).map(({ card, player, avgDps }) => ({ card, avgDps,
+      players: cards.filter((item) => item.avgDps > 0).map(({ card, player, avgDps }) => ({ card, sent: avgDps, ...withoutArena(player, effect, mainOf(player, card)),
         uid: player.uid || (player.self === true && row.gameUid) || null, name: player.name ? player.skel || nameSkeleton(player.name) : null })),
     }];
   }));

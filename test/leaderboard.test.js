@@ -8,6 +8,7 @@ import test from "node:test";
 import { gizmoArts } from "../src/picture-reader.js";
 import { blank, madeUpFont, png, portrait } from "./made-up-art.js";
 import worker, { cardFigures, cardTotalDamage, clientVersionRank, collectionSummary, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
+import { INTERLINK_WEEK_BUFFS } from "../src/interlink-week-buffs.js";
 
 const ORIGIN = "https://aniilogs.github.io";
 const IDS = { dev: "111111111111111111", dev2: "333333333333333333", user: "222222222222222222" };
@@ -5685,6 +5686,26 @@ test("run checks: a fight against two bosses is compared with the same pair only
   assert.equal(stateOf(sqlite, "high").check.outlier, undefined);                // nobody else fought this pair
   await send("same-pair", "4008", 2000, 1000, 1000);
   assert.deepEqual(stateOf(sqlite, "high").check.outlier.map(({ sent, average, boss }) => [sent, average, boss]), [[90000, 1500, "Alpha Grizbo + Omega Jeburst"]]);
+});
+
+test("run checks: what a week's Berserker arena gave a player is no reason to look at their run", async () => {
+  const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev, INTERLINK_CHECK_LIMITS: COMPARED });
+  const now = Math.floor(Date.now() / 1000);
+  sqlite.prepare("INSERT INTO interlink_cycles (id, season, start_at, end_at, bosses_json, updated_by, updated_at) VALUES ('5001', 3, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET bosses_json = excluded.bosses_json")
+    .run(now - 86400, now + 86400, JSON.stringify(INTERLINK_WEEK_BUFFS["5001"].map((one, i) => ({ id: `8000010${i}`, name: `Alpha ${i}` }))), IDS.dev, now);
+  const slot = INTERLINK_WEEK_BUFFS["5001"].findIndex((one) => one.effect?.name === "Berserker");
+  const token = await namedToken(env, SESSIONS.user);
+  const send = async (id, at, ...players) => assert.equal((await sendWithScreens(env, token, run(id, { cycle: "5001", boss: { id: `8000010${at}`, name: "Alpha", level: 60 },
+    teamDps: players.reduce((sum, player) => sum + player.avgDps, 0), players: players.map((player, i) => ({ name: `${id}${"ABCD"[i]}`, breakValue: 1, heal: 0, ...player })) }))).status, 201);
+  for (const at of [slot, (slot + 1) % 3]) {
+    await send(`rest${at}`, at, ...[1000, 1000, 1000].map((avgDps) => ({ avgDps, damageTaken: 0 })));
+    await send(`hurt${at}`, at, { avgDps: 9000, damageTaken: 60000 });
+  }
+  await send(`well${slot}`, slot, { avgDps: 9000, damageTaken: 0 });
+  const flags = (id) => stateOf(sqlite, id).check.outlier;
+  assert.equal(flags(`hurt${slot}`), undefined);                                 // 9,000 is 3,214 without Berserker
+  assert.equal(flags(`well${slot}`).length, 1);
+  assert.equal(flags(`hurt${(slot + 1) % 3}`).length, 1);                         // the same card in another arena
 });
 
 test("run checks: the fixed limits' old flags leave the review list with a recheck; what staff decided stays", async () => {
