@@ -137,7 +137,6 @@
  "home.time_up": "tempo esgotado",
  "home.quit_at_cleartimes": "abandonado aos {clearTimeS}",
  "home.no_clear": "sem conclusão",
- "home.confirmed_another_player_s_copy_of": "Confirmada: a cópia desta partida de outro jogador coincide, ou o site voltou a ler as imagens e estas concordam.",
  "home.its_check_hasn_t_run_yet": "A verificação ainda não foi feita: o site voltará a ler as imagens em breve.",
  "home.new_best": "Novo melhor",
  "home.this_run_beat_one_of_the": "Esta partida superou um dos melhores resultados do jogador quando foi capturada.",

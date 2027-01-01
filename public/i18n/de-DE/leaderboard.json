@@ -119,7 +119,6 @@
  "leaderboard.best_run_per_player_per_boss": "Bester Durchlauf pro Spieler und Boss",
  "leaderboard.ranked_by_score_pick_another_ladder": "Nach Punktzahl geordnet; wähle im Menü jeder Liste eine andere Rangliste",
  "leaderboard.only_what_the_result_screens_show": "Nur, was die Ergebnisbildschirme zeigen: Punktzahl, Sterne, Abschlusszeit, Team-DPS und für jeden Spieler Durchschn. DPS, BRUCH-Schaden und Heilung.",
- "leaderboard.confirmed_by_another_player_s_copy": "bestätigt durch die Kopie eines anderen Spielers oder durch die Bilder des Durchlaufs ·",
  "leaderboard.its_check_hasn_t_run_yet": "seine Prüfung ist noch nicht gelaufen ·",
  "leaderboard.sent_without_proof_pictures_no_badge": "ohne Nachweisbilder gesendet · kein Abzeichen: durch keins von beidem bestätigt",
  "leaderboard.submitted": "Eingereicht",
@@ -281,7 +280,6 @@
  "leaderboard.name_1st_ranked_with_another_run": "<span>Name (1.)</span> mit einem anderen Durchlauf platziert",
  "leaderboard.verified_run_2": "<span>✓</span> bestätigter Durchlauf",
  "leaderboard.team_score": "<span>#</span><span>Team</span><span>Punktzahl</span>",
- "leaderboard.confirmed_by_another_player_s_copy_2": "<span>✓</span> bestätigt durch die Kopie eines anderen Spielers oder durch die Bilder des Durchlaufs · <span>i</span> seine Prüfung ist noch nicht gelaufen · <span>✕</span> ohne Nachweisbilder gesendet · kein Abzeichen: durch keins von beidem bestätigt",
  "leaderboard.game_mode": "Spielmodus",
  "leaderboard.board": "Liste",
  "leaderboard.also_rank_players_who_aren_t": "Auch Spieler einordnen, die nicht verknüpft sind: Teammitglieder, die nur unter dem vom Bildschirm gelesenen Namen bekannt sind, und App-Nutzer, deren Charaktername nie gelesen wurde. Zum Aufspüren von Doppelten und falsch gelesenen Namen. Ohne diese Option listet eine Teamzeile ihre nicht verknüpften Teammitglieder trotzdem auf, blasser und ohne Rang.",
@@ -505,5 +503,8 @@
  "leaderboard.egg_ties_rule": "Bei Gleichstand zählt der höhere Anteil der Matches mit Extraktion. Matches, deren Ergebnis oder Team nicht gelesen wurde, zählen nicht.",
  "leaderboard.rows_one_player": "Hier ist jede Zeile ein Spieler: Solo-Durchläufe oder eine Rangliste der eigenen Werte jedes Spielers.",
  "leaderboard.points_per_season": "AniiPoints werden pro Teil oder Saison gezählt.",
- "leaderboard.team_size": "Teamgröße"
+ "leaderboard.team_size": "Teamgröße",
+ "leaderboard.legend_auto_verified": "automatisch bestätigt: Die Kopie eines anderen Spielers oder die Bilder des Durchlaufs bestätigen ihn ·",
+ "leaderboard.legend_staff": "vom Team bestätigt ·",
+ "leaderboard.legend_claude": "von Claude geprüft und korrigiert ·"
 }

@@ -137,7 +137,6 @@
  "home.time_up": "temps écoulé",
  "home.quit_at_cleartimes": "abandon à {clearTimeS}",
  "home.no_clear": "pas de victoire",
- "home.confirmed_another_player_s_copy_of": "Confirmée : la copie de cette partie d’un autre joueur correspond, ou le site a relu ses images et elles concordent.",
  "home.its_check_hasn_t_run_yet": "Sa vérification n’a pas encore eu lieu : le site relira bientôt ses images.",
  "home.new_best": "Nouveau record",
  "home.this_run_beat_one_of_the": "Cette partie a battu l’un des records du joueur au moment de sa capture.",

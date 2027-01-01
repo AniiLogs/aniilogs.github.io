@@ -1248,7 +1248,9 @@ function historyNumbers(run) {
 function historyChips(run) {
   const chips = [];
   const chip = (cls, text, title = "") => { const node = element("span", `history-chip ${cls}`, text); if (title) node.title = title; chips.push(node); };
-  if (run.check === "verified") chip("is-verified", "Verified", "Confirmed: another player's copy of this run matches it, or the site read its pictures again and they agree.");
+  // the run's tick (proof-viewer.js checkLabel): auto verified, by a staff member, or corrected by Claude
+  const tick = run.check === "verified" ? "is-verified" : run.check?.by === "staff" ? "is-staff" : run.check?.by === "claude" ? "is-claude" : null;
+  if (tick) chip(tick, tick === "is-verified" ? "Auto verified" : window.AniilogsProof?.checkLabel(run.check) || "Verified by staff");
   if (run.check === "pending") chip("is-pending", "Pending", "Its check hasn't run yet: the site will read its pictures again soon.");
   if (run.newBests?.length && run.outcome !== "failed") chip("is-best", "New best", "This run beat one of the player's bests when it was captured.");
   if (run.outcome === "ended-early") chip("is-early", "Ended early", "The team had every star and the leader ended the run: it counts.");

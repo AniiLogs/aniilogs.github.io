@@ -185,9 +185,9 @@
     return parts.filter(Boolean).join(" · ");
   }
   const DECIDES = Object.freeze({
-    badge: "Confirm shows the verified tick on this run; Reject leaves it with no badge. Either way it stays on the boards.",
-    boards: "This run is off the boards while it waits. Confirm puts it on the boards; Reject keeps it off.",
-    nothing: "This check only lists the run. Confirm or Reject records your decision; nothing on the boards changes.",
+    badge: "Verify gives this run a blue tick with your name; Reject leaves it without a tick. Either way it stays on the boards.",
+    boards: "This run is off the boards while it waits. Verify puts it on the boards, with a blue tick and your name; Reject keeps it off.",
+    nothing: "This check only lists the run, which has its tick. Verify or Reject records your decision; nothing on the boards changes.",
   });
   function card(run) {
     const done = decided.get(run.submissionId);
@@ -195,7 +195,7 @@
       el("span", { class: "rc-meta", text: [run.player || "Unnamed player", `sent ${age(run.sentAt)}`, run.copies > 1 ? `${run.copies} players sent it` : null].filter(Boolean).join(" · ") }));
     if (done) {
       return el("article", { class: "rc-card is-done" }, head,
-        el("p", { class: "rc-done", role: "status", text: done === "confirmed" ? "Confirmed." : "Rejected." }));
+        el("p", { class: "rc-done", role: "status", text: done === "confirmed" ? "Verified." : "Rejected." }));
     }
     const read = run.read && run.kind === "interlink_run"
       ? el("p", { class: "rc-line" }, el("span", { class: "rc-label", text: "The picture read" }),
@@ -214,7 +214,7 @@
       failed.has(run.submissionId) ? el("p", { class: "rc-failed", role: "alert", text: "The decision was not saved. Try again in a moment." }) : null,
       el("div", { class: "rc-actions" },
         el("button", { type: "button", class: "rc-pictures", text: "Pictures", onclick: () => window.AniilogsProof?.open(run.submissionId, null) }),
-        button("confirmed", "Confirm"), button("rejected", "Reject")));
+        button("confirmed", "Verify"), button("rejected", "Reject")));
   }
   function arm(run, decision) {
     armed.set(run.submissionId, decision);

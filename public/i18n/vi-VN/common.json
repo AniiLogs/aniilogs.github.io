@@ -67,7 +67,6 @@
  "common.off": "Tắt",
  "common.cancel": "Hủy",
  "common.verified": "Đã xác minh",
- "common.verified_another_player_s_copy_of": "Đã xác minh: bản sao lượt chơi hoặc ảnh của người chơi khác xác nhận nó",
  "common.pending": "Đang chờ",
  "common.pending_its_check_hasn_t_run": "Đang chờ: chưa chạy kiểm tra",
  "common.invalid": "Không hợp lệ",
@@ -368,5 +367,9 @@
  "common.december_10_2026": "10 tháng 12, 2026",
  "common.search_several_tip": "Đặt ; giữa các từ để tìm nhiều thứ cùng lúc",
  "common.search_several_hint": "Nhiều mục cùng lúc: a; b",
- "common.defeat": "Bại Trận"
+ "common.defeat": "Bại Trận",
+ "common.auto_verified": "Đã tự động xác minh",
+ "common.verified_by_name": "Được {name} xác minh",
+ "common.verified_by_staff": "Được đội ngũ xác minh",
+ "common.checked_and_corrected_by_claude": "Đã được Claude kiểm tra và sửa"
 }

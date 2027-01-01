@@ -67,7 +67,6 @@
  "common.off": "Aus",
  "common.cancel": "Abbrechen",
  "common.verified": "Bestätigt",
- "common.verified_another_player_s_copy_of": "Bestätigt: Die Kopie eines anderen Spielers oder die Bilder des Durchlaufs bestätigen ihn",
  "common.pending": "Ausstehend",
  "common.pending_its_check_hasn_t_run": "Ausstehend: Die Prüfung ist noch nicht gelaufen",
  "common.invalid": "Ungültig",
@@ -368,5 +367,9 @@
  "common.december_10_2026": "10. Dezember 2026",
  "common.search_several_tip": "Mit ; zwischen den Wörtern suchst du nach mehreren Dingen gleichzeitig",
  "common.search_several_hint": "Mehrere zugleich: a; b",
- "common.defeat": "Niederlage"
+ "common.defeat": "Niederlage",
+ "common.auto_verified": "Automatisch bestätigt",
+ "common.verified_by_name": "Bestätigt von {name}",
+ "common.verified_by_staff": "Vom Team bestätigt",
+ "common.checked_and_corrected_by_claude": "Von Claude geprüft und korrigiert"
 }

@@ -67,7 +67,6 @@
  "common.off": "关闭",
  "common.cancel": "取消",
  "common.verified": "已验证",
- "common.verified_another_player_s_copy_of": "已验证：另一位玩家的对局副本或其图片证实了它",
  "common.pending": "待定",
  "common.pending_its_check_hasn_t_run": "待定：尚未完成检查",
  "common.invalid": "无效",
@@ -368,5 +367,9 @@
  "common.december_10_2026": "2026年12月10日",
  "common.search_several_tip": "用 ; 隔开词语，可同时搜索多项",
  "common.search_several_hint": "同时搜索多项：a; b",
- "common.defeat": "失败"
+ "common.defeat": "失败",
+ "common.auto_verified": "自动验证",
+ "common.verified_by_name": "由 {name} 验证",
+ "common.verified_by_staff": "由管理人员验证",
+ "common.checked_and_corrected_by_claude": "由 Claude 检查并更正"
 }

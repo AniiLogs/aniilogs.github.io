@@ -24,12 +24,12 @@
     "sha256": "afd6f2c5ba082b55536721fe32f49f59bb9aaf90242ed7dffb95fa3e7d3420c5"
   },
   "comments.css": {
-    "tag": "0.1.4-you",
-    "sha256": "75d7e9b9b0deb0be980004e6c988b86618033ee9989add471d41653a5832e921"
+    "tag": "0.1.5-note",
+    "sha256": "eb22a1c123045aa78273659817e4caadff9b9443141feab7fccd56bec3ca7151"
   },
   "comments.js": {
-    "tag": "0.1.3-you",
-    "sha256": "23f807b7dea6c8e71fdd44d7039f949ad26cfc8e244526fe20840eeb7433c22f"
+    "tag": "0.1.4-note",
+    "sha256": "5672bf8ed37bef848961bdc17ab2a4e2faa249e0dff5c3e76ed09d083e61bc67"
   },
   "companion/companion.css": {
     "tag": "0.3.2-boss-name",
@@ -156,8 +156,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.90-team-card",
-    "sha256": "662664e4ca9e2e240b4501a1baa3de9e142e062d908209da4163ebd9de11ca55"
+    "tag": "0.8.91-ticks",
+    "sha256": "3cfdf85d47f60fdec2ef3072da94b7809f91df68453558e886898e0f17796a69"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -336,8 +336,8 @@
     "sha256": "4daec8395cf911cfabf7ed7d74200dc85c8587492f32995b1050ff936fd1b202"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.4.9-season-buffs",
-    "sha256": "a57b0e277d3e76e5f7f21e7d80c48134516471f2af979455ef4c7e2337f7d2da"
+    "tag": "0.4.10-ticks",
+    "sha256": "0c0ada2ff74e72d716d5125ed432f4d99b9a97642275b574bbd4a794bac3df6a"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -544,24 +544,24 @@
     "sha256": "795032ad512d46b7bee7eb695a792c1e19fb7e288652fde07e870233e9cb9198"
   },
   "profile.js": {
-    "tag": "0.3.6-blocks",
-    "sha256": "0ecf66cd66df8bad5be3831f331af9033f27b02678c1ffd98590bbbe6c092183"
+    "tag": "0.3.7-ticks",
+    "sha256": "35937f5a3296cc593333dc553c76b29a6ae4bb6124cbe1453f4d528c7f40b169"
   },
   "proof-viewer.css": {
-    "tag": "0.2.22-last-strike",
-    "sha256": "b57004ade058dacd0e25ee36844c5ee2d3a191239961114d01f019e55a668371"
+    "tag": "0.2.23-ticks",
+    "sha256": "4153cd7fbcdbfe9e2362f3c91f6d46321da98ceb94c56fc9646beddcb7e71b8e"
   },
   "proof-viewer.js": {
-    "tag": "0.2.40-last-strike",
-    "sha256": "98989faa71048409dc649e29fc5af485dff02ea1044c1d45a5627ecd68f44305"
+    "tag": "0.2.41-ticks",
+    "sha256": "6a82c48a7cb597ea271c174872e69710fee1fbe18c954b3f614ef96d2e7954c0"
   },
   "run-checks.css": {
     "tag": "0.1.0",
     "sha256": "1ae5f2c7ba14b03c9d2f76e5e66d9f035e69e5ea31d471c341cfe5021387095d"
   },
   "run-checks.js": {
-    "tag": "0.1.1-lost-sim-runs",
-    "sha256": "ce0963bb00893f840ad751c395918c24331ecfdaa00e9cda61d12bbf11514e99"
+    "tag": "0.1.2-verify",
+    "sha256": "70b84fb95303f48ba0541170baf8fe982b32f03ef787523e1bafb4a86ef07858"
   },
   "site-chrome.css": {
     "tag": "0.6.2-app-bar",

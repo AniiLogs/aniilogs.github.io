@@ -119,7 +119,6 @@
  "leaderboard.best_run_per_player_per_boss": "Lượt tốt nhất của mỗi người chơi với mỗi Trùm",
  "leaderboard.ranked_by_score_pick_another_ladder": "Xếp theo điểm; chọn bậc xếp hạng khác trong menu của mỗi bảng",
  "leaderboard.only_what_the_result_screens_show": "Chỉ những gì màn hình kết quả hiển thị: điểm, sao, thời gian hoàn thành, DPS đội và DPS TB, sát thương Phá Công và trị liệu của từng người chơi.",
- "leaderboard.confirmed_by_another_player_s_copy": "được xác nhận bởi bản sao lượt chơi của người chơi khác hoặc bởi ảnh của nó ·",
  "leaderboard.its_check_hasn_t_run_yet": "chưa chạy kiểm tra ·",
  "leaderboard.sent_without_proof_pictures_no_badge": "gửi không kèm ảnh bằng chứng · không có huy hiệu: chưa được xác nhận theo cách nào",
  "leaderboard.submitted": "Đã gửi",
@@ -281,7 +280,6 @@
  "leaderboard.name_1st_ranked_with_another_run": "<span>Tên (hạng 1)</span> được xếp hạng với một lượt khác",
  "leaderboard.verified_run_2": "<span>✓</span> lượt đã xác minh",
  "leaderboard.team_score": "<span>#</span><span>Đội</span><span>Điểm</span>",
- "leaderboard.confirmed_by_another_player_s_copy_2": "<span>✓</span> được xác nhận bởi bản sao lượt chơi của người chơi khác hoặc bởi ảnh của nó · <span>i</span> chưa chạy kiểm tra · <span>✕</span> gửi không kèm ảnh bằng chứng · không có huy hiệu: chưa được xác nhận theo cách nào",
  "leaderboard.game_mode": "Chế độ chơi",
  "leaderboard.board": "Bảng",
  "leaderboard.also_rank_players_who_aren_t": "Xếp hạng cả những người chơi chưa liên kết: đồng đội chỉ được biết qua tên đọc từ màn hình, và người dùng ứng dụng chưa từng được đọc tên nhân vật. Dùng để phát hiện bản trùng và tên đọc sai. Khi tắt, hàng của đội vẫn liệt kê các đồng đội chưa liên kết, hiển thị mờ hơn và không xếp hạng.",
@@ -505,5 +503,8 @@
  "leaderboard.egg_ties_rule": "Nếu bằng nhau, tỷ lệ trận trích xuất cao hơn xếp trước. Trận không đọc được kết quả hoặc đội hình thì không tính.",
  "leaderboard.rows_one_player": "Ở đây mỗi hàng là một người chơi: lượt chơi đơn, hoặc bảng xếp hạng theo số liệu riêng của từng người.",
  "leaderboard.points_per_season": "AniiPoints được tính theo giai đoạn hoặc mùa.",
- "leaderboard.team_size": "Số người trong đội"
+ "leaderboard.team_size": "Số người trong đội",
+ "leaderboard.legend_auto_verified": "đã tự động xác minh: bản ghi của người chơi khác hoặc ảnh của lượt xác nhận ·",
+ "leaderboard.legend_staff": "được đội ngũ xác minh ·",
+ "leaderboard.legend_claude": "đã được Claude kiểm tra và sửa ·"
 }

@@ -67,7 +67,6 @@
  "common.off": "關閉",
  "common.cancel": "取消",
  "common.verified": "已驗證",
- "common.verified_another_player_s_copy_of": "已驗證：其他玩家的對局副本或此對局的圖片證實了這筆紀錄",
  "common.pending": "待定",
  "common.pending_its_check_hasn_t_run": "待定：尚未進行檢查",
  "common.invalid": "無效",
@@ -368,5 +367,9 @@
  "common.december_10_2026": "2026年12月10日",
  "common.search_several_tip": "用 ; 隔開詞語，可同時搜尋多項",
  "common.search_several_hint": "同時搜尋多項：a; b",
- "common.defeat": "失敗"
+ "common.defeat": "失敗",
+ "common.auto_verified": "自動驗證",
+ "common.verified_by_name": "由 {name} 驗證",
+ "common.verified_by_staff": "由管理人員驗證",
+ "common.checked_and_corrected_by_claude": "由 Claude 檢查並更正"
 }

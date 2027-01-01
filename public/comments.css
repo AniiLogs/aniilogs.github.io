@@ -30,6 +30,10 @@
 .cm-switch-knob { width: 20px; height: 20px; border-radius: 50%; background: var(--panel); }
 .cm-switch:focus-visible .cm-switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+.cm-site-note { margin: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, #d96a1f 45%, var(--line)); border-radius: 10px; background: color-mix(in srgb, #d96a1f 9%, transparent); }
+.cm-site-note strong { display: flex; align-items: center; gap: 7px; }
+.cm-site-note .lb-check { margin: 0; }
+.cm-site-note p { margin: 4px 0 0; }
 .cm-list { display: flex; flex-direction: column; gap: 12px; }
 .cm-comment { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border-radius: 10px;
   background: color-mix(in srgb, var(--panel-2) 82%, var(--panel)); }

@@ -1828,7 +1828,8 @@
         ...rules.filter((part) => part.pair).map((part) => el("span", { class: "lb-pair-note", text: part.text }))),
       range ? null : el("p", { class: "lb-note", text: "Each server opens and closes a week at its own time. Pick your server for its days." }),
       el("p", { class: "lb-note", text: "Only what the result screens show: score, stars, clear time, team DPS and each player's Avg DPS, BREAK damage and healing." }),
-      el("p", { class: "lb-note lb-check-legend" }, checkBadge("verified"), " confirmed by another player's copy of the run or by its pictures · ",
+      el("p", { class: "lb-note lb-check-legend" }, checkBadge("verified"), " auto verified: another player's copy of the run or its pictures confirm it · ",
+        checkBadge({ by: "staff" }), " verified by staff · ", checkBadge({ by: "claude" }), " checked and corrected by Claude · ",
         checkBadge("pending"), " its check hasn't run yet · ",
         ...(range ? ["no badge: not confirmed by either"] : [checkBadge("invalid"), " sent without proof pictures · no badge: not confirmed by either"])));
     els.tableWrap.hidden = true;

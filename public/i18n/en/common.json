@@ -67,7 +67,6 @@
  "common.off": "Off",
  "common.cancel": "Cancel",
  "common.verified": "Verified",
- "common.verified_another_player_s_copy_of": "Verified: another player's copy of the run or its pictures confirm it",
  "common.pending": "Pending",
  "common.pending_its_check_hasn_t_run": "Pending: its check hasn't run yet",
  "common.invalid": "Invalid",
@@ -368,5 +367,9 @@
  "common.december_10_2026": "December 10, 2026",
  "common.search_several_tip": "Put ; between words to search for several things at once",
  "common.search_several_hint": "Several at once: a; b",
- "common.defeat": "Defeat"
+ "common.defeat": "Defeat",
+ "common.auto_verified": "Auto verified",
+ "common.verified_by_name": "Verified by {name}",
+ "common.verified_by_staff": "Verified by staff",
+ "common.checked_and_corrected_by_claude": "Checked and corrected by Claude"
 }

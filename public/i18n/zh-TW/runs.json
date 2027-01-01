@@ -214,5 +214,9 @@
  "runs.you": "你",
  "runs.blessings": "祝福",
  "runs.season_buffs": "賽季增益",
- "runs.season_buffs_tip": "賽季增益預設生效，組隊模式下享有隊長的賽季增益。"
+ "runs.season_buffs_tip": "賽季增益預設生效，組隊模式下享有隊長的賽季增益。",
+ "runs.fix_slipped": "當時 aLogs 讀錯了這場對局的戰鬥資料：有些數字錯開了一位。現在已放回正確的位置。",
+ "runs.fix_swapped": "當時 aLogs 把這場對局中兩名玩家的卡片弄混了。現在每名玩家的數字都已恢復正確。",
+ "runs.fix_card": "當時 aLogs 在這場對局中把別人的卡片給了一名玩家。現在該玩家的數字已恢復正確。",
+ "runs.fix_award": "當時 aLogs 讀錯了這場對局中一個獎項的數字。現在已經正確。"
 }

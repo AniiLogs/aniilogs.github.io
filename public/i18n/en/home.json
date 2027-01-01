@@ -137,7 +137,6 @@
  "home.time_up": "time up",
  "home.quit_at_cleartimes": "quit at {clearTimeS}",
  "home.no_clear": "no clear",
- "home.confirmed_another_player_s_copy_of": "Confirmed: another player's copy of this run matches it, or the site read its pictures again and they agree.",
  "home.its_check_hasn_t_run_yet": "Its check hasn't run yet: the site will read its pictures again soon.",
  "home.new_best": "New best",
  "home.this_run_beat_one_of_the": "This run beat one of the player's bests when it was captured.",
