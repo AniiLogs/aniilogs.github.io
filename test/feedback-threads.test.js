@@ -91,7 +91,14 @@ function fakeDiscord() {
     const thread = /^\/channels\/(\d+)(\/messages\/\d+)?$/u.exec(path);
     if (method === "GET" && thread && !thread[2]) return Response.json({ id: thread[1], thread_metadata: { archived: state.archived.has(thread[1]), locked: state.locked.has(thread[1]) } });
     if (method === "PATCH" && thread && !thread[2]) {
-      assert.deepEqual(JSON.parse(init.body), { archived: false });
+      const body = JSON.parse(init.body);
+      if (body.archived) {                                                       // closed: locked only by who may manage threads
+        if (body.locked && state.mayLock === false) return Response.json({ code: 50013, message: "Missing Permissions" }, { status: 403 });
+        state.archived.add(thread[1]);
+        if (body.locked) state.locked.add(thread[1]);
+        return Response.json({});
+      }
+      assert.deepEqual(body, { archived: false });
       state.archived.delete(thread[1]);
       return Response.json({});
     }
@@ -148,6 +155,24 @@ test("one thread a feature: posted once, to the review forum, pinging nobody, an
   assert.equal((await open(env, "run-history", "admin", "PUT")).status, 200);
   assert.equal(discord.edited.path, `/channels/${id}/messages/${id}`);
   assert.ok(!discord.asked.some((line) => line.startsWith("DELETE")));
+}));
+
+test("closing a thread: locked and archived; without Manage Threads only archived, and the answer says so", () => withDiscord(async (discord, { env }) => {
+  const close = async (feature, as = "admin") => { const got = await open(env, feature, as, "DELETE"); return [got.status, await got.json()]; };
+  assert.equal((await close("leaderboards"))[0], 404, "it has no thread yet");
+  await open(env, "leaderboards");
+  const { id } = discord.threads[0];
+  for (const as of ["ada", "dev"]) assert.equal((await close("leaderboards", as))[0], 403, as);
+  assert.ok(!discord.archived.has(id));
+  assert.deepEqual(await close("leaderboards"), [200, { ok: true, feature: "leaderboards", locked: true }]);
+  assert.ok(discord.archived.has(id) && discord.locked.has(id));
+  assert.equal((await answer(env, "leaderboards")).status, 409, "nothing of ours goes into a closed one");
+  discord.archived.clear();
+  discord.locked.clear();
+  discord.mayLock = false;
+  assert.deepEqual(await close("leaderboards"), [200, { ok: true, feature: "leaderboards", locked: false }]);
+  assert.ok(discord.archived.has(id) && !discord.locked.has(id));
+  assert.ok(!discord.asked.some((line) => line.startsWith("DELETE")), "nothing is deleted on Discord");
 }));
 
 test("a refused post can be tried again; one with no clear answer is looked for before another is made", () => withDiscord(async (discord, { env, sqlite }) => {

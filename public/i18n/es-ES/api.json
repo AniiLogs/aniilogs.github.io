@@ -65,6 +65,7 @@
  "api.sign_in_code_expired_or_was_already_used": "El código de inicio de sesión ha caducado o ya se usó. Vuelve a iniciar sesión.",
  "api.sign_in_handoff_expired_or_was_already_used": "El traspaso de inicio de sesión ha caducado o ya se usó.",
  "api.staff_have_stopped_this_account_from_commenting": "El equipo ha impedido que esta cuenta comente.",
+ "api.suggestions_are_closed_thank_you_for_every_idea": "El plazo de sugerencias ha terminado. ¡Gracias por todas las ideas!",
  "api.storage_is_unavailable": "El almacenamiento no está disponible.",
  "api.stored_progress_is_invalid": "El progreso guardado no es válido.",
  "api.submission_is_too_large": "El envío es demasiado grande.",

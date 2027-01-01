@@ -65,6 +65,7 @@
  "api.sign_in_code_expired_or_was_already_used": "Der Anmeldecode ist abgelaufen oder wurde schon benutzt. Melde dich erneut an.",
  "api.sign_in_handoff_expired_or_was_already_used": "Die Anmeldeübergabe ist abgelaufen oder wurde schon benutzt.",
  "api.staff_have_stopped_this_account_from_commenting": "Das Team hat diesem Konto das Kommentieren gesperrt.",
+ "api.suggestions_are_closed_thank_you_for_every_idea": "Die Vorschlagsrunde ist beendet. Danke für jede Idee!",
  "api.storage_is_unavailable": "Der Speicher ist nicht verfügbar.",
  "api.stored_progress_is_invalid": "Der gespeicherte Fortschritt ist ungültig.",
  "api.submission_is_too_large": "Die Einreichung ist zu groß.",

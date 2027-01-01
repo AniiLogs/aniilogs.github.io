@@ -65,6 +65,7 @@
  "api.sign_in_code_expired_or_was_already_used": "ログインコードの期限が切れているか、すでに使用されています。もう一度ログインしてください。",
  "api.sign_in_handoff_expired_or_was_already_used": "ログインの引き継ぎの期限が切れているか、すでに使用されています。",
  "api.staff_have_stopped_this_account_from_commenting": "スタッフによりこのアカウントのコメントは停止されています。",
+ "api.suggestions_are_closed_thank_you_for_every_idea": "ご意見の受付は終了しました。たくさんのアイデアをありがとうございました！",
  "api.storage_is_unavailable": "ストレージを利用できません。",
  "api.stored_progress_is_invalid": "保存されている進行状況が無効です。",
  "api.submission_is_too_large": "送信データが大きすぎます。",

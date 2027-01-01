@@ -34,13 +34,13 @@ const RUN_ID = "[A-Za-z0-9_-]{8,40}";
 
 // The mock-ups people can comment on: the folder under public/preview/, its name, and its designs' letters. The page
 // has the same list (public/preview/preview.js; test/preview.test.js compares them). A mock-up that is over keeps its line here, or the
-// notifications about its comments lead nowhere.
+// notifications about its comments lead nowhere. closed: what was written stays readable, nothing new is taken.
 export const MOCKUPS = Object.freeze({
-  "run-history": Object.freeze({ name: "Run History in aLogs", designs: "ABCD" }),
-  "site-run-history": Object.freeze({ name: "Run History on the site", designs: "" }),
+  "run-history": Object.freeze({ name: "Run History in aLogs", designs: "ABCD", closed: true }),
+  "site-run-history": Object.freeze({ name: "Run History on the site", designs: "", closed: true }),
   profile: Object.freeze({ name: "Profile", designs: "ABC" }),
-  leaderboards: Object.freeze({ name: "Leaderboards", designs: "ABCDE" }),
-  "team-builder": Object.freeze({ name: "Team Builder", designs: "ABCDE" }),
+  leaderboards: Object.freeze({ name: "Leaderboards", designs: "ABCDE", closed: true }),
+  "team-builder": Object.freeze({ name: "Team Builder", designs: "ABCDE", closed: true }),
 });
 const MOCKUP_PREFIX = "mockup-";
 
@@ -51,7 +51,7 @@ export function mockupOf(id) {
   if (!match || !Object.hasOwn(MOCKUPS, match[1])) return null;
   const [, feature, design = ""] = match;
   const known = MOCKUPS[feature];
-  return design && !known.designs.includes(design) ? null : { feature, design, name: known.name };
+  return design && !known.designs.includes(design) ? null : { feature, design, name: known.name, ...(known.closed ? { closed: true } : {}) };
 }
 const mockupTitle = (mockup) => (mockup.design ? `${mockup.name} · Design ${mockup.design}` : mockup.name);
 
@@ -222,6 +222,7 @@ async function getThread(request, env, deps, runId) {
     runId: thread.runId,
     count: comments.filter((comment) => !comment.hidden).length,
     comments,
+    ...(thread.mockup?.closed ? { closed: true } : {}),
     viewer: {
       signedIn: Boolean(account),
       staff,
@@ -248,6 +249,7 @@ async function postComment(request, env, deps, runId) {
   if (cleaned.error) return deps.json({ error: cleaned.error }, 400);
   const thread = await threadOf(env, runId);
   if (!thread || !threadVisible(thread, account)) return deps.json({ error: "This run isn't available." }, 404);
+  if (thread.mockup?.closed) return deps.json({ error: "Suggestions are closed. Thank you for every idea!" }, 403);
   if (await banned(env, account.discordId)) return deps.json({ error: "Staff have stopped this account from commenting." }, 403);
   const at = now();
   const recent = await env.DB.prepare(

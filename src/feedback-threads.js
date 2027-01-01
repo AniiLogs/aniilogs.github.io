@@ -3,6 +3,7 @@
 // threads only, at the moment it is asked. Nothing read is stored.
 //   POST /api/admin/feedback/discord/threads {feature}   opens the thread; never a second one for a feature
 //   PUT  /api/admin/feedback/discord/threads {feature}   brings the thread's own first post up to date with THREADS
+//   DELETE /api/admin/feedback/discord/threads {feature} closes it: locked and archived, everything in it stays readable
 //   POST /api/admin/feedback/discord/replies {feature}   posts our newest answer (REPLIES) into the thread, once
 //   PUT  /api/admin/feedback/discord/replies {feature}   brings that answer up to date with REPLIES
 //   GET  /api/admin/feedback/discord                     what people wrote there, newest first
@@ -160,6 +161,22 @@ async function updateThread(env, deps, feature) {
   }
 }
 
+// The suggestions for a feature are closed. Locking needs Manage Threads; without it the thread is only archived, which
+// whoever opened it may do, and opens again when somebody writes: the answer says which it is.
+async function closeThread(env, deps, feature) {
+  const row = await env.DB.prepare("SELECT thread_id AS threadId FROM feedback_threads WHERE feature = ? AND thread_id IS NOT NULL").bind(feature).first();
+  if (!row) return deps.json({ error: "This feature has no thread yet.", feature }, 404);
+  for (const locked of [true, false]) {
+    try {
+      await ask(deps, "PATCH", `/channels/${row.threadId}`, { archived: true, ...(locked ? { locked } : {}) });
+      return deps.json({ ok: true, feature, locked });
+    } catch (error) {
+      if (!(error instanceof Refused)) throw error;
+      if (!locked || error.status !== 403) return deps.json({ error: said(error), feature }, 502);
+    }
+  }
+}
+
 // Our newest answer, posted (once) or brought up to date. The thread itself says which of ours are in it.
 async function answerThread(env, deps, feature, update) {
   if (!Object.hasOwn(REPLIES, feature)) return deps.json({ error: "There is no answer written for this feature.", feature }, 404);
@@ -263,11 +280,13 @@ export async function feedbackThreads(request, env, deps) {
   if (!deps.config) return deps.json({ error: "The Discord bot is not set up." }, 503);
   const where = new URL(request.url).pathname.split("/").at(-1);
   if (where !== "threads" && where !== "replies") return request.method === "GET" ? readThreads(env, deps) : deps.json({ error: "Not found" }, 404);
-  if (request.method !== "POST" && request.method !== "PUT") return deps.json({ error: "Not found" }, 404);
+  const closes = where === "threads" && request.method === "DELETE";
+  if (request.method !== "POST" && request.method !== "PUT" && !closes) return deps.json({ error: "Not found" }, 404);
   let body;
   try { body = await deps.readJsonBody(request, 256); } catch { body = null; }
   const feature = String(body?.feature || "");
   if (!Object.hasOwn(THREADS, feature)) return deps.json({ error: `feature must be one of: ${Object.keys(THREADS).join(", ")}.` }, 400);
   if (where === "replies") return answerThread(env, deps, feature, request.method === "PUT");
+  if (closes) return closeThread(env, deps, feature);
   return request.method === "POST" ? openThread(env, deps, feature) : updateThread(env, deps, feature);
 }
