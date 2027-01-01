@@ -497,7 +497,7 @@
         const points = totals.potential[stat];
         const extra = points.star_up + points.held_items + points.other;
         return h`<div>${C.statIcon(stat)}<strong>${word(stat)}</strong><b>${C.num(totals.total[stat])}</b>
-          <small><span>${tx("columns.from_species", "Species {n}", { n: species[stat] ?? "–" })}</span><span>${tx("columns.from_level", "Level {level}, potential {potential}: {value}", { level: totals.level, potential: extra ? `${points.own} + ${extra}` : points.own, value: C.num(totals.base[stat]) })}</span>${sources(stat).map((text) => h`<span>${text}</span>`)}</small></div>`;
+          <small><span>${tx("columns.from_species", "Species {n}", { n: species[stat] ?? "–" })}</span><span>${tx("columns.from_level", "Level {level}, potential {potential}: {value}", { level: totals.level, potential: extra ? `${points.own} + ${extra}` : points.own, value: C.num(totals.base[stat]) })}</span>${[...sources(stat), ...C.outsideLines(a, stat, "item")].map((text) => h`<span>${text}</span>`)}</small></div>`;
       })}</div>`,
       h`<p class="tc-note">${tx("columns.extra_potential", "After the +: extra potential from Star-Up and the item. It can go past 20.")}</p>`,
       bonuses && h`<div data-whole>${bonuses}</div>`,

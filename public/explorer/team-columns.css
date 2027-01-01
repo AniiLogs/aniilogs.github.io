@@ -142,7 +142,9 @@ button.tc-gender:focus-visible::after { outline: 3px solid var(--text); }
 .tc-genders svg { width: 19px; height: 19px; overflow: visible; fill: none; stroke: var(--gender); stroke-width: 5.2; }
 /* raised by talents, gear or the held item (Egg Heist) */
 .tc .tc-up { color: var(--tc-good); }
-.tc-plus { margin-left: 5px; font-size: 12.5px; font-style: normal; font-weight: 750; }
+.tc .tc-plus { position: relative; z-index: 7; margin-left: 5px; color: inherit; font-size: 12.5px; font-weight: 750; text-decoration: underline dotted; text-underline-offset: 3px; }
+.tc .tc-plus:hover { text-decoration-style: solid; }
+.tc-plus::after { content: ""; position: absolute; inset: -12px -8px -3px -44px; }
 .tc-letter { letter-spacing: .06em; }
 .tc-letter.is-pink { color: var(--tc-pink); }
 .tc-letter.is-blue { color: var(--tc-blue); }
@@ -224,7 +226,7 @@ button.tc-gender:focus-visible::after { outline: 3px solid var(--text); }
 .tc-note { color: var(--tc-second); font-size: 13.5px; line-height: 1.35; }
 
 /* ---- Stat bars. The track is one scale for all Aniimo; on it --a: the stat at potential 0, --z: at 20, --t: as it is,
-   --x: the knob (each 0 to 1), --r: the knob's radius */
+   --x: the knob, --g: with what comes from outside (each 0 to 1), --r: the knob's radius */
 .tc-bars { container: tc-bars / inline-size; }
 .tc-bars-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; margin-bottom: 6px; }
 .tc-bars-head strong { font-size: 17px; }
@@ -253,12 +255,15 @@ html[data-tc-keys] .tc-track:focus > .tc-groove { outline: 3px solid var(--text)
 .tc-groove { position: absolute; top: 50%; left: 0; right: 0; height: 12px; margin-top: -6px; border-radius: 6px; background: var(--background); box-shadow: 0 0 0 1px var(--tc-thin); }
 .tc-groove u { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 6px; }
 .tc-room { width: calc(var(--r) + var(--way) * var(--z)); background: color-mix(in srgb, var(--el) 38%, var(--panel-2)); }
+.tc-more { width: max(var(--r) + var(--way) * var(--g), var(--r) + var(--way) * var(--x) + var(--r) + 6px); background: color-mix(in srgb, var(--el) 74%, #000); box-shadow: 1.5px 0 var(--background); }
 .tc-now { width: calc(var(--r) + var(--way) * var(--x)); background: color-mix(in srgb, var(--el) 50%, #fff); }
 .tc-base { width: calc(var(--r) + var(--way) * var(--a)); background: color-mix(in srgb, var(--el) 90%, #fff); box-shadow: 1.5px 0 var(--background); }
 :where(html[data-color-mode="light"]) .tc-room { background: color-mix(in srgb, var(--el) 22%, var(--panel-2)); }
+:where(html[data-color-mode="light"]) .tc-more { background: color-mix(in srgb, var(--el) 42%, var(--text)); }
 :where(html[data-color-mode="light"]) .tc-now { background: color-mix(in srgb, var(--el) 90%, #fff); }
 :where(html[data-color-mode="light"]) .tc-base { background: color-mix(in srgb, var(--el) 70%, var(--text)); }
 .is-fixed .tc-now { width: calc(var(--r) + var(--way) * var(--t)); background: color-mix(in srgb, var(--el) 90%, #fff); }
+.is-fixed .tc-more { width: max(var(--r) + var(--way) * var(--g), var(--r) + var(--way) * var(--t) + 6px); }
 .is-fixed :is(.tc-room, .tc-base) { display: none; }
 .tc-marks { position: absolute; top: 50%; left: var(--r); width: var(--way); height: 6px; margin-top: 9px; overflow: visible; pointer-events: none; }
 .tc-marks path { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -276,6 +281,11 @@ html[data-tc-keys] .tc-track:focus > .tc-groove { outline: 3px solid var(--text)
 .tc-bubble span { text-align: right; }
 .tc-bubble em { font-size: 16px; font-style: normal; font-weight: 850; font-variant-numeric: tabular-nums; }
 .tc .tc-bubble small { display: block; margin-top: 2px; color: #454c70; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Where the part from outside comes from: above the bar and its number, and never wider than the bar. */
+.tc-gain { position: absolute; bottom: 61px; left: calc(var(--r) + var(--way) * var(--x)); z-index: 6; display: grid; gap: 3px; width: max-content; max-width: min(100%, 300px); padding: 8px 11px 9px; border-radius: 11px; background: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .6); color: #12162a; font-size: 13.5px; font-weight: 650; line-height: 1.25; pointer-events: none; transform: translateX(calc(-100% * var(--x))); }
+.tc-gain b { color: #454c70; font-size: 12.5px; font-weight: 700; }
+.tc-bar.is-told .tc-track { z-index: 8; cursor: help; }
+.tc .is-told .tc-plus { z-index: 9; }
 .is-held .tc-knob::before { content: ""; position: absolute; bottom: 26px; left: 50%; margin-left: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
 /* Windows' contrast themes take the backgrounds away: what is chosen gets a frame, the signs keep their colours. */
 @media (forced-colors: active) {
@@ -302,6 +312,7 @@ html[data-tc-keys] .tc-track:focus > .tc-groove { outline: 3px solid var(--text)
 /* ---- Narrow columns: less and smaller, step by step (the width inside a column's padding) */
 @container tc-bars (min-width: 290px) { .tc-short { display: none; } .tc-long { display: inline; } }
 @container tc-bars (max-width: 262px) { .tc-bars-head strong { font-size: 14.5px; } .tc-quick > span:first-child { display: none; } }
+@container tc-bars (max-width: 250px) { .tc .tc-plus { margin-left: 3px; } .tc-bar:has(.tc-plus) .aa-stat { display: none; } .tc-bar:has(.tc-plus) { gap: 0 5px; } }
 @container tc-bars (max-width: 225px) { .tc-bar { gap: 0 6px; } .tc-bar-name .aa-stat { display: none; } }
 @container tc-bars (max-width: 215px) { .tc .tc-bar-points button { width: 22px; } .tc-bar-points b { min-width: 17px; font-size: 13px; } }
 @container tc-bars (max-width: 200px) { .tc-bars-head strong { font-size: 13.5px; } .tc .tc-set button { min-width: 35px; padding: 0 5px; } }

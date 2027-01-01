@@ -115,7 +115,7 @@
         return letter ? h`<b class="${`is-${C.tint(letter).slice(3)}`} tc-letter">${letter}</b>` : h`<b>·</b>`;
       })}</span>
       <span class="tcm-values">${inOrder(a).map((bar) => h`<span class="tcm-value">${C.statIcon(bar.stat)}<b class="${bar.plus > 0 && "tc-up"}">${C.num(bar.value)}</b>
-        <i class="tcm-line" style="--a:${bar.start};--z:${bar.end};--x:${a.isFixed ? bar.true : bar.knob}"><u class="tcm-room"></u><u class="tcm-now"></u><u class="tcm-base"></u></i></span>`)}</span></button>`;
+        <i class="tcm-line" style="--a:${bar.start};--z:${bar.end};--x:${a.isFixed ? bar.true : bar.knob};--g:${bar.sum}"><u class="tcm-room"></u>${bar.plus > 0 && h`<u class="tcm-more"></u>`}<u class="tcm-now"></u><u class="tcm-base"></u></i></span>`)}</span></button>`;
   }
 
   const emptyCells = (slot, more) => {
@@ -133,7 +133,7 @@
       ${caption(1, tx("columns.skills_and_item", "Skills and held item"), tx("columns.tap_to_change", "Tap to change"))}
       ${caption(2, tx("columns.training_and_stats", "Training and stats"),
         C.filled().some((slot) => C.gameNoteOf(C.at(slot))) ? h`<b class="tcm-tells"><i class="tcm-check">!</i> ${tx("columns.tap_what_is_missing", "Not all from your game: tap")}</b>`
-          : C.filled().some((slot) => C.at(slot).isRaised) ? h`<b class="tc-up">${tx("columns.green_short", "Green: with talents and gear")}</b>` : tx("columns.full_bar", "Full bar: the most possible"))}
+          : C.filled().some((slot) => C.at(slot).isRaised) ? h`<b class="tc-up">${tx("columns.outside_short", "Green: added from outside")}</b>` : tx("columns.full_bar", "Full bar: the most possible"))}
       ${slots.map((slot) => {
         const a = C.at(slot);
         return a ? [figureCell(a), usedCell(a), numbersCell(a)] : emptyCells(slot, some);

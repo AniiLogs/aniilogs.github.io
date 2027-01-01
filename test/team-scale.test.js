@@ -96,3 +96,20 @@ test("a build the game fixes: one value, compared with the others' fixed builds"
   assert.equal(fixed.of, 4, "one kind has no fixed build and isn't compared");
   assert.equal(fixed.rank, 2);
 });
+
+test("what comes from outside: the knob stays on the Aniimo's own stat, the value counts both", () => {
+  const extra = [{ key: "hp_max_v", value: 60, source: "Talent" }];
+  const own = { ...plain, potential: 12 };
+  const find = (more = {}) => scale.bars("41", { ...own, extra }, { own, ...more }).find((entry) => entry.stat === "HP");
+  const alone = bar("41", { potential: 12 });
+  const raised = find();
+  assert.deepEqual([raised.value, raised.own, raised.plus], [alone.value + 60, alone.value, 60]);
+  assert.deepEqual([raised.start, raised.end, raised.true, raised.knob], [alone.start, alone.end, alone.true, alone.knob], "the slider is as without it");
+  assert.equal(raised.sum, scale.place("HP", raised.value, 70));
+  assert.ok(raised.sum > raised.true);
+  assert.deepEqual([alone.plus, alone.sum], [0, alone.true]);
+  // where the game fixes the builds, the others get it too
+  const fixed = { ...plain, level: 60, potential: 10 };
+  const inMatch = (more) => scale.bars("41", { ...fixed, ...(more && { extra }) }, { rules: "fair", own: fixed, outside: more ? extra : [] }).find((entry) => entry.stat === "HP");
+  assert.deepEqual([inMatch(true).rank, inMatch(true).plus], [inMatch(false).rank, 60]);
+});
