@@ -1518,7 +1518,7 @@
   });
 
   // Whether the files beside this one came too, and work.
-  const isWhole = () => ["aniimo", "skill", "teams", "trainer", "talents", "gear", "duelAttack"].every((name) => sheets[name]) && tabs.length > 0;
+  const isWhole = () => ["aniimo", "skill", "teams", "trainer", "talents", "gear", "duelAttack", "card"].every((name) => sheets[name]) && tabs.length > 0;
 
   pieces.column = column;
 
