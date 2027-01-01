@@ -3,25 +3,17 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 
 // The Checklists page's Journey Journal: its rows are the map's Journal pins (checklist_data.json, category "journal"),
-// so a tick here is the pin's tick; one tab per part, named as the game names them.
-const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+// so a tick here is the pin's tick; one group per part, named as the game names them.
+const app = readFileSync(new URL("../public/explorer/checklist.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const words = (language) => JSON.parse(readFileSync(new URL(`../public/i18n/${language}/explorer.json`, import.meta.url), "utf8"));
 
-function journalTabs(entries) {
-  const from = app.indexOf("const JOURNAL_CHECKLIST_TABS");
-  const code = app.slice(from, app.indexOf("\n}\n", from) + 3);
-  return new Function("checklistEntriesForCategory", "state", `${code}; return { tabs: JOURNAL_CHECKLIST_TABS, list: journalChecklistEntries };`)(
-    (category) => entries.filter((entry) => entry.category === category), { journalChecklistTab: "writings" });
-}
-
-test("each part's tab lists that part's pages only", () => {
-  const { tabs, list } = journalTabs([
-    { id: 1, category: "journal", journal_part: "writings" }, { id: 2, category: "journal", journal_part: "curio" },
-    { id: 3, category: "journal", journal_part: "landscapes" }, { id: 4, category: "chests", journal_part: "curio" },
-  ]);
-  assert.deepEqual(tabs.map((tab) => [tab.label, list(tab.id).map((entry) => entry.id)]), [["Writings", [1]], ["Landscapes", [3]], ["Curio", [2]]]);
-  assert.deepEqual(list().map((entry) => entry.id), [1]);
-  assert.match(app, /journal: \{ tabs: JOURNAL_CHECKLIST_TABS, stateKey: "journalChecklistTab"/u);
+test("each part's group holds that part's pages only", () => {
+  const from = app.indexOf("const LUMIN_CHECKLIST_TABS");
+  const code = app.slice(from, app.indexOf("\n});\n", app.indexOf("const CHECKLIST_SUB_TABS")) + 5);
+  const { tabs, has } = new Function("isAncientChest", `${code}; return CHECKLIST_SUB_TABS;`)(() => false).journal;
+  const pages = [{ id: 1, journal_part: "writings" }, { id: 2, journal_part: "curio" }, { id: 3, journal_part: "landscapes" }];
+  assert.deepEqual(tabs.map((tab) => [tab.label, pages.filter((entry) => has(tab, entry)).map((entry) => entry.id)]),
+    [["Writings", [1]], ["Landscapes", [3]], ["Curio", [2]]]);
 });
 
 test("the journal's words are the game's own in the site's languages", () => {

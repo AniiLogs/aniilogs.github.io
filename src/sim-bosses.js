@@ -51,6 +51,7 @@ export const SIM_BOSS_NAMES = Object.freeze({
   "2202220001": "Alpha Blazen",
   "2202620001": "Alpha Turbo",
   "2202850001": "Alpha Minespine",
+  "2800230002": "Omega Infergon",
   "2900230001": "Omega Infergon",
   "2900230002": "Omega Infergon",
   "2900230003": "Summoned Infergon",

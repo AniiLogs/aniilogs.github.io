@@ -104,13 +104,19 @@ const byId = (trophies) => new Map(trophies.map((trophy) => [trophy.id, trophy])
 const place = (trophy) => [trophy.value, trophy.placement.position, trophy.placement.players];
 
 test("trophies: each personal best a board ranks, with its place on that ladder (each player's best)", async () => {
-  const { env } = await setup();
+  const { env, sqlite } = await setup();
   const { trophies } = await (await call(env, "/api/profile/overview", SESSIONS.alpha)).json();
   const got = byId(trophies);
   // Interlink: the best figure across every week and boss, placed on that boss's board for that ladder
   assert.deepEqual(place(got.get("interlink-score")), [20000, 2, 2]);                  // not the hidden 99999 nor the quit 88888
   assert.equal(got.get("interlink-score").context.boss.name, "Omega Infergon");
   assert.deepEqual(got.get("interlink-score").context.week, { cycle: "3005", start: 1792612800, end: 1793001599 });
+  // with the player's server known: that server's days, on each boss's best and on the best week
+  sqlite.prepare("UPDATE leaderboard_submissions SET server = 'Aniimo-Europe' WHERE submission_id LIKE 'run-a-%'").run();
+  const onServer = byId((await (await call(env, "/api/profile/overview", SESSIONS.alpha)).json()).trophies);
+  for (const id of ["interlink-score", "interlink-week"]) {
+    assert.deepEqual(onServer.get(id).context.week, { cycle: "3005", start: 1792612800 + 8 * 3600, end: 1793001599 - 4 * 3600 });
+  }
   assert.equal(got.get("interlink-score").stars, 20);
   assert.deepEqual(place(got.get("interlink-clear")), [150, 2, 2]);
   assert.deepEqual(place(got.get("interlink-dps")), [45000, 2, 2]);                     // the higher figure, though only #2 there
@@ -136,12 +142,17 @@ test("trophies: each personal best a board ranks, with its place on that ladder 
   assert.deepEqual(got.get("eggheist-season").board, { mode: "eggheist", kind: "eggheist_season", cycle: "S1" });
   assert.deepEqual(place(got.get("eggheist-loot")), [900, 2, 2]);
   assert.deepEqual(place(got.get("eggheist-escape")), [300, 1, 2]);
-  assert.deepEqual(got.get("eggheist-escape").board, { mode: "eggheist", kind: "eggheist_match", sort: "clear_time_s" });
+  assert.deepEqual(got.get("eggheist-escape").board, { mode: "eggheist", kind: "eggheist_match", cycle: "all", sort: "clear_time_s" });
   assert.equal(got.has("eggheist-defeats"), false);
   // nothing for a mode the player has no records in
   const bravo = byId((await (await call(env, "/api/profile/overview", SESSIONS.bravo)).json()).trophies);
   assert.deepEqual(place(bravo.get("interlink-score")), [25000, 1, 2]);
   assert.equal(bravo.has("interlink-break"), false);                                     // never sent a BREAK figure
+  // healing that never happened is no trophy
+  sqlite.prepare("UPDATE leaderboard_submissions SET players_json = json_set(players_json, '$[0].heal', 0) WHERE submission_id LIKE 'run-a-%'").run();
+  const never = byId((await (await call(env, "/api/profile/overview", SESSIONS.alpha)).json()).trophies);
+  assert.equal(never.has("interlink-heal"), false);
+  assert.deepEqual(place(never.get("interlink-break")), [900, 1, 1]);
 });
 
 test("trophies: the proof is the run behind the figure; a Battle Data figure opens on that screen and says whose row it is", async () => {
@@ -218,16 +229,16 @@ test("the owner picks which trophies visitors see: all by default, hidden ones n
 test("the Trophies card: a profile panel of tiles, placement linking to the board, the shared proof viewer", () => {
   const read = (path) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replaceAll("\r\n", "\n");
   const home = read("public/index.html");
-  const app = read("public/app.js");
+  const app = read("public/app.js") + read("public/profile.js");
   const viewer = read("public/proof-viewer.js");
-  // one of the grid's cards (so Arrange cards takes it in), hidden until there is a trophy
-  assert.match(home, /<div class="profile-overview-grid">\s*<article class="profile-panel profile-trophies" data-overview-panel="trophies" hidden>/u);
+  // one of the page's blocks, hidden until there is a trophy
+  assert.match(home, /<article class="profile-panel profile-trophies" data-part="trophies" data-overview-panel="trophies">/u);
   assert.match(app, /renderTrophies\(overview\.leaderboards \? overview\.trophies : null, \{ owner: !publicId, hidden: overview\.hiddenTrophies \}\);/u);
-  // the owner's Choose trophies: a switch per tile, saved to /api/profile/trophies; visitors get no toolbar
+  // Edit profile: a switch per tile, saved to /api/profile/trophies; visitors get no toolbar
   assert.match(app, /apiFetch\("\/profile\/trophies", \{\s*method: "PUT",/u);
-  assert.match(app, /body: JSON\.stringify\(\{ hidden: \[\.\.\.trophyCard\.draft\] \}\)/u);
+  assert.match(app, /body: JSON\.stringify\(\{ hidden: \[\.\.\.draft\] \}\)/u);
   assert.match(app, /box\.dataset\.trophyKey = trophy\.id;/u);
-  assert.match(app, /if \(!trophyCard\.owner\) \{ bar\?\.remove\(\); return; \}/u);
+  assert.match(app, /if \(!trophyCard\.owner \|\| !trophyCard\.editing\) \{ bar\?\.remove\(\); return; \}/u);
   assert.match(app, /panel\.hidden = !list\.length;/u);
   assert.match(app, /link\.href = `\/leaderboard\/\?\$\{new URLSearchParams\(trophy\.board \|\| \{\}\)\}`;/u);
   assert.match(app, /window\.AniilogsProof\.button\(proof\.id, proof\.check \|\| null, proof\.menuId \|\| null, \{ shot: proof\.shot, note \}\)/u);
@@ -237,4 +248,34 @@ test("the Trophies card: a profile panel of tiles, placement linking to the boar
   assert.match(viewer, /class: "lb-proof-note"/u);
   // no inline styles (CSP)
   assert.doesNotMatch(home.slice(home.indexOf('data-overview-panel="trophies"'), home.indexOf('data-overview-panel="interlink"')), /style=/u);
+});
+
+test("the checklist's totals reach a visitor only with the Collection card, and the files are read once", async () => {
+  const { env, sqlite } = await setup();
+  const files = {
+    "checklist_data.json": { entries: [] },
+    "checklist_collections.json": { entries: [{ id: "badge:1", name: ["A badge", "1"] }, { id: "badge:2", name: ["Another", "2"] }] },
+  };
+  const read = [];
+  const file = (key) => files[key.split("/").pop()];
+  env.CONTENT_RELEASE_ENABLED = "true";
+  env.CONTENT = {
+    head: async (key) => (file(key) ? { etag: "one" } : null),
+    get: async (key) => { read.push(key.split("/").pop()); return file(key) ? { body: JSON.stringify(file(key)) } : null; },
+  };
+  sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pubtroph1' WHERE discord_id = ?").run(IDS.alpha);
+  const prefs = (value) => sqlite.prepare("UPDATE profiles SET preferences_json = ? WHERE discord_id = ?").run(JSON.stringify(value), IDS.alpha);
+  const visitor = async () => (await call(env, "/api/profiles/pubtroph1")).json();
+  assert.deepEqual((await visitor()).collection.lists[0], { id: "badges", done: 0, total: 2 });
+  assert.deepEqual((await (await call(env, "/api/profile/overview", SESSIONS.alpha)).json()).collection.lists[0], { id: "badges", done: 0, total: 2 });
+  assert.equal(read.filter((name) => name === "checklist_collections.json").length, 1);
+  // the part not shared, and the card hidden: nothing of it is sent
+  prefs({ visibility: { mode: "custom", parts: ["about", "standings"] } });
+  let shown = await visitor();
+  assert.equal(shown.collection, null);
+  assert.equal(JSON.stringify(shown).includes("home-index"), false);
+  prefs({ profileLayout: { order: [], hidden: ["collection"] } });
+  shown = await visitor();
+  assert.equal(shown.collection, null);
+  assert.equal(JSON.stringify(shown).includes("home-index"), false);
 });

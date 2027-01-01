@@ -26,6 +26,7 @@ const CHECKLIST_URL = contentUrl("./data/checklist_data.json");
 const ITEMLOG_DATA_URL =
   SITE_CONFIG.itemDataUrl ||
   contentUrl("./data/itemlog_data.json");
+const ITEM_PLACES_URL = contentUrl("./data/item_places.json");
 const ANIILOG_DATA_URL = contentUrl("./data/aniilog_data.json");
 const ANIILOG_MEDIA_URL = contentUrl("./data/aniilog_media.json");
 const TEAM_BUILDER_DATA_URL = SITE_CONFIG.teamBuilderDataUrl || contentUrl("./data/team_builder_data.json");
@@ -69,7 +70,6 @@ const APP_VERSION = GAME_BUILD
 const GITHUB_COMMITS_URL = "https://api.github.com/repos/AniiLogs/aniilogs.github.io/commits?sha=main&per_page=30";
 const CHANGELOG_INTERNAL_MARKER_RE = /\[(?:skip changelog|internal)\]/i;
 const CHANGELOG_PUBLIC_ENTRY_LIMIT = 12;
-const ANIILOG_EXPANDED_GROUPS_STORAGE_KEY = "aniilogs:aniilog:expanded-groups:v1";
 
 function approvedYawFrames(variant, entry, id) {
   const frames = variant?.turntable;
@@ -224,54 +224,72 @@ function retainedLiveViewerGender(options, selection) {
   return options.choices.some((choice) => choice.value === selection) ? selection : "male";
 }
 
-const LEGACY_ANIILOG_EXPANDED_GROUPS_STORAGE_KEY = "minmax-aniilog-expanded-groups-v1";
 const TRACKING_TICK_MS = 1000;
 // Which game character's checklists this page shows: progress is kept per character (UID), so characters on
 // different servers keep their own. Inside the AniiLogs Companion app the app says (?uid=, kept for the visit); in a
-// browser it is the one picked in Settings > Linked characters; with none, the account's own progress (as before).
-const ACTIVE_CHARACTER = (() => {
+// browser it is the one picked in Settings > Linked characters. With none picked it is the account's main character,
+// whose list the desktop app fills and the profile shows: the server says who that is (showMainCharacter), and it is
+// remembered for the next visit. An account without a linked character has one list of its own.
+const PICKED_CHARACTER_KEY = "aniilogs:active-character";
+const MAIN_CHARACTER_KEY = "aniilogs:main-character";
+const CHARACTER_CHOICE = (() => {
   try {
     const fromApp = new URLSearchParams(window.location.search).get("uid");
-    if (fromApp && /^\d{1,24}$/u.test(fromApp)) {
-      window.sessionStorage.setItem("aniilogs:embed-uid", fromApp);
-      return fromApp;
-    }
-    return window.sessionStorage.getItem("aniilogs:embed-uid") || window.localStorage.getItem("aniilogs:active-character") || "";
+    if (fromApp && /^\d{1,24}$/u.test(fromApp)) window.sessionStorage.setItem("aniilogs:embed-uid", fromApp);
+    const playing = window.sessionStorage.getItem("aniilogs:embed-uid");
+    if (playing) return { uid: playing, by: "app" };
+    const picked = window.localStorage.getItem(PICKED_CHARACTER_KEY);
+    if (picked) return { uid: picked, by: "player" };
+    return { uid: window.localStorage.getItem(MAIN_CHARACTER_KEY) || "", by: "main" };
   } catch {
-    return "";
+    return { uid: "", by: "main" };
   }
 })();
-const ACTIVE_CHARACTER_FROM_APP = (() => {
-  try { return Boolean(ACTIVE_CHARACTER) && window.sessionStorage.getItem("aniilogs:embed-uid") === ACTIVE_CHARACTER; } catch { return false; }
-})();
-// each character's checklists are also kept apart in this browser, so switching never mixes two characters' marks
-const CHARACTER_STORAGE_SUFFIX = ACTIVE_CHARACTER ? `:uid:${ACTIVE_CHARACTER}` : "";
+let ACTIVE_CHARACTER = CHARACTER_CHOICE.uid;
+let followsMainCharacter = CHARACTER_CHOICE.by === "main";
+const ACTIVE_CHARACTER_FROM_APP = CHARACTER_CHOICE.by === "app";
 const progressPath = (path) => (ACTIVE_CHARACTER ? `${path}?uid=${encodeURIComponent(ACTIVE_CHARACTER)}` : path);
-const LOCAL_TRACKING_STORAGE_KEY = "aniilogs:explorer:tracking:v1" + CHARACTER_STORAGE_SUFFIX;
-const LOCAL_COMPLETION_STORAGE_KEY = "aniilogs:explorer:completed:v1" + CHARACTER_STORAGE_SUFFIX;
-const LOCAL_COMPLETION_CHANGES_STORAGE_KEY = "aniilogs:explorer:completed-changes:v1" + CHARACTER_STORAGE_SUFFIX;
+const LOCAL_TRACKING_STORAGE_KEY = "aniilogs:explorer:tracking:v1";
+const LOCAL_COMPLETION_STORAGE_KEY = "aniilogs:explorer:completed:v1";
+const LOCAL_COMPLETION_CHANGES_STORAGE_KEY = "aniilogs:explorer:completed-changes:v1";
 const LOCAL_PREFERENCES_STORAGE_KEY = "aniilogs:explorer:preferences:v1";
 const LEGACY_LOCAL_TRACKING_STORAGE_KEY = "minmax-map:tracking:v1";
 const LEGACY_LOCAL_COMPLETION_STORAGE_KEY = "minmax-map:completed:v1";
 const LEGACY_LOCAL_PREFERENCES_STORAGE_KEY = "minmax-map:preferences:v1";
-const PROGRESS_STORAGE_KEYS = Object.freeze({
+// each character's checklists are also kept apart in this browser, so switching never mixes two characters' marks
+const progressStorageKeys = (uid) => Object.freeze({
   current: Object.freeze({
-    tracking: LOCAL_TRACKING_STORAGE_KEY,
-    completed: LOCAL_COMPLETION_STORAGE_KEY,
+    tracking: LOCAL_TRACKING_STORAGE_KEY + (uid ? `:uid:${uid}` : ""),
+    completed: LOCAL_COMPLETION_STORAGE_KEY + (uid ? `:uid:${uid}` : ""),
     preferences: LOCAL_PREFERENCES_STORAGE_KEY,
-    completedChanges: LOCAL_COMPLETION_CHANGES_STORAGE_KEY,
+    completedChanges: LOCAL_COMPLETION_CHANGES_STORAGE_KEY + (uid ? `:uid:${uid}` : ""),
   }),
+  // (from before characters had their own: a character's list gets these with the rest, handOverOwnProgress)
   legacy: Object.freeze({
-    tracking: LEGACY_LOCAL_TRACKING_STORAGE_KEY,
-    completed: LEGACY_LOCAL_COMPLETION_STORAGE_KEY,
+    tracking: uid ? `${LOCAL_TRACKING_STORAGE_KEY}:uid:${uid}` : LEGACY_LOCAL_TRACKING_STORAGE_KEY,
+    completed: uid ? `${LOCAL_COMPLETION_STORAGE_KEY}:uid:${uid}` : LEGACY_LOCAL_COMPLETION_STORAGE_KEY,
     preferences: LEGACY_LOCAL_PREFERENCES_STORAGE_KEY,
   }),
 });
+let PROGRESS_STORAGE_KEYS = progressStorageKeys(ACTIVE_CHARACTER);
+// Whose the list without a character in this browser is: the account that was signed in with it last.
+const OWN_PROGRESS_ACCOUNT_KEY = "aniilogs:explorer:own-progress-account:v1";
+// How often an open page asks for new ticks while it is looked at: every half minute, every two when none came for ten.
+const PROGRESS_NEWS_MS = 30000;
+const PROGRESS_QUIET_MS = 120000;
+const PROGRESS_QUIET_AFTER_MS = 600000;
 const MIN_SCALE = 0.03;
 const MAX_SCALE = 16;
 const MAP_EDGE_MARGIN = 48;
 const MAP_TILE_DETAIL_SCALE = 0.55;
 const PIN_CANVAS_THRESHOLD = 450;
+// The label at a pin (styles.css, .pin-label): at most this wide, and it starts at most 22 px from the pin's centre;
+// with a few pixels of air to the map's edge that is PIN_LABEL_REACH.
+const PIN_LABEL_MAX_WIDTH = 180;
+const PIN_LABEL_REACH = 26;
+const INTERIOR_MAPS_ICON = "assets/map-runtime-3528012/UI_Icon_MarkPoint_Cave.png";
+// A filter tab's column (styles.css, .layer-tabs) is at least this wide.
+const LAYER_TAB_MIN_WIDTH = 88;
 const CANVAS_HIT_CELL_SIZE = 128;
 const SHARED_PINS_PARAM = "pins";
 const SHARED_PINS_VERSION = 1;
@@ -302,6 +320,7 @@ const DEVELOPER_AVAILABILITY = Object.freeze({ unreleased: "Unreleased", unverif
 const developerOverlays = new Map();
 const developerAssetUrls = new Map();
 let developerOverlayAccess = false;
+let developerOverlayRound = 0;                    // goes up whenever the overlays are dropped
 const INITIAL_URL_PARAMS = new URLSearchParams(window.location.search);
 let mainViewerResumeRequestV73604 = parseMainViewerResumeV73604(window.location.href);
 if (mainViewerResumeRequestV73604.hadRequest) {
@@ -321,6 +340,11 @@ const REQUESTED_ANIIMO_KEY = String(INITIAL_URL_PARAMS.get("aniimo") || "").trim
 const REQUESTED_WORKSPACE_VIEW = ENABLED_WORKSPACE_VIEWS.has(INITIAL_URL_PARAMS.get("view"))
   ? INITIAL_URL_PARAMS.get("view")
   : (REQUESTED_ANIIMO_KEY && !INITIAL_URL_PARAMS.get("view") && ENABLED_WORKSPACE_VIEWS.has("aniilog") ? "aniilog" : "map");
+// The open tab of an Aniimo's page (?tab=skills); the Overview has no parameter.
+function aniilogTabFromAddress(params) {
+  const tab = String(params.get("tab") || "");
+  return window.AniilogsEntry.TAB_IDS.includes(tab) ? tab : "overview";
+}
 const REQUESTED_ANIIMO_FORM_ID = /^\d+$/u.test(REQUESTED_ANIIMO_KEY) ? REQUESTED_ANIIMO_KEY : "";
 const REQUESTED_ANIIMO_RARITY = INITIAL_URL_PARAMS.get("rarity") || "";
 const REQUESTED_ANIIMO_GENDER = REQUESTED_ANIIMO_FORM_ID
@@ -361,24 +385,20 @@ const ANIILOG_STAT_CONFIG = Object.freeze([
   { sourceLabel: "Break", label: "BREAK", id: "break", color: "#b678f4" },
 ]);
 
+function aniilogStatLabel(sourceLabel) {
+  return ANIILOG_STAT_CONFIG.find((stat) => stat.sourceLabel === sourceLabel)?.label || sourceLabel;
+}
+
 // An entry’s stats as the game shows them: the six, in order, each with its game label.
 function aniilogGameStats(entry) {
   const rows = Array.isArray(entry?.stats) ? entry.stats : [];
   return ANIILOG_STAT_CONFIG
     .map((config) => {
       const row = rows.find((stat) => stat.label === config.sourceLabel);
-      return row ? { ...row, label: config.sourceLabel, display: config.label } : null;
+      return row ? { ...row, id: config.id, label: config.sourceLabel, display: config.label } : null;
     })
     .filter(Boolean);
 }
-const CATALOG_ROLE_META = Object.freeze({
-  DPS: { slug: "dps", color: "#e76561" },
-  REGEN: { slug: "regen", color: "#58b7d9" },
-  BREAK: { slug: "break", color: "#ae7ee8" },
-  HEALER: { slug: "healer", color: "#65c889" },
-  SUPPORT: { slug: "support", color: "#e47fae" },
-  DEFENSE: { slug: "defense", color: "#d2aa54" },
-});
 const CATALOG_ELEMENT_META = Object.freeze({
   fire: { slug: "fire", color: "#e03d3d" },
   grass: { slug: "grass", color: "#43a061" },
@@ -399,31 +419,16 @@ const CATALOG_ELEMENT_META = Object.freeze({
   psychokinesis: { slug: "psychic", color: "#ef65b0" },
   normal: { slug: "normal", color: "#9faaad" },
 });
-const CATALOG_HOMELAND_META = Object.freeze({
-  1000: { ...CATALOG_ELEMENT_META.fire },
-  1001: { ...CATALOG_ELEMENT_META.grass },
-  1002: { ...CATALOG_ELEMENT_META.water },
-  1003: { ...CATALOG_ELEMENT_META.rock },
-  1004: { ...CATALOG_ELEMENT_META.electric },
-  1005: { ...CATALOG_ELEMENT_META.ice },
-  1006: { ...CATALOG_ELEMENT_META.wind },
-  1007: { ...CATALOG_ELEMENT_META.dark },
-  1008: { ...CATALOG_ELEMENT_META.holy },
-  1100: { slug: "carry", color: "#6285cc" },
-  1101: { slug: "artisanship", color: "#71b258" },
-  1102: { slug: "leisure", color: "#e77894" },
-  1103: { slug: "incense-making", color: "#b579dc" },
-});
 const HOMELAND_ELEMENT_IDS = new Set(["1000", "1001", "1002", "1003", "1004", "1005", "1006", "1007", "1008"]);
 const ANIILOG_SPECIAL_FORM_FILTERS = Object.freeze([
   { id: "rainbow", label: "Prismana" },
-  { id: "umbrabow", label: "Umbrabow" },
-  { id: "legendary", label: "Legendary" },
 ]);
+// the game's own four (PET_STAGE_TXT_1 to 4)
 const ANIILOG_EVOLUTION_STAGES = Object.freeze([
-  { id: "lumin", label: "Lumin" },
-  { id: "gamma", label: "Gamma" },
-  { id: "nova", label: "Nova" },
+  { id: "lumin", label: "Lumin Stage" },
+  { id: "gamma", label: "Gamma Stage" },
+  { id: "nova", label: "Nova Stage" },
+  { id: "legendary", label: "Legendary" },
 ]);
 const THEME_COLOR_FIELDS = Object.freeze([
   { id: "background", label: "Page background", description: "The deepest page and map-workspace color." },
@@ -525,7 +530,8 @@ const DEFAULT_PREFERENCES = Object.freeze({
   developerMode: false,
   // Settings > Show beta items: the July playtest archive (runes, their slots and roll pools) in the Item-log.
   showBetaItems: false,
-  language: "en",
+  // "" until somebody picks one: the page then follows the browser's language, like every other page
+  language: "",
   theme: "default",
   mapSelectionPlacement: "floating",
   mapSelectionPopupVersion: 2,
@@ -570,7 +576,9 @@ const state = {
   tileMapId: null,
   tileFrame: 0,
   viewportFitFrame: 0,
+  layerTabFitTimer: 0,
   viewportWidth: 0,
+  pinLabelMaxWidth: 0, // what --pin-label-max was last set to
   viewportHeight: 0,
   viewportResizeObserver: null,
   visibleEntries: [],
@@ -605,6 +613,7 @@ const state = {
   selectedPin: null,
   selectedSpawnIndex: null,
   locatedSpawnIndex: null,
+  locatedPoint: null, // the place without a pin whose card is open
   mobileSelectionMinimized: true,
   desktopSelectionMinimized: false,
   desktopSelectionDrag: null,
@@ -622,14 +631,14 @@ const state = {
   completed: new Set(),
   completedChanges: {},
   cloudRefreshedAt: 0,
+  cloudNewsAt: 0,                      // when something new came last, or the player came back to the page
+  cloudRevision: 0,                    // of the account's list this page has; 0: none yet
+  cloudSession: "",                    // the sign-in this page was loaded with
+  trackingRemoved: new Map(),          // timers taken off on this page, and when
   checklistData: null,
   checklistLoadError: "",
-  checklistCategory: "aniimo",
-  luminChecklistTab: "ambers",
-  chestChecklistTab: "basic",
-  journalChecklistTab: "writings",
+  checklistCategory: "finds",          // or one of checklist_data.json's categories
   checklistSearch: [],
-  checklistMissingSparkling: false,
   itemlogData: null,
   itemlogLoadError: "",
   itemlogLoadPromise: null,
@@ -659,7 +668,7 @@ const state = {
   // An Aniimo asked for by name in the address, matched when the Aniilog data arrives.
   pendingAniimoName: REQUESTED_ANIIMO_KEY && !REQUESTED_ANIIMO_FORM_ID ? REQUESTED_ANIIMO_KEY : "",
   catalogSelection: {
-    aniilog: REQUESTED_ANIIMO_FORM_ID ? `aniimo:${REQUESTED_ANIIMO_FORM_ID}` : "aniimo:1005100",
+    aniilog: REQUESTED_ANIIMO_FORM_ID ? `aniimo:${REQUESTED_ANIIMO_FORM_ID}` : "",   // "" = the list
     itemlog: "item:4010132",
     rarity: REQUESTED_ANIIMO_RARITY,
   },
@@ -672,12 +681,9 @@ const state = {
     park: "all",
     tier: "all",
   },
-  aniilogFiltersOpen: false,
   aniilogArea: "all",
-  aniilogStatView: "Base",
-  aniilogFormTab: "Evolution",
-  afpMatchupMode: "pve",
-  aniilogSkillSelection: {},
+  aniilogTab: REQUESTED_ANIIMO_KEY ? aniilogTabFromAddress(INITIAL_URL_PARAMS) : "overview",
+  aniilogListPlaces: {},   // where each list (AniilogsList.number) stood when an Aniimo was opened from it
   aniilogGrowth: { level: 70, potentials: {}, heldItem: null, starUp: null },
   aniilogSeason: "all",
   aniilogShowcaseMode: REQUESTED_ANIIMO_ARTWORK && REQUESTED_WORKSPACE_VIEW === "aniilog" && !REQUESTED_VIEW_MODEL?.open,
@@ -688,21 +694,6 @@ const state = {
   aniilogModelUmbral: {},
   aniilogModelGender: "",
   aniilogModelMotion: "",
-  aniilogFilterSectionsOpen: new Set(["classes"]),
-  aniilogFilterScroll: 0,
-  aniilogFilters: {
-    classes: new Set(),
-    elements: new Set(),
-    homeland: new Set(),
-    stages: new Set(),
-    forms: new Set(),
-    skillTags: new Set(),      // skill-tags.js ids, e.g. "control"
-    skillTagMatch: "same",     // "same": one skill has every chosen tag; "any": they may be on different skills
-    statRules: [],
-    mobility: "any",
-    exploration: "any",
-    coreSkill: "any",
-  },
   trackingTicker: 0,
   pendingTrackingIds: new Set(),
   pendingAniilogLocate: null,
@@ -715,6 +706,7 @@ const state = {
   localStorageError: "",
   localSnapshotPresent: false,
   cloudSyncAuthenticated: false,
+  cloudSyncTooBig: false,
   developerModeAvailable: false,
   canGrantRoles: false,
   canGrantAdministrator: false,
@@ -745,6 +737,7 @@ const els = {
   topNavTeam: document.querySelector("#topNavTeam"),
   topNavProfiles: document.querySelector("#topNavProfiles"),
   topbarContext: document.querySelector("#topbarContext"),
+  sidebarTitle: document.querySelector("#sidebarTitle"),
   topbarAccountMenu: document.querySelector("#topbarAccountMenu"),
   topbarAccountLabel: document.querySelector("#topbarAccountLabel"),
   topbarProfileLink: document.querySelector("#topbarProfileLink"),
@@ -773,24 +766,18 @@ const els = {
   changelogContent: document.querySelector("#changelogContent"),
   mapWorkspace: document.querySelector("#mapWorkspace"),
   trackingWorkspace: document.querySelector("#trackingWorkspace"),
-  checklistWorkspace: document.querySelector("#checklistWorkspace"),
   catalogWorkspace: document.querySelector("#catalogWorkspace"),
   catalogSidebarContent: document.querySelector("#catalogSidebarContent"),
   teamWorkspace: document.querySelector("#teamWorkspace"),
   teamSidebarContent: document.querySelector("#teamSidebarContent"),
   trackingCount: document.querySelector("#trackingCount"),
   trackingList: document.querySelector("#trackingList"),
-  checklistCount: document.querySelector("#checklistCount"),
   checklistCategoryTabs: document.querySelector("#checklistCategoryTabs"),
-  luminChecklistTabs: document.querySelector("#luminChecklistTabs"),
-  checklistSearchInput: document.querySelector("#checklistSearchInput"),
+  checklistBar: document.querySelector("#checklistBar"),
+  checklistHubStatus: document.querySelector("#checklistHubStatus"),
   checklistFilterInput: document.querySelector("#checklistFilterInput"),
   checklistList: document.querySelector("#checklistList"),
   checklistPanel: document.querySelector("#checklistPanel"),
-  checklistPanelTitle: document.querySelector("#checklistPanelTitle"),
-  checklistPanelCount: document.querySelector("#checklistPanelCount"),
-  checklistProgressFill: document.querySelector("#checklistProgressFill"),
-  checklistSyncNote: document.querySelector("#checklistSyncNote"),
   settingsContent: document.querySelector("#settingsContent"),
   mapTabs: document.querySelector("#mapTabs"),
   searchInput: document.querySelector("#searchInput"),
@@ -917,11 +904,9 @@ function formatRespawnDuration(seconds) {
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const remainder = total % 60;
-  const parts = [];
-  if (hours) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
-  if (minutes) parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
-  if (remainder) parts.push(`${remainder} second${remainder === 1 ? "" : "s"}`);
-  return parts.join(" ") || "Unknown";
+  return [[hours, "hour"], [minutes, "minute"], [remainder, "second"]].filter(([value]) => value)
+    .map(([value, unit]) => new Intl.NumberFormat(window.AniipediaI18n?.intlLocale || "en", { style: "unit", unit, unitDisplay: "long" }).format(value))
+    .join(" ") || "Unknown";
 }
 
 function formatLocalReadyTime(timestamp) {
@@ -1220,6 +1205,7 @@ function compareLayerItems(a, b, layerId) {
 
 // Area borders: large-area outlines published in each map shard ("areas", normalized map coordinates), drawn as an
 // SVG layer inside the map world so they pan and zoom with the map. Per-device setting, like a remembered filter.
+// Astra has no outlines: the game only writes the names of its places on the map, so those are always there.
 const AREA_BORDERS_STORAGE_KEY = "aniilogs:explorer:area-borders:v1";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -1231,53 +1217,23 @@ function areaBordersEnabled() {
   }
 }
 
-// Hide Artwork / Show Artwork: one button turns the moving Aniimo behind an Aniilog entry off and on. Per device.
-const ARTWORK_HIDDEN_STORAGE_KEY = "aniilogs:explorer:artwork-hidden:v1";
-
-function artworkHidden() {
-  try {
-    return window.localStorage.getItem(ARTWORK_HIDDEN_STORAGE_KEY) === "1";
-  } catch {
-    return document.body.classList.contains("aniilog-artwork-hidden");
-  }
-}
-
-function setArtworkHidden(hidden) {
-  try {
-    if (hidden) window.localStorage.setItem(ARTWORK_HIDDEN_STORAGE_KEY, "1");
-    else window.localStorage.removeItem(ARTWORK_HIDDEN_STORAGE_KEY);
-  } catch {
-    // not remembered; still applied below
-  }
-  applyArtworkHidden(hidden);
-}
-
-function applyArtworkHidden(hidden = artworkHidden()) {
-  document.body.classList.toggle("aniilog-artwork-hidden", hidden);
-  document.querySelectorAll(".catalog-hide-artwork-button").forEach((button) => {
-    button.textContent = hidden ? "Show Artwork" : "Hide Artwork";
-    button.setAttribute("aria-pressed", String(hidden));
-  });
-  // Nothing plays while it's hidden (View Model still plays its own).
-  const paused = hidden && !state.aniilogShowcaseMode && !state.aniilogModelMode;
-  els.catalogPanel?.querySelectorAll(".catalog-aniimo-video-source").forEach((video) => {
-    if (paused) video.pause();
-    else video.play?.().catch(() => {});
-  });
-}
-
 function renderAreaBorders() {
   const layer = els.mapAreaBorderLayer;
   if (!layer) return;
   const map = currentMap();
-  const areas = state.mapAreas || [];
-  const show = Boolean(els.showAreaBordersInput?.checked) && areas.length > 0 && map?.width && map?.height;
+  const outlined = Boolean(els.showAreaBordersInput?.checked);
+  const areas = (state.mapAreas || []).filter((area) => outlined || !area.points?.length);
+  const show = areas.length > 0 && map?.width && map?.height;
   layer.toggleAttribute("hidden", !show); // SVG elements have no .hidden property
+  areaLabels = [];
+  areaLabelsMeasured = false;
+  areaLabelScale = 0;
   if (!show) {
     layer.replaceChildren();
     return;
   }
   layer.setAttribute("viewBox", `0 0 ${map.width} ${map.height}`);
+  const labels = [];
   const shapes = areas.map((area) => {
     const group = document.createElementNS(SVG_NS, "g");
     const outline = document.createElementNS(SVG_NS, "polygon");
@@ -1289,7 +1245,7 @@ function renderAreaBorders() {
     label.setAttribute("x", String(lx * map.width));
     label.setAttribute("y", String(ly * map.height));
     const name = document.createElementNS(SVG_NS, "tspan");
-    name.textContent = area.name || "";
+    name.textContent = window.AniipediaI18n.translateUid(area.name_uid, area.name || "");
     const level = document.createElementNS(SVG_NS, "tspan");
     level.setAttribute("class", "map-area-level");
     level.setAttribute("x", String(lx * map.width));
@@ -1297,9 +1253,99 @@ function renderAreaBorders() {
     level.textContent = area.level_label || "";
     label.append(name, level);
     group.append(outline, label);
+    labels.push({ label, name, level, x: lx * map.width, y: ly * map.height, size: polygonSize(area.points || []) });
     return group;
   });
   layer.replaceChildren(...shapes);
+  areaLabels = labels.sort((a, b) => b.size - a.size);
+  // (once their names are in the page's language)
+  window.setTimeout(renewAreaLabels, 0);
+}
+
+// The names of the areas on the map, the largest area's first, whether their widths are known, and the zoom they were
+// last laid out for.
+let areaLabels = [];
+let areaLabelsMeasured = false;
+let areaLabelScale = 0;
+
+function polygonSize(points) {
+  return Math.abs(points.reduce((sum, [x, y], index) => {
+    const [nextX, nextY] = points[(index + 1) % points.length];
+    return sum + x * nextY - nextX * y;
+  }, 0)) / 2;
+}
+
+// How wide each area's name is on screen, the same at every zoom (styles.css keeps the letters' size). Measured once
+// after the names are made, so zooming and moving the map measure nothing. While another page (Item Log, Aniilog) is
+// shown instead of the map nothing on it has a width: then they are measured when the map appears (scheduleMapViewportFit).
+function measureAreaLabels() {
+  const scale = state.scale || 1;
+  areaLabels.forEach((area) => {
+    area.nameWidth = area.name.getComputedTextLength() * scale;
+    area.levelWidth = area.level.getComputedTextLength() * scale;
+  });
+  areaLabelsMeasured = areaLabels.some((area) => area.nameWidth > 0);
+}
+
+// New names, or the same in another language: measured and placed again.
+function renewAreaLabels() {
+  areaLabelsMeasured = false;
+  areaLabelScale = 0;
+  placeAreaLabels();
+}
+
+// Where the areas' names stand on a map picture of this size on screen. A name stands at the middle of its area, and
+//   where the picture's edge would cut it, it moves in just as far as it needs. (On a phone "Die Silberne Meerenge" and
+//   "Zephyr-Landbrücke" lost letters there.)
+//   where it would stand on a larger area's name, it moves up or down by one line at most, or else a little aside
+//   ("Rừng Sương Mù"); with no room there either it is left out until the map is zoomed in. Its level is left out where
+//   another name stands.
+// All of it follows from the zoom alone, never from what part of the map is in view: dragging the map moves no name on it.
+function layoutAreaLabels(areas, width, height) {
+  const meets = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  const steps = [[0, 0], [0, -7], [0, 7], [0, -13], [0, 13]];
+  [8, 16, 24].forEach((dx) => [0, 7, 13, 20].forEach((dy) => steps.push([-dx, -dy], [dx, -dy], [-dx, dy], [dx, dy])));
+  const names = [];
+  const placed = areas.map(({ x, y, nameWidth, levelWidth }) => {
+    const half = Math.max(nameWidth, levelWidth) / 2 + 4;
+    const inside = (middle) => (half * 2 <= width ? Math.min(Math.max(middle, half), width - half) : middle);
+    for (const [dx, dy] of steps) {
+      const middle = inside(inside(x) + dx);
+      const box = [middle - nameWidth / 2, middle + nameWidth / 2, y + dy - 10, y + dy + 3];
+      if (box[2] < 0 || box[3] > height || names.some((other) => meets(other, box))) continue;
+      names.push(box);
+      return { x: middle, y: y + dy, shown: true, level: true };
+    }
+    return { x: inside(x), y, shown: false, level: false };
+  });
+  const taken = [...names];
+  placed.forEach((place, index) => {
+    if (!place.shown) return;
+    const half = areas[index].levelWidth / 2;
+    const box = [place.x - half, place.x + half, place.y + 5, place.y + 16];
+    place.level = box[3] <= height && !taken.some((other) => meets(other, box));
+    if (place.level) taken.push(box);
+  });
+  return placed;
+}
+
+function placeAreaLabels() {
+  const map = currentMap();
+  const scale = state.scale || 1;
+  if (!areaLabels.length || !map || scale === areaLabelScale) return;
+  if (!areaLabelsMeasured) measureAreaLabels();
+  if (!areaLabelsMeasured) return;
+  areaLabelScale = scale;
+  const onScreen = areaLabels.map((area) => ({ ...area, x: area.x * scale, y: area.y * scale }));
+  layoutAreaLabels(onScreen, map.width * scale, map.height * scale).forEach((place, index) => {
+    const { label, level } = areaLabels[index];
+    const x = String(place.x / scale);
+    label.setAttribute("x", x);
+    level.setAttribute("x", x);
+    label.setAttribute("y", String(place.y / scale));
+    label.setAttribute("visibility", place.shown ? "visible" : "hidden");
+    level.setAttribute("visibility", place.level ? "visible" : "hidden");
+  });
 }
 
 // A Lumin puzzle's way through (lumin-routes.js): a dotted line from its start, through each collectible or along the
@@ -1468,9 +1514,18 @@ function aniilogItemMatches(item, entry) {
   );
 }
 
+// A species' Alpha and Omega are map items of their own (form_key "alpha" / "omega"). They have no Aniilog form: their
+// place counts as the Basic Form's, and for some species it is the only one. The form's own pins come first.
+function aniilogLocateItems(mapItems, entry) {
+  const own = mapItems.filter((item) => aniilogItemMatches(item, entry));
+  if (aniilogFormKey(entry?.form_key) !== "basic") return own;
+  return [...own, ...["alpha", "omega"].flatMap((tier) => (
+    mapItems.filter((item) => aniilogItemMatches(item, { ...entry, form_key: tier }))
+  ))];
+}
+
 function applyAniilogLocate(entry, finalAttempt = false) {
-  const mapItems = activeMapItems();
-  const matches = mapItems.filter((item) => aniilogItemMatches(item, entry));
+  const matches = aniilogLocateItems(activeMapItems(), entry);
   if (!matches.length) {
     if (finalAttempt) {
       state.pendingAniilogLocate = null;
@@ -1479,7 +1534,8 @@ function applyAniilogLocate(entry, finalAttempt = false) {
     return false;
   }
 
-  mapItems.filter((item) => item.is_aniimo).forEach((item) => state.enabled.delete(item.item_id));
+  showLocatedPoints([]);
+  activeMapItems().filter((item) => item.is_aniimo).forEach((item) => state.enabled.delete(item.item_id));
   matches.forEach((item) => state.enabled.add(item.item_id));
   state.activeLayer = "aniimo";
   state.search = [];
@@ -1504,6 +1560,19 @@ function applyPendingAniilogLocate(finalAttempt = false) {
   return applyAniilogLocate(state.pendingAniilogLocate, finalAttempt);
 }
 
+// The map, from an Aniimo's or an item's "Locate": it gets an entry of its own in the history, so Back returns there.
+function openMapToLocate(mapId) {
+  if (state.sidebarView !== "map" && state.data?.mapsById.has(mapId)) {
+    const url = new URL(window.location.href);
+    for (const name of ["view", "aniimo", "tab"]) url.searchParams.delete(name);
+    VIEW_MODEL_LINK?.apply(url, { open: false });
+    url.searchParams.set("map", mapId);
+    pushAddress(url, { workspaceView: "map" });
+  }
+  setSidebarView("map");
+  if (mapId !== state.activeMapId) switchMap(mapId);
+}
+
 function locateAniilogEntry(entry) {
   if (!entry || !Array.isArray(entry.map_ids) || !entry.map_ids.length) return;
   state.pendingAniilogLocate = entry;
@@ -1514,10 +1583,7 @@ function locateAniilogEntry(entry) {
     state.pendingAniilogLocate = null;
     return;
   }
-  setSidebarView("map");
-  if (mapId !== state.activeMapId) {
-    switchMap(mapId);
-  }
+  openMapToLocate(mapId);
   if (datasetForMap(mapId)) applyPendingAniilogLocate(true);
 }
 
@@ -1539,6 +1605,7 @@ function applyItemlogLocate(entry, finalAttempt = false) {
     return false;
   }
 
+  showLocatedPoints([]);
   activeMapItems()
     .filter((candidate) => candidate.layer_id === target.layer_id)
     .forEach((candidate) => setItemSelection(candidate.item_id, false));
@@ -1564,6 +1631,7 @@ function applyItemlogLocate(entry, finalAttempt = false) {
 
 function applyPendingItemlogLocate(finalAttempt = false) {
   if (!state.pendingItemlogLocate) return false;
+  if (state.pendingItemlogLocate.places) return applyItemPlacesLocate(state.pendingItemlogLocate.places);
   return applyItemlogLocate(state.pendingItemlogLocate, finalAttempt);
 }
 
@@ -1579,19 +1647,13 @@ function locateItemlogEntry(entry, chosenTarget = null) {
     state.pendingItemlogLocate = null;
     return;
   }
-  setSidebarView("map");
-  if (target.map_id !== state.activeMapId) {
-    switchMap(target.map_id);
-  }
+  openMapToLocate(target.map_id);
   if (datasetForMap(target.map_id)) applyPendingItemlogLocate(true);
 }
 
 function applyBossLocate(boss, finalAttempt = false) {
-  const item = activeMapItems().find((candidate) => (
-    candidate.item_id === boss?.item_id
-    && candidate.is_aniimo
-    && String(candidate.special_type || "").toLowerCase() === String(boss?.tier || "").toLowerCase()
-  ));
+  // (An Omega of the Whisperwake Isles has no Aniimo pin, only the pin of its first-clear reward.)
+  const item = activeMapItems().find((candidate) => candidate.item_id === boss?.item_id);
   if (!item) {
     if (finalAttempt) {
       state.pendingBossLocate = null;
@@ -1600,11 +1662,12 @@ function applyBossLocate(boss, finalAttempt = false) {
     return false;
   }
 
+  showLocatedPoints([]);
   activeMapItems().filter((candidate) => candidate.is_aniimo).forEach((candidate) => {
     state.enabled.delete(candidate.item_id);
   });
-  state.enabled.add(item.item_id);
-  state.activeLayer = "aniimo";
+  setItemSelection(item.item_id, true);
+  state.activeLayer = item.is_aniimo ? "aniimo" : item.layer_id;
   state.search = [];
   els.searchInput.value = "";
   renderItems();
@@ -1636,20 +1699,50 @@ function applyPendingBossLocate(finalAttempt = false) {
 
 // A spot with no marker of its own (e.g. a research objective's tracking point) is shown by
 // centring the map on its normalized position.
+// Dots for places that are no pins. They go when other places are shown, the filter is reset or the map is changed.
+function showLocatedPoints(points) {
+  els.mapSectionShortcutLayer.querySelectorAll(".map-located-point").forEach((dot) => dot.remove());
+  if (!points.length) return;
+  els.mapSectionShortcutLayer.hidden = false;
+  els.mapSectionShortcutLayer.append(...points.map((point) => {
+    const dot = document.createElement("span");
+    dot.className = `map-located-point${points.length > 1 ? " is-one-of-many" : ""}`;
+    dot.dataset.normalizedX = String(point.normalized.x);
+    dot.dataset.normalizedY = String(point.normalized.y);
+    dot.title = point.label || "Location";
+    dot.locatedPoint = point;
+    return dot;
+  }));
+}
+
+// A tap on the map opens the card of the dot under it. The map itself takes every touch (to drag and pinch), so the
+// dots get none of their own.
+function tapLocatedPoint(clientX, clientY) {
+  let nearest = null;
+  let best = pinHitSize() / 2;
+  els.mapSectionShortcutLayer.querySelectorAll(".map-located-point").forEach((dot) => {
+    const box = dot.getBoundingClientRect();
+    const distance = Math.hypot(box.left + box.width / 2 - clientX, box.top + box.height / 2 - clientY);
+    if (distance < best) [nearest, best] = [dot.locatedPoint, distance];
+  });
+  if (nearest) showPointCard(nearest);
+}
+
+// The card of a place that is no pin: its name and coordinates.
+function showPointCard(point) {
+  dismissSelection();
+  state.locatedPoint = point;
+  [els.selectionDetail, els.mobileSelectionDetail].forEach((detail) => renderPointSelectionDetail(detail, point));
+  setDesktopSelectionVisible(true);
+  updateMobileSelectionPanel();
+}
+
 function applyPendingPointLocate() {
   const point = state.pendingPointLocate;
   if (!point || point.map_id !== state.activeMapId || !point.normalized) return false;
-  els.mapSectionShortcutLayer.querySelector(".map-located-point")?.remove();
-  const pin = document.createElement("span");
-  pin.className = "map-located-point";
-  pin.dataset.normalizedX = String(point.normalized.x);
-  pin.dataset.normalizedY = String(point.normalized.y);
-  pin.title = point.label || "Location";
-  els.mapSectionShortcutLayer.append(pin);
+  showLocatedPoints([point]);
   focusSpawn({ normalized: point.normalized });
-  [els.selectionDetail, els.mobileSelectionDetail].forEach((detail) => renderPointSelectionDetail(detail, point));
-  updateSelectionCatalogShortcuts(null, null);
-  setDesktopSelectionVisible(true);
+  showPointCard(point);
   state.pendingPointLocate = null;
   return true;
 }
@@ -1657,20 +1750,14 @@ function applyPendingPointLocate() {
 function locateMapPoint(point) {
   if (!point?.map_id || !point.normalized) return;
   state.pendingPointLocate = point;
-  setSidebarView("map");
-  if (point.map_id !== state.activeMapId) {
-    switchMap(point.map_id);
-  }
+  openMapToLocate(point.map_id);
   if (datasetForMap(point.map_id)) applyPendingPointLocate();
 }
 
 function locateBossVariant(boss) {
   if (!boss?.map_id || !boss?.item_id) return;
   state.pendingBossLocate = boss;
-  setSidebarView("map");
-  if (boss.map_id !== state.activeMapId) {
-    switchMap(boss.map_id);
-  }
+  openMapToLocate(boss.map_id);
   if (datasetForMap(boss.map_id)) applyPendingBossLocate(true);
 }
 
@@ -1679,6 +1766,13 @@ function areaDetailValue(spawn) {
     spawn.large_area_name || spawn.level_area_name || spawn.area_name || "",
     spawn.form_label,
   );
+}
+
+// The area's name in the page's language, by the text id the game gives the area (its English alone can be another
+// text's too). areaDetailValue stays the English name: saved tracking entries and comparisons use it.
+function areaShownName(spawn) {
+  const name = areaDetailValue(spawn);
+  return name && name === spawn.large_area_name ? window.AniipediaI18n.translateUid(spawn.large_area_name_uid, name) : name;
 }
 
 function trackingEntryForSpawn(spawn, item) {
@@ -1775,6 +1869,30 @@ function showCollectedPreference(preferences) {
   return Number(preferences?.showCollectedVersion) >= 2 ? Boolean(preferences.showCollected) : true;
 }
 
+function pickedLanguage(preferences) {
+  return preferences?.language ? window.AniipediaI18n.normalizeLocale(preferences.language) : "";
+}
+
+// saved since this page loaded, perhaps: picked in the header, or brought from the account (theme-shell.js, which then
+// reloads the page). It wins over what this page read at its start and over the progress on the account.
+function savedLanguage() {
+  try {
+    return pickedLanguage(JSON.parse(window.localStorage.getItem(PROGRESS_STORAGE_KEYS.current.preferences) || "{}"));
+  } catch {
+    return "";
+  }
+}
+
+// English in an older saved progress was no pick: every first visit used to save it
+function progressLanguage(progress) {
+  const language = pickedLanguage(progress?.preferences);
+  return language === "en" ? "" : language;
+}
+
+function shownLanguage() {
+  return state.preferences.language || window.AniipediaI18n.readPreferredLocale();
+}
+
 function defaultPreferences() {
   return {
     ...DEFAULT_PREFERENCES,
@@ -1850,10 +1968,11 @@ function setThemeVariables(element, colors) {
 }
 
 function applyThemePreference() {
-  const id = normalizeThemeId(state.preferences.theme);
-  const colors = themeColorsFor(id, state.preferences.customTheme);
-  state.preferences.theme = id;
+  state.preferences.theme = normalizeThemeId(state.preferences.theme);
   state.preferences.customTheme = normalizeThemeColors(state.preferences.customTheme);
+  // Inside aLogs its theme shows, as on the other pages (theme-shell.js); the one picked for the website stays saved.
+  const id = window.AniiLogsTheme?.appTheme || state.preferences.theme;
+  const colors = themeColorsFor(id, state.preferences.customTheme);
   document.documentElement.dataset.theme = id;
   document.documentElement.dataset.themeMotif = id === "custom" ? "custom" : THEME_PRESETS[id].motif;
   const [red, green, blue] = hexColorRgb(colors.background);
@@ -1878,6 +1997,7 @@ window.addEventListener("aniilogs:themechange", (event) => {
 
 function loadLocalTracking() {
   state.localStorageError = "";
+  state.cloudRevision = 0;             // (the account's list has to be read anew)
   try {
     const snapshot = window.AniiLogsProgressStorage.readLocalSnapshot(
       window.localStorage,
@@ -1902,7 +2022,7 @@ function loadLocalTracking() {
       showCollectedVersion: 2,
       developerMode: Boolean(preferences?.developerMode),
       showBetaItems: Boolean(preferences?.showBetaItems),
-      language: window.AniipediaI18n.normalizeLocale(preferences?.language),
+      language: pickedLanguage(preferences),
       theme: normalizeThemeId(preferences?.theme),
       mapSelectionPlacement: normalizedSelectionPlacementPreference(preferences),
       mapSelectionPopupVersion: 2,
@@ -1923,6 +2043,7 @@ function loadLocalTracking() {
 }
 
 function persistLocalTracking({ sync = true } = {}) {
+  state.preferences.language = savedLanguage() || state.preferences.language;
   try {
     window.AniiLogsProgressStorage.writeLocalSnapshot(
       window.localStorage,
@@ -1945,28 +2066,97 @@ function persistLocalTracking({ sync = true } = {}) {
   }
 }
 
-function migrateChecklistCompletionIds(checklistData) {
+// Each save writes all of this tab's progress, so a tab has to know what another one saved, or it would undo it.
+function followOtherTabs(event) {
+  const { tracking, completed, completedChanges } = PROGRESS_STORAGE_KEYS.current;
+  if (![tracking, completed, completedChanges].includes(event.key)) return;
+  // (only a reset takes a list away; kept here, the next save would bring it back)
+  const reset = event.newValue === null;
+  if (event.key === completed && !reset) return;
+  if (reset) state.cloudRevision = 0;
+  try {
+    if (reset && event.key !== tracking) {
+      state.completed = new Set();
+      state.completedChanges = {};
+      forgetChecklistTicks();
+      refreshLuminCompletionViews();
+      if (state.data) refreshVisibility();
+      return;
+    }
+    const saved = window.AniiLogsProgressStorage.readLocalSnapshot(window.localStorage, PROGRESS_STORAGE_KEYS);
+    if (event.key === tracking) {
+      state.tracking = new Map(saved.tracking.map(normalizeTrackingEntry).filter(Boolean).map((entry) => [entry.id, entry]));
+      renderTracking();
+      updateRespawnBell();
+      return;
+    }
+    // (written last, after the ticks themselves)
+    const merged = window.AniiLogsProgressStorage.mergeCompletion(
+      { completed: [...state.completed], completedChanges: state.completedChanges }, saved);
+    state.completed = new Set(merged.completed);
+    state.completedChanges = merged.completedChanges;
+    if (carryOldCompletionTicks()) persistLocalTracking();
+    refreshLuminCompletionViews();
+    if (state.data) refreshVisibility();
+  } catch (error) {
+    console.error("Could not follow another tab's progress", error);
+  }
+}
+
+// The ids an entry or a map pin had before (legacy_completion_ids), by its current one. Filled as the checklist and each
+// map load.
+const OLD_COMPLETION_IDS = new Map();
+
+function rememberOldCompletionIds(id, oldIds) {
+  const currentId = String(id || "").trim();
+  const old = (Array.isArray(oldIds) ? oldIds : []).map((oldId) => String(oldId || "").trim()).filter((oldId) => oldId && oldId !== currentId);
+  // (a pin on a cave floor and its pin above name the same ones)
+  if (currentId && old.length) OLD_COMPLETION_IDS.set(currentId, [...new Set([...(OLD_COMPLETION_IDS.get(currentId) || []), ...old])]);
+}
+
+// Ticks kept under an old id move to the current one. Says whether anything changed; the caller saves.
+function carryOldCompletionTicks() {
   let changed = false;
-  const entries = [
+  OLD_COMPLETION_IDS.forEach((oldIds, currentId) => {
+    if (state.completed.has(currentId)) return;
+    const tickedOldIds = oldIds.filter((oldId) => state.completed.has(oldId));
+    if (!tickedOldIds.length) return;
+    // The old id keeps its tick, so an untick of the new one since then has to win, or it would come back here at
+    // every load. The old id is cleared with it, at that untick's time: the desktop app sees the ids without times.
+    // The tick carried over keeps the old one's time.
+    const tickedAt = Math.max(...tickedOldIds.map((oldId) => state.completedChanges[oldId]?.[1] || 0));
+    const lastChange = state.completedChanges[currentId];
+    if (lastChange?.[0] === 0 && lastChange[1] >= tickedAt) {
+      tickedOldIds.forEach((oldId) => {
+        state.completed.delete(oldId);
+        state.completedChanges[oldId] = [0, lastChange[1]];
+      });
+    } else {
+      state.completed.add(currentId);
+      if (tickedAt) state.completedChanges[currentId] = [1, tickedAt];
+    }
+    changed = true;
+  });
+  return changed;
+}
+
+function migrateChecklistCompletionIds(checklistData) {
+  [
     ...(Array.isArray(checklistData?.entries) ? checklistData.entries : []),
     ...(Array.isArray(checklistData?.special_entries) ? checklistData.special_entries : []),
     ...(window.ANIILOGS_SANCTUM_LUMIN || []),
     ...(window.ANIILOGS_MORPHLING_LUMIN || []),
-  ];
-  entries.forEach((entry) => {
-    (entry?.completion_states || []).forEach((completionState) => {
-      const currentId = String(completionState?.id || "").trim();
-      if (!currentId || state.completed.has(currentId)) return;
-      const hasCompletedLegacyAlias = (completionState?.legacy_completion_ids || []).some((legacyId) => (
-        state.completed.has(String(legacyId || "").trim())
-      ));
-      if (!hasCompletedLegacyAlias) return;
-      state.completed.add(currentId);
-      changed = true;
-    });
-  });
-  if (changed) persistLocalTracking();
-  return changed;
+  ].forEach((entry) => (entry?.completion_states || []).forEach((completionState) => (
+    rememberOldCompletionIds(completionState?.id, completionState?.legacy_completion_ids)
+  )));
+  if (carryOldCompletionTicks()) persistLocalTracking();
+}
+
+function migratePinCompletionIds(spawns) {
+  const pins = (Array.isArray(spawns) ? spawns : []).filter((spawn) => spawn?.legacy_completion_ids?.length);
+  if (!pins.length) return;
+  pins.forEach((spawn) => rememberOldCompletionIds(spawnCompletionId(spawn), spawn.legacy_completion_ids));
+  if (carryOldCompletionTicks()) persistLocalTracking();
 }
 
 function cloudProgressPayload() {
@@ -1980,12 +2170,20 @@ function cloudProgressPayload() {
 }
 
 // Sets or clears one completion flag and logs when, so the newest change wins when devices and the desktop app merge.
+// Clearing one clears the entry's old ids too: whoever reads those as well would still take it as done.
 function setCompletion(id, completed) {
   const completionId = String(id || "").trim();
   if (!completionId) return;
-  if (completed) state.completed.add(completionId);
-  else state.completed.delete(completionId);
-  state.completedChanges[completionId] = [completed ? 1 : 0, Date.now()];
+  const now = Date.now();
+  if (completed) {
+    state.completed.add(completionId);
+    state.completedChanges[completionId] = [1, now];
+    return;
+  }
+  [completionId, ...(OLD_COMPLETION_IDS.get(completionId) || [])].forEach((clearedId) => {
+    state.completed.delete(clearedId);
+    state.completedChanges[clearedId] = [0, now];
+  });
 }
 
 function authSessionToken() {
@@ -2070,6 +2268,7 @@ function developerAssetUrl(path) {
 }
 
 function resetDeveloperOverlays() {
+  developerOverlayRound += 1;
   developerOverlays.clear();
   for (const pending of developerAssetUrls.values()) {
     void pending.then((url) => url && URL.revokeObjectURL(url));
@@ -2112,7 +2311,8 @@ function developerAvailabilityBadge(availability, note = "") {
 
 // Aniilog and checklist overlays: whole extra entries (Unreleased / Unverified) kept apart from the public
 // data, so public totals never change. Their own art comes from dev/<module>/assets/ as blob: URLs.
-const developerEntries = { aniilog: [], checklist: [] };
+// The Aniilog overlay also adds unverified details to released forms (aniilogPatches).
+const developerEntries = { aniilog: [], checklist: [], aniilogPatches: [] };
 
 async function resolveDeveloperAssets(value) {
   if (typeof value === "string") {
@@ -2126,6 +2326,11 @@ async function resolveDeveloperAssets(value) {
   return value;
 }
 
+async function loadModuleDeveloperPatches(module) {
+  const overlay = await loadDeveloperOverlay(module);
+  return (overlay?.records || []).filter((record) => record.target === "entries" && record.op === "patch");
+}
+
 async function loadModuleDeveloperEntries(module) {
   const overlay = await loadDeveloperOverlay(module);
   if (!overlay) return [];
@@ -2136,8 +2341,12 @@ async function loadModuleDeveloperEntries(module) {
 // Runs whenever Developer Mode access changes: loads the overlays, or drops them so only public data shows.
 async function refreshModuleDeveloperEntries() {
   if (developerContentAllowed()) {
-    const [aniilog, checklist] = await Promise.all(["aniilog", "checklist"].map(loadModuleDeveloperEntries));
-    if (!developerContentAllowed()) return;
+    const asked = developerOverlayRound;
+    const [aniilog, checklist, aniilogPatches] = await Promise.all([
+      ...["aniilog", "checklist"].map(loadModuleDeveloperEntries), loadModuleDeveloperPatches("aniilog"),
+    ]);
+    if (!developerContentAllowed() || asked !== developerOverlayRound) return;     // asked for again meanwhile
+    developerEntries.aniilogPatches = aniilogPatches;
     developerEntries.aniilog = aniilog.map((entry) => (entry.video && !entry.showcase_variants ? {
       ...entry,
       showcase_variants: [{
@@ -2149,6 +2358,7 @@ async function refreshModuleDeveloperEntries() {
   } else {
     developerEntries.aniilog = [];
     developerEntries.checklist = [];
+    developerEntries.aniilogPatches = [];
   }
   if (isCatalogView()) renderCatalogPreview();
   if (state.checklistData) renderChecklist();
@@ -2238,12 +2448,19 @@ const developerAccountWrites = createDeveloperModeAccountWrites({
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }),
   }),
   writeProgress: async current => {
-    if (state.cloudSyncHydrating || !current()) return;
+    // (someone else signed in in another tab: refreshCloudProgress starts this one anew, and nothing goes to their account)
+    if (state.cloudSyncHydrating || !current() || authSessionToken() !== state.cloudSession) return;
+    const whose = ACTIVE_CHARACTER, known = state.cloudRevision;
     const response = await apiFetch(progressPath("/progress"), { method: "PUT", headers: { "content-type": "application/json" },
       body: JSON.stringify({ progress: cloudProgressPayload() }) });
     if (!current()) return;
     if (response.status === 401) clearAuthSession();
-    else if (!response.ok) throw Error(`Cloud progress returned ${response.status}`);
+    else noteCloudSyncTooBig(response.status === 413);
+    if (response.status !== 401 && !response.ok) throw Error(`Cloud progress returned ${response.status}`);
+    if (!response.ok) return;
+    const saved = await response.json().catch(() => null);
+    // (just one further than the list this page has: nobody else changed it in between, so there is nothing to read)
+    if (known && saved?.revision === known + 1 && whose === ACTIVE_CHARACTER && known === state.cloudRevision) state.cloudRevision = known + 1;
   },
 });
 
@@ -2444,12 +2661,42 @@ function configureAccountMenuExtras(account) {
   const heading = document.createElement("strong");
   heading.textContent = "Character";
   const current = document.createElement("small");
-  current.textContent = ACTIVE_CHARACTER
-    ? `Progress for UID ${ACTIVE_CHARACTER}${ACTIVE_CHARACTER_FROM_APP ? " (from the aLogs app)" : ""}`
-    : "Progress for your account";
+  current.textContent = characterProgressText();
   characters.append(heading, current);
   extras.append(characters);
   els.topbarDeveloperButton.textContent = state.canGrantRoles ? "Developer · Roles" : "Developer";
+}
+
+function characterProgressText() {
+  return ACTIVE_CHARACTER
+    ? `Progress for UID ${ACTIVE_CHARACTER}${ACTIVE_CHARACTER_FROM_APP ? " (from the aLogs app)" : ""}`
+    : "Progress for your account";
+}
+
+// The page went over to another character's checklists (showMainCharacter).
+function refreshAccountMenuCharacter() {
+  const box = els.topbarAccountMenu.querySelector("[data-account-characters]");
+  if (!box) return;
+  box.querySelector("small").textContent = characterProgressText();
+  box.querySelector(".account-menu-character-list")?.remove();
+  box.dataset.loaded = "";
+  if (els.topbarAccountMenu.open) void loadAccountMenuCharacters();
+}
+
+// A character picked here is the one this browser shows from now on. The main one needs no pick: it is what a browser
+// shows by itself, also when the player makes another one the main character later.
+function pickCharacter(character) {
+  try {
+    if (character.main) {
+      window.localStorage.removeItem(PICKED_CHARACTER_KEY);
+      window.localStorage.setItem(MAIN_CHARACTER_KEY, character.gameUid);
+    } else {
+      window.localStorage.setItem(PICKED_CHARACTER_KEY, character.gameUid);
+    }
+  } catch {
+    return;
+  }
+  window.location.reload();
 }
 
 async function loadAccountMenuCharacters() {
@@ -2466,18 +2713,11 @@ async function loadAccountMenuCharacters() {
     characters.forEach((character) => {
       const button = document.createElement("button");
       button.type = "button";
-      const active = character.gameUid === ACTIVE_CHARACTER || (!ACTIVE_CHARACTER && character.main);
+      const active = character.gameUid === ACTIVE_CHARACTER;
       button.setAttribute("aria-pressed", String(active));
       button.textContent = `${active ? "● " : "○ "}${character.name || "Unnamed"} · ${character.gameUid}`;
-      button.disabled = character.gameUid === ACTIVE_CHARACTER;
-      button.addEventListener("click", () => {
-        try {
-          window.localStorage.setItem("aniilogs:active-character", character.gameUid);
-        } catch {
-          return;
-        }
-        window.location.reload();
-      });
+      button.disabled = active;
+      button.addEventListener("click", () => pickCharacter(character));
       list.append(button);
     });
     box.append(list);
@@ -2508,6 +2748,11 @@ function applyDeveloperVisibility() {
   const access = developerContentAllowed();
   if (access === developerOverlayAccess) return;
   developerOverlayAccess = access;
+  reloadDeveloperOverlays();
+}
+
+// Also after the server's yes to Developer Mode: what was asked for before it was refused.
+function reloadDeveloperOverlays() {
   resetDeveloperOverlays();
   void refreshModuleDeveloperEntries();
   state.itemlogOverlay = undefined;
@@ -2525,6 +2770,7 @@ async function logoutCloudAccount() {
       body: "{}",
     });
     if (!response.ok) throw new Error(`Account logout returned ${response.status}`);
+    keepUnsentAniilogChoices([]);
     clearAuthSession();
     configureCloudSyncLink();
     els.topbarAccountMenu.open = false;
@@ -2547,6 +2793,7 @@ async function deleteCloudAccount() {
       body: JSON.stringify({ confirmation }),
     });
     if (!response.ok) throw new Error(`Account deletion returned ${response.status}`);
+    keepUnsentAniilogChoices([]);
     clearAuthSession();
     configureCloudSyncLink();
     els.topbarAccountMenu.open = false;
@@ -2580,6 +2827,18 @@ async function consumeAuthHandoff() {
   window.localStorage.setItem(AUTH_SESSION_STORAGE_KEY, result.token);
 }
 
+// An account takes only so much progress. A save it refuses for that says so wherever the page says where progress is kept.
+function cloudSyncStatus() {
+  return state.cloudSyncTooBig ? "Too much progress for your account to sync. New ticks stay in this browser." : "Synced with your account";
+}
+
+function noteCloudSyncTooBig(tooBig) {
+  if (state.cloudSyncTooBig === tooBig) return;
+  state.cloudSyncTooBig = tooBig;
+  renderSettings();
+  renderChecklistHubStatus();
+}
+
 async function uploadCloudProgress() {
   if (!CLOUD_SYNC_ENABLED || !state.cloudSyncAuthenticated || state.cloudSyncHydrating) return;
   try {
@@ -2608,7 +2867,9 @@ function applyCloudProgress(progress, mergeLocal) {
   );
   state.completedChanges = merged.completedChanges;
   const preferredPreferences = merged.preferences;
-  state.tracking = new Map(merged.tracking.map((entry) => [entry.id, entry]));
+  // (an answer from before the player took a timer off doesn't bring it back)
+  const takenOff = (entry) => state.trackingRemoved.has(entry.id) && (timestampFor(entry.started_at) || 0) <= state.trackingRemoved.get(entry.id);
+  state.tracking = new Map(merged.tracking.filter((entry) => !takenOff(entry)).map((entry) => [entry.id, entry]));
   state.completed = new Set(merged.completed);
   const betaItemsWereShown = Boolean(state.preferences?.showBetaItems);
   state.preferences = {
@@ -2618,7 +2879,7 @@ function applyCloudProgress(progress, mergeLocal) {
     showCollectedVersion: 2,
     developerMode: Boolean(preferredPreferences.developerMode),
     showBetaItems: Boolean(preferredPreferences.showBetaItems),
-    language: window.AniipediaI18n.normalizeLocale(preferredPreferences.language),
+    language: savedLanguage() || progressLanguage(progress) || state.preferences.language,
     theme: normalizeThemeId(preferredPreferences.theme),
     mapSelectionPlacement: normalizedSelectionPlacementPreference(preferredPreferences),
     mapSelectionPopupVersion: 2,
@@ -2630,6 +2891,120 @@ function applyCloudProgress(progress, mergeLocal) {
   applyDeveloperVisibility();
   // A synced "Show beta items" changes what the open Item-log lists.
   if (betaItemsWereShown !== state.preferences.showBetaItems) applyBetaItemsVisibility();
+}
+
+// Where the page reads its progress. One that follows the main character asks for that one's list, whoever it is by now,
+// and says whose it shows so far. `since`: the revision it has; the same one still is said in a few bytes.
+function progressReadPath(since = 0) {
+  const query = new URLSearchParams();
+  if (followsMainCharacter) query.set("character", "main");
+  if (ACTIVE_CHARACTER) query.set("uid", ACTIVE_CHARACTER);
+  if (since) query.set("since", String(since));
+  const asked = query.toString();
+  return asked ? `/progress?${asked}` : "/progress";
+}
+
+// What this page shows, as the server has it now ({ unchanged: true }: still the revision `since`).
+async function readCloudProgress(since = 0) {
+  let response = await apiFetch(progressReadPath(since));
+  if (response.status === 404 && CHARACTER_CHOICE.by === "player" && !followsMainCharacter) {
+    // the character picked in this browser isn't linked to this account (any more): back to the main one
+    window.localStorage.removeItem(PICKED_CHARACTER_KEY);
+    followsMainCharacter = true;
+    response = await apiFetch(progressReadPath());
+  }
+  if (response.status === 401) clearAuthSession();
+  if (!response.ok) throw new Error(`Cloud progress returned ${response.status}`);
+  const answer = await response.json();
+  // (only a page that follows the main character is told whose list it is, and only by an API that joins the rest to it)
+  if (!answer.character) return answer;
+  try {
+    if (await handOverOwnProgress()) return readCloudProgress();
+  } catch (error) {
+    console.error("Could not hand over this browser's own progress", error);
+  }
+  return answer;
+}
+
+// Adds ticks and timers to a list on the server, whether this page shows it or not: nothing there is replaced, and the
+// newest change of each tick wins.
+async function addToCloudProgress(uid, { tracking = [], completed, completedChanges, preferences = {} }) {
+  const response = await apiFetch(`/progress?join=1${uid ? `&uid=${encodeURIComponent(uid)}` : ""}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ progress: { schemaVersion: 1, tracking, completed, completedChanges, preferences } }),
+  });
+  return response.ok;
+}
+
+// (the settings are the browser's, whoever is signed in)
+function ownProgressKeys() {
+  const { current, legacy } = progressStorageKeys("");
+  return [current.tracking, current.completed, current.completedChanges, legacy.tracking, legacy.completed];
+}
+
+// The list this browser keeps without a character belongs to the account that used it last. When someone else signs in
+// here it is put aside until that one is back. One from before anybody signed in goes to whoever does so first.
+function claimOwnProgress(account) {
+  const storage = window.localStorage;
+  const put = (key, value) => (value === null ? storage.removeItem(key) : storage.setItem(key, value));
+  try {
+    const owner = storage.getItem(OWN_PROGRESS_ACCOUNT_KEY);
+    if (owner && owner !== account) {
+      for (const key of ownProgressKeys()) {
+        put(`${key}:account:${owner}`, storage.getItem(key));
+        put(key, storage.getItem(`${key}:account:${account}`));
+        storage.removeItem(`${key}:account:${account}`);
+      }
+      if (!ACTIVE_CHARACTER) loadLocalTracking();
+    }
+    storage.setItem(OWN_PROGRESS_ACCOUNT_KEY, account);
+  } catch (error) {
+    console.error("Could not tell whose progress this browser keeps", error);
+  }
+}
+
+// What this browser kept without a character, from before it knew of one or while nobody was signed in, goes into the
+// account's own list. The server adds that to the right character's (joinAccountProgress), the same one for all of the
+// player's browsers. True if there was anything.
+async function handOverOwnProgress() {
+  const keys = ownProgressKeys();
+  const kept = () => JSON.stringify(keys.map((key) => window.localStorage.getItem(key)));
+  const before = kept();
+  const snapshot = window.AniiLogsProgressStorage.mergeSnapshots(null,
+    window.AniiLogsProgressStorage.readLocalSnapshot(window.localStorage, progressStorageKeys("")), { mergeLocal: true, normalizeTrackingEntry });
+  if (!snapshot.tracking.length && !snapshot.completed.length && !Object.keys(snapshot.completedChanges).length) return false;
+  if (!await addToCloudProgress("", snapshot)) return false;                  // (tried again the next time)
+  // (a tick made meanwhile: all of it once more)
+  if (kept() === before) keys.forEach((key) => window.localStorage.removeItem(key));
+  return true;
+}
+
+// `character`: whose list the server sent to a page that follows the main character (null: none is linked, the account's
+// own). Another one than so far: the page goes over to it, with what this browser keeps for that character. True if so.
+function showMainCharacter(character) {
+  if (!followsMainCharacter || character === undefined) return false;         // (an API from before this page doesn't say)
+  const uid = /^\d{1,24}$/u.test(character?.gameUid || "") ? character.gameUid : "";
+  if (uid === ACTIVE_CHARACTER) return false;
+  if (ACTIVE_CHARACTER) {
+    // (a tick made a moment ago may not have been sent yet: it still goes to the one it was made for)
+    addToCloudProgress(ACTIVE_CHARACTER, { completed: [...state.completed], completedChanges: state.completedChanges })
+      .catch((error) => console.error("Could not send the last ticks of the character shown before", error));
+  }
+  window.clearTimeout(state.cloudSyncTimer);
+  ACTIVE_CHARACTER = uid;
+  PROGRESS_STORAGE_KEYS = progressStorageKeys(uid);
+  state.trackingRemoved.clear();
+  loadLocalTracking();
+  forgetChecklistTicks();
+  try {
+    if (uid) window.localStorage.setItem(MAIN_CHARACTER_KEY, uid);
+    else window.localStorage.removeItem(MAIN_CHARACTER_KEY);
+  } catch (error) {
+    console.error("Could not remember the main character", error);
+  }
+  refreshAccountMenuCharacter();
+  return true;
 }
 
 async function hydrateCloudProgress() {
@@ -2648,6 +3023,7 @@ async function hydrateCloudProgress() {
       return;
     }
     state.cloudSyncAuthenticated = true;
+    state.cloudSession = authSessionToken();
     const accountIdentity = account.account || account;
     if (state.developerAccountsOwnerId !== String(accountIdentity.discordId || "")) {
       developerAccountWrites.invalidate();
@@ -2674,10 +3050,12 @@ async function hydrateCloudProgress() {
       els.cloudSyncLink.removeAttribute("href");
       applyDeveloperVisibility();
     }
-    const progressResponse = await apiFetch(progressPath("/progress"));
-    if (!progressResponse.ok) throw new Error(`Cloud progress returned ${progressResponse.status}`);
-    const remote = await progressResponse.json();
+    claimOwnProgress(state.developerAccountsOwnerId);
+    const remote = await readCloudProgress();
+    showMainCharacter(remote.character);
     if (remote.progress) applyCloudProgress(remote.progress, state.localSnapshotPresent);
+    state.cloudRevision = Number(remote.revision) || 0;
+    state.cloudRefreshedAt = Date.now();
     persistLocalTracking({ sync: false });
   } catch (error) {
     console.error("Could not load AniiLogs cloud progress", error);
@@ -2689,30 +3067,53 @@ async function hydrateCloudProgress() {
 
 async function refreshCloudProgress() {
   if (!CLOUD_SYNC_ENABLED || !state.cloudSyncAuthenticated || state.cloudSyncHydrating) return;
-  if (Date.now() - state.cloudRefreshedAt < 15000) return;
+  if (authSessionToken() !== state.cloudSession) {
+    window.location.reload();                                                 // someone signed out, or in, in another tab
+    return;
+  }
+  if (Date.now() - state.cloudRefreshedAt < 5000) return;
   state.cloudRefreshedAt = Date.now();
+  const asked = ACTIVE_CHARACTER;
   try {
-    const response = await apiFetch(progressPath("/progress"));
-    if (!response.ok) return;
-    const remote = await response.json();
-    if (!remote.progress) return;
-    const before = [...state.completed].sort().join("\n");
-    applyCloudProgress(remote.progress, true);
-    persistLocalTracking({ sync: false });
-    if ([...state.completed].sort().join("\n") === before) return;
-    refreshLuminCompletionViews();
+    const remote = await readCloudProgress(state.cloudRevision);
+    const another = showMainCharacter(remote.character);
+    if (remote.character === undefined && asked !== ACTIVE_CHARACTER) return;  // (a late answer about the one shown before)
+    if (!another && (remote.unchanged || !remote.progress)) return;
+    const ticks = () => [...state.completed].sort().join("\n"), timers = () => [...state.tracking.keys()].sort().join("\n");
+    const [before, timersBefore] = [ticks(), timers()];
+    if (remote.progress) applyCloudProgress(remote.progress, true);
+    state.cloudRevision = Number(remote.revision) || 0;
+    // (a tick an older desktop app set under an old id: the account gets the current one too)
+    persistLocalTracking({ sync: carryOldCompletionTicks() });
+    if (another || timers() !== timersBefore) renderTracking();
+    if (!another && ticks() === before) return;
+    state.cloudNewsAt = Date.now();
+    // (an open Settings page stays as it is: nothing in it counts ticks, and the player may be typing in it)
+    refreshLuminCompletionViews({ settings: another });
     if (state.data) refreshVisibility();
   } catch (error) {
     console.error("Could not refresh AniiLogs cloud progress", error);
   }
 }
 
+// aLogs sends what the player picks up within seconds, so a page that stays open beside the game asks for it by itself.
+// (Without a character nobody sends any; asked now and then all the same, so that it finds the one linked just now.)
+function askForProgressNews() {
+  if (document.hidden) return;
+  const lively = ACTIVE_CHARACTER && Date.now() - state.cloudNewsAt < PROGRESS_QUIET_AFTER_MS;
+  if (Date.now() - state.cloudRefreshedAt >= (lively ? PROGRESS_NEWS_MS : PROGRESS_QUIET_MS)) void refreshCloudProgress();
+}
+
+function cameBackToPage() {
+  if (document.hidden) return;
+  state.cloudNewsAt = Date.now();
+  void refreshCloudProgress();
+}
+
 function clearLocalTracking() {
+  state.cloudRevision = 0;             // (what the account keeps comes back)
   try {
-    window.localStorage.removeItem(LOCAL_TRACKING_STORAGE_KEY);
-    window.localStorage.removeItem(LOCAL_COMPLETION_STORAGE_KEY);
-    window.localStorage.removeItem(LOCAL_PREFERENCES_STORAGE_KEY);
-    window.localStorage.removeItem(LOCAL_COMPLETION_CHANGES_STORAGE_KEY);
+    Object.values(PROGRESS_STORAGE_KEYS.current).forEach((key) => window.localStorage.removeItem(key));
     window.localStorage.removeItem(LEGACY_LOCAL_TRACKING_STORAGE_KEY);
     window.localStorage.removeItem(LEGACY_LOCAL_COMPLETION_STORAGE_KEY);
     window.localStorage.removeItem(LEGACY_LOCAL_PREFERENCES_STORAGE_KEY);
@@ -2737,7 +3138,10 @@ async function saveTrackingEntry(entry) {
   renderTracking();
   try {
     const saved = normalizeTrackingEntry(entry);
-    if (saved) state.tracking.set(saved.id, saved);
+    if (saved) {
+      state.trackingRemoved.delete(saved.id);
+      state.tracking.set(saved.id, saved);
+    }
     persistLocalTracking();
   } finally {
     state.pendingTrackingIds.delete(entry.id);
@@ -2765,6 +3169,7 @@ async function removeTracking(id) {
   renderTracking();
   try {
     state.tracking.delete(id);
+    state.trackingRemoved.set(id, Date.now());
     persistLocalTracking();
   } finally {
     state.pendingTrackingIds.delete(id);
@@ -2784,6 +3189,7 @@ function resetLocalData() {
     state.tracking = new Map();
     state.completed = new Set();
     state.completedChanges = {};
+    forgetChecklistTicks();
     state.preferences = defaultPreferences();
     applyThemePreference();
     state.settingsThemeDraft = themeDraftFromPreferences();
@@ -3495,6 +3901,7 @@ function renderDeveloperSettings(container) {
     const selected = input.checked, token = authSessionToken(), request = ++modeStatusRequest;
     modeStatus.textContent = "Acknowledging server Developer mode…";
     void developerAccountWrites.setMode(selected).then(() => {
+      if (selected && token === authSessionToken() && developerContentAllowed()) reloadDeveloperOverlays();
       if (request === modeStatusRequest && token === authSessionToken() && selected === state.preferences.developerMode)
         modeStatus.textContent = selected ? "Server Developer mode is on." : "Server Developer mode is off.";
     }, () => {
@@ -3815,16 +4222,6 @@ function renderDesktopSettings(container) {
       const response = await apiFetch("/leaderboard/characters");
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const { characters } = await response.json();
-      const useFor = (uid) => {
-        // whose map, Aniilog and Item-log progress this browser shows (the companion app always uses the game's own)
-        try {
-          if (uid) window.localStorage.setItem("aniilogs:active-character", uid);
-          else window.localStorage.removeItem("aniilogs:active-character");
-        } catch {
-          return;
-        }
-        window.location.reload();
-      };
       characterList.replaceChildren(...characters.map((character) => {
         const item = listItem(
           `${character.name || "Unnamed"} - UID ${character.gameUid} (${character.verified ? "proven in the game menu" : "not proven yet: open the game menu with the app running"})`,
@@ -3841,7 +4238,7 @@ function renderDesktopSettings(container) {
         pick.textContent = active ? "Checklists shown" : "Show its checklists";
         pick.disabled = active || ACTIVE_CHARACTER_FROM_APP;
         pick.title = ACTIVE_CHARACTER_FROM_APP ? "Inside the companion app, the character you're playing is used." : "";
-        pick.addEventListener("click", () => useFor(character.gameUid));
+        pick.addEventListener("click", () => pickCharacter(character));
         item.insertBefore(pick, item.lastElementChild);
         const main = document.createElement("button");
         main.type = "button";
@@ -3852,15 +4249,14 @@ function renderDesktopSettings(container) {
           const response = await apiFetch("/profile/main", { method: "PUT", headers: { "content-type": "application/json" },
             body: JSON.stringify({ gameUid: character.gameUid }) });
           characterStatus.textContent = response.ok ? `${character.name || character.gameUid} is now your main character.` : "Could not change your main character.";
+          // (a page that follows the main character shows the new one's checklists at once)
+          state.cloudRefreshedAt = 0;
+          if (response.ok) await refreshCloudProgress();
           void loadCharacters();
         });
         item.insertBefore(main, pick);
         return item;
       }));
-      if (characters.length && ACTIVE_CHARACTER && !ACTIVE_CHARACTER_FROM_APP) {
-        const back = listItem("Your account's own progress (from before characters had their own)", "Show it", () => useFor(""));
-        characterList.append(back);
-      }
       characterStatus.textContent = characters.length ? "" : "No characters linked yet.";
     } catch {
       characterStatus.textContent = "Characters could not be loaded.";
@@ -3946,7 +4342,7 @@ function renderSettings() {
     option.dataset.i18nSkip = "";
     languageSelect.append(option);
   });
-  languageSelect.value = state.preferences.language;
+  languageSelect.value = shownLanguage();
   languageSelect.addEventListener("change", () => {
     state.preferences.language = window.AniipediaI18n.setPreferredLocale(languageSelect.value, { reload: false });
     persistLocalTracking();
@@ -4097,7 +4493,8 @@ function renderSettings() {
   const cloudTitle = document.createElement("strong");
   cloudTitle.textContent = "Cloud account";
   const cloudDetail = document.createElement("small");
-  cloudDetail.textContent = state.cloudSyncAuthenticated
+  if (state.cloudSyncTooBig) cloudDetail.classList.add("sync-too-big");
+  cloudDetail.textContent = state.cloudSyncTooBig ? cloudSyncStatus() : state.cloudSyncAuthenticated
     ? "Signed in with Discord · tracking and checklist progress sync across devices"
     : CLOUD_SYNC_ENABLED
       ? "Not signed in · browser progress remains local"
@@ -4256,7 +4653,6 @@ function isFullPanelView(view = state.sidebarView) {
   return isCatalogView(view) || view === "team" || view === "checklist";
 }
 
-const ANIILOG_CLASS_ORDER = Object.freeze(["DPS", "REGEN", "BREAK", "HEALER", "SUPPORT"]);
 
 function ensureAniilogData() {
   if (state.aniilogData) return Promise.resolve(state.aniilogData);
@@ -4442,12 +4838,21 @@ function ensureItemlogData() {
   return state.itemlogLoadPromise;
 }
 
+// Developer Mode: the released forms with their unverified details, then the unreleased Aniimo.
+let aniilogOverlayMerge = { entries: null, added: null, patches: null, merged: null };
+function aniilogEntriesWithDeveloperOverlay(entries) {
+  const { aniilog: added, aniilogPatches: patches } = developerEntries;
+  if (!added.length && !patches.length) return entries;
+  if (aniilogOverlayMerge.entries !== entries || aniilogOverlayMerge.added !== added || aniilogOverlayMerge.patches !== patches) {
+    aniilogOverlayMerge = { entries, added, patches, merged: [...applyDeveloperOverlay(entries, patches), ...added] };
+  }
+  return aniilogOverlayMerge.merged;
+}
+
 function allCatalogEntriesForView(view = state.sidebarView) {
   if (view === "aniilog") {
     const entries = Array.isArray(state.aniilogData?.entries) ? state.aniilogData.entries : [];
-    return entries.length && developerEntries.aniilog.length && developerContentAllowed()
-      ? [...entries, ...developerEntries.aniilog]
-      : entries;
+    return entries.length && developerContentAllowed() ? aniilogEntriesWithDeveloperOverlay(entries) : entries;
   }
   if (view === "itemlog") {
     const entries = visibleItemlogEntries();
@@ -4538,10 +4943,7 @@ function catalogSearchForView(view = state.sidebarView) {
   return String(state.catalogSearch[view] || "");
 }
 
-function catalogCategoryForEntry(entry, view = state.sidebarView) {
-  if (view === "aniilog") {
-    return String(entry?.role || "Other").trim() || "Other";
-  }
+function catalogCategoryForEntry(entry) {
   return String(entry?.catalog_category || entry?.type || "Other").trim() || "Other";
 }
 
@@ -4554,12 +4956,7 @@ function catalogCategoriesForView(view = state.sidebarView) {
     return ["all", ...new Set(ids)];
   }
   const entries = allCatalogEntriesForView(view);
-  const categories = [...new Set(entries.map((entry) => catalogCategoryForEntry(entry, view)))].sort(compareText);
-  if (view === "aniilog") {
-    const configuredClasses = ANIILOG_CLASS_ORDER.filter((role) => categories.includes(role));
-    const remainingClasses = categories.filter((role) => !configuredClasses.includes(role));
-    return ["all", ...configuredClasses, ...remainingClasses];
-  }
+  const categories = [...new Set(entries.map((entry) => catalogCategoryForEntry(entry)))].sort(compareText);
   return ["all", ...categories];
 }
 
@@ -4593,7 +4990,7 @@ function itemlogCategoryCollection(category) {
 function itemlogEntryMatchesCategory(entry, category) {
   if (category === "all") return true;
   const collection = itemlogCategoryCollection(category);
-  const entryCategory = catalogCategoryForEntry(entry, "itemlog");
+  const entryCategory = catalogCategoryForEntry(entry);
   return collection
     ? collection.categories.includes(entryCategory)
     : entryCategory === category;
@@ -4612,6 +5009,13 @@ const ITEMLOG_QUALITY_RANK = new Map([
 
 function itemlogQualityRank(quality) {
   return ITEMLOG_QUALITY_RANK.get(String(quality || "").trim().toLowerCase()) || 0;
+}
+
+// The game's own word for a rarity, by the text id its quality table has. By the English word alone "Uncommon" came out
+// as the word for Rare in most languages.
+function itemlogQualityName(quality) {
+  const uid = state.itemlogData?.quality_uids?.[quality];
+  return uid ? window.AniipediaI18n.translateUid(uid, quality) : window.AniipediaI18n?.translate(quality) || quality;
 }
 
 function compareItemlogVariants(left, right) {
@@ -4663,7 +5067,7 @@ function itemlogMethodSourceOptions(entries = allCatalogEntriesForView("itemlog"
   // Rarity filters follow the tier order (lowest to highest) after the alphabetical source filters.
   const qualityOptions = [...qualityCounts]
     .sort(([left], [right]) => itemlogQualityRank(left) - itemlogQualityRank(right))
-    .map(([quality, count]) => ({ id: `quality:${quality}`, label: quality, count }));
+    .map(([quality, count]) => ({ id: `quality:${quality}`, label: itemlogQualityName(quality), count }));
   return [...[...options, ...methods.values()].sort((left, right) => compareText(left.label, right.label)), ...qualityOptions];
 }
 
@@ -4745,46 +5149,90 @@ function normalizeItemlogFilterForEntries(entries) {
 
 function catalogEntriesForView(view = state.sidebarView) {
   let entries = allCatalogEntriesForView(view);
-  if (view === "aniilog") {
-    entries = entries.filter(aniilogEntryMatchesArea).filter(aniilogEntryMatchesFilters);
-  } else if (isCatalogView(view)) {
+  if (view === "itemlog") {
     const category = state.catalogCategory[view] || "all";
-    entries = view === "itemlog"
-      ? entries.filter((entry) => itemlogEntryMatchesCategory(entry, category))
-      : entries.filter((entry) => category === "all" || catalogCategoryForEntry(entry, view) === category);
-    if (view === "itemlog") entries = entries.filter(itemlogEntryMatchesFilters);
+    entries = entries.filter((entry) => itemlogEntryMatchesCategory(entry, category)).filter(itemlogEntryMatchesFilters);
   }
-  const searches = AniilogsSearch.parts(catalogSearchForView(view).toLowerCase()).map((query) => {
-    // Searching just an element name ("fire") lists every Aniimo of that element, not only text mentions of it.
-    const elementQuery = view === "aniilog" ? aniilogElementSearch(query) : "";
-    if (elementQuery) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === elementQuery);
-    const terms = query.split(/\s+/).filter(Boolean);
-    return (entry, text) => terms.every((term) => text().includes(term));
-  });
-  if (searches.length) {
-    entries = entries.filter((entry) => {
-      let searchable = null;
-      const text = () => (searchable ??= catalogEntrySearchText(entry));
-      return searches.some((matches) => matches(entry, text));
-    });
-  }
-  if (view === "aniilog") return sortAniilogEntries(entries);
+  const words = catalogSearchForView(view);
+  if (AniilogsSearch.parts(words.toLowerCase()).length) entries = entries.filter(catalogSearchTest(view, words));
   if (view === "itemlog") {
     return [...entries].sort(compareItemlogVariants);
   }
   return entries;
 }
 
+// Whether an entry matches the words typed into a search box.
+function catalogSearchTest(view, words) {
+  const texts = new Map();
+  const textOf = (entry) => {
+    if (!texts.has(entry)) texts.set(entry, catalogEntrySearchText(entry));
+    return texts.get(entry);
+  };
+  const searches = AniilogsSearch.parts(AniilogsSearch.plain(words).toLowerCase()).map((query) => {
+    // Searching just an element name ("fire") lists every Aniimo of that element, not only text mentions of it.
+    // "hauling 4", "fire 3": the ability or element at that level.
+    const named = (alike) => {
+      const slug = aniilogElementSearch(query, alike);
+      return slug ? (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === slug) : aniilogLevelSearch(query, alike);
+    };
+    const exact = view === "aniilog" ? named() : null;
+    if (exact) return exact;
+    // A name only without its accents can be another word ("hoa", flower, beside "Hỏa", fire): then both are found.
+    const alike = view === "aniilog" ? named(withoutAccents) : null;
+    // The texts are searched as typed: without accents "hoa" would be in nearly every Vietnamese one. Only words that
+    // are nowhere ("electrique") are looked for again without them.
+    const terms = query.normalize("NFC").split(/\s+/).filter(Boolean);
+    const asTyped = (entry) => Boolean(alike?.(entry)) || terms.every((term) => textOf(entry).includes(term));
+    if (allCatalogEntriesForView(view).some(asTyped)) return asTyped;
+    const plain = terms.map(withoutAccents);
+    return (entry) => {
+      const text = withoutAccents(textOf(entry));
+      return plain.every((term) => text.includes(term));
+    };
+  });
+  if (!searches.length) return () => true;   // nothing typed, or only a ";"
+  return (entry) => searches.some((matches) => matches(entry));
+}
+
 // The element a search names on its own, matched against the element names and their display labels.
-function aniilogElementSearch(query) {
-  const wanted = query.replace(/\s+/gu, " ").trim();
+// An element's or ability's name as the data has it, as the page says it, and in the language that is set.
+function aniilogSearchNames(one) {
+  return [typeof one === "string" ? one : one?.name, catalogElementLabel(one), aniilogNameByTextId(one)].map(aniilogSearchWord);
+}
+// Its name by the game's text id: two words can share their English ("Play") and differ in another language.
+function aniilogNameByTextId(one) {
+  const label = catalogElementLabel(one);
+  const uid = one?.localization_uids?.name;
+  return (uid ? window.AniipediaI18n?.translateUid(uid, label) : window.AniipediaI18n?.translate(label)) || label;
+}
+// A word as it is compared: a full-width "３" is a 3, and the game's marks for line breaks inside a word don't count.
+function aniilogSearchWord(text) {
+  return AniilogsSearch.plain(String(text || "").normalize("NFKC")).replace(/\s+/gu, " ").trim().toLowerCase();
+}
+// "água" is found by "agua", "độc" by "doc". Only the accents of letters go: the marks of Japanese and Thai make another word.
+function withoutAccents(text) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").replace(/[đßœæø]/gu, (letter) => ({ đ: "d", ß: "ss", œ: "oe", æ: "ae", ø: "o" })[letter]).normalize("NFC");
+}
+// `alike`: how two words are made comparable: as they are, or withoutAccents.
+function aniilogElementSearch(query, alike = String) {
+  const wanted = alike(aniilogSearchWord(query));
   for (const entry of state.aniilogData?.entries || []) {
     for (const element of entry?.elements || []) {
-      const names = [element?.name, catalogElementLabel(element)].map((name) => String(name || "").toLowerCase());
-      if (names.includes(wanted)) return catalogElementMeta(element).slug;
+      if (aniilogSearchNames(element).some((name) => alike(name) === wanted)) return catalogElementMeta(element).slug;
     }
   }
   return "";
+}
+
+function aniilogLevelSearch(query, alike = String) {
+  const [, words, digit] = aniilogSearchWord(query).match(/^(.+?)\s*(\d)$/u) || [];   // Japanese and Chinese keyboards write "火３"
+  if (!words) return null;
+  const level = Number(digit);
+  const slug = aniilogElementSearch(words, alike);
+  if (slug) return (entry) => (entry?.elements || []).some((element) => catalogElementMeta(element).slug === slug && Number(element.level) === level);
+  const named = (ability) => Boolean(ability?.name) && aniilogSearchNames(ability).some((name) => alike(name) === alike(words));
+  if (!(state.aniilogData?.entries || []).some((entry) => (entry?.homeland || []).some(named))) return null;
+  return (entry) => (entry?.homeland || []).some((ability) => named(ability) && Number(ability.level) === level);
 }
 
 // The default: by UID, the game's form id (1001100, 1001200, ...), low to high.
@@ -4797,32 +5245,46 @@ function aniilogSortOptions() {
   return [
     ANIILOG_NUMBER_SORT_OPTION,
     ANIILOG_UID_SORT_OPTION,
-    {
-      ...ANIILOG_BASE_STAT_TOTAL_OPTION,
-      label: `${ANIILOG_BASE_STAT_TOTAL_OPTION.label} (high to low)`,
-    },
-    ...visibleAniilogStatConfig().map((stat) => ({
-      id: stat.id,
-      label: `${stat.label} (high to low)`,
-      sourceLabel: stat.sourceLabel,
-    })),
+    ...aniilogListStats().map((stat) => ({ id: stat.id, label: `${stat.label} (high to low)`, short: stat.label, stat: stat.id })),
   ];
 }
 
-function aniilogSortOption() {
-  const activeId = state.catalogSort.aniilog || ANIILOG_NUMBER_SORT_OPTION.id;
-  return aniilogSortOptions().find((option) => option.id === activeId) || ANIILOG_NUMBER_SORT_OPTION;
+// What the list can sort by and filter for: the sum of the base stats, then each of them.
+function aniilogListStats() {
+  return [ANIILOG_BASE_STAT_TOTAL_OPTION, ...visibleAniilogStatConfig()].map(({ id, label }) => ({ id, label }));
+}
+
+function aniilogListStatValue(entry, id) {
+  if (id === ANIILOG_BASE_STAT_TOTAL_OPTION.id) return aniilogBaseStatTotal(entry);
+  return aniilogStatValue(entry, ANIILOG_STAT_CONFIG.find((stat) => stat.id === id)?.sourceLabel);
+}
+
+// The area picked above the list as a test for an entry, or null with every area.
+function aniilogAreaTest() {
+  const [wanted, season] = [state.aniilogArea || "all", state.aniilogSeason || "all"];
+  if (wanted === "all") return null;
+  return (entry) => {
+    const area = aniilogArea(entry);
+    return area.id === wanted && (wanted !== "seasonal" || season === "all" || String(area.season) === season);
+  };
+}
+
+// What is chosen above the list: the search words, the area and its season, the order.
+function aniilogListChoice(name) {
+  if (name === "search") return catalogSearchForView("aniilog");
+  if (name === "sort") return state.catalogSort.aniilog || ANIILOG_NUMBER_SORT_OPTION.id;
+  return String(state[name === "area" ? "aniilogArea" : "aniilogSeason"] || "all");
+}
+function setAniilogListChoice(name, value) {
+  if (name === "search") state.catalogSearch.aniilog = value;
+  else if (name === "sort") state.catalogSort.aniilog = value;
+  else state[name === "area" ? "aniilogArea" : "aniilogSeason"] = value;
 }
 
 function aniilogStatValue(entry, sourceLabel) {
   const value = (entry?.stats || []).find((stat) => stat.label === sourceLabel)?.value;
   const numericValue = Number(value);
   return Number.isFinite(numericValue) ? numericValue : null;
-}
-
-function aniilogSortValue(entry, sort) {
-  if (sort?.id === ANIILOG_BASE_STAT_TOTAL_OPTION.id) return aniilogBaseStatTotal(entry);
-  return sort?.sourceLabel ? aniilogStatValue(entry, sort.sourceLabel) : null;
 }
 
 // Each region's Aniilog numbers start at 1, so entries are grouped by region first: Breezy Plains
@@ -4844,14 +5306,6 @@ function aniilogArea(entry) {
     || entry?.surface_label
     || "Other";
   return { id: label.toLowerCase().replace(/[^a-z0-9]+/gu, "-"), label, season: null };
-}
-
-function aniilogEntryMatchesArea(entry) {
-  const selected = state.aniilogArea || "all";
-  if (selected === "all") return true;
-  const area = aniilogArea(entry);
-  if (area.id !== selected) return false;
-  return selected !== "seasonal" || state.aniilogSeason === "all" || String(area.season) === state.aniilogSeason;
 }
 
 // With every area listed, a number needs its area: Breezy Plains #001 and Whisperwake Isles #001 differ.
@@ -4879,26 +5333,10 @@ function compareAniilogEntries(left, right) {
   return compareText(left?.form_label, right?.form_label);
 }
 
-function sortAniilogEntries(entries) {
-  const sort = aniilogSortOption();
-  const sorted = [...entries];
-  if (sort.id === ANIILOG_NUMBER_SORT_OPTION.id) return sorted.sort(compareAniilogEntries);
-  if (sort.id === ANIILOG_UID_SORT_OPTION.id) {
-    // An entry without a numeric form id goes last, in Aniilog order.
-    const uid = (entry) => (/^\d+$/u.test(String(entry?.form_id ?? "")) ? Number(entry.form_id) : Infinity);
-    return sorted.sort((left, right) => (uid(left) - uid(right)) || compareAniilogEntries(left, right));
-  }
-
-  return sorted.sort((left, right) => {
-    const leftValue = aniilogSortValue(left, sort);
-    const rightValue = aniilogSortValue(right, sort);
-    if (leftValue === null && rightValue !== null) return 1;
-    if (rightValue === null && leftValue !== null) return -1;
-    if (leftValue !== null && rightValue !== null && rightValue !== leftValue) {
-      return rightValue - leftValue;
-    }
-    return compareAniilogEntries(left, right);
-  });
+// a text for searchText with the game's id of it, so it is found by the words the page shows
+function gameTextPart(row, field) {
+  const uid = row?.localization_uids?.[field];
+  return uid ? { text: row[field], uid } : row?.[field];
 }
 
 function catalogAbilitySearchTerms(abilities) {
@@ -4906,7 +5344,7 @@ function catalogAbilitySearchTerms(abilities) {
   return abilities.flatMap((ability) => {
     const combat = ability?.combat && typeof ability.combat === "object" ? ability.combat : {};
     return [
-      ability?.name,
+      gameTextPart(ability, "name"),
       ability?.description,
       ability?.clue_title,
       ability?.objective,
@@ -4928,7 +5366,7 @@ function catalogAbilitySearchTerms(abilities) {
 
 function catalogEntrySearchText(entry) {
   return searchText([
-    entry?.name,
+    gameTextPart(entry, "name"),
     entry?.aniilog_number,
     entry?.surface_label,
     entry?.research_id ? aniilogArea(entry).label : "",
@@ -4960,10 +5398,10 @@ function catalogEntrySearchText(entry) {
     catalogAbilitySearchTerms(entry?.ultimates),
     catalogAbilitySearchTerms(entry?.traits),
     catalogAbilitySearchTerms(entry?.aniilog_research),
-    catalogAbilitySearchTerms(entry?.mobility_skills),
+    catalogAbilitySearchTerms(afpExploreAbilities(entry || {})),
     entry?.exploration?.flatMap((ability) => [ability?.name, ability?.description, ability?.level]),
     entry?.homeland?.flatMap((ability) => [
-      ability?.name,
+      gameTextPart(ability, "name"),
       catalogElementLabel(ability?.name),
       ability?.description,
       ability?.level,
@@ -4982,271 +5420,24 @@ function normalizeFilterKey(value) {
     .replace(/^-+|-+$/g, "");
 }
 
-function aniilogFilterSet(name) {
-  const filters = state.aniilogFilters || {};
-  if (!(filters[name] instanceof Set)) {
-    filters[name] = new Set(Array.isArray(filters[name]) ? filters[name] : []);
-  }
-  return filters[name];
-}
-
-function aniilogFilterSectionSet() {
-  if (!(state.aniilogFilterSectionsOpen instanceof Set)) {
-    state.aniilogFilterSectionsOpen = new Set(Array.isArray(state.aniilogFilterSectionsOpen)
-      ? state.aniilogFilterSectionsOpen
-      : ["classes"]);
-  }
-  return state.aniilogFilterSectionsOpen;
-}
-
-function aniilogStatRules() {
-  const filters = state.aniilogFilters || {};
-  if (!Array.isArray(filters.statRules)) filters.statRules = [];
-  return filters.statRules;
-}
-
-function hasActiveAniilogFilters() {
-  const filters = state.aniilogFilters || {};
-  return ["classes", "elements", "homeland", "stages", "forms", "skillTags"].some((name) => aniilogFilterSet(name).size)
-    || aniilogStatRules().length > 0
-    || (filters.mobility && filters.mobility !== "any")
-    || (filters.exploration && filters.exploration !== "any")
-    || (filters.coreSkill && filters.coreSkill !== "any");
-}
-
-function resetAniilogFilters() {
-  ["classes", "elements", "homeland", "stages", "forms", "skillTags"].forEach((name) => aniilogFilterSet(name).clear());
-  state.aniilogFilters.statRules = [];
-  state.aniilogFilters.mobility = "any";
-  state.aniilogFilters.exploration = "any";
-  state.aniilogFilters.coreSkill = "any";
-  updateAniilogFilterResults();
-}
-
-function toggleAniilogFilter(name, id) {
-  const set = aniilogFilterSet(name);
-  if (set.has(id)) {
-    set.delete(id);
-  } else {
-    set.add(id);
-  }
-  updateAniilogFilterResults();
-}
-
-function addAniilogFilter(name, id) {
-  if (!id) return;
-  const set = aniilogFilterSet(name);
-  if (set.has(id)) return;
-  set.add(id);
-  updateAniilogFilterResults();
-}
-
-function addAniilogTierFilter(name, id) {
-  if (!id) return;
-  const set = aniilogFilterSet(name);
-  const separator = id.lastIndexOf(":");
-  const baseId = separator === -1 ? id : id.slice(0, separator);
-  const tier = separator === -1 ? "any" : id.slice(separator + 1);
-  [...set].forEach((activeId) => {
-    if (activeId === `${baseId}:any` || (tier === "any" && activeId.startsWith(`${baseId}:`))) {
-      set.delete(activeId);
-    }
-  });
-  if (!set.has(id)) set.add(id);
-  updateAniilogFilterResults();
-}
-
-function setAniilogScalarFilter(name, value) {
-  state.aniilogFilters[name] = value;
-  updateAniilogFilterResults();
-}
-
-function addAniilogStatRule(statId, comparator, rawValue) {
-  const value = Number(rawValue);
-  if (!statId || rawValue === "" || !Number.isFinite(value)) return;
-  const normalizedComparator = new Set([">", "=", "<"]).has(comparator) ? comparator : ">";
-  const rules = aniilogStatRules();
-  if (rules.some((rule) => (
-    rule.statId === statId
-    && rule.comparator === normalizedComparator
-    && Number(rule.value) === value
-  ))) return;
-  rules.push({ statId, comparator: normalizedComparator, value });
-  updateAniilogFilterResults();
-}
-
-function removeAniilogStatRule(index) {
-  const rules = aniilogStatRules();
-  if (index < 0 || index >= rules.length) return;
-  rules.splice(index, 1);
-  updateAniilogFilterResults();
-}
-
-function toggleAniilogFilterSection(id) {
-  const openSections = aniilogFilterSectionSet();
-  if (openSections.has(id)) {
-    openSections.delete(id);
-  } else {
-    openSections.add(id);
-  }
-  renderCatalogPreview();
-}
-
-function updateAniilogFilterResults() {
-  state.catalogIndexScroll.aniilog = 0;
-  const visibleEntries = catalogEntriesForView("aniilog");
-  if (!visibleEntries.some((entry) => entry.id === state.catalogSelection.aniilog)) {
-    state.catalogSelection.aniilog = visibleEntries[0]?.id || "";
-  }
-  renderCatalogPreview();
-}
-
 function aniilogEvolutionStage(entry) {
   const existing = entry?.evolution_stage;
   if (existing?.id || existing?.label) {
     const label = existing.label || existing.id;
-    return { id: normalizeFilterKey(existing.id || label), label };
+    return { id: normalizeFilterKey(existing.id || label), label, uid: existing.label_uid };
   }
+  // data from before evolution_stage: from the links, so a form without any has no stage
   const evolution = entry?.evolution && typeof entry.evolution === "object" ? entry.evolution : {};
   const hasFrom = Array.isArray(evolution.from) && evolution.from.length > 0;
   const hasTo = Array.isArray(evolution.to) && evolution.to.length > 0;
-  if (!hasFrom && hasTo) return { id: "lumin", label: "Lumin" };
-  if (hasFrom && hasTo) return { id: "gamma", label: "Gamma" };
-  if (hasFrom && !hasTo) return { id: "nova", label: "Nova" };
+  if (!hasFrom && hasTo) return ANIILOG_EVOLUTION_STAGES[0];
+  if (hasFrom && hasTo) return ANIILOG_EVOLUTION_STAGES[1];
+  if (hasFrom && !hasTo) return ANIILOG_EVOLUTION_STAGES[2];
   return null;
-}
-
-function aniilogElementOption(element) {
-  const meta = catalogElementMeta(element);
-  const label = catalogElementLabel(element);
-  const level = Number(element?.level) || 0;
-  return {
-    id: `${meta.slug}:${level}`,
-    label: level ? `${label} ${level}` : label,
-    meta,
-    level,
-  };
 }
 
 function isElementalHomelandAbility(ability) {
   return HOMELAND_ELEMENT_IDS.has(String(ability?.id || ""));
-}
-
-function aniilogHomelandOption(ability) {
-  const meta = catalogHomelandMeta(ability);
-  const label = ability?.name || meta.label || meta.slug || "Home ability";
-  const level = Number(ability?.level) || 0;
-  return {
-    id: `${normalizeFilterKey(label)}:${level}`,
-    label: level ? `${label} ${level}` : label,
-    meta,
-    level,
-  };
-}
-
-function aniilogSkillFilterId(skill) {
-  return `skill:${normalizeFilterKey(skill?.name)}`;
-}
-
-function aniilogSkillFilterOption(skill) {
-  return {
-    id: aniilogSkillFilterId(skill),
-    label: skill?.name || "Unknown skill",
-  };
-}
-
-function sortedOptionValues(map) {
-  return [...map.values()].sort((left, right) => compareText(left.label, right.label));
-}
-
-function groupedAniilogTierOptions(options) {
-  const groups = new Map();
-  options.forEach((option) => {
-    const separator = option.id.lastIndexOf(":");
-    const id = separator === -1 ? option.id : option.id.slice(0, separator);
-    if (!groups.has(id)) {
-      groups.set(id, {
-        id,
-        label: option.level ? option.label.replace(/\s+\d+$/, "") : option.label,
-        meta: option.meta,
-        levels: [],
-      });
-    }
-    if (option.level && !groups.get(id).levels.includes(option.level)) {
-      groups.get(id).levels.push(option.level);
-    }
-  });
-  return [...groups.values()]
-    .map((group) => ({ ...group, levels: group.levels.sort((left, right) => left - right) }))
-    .sort((left, right) => compareText(left.label, right.label));
-}
-
-function aniilogTierFilterMatches(filters, option) {
-  const separator = option.id.lastIndexOf(":");
-  const baseId = separator === -1 ? option.id : option.id.slice(0, separator);
-  return filters.has(option.id) || filters.has(`${baseId}:any`);
-}
-
-function collectAniilogFilterOptions(entries) {
-  const classes = new Map();
-  const elements = new Map();
-  const homeland = new Map();
-  const mobility = new Map();
-  const exploration = new Map();
-  const stages = new Map(ANIILOG_EVOLUTION_STAGES.map((stage) => [stage.id, stage]));
-
-  entries.forEach((entry) => {
-    const role = String(entry?.role || "").trim();
-    if (role) {
-      const id = normalizeFilterKey(role);
-      classes.set(id, { id, label: role, meta: catalogRoleMeta(role), role });
-    }
-    (entry?.elements || []).forEach((element) => {
-      const option = aniilogElementOption(element);
-      elements.set(option.id, option);
-    });
-    (entry?.homeland || []).filter((ability) => !isElementalHomelandAbility(ability)).forEach((ability) => {
-      const option = aniilogHomelandOption(ability);
-      homeland.set(option.id, option);
-    });
-    (entry?.mobility_skills || []).forEach((skill) => {
-      const option = aniilogSkillFilterOption(skill);
-      if (option.id !== "skill:") mobility.set(option.id, option);
-    });
-    (entry?.exploration || []).forEach((skill) => {
-      const option = aniilogSkillFilterOption(skill);
-      if (option.id !== "skill:") exploration.set(option.id, option);
-    });
-  });
-
-  const classOptions = [...classes.values()].sort((left, right) => {
-    const leftIndex = ANIILOG_CLASS_ORDER.indexOf(left.role);
-    const rightIndex = ANIILOG_CLASS_ORDER.indexOf(right.role);
-    if (leftIndex !== -1 || rightIndex !== -1) {
-      return (leftIndex === -1 ? 999 : leftIndex) - (rightIndex === -1 ? 999 : rightIndex);
-    }
-    return compareText(left.label, right.label);
-  });
-
-  return {
-    classes: classOptions,
-    elements: sortedOptionValues(elements),
-    homeland: sortedOptionValues(homeland),
-    mobility: sortedOptionValues(mobility),
-    exploration: sortedOptionValues(exploration),
-    stages: ANIILOG_EVOLUTION_STAGES.filter((stage) => stages.has(stage.id)),
-  };
-}
-
-function aniilogSkillFilterMatches(skills, filterValue) {
-  const skillsList = Array.isArray(skills) ? skills : [];
-  if (!filterValue || filterValue === "any") return true;
-  if (filterValue === "has") return skillsList.length > 0;
-  if (filterValue === "none") return skillsList.length === 0;
-  if (filterValue.startsWith("skill:")) {
-    return skillsList.some((skill) => aniilogSkillFilterId(skill) === filterValue);
-  }
-  return true;
 }
 
 const ANIILOG_BASE_STAT_TOTAL_OPTION = {
@@ -5270,68 +5461,15 @@ function aniilogBaseStatTotal(entry) {
     .reduce((total, stat) => total + (aniilogStatValue(entry, stat.sourceLabel) ?? 0), 0);
 }
 
-function aniilogEntryMatchesFilters(entry) {
-  const filters = state.aniilogFilters || {};
-  const classFilters = aniilogFilterSet("classes");
-  if (classFilters.size && !classFilters.has(normalizeFilterKey(entry?.role))) return false;
-
-  const elementFilters = aniilogFilterSet("elements");
-  if (elementFilters.size && !(entry?.elements || []).some((element) => aniilogTierFilterMatches(elementFilters, aniilogElementOption(element)))) {
-    return false;
-  }
-
-  const homelandFilters = aniilogFilterSet("homeland");
-  if (homelandFilters.size && !(entry?.homeland || [])
-    .filter((ability) => !isElementalHomelandAbility(ability))
-    .some((ability) => aniilogTierFilterMatches(homelandFilters, aniilogHomelandOption(ability)))) {
-    return false;
-  }
-
-  const stageFilters = aniilogFilterSet("stages");
-  if (stageFilters.size) {
-    const stage = aniilogEvolutionStage(entry);
-    if (!stage || !stageFilters.has(stage.id)) return false;
-  }
-
-  const formFilters = aniilogFilterSet("forms");
-  const formKey = normalizeFilterKey(entry?.form_key || entry?.form_label);
-  if (formFilters.size && !formFilters.has(formKey)) return false;
-
-  if (!window.AniilogsSkillTags.matches(entry, aniilogFilterSet("skillTags"), filters.skillTagMatch)) return false;
-
-  for (const rule of aniilogStatRules()) {
-    const stat = rule.statId === ANIILOG_BASE_STAT_TOTAL_OPTION.id
-      ? ANIILOG_BASE_STAT_TOTAL_OPTION
-      : ANIILOG_STAT_CONFIG.find((option) => option.id === rule.statId);
-    const threshold = Number(rule.value);
-    if (!stat || !Number.isFinite(threshold)) continue;
-    const value = stat.id === ANIILOG_BASE_STAT_TOTAL_OPTION.id
-      ? aniilogBaseStatTotal(entry)
-      : aniilogStatValue(entry, stat.sourceLabel);
-    if (value === null) return false;
-    if (rule.comparator === "<" && !(value < threshold)) return false;
-    if (rule.comparator === "=" && value !== threshold) return false;
-    if (rule.comparator !== "<" && rule.comparator !== "=" && !(value > threshold)) return false;
-  }
-
-  if (!aniilogSkillFilterMatches(entry?.mobility_skills, filters.mobility)) return false;
-  if (!aniilogSkillFilterMatches(entry?.exploration, filters.exploration)) return false;
-
-  const hasCoreSkill = (entry?.skills || []).some((skill) => Boolean(skill?.core));
-  if (filters.coreSkill === "has" && !hasCoreSkill) return false;
-  if (filters.coreSkill === "none" && hasCoreSkill) return false;
-
-  return true;
-}
-
-function appendCatalogFact(grid, label, value) {
+function appendCatalogFact(grid, label, value, translated = false) {
   if (value === null || value === undefined || value === "") return;
   const fact = document.createElement("div");
   fact.className = "catalog-fact";
   const term = document.createElement("dt");
   term.textContent = label;
   const description = document.createElement("dd");
-  description.textContent = String(value);
+  if (translated) setTranslatedText(description, String(value));
+  else description.textContent = String(value);
   fact.append(term, description);
   grid.append(fact);
 }
@@ -5426,13 +5564,8 @@ function createCatalogSection(title) {
   return section;
 }
 
-function addCatalogSectionInfo(section, label, paragraphs) {
-  const heading = section.querySelector(":scope > h3");
-  if (!heading) return;
-
-  const header = document.createElement("div");
-  header.className = "catalog-section-heading";
-
+// An "i" that opens to a few paragraphs.
+function catalogInfo(label, paragraphs) {
   const details = document.createElement("details");
   details.className = "catalog-section-info";
   const summary = document.createElement("summary");
@@ -5440,7 +5573,6 @@ function addCatalogSectionInfo(section, label, paragraphs) {
   summary.textContent = "i";
   summary.setAttribute("aria-label", label);
   summary.title = label;
-
   const tooltip = document.createElement("div");
   tooltip.className = "catalog-section-info-tooltip";
   paragraphs.forEach((text) => {
@@ -5448,10 +5580,8 @@ function addCatalogSectionInfo(section, label, paragraphs) {
     paragraph.textContent = text;
     tooltip.append(paragraph);
   });
-
-  heading.replaceWith(header);
   details.append(summary, tooltip);
-  header.append(heading, details);
+  return details;
 }
 
 const CATALOG_INDEX_ROW_HEIGHT = 72;
@@ -5463,71 +5593,35 @@ function createCatalogIndexRow(entry, selectedId, view, virtualIndex) {
   button.className = "catalog-index-row";
   const isVirtual = Number.isInteger(virtualIndex);
   if (isVirtual) button.classList.add("catalog-index-row--virtual");
-  if (view === "itemlog") {
-    button.classList.add(
-      "catalog-index-row--tiered",
-      `catalog-index-row--tier-${catalogItemTier(entry.quality)}`,
-    );
-  }
+  button.classList.add("catalog-index-row--tiered", `catalog-index-row--tier-${catalogItemTier(entry.quality)}`);
   const selected = entry.id === selectedId;
   button.setAttribute("aria-pressed", String(selected));
   button.dataset.catalogEntryId = entry.id;
   if (isVirtual) button.style.transform = `translateY(${virtualIndex * CATALOG_INDEX_ROW_HEIGHT}px)`;
 
-  const icon = view === "itemlog" ? itemlogIcon("catalog-index-icon", entry) : makeIcon("catalog-index-icon", entry.icon);
-  if (view === "aniilog") {
-    icon.classList.add("catalog-aniimo-portrait");
-    if (String(entry.icon || "").toLowerCase().includes("ui_pethead_")) {
-      icon.classList.add("catalog-aniimo-portrait--full-body");
-    }
-  }
+  const icon = itemlogIcon("catalog-index-icon", entry);
   const copy = document.createElement("span");
   copy.className = "catalog-index-copy";
   const name = document.createElement("strong");
-  name.textContent = entry.name;
-  // Item-log rows add their own badge.
-  const listBadge = view === "aniilog" ? developerAvailabilityBadge(entry.availability, entry.availability_note) : null;
-  if (listBadge) name.append(" ", listBadge);
+  name.append(translatedSpan(itemlogName(entry)));
   const meta = document.createElement("small");
-  if (view === "aniilog") {
-    const sort = aniilogSortOption();
-    const statValue = aniilogSortValue(entry, sort);
-    // With skill tags chosen, the row names the skill that has them ("Tail Slam +1" when more than one does).
-    const tagged = window.AniilogsSkillTags.matchingSkills(entry, aniilogFilterSet("skillTags"), state.aniilogFilters.skillTagMatch);
-    meta.textContent = [
-      `${aniilogNumberLabel(entry)} - ${entry.form_label || "Basic Form"}`,
-      statValue === null ? "" : `${sort.label.replace(" (high to low)", "")} ${formatNumber(statValue, 0)}`,
-      tagged.length ? `${tagged[0].name || "Skill"}${tagged.length > 1 ? ` +${tagged.length - 1}` : ""}` : "",
-    ].filter(Boolean).join(" - ");
-    if (tagged.length) {
-      meta.title = tagged.map((ability) => ability.name).filter(Boolean).join(", ");
-      // Opening the Aniimo shows that skill first.
-      const first = tagged.find((ability) => ability.skill_id);
-      if (first) button.dataset.taggedSkillId = first.skill_id;
-    }
+  const defaultSubtitle = entry.list_subtitle
+    || [entry.type || "Item", entry.quality].filter(Boolean).join(" - ");
+  const variant = window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n);
+  if (variant) {
+    setTranslatedText(meta, variant);
+    if (defaultSubtitle) meta.title = `${window.AniipediaI18n?.translate(defaultSubtitle) || defaultSubtitle} - ${variant}`;
   } else {
-    const defaultSubtitle = entry.list_subtitle
-      || [entry.type || "Item", entry.quality].filter(Boolean).join(" - ");
-    meta.textContent = entry.variant_label || defaultSubtitle;
-    if (entry.variant_label && defaultSubtitle) {
-      meta.title = `${defaultSubtitle} - ${entry.variant_label}`;
-    }
+    meta.textContent = defaultSubtitle;
   }
   copy.append(name, meta);
-  const availabilityBadge = view === "itemlog" ? developerAvailabilityBadge(entry.availability, entry.availability_note) : null;
+  const availabilityBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
   if (availabilityBadge) name.append(" ", availabilityBadge);
-  if (view === "itemlog" && isBetaItemlogEntry(entry)) name.append(" ", makeBetaItemBadge("Beta"));
+  if (isBetaItemlogEntry(entry)) name.append(" ", makeBetaItemBadge("Beta"));
   button.append(icon, copy);
   button.addEventListener("click", () => {
-    // An Aniimo is its own page (one Back step); an item just changes the selection.
-    if (view === "aniilog" && button.dataset.taggedSkillId) {
-      state.aniilogSkillSelection = { ...(state.aniilogSkillSelection || {}), [entry.id]: button.dataset.taggedSkillId };
-    }
-    if (view === "aniilog") openAniimoPage(entry.id, { scrollIndex: false });
-    else {
-      state.catalogSelection[view] = entry.id;
-      renderCatalogPreview();
-    }
+    state.catalogSelection[view] = entry.id;
+    renderCatalogPreview();
     // On phones the details sit below the list, so take the reader there (the search shortcut brings them back).
     if (window.matchMedia(PHONE_CATALOG_QUERY).matches) {
       window.requestAnimationFrame(() => els.catalogPanel.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -5587,7 +5681,7 @@ function renderCatalogSearch(view, existingLabel = null) {
   input.type = "search";
   input.autocomplete = "off";
   input.value = catalogSearchForView(view);
-  input.placeholder = view === "aniilog" ? "Aniimo, element, form, skill, or effect" : "Item, type, or source";
+  input.placeholder = "Item, type, or source";
   input.addEventListener("input", () => {
     const selectionStart = input.selectionStart;
     const selectionEnd = input.selectionEnd;
@@ -5605,510 +5699,21 @@ function renderCatalogSearch(view, existingLabel = null) {
   return label;
 }
 
-// Area picker: every area, one research area, or Seasonal Keepsakes with a season picker under it.
-function renderAniilogAreaControl(allEntries) {
-  const areas = new Map();
-  // Areas in Aniilog order: Breezy Plains, Whisperwake Isles, …, then Seasonal Keepsakes.
-  for (const entry of [...allEntries].sort(compareAniilogEntries)) {
-    if (isDeveloperOverlayEntry(entry)) continue;
-    const area = aniilogArea(entry);
-    const row = areas.get(area.id) || { label: area.label, count: 0, seasons: new Map() };
-    row.count += 1;
-    if (area.season) row.seasons.set(area.season, (row.seasons.get(area.season) || 0) + 1);
-    areas.set(area.id, row);
-  }
-  if (state.aniilogArea !== "all" && !areas.has(state.aniilogArea)) state.aniilogArea = "all";
-  const seasons = areas.get("seasonal")?.seasons || new Map();
-  if (state.aniilogSeason !== "all" && !seasons.has(Number(state.aniilogSeason))) state.aniilogSeason = "all";
-  const refresh = () => {
-    state.catalogIndexScroll.aniilog = 0;
-    const visibleEntries = catalogEntriesForView("aniilog");
-    if (!visibleEntries.some((entry) => entry.id === state.catalogSelection.aniilog)) {
-      state.catalogSelection.aniilog = visibleEntries[0]?.id || "";
-    }
-    renderCatalogPreview();
-  };
-  const picker = (text, ariaLabel, options, value, onChange) => {
-    const label = document.createElement("label");
-    label.className = "catalog-sort-label";
-    label.textContent = text;
-    const select = document.createElement("select");
-    select.className = "catalog-sort-select";
-    select.setAttribute("aria-label", ariaLabel);
-    for (const [optionValue, optionText] of options) {
-      const option = document.createElement("option");
-      option.value = optionValue;
-      option.textContent = optionText;
-      option.selected = optionValue === value;
-      select.append(option);
-    }
-    select.addEventListener("change", () => onChange(select.value));
-    label.append(select);
-    return label;
-  };
-  const fragment = document.createDocumentFragment();
-  fragment.append(picker("Area", "Aniilog area", [
-    ["all", `All areas (${formatNumber(countedEntries(allEntries))})`],
-    ...[...areas].map(([id, row]) => [id, `${row.label} (${formatNumber(row.count)})`]),
-  ], state.aniilogArea, (value) => {
-    state.aniilogArea = value;
-    state.aniilogSeason = "all";
-    refresh();
-  }));
-  if (state.aniilogArea === "seasonal" && seasons.size) {
-    fragment.append(picker("Season", "Seasonal Keepsakes season", [
-      ["all", `All seasons (${formatNumber(areas.get("seasonal").count)})`],
-      ...[...seasons].sort(([a], [b]) => a - b).map(([season, count]) => [String(season), `Season ${season} (${formatNumber(count)})`]),
-    ], state.aniilogSeason, (value) => {
-      state.aniilogSeason = value;
-      refresh();
-    }));
-  }
-  return fragment;
-}
-
-function renderAniilogSortControl() {
-  const label = document.createElement("label");
-  label.className = "catalog-sort-label";
-  label.textContent = "Sort";
-  const select = document.createElement("select");
-  select.className = "catalog-sort-select";
-  select.setAttribute("aria-label", "Sort Aniimo results");
-  const options = aniilogSortOptions();
-  const activeSort = aniilogSortOption().id;
-  options.forEach((option) => {
-    const element = document.createElement("option");
-    element.value = option.id;
-    element.textContent = option.label;
-    element.selected = option.id === activeSort;
-    select.append(element);
-  });
-  select.addEventListener("change", () => {
-    state.catalogSort.aniilog = select.value;
-    state.catalogIndexScroll.aniilog = 0;
-    const visibleEntries = catalogEntriesForView("aniilog");
-    if (!visibleEntries.some((entry) => entry.id === state.catalogSelection.aniilog)) {
-      state.catalogSelection.aniilog = visibleEntries[0]?.id || "";
-    }
-    renderCatalogPreview();
-  });
-  label.append(select);
-  return label;
-}
-
-function renderAniilogActiveRule(group, option) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "aniilog-filter-rule";
-  button.setAttribute("aria-label", `Remove ${option.label} filter`);
-  if (option.meta?.color) button.style.setProperty("--aniilog-filter-color", option.meta.color);
-  if (option.meta?.icon) {
-    const icon = document.createElement("img");
-    icon.className = "aniilog-filter-rule-icon";
-    icon.src = contentUrl(option.meta.icon);
-    icon.alt = "";
-    icon.setAttribute("aria-hidden", "true");
-    button.append(icon);
-  }
-  const text = document.createElement("span");
-  text.textContent = option.label;
-  const remove = document.createElement("span");
-  remove.className = "aniilog-filter-rule-remove";
-  remove.textContent = "x";
-  remove.setAttribute("aria-hidden", "true");
-  button.append(text, remove);
-  button.addEventListener("click", () => toggleAniilogFilter(group, option.id));
-  return button;
-}
-
-function renderAniilogFilterSection(id, title, children, activeCount = 0) {
-  const section = document.createElement("section");
-  section.className = "aniilog-filter-section";
-  const open = aniilogFilterSectionSet().has(id);
-  const toggle = document.createElement("button");
-  toggle.type = "button";
-  toggle.className = "aniilog-filter-section-toggle";
-  toggle.setAttribute("aria-expanded", String(open));
-  toggle.addEventListener("click", () => toggleAniilogFilterSection(id));
-
-  const label = document.createElement("span");
-  label.className = "aniilog-filter-section-title";
-  label.textContent = title;
-  const count = document.createElement("span");
-  count.className = "aniilog-filter-section-count";
-  count.textContent = activeCount ? String(activeCount) : "";
-  const symbol = document.createElement("span");
-  symbol.className = "aniilog-filter-section-symbol";
-  symbol.classList.toggle("is-open", open);
-  symbol.setAttribute("aria-hidden", "true");
-  toggle.append(label, count, symbol);
-  section.append(toggle);
-
-  if (open) {
-    const body = document.createElement("div");
-    body.className = "aniilog-filter-section-body";
-    body.append(...children);
-    section.append(body);
-  }
-  return section;
-}
-
-function renderAniilogActiveRules(group, options) {
-  const active = aniilogFilterSet(group);
-  const optionMap = new Map(options.map((option) => [option.id, option]));
-  const container = document.createElement("div");
-  container.className = "aniilog-filter-active-rules";
-  [...active].forEach((id) => {
-    const option = optionMap.get(id);
-    if (option) container.append(renderAniilogActiveRule(group, option));
-  });
-  return container;
-}
-
-function renderAniilogSimpleRuleBuilder(group, options, placeholder) {
-  const wrapper = document.createElement("div");
-  wrapper.className = "aniilog-filter-builder";
-  const row = document.createElement("div");
-  row.className = "aniilog-filter-add-row aniilog-filter-add-row--simple";
-  const select = document.createElement("select");
-  select.className = "aniilog-filter-select";
-  select.setAttribute("aria-label", placeholder);
-  const placeholderOption = document.createElement("option");
-  placeholderOption.value = "";
-  placeholderOption.textContent = placeholder;
-  select.append(placeholderOption);
-  options.forEach((option) => {
-    const item = document.createElement("option");
-    item.value = option.id;
-    item.textContent = option.label;
-    select.append(item);
-  });
-  const add = document.createElement("button");
-  add.type = "button";
-  add.className = "aniilog-filter-add";
-  add.textContent = "Add";
-  add.disabled = true;
-  select.addEventListener("change", () => { add.disabled = !select.value; });
-  add.addEventListener("click", () => addAniilogFilter(group, select.value));
-  row.append(select, add);
-  wrapper.append(row, renderAniilogActiveRules(group, options));
-  return wrapper;
-}
-
-function aniilogTierRuleOptions(groups) {
-  const options = [];
-  groups.forEach((group) => {
-    options.push({ id: `${group.id}:any`, label: `${group.label} - any tier`, meta: group.meta });
-    group.levels.forEach((level) => {
-      options.push({ id: `${group.id}:${level}`, label: `${group.label} - tier ${level}`, meta: group.meta });
-    });
-  });
-  return options;
-}
-
-function renderAniilogTierRuleBuilder(group, options, placeholder) {
-  const groups = groupedAniilogTierOptions(options);
-  const wrapper = document.createElement("div");
-  wrapper.className = "aniilog-filter-builder";
-  const row = document.createElement("div");
-  row.className = "aniilog-filter-add-row";
-  const typeSelect = document.createElement("select");
-  typeSelect.className = "aniilog-filter-select";
-  typeSelect.setAttribute("aria-label", placeholder);
-  const typePlaceholder = document.createElement("option");
-  typePlaceholder.value = "";
-  typePlaceholder.textContent = placeholder;
-  typeSelect.append(typePlaceholder);
-  groups.forEach((groupOption) => {
-    const item = document.createElement("option");
-    item.value = groupOption.id;
-    item.textContent = groupOption.label;
-    typeSelect.append(item);
-  });
-
-  const tierSelect = document.createElement("select");
-  tierSelect.className = "aniilog-filter-select";
-  tierSelect.setAttribute("aria-label", "Tier");
-  tierSelect.disabled = true;
-  const add = document.createElement("button");
-  add.type = "button";
-  add.className = "aniilog-filter-add";
-  add.textContent = "Add";
-  add.disabled = true;
-
-  const populateTiers = () => {
-    tierSelect.replaceChildren();
-    const selectedGroup = groups.find((groupOption) => groupOption.id === typeSelect.value);
-    if (!selectedGroup) {
-      tierSelect.disabled = true;
-      add.disabled = true;
-      return;
-    }
-    const anyTier = document.createElement("option");
-    anyTier.value = "any";
-    anyTier.textContent = "Any tier";
-    tierSelect.append(anyTier);
-    selectedGroup.levels.forEach((level) => {
-      const item = document.createElement("option");
-      item.value = String(level);
-      item.textContent = `Tier ${level}`;
-      tierSelect.append(item);
-    });
-    tierSelect.disabled = false;
-    add.disabled = false;
-  };
-  typeSelect.addEventListener("change", populateTiers);
-  add.addEventListener("click", () => {
-    if (typeSelect.value) addAniilogTierFilter(group, `${typeSelect.value}:${tierSelect.value || "any"}`);
-  });
-  row.append(typeSelect, tierSelect, add);
-  // Elements is the long list here: it gets the site's type-to-filter box (aniimo-picker.js); the select stays the
-  // source of truth and still fires "change". The short lists (classes, stages, skills, area) stay plain.
-  if (group === "elements") window.AniilogsPicker?.makeCombobox(typeSelect, { placeholder: "Element", emptyText: "No matches" });
-  wrapper.append(row, renderAniilogActiveRules(group, aniilogTierRuleOptions(groups)));
-  return wrapper;
-}
-
-function renderAniilogSkillSelect(name, labelText, options, labels = {}) {
-  const label = document.createElement("label");
-  label.className = "catalog-sort-label";
-  label.textContent = labelText;
-  const select = document.createElement("select");
-  select.className = "aniilog-filter-select";
-  select.value = state.aniilogFilters[name] || "any";
-  [
-    { id: "any", label: "Any" },
-    { id: "has", label: labels.has || "Has any" },
-    { id: "none", label: labels.none || "None" },
-    ...options,
-  ].forEach((option) => {
-    const item = document.createElement("option");
-    item.value = option.id;
-    item.textContent = option.label;
-    item.selected = item.value === select.value;
-    select.append(item);
-  });
-  select.addEventListener("change", () => setAniilogScalarFilter(name, select.value));
-  label.append(select);
-  return label;
-}
-
-function renderAniilogStatFilter() {
-  const wrapper = document.createElement("div");
-  wrapper.className = "aniilog-filter-builder";
-  const row = document.createElement("div");
-  row.className = "aniilog-filter-add-row aniilog-stat-filter-add-row";
-
-  const statSelect = document.createElement("select");
-  statSelect.className = "aniilog-filter-select";
-  statSelect.setAttribute("aria-label", "Base stat");
-  const anyOption = document.createElement("option");
-  anyOption.value = "";
-  anyOption.textContent = "Choose a base stat";
-  statSelect.append(anyOption);
-  [ANIILOG_BASE_STAT_TOTAL_OPTION, ...visibleAniilogStatConfig()].forEach((stat) => {
-    const option = document.createElement("option");
-    option.value = stat.id;
-    option.textContent = stat.label;
-    statSelect.append(option);
-  });
-
-  const comparator = document.createElement("select");
-  comparator.className = "aniilog-filter-select";
-  comparator.setAttribute("aria-label", "Stat comparison");
-  [
-    { value: ">", label: ">" },
-    { value: "=", label: "=" },
-    { value: "<", label: "<" },
-  ].forEach(({ value: comparatorValue, label }) => {
-    const option = document.createElement("option");
-    option.value = comparatorValue;
-    option.textContent = label;
-    comparator.append(option);
-  });
-
-  const value = document.createElement("input");
-  value.className = "aniilog-filter-input";
-  value.type = "number";
-  value.inputMode = "numeric";
-  value.placeholder = "Value";
-  value.setAttribute("aria-label", "Stat value");
-
-  const add = document.createElement("button");
-  add.type = "button";
-  add.className = "aniilog-filter-add";
-  add.textContent = "Add";
-  add.setAttribute("aria-label", "Add base stat rule");
-  add.disabled = true;
-
-  const refreshAddState = () => {
-    add.disabled = !statSelect.value || value.value === "" || !Number.isFinite(Number(value.value));
-  };
-  const submit = () => {
-    if (add.disabled) return;
-    addAniilogStatRule(statSelect.value, comparator.value, value.value);
-  };
-  statSelect.addEventListener("change", refreshAddState);
-  value.addEventListener("input", refreshAddState);
-  value.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    submit();
-  });
-  add.addEventListener("click", submit);
-
-  const activeRules = document.createElement("div");
-  activeRules.className = "aniilog-filter-active-rules";
-  aniilogStatRules().forEach((rule, index) => {
-    const stat = rule.statId === ANIILOG_BASE_STAT_TOTAL_OPTION.id
-      ? ANIILOG_BASE_STAT_TOTAL_OPTION
-      : ANIILOG_STAT_CONFIG.find((option) => option.id === rule.statId);
-    const label = `${stat?.label || rule.statId} ${rule.comparator || ">"} ${formatNumber(Number(rule.value), 0)}`;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "aniilog-filter-rule";
-    button.setAttribute("aria-label", `Remove ${label} filter`);
-    const text = document.createElement("span");
-    text.textContent = label;
-    const remove = document.createElement("span");
-    remove.className = "aniilog-filter-rule-remove";
-    remove.textContent = "x";
-    remove.setAttribute("aria-hidden", "true");
-    button.append(text, remove);
-    button.addEventListener("click", () => removeAniilogStatRule(index));
-    activeRules.append(button);
-  });
-
-  row.append(statSelect, comparator, value, add);
-  wrapper.append(row, activeRules);
-  return wrapper;
-}
-
-// From a skill's tag on an Aniimo page: the Aniilog list, filtered to that one tag, with the tag section open.
+// From a skill's tag on an Aniimo's page: the list with every Aniimo that has a skill with it.
 function showAniimoWithSkillTag(label) {
   const id = window.AniilogsSkillTags.key(label);
   if (!id) return;
-  const tags = aniilogFilterSet("skillTags");
-  tags.clear();
-  tags.add(id);
-  state.aniilogFiltersOpen = true;
-  aniilogFilterSectionSet().add("skillTags");
-  updateAniilogFilterResults();
-  window.requestAnimationFrame(() => {
-    document.querySelector(".aniilog-skill-tag-chips")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-}
-
-// Skill tags: every tag the game puts on a skill, as a chip to switch on or off, with how many Aniimo have it.
-function renderAniilogSkillTagFilter(entries) {
-  const active = aniilogFilterSet("skillTags");
-  const wrapper = document.createElement("div");
-  wrapper.className = "aniilog-filter-builder aniilog-skill-tags";
-  const chips = document.createElement("div");
-  chips.className = "aniilog-skill-tag-chips";
-  window.AniilogsSkillTags.options(entries).forEach((option) => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "aniilog-skill-tag";
-    chip.setAttribute("aria-pressed", String(active.has(option.id)));
-    const label = document.createElement("span");
-    label.textContent = option.label;
-    const count = document.createElement("small");
-    count.textContent = String(option.count);
-    chip.title = `${option.count} Aniimo have a ${option.label} skill`;
-    chip.append(label, count);
-    chip.addEventListener("click", () => toggleAniilogFilter("skillTags", option.id));
-    chips.append(chip);
-  });
-  wrapper.append(chips);
-  if (active.size > 1) {
-    const mode = state.aniilogFilters.skillTagMatch === "any" ? "any" : "same";
-    const match = document.createElement("div");
-    match.className = "aniilog-skill-tag-match";
-    match.setAttribute("role", "group");
-    match.setAttribute("aria-label", "How the chosen tags must match");
-    [["same", "On one skill"], ["any", "Across its skills"]].forEach(([value, text]) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = text;
-      button.setAttribute("aria-pressed", String(mode === value));
-      button.addEventListener("click", () => setAniilogScalarFilter("skillTagMatch", value));
-      match.append(button);
-    });
-    wrapper.append(match);
-  }
-  return wrapper;
-}
-
-function renderAniilogFilters(allEntries) {
-  if (!state.aniilogFiltersOpen) return null;
-  const options = collectAniilogFilterOptions(allEntries);
-  const panel = document.createElement("div");
-  panel.className = "aniilog-filter-panel";
-
-  if (options.classes.length) {
-    panel.append(renderAniilogFilterSection("classes", "Classes", [
-      renderAniilogSimpleRuleBuilder("classes", options.classes, "Choose a class"),
-    ], aniilogFilterSet("classes").size));
-  }
-  if (options.elements.length) {
-    panel.append(renderAniilogFilterSection("elements", "Elements", [
-      renderAniilogTierRuleBuilder("elements", options.elements, "Choose an element"),
-    ], aniilogFilterSet("elements").size));
-  }
-  if (options.homeland.length) {
-    panel.append(renderAniilogFilterSection("homeland", "Homeland abilities", [
-      renderAniilogTierRuleBuilder("homeland", options.homeland, "Choose an ability"),
-    ], aniilogFilterSet("homeland").size));
-  }
-  panel.append(renderAniilogFilterSection("stages", "Evolution stage", [
-    renderAniilogSimpleRuleBuilder("stages", options.stages, "Choose a stage"),
-  ], aniilogFilterSet("stages").size));
-  panel.append(renderAniilogFilterSection("forms", "Special forms", [
-    renderAniilogSimpleRuleBuilder("forms", ANIILOG_SPECIAL_FORM_FILTERS, "Choose a form"),
-  ], aniilogFilterSet("forms").size));
-  panel.append(renderAniilogFilterSection("stats", "Base stat", [renderAniilogStatFilter()],
-    aniilogStatRules().length));
-  const skillFilterCount = ["mobility", "exploration", "coreSkill"]
-    .filter((name) => state.aniilogFilters[name] && state.aniilogFilters[name] !== "any").length;
-  panel.append(renderAniilogFilterSection("skills", "Skills", [
-    renderAniilogSkillSelect("mobility", "Mobility skill", options.mobility),
-    renderAniilogSkillSelect("exploration", "Exploration skill", options.exploration),
-    renderAniilogSkillSelect("coreSkill", "Core skill", [], {
-      has: "Has a core skill",
-      none: "No core skill",
-    }),
-  ], skillFilterCount));
-  panel.append(renderAniilogFilterSection("skillTags", "Skill tags", [renderAniilogSkillTagFilter(allEntries)],
-    aniilogFilterSet("skillTags").size));
-
-  if (hasActiveAniilogFilters()) {
-    const clear = document.createElement("button");
-    clear.type = "button";
-    clear.className = "aniilog-filter-clear";
-    clear.textContent = "Clear filters";
-    clear.addEventListener("click", resetAniilogFilters);
-    panel.append(clear);
-  }
-
-  panel.addEventListener("scroll", () => {
-    state.aniilogFilterScroll = panel.scrollTop;
-  }, { passive: true });
-  requestAnimationFrame(() => {
-    panel.scrollTop = Number(state.aniilogFilterScroll) || 0;
-  });
-
-  return panel;
+  window.AniilogsList.showTag(id, aniilogPageApi);
+  openAniilogList();
 }
 
 function renderCatalogCategoryToolbar(view) {
-  if (!isCatalogView(view)) return null;
-  if (view === "aniilog") return renderAniilogFilters(allCatalogEntriesForView(view));
+  if (view !== "itemlog") return null;
   const group = document.createElement("section");
   group.className = "catalog-category-group";
   const label = document.createElement("p");
   label.className = "catalog-category-label";
-  label.textContent = view === "aniilog" ? "Class" : "Category";
+  label.textContent = "Category";
   const activeCategory = state.catalogCategory[view] || "all";
   const categories = catalogCategoriesForView(view);
 
@@ -6278,45 +5883,7 @@ function renderCatalogCategoryToolbar(view) {
     return group;
   }
 
-  const toolbar = document.createElement("nav");
-  toolbar.className = "catalog-category-toolbar";
-  toolbar.setAttribute("aria-label", "Aniimo classes");
-
-  categories.forEach((category) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "catalog-category-button";
-    if (category === "all") {
-      button.textContent = "All";
-    } else {
-      const roleMeta = catalogRoleMeta(category);
-      const icon = document.createElement("img");
-      icon.className = "catalog-category-button-icon";
-      icon.src = contentUrl(roleMeta.icon);
-      icon.alt = "";
-      icon.setAttribute("aria-hidden", "true");
-      button.style.setProperty("--catalog-role-color", roleMeta.color);
-      button.append(icon, document.createTextNode(category));
-    }
-    button.setAttribute("aria-pressed", String(category === activeCategory));
-    button.addEventListener("click", () => {
-      state.catalogCategory[view] = category;
-      state.catalogIndexScroll[view] = 0;
-      const visibleEntries = catalogEntriesForView(view);
-      if (!visibleEntries.some((entry) => entry.id === state.catalogSelection[view])) {
-        state.catalogSelection[view] = visibleEntries[0]?.id || "";
-      }
-      renderCatalogPreview();
-    });
-    toolbar.append(button);
-  });
-
-  group.append(label, toolbar);
-  return group;
-}
-
-function elementClassName(element) {
-  return catalogElementMeta(element).slug;
+  return null;
 }
 
 function catalogElementMeta(element) {
@@ -6330,63 +5897,25 @@ function catalogElementLabel(element) {
   return state.aniilogData?.element_labels?.[name] || catalogElementMeta(element).label || name || "Unknown";
 }
 
-function catalogRoleMeta(role) {
-  const key = String(role || "").trim().toUpperCase();
-  return CATALOG_ROLE_META[key] || { slug: key.toLowerCase() || "unknown", icon: "", color: "#7fc6b2" };
-}
-
-function catalogHomelandMeta(entry) {
-  return CATALOG_HOMELAND_META[String(entry?.id || "")] || catalogElementMeta(entry?.name);
-}
-
-function createCatalogTag(text, className = "", meta = null) {
-  const tag = document.createElement("span");
-  tag.className = `catalog-tag ${className}`.trim();
-  if (meta?.color) tag.style.setProperty("--catalog-tag-color", meta.color);
-  if (meta?.icon) {
-    const icon = document.createElement("img");
-    icon.className = "catalog-tag-icon";
-    icon.src = contentUrl(meta.icon);
-    icon.alt = "";
-    icon.setAttribute("aria-hidden", "true");
-    tag.append(icon);
-  }
-  const label = document.createElement("span");
-  label.textContent = text;
-  tag.append(label);
-  return tag;
-}
-
-function renderCatalogLevels(title, entries, emptyText = "No ability data available.", options = {}) {
-  const section = createCatalogSection(title);
-  if (options.compact) section.classList.add("catalog-section--compact");
-  if (!Array.isArray(entries) || !entries.length) {
-    const empty = document.createElement("p");
-    empty.className = "catalog-empty-detail";
-    empty.textContent = emptyText;
-    section.append(empty);
-    return section;
-  }
+function renderCatalogLevels(entries) {
   const levels = document.createElement("div");
-  levels.className = `catalog-level-grid${options.compact ? " catalog-level-grid--compact" : ""}`;
-  entries.forEach((entry) => {
+  levels.className = "catalog-level-grid catalog-level-grid--compact";
+  (Array.isArray(entries) ? entries : []).forEach((entry) => {
     const card = document.createElement("div");
     card.className = "catalog-level-card";
     const name = document.createElement("strong");
-    name.textContent = entry.name;
+    gameTextNode(name, entry.name, entry.localization_uids?.name);
     const level = document.createElement("span");
     level.textContent = entry.level ? `Level ${entry.level}` : "Available";
     card.append(name, level);
     levels.append(card);
   });
-  section.append(levels);
-  return section;
+  return levels;
 }
 
-function renderCatalogHomelandLevels(entries) {
-  const section = createCatalogSection("Homeland abilities");
-  section.classList.add("catalog-section--compact", "catalog-homeland-section");
-  addCatalogSectionInfo(section, "About Homeland abilities", [
+// The "i" beside the Homeland labels: how personality counts there.
+function aniilogHomelandInfo() {
+  return catalogInfo("About Homeland abilities", [
     "Homeland abilities are fixed by Aniimo form. Each facility task requires an ability type and level.",
     "Personality Home bonuses are separate from combat bonuses. Each Aniimo has one personality from each opposing pair: E or I, S or N, T or F, and J or P.",
     "E · Clingy — Bouncy Brew Keg: +20% work efficiency.",
@@ -6401,55 +5930,36 @@ function renderCatalogHomelandLevels(entries) {
     "A matching personality applies a 1.2x modifier to the facility workload calculation. Two Aniimo of the same form can therefore perform differently.",
     "Combat bonuses such as ATK, HP, or Damage Amp do not determine Homeland personality fit.",
   ]);
-  if (!Array.isArray(entries) || !entries.length) {
-    const empty = document.createElement("p");
-    empty.className = "catalog-empty-detail";
-    empty.textContent = "No Homeland ability is listed for this form.";
-    section.append(empty);
-    return section;
-  }
-
-  const levels = document.createElement("div");
-  levels.className = "catalog-level-grid catalog-level-grid--compact catalog-homeland-grid";
-  entries.forEach((entry) => {
-    const meta = catalogHomelandMeta(entry);
-    const card = document.createElement("div");
-    card.className = `catalog-level-card catalog-homeland-card homeland-${meta.slug}`;
-    card.style.setProperty("--catalog-homeland-color", meta.color);
-    if (entry.description) card.title = entry.description;
-
-    const iconShell = document.createElement("span");
-    iconShell.className = "catalog-homeland-icon-shell";
-    if (meta.icon) {
-      const icon = document.createElement("img");
-      icon.className = "catalog-homeland-icon";
-      icon.src = contentUrl(meta.icon);
-      icon.alt = "";
-      icon.setAttribute("aria-hidden", "true");
-      iconShell.append(icon);
-    }
-
-    const name = document.createElement("strong");
-    name.textContent = catalogElementLabel(entry.name);
-    const level = document.createElement("span");
-    level.className = "catalog-homeland-level";
-    level.textContent = entry.level ? `Level ${entry.level}` : "Available";
-    card.append(iconShell, name, level);
-    levels.append(card);
-  });
-  section.append(levels);
-  return section;
 }
 
-function appendCatalogAbilityFact(container, label, value, suffix = "", modifier = "") {
+// A text of the game in an element: English inside, as everywhere, and which text it is by the game's own id, so another
+// one with the same English can't be shown in its place (localization.js, gameTextById).
+function gameTextNode(element, text, uid) {
+  element.textContent = text;
+  if (uid && text) element.dataset.textId = String(uid);
+  return element;
+}
+
+// A number the game's skill card writes in its own way ("40/s", "84/105/126", "12/Segment"), its units in the language.
+const ABILITY_NUMBER_UNITS = Object.freeze({ SECOND: ["team.unit_second", "s"], PETSKILL_POWER_UNIT: ["team.unit_segment", "Segment"] });
+function abilityNumberText(text) {
+  return String(text).replace(/\{(SECOND|PETSKILL_POWER_UNIT)\}/gu, (_, key) => {
+    const [id, english] = ABILITY_NUMBER_UNITS[key];
+    const said = window.AniipediaI18n.locale === "en" ? id : window.AniipediaI18n.t(id);
+    return said === id ? english : said;
+  });
+}
+
+function appendCatalogAbilityFact(container, label, value, suffix = "", modifier = "", text = "") {
   const numericValue = Number(value);
-  if (!Number.isFinite(numericValue)) return;
+  if (!text && !Number.isFinite(numericValue)) return;
   const fact = document.createElement("div");
   fact.className = `catalog-ability-fact${modifier ? ` catalog-ability-fact--${modifier}` : ""}`;
   const term = document.createElement("span");
   term.textContent = label;
   const detail = document.createElement("strong");
-  detail.textContent = `${formatNumber(numericValue, 2)}${suffix}`;
+  detail.textContent = text ? abilityNumberText(text) : `${formatNumber(numericValue, 2)}${suffix}`;
+  if (text) detail.dataset.i18nSkip = "";
   fact.append(term, detail);
   container.append(fact);
 }
@@ -6528,31 +6038,35 @@ function renderCatalogAbilityBehavior(ability) {
 // The Try-Hard Guide's note for a skill or trait of the Aniimo being shown, when the game text leaves something out.
 function abilityExplanation(kind, id) {
   if (!id || !window.AniilogsGuide?.explanationFor) return null;
-  const entry = (state.aniilogData?.entries || []).find((row) => row.id === state.catalogSelection.aniilog);
+  const entry = aniilogSelectedEntry();
   return window.AniilogsGuide.explanationFor(kind, id, entry?.form_id);
 }
 
-function renderCatalogAbilitySection(title, abilities, emptyText = "No data available.") {
-  const section = createCatalogSection(title);
-  const compact = title === "Ultimate" || title === "Traits" || title === "Aniilog Research" || title === "Mobility skills";
-  if (compact) section.classList.add("catalog-section--compact");
-  if (!Array.isArray(abilities) || !abilities.length) {
-    const empty = document.createElement("p");
-    empty.className = "catalog-empty-detail";
-    empty.textContent = emptyText;
-    section.append(empty);
-    return section;
-  }
+// The words of a card's text that the game explains when they are tapped, each with its explanation.
+function renderExplainedWords(ids) {
+  const words = (ids || []).map((id) => state.aniilogData?.explained_words?.[id]).filter(Boolean);
+  if (!words.length) return null;
+  const list = document.createElement("div");
+  list.className = "catalog-explained-words";
+  words.forEach((word) => {
+    const details = document.createElement("details");
+    const text = document.createElement("p");
+    appendGameRichText(text, word.text);
+    if (!text.childElementCount && word.text_uid) text.dataset.textId = word.text_uid;
+    details.append(gameTextNode(document.createElement("summary"), word.word, word.word_uid), text);
+    list.append(details);
+  });
+  return list;
+}
+
+// The cards of a kind of abilities ("Combat skills", "Ultimate", "Traits", "Aniilog Research"). `open`: one skill under
+// its own row, which already has its icon, name and numbers; { upgraded, onLevel } say which level of a core skill
+// shows and what its level button does.
+function renderCatalogAbilities(title, abilities, { open = null } = {}) {
+  const compact = title !== "Combat skills";
   const grid = document.createElement("div");
   grid.className = `catalog-ability-grid${compact ? " catalog-ability-grid--compact" : ""}`;
-  const orderedAbilities = title === "Combat skills"
-    ? abilities
-      .map((ability, index) => ({ ability, index }))
-      .sort((left, right) => Number(Boolean(right.ability?.core)) - Number(Boolean(left.ability?.core))
-        || left.index - right.index)
-      .map(({ ability }) => ability)
-    : abilities;
-  orderedAbilities.forEach((ability) => {
+  (abilities || []).forEach((ability) => {
     const card = document.createElement("article");
     card.className = "catalog-ability-card";
     const icon = makeIcon("catalog-ability-icon", ability.icon);
@@ -6561,11 +6075,12 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
     copy.className = "catalog-ability-copy";
     copy.setAttribute("aria-live", "polite");
     card.append(copy);
-    let showUpgrade = false;
+    let showUpgrade = Boolean(open?.upgraded);
     let swapping = false;
 
     const swapVariant = async () => {
       if (swapping || !ability.upgrade) return;
+      if (open) { open.onLevel(!showUpgrade); return; }
       swapping = true;
       const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
         && typeof copy.animate === "function";
@@ -6609,7 +6124,8 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
       header.className = "catalog-ability-header";
       const headerCopy = document.createElement("div");
       headerCopy.className = "catalog-ability-header-copy";
-      if (iconSource) header.append(icon);
+      if (open) header.classList.add("is-open-skill");
+      else if (iconSource) header.append(icon);
       else if (title === "Traits") {
         const fallback = document.createElement("span");
         fallback.className = "catalog-ability-icon catalog-trait-icon-fallback";
@@ -6624,12 +6140,12 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
       const heading = document.createElement("div");
       heading.className = "catalog-ability-heading";
       const name = document.createElement("strong");
-      name.textContent = displayed.name || "Ability";
-      heading.append(name);
+      gameTextNode(name, displayed.name || "Ability", displayed.localization_uids?.name);
+      if (!open) heading.append(name);
       // What the game text leaves out (damage-guide.js "i" notes, matched to this form).
       const note = abilityExplanation(title === "Traits" ? "trait" : "skill", displayed.trait_id || displayed.skill_id || ability.trait_id || ability.skill_id || ability.ultimate_id);
       if (note?.text) heading.append(afpInfo(note.text));
-      if (displayed.core) {
+      if (displayed.core && !open) {
         const coreBadge = document.createElement("span");
         coreBadge.className = "catalog-core-skill-badge";
         coreBadge.title = "S Core Skill";
@@ -6638,7 +6154,19 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
         coreBadge.append(coreLabel);
         heading.append(coreBadge);
       }
-      headerCopy.append(heading);
+      if (displayed.rare) {
+        const rare = document.createElement("span");
+        rare.className = "catalog-rare-trait-badge";
+        rare.textContent = "Rare trait";
+        heading.append(rare);
+      }
+      if (title === "Aniilog Research" && Number(displayed.reward) > 0) {
+        const reward = document.createElement("small");
+        reward.className = "ae-reward";
+        reward.textContent = `Reward: ${displayed.reward}`;
+        heading.append(reward);
+      }
+      if (heading.childElementCount) headerCopy.append(heading);
 
       if (ability.upgrade) {
         const levelButton = document.createElement("button");
@@ -6666,7 +6194,7 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           badge.className = `catalog-ability-badge catalog-ability-badge--${type}`;
           if (type === "type") {
             badge.type = "button";
-            badge.title = [window.AniilogsSkillTags.note(label), `Show every Aniimo with a ${label} skill`].filter(Boolean).join(" ");
+            badge.title = afpTranslated([window.AniilogsSkillTags.note(label), `Show every Aniimo with a ${label} skill`], " ");
             badge.addEventListener("click", () => showAniimoWithSkillTag(label));
           }
           if (color) badge.style.setProperty("--catalog-ability-element-color", color);
@@ -6694,19 +6222,22 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
 
         const facts = document.createElement("div");
         facts.className = "catalog-ability-facts";
-        appendCatalogAbilityFact(facts, "Might", combat.might);
-        appendCatalogAbilityFact(facts, "EP Cost", combat.ep_cost);
+        appendCatalogAbilityFact(facts, "Might", combat.might, "", "", combat.might_text);
+        appendCatalogAbilityFact(facts, "EP Cost", combat.ep_cost, "", "", combat.cost_text);
         // Ultimates cost Ultimate energy: the game's skill panel shows spCost as "Ultimate Cost" (UISkillUtils)
         appendCatalogAbilityFact(facts, "Ultimate Cost", combat.sp_cost);
         appendCatalogAbilityFact(facts, "BREAK", Number(combat.break_power) * 100, "%");
         appendCatalogAbilityFact(facts, "Cooldown", combat.cooldown, "s", "cooldown");
-        if (facts.childElementCount) copy.append(facts);
+        if (facts.childElementCount && !open) copy.append(facts);
       }
       if (displayed.description) {
         const description = document.createElement("p");
         appendGameRichText(description, displayed.description);
+        if (!description.childElementCount && displayed.localization_uids?.description) description.dataset.textId = displayed.localization_uids.description;
         copy.append(description);
       }
+      const words = renderExplainedWords((showUpgrade && ability.upgrade ? ability.upgrade : ability).words);
+      if (words) copy.append(words);
       // Stat-scaled values show as a range; the game's formula tooltip explains it.
       const scaling = showUpgrade && ability.upgrade ? ability.upgrade.scaling : ability.scaling;
       if (Array.isArray(scaling) && scaling.length) {
@@ -6734,17 +6265,18 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           const baseCombat = ability.combat || {};
           const upgradedCombat = ability.upgrade.combat || {};
           const factChanges = [
-            ["Might", "might", ""],
-            ["EP Cost", "ep_cost", ""],
+            ["Might", "might", "", "might_text"],
+            ["EP Cost", "ep_cost", "", "cost_text"],
             ["Ultimate Cost", "sp_cost", ""],
             ["BREAK", "break_power", "%"],
             ["Cooldown", "cooldown", "s"],
-          ].filter(([, key]) => Number.isFinite(Number(baseCombat[key]))
+          ].filter(([, key, , text]) => Number.isFinite(Number(baseCombat[key]))
             && Number.isFinite(Number(upgradedCombat[key]))
-            && Number(baseCombat[key]) !== Number(upgradedCombat[key]))
-            .map(([name, key, suffix]) => {
+            && (Number(baseCombat[key]) !== Number(upgradedCombat[key]) || (baseCombat[text] || "") !== (upgradedCombat[text] || "")))
+            .map(([name, key, suffix, text]) => {
               const factor = key === "break_power" ? 100 : 1;
-              return `${name} ${formatNumber(Number(baseCombat[key]) * factor, 2)}${suffix} → ${formatNumber(Number(upgradedCombat[key]) * factor, 2)}${suffix}`;
+              const said = (combatOf) => (combatOf[text] ? abilityNumberText(combatOf[text]) : `${formatNumber(Number(combatOf[key]) * factor, 2)}${suffix}`);
+              return `${name} ${said(baseCombat)} → ${said(upgradedCombat)}`;
             });
           if (ability.description !== ability.upgrade.description && ability.upgrade.description) {
             factChanges.push("Effect changed");
@@ -6757,20 +6289,21 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           difference.append(hint);
         }
         copy.append(difference);
+        if (ability.upgrade.cost) {
+          const cost = document.createElement("div");
+          cost.className = "catalog-skill-upgrade-cost";
+          cost.append(gameTextNode(document.createElement("strong"), "Upgrade Cost", "1714855486"), renderItemlogReference(ability.upgrade.cost));
+          copy.append(cost);
+        }
       }
       if (displayed.objective) {
         const objective = document.createElement("div");
         objective.className = "catalog-quest-objective";
         const label = document.createElement("strong");
-        label.textContent = displayed.clue_title || "Objective";
+        gameTextNode(label, displayed.clue_title || "Objective", displayed.localization_uids?.clue_title);
         const text = document.createElement("p");
-        text.textContent = displayed.objective;
+        gameTextNode(text, displayed.objective, displayed.localization_uids?.objective);
         objective.append(label, text);
-        if (Number.isFinite(Number(displayed.reward)) && Number(displayed.reward) > 0) {
-          const reward = document.createElement("small");
-          reward.textContent = `Reward: ${displayed.reward}`;
-          objective.append(reward);
-        }
         const guide = renderResearchGuide(displayed);
         if (guide) objective.append(guide);
         copy.append(objective);
@@ -6788,15 +6321,24 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
           formIcon.setAttribute("aria-hidden", "true");
           unlockIcons.append(formIcon);
         });
-        const labels = displayed.unlock_forms.map((form) => `${form.name} (${form.form_label})`);
         const requirementText = document.createElement("span");
-        requirementText.textContent = `Unlock by obtaining ${labels.join(" and ")}`;
+        // one of the forms is enough (Utils.isPetSkillUnlock: lume.any)
+        requirementText.append(displayed.unlock_forms.length > 1 ? "Catch any one of these to unlock" : "Unlock by obtaining", ": ");
+        displayed.unlock_forms.forEach((form, index) => requirementText.append(...(index ? [" ", "or", " "] : []), form.name, " (", form.form_label, ")"));
         requirement.append(unlockIcons, requirementText);
+        copy.append(requirement);
+      }
+      if (displayed.unlock_quest) {
+        const requirement = document.createElement("div");
+        requirement.className = "catalog-skill-unlock";
+        const text = document.createElement("span");
+        text.append("Unlock with the quest", ": ", gameTextNode(document.createElement("span"), displayed.unlock_quest.name, displayed.unlock_quest.uid));
+        requirement.append(text);
         copy.append(requirement);
       }
       if (!combat) {
         const meta = [];
-        if (displayed.group && displayed.group !== "Ultimate") meta.push(displayed.group);
+        if (displayed.group && !["Ultimate", "Trait", "Aniilog Research"].includes(displayed.group)) meta.push(displayed.group);
         if (displayed.power) meta.push(`Might ${displayed.power}`);
         if (displayed.consume) meta.push(`EP Cost ${displayed.consume}`);
         if (meta.length) {
@@ -6809,18 +6351,22 @@ function renderCatalogAbilitySection(title, abilities, emptyText = "No data avai
     renderVariant();
     grid.append(card);
   });
-  section.append(grid);
-  return section;
+  return grid;
 }
 
 function renderCatalogLocations(entry) {
-  const section = createCatalogSection("Known locations");
-  section.classList.add("catalog-location-section");
+  const section = document.createElement("div");
+  section.className = "catalog-location-section";
+  const unpinned = document.createElement("p");
+  unpinned.className = "catalog-empty-detail";
+  unpinned.append("Also lives here, without a pin on the map", ": ", afpPieces((entry.areas_without_pin || [])
+    .map((area) => [gameTextNode(document.createElement("span"), area.name, area.uid)])));
   if (!Array.isArray(entry.locations) || !entry.locations.length) {
     const empty = document.createElement("p");
     empty.className = "catalog-empty-detail";
     empty.textContent = "No overworld location is currently confirmed for this form.";
     section.append(empty);
+    if (entry.areas_without_pin) section.append(unpinned);
     return section;
   }
   const list = document.createElement("div");
@@ -6860,6 +6406,7 @@ function renderCatalogLocations(entry) {
     list.append(locationEntry);
   });
   section.append(list);
+  if (entry.areas_without_pin) section.append(unpinned);
   return section;
 }
 
@@ -6872,11 +6419,11 @@ function renderResearchGuide(research) {
   const where = guide.where;
   if (where?.map_id) {
     const row = document.createElement("p");
-    row.textContent = [
-      where.place || where.marker?.label || "",
-      where.region,
-      `${where.map_label || where.map_id} X ${where.x}, Y ${where.y}`,
-    ].filter(Boolean).join(" · ");
+    row.append(afpPieces([
+      [where.place || where.marker?.label || ""],
+      [where.region || ""],
+      [where.map_label || where.map_id, ` X ${where.x}, Y ${where.y}`],
+    ].filter(([name]) => name)));
     const locate = document.createElement("button");
     locate.type = "button";
     locate.className = "catalog-locate-button";
@@ -6926,75 +6473,12 @@ function openAniilogRecord(entryId) {
   openAniimoPage(entryId);
 }
 
-function createEvolutionNode(node, label, isCurrent = false) {
-  const card = document.createElement("article");
-  card.className = `catalog-evolution-node${isCurrent ? " is-current" : ""}`;
-  const labelNode = document.createElement("p");
-  labelNode.className = "catalog-evolution-label";
-  labelNode.textContent = label;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "catalog-evolution-link";
-  const icon = makeIcon("catalog-evolution-icon", node.icon);
-  icon.alt = `${node.name} icon`;
-  const copy = document.createElement("span");
-  const name = document.createElement("strong");
-  name.textContent = node.name;
-  const form = document.createElement("small");
-  form.textContent = node.form_label || "Basic Form";
-  copy.append(name, form);
-  button.append(icon, copy);
-  button.addEventListener("click", () => openAniilogRecord(node.id));
-  if (!isCurrent) {
-    const link = window.AniilogsAniimoLink?.create(String(node.id || "").replace(/^aniimo(?:-special)?:/u, ""), node.name);
-    if (link) labelNode.append(link);
-  }
-  card.append(labelNode, button);
-  if (Array.isArray(node.requirements) && node.requirements.length) {
-    const requirements = document.createElement("ul");
-    requirements.className = "catalog-evolution-requirements";
-    node.requirements.forEach((requirement) => {
-      const row = document.createElement("li");
-      row.textContent = requirement;
-      requirements.append(row);
-    });
-    card.append(requirements);
-  }
-  return card;
-}
-
-function renderCatalogEvolution(entry) {
-  const parents = entry.evolution?.from || [];
-  const targets = entry.evolution?.to || [];
-  if (!parents.length && !targets.length) return null;
-  const section = createCatalogSection("Evolution");
-  section.classList.add("catalog-evolution-section");
-  const flow = document.createElement("div");
-  flow.className = "catalog-evolution-flow";
-  parents.forEach((parent) => flow.append(createEvolutionNode(parent, "Evolved from")));
-  if (parents.length) {
-    const arrow = document.createElement("span");
-    arrow.className = "catalog-evolution-arrow";
-    arrow.textContent = "\u2192";
-    flow.append(arrow);
-  }
-  flow.append(createEvolutionNode(entry, "Current form", true));
-  if (targets.length) {
-    const arrow = document.createElement("span");
-    arrow.className = "catalog-evolution-arrow";
-    arrow.textContent = "\u2192";
-    flow.append(arrow);
-  }
-  targets.forEach((target) => flow.append(createEvolutionNode(target, "Can evolve to")));
-  section.append(flow);
-  return section;
-}
-
 function createProgressionMaterialChip(material, quantity, qualifier = "") {
   const chip = document.createElement("span");
   chip.className = "catalog-progression-material-chip";
   const icon = makeIcon("catalog-progression-material-icon", material?.icon);
-  icon.alt = material?.name ? `${material.name} icon` : "Progression material icon";
+  // without a picture there is nothing to describe: a browser would draw its broken-picture sign for the text
+  if (material?.icon) icon.alt = material.name ? `${material.name} icon` : "Progression material icon";
   const copy = document.createElement("span");
   const name = document.createElement("strong");
   name.textContent = material?.name || "Unknown material";
@@ -7014,15 +6498,6 @@ function renderProgressionCosts(costs, materials) {
     const group = document.createElement("span");
     group.className = "catalog-progression-cost-group";
     group.append(createProgressionMaterialChip(material, cost.quantity));
-    if (cost.slot === "stage" && materials?.stage_alternative) {
-      const separator = document.createElement("span");
-      separator.className = "catalog-progression-cost-alternative";
-      separator.textContent = "or";
-      group.append(
-        separator,
-        createProgressionMaterialChip(materials.stage_alternative, cost.quantity, "substitute"),
-      );
-    }
     list.append(group);
   });
   return list;
@@ -7033,29 +6508,21 @@ function renderAniimoProgression(entry, progression) {
   const materials = entry.progression_materials;
   if (!stages.length || !materials?.stage || !materials?.training) return null;
 
-  const section = createCatalogSection("Aniimo Progression");
-  section.classList.add("catalog-progression-section");
-  const intro = document.createElement("div");
-  intro.className = "catalog-progression-intro";
-  const system = document.createElement("strong");
-  system.textContent = progression.system || "Resonance Training";
-  const summary = document.createElement("span");
-  summary.textContent = `${progression.max_stage || stages.length} stages with level gates, stage bonuses, and per-level training costs.`;
-  intro.append(system, summary);
-
   const legend = document.createElement("div");
   legend.className = "catalog-progression-materials";
   const materialRoles = [
     ["Stage material", materials.stage],
     ["Training material", materials.training],
+    ["Stage material", materials.family],
     ["Stage substitute", materials.stage_alternative],
+    ...(materials.training_alternatives || []).map((material) => ["Training substitute", material]),
   ];
   materialRoles.forEach(([label, material]) => {
     if (!material) return;
     const card = document.createElement("article");
     card.className = "catalog-progression-material";
     const icon = makeIcon("catalog-progression-material-icon", material.icon);
-    icon.alt = `${material.name} icon`;
+    if (material.icon) icon.alt = `${material.name} icon`;
     const copy = document.createElement("div");
     const role = document.createElement("small");
     role.textContent = label;
@@ -7097,7 +6564,7 @@ function renderAniimoProgression(entry, progression) {
     if (Array.isArray(stage.advance_costs) && stage.advance_costs.length) {
       const advance = document.createElement("div");
       advance.className = "catalog-progression-advance";
-      const label = document.createElement("h5");
+      const label = document.createElement("h4");
       label.textContent = `Advance to Tier ${stage.stage}`;
       advance.append(label, renderProgressionCosts(stage.advance_costs, materials));
       body.append(advance);
@@ -7107,7 +6574,7 @@ function renderAniimoProgression(entry, progression) {
     if (trainingSteps.length) {
       const training = document.createElement("div");
       training.className = "catalog-progression-training";
-      const label = document.createElement("h5");
+      const label = document.createElement("h4");
       label.textContent = "Training levels";
       const rows = document.createElement("div");
       rows.className = "catalog-progression-training-rows";
@@ -7118,9 +6585,10 @@ function renderAniimoProgression(entry, progression) {
         level.textContent = `Level ${step.level}`;
         const gains = document.createElement("span");
         const statGains = Array.isArray(step.stat_gains) ? step.stat_gains : [];
-        gains.textContent = statGains.length
-          ? statGains.map((gain) => `${gain.label} +${gain.value}`).join(" · ")
-          : "Configured stat gain";
+        // the stats by the names of the Stats panel (the data says "Attack", the game's card ATK)
+        gains.append(statGains.length
+          ? afpPieces(statGains.map((gain) => [aniilogStatLabel(gain.label), ` +${gain.value}`]))
+          : "Configured stat gain");
         row.append(level, gains, renderProgressionCosts(step.costs, materials));
         rows.append(row);
       });
@@ -7136,8 +6604,7 @@ function renderAniimoProgression(entry, progression) {
     stageList.append(details);
   });
 
-  section.append(intro, legend, stageList);
-  return section;
+  return { stages: progression.max_stage || stages.length, contents: [legend, stageList] };
 }
 
 function makeResearchTopicIcon(kind) {
@@ -7155,21 +6622,9 @@ function makeResearchTopicIcon(kind) {
   return icon;
 }
 
-function renderAniimoResearch(entry, researchData) {
-  const researchId = String(entry.research_id || entry.form_id || "");
-  const definition = researchData?.definitions?.[researchId];
+function renderAniimoResearch(definition) {
   const topics = Array.isArray(definition?.topics) ? definition.topics : [];
   if (!topics.length) return null;
-
-  const section = createCatalogSection("Aniimo Research");
-  section.classList.add("catalog-research-section");
-  const intro = document.createElement("div");
-  intro.className = "catalog-research-intro";
-  const summary = document.createElement("span");
-  summary.textContent = `${topics.length} research topics`;
-  const points = document.createElement("strong");
-  points.textContent = `${definition.total_research_points || 0} total research points`;
-  intro.append(summary, points);
 
   const topicList = document.createElement("div");
   topicList.className = "catalog-research-topics";
@@ -7181,7 +6636,7 @@ function renderAniimoResearch(entry, researchData) {
     content.className = "catalog-research-topic-content";
     const heading = document.createElement("strong");
     heading.className = "catalog-research-topic-title";
-    heading.textContent = topic.label || "Research topic";
+    gameTextNode(heading, topic.label || "Research topic", topic.label_uid);
     const milestones = document.createElement("div");
     milestones.className = "catalog-research-milestones";
     (topic.milestones || []).forEach((milestone) => {
@@ -7198,7 +6653,7 @@ function renderAniimoResearch(entry, researchData) {
         const bonus = document.createElement("span");
         bonus.className = "catalog-research-bonus";
         const bonusIcon = makeIcon("catalog-research-bonus-icon", milestone.bonus.item.icon);
-        bonusIcon.alt = `${milestone.bonus.item.name} icon`;
+        if (milestone.bonus.item.icon) bonusIcon.alt = `${milestone.bonus.item.name} icon`;
         const bonusName = document.createElement("span");
         bonusName.textContent = `${milestone.bonus.item.name} x${milestone.bonus.quantity ?? 1}`;
         bonus.append(bonusIcon, bonusName);
@@ -7210,72 +6665,35 @@ function renderAniimoResearch(entry, researchData) {
     topicList.append(card);
   });
 
-  section.append(intro, topicList);
-  const levelRewards = Array.isArray(definition.level_rewards) ? definition.level_rewards : [];
-  if (levelRewards.length) {
-    const rewards = document.createElement("div");
-    rewards.className = "catalog-research-level-rewards";
-    const label = document.createElement("strong");
-    label.textContent = "Research level rewards";
-    const rewardList = document.createElement("div");
-    levelRewards.forEach((reward) => {
-      const chip = document.createElement("span");
-      chip.textContent = `Lv. ${reward.level} · ${reward.label} +${reward.quantity ?? 1}`;
-      rewardList.append(chip);
-    });
-    rewards.append(label, rewardList);
-    section.append(rewards);
-  }
-  return section;
+  return topicList;
 }
 
 function renderBossRewardTier(tier) {
-  const block = document.createElement("section");
-  block.className = "catalog-boss-tier";
-
-  if (tier.label) {
-    const label = document.createElement("h5");
-    label.className = "catalog-boss-tier-label";
-    label.textContent = tier.label;
-    block.append(label);
-  }
-
-  const drops = Array.isArray(tier.drops) ? tier.drops : [];
-  if (!drops.length) {
-    const empty = document.createElement("p");
-    empty.className = "catalog-empty-detail";
-    empty.textContent = "No repeatable reward entries are configured for this tier.";
-    block.append(empty);
-    return block;
-  }
-
   const grid = document.createElement("div");
   grid.className = "catalog-boss-drop-grid";
-  drops.forEach((drop) => {
+  (tier?.drops || []).forEach(([id, amount, chance]) => {
+    const item = state.aniilogData?.boss_items?.[id] || {};
     const reward = document.createElement("article");
     reward.className = "catalog-boss-drop";
-    const icon = makeIcon("catalog-boss-drop-icon", drop.icon);
-    icon.alt = drop.name ? `${drop.name} icon` : "Reward icon";
+    const icon = makeIcon("catalog-boss-drop-icon", item.icon);
+    icon.alt = "";
     const copy = document.createElement("div");
-    const name = document.createElement("strong");
-    name.textContent = drop.name || "Unknown reward";
-    const quantity = document.createElement("span");
-    quantity.textContent = `x${drop.quantity ?? 1}`;
-    copy.append(name, quantity);
+    const kind = document.createElement("small");
+    kind.className = `is-${normalizeFilterKey(item.quality)}`;
+    kind.append(item.quality || "", ...(chance ? [" · ", gameTextNode(document.createElement("span"), "Chance", "1618771704")] : []));
+    copy.append(renderItemlogReference({ item_id: id, name: item.name, amount }, "catalog-boss-drop-name"), kind);
     reward.append(icon, copy);
     grid.append(reward);
   });
-  block.append(grid);
-  return block;
+  return grid;
 }
 
 function renderAniilogBossVariants(bossVariants) {
   if (!Array.isArray(bossVariants) || !bossVariants.length) return null;
 
-  const section = createCatalogSection("Boss variants");
   const note = document.createElement("p");
   note.className = "catalog-boss-section-note";
-  note.textContent = "Repeatable encounter rewards only. First-clear rewards are intentionally excluded.";
+  note.textContent = "What you can claim after a win, for the title you hold. First-clear rewards are not listed.";
   const grid = document.createElement("div");
   grid.className = "catalog-boss-grid";
 
@@ -7294,16 +6712,13 @@ function renderAniilogBossVariants(bossVariants) {
     name.textContent = boss.name || "Boss variant";
     const meta = document.createElement("div");
     meta.className = "catalog-boss-meta";
-    const location = [boss.map_label, boss.area_name].filter(Boolean).join(" - ");
-    if (location) {
-      const locationItem = document.createElement("span");
-      locationItem.textContent = location;
-      meta.append(locationItem);
-    }
-    if (Number(boss.refresh_seconds) > 0) {
-      const refresh = document.createElement("span");
-      refresh.textContent = `Refresh: ${boss.refresh_seconds} sec`;
-      meta.append(refresh);
+    const location = document.createElement("span");
+    location.append(boss.map_label, ...(boss.area_name ? [" · ", gameTextNode(document.createElement("span"), boss.area_name, boss.area_uid)] : []));
+    meta.append(location);
+    if (boss.cost) {
+      const cost = document.createElement("span");
+      cost.append(gameTextNode(document.createElement("span"), "Cost", "1445282064"), ": ", renderItemlogReference(boss.cost, "catalog-boss-drop-name"));
+      meta.append(cost);
     }
     copy.append(eyebrow, name, meta);
     const locate = document.createElement("button");
@@ -7315,39 +6730,39 @@ function renderAniilogBossVariants(bossVariants) {
     header.append(icon, copy, locate);
     card.append(header);
 
-    const rewardTiers = Array.isArray(boss.reward_tiers) ? boss.reward_tiers : [];
-    if (!rewardTiers.length) {
-      const empty = document.createElement("p");
-      empty.className = "catalog-empty-detail";
-      empty.textContent = "Repeatable reward data is not currently available for this encounter.";
-      card.append(empty);
-    } else {
+    // The reward grows with the player's title; the chosen title counts for every boss of the visit.
+    const tiers = boss.reward_tiers || [];
+    if (tiers.length) {
+      const chosen = () => tiers.find((tier) => tier.title === state.aniilogBossTitle) || tiers[0];
       const rewards = document.createElement("div");
       rewards.className = "catalog-boss-rewards";
-      const heading = document.createElement("p");
-      heading.className = "catalog-boss-reward-heading";
-      heading.textContent = "Repeatable drops";
-      rewards.append(heading, renderBossRewardTier(rewardTiers[0]));
+      const label = document.createElement("label");
+      label.className = "catalog-sort-label";
+      label.append("Your title");
+      const select = document.createElement("select");
+      select.className = "aniilog-filter-select";
+      tiers.forEach((tier) => {
+        const option = document.createElement("option");
+        option.value = tier.title;
+        option.textContent = tier.title;
+        option.selected = tier === chosen();
+        select.append(option);
+      });
+      label.append(select);
+      let drops = renderBossRewardTier(chosen());
+      select.addEventListener("change", () => {
+        state.aniilogBossTitle = select.value;
+        const next = renderBossRewardTier(chosen());
+        drops.replaceWith(next);
+        drops = next;
+      });
+      rewards.append(...(tiers.length > 1 ? [label] : []), drops);
       card.append(rewards);
-
-      if (rewardTiers.length > 1) {
-        const details = document.createElement("details");
-        details.className = "catalog-boss-tier-details";
-        const summary = document.createElement("summary");
-        summary.textContent = `View all ${rewardTiers.length} configured reward tiers`;
-        const tierList = document.createElement("div");
-        tierList.className = "catalog-boss-tier-list";
-        rewardTiers.slice(1).forEach((tier) => tierList.append(renderBossRewardTier(tier)));
-        details.append(summary, tierList);
-        card.append(details);
-      }
     }
 
     grid.append(card);
   });
-
-  section.append(note, grid);
-  return section;
+  return [note, grid];
 }
 
 function attachYawFrameViewer(record, entry, showcaseMedia) {
@@ -7801,32 +7216,21 @@ const AFP_STAT_KEYS = Object.freeze({
   HP: "hp_max_cur", Attack: "atk_cur", "Magic Attack": "atk_cur", Defense: "def_cur",
   "Magic Defense": "def_mag_cur", "EP Regen": "ep_regen_force_cur", Break: "bp_atk_cur",
 });
-const AFP_TABS = Object.freeze(["Evolution", "Research", "Habitat", "Resonance", "Build", "Matchups", "Rewards"]);
 const AFP_KEY_LEVELS = Object.freeze([1, 20, 40, 60, 70]);
-const AFP_SKILL_SLOTS = 7;
 
 function afpRoleExplanation(entry) {
   return state.aniilogData?.role_explanations?.[AFP_ROLE_KEYS[String(entry.role || "").toUpperCase()]] || null;
 }
 
-function afpPanel(className, title, aside = null) {
-  const section = document.createElement("section");
-  section.className = `afp-panel ${className}`;
-  section.dataset.afpSection = className.replace(/^afp-/u, "");
-  const header = document.createElement("header");
-  const heading = document.createElement("h3");
-  heading.textContent = title;
-  header.append(heading);
-  if (aside) {
-    const extra = document.createElement("div");
-    extra.className = "afp-aside";
-    extra.append(aside);
-    header.append(extra);
-  }
-  const body = document.createElement("div");
-  body.className = "afp-body";
-  section.append(header, body);
-  return { section, body, header };
+// A tooltip made of several texts: each is translated before they are joined (a new language loads the page again).
+function afpTranslated(texts, separator = "") {
+  return texts.filter(Boolean).map((text) => window.AniipediaI18n?.translate(text) || text).join(separator);
+}
+
+// A role's name: the game's own for the site's language, when the data carries it.
+function afpRoleName(entry) {
+  const role = afpRoleExplanation(entry);
+  return role?.labels?.[window.AniipediaI18n?.locale] || role?.label || entry.role;
 }
 
 function afpNone(text) {
@@ -7896,33 +7300,6 @@ function toggleAfpInfoTip(anchor, text) {
   tip.style.top = `${below + height > window.innerHeight - 8 ? Math.max(8, rect.top - height - 8) : below}px`;
 }
 
-function afpSegmented(options, value, onChange, label) {
-  const group = document.createElement("div");
-  group.className = "afp-segmented";
-  group.setAttribute("role", "tablist");
-  group.setAttribute("aria-label", label);
-  options.forEach((option) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.setAttribute("role", "tab");
-    button.textContent = option;
-    button.setAttribute("aria-selected", String(option === value));
-    button.addEventListener("click", () => onChange(option));
-    group.append(button);
-  });
-  return group;
-}
-
-function afpRerender() {
-  const panel = els.catalogPanel;
-  const scrollers = [...panel.querySelectorAll(".afp-body, .afp-skill-detail")].map((node) => [node.closest("[data-afp-section]")?.dataset.afpSection, node.className, node.scrollTop]);
-  renderCatalogPreview();
-  for (const [section, className, top] of scrollers) {
-    const node = panel.querySelector(`[data-afp-section="${section}"] .${className.split(" ")[0]}`);
-    if (node) node.scrollTop = top;
-  }
-}
-
 // ---- Stats: base values with the game's stat explanations; Growth computes every level (and potentials) with the
 // game's own formulas (stat_growth in aniilog_data.json, decoded from the game scripts).
 
@@ -7969,7 +7346,7 @@ function afpRefreshScalingNotes(entry) {
     const result = stats && read ? read(line, stats) : null;
     if (!result) { node.textContent = line; return; }
     const shown = result.value.toFixed(Math.max(result.decimals, result.percent ? 1 : 2));
-    node.textContent = `${line} At your ${Math.round(result.statValue).toLocaleString(window.AniipediaI18n?.intlLocale)} ${result.stat} (Stats › Growth): ${shown}${result.percent ? "%" : ""}.`;
+    node.textContent = `${line} At your ${Math.round(result.statValue).toLocaleString(window.AniipediaI18n?.intlLocale)} ${result.stat} (Build › Stats at your level): ${shown}${result.percent ? "%" : ""}.`;
   });
 }
 
@@ -8006,65 +7383,11 @@ function afpBonusGains(entry, stats, own, level, heldItem, starUp) {
   }]));
 }
 
-function renderAfpStats(entry) {
-  const view = state.aniilogStatView || "Base";
+// "Stats at your level" (Build tab): [controls, table], or null without the game's formulas or this form's stats.
+function afpGrowth(entry) {
   const growth = state.aniilogData?.stat_growth;
-  const views = growth ? ["Base", "Growth"] : ["Base"];
-  const { section, body } = afpPanel("afp-stats", "Stats", afpSegmented(views, view, (next) => {
-    state.aniilogStatView = next;
-    afpRerender();
-  }, "Stat view"));
   const stats = aniilogGameStats(entry);
-  const explanations = state.aniilogData?.stat_explanations || {};
-  // These are the species’ base stats; the game’s stat card also adds personality, held items, resonance and
-  // collection bonuses, which the site doesn’t calculate yet.
-  const baseNote = document.createElement("p");
-  baseNote.className = "afp-growth-note afp-base-note";
-  baseNote.textContent = "Base stats, before personality, held items and other bonuses.";
-  if (!stats.length) {
-    body.append(afpNone("No stats are listed for this form."));
-    return section;
-  }
-  if (view === "Base" || !growth) {
-    const max = Math.max(140, ...stats.map((stat) => Number(stat.value) || 0));
-    stats.forEach((stat) => {
-      const row = document.createElement("div");
-      row.className = "afp-stat-row";
-      const label = document.createElement("span");
-      label.className = "afp-stat-label";
-      label.textContent = stat.display;
-      const explanation = explanations[AFP_STAT_KEYS[stat.label]];
-      if (explanation?.text) label.append(" ", afpInfo(`${stat.display}: ${explanation.text}`));
-      const bar = document.createElement("span");
-      bar.className = "afp-stat-bar";
-      const fill = document.createElement("i");
-      fill.style.width = `${Math.min(100, (Number(stat.value) / max) * 100)}%`;
-      bar.append(fill);
-      const value = document.createElement("b");
-      value.textContent = formatNumber(stat.value, 0);
-      row.append(label, bar, value);
-      body.append(row);
-    });
-    const total = document.createElement("div");
-    total.className = "afp-stat-total";
-    const totalLabel = document.createElement("span");
-    totalLabel.textContent = "Base stat total";
-    const totalValue = document.createElement("b");
-    totalValue.textContent = formatNumber(aniilogBaseStatTotal(entry), 0);
-    total.append(totalLabel, totalValue);
-    body.append(total, baseNote);
-    const role = afpRoleExplanation(entry);
-    if (role?.text) {
-      const line = document.createElement("p");
-      line.className = "afp-role-line";
-      const name = document.createElement("strong");
-      name.textContent = role.label || entry.role;
-      line.append(name, ` · ${role.text}`);
-      body.append(line);
-    }
-    return section;
-  }
-
+  if (!growth || !stats.length) return null;
   // Growth: a level slider and a potential level per stat; the table shows key levels and the chosen one.
   const settings = afpGrowthState();
   const cap = growth.level_cap || 70;
@@ -8093,11 +7416,13 @@ function renderAfpStats(entry) {
     renderTable();
   });
   levelLabel.append(levelText, slider);
-  const presets = document.createElement("div");
-  presets.className = "afp-growth-presets";
+  const potentials = document.createElement("div");
+  potentials.className = "ae-potentials";
   const presetLabel = document.createElement("span");
   presetLabel.textContent = "All potentials";
-  presets.append(presetLabel);
+  const presets = document.createElement("div");
+  presets.className = "afp-growth-presets";
+  potentials.append(presetLabel, presets);
   [0, 10, ownMax].forEach((points) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -8108,10 +7433,11 @@ function renderAfpStats(entry) {
     });
     presets.append(button);
   });
-  const earned = growth.potentials?.points_by_level?.[settings.level - 1];
   const earnedNote = document.createElement("p");
   earnedNote.className = "afp-growth-note";
-  controls.append(levelLabel, presets);
+  const costNote = document.createElement("p");
+  costNote.className = "afp-growth-note";
+  controls.append(levelLabel);
   // Star-Up stage and level: the Team Builder's (pet_resonance_property_data, team_builder_data.json star_up).
   if (!state.afpTeamData) loadAfpTeamData();
   const starTable = state.afpTeamData?.star_up;
@@ -8150,6 +7476,7 @@ function renderAfpStats(entry) {
     renderStar();
     controls.append(starField);
   }
+  controls.append(potentials);
   // Held item: the Team Builder's picker (held-item-picker.js), once the Team Builder data is in.
   if (state.afpTeamData?.held_item_catalog && window.AniilogsHeldItems) {
     settings.heldItem = window.AniilogsHeldItems.normalize(state.afpTeamData, settings.heldItem);
@@ -8160,10 +7487,9 @@ function renderAfpStats(entry) {
     heldItemField.classList.add("afp-growth-held-item");
     controls.append(heldItemField);
   }
-  controls.append(earnedNote);
+  controls.append(earnedNote, costNote);
   const table = document.createElement("table");
   table.className = "afp-growth-table";
-  body.append(controls, table);
 
   // Each stat: its potential level, a curve from level 1 to the cap with a dot at the chosen level, and the value there.
   function renderTable() {
@@ -8207,7 +7533,7 @@ function renderAfpStats(entry) {
       const row = document.createElement("tr");
       const name = document.createElement("th");
       name.scope = "row";
-      name.textContent = stat.display;
+      name.append(window.AniilogsParts.statIcon(stat.id), translatedSpan(window.AniipediaI18n?.translate(stat.display) || stat.display));
       const potentialCell = document.createElement("td");
       // The box is your own potential; Star-Up's and the held item's extra potential shows beside it (+N).
       const fromStar = item?.star || 0;
@@ -8227,8 +7553,9 @@ function renderAfpStats(entry) {
         const extra = document.createElement("span");
         extra.className = "afp-item-gain";
         extra.textContent = `+${fromStar + fromItem}`;
-        extra.title = [fromStar ? `${fromStar} from Star-Up` : "", fromItem ? `${fromItem} from the held item` : ""]
-          .filter(Boolean).join(", ") + `: ${points + fromStar + fromItem} in all`;
+        const say = aniilogPageApi.format;
+        const parts = [fromStar && say("{fromStar} from Star-Up", { fromStar }), fromItem && say("{fromItem} from the held item", { fromItem })];
+        extra.title = say("{parts}: {total} in all", { parts: parts.filter(Boolean).join(", "), total: points + fromStar + fromItem });
         potentialCell.append(extra);
       }
       const curveCell = document.createElement("td");
@@ -8236,8 +7563,9 @@ function renderAfpStats(entry) {
       const top = Math.max(...values, 1);
       const pointsList = values.map((value, index) => `${(index / (cap - 1)) * 100},${30 - (value / top) * 28}`).join(" ");
       const [x, y] = pointsList.split(" ")[level - 1].split(",");
-      curveCell.innerHTML = `<svg viewBox="-2 0 104 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pointsList}"/><circle cx="${x}" cy="${y}" r="2.6"/></svg>`;
-      curveCell.title = AFP_KEY_LEVELS.filter((value) => value <= cap).map((value) => `Lv ${value}: ${formatNumber(values[value - 1], 0)}`).join(" · ");
+      curveCell.innerHTML = `<svg viewBox="-2 0 104 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pointsList}"/><path d="M${x} ${y}h.01"/></svg>`;   // (a line of no length with round ends: a circle would be stretched with the picture)
+      curveCell.title = afpTranslated(AFP_KEY_LEVELS.filter((value) => value <= cap)
+        .map((value) => `Lv ${value}: ${formatNumber(values[value - 1], 0)}`), " · ");
       const valueCell = document.createElement("td");
       valueCell.className = "is-current";
       valueCell.textContent = formatNumber(values[level - 1], 0);
@@ -8253,12 +7581,25 @@ function renderAfpStats(entry) {
     });
     const earnedPoints = growth.potentials?.points_by_level?.[level - 1];
     earnedNote.textContent = Number.isFinite(earnedPoints) ? `${formatNumber(earnedPoints, 0)} potential points earned by level ${level}.` : "";
+    costNote.textContent = afpLevelCost(entry, growth, level);
+    costNote.hidden = !costNote.textContent;
     window.setTimeout(() => afpRefreshScalingNotes(entry), 0);   // the skills' stat-scaled numbers follow these stats
     earnedNote.append(" ", afpInfo(`Each potential level adds 0.8% to the stat, and every 4 levels add 4% more. Your own potential goes up to ${ownMax} per stat. Star-Up adds stats at every stage and extra potential from stage 5 (+1, +2 at stage 6, +4 at stage 7); an Epic or Legendary held item (at item level 10) adds 2 more to the stat it boosts (Giant Tortoise Shell boosts both P.DEF and M.DEF). What they add shows beside the box and the value (+N), worked out as on the Team Builder. Values are before personality, talents and buffs. Formulas from the game scripts.`));
   }
   renderTable();
-  void earned;
-  return section;
+  return [controls, table];
+}
+
+// What reaching a level takes: stat_growth.level_exp[level - 1] is the EXP for that level alone (pet_level_data needExp),
+// breakthroughs the levels that also ask for the Aniimo's element stone, the same as its Resonance stage material.
+function afpLevelCost(entry, growth, level) {
+  if (!Array.isArray(growth.level_exp) || level < 2) return "";
+  const exp = formatNumber(growth.level_exp.slice(1, level).reduce((sum, needed) => sum + needed, 0), 0);
+  const stone = entry.progression_materials?.stage;
+  const step = (growth.breakthroughs || []).find((one) => one.level <= level);
+  if (!step || !stone) return aniilogPageApi.format("{exp} EXP from level 1 to {level}.", { exp, level });
+  return aniilogPageApi.format("{exp} EXP from level 1 to {level}, and {item} ×{count} to go past level {past}.",
+    { exp, level, item: aniilogPageApi.gameName(stone), count: step.stones, past: step.level - 1 });
 }
 
 // ---- Skills: up to seven fixed slots (Basic, the Core switch-skill, Active skills) and one shared detail area.
@@ -8272,129 +7613,39 @@ function afpOrderedSkills(entry) {
     .map(({ skill }) => skill);
 }
 
-function renderAfpSkills(entry) {
-  const skills = afpOrderedSkills(entry);
-  const count = document.createElement("span");
-  count.textContent = `${skills.length} skill${skills.length === 1 ? "" : "s"} · select one for details`;
-  const { section, body } = afpPanel("afp-skills", "Skills", count);
-  const selectedKey = state.aniilogSkillSelection?.[entry.id];
-  const selected = Math.max(0, skills.findIndex((skill) => skill.skill_id === selectedKey));
-  const list = document.createElement("div");
-  list.className = "afp-skill-slots";
-  list.setAttribute("role", "listbox");
-  list.setAttribute("aria-label", "Skills");
-  const emptySlots = Math.max(0, AFP_SKILL_SLOTS - skills.length);
-  for (let slot = 0; slot < skills.length; slot += 1) {
-    const skill = skills[slot];
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "afp-skill-slot";
-    button.setAttribute("role", "option");
-    button.setAttribute("aria-selected", String(slot === selected));
-    const icon = makeIcon("afp-skill-icon", skill.icon);
-    icon.alt = "";
-    const copy = document.createElement("span");
-    copy.className = "afp-skill-copy";
-    const name = document.createElement("strong");
-    name.textContent = skill.name || "Skill";
-    const kind = document.createElement("span");
-    kind.className = `afp-skill-kind${skill.core ? " is-core" : ""}`;
-    kind.textContent = skill.group === "Normal" ? "Basic" : skill.core ? "Core" : "Active";
-    const tags = document.createElement("span");
-    tags.className = "afp-skill-tags";
-    const combat = skill.combat || {};
-    [combat.category === "Magic" ? "Magical" : combat.category, ...(combat.types || [])].filter(Boolean).forEach((text) => {
-      const tag = document.createElement("span");
-      tag.textContent = text;
-      tags.append(tag);
-    });
-    if (combat.element) {
-      const element = document.createElement("span");
-      element.className = "is-element";
-      element.style.setProperty("--afp-element", combat.element_color || catalogElementMeta(combat.element).color);
-      element.textContent = catalogElementLabel(combat.element);
-      tags.append(element);
-    }
-    const heading = document.createElement("span");
-    heading.className = "afp-skill-heading";
-    heading.append(name, kind);
-    if (skill.upgrade) {
-      const upgrade = document.createElement("span");
-      upgrade.className = "afp-skill-kind";
-      upgrade.textContent = "Lv 1 ↔ 2";
-      heading.append(upgrade);
-    }
-    copy.append(heading, tags);
-    const numbers = document.createElement("span");
-    numbers.className = "afp-skill-numbers";
-    [["Might", combat.might, ""], Number.isFinite(Number(combat.sp_cost)) && combat.sp_cost !== null ? ["Ultimate Cost", combat.sp_cost, ""] : ["EP", combat.ep_cost, ""], ["BREAK", Number.isFinite(Number(combat.break_power)) ? Number(combat.break_power) * 100 : null, "%"], ["CD", combat.cooldown, "s"]]
-      .forEach(([label, value, suffix]) => {
-        const cell = document.createElement("span");
-        const number = document.createElement("b");
-        number.textContent = value === null || value === undefined ? "–" : `${formatNumber(value, 2)}${suffix}`;
-        const small = document.createElement("small");
-        small.textContent = label;
-        cell.append(number, small);
-        numbers.append(cell);
-      });
-    button.append(icon, copy, numbers);
-    button.addEventListener("click", () => {
-      state.aniilogSkillSelection = { ...(state.aniilogSkillSelection || {}), [entry.id]: skill.skill_id };
-      afpRerender();
-    });
-    list.append(button);
-  }
-  // the slots a form leaves unused: one quiet line for all of them
-  if (emptySlots) {
-    const empty = document.createElement("div");
-    empty.className = "afp-skill-slot is-empty";
-    empty.textContent = `${emptySlots} empty skill slot${emptySlots === 1 ? "" : "s"}`;
-    list.append(empty);
-  }
-  const detail = document.createElement("div");
-  detail.className = "afp-skill-detail";
-  if (skills[selected]) {
-    // The site's full skill card: badges, numbers, Lv 1 <-> 2 core upgrade, stat scaling, "How this skill works"
-    // and unlock forms.
-    const card = renderCatalogAbilitySection("Combat skills", [skills[selected]]).querySelector(".catalog-ability-card");
-    if (card) detail.append(card);
-  } else {
-    detail.append(afpNone("No combat skill data is currently available."));
-  }
-  body.append(list, detail);
-  return section;
+// The open skill (AniilogsEntry): badges, "i" notes, the core skill's other level, stat scaling, "How this skill works"
+// and unlock forms. Its name and numbers stand in its row above.
+function afpSkillDetail(skill, upgraded, onLevel) {
+  return renderCatalogAbilities("Combat skills", [skill], { open: { upgraded, onLevel } }).querySelector(".catalog-ability-card");
 }
 
 // ---- Ultimate, trait and field abilities.
 
-function renderAfpKit(entry) {
-  const { section, body } = afpPanel("afp-kit", "Ultimate · Trait · Field abilities");
-  const ultimate = renderCatalogAbilitySection("Ultimate", entry.ultimates, "No Ultimate for this form.");
-  ultimate.classList.add("afp-ultimate");
-  const traits = renderCatalogAbilitySection("Traits", entry.traits, "No trait is listed for this form.");
-  traits.classList.add("afp-traits");
-  body.append(ultimate, traits);
-  if (Array.isArray(entry.mobility_skills) && entry.mobility_skills.length) {
-    body.append(renderCatalogAbilitySection("Mobility skills", entry.mobility_skills));
-  }
-  const exploration = renderCatalogLevels("Exploration", entry.exploration, "None", { compact: true });
-  if (entry.explore_ability?.name) {
+// `explore_abilities` lists all of them when a form has more than one (Jeburst); the rest carry `explore_ability` only.
+function afpExploreAbilities(entry) {
+  const all = Array.isArray(entry.explore_abilities) && entry.explore_abilities.length
+    ? entry.explore_abilities : [entry.explore_ability];
+  return all.filter((ability) => ability?.name);
+}
+
+// What it can do in the field: its Mobility Skills with their texts, its exploration levels; null with neither.
+function afpExploration(entry) {
+  const exploration = renderCatalogLevels(entry.exploration);
+  const exploreAbilities = afpExploreAbilities(entry).map((exploreAbility) => {
     const ability = document.createElement("div");
     ability.className = "catalog-level-card afp-explore-ability";
     const name = document.createElement("strong");
-    name.textContent = entry.explore_ability.name;
+    gameTextNode(name, exploreAbility.name, exploreAbility.localization_uids?.name);
     const label = document.createElement("span");
-    label.textContent = "Exploration ability";
+    gameTextNode(label, "Mobility Skill", "1273945648");
     ability.append(name, label);
-    const grid = exploration.querySelector(".catalog-level-grid");
-    exploration.querySelector(".catalog-empty-detail")?.remove();
-    if (grid) grid.prepend(ability);
-    else {
-      const wrap = document.createElement("div");
-      wrap.className = "catalog-level-grid catalog-level-grid--compact";
-      wrap.append(ability);
-      exploration.append(wrap);
+    if (exploreAbility.description) {
+      ability.append(gameTextNode(document.createElement("p"), exploreAbility.description, exploreAbility.localization_uids?.description));
     }
+    return ability;
+  });
+  if (exploreAbilities.length) {
+    exploration.prepend(...exploreAbilities);
   }
   const extraTraversal = developerModeEnabled() ? afpDeveloperDetails(entry)?.fields?.extra_traversal || [] : [];
   if (extraTraversal.length) {
@@ -8410,8 +7661,7 @@ function renderAfpKit(entry) {
     });
     exploration.append(row);
   }
-  body.append(exploration, renderCatalogHomelandLevels(entry.homeland));
-  return section;
+  return exploration.childElementCount ? exploration : null;
 }
 
 // ---- Profile.
@@ -8435,20 +7685,36 @@ function afpFact(list, label, value, extra = null) {
   return row;
 }
 
-function renderAfpProfile(entry) {
+// Each text is a piece of its own, apart from the quote marks, numbers and separators around it: the translator matches
+// whole pieces, so "“…”" or "Cheerful 50% · Gentle 30%" in one piece would stay English.
+function afpQuoted(text) {
+  const quote = document.createDocumentFragment();
+  quote.append("“", text, "”");
+  return quote;
+}
+
+function afpPieces(rows) {
+  const line = document.createDocumentFragment();
+  rows.forEach((pieces, index) => line.append(...(index ? [" · "] : []), ...pieces));
+  return line;
+}
+
+// The Profile card's contents: tagline, description, facts.
+function afpProfile(entry) {
   const profile = entry.profile || {};
-  const cry = profile.cries?.happy || null;
-  const { section, body } = afpPanel("afp-profile", "Profile", cry ? document.createTextNode(`“${cry}”`) : null);
+  const said = (text) => gameTextNode(document.createElement("span"), text, entry.text_uids?.[text]);
+  const body = document.createDocumentFragment();
   if (profile.tagline) {
     const quote = document.createElement("p");
     quote.className = "afp-quote";
-    quote.textContent = `“${profile.tagline}”`;
+    quote.append(afpQuoted(said(profile.tagline)));
     body.append(quote);
   }
   if (entry.description) {
     const description = document.createElement("p");
     description.className = "afp-description";
     appendGameRichText(description, entry.description);
+    if (!description.childElementCount && entry.text_uids?.[entry.description]) description.dataset.textId = entry.text_uids[entry.description];
     body.append(description);
   }
   const facts = document.createElement("dl");
@@ -8472,15 +7738,13 @@ function renderAfpProfile(entry) {
     }
   }
   if (Array.isArray(profile.natures) && profile.natures.length) {
-    afpFact(facts, "Natures", profile.natures.map((nature) => `${nature.name} ${formatNumber(nature.percent, 1)}%`).join(" · "));
+    afpFact(facts, "Natures", afpPieces(profile.natures.map((nature) => [nature.name, ` ${formatNumber(nature.percent, 1)}%`])));
   }
-  if (profile.shiny) {
-    afpFact(facts, "Base shiny odds", profile.shiny.one_in ? `1 in ${formatNumber(profile.shiny.one_in, 0)} (base rate)` : "Can't be shiny",
-      afpInfo(profile.shiny.note || "Base rate from the game tables; server-side bonuses may apply."));
-  }
+  const stage = aniilogEvolutionStage(entry);
+  if (stage) afpFact(facts, "Evolution stage", gameTextNode(document.createElement("span"), stage.label, stage.uid));
   if (profile.cries) {
     const cries = [["Happy", profile.cries.happy], ["Alert", profile.cries.alert], ["Angry", profile.cries.angry]].filter(([, text]) => text);
-    if (cries.length) afpFact(facts, "Cries", cries.map(([mood, text]) => `${mood}: ${text}`).join(" · "));
+    if (cries.length) afpFact(facts, "Cries", afpPieces(cries.map(([mood, text]) => [mood, ": ", said(text)])));
   }
   const details = developerModeEnabled() ? afpDeveloperDetails(entry) : null;
   if (details) {
@@ -8496,125 +7760,124 @@ function renderAfpProfile(entry) {
     devFact("Size class", fields.size_class ?? null);
     devFact("Quality tier", fields.quality_tier ?? null);
   }
+  // what it takes to turn into this form stands with its evolution, and here for a form that has none
+  if (entry.form_change_cost && !entry.evolution?.from?.length && !entry.evolution?.to?.length) {
+    afpFact(facts, "Change into this form", renderItemlogReference(entry.form_change_cost));
+  }
   if (!facts.childElementCount && !body.childElementCount) body.append(afpNone("No profile details are listed for this form."));
   body.append(facts);
-  return section;
+  return [...body.childNodes];
 }
 
-// ---- The tabbed panel: Evolution, Research, Habitat, Resonance, Build, Rewards (and Developer in Developer Mode).
+// The odds of its rare looks, each with how the number is meant.
+function afpOdds(entry) {
+  const profile = entry.profile || {};
+  const facts = document.createElement("dl");
+  facts.className = "afp-facts";
+  if (profile.shiny) {
+    // (no rate: Irisalis and Tempestra, whose Sparkling look is a Transmog set)
+    afpFact(facts, "Base Sparkling odds", profile.shiny.one_in ? `1 in ${formatNumber(profile.shiny.one_in, 0)} (base rate)` : "Only through Aniimo Transmog",
+      afpInfo(profile.shiny.note || "Base rate from the game tables; server-side bonuses may apply."));
+  }
+  if (profile.umbral) {
+    const tips = window.AniipediaI18n.translateUid("1127261776", "Affected by concentrated Vein energy, Innate Potential is always Perfect. After evolution or transformation, the Umbral appearance disappears.");
+    const fact = afpFact(facts, "Umbral", `1 in ${formatNumber(profile.umbral.one_in, 0)} (base rate)`,
+      afpInfo(afpTranslated([tips, "Base rate from the game tables; server-side bonuses may apply."], " ")));
+    fact.firstElementChild.firstChild.replaceWith(gameTextNode(document.createElement("span"), "Umbral", "1936122399"));
+  }
+  return facts;
+}
 
 function afpRequirementLines(requirement) {
   if (!requirement) return [];
   return [
     requirement.level ? `Level ${requirement.level}` : "",
-    ...(requirement.items || []).map((item) => `${item.name} ×${item.amount ?? 1}`),
+    ...(requirement.items || []).map((item) => (item.alternative
+      ? { text: `${item.name} ×${item.amount ?? 1}`, alternative: `${item.alternative.name} ×${item.alternative.amount ?? 1}` }
+      : `${item.name} ×${item.amount ?? 1}`)),
     ...(requirement.conditions || []).filter((text) => !/^aniimo level \d+$/iu.test(text) && !/level/iu.test(text.split(" ")[0] || "")),
   ].filter(Boolean);
 }
 
-function renderAfpEvolutionTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack";
+// What the Evolution card shows: { from, to } with each step's requirements, how this form is reached, and the game's
+// sentences about it.
+function afpEvolution(entry) {
   const requirements = new Map((entry.evolution_requirements || []).map((row) => [row.target?.id, row]));
   const reached = (entry.evolves_from || [])[0];
-  const evolution = {
-    ...entry,
-    requirements: afpRequirementLines(reached),
-    evolution: {
-      from: entry.evolution?.from || [],
-      to: (entry.evolution?.to || []).map((target) => ({ ...target, requirements: afpRequirementLines(requirements.get(target.id)) })),
-    },
+  return {
+    from: entry.evolution?.from || [],
+    to: (entry.evolution?.to || []).map((target) => ({
+      ...target, lines: requirements.has(target.id) ? afpRequirementLines(requirements.get(target.id)) : target.requirements || [],
+      uids: requirements.get(target.id)?.text_uids,
+    })),
+    reached: { lines: afpRequirementLines(reached), uids: reached?.text_uids },
+    quotes: [reached, ...requirements.values()].filter((row) => row?.flavour),
   };
-  const section = renderCatalogEvolution(evolution);
-  if (section) box.append(section);
-  else box.append(afpNone("This form doesn't evolve and isn't evolved into."));
-  const flavours = [reached?.flavour, ...[...requirements.values()].map((row) => row.flavour)].filter(Boolean);
-  flavours.forEach((text) => {
-    const line = document.createElement("p");
-    line.className = "afp-quote";
-    line.textContent = `“${text}”`;
-    box.append(line);
+}
+
+// Research: { topics, points, list, rewards, facts }, or null for a form without any.
+function afpResearch(entry) {
+  const definition = state.aniilogData?.aniimo_research?.definitions?.[String(entry.research_id || entry.form_id || "")];
+  const list = renderAniimoResearch(definition);
+  const percents = (bonuses) => afpPieces(bonuses.map((bonus) => [bonus.label, ` +${formatNumber(bonus.percent, 2)}%`]));
+  const facts = document.createElement("dl");
+  facts.className = "afp-facts ae-points";
+  const catching = entry.catch_points;
+  if (catching?.all_forms) {
+    afpFact(facts, "Research points for the first catch", afpPieces([
+      [entry.form_label, ` ${formatNumber(catching.form, 0)}`],
+      ...(catching.sparkling ? [["Sparkling", ` ${formatNumber(catching.sparkling, 0)}`]] : []),
+      ...(catching.forms > 1 ? [["All forms together", ` ${formatNumber(catching.all_forms + catching.all_sparklings, 0)}`]] : []),
+    ]));
+  }
+  if (entry.research_bonus_all) {
+    const own = entry.research_bonus ? [[entry.form_label, " ", percents([entry.research_bonus])]] : [];
+    const row = afpFact(facts, "Form Research Bonus", afpPieces([...own, ["All forms together", " ", percents(entry.research_bonus_all)]]));
+    gameTextNode(row.querySelector("dt"), "Form Research Bonus", "1366856432");
+  }
+  const rewards = Array.isArray(definition?.level_rewards) ? definition.level_rewards : [];
+  if (!list && !rewards.length && !facts.childElementCount && !entry.research_points?.per_level?.length) return null;
+  return { list, rewards, facts, topics: definition?.topics?.length || 0, points: definition?.total_research_points || 0 };
+}
+
+// The game's own headings of the spawn lines, with their text ids.
+const SPAWN_LINE_KINDS = { condition: ["Requirements", "1660492992"], clue: ["Clue", "1175752658"], rules: ["Spawn Rules", "1523917937"] };
+
+function afpSpawnRequirements(entry) {
+  if (!entry.spawn_requirements?.length) return null;
+  const section = createCatalogSection("Spawn requirements");
+  const list = document.createElement("ul");
+  list.className = "catalog-requirement-list";
+  entry.spawn_requirements.forEach((requirement) => {
+    const row = document.createElement("li");
+    const kind = SPAWN_LINE_KINDS[entry.spawn_kinds?.[requirement]];
+    if (kind) row.append(gameTextNode(document.createElement("strong"), ...kind), ": ");
+    row.append(gameTextNode(document.createElement("span"), requirement, entry.text_uids?.[requirement]));
+    list.append(row);
   });
-  if (entry.form_change_cost) {
-    const row = document.createElement("div");
-    row.className = "afp-inline-row";
-    const label = document.createElement("span");
-    label.textContent = "Change into this form:";
-    row.append(label, renderItemlogReference(entry.form_change_cost));
-    box.append(row);
-  }
-  return box;
-}
-
-function renderAfpResearchTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack";
-  const research = renderAniimoResearch(entry, state.aniilogData?.aniimo_research);
-  if (research) box.append(research);
-  const points = entry.research_points;
-  if (points?.per_level?.length) {
-    const row = document.createElement("p");
-    row.className = "afp-inline-row";
-    row.textContent = `Research points per level: ${points.per_level.map((value, index) => `Lv ${index + 1} ${formatNumber(value, 0)}`).join(" · ")}`;
-    box.append(row);
-    if (points.completion_reward) {
-      const reward = document.createElement("div");
-      reward.className = "afp-inline-row";
-      const label = document.createElement("span");
-      label.textContent = "Completion reward:";
-      reward.append(label, renderItemlogReference(points.completion_reward));
-      box.append(reward);
-    }
-  }
-  box.append(renderCatalogAbilitySection("Aniilog Research", entry.aniilog_research, "No Aniilog Research entry is currently listed for this form."));
-  return box;
-}
-
-function renderAfpHabitatTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack";
-  if (Array.isArray(entry.map_ids) && entry.map_ids.length) {
-    const locate = document.createElement("button");
-    locate.type = "button";
-    locate.className = "catalog-locate-button";
-    locate.textContent = "Locate on Map";
-    locate.addEventListener("click", () => locateAniilogEntry(entry));
-    box.append(locate);
-  }
-  box.append(renderCatalogLocations(entry));
-  if (entry.spawn_requirements?.length) {
-    const requirements = createCatalogSection("Spawn requirements");
-    const list = document.createElement("ul");
-    list.className = "catalog-requirement-list";
-    entry.spawn_requirements.forEach((requirement) => {
-      const row = document.createElement("li");
-      row.textContent = requirement;
-      list.append(row);
-    });
-    requirements.append(list);
-    box.append(requirements);
-  }
-  const bosses = renderAniilogBossVariants(entry.boss_variants);
-  if (bosses) box.append(bosses);
-  return box;
+  section.append(list);
+  return section;
 }
 
 // Recommended held items: each item once, with what every rarity of it gives. The bonuses come from the Team
 // Builder data, loaded the first time a Build tab opens; until then the items show by name.
 function loadAfpTeamData() {
-  if (state.afpTeamData || state.afpTeamDataLoading) return;
+  if (state.afpTeamData || state.afpTeamDataLoading || state.afpTeamDataFailed) return;
   state.afpTeamDataLoading = fetch(TEAM_BUILDER_DATA_URL)
     .then((response) => (response.ok ? response.json() : null))
     .then((payload) => {
-      state.afpTeamData = payload?.forms ? payload : { forms: {} };
-      if (state.sidebarView === "aniilog") afpRerender();
+      if (!payload?.forms) throw new Error("No team data");
+      state.afpTeamData = payload;
     })
-    .catch(() => {
-      state.afpTeamData = { forms: {} };
+    .catch(() => { state.afpTeamDataFailed = true; })
+    .finally(() => {
+      state.afpTeamDataLoading = null;
+      window.AniilogsEntry.redraw();
+      state.afpTeamDataFailed = false;   // only for that drawing: the next Aniimo or tab asks again
     });
 }
 
-function renderAfpHeldItems(entry) {
+function afpHeldItems(entry) {
   const recommended = entry.recommended || {};
   const detailed = state.afpTeamData?.forms?.[String(entry.form_id)]?.recommended?.held_items;
   if (!state.afpTeamData) loadAfpTeamData();
@@ -8629,7 +7892,6 @@ function renderAfpHeldItems(entry) {
     }
   }
   if (!items.length) return null;
-  const section = createCatalogSection("Recommended held items");
   const list = document.createElement("div");
   list.className = "afp-held-items";
   items.forEach((item) => {
@@ -8650,83 +7912,19 @@ function renderAfpHeldItems(entry) {
       const stats = (tier.stats || []).map((stat) => {
         const value = Number(stat.value);
         const amount = Number.isFinite(value) && Math.abs(value) < 1 ? `+${Math.round(value * 1000) / 10}%` : `+${stat.value}`;
-        return `${stat.label} ${amount}`;
-      }).join(" · ");
-      row.append(label, ` ${stats}`);
+        return [stat.label, ` ${amount}`];
+      });
+      row.append(label, " ", afpPieces(stats));
       tiers.append(row);
     });
     if (tiers.childElementCount) copy.append(tiers);
     card.append(copy);
     list.append(card);
   });
-  section.append(list);
-  return section;
+  return list;
 }
 
-function renderAfpBuildTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack";
-  const recommended = entry.recommended || {};
-  const partners = (recommended.partners || []).filter((partner) => partner?.name);
-  if (partners.length) {
-    const section = createCatalogSection("Recommended partners");
-    const list = document.createElement("div");
-    list.className = "catalog-item-reference-grid";
-    partners.forEach((partner) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "catalog-item-reference is-linked";
-      button.textContent = `${partner.name}${partner.form_label && partner.form_label !== "Basic Form" ? ` (${partner.form_label})` : ""}`;
-      button.title = `Open ${partner.name} in the Aniilog`;
-      button.disabled = !partner.published;
-      button.addEventListener("click", () => openAniilogRecord(partner.id));
-      list.append(partner.published ? aniimoLinkPair(button, partner.id, partner.name) : button);
-    });
-    section.append(list);
-    box.append(section);
-  }
-  const heldItems = renderAfpHeldItems(entry);
-  if (heldItems) box.append(heldItems);
-  const presets = recommended.attribute_presets || [];
-  if (presets.length) {
-    const section = createCatalogSection("Attribute point presets");
-    const list = document.createElement("div");
-    list.className = "catalog-requirements-list";
-    presets.forEach((preset) => {
-      const row = document.createElement("div");
-      row.className = "catalog-requirement-row";
-      const title = document.createElement("strong");
-      title.textContent = `${preset.title}${preset.default ? " · default" : ""}`;
-      const detail = document.createElement("p");
-      detail.textContent = [preset.summary, preset.allocation].filter(Boolean).join(". ");
-      row.append(title, detail);
-      list.append(row);
-    });
-    section.append(list);
-    box.append(section);
-  }
-  if (!box.childElementCount) box.append(afpNone("No recommended build is listed for this form."));
-  return box;
-}
-
-function renderAfpRewardsTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack";
-  [["Release rewards", entry.rewards?.release], ["Report rewards", entry.rewards?.report],
-    ["Research completion", entry.research_points?.completion_reward ? [entry.research_points.completion_reward] : []]]
-    .forEach(([title, items]) => {
-      if (!items?.length) return;
-      const section = createCatalogSection(title);
-      const list = document.createElement("div");
-      list.className = "catalog-item-reference-grid";
-      items.forEach((item) => list.append(renderItemlogReference(item)));
-      section.append(list);
-      box.append(section);
-    });
-  if (!box.childElementCount) box.append(afpNone("No rewards are listed for this form."));
-  return box;
-}
-
+// The Developer tab (Developer Mode only).
 function renderAfpDeveloperTab(entry) {
   const box = document.createElement("div");
   box.className = "afp-tab-stack";
@@ -8758,8 +7956,7 @@ function renderAfpDeveloperTab(entry) {
   return box;
 }
 
-// Tab "Matchups": what this form takes from each attacking element (type-matchups.js) as a radar around its head
-// picture, then every form of the Aniimo in one grid. PvE or PvP values.
+// The type table's ids of a form's own types.
 function afpMatchupElements(entry) {
   const table = state.afpTeamData?.elements || {};
   const listed = state.afpTeamData?.forms?.[String(entry.form_id)]?.elements;
@@ -8770,185 +7967,218 @@ function afpMatchupElements(entry) {
   }).filter(Boolean);
 }
 
-function renderAfpMatchupsTab(entry) {
-  const box = document.createElement("div");
-  box.className = "afp-tab-stack afp-matchups";
-  const matchups = window.AniilogsMatchups;
-  if (!state.afpTeamData) {
-    loadAfpTeamData();
-    box.append(afpNone("Loading matchups…"));
-    return box;
-  }
-  const table = state.afpTeamData.elements;
-  const defending = table ? afpMatchupElements(entry) : [];
-  if (!matchups || !defending.length) {
-    box.append(afpNone("No matchup data is listed for this form."));
-    return box;
-  }
-  const mode = state.afpMatchupMode === "pvp" ? "pvp" : "pve";
-  const row = matchups.row(table, defending, mode);
-  const top = document.createElement("div");
-  top.className = "afp-matchups-top";
-  const summary = document.createElement("p");
-  summary.className = "afp-matchups-summary";
-  summary.textContent = matchups.sentence(row);
-  top.append(summary, afpSegmented(matchups.MODES.map((item) => item.label), matchups.MODES.find((item) => item.id === mode).label, (label) => {
-    state.afpMatchupMode = matchups.MODES.find((item) => item.label === label)?.id || "pve";
-    afpRerender();
-  }, "Matchup values"));
-  box.append(top, matchups.renderRadar(row, { mode, color: table[defending[0]]?.color, image: makeIcon("afp-form-icon", entry.icon) }));
-  const family = String(entry.base_id || entry.research_id || entry.name || "");
-  const forms = allCatalogEntriesForView("aniilog").filter((candidate) => String(candidate?.base_id || candidate?.research_id || candidate?.name || "") === family);
-  if (forms.length > 1) {
-    box.append(matchups.renderGrid(table, forms.map((form) => {
-      const head = document.createElement("button");
-      head.type = "button";
-      head.className = "matchup-form";
-      head.append(makeIcon("afp-form-icon", form.icon), String(form.form_label || "Form").replace(/ Form$/u, ""));
-      head.setAttribute("aria-pressed", String(form.id === entry.id));
-      head.addEventListener("click", () => openAniimoPage(form.id, { scrollIndex: false }));
-      return { head, defending: afpMatchupElements(form), current: form.id === entry.id };
-    }).filter((line) => line.defending.length), { mode }));
-  }
-  const note = document.createElement("p");
-  note.className = "afp-matchups-note";
-  note.textContent = matchups.note(mode);
-  box.append(matchups.renderLegend(), note);
-  return box;
+// ---- The Aniimo's page itself is aniilog-entry.js (its list: aniilog-list.js, the parts of both: aniilog-parts.js).
+// Here is what they get from this file: the data, this file's own drawing of a card's contents, and navigation.
+
+const aniilogFamily = (entry) => String(entry?.base_id || entry?.research_id || entry?.name || "");
+
+// All forms of one Aniimo, in the list's order.
+function aniilogFormsOf(entry) {
+  const family = aniilogFamily(entry);
+  return allCatalogEntriesForView("aniilog").filter((candidate) => aniilogFamily(candidate) === family);
 }
 
-function renderAfpTabs(entry) {
-  const tabs = [...AFP_TABS, ...(developerModeEnabled() ? ["Developer"] : [])];
-  const current = tabs.includes(state.aniilogFormTab) ? state.aniilogFormTab : "Evolution";
-  const section = document.createElement("section");
-  section.className = "afp-panel afp-tabs";
-  section.dataset.afpSection = "tabs";
-  const bar = afpSegmented(tabs, current, (next) => {
-    state.aniilogFormTab = next;
-    afpRerender();
-  }, "Form details");
-  bar.classList.add("afp-tabbar");
-  const body = document.createElement("div");
-  body.className = "afp-body";
-  const renderers = {
-    Evolution: renderAfpEvolutionTab, Research: renderAfpResearchTab, Habitat: renderAfpHabitatTab,
-    Resonance: (value) => renderAniimoProgression(value, state.aniilogData?.aniimo_progression) || afpNone("No Resonance data is listed for this form."),
-    Build: renderAfpBuildTab, Matchups: renderAfpMatchupsTab, Rewards: renderAfpRewardsTab, Developer: renderAfpDeveloperTab,
-  };
-  body.append(renderers[current](entry));
-  section.append(bar, body);
-  return section;
+// The list's cards of everything the visitor may see (AniilogsParts.cardsOf); worked out again only for other entries.
+let aniilogCardsOf = { entries: null, cards: [] };
+function aniilogCards() {
+  const entries = allCatalogEntriesForView("aniilog");
+  const same = aniilogCardsOf.entries?.length === entries.length && aniilogCardsOf.entries.every((entry, index) => entry === entries[index]);
+  if (!same) aniilogCardsOf = { entries, cards: window.AniilogsParts.cardsOf([...entries].sort(compareAniilogEntries)) };
+  return aniilogCardsOf.cards;
 }
 
-// The section jump bar used when the panels stack (phones, tablets, the aLogs app panel).
-function renderAfpJumpBar() {
-  const nav = document.createElement("nav");
-  nav.className = "afp-jump";
-  nav.setAttribute("aria-label", "Jump to section");
-  [["stats", "Stats"], ["skills", "Skills"], ["kit", "Kit"], ["profile", "Profile"], ["tabs", "Details"]].forEach(([id, label]) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = label;
-    button.addEventListener("click", () => {
-      els.catalogPanel.querySelector(`[data-afp-section="${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-    nav.append(button);
-  });
-  return nav;
-}
-
-function renderAniilogFormGrid(entry) {
-  const grid = document.createElement("div");
-  grid.className = "afp";
-  grid.append(renderAfpJumpBar(), renderAfpStats(entry), renderAfpSkills(entry), renderAfpKit(entry), renderAfpProfile(entry), renderAfpTabs(entry));
-  // The skills' stat-scaled numbers, at the Growth panel's stats (whichever stat view is showing), once it's on the page.
-  window.setTimeout(() => afpRefreshScalingNotes(entry), 0);
-  return grid;
-}
-
-// The family's forms as pills in the header (the same choice as the artwork "Form" menu).
-function renderAfpFormPills(entry) {
-  const family = String(entry.base_id || entry.research_id || entry.name || "");
-  const forms = allCatalogEntriesForView("aniilog").filter((candidate) => String(candidate?.base_id || candidate?.research_id || candidate?.name || "") === family);
-  if (forms.length < 2) return null;
-  const row = document.createElement("div");
-  row.className = "afp-forms";
-  row.setAttribute("aria-label", "Forms");
-  forms.forEach((form) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "afp-form";
-    button.setAttribute("aria-pressed", String(form.id === entry.id));
-    const icon = makeIcon("afp-form-icon", form.icon);
-    icon.alt = "";
-    button.append(icon, String(form.form_label || "Form").replace(/ Form$/u, ""));
-    const badge = developerAvailabilityBadge(form.availability, form.availability_note);
-    if (badge) button.append(" ", badge);
-    button.addEventListener("click", () => openAniimoPage(form.id, { scrollIndex: false }));
-    row.append(form.id === entry.id ? button : aniimoLinkPair(button, form.id, `${form.name} (${form.form_label || "Form"})`));
-  });
-  return row;
-}
-
-function renderAniilogCatalogRecord(entry) {
-  const record = document.createElement("article");
-  record.className = "catalog-record catalog-aniilog-record";
-  attachPackedAniimoBackdrop(record, entry);
-  attachLiveAniimoViewer(record, entry, entry.showcase_media, state.aniilogGenderSelection);
-
-  const identity = document.createElement("header");
-  identity.className = "catalog-identity";
-  identity.dataset.catalogEntryId = entry.id;
-  const icon = makeIcon("catalog-hero-icon", entry.icon);
-  icon.classList.add("catalog-aniimo-portrait", "catalog-aniimo-portrait--hero");
-  if (String(entry.icon || "").toLowerCase().includes("ui_pethead_")) {
-    icon.classList.add("catalog-aniimo-portrait--full-body");
+// The average and the highest of each base stat over every released form.
+let aniilogAverages = null;
+function aniilogStatAverages() {
+  const entries = state.aniilogData?.entries || [];
+  if (aniilogAverages?.entries !== entries) {
+    const lists = entries.map(aniilogGameStats).filter((stats) => stats.length);
+    const values = (label) => lists.map((stats) => Number(stats.find((stat) => stat.label === label)?.value) || 0);
+    const labels = ANIILOG_STAT_CONFIG.map((config) => config.sourceLabel);
+    aniilogAverages = {
+      entries,
+      mean: Object.fromEntries(labels.map((label) => [label, values(label).reduce((sum, value) => sum + value, 0) / (lists.length || 1)])),
+      top: Math.max(0, ...labels.flatMap(values)),
+    };
   }
-  icon.alt = `${entry.name} ${entry.form_label} form icon`;
-  const copy = document.createElement("div");
-  const stickyIndicator = document.createElement("span");
-  stickyIndicator.className = "catalog-sticky-indicator";
-  stickyIndicator.textContent = "Selected Aniimo";
-  stickyIndicator.setAttribute("aria-hidden", "true");
-  const number = document.createElement("p");
-  number.className = "catalog-eyebrow";
-  number.textContent = `${aniilogNumberLabel(entry, true)} - ${entry.form_label || "Basic Form"}`;
-  const name = document.createElement("h2");
-  name.textContent = entry.name;
-  const availabilityBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
-  if (availabilityBadge) name.append(" ", availabilityBadge);
-  const tags = document.createElement("div");
-  tags.className = "catalog-tags";
-  if (entry.role) {
-    const roleMeta = catalogRoleMeta(entry.role);
-    const roleTag = createCatalogTag(`Class: ${entry.role}`, `catalog-role-tag role-${roleMeta.slug}`, roleMeta);
-    const role = afpRoleExplanation(entry);
-    if (role?.text) roleTag.title = `${role.label || entry.role}: ${role.text}`;
-    tags.append(roleTag);
-  }
-  (entry.elements || []).forEach((element) => {
-    const elementMeta = catalogElementMeta(element);
-    tags.append(createCatalogTag(`Type: ${catalogElementLabel(element)} ${element.level}`, `catalog-element-tag element-${elementClassName(element)}`, elementMeta));
-  });
-  copy.append(stickyIndicator, number, name, tags);
-  const formPills = renderAfpFormPills(entry);
-  if (formPills) copy.append(formPills);
-  identity.append(icon, copy);
-  const actions = document.createElement("div");
-  actions.className = "catalog-identity-actions";
-  if (Array.isArray(entry.map_ids) && entry.map_ids.length) {
-    const locate = document.createElement("button");
-    locate.type = "button";
-    locate.className = "catalog-locate-button";
-    locate.textContent = "Locate on Map";
-    locate.addEventListener("click", () => locateAniilogEntry(entry));
-    actions.append(locate);
-  }
-  if (actions.childElementCount) identity.append(actions);
-  record.append(identity);
-  record.append(renderAniilogFormGrid(entry));
-  return record;
+  return aniilogAverages;
 }
+
+// How this visitor likes the page: the stats as a chart or bars, the damage as a chart or a table, for PvE or PvP. Kept
+// in this browser, and in the account when signed in (/api/account/preferences, read by theme-shell.js as each page opens).
+const ANIILOG_CHOICES_KEY = "aniilogs:aniilog:choices:v1";
+const ANIILOG_CHOICES = Object.freeze({ statView: ["chart", "bars"], matchupView: ["chart", "table"], matchupMode: ["pve", "pvp"] });
+const cleanAniilogChoices = (value) => Object.fromEntries(Object.entries(ANIILOG_CHOICES)
+  .filter(([key, allowed]) => allowed.includes(value?.[key])).map(([key]) => [key, value[key]]));
+let aniilogChoices = null;
+
+function readAniilogChoices() {
+  if (aniilogChoices) return aniilogChoices;
+  try {
+    aniilogChoices = cleanAniilogChoices(JSON.parse(window.localStorage.getItem(ANIILOG_CHOICES_KEY) || "{}"));
+  } catch {
+    aniilogChoices = {};
+  }
+  return aniilogChoices;
+}
+function storeAniilogChoices(choices) {
+  aniilogChoices = choices;
+  try {
+    window.localStorage.setItem(ANIILOG_CHOICES_KEY, JSON.stringify(choices));
+  } catch { /* kept for this visit */ }
+}
+const aniilogChoice = (key) => readAniilogChoices()[key] || ANIILOG_CHOICES[key][0];
+function setAniilogChoice(key, value) {
+  if (!ANIILOG_CHOICES[key]?.includes(value)) return;
+  storeAniilogChoices({ ...readAniilogChoices(), [key]: value });
+  keepUnsentAniilogChoices([...unsentAniilogChoices(), key]);
+  pressedAniilogChoices.add(key);
+  sendAniilogChoices({ [key]: value });
+}
+const pressedAniilogChoices = new Set();   // since the page opened: they win over an answer that was already on its way
+// The ones picked here that no account has taken yet (signed out, offline, an error): only these are ever sent on, and
+// they win over the account's. Signing out forgets them (also in site-chrome.js and the start page's app.js): the next
+// one to sign in on this computer may be someone else.
+const ANIILOG_UNSENT_KEY = "aniilogs:aniilog:unsent:v1";
+function unsentAniilogChoices() {
+  try {
+    return JSON.parse(window.localStorage.getItem(ANIILOG_UNSENT_KEY) || "[]").filter((key) => Object.hasOwn(ANIILOG_CHOICES, key));
+  } catch {
+    return [];
+  }
+}
+function keepUnsentAniilogChoices(keys) {
+  try {
+    if (keys.length) window.localStorage.setItem(ANIILOG_UNSENT_KEY, JSON.stringify([...new Set(keys)]));
+    else window.localStorage.removeItem(ANIILOG_UNSENT_KEY);
+  } catch { /* not kept */ }
+}
+function sendAniilogChoices(choices) {
+  if (!authSessionToken()) return;
+  apiFetch("/account/preferences", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ aniilog: choices }),
+  }).then((response) => {
+    if (response.ok) keepUnsentAniilogChoices(unsentAniilogChoices().filter((key) => choices[key] !== readAniilogChoices()[key]));
+  }).catch(() => { /* offline: this browser keeps it */ });
+}
+// The account's choices win over this browser's, except what was picked here and never reached it: that goes to it now.
+function takeAccountAniilogChoices(preferences) {
+  const mine = readAniilogChoices();
+  const theirs = cleanAniilogChoices(preferences?.aniilog);
+  const unsent = unsentAniilogChoices().filter((key) => mine[key]);
+  const missing = unsent.filter((key) => !pressedAniilogChoices.has(key));
+  if (missing.length) sendAniilogChoices(Object.fromEntries(missing.map((key) => [key, mine[key]])));
+  const next = { ...mine, ...Object.fromEntries(Object.entries(theirs).filter(([key]) => !pressedAniilogChoices.has(key) && !unsent.includes(key))) };
+  if (Object.keys(ANIILOG_CHOICES).every((key) => next[key] === mine[key])) return;
+  storeAniilogChoices(next);
+  window.AniilogsEntry.redraw();   // (only the open tab: a search typed beside it stays)
+}
+window.addEventListener("aniilogs:accountpreferences", (event) => takeAccountAniilogChoices(event.detail));
+if (window.AniilogsAccountPreferences) takeAccountAniilogChoices(window.AniilogsAccountPreferences);
+
+// What the data has to say about itself, over the list; in Developer Mode also how much of everything there is.
+function aniilogListNotes() {
+  const notes = [state.aniilogData?.review_notice].filter(Boolean);
+  if (state.aniilogData?.totals && developerModeEnabled()) {
+    const totals = state.aniilogData.totals;
+    const specialSummary = Number(totals.starter_special_forms) > 0
+      ? ` · ${formatNumber(totals.starter_special_families)} Legendary starter families / ${formatNumber(totals.starter_special_forms)} forms`
+      : "";
+    const whisperwakeSummary = Number(totals.whisperwake_forms) > 0
+      ? ` · ${formatNumber(totals.whisperwake_species)} Whisperwake Isles species / ${formatNumber(totals.whisperwake_forms)} forms`
+      : "";
+    notes.push(`${formatNumber(totals.idyll_species)} Breezy Plains species / ${formatNumber(totals.idyll_forms)} forms${whisperwakeSummary} · ${formatNumber(totals.collection_species)} Seasonal Keepsakes species / ${formatNumber(totals.collection_forms)} forms${specialSummary} · ${formatNumber(totals.entries)} visible forms total`);
+  }
+  return notes;
+}
+
+const aniilogPageApi = Object.freeze({
+  contentUrl, gameTextNode, makeIcon,
+  translate: (text) => window.AniipediaI18n?.translate(text) || text,
+  format: (text, values) => window.AniipediaI18n?.format?.(text, values)
+    ?? text.replace(/\{(\w+)\}/gu, (_, name) => values[name]),
+  number: formatNumber,
+  abilityNumber: abilityNumberText,
+  richText(node, text, uid) {
+    appendGameRichText(node, text);
+    if (!node.childElementCount && uid) node.dataset.textId = uid;
+    return node;
+  },
+  none: afpNone, info: afpInfo, quoted: afpQuoted, pieces: afpPieces, itemReference: renderItemlogReference,
+  badge: developerAvailabilityBadge, developerMode: developerModeEnabled, isGated: isDeveloperOverlayEntry,
+
+  elementLabel: catalogElementLabel,
+  homelandLabel: aniilogNameByTextId,
+  gameName: (one, fallback = "") => window.AniipediaI18n?.translateUid(one?.localization_uids?.name, one?.name || fallback) || one?.name || fallback,
+  homelandInfo: aniilogHomelandInfo,
+  ROLE_UID: "1689240145",
+  roleName: afpRoleName, roleExplanation: afpRoleExplanation,
+  numberLabel: (entry) => aniilogNumberLabel(entry, true),
+  areaLabel(entry) {
+    const area = aniilogArea(entry);
+    return area.season ? `${window.AniipediaI18n?.translate(area.label) || area.label} S${area.season}` : area.label;
+  },
+
+  entries: () => allCatalogEntriesForView("aniilog"),
+  area: aniilogArea, areaTest: aniilogAreaTest, searchTest: (words) => catalogSearchTest("aniilog", words),
+  listNotes: aniilogListNotes, listChoice: aniilogListChoice, setListChoice: setAniilogListChoice, sortOptions: aniilogSortOptions,
+  listStats: aniilogListStats, listStatValue: aniilogListStatValue,
+  evolutionStage: aniilogEvolutionStage, isElementalHomeland: isElementalHomelandAbility, mobilitySkills: afpExploreAbilities,
+  specialForm(entry) {
+    const key = normalizeFilterKey(entry?.form_key || entry?.form_label);
+    const form = ANIILOG_SPECIAL_FORM_FILTERS.find((option) => option.id === key);
+    return form ? { key, name: form.label } : null;
+  },
+
+  cards: aniilogCards,
+  familyOf: aniilogFormsOf,
+  entryById(key) {
+    const id = aniimoFormIdFromKey(key);
+    return allCatalogEntriesForView("aniilog").find((entry) => String(entry.form_id) === id) || null;
+  },
+  withoutAccents,
+  search: (words) => allCatalogEntriesForView("aniilog").filter(catalogSearchTest("aniilog", words)),
+
+  stats: aniilogGameStats, statTotal: aniilogBaseStatTotal, statAverages: aniilogStatAverages,
+  statExplanation(stat) {
+    const text = state.aniilogData?.stat_explanations?.[AFP_STAT_KEYS[stat.label]]?.text;
+    return text ? afpTranslated([stat.display, ": ", text]) : "";
+  },
+  teamDataFailed: () => Boolean(state.afpTeamDataFailed),
+  teamData() {
+    if (!state.afpTeamData) loadAfpTeamData();
+    return state.afpTeamData;
+  },
+  defending: afpMatchupElements,
+
+  profile: afpProfile, odds: afpOdds, evolution: afpEvolution, growth: afpGrowth, heldItems: afpHeldItems,
+  orderedSkills: afpOrderedSkills, skillDetail: afpSkillDetail, exploration: afpExploration,
+  abilities: (title, list) => renderCatalogAbilities(title, list),
+  refreshScaling: afpRefreshScalingNotes,
+  progression: (entry) => renderAniimoProgression(entry, state.aniilogData?.aniimo_progression),
+  locations: renderCatalogLocations, spawnRequirements: afpSpawnRequirements, research: afpResearch,
+  bossVariants: (entry) => renderAniilogBossVariants(state.aniilogData?.boss_variants?.[entry.base_id]),
+  developer: renderAfpDeveloperTab,
+
+  href: (id) => window.AniilogsAniimoLink?.url(id) || `/explorer/?aniimo=${encodeURIComponent(id)}`,
+  listHref: () => "/explorer/?view=aniilog",
+  open: (id, options) => openAniimoPage(id, options),
+  back: openAniilogList,
+  locate: locateAniilogEntry,
+  redraw: () => { if (state.sidebarView === "aniilog") renderCatalogPreview(); },
+  scrollBy(distance) {
+    if (window.AniilogsParts.isPhone()) window.scrollBy(0, distance);
+    else els.catalogPanel.scrollTop += distance / (els.catalogPanel.currentCSSZoom || 1);
+  },
+  tab: () => state.aniilogTab,
+  setTab(id) {
+    state.aniilogTab = id;
+    syncAniilogTabAddress();
+  },
+  choice: aniilogChoice,
+  setChoice: setAniilogChoice,
+});
+window.AniilogsParts.use(aniilogPageApi);
 
 function qualityClassName(quality) {
   return String(quality || "normal").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "normal";
@@ -9000,13 +8230,37 @@ function renderItemLogRequirements(requirements) {
   return section;
 }
 
-function renderItemLogObtainMethods(methods) {
+// A currency that the game turns into this season's own while the season runs: { from, to } in seconds.
+function itemlogSwapNotice(entry) {
+  const other = entry?.converted_to || entry?.converted_from;
+  if (!other || other.to * 1000 < Date.now()) return null;
+  const i18n = window.AniipediaI18n;
+  const name = (itemId, fallback) => {
+    const linked = itemlogEntryForItemId(itemId);
+    return linked ? itemlogName(linked) : i18n.translate(fallback);
+  };
+  const names = [name(entry.item_id, entry.name), name(other.item_id, other.name)];
+  const [before, after] = entry.converted_to ? names : names.reverse();
+  const day = (seconds) => new Date(seconds * 1000).toLocaleDateString(i18n.intlLocale, { dateStyle: "medium" });
+  const note = document.createElement("div");
+  note.className = "catalog-swap-notice";
+  const text = document.createElement("p");
+  setTranslatedText(text, i18n.format("From {from} to {to}, everything that gives {old} gives {new} instead.", { from: day(other.from), to: day(other.to), old: before, new: after }));
+  note.append(text, renderItemlogReference({ item_id: other.item_id, name: other.name, icon: other.icon }));
+  return note;
+}
+
+function renderItemLogObtainMethods(methods, entry) {
+  // a line that holds only while a currency is swapped goes with the season
   const usableMethods = Array.isArray(methods)
-    ? methods.filter((method) => method && (method.label || method.detail))
+    ? methods.filter((method) => method && (method.label || method.detail)
+      && !(method.while_converted && method.while_converted * 1000 < Date.now()))
     : [];
   if (!usableMethods.length) return null;
 
   const section = createCatalogSection("How to obtain");
+  const swap = itemlogSwapNotice(entry);
+  if (swap) section.append(swap);
   const list = document.createElement("div");
   list.className = "catalog-obtain-list";
   // Methods of one kind (e.g. several chests) share a single row under that kind's label.
@@ -9018,7 +8272,8 @@ function renderItemLogObtainMethods(methods) {
       row = document.createElement("div");
       row.className = "catalog-obtain-row";
       const label = document.createElement("strong");
-      label.textContent = labelText;
+      if (method.label_uid) setTranslatedText(label, window.AniipediaI18n.translateUid(method.label_uid, labelText));
+      else label.textContent = labelText;
       // The game-table join behind this kind of source, for auditing.
       const chain = state.itemlogData?.obtain_source_chains?.[labelText];
       if (chain) label.title = `Source tables: ${chain}`;
@@ -9028,7 +8283,8 @@ function renderItemLogObtainMethods(methods) {
     }
     if (method?.detail) {
       const detail = document.createElement("p");
-      detail.textContent = method.detail;
+      setTranslatedText(detail, window.AniilogsItemSources.text(labelText, method.detail, window.AniipediaI18n, method.detail_uid, method.name_uids)
+        + window.AniilogsItemSources.possible(method.possible_results, window.AniipediaI18n));
       row.append(detail);
     }
     appendSourceProof(row, method?.chain);
@@ -9095,12 +8351,13 @@ function renderItemlogReference(item, className = "catalog-item-reference") {
   if (amount > 0) {
     const amountLabel = document.createElement("span");
     amountLabel.className = "catalog-item-reference-amount";
-    amountLabel.textContent = `${amount.toLocaleString(window.AniipediaI18n?.intlLocale)}x`;
+    setTranslatedText(amountLabel, `${amount.toLocaleString(window.AniipediaI18n?.intlLocale)}x`); // "15x" alone is a text of the game: 15倍
     labels.push(amountLabel);
   }
   const nameLabel = document.createElement("span");
   nameLabel.className = "catalog-item-reference-name";
-  nameLabel.textContent = item?.name || "Unknown item";
+  if (linkedEntry && linkedEntry.name === item.name) setTranslatedText(nameLabel, itemlogName(linkedEntry));
+  else nameLabel.textContent = item?.name || "Unknown item";
   labels.push(nameLabel);
   if (!linkedEntry) {
     const text = document.createElement("span");
@@ -9166,7 +8423,8 @@ function renderItemLogPackContents(packContents) {
       const row = document.createElement("div");
       row.className = `catalog-quality-rate catalog-quality-rate--${qualityClassName(rate?.quality)}`;
       const label = document.createElement("strong");
-      label.textContent = rate?.quality || "Unknown quality";
+      if (rate?.quality) setTranslatedText(label, itemlogQualityName(rate.quality));
+      else label.textContent = "Unknown quality";
       const chance = document.createElement("span");
       chance.textContent = `${formatNumber(Number(rate?.chance_percent) || 0)}%`;
       row.append(label, chance);
@@ -9177,7 +8435,7 @@ function renderItemLogPackContents(packContents) {
   return section;
 }
 
-function renderItemLogShopListings(shopListings) {
+function renderItemLogShopListings(shopListings, uids) {
   const listings = Array.isArray(shopListings) ? shopListings.filter(Boolean) : [];
   if (!listings.length) return null;
   const section = createCatalogSection("Shop listings");
@@ -9187,7 +8445,8 @@ function renderItemLogShopListings(shopListings) {
     const card = document.createElement("article");
     card.className = "catalog-shop-card";
     const heading = document.createElement("strong");
-    heading.textContent = listing?.shop || "Item Shop";
+    if (listing?.shop) setTranslatedText(heading, window.AniilogsItemSources.shopName(listing.shop, window.AniipediaI18n, uids));
+    else heading.textContent = "Item Shop";
     const output = document.createElement("p");
     const quantity = Math.max(1, Number(listing?.item_quantity) || 1);
     output.textContent = `Receives ${quantity.toLocaleString(window.AniipediaI18n?.intlLocale)} item${quantity === 1 ? "" : "s"}`;
@@ -9197,8 +8456,18 @@ function renderItemLogShopListings(shopListings) {
     card.append(heading, output, costs);
     if (Number(listing?.purchase_limit) > 0) {
       const limit = document.createElement("small");
-      limit.textContent = `Configured purchase limit: ${formatNumber(Number(listing.purchase_limit))}`;
+      const text = window.AniilogsItemUses.limitText(Number(listing.purchase_limit), listing.limit_period, window.AniipediaI18n);
+      if (text) setTranslatedText(limit, text);
+      else limit.textContent = `Configured purchase limit: ${formatNumber(Number(listing.purchase_limit))}`;
       card.append(limit);
+    }
+    if (listing?.condition?.text) {
+      const needed = document.createElement("small");
+      const { uid, text } = listing.condition;
+      setTranslatedText(needed, window.AniipediaI18n.format("Unlock: {condition}", {
+        condition: window.AniilogsItemSources.sentence(window.AniipediaI18n.translateUid(uid, text), text).replace(/[.。]$/u, ""),
+      }));
+      card.append(needed);
     }
     list.append(card);
   });
@@ -9263,7 +8532,12 @@ function renderItemLogCrafting(craftedFrom, usedIn) {
         amount: use?.output_amount || 1,
       }));
       const cost = document.createElement("small");
-      cost.textContent = `Uses ${formatNumber(Number(use?.amount) || 1)} of this item${Number(use?.seconds) > 0 ? ` · ${formatRespawnDuration(use.seconds)}` : ""}${use?.high_speed ? " · High-speed formula" : ""}`;
+      const i18n = window.AniipediaI18n;
+      setTranslatedText(cost, [
+        i18n.format("Uses {n} of this item", { n: formatNumber(Number(use?.amount) || 1) }),
+        Number(use?.seconds) > 0 && formatRespawnDuration(use.seconds),
+        use?.high_speed && i18n.translate("High-speed formula"),
+      ].filter(Boolean).join(" · "));
       row.append(cost);
       list.append(row);
     });
@@ -9273,9 +8547,86 @@ function renderItemLogCrafting(craftedFrom, usedIn) {
   return section;
 }
 
+// What an item buys: the shop listings of the other items that cost it, worked out once for each item file.
+let itemlogBuys = { data: null, byCost: new Map() };
+function itemlogBoughtWith(itemId) {
+  if (itemlogBuys.data !== state.itemlogData) {
+    const byCost = new Map();
+    (state.itemlogData?.entries || []).forEach((entry) => (entry.shop_listings || []).forEach((listing) => (listing?.costs || []).forEach((cost) => {
+      const id = String(cost?.item_id || "");
+      if (!id || !(Number(cost.amount) > 0)) return;
+      if (!byCost.has(id)) byCost.set(id, []);
+      byCost.get(id).push({ entry, listing, amount: Number(cost.amount) });
+    })));
+    itemlogBuys = { data: state.itemlogData, byCost };
+  }
+  return itemlogBuys.byCost.get(String(itemId)) || [];
+}
+
+// A text that is already in the reader's language. The page translates whatever English it finds, and would do that to
+// this one again: "Preço: 800 deste item" became "Item Preço: 800 deste".
+function setTranslatedText(element, text) {
+  element.textContent = text;
+  element.setAttribute("data-i18n-skip", "");
+}
+
+// The same as a piece of its own, where the element around it has a title or a badge the page still has to translate.
+function translatedSpan(text) {
+  const span = document.createElement("span");
+  setTranslatedText(span, text);
+  return span;
+}
+
+const ITEMLOG_BUYS_SHOWN = 60;
+
+function renderItemLogBuys(entry) {
+  const buys = itemlogBoughtWith(entry.item_id);
+  if (!buys.length) return null;
+  const i18n = window.AniipediaI18n;
+  const section = createCatalogSection("What it buys");
+  const details = document.createElement("details");
+  details.className = "catalog-used-in";
+  const summary = document.createElement("summary");
+  setTranslatedText(summary, i18n.format("Shop offers: {count}", { count: formatNumber(buys.length) }));
+  details.append(summary);
+  // Home Coins buy over a thousand things: the rows are made when the list is opened, and only the first ones.
+  const fill = () => {
+    if (details.childElementCount > 1) return;
+    const list = document.createElement("div");
+    list.className = "catalog-used-in-grid";
+    buys.slice(0, ITEMLOG_BUYS_SHOWN).forEach(({ entry: bought, listing, amount }) => {
+      const row = document.createElement("article");
+      row.className = "catalog-used-in-row";
+      const shop = document.createElement("strong");
+      const uids = bought.obtain_methods?.find((method) => method?.label === "Shop")?.name_uids;
+      if (listing.shop) setTranslatedText(shop, window.AniilogsItemSources.shopName(listing.shop, i18n, uids));
+      else shop.textContent = "Item Shop";
+      const cost = document.createElement("small");
+      setTranslatedText(cost, i18n.format("Price: {count} of this item", { count: formatNumber(amount) }));
+      row.append(shop, renderItemlogReference({ item_id: bought.item_id, name: bought.name, amount: Number(listing.item_quantity) || 1 }), cost);
+      list.append(row);
+    });
+    details.append(list);
+    if (buys.length > ITEMLOG_BUYS_SHOWN) {
+      const more = document.createElement("p");
+      more.className = "catalog-description";
+      setTranslatedText(more, i18n.format("…and {count} more", { count: formatNumber(buys.length - ITEMLOG_BUYS_SHOWN) }));
+      details.append(more);
+    }
+  };
+  details.addEventListener("toggle", fill);
+  if (buys.length <= 12) {
+    details.open = true;
+    fill();
+  }
+  section.append(details);
+  return section;
+}
+
 function renderItemLogProgressionUses(progressionUses) {
   const uses = Array.isArray(progressionUses) ? progressionUses.filter(Boolean) : [];
   if (!uses.length) return null;
+  const i18n = window.AniipediaI18n;
   const section = createCatalogSection("Progression uses");
   const grid = document.createElement("div");
   grid.className = "catalog-progression-use-grid";
@@ -9283,18 +8634,30 @@ function renderItemLogProgressionUses(progressionUses) {
     const card = document.createElement("article");
     card.className = "catalog-progression-use-card";
     const heading = document.createElement("strong");
-    heading.textContent = use?.role || "Aniimo progression";
+    if (use?.role === "Star Up") setTranslatedText(heading, i18n.translateUid("1115907054", "Star Up"));
+    else heading.textContent = use?.role || "Aniimo progression";
     const names = Array.isArray(use?.aniimo_names) ? use.aniimo_names.filter(Boolean) : [];
     const count = Number(use?.aniimo_count) || names.length;
     const summary = document.createElement("span");
-    summary.textContent = `${formatNumber(count)} Aniimo`;
+    if (use?.element) {
+      setTranslatedText(summary, i18n.format("Every {element} Aniimo ({count} forms)", { element: i18n.translateUid(use.element_uid, use.element), count: formatNumber(count) }));
+    } else summary.textContent = `${formatNumber(count)} Aniimo`;
     card.append(heading, summary);
+    // what each step asks for: "Level 60 → 61: 5x", "Stage 2: 2x"
+    (Array.isArray(use?.steps) ? use.steps : []).forEach((step) => {
+      const line = document.createElement("p");
+      setTranslatedText(line, step.stage
+        ? i18n.format("Stage {stage}: {count}x", { stage: step.stage, count: formatNumber(step.amount) })
+        : i18n.format("Level {from} → {to}: {count}x", { from: step.from_level, to: step.to_level, count: formatNumber(step.amount) }));
+      card.append(line);
+    });
     if (names.length) {
       const details = document.createElement("details");
       const detailsSummary = document.createElement("summary");
       detailsSummary.textContent = "Show Aniimo";
       const list = document.createElement("p");
-      list.textContent = names.join(", ");
+      // "Bolty (Beach Form) → Hoptail (Beach Form)": each Aniimo by itself
+      setTranslatedText(list, names.map((name) => name.split(" → ").map((form) => window.AniipediaI18n.translate(form)).join(" → ")).join(", "));
       details.append(detailsSummary, list);
       card.append(details);
     }
@@ -9302,6 +8665,102 @@ function renderItemLogProgressionUses(progressionUses) {
   });
   section.append(grid);
   return section;
+}
+
+// Where items are found (itemlog-places.js draws it). Loaded once, beside the Item-log; without the file, or for an item
+// it doesn't hold, the entry's own map targets are shown as before.
+function itemPlacesData() {
+  if (state.itemPlaces === undefined) {
+    state.itemPlaces = null;
+    void fetch(ITEM_PLACES_URL)
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null)
+      .then((data) => {
+        if (!window.AniilogsItemPlaces.valid(data)) return;
+        state.itemPlaces = data;
+        if (state.sidebarView === "itemlog") renderCatalogPreview();
+      });
+  }
+  return state.itemPlaces;
+}
+
+// The site keeps some maps back (mapIsListed: Egg Heist): a button there would do nothing. Before the maps are loaded
+// every place counts as reachable.
+function mapCanBeOpened(mapId) {
+  return !state.data?.mapsById || state.data.mapsById.has(mapId);
+}
+
+function renderItemLogPlaces(entry) {
+  const data = itemPlacesData();
+  const section = data && window.AniilogsItemPlaces.render({
+    itemId: entry.item_id,
+    data,
+    i18n: window.AniipediaI18n,
+    icon: makeIcon,
+    collected: (id) => state.completed.has(id),
+    ownIcon: entry.icon,
+    canLocate: mapCanBeOpened,
+    onLocate: locateItemPlaces,
+    onLocateTarget: (target) => locateItemlogEntry({ map_targets: [target] }),
+  });
+  return section || renderItemLogMapTargets(entry);
+}
+
+// All of an item's places in one world, for the button beside its name: the open map's, else the first world's.
+function itemPlacesWorld(entry) {
+  const data = itemPlacesData();
+  const rows = (data && window.AniilogsItemPlaces.rowsFor(data, entry.item_id) || []).filter((row) => row.areas || row.spots);
+  if (!rows.length) return null;
+  const mapId = rows.some((row) => row.map === state.activeMapId) ? state.activeMapId : rows[0].map;
+  const mine = rows.filter((row) => row.map === mapId);
+  return {
+    mapId,
+    pins: mine.flatMap((row) => window.AniilogsItemPlaces.pinKeys(data, row)),
+    spots: mine.flatMap((row) => window.AniilogsItemPlaces.spotsOf(data, row)),
+  };
+}
+
+// Shows exactly these pins ("item_id@coordinate_key") and spots ({ x, y, normalized, label }) on their map, everything else off.
+function locateItemPlaces({ mapId, pins, spots = [] }) {
+  if (!state.data?.mapsById.has(mapId) || !(pins.length + spots.length)) return;
+  if (!pins.length && spots.length === 1) {
+    locateMapPoint({ map_id: mapId, ...spots[0] });
+    return;
+  }
+  state.pendingItemlogLocate = { places: { mapId, pins: new Set(pins), spots } };
+  openMapToLocate(mapId);
+  if (datasetForMap(mapId)) applyPendingItemlogLocate(true);
+}
+
+function applyItemPlacesLocate({ mapId, pins, spots = [] }) {
+  if (mapId !== state.activeMapId) return false;
+  const chosen = activeMapItems().map((item) => ({
+    item,
+    entries: activeMapSpawnEntries(item.item_id).filter(({ spawn }) => pins.has(`${spawn.item_id}@${spawn.coordinate_key}`)),
+  })).filter(({ entries }) => entries.length);
+  state.pendingItemlogLocate = null;
+  if (!chosen.length && !spots.length) {
+    clearSelectionDetails("These places are not on the map right now.");
+    return false;
+  }
+  activeMapItems().forEach((item) => setItemSelection(item.item_id, false));
+  chosen.forEach(({ item, entries }) => setSpawnEntriesSelection(item.item_id, entries, true));
+  if (chosen.length) state.activeLayer = chosen.reduce((most, one) => (one.entries.length > most.entries.length ? one : most)).item.layer_id || "items";
+  state.search = [];
+  els.searchInput.value = "";
+  renderItems();
+  refreshVisibility();
+  const entries = chosen.flatMap((one) => one.entries);
+  showLocatedPoints(spots);
+  if (entries.length === 1 && !spots.length) {
+    state.locatedSpawnIndex = entries[0].index;
+    selectSpawn(entries[0].index);
+    focusSpawn(entries[0].spawn);
+  } else {
+    dismissSelection();
+    fitMapToSpawns([...entries.map(({ spawn }) => spawn), ...spots]);
+  }
+  return true;
 }
 
 function renderItemLogMapTargets(entry) {
@@ -9326,7 +8785,8 @@ function renderItemLogMapTargets(entry) {
     locate.className = "catalog-locate-button";
     locate.textContent = "Locate on Map";
     locate.addEventListener("click", () => locateItemlogEntry(entry, target));
-    row.append(label, detail, locate);
+    row.append(label, detail);
+    if (mapCanBeOpened(target.map_id)) row.append(locate);
     appendSourceProof(row, target.chain);
     list.append(row);
   });
@@ -9342,11 +8802,11 @@ function renderItemLogVariants(entry) {
   if (!siblings.length) return null;
   const section = createCatalogSection("Same-name variants");
   const facts = (Array.isArray(entry.variant_facts) ? entry.variant_facts : [])
-    .map((fact) => `${fact.label}: ${fact.value}`);
+    .map((fact) => window.AniilogsItemSources.factText(fact, window.AniipediaI18n, entry));
   if (facts.length) {
     const note = document.createElement("p");
     note.className = "catalog-description";
-    note.textContent = `This one · ${facts.join(" · ")}`;
+    setTranslatedText(note, window.AniipediaI18n.format("This one · {value}", { value: facts.join(" · ") }));
     section.append(note);
   }
   const list = document.createElement("div");
@@ -9357,13 +8817,13 @@ function renderItemLogVariants(entry) {
     const open = document.createElement("button");
     open.type = "button";
     open.className = "catalog-item-reference is-linked";
-    open.textContent = sibling.variant_label || `#${sibling.item_id}`;
+    open.append(translatedSpan(window.AniilogsItemSources.variantLabel(sibling, window.AniipediaI18n) || `#${sibling.item_id}`));
     open.title = `Open ${sibling.name} #${sibling.item_id} in the Item-log`;
     open.addEventListener("click", () => openItemlogReference(sibling.item_id));
     row.append(open);
     (Array.isArray(sibling.variant_facts) ? sibling.variant_facts : []).forEach((fact) => {
       const detail = document.createElement("p");
-      detail.textContent = `${fact.label}: ${fact.value}`;
+      setTranslatedText(detail, window.AniilogsItemSources.factText(fact, window.AniipediaI18n, sibling));
       row.append(detail);
     });
     list.append(row);
@@ -9418,18 +8878,22 @@ function renderItemLogClientReferences(entry) {
     row.className = "catalog-requirement-row";
     const label = document.createElement("strong");
     const referenceKind = source.source_table === "item_shop_data" ? "shop" : "source";
-    label.textContent = source.label || "Source";
+    if (source.label_uid) label.append(translatedSpan(window.AniipediaI18n.translateUid(source.label_uid, source.label)));
+    else label.textContent = source.label || "Source";
     label.title = `${referenceKind} #${source.source_id}`;
     row.append(label);
     // What the in-game link opens (screen, guide page, shop, place), when it adds to the label.
     if (source.target && source.target !== source.label) {
       const target = document.createElement("p");
-      target.textContent = source.target;
+      setTranslatedText(target, source.target_uid
+        ? window.AniipediaI18n.translateUid(source.target_uid, source.target)
+        : window.AniilogsItemSources.path(source.target, window.AniipediaI18n));
       row.append(target);
     }
     if (source.hint) {
       const hint = document.createElement("p");
-      appendGameRichText(hint, source.hint);
+      appendGameRichText(hint, source.hint_uid ? window.AniipediaI18n.translateUid(source.hint_uid, source.hint) : source.hint);
+      if (source.hint_uid) hint.setAttribute("data-i18n-skip", "");
       row.append(hint);
     }
     if (source.map_target?.map_id) {
@@ -9447,17 +8911,20 @@ function renderItemLogClientReferences(entry) {
     const row = document.createElement("div");
     row.className = "catalog-requirement-row";
     const label = document.createElement("strong");
-    label.textContent = `Unlock · ${unlock.label || unlock.detail}`;
+    if (unlock.text_uids?.length) setTranslatedText(label, `${window.AniipediaI18n.translate("Unlock")} · ${itemlogUnlockText(unlock)}`);
+    else label.textContent = `Unlock · ${unlock.label || unlock.detail}`;
     row.append(label);
-    if (unlock.source_id) {
-      const detail = document.createElement("p");
-      detail.textContent = `${unlock.source_table} #${unlock.source_id}`;
-      row.append(detail);
-    }
+    if (unlock.source_id) appendSourceProof(row, [`${unlock.source_table} #${unlock.source_id}`]);
     list.append(row);
   }
   if (list.childElementCount) section.append(list);
   return section;
+}
+
+// Where a recipe is made and what unlocks it, "Simmering Pot (Level 6) · Reach RV Level 18": sentences of the game's own.
+function itemlogUnlockText(unlock) {
+  const english = String(unlock.text || unlock.label || "").split(" · ");
+  return unlock.text_uids.map((uid, index) => window.AniipediaI18n.translateUid(uid, english[index]).replace(/[.。]$/u, "")).join(" · ");
 }
 
 function renderRvProgression(details) {
@@ -9488,8 +8955,14 @@ function renderRvProgression(details) {
       const card = document.createElement("article");
       card.className = "catalog-rv-production-card";
       const row = document.createElement("strong");
-      row.textContent = entry?.text || "Configured production unlock";
+      if (entry?.text_uids?.length) setTranslatedText(row, itemlogUnlockText(entry));
+      else row.textContent = entry?.text || "Configured production unlock";
       card.append(row);
+      if (entry?.note) {
+        const needed = document.createElement("small");
+        needed.textContent = "Recipe note needed";
+        card.append(needed, renderItemlogReference(entry.note));
+      }
       const productionFacts = document.createElement("small");
       const productionFactParts = [];
       if (Number(entry?.output_amount) > 0) {
@@ -9535,7 +9008,7 @@ function renderRvProgression(details) {
       const rvRequirement = (upgrade?.requirements || []).find((value) => /RV\s+(?:Lv\.?|Level|level)/u.test(value));
       if (rvRequirement) {
         const badge = document.createElement("span");
-        badge.textContent = rvRequirement.replace(/\.$/u, "");
+        badge.textContent = rvRequirement.replace(/\.$/u, "").replace("RV level", "RV Level");
         header.append(badge);
       }
       card.append(header);
@@ -9547,7 +9020,8 @@ function renderRvProgression(details) {
       if (upgrade?.effect) {
         const effect = document.createElement("p");
         effect.className = "catalog-rv-upgrade-effect";
-        appendGameRichText(effect, upgrade.effect);
+        appendGameRichText(effect, upgrade.effect_uid ? window.AniipediaI18n.translateUid(upgrade.effect_uid, upgrade.effect) : upgrade.effect);
+        if (upgrade.effect_uid) effect.setAttribute("data-i18n-skip", "");
         card.append(effect);
       }
       const remainingRequirements = (upgrade?.requirements || []).filter((value) => value !== rvRequirement);
@@ -9586,7 +9060,8 @@ function renderHeldItemDetails(details) {
     attributes.forEach((attribute) => appendCatalogFact(
       facts,
       "Base attribute",
-      `${attribute?.name || "Attribute"} +${attribute?.display_value || formatNumber(attribute?.amount || 0)}`,
+      `${attribute?.name ? window.AniipediaI18n.translateUid(attribute.name_uid, attribute.name) : "Attribute"} +${attribute?.display_value || formatNumber(attribute?.amount || 0)}`,
+      Boolean(attribute?.name),
     ));
     section.append(facts);
   }
@@ -9596,25 +9071,6 @@ function renderHeldItemDetails(details) {
     appendCatalogFact(progression, "Maximum enhancement", `Level ${formatNumber(details.enhancement.maximum_level)}`);
     appendCatalogFact(progression, "Base attributes at maximum", `+${details.enhancement.display_bonus}`);
     section.append(progression);
-  }
-
-  const scaling = Array.isArray(details.scaling) ? details.scaling.filter(Boolean) : [];
-  if (scaling.length) {
-    const scalingList = document.createElement("div");
-    scalingList.className = "catalog-held-item-scaling";
-    const heading = document.createElement("strong");
-    heading.textContent = "Per-level scaling";
-    scalingList.append(heading);
-    scaling.forEach((rule) => {
-      const row = document.createElement("p");
-      const amount = Number(rule?.amount_per_level);
-      const amountText = Number.isFinite(amount)
-        ? (Math.abs(amount) < 1 ? `${formatNumber(amount * 100)}%` : formatNumber(amount))
-        : "value";
-      row.textContent = `${rule?.source_property || "Source"} → ${rule?.target_property || "stat"}: +${amountText} per level`;
-      scalingList.append(row);
-    });
-    section.append(scalingList);
   }
 
   const effects = document.createElement("div");
@@ -9666,6 +9122,9 @@ function visibleRvExpeditionSources(entry) {
   ));
 }
 
+// The game has these words more than once ("camping" as what one does and as what is going on): the park's own.
+const RV_EXPEDITION_MODE_UIDS = { Hiking: "1743633950", Adventure: "1779738144", Camping: "1891095129" };
+
 function renderRvExpeditionSources(entry) {
   const sources = visibleRvExpeditionSources(entry);
   if (!sources.length) return null;
@@ -9681,7 +9140,7 @@ function renderRvExpeditionSources(entry) {
     park.textContent = source.park;
     const trip = document.createElement("span");
     trip.className = "catalog-expedition-trip";
-    trip.textContent = `${source.duration_hours}h ${source.mode}`;
+    setTranslatedText(trip, `${source.duration_hours}h ${window.AniipediaI18n.translateUid(RV_EXPEDITION_MODE_UIDS[source.mode], source.mode)}`);
     const kind = document.createElement("span");
     kind.className = "catalog-expedition-kind";
     kind.textContent = source.reward_component || source.reward_kind;
@@ -9973,9 +9432,10 @@ function renderHoloBattleGizmoProgression(gizmo) {
   const intro = document.createElement("div");
   intro.className = "catalog-gizmo-intro";
   const classification = document.createElement("strong");
-  classification.textContent = [gizmo?.series_name, gizmo?.classification || "Core Gizmo"]
+  const i18n = window.AniipediaI18n;
+  setTranslatedText(classification, [gizmo?.series_name && i18n.translateUid(gizmo.series_uid, gizmo.series_name), i18n.translate(gizmo?.classification || "Core Gizmo")]
     .filter(Boolean)
-    .join(" · ");
+    .join(" · "));
   const note = document.createElement("span");
   note.textContent = stages.length > 1
     ? "Duplicate pickups upgrade the active Gizmo one layer at a time."
@@ -9994,8 +9454,18 @@ function renderHoloBattleGizmoProgression(gizmo) {
     layer.className = "catalog-gizmo-layer";
     layer.textContent = String(index + 1);
     const title = document.createElement("h4");
-    title.textContent = stage?.name || `Layer ${index + 1}`;
+    if (stage?.name_uid) setTranslatedText(title, i18n.translateUid(stage.name_uid, stage.name));
+    else title.textContent = stage?.name || `Layer ${index + 1}`;
     header.append(layer, title);
+    if (stage?.text) {
+      // the game's own sentence in the reader's language, with this level's values
+      const text = document.createElement("p");
+      text.setAttribute("data-i18n-skip", "");
+      appendGameRichText(text, window.AniilogsItemUses.filled(i18n.translateUid(stage.text_uid, stage.text), stage.values));
+      stageCard.append(header, text);
+      stageList.append(stageCard);
+      return;
+    }
 
     const effects = document.createElement("ul");
     (Array.isArray(stage?.effects) ? stage.effects : []).forEach((effect) => {
@@ -10061,6 +9531,29 @@ function renderHoloBattleGizmoProgression(gizmo) {
   return section;
 }
 
+// The entry's text in the site's language, by the game's own text id where the data has it: a text with inline tags
+// can't be found by its English (the page translates it piece by piece), and two items can share an English text that
+// other languages word differently.
+function itemlogGameText(entry, field) {
+  const uid = entry.localization_uids?.[field];
+  return window.AniilogsItemSources.sentence(uid ? window.AniipediaI18n.translateUid(uid, entry[field]) : entry[field], entry[field]);
+}
+
+// The item's name: by its text id where English writes two items' names the same, else found as a whole.
+function itemlogName(entry) {
+  return window.AniipediaI18n.translateUid(entry.localization_uids?.name, entry.name);
+}
+
+// A fact whose value is written here in the reader's language: whom clothes fit, a length of time, a date.
+function itemlogFactText(fact) {
+  const i18n = window.AniipediaI18n;
+  if (fact?.label === "Body") return window.AniilogsItemSources.body(fact.value, i18n);
+  if (fact?.value_uid) return i18n.translateUid(fact.value_uid, fact.value);
+  if (fact?.seconds) return formatRespawnDuration(fact.seconds);
+  if (fact?.until) return i18n.format("Expires {date}", { date: new Date(fact.until * 1000).toLocaleString(i18n.intlLocale, { dateStyle: "medium", timeStyle: "short" }) });
+  return "";
+}
+
 function renderItemLogCatalogRecord(entry) {
   const record = document.createElement("article");
   record.className = `catalog-record catalog-itemlog-record catalog-itemlog-record--tier-${catalogItemTier(entry.quality)}`;
@@ -10082,13 +9575,18 @@ function renderItemLogCatalogRecord(entry) {
   eyebrow.className = "catalog-eyebrow";
   eyebrow.textContent = entry.catalog_category || entry.type || "Item";
   const name = document.createElement("h2");
-  // Same-name variants carry the facets that tell them apart, e.g. "Alpha Egg - Nimbus Fields".
-  name.textContent = entry.variant_facts && entry.variant_label
-    ? `${entry.name} - ${entry.variant_label}`
-    : entry.name;
+  name.append(translatedSpan(itemlogName(entry)));
   const availabilityBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
   if (availabilityBadge) name.append(" ", availabilityBadge);
   if (isBetaItemlogEntry(entry)) name.append(" ", makeBetaItemBadge());
+  // Same-name variants carry the facets that tell them apart, on a line of their own: "Alpha Egg", "Nimbus Fields".
+  const variantLabel = entry.variant_facts ? window.AniilogsItemSources.variantLabel(entry, window.AniipediaI18n) : "";
+  if (variantLabel) {
+    const variant = document.createElement("small");
+    variant.className = "catalog-variant-name";
+    setTranslatedText(variant, variantLabel);
+    name.append(" ", variant);
+  }
   const subtitle = document.createElement("p");
   subtitle.className = "catalog-subtitle";
   // Inventory often repeats the category ("Home materials" / "Home Materials"); show it only when it adds something.
@@ -10106,15 +9604,16 @@ function renderItemLogCatalogRecord(entry) {
   if (entry.quality) {
     const quality = document.createElement("span");
     quality.className = `catalog-quality catalog-quality--${qualityClassName(entry.quality)}`;
-    quality.textContent = entry.quality_display || entry.quality;
+    setTranslatedText(quality, itemlogQualityName(entry.quality_display || entry.quality));
     eyebrow.append(quality);
   }
-  if (Array.isArray(entry.map_targets) && entry.map_targets.length) {
+  const placesWorld = itemPlacesWorld(entry);
+  if (placesWorld || (entry.map_targets || []).some((target) => mapCanBeOpened(target?.map_id))) {
     const locate = document.createElement("button");
     locate.type = "button";
     locate.className = "catalog-locate-button";
     locate.textContent = "Locate on Map";
-    locate.addEventListener("click", () => locateItemlogEntry(entry));
+    locate.addEventListener("click", () => (placesWorld ? locateItemPlaces(placesWorld) : locateItemlogEntry(entry)));
     actions.append(locate);
   }
   if (actions.childElementCount) identity.append(actions);
@@ -10124,7 +9623,8 @@ function renderItemLogCatalogRecord(entry) {
   if (entry.description) {
     const description = document.createElement("p");
     description.className = "catalog-description";
-    appendGameRichText(description, entry.description);
+    appendGameRichText(description, itemlogGameText(entry, "description"));
+    if (itemlogGameText(entry, "description") !== entry.description) description.setAttribute("data-i18n-skip", "");
     hero.append(description);
   }
   // The game's "use" text, shown under the description (it carries the same rich-text tags).
@@ -10133,8 +9633,10 @@ function renderItemLogCatalogRecord(entry) {
     use.className = "catalog-description catalog-use-text";
     const label = document.createElement("strong");
     label.textContent = "Use: ";
-    use.append(label);
-    appendGameRichText(use, entry.use_text);
+    const useText = document.createElement("span");
+    appendGameRichText(useText, itemlogGameText(entry, "use_text"));
+    if (itemlogGameText(entry, "use_text") !== entry.use_text) useText.setAttribute("data-i18n-skip", "");
+    use.append(label, useText);
     hero.append(use);
   }
 
@@ -10163,15 +9665,19 @@ function renderItemLogCatalogRecord(entry) {
   detailFacts
     .filter((fact) => !(["Category", "Inventory", "Quality"].includes(fact?.label)
       && heroValues.has(String(fact?.value || "").toLowerCase())))
-    .forEach((fact) => appendCatalogFact(facts, fact?.label, fact?.value));
+    .forEach((fact) => {
+      const own = itemlogFactText(fact);
+      appendCatalogFact(facts, fact?.label, own || fact?.value, Boolean(own));
+    });
   if (facts.childElementCount) {
     details.append(facts);
     record.append(details);
   }
-  const availability = renderItemLogAvailability(entry.availability);
+  // "nothing leads to it" would contradict a place shown above it
+  const availability = itemPlacesWorld(entry) ? null : renderItemLogAvailability(entry.availability);
   if (availability) record.append(availability);
-  const mapTargets = renderItemLogMapTargets(entry);
-  if (mapTargets) record.append(mapTargets);
+  const places = renderItemLogPlaces(entry);
+  if (places) record.append(places);
   const variants = renderItemLogVariants(entry);
   if (variants) record.append(variants);
 
@@ -10179,10 +9685,19 @@ function renderItemLogCatalogRecord(entry) {
   if (gizmoProgression) record.append(gizmoProgression);
   const packContents = renderItemLogPackContents(entry.pack_contents);
   if (packContents) record.append(packContents);
-  const shopListings = renderItemLogShopListings(entry.shop_listings);
+  const shopListings = renderItemLogShopListings(entry.shop_listings, entry.obtain_methods?.find((method) => method?.label === "Shop")?.name_uids);
   if (shopListings) record.append(shopListings);
   const crafting = renderItemLogCrafting(entry.crafted_from, entry.used_in);
   if (crafting) record.append(crafting);
+  const useOptions = { i18n: window.AniipediaI18n, section: createCatalogSection, reference: renderItemlogReference, own: setTranslatedText };
+  const related = window.AniilogsItemUses.renderRelated(entry, useOptions);
+  if (related) record.append(related);
+  const crop = window.AniilogsItemUses.renderCrop(entry, useOptions);
+  if (crop) record.append(crop);
+  const buys = renderItemLogBuys(entry);
+  if (buys) record.append(buys);
+  const otherUses = window.AniilogsItemUses.render(entry, useOptions);
+  if (otherUses) record.append(otherUses);
   const progressionUses = renderItemLogProgressionUses(entry.progression_uses);
   if (progressionUses) record.append(progressionUses);
   const rvProgression = renderRvProgression(entry.rv_details);
@@ -10202,6 +9717,7 @@ function renderItemLogCatalogRecord(entry) {
     Array.isArray(entry.obtain_methods)
       ? entry.obtain_methods.filter((method) => method?.label !== "RV Park Expedition")
       : [],
+    entry,
   );
   if (obtainMethods) record.append(obtainMethods);
   const carriedEffects = renderCarriedItemEffects(entry.carried_effects);
@@ -10296,143 +9812,6 @@ function renderItemlogCategoryChips(allEntries) {
   return strip;
 }
 
-function getAniilogExpandedGroups() {
-  if (state.aniilogExpandedGroups instanceof Set) return state.aniilogExpandedGroups;
-
-  let saved = [];
-  try {
-    const current = localStorage.getItem(ANIILOG_EXPANDED_GROUPS_STORAGE_KEY);
-    const raw = current ?? localStorage.getItem(LEGACY_ANIILOG_EXPANDED_GROUPS_STORAGE_KEY);
-    saved = JSON.parse(raw || "[]");
-    if (current === null && raw !== null) {
-      localStorage.setItem(ANIILOG_EXPANDED_GROUPS_STORAGE_KEY, JSON.stringify(saved));
-    }
-  } catch {
-    saved = [];
-  }
-
-  state.aniilogExpandedGroups = new Set(
-    Array.isArray(saved) ? saved.filter((value) => typeof value === "string") : []
-  );
-  return state.aniilogExpandedGroups;
-}
-
-function persistAniilogExpandedGroups(expandedGroups) {
-  try {
-    localStorage.setItem(
-      ANIILOG_EXPANDED_GROUPS_STORAGE_KEY,
-      JSON.stringify([...expandedGroups])
-    );
-  } catch {
-    // Local storage can be unavailable in private browsing modes.
-  }
-}
-
-function getAniilogEntryName(entry) {
-  return String(entry?.name || entry?.displayName || entry?.title || "").trim();
-}
-
-function getAniilogEntryForm(entry) {
-  const direct = String(entry?.form || entry?.formName || entry?.variant || "").trim();
-  if (direct) return direct;
-
-  return String(entry?.subtitle || "")
-    .replace(/^#\d+\s*[-\u2022]\s*/u, "")
-    .trim();
-}
-
-function getAniilogEntryNumber(entry) {
-  const direct = String(
-    entry?.aniilogNumber
-      || entry?.aniilogNo
-      || entry?.aniilog_number
-      || entry?.number
-      || ""
-  ).trim();
-  if (direct) return direct.replace(/^#/, "");
-  return String(entry?.subtitle || "").match(/#?(\d{1,3})/)?.[1] || "";
-}
-
-function getAniilogGroupKey(entry) {
-  const familyId = String(entry?.family_id || "").trim().toLowerCase();
-  if (familyId) return `family::${familyId}`;
-  const number = getAniilogEntryNumber(entry).toLowerCase();
-  const fullName = getAniilogEntryName(entry).trim();
-  // "Unnamed (Jellyfish)": there the brackets hold the only name it has, not a form, so they stay.
-  const name = (/^unnamed\b/iu.test(fullName) ? fullName : fullName.replace(/\s+\([^)]+\)$/u, "")).trim().toLowerCase();
-  return `${number || "unknown"}::${name || String(entry?.id || "")}`;
-}
-
-function isAniilogBasicForm(entry) {
-  const form = getAniilogEntryForm(entry);
-  return /^(basic|basic form)$/i.test(form)
-    || /\((?:basic|basic form)\)$/i.test(getAniilogEntryName(entry));
-}
-
-function renderAniilogGroupedIndex(entries, selectedId) {
-  const index = document.createElement("div");
-  index.className = "catalog-index catalog-grouped-index";
-  const groups = new Map();
-
-  entries.forEach((entry) => {
-    const key = getAniilogGroupKey(entry);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(entry);
-  });
-
-  const expandedGroups = getAniilogExpandedGroups();
-  groups.forEach((groupEntries, groupKey) => {
-    const baseEntry = groupEntries.find(isAniilogBasicForm) || groupEntries[0];
-    const childEntries = groupEntries.filter((entry) => entry !== baseEntry);
-    const group = document.createElement("section");
-    group.className = "catalog-form-group";
-    group.dataset.aniilogGroup = groupKey;
-
-    const base = document.createElement("div");
-    base.className = "catalog-form-base";
-    const baseRow = createCatalogIndexRow(baseEntry, selectedId, "aniilog", null);
-    base.append(baseRow);
-    group.append(base);
-
-    if (childEntries.length) {
-      const expanded = expandedGroups.has(groupKey);
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "catalog-form-toggle";
-      toggle.setAttribute(
-        "aria-label",
-        `${expanded ? "Collapse" : "Expand"} ${getAniilogEntryName(baseEntry)} forms`
-      );
-      toggle.setAttribute("aria-expanded", String(expanded));
-      toggle.textContent = expanded ? "-" : "+";
-      toggle.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (expandedGroups.has(groupKey)) expandedGroups.delete(groupKey);
-        else expandedGroups.add(groupKey);
-        persistAniilogExpandedGroups(expandedGroups);
-        renderCatalogPreview();
-      });
-      base.append(toggle);
-
-      if (expanded) {
-        const children = document.createElement("div");
-        children.className = "catalog-form-children";
-        childEntries.forEach((childEntry) => {
-          const child = createCatalogIndexRow(childEntry, selectedId, "aniilog", null);
-          child.classList.add("catalog-form-child");
-          children.append(child);
-        });
-        group.append(children);
-      }
-    }
-
-    index.append(group);
-  });
-
-  return index;
-}
-
 function renderCatalogSidebar(view, title, allEntries, entries, selectedId, statusMessage = "", allowControls = true, options = {}) {
   const fragment = document.createDocumentFragment();
   let index = null;
@@ -10454,43 +9833,17 @@ function renderCatalogSidebar(view, title, allEntries, entries, selectedId, stat
   const headingActions = document.createElement("div");
   headingActions.className = "catalog-heading-actions";
   headingActions.append(count);
-  if (view === "aniilog" && allowControls) {
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "catalog-filter-toggle";
-    const toggleSymbol = document.createElement("span");
-    toggleSymbol.className = "catalog-filter-toggle-symbol";
-    toggleSymbol.classList.toggle("is-open", state.aniilogFiltersOpen);
-    toggleSymbol.setAttribute("aria-hidden", "true");
-    toggle.append(toggleSymbol);
-    toggle.setAttribute("aria-label", state.aniilogFiltersOpen ? "Collapse filters" : "Expand filters");
-    toggle.setAttribute("aria-expanded", String(state.aniilogFiltersOpen));
-    toggle.addEventListener("click", () => {
-      state.aniilogFiltersOpen = !state.aniilogFiltersOpen;
-      renderCatalogPreview();
-    });
-    headingActions.append(toggle);
-  }
   heading.append(name, headingActions);
   fragment.append(heading);
 
   if (allowControls) {
     const categoryToolbar = renderCatalogCategoryToolbar(view);
     if (categoryToolbar) fragment.append(categoryToolbar);
-    if (view === "aniilog") fragment.append(renderAniilogAreaControl(allEntries), renderAniilogSortControl());
     fragment.append(renderCatalogSearch(view, existingSearchLabel));
   }
 
   if (entries.length) {
-    const hasAniilogSearch = Boolean(
-      view === "aniilog" && AniilogsSearch.parts(state.catalogSearch?.aniilog).length
-    );
-    const shouldGroupAniilog = view === "aniilog"
-      && !hasAniilogSearch
-      && entries.length === allEntries.filter(aniilogEntryMatchesArea).length;
-    index = shouldGroupAniilog
-      ? renderAniilogGroupedIndex(entries, selectedId)
-      : renderCatalogIndex(entries, selectedId, view, title);
+    index = renderCatalogIndex(entries, selectedId, view, title);
     index.dataset.catalogView = view;
     index.addEventListener("scroll", () => {
       state.catalogIndexScroll[view] = index.scrollTop;
@@ -10516,16 +9869,29 @@ function renderCatalogSidebar(view, title, allEntries, entries, selectedId, stat
   }
 }
 
+// The Aniimo whose page is open, or null on the list.
+function aniilogSelectedEntry() {
+  const id = aniimoFormIdFromKey(state.catalogSelection.aniilog);
+  return id ? allCatalogEntriesForView("aniilog").find((entry) => String(entry.form_id) === id) || null : null;
+}
+
 function renderCatalogPreview(options = {}) {
   if (!isCatalogView()) return;
   const view = state.sidebarView;
-  const title = view === "aniilog" ? "Aniilog" : "Item-log";
-  const sidebarTitle = view === "aniilog" ? "Filters" : "Items";
+  window.AniilogsEntry.leave();
+  window.AniilogsList.leave();
+  // The AniiLogs have the whole page: the list's search and filters stand above it, not at its side. The list is not to
+  // be read out whole at every press; it says its own count.
+  document.body.classList.toggle("aniilog-page-open", view === "aniilog");
+  if (view === "aniilog") els.catalogPanel.removeAttribute("aria-live");
+  else els.catalogPanel.setAttribute("aria-live", "polite");
+  const title = view === "aniilog" ? "AniiLogs" : "Item-log";
+  const sidebarTitle = "Items";
   const currentIndex = els.catalogSidebarContent.querySelector(".catalog-index");
   if (currentIndex?.dataset.catalogView === view) state.catalogIndexScroll[view] = currentIndex.scrollTop;
   els.catalogPanel.querySelector(".catalog-aniimo-live-viewer")?.stop();
   els.catalogPanel.textContent = "";
-  els.catalogPanel.classList.remove("is-aniilog-form");
+  els.catalogPanel.classList.remove("is-aniilog-form", "is-aniilog-list");
   els.catalogPanel.setAttribute("aria-label", `${title} catalogue`);
 
   const heading = document.createElement("header");
@@ -10538,13 +9904,6 @@ function renderCatalogPreview(options = {}) {
   headingCopy.append(name, subtitle);
   heading.append(headingCopy);
   els.catalogPanel.append(heading);
-
-  if (view === "aniilog" && state.aniilogData?.review_notice) {
-    const notice = document.createElement("p");
-    notice.className = "catalog-review-notice";
-    notice.textContent = state.aniilogData.review_notice;
-    els.catalogPanel.append(notice);
-  }
 
   const loadError = catalogLoadErrorForView(view);
   if (loadError) {
@@ -10579,30 +9938,23 @@ function renderCatalogPreview(options = {}) {
   }
 
   if (view === "aniilog" && state.pendingAniimoName) resolvePendingAniimoName();
-  if (view === "aniilog") state.catalogSelection.aniilog = aniilogEntryIdForForm(state.catalogSelection.aniilog);
+  const opened = view === "aniilog" ? aniilogSelectedEntry() : null;
+  if (view === "aniilog" && !opened) {   // the list
+    els.catalogSidebarContent.replaceChildren();
+    els.catalogPanel.classList.add("is-aniilog-list");
+    els.catalogPanel.replaceChildren(window.AniilogsList.render(aniilogPageApi));
+    return;
+  }
   const allEntries = allCatalogEntriesForView(view);
   const entries = catalogEntriesForView(view);
-  if (view === "aniilog" && state.aniilogData?.totals && developerModeEnabled()) {
-    const totals = state.aniilogData.totals;
-    const specialSummary = Number(totals.starter_special_forms) > 0
-      ? ` · ${formatNumber(totals.starter_special_families)} Legendary starter families / ${formatNumber(totals.starter_special_forms)} forms`
-      : "";
-    const whisperwakeSummary = Number(totals.whisperwake_forms) > 0
-      ? ` · ${formatNumber(totals.whisperwake_species)} Whisperwake Isles species / ${formatNumber(totals.whisperwake_forms)} forms`
-      : "";
-    subtitle.textContent = `${formatNumber(totals.idyll_species)} Breezy Plains species / ${formatNumber(totals.idyll_forms)} forms${whisperwakeSummary} · ${formatNumber(totals.collection_species)} Seasonal Keepsakes species / ${formatNumber(totals.collection_forms)} forms${specialSummary} · ${formatNumber(totals.entries)} visible forms total`;
-  } else if (view === "aniilog") {
+  if (view === "aniilog") {
     subtitle.textContent = "Current-build Aniimo records";
-  } else if (view === "itemlog" && allEntries.length) {
+  } else if (allEntries.length) {
     subtitle.textContent = `Showing ${formatNumber(countedEntries(entries))} of ${formatNumber(countedEntries(allEntries))} items`;
     headingCopy.append(renderItemlogCategoryChips(allEntries));
   }
-  if (!entries.length) {
-    const entryLabel = view === "aniilog" ? "Aniimo" : "Item";
-    const noResultsFromFilters = view === "aniilog" && hasActiveAniilogFilters();
-    const noResultsMessage = noResultsFromFilters
-      ? "Those filters are too specific. Try fewer filters or a different combination."
-      : (catalogSearchForView(view) ? `No ${entryLabel} entries match that search.` : "No catalogue records are available.");
+  if (!entries.length && !opened) {
+    const noResultsMessage = catalogSearchForView(view) ? "No Item entries match that search." : "No catalogue records are available.";
     renderCatalogSidebar(
       view,
       sidebarTitle,
@@ -10620,7 +9972,7 @@ function renderCatalogPreview(options = {}) {
     return;
   }
 
-  const selected = entries.find((entry) => entry.id === state.catalogSelection[view]) || entries[0];
+  const selected = opened || entries.find((entry) => entry.id === state.catalogSelection[view]) || entries[0];
   state.catalogSelection[view] = selected.id;
   if (view === "aniilog") syncAniimoAddress(selected);
   let approvedGenders = null;
@@ -10640,43 +9992,30 @@ function renderCatalogPreview(options = {}) {
     );
     state.aniilogGenderSelection = retainedLiveViewerGender(approvedGenders, state.aniilogGenderSelection);
   }
-  renderCatalogSidebar(view, sidebarTitle, allEntries, entries, selected.id, "", true, options);
-  els.catalogPanel.append(view === "aniilog" ? renderAniilogCatalogRecord(selected) : renderItemLogCatalogRecord(selected));
+  if (view === "itemlog") {
+    renderCatalogSidebar(view, sidebarTitle, allEntries, entries, selected.id, "", true, options);
+    els.catalogPanel.append(renderItemLogCatalogRecord(selected));
+  }
   els.catalogPanel.classList.toggle("is-aniilog-form", view === "aniilog");
   if (view === "aniilog") {
-    // One row: View Model, Hide/Show Artwork (the background Aniimo), Locate on Map.
-    const headingActions = document.createElement("div");
-    headingActions.className = "catalog-heading-actions";
-    const hideArtworkButton = document.createElement("button");
-    hideArtworkButton.type = "button";
-    hideArtworkButton.className = "catalog-hide-artwork-button";
-    hideArtworkButton.addEventListener("click", () => setArtworkHidden(!artworkHidden()));
-    headingActions.append(hideArtworkButton);
     const modelAppearances = viewModelAppearances(selected);
+    let modelButton = null;
     if (modelAppearances.length) {
-      const modelButton = document.createElement("button");
+      modelButton = document.createElement("button");
       modelButton.type = "button";
       modelButton.className = "catalog-model-button";
       modelButton.textContent = state.aniilogModelMode ? "Back to Aniilog UI" : "View Model";
       modelButton.setAttribute("aria-pressed", String(state.aniilogModelMode));
       modelButton.addEventListener("click", () => setAniilogModelMode(!state.aniilogModelMode));
-      headingActions.prepend(modelButton);
-      attachViewModel(els.catalogPanel.querySelector(".catalog-aniilog-record"), selected, modelAppearances);
     }
-    // View Model and Hide/Show Artwork sit in the form header beside Locate on Map (the page header row is then empty,
-    // which gives the fixed grid more height).
-    const identity = els.catalogPanel.querySelector(".catalog-aniilog-record > .catalog-identity");
-    let identityActions = identity?.querySelector(".catalog-identity-actions");
-    if (identity && !identityActions) {
-      identityActions = document.createElement("div");
-      identityActions.className = "catalog-identity-actions";
-      identity.append(identityActions);
+    const record = window.AniilogsEntry.render(selected, aniilogPageApi, { modelButton });
+    if (state.aniilogShowcaseMode) {   // ?artwork=1: the Aniimo alone, filling the page
+      attachPackedAniimoBackdrop(record, selected);
+      attachLiveAniimoViewer(record, selected, selected.showcase_media, state.aniilogGenderSelection);
     }
-    if (identityActions) identityActions.prepend(...headingActions.childNodes);
-    else els.catalogPanel.querySelector(".catalog-heading")?.append(headingActions);
-    const selectedFamily = String(selected.base_id || selected.research_id || selected.name || "");
-    const variants = allCatalogEntriesForView("aniilog")
-      .filter((candidate) => String(candidate?.base_id || candidate?.research_id || candidate?.name || "") === selectedFamily)
+    els.catalogPanel.append(record);
+    if (modelAppearances.length) attachViewModel(record, selected, modelAppearances);
+    const variants = aniilogFormsOf(selected)
       .sort((a, b) => String(a.form_label || a.form_name || "").localeCompare(String(b.form_label || b.form_name || "")));
     const artworkControls = document.createElement("div");
     artworkControls.className = "catalog-artwork-controls";
@@ -10718,7 +10057,8 @@ function renderCatalogPreview(options = {}) {
         // the name in its own box, so a narrow menu shortens it with "…" instead of running into the arrow
         const name = document.createElement("span");
         name.className = "catalog-artwork-select-label";
-        name.textContent = option.label;
+        // inside its group the open list shows an option's short name (listLabel); the closed button its whole label
+        name.textContent = (!closed && option.listLabel) || option.label;
         target.append(name);
         // An option's suffix (an Umbral form's " · Umbral") never shortens on the closed button: only the part
         // before it gets the "…". The open list shows the whole label as one name.
@@ -10735,6 +10075,40 @@ function renderCatalogPreview(options = {}) {
         close();
         onChange(option.value);
       };
+      // Options that name a group (View Model's Animation menu: the viewer's sections) are listed under that
+      // group's title, which opens and closes it. A long list starts with only the chosen option's group open.
+      const groupedCount = options.filter((option) => option.group).length;
+      const startClosed = groupedCount > 24;
+      const groups = new Map();
+      const groupFor = (title) => {
+        if (groups.has(title)) return groups.get(title);
+        const section = document.createElement("div");
+        section.className = "catalog-artwork-select-group";
+        section.setAttribute("role", "group");
+        section.setAttribute("aria-label", title);
+        const titleButton = document.createElement("button");
+        titleButton.type = "button";
+        titleButton.className = "catalog-artwork-select-group-title";
+        const titleName = document.createElement("span");
+        titleName.textContent = title;
+        const count = document.createElement("span");
+        count.className = "catalog-artwork-select-group-count";
+        titleButton.append(titleName, count);
+        const items = document.createElement("div");
+        items.className = "catalog-artwork-select-group-items";
+        const open = (on) => {
+          items.hidden = !on;
+          titleButton.setAttribute("aria-expanded", String(on));
+        };
+        open(!startClosed);
+        titleButton.addEventListener("click", () => open(items.hidden));
+        section.append(titleButton, items);
+        menu.append(section);
+        const group = { items, count, open, size: 0 };
+        groups.set(title, group);
+        return group;
+      };
+      if (groupedCount) menu.classList.add("has-groups");
       options.forEach((option) => {
         const item = document.createElement("button");
         item.type = "button";
@@ -10742,10 +10116,17 @@ function renderCatalogPreview(options = {}) {
         item.setAttribute("role", "option");
         fill(item, option);
         item.disabled = Boolean(option.disabled);
-        item.setAttribute("aria-selected", String(String(option.value) === String(value)));
+        const chosen = String(option.value) === String(value);
+        item.setAttribute("aria-selected", String(chosen));
         item.addEventListener("click", () => choose(option));
-        menu.append(item);
-        if (String(option.value) === String(value)) fill(button, option, true);
+        if (option.group) {
+          const group = groupFor(option.group);
+          group.items.append(item);
+          group.size += 1;
+          group.count.textContent = String(group.size);
+          if (chosen) group.open(true);
+        } else menu.append(item);
+        if (chosen) fill(button, option, true);
       });
       button.addEventListener("click", () => {
         if (disabled) return;
@@ -10755,6 +10136,8 @@ function renderCatalogPreview(options = {}) {
         menu.classList.remove("opens-left");
         if (next && menu.getBoundingClientRect().right > window.innerWidth) menu.classList.add("opens-left");
         wrapper.setAttribute("aria-expanded", String(next));
+        // a list in groups is long: it opens at the chosen option
+        if (next && groupedCount) menu.querySelector('.catalog-artwork-select-option[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
       });
       wrapper.append(button, menu);
       return wrapper;
@@ -10924,7 +10307,26 @@ function renderCatalogPreview(options = {}) {
           state.aniilogModelGender = value;
           els.catalogPanel.querySelector(".catalog-model-viewer")?.control({ gender: value });
         });
-        renderModelOptionMenu("motion", "Animation", (options.motions || []).map((m) => ({ value: m.value, label: m.value ? m.label : "Idle" })), options.motion, (value) => {
+        // The viewer names each animation's section (group), its name inside the section (short) and the order of
+        // the sections (motionGroups): the list then goes section by section, each in the viewer's own order, with
+        // Idle above them. A viewer that names no sections gets the one plain list.
+        const sectionOrder = Array.isArray(options.motionGroups) ? options.motionGroups : [];
+        const sectionOf = (m) => (sectionOrder.length && m.value && m.group ? String(m.group) : "");
+        const sectionRank = (m) => {
+          const section = sectionOf(m);
+          if (!section) return 0;
+          const at = sectionOrder.indexOf(section);
+          return at < 0 ? sectionOrder.length + 1 : at + 1;
+        };
+        const motionOptions = (options.motions || [])
+          .map((m, index) => ({ m, index }))
+          .sort((a, b) => sectionRank(a.m) - sectionRank(b.m) || a.index - b.index)
+          .map(({ m }) => {
+            const option = { value: m.value, label: m.value ? m.label : "Idle" };
+            const section = sectionOf(m);
+            return section ? { ...option, group: section, listLabel: m.short || m.label } : option;
+          });
+        renderModelOptionMenu("motion", "Animation", motionOptions, options.motion, (value) => {
           state.aniilogModelMotion = value;
           els.catalogPanel.querySelector(".catalog-model-viewer")?.control({ motion: value });
         });
@@ -10956,7 +10358,6 @@ function renderCatalogPreview(options = {}) {
     }
     setAniilogShowcaseMode(state.aniilogShowcaseMode);
     setAniilogModelMode(state.aniilogModelMode);
-    applyArtworkHidden();
   }
   scheduleMobileCatalogStickyIdentity();
 }
@@ -10983,9 +10384,7 @@ function setAniilogShowcaseMode(enabled) {
     select.hidden = !state.aniilogShowcaseMode;
   });
   els.catalogPanel.querySelector(".catalog-artwork-controls:not(.catalog-model-controls)")?.classList.toggle("is-visible", state.aniilogShowcaseMode);
-  document.querySelector(".catalog-mobile-sticky-identity")?.classList.toggle("is-showcase", state.aniilogShowcaseMode);
   if (record) record.setAttribute("aria-label", state.aniilogShowcaseMode ? "Aniimo artwork showcase" : "Aniilog entry");
-  applyArtworkHidden();
   artworkExitBar().hidden = !state.aniilogShowcaseMode;
 }
 
@@ -11563,12 +10962,8 @@ function setAniilogModelMode(enabled) {
   const viewer = record?.querySelector(".catalog-model-viewer");
   if (on) viewer?.start();
   else viewer?.stop();
-  document.querySelector(".catalog-mobile-sticky-identity")?.classList.toggle("is-showcase", on || showcase);
   if (record && on) record.setAttribute("aria-label", "Aniimo 3D model");
   syncViewModelAddress();
-  applyArtworkHidden();
-  // The form header is hidden in View Model and shown again on exit: the phones' pinned copy of it follows.
-  scheduleMobileCatalogStickyIdentity();
 }
 
 function removeMobileCatalogStickyIdentity() {
@@ -11578,22 +10973,19 @@ function removeMobileCatalogStickyIdentity() {
 
 function syncMobileCatalogStickyIdentity() {
   const view = state.sidebarView;
-  const recordSelector = view === "aniilog" ? ".catalog-aniilog-record" : ".catalog-itemlog-record";
+  const recordSelector = ".catalog-itemlog-record";
   const identity = els.catalogPanel.querySelector(
     `${recordSelector} > .catalog-identity, ${recordSelector} > .catalog-itemlog-hero > .catalog-identity`,
   );
-  const stickyEnabled = (view === "aniilog" || view === "itemlog")
-    && !els.catalogPanel.hidden;
+  const stickyEnabled = view === "itemlog" && !els.catalogPanel.hidden;
   if (!identity || !stickyEnabled) {
     removeMobileCatalogStickyIdentity();
     return;
   }
   const identityRect = identity.getBoundingClientRect();
   const recordRect = identity.closest(recordSelector)?.getBoundingClientRect();
-  // A header that isn't drawn (View Model hides it; its name sits in the top bar) has a 0x0 box at the top, which
-  // is not "scrolled past": a copy made then would keep View Model's buttons and show up over the page on exit.
-  const isStuck = (identityRect.width > 0 || identityRect.height > 0)
-    && identityRect.top <= 0
+  // (inside aLogs the site's bar stays on top of a narrow window too)
+  const isStuck = identityRect.top <= (MOBILE_LAYOUT_QUERY.matches ? window.AniilogsParts.barAbove() : 0)
     && Boolean(recordRect && recordRect.bottom > identityRect.height + 1);
   if (!isStuck) {
     removeMobileCatalogStickyIdentity();
@@ -11624,18 +11016,8 @@ function syncMobileCatalogStickyIdentity() {
     if (stickyLocate && sourceLocate) {
       stickyLocate.addEventListener("click", () => sourceLocate.click());
     }
-    // The cloned View Model / Hide-Show Artwork buttons press the real ones.
-    stickyIdentity.querySelectorAll(".catalog-model-button, .catalog-hide-artwork-button").forEach((button) => {
-      button.addEventListener("click", () => identity.querySelector(`.${button.classList[0]}`)?.click());
-    });
-    // So do its form chips (same order as the header's).
-    const sourceForms = identity.querySelectorAll(".afp-form");
-    stickyIdentity.querySelectorAll(".afp-form").forEach((button, index) => {
-      button.addEventListener("click", () => sourceForms[index]?.click());
-    });
     document.body.append(stickyIdentity);
   }
-  stickyIdentity.classList.toggle("is-showcase", view === "aniilog" && state.aniilogShowcaseMode);
   // The real header scrolls on under the pinned copy; hide it so its buttons don’t peek out below.
   identity.classList.add("is-under-sticky");
   stickyIdentity.style.setProperty("--catalog-sticky-left", `${Math.max(0, identityRect.left)}px`);
@@ -11650,957 +11032,16 @@ function scheduleMobileCatalogStickyIdentity() {
   });
 }
 
-// Lumin entries the checklist leaves out, so each find counts once: a Themed Puzzle that gives no Amber
-// (LUMIN_NO_AMBER), and an Amber linked to a puzzle entry that is itself on the checklist (the puzzle stands for both).
-const LUMIN_NO_AMBER = new Set(window.ANIILOGS_LUMIN_NO_AMBER || []);
-const LUMIN_SANCTUM_ENTRIES = [...(window.ANIILOGS_SANCTUM_LUMIN || []), ...(window.ANIILOGS_MORPHLING_LUMIN || [])];
-let luminLeftOutCache = new WeakMap();
-function luminChecklistLeftOut(entries) {
-  if (luminLeftOutCache.has(entries)) return luminLeftOutCache.get(entries);
-  const ids = new Set(entries.map((entry) => entry?.completion_states?.[0]?.id).filter(Boolean));
-  const out = new Set(LUMIN_NO_AMBER);
-  ids.forEach((id) => {
-    if (!id.startsWith("amber:overworld:")) return;
-    if ((LUMIN_LINKS[id] || []).some((linkedId) => ids.has(linkedId) && !LUMIN_NO_AMBER.has(linkedId))) out.add(id);
-  });
-  luminLeftOutCache.set(entries, out);
-  return out;
-}
-
-function checklistEntriesForCategory(category = state.checklistCategory) {
-  if (!Array.isArray(state.checklistData?.entries)) return [];
-  const extra = developerContentAllowed() ? developerEntries.checklist : [];
-  const leftOut = luminChecklistLeftOut(state.checklistData.entries);
-  const sanctums = state.checklistData.entries.some((entry) => entry?.map_id === "country-of-time")
-    && !state.checklistData.entries.some((entry) => entry?.kind === "lumin_sanctum") ? LUMIN_SANCTUM_ENTRIES : [];
-  return [...state.checklistData.entries, ...sanctums, ...extra].filter((entry) => (
-    entry?.category === category && !leftOut.has(entry?.completion_states?.[0]?.id)
-  ));
-}
-
-const LUMIN_CHECKLIST_TABS = Object.freeze([
-  { id: "ambers", label: "Ambers", kind: "lumin_amber", sourceType: "overworld" },
-  { id: "sanctums", label: "Sanctums", kind: "lumin_sanctum", sourceType: "sanctum" },
-  { id: "markings", label: "Markings", kind: "lumin_amber", sourceType: "lumin_marking" },
-  { id: "boss-clears", label: "Bosses", kind: "lumin_amber", sourceType: "quest" },
-  { id: "event-embers", label: "Events", kind: "lumin_amber", sourceType: "event" },
-  { id: "morphlings", label: "Morphlings", kind: "lumin_morphling", sourceType: "morphling" },
-]);
-
-function luminChecklistEntries(tabId = state.luminChecklistTab) {
-  const tab = LUMIN_CHECKLIST_TABS.find((candidate) => candidate.id === tabId)
-    || LUMIN_CHECKLIST_TABS[0];
-  return checklistEntriesForCategory("ambers").filter((entry) => (
-    entry?.kind === tab.kind && entry?.source_type === tab.sourceType
-  ));
-}
-
-// The Chests checklist's tabs, like Lumin's: one per tier of modern chest, and the Ancient chests (every tier) on
-// their own.
-const CHEST_CHECKLIST_TABS = Object.freeze([
-  { id: "basic", label: "Basic", tier: "blue" },
-  { id: "exquisite", label: "Exquisite", tier: "purple" },
-  { id: "magnificent", label: "Magnificent", tier: "gold" },
-  { id: "ancient", label: "Ancient" },
-]);
-
-function chestChecklistEntries(tabId = state.chestChecklistTab) {
-  const tab = CHEST_CHECKLIST_TABS.find((candidate) => candidate.id === tabId) || CHEST_CHECKLIST_TABS[0];
-  return checklistEntriesForCategory("chests").filter((entry) => (
-    tab.tier ? entry?.chest_tier === tab.tier && !isAncientChest(entry) : isAncientChest(entry)
-  ));
-}
-
-// The Journey Journal's checklist tabs: its three parts, as the game's own journal has them.
-const JOURNAL_CHECKLIST_TABS = Object.freeze([
-  { id: "writings", label: "Writings" },
-  { id: "landscapes", label: "Landscapes" },
-  { id: "curio", label: "Curio" },
-]);
-
-function journalChecklistEntries(tabId = state.journalChecklistTab) {
-  const tab = JOURNAL_CHECKLIST_TABS.find((candidate) => candidate.id === tabId) || JOURNAL_CHECKLIST_TABS[0];
-  return checklistEntriesForCategory("journal").filter((entry) => entry?.journal_part === tab.id);
-}
-
-// A checklist category with its own row of tabs under the main ones: its tabs, which state field holds the open
-// one, and the entries a tab lists.
-const CHECKLIST_SUB_TABS = Object.freeze({
-  ambers: { tabs: LUMIN_CHECKLIST_TABS, stateKey: "luminChecklistTab", entries: luminChecklistEntries, label: "Lumin checklist sources" },
-  chests: { tabs: CHEST_CHECKLIST_TABS, stateKey: "chestChecklistTab", entries: chestChecklistEntries, label: "Chest tiers" },
-  journal: { tabs: JOURNAL_CHECKLIST_TABS, stateKey: "journalChecklistTab", entries: journalChecklistEntries, label: "Journal parts" },
-});
-
-function checklistEntriesForActiveTab() {
-  const subTabs = CHECKLIST_SUB_TABS[state.checklistCategory];
-  return subTabs ? subTabs.entries() : checklistEntriesForCategory();
-}
-
-function checklistSpecialEntries() {
-  return Array.isArray(state.checklistData?.special_entries)
-    ? state.checklistData.special_entries
-    : [];
-}
-
-// The rare Sparkling columns (Dazzling, Shadow) are extras: they are tracked but left out of every total.
-function checklistStateCounts(completionState) {
-  return completionState?.counts_toward_total !== false;
-}
-
-function checklistCompletionStateIds(entries) {
-  const ids = new Set();
-  entries.forEach((entry) => {
-    (entry?.completion_states || []).filter(checklistStateCounts).forEach((completionState) => {
-      const id = String(completionState?.id || "").trim();
-      if (id) ids.add(id);
-    });
-  });
-  return ids;
-}
-
-function completedChecklistCount(entries = [
-  ...checklistEntriesForCategory("aniimo"),
-  ...checklistEntriesForCategory("ambers"),
-  ...checklistSpecialEntries(),
-]) {
-  const stateIds = checklistCompletionStateIds(entries);
-  return [...stateIds].filter((id) => state.completed.has(id)).length;
-}
-
-function checklistCompletionStateQuantity(completionState) {
-  const value = Number(completionState?.quantity ?? 1);
-  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 1;
-}
-
-// The game's Lumin counter for a region stops at its cap (Breezy Plains: 200, though more can be found there); every
-// find stays on the map and checklist, only the counted Lumin stop at the cap.
-const LUMIN_REGION_CAPS = Object.freeze({ "country-of-time": 200 });
-
-function checklistProgress(entries) {
-  const useRewardQuantities = entries.some((entry) => entry?.category === "ambers");
-  const seen = new Set();
-  const byRegion = new Map();
-  let completed = 0;
-  let total = 0;
-  entries.forEach((entry) => {
-    if (isDeveloperOverlayEntry(entry)) return;
-    const cap = useRewardQuantities && entry?.category === "ambers" ? LUMIN_REGION_CAPS[entry?.map_id] : undefined;
-    (entry?.completion_states || []).filter(checklistStateCounts).forEach((completionState) => {
-      const id = String(completionState?.id || "").trim();
-      if (!id || seen.has(id)) return;
-      seen.add(id);
-      const quantity = useRewardQuantities ? checklistCompletionStateQuantity(completionState) : 1;
-      const done = state.completed.has(id) ? quantity : 0;
-      if (cap === undefined) {
-        total += quantity;
-        completed += done;
-        return;
-      }
-      const region = byRegion.get(entry.map_id) || { cap, total: 0, completed: 0 };
-      region.total += quantity;
-      region.completed += done;
-      byRegion.set(entry.map_id, region);
-    });
-  });
-  byRegion.forEach((region) => {
-    total += Math.min(region.total, region.cap);
-    completed += Math.min(region.completed, region.cap);
-  });
-  return { completed, total };
-}
-
-function totalChecklistCompletions() {
-  if (!state.checklistData) return state.completed.size;
-  return completedChecklistCount();
-}
-
-function checklistEntryMatches(entry) {
-  if (!state.checklistSearch.length) return true;
-  return searchHits(searchText([
-    entry?.id,
-    entry?.name,
-    entry?.form_label,
-    entry?.aniilog_number,
-    entry?.source_label,
-    entry?.map_label,
-    entry?.research_country?.name,
-    entry?.area_name,
-    entry?.coordinate_key,
-    entry?.classification,
-    entry?.detail,
-    entry?.completion_states?.filter(checklistStateCounts).map((completionState) => completionState?.label),
-  ]), state.checklistSearch);
-}
-
-const LUMIN_COMPLETION_MARKER_TYPES = new Set(["lumin_amber", "lumin_marking", "teleport_sanctum", "quest_lumen_seed", "lumin_event"]);
-const LUMIN_CHECKLIST_ENTRY_KINDS = new Set(["lumin_amber", "lumin_sanctum", "lumin_morphling"]);
-
-// A Sanctum (a map teleport) gives Lumin Amber on its first clear (lumin-routes.js, ANIILOGS_SANCTUM_LUMIN): every
-// Breezy Plains one, and elsewhere the ones that list names (Whisperwake's Memories of the Shoals, Season 2).
-const LUMIN_SANCTUM_PIN_KEYS = new Set((window.ANIILOGS_SANCTUM_LUMIN || []).map((entry) => `${entry.scene_id}:${entry.coordinate_key}`));
-function isLuminSanctumSpawn(spawn) {
-  return spawn?.marker_type === "teleport" && spawn?.teleport_type === "sanctum"
-    && (String(spawn?.scene_id) === "3000" || LUMIN_SANCTUM_PIN_KEYS.has(`${spawn?.scene_id}:${spawn?.coordinate_key}`));
-}
-
-// A Breezy Plains Morphling's Memory (a map "misc" mark) gives one Lumin Amber on its first clear (ANIILOGS_MORPHLING_LUMIN).
-function isLuminMorphlingSpawn(spawn) {
-  return spawn?.item_id === "current-poi-10402" && String(spawn?.scene_id) === "3000";
-}
-
-function isLuminCompletionSpawn(spawn) {
-  return Boolean(spawn) && (LUMIN_COMPLETION_MARKER_TYPES.has(spawn.marker_type) || isLuminSanctumSpawn(spawn)
-    || isLuminMorphlingSpawn(spawn));
-}
-
-function isLuminChecklistEntry(entry) {
-  return LUMIN_CHECKLIST_ENTRY_KINDS.has(entry?.kind);
-}
-
-// A checklist row that is a map pin (a Lumin's, a chest's, a Journey Journal page's): it can be located, and its tick
-// is the pin's.
-function isMapPinChecklistEntry(entry) {
-  return isLuminChecklistEntry(entry) || entry?.kind === "treasure_chest" || entry?.kind === "journal_page";
-}
-
-function luminSourceTypeForSpawn(spawn) {
-  if (spawn?.marker_type === "lumin_amber") return "overworld";
-  if (spawn?.marker_type === "lumin_marking") return "lumin_marking";
-  if (spawn?.marker_type === "teleport_sanctum" || isLuminSanctumSpawn(spawn)) return "sanctum";
-  if (isLuminMorphlingSpawn(spawn)) return "morphling";
-  if (spawn?.marker_type === "quest_lumen_seed") return "quest";
-  if (spawn?.marker_type === "lumin_event") return "event";
-  return "";
-}
-
-function luminCompletionIdForSpawn(spawn) {
-  if (!isLuminCompletionSpawn(spawn)) return "";
-  const explicitCompletionId = String(spawn?.completion_id || "").trim();
-  if (explicitCompletionId) return explicitCompletionId;
-  const sourceType = luminSourceTypeForSpawn(spawn);
-  const mapId = String(spawn.map_id || "").trim();
-  const sceneId = String(spawn.scene_id || "").trim();
-  const coordinateKey = String(spawn.coordinate_key || "").trim();
-  if (!mapId || !sceneId || !coordinateKey) return "";
-  return `amber:${sourceType}:${mapId}:${sceneId}:${coordinateKey}:collected`;
-}
-
-function luminCompletionIdForChecklistEntry(entry) {
-  const completionState = (entry?.completion_states || []).find((candidate) => (
-    String(candidate?.id || "").endsWith(":collected")
-  ));
-  return String(completionState?.id || "").trim();
-}
-
-// One-time pins (Lumens, chests, pickups, teleports...) can be marked collected; Aniimo spawns, anything with a
-// respawn timer and anything that is there again in every run (a Sanctum's chests and nests: repeats_each_run)
-// cannot. The desktop app sets the same ids from the in-game map.
-function spawnCompletionId(spawn) {
-  const luminId = luminCompletionIdForSpawn(spawn);
-  if (luminId || !spawn) return luminId;
-  if (spawn.marker_type === "aniimo_spawn") return "";
-  if (spawn.repeats_each_run === true) return "";
-  if (respawnSecondsForSpawn(spawn, state.data?.itemsById?.get(spawn.item_id))) return "";
-  // A floor's copy of a surface pin (a chest in Blazing Rock Cavern...) names the surface pin's id, so a mark set on
-  // either one, or in the checklist, is the same mark.
-  const explicitCompletionId = String(spawn.completion_id || "").trim();
-  if (explicitCompletionId) return explicitCompletionId;
-  const mapId = String(spawn.map_id || "").trim();
-  const itemId = String(spawn.item_id || "").trim();
-  const coordinateKey = String(spawn.coordinate_key || "").trim();
-  return mapId && itemId && coordinateKey ? `pin:${mapId}:${itemId}:${coordinateKey}:collected` : "";
-}
-
-function spawnCollected(spawn) {
-  const id = spawnCompletionId(spawn);
-  return Boolean(id) && state.completed.has(id);
-}
-
-function toggleSpawnCollected(entry) {
-  const id = spawnCompletionId(entry.spawn);
-  if (!id) return false;
-  clearLocatedSpawn();
-  state.hoveredCanvasIndex = null;
-  hideCanvasTooltip();
-  const collected = !state.completed.has(id);
-  setLinkedCompletion(id, collected);
-  persistLocalTracking();
-  if (collected && !state.preferences.showCollected && state.selectedSpawnIndex === entry.index) dismissSelection();
-  refreshLuminCompletionViews();
-  refreshVisibility();
-  return true;
-}
-
-function createPinCompletionBadge() {
-  const badge = document.createElement("span");
-  badge.className = "pin-completion-badge";
-  badge.setAttribute("aria-hidden", "true");
-  badge.textContent = "\u2713";
-  return badge;
-}
-
-function syncPinCompletionBadge(pin, spawn) {
-  const completionId = spawnCompletionId(spawn);
-  if (!completionId) return;
-  const completed = state.completed.has(completionId);
-  pin.classList.toggle("pin-completed", completed);
-  const existingBadge = pin.querySelector(".pin-completion-badge");
-  if (completed && !existingBadge) {
-    pin.querySelector(".pin-body")?.append(createPinCompletionBadge());
-  } else if (!completed && existingBadge) {
-    existingBadge.remove();
-  }
-}
-
-function syncLuminCompletionPins() {
-  if (state.canvasMode) {
-    scheduleCanvasRender();
-    return;
-  }
-  els.pinLayer.querySelectorAll(".pin[data-spawn-index]").forEach((pin) => {
-    const index = Number(pin.dataset.spawnIndex);
-    const spawn = state.data?.spawns[index];
-    if (spawnCompletionId(spawn)) syncPinCompletionBadge(pin, spawn);
-  });
-}
-
-function refreshLuminCompletionViews() {
-  syncLuminCompletionPins();
-  renderChecklist();
-  renderSettings();
-}
-
-function waitForActiveMapDataset(mapId, timeoutMs = 6000) {
-  return new Promise((resolve, reject) => {
-    const deadline = window.performance.now() + timeoutMs;
-    const check = () => {
-      if (state.activeMapId !== mapId) {
-        reject(new Error("Map changed before the marker could be located."));
-        return;
-      }
-      if (state.mapLoadError) {
-        reject(state.mapLoadError);
-        return;
-      }
-      if (!state.loadingMapId) {
-        resolve();
-        return;
-      }
-      if (window.performance.now() >= deadline) {
-        reject(new Error("Timed out while loading map markers."));
-        return;
-      }
-      window.setTimeout(check, 40);
-    };
-    check();
-  });
-}
-
-async function locateChecklistLuminEntry(entry) {
-  const completionId = luminCompletionIdForChecklistEntry(entry);
-  const mapId = String(entry?.map_id || "").trim();
-  if (!completionId || !mapId || !state.data?.mapsById.has(mapId)) return;
-
-  if (state.sidebarView === "checklist") showWorkspaceView("map");
-  if (state.activeMapId !== mapId) switchMap(mapId);
-
-  try {
-    await waitForActiveMapDataset(mapId);
-  } catch (error) {
-    console.error("Could not locate Lumen checklist entry.", error);
-    return;
-  }
-
-  // (the pin's own tick id: a boss's first-clear pin is ticked by its pin id, not a Lumin id)
-  const index = state.data.spawns.findIndex((spawn) => (
-    luminCompletionIdForSpawn(spawn) === completionId || spawnCompletionId(spawn) === completionId
-  ));
-  if (index < 0) {
-    console.warn("No map marker matched the Lumen checklist entry.", entry.id);
-    return;
-  }
-
-  const spawn = state.data.spawns[index];
-  state.locatedSpawnIndex = index;
-  refreshVisibility();
-  selectSpawn(index);
-  focusSpawn(spawn);
-}
-
-function updateChecklistCompletion(entry, completionState, checked) {
-  const completionId = String(completionState?.id || "").trim();
-  if (!completionId) return;
-
-  if (checked && entry?.choice_group) {
-    checklistSpecialEntries().forEach((candidate) => {
-      if (candidate?.id === entry.id || candidate?.choice_group !== entry.choice_group) return;
-      (candidate.completion_states || []).forEach((candidateState) => {
-        const candidateId = String(candidateState?.id || "").trim();
-        if (candidateId && state.completed.has(candidateId)) setCompletion(candidateId, false);
-      });
-    });
-  }
-
-  setLinkedCompletion(completionId, checked);
-  // A Dazzling or Shadow Sparkling is a Sparkling, so ticking one ticks the form's Sparkling too.
-  const sparklingId = checklistSparklingStateId(entry);
-  if (checked && !checklistStateCounts(completionState) && sparklingId && !state.completed.has(sparklingId)) {
-    setCompletion(sparklingId, true);
-  }
-  persistLocalTracking();
-  // (map pins ticked here too)
-  if (isMapPinChecklistEntry(entry)) {
-    refreshLuminCompletionViews();
-  } else {
-    renderChecklist();
-    renderSettings();
-  }
-}
-
-// Breezy Plains rows need no region name; a later region's rows say theirs, since each region's
-// Aniilog numbers start again at #001.
-const CHECKLIST_FIRST_REGION_ID = "300001";
-
-function checklistMetaText(entry) {
-  if (entry?.kind === "treasure_chest") {
-    return [entry.map_label, entry.area_name, entry.coordinate_key].filter(Boolean).join(" - ");
-  }
-  // (parts set apart with " · ", so each is put in the site's language on its own)
-  if (entry?.kind === "journal_page") {
-    return [entry.source_label, entry.map_label, entry.area_name].filter(Boolean).join(" · ");
-  }
-  if (entry?.kind === "aniimo_form") {
-    const region = String(entry.aniilog_number || "").startsWith("#")
-      && entry.research_country?.id !== CHECKLIST_FIRST_REGION_ID
-      ? entry.research_country?.name
-      : "";
-    return [entry.aniilog_number, entry.form_label, region].filter(Boolean).join(" - ");
-  }
-  if (entry?.kind === "aniimo_special") {
-    const label = entry.classification === "starter_choice" ? "Starter choice" : "Temporary evolution";
-    return [label, entry.detail].filter(Boolean).join(" - ");
-  }
-  if (entry?.source_type === "overworld") {
-    return [
-      entry?.source_label,
-      entry?.map_label,
-      entry?.coordinate_key,
-    ].filter(Boolean).join(" - ");
-  }
-  if (entry?.source_type === "quest_reward") {
-    return [entry?.source_label, entry?.quest_name].filter(Boolean).join(" - ");
-  }
-  if (entry?.source_type === "quest") {
-    return [
-      entry?.source_label,
-      entry?.map_label,
-      entry?.area_name,
-      entry?.coordinate_key,
-    ].filter(Boolean).join(" - ");
-  }
-  return [
-    entry?.source_label,
-    entry?.map_label,
-    entry?.area_name,
-    entry?.coordinate_key,
-  ].filter(Boolean).join(" - ");
-}
-
-// A checklist form's "take me there" link to its Aniilog page.
-function appendChecklistAniimoLink(name, entry) {
-  if (!/^\d+$/u.test(String(entry?.form_id || "")) || !ENABLED_WORKSPACE_VIEWS.has("aniilog")) return;
-  const label = `${entry.name || "Aniimo"}${entry.form_label ? ` (${entry.form_label})` : ""}`;
-  const link = window.AniilogsAniimoLink?.create(entry.form_id, label);
-  if (link) name.append(link);
-}
-
-function renderChecklistRow(entry) {
-  const row = document.createElement("article");
-  row.className = "checklist-row";
-  if (entry?.kind === "aniimo_special") row.classList.add("checklist-special-row");
-  if (isLuminChecklistEntry(entry)) row.classList.add("checklist-lumin-row");
-  row.dataset.checklistEntryId = entry.id;
-
-  const iconClasses = ["checklist-icon"];
-  if (entry?.kind === "aniimo_form" || entry?.kind === "aniimo_special") {
-    iconClasses.push("checklist-aniimo-portrait");
-  }
-  if (CHEST_TIER_COLORS[entry?.chest_tier]) {
-    iconClasses.push(`checklist-chest checklist-chest-${entry.chest_tier}`);
-    if (isAncientChest(entry)) iconClasses.push("checklist-chest-ancient");
-  }
-  row.append(CHEST_TIER_COLORS[entry?.chest_tier]
-    ? chestGlyph(iconClasses.join(" "), entry.icon)
-    : makeIcon(iconClasses.join(" "), entry.icon));
-  const content = document.createElement("div");
-  content.className = "checklist-text";
-  const name = document.createElement("strong");
-  name.textContent = entry.name || "Unnamed entry";
-  name.title = name.textContent;
-  const rowBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
-  if (rowBadge) name.append(" ", rowBadge);
-  appendChecklistAniimoLink(name, entry);
-  const meta = document.createElement("small");
-  meta.textContent = checklistMetaText(entry);
-  meta.title = meta.textContent;
-  content.append(name, meta);
-  // A chest says what it pays (its exact contents, or the game's preview when the server rolls them).
-  if (entry?.kind === "treasure_chest" && entry.rewards) {
-    const rewards = document.createElement("small");
-    rewards.className = "checklist-chest-rewards";
-    rewards.textContent = entry.reward_kind === "random" ? `Possible rewards (random): ${entry.rewards}` : entry.rewards;
-    rewards.title = rewards.textContent;
-    content.append(rewards);
-  }
-  // A Journey Journal page a quest gives: the quest's step at the pin.
-  if (entry?.kind === "journal_page" && entry.quest_name) {
-    const quest = document.createElement("small");
-    quest.className = "checklist-chest-rewards";
-    quest.textContent = entry.quest_name;
-    quest.title = quest.textContent;
-    content.append(quest);
-  }
-  row.append(content);
-
-  const states = document.createElement("div");
-  states.className = "checklist-states";
-  (entry.completion_states || []).forEach((completionState) => {
-    const control = document.createElement("label");
-    control.className = "checklist-toggle";
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.checked = state.completed.has(completionState.id);
-    input.setAttribute("aria-label", `${completionState.label} ${entry.name}`);
-    input.addEventListener("change", () => {
-      updateChecklistCompletion(entry, completionState, input.checked);
-    });
-    const label = document.createElement("span");
-    label.textContent = completionState.label;
-    control.append(input, label);
-    states.append(control);
-  });
-  if (isMapPinChecklistEntry(entry) && entry?.map_id
-    && luminCompletionIdForChecklistEntry(entry)) {
-    const locate = document.createElement("button");
-    locate.type = "button";
-    locate.className = "checklist-locate";
-    locate.textContent = "Locate";
-    locate.addEventListener("click", () => {
-      void locateChecklistLuminEntry(entry);
-    });
-    states.append(locate);
-  }
-  row.append(states);
-  return row;
-}
-
-// A form state's column: the part of its id after the form (aniimo:<form>:standard -> "standard").
-function checklistStateColumn(entry, completionState) {
-  const prefix = `aniimo:${entry?.form_id}:`;
-  const id = String(completionState?.id || "");
-  return id.startsWith(prefix) ? id.slice(prefix.length) : id;
-}
-
-// The Aniimo checklist as a table: one row per form, one column per rarity (Standard, Sparkling, Sparkling
-// Type I–X, then the rare Dazzling and Shadow), each column header with its own count. On narrow screens the
-// columns scroll sideways under the form names.
-function renderChecklistAniimoTable(visibleEntries, allEntries) {
-  const columns = [];
-  allEntries.forEach((entry) => (entry.completion_states || []).forEach((completionState) => {
-    const key = checklistStateColumn(entry, completionState);
-    if (!columns.some((column) => column.key === key)) {
-      const rarity = (state.checklistData?.sparkling_rarities || []).find((candidate) => candidate.id === key);
-      const label = completionState.label || key;
-      const type = /^Type (\S+)$/u.exec(label);
-      columns.push({
-        key,
-        label: type ? type[1] : label,
-        caption: type ? "Type" : "",
-        title: rarity ? [rarity.name, rarity.description].filter(Boolean).join(": ") : "",
-      });
-    }
-  }));
-  const section = document.createElement("section");
-  section.className = "checklist-section checklist-table-scroll";
-  const table = document.createElement("div");
-  table.className = "checklist-table";
-  // Word columns (Standard, Sparkling, Dazzling, Shadow) are wider than the Type I–X numerals.
-  table.style.setProperty("--checklist-cells", columns
-    .map((column) => (column.caption ? "var(--checklist-type-cell)" : "var(--checklist-cell)")).join(" "));
-  table.setAttribute("role", "table");
-  table.setAttribute("aria-label", "Aniimo forms by rarity");
-  section.append(table);
-
-  const header = document.createElement("div");
-  header.className = "checklist-table-header";
-  header.setAttribute("role", "row");
-  const nameHeading = document.createElement("span");
-  nameHeading.className = "checklist-table-name";
-  nameHeading.setAttribute("role", "columnheader");
-  nameHeading.textContent = `Aniimo · ${formatNumber(visibleEntries.length)} shown`;
-  header.append(nameHeading);
-  columns.forEach((column) => {
-    const ids = allEntries.flatMap((entry) => (entry.completion_states || [])
-      .filter((completionState) => checklistStateColumn(entry, completionState) === column.key)
-      .map((completionState) => completionState.id));
-    const heading = document.createElement("span");
-    heading.className = "checklist-table-column";
-    heading.setAttribute("role", "columnheader");
-    if (column.title) heading.title = column.title;
-    const caption = document.createElement("small");
-    caption.className = "checklist-table-caption";
-    caption.textContent = column.caption;
-    const label = document.createElement("strong");
-    label.textContent = column.label;
-    const count = document.createElement("small");
-    count.textContent = `${ids.filter((id) => state.completed.has(id)).length}/${ids.length}`;
-    heading.append(caption, label, count);
-    header.append(heading);
-  });
-  table.append(header);
-
-  const rows = document.createElement("div");
-  rows.className = "checklist-table-rows";
-  rows.setAttribute("role", "rowgroup");
-  visibleEntries.forEach((entry) => {
-    const row = document.createElement("article");
-    row.className = "checklist-row checklist-table-row";
-    row.dataset.checklistEntryId = entry.id;
-    row.setAttribute("role", "row");
-    row.append(makeIcon("checklist-icon checklist-aniimo-portrait", entry.icon));
-    const content = document.createElement("div");
-    content.className = "checklist-text";
-    content.setAttribute("role", "rowheader");
-    const name = document.createElement("strong");
-    name.textContent = entry.name || "Unnamed entry";
-    name.title = name.textContent;
-    const rowBadge = developerAvailabilityBadge(entry.availability, entry.availability_note);
-    if (rowBadge) name.append(" ", rowBadge);
-    appendChecklistAniimoLink(name, entry);
-    const meta = document.createElement("small");
-    meta.textContent = checklistMetaText(entry);
-    meta.title = meta.textContent;
-    content.append(name, meta);
-    row.append(content);
-    columns.forEach((column) => {
-      const cell = document.createElement("span");
-      cell.className = "checklist-table-cell";
-      cell.setAttribute("role", "cell");
-      const completionState = (entry.completion_states || [])
-        .find((candidate) => checklistStateColumn(entry, candidate) === column.key);
-      if (!completionState) {
-        cell.classList.add("is-empty");
-        cell.textContent = "–";
-        cell.title = `${entry.name} has no ${`${column.caption} ${column.label}`.trim()} version`;
-      } else {
-        const input = document.createElement("input");
-        input.type = "checkbox";
-        input.checked = state.completed.has(completionState.id);
-        // parts set apart with " · ", so each is put in the site's language on its own (localization.js)
-        input.setAttribute("aria-label", [completionState.label, entry.name, entry.form_label].filter(Boolean).join(" · "));
-        input.addEventListener("change", () => {
-          updateChecklistCompletion(entry, completionState, input.checked);
-        });
-        cell.append(input);
-      }
-      row.append(cell);
-    });
-    rows.append(row);
-  });
-  table.append(rows);
-  // Every tick redraws the checklist, so the sideways scroll is kept for the next table.
-  section.addEventListener("scroll", () => {
-    state.checklistTableScroll = section.scrollLeft;
-  }, { passive: true });
-  return section;
-}
-
-function renderLuminGuide() {
-  const guides = Array.isArray(state.checklistData?.lumin_guides)
-    ? state.checklistData.lumin_guides
-    : [];
-  if (!guides.length) return null;
-
-  const section = document.createElement("section");
-  section.className = "lumin-guide";
-  const heading = document.createElement("div");
-  heading.className = "checklist-section-heading";
-  const title = document.createElement("strong");
-  title.textContent = "Lumin Amber guide";
-  const note = document.createElement("span");
-  note.textContent = "Descriptions verified from the current game build";
-  heading.append(title, note);
-  section.append(heading);
-
-  const list = document.createElement("div");
-  list.className = "lumin-guide-list";
-  guides.forEach((guide) => {
-    const card = document.createElement("article");
-    card.className = "lumin-guide-card";
-    const name = document.createElement("strong");
-    name.textContent = guide.name || "Lumin Amber";
-    const description = document.createElement("p");
-    description.textContent = guide.description || "";
-    card.append(name, description);
-    list.append(card);
-  });
-  section.append(list);
-  return section;
-}
-
-function checklistSparklingStateId(entry) {
-  return (entry?.completion_states || [])
-    .find((completionState) => String(completionState?.id || "").endsWith(":sparkling"))?.id || "";
-}
-
-// Sparkling progress per form, with the regional research bonus that each form's first Sparkling earns.
-function renderChecklistSparklingSummary(entries) {
-  const forms = entries.filter((entry) => entry?.kind === "aniimo_form" && checklistSparklingStateId(entry));
-  if (!forms.length) return null;
-  const hasSparkling = (entry) => state.completed.has(checklistSparklingStateId(entry));
-  const section = document.createElement("section");
-  section.className = "checklist-sparkling-summary";
-  const heading = document.createElement("div");
-  heading.className = "checklist-section-heading";
-  const title = document.createElement("strong");
-  title.textContent = "Sparkling forms";
-  const count = document.createElement("span");
-  count.textContent = `${forms.filter(hasSparkling).length} / ${forms.length}`;
-  heading.append(title, count);
-  section.append(heading);
-
-  const bonus = state.checklistData?.sparkling_collection_bonus;
-  const regionForms = bonus ? forms.filter((entry) => entry?.research_country?.id === bonus.research_country_id) : [];
-  if (bonus && regionForms.length) {
-    const caught = regionForms.filter(hasSparkling).length;
-    const points = Number(bonus.points_per_form) || 0;
-    const note = document.createElement("p");
-    note.textContent = `${bonus.research_country_name || "Regional"} research: +${formatNumber(caught * points)} points from ${caught} / ${regionForms.length} forms. `
-      + `The first Sparkling of each form gives +${points}, so every form of the same Aniimo counts separately.`;
-    section.append(note);
-  }
-
-  const filter = document.createElement("label");
-  filter.className = "checklist-toggle checklist-sparkling-filter";
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.checked = Boolean(state.checklistMissingSparkling);
-  input.addEventListener("change", () => {
-    state.checklistMissingSparkling = input.checked;
-    renderChecklist();
-  });
-  const label = document.createElement("span");
-  label.textContent = "Only forms missing a Sparkling";
-  filter.append(input, label);
-  section.append(filter);
-  return section;
-}
-
-function renderChecklistSpecialSection() {
-  const visibleEntries = checklistSpecialEntries().filter(checklistEntryMatches);
-  if (!visibleEntries.length) return null;
-
-  const allSpecialEntries = checklistSpecialEntries();
-  const starterEntries = allSpecialEntries.filter((entry) => entry.classification === "starter_choice");
-  const temporaryEntries = allSpecialEntries.filter((entry) => entry.classification === "temporary_evolution");
-  const selectedStarters = completedChecklistCount(starterEntries);
-  const seenTemporary = completedChecklistCount(temporaryEntries);
-
-  const section = document.createElement("section");
-  section.className = "checklist-special-section";
-  const heading = document.createElement("div");
-  heading.className = "checklist-section-heading";
-  const title = document.createElement("strong");
-  title.textContent = "Special statistics";
-  const total = document.createElement("span");
-  total.textContent = `Outside ${formatNumber(checklistProgress(checklistEntriesForCategory("aniimo")).total)} total`;
-  heading.append(title, total);
-  const detail = document.createElement("p");
-  detail.textContent = `Choose either Lunara or Helion: ${selectedStarters} / 1. Skill evolutions seen: ${seenTemporary} / ${temporaryEntries.length}.`;
-  const rows = document.createElement("div");
-  rows.className = "checklist-section-rows";
-  visibleEntries.forEach((entry) => rows.append(renderChecklistRow(entry)));
-  section.append(heading, detail, rows);
-  return section;
-}
-
-// The open category's own row of tabs (Lumin's sources, the Chests tiers), in the row under the main tabs.
-function renderChecklistSubTabs(subTabs) {
-  els.luminChecklistTabs.textContent = "";
-  els.luminChecklistTabs.setAttribute("aria-label", subTabs.label);
-  const availableTabs = subTabs.tabs.filter((tab) => subTabs.entries(tab.id).length);
-  if (!availableTabs.some((tab) => tab.id === state[subTabs.stateKey])) {
-    state[subTabs.stateKey] = availableTabs[0]?.id || subTabs.tabs[0].id;
-  }
-  availableTabs.forEach((tab) => {
-    const entries = subTabs.entries(tab.id);
-    const progress = checklistProgress(entries);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "lumin-checklist-tab";
-    button.setAttribute("role", "tab");
-    button.setAttribute("aria-selected", String(state[subTabs.stateKey] === tab.id));
-    button.tabIndex = state[subTabs.stateKey] === tab.id ? 0 : -1;
-    button.addEventListener("click", () => {
-      state[subTabs.stateKey] = tab.id;
-      renderChecklist();
-    });
-    const label = document.createElement("span");
-    label.textContent = tab.label;
-    const count = document.createElement("small");
-    count.textContent = `${progress.completed} / ${progress.total}`;
-    button.append(label, count);
-    els.luminChecklistTabs.append(button);
-  });
-  els.luminChecklistTabs.hidden = availableTabs.length === 0;
-}
-
-// Checklists is the hub for progress: whose progress this is, where it is kept, and the respawns ready to collect.
-function renderChecklistHubStatus() {
-  const kicker = els.checklistPanel.querySelector(".checklist-page-lede");
-  if (!kicker) return;
-  let status = els.checklistPanel.querySelector(".checklist-hub-status");
-  if (!status) {
-    status = document.createElement("div");
-    status.className = "checklist-hub-status";
-    kicker.after(status);
-  }
-  status.replaceChildren();
-  const who = document.createElement("span");
-  who.textContent = [
-    ACTIVE_CHARACTER ? `Progress for UID ${ACTIVE_CHARACTER}${ACTIVE_CHARACTER_FROM_APP ? " (from the aLogs app)" : ""}` : "Progress for your account",
-    state.cloudSyncAuthenticated ? "Synced with your account" : "Saved in this browser",
-  ].join(" · ");
-  const ready = respawnQueue().ready.length;
-  const respawns = document.createElement("button");
-  respawns.type = "button";
-  respawns.className = "checklist-hub-respawns";
-  respawns.textContent = ready ? `Respawns · ${ready} ready` : "Respawns";
-  respawns.addEventListener("click", openRespawnPanel);
-  status.append(who, respawns);
-}
-
-function renderChecklist() {
-  els.checklistCategoryTabs.textContent = "";
-  els.luminChecklistTabs.textContent = "";
-  els.luminChecklistTabs.hidden = true;
-  els.checklistList.textContent = "";
-
-  els.checklistSyncNote.textContent = state.cloudSyncAuthenticated
-    ? "Saved in this browser and synced to your account."
-    : "Saved in this browser. Sign in to keep it on your account.";
-  if (!state.checklistData) {
-    els.checklistCount.textContent = state.checklistLoadError ? "Unavailable" : "Loading";
-    els.checklistPanelCount.textContent = els.checklistCount.textContent;
-    els.checklistProgressFill.style.width = "0%";
-    const message = document.createElement("div");
-    message.className = "checklist-empty";
-    message.textContent = state.checklistLoadError || "Loading checklist data...";
-    els.checklistList.append(message);
-    return;
-  }
-
-  if (state.checklistData.review_notice) {
-    const notice = document.createElement("p");
-    notice.className = "checklist-review-notice";
-    notice.textContent = state.checklistData.review_notice;
-    els.checklistList.append(notice);
-  }
-
-  const categories = Array.isArray(state.checklistData.categories) ? state.checklistData.categories : [];
-  if (!categories.some((category) => category?.id === state.checklistCategory)) {
-    state.checklistCategory = categories[0]?.id || "aniimo";
-  }
-
-  categories.forEach((category) => {
-    const entries = checklistEntriesForCategory(category.id);
-    const progress = checklistProgress(entries);
-    const tab = document.createElement("button");
-    tab.type = "button";
-    tab.className = "checklist-category-tab checklist-main-tab";
-    tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-selected", String(state.checklistCategory === category.id));
-    tab.tabIndex = state.checklistCategory === category.id ? 0 : -1;
-    tab.addEventListener("click", () => {
-      state.checklistCategory = category.id;
-      renderChecklist();
-    });
-    const label = document.createElement("span");
-    label.textContent = category.label || category.id;
-    const count = document.createElement("small");
-    count.textContent = `${progress.completed} / ${progress.total}`;
-    tab.append(label, count);
-    els.checklistCategoryTabs.append(tab);
-  });
-
-  const subTabs = CHECKLIST_SUB_TABS[state.checklistCategory];
-  if (subTabs) renderChecklistSubTabs(subTabs);
-
-  const entries = checklistEntriesForActiveTab();
-  const progress = checklistProgress(entries);
-  els.checklistCount.textContent = `${progress.completed} / ${progress.total}`;
-  const activeCategory = categories.find((category) => category?.id === state.checklistCategory);
-  const activeSubTab = subTabs?.tabs.find((tab) => tab.id === state[subTabs.stateKey]) || null;
-  els.checklistPanelTitle.textContent = [activeCategory?.label || state.checklistCategory, activeSubTab?.label]
-    .filter(Boolean).join(" · ");
-  els.checklistPanelCount.textContent = els.checklistCount.textContent;
-  renderChecklistHubStatus();
-  els.checklistProgressFill.style.width = `${progress.total ? (progress.completed / progress.total) * 100 : 0}%`;
-  const missingSparklingOnly = state.checklistCategory === "aniimo" && state.checklistMissingSparkling;
-  const visibleEntries = entries.filter(checklistEntryMatches).filter((entry) => {
-    if (!missingSparklingOnly) return true;
-    const sparklingId = checklistSparklingStateId(entry);
-    return Boolean(sparklingId) && !state.completed.has(sparklingId);
-  });
-  const fragment = document.createDocumentFragment();
-  let renderedSections = 0;
-  if (state.checklistCategory === "ambers") {
-    const guide = renderLuminGuide();
-    if (guide) {
-      fragment.append(guide);
-      renderedSections += 1;
-    }
-  }
-  if (state.checklistCategory === "aniimo") {
-    const specialSection = renderChecklistSpecialSection();
-    if (specialSection) {
-      fragment.append(specialSection);
-      renderedSections += 1;
-    }
-    const sparklingSummary = renderChecklistSparklingSummary(entries);
-    if (sparklingSummary) fragment.append(sparklingSummary);
-  }
-  if (visibleEntries.length && state.checklistCategory === "aniimo") {
-    fragment.append(renderChecklistAniimoTable(visibleEntries, entries));
-    renderedSections += 1;
-  } else if (visibleEntries.length) {
-    const section = document.createElement("section");
-    section.className = "checklist-section";
-    const rows = document.createElement("div");
-    rows.className = "checklist-section-rows";
-    visibleEntries.forEach((entry) => rows.append(renderChecklistRow(entry)));
-    section.append(rows);
-    fragment.append(section);
-    renderedSections += 1;
-  }
-  if (!renderedSections) {
-    const empty = document.createElement("div");
-    empty.className = "checklist-empty";
-    empty.textContent = missingSparklingOnly
-      ? "Every form here has a Sparkling checked"
-      : state.checklistSearch.length ? "No matching checklist entries" : "No checklist entries available";
-    fragment.append(empty);
-  }
-  els.checklistList.append(fragment);
-  const tableScroll = els.checklistList.querySelector(".checklist-table-scroll");
-  if (tableScroll) tableScroll.scrollLeft = state.checklistTableScroll || 0;
-}
-
 function updateWorkspaceTabs() {
+  if (!isCatalogView()) window.AniilogsEntry.leave();
+  if (!isCatalogView()) window.AniilogsList.leave();
+  if (state.sidebarView !== "aniilog") {
+    document.body.classList.remove("aniilog-page-open");
+    if (state.aniilogModelMode) setAniilogModelMode(false);
+  }
   const workspaces = {
     map: { tab: els.mapWorkspaceTab, panel: els.mapWorkspace },
     tracking: { tab: els.trackingWorkspaceTab, panel: els.trackingWorkspace },
-    checklist: { panel: els.checklistWorkspace },
     aniilog: { tab: els.aniilogWorkspaceTab },
     itemlog: { tab: els.itemlogWorkspaceTab },
     team: { tab: els.teamWorkspaceTab, panel: els.teamWorkspace },
@@ -12625,6 +11066,7 @@ function updateWorkspaceTabs() {
   els.mapSurface.hidden = fullPanelView;
   els.catalogPanel.hidden = !catalogView;
   els.teamPanel.hidden = state.sidebarView !== "team";
+  if (state.sidebarView !== "team") window.AniilogsTeamColumns?.leave();
   els.checklistPanel.hidden = state.sidebarView !== "checklist";
   els.mapPanel.classList.toggle("catalog-active", fullPanelView);
   document.body.classList.toggle("catalog-view-active", fullPanelView);
@@ -12649,6 +11091,9 @@ function updateWorkspaceTabs() {
       itemlog: "Item-log",
       team: "Team",
     }[state.sidebarView] || "Map";
+  }
+  if (els.sidebarTitle) {
+    els.sidebarTitle.textContent = { aniilog: "AniiLogs", itemlog: "Item-Logs", team: "Team Builder" }[state.sidebarView] || "Interactive Map";
   }
   if (catalogView) {
     renderCatalogPreview();
@@ -12749,8 +11194,8 @@ function scheduleMapViewportFit() {
     state.viewportFitFrame = 0;
     if (!state.data) return;
     const rect = els.mapViewport.getBoundingClientRect();
-    if (!mapViewportSizeChanged(rect)) return;
-    refitMapView();
+    if (mapViewportSizeChanged(rect)) refitMapView();
+    placeAreaLabels();      // (the map may be back at the size it had, with names that were made while it was away)
   });
 }
 
@@ -12764,7 +11209,8 @@ function refitMapView() {
   const rect = els.mapViewport.getBoundingClientRect();
   state.viewportWidth = rect.width;
   state.viewportHeight = rect.height;
-  focusSpawn(focus.spawn);
+  if (focus.spawns) fitMapToSpawns(focus.spawns);
+  else focusSpawn(focus.spawn);
   state.lastFocus = focus;
 }
 
@@ -12845,6 +11291,21 @@ function renderTeamBuilder() {
       if (!response.ok) throw new Error(response.status === 401 ? "Sign in to import your teams from the game." : "Couldn't get your teams from the game right now.");
       return (await response.json()).teams || [];
     },
+    // the signed-in player's own Battle Parties, as aLogs read them in the game: [{ gameUid, character, name, forms, cp }]
+    battleParties: async () => {
+      const response = await apiFetch("/leaderboard/characters/battle-parties");
+      return response.ok ? (await response.json()).parties || [] : [];
+    },
+    // the training of their own Aniimo: [{ gameUid, character, aniimo: [build] }]
+    ownAniimo: async () => {
+      const response = await apiFetch("/leaderboard/characters/aniimo");
+      return response.ok ? (await response.json()).characters || [] : [];
+    },
+    // the last different teams of their own runs, newest first
+    runTeams: async () => {
+      const response = await apiFetch("/leaderboard/characters/run-teams");
+      return response.ok ? (await response.json()).teams || [] : [];
+    },
   });
 }
 
@@ -12861,6 +11322,9 @@ function rememberScrollPosition() {
       team: els.teamPanel.scrollTop,
       sidebar: els.sidebar.scrollTop,
       index: index ? index.scrollTop : null,
+      // the AniiLogs list has other rows at another width (a turned tablet): there its card is the place
+      width: window.innerWidth,
+      card: window.AniilogsList.cardToKeep(),
     };
     window.history.replaceState({ ...(window.history.state || {}), scroll }, "", window.location.href);
   } catch {
@@ -12868,9 +11332,11 @@ function rememberScrollPosition() {
   }
 }
 
+let scrollLater = 0;
 function restoreScrollPosition(scroll) {
   if (!scroll) return;
   const apply = () => {
+    if (scroll.card && scroll.width !== window.innerWidth && window.AniilogsList.showCard(scroll.card)) return;
     const index = els.catalogSidebarContent.querySelector(".catalog-index");
     if (index && Number.isFinite(scroll.index)) index.scrollTop = scroll.index;
     if (Number.isFinite(scroll.catalog)) els.catalogPanel.scrollTop = scroll.catalog;
@@ -12880,27 +11346,56 @@ function restoreScrollPosition(scroll) {
   };
   // After this render, and again once lazy content (the Aniilog data, the Team Builder) has filled in.
   window.requestAnimationFrame(() => window.requestAnimationFrame(apply));
-  window.setTimeout(apply, 350);
+  window.clearTimeout(scrollLater);
+  scrollLater = window.setTimeout(apply, 350);
 }
 
 function pushAddress(url, historyState = null) {
   const next = new URL(url, window.location.href);
   if (next.href === window.location.href) return;
+  window.clearTimeout(scrollLater);   // the next page starts at its top
   rememberScrollPosition();
-  window.history.pushState(historyState, "", next);
+  const list = window.AniilogsList.number();
+  if (state.sidebarView === "aniilog" && !aniilogSelectedEntry()) state.aniilogListPlaces[list] = window.history.state?.scroll || null;
+  window.history.pushState({ ...historyState, list }, "", next);
+}
+
+// The map in an address: none for the first one.
+function setMapParameter(url, mapId) {
+  if (mapId === state.data.maps[0].id) url.searchParams.delete("map");
+  else url.searchParams.set("map", mapId);
 }
 
 function showWorkspaceView(view, { replace = false } = {}) {
   const url = new URL(window.location.href);
   if (view === "map") url.searchParams.delete("view");
   else url.searchParams.set("view", view);
+  if (view === "map" && state.data) setMapParameter(url, state.activeMapId);   // (an Aniimo's address has lost it)
   // The Aniimo and the Team Builder tab belong to their own sections, which put them back as they render.
   url.searchParams.delete("aniimo");
   url.searchParams.delete("tab");
   VIEW_MODEL_LINK?.apply(url, { open: false });
-  if (replace) window.history.replaceState({ workspaceView: view }, "", url);
+  if (replace) window.history.replaceState({ workspaceView: view, list: window.AniilogsList.number() }, "", url);
   else pushAddress(url, { workspaceView: view });
+  if (view === "aniilog") closeAniimoPage();
   setSidebarView(view);
+}
+
+// The AniiLogs section without an Aniimo is the list.
+function closeAniimoPage() {
+  state.catalogSelection.aniilog = "";
+  state.pendingAniimoName = "";
+  state.aniilogTab = "overview";
+  if (state.aniilogModelMode) setAniilogModelMode(false);   // (the site's top bar comes back with it)
+  if (state.aniilogShowcaseMode) setAniilogShowcaseMode(false);
+}
+
+// "All Aniimo": the list with its search and filters, where it stood when the Aniimo was opened.
+function openAniilogList() {
+  showWorkspaceView("aniilog");
+  const place = state.aniilogListPlaces[window.AniilogsList.number()];
+  if (place) restoreScrollPosition(place);
+  else if (MOBILE_LAYOUT_QUERY.matches) window.scrollTo(0, 0);
 }
 
 // An Aniimo by form id ("1005100", "aniimo:1005100") or by name; false when the Aniilog is off.
@@ -12914,11 +11409,11 @@ function aniimoFormIdFromKey(key) {
 function aniilogEntryIdForForm(key) {
   const id = aniimoFormIdFromKey(key);
   if (!/^\d+$/u.test(id)) return key;
-  const entry = (state.aniilogData?.entries || []).find((candidate) => String(candidate?.form_id) === id);
+  const entry = allCatalogEntriesForView("aniilog").find((candidate) => String(candidate?.form_id) === id);
   return entry?.id || `aniimo:${id}`;
 }
 
-function selectAniimoFromAddress(key, { scrollIndex = false } = {}) {
+function selectAniimoFromAddress(key) {
   const id = aniimoFormIdFromKey(key);
   if (!id || !ENABLED_WORKSPACE_VIEWS.has("aniilog")) return false;
   if (!/^\d+$/u.test(id)) {
@@ -12928,15 +11423,6 @@ function selectAniimoFromAddress(key, { scrollIndex = false } = {}) {
   }
   state.pendingAniimoName = "";
   state.catalogSelection.aniilog = aniilogEntryIdForForm(id);
-  if (!state.aniilogData) return true;
-  // One hidden by the list's search or filters would fall back to the first match: clear them for it.
-  if (!catalogEntriesForView("aniilog").some((entry) => entry.id === state.catalogSelection.aniilog)) {
-    clearCatalogFiltersForShortcut("aniilog");
-  }
-  if (scrollIndex) {
-    const entryIndex = catalogEntriesForView("aniilog").findIndex((entry) => entry.id === state.catalogSelection.aniilog);
-    if (entryIndex >= 0) state.catalogIndexScroll.aniilog = Math.max(0, entryIndex * CATALOG_INDEX_ROW_HEIGHT - CATALOG_INDEX_ROW_HEIGHT);
-  }
   return true;
 }
 
@@ -12945,9 +11431,9 @@ function resolvePendingAniimoName() {
   const wanted = String(state.pendingAniimoName || "").trim().toLowerCase();
   if (!wanted || !state.aniilogData) return;
   state.pendingAniimoName = "";
-  const forms = (state.aniilogData.entries || []).filter((entry) => String(entry?.name || "").trim().toLowerCase() === wanted);
+  const forms = allCatalogEntriesForView("aniilog").filter((entry) => String(entry?.name || "").trim().toLowerCase() === wanted);
   const entry = forms.find((form) => aniilogFormKey(form.form_key) === "basic") || forms[0];
-  if (entry) selectAniimoFromAddress(entry.form_id, { scrollIndex: true });
+  if (entry) selectAniimoFromAddress(entry.form_id);
 }
 
 // The open Aniimo's address stays in the bar (replaceState: a form picked in the viewer isn't a new page).
@@ -12960,13 +11446,25 @@ function syncAniimoAddress(entry) {
   window.history.replaceState(window.history.state, "", url);
 }
 
+function setAniilogTabParameter(url) {
+  if (state.aniilogTab === "overview") url.searchParams.delete("tab");
+  else url.searchParams.set("tab", state.aniilogTab);
+}
+
+// The open tab stays in the address too, so a reload or a copied link shows it again.
+function syncAniilogTabAddress() {
+  const url = new URL(window.location.href);
+  setAniilogTabParameter(url);
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+}
+
 // A control followed by the "take me there" link (aniimo-link.js) for an entry id ("aniimo:1005100") or form id.
 function aniimoLinkPair(control, id, name) {
   return window.AniilogsAniimoLink?.inline(control, String(id || "").replace(/^aniimo(?:-special)?:/u, ""), name) || control;
 }
 
 // Opens an Aniimo's page in place, as one history entry. The "take me there" links (aniimo-link.js) use it too.
-function openAniimoPage(key, { scrollIndex = true } = {}) {
+function openAniimoPage(key, { tab = "" } = {}) {
   const id = aniimoFormIdFromKey(key);
   if (!id || !ENABLED_WORKSPACE_VIEWS.has("aniilog")) return false;
   const url = new URL(window.AniilogsAniimoLink?.url(id) || `/explorer/?aniimo=${encodeURIComponent(id)}`, window.location.href);
@@ -12975,8 +11473,11 @@ function openAniimoPage(key, { scrollIndex = true } = {}) {
   for (const name of ["embed", "uid", "theme"]) {
     if (current.has(name)) url.searchParams.set(name, current.get(name));
   }
+  // From one Aniimo to the next the tab stays; from anywhere else it starts on the Overview.
+  if (tab || state.sidebarView !== "aniilog" || !aniilogSelectedEntry()) state.aniilogTab = tab || "overview";
+  setAniilogTabParameter(url);
   pushAddress(url, { workspaceView: "aniilog", aniimo: id });
-  selectAniimoFromAddress(id, { scrollIndex });
+  selectAniimoFromAddress(id);
   if (state.sidebarView === "aniilog") renderCatalogPreview();
   else setSidebarView("aniilog");
   window.requestAnimationFrame(() => {
@@ -12991,8 +11492,11 @@ function applyAddressFromHistory(event) {
   const key = String(params.get("aniimo") || "").trim();
   const requested = params.get("view") || (key ? "aniilog" : "map");
   const view = ENABLED_WORKSPACE_VIEWS.has(requested) ? requested : "map";
+  if (view === "aniilog" && !key) closeAniimoPage();
+  if (view === "aniilog") window.AniilogsList.goTo(event?.state?.list, aniilogPageApi);   // also on an Aniimo: "All Aniimo" leads to it
   if (view === "aniilog" && key) {
     selectAniimoFromAddress(key);
+    state.aniilogTab = aniilogTabFromAddress(params);
     // The 3D model as that address had it: open (with its look, gender, animation) or closed.
     const request = VIEW_MODEL_LINK?.parse(params);
     if (request) {
@@ -13003,7 +11507,12 @@ function applyAddressFromHistory(event) {
   }
   if (view === "team") window.AniilogsTeamBuilder?.applyAddress?.();
   setSidebarView(view);
-  restoreScrollPosition(event?.state?.scroll || null);
+  if (view === "map" && state.data) {   // the map that address names, or the first one
+    const mapId = params.get("map") || state.data.maps[0].id;
+    if (mapId !== state.activeMapId) switchMap(mapId, true);
+  }
+  // An entry that was never left has no place yet: its page starts at its top, not where the page before stood.
+  restoreScrollPosition(event?.state?.scroll || { catalog: 0, page: 0 });
 }
 
 // Phones: a bottom tab bar replaces the top page links (the aLogs app shows its own tabs, so it has none): four tabs
@@ -13026,9 +11535,9 @@ function catalogSearchShortcutTarget() {
   const view = state.sidebarView;
   let node = null;
   if (view === "aniilog" || view === "itemlog") node = els.catalogSidebarContent?.querySelector(".catalog-search");
-  else if (view === "checklist") node = document.getElementById("checklistSearchInput");
+  else if (view === "checklist") node = els.checklistFilterInput;
   // On the Try-Hard Guide it goes back to the contents instead.
-  else if (view === "team") node = document.getElementById("guide-contents") || document.querySelector("#teamSidebarContent .team-sidebar-heading");
+  else if (view === "team") node = document.getElementById("guide-contents") || document.querySelector("#teamSidebarContent .team-sidebar-heading, #teamPanel .tc-team");
   else node = document.getElementById("searchInput");
   return node && node.getClientRects().length ? node : null;
 }
@@ -13341,9 +11850,10 @@ function updateUndergroundMapLayerVisibility() {
   els.undergroundLayerToggle.setAttribute("aria-label", label);
   els.undergroundLayerToggle.title = label;
   if (layer) {
-    const caveIcon = state.data?.itemsById?.get("current-poi-10600")?.icon;
-    if (caveIcon) els.undergroundLayerToggleIcon.src = contentUrl(caveIcon);
-    else els.undergroundLayerToggleIcon.removeAttribute("src");
+    // the game's cave mark: only Breezy Plains has cave entrances among its pins, the button is on every map with
+    // interior maps (on Whisperwake Isles it was an empty box)
+    const caveIcon = state.data?.itemsById?.get("current-poi-10600")?.icon || INTERIOR_MAPS_ICON;
+    els.undergroundLayerToggleIcon.src = contentUrl(caveIcon);
   }
 }
 
@@ -13378,7 +11888,7 @@ function renderUndergroundMapLayer() {
 function updateMobileSelectionPanel() {
   const isMobile = MOBILE_LAYOUT_QUERY.matches;
   const minimized = isMobile && state.mobileSelectionMinimized;
-  const hasSelection = state.selectedSpawnIndex !== null;
+  const hasSelection = state.selectedSpawnIndex !== null || state.locatedPoint !== null;
   els.mobileSelectionPanel.hidden = !isMobile || !hasSelection;
   els.mobileSelectionPanel.classList.toggle("is-minimized", minimized);
   els.mobileSelectionToggle.textContent = minimized ? "+" : "-";
@@ -13565,6 +12075,7 @@ function dismissSelection() {
   const reopenFold = spawnOpensLuminFold(state.selectedSpawnIndex) || spawnOpensLuminFold(state.locatedSpawnIndex);
   state.selectedPin = null;
   state.selectedSpawnIndex = null;
+  state.locatedPoint = null;
   state.hoveredCanvasIndex = null;
   clearLocatedSpawn();
   if (reopenFold) refreshLuminFoldPins();
@@ -13686,17 +12197,9 @@ function resolveItemlogEntryForSelection(spawn, item, entries) {
 function clearCatalogFiltersForShortcut(view) {
   state.catalogSearch[view] = "";
   state.catalogCategory[view] = "all";
-  if (view === "aniilog") {
-    ["classes", "elements", "homeland", "stages", "forms", "skillTags"].forEach((name) => aniilogFilterSet(name).clear());
-    state.aniilogFilters.statRules = [];
-    state.aniilogFilters.mobility = "any";
-    state.aniilogFilters.exploration = "any";
-    state.aniilogFilters.coreSkill = "any";
-  } else {
-    state.itemlogFilters.source = "all";
-    state.itemlogFilters.park = "all";
-    state.itemlogFilters.tier = "all";
-  }
+  state.itemlogFilters.source = "all";
+  state.itemlogFilters.park = "all";
+  state.itemlogFilters.tier = "all";
 }
 
 async function openSelectedMarkerCatalogEntry() {
@@ -13719,12 +12222,12 @@ async function openSelectedMarkerCatalogEntry() {
     return;
   }
 
-  clearCatalogFiltersForShortcut(view);
   // The Aniimo's own page, or the Item-log: either way one Back step returns to the map and this pin.
   if (view === "aniilog") {
     openAniimoPage(entry.id);
     return;
   }
+  clearCatalogFiltersForShortcut(view);
   state.catalogSelection[view] = entry.id;
   const orderedEntries = catalogEntriesForView(view);
   const entryIndex = orderedEntries.findIndex((candidate) => candidate.id === entry.id);
@@ -13823,7 +12326,22 @@ function pinHitSize() {
   return MOBILE_LAYOUT_QUERY.matches ? 46 : 44;
 }
 
-function setPinScreenPosition(pin, spawn) {
+// How wide the label at a pin may be: 180 px, and less on a map so narrow (a phone held upright) that neither side
+// of a pin in its middle has that much room. styles.css reads it as --pin-label-max.
+function pinLabelMaxWidth() {
+  if (!(state.viewportWidth > 0)) return PIN_LABEL_MAX_WIDTH;
+  return Math.max(96, Math.min(PIN_LABEL_MAX_WIDTH, Math.floor(state.viewportWidth / 2) - PIN_LABEL_REACH - 4));
+}
+
+// (on every move of the map, so it follows the map's size wherever that is measured; written only when it changes)
+function syncPinLabelRoom() {
+  const maxWidth = pinLabelMaxWidth();
+  if (state.pinLabelMaxWidth === maxWidth) return;
+  state.pinLabelMaxWidth = maxWidth;
+  els.pinLayer.style.setProperty("--pin-label-max", `${maxWidth}px`);
+}
+
+function setPinScreenPosition(pin, spawn, labelMaxWidth = pinLabelMaxWidth()) {
   if (!spawn?.normalized) return;
   const map = currentMap();
   const hitSize = pinHitSize();
@@ -13831,13 +12349,21 @@ function setPinScreenPosition(pin, spawn) {
   const y = spawn.normalized.y * map.height * state.scale + state.panY - hitSize / 2;
   pin.style.left = `${Math.round(x)}px`;
   pin.style.top = `${Math.round(y)}px`;
+  // The label sits right of its pin. Where the map's right edge would cut it off, it sits left of the pin instead.
+  // (Worked out from the numbers above; nothing is measured, so moving the map stays as cheap as it was.)
+  const centre = x + hitSize / 2;
+  pin.classList.toggle(
+    "pin-label-left",
+    state.viewportWidth > 0 && centre + PIN_LABEL_REACH + labelMaxWidth > state.viewportWidth,
+  );
 }
 
 function syncDomPinPositions() {
   if (state.canvasMode) return;
+  const labelMaxWidth = pinLabelMaxWidth();
   state.visibleEntries.forEach(({ spawn, index }) => {
     const pin = state.domPins.get(index);
-    if (pin) setPinScreenPosition(pin, spawn);
+    if (pin) setPinScreenPosition(pin, spawn, labelMaxWidth);
   });
 }
 
@@ -13857,6 +12383,8 @@ function applyTransform() {
   stabilizeViewport();
   els.mapWorld.style.transform = `matrix(${state.scale}, 0, 0, ${state.scale}, ${state.panX}, ${state.panY})`;
   els.mapWorld.style.setProperty("--map-inverse-scale", String(1 / (state.scale || 1)));
+  syncPinLabelRoom();
+  placeAreaLabels();
   scheduleMapTileDetail();
   if (state.canvasMode) {
     scheduleCanvasRender();
@@ -13906,6 +12434,26 @@ function fitMap() {
   state.panX = (rect.width - width * state.scale) / 2;
   state.panY = (rect.height - height * state.scale) / 2;
   applyTransform();
+}
+
+// The part of the map that holds all of these pins, with some room around them.
+function fitMapToSpawns(spawns) {
+  state.lastFocus = { spawns, at: performance.now() };
+  const rect = els.mapViewport.getBoundingClientRect();
+  const map = currentMap();
+  const xs = spawns.map((spawn) => spawn.normalized.x * map.width);
+  const ys = spawns.map((spawn) => spawn.normalized.y * map.height);
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const room = 0.84;
+  const fit = Math.min(rect.width * room / Math.max(right - left, 1), rect.height * room / Math.max(bottom - top, 1));
+  state.scale = clamp(fit, mapFitScale(rect), 0.55);
+  state.panX = rect.width / 2 - (left + right) / 2 * state.scale;
+  state.panY = rect.height / 2 - (top + bottom) / 2 * state.scale;
+  clampPan();
+  applyTransform();
+  if (window.matchMedia(PHONE_CATALOG_QUERY).matches && rect.top < 0) {
+    els.mapViewport.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 function zoomAt(clientX, clientY, nextScale) {
@@ -14057,7 +12605,9 @@ function finishPointerInteraction(event, cancelled = false) {
   }
 
   if (state.dragStart?.pointerId === event.pointerId || pointer) {
+    const { x, y } = state.dragStart || {};
     stopMapDrag();
+    if (!cancelled && Math.hypot(event.clientX - x, event.clientY - y) < 8) tapLocatedPoint(event.clientX, event.clientY);
   }
 }
 
@@ -14094,7 +12644,7 @@ function updateCoordinateReadout(event) {
 
 // What is typed in the map's or the checklist's search, as its parts ("wind; fire": multi-search.js)
 function normalizedSearch(value) {
-  return AniilogsSearch.parts(value.toLowerCase());
+  return AniilogsSearch.parts(AniilogsSearch.plain(value).toLowerCase());
 }
 
 function searchHits(text, searches) {
@@ -14105,7 +12655,7 @@ function searchText(parts) {
   const values = [];
   const append = (value) => {
     if (value !== null && value !== undefined) {
-      values.push(window.AniipediaI18n.searchAlias(value));
+      values.push(value.uid ? window.AniipediaI18n.searchAlias(value.text, value.uid) : window.AniipediaI18n.searchAlias(value));
     }
   };
   parts.forEach((part) => {
@@ -14115,7 +12665,7 @@ function searchText(parts) {
       append(part);
     }
   });
-  return values.join(" ").toLowerCase();
+  return AniilogsSearch.plain(values.join(" ")).toLowerCase();
 }
 
 // Icons load only when they come near the screen (a list can hold hundreds), except map pins and the map selection,
@@ -14256,6 +12806,8 @@ function spawnSearchText(spawn) {
     spawn.pet_prototype_id,
     // a Bloom's families (release data): "Sherro" finds the Blooms whose families include it
     spawn.bloom_species,
+    // a duel's pin has the person's name; the challenge's own ("Party Snack Master") finds it too
+    (spawn.detail_rows || []).find((row) => row?.label === "Opponent")?.value,
     spawn.x,
     spawn.y,
   ]);
@@ -14287,6 +12839,12 @@ function locatedSpawnEntry() {
 
 function spawnSelectionId(spawn) {
   return [spawn.map_id, spawn.item_id, spawn.coordinate_key, spawn.display_name].join("::");
+}
+
+// The same without the pin's name: a game update can give a pin another name, and links shared before still have the old
+// one. Map, item and place name exactly one pin.
+function spawnPlaceId(selectionId) {
+  return selectionId.split("::", 3).join("::");
 }
 
 function sharedPinSelectionForActiveMap() {
@@ -14468,11 +13026,12 @@ function applySharedPinSelection(selection) {
     if (!item) return;
     const entries = activeMapSpawnEntries(item.item_id);
     if (!entries.length) return;
-    const requestedIds = new Set(group.spawnIds);
+    const requestedPlaces = new Set(group.spawnIds.map(spawnPlaceId));
+    const requested = ({ spawn }) => requestedPlaces.has(spawnPlaceId(spawnSelectionId(spawn)));
     const selectedEntries = group.mode === "s"
-      ? entries.filter(({ spawn }) => requestedIds.has(spawnSelectionId(spawn)))
+      ? entries.filter(requested)
       : group.mode === "x"
-        ? entries.filter(({ spawn }) => !requestedIds.has(spawnSelectionId(spawn)))
+        ? entries.filter((entry) => !requested(entry))
         : entries;
     if (!selectedEntries.length) return;
 
@@ -14753,7 +13312,7 @@ function itemRowName(item) {
   if (item.is_aniimo) return aniimoListName(item);
   if (item.teleport_type === "nurture" || item.teleport_type === "vein_abundance") {
     const spawn = activeMapSpawnEntries(item.item_id)[0]?.spawn;
-    return areaDetailValue(spawn)
+    return areaShownName(spawn)
       || item.area_names?.find(Boolean)
       || item.region_name
       || item.display_name;
@@ -14764,7 +13323,7 @@ function itemRowName(item) {
       .replace(/^[^:：·・•]+[:：·・•]\s*/, "")
       .replace(/^[^-–—]+\s+[-–—]\s+/, "");
   }
-  return item.display_name;
+  return item.display_name_uid ? window.AniipediaI18n.translateUid(item.display_name_uid, item.display_name) : item.display_name;
 }
 
 function uniqueIconSources(values) {
@@ -14927,8 +13486,15 @@ function duplicateSpawnSequence(spawn, siblings = [], siblingIndex = 0) {
   return String(Math.max(0, duplicateIndex) + 1);
 }
 
+// The game's text id of a pin's name: its own, or its list entry's where both have the same name.
+function spawnNameUid(spawn) {
+  if (spawn?.display_name_uid) return String(spawn.display_name_uid);
+  const item = state.data?.itemsById?.get(spawn?.item_id);
+  return item?.display_name_uid && item.display_name === spawn.display_name ? String(item.display_name_uid) : "";
+}
+
 function localizedSpawnTitle(spawn) {
-  return window.AniipediaI18n.translateUid(spawn.display_name_uid, String(spawn.display_name || ""));
+  return window.AniipediaI18n.translateUid(spawnNameUid(spawn), String(spawn.display_name || ""));
 }
 
 function localizedTitleSuffix(title) {
@@ -14986,7 +13552,7 @@ function spawnChildDisplayParts(spawn, siblings = [], siblingIndex = 0) {
   }
   if (spawn.marker_type === "treasure_chest") {
     return {
-      name: areaDetailValue(spawn) || mapRegionForSpawn(spawn),
+      name: areaShownName(spawn) || mapRegionForSpawn(spawn),
       sequence,
       typeLabel: window.AniipediaI18n.translate(spawn.display_type_label || "Chest"),
     };
@@ -15044,7 +13610,7 @@ function createSpawnChildRow(entry, siblings = [], siblingIndex = 0) {
   }
   strong.title = spawn.display_name;
   const small = document.createElement("small");
-  const area = spawn.marker_type === "treasure_chest" ? "" : areaDetailValue(spawn) || mapRegionForSpawn(spawn);
+  const area = spawn.marker_type === "treasure_chest" ? "" : areaShownName(spawn) || mapRegionForSpawn(spawn);
   small.textContent = [display.typeLabel, area].filter(Boolean).join(" \u2022 ");
   small.title = `${spawn.display_name} - ${small.textContent}`;
   text.append(strong, small);
@@ -15398,6 +13964,7 @@ const LUMIN_AMBER_KIND_LABELS = Object.freeze({
   marking: "Lumin Marking",
   runaway: "Runaway Amber",
   migration: "Migration",
+  help: "Help the Aniimo",
 });
 // Breezy Plains' Ambers, by coordinate_key (lumin-routes.js): not every pin there carries a record id.
 const LUMIN_AMBER_KINDS_BY_KEY = window.ANIILOGS_LUMIN_KINDS || {};
@@ -15422,35 +13989,96 @@ const LUMIN_AMBER_KINDS = Object.freeze({
   "91258720": ["guarded", "Defeat the Aniimo guarding it (Salabask); the Amber is released after."],
   "91309108": ["blessing", "Find Blessed Salabask here and finish its event; the Amber is its reward."],
   "91310360": ["blessing", "Find Blessed Sugarfish here and finish its event; the Amber is its reward."],
+  "91324162": ["blend_in", "Twine as Puffby and join the group; the Amber appears after."],
   "91332947": ["blessing", "Find Blessed Popapus here and finish its event; the Amber is its reward."],
   "91342330": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91346967": ["collection", "Start the timed run at its marker and collect 9 Lumin energy within 100 s; the Amber appears when you finish."],
+  "91346975": ["collection", "Start the timed run at its marker and collect 9 Lumin energy within 40 s; the Amber appears when you finish."],
+  "91346997": ["runaway", "Chase the Runaway Amber along its flight (25 s); it lands where this pin is."],
+  "91354871": ["puzzle", "Defeat the Tressixes to open the real chest."],
+  "91357542": ["guarded", "Defeat the Aniimo guarding it (Coinwisp); the Amber is released after."],
+  "91357563": ["guarded", "Defeat the Aniimo guarding it (Reefish); the Amber is released after."],
+  "91357579": ["guarded", "Defeat the Aniimo guarding it (Tressix, Stashix); the Amber is released after."],
+  "91357592": ["guarded", "Defeat the Aniimo guarding it (Eko); the Amber is released after."],
   "91363818": ["collection", "Start the timed run at its marker and collect 8 Lumin energy within 35 s; this Amber waits up high near the end."],
   "91363980": ["collection", "Start the timed run at its marker and collect 8 Lumin energy within 99 s; the Amber appears when you finish."],
   "91364317": ["collection", "Start the timed run at its marker and collect 26 Lumin energy within 60 s; the Amber appears when you finish."],
   "91364872": ["collection", "Placed up high, but no Lumin collection or other event in the game starts it yet."],
+  "91367314": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91369843": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
   "91371046": ["collection", "Start the timed run at its marker and collect 14 Lumin energy within 90 s; the Amber appears when you finish."],
+  "91371964": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
   "91381593": ["guarded", "Defeat the Aniimo guarding it (Eko); the Amber is released after."],
+  "91392259": ["guarded", "Defeat the Aniimo guarding it (Sugarfish); the Amber is released after."],
+  "91393436": ["guarded", "Defeat the Aniimo guarding it (Squarrel); the Amber is released after."],
+  "91393901": ["guarded", "Defeat the Aniimo guarding it (Popapus); the Amber is released after."],
   "91399363": ["blend_in", "Twine as Prawnch near the group, then talk to them; the Amber appears after."],
   "91418260": ["puzzle", "Finish this spot's puzzle (involves Octopus at Work); the Amber appears after."],
   "91418724": ["blessing", "Find Blessed Jeglid here and finish its event; the Amber is its reward."],
+  "91421131": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91446661": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91453985": ["blend_in", "Twine as Jarley and join the group; the Amber appears after."],
   "91469641": ["collection", "Start the timed run at its marker and collect 9 Lumin energy within 45 s; the Amber appears when you finish."],
+  "91499127": ["free", "No puzzle here: reach it and open it."],
   "91506775": ["blessing", "Find Blessed Prawnch, Puzzled Prawnch here and finish its event; the Amber is its reward."],
+  "91508291": ["free", "No puzzle here: reach it and open it."],
   "91513222": ["guarded", "Defeat the Aniimo guarding it (Sugarfish, Sugarslime); the Amber is released after."],
   "91514615": ["guarded", "Defeat the Aniimo guarding it (Prawnch, Jabster); the Amber is released after."],
   "91529069": ["blessing", "Find Blessed Hypnowl here and finish its event; the Amber is its reward."],
-  "91530189": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
+  "91530189": ["free", "No puzzle here: reach it and open it."],
   "91532100": ["collection", "Start the timed run at its marker and collect 17 Lumin energy within 50 s; the Amber appears when you finish."],
   "91532442": ["collection", "Collect the scattered Lumin energy; the Amber appears when you finish."],
   "91535345": ["collection", "Start the timed run at its marker and collect 11 Lumin energy within 45 s; the Amber appears when you finish."],
+  "91548194": ["blessing", "Find the Blessed Tressix here and finish its event; the Amber is its reward."],
+  "91558483": ["blessing", "Find the Blessed Reefish here and finish its event; the Amber is its reward."],
+  "91559669": ["blessing", "Find the Blessed Tempecho here and finish its event; the Amber is its reward."],
+  "91563057": ["blessing", "Find the Blessed Coinwisp here and finish its event; the Amber is its reward."],
   "91567937": ["blessing", "Find Blessed Eko here and finish its event; the Amber is its reward."],
-  "91571077": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91594942": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600466": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600476": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600485": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600500": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600538": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
-  "91600540": ["free", "The game files list it as a plain reward spot with no puzzle: reach it and open it."],
+  "91571077": ["free", "No puzzle here: reach it and open it."],
+  "91594942": ["free", "No puzzle here: reach it and open it."],
+  "91596448": ["blend_in", "Twine as Reefish and join the group; the Amber appears after."],
+  "91599361": ["blend_in", "Twine as Tempecho and join the group; the Amber appears after."],
+  "91600466": ["free", "No puzzle here: reach it and open it."],
+  "91600476": ["free", "No puzzle here: reach it and open it."],
+  "91600485": ["free", "No puzzle here: reach it and open it."],
+  "91600500": ["free", "No puzzle here: reach it and open it."],
+  "91600538": ["free", "No puzzle here: reach it and open it."],
+  "91600540": ["free", "No puzzle here: reach it and open it."],
+  "91626108": ["collection", "Start the timed run at its marker and collect 16 Lumin energy within 50 s; the Amber appears when you finish."],
+  "91636875": ["blend_in", "Twine as Popapus and join the group; the Amber appears after."],
+  "91641261": ["blessing", "Find the Blessed Coinwisp here and finish its event; the Amber is its reward."],
+  "91653848": ["free", "No puzzle here: reach it and open it."],
+  "91655618": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91655721": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91657063": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91676657": ["blessing", "Find the Blessed Dewlop here and finish its event; the Amber is its reward."],
+  "91679841": ["blessing", "Find the Blessed Cheekie here and finish its event; the Amber is its reward."],
+  "91679901": ["free", "It lies under fragile ice: break the ice, then open it."],
+  "91681721": ["free", "No puzzle here: reach it and open it."],
+  "91682648": ["free", "No puzzle here: reach it and open it."],
+  "91682873": ["collection", "Start the timed run at its marker and collect 7 Lumin energy within 31 s; the Amber appears when you finish."],
+  "91684086": ["free", "No puzzle here: reach it and open it."],
+  "91684472": ["guarded", "Defeat the Aniimo guarding it (Cheekie, Wavwal); the Amber is released after."],
+  "91685182": ["free", "No puzzle here: reach it and open it."],
+  "91693156": ["blessing", "Find the Blessed Stroop here and finish its event; the Amber is its reward."],
+  "91698404": ["blessing", "Dig the Blessed Sugarfish out of the mound here; the Amber is its reward."],
+  "91698712": ["blend_in", "Twine as Coinwisp and bury yourself in the sand with the group; the Amber appears after."],
+  "91702037": ["blend_in", "Twine as Squarrel, bring a Toughnut and join the circle; the Amber appears after."],
+  "91719316": ["free", "No puzzle here: reach it and open it."],
+  "91719328": ["free", "No puzzle here: reach it and open it."],
+  "91719332": ["free", "No puzzle here: reach it and open it."],
+  "91719339": ["free", "No puzzle here: reach it and open it."],
+  "91719348": ["free", "No puzzle here: reach it and open it."],
+  "91719375": ["free", "No puzzle here: reach it and open it."],
+  "91719396": ["free", "No puzzle here: reach it and open it."],
+  "91719409": ["free", "No puzzle here: reach it and open it."],
+  "91721635": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91722324": ["totem", "Solve the totem ruin puzzle here; the Amber appears when it's done."],
+  "91724914": ["help", "Help Squarrel find the missing Toughnuts; the Amber is your thanks."],
+  "91731349": ["free", "No puzzle here: reach it and open it."],
+  "91911169": ["help", "Help Jarley fire up the kiln; the Amber is your thanks."],
+  "91926014": ["blessing", "Set the Blessed Jarley's jars upright; the Amber is its reward."],
+  "91927014": ["blessing", "Help the Blessed Squarrel tidy up its crates; the Amber is its reward."],
 });
 
 function luminMapMetadata(spawn) {
@@ -15493,7 +14121,7 @@ function luminMapMetadata(spawn) {
     }
     return {
       source: "Map-marked Amber",
-      guide: "The in-game map marks this Amber; what unlocks it isn't read from the game files yet.",
+      guide: "The in-game map marks this Amber.",
     };
   }
   if (spawn.marker_type === "lumin_marking") {
@@ -15798,6 +14426,37 @@ function renderItems() {
 
     els.itemList.append(section);
   });
+  scheduleLayerTabFit();
+}
+
+// The filter tabs share their row in equal columns. A column is at least as wide as the longest tab's word, so no
+// word is cut; a row too short for that takes fewer columns. ("アニモのタマゴ" lost its last letter in the 105px
+// columns of a phone.) styles.css reads the width as --layer-tab-min. Measured right after the tabs are made, when
+// their words are in the page's language, and again when the row comes on screen or changes size.
+function fitLayerTabColumns() {
+  const labels = [...els.layerTabs.querySelectorAll(".layer-tab:not([hidden]) > span:first-child")];
+  // (the word's own width, not its box's: the box is as wide as the tab, and a cut word's box is narrower than the word)
+  const range = document.createRange();
+  const widest = Math.max(0, ...labels.map((label) => {
+    range.selectNodeContents(label);
+    return range.getBoundingClientRect().width;
+  }));
+  if (!widest) return; // not on screen (another view is open): the size watcher measures it when it is
+  // What a tab has around its word (padding and border; a "1px" border is 0.67px on a screen scaled 150%), and the
+  // column to the hundredth of a pixel: a word that fits its column today by less than a pixel keeps it.
+  const around = labels[0].parentElement.getBoundingClientRect().width - labels[0].getBoundingClientRect().width;
+  const min = `${Math.max(LAYER_TAB_MIN_WIDTH, Math.ceil((widest + around) * 100) / 100)}px`;
+  if (els.layerTabs.style.getPropertyValue("--layer-tab-min") !== min) els.layerTabs.style.setProperty("--layer-tab-min", min);
+}
+
+function scheduleLayerTabFit() {
+  if (state.layerTabFitTimer) return;
+  // (a timer, not a frame: it runs once the tabs' words have been put into the page's language, also in a tab that is
+  // not in front and draws no frames)
+  state.layerTabFitTimer = window.setTimeout(() => {
+    state.layerTabFitTimer = 0;
+    fitLayerTabColumns();
+  }, 0);
 }
 
 // A treasure chest's outline, by how it looks in the game (its model): Basic blue, Exquisite purple, Magnificent gold.
@@ -15922,7 +14581,7 @@ function createMarkerPin(entry) {
   setPinScreenPosition(pin, spawn);
   pin.setAttribute(
     "aria-label",
-    `${spawn.display_name} ${areaDetailValue(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn)} ${formatCoordinate(spawn.x)} ${formatCoordinate(spawn.y)}${spawn.is_underground ? " underground" : ""}${availabilityLabelForSpawn(spawn) ? ` ${availabilityLabelForSpawn(spawn)}` : ""}`,
+    `${spawn.display_name} ${areaShownName(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn)} ${formatCoordinate(spawn.x)} ${formatCoordinate(spawn.y)}${spawn.is_underground ? " underground" : ""}${availabilityLabelForSpawn(spawn) ? ` ${availabilityLabelForSpawn(spawn)}` : ""}`,
   );
 
   const iconSource = spawn.icon || item.icon;
@@ -15941,10 +14600,8 @@ function createMarkerPin(entry) {
   pinBody.className = "pin-body";
   const label = document.createElement("span");
   label.className = "pin-label";
-  const areaLabel = areaDetailValue(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn);
-  const labelName = areaLabel ? `${spawn.display_name} (${areaLabel})` : spawn.display_name;
-  const availabilityLabel = availabilityLabelForSpawn(spawn);
-  label.textContent = `${labelName} ${Math.round(spawn.x)}, ${Math.round(spawn.y)}${availabilityLabel ? ` - ${availabilityLabel}` : ""}`;
+  label.setAttribute("data-i18n-skip", "");
+  label.textContent = pinLabelText(spawn);
   pinBody.append(icon);
   if (hoverIcon) pinBody.append(hoverIcon);
   if (specialBadge) pinBody.append(specialBadge);
@@ -16026,7 +14683,8 @@ function buildCanvasHitGrid(entries) {
   state.canvasHitGrid = grid;
 }
 
-function findCanvasHit(clientX, clientY) {
+// The pin at this place on the map: the nearest, or `preferred` (a pin's index) wherever that one is within reach.
+function findCanvasHit(clientX, clientY, preferred = null) {
   if (!state.canvasMode) return null;
   const point = screenToImagePoint(clientX, clientY);
   const hitRadius = pinHitSize() / 2 / state.scale;
@@ -16038,6 +14696,7 @@ function findCanvasHit(clientX, clientY) {
   const maxDistance = hitRadius * hitRadius;
   let closest = null;
   let closestDistance = maxDistance;
+  let preferredHit = null;
 
   for (let cellY = minCellY; cellY <= maxCellY; cellY += 1) {
     for (let cellX = minCellX; cellX <= maxCellX; cellX += 1) {
@@ -16046,6 +14705,7 @@ function findCanvasHit(clientX, clientY) {
         const dx = point.x - candidate.x;
         const dy = point.y - candidate.y;
         const distance = dx * dx + dy * dy;
+        if (distance < maxDistance && candidate.entry.index === preferred) preferredHit = candidate.entry;
         if (distance < closestDistance) {
           closestDistance = distance;
           closest = candidate.entry;
@@ -16053,7 +14713,34 @@ function findCanvasHit(clientX, clientY) {
       });
     }
   }
-  return closest;
+  return preferredHit || closest;
+}
+
+// The pin a right click means. Where several lie under the pointer it is the chosen one, whose card is open, not
+// whichever is drawn on top (a gold chest in Blitzwood stands right over a blue one).
+function pinUnderPointer(event) {
+  const chosen = state.selectedSpawnIndex;
+  const indexOf = (element) => Number(element.closest?.(".pin")?.dataset.spawnIndex ?? NaN);
+  const top = event.target instanceof Element ? indexOf(event.target) : NaN;
+  const hit = findCanvasHit(event.clientX, event.clientY, chosen);
+  if (!Number.isInteger(top) || (hit && hit.index === chosen)) return hit;
+  const chosenIsThere = document.elementsFromPoint(event.clientX, event.clientY).some((element) => indexOf(element) === chosen);
+  const index = chosenIsThere ? chosen : top;
+  return { spawn: state.data?.spawns[index], index };
+}
+
+// The label at a pin: its name, its area, where it is, and when it is there, in the page's language. The name is the
+// one the pin's card shows. The label is put together here because the page's translator looks a text up as a whole:
+// "Azure Grass (Sea of Flowers) -120, 691" matched nothing and stayed English in every language. The elements that
+// show it are marked data-i18n-skip, so the translator leaves the finished text alone.
+function pinLabelText(spawn) {
+  const i18n = window.AniipediaI18n;
+  const name = localizedSpawnTitle(spawn);
+  const areaLabel = areaShownName(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn);
+  const availabilityLabel = availabilityLabelForSpawn(spawn);
+  // (a no-break space, so the two numbers stay on one line where the label wraps)
+  const place = `${Math.round(spawn.x)},\u00a0${Math.round(spawn.y)}`;
+  return `${areaLabel ? `${name} (${i18n.translate(areaLabel)})` : name} ${place}${availabilityLabel ? ` - ${i18n.translate(availabilityLabel)}` : ""}`;
 }
 
 function hideCanvasTooltip() {
@@ -16078,10 +14765,8 @@ function updateCanvasHover(event) {
 
   const rect = els.mapViewport.getBoundingClientRect();
   const { spawn } = hit;
-  const areaLabel = areaDetailValue(spawn) || mapRegionForSpawn(spawn) || regionDetailValue(spawn);
-  const labelName = areaLabel ? `${spawn.display_name} (${areaLabel})` : spawn.display_name;
-  const availabilityLabel = availabilityLabelForSpawn(spawn);
-  els.pinTooltip.textContent = `${labelName} ${Math.round(spawn.x)}, ${Math.round(spawn.y)}${availabilityLabel ? ` - ${availabilityLabel}` : ""}`;
+  const text = pinLabelText(spawn);
+  if (els.pinTooltip.textContent !== text) els.pinTooltip.textContent = text;
   els.pinTooltip.style.left = `${clamp(event.clientX - rect.left + 14, 4, Math.max(4, rect.width - 220))}px`;
   els.pinTooltip.style.top = `${clamp(event.clientY - rect.top + 14, 4, Math.max(4, rect.height - 46))}px`;
   els.pinTooltip.hidden = false;
@@ -16093,6 +14778,20 @@ function scheduleCanvasRender() {
     state.canvasFrame = 0;
     renderCanvasPins();
   });
+}
+
+// A small picture in a dark circle at a pin's corner, around this middle.
+function drawCanvasBadge(context, picture, x, y, edge) {
+  context.save();
+  context.beginPath();
+  context.arc(x, y, 9, 0, Math.PI * 2);
+  context.fillStyle = "rgba(52, 57, 67, 0.96)";
+  context.fill();
+  context.strokeStyle = edge;
+  context.lineWidth = 1;
+  context.stroke();
+  context.restore();
+  context.drawImage(picture, x - 7, y - 7, 14, 14);
 }
 
 function renderCanvasPins() {
@@ -16178,7 +14877,8 @@ function renderCanvasPins() {
 
     if (spawn.is_underground && state.data.underground_badge_icon) {
       const badge = canvasIcon(state.data.underground_badge_icon);
-      if (badge) context.drawImage(badge, x + size / 2 - 16, y - size / 2 - 4, 18, 18);
+      // (where .pin-underground-badge sits on a pin that is an element)
+      if (badge) drawCanvasBadge(context, badge, x + size / 2 - 5, y - size / 2 + 5, "rgba(176, 181, 191, 0.92)");
     }
     const specialBadge = canvasIcon(specialBadgeSource(spawn, item));
     if (specialBadge) {
@@ -16187,20 +14887,7 @@ function renderCanvasPins() {
     const foldedAmber = state.foldedLuminEvents?.get(index);
     const amberBadge = foldedAmber
       ? canvasIcon(foldedAmber.icon || state.data.itemsById.get(foldedAmber.item_id)?.icon) : null;
-    if (amberBadge) {
-      const bx = x - size / 2 - 3;
-      const by = y - size / 2 - 3;
-      context.save();
-      context.beginPath();
-      context.arc(bx + 8, by + 8, 9, 0, Math.PI * 2);
-      context.fillStyle = "rgba(52, 57, 67, 0.96)";
-      context.fill();
-      context.strokeStyle = "rgba(255, 206, 110, 0.95)";
-      context.lineWidth = 1;
-      context.stroke();
-      context.restore();
-      context.drawImage(amberBadge, bx + 1, by + 1, 14, 14);
-    }
+    if (amberBadge) drawCanvasBadge(context, amberBadge, x - size / 2 + 5, y - size / 2 + 5, "rgba(255, 206, 110, 0.95)");
     if (spawnCollected(spawn)) {
       const badgeRadius = Math.max(5, Math.min(6.5, size * 0.2));
       const badgeX = x + size * 0.34;
@@ -16277,6 +14964,7 @@ function selectSpawn(index, anchor = null) {
   }
   const previousIndex = state.selectedSpawnIndex;
   state.selectedSpawnIndex = index;
+  state.locatedPoint = null;
   if (selectionChanged && (spawnOpensLuminFold(previousIndex) || spawnOpensLuminFold(index))) refreshLuminFoldPins();
   const pin = state.domPins.get(index) || null;
   if (pin) pin.classList.add("selected");
@@ -16321,6 +15009,13 @@ function spawnDetailRows(spawn) {
 }
 
 // Compact title-row coordinates shown when the selection panel is minimized.
+// How high a pin lies. English has one word for that and for an Aniimo's height (explorer.height, "身長"), so this one
+// is asked for by its id: by its English it would get the Aniimo's.
+function mapHeightLabel() {
+  const i18n = window.AniipediaI18n;
+  return i18n.locale === "en" ? "Height" : i18n.t("explorer.map_height");
+}
+
 function selectionMinimizedCoordinates(coordinates) {
   const minimizedCoordinates = document.createElement("div");
   minimizedCoordinates.className = "selection-minimized-coordinates";
@@ -16397,7 +15092,7 @@ function renderPointSelectionDetail(detail, point) {
   const x = formatCoordinate(point.x);
   const y = formatCoordinate(point.y);
   title.append(
-    makeIcon("selection-portrait", ""),
+    makeIcon("selection-portrait", point.icon || ""),
     titleText,
     selectionMinimizedCoordinates([["X", x, true], ["Y", y, true]]),
   );
@@ -16441,6 +15136,8 @@ function renderSelectionDetail(detail, spawn, item) {
   const strong = document.createElement("strong");
   strong.className = "selection-name copyable-detail";
   strong.textContent = spawn.display_name;
+  const nameUid = spawnNameUid(spawn);
+  if (nameUid) strong.dataset.textId = nameUid;
   strong.tabIndex = 0;
   strong.setAttribute("role", "button");
   strong.setAttribute("aria-label", `Copy name ${spawn.display_name}`);
@@ -16468,7 +15165,7 @@ function renderSelectionDetail(detail, spawn, item) {
     : "";
   const subtitle = [
     subtitleFormLabel,
-    areaDetailValue(spawn) || mapRegionForSpawn(spawn) || markerTypeLabel(spawn.marker_type),
+    areaShownName(spawn) || mapRegionForSpawn(spawn) || markerTypeLabel(spawn.marker_type),
   ].filter(Boolean).join(" - ");
   if (subtitle) {
     const subtitleText = document.createElement("span");
@@ -16499,22 +15196,28 @@ function renderSelectionDetail(detail, spawn, item) {
   const minimizedCoordinates = selectionMinimizedCoordinates([
     ["X", formatCoordinate(spawn.x), true],
     ["Y", formatCoordinate(spawn.y), true],
-    ["Height", formatNumber(spawn.height_y, 2), false],
+    [mapHeightLabel(), formatNumber(spawn.height_y, 2), false],
   ]);
   title.append(icon, titleText, minimizedCoordinates);
 
   const luminMetadata = luminMapMetadata(spawn);
-  const descriptionText = String(spawn.description || item.description || luminMetadata?.guide || "").trim();
+  // The game's own words about the place (with their text id), then how a Lumin find is done where they don't say it.
+  const described = spawn.description ? spawn : item;
+  const descriptionText = String(described.description || luminMetadata?.guide || "").trim();
   const description = document.createElement("p");
   description.className = "selection-description";
   description.textContent = descriptionText;
   description.hidden = !descriptionText;
+  if (described.description && described.description_uid) description.dataset.textId = described.description_uid;
+  const guide = document.createElement("p");
+  guide.className = "selection-description";
+  guide.textContent = spawn.marker_type === "lumin_event" && described.description ? luminMetadata?.guide || "" : "";
 
   const grid = document.createElement("div");
   grid.className = "detail-grid";
   const typeLabel = spawn.display_type_label || item.display_type_label || markerTypeLabel(spawn.marker_type);
   const trackable = isTrackableOverworldItem(spawn, item);
-  const areaValue = areaDetailValue(spawn);
+  const areaValue = areaShownName(spawn);
   const formValue = spawn.form_label || item.form_label;
   const regionValue = regionDetailValue(spawn);
   const gateRows = luminGateRows(spawn);
@@ -16535,13 +15238,13 @@ function renderSelectionDetail(detail, spawn, item) {
     spawn.spawn_mechanism ? ["Trigger", spawn.spawn_mechanism] : null,
     ["X", formatCoordinate(spawn.x), formatCoordinate(spawn.x)],
     ["Y", formatCoordinate(spawn.y), formatCoordinate(spawn.y)],
-    ["Height", formatNumber(spawn.height_y, 2)],
+    [mapHeightLabel(), formatNumber(spawn.height_y, 2)],
     areaValue ? ["Area", areaValue] : null,
     regionValue ? ["Region", regionValue] : null,
   ].filter((row) => row && row[1]);
   appendDetailGridRows(grid, rows);
 
-  detail.append(title, description, grid);
+  detail.append(title, description, ...(guide.textContent ? [guide] : []), grid);
   if (state.sidebarView !== "map") {
     const locate = document.createElement("button");
     locate.type = "button";
@@ -16744,14 +15447,18 @@ function withoutEndedMapEvents(records, now = Date.now()) {
   return records.filter((record) => !mapEventHasEnded(record, now) && !mapEventIsOutsideWindows(record, now));
 }
 
-function useMapDatasetNow(mapId, dataset) {
-  if (!state.bootstrap || state.activeMapId !== mapId) return;
-  const now = Date.now();
-  state.data = prepareData({
-    ...state.bootstrap,
+// What a map shows of its file. Every way a map opens goes through here, also the second time, when its file is
+// already loaded: otherwise ended events and pins that aren't in the game yet come back.
+function shownMapRecords(dataset, now = Date.now()) {
+  return {
     items: withoutEndedMapEvents(dataset?.items || [], now),
     spawns: withUnreleasedMapRecords(withoutEndedMapEvents(dataset?.spawns || [], now)),
-  });
+  };
+}
+
+function useMapDatasetNow(mapId, dataset) {
+  if (!state.bootstrap || state.activeMapId !== mapId) return;
+  state.data = prepareData({ ...state.bootstrap, ...shownMapRecords(dataset) });
   state.mapAreas = Array.isArray(dataset?.areas) ? dataset.areas : [];
   renderAreaBorders();
   renderLuminRoute();
@@ -16791,6 +15498,7 @@ async function loadMapData(mapId, token) {
     if (!response.ok) throw new Error(`Could not load marker data for ${map.label}`);
     const dataset = await response.json();
     state.mapDataCache.set(mapId, dataset);
+    migratePinCompletionIds(dataset.spawns);
     if (token !== state.mapLoadToken || mapId !== state.activeMapId) return;
     state.loadingMapId = null;
     useMapDataset(mapId, dataset);
@@ -17033,28 +15741,20 @@ function switchMap(mapId, preserveSharedPins = false) {
   state.mapLoadError = null;
   const dataset = datasetForMap(mapId);
   state.loadingMapId = dataset || !targetMap?.data_url ? null : mapId;
-  state.data = prepareData({
-    ...state.bootstrap,
-    items: dataset?.items || [],
-    spawns: dataset?.spawns || [],
-  });
+  state.data = prepareData({ ...state.bootstrap, ...shownMapRecords(dataset) });
   state.mapAreas = Array.isArray(dataset?.areas) ? dataset.areas : [];
   renderAreaBorders();
   renderLuminRoute();
   if (dataset) applyPendingSharedPinSelection();
   updateMapTabs();
   const url = new URL(window.location.href);
-  if (mapId === state.data.maps[0].id) {
-    url.searchParams.delete("map");
-  } else {
-    url.searchParams.set("map", mapId);
-  }
+  setMapParameter(url, mapId);
   if (!preserveSharedPins) {
     url.searchParams.delete(SHARED_PINS_PARAM);
     url.searchParams.delete(SHORT_SHARE_PARAM);
     url.searchParams.delete(PIN_LINK_PARAM);
   }
-  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   state.selectedPin = null;
   state.selectedSpawnIndex = null;
   clearLocatedSpawn();
@@ -17175,8 +15875,12 @@ function bindEvents() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     updateTrackingCountdowns();
-    void refreshCloudProgress();
+    cameBackToPage();
   });
+  // (beside the game the page was never hidden: a click on it is the player coming back)
+  window.addEventListener("focus", cameBackToPage);
+  state.cloudNewsAt = Date.now();
+  window.setInterval(askForProgressNews, 10000);
   els.showAreaBordersInput.checked = areaBordersEnabled();
   els.showAreaBordersInput.addEventListener("change", () => {
     try {
@@ -17185,6 +15889,13 @@ function bindEvents() {
       // Private windows: the toggle still works for this page view.
     }
     renderAreaBorders();
+  });
+  // A language file that comes after the map: the areas' names by their text ids, and their new lengths.
+  window.addEventListener("aniilogs:i18nready", () => {
+    renderAreaBorders();
+    window.AniilogsList.drop();
+    if (state.sidebarView === "aniilog" && state.aniilogData) renderCatalogPreview();
+    refreshSelectionDetails();
   });
   els.showCollectedInput.checked = Boolean(state.preferences.showCollected);
   els.showCollectedInput.addEventListener("change", () => {
@@ -17198,20 +15909,22 @@ function bindEvents() {
     renderItems();
     refreshVisibility();
   });
-  // The side panel's search and the filter box above the list are one filter: typing in either updates both.
-  [els.checklistSearchInput, els.checklistFilterInput].forEach((input) => input.addEventListener("input", () => {
-    [els.checklistSearchInput, els.checklistFilterInput].forEach((other) => {
-      if (other !== input) other.value = input.value;
-    });
-    state.checklistSearch = normalizedSearch(input.value);
-    renderChecklist();
-  }));
+  let checklistTyping = 0;
+  els.checklistFilterInput.addEventListener("input", () => {
+    // (a word half the finds hold redraws a thousand rows: once the typing pauses)
+    window.clearTimeout(checklistTyping);
+    checklistTyping = window.setTimeout(() => {
+      state.checklistSearch = normalizedSearch(els.checklistFilterInput.value);
+      changeChecklistView();
+    }, 150);
+  });
   els.selectAllButton.addEventListener("click", () => {
     clearLocatedSpawn();
     activeMapItems().forEach((item) => setItemSelection(item.item_id, true));
     refreshVisibility();
   });
   els.selectNoneButton.addEventListener("click", () => {
+    showLocatedPoints([]);
     clearLocatedSpawn();
     state.enabled.clear();
     refreshVisibility();
@@ -17252,11 +15965,7 @@ function bindEvents() {
     zoomAt(event.clientX, event.clientY, state.scale * factor);
   }, { passive: false });
   els.mapViewport.addEventListener("contextmenu", (event) => {
-    const pin = event.target instanceof Element ? event.target.closest(".pin") : null;
-    const pinIndex = Number(pin?.dataset.spawnIndex);
-    const entry = Number.isInteger(pinIndex)
-      ? { spawn: state.data?.spawns[pinIndex], index: pinIndex }
-      : findCanvasHit(event.clientX, event.clientY);
+    const entry = pinUnderPointer(event);
     if (!entry?.spawn) return;
     event.preventDefault();
     event.stopPropagation();
@@ -17340,7 +16049,9 @@ function bindEvents() {
   if ("ResizeObserver" in window) {
     state.viewportResizeObserver = new ResizeObserver(scheduleMapViewportFit);
     state.viewportResizeObserver.observe(els.mapViewport);
+    new ResizeObserver(scheduleLayerTabFit).observe(els.layerTabs);
   }
+  document.fonts?.ready.then(scheduleLayerTabFit);
   window.addEventListener("resize", scheduleMapViewportFit, { passive: true });
   window.addEventListener("resize", scheduleMobileCatalogStickyIdentity, { passive: true });
   window.addEventListener("resize", applyDesktopSelectionFloatingPosition, { passive: true });
@@ -17354,8 +16065,12 @@ function bindEvents() {
   }
 }
 
+// The heart a friendship level is drawn with. The pictures are numbered from 2, so number 5 is level 4.
+const FRIENDSHIP_LEVELS = { 2: "New Friend", 3: "Good Friend", 4: "Close Friend", 5: "Trusted Friend", 6: "Best Friend", 7: "Soulmate" };
+
 function appendGameRichText(element, value) {
-  const source = String(value || "");
+  const source = String(value || "").replace(/<sprite name="UI_Img_Likability_([2-7])">/gu, (_, picture) => (
+    `${picture - 1} (${window.AniipediaI18n?.translate(FRIENDSHIP_LEVELS[picture]) || FRIENDSHIP_LEVELS[picture]})`));
   const tokenPattern = /<style=([A-Za-z0-9_]+)>|<\/style>|<link="[^"]*">|<\/link>|<(u|b|i)>|<\/(u|b|i)>|<color=#[0-9A-Fa-f]{3,8}>|<\/color>/gu;
   const stack = [element];
   let cursor = 0;
@@ -17423,8 +16138,7 @@ function collectRespawn(id) {
 // Opens the map on a tracked node: the spawn with the same tracking id, once that map's data is loaded.
 function locateRespawn(entry) {
   closeRespawnPanel();
-  setSidebarView("map");
-  if (entry.map_id !== state.activeMapId) switchMap(entry.map_id);
+  openMapToLocate(entry.map_id);
   let tries = 0;
   const attempt = () => {
     const spawn = datasetForMap(entry.map_id)?.spawns?.find((candidate) => trackingIdForSpawn(candidate) === entry.id);
@@ -17514,7 +16228,7 @@ function renderRespawnPanel() {
   const title = document.createElement("h3");
   title.textContent = "Respawns";
   const who = document.createElement("small");
-  who.textContent = ACTIVE_CHARACTER ? `Character UID ${ACTIVE_CHARACTER}` : (state.cloudSyncAuthenticated ? "Synced with your account" : "Saved in this browser");
+  who.textContent = ACTIVE_CHARACTER ? `Character UID ${ACTIVE_CHARACTER}` : (state.cloudSyncAuthenticated ? cloudSyncStatus() : "Saved in this browser");
   const all = document.createElement("button");
   all.type = "button";
   all.className = "respawn-collect-all";
@@ -17588,6 +16302,7 @@ function updateRespawnBell() {
   count.textContent = ready > 99 ? "99+" : String(ready);
   count.hidden = !ready;
   bell.setAttribute("aria-label", ready ? `Respawns: ${ready} ready to collect` : "Respawns");
+  if (state.sidebarView === "checklist" && state.checklistData) renderChecklistHubStatus();
   // Upcoming countdowns tick while the panel is open.
   document.querySelectorAll("#respawnPanel [data-respawn-ready-at]").forEach((node) => {
     const remaining = Math.max(0, Number(node.dataset.respawnReadyAt) - Date.now());
@@ -17637,7 +16352,8 @@ function initRespawnBell() {
   panel.setAttribute("aria-label", "Respawns");
   panel.hidden = true;
   const settings = document.getElementById("settingsButton");
-  actions.insertBefore(bell, settings || actions.firstChild);
+  // inside aLogs it is the first icon: the other pages have none, and the rest keep their places (app-bar.css)
+  actions.insertBefore(bell, document.documentElement.dataset.embed === "app" ? actions.firstChild : settings || actions.firstChild);
   document.body.append(panel);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !panel.hidden) closeRespawnPanel();
@@ -17647,6 +16363,7 @@ function initRespawnBell() {
   });
   window.AniilogsRespawns?.subscribe?.(renderRespawnPanel);
   window.setInterval(updateRespawnBell, TRACKING_TICK_MS);
+  window.addEventListener("storage", followOtherTabs);
   updateRespawnBell();
 }
 
@@ -17659,10 +16376,10 @@ async function init() {
   applyThemePreference();
   syncDesktopSelectionPlacement();
   try {
-    await window.AniipediaI18n.load(state.preferences.language);
+    await window.AniipediaI18n.load(shownLanguage());
   } catch (error) {
+    // English for this visit only: the picked language stays saved
     console.error(error);
-    state.preferences.language = "en";
     await window.AniipediaI18n.load("en");
   }
   window.AniipediaI18n.start();

@@ -160,6 +160,8 @@ async function authenticatedTestDatabase() {
                 || sql === "DELETE FROM interlink_presence WHERE discord_id = ?"
                 || sql === "DELETE FROM player_sightings WHERE seen_by = ?"
                 || sql === "DELETE FROM sim_teams WHERE discord_id = ?"
+                || sql === "DELETE FROM battle_parties WHERE discord_id = ?"
+                || sql === "DELETE FROM own_aniimo WHERE discord_id = ?"
                 || sql === "DELETE FROM profile_photos WHERE discord_id = ?") {
                 return { meta: { changes: 0 } };
               }
@@ -556,6 +558,46 @@ test("release content is served from the private R2 binding without directory li
   assert.equal(traversalResponse.status, 404);
 });
 
+test("release content the browser still has is answered with 304, without the file", async () => {
+  let cancelled = 0;
+  const env = {
+    PUBLIC_SITE_ORIGIN: "https://aniilogs.github.io",
+    CONTENT_RELEASE_ENABLED: "true",
+    CONTENT: {
+      async get() {
+        const body = new ReadableStream({
+          pull(controller) { controller.enqueue(new TextEncoder().encode('{"locale":"ko"}')); controller.close(); },
+          cancel() { cancelled += 1; },
+        }, { highWaterMark: 0 });
+        return { body, size: 15, httpEtag: '"2f3ecf68"', writeHttpMetadata(headers) { headers.set("content-type", "application/json"); } };
+      },
+      async head() { return { size: 15, httpEtag: '"2f3ecf68"' }; },
+    },
+  };
+  const ask = (tag, method = "GET") => worker.fetch(new Request(
+    "https://api.aniilogs.example/api/content/releases/3535596/data/i18n/ko.json",
+    { method, headers: { origin: "https://aniilogs.app", ...(tag ? { "if-none-match": tag } : {}) } },
+  ), env);
+  // the tag as stored, as Cloudflare's compression sends it on, and among others
+  for (const tag of ['"2f3ecf68"', 'W/"2f3ecf68"', '"older", W/"2f3ecf68"']) {
+    const kept = await ask(tag);
+    assert.equal(kept.status, 304, tag);
+    assert.equal(await kept.text(), "");
+    assert.equal(kept.headers.get("etag"), '"2f3ecf68"');
+    assert.equal(kept.headers.get("content-length"), null);
+    assert.equal(kept.headers.get("cache-control"), "public, max-age=60, must-revalidate");
+    assert.equal(kept.headers.get("access-control-allow-origin"), "*");
+  }
+  assert.equal(cancelled, 3);
+  assert.equal((await ask('W/"2f3ecf68"', "HEAD")).status, 304);
+  // another version, or no kept copy: the whole file
+  for (const tag of ['W/"older"', '"2f3ecf6"', "*", null]) {
+    const whole = await ask(tag);
+    assert.equal(whole.status, 200, String(tag));
+    assert.equal(await whole.text(), '{"locale":"ko"}');
+  }
+});
+
 test("release relay rejects private renderer and QA files before reading R2", async () => {
   const requestedKeys = [];
   const env = {
@@ -766,6 +808,8 @@ test("release relay preserves reviewed data, image, video, and model outputs", a
     "data/maps/country-of-time.json",
     "assets/icons/aniimo.png",
     "assets/aniimo-videos/1001100.mp4",
+    "assets/aniimo-moves/1001100.avif",
+    "data/aniimo_moves.json",
     "assets/models/1005100/emberpup-body-common-rigged-full.glb",
     "media/aniimo/petmanual/1002603/common.mp4",
   ];
@@ -804,6 +848,18 @@ test("release video content receives a safe MP4 type when R2 metadata is absent"
   assert.equal(response.headers.get("content-type"), "video/mp4");
   assert.equal(response.headers.get("cache-control"), "public, max-age=31536000, immutable");
   assert.match(response.headers.get("content-security-policy") || "", /media-src/u);
+});
+
+test("the AniiLogs cards' small films are handed out as pictures the browser may keep, their list as one it asks for again", async () => {
+  const bytes = new Uint8Array([0, 0, 0, 32]);
+  const env = { CONTENT_RELEASE_ENABLED: "true", CONTENT: { async get() { return { body: bytes, size: bytes.byteLength }; } } };
+  const answer = (path) => worker.fetch(new Request(`https://api.aniilogs.example/api/content/releases/3535596/${path}`, { headers: { origin: "https://aniilogs.app" } }), env);
+  const film = await answer("assets/aniimo-moves/1001100.avif");
+  assert.deepEqual([film.status, film.headers.get("content-type"), film.headers.get("cache-control"), film.headers.get("access-control-allow-origin")],
+    [200, "image/avif", "public, max-age=31536000, immutable", "*"]);
+  const list = await answer("data/aniimo_moves.json");
+  assert.deepEqual([list.status, list.headers.get("cache-control")], [200, "public, max-age=60, must-revalidate"]);
+  for (const path of ["assets/dev/1001100.avif", "private/1001100.avif", "data/1001100.avif"]) assert.equal((await answer(path)).status, 404, path);
 });
 
 test("release map shards fall back to the reviewed asset release", async () => {

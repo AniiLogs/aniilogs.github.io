@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="How AniiLogs handles Discord identity, progress, profiles, and shared map links.">
     <meta name="theme-color" content="#f5eecb">
+    <meta name="aniilogs-i18n" content="25e41c86a109 common api privacy">
     <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
     <script src="/carry-in.js?v=0.1.0"></script>
-    <script src="/theme-shell.js?v=0.3.6-languages"></script>
+    <script src="/theme-shell.js?v=0.3.9-app-bar"></script>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" href="/icons/alogs-icon-192.png">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -23,12 +24,13 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="AniiLogs: competitive Aniimo leaderboards and an ad-free DPS meter">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="stylesheet" href="/styles.css?v=0.17.12-runs-total">
-    <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.7.40-december-notes" data-auto-start="true" data-i18n-areas="privacy" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=0.17.97-second-check">
+    <script src="/explorer/app-config.js?v=20261224-build4238634-r111-game4263658" defer></script>
+    <script src="/explorer/localization.js?v=0.8.77-sparkling" data-auto-start="true" data-i18n-areas="privacy" defer></script>
     <style>
       .privacy-main { max-width: 820px; padding: 5rem 0 7rem; }
       .privacy-main h1 { margin-bottom: 1.5rem; font-size: clamp(3.4rem, 8vw, 6.2rem); }
+      @media (max-width: 480px) { .privacy-main h1 { font-size: clamp(2.2rem, 11.6vw, 3.4rem); } .privacy-main h1 span { white-space: normal; } }
       .privacy-intro { color: var(--ink-soft); font-size: 1.12rem; line-height: 1.7; }
       .privacy-card { margin-top: 1rem; padding: clamp(1.4rem, 4vw, 2.4rem); border: 1px solid var(--line); border-radius: 28px; background: rgba(var(--panel-rgb), .88); box-shadow: var(--shadow); }
       .privacy-card h2 { margin: 0 0 .7rem; color: var(--ink); font-size: 1.55rem; }
@@ -45,7 +47,7 @@
         <img class="brand-mark" src="/icons/alogs-icon-96.png" alt="" width="43" height="43">
         <span class="brand-name">Anii<span>Logs</span></span>
       </a>
-      <nav aria-label="Main navigation"><a href="/explorer/">Map</a><a href="/">Home</a></nav>
+      <nav aria-label="Main navigation"><a href="/explorer/">Map</a><a href="/">Home page</a></nav>
     </header>
 
     <main class="privacy-main">
@@ -56,7 +58,9 @@
       <section class="privacy-card">
         <h2>Information stored when you sign in</h2>
         <p>Discord sign-in requests only the <strong>identify</strong> scope. We store your Discord user ID, username, global display name, avatar identifier, an AniiLogs profile, and a hashed AniiLogs session token. We do not store your Discord password, Discord access token, refresh token, email address, guild list, or messages.</p>
-        <p>Profiles are public by default, and you choose who sees yours in <strong>Edit profile</strong>: <strong>Public</strong> (anyone with the link), <strong>Private</strong> (only you), or <strong>Custom</strong>, where you pick which parts are public: leaderboard standing, collection progress, photos, your about text and characters, and whether you show in Online now, Recently joined and the player search. <strong>My runs</strong> (every run aLogs captured for you, with your teammates and the pictures) has its own switch and is private unless you make it public; even then, hidden runs and runs that count on no board stay private. A part you keep private is never sent to anyone else. A public profile is at a link with a random ID (never your Discord ID, username, or avatar) and is titled with your in-game character name. Your AniiLogs display name stays private unless you turn on <strong>Let players find me by my display name</strong>: then the public page shows it and the player search matches it. Your Discord name is shown only if you choose it: under <strong>Show me by</strong> in Edit profile you pick how the site names you, your in-game name (the default) or your Discord name. Pick Discord and your Discord display name (or your username if you have none) is shown with a small Discord logo on your profile, in Online now and Recently joined, in the player search (which then matches it too) and on your leaderboard rows; switch back and it is no longer sent to anyone. Your Discord ID and avatar are never shown either way. Your online status has its own switch, <strong>Show my online status</strong>. Search engines such as Google may list a public profile; turn off <strong>List my profile in search engines</strong> to ask them not to. Your runs on the leaderboards are public whatever you choose here.</p>
+        <p>Profiles are public by default, and you choose who sees yours in <strong>Edit profile</strong>: <strong>Public</strong> (anyone with the link), <strong>Private</strong> (only you), or <strong>Custom</strong>, where you pick which parts are public: leaderboard standing, collection progress, photos, your about text, characters, avatar frame and badges, and whether you show in Online now, Recently joined and the player search. Collection progress is shown as totals for each checklist, never which entries you ticked. <strong>My runs</strong> (every run aLogs captured for you, with your teammates and the pictures) has its own switch and is private unless you make it public; even then, hidden runs and runs that count on no board stay private. A part you keep private is never sent to anyone else. A public profile is at a link with a random ID (never your Discord ID, username, or avatar) and is titled with your in-game character name. Your AniiLogs display name stays private unless you turn on <strong>Let players find me by my display name</strong>: then the public page shows it and the player search matches it. Your Discord name is shown only if you choose it: under <strong>Show me by</strong> in Edit profile you pick how the site names you, your in-game name (the default) or your Discord name. Pick Discord and your Discord display name (or your username if you have none) is shown with a small Discord logo on your profile, in Online now and Recently joined, in the player search (which then matches it too) and on your leaderboard rows; switch back and it is no longer sent to anyone. Your Discord ID and avatar are never shown either way. Your online status has its own switch, <strong>Show my online status</strong>. Search engines such as Google may list a public profile; turn off <strong>List my profile in search engines</strong> to ask them not to. Your runs on the leaderboards are public whatever you choose here.</p>
+        <p>What you put on your page in <strong>Edit profile</strong> is kept with your account: your headline, line and text blocks, the Aniimo, colours and background you pick, and how the page is arranged. Everyone who can see your profile sees it. A block you hide is never sent to anyone else, your words are sent only while your about text is public, and a photo as background only while your photos are. It is deleted with your account.</p>
+        <p>Your status line, the links you add and your photo captions are part of your page and follow the same rules. A link opens another site, which handles your visit under its own rules. If you report someone's page, AniiLogs keeps your account, the page and your reason until staff have dealt with it or either account is deleted. Staff see the page and the reason, not who sent it.</p>
         <p>Your theme and your <strong>Show my online status</strong> choice are kept with your account so the website and the aLogs app follow the same settings.</p>
       </section>
 
@@ -64,7 +68,7 @@
         <h2>What the aLogs app adds to your profile</h2>
         <p>Once you sign in to the aLogs desktop app and link your character (opening the game menu or your Profile in Aniimo proves the character is yours), it sends, for that character:</p>
         <ul>
-          <li>its in-game name, UID, level, gender and server, and the Collection Progress numbers from your own Profile screen;</li>
+          <li>its in-game name, UID, level, gender and server, and from your own Profile screen the Collection Progress numbers, the avatar frame and the badges shown there. The Collection Progress numbers are kept day by day, one line for each day on which one of them changed, to show on your profile how much they grew. Others see only that growth and since when, and only while your collection progress is public. The lines are deleted when you unlink the character or delete your account;</li>
           <li>your Egg Heist season rank and rank points;</li>
           <li>your online status while Aniimo and aLogs run: Online, AFK after 20 minutes away from the game, or Offline. Only the current state and when it was sent are kept, and it counts for 5 minutes. Turn off <strong>Show my online status</strong> (Edit profile, or the app) and none is kept;</li>
           <li>photos you took in Aniimo, only the ones you pick (or, if you turn it on, new ones automatically), as WebP pictures with when they were taken, the Aniimo in them and the map location. They're kept privately and shown only where your profile is shown; a public profile never shows the UID. Remove a photo in the app to delete it.</li>
@@ -76,8 +80,9 @@
         <h2>Leaderboards</h2>
         <p>Sending records from the aLogs desktop app is optional and off until you turn it on. Leaderboard entries are public: a sent run shows the in-game character it was played on (never your Discord or AniiLogs account name, unless you chose to be shown by your Discord name), its score, time and stats, and the names of everyone in the party as the game's result screen shows them, with AI teammates marked. If you choose to attach screenshots in the app, a run's result screenshot (a small 1280×720 picture of the game's own result screen) is public too: anyone can open it from the camera next to the entry. Every run also comes with short silent clips of its fight (10 seconds each, the game only as it is on your screen): only AniiLogs staff can watch them, to check runs, and they're deleted after 7 days. Entries show whether or not profiles are public; a party member's name links to their profile only if they made it public. Deleting your account removes your entries and linked characters. A Holo-Battle Sim run that our automatic checks hold for review is posted with its in-game character name, trial, time and the pictures you attached in the AniiLogs Discord, where anyone there can look at it. Members there can vote on whether it counts; a vote is kept with the voter's Discord ID only until the run is settled.</p>
         <p>When you open another player's Profile in Aniimo with aLogs running and linked, the app sends the name and UID that Profile shows (nothing else from it). They are used only to credit runs: a teammate's seat in a run you sent gets that UID when you saw that name with it within 7 days of the run, so the run is already theirs when they link their character. A UID that credits a run this way can be shown with that run on the leaderboards (when someone points at or holds the player's name), like any other recorded UID; who saw it is never shown. The record of what you saw is deleted with your account.</p>
-        <p>While sending is on, the app also sends your own Holo-Battle Sim teams as the Aniimo in each level's slots (only their species, learned from the game's Training Details screen; never the game's own IDs for your Aniimo). Only you can see them, signed in, to import a team into the Team Builder; they're replaced each time the app sends them and deleted with your account.</p>
+        <p>While sending is on, the app also sends your own Holo-Battle Sim teams as the Aniimo in each level's slots (only their species, learned from the game's Training Details screen; never the game's own IDs for your Aniimo). Only you can see them, signed in, to import a team into the Team Builder; they're replaced each time the app sends them and deleted with your account. While you have the game's list of your Battle Parties open, it also sends each party's name and the four Aniimo in it with their forms and CP. The same goes for them, and they're also deleted when you unlink the character. When you open one of your Aniimo on the game's Aniimo page, it also sends how that one is trained: its level, CP, gender, stats, potentials, Star-Up, personality, skills and held item. That too is only for you to see, and it's deleted in the same ways.</p>
         <p>Comments on runs are public: anyone can read them, with the name the site shows for your account (your character, or your Discord name if you chose it). Only signed-in accounts can comment. You can delete your own comments at any time; staff can hide or delete comments and stop an account from commenting. Notifications about new comments are kept on AniiLogs only; nothing about comments is sent to anyone else. Turning off a thread's notifications is kept with your account until you turn them back on.</p>
+        <p>The same goes for comments on the mock-ups of planned features (aniilogs.app/preview/). What you type there is kept in your browser for a day, until you post it. Deleting your account removes these comments too.</p>
       </section>
 
       <section class="privacy-card">
@@ -87,7 +92,7 @@
 
       <section class="privacy-card">
         <h2>Progress and browser storage</h2>
-        <p>Without sign-in, tracking, checklist completion, and display preferences stay in your browser. When signed in, the same progress snapshot is synchronized to the account database so it can follow you between browsers. A cloud progress snapshot is limited to 512 KiB.</p>
+        <p>Without sign-in, tracking, checklist completion, and display preferences stay in your browser. When signed in, the same progress snapshot is synchronized to the account database so it can follow you between browsers. A cloud progress snapshot is limited to 1 MiB.</p>
       </section>
 
       <section class="privacy-card">
@@ -103,7 +108,7 @@
 
       <section class="privacy-card">
         <h2>Deleting your account</h2>
-        <p>While signed in, choose <strong>Delete account</strong> and type <strong>DELETE</strong>. This permanently removes your account identity, profile and its settings, cloud progress, sessions, pending sign-in handoffs, active map shares, leaderboard entries and their screenshots, linked characters with their level, status and collection numbers, and your uploaded photos, your comments on runs and your notification settings. Problem reports aren't tied to an account; they're deleted as described above. Browser-only progress remains on that device until you reset browser data in AniiLogs settings.</p>
+        <p>While signed in, choose <strong>Delete account</strong> and type <strong>DELETE</strong>. This permanently removes your account identity, profile and its settings, cloud progress, sessions, pending sign-in handoffs, active map shares, leaderboard entries and their screenshots, linked characters with their level, status, collection numbers (the ones kept day by day too), avatar frame and badges, and your uploaded photos, your comments on runs and your notification settings. Problem reports aren't tied to an account; they're deleted as described above. Browser-only progress remains on that device until you reset browser data in AniiLogs settings.</p>
       </section>
 
       <section class="privacy-card">
@@ -112,7 +117,7 @@
         <p>The public source is available on <a href="https://github.com/AniiLogs/aniilogs.github.io">GitHub</a>.</p>
       </section>
 
-      <p class="privacy-updated">Last updated October 28, 2026.</p>
+      <p class="privacy-updated">Last updated December 31, 2026.</p>
     </main>
 
     <footer>

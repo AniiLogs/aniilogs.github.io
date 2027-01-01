@@ -8,6 +8,7 @@ const context = { window: {} };
 vm.runInNewContext(await read("skill-tags.js"), context);
 const T = context.window.AniilogsSkillTags;
 const explorer = await read("app.js");
+const list = await read("aniilog-list.js");
 const page = await read("index.html");
 
 const skill = (name, types, id = name) => ({ skill_id: id, name, combat: { category: "Physical", types } });
@@ -42,12 +43,12 @@ test("several tags: on one skill by default, or across the Aniimo's skills", () 
   assert.deepEqual(names(T.matchingSkills(blade, ["Abnormal Status"])), ["Blade"]);
 });
 
-test("the Aniilog filter uses it: its own section, cleared with the other filters, and a skill's tag filters by it", () => {
+test("the AniiLogs filter uses it: its own chips, cleared with the other filters, and a skill's tag filters by it", () => {
   assert.ok(page.indexOf("skill-tags.js") > 0 && page.indexOf("skill-tags.js") < page.indexOf("./app.js"));
-  assert.match(explorer, /renderAniilogFilterSection\("skillTags", "Skill tags"/u);
-  assert.match(explorer, /AniilogsSkillTags\.matches\(entry, aniilogFilterSet\("skillTags"\), filters\.skillTagMatch\)/u);
-  assert.equal(explorer.split('["classes", "elements", "homeland", "stages", "forms", "skillTags"]').length, 4);
+  assert.match(list, /tags: window\.AniilogsSkillTags\.options\(/u);
+  assert.match(list, /AniilogsSkillTags\.matchingSkills\(form, filters\.picked\.tag, filters\.picked\.across \? "any" : "same"\)/u);
   assert.match(explorer, /badge\.addEventListener\("click", \(\) => showAniimoWithSkillTag\(label\)\)/u);
+  assert.match(explorer, /window\.AniilogsList\.showTag\(id, aniilogPageApi\);/u);
 });
 
 test("support skills are tagged by who they reach, in the Aniilog's data and the Team Builder's, once", async () => {

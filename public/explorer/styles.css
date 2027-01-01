@@ -92,7 +92,7 @@ button[aria-pressed="true"] {
 
 .app-shell {
   position: absolute;
-  inset: 58px 0 0;
+  inset: var(--app-bar, 58px) 0 0;   /* --app-bar: the bar's height inside aLogs (/app-bar.css) */
   display: grid;
   grid-template-columns: clamp(280px, 21vw, 360px) minmax(0, 1fr);
   width: auto;
@@ -497,7 +497,7 @@ button[aria-pressed="true"] {
 .team-loadout-actions > .team-loadout-action:nth-child(4) { grid-column: 1 / -1; }
 
 /* the Holo-Battle Sim levels aLogs sent: one button each, its trial and level over its Aniimo */
-.team-game-teams { display: grid; gap: 6px; margin-top: 8px; max-height: 320px; overflow-y: auto; }
+.team-game-teams { display: grid; grid-auto-rows: max-content; gap: 6px; margin-top: 8px; max-height: 320px; overflow-y: auto; }
 .team-game-team { display: grid; gap: 2px; min-width: 0; padding: 7px 9px; text-align: left; }
 .team-game-team strong { font-size: 12px; }
 .team-game-team small { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
@@ -1001,6 +1001,69 @@ a.team-mode-button:focus-visible {
   grid-column: 1 / -1;
 }
 
+/* Bonuses that count together (RV Park): a button per element, and one for all of them. */
+.team-bonus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px 18px;
+  margin-top: 12px;
+}
+
+.team-bonus-several {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.team-bonus-several-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.team-bonus-elements {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.team-bonus-several .team-bonus-pick {
+  display: inline-flex;
+  min-width: 0;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(var(--background-rgb), 0.36);
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.team-bonus-several-head .team-bonus-pick {
+  height: 32px;
+  padding: 0 14px;
+}
+
+.team-bonus-several .team-bonus-pick:hover {
+  border-color: var(--text);
+}
+
+.team-bonus-several .team-bonus-pick[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 45%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.team-bonus-elements .aa-ico {
+  width: 22px;
+  height: 22px;
+}
+
 .team-skill-cards,
 .team-rune-sockets,
 .team-synergy-list {
@@ -1052,6 +1115,19 @@ a.team-mode-button:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* On a phone a long skill name goes on the next line instead of being cut. */
+@media (max-width: 760px) {
+  .team-skill-summary .team-skill-top {
+    flex-wrap: wrap;
+  }
+
+  .team-skill-summary .team-skill-top strong,
+  button.duel-attack strong {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }
 
 .team-skill-copy small {
@@ -2102,7 +2178,6 @@ ul.team-skill-operations .team-skill-operation {
 
 .sidebar-workspace,
 .tracking-workspace,
-.checklist-workspace,
 .catalog-workspace,
 .team-workspace {
   display: flex;
@@ -2114,7 +2189,6 @@ ul.team-skill-operations .team-skill-operation {
 
 .sidebar-workspace[hidden],
 .tracking-workspace[hidden],
-.checklist-workspace[hidden],
 .catalog-workspace[hidden],
 .team-workspace[hidden] {
   display: none;
@@ -2288,9 +2362,11 @@ ul.team-skill-operations .team-skill-operation {
   border-bottom: 1px solid rgba(80, 96, 103, 0.55);
 }
 
+/* All, Reset and Share: each at least as wide as its word, sharing what is left; a row too narrow for the three wraps.
+   (They had fixed shares of the row, and "Zurücksetzen" ran out of its button into "Teilen".) */
 .map-filter-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.25fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 7px;
 }
@@ -2299,9 +2375,16 @@ ul.team-skill-operations .team-skill-operation {
   display: contents;
 }
 
+.map-filter-actions .toolbar button,
+.map-filter-actions .share-pins-button {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: min-content;
+  white-space: nowrap;
+}
+
 .map-filter-actions .share-pins-button {
   display: inline-flex;
-  min-width: 0;
   min-height: 34px;
   align-items: center;
   justify-content: center;
@@ -2476,163 +2559,117 @@ ul.team-skill-operations .team-skill-operation {
   padding-right: 2px;
 }
 
-.checklist-workspace {
-  display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 10px;
+/* ---- Checklists: four tiles (Aniimo, Lumin, Chests, Journey Journal), then the finds by area (the world map with
+   each area's share, the areas' list, the open area with its finds numbered on its own map) or the Aniimo as cards.
+   The page has no sidebar. */
+.app-shell:has(> .map-panel > .checklist-panel:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.checklist-category-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.checklist-category-tab {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  min-width: 0;
-  min-height: 54px;
-  align-items: center;
-  gap: 8px;
-  border-color: rgba(97, 124, 132, 0.9);
-  background: rgba(var(--background-rgb), 0.82);
-  padding: 8px 10px;
-  text-align: left;
-}
-
-.checklist-category-tab span {
-  min-width: 0;
-  overflow-wrap: normal;
-  white-space: normal;
-  line-height: 1.08;
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.checklist-category-tab small {
-  min-width: max-content;
-  white-space: nowrap;
-  color: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.checklist-category-tab[aria-selected="true"] {
-  border-color: var(--accent);
-  box-shadow: inset 0 -3px 0 rgba(var(--accent-rgb), 0.66);
-  background: rgba(var(--accent-rgb), 0.2);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-}
-
-.lumin-checklist-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  border-top: 1px solid rgba(80, 96, 103, 0.66);
-  padding-top: 10px;
-}
-
-.lumin-checklist-tab {
-  display: flex;
-  min-width: 0;
-  min-height: 34px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  border-color: rgba(80, 96, 103, 0.76);
-  border-radius: 5px;
-  background: rgba(18, 24, 27, 0.45);
-  padding: 5px 8px;
-  text-align: left;
-}
-
-.lumin-checklist-tab span,
-.lumin-checklist-tab small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lumin-checklist-tab span {
-  font-size: 11px;
-  font-weight: 750;
-}
-
-.lumin-checklist-tab small {
-  color: var(--muted);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-}
-
-.lumin-checklist-tab[aria-selected="true"] {
-  border-color: var(--accent);
-  background: rgba(var(--accent-rgb), 0.13);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-}
-
-.checklist-list {
-  display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 10px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding-right: 2px;
+.app-shell:has(> .map-panel > .checklist-panel:not([hidden])) :is(.sidebar, .sidebar-collapse-button, .sidebar-restore-button) {
+  display: none !important;
 }
 
 .checklist-panel {
   --checklist-panel-pad: clamp(16px, 2vw, 30px);
   position: absolute;
   inset: 0;
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1240px);
+  justify-content: center;
+  align-content: start;
   gap: 16px;
   overflow: auto;
   overscroll-behavior: contain;
   padding: var(--checklist-panel-pad);
+  font-size: 14px;
 }
 
 .checklist-panel[hidden] {
   display: none;
 }
 
-.checklist-panel-header {
+.checklist-page-header {
   display: flex;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: end;
   justify-content: space-between;
-  gap: 24px;
-  border-bottom: 1px solid rgba(80, 96, 103, 0.72);
-  padding-bottom: 14px;
+  gap: 10px 24px;
 }
 
-.checklist-panel-header h1 {
+.checklist-page-header h1 {
   margin: 0;
   font-size: clamp(24px, 2.4vw, 34px);
 }
 
-.checklist-panel-kicker {
-  margin: 0 0 4px;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.checklist-page-lede {
+  max-width: 800px;
+  margin: 5px 0 0;
+  color: var(--muted);
+  line-height: 1.45;
 }
 
-.checklist-panel-progress {
+.checklist-hub-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--muted);
+}
+
+.checklist-category-tabs {
   display: grid;
-  min-width: min(260px, 40vw);
-  justify-items: end;
-  gap: 6px;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* (four tiles, and under them the five collections) */
+.checklist-category-tab {
+  grid-column: span 5;
+}
+
+.checklist-category-tab:nth-child(n + 5) {
+  grid-column: span 4;
+}
+
+.checklist-category-tab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  border-radius: 12px;
+  background: rgba(var(--background-rgb), 0.82);
+  padding: 12px 15px;
+  text-align: left;
+}
+
+.checklist-category-tab > span:first-child {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.checklist-category-tab small {
+  color: var(--muted);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  white-space: nowrap;
+}
+
+.checklist-category-tab small b {
+  color: var(--text);
+  font-size: 19px;
+}
+
+.checklist-category-tab .checklist-progress-bar {
+  grid-column: 1 / -1;
+}
+
+.checklist-category-tab[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent);
+  background: rgba(var(--accent-rgb), 0.14);
 }
 
 .checklist-progress-bar {
@@ -2641,23 +2678,951 @@ ul.team-skill-operations .team-skill-operation {
   height: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(80, 96, 103, 0.5);
+  background: color-mix(in srgb, var(--muted) 26%, transparent);
 }
 
-.checklist-progress-bar span {
+.checklist-progress-bar {
+  position: relative;
+}
+
+/* (a count that brings a reward) */
+.checklist-progress-bar > i {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--panel);
+}
+
+.checklist-progress-bar > span {
   display: block;
   width: 0;
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
-  transition: width 160ms ease;
 }
 
-.checklist-panel .checklist-list {
-  flex: 0 0 auto;
+.checklist-progress-bar.is-complete > span {
+  background: var(--accent-2);
+}
+
+.checklist-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.checklist-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.checklist-choices {
+  display: contents;
+}
+
+.checklist-filter .search {
+  height: 38px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.checklist-chip,
+.checklist-group-action,
+.checklist-hub-respawns {
+  min-height: 34px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  padding: 5px 12px;
+  font-size: 14px;
+}
+
+.checklist-chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, var(--panel));
+}
+
+.checklist-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-left: auto;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checklist-switch input {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  flex: none;
+  margin: 0;
+  appearance: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+  cursor: pointer;
+}
+
+.checklist-switch input::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--panel);
+  content: "";
+  transition: transform 120ms ease;
+}
+
+.checklist-switch input:checked {
+  background: var(--accent);
+}
+
+.checklist-switch input:checked::after {
+  transform: translateX(16px);
+}
+
+.checklist-panel :is(button, input, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.checklist-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.checklist-empty {
+  margin: 0;
+  color: var(--muted);
+  padding: 10px 0;
+}
+
+.checklist-cap {
+  margin: 0;
+  color: var(--muted);
+}
+
+.checklist-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+
+.checklist-facts:empty {
+  display: none;
+}
+
+.checklist-fact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.checklist-fact b,
+.checklist-steps .is-done {
+  color: var(--text);
+}
+
+.checklist-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.checklist-steps b {
+  color: var(--accent);
+}
+
+.checklist-steps .is-done::after {
+  color: var(--accent);
+  content: " ✓";
+}
+
+.sync-too-big {
+  color: var(--text) !important;
+}
+
+.checklist-elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The world map beside the list of its areas */
+.checklist-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
   gap: 16px;
-  overflow: visible;
-  padding-right: 0;
+}
+
+.checklist-overview.has-no-map {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.checklist-world,
+.checklist-area-frame {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0d2a33;
+}
+
+.checklist-world-map,
+.checklist-area-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 620px;
+}
+
+.checklist-world-map polygon {
+  fill-opacity: 0.62;
+  stroke: rgba(6, 18, 22, 0.75);
+  stroke-linejoin: round;
+  cursor: pointer;
+}
+
+.checklist-world-map polygon:hover {
+  fill-opacity: 0.8;
+}
+
+.checklist-world-map polygon.is-complete {
+  fill: #e8b23e;
+}
+
+.checklist-world-map polygon.is-open {
+  stroke: #ffffff;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+.checklist-world-map text {
+  fill: #ffffff;
+  stroke: rgba(4, 14, 18, 0.88);
+  paint-order: stroke;
+  stroke-linejoin: round;
+  font-weight: 750;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.checklist-areas {
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(var(--panel-rgb), 0.9);
+  padding: 6px;
+}
+
+.has-no-map .checklist-areas {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+
+.checklist-area-button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 92px;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  border-color: transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+
+.checklist-area-button strong {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.checklist-area-button small,
+.checklist-group-heading small,
+.checklist-area-foot small {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist-area-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.17);
+}
+
+/* The open area: its map, and its finds in groups */
+.checklist-area {
+  display: grid;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(var(--panel-rgb), 0.9);
+  padding: 16px;
+}
+
+.checklist-area-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+
+.checklist-area-heading h2 {
+  margin: 0;
+  font-size: clamp(20px, 1.8vw, 26px);
+}
+
+.checklist-area-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist-area-count b {
+  color: var(--text);
+  font-size: 20px;
+}
+
+.checklist-area-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.checklist-area-columns:has(> .checklist-area-side) {
+  grid-template-columns: minmax(280px, 440px) minmax(0, 1fr);
+}
+
+.checklist-area-side {
+  position: sticky;
+  top: 0;
+  display: grid;
+  align-self: start;
+  gap: 8px;
+}
+
+.checklist-area-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.checklist-area-shade {
+  fill: rgba(5, 16, 20, 0.5);
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.checklist-map-dot {
+  fill: #0b1215;
+  stroke: rgba(255, 255, 255, 0.7);
+}
+
+.checklist-map-line {
+  stroke: #ffffff;
+  stroke-opacity: 0.85;
+}
+
+.checklist-map-pin {
+  cursor: pointer;
+}
+
+.checklist-map-pin circle {
+  stroke: #0b1215;
+}
+
+.checklist-map-pin text {
+  fill: #0b1215;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.checklist-map-pin.is-marked circle {
+  stroke: #ffffff;
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+}
+
+.checklist-groups,
+.checklist-group {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.checklist-group {
+  gap: 8px;
+}
+
+.checklist-group-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+}
+
+.checklist-group-heading h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.checklist-group-action,
+.checklist-group-heading .checklist-group-complete {
+  margin-left: auto;
+}
+
+.checklist-group-heading .checklist-group-complete {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.checklist-finds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 6px;
+}
+
+.checklist-find {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+}
+
+.checklist-find.is-marked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.4);
+}
+
+.checklist-find.is-done .checklist-text,
+.checklist-find.is-done .checklist-icon {
+  opacity: 0.6;
+}
+
+.checklist-find-control {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 4px 8px 10px;
+  cursor: pointer;
+}
+
+.checklist-find-control .checklist-text {
+  flex: 1 1 auto;
+}
+
+:is(.checklist-find-control, .checklist-piece) > input {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin: 0;
+  place-items: center;
+  appearance: none;
+  border: 2px solid var(--muted);
+  border-radius: 7px;
+  color: var(--background);
+  cursor: pointer;
+}
+
+:is(.checklist-find-control, .checklist-piece) > input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+:is(.checklist-find-control, .checklist-piece) > input:checked::after {
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  content: "✓";
+}
+
+.checklist-find-number {
+  display: grid;
+  min-width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid #0b1215;
+  border-radius: 999px;
+  background: var(--find-color);
+  color: #0b1215;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist-text {
+  min-width: 0;
+}
+
+.checklist-text strong,
+.checklist-text small {
+  display: block;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.checklist-text strong {
+  font-size: 14px;
+}
+
+.checklist-text small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.checklist-text .checklist-find-more {
+  color: color-mix(in srgb, var(--muted) 45%, var(--text));
+}
+
+.checklist-locate {
+  display: grid;
+  width: 38px;
+  min-height: 0;
+  flex: none;
+  place-items: center;
+  border-color: transparent;
+  background: transparent;
+  padding: 0;
+}
+
+.checklist-locate svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.checklist-locate:hover svg {
+  stroke: var(--accent);
+}
+
+.checklist-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  object-fit: contain;
+}
+
+/* The Lumin and Journal marks are pale: on the light themes they get a dark disc, and a chest a shadow for its white
+   outline. */
+html[style*="color-scheme: light"] .checklist-find .checklist-icon:not(.checklist-chest) {
+  border-radius: 50%;
+  background: #24473f;
+  padding: 4px;
+}
+
+html[style*="color-scheme: light"] .checklist-find .checklist-chest:not(.checklist-chest-ancient) {
+  filter:
+    drop-shadow(1px 0 0 #24352f)
+    drop-shadow(-1px 0 0 #24352f)
+    drop-shadow(0 1px 0 #24352f)
+    drop-shadow(0 -1px 0 #24352f);
+}
+
+/* The collections: a card for each thing, ticked by a tap anywhere on it */
+.checklist-tile {
+  display: block;
+  background-repeat: no-repeat;
+}
+
+.checklist-part {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.checklist-part small {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist-wearer {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* (folded groups stand side by side, an open one has the whole width) */
+.checklist-piece-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 10px 16px;
+}
+
+.checklist-piece-groups > :is(.is-open, .checklist-over) {
+  grid-column: 1 / -1;
+}
+
+.checklist-area-heading:has(> .checklist-chip) .checklist-area-count {
+  margin-right: auto;
+}
+
+.checklist-over {
+  margin: 6px 0 -4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.checklist-fold {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: auto minmax(0, max-content) auto minmax(40px, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 40px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+  padding: 4px 12px;
+  text-align: left;
+}
+
+.checklist-fold::before {
+  width: 8px;
+  height: 8px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  content: "";
+}
+
+.checklist-fold[aria-expanded="true"]::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.checklist-fold small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist-pieces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 6px;
+}
+
+.checklist-pieces.has-words {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.checklist-piece {
+  --quality: var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 58px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--quality);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+  padding: 6px 10px 6px 8px;
+  cursor: pointer;
+}
+
+.checklist-piece[data-quality="2"] { --quality: #6fcf7c; }
+.checklist-piece[data-quality="3"] { --quality: #5aa9e6; }
+.checklist-piece[data-quality="4"] { --quality: #b07be8; }
+.checklist-piece[data-quality="5"] { --quality: #f0b84a; }
+.checklist-piece[data-quality="6"] { --quality: #ff8fc7; }
+.checklist-piece[data-quality="badge-1"] { --quality: #c98a5b; }
+.checklist-piece[data-quality="badge-2"] { --quality: #b9c6d2; }
+.checklist-piece[data-quality="badge-3"] { --quality: #f0c14a; }
+.checklist-piece[data-quality="badge-4"] { --quality: #b99cff; }
+
+.checklist-piece:hover {
+  border-color: var(--accent);
+}
+
+.checklist-piece .checklist-icon {
+  width: 44px;
+  height: 44px;
+}
+
+.has-words .checklist-piece .checklist-icon {
+  width: 60px;
+  height: 60px;
+}
+
+.checklist-piece .checklist-text {
+  flex: 1 1 auto;
+}
+
+.checklist-piece strong,
+.checklist-category-tab > span:first-child {
+  hyphens: auto;
+}
+
+.checklist-piece.is-done {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.checklist-piece:not(.is-done) .checklist-icon {
+  opacity: 0.72;
+}
+
+.checklist-piece-title b {
+  color: var(--text);
+}
+
+/* Aniimo cards */
+.checklist-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.checklist-card {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(var(--panel-rgb), 0.9);
+  padding: 14px 10px 8px;
+  text-align: center;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 250px;
+}
+
+.checklist-aniimo-portrait {
+  box-sizing: border-box;
+  border: 2px solid rgba(var(--accent-rgb), 0.7);
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 34%, #ffffff 0 50%, #e8eeef 76%, #cbd5d7 100%);
+  padding: 2px;
+}
+
+.checklist-card .checklist-aniimo-portrait {
+  width: 104px;
+  height: 104px;
+  border-width: 3px;
+  border-color: var(--accent);
+  padding: 5px;
+}
+
+.checklist-card.is-missing {
+  border-style: dashed;
+  background: rgba(var(--panel-rgb), 0.45);
+}
+
+.checklist-card.is-missing .checklist-aniimo-portrait {
+  border-color: var(--line);
+  filter: grayscale(1) brightness(0.72);
+  opacity: 0.65;
+}
+
+.checklist-card.is-sparkling .checklist-aniimo-portrait {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 4px rgba(var(--accent-2-rgb), 0.28);
+}
+
+.checklist-card-text {
+  min-width: 0;
+}
+
+.checklist-card-text strong {
+  display: block;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.checklist-card-text small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.checklist-card-states,
+.checklist-card-types,
+.checklist-states {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.checklist-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  padding: 3px 11px 3px 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.checklist-pill::before {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  content: "";
+}
+
+.checklist-pill[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.2);
+  color: var(--text);
+}
+
+.checklist-pill[aria-pressed="true"]::before {
+  content: "✓";
+}
+
+.checklist-pill.is-sparkling[aria-pressed="true"] {
+  border-color: var(--accent-2);
+  background: rgba(var(--accent-2-rgb), 0.2);
+}
+
+.checklist-pill.is-extra {
+  border-style: dashed;
+}
+
+.checklist-card-note {
+  display: grid;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.checklist-types-toggle {
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  gap: 5px;
+  min-height: 34px;
+  border-color: transparent;
+  background: transparent;
+  padding: 5px 4px;
+}
+
+.checklist-types-toggle small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.checklist-types-toggle small::after {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: translateY(-3px) rotate(45deg);
+}
+
+.checklist-types-toggle[aria-expanded="true"] small::after {
+  transform: rotate(225deg);
+}
+
+.checklist-type-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.checklist-type-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--muted) 36%, transparent);
+}
+
+.checklist-type-dots i.is-rare {
+  border-radius: 2px;
+}
+
+.checklist-type-dots i.is-on {
+  background: var(--accent-2);
+}
+
+.checklist-type {
+  min-width: 34px;
+  min-height: 32px;
+  border: 1.5px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  padding: 0 6px;
+  font-size: 13px;
+}
+
+.checklist-type[aria-pressed="true"] {
+  border-color: var(--accent-2);
+  background: var(--accent-2);
+  color: #1b1406;
+}
+
+/* What stands under the cards, and the Lumin guide */
+.checklist-special-section,
+.checklist-sparkling-summary,
+.lumin-guide {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(var(--panel-rgb), 0.9);
+  padding: 14px 16px;
+}
+
+.checklist-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.checklist-section-heading strong {
+  font-size: 16px;
+}
+
+.checklist-section-heading span,
+.checklist-special-section p,
+.checklist-sparkling-summary p,
+.lumin-guide-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .checklist-panel .checklist-section-rows {
@@ -2666,309 +3631,208 @@ ul.team-skill-operations .team-skill-operation {
   gap: 8px;
 }
 
-.checklist-filter {
-  display: grid;
-  gap: 4px;
-}
-
-.checklist-filter .search {
-  width: 100%;
-}
-
-/* Aniimo table: one row per form, one column per rarity (Standard, Sparkling, Type I–X, Dazzling, Shadow).
-   When the columns don't fit, they scroll sideways under the form names, which stay put. */
-.checklist-list {
-  container-type: inline-size;
-}
-
-.checklist-table {
-  --checklist-cell: 60px;
-  --checklist-type-cell: 40px;
-  --checklist-name: minmax(160px, 1fr);
-  display: grid;
-}
-
-.checklist-table-header,
-.checklist-panel .checklist-table-row {
-  display: grid;
-  grid-template-columns: 34px var(--checklist-name) var(--checklist-cells, var(--checklist-cell) var(--checklist-cell));
-  align-items: center;
-  gap: 6px;
-}
-
-.checklist-table-header {
-  position: sticky;
-  top: calc(-1 * var(--checklist-panel-pad, 0px));   /* the panel's top edge, not below its padding (rows showed there) */
-  z-index: 2;
-  border-bottom: 1px solid rgba(80, 96, 103, 0.72);
-  background: var(--panel);
-  padding: 6px;
-}
-
-@container (max-width: 940px) {
-  .checklist-table-scroll {
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-  }
-
-  .checklist-table {
-    --checklist-name: 150px;
-    width: max-content;
-    min-width: 100%;
-  }
-
-  .checklist-table-header {
-    position: static;
-  }
-
-  .checklist-table-name,
-  .checklist-table-row > .checklist-icon,
-  .checklist-table-row > .checklist-text {
-    position: sticky;
-    z-index: 1;
-    background: var(--panel);
-  }
-
-  .checklist-table-name,
-  .checklist-table-row > .checklist-icon {
-    left: 0;
-  }
-
-  .checklist-table-name {
-    align-self: stretch;
-    display: grid;
-    align-content: end;
-  }
-
-  .checklist-table-row > .checklist-text {
-    left: 40px;
-    align-self: stretch;
-    display: grid;
-    align-content: center;
-  }
-}
-
-.checklist-table-caption {
-  min-height: 1.2em;
-}
-
-.checklist-table-name {
-  grid-column: 1 / span 2;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.checklist-table-column {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  line-height: 1.2;
-}
-
-.checklist-table-column strong {
-  font-size: 12px;
-}
-
-.checklist-table-column small {
-  color: var(--muted);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.checklist-table-rows {
-  display: grid;
-  gap: 4px;
-  padding-top: 6px;
-}
-
-.checklist-table-cell {
-  display: grid;
-  place-items: center;
-}
-
-.checklist-table-cell input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.checklist-table-cell.is-empty {
-  color: var(--muted);
-}
-
-@media (max-width: 640px) {
-  .checklist-table {
-    --checklist-cell: 54px;
-    --checklist-type-cell: 40px;
-  }
-
-  .checklist-table-column small {
-    font-size: 10px;
-  }
-
-  @container (max-width: 940px) {
-    .checklist-table {
-      --checklist-name: 118px;
-    }
-
-    .checklist-table-row > .checklist-text {
-      left: 32px;
-    }
-  }
-
-  .checklist-table-header,
-  .checklist-panel .checklist-table-row {
-    grid-template-columns: 28px var(--checklist-name) var(--checklist-cells, var(--checklist-cell) var(--checklist-cell));
-    gap: 4px;
-  }
-
-  .checklist-table-row .checklist-icon {
-    width: 26px;
-    height: 26px;
-  }
-
-  .checklist-table-column strong {
-    font-size: 11px;
-  }
-}
-
-.checklist-panel .checklist-sparkling-summary p,
-.checklist-panel .checklist-special-section p,
-.checklist-panel .checklist-section-heading span {
-  font-size: 13px;
-}
-
-.checklist-panel .checklist-section-heading strong {
-  font-size: 15px;
-}
-
-.checklist-sync-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.checklist-empty {
-  color: var(--muted);
-  font-size: 13px;
-  padding: 10px 0;
-}
-
-.checklist-section,
-.checklist-special-section {
-  display: grid;
-  gap: 7px;
-}
-
-.checklist-special-section {
-  border-bottom: 1px solid rgba(80, 96, 103, 0.72);
-  padding-bottom: 10px;
-}
-
-.checklist-sparkling-summary {
-  display: grid;
-  gap: 6px;
-  border-bottom: 1px solid rgba(80, 96, 103, 0.72);
-  padding-bottom: 10px;
-}
-
-.checklist-sparkling-summary p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.35;
-}
-
-.checklist-sparkling-filter {
-  justify-self: start;
-  padding: 0 8px;
-}
-
-.checklist-section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.checklist-section-heading strong {
-  font-size: 13px;
-}
-
-.checklist-section-heading span,
-.checklist-special-section p {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.checklist-special-section p {
-  margin: 0;
-  line-height: 1.35;
-}
-
-.checklist-section-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 .checklist-row {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  border: 1px solid rgba(80, 96, 103, 0.72);
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.025);
-  padding: 6px;
-}
-
-.checklist-lumin-row {
-  grid-template-columns: 34px minmax(0, 1fr);
-  align-items: start;
+  gap: 10px;
+  border: 1px solid rgba(var(--accent-2-rgb), 0.42);
+  border-radius: 9px;
+  background: rgba(var(--accent-2-rgb), 0.06);
   padding: 8px;
 }
 
-.checklist-lumin-row .checklist-icon {
-  margin-top: 1px;
+.checklist-row .checklist-icon {
+  width: 44px;
+  height: 44px;
 }
 
-.checklist-lumin-row .checklist-text strong,
-.checklist-lumin-row .checklist-text small {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
+.lumin-guide-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 10px;
 }
 
-.checklist-lumin-row .checklist-text strong {
-  line-height: 1.3;
+.lumin-guide-card {
+  border-left: 3px solid rgba(var(--accent-2-rgb), 0.72);
+  padding-left: 9px;
 }
 
-.checklist-lumin-row .checklist-text small {
-  margin-top: 2px;
-  line-height: 1.35;
+@media (max-width: 1100px) {
+  .checklist-overview,
+  .checklist-area-columns:has(> .checklist-area-side) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .checklist-area-side {
+    position: static;
+    width: 100%;
+    max-width: 560px;
+    justify-self: center;
+  }
 }
 
-.checklist-lumin-row .checklist-states {
-  grid-column: 2;
-  justify-content: flex-start;
-  margin-top: 3px;
-}
+@media (max-width: 760px) {
+  .checklist-panel {
+    gap: 12px;
+  }
 
-.checklist-special-row {
-  border-color: rgba(var(--accent-2-rgb), 0.42);
-  background: rgba(var(--accent-2-rgb), 0.06);
-}
+  .checklist-category-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
 
-.checklist-icon {
-  width: 30px;
-  height: 30px;
-  object-fit: contain;
-  border-radius: 5px;
-  background: rgba(0, 0, 0, 0.24);
+  .checklist-category-tab,
+  .checklist-category-tab:nth-child(n + 5) {
+    grid-column: auto;
+  }
+
+  .checklist-hub-status {
+    flex-wrap: nowrap;
+    width: 100%;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .checklist-hub-status > span {
+    flex: 1 1 auto;
+  }
+
+  .checklist-hub-respawns {
+    flex: none;
+  }
+
+  /* (one row to swipe through, so the list starts on the first screen) */
+  .checklist-choices {
+    position: relative;
+    display: flex;
+    flex: 1 1 100%;
+    gap: 8px;
+    margin-inline: calc(var(--checklist-panel-pad) * -1);
+    overflow-x: auto;
+    padding: 2px var(--checklist-panel-pad);
+    scrollbar-width: none;
+  }
+
+  .checklist-choices > * {
+    flex: none;
+  }
+
+  .checklist-fold {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-inline: 10px;
+  }
+
+  .checklist-fold .checklist-progress-bar {
+    display: none;
+  }
+
+  .checklist-group-action {
+    flex: none;
+    padding-inline: 9px;
+    white-space: nowrap;
+  }
+
+  .checklist-choices:empty {
+    display: none;
+  }
+
+  .checklist-pieces:not(.has-words) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .checklist-pieces:not(.has-words) .checklist-piece {
+    gap: 7px;
+    padding: 6px 7px 6px 5px;
+  }
+
+  .checklist-pieces:not(.has-words) .checklist-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .checklist-category-tab {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+    gap: 4px;
+    padding: 8px 9px;
+  }
+
+  .checklist-category-tab > span:first-child {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .checklist-category-tab .checklist-progress-bar {
+    height: 5px;
+  }
+
+  .checklist-category-tab small,
+  .checklist-category-tab small b {
+    font-size: 13px;
+  }
+
+  .checklist-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .checklist-bar {
+    display: contents;
+  }
+
+  .checklist-filter {
+    flex: 1 1 150px;
+  }
+
+  /* (16px: a phone zooms in on a smaller box) */
+  .checklist-filter .search {
+    height: 42px;
+    font-size: 16px;
+  }
+
+  .checklist-switch {
+    margin-left: 0;
+  }
+
+  .checklist-area {
+    padding: 12px 10px;
+  }
+
+  .checklist-area-button {
+    min-height: 42px;
+    padding: 0 8px;
+  }
+
+  .checklist-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .checklist-card {
+    padding: 12px 6px 6px;
+    contain-intrinsic-size: auto 275px;
+  }
+
+  .checklist-card .checklist-aniimo-portrait {
+    width: 84px;
+    height: 84px;
+  }
+
+  .checklist-pill,
+  .checklist-type {
+    min-height: 36px;
+  }
+
+  .checklist-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .checklist-states {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
 }
 
 .language-picker {
@@ -2995,126 +3859,6 @@ ul.team-skill-operations .team-skill-operation {
   border-color: var(--accent);
   outline: 2px solid rgba(var(--accent-rgb), 0.32);
   outline-offset: 2px;
-}
-
-.checklist-aniimo-portrait {
-  box-sizing: border-box;
-  border: 2px solid rgba(var(--accent-rgb), 0.7);
-  border-radius: 50%;
-  background: radial-gradient(circle at 42% 34%, #ffffff 0 50%, #e8eeef 76%, #cbd5d7 100%);
-  padding: 2px;
-}
-
-.lumin-guide {
-  display: grid;
-  gap: 7px;
-  margin-bottom: 4px;
-  border: 1px solid rgba(var(--accent-2-rgb), 0.38);
-  border-radius: 8px;
-  background: rgba(var(--accent-2-rgb), 0.055);
-  padding: 8px;
-}
-
-.lumin-guide-list {
-  display: grid;
-  gap: 6px;
-}
-
-.lumin-guide-card {
-  border-left: 2px solid rgba(var(--accent-2-rgb), 0.72);
-  padding-left: 7px;
-}
-
-.lumin-guide-card strong,
-.lumin-guide-card p {
-  margin: 0;
-}
-
-.lumin-guide-card strong {
-  font-size: 11px;
-}
-
-.lumin-guide-card p {
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.35;
-}
-
-.checklist-text {
-  min-width: 0;
-}
-
-.checklist-text strong,
-.checklist-text small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.checklist-text strong {
-  font-size: 12px;
-}
-
-.checklist-text small {
-  color: var(--muted);
-  font-size: 10px;
-}
-
-.checklist-states {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 5px;
-}
-
-.checklist-toggle {
-  display: inline-flex;
-  min-height: 28px;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid rgba(80, 96, 103, 0.9);
-  border-radius: 5px;
-  background: rgba(var(--background-rgb), 0.72);
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 0 6px;
-  white-space: nowrap;
-}
-
-.checklist-toggle:has(input:checked) {
-  border-color: var(--accent);
-  background: rgba(var(--accent-rgb), 0.16);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-}
-
-.checklist-toggle input {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  accent-color: var(--accent);
-}
-
-.checklist-locate {
-  min-height: 28px;
-  border: 1px solid rgba(105, 142, 153, 0.92);
-  border-radius: 5px;
-  background: rgba(31, 48, 54, 0.9);
-  color: var(--text);
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 0 7px;
-  white-space: nowrap;
-}
-
-.checklist-locate:hover {
-  border-color: var(--accent);
-  background: rgba(var(--accent-rgb), 0.14);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
 }
 
 .tracking-empty {
@@ -3251,7 +3995,7 @@ ul.team-skill-operations .team-skill-operation {
 
 .settings-overlay {
   position: fixed;
-  z-index: 20;
+  z-index: 100;   /* over the site's bar, the phone's tabs and the round buttons: its title and its end stay in reach */
   inset: 0;
   display: grid;
   place-items: center;
@@ -4170,7 +4914,8 @@ html[data-theme="pawney"] .sidebar {
 
 .layer-tabs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  /* app.js sets --layer-tab-min: 88px, and more where the longest tab's word needs it */
+  grid-template-columns: repeat(auto-fit, minmax(var(--layer-tab-min, 88px), 1fr));
   gap: 6px;
   margin-bottom: 10px;
 }
@@ -4624,6 +5369,11 @@ html[data-theme="pawney"] .sidebar {
   background: rgba(126, 148, 157, 0.18);
 }
 
+/* an entry's picture that isn't there keeps its place, without the frame a browser draws for it */
+.catalog-aniilog-record .icon-missing {
+  visibility: hidden;
+}
+
 .item-text {
   min-width: 0;
 }
@@ -4746,6 +5496,91 @@ html[data-theme="pawney"] .sidebar {
   display: flex;
   align-items: center;
   gap: 7px;
+}
+
+/* The small card: the name with its place, then "Open in ...", and the two buttons in the top right corner. "Open
+   in ..." stands beside the name where both fit and under it where they do not (a phone held upright, a long word),
+   and its own words wrap where even a line of its own is too short. The buttons are 44px each with 7px between: the
+   card keeps that much free on its right (padding, in the two blocks that show this card).
+   (The whole top row lay over the card with a fixed 228px kept free for it, so "Open in Aniilog" could land on the
+   name and its link.) */
+.mobile-selection-panel.is-minimized .mobile-selection-heading,
+.mobile-selection-panel.is-minimized .mobile-selection-actions {
+  display: contents;
+}
+
+.mobile-selection-panel.is-minimized .selection {
+  display: grid;
+  flex: 1 1 auto;
+  order: 1;
+  align-content: center;
+  min-width: 0;
+  min-height: 44px; /* the buttons' height: what follows starts below them */
+}
+
+.mobile-selection-panel.is-minimized .selection-catalog-shortcut {
+  flex: 0 1 auto;
+  order: 2;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 12px;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+.mobile-selection-panel.is-minimized .mobile-selection-toggle,
+.mobile-selection-panel.is-minimized .mobile-selection-close-button {
+  position: absolute;
+  top: 10px;
+}
+
+.mobile-selection-panel.is-minimized .mobile-selection-toggle {
+  right: 63px; /* 12 + 44 + 7 */
+}
+
+.mobile-selection-panel.is-minimized .mobile-selection-close-button {
+  right: 12px;
+}
+
+/* The opened card's top row: "Selection", then "Open in ...", then the two buttons. The buttons' part is filled
+   from the right and wraps, so where the three do not fit (a long word, a narrow phone) "Open in ..." goes under
+   the buttons. (It pushed them out of the card: "Abrir en el Registro de objetos" on a phone 375 wide.) */
+.mobile-selection-panel:not(.is-minimized) .mobile-selection-heading {
+  align-items: flex-start;
+  gap: 8px; /* German's three fit a 375 wide phone by a hair */
+}
+
+.mobile-selection-panel:not(.is-minimized) .mobile-selection-heading h2 {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 44px; /* the buttons' height: the word stays level with them */
+}
+
+.mobile-selection-panel:not(.is-minimized) .mobile-selection-actions {
+  flex-flow: row-reverse wrap;
+}
+
+.mobile-selection-panel:not(.is-minimized) .mobile-selection-close-button {
+  order: 1;
+}
+
+.mobile-selection-panel:not(.is-minimized) .mobile-selection-toggle {
+  order: 2;
+}
+
+.mobile-selection-panel:not(.is-minimized) .selection-catalog-shortcut {
+  order: 3;
+}
+
+/* The name keeps to its column: a name that is one long word breaks instead of running under the buttons. */
+.mobile-selection-panel .selection-title {
+  grid-template-columns: 36px minmax(0, 1fr);
+}
+
+.mobile-selection-panel .selection-title-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .mobile-selection-panel {
@@ -5159,7 +5994,6 @@ button.selection-minimized-coordinate:focus-visible {
   white-space: nowrap;
 }
 
-.catalog-review-notice,
 .checklist-review-notice {
   border: 1px solid rgba(var(--accent-rgb), 0.34);
   border-radius: 12px;
@@ -5194,56 +6028,6 @@ button.selection-minimized-coordinate:focus-visible {
   gap: 8px;
 }
 
-.catalog-filter-toggle {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  outline: none;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.catalog-filter-toggle:hover,
-.catalog-filter-toggle:focus-visible {
-  background: rgba(var(--accent-rgb), 0.1);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-}
-
-.catalog-filter-toggle-symbol {
-  position: relative;
-  display: block;
-  width: 16px;
-  height: 16px;
-}
-
-.catalog-filter-toggle-symbol::before,
-.catalog-filter-toggle-symbol::after {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 14px;
-  height: 2px;
-  border-radius: 1px;
-  background: currentColor;
-  content: "";
-  transform: translate(-50%, -50%);
-  transition: opacity 120ms ease, transform 120ms ease;
-}
-
-.catalog-filter-toggle-symbol::after {
-  transform: translate(-50%, -50%) rotate(90deg);
-}
-
-.catalog-filter-toggle-symbol.is-open::after {
-  opacity: 0;
-  transform: translate(-50%, -50%) rotate(90deg) scaleX(0);
-}
-
 .catalog-workspace .catalog-index {
   min-height: 0;
   flex: 1 1 0;
@@ -5274,44 +6058,6 @@ button.selection-minimized-coordinate:focus-visible {
   border-top: 1px solid rgba(80, 96, 103, 0.56);
 }
 
-.catalog-category-toolbar {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.catalog-category-button {
-  align-items: center;
-  display: inline-flex;
-  gap: 6px;
-  justify-content: center;
-  min-height: 32px;
-  border-color: rgba(80, 96, 103, 0.9);
-  background: rgba(var(--background-rgb), 0.82);
-  font-size: 12px;
-  font-weight: 700;
-  overflow: hidden;
-  padding: 0 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.catalog-category-button-icon {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
-  padding: 3px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--catalog-role-color, var(--accent)) 64%, #101719);
-  object-fit: contain;
-}
-
-.catalog-category-button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: rgba(var(--accent-rgb), 0.18);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-}
-
 .catalog-category-select,
 .catalog-sort-select {
   width: 100%;
@@ -5332,224 +6078,7 @@ button.selection-minimized-coordinate:focus-visible {
   border-color: var(--accent);
 }
 
-.aniilog-filter-panel {
-  display: grid;
-  min-height: 0;
-  align-content: start;
-  gap: 2px;
-  max-height: min(46dvh, 460px);
-  overflow-x: hidden;
-  overflow-y: scroll;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  padding: 0 5px 2px 0;
-  scrollbar-gutter: stable;
-  scrollbar-color: #60737c var(--background);
-  scrollbar-width: thin;
-}
-
-.aniilog-filter-panel::-webkit-scrollbar {
-  width: 10px;
-}
-
-.aniilog-filter-panel::-webkit-scrollbar-track {
-  background: var(--background);
-  border-radius: 5px;
-}
-
-.aniilog-filter-panel::-webkit-scrollbar-thumb {
-  background: #60737c;
-  border: 2px solid var(--background);
-  border-radius: 5px;
-}
-
-.aniilog-filter-panel::-webkit-scrollbar-thumb:hover {
-  background: #79909a;
-}
-
-.aniilog-filter-section {
-  display: grid;
-  border-bottom: 1px solid rgba(67, 79, 85, 0.62);
-  padding: 2px 0;
-}
-
-.aniilog-filter-section:last-of-type {
-  border-bottom: 0;
-}
-
-.aniilog-filter-section-toggle {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 22px;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 34px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  padding: 0 4px;
-  text-align: left;
-}
-
-.aniilog-filter-section-toggle:hover,
-.aniilog-filter-section-toggle:focus-visible {
-  background: rgba(var(--accent-rgb), 0.08);
-  outline: none;
-}
-
-.aniilog-filter-section-title {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.aniilog-filter-section-count {
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.aniilog-filter-section-symbol {
-  position: relative;
-  display: block;
-  width: 22px;
-  height: 22px;
-  color: var(--text);
-}
-
-.aniilog-filter-section-symbol::before,
-.aniilog-filter-section-symbol::after {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 12px;
-  height: 2px;
-  border-radius: 1px;
-  background: currentColor;
-  content: "";
-  transform: translate(-50%, -50%);
-  transition: opacity 120ms ease, transform 120ms ease;
-}
-
-.aniilog-filter-section-symbol::after {
-  transform: translate(-50%, -50%) rotate(90deg);
-}
-
-.aniilog-filter-section-symbol.is-open::after {
-  opacity: 0;
-  transform: translate(-50%, -50%) rotate(90deg) scaleX(0);
-}
-
-.aniilog-filter-section-body,
-.aniilog-filter-builder {
-  display: grid;
-  gap: 6px;
-}
-
-.aniilog-filter-section-body {
-  padding: 1px 4px 7px;
-}
-
-.aniilog-filter-add-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(76px, 0.62fr) auto;
-  gap: 6px;
-}
-
-.aniilog-filter-add-row--simple {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.aniilog-filter-add {
-  min-width: 48px;
-  min-height: 32px;
-  border: 1px solid rgba(var(--accent-rgb), 0.75);
-  border-radius: 6px;
-  background: rgba(var(--accent-rgb), 0.12);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.aniilog-filter-add:disabled {
-  border-color: rgba(80, 96, 103, 0.65);
-  background: rgba(var(--background-rgb), 0.55);
-  color: var(--muted);
-  cursor: default;
-  opacity: 0.6;
-}
-
-.aniilog-filter-active-rules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.aniilog-filter-active-rules:empty {
-  display: none;
-}
-
-.aniilog-filter-rule {
-  align-items: center;
-  display: inline-flex;
-  gap: 5px;
-  max-width: 100%;
-  min-height: 27px;
-  border: 1px solid var(--aniilog-filter-color, var(--accent));
-  border-radius: 999px;
-  outline: none;
-  background: color-mix(in srgb, var(--aniilog-filter-color, var(--accent)) 17%, rgba(var(--background-rgb), 0.9));
-  color: #f4fffc;
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  overflow: hidden;
-  padding: 0 5px 0 7px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.aniilog-filter-rule:hover,
-.aniilog-filter-rule:focus-visible {
-  border-color: color-mix(in srgb, var(--aniilog-filter-color, var(--accent)) 72%, #ffffff);
-}
-
-.aniilog-filter-rule-icon {
-  width: 15px;
-  height: 15px;
-  flex: 0 0 15px;
-  padding: 2px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--aniilog-filter-color, var(--accent)) 28%, rgba(var(--background-rgb), 0.85));
-  object-fit: contain;
-}
-
-.aniilog-filter-rule-remove {
-  display: grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.22);
-  font-size: 11px;
-  line-height: 1;
-}
-
-.aniilog-stat-filter-add-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px minmax(58px, 0.55fr) auto;
-  gap: 6px;
-}
-
-.aniilog-filter-select,
-.aniilog-filter-input {
+.aniilog-filter-select {
   width: 100%;
   min-height: 32px;
   border: 1px solid rgba(80, 96, 103, 0.9);
@@ -5563,36 +6092,8 @@ button.selection-minimized-coordinate:focus-visible {
   padding: 0 8px;
 }
 
-.aniilog-filter-select:focus,
-.aniilog-filter-input:focus {
+.aniilog-filter-select:focus {
   border-color: var(--accent);
-}
-
-.aniilog-filter-input {
-  font-weight: 600;
-}
-
-.aniilog-filter-clear {
-  min-height: 32px;
-  border: 1px solid rgba(var(--accent-rgb), 0.75);
-  border-radius: 6px;
-  background: rgba(var(--accent-rgb), 0.12);
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.aniilog-filter-clear:hover,
-.aniilog-filter-clear:focus-visible {
-  border-color: var(--accent);
-}
-
-@media (max-width: 820px) {
-  .aniilog-filter-panel {
-    max-height: min(52dvh, 460px);
-  }
 }
 
 .catalog-search-label,
@@ -5721,33 +6222,6 @@ button.selection-minimized-coordinate:focus-visible {
   border-radius: 6px;
   background: rgba(var(--background-rgb), 0.45);
   object-fit: contain;
-}
-
-.catalog-aniimo-portrait {
-  border: 1px solid color-mix(in srgb, var(--line) 58%, white);
-  border-radius: 50%;
-  background: radial-gradient(circle at 42% 34%, #ffffff 0 50%, #e8eeef 76%, #cbd5d7 100%);
-  object-fit: contain;
-  object-position: center;
-  padding: 1px;
-}
-
-.catalog-aniimo-portrait--full-body {
-  padding: 3px;
-}
-
-.catalog-aniimo-portrait--hero {
-  border-radius: 50%;
-}
-
-/* The Aniilog hero is already circular artwork. Do not wrap it in the
-   inventory-style square tile used by Item-log detail records. */
-.catalog-aniilog-record .catalog-hero-icon.catalog-aniimo-portrait--hero {
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: none;
-  padding: 0;
 }
 
 .catalog-index-copy {
@@ -6088,6 +6562,45 @@ html[data-theme="pawney"] .catalog-record {
   gap: 8px;
 }
 
+.catalog-use-row {
+  display: grid;
+  gap: 3px;
+}
+
+.catalog-use-row small,
+.catalog-progression-use-card > small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.catalog-use-row small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.catalog-progression-use-card details[open] > :not(summary) {
+  margin-top: 7px;
+}
+
+.catalog-swap-notice {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  border-left: 3px solid rgba(var(--accent-rgb), 0.58);
+  border-radius: 7px;
+  background: rgba(var(--panel-rgb), 0.52);
+  padding: 10px 11px;
+}
+
+.catalog-swap-notice p {
+  margin: 0;
+}
+
+.catalog-swap-notice .catalog-item-reference {
+  width: auto;
+}
+
 .catalog-item-reference-grid--costs {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
 }
@@ -6273,20 +6786,6 @@ button.catalog-item-reference {
   gap: 0.75rem;
 }
 
-.catalog-held-item-scaling {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.7rem 0.85rem;
-  border-left: 3px solid rgba(var(--accent-2-rgb), 0.72);
-  background: color-mix(in srgb, var(--surface-raised) 72%, transparent);
-}
-
-.catalog-held-item-scaling p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
 .catalog-held-item-effect-card {
   display: grid;
   gap: 0.45rem;
@@ -6385,6 +6884,7 @@ button.catalog-item-reference {
 
 .catalog-rv-upgrade-card .catalog-rv-upgrade-effect {
   color: var(--text);
+  white-space: pre-line;
 }
 
 /* Keep native select popups readable in every theme. Chromium can otherwise
@@ -7092,7 +7592,9 @@ select option:hover {
 
 .catalog-identity-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
 }
@@ -7137,17 +7639,6 @@ select option:hover {
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-}
-
-.catalog-tag-icon {
-  width: 17px;
-  height: 17px;
-  flex: 0 0 17px;
-  border-radius: 50%;
-  background: var(--catalog-tag-color, #7fc6b2);
-  padding: 2px;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.52));
 }
 
 .catalog-role-tag,
@@ -7375,6 +7866,54 @@ select option:hover {
   line-height: 1.35;
 }
 
+.catalog-explained-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.catalog-explained-words details {
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.catalog-explained-words details[open] {
+  flex-basis: 100%;
+}
+
+.catalog-explained-words summary {
+  padding: 3px 8px;
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.catalog-explained-words p {
+  margin: 0;
+  padding: 0 8px 7px;
+}
+
+.catalog-rare-trait-badge {
+  border: 1px solid var(--accent-2);
+  border-radius: 5px;
+  padding: 1px 6px;
+  color: var(--accent-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.catalog-skill-upgrade-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
 .catalog-ability-scaling {
   display: grid;
   gap: 2px;
@@ -7466,6 +8005,13 @@ select option:hover {
   background: rgba(var(--accent-rgb), 0.35);
   box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.45), 0 0 16px rgba(var(--accent-rgb), 0.9);
   pointer-events: none;
+}
+
+.map-located-point.is-one-of-many {
+  width: 11px;
+  height: 11px;
+  border-width: 2px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
 }
 
 .catalog-source-proof {
@@ -7775,47 +8321,6 @@ select option:hover {
   font-weight: 700;
 }
 
-.catalog-homeland-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  width: 100%;
-}
-
-.catalog-level-grid--compact .catalog-homeland-card {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  max-width: none;
-  gap: 8px;
-  border-color: color-mix(in srgb, var(--catalog-homeland-color, var(--accent-2)) 66%, var(--line));
-  background: color-mix(in srgb, var(--catalog-homeland-color, var(--accent-2)) 16%, rgba(14, 19, 22, 0.94));
-  padding: 6px 8px;
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--catalog-homeland-color, var(--accent-2)) 82%, #ffffff);
-}
-
-.catalog-homeland-icon-shell {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--catalog-homeland-color, var(--accent-2));
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.34);
-}
-
-.catalog-homeland-icon {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.42));
-}
-
-.catalog-homeland-card strong {
-  color: color-mix(in srgb, var(--catalog-homeland-color, var(--accent-2)) 28%, #ffffff);
-}
-
-.catalog-homeland-card .catalog-homeland-level {
-  color: color-mix(in srgb, var(--catalog-homeland-color, var(--accent-2)) 64%, #ffffff);
-}
-
 .catalog-location-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -7832,13 +8337,6 @@ select option:hover {
   gap: 8px;
   border-bottom: 1px solid rgba(80, 96, 103, 0.52);
   padding-bottom: 14px;
-}
-
-.catalog-evolution-section {
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: clip;
-  padding-top: 2px;
 }
 
 .catalog-location-entry {
@@ -7997,9 +8495,7 @@ select option:hover {
   min-width: 0;
 }
 
-.catalog-boss-eyebrow,
-.catalog-boss-reward-heading,
-.catalog-boss-tier-label {
+.catalog-boss-eyebrow {
   margin: 0;
   color: var(--accent-2);
   font-size: 11px;
@@ -8024,7 +8520,7 @@ select option:hover {
   line-height: 1.38;
 }
 
-.catalog-boss-meta span + span {
+.catalog-boss-meta > span + span {
   border-left: 1px solid rgba(105, 121, 128, 0.66);
   padding-left: 10px;
 }
@@ -8032,13 +8528,6 @@ select option:hover {
 .catalog-boss-rewards {
   display: grid;
   gap: 8px;
-}
-
-.catalog-boss-tier {
-  display: grid;
-  min-width: 0;
-  gap: 8px;
-  margin: 0;
 }
 
 .catalog-boss-drop-grid {
@@ -8067,48 +8556,47 @@ select option:hover {
   object-fit: contain;
 }
 
-.catalog-boss-drop > div {
+.catalog-boss-drop-name {
   display: grid;
   min-width: 0;
   gap: 1px;
-}
-
-.catalog-boss-drop strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
   font-size: 12px;
+  font-weight: 700;
+  padding: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
-.catalog-boss-drop span {
+.catalog-boss-drop-name.is-linked {
+  cursor: pointer;
+}
+
+.catalog-boss-drop-name.is-linked:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.catalog-boss-drop-name .catalog-item-reference-amount {
   color: var(--accent-2);
   font-size: 11px;
-  font-weight: 700;
 }
 
-.catalog-boss-tier-details {
-  border-top: 1px solid rgba(80, 96, 103, 0.72);
-  padding-top: 10px;
+.catalog-boss-drop small {
+  color: var(--muted);
+  font-size: 11px;
 }
 
-.catalog-boss-tier-details summary {
-  cursor: pointer;
-  color: color-mix(in srgb, var(--accent) 28%, var(--text));
-  font-size: 13px;
-  font-weight: 700;
-}
+.catalog-boss-drop .is-rare { color: #5aa7ff; }
+.catalog-boss-drop .is-epic { color: #b98cff; }
+.catalog-boss-drop .is-legendary { color: #f2a93b; }
 
-.catalog-boss-tier-list {
-  display: grid;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.catalog-boss-tier-list .catalog-boss-tier {
-  border: 1px solid rgba(80, 96, 103, 0.72);
-  border-radius: 6px;
-  background: rgba(var(--background-rgb), 0.26);
-  padding: 9px;
+.catalog-boss-meta .catalog-boss-drop-name {
+  display: inline-flex;
+  gap: 4px;
 }
 
 .catalog-requirement-list,
@@ -8213,26 +8701,6 @@ select option:hover {
   padding-top: 16px;
 }
 
-.catalog-progression-section,
-.catalog-research-section {
-  gap: 12px;
-}
-
-.catalog-progression-intro {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.catalog-progression-intro strong {
-  color: var(--accent-2);
-  font-size: 14px;
-}
-
 .catalog-progression-materials {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -8286,25 +8754,6 @@ select option:hover {
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 8px;
-}
-
-.catalog-research-intro {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.catalog-research-intro strong {
-  border: 1px solid rgba(157, 129, 236, 0.5);
-  border-radius: 999px;
-  background: rgba(126, 93, 218, 0.12);
-  padding: 4px 8px;
-  color: #cfc1ff;
-  font-size: 10px;
-  white-space: nowrap;
 }
 
 .catalog-research-topics {
@@ -8422,37 +8871,6 @@ select option:hover {
   object-fit: contain;
 }
 
-.catalog-research-level-rewards {
-  display: grid;
-  gap: 6px;
-  border-top: 1px solid rgba(80, 96, 103, 0.58);
-  padding-top: 9px;
-}
-
-.catalog-research-level-rewards > strong {
-  color: var(--accent-2);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.catalog-research-level-rewards > div {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-}
-
-.catalog-research-level-rewards span {
-  border: 1px solid rgba(157, 129, 236, 0.42);
-  border-radius: 5px;
-  background: rgba(126, 93, 218, 0.1);
-  padding: 5px 7px;
-  color: #d5caff;
-  font-size: 10px;
-  font-weight: 700;
-  text-align: center;
-}
-
 .catalog-progression-stage {
   min-width: 0;
   border: 1px solid rgba(80, 96, 103, 0.72);
@@ -8546,8 +8964,8 @@ select option:hover {
   gap: 7px;
 }
 
-.catalog-progression-advance h5,
-.catalog-progression-training h5 {
+.catalog-progression-advance h4,
+.catalog-progression-training h4 {
   margin: 0;
   color: var(--accent-2);
   font-size: 10px;
@@ -8787,27 +9205,9 @@ select option:hover {
   isolation: isolate;
 }
 
-@media (min-width: 801px) {
-  .catalog-aniilog-record > .catalog-identity {
-    position: relative;
-    z-index: 1;
-    margin: -20px -20px 0;
-    padding: 20px;
-    background: color-mix(in srgb, var(--background) 88%, transparent);
-    backdrop-filter: blur(12px);
-  }
-}
-
 .catalog-aniilog-record > :not(.catalog-aniimo-video-backdrop):not(.catalog-aniimo-video-source):not(.catalog-aniimo-model-canvas):not(.catalog-aniimo-turntable):not(.catalog-aniimo-live-viewer):not(.catalog-model-viewer) {
   position: relative;
   z-index: 1;
-}
-
-@media (min-width: 801px) {
-  .catalog-aniilog-record > .catalog-identity {
-    position: relative;
-    z-index: 1;
-  }
 }
 
 .catalog-mobile-sticky-identity {
@@ -8898,7 +9298,6 @@ select option:hover {
 .catalog-model-button,
 .catalog-model-exit-button,
 .catalog-model-copy-link-button,
-.catalog-hide-artwork-button,
 .catalog-showcase-variant-select {
   border: 1px solid var(--accent-2);
   border-radius: 999px;
@@ -9006,6 +9405,64 @@ select option:hover {
   color: var(--muted, #9bb5b2);
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* A list in groups (View Model's Animation menu: 100 to 160 animations in the viewer's sections) is taller, and
+   each group sits under a title that opens and closes it; the title stays in view while its group scrolls. */
+.catalog-artwork-select-menu.has-groups {
+  max-height: min(62vh, 26rem);
+}
+
+.catalog-artwork-select-group-title {
+  position: sticky;
+  z-index: 1;
+  top: -0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.6rem 0.65rem 0.45rem;
+  border: 0;
+  border-radius: 0.4rem;
+  color: var(--muted, #9bb5b2);
+  background: var(--panel, #121d21);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.catalog-artwork-select-group-title::before {
+  content: "▸";
+  flex: none;
+  width: 0.7rem;
+}
+
+.catalog-artwork-select-group-title[aria-expanded="true"]::before {
+  content: "▾";
+}
+
+.catalog-artwork-select-group-title:hover,
+.catalog-artwork-select-group-title:focus-visible {
+  color: var(--text, #f4f4e9);
+}
+
+.catalog-artwork-select-group-count {
+  margin-left: auto;
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0.75;
+}
+
+.catalog-artwork-select-group-items[hidden] {
+  display: none;
+}
+
+.catalog-artwork-select-group-items .catalog-artwork-select-option {
+  padding-left: 1.75rem;
 }
 
 .catalog-artwork-controls {
@@ -9183,22 +9640,6 @@ select option:hover {
 .catalog-aniilog-record.is-live-ready .catalog-aniimo-video-backdrop {
   opacity: 0;
   pointer-events: none;
-}
-
-@media (min-width: 821px) and (pointer: fine) {
-  body.aniilog-artwork-mode .app-shell:not(.is-sidebar-collapsed) .catalog-aniimo-turntable {
-    /* the list's own width (this panel is zoomed on big screens, so px and vw here scale with it; right: 0 does not) */
-    left: clamp(280px, 21vw, 360px);
-    right: 0;
-    width: auto;
-  }
-
-  body.aniilog-artwork-mode .app-shell:not(.is-sidebar-collapsed) .catalog-aniimo-live-viewer {
-    /* the list's own width (this panel is zoomed on big screens, so px and vw here scale with it; right: 0 does not) */
-    left: clamp(280px, 21vw, 360px);
-    right: 0;
-    width: auto;
-  }
 }
 
 /* View Model: the live 3D model in place of the artwork (same page layout). */
@@ -9652,12 +10093,6 @@ body.aniilog-artwork-mode .catalog-heading {
   background: color-mix(in srgb, var(--background) 78%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
   backdrop-filter: blur(8px);
-}
-
-/* the bar is the artwork's, not the page's: the Aniimo list on the left stays above it, whole */
-@media (min-width: 821px) and (pointer: fine) {
-  /* (this panel is zoomed on big screens, and px and vw with it) */
-  body.aniilog-artwork-mode .app-shell:not(.is-sidebar-collapsed) .catalog-heading { left: clamp(280px, 21vw, 360px); }
 }
 
 /* the model's bar starts where the list ends on tablets too, and at the edge where no list shows (placeViewModel) */
@@ -10484,14 +10919,6 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
 }
 .checklist-chest {
   padding: 4px;
-  background: none;            /* (the outline would trace the icon box's background) */
-}
-.checklist-chest-rewards {
-  display: block;
-  overflow: hidden;
-  color: var(--muted, #9aa4ad);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* An event pin whose Lumin Amber is folded into it (shown once the event is selected). */
@@ -10547,7 +10974,8 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
   top: 50%;
   display: none;
   width: max-content;
-  max-width: 180px;
+  /* app.js sets --pin-label-max: 180px, and less on a map too narrow for that on either side of a pin */
+  max-width: var(--pin-label-max, 180px);
   border: 1px solid var(--line);
   border-radius: 5px;
   background: rgba(var(--panel-rgb), 0.92);
@@ -10562,6 +10990,12 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
 .pin:hover .pin-label,
 .pin.selected .pin-label {
   display: block;
+}
+
+/* a pin so near the map's right edge that its label would be cut off there shows it on its left (app.js) */
+.pin.pin-label-left .pin-label {
+  left: auto;
+  right: calc(50% + var(--pin-label-offset));
 }
 
 @media (max-width: 820px) {
@@ -10641,7 +11075,7 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
     display: flex;
     width: 100%;
     max-width: 100vw;
-    min-height: calc(100dvh - 58px);
+    min-height: calc(100dvh - var(--app-bar, 58px));
     height: auto;
     flex-direction: column;
     overflow: visible;
@@ -10777,7 +11211,6 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
 
   .sidebar-workspace,
   .tracking-workspace,
-  .checklist-workspace,
   .catalog-workspace,
   .item-panel {
     min-height: 0;
@@ -10820,37 +11253,11 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
   }
 
   .item-list,
-  .tracking-list,
-  .checklist-list {
+  .tracking-list {
     min-height: 0;
     max-height: min(46dvh, 380px);
     flex: 0 0 auto;
     overscroll-behavior: contain;
-  }
-
-  .checklist-panel .checklist-list {
-    max-height: none;
-  }
-
-  .checklist-panel-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-  }
-
-  .checklist-panel-progress {
-    min-width: 0;
-    justify-items: start;
-  }
-
-  .checklist-row {
-    grid-template-columns: 34px minmax(0, 1fr);
-  }
-
-  .checklist-states {
-    grid-column: 2;
-    justify-content: flex-start;
-    flex-wrap: wrap;
   }
 
   .catalog-index {
@@ -11058,26 +11465,18 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
     display: none !important;
   }
 
+  /* the small card: its parts are laid out above, with .mobile-selection-actions */
   .mobile-selection-panel.is-minimized {
     left: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 7px;
     width: auto;
     max-width: none;
     min-height: 0;
-    padding: 10px 12px;
+    padding: 10px 114px 10px 12px; /* right: 12, the two buttons (44 + 7 + 44), 7 */
     overflow: hidden;
-  }
-
-  .mobile-selection-panel.is-minimized .mobile-selection-heading {
-    position: absolute;
-    top: 9px;
-    right: 10px;
-    z-index: 1;
-    margin: 0;
-  }
-
-  .mobile-selection-panel.is-minimized .selection {
-    display: grid;
-    padding-right: 228px;
   }
 
   .mobile-selection-panel.is-minimized .selection > :not(.selection-title) {
@@ -11136,28 +11535,19 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
 
   .mobile-selection-panel.is-minimized {
     left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 7px;
     width: min(440px, calc(100% - 24px));
     min-height: 0;
-    padding: 10px 12px;
+    padding: 10px 114px 10px 12px; /* right: 12, the two buttons (44 + 7 + 44), 7 */
     overflow: hidden;
-  }
-
-  .mobile-selection-panel.is-minimized .mobile-selection-heading {
-    position: absolute;
-    top: 9px;
-    right: 10px;
-    z-index: 1;
-    margin: 0;
   }
 
   .mobile-selection-panel.is-minimized .mobile-selection-heading h2,
   .mobile-selection-panel.is-minimized .selection > :not(.selection-title) {
     display: none;
-  }
-
-  .mobile-selection-panel.is-minimized .selection {
-    display: grid;
-    padding-right: 228px;
   }
 
   .mobile-selection-toggle,
@@ -11484,10 +11874,6 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
     font-size: 11px;
     line-height: 1;
   }
-
-  .catalog-mobile-sticky-aniilog .catalog-tags {
-    display: none;
-  }
 }
 
 @media (max-width: 520px) {
@@ -11499,89 +11885,6 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
 @media (max-width: 820px) and (orientation: portrait) {
   .catalog-mobile-sticky-identity {
     top: max(env(safe-area-inset-top, 0px), 28px);
-  }
-}
-
-/* Aniilog grouped form hierarchy */
-.catalog-form-group {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 8px !important;
-  min-width: 0;
-  margin: 0 0 10px !important;
-}
-
-.catalog-form-base {
-  position: relative;
-  min-width: 0;
-}
-
-.catalog-form-base > .catalog-index-row {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-}
-
-.catalog-form-base:has(> .catalog-form-toggle) > .catalog-index-row {
-  padding-right: 58px;
-}
-
-.catalog-form-base > .catalog-form-toggle {
-  position: absolute;
-  top: 50%;
-  right: 12px;
-  transform: translateY(-50%);
-}
-
-.catalog-form-toggle {
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 0 !important;
-  border-radius: 6px;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: var(--text);
-  font: inherit;
-  font-size: 25px;
-  font-weight: 500;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.catalog-form-toggle:hover,
-.catalog-form-toggle:focus-visible {
-  background: rgba(126, 198, 179, 0.08) !important;
-  color: var(--accent);
-  outline: 1px solid rgba(126, 198, 179, 0.42);
-  outline-offset: 0;
-}
-
-.catalog-form-children,
-.catalog-form-group > .catalog-form-children {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  margin: 0 0 0 24px !important;
-  padding: 0 0 0 12px !important;
-  border-left: 2px solid rgba(126, 198, 179, 0.28);
-}
-
-.catalog-form-children > .catalog-index-row,
-.catalog-form-child {
-  width: 100%;
-  min-width: 0;
-  margin: 0 !important;
-}
-
-@media (max-width: 720px) {
-  .catalog-form-children,
-  .catalog-form-group > .catalog-form-children {
-    margin-left: 18px !important;
-    padding-left: 10px !important;
   }
 }
 
@@ -11616,9 +11919,10 @@ body.aniilog-artwork-mode .catalog-aniilog-record.is-showcase > :not(.catalog-an
   cursor: pointer;
 }
 
-/* Inside the AniiLogs Companion app (theme-shell.js): the app's own tabs replace the site's logo, page links and footer */
-html[data-embed="app"] .site-header .brand, html[data-embed="app"] .site-header nav,
-html[data-embed="app"] .app-topbar-brand, html[data-embed="app"] .app-topbar nav,
+/* Inside aLogs (theme-shell.js): no logo and no footer; the page links are its tabs (/app-bar.css), unless it is an
+   earlier aLogs, which draws tabs itself */
+html[data-embed="app"]:not([data-embed-bar]) .site-header :is(.brand, nav),
+html[data-embed="app"] .app-topbar-brand, html[data-embed="app"]:not([data-embed-bar]) .app-topbar nav,
 html[data-embed="app"] body > footer { display: none !important; }
 
 /* Developer Mode overlay records (never in public data): unreleased = amber, unverified = grey. */
@@ -11663,17 +11967,9 @@ html[data-embed="app"] body > footer { display: none !important; }
   gap: 8px;
 }
 
-/* ---- Aniimo form page (afp): the same panels for every form. The page scrolls as one, each panel at its full
-   height; very tall screens (see "fits the screen" below) see the whole form at once, long content scrolling inside
-   its own panel. Two columns below about 1700px of page width, three above; phones stack. */
+/* ---- An Aniimo's page: its cards and what stands in them. The page around them is aniilog-entry.css. */
 .catalog-aniilog-record {
   container-type: inline-size;
-}
-
-.afp {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
 }
 
 .afp-panel {
@@ -11762,7 +12058,7 @@ html[data-embed="app"] body > footer { display: none !important; }
   cursor: pointer;
 }
 
-.afp-segmented button[aria-selected="true"] {
+.afp-segmented button:is([aria-selected="true"], [aria-pressed="true"]) {
   background: rgba(var(--accent-rgb), 0.18);
   color: var(--text);
 }
@@ -11789,7 +12085,7 @@ html[data-embed="app"] body > footer { display: none !important; }
   cursor: pointer;
 }
 
-.afp-form[aria-pressed="true"] {
+.afp-form:is([aria-pressed="true"], [aria-current="page"]) {
   border-color: var(--accent);
   background: rgba(var(--accent-rgb), 0.14);
   font-weight: 700;
@@ -11830,18 +12126,9 @@ html[data-embed="app"] body > footer { display: none !important; }
   background: linear-gradient(90deg, var(--accent-strong), var(--accent));
 }
 
-.afp-stat-row b,
-.afp-stat-total b {
+.afp-stat-row b {
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-.afp-stat-total {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
 
 .afp-role-line,
@@ -11982,14 +12269,6 @@ html[data-embed="app"] body > footer { display: none !important; }
   padding: 1px 4px;
 }
 
-/* Skills: the slots and one shared detail area. */
-.afp-skills .afp-body {
-  display: grid;
-  grid-template-rows: auto auto;
-  gap: 8px;
-  padding: 8px;
-}
-
 .afp-skill-slots {
   display: grid;
   gap: 4px;
@@ -12041,15 +12320,16 @@ html[data-embed="app"] body > footer { display: none !important; }
 
 .afp-skill-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   min-width: 0;
 }
 
+/* The name in full: the labels go below it when they don't fit beside it, and a longer name wraps. */
 .afp-skill-heading strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .afp-skill-kind {
@@ -12077,8 +12357,11 @@ html[data-embed="app"] body > footer { display: none !important; }
   overflow: hidden;
 }
 
+/* a long tag ("Unterstützung für das ganze Team") takes a second line instead of running into the numbers */
 .afp-skill-tags span {
   flex: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   border-radius: 4px;
   background: color-mix(in srgb, var(--line) 45%, transparent);
   font-size: 12px;
@@ -12104,6 +12387,14 @@ html[data-embed="app"] body > footer { display: none !important; }
   line-height: 1;
 }
 
+/* "84/105/126", "12/Segment": smaller, and on two lines where it must */
+.afp-skill-numbers .is-text {
+  display: block;
+  font-size: 11px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
 .afp-skill-detail {
   min-height: 0;
   overflow: visible;
@@ -12114,19 +12405,17 @@ html[data-embed="app"] body > footer { display: none !important; }
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 
-/* Kit: Ultimate and trait cards, exploration and homeland. */
-.afp-kit .afp-body {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-}
-
-.afp-ultimate .catalog-ability-card {
-  border-color: color-mix(in srgb, var(--accent-2) 55%, var(--line));
-  background: linear-gradient(90deg, rgba(var(--accent-2-rgb), 0.08), transparent 65%);
+.afp-explore-ability p {
+  flex: 0 0 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .afp-explore-ability {
+  flex-wrap: wrap;
+  gap: 3px 10px;
   border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 
@@ -12210,19 +12499,6 @@ html[data-embed="app"] body > footer { display: none !important; }
   background: #ff7fb2;
 }
 
-/* Tabs */
-.afp-tabbar {
-  justify-self: start;
-  margin: 8px 10px 0;
-  border-radius: 10px;
-}
-
-.afp-tab-stack {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-}
-
 .afp-inline-row {
   display: flex;
   flex-wrap: wrap;
@@ -12232,103 +12508,14 @@ html[data-embed="app"] body > footer { display: none !important; }
   color: var(--muted);
 }
 
-/* The section jump bar is only for the stacked layouts. */
-.afp-jump {
-  display: none;
-}
-
-/* Wide: three columns. */
-@container (min-width: 1700px) {
-  .afp {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.22fr);
-    /* Each column stacks on its own: Profile right under Stats, the tabs right under Ultimate / Trait (one shared row
-       left a gap under the shorter of Stats and Ultimate / Trait). */
-    grid-template-areas: "stats skills kit" "profile skills kit" "profile skills tabs" "profile skills .";
-    grid-template-rows: auto auto auto 1fr;
-    align-items: start;
-  }
-
-  .afp-stats { grid-area: stats; }
-  .afp-skills { grid-area: skills; }
-  .afp-kit { grid-area: kit; }
-  .afp-profile { grid-area: profile; }
-  .afp-tabs { grid-area: tabs; }
-}
-
-/* Desktop (1366x768 up to 1080p and 1440p with the sidebar): two columns, Stats and Profile beside Skills, then
-   Ultimate / Trait under them; the Evolution tabs under Skills. Each column stacks on its own (a shared row left
-   a gap under Skills). */
-@container (min-width: 900px) and (max-width: 1699.98px) {
-  .afp {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-    grid-template-areas: "stats skills" "profile skills" "profile tabs" "kit tabs" "kit .";
-    grid-template-rows: auto auto auto auto 1fr;
-    align-items: start;
-  }
-
-  .afp-stats { grid-area: stats; }
-  .afp-skills { grid-area: skills; }
-  .afp-kit { grid-area: kit; }
-  .afp-profile { grid-area: profile; }
-  .afp-tabs { grid-area: tabs; }
-}
-
-/* Tablet-wide: two columns, Skills across. */
-@container (min-width: 640px) and (max-width: 899.98px) {
-  .afp {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "jump jump" "stats kit" "skills skills" "profile tabs";
-  }
-
-  .afp-jump { grid-area: jump; }
-  .afp-stats { grid-area: stats; }
-  .afp-skills { grid-area: skills; }
-  .afp-kit { grid-area: kit; }
-  .afp-profile { grid-area: profile; }
-  .afp-tabs { grid-area: tabs; }
-}
-
-/* Stacked (phones, the aLogs app panel): the same panels in the same order, with a jump bar. */
-@container (max-width: 899.98px) {
-  .afp-jump {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 6px 0;
-    background: rgba(var(--background-rgb), 0.6);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-  }
-
-  .afp-jump button {
-    flex: none;
-    min-height: 36px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: 14px;
-    padding: 4px 14px;
-  }
-
-  .afp-panel {
-    overflow: visible;
-    scroll-margin-top: 52px;
-  }
-
-  .afp-body,
-  .afp-skill-detail,
-  .afp-skills .afp-body {
-    overflow: visible;
-  }
-}
-
 @container (max-width: 520px) {
+  /* a long stat name in some languages takes a second line instead of running into its bar */
+  .afp-stat-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+
   .afp-skill-numbers {
     grid-template-columns: repeat(2, 3.2em);
   }
@@ -12341,68 +12528,6 @@ html[data-embed="app"] body > footer { display: none !important; }
     grid-template-columns: minmax(104px, 8em) minmax(0, 1fr) 3em;
   }
 }
-
-/* Desktop: the form's own header names the page (the Aniilog tab is highlighted above), so no "Aniilog" heading. */
-@media (min-width: 1280px) {
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) > .catalog-heading {
-    display: none;
-  }
-}
-
-/* Fits the screen: on tall screens (about 1150px of height after the big-screen scaling) the page fills the
-   catalogue panel without scrolling, three columns, long content scrolling inside its own panel. */
-@media (min-width: 1280px) and (max-width: 2199.98px) and (min-height: 1150px), (min-width: 2200px) and (max-width: 2899.98px) and (min-height: 1500px), (min-width: 2900px) and (min-height: 2015px) {
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) {
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 10px;
-    overflow: hidden;
-    padding: clamp(10px, 1.2vw, 20px);
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) > .catalog-heading {
-    display: none;
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .catalog-aniilog-record {
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 10px;
-    min-height: 0;
-    padding: 12px;
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .catalog-aniilog-record > .catalog-identity {
-    margin: -12px -12px 0;
-    padding: 12px;
-  }
-
-  .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp {
-    min-height: 0;
-  }
-
-  @container (min-width: 900px) {
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.22fr);
-      grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
-      grid-template-areas: "stats skills kit" "profile skills tabs";
-      align-items: stretch;
-    }
-
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp-body {
-      overflow: auto;
-      overscroll-behavior: contain;
-    }
-
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp-skills .afp-body {
-      grid-template-rows: auto minmax(0, 1fr);
-      overflow: hidden;
-    }
-
-    .catalog-panel.is-aniilog-form:not(.is-aniilog-showcase) .afp-skill-detail {
-      overflow: auto;
-    }
-  }
-}
-
 
 /* Big screens: the header, sidebar and page panels scale up together (the map canvas keeps its own pixels, so its
    pointer maths are untouched). 1440p is about 1.3x and 4K about 1.75x of the 1080p layout. */
@@ -12428,7 +12553,7 @@ html[data-embed="app"] body > footer { display: none !important; }
   }
 
   .app-shell {
-    inset: calc(58px * var(--ui-scale)) 0 0;
+    inset: calc(var(--app-bar, 58px) * var(--ui-scale)) 0 0;
     grid-template-columns: calc(var(--ui-scale) * clamp(280px, 21vw, 360px)) minmax(0, 1fr);
   }
 }
@@ -12452,10 +12577,11 @@ html[data-embed="app"] body > footer { display: none !important; }
   vector-effect: non-scaling-stroke;
 }
 
-.afp-growth-curve circle {
-  fill: var(--accent-2);
-  stroke: var(--background);
-  stroke-width: 1;
+.afp-growth-curve path {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 6;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 
@@ -12515,7 +12641,7 @@ html[data-embed="app"] #topbarLogoutButton {
 
 .respawn-panel {
   position: fixed;
-  top: calc(64px * var(--ui-scale, 1));
+  top: calc((var(--app-bar, 58px) + 6px) * var(--ui-scale, 1));
   right: 12px;
   z-index: 60;
   display: grid;
@@ -12760,7 +12886,7 @@ html[data-embed="app"] #topbarLogoutButton {
   text-align: left;
 }
 
-/* Phones and small tablets: a bottom tab bar replaces the top page links. The aLogs app has its own tabs. */
+/* Phones and small tablets: a bottom tab bar replaces the top page links. Inside aLogs the tabs stay on top. */
 .bottom-tabs {
   display: none;
 }
@@ -12781,7 +12907,8 @@ html[data-embed="app"] #topbarLogoutButton {
     left: 0;
     z-index: 70;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    /* Five equal tabs; one whose name is longer in some language gets the room it needs, so names stay on one line. */
+    grid-template-columns: repeat(5, minmax(max-content, 1fr));
     border-top: 1px solid var(--line);
     background: rgba(var(--panel-rgb), 0.98);
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -12794,6 +12921,8 @@ html[data-embed="app"] #topbarLogoutButton {
     align-content: center;
     gap: 2px;
     min-height: 56px;
+    padding: 0;
+    white-space: nowrap;
     color: var(--muted);
     font-size: 11px;
     font-weight: 650;
@@ -12816,27 +12945,6 @@ html[data-embed="app"] #topbarLogoutButton {
   html:not([data-embed="app"]) .respawn-panel {
     bottom: calc(57px + env(safe-area-inset-bottom, 0px));
   }
-}
-
-.checklist-hub-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin: 4px 0 6px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.checklist-hub-respawns {
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-weight: 650;
-  padding: 3px 10px;
-  cursor: pointer;
 }
 
 /* ---- Team Builder 1v1 (duel.js): setup cards, the scenario, and each side's attack table. */
@@ -12934,6 +13042,17 @@ html[data-embed="app"] #topbarLogoutButton {
 
 .duel-field input {
   width: 92px;
+}
+
+/* Builds: a row of its own, so the longest name can be read in every language. */
+.duel-rules {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.duel-rules input,
+.duel-rules select {
+  width: 100%;
 }
 
 .duel-field small {
@@ -13211,143 +13330,10 @@ html[data-embed="app"] #topbarLogoutButton {
   }
 }
 
-/* ---- Aniimo header on phones: icon and name on the first row, then the form chips as one scrolling row, then
-   View Model / Show Artwork / Locate on Map as equal buttons. The pinned copy that follows you down the page uses
-   the same rows, smaller. Skill tag rows wrap instead of cutting off. */
+/* Skill tag rows wrap instead of cutting off. */
 .afp-skill-tags {
   flex-wrap: wrap;
   overflow: visible;
-}
-
-@media (max-width: 760px) {
-  .catalog-aniilog-record > .catalog-identity,
-  .catalog-mobile-sticky-aniilog.is-stuck {
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    align-items: center;
-    column-gap: 12px;
-    row-gap: 8px;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > div:not(.catalog-identity-actions),
-  .catalog-mobile-sticky-aniilog.is-stuck > div:not(.catalog-identity-actions) {
-    display: contents;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-hero-icon,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-hero-icon {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    align-self: start;
-  }
-
-  .catalog-aniilog-record > .catalog-identity :is(.catalog-sticky-indicator, .catalog-eyebrow, h2, .catalog-tags),
-  .catalog-mobile-sticky-aniilog.is-stuck :is(.catalog-eyebrow, h2) {
-    grid-column: 2;
-    min-width: 0;
-    margin: 0;
-  }
-
-  .catalog-aniilog-record > .catalog-identity .catalog-eyebrow,
-  .catalog-mobile-sticky-aniilog.is-stuck .catalog-eyebrow {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .catalog-aniilog-record > .catalog-identity .afp-forms,
-  .catalog-mobile-sticky-aniilog.is-stuck .afp-forms {
-    grid-column: 1 / -1;
-    flex-wrap: nowrap;
-    margin: 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    pointer-events: auto;
-    scrollbar-width: none;
-  }
-
-  .afp-forms::-webkit-scrollbar {
-    display: none;
-  }
-
-  .afp-forms .afp-form {
-    flex: none;
-    min-height: 36px;
-    white-space: nowrap;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-    gap: 8px;
-    width: 100%;
-    margin: 0;
-    pointer-events: auto;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions > button,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions > button {
-    min-width: 0;
-    min-height: 40px;
-    border-radius: 10px;
-    padding: 0 8px;
-    font-size: 13px;
-    line-height: 1.1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* The pinned copy: a 40px icon, the subtitle under the name, and no Selected Aniimo label or tags. */
-  .catalog-mobile-sticky-aniilog.is-stuck {
-    grid-template-columns: 40px minmax(0, 1fr);
-    row-gap: 6px;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-hero-icon {
-    width: 40px;
-    height: 40px;
-    grid-row: 1 / span 2;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck :is(.catalog-sticky-indicator, .catalog-tags) {
-    display: none;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck h2 {
-    grid-row: 1;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck .catalog-eyebrow {
-    grid-row: 2;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck .afp-form {
-    min-height: 32px;
-    font-size: 12px;
-  }
-
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions > button {
-    min-height: 34px;
-    font-size: 12px;
-  }
-}
-
-/* The narrowest phones keep the entry's three buttons (View Model, Hide/Show Artwork, Locate on Map) on one row. */
-@media (max-width: 400px) {
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions {
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .catalog-aniilog-record > .catalog-identity > .catalog-identity-actions > button,
-  .catalog-mobile-sticky-aniilog.is-stuck > .catalog-identity-actions > button {
-    padding: 0 4px;
-    font-size: 12px;
-  }
 }
 
 .catalog-identity.is-under-sticky {
@@ -13369,6 +13355,10 @@ html[data-embed="app"] #topbarLogoutButton {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.team-element-picks .team-partners-row {
+  margin: 10px 0 14px;
 }
 
 .team-partners-chip {
@@ -13428,7 +13418,9 @@ html[data-embed="app"] #topbarLogoutButton {
 
 .team-member-tab {
   min-height: 36px;
+  padding: 4px;
   border: 0;
+  line-height: 1.2;
   background: transparent;
   color: var(--muted);
   font-weight: 800;
@@ -13446,9 +13438,11 @@ html[data-embed="app"] #topbarLogoutButton {
   min-height: 320px;
 }
 
+/* minmax(0, ...): a wide table scrolls inside its own box instead of pushing the whole panel off a phone. */
 .team-build,
 .team-stats {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -13575,6 +13569,15 @@ html[data-embed="app"] #topbarLogoutButton {
 }
 
 @container team-panel (max-width: 560px) {
+  /* each tab as wide as its name asks for: "Recommended" is longer than "Build" */
+  .team-member-tabs {
+    grid-template-columns: repeat(3, auto);
+  }
+
+  .team-member-tab {
+    font-size: 13px;
+  }
+
   .team-stats-inputs {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -13610,117 +13613,6 @@ html[data-embed="app"] #topbarLogoutButton {
   }
 }
 
-/* ---- Checklists page header: the title, then the checklist tabs (Aniimo, Lumin, Chests...) as one full-width row
-   of equal tabs (and Lumin's own row under it); the sidebar keeps search. Below it, the open list's name and its
-   progress. */
-.checklist-page-header {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 16px;
-}
-
-.checklist-page-header h1 {
-  margin: 0;
-  font-size: clamp(24px, 2.4vw, 34px);
-}
-
-.checklist-page-lede {
-  max-width: 800px;
-  margin: 5px 0 0;
-  color: var(--muted);
-  line-height: 1.45;
-}
-
-.checklist-page-controls {
-  display: grid;
-  flex: 0 0 auto;
-  justify-items: stretch;
-  gap: 8px;
-  min-width: 0;
-}
-
-.checklist-page-controls .checklist-category-tabs {
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  width: 100%;
-  margin: 0;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: rgba(var(--background-rgb), 0.42);
-  gap: 4px;
-}
-
-.checklist-page-controls .checklist-category-tab {
-  min-height: 44px;
-  border-color: transparent;
-  background: transparent;
-}
-
-.checklist-page-controls .checklist-category-tab[aria-selected="true"] {
-  border-color: var(--accent);
-  background: rgba(var(--accent-rgb), 0.2);
-}
-
-.checklist-page-controls .lumin-checklist-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  width: 100%;
-  border-top: 0;
-  padding-top: 0;
-}
-
-.checklist-page-controls .lumin-checklist-tabs[hidden] {
-  display: none;
-}
-
-.checklist-page-controls .lumin-checklist-tab {
-  flex: 1 1 110px;
-  min-height: 36px;
-}
-
-.checklist-page-controls .lumin-checklist-tab span {
-  font-size: 13px;
-}
-
-.checklist-page-controls .lumin-checklist-tab small {
-  font-size: 12px;
-}
-
-.checklist-panel-header h2 {
-  margin: 0;
-  font-size: clamp(20px, 1.8vw, 26px);
-}
-
-@media (max-width: 760px) {
-  .checklist-page-header {
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .checklist-page-controls {
-    width: 100%;
-    min-width: 0;
-    justify-items: stretch;
-  }
-}
-
-/* Checklist Locate buttons and Lumin sub-tabs follow the theme (they were fixed dark colours, unreadable in the
-   light themes). */
-.checklist-locate {
-  border-color: var(--line);
-  background: rgba(var(--background-rgb), 0.55);
-  color: var(--text);
-  font-size: 12px;
-}
-
-.lumin-checklist-tab {
-  border-color: var(--line);
-  background: rgba(var(--background-rgb), 0.45);
-  color: var(--text);
-}
-
 /* Skill fact boxes (Might, EP Cost, BREAK, Cooldown) follow the theme; they were fixed dark boxes, unreadable in
    the light themes. */
 .catalog-ability-fact {
@@ -13730,19 +13622,6 @@ html[data-embed="app"] #topbarLogoutButton {
 
 .catalog-ability-fact--cooldown {
   background: rgba(var(--accent-rgb), 0.12);
-}
-
-/* The Aniimo page's artwork: the panels now carry the text, so the artwork behind them can be strong (it was 24%,
-   set when text sat straight on it). No blur on the panels, so the art stays sharp; their fill keeps text readable. */
-.catalog-panel.is-aniilog-form .catalog-aniilog-record:not(.is-live-ready):not(.is-model-view):not(.is-showcase) .catalog-aniimo-video-backdrop {
-  opacity: 0.7;
-  filter: none;
-}
-
-.catalog-panel.is-aniilog-form .afp-panel {
-  background: rgba(var(--panel-rgb), 0.82);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 @media (max-width: 760px) {
@@ -14290,6 +14169,17 @@ details.guide-toc summary {
   }
 }
 
+/* a long name takes two lines instead of leaving its tab */
+@media (max-width: 760px) {
+  .team-header-controls .team-mode-button {
+    padding: 4px 6px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-align: center;
+    white-space: normal;
+  }
+}
+
 /* Team Builder: what a skill's or trait's game text leaves out (from the Try-Hard Guide). */
 .team-guide-note {
   margin: 4px 0;
@@ -14487,58 +14377,7 @@ details.guide-toc summary {
   font-weight: 500;
 }
 
-/* ---- Inside aLogs (?embed=app). The app shows the page tabs and the account, so the site's bar keeps only the
-   language and "Open in browser" (an icon), plus the map pages' bell and Settings: a small cluster floating in the
-   top-right corner, with no row of its own. */
-html[data-embed="app"] body .app-topbar {
-  position: fixed;
-  top: 8px;
-  right: 14px;
-  left: auto;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  min-height: 0;
-  width: auto;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(var(--panel-rgb), 0.94);
-  box-shadow: 0 8px 22px rgba(var(--background-rgb), 0.35);
-  padding: 4px;
-}
-html[data-embed="app"] .app-shell { inset: 0; }
-html[data-embed="app"] .app-topbar-actions { gap: 6px; }
-html[data-embed="app"] .app-topbar [data-login],
-html[data-embed="app"] .app-topbar [data-logout],
-html[data-embed="app"] .app-topbar [data-delete-account],
-html[data-embed="app"] #topbarSignInLink,
-html[data-embed="app"] #topbarLogoutButton {
-  display: none !important;
-}
-html[data-embed="app"] .app-topbar .account-menu {
-  display: none !important;   /* the app's sidebar shows the account (its own Discord pill) */
-}
-html[data-embed="app"] .open-in-browser-link {
-  display: inline-grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  color: var(--muted);
-}
-html[data-embed="app"] .open-in-browser-link:hover,
-html[data-embed="app"] .open-in-browser-link:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
-html[data-embed="app"] .open-in-browser-link svg { width: 17px; height: 17px; }
-/* The Team Builder header (its page tabs) sits at the top right beside the sidebar, under that cluster: leave it
-   the cluster's width (four 34px buttons, gaps and padding, about 176px) plus a gap. Narrow screens stack the header
-   below the sidebar, away from the corner. */
-@media (min-width: 821px) {
-  html[data-embed="app"] .team-panel .team-builder-header { padding-right: 196px; }
-}
+/* ---- Inside aLogs (?embed=app) the bar is a row of tabs and icons: /app-bar.css. */
 
 /* ---- Type-to-filter pickers (aniimo-picker.js): the text box takes the select's own classes. */
 .aniimo-picker {
@@ -14691,6 +14530,7 @@ html[data-embed="app"] .open-in-browser-link svg { width: 17px; height: 17px; }
 /* ---- Potential, Star Up and held item editor (potential-editor.js), Team Builder Stats and 1v1 sides. */
 .potential-editor {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   min-width: 0;
 }
@@ -14776,6 +14616,27 @@ html[data-embed="app"] .open-in-browser-link svg { width: 17px; height: 17px; }
   line-height: 1.45;
 }
 
+/* Phones: long column names ("Повышение звездного уровня") break instead of widening the page. */
+@media (max-width: 560px) {
+  .potential-table th,
+  .potential-table td {
+    padding-inline: 3px;
+  }
+
+  .potential-table thead th {
+    font-size: 11px;
+  }
+
+  .potential-table thead th:first-child {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .potential-table .potential-number {
+    width: 3.6em;
+  }
+}
+
 @media (pointer: coarse) {
   .potential-number,
   .potential-select {
@@ -14846,6 +14707,16 @@ html[data-embed="app"] .open-in-browser-link svg { width: 17px; height: 17px; }
   border-radius: 8px;
   background: rgba(var(--background-rgb), 0.36);
   padding: 8px 10px;
+}
+
+/* The skill's whole name, on two lines when it has to be; its slot ("Ultimate") stays beside it. */
+.team-build-skill .team-skill-top strong {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.team-build-skill .team-skill-top .team-pill {
+  flex: none;
 }
 
 .team-build-skill .team-skill-copy {
@@ -15207,6 +15078,24 @@ html[data-theme] .catalog-itemlog-record {
   letter-spacing: -0.01em;
 }
 
+.catalog-variant-name {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.catalog-mobile-sticky-identity.is-stuck .catalog-variant-name {
+  overflow: hidden;
+  margin-top: 0;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .catalog-itemlog-hero .catalog-subtitle {
   font-size: 13px;
 }
@@ -15484,34 +15373,6 @@ html[data-theme] .catalog-itemlog-record {
   .aniimo-picker-row-edit {
     font-size: 16px;
   }
-}
-
-/* Hide Artwork: the moving Aniimo behind a normal entry is off; Show Artwork and View Model still show theirs. */
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-video-backdrop,
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-turntable,
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-live-viewer,
-body.aniilog-artwork-hidden:not(.aniilog-artwork-mode) .catalog-aniilog-record .catalog-aniimo-model-canvas {
-  display: none;
-}
-
-body.aniilog-artwork-mode .catalog-hide-artwork-button {
-  display: none;
-}
-
-/* Type matchups (type-matchups.js): the radar on an Aniimo's page and the grid there and in Team Builder. */
-.afp-matchups-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-
-.afp-matchups-summary {
-  flex: 1 1 260px;
-  margin: 0;
-  color: var(--text);
-  font-weight: 650;
 }
 
 .afp-matchups-note {
@@ -15923,86 +15784,6 @@ body.aniilog-artwork-mode .catalog-hide-artwork-button {
   color: #f2b84b;
 }
 
-/* Aniilog filter: skill tags (skill-tags.js). Chips switch on and off; the number is how many Aniimo have the tag. */
-.aniilog-skill-tag-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.aniilog-skill-tag {
-  align-items: center;
-  display: inline-flex;
-  gap: 5px;
-  min-height: 28px;
-  border: 1px solid rgba(164, 150, 205, 0.5);
-  border-radius: 4px;
-  background: rgba(83, 74, 116, 0.22);
-  color: #e9eff2;
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 7px;
-}
-
-.aniilog-skill-tag small {
-  color: var(--muted);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.aniilog-skill-tag:hover,
-.aniilog-skill-tag:focus-visible {
-  border-color: rgba(200, 188, 240, 0.9);
-  outline: none;
-}
-
-.aniilog-skill-tag[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 24%, rgba(var(--background-rgb), 0.9));
-  color: #f4fffc;
-}
-
-.aniilog-skill-tag[aria-pressed="true"] small {
-  color: inherit;
-}
-
-.aniilog-skill-tag-match {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  margin-top: 2px;
-}
-
-.aniilog-skill-tag-match button {
-  min-height: 28px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.aniilog-skill-tag-match button:first-child {
-  border-radius: 4px 0 0 4px;
-}
-
-.aniilog-skill-tag-match button:last-child {
-  border-left: 0;
-  border-radius: 0 4px 4px 0;
-}
-
-.aniilog-skill-tag-match button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: #f4fffc;
-  box-shadow: -1px 0 0 var(--accent);
-}
-
 button.catalog-ability-badge--type {
   cursor: pointer;
   font-family: inherit;
@@ -16036,8 +15817,7 @@ button.catalog-ability-badge--type:focus-visible {
 html[data-embed="app"] .menu-theme-picker { display: none !important; }
 
 /* View Model: its Form menu (with each form's head) is the one place to switch forms, so the form chips go */
-body.aniilog-model-mode .catalog-aniilog-record .afp-forms,
-body.aniilog-model-mode .catalog-mobile-sticky-aniilog .afp-forms {
+body.aniilog-model-mode .catalog-aniilog-record .afp-forms {
   display: none;
 }
 
@@ -16114,4 +15894,132 @@ body.aniilog-model-mode .catalog-mobile-sticky-aniilog .afp-forms {
   .app-topbar nav a { padding-inline: 7px; }
   .app-topbar-actions { gap: 6px; }
   .app-topbar-brand-name { display: none; }
+}
+
+.team-holo {
+  margin-top: 16px;
+}
+
+.team-holo .team-section-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.team-holo-group {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 10px;
+}
+
+.team-holo-group > summary {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.team-holo-group > summary small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.team-holo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 9px;
+  margin: 4px 0 10px;
+}
+
+div.team-holo-card {
+  cursor: default;
+}
+
+.team-holo-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.team-holo-name img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.team-holo-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.team-holo-button {
+  min-width: 30px;
+  min-height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 9px;
+}
+
+.team-holo-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.2);
+}
+
+.team-holo-timed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.held-item-triggers .team-holo-timed {
+  margin: 10px 0 6px;
+}
+
+.held-item-effects {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.held-item-effects small {
+  display: block;
+}
+
+.team-holo-timed input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
+.team-holo-scroll {
+  overflow-x: auto;
+}
+
+/* Names and headings stay on one line (Japanese and Korean break after any letter); the box scrolls sideways. */
+.team-holo-scroll th {
+  white-space: nowrap;
+}
+
+.team-holo-scroll small {
+  display: block;
+  color: var(--accent);
 }

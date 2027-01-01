@@ -1,23 +1,35 @@
 (() => {
-  // Inside the AniiLogs Companion app (?embed=app, remembered for the visit): the app shows its own tabs for the
-  // pages, so the site hides its logo, page links and footer (styles.css: html[data-embed="app"]). The app can also
-  // pass its theme (&theme=), used for the visit without changing the theme saved for the website.
+  // Inside aLogs (?embed=app, remembered for the visit): it shows the site beside its own menu, so the site hides its
+  // logo, account and footer, and its bar becomes a row of tabs and icons (app-bar.css). &bar=site says that aLogs
+  // (0.1.49 and later) leaves the tabs to the site: a new page of the site is there without an update of aLogs. The
+  // earlier ones draw tabs themselves and get the icons only. aLogs also passes its theme (&theme=), used for the visit
+  // without changing the one saved for the website, and the character being played (&uid=, explorer/app.js).
   const pageParams = new URLSearchParams(window.location.search);
   let embedded = pageParams.get("embed") === "app";
   let embedTheme = pageParams.get("theme");
+  let siteTabs = pageParams.get("bar") === "site";
   try {
+    const visit = window.sessionStorage;
     if (embedded) {
-      window.sessionStorage.setItem("aniilogs:embed", "app");
-      if (embedTheme) window.sessionStorage.setItem("aniilogs:embed-theme", embedTheme);
+      visit.setItem("aniilogs:embed", "app");
+      if (embedTheme) visit.setItem("aniilogs:embed-theme", embedTheme);
+      else visit.removeItem("aniilogs:embed-theme");   // a theme of the player's own in aLogs: the website's is shown
+      // whose map and checklists a page opened from here shows (explorer/app.js), whichever page came first
+      const uid = pageParams.get("uid") || "";
+      if (/^\d{1,24}$/u.test(uid)) visit.setItem("aniilogs:embed-uid", uid);
     } else {
-      embedded = window.sessionStorage.getItem("aniilogs:embed") === "app";
-      embedTheme = embedTheme || window.sessionStorage.getItem("aniilogs:embed-theme");
+      embedded = visit.getItem("aniilogs:embed") === "app";
+      embedTheme = embedTheme || visit.getItem("aniilogs:embed-theme");
     }
+    if (siteTabs) visit.setItem("aniilogs:embed-bar", "site");
+    else siteTabs = visit.getItem("aniilogs:embed-bar") === "site";
   } catch {
     // no session storage: only the first page knows it is embedded
   }
   // The app's language (&lang=, aLogs' docs/languages.md): the site in the app shows itself in it. Written where the
-  // site keeps its language (the explorer preferences) before localization.js reads it; the app's own view only.
+  // site keeps its language (the explorer preferences) before localization.js reads it; the app's own view only. It
+  // counts when it is another than the last time: a language picked on the site in the app stays until then (the
+  // address still says the app's when the page loads again into the picked one).
   const LANGUAGES = ["en", "de-DE", "es-ES", "fr-FR", "id-ID", "zh-CN", "zh-TW", "ja", "ko", "pt-PT", "ru-RU", "th-TH", "vi-VN"];
   const LANGUAGE_KEY = "aniilogs:explorer:preferences:v1";
   const storedLanguage = () => {
@@ -32,14 +44,108 @@
     }
   };
   const embedLanguage = pageParams.get("lang");
-  if (embedded && LANGUAGES.includes(embedLanguage) && storedLanguage() !== embedLanguage) storeLanguage(embedLanguage);
-  if (embedded) {
-    document.documentElement.dataset.embed = "app";
+  if (embedded && LANGUAGES.includes(embedLanguage)) {
+    let last = null;
+    try {
+      last = window.localStorage.getItem("aniilogs:embed-language");
+      window.localStorage.setItem("aniilogs:embed-language", embedLanguage);
+    } catch { /* no storage: the page stays in its language */ }
+    if (last !== embedLanguage || !storedLanguage()) storeLanguage(embedLanguage);
+  }
+
+  // The page is served in English, and localization.js, which runs after the page's styles and scripts, puts it into
+  // the reader's language once that language's files are here. They are asked for now, at the very start, so the page is
+  // in English for a shorter time: localization.js asks for the same addresses and gets these answers. Which ones the
+  // page needs is in its <meta name="aniilogs-i18n"> (the catalogues' version, then the areas), which
+  // `node scripts/i18n.mjs --write` keeps like localization.js and its tag. English needs none.
+  const readerLanguage = () => {
+    const wanted = String(storedLanguage() || window.navigator?.language || "en").trim().replaceAll("_", "-").toLowerCase();
+    if (/^zh-(?:tw|hk|mo|hant|hant-tw)$/u.test(wanted)) return "zh-TW";
+    return LANGUAGES.find((code) => code.toLowerCase() === wanted)
+      || LANGUAGES.find((code) => code.split("-")[0] === wanted.split("-")[0]) || "en";
+  };
+  const askForTexts = () => {
+    const [version, ...areas] = String(document.querySelector('meta[name="aniilogs-i18n"]')?.content || "").split(" ").filter(Boolean);
+    const language = readerLanguage();
+    if (!version || language === "en") return;
+    for (const folder of ["en", language]) {
+      for (const area of areas) {
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "fetch";
+        link.crossOrigin = "anonymous";   // as fetch() asks, or the browser would load the file twice
+        link.href = `/i18n/${folder}/${area}.json?v=${version}`;
+        document.head.append(link);
+      }
+    }
+  };
+  askForTexts();
+  // The bar inside aLogs. Its parts are made as soon as the page's own bar is parsed, before it is painted.
+  function appBar() {
+    const root = document.documentElement;
+    const whenMade = (selector, run) => {
+      const node = document.querySelector(selector);
+      if (node) { run(node); return; }
+      if (!window.MutationObserver) return;
+      const watch = new window.MutationObserver(() => {
+        const made = document.querySelector(selector);
+        if (!made) return;
+        watch.disconnect();
+        run(made);
+      });
+      watch.observe(document, { childList: true, subtree: true });
+      document.addEventListener("DOMContentLoaded", () => watch.disconnect(), { once: true });
+    };
+
+    // aLogs has no logo to click, so the way home is a tab. Its word is looked up by its id: "Home" alone is the
+    // Homeland's in the game's languages.
+    if (siteTabs) whenMade(".app-topbar nav", (nav) => {
+      const home = document.createElement("a");
+      home.href = "/";
+      home.dataset.chromeLink = "home";   // site-chrome.js marks it on the home page
+      home.dataset.i18nSkip = "";
+      home.textContent = "Home";
+      nav.prepend(home);
+      window.addEventListener("aniilogs:i18nready", () => {
+        const texts = window.AniipediaI18n;
+        home.textContent = !texts || texts.locale === "en" ? "Home" : texts.t("common.home_page");
+      });
+    });
+
+    // aLogs has the theme, so the gear's menu of the pages outside the explorer has one line left: the gear goes there.
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest?.("[data-site-menu] > summary")) return;
+      event.preventDefault();
+      window.location.assign("/explorer/?settings=1");
+    }, true);
+
+    // The page starts under the bar, however high that is (one line of tabs or two). The height is kept for the visit, so
+    // the next page stands right from its first moment; until a page has its language's words, the bar only grows.
+    let high = 0;
+    try { high = Number(window.sessionStorage.getItem("aniilogs:embed-bar-height")) || 0; } catch { /* measured below */ }
+    if (high) {
+      root.style.setProperty("--app-bar", `${high}px`);
+      root.style.setProperty("--app-bar-kept", `${high}px`);
+    }
+    if (window.ResizeObserver) whenMade(".app-topbar", (bar) => {
+      const measure = () => {
+        const scale = Number(window.getComputedStyle(root).getPropertyValue("--ui-scale")) || 1;
+        const height = Math.round((bar.getBoundingClientRect().height / scale) * 100) / 100;
+        if (!height || height === high) return;   // no height: the 3D view has the whole window
+        high = height;
+        root.style.setProperty("--app-bar", `${height}px`);
+        try { window.sessionStorage.setItem("aniilogs:embed-bar-height", String(height)); } catch { /* measured again */ }
+      };
+      const settled = () => { root.style.removeProperty("--app-bar-kept"); measure(); };
+      if (readerLanguage() === "en") document.addEventListener("DOMContentLoaded", settled, { once: true });
+      else window.addEventListener("aniilogs:i18nready", settled, { once: true });
+      window.addEventListener("load", () => window.setTimeout(settled, 3000), { once: true });
+      new window.ResizeObserver(measure).observe(bar);
+    });
+
     // "Open in browser": the page as it is now, without the app's own parameters (the app opens target="_blank"
     // links in the system browser).
-    document.addEventListener("DOMContentLoaded", () => {
-      const actions = document.querySelector(".app-topbar-actions");
-      if (!actions || document.getElementById("openInBrowserLink")) return;
+    whenMade(".app-topbar-actions", (actions) => {
       const link = document.createElement("a");
       link.id = "openInBrowserLink";
       link.className = "open-in-browser-link";
@@ -50,7 +156,7 @@
       link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
       const update = () => {
         const url = new URL(window.location.href);
-        ["embed", "uid", "theme", "v"].forEach((name) => url.searchParams.delete(name));
+        ["embed", "bar", "uid", "theme", "lang", "alogs_account", "alogs_shared", "v"].forEach((name) => url.searchParams.delete(name));
         url.hash = "";
         link.href = url.toString();
       };
@@ -59,6 +165,11 @@
       link.addEventListener("focus", update);
       actions.prepend(link);
     });
+  }
+  if (embedded) {
+    document.documentElement.dataset.embed = "app";
+    if (siteTabs) document.documentElement.dataset.embedBar = "site";
+    appBar();
   }
 
   const PREFERENCES_KEY = "aniilogs:explorer:preferences:v1";
@@ -299,7 +410,11 @@
     try {
       const response = await fetch(`${account.base}/account/preferences`, { headers: account.headers });
       if (!response.ok) return;
-      const { theme, language } = await response.json();
+      const preferences = await response.json();
+      const { theme, language } = preferences;
+      // the page's own kept choices (the AniiLogs' chart or table)
+      window.AniilogsAccountPreferences = preferences;
+      window.dispatchEvent(new CustomEvent("aniilogs:accountpreferences", { detail: preferences }));
       syncLanguage(language);
       const current = readPreferences();
       if (!theme) { share(String(current.theme || "default"), current.customTheme); return; }   // first time: this one
@@ -351,7 +466,8 @@
   const initial = readPreferences();
   const appTheme = embedded && embedTheme && Object.hasOwn(PRESETS, embedTheme) ? embedTheme : null;
   apply(appTheme || String(initial.theme || "default").toLowerCase(), initial.customTheme);
-  window.AniiLogsTheme = Object.freeze({ PRESETS, apply, bindControls, readPreferences, syncControls, share });
+  // appTheme: the theme of the aLogs the page is in, or null (the explorer shows it too, and keeps the website's own)
+  window.AniiLogsTheme = Object.freeze({ PRESETS, apply, bindControls, readPreferences, syncControls, share, appTheme });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindShell, { once: true });
   else bindShell();
 

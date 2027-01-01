@@ -80,7 +80,7 @@ function app(env, token, path, { method = "GET", body, form } = {}) {
 function betaForm({ kind = "beta-tests", tests, bugs, zip = ZIP, shots = {} } = {}) {
   const form = new FormData();
   form.set("kind", kind);
-  form.set("uid", "302000105986");
+  form.set("uid", "300000000042");
   form.set("app_version", "0.1.28+rc.43");
   form.set("build", "RC43");
   if (tests) form.set("tests", JSON.stringify(tests));

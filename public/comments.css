@@ -8,7 +8,7 @@
 .cm-tab-count[hidden] { display: none; }
 /* the Comments tab: the party table and the staff's Delete run stay with the pictures */
 .lb-proof-dialog.is-comments .lb-proof-party,
-.lb-proof-dialog.is-comments .lb-proof-actions { display: none; }
+.lb-proof-dialog.is-comments .lb-proof-actions, .lb-proof-dialog.is-comments .lb-proof-links { display: none; }
 /* the window keeps its size (proof-viewer.css); the comments in a readable column in the middle of it */
 .lb-proof-dialog.is-comments .lb-proof-body { display: block; }
 .lb-proof-dialog.is-comments .cm-panel { max-width: 760px; margin: 0 auto; }
@@ -77,6 +77,7 @@ a.cm-name:hover, a.cm-name:focus-visible { color: var(--accent); }
   font: inherit; font-weight: 850; cursor: pointer; }
 .cm-small-button { min-height: 36px; padding: 6px 14px; font-size: 13px; }
 .cm-post { min-width: 96px; min-height: 44px; padding: 8px 20px; font-size: 14px; }
+.cm-post-link { display: inline-grid; place-items: center; box-sizing: border-box; text-decoration: none; }
 .cm-post:disabled, .cm-small-button:disabled { opacity: 0.45; cursor: not-allowed; }
 .cm-link-button { min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px;
   font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; align-self: flex-start; }

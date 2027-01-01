@@ -2,7 +2,8 @@
 // "Notifications" in the menu, and the list that entry opens. One implementation for every page: it adds itself to each
 // [data-account-menu] (site-chrome.js, app.js and explorer/app.js show that menu once signed in) and asks the API only
 // while that menu is shown and the tab is visible - on load, then about once a minute. Opening the list clears the
-// number; an entry stays unread until it is opened. An entry opens /leaderboard/?run=<id>&tab=comments.
+// number; an entry stays unread until it is opened. An entry opens /leaderboard/?run=<id>&tab=comments, or the mock-up it
+// is about (/preview/<feature>/).
 (() => {
   const siteConfig = window.ANIILOGS_CONFIG || {};
   const API_URL = String(siteConfig.apiUrl || siteConfig.shareApiUrl || "").replace(/\/+$/u, "");
@@ -53,6 +54,8 @@
     return new Date(ms).toLocaleDateString(window.AniipediaI18n?.intlLocale, { year: "numeric", month: "short", day: "numeric" });
   }
   const runLink = (runId) => `/leaderboard/?run=${encodeURIComponent(runId)}&tab=comments`;
+  // a mock-up's thread: its page, on the design (or on the feature as a whole) with the comments open
+  const mockupLink = ({ feature, design }) => `/preview/${encodeURIComponent(feature)}/?comments=${design ? `design&design=${encodeURIComponent(design)}` : "all"}`;
 
   // ---------------------------------------------------------------- the number
   let count = 0;
@@ -182,7 +185,8 @@
     const names = entry.actors.map((actor) => el("strong", { text: actor.name }));
     const who = entry.others ? [names[0], " and ", el("strong", { text: `${entry.others} others` })]
       : names.length === 2 ? [names[0], " and ", names[1]] : [names[0] || el("strong", { text: "Someone" })];
-    const what = entry.relation === "sender" ? " commented on your run"
+    const what = entry.mockup ? " also commented on a mock-up you commented on"
+      : entry.relation === "sender" ? " commented on your run"
       : entry.relation === "player" ? " commented on a run you were on" : " also commented on a run you commented on";
     return el("span", { class: "nt-text" }, who, what);
   }
@@ -217,10 +221,10 @@
       entry.unread
         ? item(CHECK, "Mark as read", () => { entry.unread = false; openMenu = null; render(); mark(entry, "read"); })
         : item(DOT, "Mark as unread", () => { entry.unread = true; openMenu = null; render(); mark(entry, "unread"); })) : null;
-    const link = el("a", { class: "nt-entry-link", href: runLink(entry.runId), onclick: (event) => {
+    const link = el("a", { class: "nt-entry-link", href: entry.mockup ? mockupLink(entry.mockup) : runLink(entry.runId), onclick: (event) => {
       entry.unread = false;
       // a page with the run viewer opens it in place; others go to the boards page
-      if (!window.AniilogsProof || event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1) return;
+      if (entry.mockup || !window.AniilogsProof || event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1) return;
       event.preventDefault();
       closePanel();
       window.AniilogsProof.open(entry.runId, null, null, { tab: "comments" });

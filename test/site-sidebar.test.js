@@ -7,7 +7,7 @@ const home = read("index.html");
 const boards = read("leaderboard/index.html");
 const sidebar = read("site-sidebar.js");
 const sidebarCss = read("site-sidebar.css");
-const app = read("app.js");
+const app = read("app.js") + read("profile.js");
 const leaderboard = read("leaderboard/leaderboard.js");
 
 test("the site sidebar loads on the Leaderboards and the Profiles pages, before the page's own script", () => {

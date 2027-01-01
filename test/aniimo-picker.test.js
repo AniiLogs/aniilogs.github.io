@@ -31,7 +31,7 @@ test("the open list moves to <body> so a contained panel can't offset or clip it
 });
 
 test("every dropdown on the Team Builder, 1v1 and potential editor gets the type-to-filter picker", async () => {
-  for (const name of ["team-builder.js", "duel.js", "potential-editor.js"]) {
+  for (const name of ["team-builder.js", "duel.js", "potential-editor.js", "bonuses.js"]) {
     const source = await readFile(new URL(`../public/explorer/${name}`, import.meta.url), "utf8");
     const selects = (source.match(/el\("select"/gu) || []).length;
     const enhanced = (source.match(/AniilogsPicker\?\.enhance\(/gu) || []).length;

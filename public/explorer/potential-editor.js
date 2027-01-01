@@ -1,4 +1,4 @@
-// game-audit: unaudited potential, Star-Up and held-item rules (pet_resonance_property_data, core_carry tables)
+// game-audit: 1.2.4238634 2026-12-25 Star-Up stats and CP (pet_resonance_property_data, pet_resonance_data), potential limits 20 + 10 (pet_prop_level_max, pet_config_data), held-item levels; "Perfect" quality stays inferred
 // Potential, Star-Up and held item for one Aniimo, shared by the Team Builder Build tab and the 1v1 sides.
 // A "build" is { level, potential: { HP, ATK, "P.DEF", REGEN, "M.DEF", BREAK } (or one number for all),
 // starUp: { stage, level } | null, heldItem: { itemId, level } | null, personality: [letters],
@@ -38,7 +38,7 @@
       potential: ownPotential(build?.potential),
       personality: build?.personality || [],
       starUp: build?.starUp?.stage ? { stage: Number(build.starUp.stage), level: Number(build.starUp.level) || 0 } : null,
-      heldItems: held?.itemId ? [{ itemId: String(held.itemId), level: Number(held.level) || 0 }] : [],
+      heldItems: held?.itemId ? [{ itemId: String(held.itemId), level: Number(held.level) || 0, timed: held.timed === true }] : [],
       // "Perfect" quality: species points with the property template's bonus (e.g. +15 HP / P.DEF / M.DEF).
       // Inferred: it reproduced a real Lv 65 Perfect Fulmintis card exactly; not shown in the game's code.
       useTemplate: Boolean(build?.perfect),
@@ -117,6 +117,7 @@
     // Held item: the shared picker (every item, its level up to its rarity's top level, optional "Legendary only").
     if (window.AniilogsHeldItems) {
       sources.append(window.AniilogsHeldItems.render({ data, formId, itemId: build?.heldItem?.itemId || "", level: build?.heldItem?.level,
+        timed: build?.heldItem?.timed, triggers: true,
         onChange: (heldItem) => update({ heldItem }) }));
     }
     const perfect = el("input");
@@ -141,7 +142,11 @@
       const label = el("label", "potential-check");
       label.title = "Form Research Bonus: once this form is researched, every form of this Aniimo gets the bonus.";
       const percent = Math.abs(row.value) < 1 ? `${Math.round(row.value * 1000) / 10}%` : String(row.value);
-      label.append(check, el("span", "", `${row.form_label || "Form"} researched (${row.label} +${percent})`));
+      const i18n = window.AniipediaI18n;
+      const word = (text) => i18n?.translate?.(text) ?? text;
+      label.append(check, el("span", "", i18n?.format
+        ? i18n.format("{value} researched ({label} +{percent})", { value: word(row.form_label || "Form"), label: word(row.label), percent })
+        : `${row.form_label || "Form"} researched (${row.label} +${percent})`));
       sources.append(label);
     }
     // CP inputs (Utils.getCpValue): an upgraded Core skill adds 5% to the level part and 20 more; each form

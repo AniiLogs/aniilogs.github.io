@@ -3,11 +3,12 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter and Egg Heist overlay, a 3D Aniilog of every Aniimo, and player profiles built from your records.">
+    <meta name="description" content="AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter with live maps for Egg Heist and the open world, a 3D Aniilog of every Aniimo, and player profiles built from your records.">
     <meta name="theme-color" content="#f5eecb">
+    <meta name="aniilogs-i18n" content="25e41c86a109 common api home runs names">
     <!-- Not deferred, and before the stylesheets: the saved theme is on <html> before the first paint (carry-in.js first: settings brought from the old address). -->
     <script src="/carry-in.js?v=0.1.0"></script>
-    <script src="/theme-shell.js?v=0.3.6-languages"></script>
+    <script src="/theme-shell.js?v=0.3.9-app-bar"></script>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" href="/icons/alogs-icon-192.png">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -16,41 +17,59 @@
     <meta property="og:site_name" content="AniiLogs">
     <meta property="og:type" content="website">
     <meta property="og:title" content="AniiLogs — Competitive Aniimo leaderboards and ad-free DPS meter">
-    <meta property="og:description" content="AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter and Egg Heist overlay, a 3D Aniilog of every Aniimo, and player profiles built from your records.">
+    <meta property="og:description" content="AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter with live maps for Egg Heist and the open world, a 3D Aniilog of every Aniimo, and player profiles built from your records.">
     <meta property="og:url" content="https://aniilogs.app/">
     <meta property="og:image" content="https://aniilogs.app/icons/og-card.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="AniiLogs: competitive Aniimo leaderboards and an ad-free DPS meter">
     <meta name="twitter:card" content="summary_large_image">
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AniiLogs","url":"https://aniilogs.app/","description":"AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter and Egg Heist overlay, a 3D Aniilog of every Aniimo, and player profiles built from your records."}</script>
-    <link rel="stylesheet" href="/styles.css?v=0.17.12-runs-total">
-    <link rel="stylesheet" href="/proof-viewer.css?v=0.2.15-share-darker">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AniiLogs","url":"https://aniilogs.app/","description":"AniiLogs: competitive Aniimo leaderboards backed by proof for Holo-Battle and Egg Heist, aLogs, an ad-free boss DPS meter with live maps for Egg Heist and the open world, a 3D Aniilog of every Aniimo, and player profiles built from your records."}</script>
+    <link rel="stylesheet" href="/styles.css?v=0.17.97-second-check">
+    <link rel="stylesheet" href="/proof-viewer.css?v=0.2.21-second-check">
     <link rel="stylesheet" href="/buff-info.css?v=0.1.0">
-    <link rel="stylesheet" href="/site-chrome.css?v=0.1.7-topbar-fits">
+    <link rel="stylesheet" href="/site-chrome.css?v=0.6.2-app-bar">
     <link rel="stylesheet" href="/more-tab.css?v=0.1.1-lit-open">
-    <link rel="stylesheet" href="/comments.css?v=0.1.1-steady-viewer">
+    <link rel="stylesheet" href="/app-bar.css?v=0.1.0">
+    <link rel="stylesheet" href="/comments.css?v=0.1.3-preview">
     <link rel="stylesheet" href="/notifications.css?v=0.1.0">
     <link rel="stylesheet" href="/run-checks.css?v=0.1.0">
-    <link rel="stylesheet" href="/site-sidebar.css?v=0.1.2">
-    <script src="/explorer/app-config.js?v=20261224-build4238634-r111" defer></script>
-    <script src="/explorer/localization.js?v=0.7.40-december-notes" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
+    <link rel="stylesheet" href="/site-sidebar.css?v=0.1.5-under-profiles">
+    <link rel="stylesheet" href="/profile-page.css?v=0.6.2-canvas">
+    <link rel="stylesheet" href="/profile-edit.css?v=0.2.0-canvas">
+    <link rel="stylesheet" href="/profile-runs.css?v=0.1.7-run-history-link">
+    <!-- not deferred: runs before the first paint -->
+    <script src="/profile-first.js?v=0.1.0"></script>
+    <link rel="stylesheet" href="/home-community.css?v=0.1.0">
+    <script src="/explorer/app-config.js?v=20261224-build4238634-r111-game4263658" defer></script>
+    <script src="/explorer/in-frame.js?v=0.2.0-answers" defer></script>
+    <script src="/explorer/localization.js?v=0.8.77-sparkling" data-auto-start="true" data-i18n-areas="home runs names" defer></script>
     <script src="/more-tab.js?v=0.1.0" defer></script>
-    <script src="/site-chrome.js?v=0.1.1-more-tab" defer></script>
+    <script src="/site-chrome.js?v=0.1.2-sign-out" defer></script>
     <script src="/icons/alogs-loader.js?v=0.4.0" defer></script>
-    <script src="/notifications.js?v=0.1.0-languages" defer></script>
-    <script src="/run-checks.js?v=0.1.0-languages" defer></script>
-    <script src="/site-sidebar.js?v=0.1.1-languages" defer></script>
+    <script src="/notifications.js?v=0.1.1-preview" defer></script>
+    <script src="/run-checks.js?v=0.1.1-lost-sim-runs" defer></script>
+    <script src="/site-sidebar.js?v=0.1.3-under-profiles" defer></script>
+    <script src="/home-community.js?v=0.1.2" defer></script>
     <script src="/aniimo-link.js?v=0.1.2" defer></script>
-    <script src="/profile-cards.js?v=0.1.0" defer></script>
-    <script src="/multi-search.js?v=0.1.0" defer></script>
-    <script src="/explorer/aniimo-picker.js?v=0.1.6-multi-search" defer></script>
-    <script src="/buff-info.js?v=0.1.0" defer></script>
+    <script src="/multi-search.js?v=0.1.1-as-typed" defer></script>
+    <script src="/buff-info.js?v=0.1.4" defer></script>
     <script src="/party-portraits.js?v=0.1.3-store-leads" defer></script>
-    <script src="/comments.js?v=0.1.0-languages" defer></script>
-    <script src="/proof-viewer.js?v=0.2.28-name-uids" defer></script>
+    <script src="/comments.js?v=0.1.2-bell" defer></script>
+    <script src="/proof-viewer.js?v=0.2.37-lost-sim-runs" defer></script>
     <script src="/table-sort.js?v=0.1.0-languages" defer></script>
-    <script src="/app.js?v=0.14.22-multi-search" defer></script>
+    <script src="/app.js?v=0.15.4-blocks" defer></script>
+    <script src="/profile-collection.js?v=0.1.0-collection-lists" defer></script>
+    <script src="/profile-worn.js?v=0.1.2-blocks" defer></script>
+    <script src="/profile-progress.js?v=0.1.0-numbers-history" defer></script>
+    <script src="/profile.js?v=0.3.6-blocks" defer></script>
+    <script src="/profile-faces.js?v=0.1.5-whole-aniimo" defer></script>
+    <script src="/profile-blocks.js?v=0.2.1-canvas" defer></script>
+    <script src="/profile-page.js?v=0.6.1-canvas" defer></script>
+    <script src="/profile-tabs.js?v=0.3.0-canvas" defer></script>
+    <script src="/profile-runs.js?v=0.1.9-pb" defer></script>
+    <script src="/profile-edit.js?v=0.4.0-canvas" defer></script>
+    <script src="/profile-report.js?v=0.1.1-photo-removal" defer></script>
   </head>
   <body class="site-chrome-page" data-site-sidebar="profile">
     <div class="sky-speckles" aria-hidden="true"></div>
@@ -135,13 +154,13 @@
     </header>
 
     <main>
-      <!-- DRAFT for the owner to rewrite: what AniiLogs is, in plain words, with each tool. -->
+      <!-- What AniiLogs is, in plain words, with each tool. The owner picked this intro on 25 Dec 2026. -->
       <section class="home-about" aria-labelledby="home-about-title">
         <div class="home-banner">
           <img class="home-banner-art" data-content-src="assets/maps/breezy-plains-current-preview.webp" alt="" decoding="async" fetchpriority="high">
           <div class="home-banner-copy">
             <h1 id="home-about-title">AniiLogs</h1>
-            <p class="home-about-intro">AniiLogs is an unofficial, fan-made site for Aniimo. It puts the game's data and players' records in one place.</p>
+            <p class="home-about-intro">An unofficial fan site for Aniimo: maps, every Aniimo and item, a team builder, and players' records.</p>
           </div>
         </div>
         <ul class="home-tools">
@@ -163,35 +182,42 @@
             <a href="/explorer/?view=itemlog">
               <span class="home-tool-art"><span class="home-tool-icons"><img data-content-src="assets/item-icons-3528012/ui_item_540201.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/item-icons-3528012/ui_item_GrabEgg_TreasureChest_Rainbow.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/item-icons-3528012/ui_item_4001041.png" alt="" loading="lazy" decoding="async"></span></span>
               <strong>Item-log</strong>
-              <span>The game's items and where they come from.</span>
+              <span>The game's items, where they come from and where to find them on the map.</span>
+            </a>
+          </li>
+          <li class="home-tool">
+            <a href="/explorer/?view=checklist">
+              <span class="home-tool-art"><span class="home-tool-icons"><img data-content-src="assets/icons/10181__UI_Icon_PlayerHead_10181__Sprite_867679712418300091.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/icons/1050301__UI_Icon_PlayerHead_1050301__Sprite_-4649941015205306077.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/icons/10233__UI_Icon_PlayerHead_10233__Sprite_3131855429094027750.png" alt="" loading="lazy" decoding="async"></span></span>
+              <strong>Checklists</strong>
+              <span>Track what you've caught and collected, area by area.</span>
             </a>
           </li>
           <li class="home-tool">
             <a href="/explorer/?view=team">
               <span class="home-tool-art"><span class="home-tool-icons"><img data-content-src="assets/icons/10052__UI_Icon_PlayerHead_10052__Sprite_8516703367405325771.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/icons/1019402__UI_Icon_PlayerHead_1019402__Sprite_6298652656631570041.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/icons/10011__UI_Icon_PlayerHead_10011__Sprite_8053425132958543335.png" alt="" loading="lazy" decoding="async"></span></span>
               <strong>Team Builder</strong>
-              <span>Plan a team, compare stats and work out damage.</span>
+              <span>Plan a team, compare stats, type matchups and duels, and work out damage.</span>
             </a>
           </li>
           <li class="home-tool">
             <a href="/guides/">
               <span class="home-tool-art"><span class="home-tool-icons"><img data-content-src="assets/item-icons-3528012/ui_item_40600041.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/item-icons-3528012/ui_item_600000.png" alt="" loading="lazy" decoding="async"><img data-content-src="assets/item-icons-3528012/ui_item_913014.png" alt="" loading="lazy" decoding="async"></span></span>
               <strong>Guides</strong>
-              <span>How damage, duels, type matchups and Interlink work, plus guides from the community.</span>
+              <span>How damage, Interlink scoring and AniiPoints work, plus guides from the community.</span>
             </a>
           </li>
           <li class="home-tool">
             <a href="/leaderboard/">
               <span class="home-tool-art"><span class="home-tool-icons"><img data-content-src="assets/eggheist/rank-7-small.png" alt="" loading="lazy" decoding="async"></span></span>
               <strong>Leaderboards</strong>
-              <span>Holo-Battle Interlink, Holo-Battle Sim and Egg Heist records, read from the game's result screens.</span>
+              <span>Holo-Battle Interlink, Holo-Battle Sim and Egg Heist records, read from the game's own screens.</span>
             </a>
           </li>
           <li class="home-tool">
             <a href="/companion/">
               <span class="home-tool-art"><span class="home-tool-icons"><img src="/icons/alogs-icon-192.png" alt="" loading="lazy" decoding="async" width="96" height="96"></span></span>
               <strong>aLogs</strong>
-              <span>The Windows companion app: a boss DPS meter and Egg Heist overlay that can send your records here.</span>
+              <span>The Windows companion app: a boss DPS meter, live maps for Egg Heist and the open world, and plug-ins. Free, no ads, and it can send your records here.</span>
             </a>
           </li>
           <li class="home-tool">
@@ -205,12 +231,51 @@
         <p class="status" data-auth-status role="status" aria-live="polite"></p>
       </section>
 
+      <section class="home-community" aria-labelledby="home-community-title" data-home-community>
+        <h2 id="home-community-title">Community</h2>
+        <div class="home-community-cards">
+          <div class="home-community-card" data-community-card="online">
+            <h3><span>Online now</span> <span data-community-count></span></h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+          </div>
+          <div class="home-community-card" data-community-card="joined">
+            <h3><span>Joined this week</span> <span data-community-count></span></h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+            <p class="home-community-more"><a href="/?view=profile">Find a player</a></p>
+          </div>
+          <div class="home-community-card" data-community-card="runs">
+            <h3>Best Interlink runs this week</h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+            <p class="home-community-more"><a href="/leaderboard/">Leaderboards</a></p>
+          </div>
+          <div class="home-community-card" data-community-card="number">
+            <h3>This week in numbers</h3>
+            <div data-community-body><p class="site-panel-note">Loading…</p></div>
+          </div>
+        </div>
+      </section>
+
       <section class="patch-notes" aria-labelledby="patch-notes-title">
         <div class="section-heading">
           <p class="eyebrow">What's new</p>
           <h2 id="patch-notes-title">Site updates</h2>
         </div>
         <details class="patch-note" open>
+          <summary>
+            <span class="patch-note-title"><a class="patch-note-page" href="/updates/4263658/">Game update: Vanguard’s Whistle and small fixes (build 4263658)</a></span>
+            <time class="patch-note-date" datetime="2026-12-29">December 29, 2026</time>
+          </summary>
+          <h3 class="patch-note-part">In the game, read from its files</h3>
+          <ul>
+            <li><strong>Vanguard’s Whistle (Legendary, at +15):</strong> 30% more damage again against targets above 90% HP, with the guaranteed crit. Since December 24 only the crit was left, though its description promised both.</li>
+            <li><strong>Quick Ping:</strong> the key for map pings (middle mouse button) can now be changed in the settings.</li>
+            <li><strong>Badges:</strong> Divine Peak Dawnbreak and Icebound Harbor now count your research of Dewlop and Coinwisp in their Basic Form (was the Snowfield Form).</li>
+            <li><strong>Names:</strong> “Boxognito” is now “Think Inside the Box”.</li>
+            <li><strong>Pomegg (Highland Form):</strong> five of its spots on Zephyrus Landbridge moved, by 2 to 39 m.</li>
+          </ul>
+          <p class="patch-note-more"><a href="/updates/4263658/">View details →</a></p>
+        </details>
+        <details class="patch-note">
           <summary>
             <span class="patch-note-title"><a class="patch-note-page" href="/updates/4238634/">Game update: Starfrost events and Egg Heist (build 4238634)</a></span>
             <time class="patch-note-date" datetime="2026-12-24">December 24, 2026</time>
@@ -225,6 +290,7 @@
           <h3 class="patch-note-part">Not in the official notes</h3>
           <ul>
             <li><strong>Free rewards:</strong> a 14-day check-in from today (Sparkling Egg on day 1) and a login gift from January 1 (Sparkling Cube, 888 Starfrost Flowers).</li>
+            <li><strong>Holiday Sale:</strong> one-day offers for Credits at the Mysterious Vendor, December 24 to January 3, such as a Prismana Egg on December 31.</li>
             <li><strong>Aniimo and Held Items:</strong> the Legendary Vanguard’s Whistle (at +15) no longer boosts damage against targets above 90% HP (it was 30%); the guaranteed crit stays. Conchkid lost the trait Victory Cry. Streap’s Hauling is Lv. 4 (was Lv. 1).</li>
             <li><strong>Home and chat:</strong> up to 60 Home visitors (was 50), a batch count for 145 facilities, world chat from Student I (was Lv. 45), and map pings for your team.</li>
           </ul>
@@ -273,6 +339,11 @@
           <ul>
             <li><strong>Our Season 2 notes:</strong> everything we got wrong on December 10, each with what the game files say: the jump claims, Minespine, Royalby, the official fixes (2 of 10 show no change, not 5), the Chaos Ticket, the Starfrost dates, Finisher Bell's typo and many counts.</li>
             <li><strong>Still correct:</strong> the Season 2 notes as they stand now, kept on the same page and updated for this build.</li>
+          </ul>
+          <h3 class="patch-note-part">On the site</h3>
+          <ul>
+            <li><strong>Aniilog and Item-log:</strong> updated to this build, with the new names and texts.</li>
+            <li><strong>Leaderboards:</strong> Holo-Battle Interlink and Holo-Battle Sim start new boards for Season 2.</li>
           </ul>
           <p class="patch-note-more"><a href="/updates/4168523/">View details →</a></p>
         </details>
@@ -393,7 +464,7 @@
             <li><strong>Racing items:</strong> the Mass Slow item slows by 50% instead of 20% but only for 3 s instead of 10 s, and the race Stun lasts 1.5 s instead of 2 s. Only racing uses this Stun; Aniimo skill stuns are unchanged.</li>
             <li><strong>Aniimo skills:</strong> Crocobask's Deepwater Croc King hits 5 times instead of 3, Dewlop and Dewple's Rapids Dewdrop drains 10 Energy a second instead of 100 (as its text says; both need verification), and Hexxin's Curse and Black Hole Domain are reworked.</li>
             <li><strong>Skill texts:</strong> 18 texts on 69 Aniimo forms reworded, wording only (for example "Max HP" is now "max HP").</li>
-            <li><strong>Coraliz:</strong> Rock Element Level 1 → 3, Water 1 → 2, and higher Home Abilities levels. <strong>Whirlbite</strong> gets a Limited-Time Whirlbite Reset until Nov 27.</li>
+            <li><strong>Coraliz:</strong> Earth Element Level 1 → 3, Water 1 → 2, and higher Home Abilities levels. <strong>Whirlbite</strong> gets a Limited-Time Whirlbite Reset until Nov 27.</li>
             <li><strong>Aniimo Affinity (new):</strong> 4 Affinity Levels (100, 500 and 1,200 Affinity for levels 2, 3 and 4), with daily and weekly limits for each way of earning it.</li>
             <li><strong>Operation: Egg Heist:</strong> two random maps leave the rotation, Team Mode opponents are capped at level 55 (60 on difficulty 5), and Egg Heist Alphas' Enhance stacks to 7 instead of 5.</li>
             <li><strong>Items:</strong> 27 new, 15 renamed (Bud Ticket is now Wishstar, Fallsplash Grass is now Cascadewort), 14 with new sources and 3 with a new rarity.</li>
@@ -443,105 +514,138 @@
           </label>
           <ul class="profile-search-results" id="profile-search-results" role="listbox" hidden data-profile-search-results></ul>
           <a class="profile-search-back" href="/?view=profile" hidden data-profile-back>Back to my profile</a>
+          <div class="pp-share profile-share" data-profile-share hidden>
+            <span class="pp-visibility" data-overview-visibility>Private · only you can see this</span>
+            <span data-overview-bio hidden></span>
+            <span class="profile-share-note" role="status" aria-live="polite" data-profile-share-note></span>
+            <button class="pp-report" type="button" data-page-report hidden>Report this page</button>
+            <a class="profile-tool-button" data-profile-preview-link hidden>View as visitor</a>
+            <button class="profile-tool-button" type="button" data-profile-copy>Copy link</button>
+            <button class="profile-tool-button is-primary" type="button" data-page-open hidden>Edit profile</button>
+            <span class="profile-share-url" data-profile-share-url></span>
+          </div>
         </div>
         <div class="profile-signin" data-profile-signin hidden>
           <strong>Sign in to see your profile.</strong>
           <p>Profiles are public by default, and you choose who sees yours (Public, Custom or Private) under Edit profile. You can look up anyone whose profile is public with the search above.</p>
           <a class="secondary-button" href="/api/auth/discord/start" data-login>Continue with Discord</a>
         </div>
-        <header class="profile-overview-header">
-          <img class="profile-avatar" alt="" width="64" height="64" data-overview-avatar hidden>
-          <div>
-            <p class="eyebrow" data-overview-visibility>Private · only you can see this</p>
-            <div class="profile-name-row">
-              <h2 id="my-profile-title" data-overview-name>My profile</h2>
-              <span class="profile-presence" data-overview-presence hidden></span>
-            </div>
-            <p class="profile-overview-bio" data-overview-bio></p>
-            <p class="profile-overview-characters" data-overview-characters></p>
-          </div>
-        </header>
-        <div class="profile-share" data-profile-share hidden>
-          <span class="profile-share-url" data-profile-share-url></span>
-          <button class="profile-tool-button" type="button" data-profile-copy>Copy link</button>
-          <a class="profile-tool-button" data-profile-preview-link hidden>View public profile</a>
-          <span class="profile-share-note" role="status" aria-live="polite" data-profile-share-note></span>
-        </div>
         <p class="profile-preview-bar" data-profile-preview-bar hidden>You're seeing your profile the way other players do. <a>Back to my profile</a></p>
+        <div class="pp-edit" data-page-edit hidden>
+          <div class="pp-edit-bar">
+            <p data-page-edit-note>Drag a block to move it. Pull its edges to resize it. Press it to change it.</p>
+            <div class="pp-edit-actions">
+              <button class="profile-tool-button pp-undo" type="button" data-page-undo disabled>Undo</button>
+              <button class="profile-tool-button pp-undo is-redo" type="button" data-page-redo disabled>Redo</button>
+              <span class="pp-devices" role="group" aria-label="Layout">
+                <button type="button" data-page-wide aria-pressed="true">Computer</button>
+                <button type="button" data-page-phone aria-pressed="false">Phone</button>
+              </span>
+              <button class="profile-tool-button" type="button" data-page-peek aria-pressed="false">Preview</button>
+              <button class="profile-tool-button" type="button" data-page-cancel>Cancel</button>
+              <button class="profile-tool-button is-primary" type="button" data-page-save>Save</button>
+            </div>
+            <span class="pp-edit-status" role="status" aria-live="polite" data-page-status></span>
+          </div>
+        </div>
         <p class="profile-overview-status" role="status" aria-live="polite" data-overview-status></p>
-        <div class="profile-owner-tools">
-          <details class="profile-edit" data-profile-edit hidden>
-            <summary>Edit profile</summary>
-          </details>
-          <button class="profile-tool-button" type="button" data-profile-arrange hidden>Arrange cards</button>
+        <section class="pp-reports" data-page-reports hidden></section>
+        <div class="pp-studio" data-page-studio>
+          <div class="pp" data-page>
+            <div class="pp-wall" aria-hidden="true" data-page-wall></div>
+            <section class="pp-start" data-page-start hidden></section>
+            <div class="pp-frame">
+              <div class="pp-rows" data-page-rows></div>
+            </div>
+            <p class="pp-empty" data-page-empty hidden></p>
+            <!-- every part of a page; profile-page.js puts the ones that show into the rows -->
+            <div data-page-bank hidden>
+              <div class="pp-face-place" data-part="picture">
+                <div class="pp-picture" data-page-picture></div>
+              </div>
+              <div class="pp-names" data-part="name">
+                <h2 id="my-profile-title" data-overview-name>My profile</h2>
+                <p class="pp-title" data-page-title data-i18n-skip hidden></p>
+                <span class="profile-presence" data-overview-presence hidden></span>
+              </div>
+              <div class="pp-social" data-part="social" data-page-social hidden></div>
+              <header class="pp-headline" data-part="quote" data-page-headline hidden></header>
+              <ul class="pp-keys" data-part="numbers" data-page-keys hidden></ul>
+              <div class="pp-nav" role="tablist" aria-label="Profile" data-part="tabs" data-page-nav>
+                <button type="button" role="tab" id="pp-nav-overview" data-nav="overview">Overview</button>
+                <button type="button" role="tab" id="pp-nav-season" data-nav="season">Season</button>
+                <button type="button" role="tab" id="pp-nav-collection" data-nav="collection">Collection</button>
+                <button type="button" role="tab" id="pp-nav-photos" data-nav="photos">Photos</button>
+              </div>
+              <div class="pp-cover" data-part="cover"></div>
+              <div data-part="share">
+                <button class="profile-tool-button" type="button" data-page-copy>Copy the link to this page</button>
+              </div>
+              <article class="profile-panel" data-part="facts" data-page-facts hidden>
+                <h3>About</h3>
+                <dl class="pp-facts"></dl>
+              </article>
+              <article class="profile-panel pp-worn" data-part="badges" data-page-badges hidden>
+                <h3>Badges</h3>
+                <ul></ul>
+              </article>
+              <article class="profile-panel" data-part="places" data-page-places hidden>
+                <h3>Places</h3>
+                <ul class="pp-places"></ul>
+              </article>
+              <article class="profile-panel" data-part="stats" data-page-stats hidden>
+                <h3 data-overview-stats-title hidden>In game</h3>
+                <ul class="profile-game-stats pp-stats" data-overview-stats aria-label="In-game collection" hidden></ul>
+              </article>
+              <article class="profile-panel" data-part="about" data-overview-panel="about">
+                <h3>About me</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel profile-trophies" data-part="trophies" data-overview-panel="trophies">
+                <h3>Trophies</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel" data-part="interlink" data-overview-panel="interlink">
+                <h3>Holo-Battle Interlink</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel" data-part="sim" data-overview-panel="sim">
+                <h3>Holo-Battle Sim</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel" data-part="eggheist" data-overview-panel="eggheist">
+                <h3>Egg Heist</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel" data-part="collection" data-overview-panel="collection">
+                <h3>Collection</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel profile-history" data-part="history" data-overview-panel="history">
+                <h3>Latest runs</h3>
+                <div data-overview-body></div>
+              </article>
+              <article class="profile-panel profile-photos" data-part="photos" data-overview-panel="photos">
+                <h3>Photos</h3>
+                <div data-overview-body></div>
+              </article>
+            </div>
+          </div>
+          <aside class="pp-panel" aria-label="Edit profile" data-page-panel hidden>
+            <div class="pp-tabs" data-page-tabs></div>
+            <div class="pp-tab-box" id="pp-tab-look" data-tab-box="look" hidden></div>
+            <div class="pp-tab-box" id="pp-tab-parts" data-tab-box="parts" hidden></div>
+            <div class="pp-tab-box" id="pp-tab-part" data-tab-box="part" hidden></div>
+            <div class="pp-tab-box" id="pp-tab-who" data-tab-box="who" hidden>
+              <p class="pp-tab-note">Undo doesn't reach these choices. Cancel drops them too.</p>
+              <div data-page-character></div>
+              <details class="profile-edit" data-profile-edit open hidden>
+                <summary>Name and who can see your page</summary>
+              </details>
+            </div>
+          </aside>
         </div>
-        <div class="profile-arrange-bar" data-profile-arrange-bar hidden>
-          <p><strong>Arrange your profile.</strong> Drag a card, or use its arrows. Hidden cards stay off your profile for everyone.</p>
-          <div class="profile-arrange-actions">
-            <button class="profile-tool-button" type="button" data-arrange-reset>Reset</button>
-            <button class="profile-tool-button" type="button" data-arrange-cancel>Cancel</button>
-            <button class="profile-tool-button is-primary" type="button" data-arrange-save>Save</button>
-          </div>
-          <span class="profile-arrange-status" role="status" aria-live="polite" data-arrange-status></span>
-        </div>
-        <div class="profile-overview-grid">
-          <article class="profile-panel profile-trophies" data-overview-panel="trophies" hidden>
-            <h3>Trophies</h3>
-            <div data-overview-body></div>
-          </article>
-          <article class="profile-panel" data-overview-panel="interlink">
-            <h3>Holo-Battle Interlink</h3>
-            <div data-overview-body></div>
-          </article>
-          <article class="profile-panel" data-overview-panel="sim">
-            <h3>Holo-Battle Sim</h3>
-            <div data-overview-body></div>
-          </article>
-          <article class="profile-panel" data-overview-panel="eggheist">
-            <h3>Egg Heist</h3>
-            <div data-overview-body></div>
-          </article>
-          <article class="profile-panel" data-overview-panel="collection">
-            <h3>Collection</h3>
-            <h4 data-overview-stats-title hidden>In game</h4>
-            <ul class="profile-game-stats" data-overview-stats aria-label="In-game collection" hidden></ul>
-            <div data-overview-body></div>
-          </article>
-          <article class="profile-panel profile-history" data-overview-panel="history">
-            <h3>Battle History</h3>
-            <div data-overview-body></div>
-          </article>
-          <article class="profile-panel profile-photos" data-overview-panel="photos" hidden>
-            <h3>Photos</h3>
-            <div data-overview-body></div>
-          </article>
-        </div>
-        <section class="profile-history-full" aria-labelledby="history-title" data-history-full hidden>
-          <div class="profile-history-head">
-            <h3 id="history-title">Battle History</h3>
-            <a class="profile-tool-button" href="/?view=profile" data-history-back>Back to the profile</a>
-          </div>
-          <p class="profile-history-intro" data-history-intro>Every run captured by aLogs, newest first, including runs a teammate's app captured with this player in the party. The leaderboards keep only each player's best.</p>
-          <div class="profile-history-filters">
-            <label class="myruns-search" data-myruns-only hidden><span>Search</span><input type="search" data-history-search placeholder="Boss, teammate, mode or date" autocomplete="off" maxlength="200" enterkeyhint="search"></label>
-            <label><span>Mode</span><select data-history-filter="mode"><option value="">All modes</option></select></label>
-            <label><span>Boss</span><select data-history-filter="boss"><option value="">All bosses</option></select></label>
-            <label><span>Week</span><select data-history-filter="cycle"><option value="">All weeks</option></select></label>
-            <label data-myruns-only hidden><span>Per page</span><select data-history-page-size><option value="20">20</option><option value="30">30</option><option value="50">50</option></select></label>
-          </div>
-          <p class="myruns-scope" data-myruns-scope hidden></p>
-          <p class="myruns-summary" data-myruns-summary data-myruns-only hidden></p>
-          <div class="myruns-wrap" data-myruns-only hidden>
-            <table class="myruns-table">
-              <thead><tr><th scope="col" data-myruns-sort="mode">Mode</th><th scope="col" data-myruns-sort="fight">Fight</th><th scope="col" data-myruns-sort="played" aria-sort="descending">Played</th><th scope="col" data-myruns-sort="result">Result</th><th scope="col" data-myruns-sort="party">Party</th><th scope="col">Proof</th></tr></thead>
-              <tbody data-myruns-rows></tbody>
-            </table>
-          </div>
-          <ol class="profile-history-list" data-history-list></ol>
-          <p class="profile-history-status" role="status" aria-live="polite" data-history-status></p>
-          <nav class="myruns-pager" aria-label="My runs pages" data-myruns-pager data-myruns-only hidden></nav>
-          <button class="profile-tool-button" type="button" data-history-more hidden>Load more</button>
-        </section>
+        <section class="rh" aria-labelledby="run-history-title" data-run-history hidden></section>
         <form class="profile-editor" data-profile-editor hidden>
           <div class="profile-editor-heading">
             <strong>My profile</strong>
@@ -561,10 +665,6 @@
             </label>
             <small>How the site names you everywhere: your profile, Online now, Recently joined, the player search and your leaderboard rows. In-game name (the default): your main character's name, or your display name while "Let players find me by my display name" is on. Discord name: your Discord name with the Discord logo, and players can search for it. Your Discord name is never shown unless you pick it here.</small>
           </div>
-          <label>
-            <span>About me</span>
-            <textarea name="bio" maxlength="500" rows="3" placeholder="A little about your Aniimo adventure…" data-profile-bio></textarea>
-          </label>
           <div class="profile-visibility" data-profile-public-row hidden>
             <label>
               <span>Who can see my profile</span>
@@ -580,11 +680,11 @@
               <label><input type="checkbox" value="standings"> Leaderboard standing</label>
               <label><input type="checkbox" value="collection"> Collection</label>
               <label><input type="checkbox" value="photos"> Photos</label>
-              <label><input type="checkbox" value="about"> About me and characters</label>
+              <label><input type="checkbox" value="about"> About me, characters and badges</label>
               <label><input type="checkbox" value="directory"> Show me in Online now, Recently joined and the player search</label>
             </fieldset>
             <label class="profile-runs-visibility">
-              <span>Who can see My runs</span>
+              <span>Who can see my Run History</span>
               <select name="runsPublic" data-profile-runs-public>
                 <option value="private">Private: only me</option>
                 <option value="public">Public: on my public profile</option>

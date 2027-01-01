@@ -3,9 +3,13 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const explorer = await readFile(new URL("../public/explorer/app.js", import.meta.url), "utf8");
+const explorer = await readFile(new URL("../public/explorer/checklist.js", import.meta.url), "utf8")
+  + await readFile(new URL("../public/explorer/app.js", import.meta.url), "utf8");
 const explorerHtml = await readFile(new URL("../public/explorer/index.html", import.meta.url), "utf8");
 const explorerStyles = await readFile(new URL("../public/explorer/styles.css", import.meta.url), "utf8");
+const aniilogParts = await readFile(new URL("../public/explorer/aniilog-parts.js", import.meta.url), "utf8");
+const aniilogEntry = await readFile(new URL("../public/explorer/aniilog-entry.js", import.meta.url), "utf8");
+const aniilogList = await readFile(new URL("../public/explorer/aniilog-list.js", import.meta.url), "utf8");
 const teamBuilder = await readFile(new URL("../public/explorer/team-builder.js", import.meta.url), "utf8");
 const landingApp = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
 const landingHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
@@ -172,32 +176,21 @@ test("cave navigation uses the current in-game marker art rather than legacy cus
   assert.match(explorerStyles, /\.map-section-label\.is-visible\s*\{/);
 });
 
-test("Aniilog forms remain nested under one expandable species row", () => {
-  assert.match(explorer, /function getAniilogGroupKey\(entry\)/u);
-  assert.match(explorer, /entry\?\.family_id/u);
-  assert.match(explorer, /function renderAniilogGroupedIndex\(entries, selectedId\)/u);
-  assert.match(explorer, /const baseEntry = groupEntries\.find\(isAniilogBasicForm\) \|\| groupEntries\[0\]/u);
-  assert.match(explorer, /className = "catalog-form-children"/u);
-  assert.match(explorer, /toggle\.setAttribute\("aria-expanded", String\(expanded\)\)/u);
-  assert.match(explorer, /persistAniilogExpandedGroups\(expandedGroups\)/u);
+test("an Aniimo's forms share one card of the AniiLogs list", () => {
+  assert.match(aniilogParts, /const baseOf = \(entry\) => String\(entry\?\.base_id/u);
+  assert.match(aniilogParts, /card\.face = given\[0\];/u);
+  assert.match(aniilogList, /"al-variant"/u);
+  assert.match(aniilogList, /marks\.setAttribute\("aria-label", "Forms"\)/u);
 });
 
-test("gameplay traits and Pet Manual objectives use separate catalog sections", () => {
+test("gameplay traits and Pet Manual objectives are separate cards, and both are searched", () => {
   assert.match(explorer, /catalogAbilitySearchTerms\(entry\?\.traits\)/);
   assert.match(explorer, /catalogAbilitySearchTerms\(entry\?\.aniilog_research\)/);
-  assert.match(explorer, /renderCatalogAbilitySection\("Traits", entry\.traits/);
-  assert.match(explorer, /renderCatalogAbilitySection\(\s*"Aniilog Research",\s*entry\.aniilog_research/s);
-  assert.ok(
-    explorer.lastIndexOf('"Aniilog Research"')
-      > explorer.indexOf('record.append(lowerGrid)'),
-    "Aniilog Research should render after the desktop lower detail grid",
-  );
+  assert.match(aniilogEntry, /card\("traits", "Traits"/u);
+  assert.match(aniilogEntry, /card\("topics", "Research topics"/u);
 });
 
-test("mixed current Aniimo art families share one circular portrait treatment", () => {
-  assert.match(explorer, /catalog-aniimo-portrait--full-body/);
-  assert.match(explorerStyles, /\.catalog-aniimo-portrait\s*\{[^}]*border-radius:\s*50%/s);
-  assert.match(explorerStyles, /\.catalog-aniimo-portrait--full-body\s*\{[^}]*padding:\s*3px/s);
+test("Aniimo portraits on the map are round", () => {
   assert.match(explorerStyles, /\.item-row\.aniimo-row \.item-icon,[\s\S]*?border-radius:\s*50%/s);
 });
 
@@ -218,7 +211,7 @@ test("packed PetManual videos use their lower grayscale plane as transparency", 
 });
 
 test("Aniimo without verified wild locations do not offer Locate on Map", () => {
-  assert.match(explorer, /if \(Array\.isArray\(entry\.map_ids\) && entry\.map_ids\.length\)/u);
+  assert.match(aniilogEntry, /if \(entry\.map_ids\?\.length\) \{\s*const locate/u);
   assert.doesNotMatch(explorer, /locate\.disabled = !Array\.isArray\(entry\.map_ids\)/u);
 });
 
@@ -260,7 +253,7 @@ test("public Aniimo artwork keeps a shipped video fallback while unverified runt
 test("Pet Manual artwork manifest validation fails closed", () => {
   const body = explorer.slice(
     explorer.indexOf("function approvedYawFrames("),
-    explorer.indexOf("const LEGACY_ANIILOG_EXPANDED_GROUPS_STORAGE_KEY"),
+    explorer.indexOf("const TRACKING_TICK_MS ="),
   );
   const approve = new Function(`${body}; return approvedPetManualVariants;`)();
   const entry = { form_id: "1002603", form_key: "rainbow" };
@@ -341,9 +334,11 @@ test("core skills swap in place with a reduced-motion safe comparison", () => {
   assert.match(explorerStyles, /\.catalog-trait-icon-fallback/u);
 });
 
-test("the shared shell uses the selected accent and Pathfinder terminology", () => {
+test("the shared shell uses the selected accent, and the sidebar's title is the page's", () => {
   assert.match(landingStyles, /:root:not\(\[data-color-mode="light"\]\) nav a:hover,[\s\S]*?rgba\(var\(--accent-rgb\), 0\.13\)/u);
-  assert.match(explorerHtml, /AniiLogs Pathfinder/u);
+  assert.match(explorerHtml, /<h1 id="sidebarTitle">Interactive Map<\/h1>/u);
+  assert.match(explorer, /els\.sidebarTitle\.textContent = \{ aniilog: "AniiLogs", itemlog: "Item-Logs", team: "Team Builder" \}/u);
+  assert.doesNotMatch(explorerHtml, /AniiLogs Pathfinder/u);
   assert.doesNotMatch(landingHtml, /Aniimo explorers|tools every explorer|Explorer profiles/iu);
 });
 
@@ -413,23 +408,25 @@ test("the checklist is its own top-level section with unchanged completion ids",
   assert.match(explorerStyles, /\.checklist-panel \.checklist-section-rows \{[^}]*grid-template-columns: repeat\(auto-fill/u);
 });
 
-test("Aniimo checklist rows have a column per rarity, and the rare ones stay out of every total", () => {
-  // One row per form; Dazzling and Shadow (counts_toward_total false) are tracked but never counted.
-  assert.match(explorer, /if \(visibleEntries\.length && state\.checklistCategory === "aniimo"\) \{\s*fragment\.append\(renderChecklistAniimoTable\(visibleEntries, entries\)\);/u);
+test("Aniimo checklist cards have a tick per rarity, and the rare ones stay out of every total", () => {
+  // One card per form; Types I-X, Dazzling and Shadow (counts_toward_total false) are tracked but never counted.
+  assert.match(explorer, /setChecklistChildren\(cards, shown\.map\(checklistCard\)\);/u);
+  assert.match(explorer, /const uncounted = states\.filter\(\(\{ completionState \}\) => !checklistStateCounts\(completionState\)\);/u);
   assert.match(explorer, /function checklistStateCounts\(completionState\) \{\s*return completionState\?\.counts_toward_total !== false;/u);
   assert.match(explorer, /\(entry\?\.completion_states \|\| \[\]\)\.filter\(checklistStateCounts\)\.forEach\(\(completionState\) => \{\s*const id = String\(completionState\?\.id \|\| ""\)\.trim\(\);\s*if \(!id \|\| seen\.has\(id\)\) return;/u);
-  // A rare Sparkling is a Sparkling: ticking one ticks the form's Sparkling too.
-  assert.match(explorer, /if \(checked && !checklistStateCounts\(completionState\) && sparklingId && !state\.completed\.has\(sparklingId\)\) \{\s*setCompletion\(sparklingId, true\);/u);
-  // The filter box above the list and the side panel's search are one filter.
-  assert.match(explorerHtml, /<input id="checklistFilterInput" class="search" type="search"[^>]*>\s*<\/div>\s*<div id="checklistList"/u);
-  assert.match(explorer, /\[els\.checklistSearchInput, els\.checklistFilterInput\]\.forEach\(\(input\) => input\.addEventListener\("input"/u);
+  // Sparkling goes by its types, the rare ones too: it comes with the first and goes with the last (checklist-by-area.test.js).
+  assert.match(explorer, /if \(types\.includes\(completionId\) && state\.completed\.has\(sparklingId\) !== typed\(\)\) \{\s*setCompletion\(sparklingId, typed\(\)\);/u);
+  // One box narrows the list: the one above it.
+  assert.doesNotMatch(explorerHtml + explorer, /checklistSearchInput/u);
+  assert.match(explorerHtml, /<input id="checklistFilterInput" class="search" type="search"[^>]*>\s*<\/div>\s*<\/div>\s*<div id="checklistList"/u);
+  assert.match(explorer, /els\.checklistFilterInput\.addEventListener\("input"/u);
 });
 
 test("Team Builder mounts the skill and synergy builder from reviewed release data", () => {
   assert.match(explorer, /ENABLED_WORKSPACE_VIEWS = new Set\(\["map", "tracking", "checklist", "itemlog", "team"\]\)/u);
   assert.match(explorer, /TEAM_BUILDER_DATA_URL = SITE_CONFIG\.teamBuilderDataUrl \|\| contentUrl\("\.\/data\/team_builder_data\.json"\)/u);
   assert.match(explorer, /window\.AniilogsTeamBuilder\?\.show\(\{/u);
-  assert.match(explorerHtml, /<script defer src="\.\/team-builder\.js\?v=[^"]+"><\/script>\s*<script defer src="\.\/app\.js/u);
+  assert.match(explorerHtml, /<script defer src="\.\/team-builder\.js\?v=[^"]+"><\/script>\s*(?:<script defer src="\.\/aniilog-[a-z]+\.js\?v=[^"]+"><\/script>\s*)+<script defer src="\.\/app\.js/u);
   assert.match(explorerHtml, /id="topNavTeam"[^>]*>Team Builder<\/a>/u);
   assert.match(teamBuilder, /const TEAM_SIZE = 4;/u);
   assert.match(teamBuilder, /const MAX_ACTIVE_SKILLS = 2;/u);
@@ -441,7 +438,7 @@ test("Team Builder mounts the skill and synergy builder from reviewed release da
   assert.match(teamBuilder, /\["types", "Type matchups"\]/u);
   assert.match(teamBuilder, /function formsWithTypes\(types\)/u);
   assert.doesNotMatch(teamBuilder, /2×|½×/u);
-  assert.match(explorerHtml, /styles\.css\?v=0.21.56-view-model-own-space/u);
+  assert.match(explorerHtml, /styles\.css\?v=0.22.5-rv-park/u);
   assert.match(teamBuilder, /matchups\.groups\(matchups\.row\(data\.elements, types, mode\)\)/u);
   // Recommended partners strip, Skills | Build | Stats member tabs; stats use duel.js's grownStat on the
   // Aniilog's stat_growth, and unreleased partners or items only come from the Developer Mode overlay.
@@ -590,7 +587,7 @@ test("map and filter controls remain compact as the map inventory grows", () => 
   assert.match(explorer, /document\.createElement\("optgroup"\)/u);
   assert.match(explorer, /select\.addEventListener\("change"/u);
   assert.match(explorerStyles, /\.map-select\s*\{[\s\S]*?height: 34px/u);
-  assert.match(explorerStyles, /\.map-filter-actions\s*\{[\s\S]*?grid-template-columns:/u);
+  assert.match(explorerStyles, /\.map-filter-actions\s*\{[^}]*display: flex;[^}]*flex-wrap: wrap;/u);
   assert.match(explorerHtml, /class="share-pins-icon"/u);
   assert.doesNotMatch(explorer, /Share current pins/u);
 });
@@ -632,9 +629,9 @@ test("special Aniimo badges are unframed and anchored at the portrait top right"
 });
 
 test("map selections surface the reviewed short marker descriptions", () => {
-  assert.match(explorer, /const descriptionText = String\(spawn\.description \|\| item\.description \|\| luminMetadata\?\.guide \|\| ""\)\.trim\(\)/u);
+  assert.match(explorer, /const described = spawn\.description \? spawn : item;\r?\n\s+const descriptionText = String\(described\.description \|\| luminMetadata\?\.guide \|\| ""\)\.trim\(\)/u);
   assert.match(explorer, /description\.className = "selection-description"/u);
-  assert.match(explorer, /detail\.append\(title, description, grid\)/u);
+  assert.match(explorer, /detail\.append\(title, description, \.\.\.\(guide\.textContent \? \[guide\] : \[\]\), grid\)/u);
   assert.match(explorerStyles, /\.selection-description\s*\{[^}]*font-size: 12px;/su);
 });
 
@@ -840,7 +837,7 @@ test("the shown game build is separate from the R2 release id", async () => {
   // The R2 release and the live viewer's approved package stay on 3535596.
   assert.match(config, /contentPackageVersion: 3535596,/u);
   assert.match(config, /releases\/3535596"/u);
-  assert.match(config, /gameBuild: 4238634,/u);
+  assert.match(config, /gameBuild: 4263658,/u);
   assert.match(explorer, /const GAME_BUILD = String\(SITE_CONFIG\.gameBuild \|\| CONTENT_PACKAGE_VERSION \|\| ""\)\.trim\(\);/u);
   assert.match(explorer, /\? `Game build \$\{GAME_BUILD\}`/u);
   assert.match(explorer, /sourcePackage !== CONTENT_PACKAGE_VERSION/u);

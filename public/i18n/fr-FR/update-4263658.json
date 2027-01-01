@@ -1,0 +1,17 @@
+{
+ "update-4263658.game_update_vanguards_whistle_and_small": "Mise à jour du jeu : Sifflet d’assaillant et petites corrections (29 décembre) · AniiLogs",
+ "update-4263658.game_update_vanguards_whistle_and_small_2": "Mise à jour du jeu : Sifflet d’assaillant et petites corrections (29 décembre)",
+ "update-4263658.december_29_2026": "29 décembre 2026",
+ "update-4263658.game_build_4263658_v1_2_4263658": "Build du jeu 4263658 (v1.2.4263658)",
+ "update-4263658.how_we_know_we_compared_the": "<strong>Comment nous le savons :</strong> nous avons comparé les fichiers du jeu du build 4238634 (24 décembre) à ceux de ce build, tels que téléchargés. Les changements faits uniquement sur les serveurs du jeu ne se voient pas dans les fichiers, et rien ici n’est mesuré en jeu.",
+ "update-4263658.vanguards_whistle": "Sifflet d’assaillant",
+ "update-4263658.legendary_at_15_against_targets_above": "<strong>Légendaire, à +15 :</strong> contre les cibles au-dessus de 90 % de PV, il donne de nouveau 30 % de dégâts en plus et un coup critique garanti. Depuis le 24 décembre, il ne restait que le coup critique, alors que la description promettait les deux. À 90 % de PV et en dessous, rien n’a changé.",
+ "update-4263658.map_pings": "Signaux sur la carte",
+ "update-4263658.quick_ping_the_key_for_map": "<strong>Ping rapide :</strong> la touche des signaux sur la carte peut maintenant être changée dans les paramètres, sous ce nom. Jusqu’ici, c’était toujours le bouton central de la souris, qui reste le choix par défaut.",
+ "update-4263658.badges": "Badges",
+ "update-4263658.divine_peak_dawnbreak_its_research_task": "<strong>Aube du Pic divin :</strong> sa tâche de recherche (Goutti jusqu’au palier prismatique) compte maintenant la Forme de base. Avant, elle comptait la Forme des neiges.",
+ "update-4263658.icebound_harbor_the_same_for_coinwisp": "<strong>Port de Capgivre :</strong> de même pour Farfapièce : maintenant la Forme de base, avant la Forme des neiges.",
+ "update-4263658.names": "Noms",
+ "update-4263658.accessory_boxognito_is_now_think_inside": "<strong>Accessoire :</strong> « Cartognito » s’appelle maintenant « Mystère en boîte ».",
+ "update-4263658.pomegg_highland_form_five_of_its": "<strong>Pomœuf (Hautes-plaines) :</strong> cinq de ses emplacements sur l’Isthme du zéphyr ont été déplacés de 2 à 39 m."
+}

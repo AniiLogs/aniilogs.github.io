@@ -7,6 +7,7 @@ what the picture shows, so one fix here puts every run right, old and new, whate
 |---|---|---|---|
 | Each player's main | the whole Battle Data screen | `extra.mains` `{ v, at, cards: [{ card, name }] }` | Per Aniimo, the run's player list, and which copy of a run has its names on the right cards (`settledRun`) |
 | The alpha, so the style | a Holo-Battle Sim Victory screen | `extra.alphaRead`, `setup.transform`, `setup.style` | Sim boards |
+| How it ended, won or lost | a Holo-Battle Sim run's end screen (the whole screen, else the result picture) | `extra.endingRead` `{ v, at, result, gold, sent }`; a loss: `cleared` 0 and `outcome` "invalid" | whether the run counts, see below |
 | Every gizmo, and each style's count | the pictures of the Gizmo list | `setup.gizmos`, `extra.gizmosRead`; what the app sent: `extra.gizmosSent` | the run's gizmos |
 | The UID the game writes at the bottom right during play | the fight pictures | `uid_check` | whether a run sent with another sign-in counts, see below |
 | The row of styles and counts | the Victory screen, for a run without those | the same, only what the app left out | the same |
@@ -32,6 +33,35 @@ what the picture shows, so one fix here puts every run right, old and new, whate
 Measured 19 Dec 2026 on real runs: 418 Battle Data cards, every one the main (right answers 0.945 or more, 0.187 or more
 ahead of the next), about 0.4 s a run; 67 Victory screens, every alpha (0.83 or more, 0.45 ahead), about 0.3 s;
 the Gizmo lists of 15 whole runs (164 pictures), no wrong name, every count right, about 1.2 s a run.
+
+## How a Holo-Battle Sim run ended
+
+aLogs can take a lost run for a clear, so the site looks at the end screen itself (`reader/src/ending.rs`). The game draws one
+screen with two looks: after a win the bar behind "MVP" and the title are golden, after a loss blue-grey and white. That is the same
+in every language; no text is read. Places are shares of the window's 16:9 part, which hangs in the middle of the window:
+
+- the panel's white stripe (x 0.1240 to 0.1290, y 0.30 to 0.78): at least 90% of it with every channel over 225, else it is no end
+  screen (or not all there yet), and nothing is said;
+- the bar (x 0.34 to 0.41, y 0.27 to 0.30): the mean of (red + green) / 2 - blue. 45 or more is a win;
+- -5 or less is a loss, but only with two more signs, because a win looks grey there too until its bar has faded in (about half a second
+  after the panel): the letters "MVP" stand on the bar (x 0.3335 to 0.3985, y 0.2563 to 0.2919: 12% or more with every channel over 215),
+  and the title has no gold (x 0.47 to 0.535, y 0.14 to 0.20: under 10 by the same measure);
+- anything else is not sure: something over the bar, a picture between two screens, one without colors (a filter).
+
+It needs no art, so `pictureReader(module, [])` reads it. `simEnding` in `src/index.js` decides:
+
+- **A loss** isn't cleared and its `outcome` is "invalid", which every board, count, trophy and link skips. Its player sees it
+  in their history as a Defeat. What the app sent is kept in `endingRead.sent`.
+- **A win, or not sure:** the run stays as it was sent. A loss stays one until a picture shows a win.
+- **Whatever staff or the votes said of the run**, a loss is a loss. A run staff hid stays hidden.
+- **When:** a run being sent is read before it is stored, so no standing is told for a loss. Stored runs follow after a deploy, the newest
+  first, ten a turn and at most one turn a minute an instance. `POST /api/admin/pictures/read` reads some at once too.
+- **Again:** raise `ENDING_READER_VERSION`.
+
+Measured 30 Dec 2026 on all 280 stored end screen pictures (1280x720, 1920x1080, 1920x810): 277 won, the bar at 80.8 to 94.0, the
+title at 30 to 63 (0 on one with a notice over it); 2 lost, both with the bar at -16.7 and the title at -5.3; the letters 22 to 32% and
+the stripe whole on all of these. The last one shows another screen and is not sure: 1% of the stripe.
+About 10 ms a picture at 720p, 21 ms at 1080p. Not measured: a real 4:3 or 16:10 window, a real picture taken while the screen fades in.
 
 ## The UID on the fight pictures
 

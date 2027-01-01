@@ -34,6 +34,9 @@
  "common.commented_on_your_run": "commented on your run",
  "common.commented_on_a_run_you_were": "commented on a run you were on",
  "common.also_commented_on_a_run_you": "also commented on a run you commented on",
+ "common.also_commented_on_a_mock_up_you": "also commented on a mock-up you commented on",
+ "common.run_history": "Run History",
+ "common.design_design": "Design {design}",
  "common.nothing_yet_new_comments_on_your": "Nothing yet. New comments on your runs, and on runs you commented on, show up here.",
  "common.notifications_for_this_thread_are_off": "Notifications for this thread are off.",
  "common.undo": "Undo",
@@ -241,7 +244,7 @@
  "common.share": "Share",
  "common.solve_the_totem_ruin_puzzle_here": "Solve the totem ruin puzzle here; the Amber appears when it's done.",
  "common.collect_the_scattered_lumin_energy_the": "Collect the scattered Lumin energy; the Amber appears when you finish.",
- "common.the_game_files_list_it_as": "The game files list it as a plain reward spot with no puzzle: reach it and open it.",
+ "common.the_game_files_list_it_as": "No puzzle here: reach it and open it.",
  "common.reward": "Reward",
  "common.collected": "Collected",
  "common.holo_sim": "Holo-Sim",
@@ -290,6 +293,7 @@
  "common.page_not_found": "Page not found",
  "common.there_s_nothing_at_this_address": "There's nothing at this address.",
  "common.home": "Home",
+ "common.home_page": "Home page",
  "common.leaderboards": "Leaderboards",
  "common.page_not_found_aniilogs": "Page not found — AniiLogs",
  "common.anii_logs": "Anii<span>Logs</span>",
@@ -363,5 +367,6 @@
  "common.span_run_checks_span_b": "<span>Run checks</span><b></b>",
  "common.december_10_2026": "December 10, 2026",
  "common.search_several_tip": "Put ; between words to search for several things at once",
- "common.search_several_hint": "Several at once: a; b"
+ "common.search_several_hint": "Several at once: a; b",
+ "common.defeat": "Defeat"
 }

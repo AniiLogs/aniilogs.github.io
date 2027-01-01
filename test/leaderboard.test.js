@@ -7,7 +7,7 @@ import test from "node:test";
 
 import { gizmoArts } from "../src/picture-reader.js";
 import { blank, madeUpFont, png, portrait } from "./made-up-art.js";
-import worker, { cardTotalDamage, clientVersionRank, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
+import worker, { cardFigures, cardTotalDamage, clientVersionRank, collectionSummary, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
 
 const ORIGIN = "https://aniilogs.github.io";
 const IDS = { dev: "111111111111111111", dev2: "333333333333333333", user: "222222222222222222" };
@@ -2113,7 +2113,7 @@ test("completion flags merge by newest change, so stale copies cannot undo the d
   assert.equal((await call(env, "/api/progress/completed", { method: "PATCH", body: { set: ["x"] } })).status, 401);
 });
 
-test("each character (UID) keeps its own progress, starting from the account's", async () => {
+test("each character (UID) keeps its own progress, the first one's starting from the account's", async () => {
   const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
   const token = await desktopToken(env, SESSIONS.user);
   for (const [gameUid, name] of [["302000000011", "MainNA"], ["303000000022", "AltEU"]]) {
@@ -2123,14 +2123,14 @@ test("each character (UID) keeps its own progress, starting from the account's",
   const read = async (uid = "") => (await (await call(env, `/api/progress${uid ? `?uid=${uid}` : ""}`, { session: SESSIONS.user })).json()).progress;
   await save({ tracking: [], completed: ["pin:before"], preferences: {} });          // tracked before characters existed
 
-  // each character starts from the account's progress, then goes its own way
+  // the first character starts from the account's progress, another one with nothing it didn't collect itself
   assert.deepEqual((await read("302000000011")).completed, ["pin:before"]);
-  assert.deepEqual((await read("303000000022")).completed, ["pin:before"]);
+  assert.deepEqual((await read("303000000022")).completed, []);
   assert.equal((await save({ tracking: [], completed: ["pin:before", "pin:na-only"], preferences: {} }, "302000000011")).status, 200);
   const patch = await call(env, "/api/progress/completed?uid=303000000022", { token, method: "PATCH", body: { set: ["aniimo:7:caught"] } });
   assert.equal(patch.status, 200);
   assert.deepEqual((await read("302000000011")).completed.sort(), ["pin:before", "pin:na-only"]);
-  assert.deepEqual((await read("303000000022")).completed.sort(), ["aniimo:7:caught", "pin:before"]);
+  assert.deepEqual((await read("303000000022")).completed.sort(), ["aniimo:7:caught"]);
   assert.deepEqual((await read()).completed, ["pin:before"]);                             // the account copy is untouched
 
   // someone else's character, or a made-up UID, is refused
@@ -2168,12 +2168,14 @@ test("the profile overview gathers the owner's characters, board positions and c
   const checklist = {
     entries: [
       { category: "aniimo", completion_states: [{ id: "aniimo:1:standard" }, { id: "aniimo:1:sparkling" }] },
-      { category: "aniimo", completion_states: [{ id: "aniimo:2:standard" }, { id: "aniimo:2:sparkling" }] },
+      { category: "aniimo", completion_states: [{ id: "aniimo:2:standard" }] },
       { category: "aniimo", counts_toward_total: false, completion_states: [{ id: "aniimo:3:standard" }] },
+      // (Sparkling through Transmog: a tick that doesn't count)
+      { category: "aniimo", completion_states: [{ id: "aniimo:4:standard" }, { id: "aniimo:4:sparkling", counts_toward_total: false }] },
       { category: "ambers", completion_states: [{ id: "amber:overworld:a:collected", quantity: 1 }] },
       { category: "ambers", completion_states: [{ id: "amber:quest:b:collected", quantity: 3 }] },
     ],
-    special_entries: [{ id: "aniimo-special:9" }],
+    special_entries: [{ id: "aniimo-special:9", completion_states: [{ id: "aniimo-special:9:seen" }] }],
   };
   const CONTENT = {
     async get(key) {
@@ -2199,7 +2201,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   await call(env, "/api/progress/completed", {
     token: devToken,
     method: "PATCH",
-    body: { set: ["aniimo:1:standard", "aniimo:1:sparkling", "aniimo:2:standard", "amber:quest:b:collected", "pin:m:1:c:collected", "pin:m:2:c:collected"] },
+    body: { set: ["aniimo:1:standard", "aniimo:1:sparkling", "aniimo:2:standard", "aniimo:4:sparkling", "amber:quest:b:collected", "pin:m:1:c:collected", "pin:m:2:c:collected", "aniimo-special:9:seen"] },
   });
 
   const response = await call(env, "/api/profile/overview", { session: SESSIONS.dev });
@@ -2228,7 +2230,7 @@ test("the profile overview gathers the owner's characters, board positions and c
   assert.equal(afterLoss.leaderboards.eggheist_season[0].seasonProgress.lastGain, -12);
 
   assert.deepEqual(overview.collection, {
-    aniilog: { standard: 2, sparkling: 1, forms: 2, special: 0, specialTotal: 1 },
+    aniilog: { standard: 2, sparkling: 1, forms: 3, sparklingForms: 1, special: 1, specialTotal: 1 },
     lumens: { sources: 1, sourceTotal: 2, collected: 3, total: 4 },
     pins: { collected: 2 },
   });
@@ -2248,10 +2250,54 @@ test("the profile overview is owner-only, follows the leaderboard gate and count
   const overview = await (await call(env, "/api/profile/overview", { session: SESSIONS.user })).json();
   assert.equal(overview.leaderboards, null);
   assert.deepEqual(overview.collection, {
-    aniilog: { standard: 0, sparkling: 1, forms: null, special: 0, specialTotal: null },
+    aniilog: { standard: 0, sparkling: 1, forms: null, sparklingForms: null, special: 0, specialTotal: null },
     lumens: { sources: 1, sourceTotal: null, collected: null, total: null },
     pins: { collected: 0 },
   });
+});
+
+test("Lumin Amber: rows left out of the total don't count, and a region stops at its cap", () => {
+  const amber = (id, map, more = {}) => ({ category: "ambers", map_id: map, completion_states: [{ id: `amber:${id}:collected`, quantity: 2 }], ...more });
+  const entries = [amber("a", "north"), amber("b", "north"), amber("c", "north", { counts_toward_total: false }), amber("d", "south", { counts_toward_total: true })];
+  const done = ["a", "b", "c", "d"].map((id) => `amber:${id}:collected`);
+  assert.deepEqual(collectionSummary(done, { entries }).lumens, { sources: 3, sourceTotal: 3, collected: 6, total: 6 });
+  const capped = { entries, lumin_region_caps: { north: 3 } };
+  assert.deepEqual(collectionSummary(done, capped).lumens, { sources: 3, sourceTotal: 3, collected: 5, total: 5 });
+  assert.equal(collectionSummary(done.slice(0, 1), capped).lumens.collected, 2);
+});
+
+test("special records: a choose-one group is one record, however many of it are ticked", () => {
+  const special = (id, group) => ({ id, ...(group ? { choice_group: group } : {}), completion_states: [{ id: `${id}:seen` }] });
+  const checklist = { entries: [], special_entries: [
+    special("aniimo-special:1", "starter"), special("aniimo-special:2"), special("aniimo-special:3", "starter"), special("aniimo-special:4"),
+  ] };
+  const count = (...ids) => {
+    const { aniilog } = collectionSummary(ids.map((id) => `aniimo-special:${id}:seen`), checklist);
+    return [aniilog.special, aniilog.specialTotal];
+  };
+  assert.deepEqual(count(), [0, 3]);
+  assert.deepEqual(count(3), [1, 3]);
+  assert.deepEqual(count(1, 3), [1, 3]);
+  assert.deepEqual(count(1, 2, 4), [3, 3]);
+});
+
+test("a Lumin ticked under an id it had before counts, unless the new id was unticked since", () => {
+  const checklist = { entries: [
+    { category: "ambers", completion_states: [{ id: "amber:quest:new:collected", quantity: 2, legacy_completion_ids: ["pin:m:boss:c:collected"] }] },
+    { category: "ambers", completion_states: [{ id: "amber:quest:other:collected" }] },
+  ] };
+  const lumens = (completed, changes) => {
+    const { sources, collected } = collectionSummary(completed, checklist, changes).lumens;
+    return [sources, collected];
+  };
+  const old = "pin:m:boss:c:collected";
+  const now = "amber:quest:new:collected";
+  assert.deepEqual(lumens([]), [0, 0]);
+  assert.deepEqual(lumens([old]), [1, 2]);
+  assert.deepEqual(lumens([old, now]), [1, 2], "both ids: once");
+  assert.deepEqual(lumens([old], { [old]: [1, 100], [now]: [0, 200] }), [0, 0], "unticked since");
+  assert.deepEqual(lumens([old], { [now]: [0, 200] }), [0, 0], "the old tick has no time");
+  assert.deepEqual(lumens([old], { [old]: [1, 300], [now]: [0, 200] }), [1, 2], "ticked again under the old id");
 });
 
 test("profiles are public only by opt-in; leaderboard entries show either way and link public profiles", async () => {
@@ -2518,6 +2564,99 @@ test("Egg Heist matches: loot, time, escaped or not, difficulty and Total Defeat
   assert.deepEqual((await get("sort=cycle")).map((e) => [e.player, e.score]), [["DevOne", 31000], ["UserOne", 9000]]);
   const facets = await (await call(env, "/api/leaderboard/facets?mode=eggheist")).json();
   assert.deepEqual(facets.difficulties.map((d) => d.value), ["Hard", "Normal"]);
+});
+
+// The game's own dates: S1 ends two hours before S2 starts
+const EGG_S1 = 1789502400, EGG_S1_END = 1796860799, EGG_S2 = 1796868000, EGG_S2_END = 1804118399;
+const EGG_EDGES = [["before-s1", EGG_S1 - 1, null], ["s1-start", EGG_S1, "S1"], ["s1-end", EGG_S1_END, "S1"], ["just-before-s2", EGG_S2 - 1, null],
+  ["s2-start", EGG_S2, "S2"], ["s2-end", EGG_S2_END, "S2"], ["after-s2", EGG_S2_END + 1, null]];
+
+test("an Egg Heist match belongs to the season it was played in, whatever was sent; outside the known ones the sent season stays", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const token = await namedToken(env, SESSIONS.dev);
+  const send = async (id, over) => {
+    const response = await call(env, "/api/leaderboard/submissions", { token, method: "POST",
+      body: { kind: "eggheist_match", clientRunId: id, score: 20000, clearTimeS: 224, cleared: true, difficulty: "Normal", defeats: 1, ...over } });
+    assert.ok([200, 201].includes(response.status), await response.clone().text());
+    return sqlite.prepare("SELECT cycle FROM leaderboard_submissions WHERE client_run_id = ?").get(id).cycle;
+  };
+  for (const [id, playedAt, season] of EGG_EDGES) assert.equal(await send(id, { playedAt }), season, id);
+  assert.equal(await send("stale", { playedAt: EGG_S2, cycle: "S1" }), "S2");
+  assert.equal(await send("right", { playedAt: EGG_S1_END, cycle: "S1" }), "S1");
+  assert.equal(await send("later", { playedAt: EGG_S2_END + 1, cycle: "S3" }), "S3");
+  assert.equal(await send("between", { playedAt: EGG_S2 - 1, cycle: "S1" }), "S1");
+  // without a played time: when it first arrived, on a re-send too
+  await send("timeless", {});
+  sqlite.prepare("UPDATE leaderboard_submissions SET created_at = ? WHERE client_run_id = 'timeless'").run(EGG_S1);
+  assert.equal(await send("timeless", {}), "S1");
+  assert.equal(await send("timeless", { cycle: "S2" }), "S2");                  // when it arrived doesn't outweigh a sent season
+  // on the board of its season at once
+  const board = await (await call(env, "/api/leaderboard/entries?kind=eggheist_match&best=0&cycle=S2")).json();
+  assert.equal(board.total, 4);
+});
+
+test("migration 0061: stored Egg Heist matches get the season they were played in, nothing else changes, and kept boards are read anew", async () => {
+  const { sqlite } = await setup();
+  sqlite.exec("PRAGMA foreign_keys = OFF");
+  const add = (id, over) => {
+    const row = { submission_id: id, discord_id: "1", mode: "eggheist", kind: "eggheist_match", client_run_id: id, cycle: null, played_at: null, created_at: 1, updated_at: 1, ...over };
+    sqlite.prepare(`INSERT INTO leaderboard_submissions (${Object.keys(row).join(", ")}) VALUES (${Object.keys(row).map(() => "?").join(", ")})`).run(...Object.values(row));
+  };
+  for (const [id, at] of EGG_EDGES) add(id, { played_at: at, created_at: EGG_S2 + 5 });
+  add("no-time", { created_at: EGG_S1 + 5 });
+  add("stale", { cycle: "S1", played_at: EGG_S2 });
+  add("right", { cycle: "S1", played_at: EGG_S1_END });
+  add("later", { cycle: "S3", played_at: EGG_S2_END + 1 });
+  add("between", { cycle: "S1", played_at: EGG_S2 - 1 });
+  add("sent-no-time", { cycle: "S1", created_at: EGG_S2 + 5 });
+  add("standing", { kind: "eggheist_season", played_at: EGG_S2 });
+  add("interlink", { mode: "interlink", kind: "interlink_run", played_at: EGG_S2 });
+  const version = () => sqlite.prepare("SELECT version FROM board_version").get().version;
+  const before = version();
+  const sql = readFileSync(resolve(import.meta.dirname, "..", "migrations", "0061_egg_heist_match_seasons.sql"), "utf8");
+  sqlite.exec(sql);
+  const seasons = () => Object.fromEntries(sqlite.prepare("SELECT submission_id AS id, cycle FROM leaderboard_submissions").all().map((row) => [row.id, row.cycle]));
+  const want = { ...Object.fromEntries(EGG_EDGES.map(([id, , season]) => [id, season])), "no-time": "S1", stale: "S2", right: "S1", later: "S3", between: "S1", "sent-no-time": "S1", standing: null, interlink: null };
+  assert.deepEqual(seasons(), want);
+  const after = version();
+  assert.equal(after - before, 6);                                              // only the rows that change: four edges, no-time, stale
+  sqlite.exec(sql);                                                             // a second time: nothing left to do
+  assert.deepEqual([seasons(), version()], [want, after]);
+});
+
+test("Egg Heist per Aniimo: safe extractions with an Aniimo as the main one, ties by the share of matches, unread ones left out", async () => {
+  const index = { forms: [{ id: "1001100", name: "Emberpup", basic: true, icon: "" }, { id: "1002100", name: "Pawney", basic: true, icon: "" }] };
+  const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
+  const a = await namedToken(env, SESSIONS.dev);
+  const b = await namedToken(env, SESSIONS.user);
+  let count = 0;
+  const send = async (token, aniimo, cleared, over = {}) => {
+    count += 1;
+    const response = await call(env, "/api/leaderboard/submissions", { token, method: "POST", body: { kind: "eggheist_match", clientRunId: `egg-${count}`, cycle: "S2", score: 1000 * count, clearTimeS: 200 + count,
+      ...(cleared === null ? {} : { cleared }), difficulty: "Normal", defeats: 1, playedAt: Math.floor(Date.now() / 1000) - count * 400, extra: { lineup: [{ slot: 0, name: "Me", self: true, aniimo }, { slot: 1, name: "Mate", aniimo: "Rookey" }] }, ...over } });
+    assert.equal(response.status, 201, await response.clone().text());
+    return (await response.json()).submissionId;
+  };
+  await send(a, "Emberpup", true);
+  const best = await send(a, "Emberpup", true, { cycle: "S1", playedAt: EGG_S1 + 5, difficulty: "Hard" });
+  await send(a, "Emberpup", false);
+  await send(b, "Emberpup", true);
+  await send(b, "Pawney", true);
+  await send(a, "Pawney", true);
+  await send(b, "Pawney", true);
+  await send(b, "Pawney", null);               // its outcome wasn't read
+  await send(b, "Not an Aniimo", true);
+  const board = async (query = "") => (await call(env, `/api/leaderboard/eggheist/aniimo?${query}`)).json();
+  const all = await board();
+  assert.deepEqual(all.overview.map((e) => [e.rank, e.name, e.player, e.extractions, e.matches, e.players]), [[1, "Pawney", "UserOne", 3, 3, 2], [2, "Emberpup", "DevOne", 3, 4, 2]]);
+  assert.deepEqual(all.entries, []);
+  const one = await board("aniimo=emberpup");
+  assert.equal(one.aniimo.name, "Emberpup");
+  assert.deepEqual(one.entries.map((e) => [e.rank, e.player, e.extractions, e.matches, e.bestLoot]), [[1, "DevOne", 2, 3, 2000], [2, "UserOne", 1, 1, 4000]]);
+  assert.equal(one.entries[0].submissionId, best);
+  assert.deepEqual((await board("cycle=S1")).overview.map((e) => [e.name, e.extractions]), [["Emberpup", 1]]);
+  assert.deepEqual((await board("difficulty=Hard&aniimo=Pawney")).entries, []);
 });
 
 test("Matches sort by difficulty (Chaos > Nightmare > Hard > Normal), player name and date; each player's row stays their best loot", async () => {
@@ -2803,6 +2942,11 @@ test("My runs: numbered pages of 20, 30 or 50 with the total, and search as you 
   assert.deepEqual([first.runs.length, first.total, first.pages, first.page, first.pageSize], [20, 56, 3, 1, 20]);
   assert.equal(first.runs[0].kind, "sim_run");
   assert.ok(first.filters);
+  // a link to one run opens the page it is on; the totals are the whole list's on every page
+  const lastRun = (await mine("page=3&limit=20")).runs.at(-1).submissionId;
+  const found = await mine(`page=1&run=${lastRun}`);
+  assert.deepEqual([found.page, found.runs.at(-1).submissionId, found.totals.runs, Boolean(found.filters)], [3, lastRun, 56, true]);
+  assert.equal((await mine("page=1&run=nothing-like-it")).page, 1);
   const third = await mine("page=3&limit=20");
   assert.deepEqual(third.runs.map((r) => r.score), [10015, ...Array.from({ length: 15 }, (_, i) => 10014 - i)]);
   assert.equal(third.filters, undefined);
@@ -2826,6 +2970,14 @@ test("My runs: numbered pages of 20, 30 or 50 with the total, and search as you 
   // the viewer's time zone moves a run across midnight
   const utcCount = (await mine(`page=1&q=${day}`)).total;
   assert.notEqual((await mine(`page=1&q=${day}&tz=600`)).total, utcCount);
+  // with the zone's name: the days, their counts and the search go by the clock of each run's own day (New York's was
+  // four hours behind in October, five today)
+  const there = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+  const inYork = await mine("page=1&limit=50&zone=America/New_York&tz=-300");
+  assert.deepEqual(inYork.runs.map((r) => r.day), inYork.runs.map((r) => there.format(new Date(r.playedAt * 1000))));
+  const york = inYork.runs[10].day;
+  assert.equal((await mine(`page=1&limit=50&q=${york}&zone=America/New_York&tz=-300`)).total, inYork.days[york].runs);
+  assert.notDeepEqual((await mine("page=1&limit=50&tz=-300")).days, inYork.days);
   const month = new Date(1792700000 * 1000).toLocaleString("en", { month: "long", timeZone: "UTC" });
   assert.equal((await mine(`page=1&q=${month.slice(0, 3).toLowerCase()}`)).total > 0, true);
   // never a UID, and LIKE's wildcards are plain characters
@@ -2875,6 +3027,37 @@ test("My runs: numbered pages of 20, 30 or 50 with the total, and search as you 
   assert.deepEqual(theirs.runs.map((r) => r.score), [20000]);            // UserOne sees only their own
   assert.equal(theirs.total, 1);
   assert.equal((await call(env, "/api/profile/history?page=1&q=sherro")).status, 401);
+});
+
+test("Run History reads everyone's bests with the profile's own question, so the two share one read", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const token = await namedToken(env, SESSIONS.dev);
+  const start = Math.floor(Date.now() / 1000) - 2 * 86400;
+  // two weeks on the list, this player has runs in one
+  assert.equal((await call(env, "/api/leaderboard/interlink/cycles", { token, method: "POST",
+    body: { cycles: [{ id: "4000", season: 1, start, end: start + 6 * 86400, bosses: [
+      { id: "80000098", name: "Alpha Scorchhowl" }, { id: "80000112", name: "Alpha Glameep" }, { id: "80000096", name: "Alpha Minespine" }] }] } })).status, 200);
+  await sendRun(env, token, run("one", { score: 20000, stars: 20 }));
+  const asked = async (path) => {
+    const found = [];
+    const { prepare } = env.DB;
+    env.DB.prepare = function (sql) {
+      const statement = prepare.call(this, sql);
+      if (!sql.includes("s.run_score AS score")) return statement;
+      const { bind } = statement;
+      if (!bind) { found.push(sql); return statement; }
+      statement.bind = function (...values) { found.push(JSON.stringify([sql, values])); return bind.apply(this, values); };
+      return statement;
+    };
+    try { assert.equal((await call(env, path, { session: SESSIONS.dev })).status, 200); } finally { env.DB.prepare = prepare; }
+    return [...new Set(found)].sort();
+  };
+  const profile = await asked("/api/profile/overview");
+  assert.ok(profile.length > 0);
+  for (const query of ["page=1", "page=1&best=1&split=3"]) {
+    const history = await asked(`/api/profile/history?${query}`);
+    assert.ok(history.length > 0 && history.every((one) => profile.includes(one)), query);
+  }
 });
 
 test("My runs: menu bests are left out (no proof behind them), and no run opens with a menu picture", async () => {
@@ -2943,6 +3126,16 @@ test("the profile's Interlink card: the current season part's weeks and bosses, 
   assert.deepEqual(best.runs.map((r) => r.score).sort(), [15000, 20000]);
   assert.equal((await historyOf(env, "/api/profile/history?page=1&split=3", SESSIONS.dev)).total, 3);
   assert.equal((await historyOf(env, "/api/profile/history?page=1&split=4", SESSIONS.dev)).total, 3);
+  // the Run History page: the seasons to pick from, each run's "Best" mark, and the totals and days over the whole list
+  const all = await historyOf(env, "/api/profile/history?page=1", SESSIONS.dev);
+  assert.deepEqual(all.filters.seasons, [{ value: "4", label: "Season 1.1", count: 3 }, { value: "3", label: "Season 1.0", count: 3 }]);
+  assert.equal(all.runs.filter((r) => r.best).length, 4);
+  assert.deepEqual([all.totals.runs, all.totals.best], [6, 4]);
+  assert.equal(all.totals.cleared, all.runs.filter((r) => ["cleared", "ended-early"].includes(r.outcome)).length);
+  assert.equal(Object.values(all.days).reduce((sum, day) => sum + day.runs, 0), 6);
+  assert.ok(all.runs.every((r) => all.days[r.day]));
+  assert.equal((await historyOf(env, "/api/profile/history?page=1&best=1", SESSIONS.dev)).total, 4);          // of every season
+  assert.deepEqual(parts.current.weeks.map((w) => w.maxStars), [80]);
 
   // visitors (My runs made public) never see a hidden or an invalid run; the owner sees both
   sqlite.prepare("UPDATE profiles SET is_public = 1, public_id = 'pubdev01', preferences_json = '{\"runsPublic\":true}' WHERE discord_id = ?").run(IDS.dev);
@@ -3368,6 +3561,28 @@ test("runs stored before outcomes were kept get theirs by themselves: the first 
     [["old-kill", "cleared"], ["old-quit", "invalid"]]);
 });
 
+test("a card the owner hid is left out of the public answer; the owner still gets it", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const token = await namedToken(env, SESSIONS.dev);
+  await sendRun(env, token, run("h1"));
+  await sendRun(env, token, { kind: "sim_run", clientRunId: "h2", clearTimeS: 1800, cleared: true, floors: 16 });
+  const { publicId } = (await (await call(env, "/api/profile", { session: SESSIONS.dev, method: "PATCH", body: { displayName: "Dev", bio: "", visibility: "public" } })).json()).profile;
+  const view = async () => (await call(env, `/api/profiles/${publicId}`)).json();
+  const hide = (hidden) => call(env, "/api/profile/layout", { session: SESSIONS.dev, method: "PUT", body: { order: [], hidden } });
+  const before = await view();
+  assert.ok(before.leaderboards.interlink_run.length && before.leaderboards.sim_run.length && before.leaderboards.interlinkParts);
+  assert.ok(before.trophies.length && before.collection);
+  assert.equal((await hide(["interlink", "trophies", "collection"])).status, 200);
+  const after = await view();
+  assert.deepEqual([after.leaderboards.interlink_run, after.leaderboards.interlink_week, after.leaderboards.interlink_best], [[], [], []]);
+  assert.deepEqual([after.leaderboards.interlinkSeason, after.leaderboards.interlinkParts, after.trophies, after.collection, after.gameStats], [null, null, null, null, null]);
+  assert.deepEqual(after.leaderboards.sim_run, before.leaderboards.sim_run);     // a card still shown keeps its data
+  const own = await (await call(env, "/api/profile/overview", { session: SESSIONS.dev })).json();
+  assert.ok(own.leaderboards.interlink_run.length && own.trophies.length && own.collection);
+  await hide([]);
+  assert.deepEqual((await view()).leaderboards, before.leaderboards);
+});
+
 test("profile visibility: Public shows every part, Custom only the ticked ones, Private nothing - the owner always sees all", async () => {
   const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
   const token = await namedToken(env, SESSIONS.dev);
@@ -3721,6 +3936,12 @@ test("the proof viewer's line over the pictures: which fight the run is, for eve
   assert.deepEqual(menuBest, {
     mode: "interlink", kind: "interlink_best", title: "Omega Infergon", level: 60, week: { start: week.start, end: week.end }, stars: 35, score: 35000 });
   assert.deepEqual(menuBuffs, runBuffs);
+  // the week by the run's own server's days, as the boards show them: Asia first, Europe 8 and Americas 12 hours later
+  const days = async (id, server, mark) => (await fightOf(run(id, { server, score: 20000 + mark, clearTimeS: 187 }), mark)).week;
+  assert.deepEqual(await days("il-as", "Aniimo-Apac", 11), { start: week.start, end: week.end - 12 * 3600 });
+  assert.deepEqual(await days("il-eu", "Aniimo-Europe", 12), { start: week.start + 8 * 3600, end: week.end - 4 * 3600 });
+  assert.deepEqual(await days("il-us", "Aniimo-Americas", 13), { start: week.start + 12 * 3600, end: week.end });
+  assert.deepEqual(await days("il-other", "Elsewhere", 14), { start: week.start, end: week.end });
   // the Per Boss board's card shows the same two for its boss
   const boards = await (await call(env, "/api/leaderboard/interlink?cycle=3005")).json();
   assert.deepEqual(boards.bosses.find((boss) => boss.id === "80000107").weekBuffs, runBuffs);
@@ -3771,6 +3992,83 @@ test("the proof viewer's Total Damage: a card's Total Damage Dealt highlight goe
   assert.deepEqual(cardTotalDamage({ stat: "Total Damage Dealt", value: null }), {});
   assert.deepEqual(cardTotalDamage({ stat: "Dealt the Last Strike", value: 5 }), {});
   assert.deepEqual(cardTotalDamage(undefined), {});
+});
+
+test("the run viewer's highlights: only the game's ten titles, and no Most Hits Taken from an aLogs that could mean the opposite", () => {
+  const highlight = (stat, value, version = "aLogs-0.1.50+rc.1") => cardFigures({ stat, value }, version).highlight;
+  assert.deepEqual(highlight("Best Strike Damage", 713894), { title: "Best Strike Damage", value: 713894 });
+  assert.deepEqual(highlight("Targets Defeated", null), { title: "Targets Defeated" });
+  assert.deepEqual(highlight("Dealt the Last Strike", 5), { title: "Dealt the Last Strike" });   // the game gives it no number
+  for (const misread of ["Total Dannage Dealt", "Deait the Last Strike", "Total", "Most", null, undefined]) assert.equal(highlight(misread, 5), undefined);
+  assert.deepEqual(highlight("Most Hits Taken", 5), { title: "Most Hits Taken", value: 5 });
+  assert.deepEqual(highlight("Least Hits Taken", 0), { title: "Least Hits Taken", value: 0 });
+  for (const old of ["aLogs-0.1.49", "aLogs-0.1.49+rc.1", "aLogs-0.1.40+rc.38", "?", null]) assert.equal(highlight("Most Hits Taken", 5, old), undefined);
+  assert.deepEqual(cardFigures({ breakValue: 10, damageTaken: 0, heal: "7" }, "aLogs-0.1.50"), { breakValue: 10, damageTaken: 0 });
+  assert.deepEqual(cardFigures(null, "aLogs-0.1.50"), {});
+  // they go with the card, so a name on two cards gives nobody the figures
+  const card = (name, avgDps) => ({ name, avgDps, figures: cardFigures({ breakValue: avgDps * 2 }, "aLogs-0.1.50") });
+  assert.deepEqual(lineupDps([{ name: "Ann" }, { name: "Bea" }], [card("Ann", 1), card("Ann", 2), card("Bea", 3)]).map((entry) => entry.breakValue), [undefined, 6]);
+});
+
+test("the run viewer gets an Interlink run's figures, time left, each boss's time and the sender's skill uses, only where they are sure", async () => {
+  const EVIDENCE = evidenceStore();
+  const { env, sqlite } = await setup({ EVIDENCE, LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev });
+  const now = Math.floor(Date.now() / 1000);
+  const base = { client_version: "aLogs-0.1.49", cycle: "4005", boss_id: "80000124", outcome: "cleared", clear_time_s: 134, mode: "interlink", kind: "interlink_run" };
+  // the week as it is uploaded: its center is a fight against two bosses, its right one against one
+  sqlite.prepare("INSERT INTO interlink_cycles (id, season, start_at, end_at, bosses_json, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run("4005", 3, now - 86400, now + 86400,
+    JSON.stringify([{ id: "80000122", name: "Alpha One" }, { id: "80000124", name: "Alpha Grizbo", second: { id: "80000123", name: "Omega Jeburst" } }, { id: "80000126", name: "Alpha Three" }]), IDS.dev, now);
+  const players = ["Ann", "Bea", "Cleo", "Dana"].map((name, i) => ({ slot: i, name, avgDps: 1000 + i, breakValue: 20 + i, damageTaken: 30 + i, heal: i,
+    stat: ["Best Strike Damage", "Most Hits Taken", "Tota", "Total Damage Dealt"][i], value: 900 + i, ...(i ? {} : { self: true }) }));
+  const extra = { timeLimitS: 180, skillUses: { skills: [{ id: "1", name: "Waltz", aniimo: "Tromber", uses: 7 }], looks: 126 },
+    bosses: [{ id: "1", name: "Alpha Grizbo", maxHp: 500, damage: 500, defeated: true, seconds: 26.3, breaks: 1 }, { id: "2", name: "Omega Jeburst", maxHp: 900, damage: 880, defeated: false, seconds: 103.1, breaks: 4 }],
+    lineup: players.map(({ slot, name, self }) => ({ slot, name, aniimo: "Tromber", ...(self ? { self } : {}) })) };
+  const list = async (id, change = {}, extraChange = {}) => {
+    const row = { ...base, submission_id: id, discord_id: IDS.user, client_run_id: id, status: "visible", players_json: JSON.stringify(players),
+      extra_json: JSON.stringify({ ...extra, ...extraChange }), created_at: now, updated_at: now, ...change };
+    const keys = Object.keys(row);
+    sqlite.prepare(`INSERT INTO leaderboard_submissions (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`).run(...Object.values(row));
+    return (await call(env, `/api/leaderboard/submissions/${id}/evidence?shot=list`)).json();
+  };
+  const shown = await list("runViewerTest00a");
+  assert.deepEqual(shown.lineup.map(({ name, breakValue, damageTaken, heal, highlight }) => [name, breakValue, damageTaken, heal, highlight?.title]), [
+    ["Ann", 20, 30, 0, "Best Strike Damage"], ["Bea", 21, 31, 1, undefined], ["Cleo", 22, 32, 2, undefined], ["Dana", 23, 33, 3, "Total Damage Dealt"]]);
+  assert.equal(shown.fight.timeLeft, 46);
+  assert.deepEqual(shown.bossTimes, [{ name: "Alpha Grizbo", seconds: 26, damage: 500 }, { name: "Omega Jeburst", seconds: 103, damage: 880 }]);
+  assert.deepEqual(shown.skillUses, { player: "Ann", skills: [{ aniimo: "Tromber", uses: 7 }] });
+  // a first boss aLogs didn't see: its figures were worked out, so it isn't there; no clock of the game's: no time left
+  const unseen = await list("runViewerTest00b", {}, { timeLimitS: 175, bosses: [{ ...extra.bosses[0], seconds: null }, extra.bosses[1]] });
+  assert.deepEqual(unseen.bossTimes.map((boss) => boss.name), ["Omega Jeburst"]);
+  assert.equal(unseen.fight.timeLeft, undefined);
+  // another copy of the run with both times lends them, even to a copy with its own breaks; a hidden copy doesn't
+  await list("runViewerTest00h", { status: "hidden" }, { sharedRun: "shared-1" });
+  const alone = await list("runViewerTest00e", {}, { sharedRun: "shared-1", bosses: undefined, breaks: 5 });
+  assert.deepEqual([alone.bossTimes, alone.breaks], [undefined, [{ name: null, breaks: 5 }]]);
+  await list("runViewerTest00f", {}, { sharedRun: "shared-1" });
+  const lent = await list("runViewerTest00g", {}, { sharedRun: "shared-1", bosses: undefined, breaks: 5 });
+  assert.deepEqual([lent.bossTimes, lent.breaks], [shown.bossTimes, [{ name: null, breaks: 5 }]]);
+  // aLogs came to the fight halfway, or hardly looked: its counts are too low, so they aren't there
+  const uses = async (id, looks, trackedFromStart) => (await list(id, {}, { trackedFromStart, skillUses: { ...extra.skillUses, looks } })).skillUses?.skills[0].uses;
+  assert.deepEqual([await uses("runViewerTest00i", 9, false), await uses("runViewerTest00j", 100, false), await uses("runViewerTest00k", 9, true),
+    await uses("runViewerTest00l", undefined, true)], [undefined, undefined, undefined, undefined]);
+  assert.deepEqual([await uses("runViewerTest00m", 110, false), await uses("runViewerTest00n", 80, true)], [7, 7]);
+  // a fight against one boss has no times anywhere, so its other copies aren't searched for them
+  const asked = [];
+  const { prepare } = env.DB;
+  env.DB.prepare = (sql) => { if (/submission_id != \?/u.test(sql)) asked.push(sql); return prepare(sql); };
+  await list("runViewerTest00o", { boss_id: "80000126" }, { sharedRun: "shared-2", bosses: undefined, breaks: 5 });
+  assert.equal(asked.length, 0);
+  await list("runViewerTest00p", {}, { sharedRun: "shared-2", bosses: undefined, breaks: 5 });
+  assert.equal(asked.length, 1);
+  env.DB.prepare = prepare;
+  // not cleared: no time left; one boss: no list; no sure sender: no skill uses
+  const plain = await list("runViewerTest00c", { outcome: "time-up", players_json: JSON.stringify(players.map(({ self: _self, ...card }) => card)) },
+    { bosses: [extra.bosses[0]], lineup: extra.lineup.map(({ self: _self, ...entry }) => entry) });
+  assert.deepEqual([plain.fight.timeLeft, plain.bossTimes, plain.skillUses], [undefined, undefined, undefined]);
+  // the other modes' lists stay as they were
+  const sim = await list("runViewerTest00d", { mode: "sim", kind: "sim_run", cycle: null, boss_id: null });
+  assert.equal(sim.lineup.some((entry) => "breakValue" in entry || "highlight" in entry), false);
+  assert.equal(sim.skillUses, undefined);
 });
 
 test("a shared run's lineup: a copy that names someone twice is named again from the copies, the rest as before", () => {
@@ -4174,11 +4472,11 @@ test("the boards page: the rules line under a two-boss week says only what live 
     "Max stars 20 / 40 / 20", "A kill is 20 stars on the Left and Right", "The Center is two bosses in one run: Alpha Blazen, then Omega Tucking. [own line]"]);
   assert.doesNotMatch(page, /unconfirmed\)|twoBossStarsConfirmed|How its stars add up/u);
   // the profile's week tree says "Both Killed" for a two-boss fight, as the boards do
-  const app = readFileSync(resolve(import.meta.dirname, "..", "public", "app.js"), "utf8");
+  const app = readFileSync(resolve(import.meta.dirname, "..", "public", "profile.js"), "utf8");
   assert.match(app, /const killed = boss\.second \? "Both Killed" : "Boss Killed";/u);
-  assert.match(page, /const killed = boss\?\.second \? "Both Killed" : "Boss Killed";/u);
+  assert.match(page, /const killed = \(entry\.fight\?\.boss \|\| boss\)\?\.second \? "Both Killed" : "Boss Killed";/u);
   // "View all"'s crumb: "Center bosses" on a two-boss board, "Left boss" on the others
-  assert.match(page, /\$\{boss\.slot\} \$\{boss\.second \? "bosses" : "boss"\}/u);
+  assert.match(page, /boss\.name === boss\.slot \? null : el\("small", \{ class: "lb-slot", text: boss\.slot \|\| "Boss" \}\)/u);
 });
 
 test("a boss is named by both only where a week pairs it: an id a week lists alone stays one boss", async () => {
@@ -4195,9 +4493,138 @@ test("a boss is named by both only where a week pairs it: an id a week lists alo
   }
   const history = await historyOf(env, "/api/profile/history?page=1", SESSIONS.dev);
   assert.deepEqual(history.runs.map((r) => [r.cycle, r.boss.second?.name ?? null]).sort(), [["4003", "Omega Three"], ["4004", null]]);
-  assert.deepEqual(history.filters.bosses.map((b) => b.name), ["Alpha Two"]);           // one menu entry for both weeks
+  // each fight is an entry of its own, and picking one (or searching for the second boss) gives its week's run only
+  assert.deepEqual(history.filters.bosses, [{ id: "80000150", name: "Alpha Two", count: 1 }, { id: "80000150-80000151", name: "Alpha Two + Omega Three", count: 1 }]);
+  const cyclesOf = async (query) => (await historyOf(env, `/api/profile/history?page=1&${query}`, SESSIONS.dev)).runs.map((r) => r.cycle);
+  assert.deepEqual(await cyclesOf("boss=80000150"), ["4004"]);
+  assert.deepEqual(await cyclesOf("boss=80000150-80000151"), ["4003"]);
+  assert.deepEqual(await cyclesOf("q=three"), ["4003"]);
+  assert.deepEqual((await cyclesOf("q=two")).sort(), ["4003", "4004"]);
+  const facets = await (await call(env, "/api/leaderboard/facets?mode=interlink")).json();
+  assert.deepEqual(facets.bosses.map((b) => [b.id, b.name]), [["80000150", "Alpha Two"], ["80000150-80000151", "Alpha Two + Omega Three"]]);
+  const entries = async (boss) => (await (await call(env, `/api/leaderboard/entries?kind=interlink_run&boss=${boss}`)).json()).entries.map((e) => [e.cycle, e.boss.second?.name ?? null]);
+  assert.deepEqual(await entries("80000150"), [["4004", null]]);
+  assert.deepEqual(await entries("80000150-80000151"), [["4003", "Omega Three"]]);
+  // asked for with its week, the plain id is what the boss was in that week (the profile's card for a week, old links)
+  for (const week of ["4003", "4004"]) {
+    assert.deepEqual(await cyclesOf(`mode=interlink&boss=80000150&cycle=${week}`), [week]);
+    assert.deepEqual((await entries(`80000150&cycle=${week}`)).map(([cycle]) => cycle), [week]);
+  }
+  // the weeks say which fight of that boss each has (Per Aniimo's Boss menu)
+  const listed = (await (await call(env, "/api/leaderboard/interlink?limit=1")).json()).weeks;
+  const fightIn = (id) => listed.find((one) => one.id === id).bosses.map((boss) => boss.fight ?? null);
+  assert.deepEqual([fightIn("4003"), fightIn("4004")], [[null, "80000150-80000151", null], [null, null, null]]);
+  assert.equal((await call(env, "/api/leaderboard/interlink/aniimo?boss=80000150-80000151")).status, 200);
   const boards = await (await call(env, "/api/leaderboard/interlink?cycle=4004")).json();
   assert.equal(boards.bosses[1].second, undefined);
+});
+
+test("the boards over several weeks: each player's best on each side, whichever boss stood there, with its boss and week", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const now = Math.floor(Date.now() / 1000);
+  const WEEK = 7 * 86400;
+  // made-up weeks: two of Season 1's second split (the second with two bosses in the center), one of Season 2, one to come
+  const weeks = [["4001", 1, 3], ["4003", 1, 2], ["5001", 2, 1], ["5099", 2, -1]];
+  const bossesOf = (id) => ["Left", "Center", "Right"].map((side, slot) => ({ id: `8${id}${slot}`, name: `${side} ${id}`,
+    ...(id === "4003" && slot === 1 ? { second: { id: "899999", name: "Second" } } : {}) }));
+  for (const [id, season, ago] of weeks) {
+    sqlite.prepare("INSERT INTO interlink_cycles (id, season, start_at, end_at, bosses_json, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(id, season, now - ago * WEEK, now - ago * WEEK + 4 * 86400, JSON.stringify(bossesOf(id)), IDS.dev, now);
+  }
+  const one = await namedToken(env, SESSIONS.dev); const two = await namedToken(env, SESSIONS.user);
+  const send = async (token, id, cycle, slot, fields) => {
+    const boss = bossesOf(cycle)[slot];
+    const sent = await sendRun(env, token, run(id, { cycle, boss: { id: boss.id, name: boss.name, level: 60 }, playedAt: now - 600, server: "Aniimo-Europe", ...fields }));
+    assert.equal(sent.status, 201);
+  };
+  await send(one, "a1", "4001", 0, { score: 15000, stars: 15, teamDps: 90000 });
+  await send(one, "a2", "5001", 0, { score: 18000, stars: 18, teamDps: 50000 });
+  await send(two, "b1", "4003", 0, { score: 16000, stars: 16, teamDps: 60000 });
+  await send(two, "b2", "4003", 1, { score: 39000, stars: 39 });
+  await send(one, "a3", "5001", 1, { score: 30000, stars: 30 });
+  // the runs sent so far with their proof pictures, all but "n1"
+  const pictured = () => sqlite.exec("UPDATE leaderboard_submissions SET evidence_key = 'evidence/made-up.jpg' WHERE client_run_id <> 'n1'");
+  pictured();
+  const read = async (query) => (await call(env, `/api/leaderboard/interlink?${query}`)).json();
+  const rowsOf = (data, slot = 0) => data.bosses[slot].entries.map((e) => [e.rank, e.score, e.fight.cycle, e.fight.boss.name]);
+  const all = await read("range=all&ladder=score&limit=10&rows=teams");
+  assert.deepEqual(all.bosses.map((b) => [b.id, b.name, b.slot, b.slotIndex, b.total, b.teams]),
+    [["left", "Left", "Left", 0, 2, 2], ["center", "Center", "Center", 1, 1, 1], ["center-2", "Center", "Center", 1, 1, 1], ["right", "Right", "Right", 2, 0, 0]]);
+  assert.deepEqual(rowsOf(all), [[1, 18000, "5001", "Left 5001"], [2, 16000, "4003", "Left 4003"]]);
+  // the center against two bosses in one run is a board of its own
+  assert.deepEqual([rowsOf(all, 1), rowsOf(all, 2)], [[[1, 30000, "5001", "Center 5001"]], [[1, 39000, "4003", "Center 4003"]]]);
+  assert.deepEqual(all.bosses[2].entries[0].fight.boss.second, { id: "899999", name: "Second" });
+  assert.equal(all.cycle, null);
+  // how many of the range's weeks are a board's (the week list has the game's own weeks too)
+  const ran = (data, from, two) => data.weeks.filter((w) => w.start <= now && Number(w.id) >= from && Boolean(w.bosses[1]?.second) === two).length;
+  const weeksOf = (data, from) => [ran(data, from, false) + ran(data, from, true), ran(data, from, false), ran(data, from, true), ran(data, from, false) + ran(data, from, true)];
+  assert.deepEqual(all.bosses.map((b) => [b.bosses, b.starCaps]), [[undefined, [15, 20]], [1, [30, 40]], [2, undefined], [undefined, [15, 20]]]);
+  assert.deepEqual(all.bosses.map((b) => b.weeks), weeksOf(all, 0));
+  assert.ok(all.weeks.length > all.range.weeks);                  // a week to come isn't in it
+  // the week by the run's own server's days, and nothing of the board's own working fields
+  const entry = all.bosses[0].entries[0];
+  const week = all.weeks.find((w) => w.id === "5001");
+  assert.deepEqual(entry.fight.week, week.start < 1790193600 ? { start: week.start, end: week.end } : { start: week.start + 8 * 3600, end: week.end - 4 * 3600 });
+  for (const field of ["side", "cycle", "bossId", "server", "discordId", "runGroup"]) assert.equal(entry[field], undefined, field);
+  // another ladder is another best: the same player's best team DPS is from another week
+  assert.deepEqual(rowsOf(await read("range=all&ladder=teamDps&boss=left")), [[1, 15000, "4001", "Left 4001"], [2, 16000, "4003", "Left 4003"]]);
+  // a season, a split, one board of it paged, and the other way round
+  assert.deepEqual(rowsOf(await read("range=season-1")), [[1, 16000, "4003", "Left 4003"], [2, 15000, "4001", "Left 4001"]]);
+  const split = await read("range=split-5");
+  assert.deepEqual(rowsOf(split), [[1, 18000, "5001", "Left 5001"]]);
+  // the center both ways in every period, for its menu: here nobody met two bosses yet
+  assert.deepEqual(split.bosses.map((b) => [b.id, b.bosses, b.total, b.starCaps]),
+    [["left", undefined, 1, undefined], ["center", 1, 1, undefined], ["center-2", 2, 0, undefined], ["right", undefined, 0, undefined]]);
+  assert.deepEqual(split.bosses.map((b) => b.weeks), weeksOf(split, 5000));
+  assert.deepEqual((await read("range=split-5&boss=center-2")).bosses.map((b) => [b.id, b.entries]), [["center-2", []]]);
+  const second = await read("range=all&ladder=score&boss=left&limit=1&offset=1");
+  assert.deepEqual([second.bosses.length, second.bosses[0].total, ...rowsOf(second)], [1, 2, [2, 16000, "4003", "Left 4003"]]);
+  assert.deepEqual(rowsOf(await read("range=all&ladder=score&boss=left&order=asc")).map(([rank]) => rank), [2, 1]);
+  assert.deepEqual(rowsOf(await read("range=all&server=Aniimo-Apac")), []);
+  for (const range of ["season-77", "split-77", "nonsense"]) assert.equal((await call(env, `/api/leaderboard/interlink?range=${range}`)).status, 404, range);
+  // a week's boards stay as they were: no boss and week on the rows
+  const weekly = await read("cycle=5001&ladder=score");
+  assert.deepEqual([weekly.range, weekly.bosses[0].id, weekly.bosses[0].entries[0].fight], [undefined, "850010", undefined]);
+  // the Season Ladder: every season, and one side of the bosses
+  const totals = async (query) => (await read(query)).standings.map((s) => [s.rank, s.total, s.weeks]);
+  assert.deepEqual(await totals("season=all"), [[1, 63000, 2], [2, 55000, 1]]);
+  assert.deepEqual(await totals("season=all&side=left"), [[1, 33000, 2], [2, 16000, 1]]);
+  assert.deepEqual(await totals("season=2&split=5&side=center"), [[1, 30000, 1]]);
+  assert.deepEqual(await totals("season=2"), [[1, 48000, 1]]);
+  assert.equal((await read("season=all&side=left")).side, "left");
+  const both4 = ["left", "center", "center-2", "right"];
+  assert.deepEqual([(await read("season=all")).sides, (await read("season=2")).sides], [both4, both4]);
+  const aniimoSides = async (query) => (await (await call(env, `/api/leaderboard/interlink/aniimo?${query}`)).json()).sides;
+  assert.deepEqual([await aniimoSides("range=all"), await aniimoSides("cycle=4003"), await aniimoSides("cycle=5001")],
+    [both4, ["left", "center", "right"], ["left", "center", "right"]]);
+  assert.deepEqual([await totals("season=all&side=center"), await totals("season=all&side=center-2")], [[[1, 30000, 1]], [[1, 39000, 1]]]);
+  // a player's best against one boss stands beside their higher score against two (the owner, 28 Dec: their 65k was missing)
+  await send(two, "b9", "5001", 1, { score: 36000, stars: 36, playedAt: now - 9000 });
+  pictured();
+  const both = await read("range=all&ladder=score");
+  assert.deepEqual([rowsOf(both, 1), rowsOf(both, 2)], [[[1, 36000, "5001", "Center 5001"], [2, 30000, "5001", "Center 5001"]], [[1, 39000, "4003", "Center 4003"]]]);
+  assert.equal(both.bosses[1].entries[0].player, both.bosses[2].entries[0].player);
+  // a run sent without proof pictures isn't listed over several weeks: the player's best with them is. That week's board keeps it
+  await send(one, "n1", "5001", 0, { score: 19500, stars: 19, teamDps: 99000, playedAt: now - 12000 });
+  assert.deepEqual(rowsOf(await read("range=all&ladder=score")), [[1, 18000, "5001", "Left 5001"], [2, 16000, "4003", "Left 4003"]]);
+  assert.deepEqual(rowsOf(await read("range=all&ladder=teamDps&boss=left")).map((row) => row[1]), [15000, 16000]);
+  assert.equal((await read("cycle=5001&ladder=score")).bosses[0].entries[0].score, 19500);
+  // nor one with only its Battle Data picture
+  sqlite.exec("UPDATE leaderboard_submissions SET battle_evidence_key = 'evidence/made-up-2.jpg' WHERE client_run_id = 'n1'");
+  assert.deepEqual(rowsOf(await read("range=all&ladder=teamDps&boss=left")).map((row) => row[1]), [15000, 16000]);
+  // a score taken from another run than the one with most stars: the week is that run's server's (Apac's days, not Europe's)
+  const others = await (async () => {
+    await send(two, "b3", "5001", 2, { score: 19000, stars: 19, server: "Aniimo-Americas" });
+    await send(two, "b4", "5001", 2, { score: 21000, stars: 18, server: "Aniimo-Apac" });
+    pictured();
+    return read("range=all&ladder=score&boss=right");
+  })();
+  assert.equal(others.bosses[0].entries[0].score, 21000);
+  const apac = await read("range=all&ladder=score&boss=right&server=Aniimo-Apac");
+  assert.deepEqual(others.bosses[0].entries[0].fight.week, apac.bosses[0].entries[0].fight.week);
+  const americas = await read("range=all&ladder=score&boss=right&server=Aniimo-Americas");
+  assert.notDeepEqual(others.bosses[0].entries[0].fight.week, americas.bosses[0].entries[0].fight.week);
+  assert.equal(Object.hasOwn(await read("season=2"), "side"), false);          // no side asked: the answer is as it was
 });
 
 // ---------------------------------------------------------------- copies of one run: marks and names
@@ -5590,6 +6017,63 @@ test("Per Aniimo board: a run with no Party read counts by the mains read off it
   assert.equal(entries.includes("\"mains\""), false);
 });
 
+test("the boss boards name each player's main Aniimo, as the Per Aniimo board reads it: real species only, a bot has none", async () => {
+  const index = { forms: [{ id: "1001100", name: "Emberpup", basic: true, icon: "" }, { id: "1002100", name: "Celestis", basic: true, icon: "" }] };
+  const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
+  const token = await namedToken(env, SESSIONS.dev);
+  const body = (friend) => run(`mains-${friend}`, { partySize: 2,
+    players: [{ name: "DevOne", self: true, avgDps: 25000 }, { name: "Friend", avgDps: 21000 }, { name: "Mario", ai: true, avgDps: 3000 }],
+    extra: { lineup: [{ slot: 0, name: "DevOne", self: true, aniimo: "Emberpup" }, { slot: 1, name: "Friend", aniimo: friend }, { slot: 2, name: "Mario", ai: true, aniimo: "Celestis" }] } });
+  const board = async () => (await (await call(env, "/api/leaderboard/interlink?cycle=3005&unlinked=1")).json()).bosses.flatMap((boss) => boss.entries);
+  assert.equal((await sendRun(env, token, body("Celestis"), ["evidence", "evidence_full"])).status, 201);
+  const entries = await board();
+  assert.deepEqual(entries.map((entry) => [entry.player, entry.main]).sort(), [["DevOne", "Emberpup"], ["Friend", "Celestis"]]);
+  for (const entry of entries) for (const bot of entry.bots || []) assert.equal("main" in bot, false);
+});
+
+test("every board carries the Aniimo picked as the profile's picture: public profiles only", async () => {
+  const index = { forms: [{ id: "1001100", name: "Emberpup", basic: true, icon: "" }] };
+  const EVIDENCE = { async get(key) { return key.startsWith("link-index/aniimo") ? { body: JSON.stringify(index) } : null; }, async put() {} };
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", CONTENT: {}, EVIDENCE });
+  const token = await namedToken(env, SESSIONS.dev);
+  assert.equal((await sendRun(env, token, run("picture", { partySize: 1, players: [{ name: "DevOne", self: true, avgDps: 25000 }],
+    extra: { lineup: [{ slot: 0, name: "DevOne", self: true, aniimo: "Emberpup" }] } }), ["evidence", "evidence_full"])).status, 201);
+  const rows = async () => {
+    const aniimo = await (await call(env, "/api/leaderboard/interlink/aniimo?aniimo=Emberpup")).json();
+    const points = await (await call(env, "/api/leaderboard/interlink/points?season=1")).json();
+    const week = await (await call(env, "/api/leaderboard/interlink?cycle=3005")).json();
+    const entries = await (await call(env, "/api/leaderboard/entries?mode=interlink&kind=interlink_run")).json();
+    return [aniimo.entries[0], aniimo.overview[0], points.standings[0], week.week[0], week.bosses.find((boss) => boss.entries.length).entries[0], entries.entries[0]].map((row) => [row.player, row.profileId || null, row.picture || null, row.frame || null]);
+  };
+  const profile = (isPublic, prefs) => sqlite.prepare("UPDATE profiles SET is_public = ?, public_id = 'pubdev01', preferences_json = ? WHERE discord_id = ?").run(isPublic, JSON.stringify(prefs), IDS.dev);
+  const page = { look: { background: "plains", color: "mint", font: "classic", picture: "1002100" }, status: "", links: [], headline: "", line: "", blocks: [] };
+  const both = (...row) => Array(6).fill(row);
+  profile(1, { profilePage: page });
+  assert.deepEqual(await rows(), both("DevOne", "pubdev01", "1002100", null));
+  // the avatar frame their character wears in the game, with the part of the profile that shows it
+  sqlite.prepare("UPDATE game_characters SET stats_json = ? WHERE discord_id = ?").run(JSON.stringify({ headFrame: 3 }), IDS.dev);
+  assert.deepEqual(await rows(), both("DevOne", "pubdev01", "1002100", 3));
+  profile(1, { profilePage: page, visibility: { mode: "custom", parts: ["standings"] } });
+  assert.deepEqual(await rows(), both("DevOne", "pubdev01", "1002100", null));
+  profile(1, {});                                                                    // none picked: the page shows their most used
+  assert.deepEqual(await rows(), both("DevOne", "pubdev01", null, 3));
+  profile(0, { profilePage: page });
+  assert.deepEqual(await rows(), both("DevOne", null, null, null));
+});
+
+test("the boards' public answers can be read by a page without an origin (the live design on a mock-up page), never a write", async () => {
+  const { env } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const ask = (path, method = "GET", origin = "null") => worker.fetch(new Request(`https://api.aniilogs.example${path}`, { method, headers: { origin } }), env);
+  const open = await ask("/api/leaderboard/status");
+  assert.equal(open.headers.get("access-control-allow-origin"), "*");
+  assert.equal(open.headers.get("access-control-allow-credentials"), null);
+  assert.equal((await ask("/api/aniimo/icons")).headers.get("access-control-allow-origin"), "*", "the Aniimo's pictures in the frame");
+  for (const [path, method, origin] of [["/api/leaderboard/submissions", "POST"], ["/api/leaderboard/status", "GET", "https://elsewhere.example"], ["/api/profile/overview", "GET"]]) {
+    assert.equal((await ask(path, method, origin)).headers.get("access-control-allow-origin"), null, `${method} ${path}`);
+  }
+});
+
 test("Per Aniimo board: each player's best Avg DPS with that main, the week's buffs on that boss, the comp", async () => {
   // the Aniimo names come from the content release's link index (aniimoIndexOf): a fake one, kept as R2 keeps it
   const index = { forms: [
@@ -5665,6 +6149,12 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
     [[1, "Emberpup", 30000, "DevOne", "Omega Sherro", 1, 2], [2, "Celestis", 21000, "Friend", "Omega Infergon", 1, 3]]);
   assert.equal(all.overview[1].unclaimed, true);
   assert.deepEqual((await board("")).overview.map((a) => a.name), ["Emberpup"]);
+  // one side of the bosses (Omega Sherro is that week's left one), and a split's or a season's weeks
+  assert.deepEqual((await board("unlinked=1&side=left")).overview.map((a) => [a.name, a.avgDps, a.runs]), [["Emberpup", 30000, 1], ["Celestis", 20000, 1]]);
+  assert.deepEqual((await board("unlinked=1&side=right")).overview, []);
+  assert.deepEqual((await board("unlinked=1&range=season-1")).overview.map((a) => a.avgDps), [30000, 21000]);
+  assert.deepEqual((await board("unlinked=1&range=split-3")).overview.map((a) => a.avgDps), [30000, 21000]);
+  assert.equal((await call(env, "/api/leaderboard/interlink/aniimo?range=season-77")).status, 404);
 
   // Points and Parses (WIP, src/interlink-rating.js): the same runs. Linked players only: DevOne alone on both fights
   // (Omega Infergon, where a3's 99000 is their best, and Omega Sherro): the best run on each, all the points there are
@@ -5681,6 +6171,10 @@ test("Per Aniimo board: each player's best Avg DPS with that main, the week's bu
   assert.deepEqual(cleared.standings.map((p) => [p.rank, p.player, p.points, p.avgParse, p.played]), [[1, "DevOne", cleared.maxPoints, 100, 2]]);
   assert.deepEqual(cleared.standings[0].fights.map((f) => [f.boss.name, f.partySize, f.parse, f.points, f.avgDps]),
     [["Omega Sherro", 2, 100, 120, 30000], ["Omega Infergon", 2, 100, 120, 99000]]);   // in the week's boss order
+  // one side only: that side's fights, each with the points it has among all three
+  const left = await points("season=1&side=left");
+  assert.deepEqual([left.side, left.fights, left.maxPoints, ...left.standings.map((p) => [p.player, p.points, p.played])], ["left", 1, 120, ["DevOne", 120, 1]]);
+  assert.deepEqual((await points("season=1&side=right")).standings, []);
   // their points with each Aniimo they used (a nickname is no Aniimo)
   assert.deepEqual(cleared.standings[0].mains.map((m) => [m.name, m.points, m.played]), [["Emberpup", cleared.maxPoints, 2]]);   // Omega Infergon is that week's middle fight: double
   // a run staff hide (cheated) counts nowhere: on Omega Infergon DevOne's next best valid run (a1, 25000) takes a3's place

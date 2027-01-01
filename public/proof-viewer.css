@@ -55,33 +55,53 @@
   .lb-party-grid.has-dps .lb-party-row > :nth-child(n+4) { text-align: left; }
   .lb-party-grid.has-dps .lb-party-cell:nth-child(n+4) { justify-content: flex-start; }
   .lb-party-cell { align-items: baseline; gap: 10px; }
-  .lb-party-cell::before { content: attr(data-label); flex: none; width: 6.5rem; color: var(--ink-soft); font-size: 0.72rem; font-weight: 700;
+  .lb-party-cell::before { content: attr(data-label); flex: none; width: 7.6rem; color: var(--ink-soft); font-size: 0.72rem; font-weight: 700;
     letter-spacing: 0.04em; text-transform: uppercase; }
+}
+/* an Interlink run's BREAK, damage taken and healing: three quieter columns; narrower than their eight columns need, each
+   player is a block of labelled lines, the three side by side under them */
+.lb-party-grid.has-figures { grid-template-columns: minmax(8.5rem, 1.2fr) minmax(8rem, 1.2fr) minmax(8rem, 2fr) repeat(2, minmax(6.5rem, auto)) repeat(3, minmax(4.5rem, auto)); }
+.lb-party-figure { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.lb-party-highlight { flex-basis: 100%; color: var(--ink-soft); font-size: 0.8em; font-variant-numeric: tabular-nums; }
+@media (max-width: 960px) {
+  .lb-party-grid.has-figures { display: block; }
+  .has-figures .lb-party-row.lb-party-head { display: none; }
+  .has-figures .lb-party-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .has-figures .lb-party-row > * { grid-column: 1 / -1; padding: 0; border-top: 0; }
+  .lb-party-grid.has-figures .lb-party-row > :nth-child(n+4) { text-align: left; }
+  .lb-party-grid.has-figures .lb-party-cell:nth-child(n+4) { justify-content: flex-start; }
+  .has-figures .lb-party-cell { align-items: baseline; gap: 10px; }
+  .has-figures .lb-party-cell::before { content: attr(data-label); flex: none; width: 7.6rem; color: var(--ink-soft); font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 0.04em; text-transform: uppercase; }
+  .has-figures .lb-party-row > .lb-party-cell:nth-child(n+6) { grid-column: auto; flex-direction: column; gap: 0; }
+  .has-figures .lb-party-cell:nth-child(n+6)::before { width: auto; }
 }
 .lb-proof-image { max-height: 78vh; width: auto; max-width: 100%; }
 /* One size for every tab (the owner, 2 Dec: switching Summary, Battle Data, Party, Fight and Comments mustn't resize the
    window): the window is as wide and as tall as the screen allows, up to 1280 x 960; the tabs and the fight line stay at
    the top, the tab's content fills the rest (a picture shrinks to fit, a long tab scrolls inside it), the party table
    and the Delete button under it. */
-.lb-proof-dialog { width: min(1280px, 96vw); max-width: none; height: min(960px, 92vh); height: min(960px, 92dvh); max-height: none; overflow: hidden; }
+.lb-proof-dialog { width: min(1280px, 96vw / var(--ui-scale, 1)); max-width: none; height: min(960px, 92vh / var(--ui-scale, 1)); height: min(960px, 92dvh / var(--ui-scale, 1)); max-height: none; overflow: hidden; }
 .lb-proof-dialog[open] { display: flex; flex-direction: column; }
 .lb-proof-dialog > * { flex: none; }
 .lb-proof-dialog > .lb-proof-body { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; min-height: 0; overflow: auto; }
 .lb-proof-body > * { flex: none; max-width: 100%; margin-block: auto; }
 .lb-proof-body > .lb-proof-image { flex: 0 1 auto; min-height: 0; max-height: 100%; object-fit: contain; }
 .lb-proof-dialog > .lb-proof-party { flex: 0 1 auto; min-height: 0; max-height: 40%; overflow: auto; }
+/* a phone: the picture is wide and low there, so the longer figures get the empty space round it */
+@media (max-width: 560px) { .lb-proof-dialog > .lb-proof-party:has(.has-figures) { max-height: 60%; } }
 @media (max-width: 560px) {
   .lb-proof-dialog { width: calc(100vw - 1rem); height: calc(100vh - 1rem); height: calc(100dvh - 1rem); }
 }
 /* Holo-Battle Sim's gizmo list merged into one tall picture: full width, scrolled inside the window */
-.lb-gizmo-scroll { max-height: 78vh; overflow-y: auto; border-radius: 14px; }
+.lb-gizmo-scroll { max-height: calc(78vh / var(--ui-scale, 1)); overflow-y: auto; border-radius: 14px; }
 .lb-gizmo-merged { display: block; width: 100%; height: auto; }
 .lb-gizmo-scroll .lb-gizmo-merged + .lb-gizmo-merged { margin-top: 6px; }
 .lb-gizmo-toggle { margin-top: 8px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-soft); cursor: pointer; }
 
 .lb-proof-tabs { display: flex; gap: 6px; padding: 8px 52px 8px 10px; }
 .lb-proof-tabs button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-soft); cursor: pointer; }
-.lb-proof-tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+.lb-proof-tabs button[aria-selected="true"] { border-color: var(--teal); color: var(--teal); }
 
 /* The run check's badge: Verified (read again and agrees) or Pending (waiting for that check) */
 .lb-check { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; margin-left: 6px; border-radius: 999px; font-size: 0.72em;
@@ -165,5 +185,14 @@
 .lb-proof-record-list li { margin: 2px 0; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .lb-fight-log-figures { grid-template-columns: 1fr 1fr; } }
 /* the owner and administrators: delete the run, under its pictures */
+/* the names linked from player cards, for staff and the player concerned */
+.lb-proof-links { padding: 0 12px 12px; font-size: 0.85rem; }
+.lb-proof-links summary { cursor: pointer; }
+.lb-proof-links summary span { margin-left: 8px; color: var(--muted); }
+.lb-proof-links ul { display: grid; gap: 6px; max-height: min(9rem, 20vh); margin: 6px 0 0; padding: 0; overflow: auto; list-style: none; }
+.lb-proof-links li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.lb-proof-links li > span + span, .lb-proof-links em { color: var(--muted); font-style: normal; }
+.lb-proof-links li.is-off > span:first-child { text-decoration: line-through; }
+.lb-proof-links button { margin-left: auto; min-height: 0; padding: 0.3rem 0.8rem; font-size: 0.8rem; }
 .lb-proof-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 12px 12px; }
 .lb-proof-hidden { margin-right: auto; color: #ffb4a4; font-size: 0.9rem; }

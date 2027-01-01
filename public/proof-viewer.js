@@ -117,47 +117,68 @@
     // the break counter: how many times the boss was broken (each boss of a two-boss fight the app saw, then the total)
     const breaks = (details.breaks || []).filter((b) => Number.isInteger(b.breaks));
     const breakTotal = breaks.reduce((sum, b) => sum + b.breaks, 0);
-    const breakText = breaks.length > 1 ? `${number(breakTotal)} (${breaks.map((b) => `${b.name || "Boss"} ${number(b.breaks)}`).join(" · ")})` : number(breakTotal);
+    // (each boss's name a text of its own, so it comes out in the language)
+    const breakText = [` ${number(breakTotal)}`, ...(breaks.length > 1 ? [" (", ...breaks.flatMap((b, index) => [index ? " · " : null, el("span", { text: b.name || "Boss" }), ` ${number(b.breaks)}`]), ")"] : [])];
     // the boss's effect and arena mechanic that week (the API's fight.weekBuffs: every run on that boss that week had them)
     const weekBuffs = ["effect", "mechanic"].filter((kind) => details.fight?.weekBuffs?.[kind]?.name)
       .map((kind) => ({ kind, ...details.fight.weekBuffs[kind] }));
-    if (!players.length && !buffs.length && !breaks.length && !weekBuffs.length) return null;
+    if (!players.length && !buffs.length && !breaks.length && !weekBuffs.length && !details.bossTimes?.length) return null;
     // an Interlink buff: its icon and name, the game's full text on hover or a tap (buff-info.js); other modes' buffs (and
     // a page without buff-info.js): the name, the text on hover. A list without the fight (the API leaves it out for some
     // runs) is Interlink when its buffs are: the API sends a buff's text only for Interlink, and the names are the game's.
     const interlink = details.fight ? details.fight.mode === "interlink"
       : buffs.some((b) => b.desc || window.AniilogsBuffs?.kind(b.name));
     const buffInfo = interlink ? window.AniilogsBuffs : null;
-    const buffName = (name, { level = null, kind = null, desc = "", note = "" } = {}) => (buffInfo
-      ? buffInfo.label(name, { level, kind, desc, note, className: "lb-buff-name" })
+    const buffName = (name, { level = null, kind = null, id = null, desc = "", note = "" } = {}) => (buffInfo
+      ? buffInfo.label(name, { level, kind, id, desc, note, className: "lb-buff-name" })
       : el("span", { class: desc ? "lb-buff-name has-desc" : "lb-buff-name", title: desc || null, text: `${name}${level ? ` Lv ${level}` : ""}` }));
     const WEEK_NOTES = { effect: "This boss's effect that week.", mechanic: "This boss's arena mechanic that week." };
     // the Avg DPS column only when the API says (an older API, or a board row's lineup, has none: the row's table shows it)
     const dps = players.some((p) => Object.hasOwn(p, "avgDps"));
+    // an Interlink run's other Battle Data figures and the result screen's highlight, when the API sent them
+    const figures = dps && players.some((p) => p.breakValue != null || p.damageTaken != null || p.heal != null);
+    const figure = (label, value) => cell(label, value != null ? el("span", { class: "lb-party-figure", text: number(value) }) : el("span", { class: "lb-party-none", text: "—" }));
+    // the highlight under the player's name: the game's title and its number, left out when the row has that number
+    const highlight = (p) => {
+      if (!p.highlight?.title) return null;
+      const { title, value } = p.highlight;
+      const inRow = { "Total BREAK Damage": p.breakValue, "Most Damage Taken": p.damageTaken, "Most Healing": p.heal };
+      const repeated = title === RESULT_TOTAL_DAMAGE || (Object.hasOwn(inRow, title) && inRow[title] === value);
+      return el("small", { class: "lb-party-highlight", title: "The highlight on the game's result screen for this player" },
+        el("span", { text: title }), value != null && !repeated ? ` ${number(value)}` : null);
+    };
+    const bossTimes = (details.bossTimes || []).filter((b) => b?.name && Number.isFinite(b.seconds) && Number.isFinite(b.damage));
+    const skillUses = details.skillUses?.skills?.length ? details.skillUses : null;
     const cell = (label, ...children) => el("div", { class: "lb-party-cell", "data-label": label }, el("span", { class: "lb-party-value" }, ...children));
     const summary = [
       teamDps ? el("span", { class: "lb-party-sum" }, el("span", { class: "lb-party-sum-label", text: "Team avg DPS" }), ` ${number(teamDps)}`) : null,
       // each buff with its full description on hover or a tap (Interlink: the game's text, with its icon)
       buffs.length ? el("span", { class: "lb-party-sum lb-party-buffs" }, el("span", { class: "lb-party-sum-label", text: "Buffs" }), " ",
-        buffs.flatMap((b, index) => [index ? " · " : null, buffName(b.name, { level: Number.isInteger(b.level) ? b.level : null, desc: b.desc || "",
+        buffs.flatMap((b, index) => [index ? " · " : null, buffName(b.name, { level: Number.isInteger(b.level) ? b.level : null, id: b.id ?? null, desc: b.desc || "",
           note: "Picked by the team on the Party screen." })]).filter(Boolean)) : null,
       // then the week's effect and mechanic, each under its own label
       ...weekBuffs.map((buff) => el("span", { class: "lb-party-sum lb-party-buffs" },
         el("span", { class: "lb-party-sum-label", text: buff.kind === "effect" ? "Effect" : "Mechanic" }), " ",
         buffName(buff.name, { kind: buff.kind, desc: buff.desc || buff.short || "", note: WEEK_NOTES[buff.kind] }))),
       breaks.length ? el("span", { class: "lb-party-sum lb-party-breaks", title: "How many times the boss was broken, as the AniiLogs app saw it" },
-        el("span", { class: "lb-party-sum-label", text: "Breaks" }), ` ${breakText}`) : null,
+        el("span", { class: "lb-party-sum-label", text: "Breaks" }), ...breakText.filter(Boolean)) : null,
+      // a two-boss fight: each boss's time and damage
+      ...bossTimes.map((b) => el("span", { class: "lb-party-sum", title: "This boss's time and damage, as the AniiLogs app read them off its HP bar" },
+        el("span", { class: "lb-party-sum-label", text: b.name }), " ", el("span", { text: `≈ ${number(b.seconds)} s` }), " · ", el("span", { text: `≈ ${number(b.damage)} damage` }))),
+      skillUses ? el("span", { class: "lb-party-sum", title: "How often this player used their support Aniimo's Core skills and their own Ultimate, as the AniiLogs app counted them" },
+        el("span", { class: "lb-party-sum-label", text: "Skill uses" }), " ", el("span", { "data-i18n-skip": "", text: skillUses.player }), ": ",
+        ...skillUses.skills.flatMap((skill, index) => [index ? " · " : null, el("span", { text: skill.aniimo }), ` ${number(skill.uses)}`]).filter(Boolean)) : null,
     ].filter(Boolean);
     return el("div", { class: "lb-proof-party" },
-      players.length ? el("div", { class: `lb-party-grid${dps ? " has-dps" : ""}`, role: "table", "aria-label": "What each player went in with" },
+      players.length ? el("div", { class: `lb-party-grid${dps ? " has-dps" : ""}${figures ? " has-figures" : ""}`, role: "table", "aria-label": "What each player went in with" },
         el("div", { class: "lb-party-row lb-party-head", role: "row" },
-          ["Player", "Main Aniimo", "With", ...(dps ? ["Avg DPS", "Total Damage"] : [])].map((text) => el("span", { role: "columnheader", text }))),
+          ["Player", "Main Aniimo", "With", ...(dps ? ["Avg DPS", "Total Damage"] : []), ...(figures ? ["BREAK", "Damage Taken", "Healing"] : [])].map((text) => el("span", { role: "columnheader", text }))),
         players.map((p) => {
           const team = (p.team || []).filter((m) => m.aniimo && m.aniimo !== p.aniimo).map(aniimo);
           const level = facts(p);
           return el("div", { class: "lb-party-row", role: "row" },
             // the UID the name is known by (a player card seen in the game, or the player's own proof): on hover or a hold
-            cell("Player", el("span", { class: "lb-party-name", text: p.name || (p.unnamed ? "Player" : "—"), title: p.uid ? `UID ${p.uid}` : null }), p.ai ? el("span", { class: "lb-ai", text: "AI" }) : null),
+            cell("Player", el("span", { class: "lb-party-name", text: p.name || (p.unnamed ? "Player" : "—"), title: p.uid ? `UID ${p.uid}` : null }), p.ai ? el("span", { class: "lb-ai", text: "AI" }) : null, highlight(p)),
             cell("Main Aniimo", p.aniimo ? el("span", { class: "lb-party-lead" }, el("span", { class: "lb-party-lead-name", text: p.aniimo }),
               p.nickname ? el("span", { class: "lb-party-lead-nick", text: nick(p), title: "The player's own name for this Aniimo" }) : null,
               level ? el("span", { class: "lb-party-lead-facts", text: level }) : null) : el("span", { class: "lb-party-none", text: "—" })),
@@ -167,12 +188,13 @@
             dps ? cell("Avg DPS", Number.isFinite(p.avgDps) && p.avgDps > 0 ? el("span", { class: "lb-party-dps" }, number(p.avgDps),
               teamDps && p.avgDps <= teamDps * 1.005 ? el("small", { class: "lb-party-share", title: "Damage %: the player's share of the team's damage (their Avg DPS / the team's)",
                 "aria-label": "Damage %: the player's share of the team's damage (their Avg DPS / the team's)",
-                text: ` (${(Math.min(1, p.avgDps / teamDps) * 100).toFixed(1)}%)` }) : null)
+                text: ` (${(Math.min(1, p.avgDps / teamDps) * 100).toLocaleString(window.AniipediaI18n?.intlLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%)` }) : null)
               : el("span", { class: "lb-party-none", text: "Not captured", title: "No Battle Data card for this player came with the run" })) : null,
             // the game's Total Damage Dealt, or "≈" their Avg DPS x the fight's time (totalDamage)
             dps ? ((damage) => cell("Total Damage", damage
               ? el("span", { class: `lb-party-dps lb-party-total${damage.exact ? "" : " is-estimate"}`, title: damage.tip, text: `${damage.exact ? "" : "≈ "}${number(damage.value)}` })
-              : el("span", { class: "lb-party-none", text: "—" })))(totalDamage(p, details.fight?.time)) : null);
+              : el("span", { class: "lb-party-none", text: "—" })))(totalDamage(p, details.fight?.time)) : null,
+            ...(figures ? [figure("BREAK", p.breakValue), figure("Damage Taken", p.damageTaken), figure("Healing", p.heal)] : []));
         })) : null,
       summary.length ? el("p", { class: "lb-party-summary" }, summary) : null);
   }
@@ -193,6 +215,7 @@
       if (has(fight.score)) facts.push(number(fight.score));
     } else if (fight.mode === "sim") {
       if (fight.difficulty) facts.push(fight.difficulty);
+      if (fight.failed) facts.push("Defeat");
     } else if (fight.kind === "eggheist_season") {
       if (has(fight.points)) facts.push(`${number(fight.points)} rank points`);
     } else {
@@ -200,6 +223,7 @@
       if (typeof fight.escaped === "boolean") facts.push(fight.escaped ? "Extracted" : "Failed");
     }
     if (has(fight.time)) facts.push(seconds(fight.time));
+    if (has(fight.timeLeft)) facts.push(`${number(fight.timeLeft)} s left`);
     const title = fight.title || (fight.mode === "eggheist" ? (fight.kind === "eggheist_season" ? "Season rank" : "Match") : "");
     return el("p", { class: "lb-proof-fight" }, el("span", { class: "lb-proof-mode", text: chip }),
       title ? el("strong", { text: title }) : null,
@@ -685,6 +709,45 @@
       row.append(button);
     }
   }
+  // A name linked to a UID from a player card somebody opened: staff see every such link on the run, a player the ones to
+  // their own verified character, each with a button that takes a wrong one off (the API says which: player-links.js)
+  // Several are folded, so the run's picture keeps its room.
+  async function drawLinks(dialog, submissionId, open = false) {
+    dialog.querySelector(".lb-proof-links")?.remove();
+    if (!sessionToken()) return;
+    const path = `/leaderboard/submissions/${encodeURIComponent(submissionId)}/player-links`;
+    const response = await apiFetch(path).catch(() => null);
+    const { links = [] } = response?.ok ? await response.json().catch(() => ({})) : {};
+    if (!links.length || !dialog.open || proofOpenFor !== submissionId || dialog.querySelector(".lb-proof-links")) return;
+    const change = async (link) => {
+      let next = null;
+      let failed = 0;
+      do {
+        const answer = await apiFetch("/leaderboard/player-links", { method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ gameUid: link.gameUid, name: link.name, linked: !link.linked, next }) }).catch(() => null);
+        if (answer?.ok) { ({ next } = await answer.json()); failed = 0; continue; }
+        failed += 1;
+        if ((answer && answer.status < 500) || failed > 2) return false;
+        await new Promise((resolve) => setTimeout(resolve, 1000 * failed));
+      } while (next || failed);
+      return true;
+    };
+    const box = el("details", { class: "lb-proof-links" }, el("summary", {}, el("strong", { text: "Names linked from player cards" }), el("span", { text: String(links.length) })), el("ul", {}, links.map((link) => {
+      const button = el("button", { type: "button", class: "secondary-button", text: link.linked ? "Remove link" : "Put back", onclick: async () => {
+        if (link.linked && !window.confirm(`Remove the link between ${link.name} and UID ${link.gameUid}? Runs credited through it are worked out again. Only staff can put it back.`)) return;
+        button.disabled = true;
+        const done = await change(link);
+        proofLists.delete(submissionId);
+        if (!done) window.alert("Could not change this link. Try again.");
+        if (proofOpenFor === submissionId) void drawLinks(dialog, submissionId, box.open);
+      } });
+      return el("li", { class: link.linked ? null : "is-off" }, el("span", { "data-i18n-skip": "", text: link.name }), el("span", { text: `UID ${link.gameUid}` }),
+        link.linked ? null : el("em", { text: "Link removed" }), button);
+    })));
+    box.open = open || links.length === 1;
+    const actions = dialog.querySelector(".lb-proof-actions");
+    if (actions) actions.before(box); else dialog.append(box);
+  }
   function deleteAction(dialog, submissionId, details) {
     if (!deleter?.any) return;
     const what = details.menu ? "menu best" : "run";
@@ -765,6 +828,7 @@
     dialog.querySelector(".lb-proof-note")?.remove();
     dialog.querySelector(".lb-proof-fight")?.remove();
     dialog.querySelector(".lb-proof-actions")?.remove();
+    dialog.querySelector(".lb-proof-links")?.remove();
     if (options?.note) dialog.insertBefore(el("p", { class: "lb-proof-note", text: String(options.note) }), body);
     body.replaceChildren(el("p", { class: "lb-empty", text: "Loading the screenshots…" }));
     if (!dialog.open) dialog.showModal();             // it stays until a click outside it, × or Esc
@@ -807,6 +871,7 @@
         });
     }
     drawActions(dialog, submissionId, details);
+    if (!details.menu) void drawLinks(dialog, submissionId);
     // the run's comments (comments.js): a tab after the pictures; a menu best's go to its run
     const commentsRun = details.menu ? details.runProof : submissionId;
     const comments = commentsRun && window.AniilogsComments ? window.AniilogsComments.mount(commentsRun) : null;

@@ -1,0 +1,12 @@
+// game-audit: 1.2.4238634 2026-12-26 bossrush_cycle_data / bossrush_guanka_data (text_en)
+// What the game's Interlink boss screen says about a week, for this week and the ones to come. For each boss (left,
+// middle, right): the elements it recommends (elementRecmmend), its tips (positiveTag, names in bossrush_ui_tag_data) and
+// the Lucky Aniimo (recommendPet); beating the Alpha with it gives recommendPetAward 10700001 (drop_data: 10,000 Credits) in
+// each of these weeks. offers: the buffs to choose from (specialBuffRef); assists: the two helpers (miniGameBuffRef).
+// Add the new weeks when a game update brings them.
+export const INTERLINK_WEEK_ADVICE = Object.freeze({
+  "5002": {"bosses":[{"elements":["Earth","Water"],"tips":["Crit Damage"],"lucky":"Tempestra"},{"elements":["Water","Grass"],"tips":["High-Frequency Damage","High-Frequency Skills"],"lucky":"Irisalis"},{"elements":["Fire","Earth"],"tips":["Different Skills"],"lucky":"Jartillary"}],"offers":["Elemental Concerto","Breaking Force","Unstoppable Momentum","Primary Attacker Rune","Crushing Momentum","Overtime"],"assists":["Grenadier","Rolling Aniipod"]},
+  "5003": {"bosses":[{"elements":["Water","Grass"],"tips":["Crit Damage"],"lucky":"Tempestra"},{"elements":["Ice"],"tips":["High-Frequency Skills","Magical Damage"],"lucky":"Frostwingel"},{"elements":["Fire","Earth"],"tips":["DMG on Targets in Break State"],"lucky":"Stashix"}],"offers":["Elemental Concerto","Breaking Force","Unstoppable Momentum","Primary Attacker Rune","Crushing Momentum","Overtime"],"assists":["Grenadier","Rolling Aniipod"]},
+  "5004": {"bosses":[{"elements":["Ice","Dark"],"tips":["Damage Taken"],"lucky":"Malevsera"},{"elements":["Earth"],"tips":["Different Skills"],"lucky":"Jartillary"},{"elements":["Fire","Wind","Dark"],"tips":["Fire Debuff"],"lucky":"Stromp"}],"offers":["Elemental Concerto","Breaking Force","Unstoppable Momentum","Primary Attacker Rune","Crushing Momentum","Overtime"],"assists":["Grenadier","Rolling Aniipod"]},
+  "5005": {"bosses":[{"elements":["Ice","Grass","Lightning"],"tips":["High-Frequency Skills","Magical Damage"],"lucky":"Frostwingel"},{"elements":["Water"],"tips":["Crit Damage"],"lucky":"Tempestra"},{"elements":["Earth","Water"],"tips":["Different Skills"],"lucky":"Jartillary"}],"offers":["Elemental Concerto","Breaking Force","Unstoppable Momentum","Primary Attacker Rune","Crushing Momentum","Overtime"],"assists":["Grenadier","Rolling Aniipod"]},
+});

@@ -18,7 +18,7 @@
   const AUTO_START = document.currentScript?.dataset.autoStart === "true";
   const SCRIPT = document.currentScript;
   // written by `node scripts/i18n.mjs --write` from the catalogues' contents: a change gets a new URL
-  const CATALOGUE_VERSION = "e8afe1fbf976";
+  const CATALOGUE_VERSION = "25e41c86a109";
 
   const ASSET_VERSION = String(window.ANIILOGS_CONFIG?.contentRevision || "20260915-build3509129-eggs-traits-video-r3");
   const CONTENT_BASE_URL = String(window.ANIILOGS_CONFIG?.contentBaseUrl || ".").replace(/\/+$/u, "");
@@ -70,10 +70,12 @@
   let english = new Map();         // id -> English
   let localized = new Map();       // id -> the language's text
   let englishIndex = new Map();    // English text -> id (plain text)
+  let messageIds = new Map();      // the same for every text as written, {placeholders} and all (format)
   let richIndex = new Map();       // English with inline tags (normalized) -> id
   let richTemplates = [];          // the same with {placeholders}
   let templates = { prefix: new Map(), suffix: new Map(), loose: [] };
   let pluralRules = null;
+  let sameNames = null;            // the game's names in the language (sameInLanguage)
   let ready = Promise.resolve();
   const loadedAreas = new Set();
   const own = new WeakSet();       // text nodes written here: already in the language
@@ -254,19 +256,21 @@
       const slot = piece.match(/^\{([A-Za-z_]\w*)\}$/u);
       if (slot) {
         names.push(slot[1]);
-        pattern += NUMERIC.test(slot[1]) ? "([+\\-−]?\\d[\\d.,\\u00a0\\u202f]*)" : "(.+?)";
+        pattern += NUMERIC.test(slot[1]) ? "([+\\-−]?\\d(?:[\\d.,\\u00a0\\u202f]| (?=\\d{3}(?!\\d)))*)" : "(.+?)";
         return;
       }
       literal += piece;
       pattern += escapePattern(piece.replace(/\s+/gu, " "));
     });
-    // a template needs words of its own, tags aside ("{a} · {b}" or "{a} <a>#</a>" would match anything)
-    if (!names.length || literal.replace(/<[^>]*>/gu, "").replace(/[^\p{L}]/gu, "").length < 2) return null;
+    // a template needs words of its own, tags aside ("{a} · {b}" or "{a} <a>#</a>" would match anything); between
+    // numbers only, one letter does ("≈ {seconds} s")
+    const letters = literal.replace(/<[^>]*>/gu, "").replace(/[^\p{L}]/gu, "").length;
+    if (!names.length || letters < (names.every((name) => NUMERIC.test(name)) ? 1 : 2)) return null;
     // texts are matched with their spaces collapsed (matchTemplates); a weak template ("{a} of {b}", "{a} to {b}": a
     // short word between open values, which a sentence could fit by chance) only fits a short text
     const literals = pieces.filter((piece, index) => index % 2 === 0).map((piece) => piece.replace(/\s+/gu, " ")).filter(Boolean);
     return {
-      id, names, literals, weak: !pieces[0] && !pieces.at(-1) && literal.replace(/<[^>]*>/gu, "").replace(/[^\p{L}]/gu, "").length < 4,
+      id, names, literals, weak: !pieces[0] && !pieces.at(-1) && letters < 4,
       regex: new RegExp(`^${pattern}$`, "u"),
       prefix: pieces[0].replace(/\s+/gu, " "), suffix: pieces.at(-1).replace(/\s+/gu, " "),
     };
@@ -408,6 +412,7 @@
   }
 
   function matchTemplates(source, depth) {
+    // ("21 647": a language's own no-break space inside a number is one of them, and is put back in the values)
     const text = source.replace(/\s+/gu, " ");
     // the one with the most words of its own first ("{n} current Aniimo forms on this map" before "{label} map")
     const candidates = [
@@ -425,12 +430,16 @@
       if (matcher.weak && (text.length > 80 || match.slice(1).some(unbalanced))) continue;
       const message = localized.get(matcher.id);
       if (message == null) continue;
+      // "{a} to {b}" and "Deals {effect}" also fit a sentence of the game: when the game has all of it, with more words of
+      // its own than this text, the game's translation is the right one
+      const gameText = translateGameTemplate(source, matcher.weight);
+      if (gameText) return gameText;
       const values = {};
       const pluralValues = {};
       matcher.names.forEach((name, index) => {
         const raw = match[index + 1];
         pluralValues[name] = raw;
-        values[name] = NUMERIC.test(name) ? raw.trim() : (depth < 3 ? translate(raw, depth + 1) : raw);
+        values[name] = NUMERIC.test(name) ? raw.trim().replace(/ /gu, "\u00a0") : (depth < 3 ? translate(raw, depth + 1) : raw);
       });
       return render(message, values, pluralValues);
     }
@@ -438,24 +447,41 @@
   }
 
   // the game's own templates ("Increases ATK by {value}%") from its text
-  function translateGameTemplate(text) {
+  // `minimum`: only one with more characters of its own than that
+  function translateGameTemplate(text, minimum = 0) {
     for (const matcher of gameTemplateMatchers) {
+      if (matcher.weight <= minimum) continue;
       if (matcher.prefix && !text.startsWith(matcher.prefix)) continue;
       const match = text.match(matcher.pattern);
       if (!match) continue;
-      let valueIndex = 1;
-      return matcher.target.replace(/\{value\}/gu, () => match[valueIndex++] || "");
+      let place = 0;
+      return matcher.target.replace(/\{value\}/gu, () => {
+        place += 1;
+        return match[matcher.order ? matcher.order[place - 1] : place] || "";
+      });
     }
     return "";
   }
 
-  function compileGameTemplates(source) {
+  // `orders` (template_orders in the language file) names the templates whose translation has its numbers in another order:
+  // for each place of the translation, which number of the English goes there (1 = its first). "25% for 30s" is
+  // "für 30 Sek. um 25 %" in German: [2, 1]. Without an entry, or with one that doesn't fit, the English order stays.
+  function gameTemplateOrder(order, englishText, target) {
+    const values = englishText.split("{value}").length - 1;
+    const places = target.split("{value}").length - 1;
+    return Array.isArray(order) && order.length === places
+      && order.every((number) => Number.isInteger(number) && number >= 1 && number <= values) ? order : null;
+  }
+
+  function compileGameTemplates(source, orders) {
     return Object.entries(source || {}).map(([englishText, target]) => {
       const segments = englishText.split("{value}").map((segment) => escapePattern(segment).replace(/\s+/gu, "\\s*"));
       return {
         pattern: new RegExp(`^${segments.join("([+-]?\\d+(?:\\.\\d+)?)")}$`, "u"),
         prefix: englishText.split("{value}", 1)[0],
+        weight: englishText.replaceAll("{value}", "").length,
         target,
+        order: gameTemplateOrder(orders?.[englishText], englishText, target),
       };
     });
   }
@@ -466,14 +492,102 @@
     return registeredDisplay.get(text) || payload?.display?.[text] || "";
   }
 
+  // a name the game writes in this language just as in English ("Aniipod" and "Credits" in German): the language files
+  // leave such names out, as there is nothing to change
+  function sameInLanguage(text) {
+    if (!sameNames) sameNames = new Set(Object.values(payload?.texts || {}).filter((name) => typeof name === "string" && name.length <= 60));
+    return text !== "" && sameNames.has(text);
+  }
+
+  // "15,000× " as the language writes the number ("15.000× " in German, where 15,000 would read as fifteen)
+  function localCount(count) {
+    return count.replace(/\d{1,3}(?:,\d{3})+/u, (number) => Number(number.replaceAll(",", "")).toLocaleString(SUPPORTED_LANGUAGES[activeLocale].htmlLang));
+  }
+
+  // names put together again as the language writes a list
+  function joinNames(names) {
+    return names.join(/^(ja|zh)/u.test(activeLocale) ? "、" : ", ");
+  }
+
+  // a list whose parts stand by themselves: a part without a translation stays as it is
+  function translateParts(source, parts, depth) {
+    const translated = parts.map((part) => translate(part, depth));
+    return translated.some((part, index) => part !== parts[index]) ? joinNames(translated) : source;
+  }
+
   // the debug list: a half translated "A: B" or "Name (form)" lists the half that stayed English
   function notePartial(piece, result) {
     if (debug && piece === result && /\p{L}/u.test(piece)) missing.add(piece.trim());
   }
 
+  // What a text became, by how deep inside another text it stood: a search or a redraw asks for the same thousands of
+  // texts again, and a text no catalogue has as it stands goes through hundreds of patterns each time.
+  // Forgotten whenever texts are added (forgetTranslations).
+  let translations = [];
+  const TRANSLATIONS_KEPT = 30000;
+
+  function forgetTranslations() {
+    translations = [];
+  }
+
   function translate(value, depth = 0) {
     const source = String(value ?? "");
     if (activeLocale === "en" || !source) return source;
+    const known = translations[depth] ||= new Map();
+    const before = known.get(source);
+    if (before !== undefined) return before;
+    const result = findTranslation(source, depth);
+    if (known.size >= TRANSLATIONS_KEPT) known.clear();
+    known.set(source, result);
+    return result;
+  }
+
+  // A date as the site's data writes it, and nothing else in the text: "10 Dec 2026", "18 Dec 2026 10:00 server time",
+  // "20 Jan 2027 23:59 UTC", "21–28 Dec 2026", "28 Dec 2026 – 4 Jan 2027", "22 to 29/30 Nov 2026" (its last day is the
+  // 29th or the 30th, by server). The browser writes it as the language does.
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const DATE = new RegExp(`^(\\d{1,2})(/\\d{1,2})?(?: (${MONTHS.join("|")}))?(?: (\\d{4}))?(?: (\\d{1,2}:\\d{2}))?$`, "u");
+  let dateFormat = null;
+
+  function dateText(source) {
+    if (source.length > 60 || !/^\d{1,2}(?:[ –/]|$)/u.test(source)) return "";
+    const zone = source.match(/ (server time|UTC)$/u);
+    const parts = (zone ? source.slice(0, zone.index) : source).split(/\s?–\s?| to /u).map((part) => part.match(DATE));
+    const last = parts.at(-1);
+    if (parts.length > 2 || parts.some((part) => !part) || !last[3] || !last[4]) return "";
+    if (dateFormat?.locale !== activeLocale) {
+      dateFormat = {
+        locale: activeLocale,
+        day: new Intl.DateTimeFormat(SUPPORTED_LANGUAGES[activeLocale].htmlLang, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
+      };
+    }
+    // ("21–28 Dec 2026": the first day has the second's month and year)
+    const [first, second] = parts.map((part) => new Date(Date.UTC(
+      Number(part[4] || last[4]), MONTHS.indexOf(part[3] || last[3]), Number(part[1]))));
+    // (Chinese and Japanese write a range with slashes, "2026/9/27 – 2026/10/4", where a second last day would read as
+    // part of the date: there the two days are written out)
+    const pieces = !second ? dateFormat.day.formatToParts(first)
+      : last[2] && /^(ja|zh)/u.test(activeLocale)
+        ? [...dateFormat.day.formatToParts(first), { type: "literal", value: "–" }, ...dateFormat.day.formatToParts(second)]
+        : dateFormat.day.formatRangeToParts(first, second);
+    const lastDay = pieces.findLastIndex((piece) => piece.type === "day");
+    const days = pieces.map((piece, index) => (index === lastDay ? `${piece.value}${last[2] || ""}` : piece.value)).join("");
+    const time = [last[5], zone?.[1] === "server time" ? lookup("server time") || zone[1] : zone?.[1]].filter(Boolean).join(" ");
+    return time ? `${days}${/^(ja|zh|ko)/u.test(activeLocale) ? " " : ", "}${time}` : days;
+  }
+
+  // names the catalogue or the game has, every one of them: "Sunny or Thunder", "Fire, Wind, Dark", "Agent / Envoy"
+  function namesText(source) {
+    if (source.length > 300) return "";
+    const joint = [" or ", " / ", ", "].find((text) => source.includes(text));
+    if (!joint) return "";
+    const names = source.split(joint).map((name) => lookup(name) || (sameInLanguage(name) ? name : ""));
+    if (names.some((name) => !name)) return "";
+    if (joint === " or ") return new Intl.ListFormat(SUPPORTED_LANGUAGES[activeLocale].htmlLang, { type: "disjunction" }).format(names);
+    return joint === ", " ? joinNames(names) : names.join(joint);
+  }
+
+  function findTranslation(source, depth) {
     const trimmed = source.trim();
     if (!trimmed || !/\p{L}/u.test(trimmed)) return source;
     if (trimmed !== source) {
@@ -488,7 +602,7 @@
       const inner = translate(collapsed, depth);
       return inner === collapsed ? source : inner;
     }
-    const direct = lookup(source);
+    const direct = lookup(source) || dateText(source) || namesText(source);
     if (direct) return direct;
     const templated = matchTemplates(source, depth) || translateGameTemplate(source);
     if (templated) return templated;
@@ -505,13 +619,29 @@
       const inner = translate(lead[2], depth + 1);
       if (inner !== lead[2]) return `${lead[1]}${inner}${lead[3]}`;
     }
+    // several texts of "words: contents" ("Basic chest contains: ...; Exquisite chest contains: ...")
+    if (depth < 2 && source.includes("; ")) {
+      const parts = source.split("; ");
+      if (parts.every((part) => /^[^:;]+:\s\d[\d,.]*\s?[×x]\s/u.test(part))) return parts.map((part) => translate(part, depth + 1)).join("; ");
+    }
+    // items with their counts ("9× Wood Block, 1× Aniipod"): each by itself, a name without a translation stays as it is
+    if (/^\d[\d,.]*\s?[×x]\s/u.test(source)) {
+      const parts = source.split(/,\s(?=\d[\d,.]*\s?[×x]\s)/u);
+      if (parts.length > 1) return translateParts(source, parts, depth);
+    }
+    // names with their forms ("Nimbi (Basic Form), Turbo (Rainfall Form)"): each by itself too
+    if (/^[^(),;:]+\s\([^()]+\)(?:,\s[^(),;:]+\s\([^()]+\))+$/u.test(source)) {
+      return translateParts(source, source.split("), ").map((part, index, all) => (index < all.length - 1 ? `${part})` : part)), depth);
+    }
     // an item with its count ("1,000x Credits", "25× Glimmer", "Morph Orb x1")
     const counted = source.match(/^(\d[\d,.]*\s?[×x]\s)(.+)$/u) || source.match(/^(.+?)(\s[×x]\s?\d[\d,.]*)$/u);
     if (counted && depth < 3) {
       const leading = /^\d/u.test(counted[1]);
       const name = leading ? counted[2] : counted[1];
       const inner = translate(name, depth + 1);
-      if (inner !== name) return leading ? `${counted[1]}${inner}` : `${inner}${counted[2]}`;
+      const count = leading ? counted[1] : counted[2];
+      const written = name.includes("×") ? count : localCount(count);      // (one item: in a longer text its other counts would stay)
+      if (inner !== name || written !== count) return leading ? `${written}${inner}` : `${inner}${written}`;
     }
     // a sort arrow after the words ("Battle time ▲")
     const arrow = source.match(/^(.+?)(\s+[▲▼↑↓]+)$/u);
@@ -540,11 +670,12 @@
           return `${name} (${form})`;
         }
       }
-      // a list of names ("Water, Earth"): only when every name is known
+      // a list of names ("Water, Earth"): only when every name is known, by its translation or as the same name in both
       if (source.includes(", ") && !/[;:()]|\.(?:\s|$)/u.test(source)) {
         const parts = source.split(", ");
         const names = parts.map((part) => translate(part, depth + 1));
-        if (names.every((name, index) => name !== parts[index])) return names.join(/^(ja|zh)/u.test(activeLocale) ? "、" : ", ");
+        const known = names.map((name, index) => name !== parts[index]);
+        if (known.some(Boolean) && names.every((name, index) => known[index] || sameInLanguage(name))) return joinNames(names);
       }
     }
     if (debug && depth === 0) missing.add(source);
@@ -554,8 +685,7 @@
   // English with {placeholders} -> the language's, values put in (plural forms by the values)
   function format(englishMessage, values = {}) {
     const source = String(englishMessage ?? "");
-    const id = englishIndex.get(source) || [...templates.loose, ...templates.prefix.get(source.slice(0, 2)) || []]
-      .find((matcher) => english.get(matcher.id) === source)?.id;
+    const id = englishIndex.get(source) || messageIds.get(source);
     if (activeLocale === "en" || !id || !localized.has(id)) return render(source, values);
     return render(localized.get(id), values);
   }
@@ -577,10 +707,33 @@
     return translate(englishText);
   }
 
+  // "{playerGender, select, female{Maestra} other{Maestro}}": the page doesn't know the player, so both, as in the
+  // Item Log and the checklists: "Maestro / Maestra", or "(a)" where only one of them has something
+  function bothForms(text) {
+    return text.includes("{playerGender")
+      ? text.replace(/\{\s*playerGender\s*,\s*select\s*,\s*female\s*\{([^{}]*)\}\s*other\s*\{([^{}]*)\}\s*\}/gu, (_, female, other) => (
+        female === other ? other : other && female ? `${other} / ${female}` : `(${other || female})`))
+      : text;
+  }
+
   function translateUid(uid, fallback = "") {
     const source = String(fallback ?? "");
     if (activeLocale === "en") return source;
-    return payload?.texts?.[String(uid ?? "")] || translate(source);
+    return bothForms(payload?.texts?.[String(uid ?? "")] || "") || translate(source);
+  }
+
+  // The game's text with this id as plain words; "" when there is none, or when the game fills values into it (those
+  // texts go by their English, which has the values). Two texts can share their English and differ in another language:
+  // "Meteor Shower" is a skill and an item. An element that shows a text of the game says which one with data-text-id
+  // (its English inside, as everywhere), and gets this instead of what the English alone would find.
+  const GAME_TAG = /<\/?\s*(?:style|customRichText|color|u|link|sprite|b|i|br|size|quality)(?=[\s=(/>])[^>]*>/giu;
+  function gameTextById(uid) {
+    const raw = uid ? payload?.texts?.[uid] : "";
+    if (!raw || /<customRichText|<eval|<timeAutoChangeServer/iu.test(raw)) return "";
+    const text = bothForms(raw).replace(GAME_TAG, "").replace(/\\n|\s+/gu, " ").trim();
+    if (/\{[^}]*\}/u.test(text)) return "";
+    // the game's line-break marks: only Thai needs them
+    return activeLocale === "th-TH" ? text : text.replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/gu, "");
   }
 
   // ------------------------------------------------------------------ the page
@@ -596,7 +749,7 @@
     const source = node.nodeValue || "";
     const trimmed = source.trim();
     if (!trimmed) return;
-    const translated = translate(trimmed);
+    const translated = gameTextById(node.parentElement?.dataset?.textId) || translate(trimmed);
     if (translated === trimmed) return;
     const start = source.indexOf(trimmed);
     own.add(node);
@@ -709,6 +862,7 @@
     for (const [id, text] of Object.entries(englishEntries || {})) {
       if (typeof text !== "string") continue;
       english.set(id, text);
+      if (!messageIds.has(text)) messageIds.set(text, id);
       for (const form of englishForms(text)) {
         if (/<[a-z][\w-]*\b[^>]*>/iu.test(form)) {
           const key = normalizeMarkup(form);
@@ -720,7 +874,7 @@
           }
         } else if (/\{[A-Za-z_]\w*\}/u.test(form)) {
           addTemplate(compileTemplate(id, form));
-        } else if (!englishIndex.has(form)) {
+        } else if (!englishIndex.has(form) || id.includes(".own_")) {     // an area's own word for its pages, over the shared one
           englishIndex.set(form, id);
         }
       }
@@ -728,6 +882,7 @@
     for (const [id, text] of Object.entries(localizedEntries || {})) {
       if (typeof text === "string" && text) localized.set(id, text);
     }
+    forgetTranslations();
   }
 
   async function loadAreas(areas) {
@@ -746,15 +901,18 @@
     document.documentElement.lang = SUPPORTED_LANGUAGES[activeLocale].htmlLang;
     payload = null;
     pluralRules = null;
+    sameNames = null;
     registeredDisplay = new Map();
     gameTemplateMatchers = [];
     english = new Map();
     localized = new Map();
     englishIndex = new Map();
+    messageIds = new Map();
     richIndex = new Map();
     richTemplates = [];
     templates = { prefix: new Map(), suffix: new Map(), loose: [] };
     loadedAreas.clear();
+    forgetTranslations();
     const tasks = [];
     if (activeLocale !== "en") {
       tasks.push(loadAreas([...PAGE_AREAS, ...areas]).catch((error) => console.error(error)));
@@ -767,7 +925,9 @@
             throw new Error(`The game's text in ${activeLocale} has an invalid format`);
           }
           payload = data;
-          gameTemplateMatchers = compileGameTemplates(data.templates);
+          sameNames = null;        // (a text may have been asked for before the file was here)
+          gameTemplateMatchers = compileGameTemplates(data.templates, data.template_orders);
+          forgetTranslations();
         })().catch((error) => console.error(error)));
       }
     }
@@ -799,6 +959,7 @@
     Object.entries(additions).forEach(([source, target]) => {
       if (source && target) registeredDisplay.set(source, target);
     });
+    forgetTranslations();
     translateTree(document.body);
   }
 
@@ -836,9 +997,9 @@
     window.dispatchEvent(new CustomEvent("aniilogs:i18nready", { detail: { locale: activeLocale } }));
   }
 
-  function searchAlias(value) {
+  function searchAlias(value, uid = "") {
     const source = String(value ?? "");
-    const localizedText = translate(source);
+    const localizedText = gameTextById(uid) || translate(source);
     return localizedText && localizedText !== source ? `${source} ${localizedText}` : source;
   }
 

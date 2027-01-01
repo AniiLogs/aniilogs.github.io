@@ -22,7 +22,7 @@ test("a skill's scaling note gives its value at a stat, capped at its maximum", 
 test("the Team Builder and the Aniilog tab use the stats you set", () => {
   const team = read("team-builder.js");
   assert.match(team, /scalingStats = memberCardStats\(member\);/u);
-  assert.match(team, /note \+ scalingSuffix\(note\)/u);
+  assert.match(team, /scalingText\(note\) \+ scalingSuffix\(note\)/u);
   assert.match(team, /window\.AniilogsDamage\.scaledValue\(attribute\.scaling, scalingStats/u);
   const app = read("app.js");
   assert.match(app, /text\.dataset\.scalingNote = line;/u);
@@ -30,5 +30,5 @@ test("the Team Builder and the Aniilog tab use the stats you set", () => {
 });
 
 test("a stat-scaled row that only applies in a state names that state beside its label", () => {
-  assert.match(read("team-builder.js"), /attribute\.condition \? `\$\{attribute\.label\} \(\$\{attribute\.condition/u);
+  assert.match(read("team-builder.js"), /attribute\.condition \? `\$\{word\(attribute\.label\)\} \(\$\{word\(attribute\.condition\)/u);
 });

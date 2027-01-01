@@ -1,4 +1,4 @@
-// game-audit: 1.1.4047363 2026-11-26 real_element_against values and getElementAgainstValue; duel buff 11158 (sys_config DUEL_ELEMENT_RESIST_V) for the PvP values, which are expected, not seen in play
+// game-audit: 1.2.4238634 2026-12-25 real_element_against values and getElementAgainstValue; duel buff 11158 (sys_config DUEL_ELEMENT_RESIST_V) for the PvP values, which are expected, not seen in play
 (() => {
   "use strict";
 
@@ -323,6 +323,7 @@
   window.AniilogsMatchups = Object.freeze({
     MODES, PVE_NOTE, PVP_NOTE, net, steps, format, tone, order, row, groups, sentence, radarRadius, radarPoint,
     average, teamRow, renderRadar, renderCompareRadar, renderLegend, renderGrid,
+    cellLevel,
     note: (mode) => (mode === "pvp" ? PVP_NOTE : PVE_NOTE),
   });
 })();

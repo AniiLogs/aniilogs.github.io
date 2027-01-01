@@ -1,0 +1,184 @@
+/* Choose an Aniimo: a wall of pictures with filters, and every form of each (sheet "aniimo"). See team-columns.css. */
+
+.tc-sheet.tcp-sheet { width: min(1240px, calc(100vw - 32px)); }
+/* always as high, however few are left: nothing moves under the finger */
+.tcp-sheet .tc-sheet-box { height: calc(100dvh / var(--ui-scale, 1) - 32px); container: tcp-box / inline-size; }
+.tc-sheet.tcp-sheet.is-phone { width: 100vw; }
+.tcp-sheet.is-phone .tc-sheet-box { height: calc(100dvh / var(--ui-scale, 1) - 16px); }
+.tcp-sheet .tc-sheet-head small { margin-left: 6px; font-weight: 500; white-space: nowrap; }
+
+/* ---- The tools */
+.tcp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.tc .tcp-search { flex: 1 1 260px; max-width: 420px; }
+.tcp-filters { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 4px 22px; min-height: 44px; margin-left: -8px; padding-left: 8px; overflow-x: clip; }
+.tcp-signs { position: relative; display: flex; flex-wrap: wrap; gap: 3px; margin-left: -8px; }
+/* the line between two groups; of a group that begins a row it is outside, where it isn't seen */
+.tcp-signs::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: -5px; width: 1px; background: var(--tc-edge); }
+.tc .tcp-signs button { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid transparent; border-radius: 11px; }
+.tc .tcp-signs button:hover { background: var(--panel-2); }
+.tc .tcp-signs .is-on { border-color: var(--text); background: color-mix(in srgb, var(--accent) 45%, var(--panel)); }
+.tcp-signs .aa-ico { width: 28px; height: 28px; }
+.tc :is(.tcp-signs, .tcp-set) .is-none { opacity: .4; }
+.tcp-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.tcp-group { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; }
+.tcp-group .aa-ico { width: 24px; height: 24px; }
+.tc .tcp-set { flex: none; }
+.tc .tcp-set button { min-width: 38px; height: 38px; padding: 0 10px; font-size: 14px; }
+.tcp-gone { color: var(--tc-bad); font-size: 14px; font-weight: 700; }
+.tc .tcp-clear { margin-left: auto; }
+.tc .tcp-fold { flex: none; padding: 0 13px; }
+.tc .tcp-fold.is-on { border-color: var(--text); }
+.tcp-fold b { min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px; background: var(--text); color: var(--background); font-size: 13px; line-height: 21px; text-align: center; }
+.tc .tcp-own { flex: none; gap: 7px; padding: 0 13px; }
+.tc .tcp-own.is-on { border-color: var(--text); background: color-mix(in srgb, var(--accent) 45%, var(--panel)); }
+.tcp-own b { margin-left: 6px; color: var(--tc-second); font-size: 13px; }
+.tcp-own.is-on b { color: inherit; }
+.tcp-fold[aria-expanded="true"] span { transform: rotate(180deg); }
+
+/* ---- The wall */
+.tcp-body .tc-note { padding: 14px 2px 0; }
+.tcp-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; padding-top: 4px; }
+.tcp-card { content-visibility: auto; contain-intrinsic-size: auto 202px; position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--tc-edge); border-radius: 14px; background: var(--panel); container: tcp-card / inline-size; }
+.tcp-card:hover { border-color: var(--text); }
+.tcp-card.is-first { border-color: var(--accent); }
+.tcp-card.is-in { border-color: transparent; box-shadow: 0 0 0 3px var(--text); }
+.tc .tcp-take { flex: 1; display: flex; flex-direction: column; width: 100%; }
+.tc :is(.tcp-round, .tcp-badge):focus-visible { outline-offset: -3px; }
+.tc .tcp-take:focus-visible { outline: 0; }
+.tcp-card:has(> .tcp-take:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
+.tcp-card.is-in:has(> .tcp-take:focus-visible) { outline-offset: 5px; }
+.tcp-picture { position: relative; flex: 1 0 112px; display: grid; place-items: end center; width: 100%; background: radial-gradient(70% 60% at 50% 70%, color-mix(in srgb, var(--el) 70%, transparent), transparent), color-mix(in srgb, var(--el) 34%, var(--panel)); }
+.tcp-picture > img { width: 104px; height: 104px; object-fit: contain; }
+.tcp-picture > img.is-missing { visibility: hidden; }
+.tcp-role { position: absolute; top: 7px; right: 7px; }
+.tcp-role .aa-ico { display: grid; width: 23px; height: 23px; }
+.tcp-place { position: absolute; bottom: 8px; left: 0; max-width: calc(100% - 40px); overflow: hidden; padding: 4px 9px; border-radius: 0 8px 8px 0; background: var(--text); color: var(--background); font-size: 12.5px; font-style: normal; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+.tcp-name { display: block; width: 100%; padding: 6px 9px 8px; }
+/* a long name takes a second line: half of the Japanese and Thai ones don't fit on one line of a phone's card */
+.tcp-name > strong { display: -webkit-box; overflow: hidden; font-size: 14px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.tcp-elements { display: inline-flex; align-items: center; gap: 9px; min-height: 22px; padding-right: 5px; }
+.tcp-elements .aa-ico { width: 19px; height: 19px; font-size: 12px; }
+.tcp-elements .aa-lv { font-size: 12px; }
+.tcp-elements .aa-lv b { right: -5px; bottom: -4px; min-width: 0; font-size: 12.5px; line-height: 13px; }
+.tc .tcp-why { display: block; margin-top: 3px; overflow: hidden; color: var(--tc-second); font-size: 12.5px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+
+/* its page, and a second one of the same: only while the mouse or the keyboard is on the card */
+.tc a.tcp-page, .tc .tcp-again { position: absolute; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(var(--panel-rgb), .88); color: var(--text); font-size: 15px; font-weight: 800; text-align: center; text-decoration: none; opacity: 0; }
+.tc a.tcp-page { top: 5px; left: 5px; }
+.tc .tcp-again { top: 38px; right: 4px; font-size: 13px; }
+.tcp-card:is(:hover, :focus-within) :is(.tcp-page, .tcp-again) { opacity: 1; }
+.tc :is(a.tcp-page, .tcp-again):hover { background: var(--text); color: var(--background); }
+
+/* the forms: as many as there is room for, then an arrow over a fading edge */
+.tcp-forms { position: relative; margin: 0 7px 7px; }
+.tcp-row { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.tcp-row::-webkit-scrollbar { display: none; }
+.tc .tcp-round { flex: none; width: 28px; height: 28px; overflow: hidden; border: 2px solid transparent; border-radius: 50%; background: var(--panel-2); }
+.tcp-round img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.tc .tcp-round.is-none { opacity: .35; }
+.tc .tcp-round.is-shown { border-color: var(--accent); }
+.tc .tcp-round:is(:hover, .is-in) { border-color: var(--text); opacity: 1; }
+.tc .tcp-on { display: none; position: absolute; top: 0; right: -7px; width: 34px; height: 28px; background: linear-gradient(to right, transparent, var(--panel) 45%); place-items: center end; }
+.tcp-on i { width: 8px; height: 8px; margin-right: 10px; border: solid var(--text); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.tcp-forms[data-at="end"] .tcp-on { right: auto; left: -7px; background: linear-gradient(to left, transparent, var(--panel) 45%); place-items: center start; }
+.tcp-forms[data-at="end"] .tcp-on i { margin: 0 0 0 10px; transform: rotate(-135deg); }
+@container tcp-card (max-width: 161px) { .tc .has-5 .tcp-on { display: grid; } }
+@container tcp-card (max-width: 191px) { .tc .has-6 .tcp-on { display: grid; } }
+@container tcp-card (max-width: 221px) { .tc .has-7 .tcp-on { display: grid; } }
+.tc .has-many .tcp-on { display: grid; }
+
+/* ---- A support: its Core skill beside it */
+.tcp-wall.is-helpers { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+.tcp-helper { border-color: color-mix(in srgb, var(--el) 45%, var(--line)); background: linear-gradient(100deg, color-mix(in srgb, var(--el) 45%, var(--panel)), var(--panel) 58%); }
+.tc .tcp-helper .tcp-take { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: stretch; }
+.tcp-helper .tcp-picture { place-items: center; background: none; }
+.tcp-helper .tcp-place { max-width: 100%; }
+.tcp-about { display: block; padding: 10px 12px 10px 4px; line-height: 1.3; }
+.tcp-helper .tcp-name { display: flex; align-items: center; gap: 10px; padding: 0; }
+.tcp-helper .tcp-name > strong { font-size: 15.5px; }
+.tcp-core { display: flex; align-items: center; gap: 8px; margin: 5px 0 2px; font-size: 14.5px; }
+.tcp-core .tc-skill { width: 30px; height: 30px; border-radius: 8px; }
+.tcp-told { display: -webkit-box; overflow: hidden; color: var(--tc-second); font-size: 13.5px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.tcp-helper .tcp-forms { margin: 0 12px 9px 116px; }
+.tcp-helper .tcp-on { display: none; }
+
+.tcp-nothing { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 48px 8px; text-align: center; }
+.tcp-nothing strong { flex: 1 0 100%; font-size: 17px; }
+
+/* ---- The player's own Aniimo: a row for each */
+.tcp-mines + .tcp-mines { margin-top: 18px; }
+.tcp-mines h3 { margin: 6px 0 8px; font-size: 15.5px; font-weight: 800; }
+.tcp-mine-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 8px; }
+.tc .tcp-mine { position: relative; gap: 11px; min-height: 76px; padding: 7px 12px 7px 8px; border-color: color-mix(in srgb, var(--el) 45%, var(--line)); background: linear-gradient(100deg, color-mix(in srgb, var(--el) 40%, var(--panel)), var(--panel) 46%); text-align: left; }
+.tcp-mine-face { flex: none; width: 58px; height: 58px; }
+.tcp-mine-face img { width: 100%; height: 100%; object-fit: contain; }
+.tcp-mine-text { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.tcp-mine-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tcp-mine-name > strong { font-size: 15.5px; line-height: 1.25; overflow-wrap: anywhere; }
+.tcp-mine-build { display: flex; flex-wrap: wrap; gap: 0 11px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tcp-mine small { overflow: hidden; color: var(--tc-second); font-size: 13px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.tcp-mine-place { position: absolute; bottom: 0; left: 0; padding: 2px 8px; border-radius: 0 9px 0 12px; background: var(--text); color: var(--background); font-size: 11.5px; font-style: normal; font-weight: 800; }
+
+/* ---- The foot */
+.tcp-foot { display: flex; align-items: center; gap: 10px; }
+.tcp-foot > strong { flex: none; max-width: 220px; font-size: 14.5px; line-height: 1.25; }
+.tcp-choices { flex: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
+.tc .tcp-form { flex: none; display: flex; align-items: center; gap: 8px; height: 52px; padding: 3px 12px 3px 5px; border: 1px solid var(--tc-edge); border-radius: 12px; background: var(--panel-2); }
+.tc .tcp-form:hover { border-color: var(--text); }
+.tc .tcp-form.is-on { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.tcp-form > img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
+.tcp-form-text { display: grid; }
+.tcp-form-name { font-size: 13px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+
+/* ---- With a finger, or in a low window */
+.tcp-sheet.is-compact .tcp-tools { flex-wrap: nowrap; gap: 8px; }
+.tc.is-compact .tcp-search { flex: 1 1 0; min-width: 0; max-width: none; }
+.is-compact .tcp-search::placeholder { font-size: 14px; }
+.tcp-sheet.is-phone .tc-sheet-head small { margin-left: 0; }
+.tcp-filters.is-open { display: grid; gap: 8px; padding: 2px 0 12px 8px; }
+.tcp-first { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tcp-first .tcp-signs { flex: 0 1 236px; display: grid; grid-template-columns: repeat(auto-fit, minmax(36px, 1fr)); }
+.tc .tcp-first .tcp-signs button { width: auto; }
+.is-compact .tcp-signs.is-elements { display: grid; grid-template-columns: repeat(auto-fit, minmax(30px, 1fr)); max-width: 520px; gap: 2px; }
+.tc.is-compact .is-elements button { width: auto; }
+.tc.is-compact .tcp-set button { min-width: 44px; height: 44px; padding: 0 8px; }
+.is-compact .tcp-word { display: none; }
+.is-compact .tcp-reach { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); max-width: 560px; }
+.tc.is-compact .tcp-reach button { padding: 0 3px; font-size: 13px; line-height: 1.1; }
+.is-compact .tcp-wall { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 6px; }
+.is-compact .tcp-picture { flex-basis: 84px; }
+.is-compact .tcp-picture > img { width: 80px; height: 80px; }
+.is-compact .tcp-name { padding: 4px 6px 6px; }
+.is-compact .tcp-name > strong { font-size: 12.5px; letter-spacing: -.01em; }
+.is-compact .tcp-role { top: 4px; right: 4px; }
+.is-compact .is-wordy .tcp-card:has(.tcp-badge) .tcp-role { top: 27px; }
+.is-compact .tcp-role .aa-ico { width: 19px; height: 19px; font-size: 11px; }
+.is-compact .tcp-place { bottom: 5px; max-width: 100%; padding: 3px 6px; font-size: 11.5px; }
+/* a small sign with room for a finger around it */
+.tc .tcp-badge { position: absolute; top: 0; left: 0; display: flex; align-items: flex-start; min-width: 48px; height: 44px; padding: 4px; }
+.tcp-badge span { padding: 3px 6px; border-radius: 8px; background: rgba(var(--panel-rgb), .88); font-size: 11.5px; font-weight: 750; line-height: 1.15; white-space: nowrap; }
+.tcp-badge[aria-expanded="true"] span { background: var(--text); color: var(--background); }
+.is-compact .tcp-wall.is-helpers { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.tc.is-compact .tcp-helper .tcp-take { grid-template-columns: 80px minmax(0, 1fr); }
+.is-compact .tcp-helper .tcp-picture > img { width: 74px; height: 74px; }
+.is-compact .tcp-about { padding: 8px 10px 8px 4px; }
+.is-compact .tcp-helper .tcp-name { padding: 0; }
+.is-compact .tcp-helper .tcp-name > strong { font-size: 15px; }
+.is-compact .tcp-told { -webkit-line-clamp: 2; }
+.tc.is-compact .tcp-foot > .tc-btn { flex: 1 1 auto; min-width: min-content; padding: 0 6px; font-size: 13.5px; line-height: 1.1; text-align: center; white-space: normal; }
+.tc.is-compact .tcp-foot > .tc-btn[data-do="tcpForms"] { white-space: nowrap; }
+.tcp-foot.is-forms { display: block; }
+.tcp-foot-head { display: flex; align-items: center; gap: 8px; margin: -4px 0 4px; }
+.tcp-foot-head h3 { flex: 1 0 40%; font-size: 16px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.tcp-foot-head .tc-btn { flex: 0 1 auto; min-width: 0; font-size: 13.5px; line-height: 1.15; text-align: center; white-space: normal; }
+.tcp-foot-head a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
+.is-compact .tcp-choices { scrollbar-width: none; }
+.tc.is-compact .tcp-form { flex-direction: column; gap: 3px; height: auto; min-width: 58px; padding: 5px 5px 4px; }
+.is-compact .tcp-form > img { width: 44px; height: 44px; }
+.is-compact .tcp-form-name { display: none; }
+@media (max-height: 520px) {
+  .tcp-sheet .tc-sheet-head { padding-block: 2px 4px; }
+  .tcp-sheet .tc-sheet-foot { padding-block: 6px; }
+}
+.tc.is-compact .tcp-own { gap: 0; padding: 0 10px; }
+.tc.is-compact .tcp-own b { margin-left: 5px; }

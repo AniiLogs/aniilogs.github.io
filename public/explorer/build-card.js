@@ -225,9 +225,13 @@
       const sub = isCore ? (entry.skill.enhanced ? "Enhanced" : "Not enhanced") : entry.skill.slot;
       text(ctx, sub, x + cellW / 2, 396, { size: 13, color: isCore && entry.skill.enhanced ? COLORS.gold : subColor, align: "center", max: cellW - 16 });
     };
-    tall(core, rx, "No Core skill", COLORS.panel, COLORS.muted);
     const mx = rx + cellW + 10;
-    [0, 1].forEach((row) => {
+    // Columns view (spec.twoPlaces): two places for skills, as in the game, and the Core skill takes one of them.
+    if (spec.twoPlaces) {
+      const placed = skills.filter((entry) => entry !== ultimate);
+      [rx, mx].forEach((x, place) => tall(placed[place], x, "No active skill picked", COLORS.panel, COLORS.muted));
+    } else tall(core, rx, "No Core skill", COLORS.panel, COLORS.muted);
+    if (!spec.twoPlaces) [0, 1].forEach((row) => {
       const entry = actives[row];
       const y = 280 + row * 71;
       panel(ctx, mx, y, cellW, 61);

@@ -1,4 +1,4 @@
-// game-audit: 1.1.4047363 2026-11-26 the end of the Night Parade (game_event_data 10000080) and of the Nighttime Gathering (home_season_module_data 206), both common time 2026-12-09 23:59:59 UTC; the end of Resonance Fantasia (game_event_data 10000098 tabEndDayTime), latest on the Americas server, 2026-12-17 07:59:59 UTC
+// game-audit: 1.2.4238634 2026-12-25 the end of the Starfrost Festival (game_event_data 10000107, 10000111, 10000137, 11000128 tabEndDayTime) and of its Home Season (common_time_config_data 13002), one instant on every server, 2027-01-20 23:59:59 UTC; the end of Resonance Fantasia (game_event_data 10000098 tabEndDayTime), latest on the Americas server, 2026-12-17 07:59:59 UTC
 // Guides hosted elsewhere, listed on the Guides page (/guides/) as cards that open the guide itself in a new tab.
 // Adding a guide is one more entry: id, title, summary and the guide's direct url (never the site's index), plus by
 // and host. Give it `ends` (an ISO time in UTC) only when the guide is about a limited-time event: once that time has
@@ -10,24 +10,23 @@
 
   const guides = Object.freeze([
     guide({
-      id: "nighttime-gathering",
-      title: "Nighttime Gathering",
-      url: "https://sargeeva.github.io/aniimo-guides/nighttime-gathering/",
-      summary: "Decorating your RV Park platform for Co-building Contribution in Magical Wonder Night: how Habitability counts, setups that reach the cap, and a platform planner.",
-      ends: "2026-12-09T23:59:59Z",
+      id: "events",
+      title: "Event Calendar",
+      url: "https://sargeeva.github.io/aniimo-guides/events/",
+      summary: "Every timed event on one page: what's live, what's next and when each one ends, in your local time for the server you play on, with a six-week timeline.",
+    }),
+    guide({
+      id: "starfrost-festival",
+      title: "Starfrost Festival",
+      url: "https://sargeeva.github.io/aniimo-guides/starfrost-festival/",
+      summary: "The year-end festival: how to earn Starfrost Flowers and what the Starfrost Shop sells for them, the rewards for logging in, Celebration Points and Starfrost Invitation, and the Starfrost Ode Home Season.",
+      ends: "2027-01-20T23:59:59Z",
     }),
     guide({
       id: "rv-crop-planner",
       title: "RV Crop Planner",
       url: "https://sargeeva.github.io/aniimo-guides/rv-crop-planner/",
       summary: "A balanced, nonstop farm for every Home Store item that needs crops or trees: plots, trees and wells at your RV level, with profit per hour.",
-    }),
-    guide({
-      id: "night-parade",
-      title: "Night Parade",
-      url: "https://sargeeva.github.io/aniimo-guides/night-parade/",
-      summary: "The Candy House tiers and a candy planner, every working perfume recipe for all five visitors, a recipe tester, and the rewards.",
-      ends: "2026-12-09T23:59:59Z",
     }),
     guide({
       id: "outings",

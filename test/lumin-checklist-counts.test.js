@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 // The Lumin checklist counts each find once (game build 3857679): the Blessed Wisptis Themed Puzzle and its Amber are
-// linked, 13 Themed Puzzles that give no Amber are listed as such, and app.js leaves both kinds out of the totals.
+// linked, 13 Themed Puzzles that give no Amber are listed as such, and checklist.js leaves both kinds out of the totals.
 const window = {};
 vm.runInNewContext(readFileSync(new URL("../public/explorer/lumin-routes.js", import.meta.url), "utf8"), { window });
-const app = readFileSync(new URL("../public/explorer/app.js", import.meta.url), "utf8");
+const app = ["checklist.js", "app.js"].map((file) => readFileSync(new URL(`../public/explorer/${file}`, import.meta.url), "utf8")).join("");
 
 test("Blessed Wisptis Themed Puzzle and its Amber are one find", () => {
   const puzzle = "amber:lumin_marking:country-of-time:3000:CURRENT_N774_11_1328_83:collected";
@@ -40,6 +40,18 @@ test("Breezy Plains Sanctums are Lumin finds on the checklist, and the region's 
   assert.match(app, /function isLuminSanctumSpawn\(spawn\)/u);
   assert.match(app, /const LUMIN_REGION_CAPS = Object\.freeze\(\{ "country-of-time": 200 \}\);/u);
   assert.match(app, /\.\.\.\(window\.ANIILOGS_SANCTUM_LUMIN \|\| \[\]\),/u);
+});
+
+test("two Sanctums that also have a pin on a cave floor keep that pin's old id, so a tick made there moves over", () => {
+  const floorIds = Object.fromEntries(window.ANIILOGS_SANCTUM_LUMIN.flatMap((entry) => (
+    entry.completion_states[0].legacy_completion_ids
+      .filter((id) => id.startsWith("amber:sanctum:map-"))
+      .map((id) => [entry.name, id])
+  )));
+  assert.deepEqual(floorIds, {
+    "Sanctum: Shattering Stone": "amber:sanctum:map-3000-layer-2-level--1-variant-0:3000:CURRENT_560_85_1555_74:collected",
+    "Sanctum: Courageous Wit": "amber:sanctum:map-3000-layer-3-level-2-variant-0:3000:CURRENT_276_36_1778_05:collected",
+  });
 });
 
 test("Breezy Plains Morphling's Memory levels are Lumin finds with their own checklist tab", () => {

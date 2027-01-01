@@ -59,7 +59,7 @@ test("the attacker's role sets the ATK that goes into formula 3001 (formula_data
   // Game role keys work too (pet_data.functionId).
   assert.ok(Math.abs(duel.roleAttack(side("HEAL", 70, 300, 0)).atk - 510) < 1e-9);
   // duel.js uses the damage model's helper; without the model loaded it falls back to ATK.
-  assert.match(source, /model\.roleAttack\(attacker\.entry\?\.role, stats\.Attack, stats\.Break, attacker\.side\?\.level\)/u);
+  assert.match(source, /model\.roleAttack\(attacker\.entry\?\.role, stats\.Attack, stats\.Break, attacker\.level \?\? attacker\.side\?\.level\)/u);
   assert.equal(loadDuel({ withModel: false }).roleAttack(side("HEALER", 70, 300, 0)).atk, 300);
   // hpDamage uses it.
   const healer = { ...side("HEALER", 70, 300, 0), elements: [] };
@@ -99,13 +99,13 @@ test("the page says every number assumes the attacks land, covers crits, and mar
   assert.match(source, /"Assumes every attack lands\."/u);
   assert.match(source, /Crits use the game's base/u);
   assert.match(source, /No crits: .*Every hit crits:/u);
-  assert.match(source, /window\.AniilogsDamage\?\.breakBar\?\.\(options\.data, result\.defender\.side\.level\)/u);
+  assert.match(source, /const bar = result\.breakBar;/u);
   assert.match(source, /"Not verified"/u);
 });
 
 test("Team Builder has a 1v1 tab that hands off to duel.js", () => {
   assert.match(teamBuilder, /\["duel", "1v1"\]/u);
-  assert.match(teamBuilder, /window\.AniilogsDuel\.render\(\{/u);
+  assert.match(teamBuilder, /window\.AniilogsDuel\.render\(duelOptions\(\)\)/u);
   assert.match(explorerHtml, /<script defer src="\.\/duel\.js\?v=[^"]+"><\/script>/u);
 });
 
@@ -114,7 +114,7 @@ const guidesHtml = await readFile(new URL("../public/guides/index.html", import.
 const guidesJs = await readFile(new URL("../public/guides/guides.js", import.meta.url), "utf8");
 
 test("the 1v1 uses the damage model, the team's buffs and debuffs, and shows how a hit was worked out", () => {
-  assert.match(source, /model\.hit\(side\(attacker, attackerMods\), side\(defender, scenario\.defenderMods \|\| \{\}\)/u);
+  assert.match(source, /model\.hit\(side\(attacker, attackerMods\), side\(defender, addModifiers\(attacker\.onTarget, scenario\.defenderMods\)\)/u);
   assert.match(source, /model\.options\(options\.data, formIds\)/u);
   // A teammate's own self buffs don't reach the Aniimo you attack with.
   assert.match(source, /if \(String\(raw\.form_id\) !== you && !TEAM_WIDE\.has\(raw\.who\)\) continue;/u);
@@ -136,4 +136,95 @@ test("the guides have their own page, with contents, a link per section and Back
   assert.match(teamBuilder, /return `\/guides\/\?guide=damage\$\{window\.location\.hash \|\| ""\}`;/u);
   assert.match(teamBuilder, /if \(guideAddress\(\)\) window\.location\.replace\(guideAddress\(\)\);/u);
   assert.match(explorerHtml, /<a id="topNavGuides" href="\/guides\/">Guides<\/a>/u);
+});
+
+// A made-up pair: 100 in every species stat, one Fire Ultimate and one Fire skill.
+function heldItemPair() {
+  const labels = ["HP", "ATK", "P.DEF", "M.DEF", "REGEN", "BREAK"];
+  const growth = {
+    level_cap: 70, attribute_points_max: 20, attribute_point_bonus: 0.008,
+    level_value: { per_level: 6, base: 35, extra_from_level: 60, extra_levels: 10, extra_weight: 1.8 },
+    stats: Object.fromEntries(labels.map((label) => [label, { offset: 0, divisor: label === "ATK" ? 60 : 120, scale: 1, extra: true }])),
+    potentials: { percent_steps: {} },
+  };
+  const combat = { might: 50, category: "Physical", element: "Fire", cooldown: 5 };
+  const entry = { form_id: "1", role: "DPS", stats: labels.map((label) => ({ label, value: 100 })), elements: [],
+    skills: [{ skill_id: 11, name: "Skill", group: "Skill", combat }], ultimates: [{ ultimate_id: 12, name: "Ultimate", combat }] };
+  const item = (stats, core) => ({ name: "Item", stats, conversions: [], tiers: [], core_buffs: core, cp: 0, cp_per_level: 0 });
+  return {
+    aniilog: { stat_growth: growth, entries: [entry] },
+    data: {
+      ...data, forms: { 1: { elements: [], stat_template: {}, skills: [] } }, potential_cp: Array.from({ length: 21 }, () => ({ cp: 0, recommended_rate: 1 })),
+      held_item_levels: { 0: { enhance_ratio: 0 } },
+      held_item_catalog: {
+        1: item([{ keys: ["taken_dmg_inc_rate_v"], value: 0.2 }], []),
+        2: item([], [{ id: 5000100, attributes: [{ key: "taken_ultimate_dmg_inc_rate_v", value: 0.3 }] }]),
+        3: item([{ keys: ["taken_dmg_dec_rate_v"], value: 0.1 }], []),
+      },
+    },
+  };
+}
+
+test("the held item picked on each side counts in the 1v1, beside the picked buffs", () => {
+  const { aniilog, data: teamData } = heldItemPair();
+  const side = (itemId) => ({ formId: "1", level: 70, potential: 0, heldItem: null, heldItems: itemId ? [{ itemId, level: 0 }] : [] });
+  // (potential-editor.js, which turns a side into statTotals options, stands in as itself)
+  const window = { localStorage: { getItem: () => null, setItem: () => {} }, AniilogsPotentialEditor: { totalsOptions: (build) => build } };
+  const context = { window, document: {} };
+  vm.runInNewContext(damageModel, context);
+  vm.runInNewContext(source, context);
+  const hits = (yours, theirs, mods = {}) => Object.fromEntries(window.AniilogsDuel.matchup(aniilog, teamData, side(yours), side(theirs),
+    { ...scenario, data: teamData, attackerMods: mods }).rows.map((row) => [row.attack.group, row.normal]));
+  const near = (left, right) => assert.ok(Math.abs(left - right) < 1e-6 * right, `${left} is not ${right}`);
+  const plain = hits();
+  assert.ok(plain.Skill > 0);
+  near(hits(1).Skill, plain.Skill * 1.2);
+  // Damage bonuses add up with a picked buff of the same kind.
+  near(hits(1, null, { taken_dmg_inc_rate_v: 0.1 }).Skill, plain.Skill * 1.3);
+  // Capacitous Battery's core effect: Ultimates only.
+  near(hits(2).Ultimate, plain.Ultimate * 1.3);
+  near(hits(2).Skill, plain.Skill);
+  // The opponent's item protects it.
+  near(hits(null, 3).Skill, plain.Skill * 0.9);
+});
+
+test("a ticked buff counts once however many skills give it, with its strongest amount", () => {
+  const row = (id, who, value, source, extra = {}) => ({ id, buff_id: 9161303, key: "bp_add_ratio", who, values: [value], stacks: 1, form_id: 1, source: { name: source }, ...extra });
+  const rows = duel.mergedEffects([row("a:self", "self", 0.7, "One"), row("a:self", "self", 0.7, "Two"), row("a:ally", "ally", 0.8, "Three")]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].from.length, 3);
+  // a tick saved under any of its old ids still counts, once
+  assert.deepEqual({ ...duel.pickedModifiers(rows, { "a:self": 1, "a:ally": 1 }).you }, { bp_add_ratio: 0.8 });
+  // the same buff on the opponent is a row of its own
+  assert.equal(duel.mergedEffects([row("a:self", "self", 0.7, "One"), row("a:enemy", "enemy", 0.7, "One")]).length, 2);
+});
+
+test("two amounts that replace each other can't both be ticked; one that comes on top can", () => {
+  const row = (id, nth, value, instead) => ({ id, nth, instead, buff_id: 9136101, key: "final_taken_dmg_inc_rate_v", who: "self", values: [value], stacks: 1, form_id: 1, source: { name: "Solar Grace" } });
+  const either = duel.mergedEffects([row("s", 1, 0.3, false), row("s:2", 2, 0.15, true)]);
+  const picks = { s: 1 };
+  duel.unpick(either[1], either, picks);
+  picks[either[1].id] = 1;
+  assert.deepEqual({ ...duel.pickedModifiers(either, picks).you }, { final_taken_dmg_inc_rate_v: 0.15 });
+  const both = duel.mergedEffects([row("w", 1, 0.2, false), row("w:2", 2, 0.1, false)]);
+  const kept = { w: 1 };
+  duel.unpick(both[1], both, kept);
+  kept[both[1].id] = 1;
+  assert.ok(Math.abs(duel.pickedModifiers(both, kept).you.final_taken_dmg_inc_rate_v - 0.3) < 1e-9);
+});
+
+test("an old tick of the 1v1 moves with its buff once, and doesn't come back when taken out", () => {
+  const window = { localStorage: { getItem: () => null, setItem: () => {} } };
+  const context = { window, document: {} };
+  vm.runInNewContext(damageModel, context);
+  vm.runInNewContext(source, context);
+  const options = { data: { buffs: { 9168302: { name: "Gold Rush", attributes: [{ key: "bp_add_ratio", label: "B", values: [0.08] }] } },
+    forms: { 1068300: { skills: [], traits: [{ id: 168301, name: "Gold Rush", buffs: [9168302], buff_on: { 9168302: "ally" } }] } } } };
+  const effects = window.AniilogsDuel.mergedEffects(window.AniilogsDamage.options(options.data, ["1068300"]));
+  const picks = { "9168302:bp_add_ratio:self": 1 };
+  assert.equal(window.AniilogsDuel.carryPicks(options, effects, picks), true);
+  assert.deepEqual(picks, { "9168302:bp_add_ratio:ally": 1 });
+  window.AniilogsDuel.unpick(effects[0], effects, picks);
+  assert.equal(window.AniilogsDuel.carryPicks(options, effects, picks), false);
+  assert.deepEqual(picks, {});
 });

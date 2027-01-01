@@ -5,14 +5,24 @@
 // has to appear somewhere in the option's text, its group or those extra words ("fulm", "lightning"), and a
 // "#45" word matches the number 45 (also written #045). Matches are highlighted in the list. "wind; fire" lists what
 // matches either one (/multi-search.js).
-// An option can also carry named keywords in data-keywords, a JSON list of [kind, name] pairs (the Team
+// An option can also carry named keywords in data-keywords, a JSON list of [kind, name] or [kind, name, English] (the Team
 // Builder's skills, traits and the effects they apply): typed words match those names too, and the matching
 // ones are shown under the option ("Skill · Star Glide") so it's clear why it's in the list.
 // An option with data-aniimo-link (an Aniimo's form id) shows a link to that Aniimo's page beside its name.
 (() => {
   let nextId = 0;
+  // the site's language arrived after a box was filled (localization.js): show the choice in it. One listener for all
+  // boxes, which holds none of those that have gone from the page.
+  const boxes = new Set();
+  window.addEventListener("aniilogs:i18nready", () => {
+    for (const held of boxes) {
+      const wrap = held.deref();
+      if (wrap) wrap.pickerLanguageChanged();
+      else boxes.delete(held);
+    }
+  });
 
-  const fold = (value) => String(value || "").normalize("NFD").replace(/[̀-ͯ]/gu, "").toLowerCase();
+  const fold = (value) => window.AniilogsSearch.plain(value).normalize("NFD").replace(/[̀-ͯ]/gu, "").toLowerCase();
 
   function entriesOf(select) {
     const rows = [];
@@ -29,7 +39,7 @@
       let keywords = [];
       try { keywords = JSON.parse(row.option.dataset.keywords || "[]"); } catch { keywords = []; }
       keywords = keywords.filter((pair) => Array.isArray(pair) && pair[1])
-        .map(([kind, name]) => ({ kind: String(kind || ""), name: String(name), folded: fold(name) }));
+        .map(([kind, name, alias]) => ({ kind: String(kind || ""), name: String(name), folded: fold(alias ? `${name} ${alias}` : name) }));
       const haystack = [own, ...keywords.map((keyword) => keyword.folded)].join(" ");
       return { ...row, own, haystack, numbers, keywords };
     });
@@ -40,7 +50,8 @@
 
   // The option's text with every typed word marked, as DOM nodes (no HTML parsing of game text).
   function highlighted(text, words) {
-    const chars = [...text];
+    // One sign each, but a Thai tone mark and the vowel beside it together: fold() puts those two in one order.
+    const chars = String(text).match(/[\u0e48-\u0e4b]\u0e33|\u0e4d[\u0e48-\u0e4b]|[^]/gu) || [];
     const folded = chars.map((char) => fold(char));
     const flat = folded.join("");
     // Index in `flat` -> index in `chars`.
@@ -165,19 +176,21 @@
       if (list.hidden) return;
       if (!input.isConnected) { close(); return; }
       const box = input.getBoundingClientRect();
+      const zoom = list.currentCSSZoom || 1;       // on big screens the list is drawn larger (site-chrome.css)
+      const px = (value) => `${Math.round(value / zoom)}px`;
       // Narrow boxes (a 1v1 hit-strength cell) still get a readable list, kept inside the window.
-      const width = Math.min(Math.max(box.width, 160), window.innerWidth - 16);
+      const width = Math.min(Math.max(box.width, 160 * zoom), window.innerWidth - 16);
       const left = Math.max(8, Math.min(box.left, window.innerWidth - width - 8));
       const below = window.innerHeight - box.bottom - 8;
       const above = box.top - 8;
       const up = below < 200 && above > below;
-      const height = Math.max(120, Math.min(320, (up ? above : below) - 4));
+      const height = Math.max(120, Math.min(320 * zoom, (up ? above : below) - 4));
       Object.assign(list.style, {
-        left: `${Math.round(left)}px`,
-        width: `${Math.round(width)}px`,
-        maxHeight: `${Math.round(height)}px`,
-        top: up ? "" : `${Math.round(box.bottom + 4)}px`,
-        bottom: up ? `${Math.round(window.innerHeight - box.top + 4)}px` : "",
+        left: px(left),
+        width: px(width),
+        maxHeight: px(height),
+        top: up ? "" : px(box.bottom + 4),
+        bottom: up ? px(window.innerHeight - box.top + 4) : "",
       });
     }
     const onMove = () => place();
@@ -368,8 +381,8 @@
       }
     });
     showSelected();
-    // the site's language arrived after the box was filled (localization.js): show the choice in it
-    window.addEventListener("aniilogs:i18nready", () => { if (list.hidden && document.activeElement !== input) showSelected(); });
+    wrap.pickerLanguageChanged = () => { if (list.hidden && document.activeElement !== input) showSelected(); };
+    boxes.add(new WeakRef(wrap));
     // refresh(): re-read the select after its options or value changed in code (the "change" event isn't
     // fired for those), so the list and the box match it again.
     function refresh() {

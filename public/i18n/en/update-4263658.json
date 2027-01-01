@@ -1,0 +1,17 @@
+{
+ "update-4263658.game_update_vanguards_whistle_and_small": "Game update: Vanguard’s Whistle and small fixes (December 29) · AniiLogs",
+ "update-4263658.game_update_vanguards_whistle_and_small_2": "Game update: Vanguard’s Whistle and small fixes (December 29)",
+ "update-4263658.december_29_2026": "December 29, 2026",
+ "update-4263658.game_build_4263658_v1_2_4263658": "Game build 4263658 (v1.2.4263658)",
+ "update-4263658.how_we_know_we_compared_the": "<strong>How we know:</strong> we compared the game files of build 4238634 (December 24) with those of this build, as downloaded. Changes made only on the game’s servers can’t be seen in the files, and nothing here was measured in play.",
+ "update-4263658.vanguards_whistle": "Vanguard’s Whistle",
+ "update-4263658.legendary_at_15_against_targets_above": "<strong>Legendary, at +15:</strong> against targets above 90% HP it gives 30% more damage and a guaranteed crit again. Since December 24 only the crit was left, though its description promised both. At 90% HP and below nothing changed.",
+ "update-4263658.map_pings": "Map pings",
+ "update-4263658.quick_ping_the_key_for_map": "<strong>Quick Ping:</strong> the key for map pings can now be changed in the settings, under this name. Until now it was always the middle mouse button, which stays the default.",
+ "update-4263658.badges": "Badges",
+ "update-4263658.divine_peak_dawnbreak_its_research_task": "<strong>Divine Peak Dawnbreak:</strong> its research task (Dewlop to the Prismatic tier) now counts the Basic Form. Before, it counted the Snowfield Form.",
+ "update-4263658.icebound_harbor_the_same_for_coinwisp": "<strong>Icebound Harbor:</strong> the same for Coinwisp: now the Basic Form, before the Snowfield Form.",
+ "update-4263658.names": "Names",
+ "update-4263658.accessory_boxognito_is_now_think_inside": "<strong>Accessory:</strong> “Boxognito” is now “Think Inside the Box”.",
+ "update-4263658.pomegg_highland_form_five_of_its": "<strong>Pomegg (Highland Form):</strong> five of its spots on Zephyrus Landbridge moved, by 2 to 39 m."
+}

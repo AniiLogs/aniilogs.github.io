@@ -78,6 +78,8 @@
   // site-sidebar.css works out the column's width and place from the same numbers
   const wide = window.matchMedia("(min-width: 1644px)");
   function place() {
+    // a player's page keeps the middle and both sides to itself: the lists stand open at its foot
+    if (want === "profile") { sidebar.classList.add("is-foot"); main.append(sidebar); return; }
     sidebar.classList.toggle("is-docked", wide.matches);
     if (wide.matches) { if (sidebar.parentNode !== document.body) document.body.append(sidebar); }
     else if (sidebar.parentNode !== main) main.prepend(sidebar);

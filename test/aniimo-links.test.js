@@ -5,14 +5,17 @@ import vm from "node:vm";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 const linkSource = await read("../public/aniimo-link.js");
-const app = await read("../public/explorer/app.js");
+const aniilogEntry = await read("../public/explorer/aniilog-entry.js");
+const aniilogList = await read("../public/explorer/aniilog-list.js");
+const app = await read("../public/explorer/checklist.js") + await read("../public/explorer/app.js");
 const teamBuilder = await read("../public/explorer/team-builder.js");
 const guidesJs = await readFile(new URL("../public/guides/guides.js", import.meta.url), "utf8");
 const duel = await read("../public/explorer/duel.js");
 const guidePage = await read("../public/explorer/guide-page.js");
 const picker = await read("../public/explorer/aniimo-picker.js");
 const leaderboard = await read("../public/leaderboard/leaderboard.js");
-const home = await read("../public/app.js");
+const runs = await read("../public/profile-runs.js");
+const home = await read("../public/app.js") + await read("../public/profile.js");
 
 // Just enough DOM for aniimo-link.js: elements that keep attributes and listeners.
 function fakeElement(tag) {
@@ -109,7 +112,7 @@ test("the explorer reads the address on load, keeps it in step and answers Back/
   assert.match(app, /REQUESTED_ANIIMO_KEY && !INITIAL_URL_PARAMS\.get\("view"\) && ENABLED_WORKSPACE_VIEWS\.has\("aniilog"\) \? "aniilog" : "map"/u);
   assert.match(app, /pendingAniimoName: REQUESTED_ANIIMO_KEY && !REQUESTED_ANIIMO_FORM_ID/u);
   // Real navigations push, after saving the scroll position of the page being left.
-  assert.match(app, /function pushAddress\(url, historyState = null\) \{[\s\S]*?rememberScrollPosition\(\);\s*window\.history\.pushState/u);
+  assert.match(app, /function pushAddress\(url, historyState = null\) \{[\s\S]*?rememberScrollPosition\(\);[\s\S]*?window\.history\.pushState/u);
   assert.match(app, /function openAniimoPage\(key[\s\S]*?pushAddress\(url, \{ workspaceView: "aniilog", aniimo: id \}\)/u);
   // The shown Aniimo only rewrites the entry (filters, a form picked in the viewer).
   assert.match(app, /function syncAniimoAddress\(entry\) \{[\s\S]*?window\.history\.replaceState\(window\.history\.state, "", url\)/u);
@@ -120,8 +123,11 @@ test("the explorer reads the address on load, keeps it in step and answers Back/
   // Sections opened from the tabs and the map's "Open in Aniilog" are history entries too.
   assert.match(app, /els\.teamWorkspaceTab\.addEventListener\("click", \(\) => showWorkspaceView\("team"\)\)/u);
   assert.match(app, /if \(view === "aniilog"\) \{\s*openAniimoPage\(entry\.id\);/u);
-  // A list row, an evolution step, a form and a recommended partner all open the Aniimo's page.
-  assert.match(app, /if \(view === "aniilog"\) openAniimoPage\(entry\.id, \{ scrollIndex: false \}\);/u);
+  // A card, an evolution step, a form and a recommended partner are links to the Aniimo's page.
+  assert.match(aniilogEntry, /const node = Parts\.linkTo\(el\("a", className, \.\.\.kids\), \(\) => api\.open\(entry\.id\)\);\s*node\.href = api\.href\(entry\.form_id\);/u);
+  assert.match(aniilogEntry, /aniimoLink\("catalog-item-reference is-linked", known/u);
+  assert.match(aniilogEntry, /aniimoLink\("afp-form", form/u);
+  assert.match(aniilogList, /open\.href = api\.href\(form\.form_id\);/u);
   assert.match(app, /function openAniilogRecord\(entryId\) \{\s*openAniimoPage\(entryId\);/u);
   // A name in the address becomes the Basic Form's id.
   assert.match(app, /function resolvePendingAniimoName\(\) \{[\s\S]*?aniilogFormKey\(form\.form_key\) === "basic"/u);
@@ -141,7 +147,8 @@ test("the leaderboard pushes board changes and restores them on Back", () => {
   assert.match(leaderboard, /window\.history\.pushState\(null, "", url\)/u);
   assert.match(leaderboard, /window\.addEventListener\("popstate", async \(event\) => \{[\s\S]*?readUrl\(\);[\s\S]*?await loadEntries\(\);[\s\S]*?window\.scrollTo\(0, scroll\)/u);
   for (const trigger of [/state\.push = true;\s*state\.kind = kind;/u, /state\.push = true;\s*state\.mode = tab\.dataset\.modeTab;/u,
-    /state\.push = true;\s*state\.returnWeek = state\.week;/u]) assert.match(leaderboard, trigger);
+    /state\.push = true;\s*if \(!state\.range\) \{ state\.returnWeek = state\.week;/u,
+    /state\.push = true;\s*state\.range = range \? value : "";/u]) assert.match(leaderboard, trigger);
 });
 
 test("the take-me-there icon is next to every Aniimo the site names", () => {
@@ -159,15 +166,12 @@ test("the take-me-there icon is next to every Aniimo the site names", () => {
   // 1v1: both sides' picks, their options, and the buff sources.
   assert.match(duel, /option\.dataset\.aniimoLink = formId;/u);
   assert.match(duel, /const link = model\.entry && window\.AniilogsAniimoLink\?\.create\(String\(model\.entry\.form_id\)/u);
-  assert.match(duel, /const source = entry && window\.AniilogsAniimoLink\?\.create/u);
+  assert.match(duel, /for \(const entry of entries\) \{\r?\n\s+const source = window\.AniilogsAniimoLink\?\.create/u);
   // The Try-Hard Guide links the Aniimo its text names.
   assert.match(guidePage, /node\.append\(linkedEl\("p", "", text\)\)/u);
   assert.match(guidePage, /line\.append\(linkedEl\(index === 0 \? "th" : "td", "", String\(cell\)\)\)/u);
-  // Explorer: Item-log "Involves", recommended partners, evolution, forms, checklist, map pin and tracking.
+  // Explorer: Item-log "Involves", checklist, map pin and tracking (on an Aniimo's page the names are links themselves).
   assert.match(app, /list\.append\(aniimoLinkPair\(open, aniimo\.id, aniimo\.name\)\);/u);
-  assert.match(app, /list\.append\(partner\.published \? aniimoLinkPair\(button, partner\.id, partner\.name\) : button\);/u);
-  assert.match(app, /if \(!isCurrent\) \{\s*const link = window\.AniilogsAniimoLink\?\.create/u);
-  assert.match(app, /row\.append\(form\.id === entry\.id \? button : aniimoLinkPair\(button, form\.id/u);
   assert.equal((app.match(/appendChecklistAniimoLink\(name, entry\);/gu) || []).length, 2);
   assert.match(app, /const aniimoLink = mapItemAniimoLink\(item, spawn\.display_name\);/u);
   assert.match(app, /const trackedLink = mapItemAniimoLink\(state\.data\?\.itemsById\?\.get\(entry\.item_id\)/u);
@@ -175,8 +179,9 @@ test("the take-me-there icon is next to every Aniimo the site names", () => {
   assert.match(leaderboard, /member\.name \? window\.AniilogsAniimoLink\?\.create\(member\.name, member\.name\) : null/u);
   // the profile: the Aniimo's name is itself the link (no separate icon)
   assert.match(home, /const href = name \? window\.AniilogsAniimoLink\?\.url\(name\) : "";/u);
-  assert.match(home, /lead\.append\(aniimoNameLink\(player\.aniimo\)\);/u);
-  assert.match(home, /chip\.append\(aniimoNameLink\(member\.aniimo\)\);/u);
+  // Run History: the main Aniimo and the ones with it
+  assert.match(runs, /name\.append\(aniimoNameLink\(entry\.aniimo\)\);/u);
+  assert.match(runs, /\[at \? ", " : "", aniimoNameLink\(name\)\]/u);
   assert.doesNotMatch(home, /AniilogsAniimoLink\?\.(?:create|inline|wrapCorner)\(/u);
   assert.match(home, /chip\.href = window\.AniilogsAniimoLink\?\.url\(id\)/u);
 });
