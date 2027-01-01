@@ -170,7 +170,7 @@
  "runs.reversal_strike": "逆转攻势",
  "runs.grenadier": "掷弹手",
  "runs.rolling_aniipod": "滚球",
- "runs.special_offering": "本期特供",
+ "runs.season_buff": "赛季增益",
  "runs.assist": "支援",
  "runs.value_more": "+{value} 更多",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,7 +212,7 @@
  "runs.highlight_dealt_the_last_strike": "造成最后一击",
  "runs.damage_taken": "承伤",
  "runs.you": "你",
- "runs.battle_buffs": "战斗增益",
  "runs.blessings": "祝福",
- "runs.blessings_tip": "即游戏中的赛季增益：始终生效。组队时以队长的为准。"
+ "runs.season_buffs": "赛季增益",
+ "runs.season_buffs_tip": "赛季增益默认生效，组队模式下会生效队长的赛季增益。"
 }

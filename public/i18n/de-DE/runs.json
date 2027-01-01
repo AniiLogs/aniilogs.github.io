@@ -170,7 +170,7 @@
  "runs.reversal_strike": "Das Blatt wenden",
  "runs.grenadier": "Grenadier",
  "runs.rolling_aniipod": "Rollender Aniipod",
- "runs.special_offering": "Sonderangebot",
+ "runs.season_buff": "Saison-Buff",
  "runs.assist": "Helfen",
  "runs.value_more": "+{value} weitere",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,7 +212,7 @@
  "runs.highlight_dealt_the_last_strike": "Hat den letzten Treffer gelandet",
  "runs.damage_taken": "Erlittener Schaden",
  "runs.you": "Du",
- "runs.battle_buffs": "Kampfbuffs",
  "runs.blessings": "Segen",
- "runs.blessings_tip": "Die Saison-Buffs des Spiels: immer aktiv. Im Koop-Modus gelten die des Teamleiters."
+ "runs.season_buffs": "Saison-Buffs",
+ "runs.season_buffs_tip": "Saison-Buffs sind standardmäßig aktiv. Im Koop-Modus gelten die Saison-Buffs des Teamleiters."
 }

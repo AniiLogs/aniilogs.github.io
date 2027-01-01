@@ -170,7 +170,7 @@
  "runs.reversal_strike": "逆轉攻勢",
  "runs.grenadier": "擲彈手",
  "runs.rolling_aniipod": "滾謎立方",
- "runs.special_offering": "本期限定",
+ "runs.season_buff": "賽季增益",
  "runs.assist": "援助",
  "runs.value_more": "+{value} 個",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,7 +212,7 @@
  "runs.highlight_dealt_the_last_strike": "造成終結一擊",
  "runs.damage_taken": "承受傷害",
  "runs.you": "你",
- "runs.battle_buffs": "戰鬥增益",
  "runs.blessings": "祝福",
- "runs.blessings_tip": "即遊戲中的賽季增益：始終生效。組隊時以隊長的為準。"
+ "runs.season_buffs": "賽季增益",
+ "runs.season_buffs_tip": "賽季增益預設生效，組隊模式下享有隊長的賽季增益。"
 }

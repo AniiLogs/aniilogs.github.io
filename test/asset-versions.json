@@ -17,7 +17,7 @@
   },
   "buff-info.js": {
     "tag": "0.1.5-season",
-    "sha256": "483bdfc9d68596ce8fa4c3cd5a966c09fa7fb6fac125f0d5cf5a18aa9107a391"
+    "sha256": "7a5f9243a39839cc2dcfe40949e4c46acae0a90717d91f49d135d47b04c9d529"
   },
   "carry-in.js": {
     "tag": "0.1.0",
@@ -149,7 +149,7 @@
   },
   "explorer/localization.js": {
     "tag": "0.8.81-season-buffs",
-    "sha256": "47b0d7063e13c6a3b39fa5a6a8b0bd9eef9fc56a13218c5550c42aeb7961705d"
+    "sha256": "a3c7f494d9377a556b119b4448307659733b7fcd646bb257906bb1dfbb323056"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -321,7 +321,7 @@
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.4.9-season-buffs",
-    "sha256": "d29cbc139ce137b7238dc0567130c86fb5b59fe6b3b5695f7baab978369007c7"
+    "sha256": "a57b0e277d3e76e5f7f21e7d80c48134516471f2af979455ef4c7e2337f7d2da"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -537,7 +537,7 @@
   },
   "proof-viewer.js": {
     "tag": "0.2.39-season-buffs",
-    "sha256": "a3290e2259c7a09727f3a841c555f02f04784c6064a965854d722318374828ba"
+    "sha256": "fdc1183b6690ed876f2244304cc80f5031acd2665ca0e9760720b026fd641669"
   },
   "run-checks.css": {
     "tag": "0.1.0",

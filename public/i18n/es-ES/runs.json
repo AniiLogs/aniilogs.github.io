@@ -170,7 +170,7 @@
  "runs.reversal_strike": "Cambia la marea",
  "runs.grenadier": "Granadero",
  "runs.rolling_aniipod": "Aniicubo rodante",
- "runs.special_offering": "Oferta especial",
+ "runs.season_buff": "Ventaja de temporada",
  "runs.assist": "Ayudar",
  "runs.value_more": "+{value} más",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,7 +212,7 @@
  "runs.highlight_dealt_the_last_strike": "Infligió el último golpe",
  "runs.damage_taken": "Daño recibido",
  "runs.you": "Tú",
- "runs.battle_buffs": "Ventajas de batalla",
  "runs.blessings": "Bendiciones",
- "runs.blessings_tip": "Las ventajas de temporada del juego: siempre activas. En el modo cooperativo cuentan las del líder del equipo."
+ "runs.season_buffs": "Ventajas de temporada",
+ "runs.season_buffs_tip": "Las ventajas de temporada están activas de forma predeterminada. En el modo cooperativo, se aplicarán las ventajas de temporada del líder de la alineación."
 }

@@ -170,7 +170,7 @@
  "runs.reversal_strike": "Переломить ход событий",
  "runs.grenadier": "Гренадер",
  "runs.rolling_aniipod": "Катящийся анипод",
- "runs.special_offering": "Особое предложение",
+ "runs.season_buff": "Сезонное усиление",
  "runs.assist": "Подкрепление",
  "runs.value_more": "+ еще {value}",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,7 +212,7 @@
  "runs.highlight_dealt_the_last_strike": "Нанесение последнего удара",
  "runs.damage_taken": "Полученный урон",
  "runs.you": "Вы",
- "runs.battle_buffs": "Боевые усиления",
  "runs.blessings": "Благословения",
- "runs.blessings_tip": "Сезонные усиления из игры: действуют всегда. В совместном режиме применяются усиления лидера группы."
+ "runs.season_buffs": "Сезонные усиления",
+ "runs.season_buffs_tip": "Сезонные усиления действуют по умолчанию. В совместном режиме применяется сезонное усиление лидера группы."
 }

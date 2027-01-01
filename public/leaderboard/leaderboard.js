@@ -1792,7 +1792,7 @@
                 el("dd", {}, el("span", { class: "lb-brief-lucky" }, aniimoIcon(tips.lucky, simArt.icons?.[tips.lucky], "lb-aniimo-icon is-small"), el("span", { text: tips.lucky })))))) : null;
         })),
         el("p", { class: "lb-note", text: "Defeat the Alpha with its Lucky Aniimo for 10,000 Credits." }),
-        buffs("Special Offering", advice.offers, "offering"), buffs("Assist", advice.assists, "assist"));
+        buffs(advice.offers.length > 1 ? "Blessings" : "Blessing", advice.offers, "offering"), buffs("Assist", advice.assists, "assist"));
     };
     const box = el("details", { class: "lb-brief" }, el("summary", { text: "This week in the game: tips, Lucky Aniimo and buffs" }), body);
     const fill = () => { draw(); if (!simArt.loaded) void loadSimArt().then(() => { if (box.isConnected) draw(); }); };
@@ -2611,7 +2611,7 @@
     // a buff chip: its icon and name, its kind after it, and its full text on hover or a tap (buff-info.js)
     const buffChip = (name, kind, { level = null, id = null, desc = "", note = "" } = {}) => {
       const buffs = window.AniilogsBuffs;
-      const tag = el("i", { text: { picked: "Picked", season: "Blessing", effect: "Effect", mechanic: "Mechanic" }[kind] });
+      const tag = el("i", { text: { picked: "Blessing", season: "Season Buff", effect: "Effect", mechanic: "Mechanic" }[kind] });
       if (!buffs) {
         return el("span", { class: `lb-buff-chip is-${kind}`, title: `${desc}${desc ? "\n\n" : ""}${note}` },
           el("span", { text: `${name}${level ? ` Lv ${level}` : ""}` }), tag);

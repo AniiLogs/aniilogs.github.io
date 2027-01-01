@@ -170,7 +170,7 @@
  "runs.reversal_strike": "공세 역전",
  "runs.grenadier": "척탄병",
  "runs.rolling_aniipod": "애니팟 굴리기",
- "runs.special_offering": "시즌 특별 제공",
+ "runs.season_buff": "시즌 버프",
  "runs.assist": "지원",
  "runs.value_more": "+{value}개 더",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,7 +212,7 @@
  "runs.highlight_dealt_the_last_strike": "마지막 일격 가함",
  "runs.damage_taken": "받은 피해",
  "runs.you": "나",
- "runs.battle_buffs": "전투 버프",
  "runs.blessings": "축복",
- "runs.blessings_tip": "게임의 시즌 버프로, 항상 적용됩니다. 파티 모드에서는 파티장의 것이 적용됩니다."
+ "runs.season_buffs": "시즌 버프",
+ "runs.season_buffs_tip": "시즌 버프는 기본적으로 적용되며, 파티 모드에서는 파티장의 시즌 버프가 적용됩니다."
 }
