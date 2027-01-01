@@ -5174,7 +5174,8 @@ async function ownSimTeams(request, env) {
 // { gameUid, parties: [{ name, aniimo: ["Name · Form" | "Name" | "" (an empty place) | null (not known)], cp: [each one's CP | null] }] } from the
 // desktop app (token only), for one of the account's own characters, in the game's order. The list replaces what that
 // character had. Kept are the forms' ids, of the forms the Aniilog has; any other is null. GET (signed in) gives them
-// back for the Team Builder's import; nobody else reads them.
+// back for the Team Builder's import, and to the app itself (token), which goes on with them on a PC that hasn't read them
+// yet: then each form's name is with it, as the app sends it. Nobody else reads them.
 const BATTLE_PARTIES_MAX = 16;
 const BATTLE_PARTY_SLOTS = 4;
 // The form a name is: "Name · Form" is that one (with or without the word "Form" at its end), "Name" its basic form (its
@@ -5188,6 +5189,13 @@ function formsByName(forms) {
     if (basic || !ids.has(plain(name))) ids.set(plain(name), id);
   }
   return (text) => ids.get(plain(text)) ?? null;
+}
+// The other way round, for the app's own lists (GET with its token): a form's name as the app has it. Null: no telling now.
+async function namesForApp(account, env) {
+  const forms = account.viaToken ? (await aniimoIndexOf(env))?.forms : [];
+  if (!forms || (account.viaToken && !forms.length)) return null;
+  const names = new Map(forms.map(({ id, name, form }) => [id, form ? `${name} · ${form}` : name]));
+  return (id) => (id ? names.get(id) ?? null : id);
 }
 // A name of the player's own: one line without control or format characters, at most 40.
 const partyName = (text) => [...String(text ?? "").normalize("NFC").replace(/[\p{Cf}\p{Cs}]/gu, "").replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, " ").trim()].slice(0, 40).join("").trim();
@@ -5228,8 +5236,10 @@ async function saveBattleParties(request, env) {
   return json({ ok: true, kept: parties.length });
 }
 async function ownBattleParties(request, env) {
-  const account = await currentAccount(request, env);
+  const account = await leaderboardAccount(request, env);
   if (!account) return json({ error: "Authentication required." }, 401);
+  const nameOf = await namesForApp(account, env);
+  if (!nameOf) return json({ error: "The Aniimo list can't be read right now." }, 503);   // (the app asks again)
   let results = [];
   try {
     ({ results } = await env.DB.prepare(
@@ -5241,7 +5251,10 @@ async function ownBattleParties(request, env) {
   } catch (error) {
     if (!/no such table/iu.test(String(error?.message || error))) throw error;
   }
-  return json({ parties: (results || []).map(({ team, cp, ...row }) => ({ ...row, gameUid: String(row.gameUid), forms: parseJsonColumn(team) || [], cp: parseJsonColumn(cp) || [] })) });
+  return json({ parties: (results || []).map(({ team, cp, ...row }) => {
+    const forms = parseJsonColumn(team) || [];
+    return { ...row, gameUid: String(row.gameUid), forms, ...(account.viaToken && { aniimo: forms.map(nameOf) }), cp: parseJsonColumn(cp) || [] };
+  }) });
 }
 
 // The training of the player's own Aniimo, as the desktop app reads it off the game's Aniimo page (migration 0060): POST
@@ -5254,7 +5267,8 @@ async function ownBattleParties(request, env) {
 //     skills: [2 picture names | null], ultimate: a picture's name, core_up, item: { icon, quality, level } | null (none) }
 // Pictures stay names here: which skill or item of the current data one is, the Team Builder finds out (own-aniimo.js), so
 // that a list sent on the day of a game update isn't cut down to what the site knew the day before. GET (signed in) gives
-// the lists back, each build with its `form` in place of the name; nobody else reads them.
+// the lists back, each build with its `form` in place of the name, for the app itself (token) with the name too; nobody else
+// reads them.
 const OWN_ANIIMO_MAX = 400;
 const isWhole = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
 const isCp = (value) => isWhole(value, 1, 9999999);
@@ -5311,8 +5325,10 @@ async function saveOwnAniimo(request, env) {
   return json({ ok: true, kept: kept.length });
 }
 async function readOwnAniimo(request, env) {
-  const account = await currentAccount(request, env);
+  const account = await leaderboardAccount(request, env);
   if (!account) return json({ error: "Authentication required." }, 401);
+  const nameOf = await namesForApp(account, env);
+  if (!nameOf) return json({ error: "The Aniimo list can't be read right now." }, 503);   // (the app asks again)
   let results = [];
   try {
     ({ results } = await env.DB.prepare(
@@ -5324,7 +5340,8 @@ async function readOwnAniimo(request, env) {
   } catch (error) {
     if (!/no such table/iu.test(String(error?.message || error))) throw error;
   }
-  return json({ characters: (results || []).map(({ list, ...row }) => ({ ...row, gameUid: String(row.gameUid), aniimo: parseJsonColumn(list) || [] })) });
+  const named = (build) => (account.viaToken ? { ...build, aniimo: nameOf(build.form) } : build);
+  return json({ characters: (results || []).map(({ list, ...row }) => ({ ...row, gameUid: String(row.gameUid), aniimo: (parseJsonColumn(list) || []).map(named) })) });
 }
 
 // The last different teams the signed-in player went into Interlink and the Holo-Battle Sim with, out of their own runs,

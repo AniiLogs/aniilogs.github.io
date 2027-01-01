@@ -171,6 +171,26 @@ test("the training of the player's own Aniimo: what isn't right is left out, and
   assert.equal(rows(), 0);
 });
 
+test("the app gets its own lists back by the names it sent, for a PC that hasn't read them yet", async () => {
+  const { env, sqlite } = await setup();
+  const briar = await player(env, sqlite, "Briar");
+  const ansel = await player(env, sqlite, "Ansel");
+  const back = async (who, at = path, place = env) => call(place, at, { token: who.token });
+  await call(env, path, { token: briar.token, method: "POST", body: { gameUid: briar.gameUid, parties: [{ ...PARTY, cp: [321, 45, null, null] }] } });
+  await call(env, aniimoPath, { token: briar.token, method: "POST", body: { gameUid: briar.gameUid, aniimo: [BUILD] } });
+  const [party] = (await (await back(briar)).json()).parties;
+  assert.deepEqual([party.gameUid, party.name, party.aniimo, party.cp], [briar.gameUid, "My party", ["Samplepup · Highland Form", "Samplepup · Basic Form", "", null], [321, 45, null, null]]);
+  const [{ gameUid, aniimo }] = (await (await back(briar, aniimoPath)).json()).characters;
+  assert.deepEqual([gameUid, aniimo], [briar.gameUid, [{ form: "9000101", ...BUILD, aniimo: "Samplepup · Highland Form" }]]);
+  // sent as they came back, nothing changes
+  assert.deepEqual(await (await call(env, aniimoPath, { token: briar.token, method: "POST", body: { gameUid, aniimo: aniimo.map(({ form, ...build }) => build) } })).json(), { ok: true, kept: 1 });
+  assert.deepEqual((await (await back(briar, aniimoPath)).json()).characters[0].aniimo, aniimo);
+  // another account's stay theirs; the browser gets no names; without the names the app asks again later
+  assert.deepEqual([(await (await back(ansel)).json()).parties, (await (await back(ansel, aniimoPath)).json()).characters], [[], []]);
+  assert.ok(!("aniimo" in (await (await call(env, path, { session: briar.session })).json()).parties[0]));
+  for (const at of [path, aniimoPath]) assert.equal((await back(briar, at, { ...env, CONTENT: contentOf([]) })).status, 503);
+});
+
 test("the last different teams out of the player's own runs, the main one first", async () => {
   const { env, sqlite } = await setup();
   const briar = await player(env, sqlite, "Briar");
