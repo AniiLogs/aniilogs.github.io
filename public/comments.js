@@ -57,12 +57,18 @@
     return el("p", { class: "cm-loading", role: "status" }, art, el("span", { text }));
   }
   // a name as the site shows it: the Discord logo before a Discord name (site-sidebar.js), linked to a public profile
-  function authorName(author) {
+  // own: the reader's own comment: their name on a coloured pill, "You" on hover (as on the boards)
+  function authorName(author, own = false) {
     const label = author.discord ? window.AniiSite?.playerName?.(author.name, "discord") || document.createTextNode(author.name)
       : document.createTextNode(author.name);
-    return author.profileId
+    const name = author.profileId
       ? el("a", { class: "cm-name", href: `/?profile=${encodeURIComponent(author.profileId)}`, title: "Open their profile" }, label)
       : el("span", { class: "cm-name" }, label);
+    if (!own) return name;
+    name.classList.add("is-you");
+    for (const inner of name.querySelectorAll("[title]")) inner.removeAttribute("title");
+    name.title = "You";
+    return name;
   }
   const notifyChanged = () => window.dispatchEvent(new CustomEvent("aniilogs:notifications-changed"));
   const signInHref = (returnTo) => `${API_URL}/auth/discord/start?return_to=${encodeURIComponent(returnTo || window.location.href.replace(/#.*$/u, ""))}`;
@@ -158,8 +164,7 @@
           : el("button", { type: "button", class: "cm-action", text: "Report", "aria-expanded": String(state.reporting === comment.id),
             onclick: () => { state.reporting = state.reporting === comment.id ? null : comment.id; render(); } }));
       }
-      const head = el("div", { class: "cm-head" }, authorName(comment.author),
-        comment.own ? el("span", { class: "cm-you", text: "you" }) : null,
+      const head = el("div", { class: "cm-head" }, authorName(comment.author, comment.own),
         comment.onRun ? el("span", { class: "cm-tag", text: "on this run" }) : null,
         el("time", { class: "cm-age", datetime: new Date(comment.at).toISOString(), title: new Date(comment.at).toLocaleString(window.AniipediaI18n?.intlLocale), text: age(comment.at) }),
         viewer.staff && comment.reports ? el("span", { class: "cm-tag is-reported", text: `Reported ${comment.reports}×` }) : null,

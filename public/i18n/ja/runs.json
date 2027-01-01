@@ -199,7 +199,6 @@
  "runs.about_damage": "≈ {n} ダメージ",
  "runs.about_seconds": "≈ {seconds}秒",
  "runs.seconds": "{n}秒",
- "runs.highlight_tip": "ゲームのリザルト画面に表示された、このプレイヤーのハイライト",
  "runs.boss_time_tip": "AniiLogsアプリがHPバーから読み取った、このBOSSの時間とダメージ",
  "runs.skill_uses_tip": "このプレイヤーがサポートのアニモのコアスキルと自身の必殺技を使った回数（AniiLogsアプリによる集計）",
  "runs.highlight_total_damage_dealt": "与ダメージ合計",
@@ -212,5 +211,6 @@
  "runs.highlight_most_support_provided": "最大サポート回数",
  "runs.highlight_best_strike_damage": "最強の一撃ダメージ",
  "runs.highlight_dealt_the_last_strike": "とどめの一撃を与える",
- "runs.damage_taken": "被ダメージ"
+ "runs.damage_taken": "被ダメージ",
+ "runs.you": "あなた"
 }

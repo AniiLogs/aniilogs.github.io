@@ -3994,6 +3994,40 @@ test("the proof viewer's Total Damage: a card's Total Damage Dealt highlight goe
   assert.deepEqual(cardTotalDamage(undefined), {});
 });
 
+test("the run viewer names an award as the game's cards do (Best DPS), for all ten, in every language", () => {
+  const viewer = readFileSync(resolve(import.meta.dirname, "..", "public", "proof-viewer.js"), "utf8");
+  const awards = Object.fromEntries([...viewer.match(/const AWARDS = Object\.freeze\(\{([^}]+)\}\)/u)[1].matchAll(/"([^"]+)": "([^"]+)"/gu)].map((pair) => pair.slice(1)));
+  assert.equal(Object.keys(awards).length, 10);
+  for (const title of Object.keys(awards)) assert.equal(cardFigures({ stat: title, value: 1 }, "aLogs-0.1.53").highlight.title, title);
+  assert.deepEqual([awards["Total Damage Dealt"], awards["Most Healing"], awards["Most Hits Taken"]], ["Best DPS", "Help the wounded", "Always me"]);
+  for (const language of readdirSync(resolve(import.meta.dirname, "..", "public", "i18n"))) {
+    const names = JSON.parse(readFileSync(resolve(import.meta.dirname, "..", "public", "i18n", language, "names.json"), "utf8"));
+    for (const name of Object.values(awards)) assert.ok(names[`names.${name.toLowerCase().replaceAll(" ", "_")}`], `${language}: ${name}`);
+  }
+});
+
+test("migration 0062: the awards read off the runs' pictures go to their card, and only there", async () => {
+  const { sqlite } = await setup();
+  sqlite.exec("PRAGMA foreign_keys = OFF");
+  const sql = readFileSync(resolve(import.meta.dirname, "..", "migrations", "0062_interlink_awards.sql"), "utf8");
+  const rows = [...sql.matchAll(/\('([\w-]+)', (\d+), '([^']+)', (\d+|NULL)\)/gu)].map(([, run, dps, stat, value]) => ({ run, dps: Number(dps), stat, value: value === "NULL" ? null : Number(value) }));
+  assert.equal(rows.length, 22);
+  const other = { name: "A", avgDps: 5, stat: "Most Healing", value: 7, self: true };
+  const add = (id, players) => sqlite.prepare("INSERT INTO leaderboard_submissions (submission_id, discord_id, mode, kind, client_run_id, players_json, created_at, updated_at) VALUES (?, '1', 'interlink', 'interlink_run', ?, ?, 1, 1)").run(id, id, JSON.stringify(players));
+  const runs = [...new Set(rows.map((row) => row.run))];
+  for (const run of runs) add(run, [other, ...rows.filter((row) => row.run === run).map((row) => ({ name: "B", avgDps: row.dps, heal: 0, ai: false })), null]);
+  add("another-run", [{ name: "B", avgDps: rows[0].dps }]);
+  const stored = (id) => JSON.parse(sqlite.prepare("SELECT players_json AS p FROM leaderboard_submissions WHERE submission_id = ?").get(id).p);
+  for (const _ of [1, 2]) {                                                      // a second time changes nothing
+    sqlite.exec(sql);
+    for (const run of runs) {
+      assert.deepEqual(stored(run), [other, ...rows.filter((row) => row.run === run).map((row) => ({ name: "B", avgDps: row.dps, heal: 0, ai: false, stat: row.stat, value: row.value, statChecked: true })), null]);
+    }
+    assert.deepEqual(stored("another-run"), [{ name: "B", avgDps: rows[0].dps }]);
+  }
+  for (const row of rows) assert.equal(cardFigures({ stat: row.stat, value: row.value, statChecked: true }, "aLogs-0.1.40").highlight.title, row.stat);
+});
+
 test("the run viewer's highlights: only the game's ten titles, and no Most Hits Taken from an aLogs that could mean the opposite", () => {
   const highlight = (stat, value, version = "aLogs-0.1.50+rc.1") => cardFigures({ stat, value }, version).highlight;
   assert.deepEqual(highlight("Best Strike Damage", 713894), { title: "Best Strike Damage", value: 713894 });

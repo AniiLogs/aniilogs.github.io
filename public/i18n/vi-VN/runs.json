@@ -199,7 +199,6 @@
  "runs.about_damage": "≈ {n} sát thương",
  "runs.about_seconds": "≈ {seconds} giây",
  "runs.seconds": "{n} giây",
- "runs.highlight_tip": "Điểm nổi bật của người chơi này trên màn hình kết quả của game",
  "runs.boss_time_tip": "Thời gian và sát thương của Trùm này, do ứng dụng AniiLogs đọc từ thanh HP",
  "runs.skill_uses_tip": "Số lần người chơi này dùng kỹ năng Cốt Lõi của các Aniimo hỗ trợ và Tuyệt Kỹ của mình, theo ứng dụng AniiLogs đếm",
  "runs.highlight_total_damage_dealt": "Tổng Sát Thương Gây Ra",
@@ -212,5 +211,6 @@
  "runs.highlight_most_support_provided": "Hỗ Trợ Nhiều Nhất",
  "runs.highlight_best_strike_damage": "Sát Thương Chiêu Thức Mạnh Nhất",
  "runs.highlight_dealt_the_last_strike": "Tung Đòn Kết Liễu",
- "runs.damage_taken": "ST Gánh Chịu"
+ "runs.damage_taken": "ST Gánh Chịu",
+ "runs.you": "Bạn"
 }

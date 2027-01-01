@@ -19,7 +19,7 @@ test("every page with the account menu loads notifications.js and its styles onc
   // the pages with the run viewer load its Comments tab and the site's loader
   for (const page of ["index.html", "leaderboard/index.html"]) {
     const html = read(page);
-    assert.match(html, /href="\/comments\.css\?v=0\.1\.3-preview"/u, page);
+    assert.match(html, /href="\/comments\.css\?v=0\.1\.4-you"/u, page);
     assert.match(html, /src="\/icons\/alogs-loader\.js\?v=0\.4\.0"/u, page);
   }
 });
