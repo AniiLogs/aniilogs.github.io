@@ -258,7 +258,7 @@ test("the server refuses what no editor makes", () => {
     (p) => { p.blocks[0].at = [0, 0, 200, 1e6]; }, (p) => { p.blocks[0].at = [0, 0.5, 200, 50]; }, (p) => { p.blocks[0].at = ["0", 0, 200, 50]; }, (p) => { p.blocks[0].at = [0, 0, 200]; },
     (p) => { p.blocks[1].phone = [0, 0, 400, 50]; }, (p) => { p.blocks[1].on = "secret"; }, (p) => { delete p.blocks[1].at; }, (p) => { delete p.blocks[1].on; },
     (p) => { p.blocks[0].id = "other"; }, (p) => { p.blocks.push(p.blocks[0]); }, (p) => { p.blocks[0].back = "url(x)"; }, (p) => { p.blocks[0].type = "gone"; }, (p) => { p.v = 4; p.look = 0; },
-    (p) => { p.blocks[0].font = "Comic"; }, (p) => { p.look.cover = "https://example.com/x.png"; }, (p) => { p.look.background = "photo:../x"; }, (p) => { p.look.frame = "38"; },
+    (p) => { p.blocks[0].font = "Comic"; }, (p) => { p.look.cover = "https://example.com/x.png"; }, (p) => { p.look.background = "photo:../x"; }, (p) => { p.look.frame = "38x"; },
     (p) => { p.blocks.push({ id: "photo-1", type: "photo", photo: "https://example.com/x.png", hidden: true }); }, (p) => { p.blocks.find((b) => b.id === "numbers").pick = ["cash"]; },
   ];
   for (const [at, spoil] of wrong.entries()) { const p = page(); spoil(p); assert.equal(server.cleanProfilePage(p), null, `wrong ${at}`); }

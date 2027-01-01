@@ -34,6 +34,11 @@ test("Online now and Recently joined left the profile's cards for the sidebar", 
   assert.match(sidebar, /keep their profile out of these lists/u);                           // the "others" count
 });
 
+test("on a profile the lists stand beside the page or not at all", () => {
+  assert.match(sidebar, /if \(want === "profile" && !wide\.matches\) \{ sidebar\.remove\(\); return; \}/u);
+  assert.doesNotMatch(sidebarCss, /is-foot|has-no-side/u);
+});
+
 test("the phone strip is a real button that says what it opens", () => {
   assert.match(sidebar, /element\("button", "site-sidebar-toggle"\)/u);
   assert.match(sidebar, /setAttribute\("aria-expanded", "false"\)/u);

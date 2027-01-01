@@ -41,12 +41,6 @@
 .site-sidebar.is-open .site-sidebar-chevron { transform: rotate(180deg); }
 .site-sidebar:not(.is-docked):not(.is-open) .site-sidebar-panels { display: none; }
 .site-sidebar:not(.is-docked).is-open .site-sidebar-panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin-top: 0.6rem; }
-/* a profile (its page has both sides to itself): open at the foot, a list beside the other; its player can leave them out */
-.site-sidebar.is-foot { margin: 1.6rem 0 2rem; }
-.site-sidebar.is-foot .site-sidebar-toggle { display: none !important; }
-.site-sidebar.is-foot .site-sidebar-panels.site-sidebar-panels.site-sidebar-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin: 0; }
-main > .site-sidebar.is-foot { zoom: 1; }      /* <main> is drawn larger on big screens already */
-body.has-no-side .site-sidebar { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .site-sidebar-chevron { transition: none; }
 }

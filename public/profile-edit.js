@@ -521,8 +521,7 @@ function drawLooksTab() {
     lookGroup("Letters", ...fontChoices(look.font, (font) => setPage({ font }, `font-${font}`))),
     more("look", segments("Background of the blocks", BACKS, look.back, (back) => setPage({ back }, `behind-${back}`), "behind"),
       segments("Titles of the blocks", BARS, look.bar, (bar) => setPage({ bar }, `bar-${bar}`), "bar"),
-      segments("Corners", [["round", "Round"], ["square", "Square"]], look.corners, (corners) => setPage({ corners }, `corners-${corners}`), "corners"),
-      segments("Players online, under your page", [["", "Show"], ["none", "Hide"]], look.side || "", (side) => setLook({ side }, `side-${side}`), "side")),
+      segments("Corners", [["round", "Round"], ["square", "Square"]], look.corners, (corners) => setPage({ corners }, `corners-${corners}`), "corners")),
     group("Start from a layout", ways), panelButton("Start over", () => commit(Blocks.startOver(page), "", "over"), "over"),
     element("p", "pp-tab-note", "Your texts, photos and picture stay. Undo brings the old page back."));
 }
@@ -693,8 +692,15 @@ function contentOf(block, page) {
     case "picture": {
       const none = panelButton("None", () => { const { picture, ...rest } = look; commit({ ...page, look: rest }, "picture"); });
       none.disabled = !look.picture;
+      // the one worn in the game stays around it until another is picked, or none
+      const worn = ownPage.overview.worn?.headFrame;
+      const frame = (to, tool) => setLook({ frame: to }, tool, "picture");
+      const bare = panelButton("None", () => frame("none", "frame-none"), "frame-none");
+      bare.disabled = look.frame === "none" || !(look.frame || worn);
+      const game = worn && look.frame ? [panelButton("As in the game", () => frame("", "frame-game"), "frame-game")] : [];
+      const pick = panelButton(Number(look.frame) ? "Pick another frame" : "Pick a frame", () => pickFrame(look.frame, (id) => frame(id, "frame-pick")), "frame-pick");
       return [lookGroup("Picture", panelButton(look.picture ? "Pick another Aniimo" : "Pick an Aniimo", changePicture), none),
-        segments("Frame around the picture", [["", "As in the game"], ["none", "None"]], look.frame || "", (frame) => setLook({ frame }, `frame-${frame}`, "picture"), "frame")];
+        lookGroup("Frame around the picture", pick, ...game, bare)];
     }
     case "cover": return [lookGroup("Picture", ...placeChoices(look.cover, (cover) => commit(Blocks.setCover(page, cover), "cover", `cover-${cover}`), "cover"))];
     case "name": return [panelButton("Name and who can see your page", () => openEditTab("who"))];

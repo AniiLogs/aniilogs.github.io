@@ -34,7 +34,7 @@ const ROW_TABS = Object.freeze(["all", "overview", "season", "collection", "phot
 // what a look or a block may be, by the name it is kept under; the first is what goes without saying
 export const PAGE_CHOICES = Object.freeze({
   back: ["glass", "solid", "none"], bar: ["plain", "bar", "none"], corners: ["round", "square"], scale: ["", "s", "l", "xl"], align: ["", "left", "center", "right"], stand: ["", "top", "middle", "bottom"],
-  frame: ["", "none"], side: ["", "none"], tall: ["", "low", "tall"], place: ["", "top", "middle"],
+  tall: ["", "low", "tall"], place: ["", "top", "middle"],
 });
 export const PAGE_NUMBERS = Object.freeze(["level", "stars", "sparkling", "badges", "aniimo", "style", "prismana", "lumin"]);
 const OWN_BLOCKS_MAX = 12;
@@ -49,6 +49,7 @@ const FONTS = Object.freeze(["classic", "bold", "calm"]);
 const PHOTO = /^photo:([A-Za-z0-9_-]{1,64})$/u;
 const PHOTO_ID = /^[A-Za-z0-9_-]{1,64}$/u;
 const FORM = /^\d{4,10}$/u;
+const FRAME = /^[1-9]\d{0,5}$/u;                 // an avatar frame of the game, by its id
 export const HEADLINE_MAX = 80;
 export const LINE_MAX = 120;
 export const TITLE_MAX = 40;
@@ -234,11 +235,11 @@ function cleanPageBlock(raw, rows) {
 function cleanBlocksPage(raw) {
   const look = raw.look ?? {};
   if (typeof look !== "object" || Array.isArray(look)) return null;
-  const { background = "plains", color = "mint", font = "classic", picture = "", back = "glass", bar = "plain", corners = "round", cover = "", frame = "", side = "" } = look;
+  const { background = "plains", color = "mint", font = "classic", picture = "", back = "glass", bar = "plain", corners = "round", cover = "", frame = "" } = look;
   if (!PAGE_BACKGROUNDS.includes(background) && !PHOTO.test(background)) return null;
   if (cover && (cover === "plain" || !PAGE_BACKGROUNDS.includes(cover)) && !PHOTO.test(cover)) return null;
   if (!COLORS.includes(color) || !PAGE_FONTS.includes(font) || (picture && !FORM.test(String(picture)))) return null;
-  if (!allowed("back", back) || !allowed("bar", bar) || !allowed("corners", corners) || !allowed("frame", frame) || !allowed("side", side)) return null;
+  if (!allowed("back", back) || !allowed("bar", bar) || !allowed("corners", corners) || (frame && frame !== "none" && !FRAME.test(String(frame)))) return null;
   if (raw.v === 2 && (!Array.isArray(raw.rows) || raw.rows.length > ROWS_MAX)) return null;
   const rows = raw.v === 2 ? raw.rows.map(cleanRow) : null;
   if (rows && (rows.includes(null) || rows.filter((row) => row.cover).length > 1)) return null;
@@ -246,7 +247,7 @@ function cleanBlocksPage(raw) {
   const blocks = raw.blocks.map((block) => cleanPageBlock(block, rows));
   if (blocks.includes(null) || new Set(blocks.map((block) => block.id)).size !== blocks.length) return null;
   if (blocks.filter((block) => Object.hasOwn(PAGE_OWN, block.type)).length > PAGE_OWN_MAX) return null;
-  return { look: { background, color, font, back, bar, corners, cover, ...(picture ? { picture: String(picture) } : {}), ...(frame ? { frame } : {}), ...(side ? { side } : {}) }, rows, blocks };
+  return { look: { background, color, font, back, bar, corners, cover, ...(picture ? { picture: String(picture) } : {}), ...(frame ? { frame: String(frame) } : {}) }, rows, blocks };
 }
 
 // A page as sent or stored, cleaned; null when anything in it isn't allowed.
@@ -368,7 +369,7 @@ export function pageForVisitor(page, { about, photos, hidden = [], photoIds = []
   const { background, ...look } = page.look;
   if (photoOf(look.cover) && !there.has(photoOf(look.cover))) look.cover = "";
   const off = hiddenOn(page);
-  if (off.has("picture")) delete look.picture;
+  if (off.has("picture")) { delete look.picture; delete look.frame; }
   if (off.has("cover")) look.cover = "";
   // What the player keeps to themselves leaves only its place on the canvas: the blocks under it move up by it.
   const seen = (block) => !block.hidden && !gone.has(block.id);

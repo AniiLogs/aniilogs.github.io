@@ -169,8 +169,7 @@ async function drawLook(look) {
   pageRoot.dataset.corners = look.corners;
   pageRoot.dataset.background = photo ? "photo" : look.background;
   document.body.classList.toggle("has-page-wall", look.background !== "plain");
-  document.body.classList.toggle("has-no-side", look.side === "none");              // site-sidebar.css
-  pagePart("picture").classList.toggle("no-frame", look.frame === "none");
+  void drawFrame(look.frame);                      // profile-worn.js
   if (wallDrawn === look.background) return;
   wallDrawn = look.background;
   const wall = pagePart("wall");
@@ -842,7 +841,7 @@ function dragPhoto(event, { node: panel, grid, others, drop }) {
   } });
 }
 
-// ---- the two pickers: any Aniimo, or one of the player's photos
+// ---- the pickers: any Aniimo, one of the player's photos, a frame for the picture
 function pickerDialog(title) {
   const dialog = element("dialog", "pp-dialog");
   const head = element("div", "pp-dialog-head");
@@ -888,6 +887,31 @@ function pickAniimo(put) {
       for (const { item, words } of items) { item.hidden = !window.AniilogsSearch.any(asked, (one) => one.every((word) => words.includes(word))); if (!item.hidden) shown += 1; }
       note.textContent = shown ? "" : "No Aniimo matches that.";
     });
+  });
+}
+// the avatar frames of the game, newest first, whichever the player has there
+function pickFrame(now, put) {
+  const dialog = pickerDialog("Pick a frame");
+  const list = element("ul", "pp-dialog-grid is-frames");
+  const note = element("p", "pp-dialog-note", "Loading…");
+  dialog.append(note, list);
+  void loadContentData("profile_worn.json").then((data) => {
+    const frames = ProfileWorn.frames(data, window.AniipediaI18n?.locale || "en");
+    note.textContent = frames.length ? "" : "The frames couldn't be loaded right now.";
+    list.append(...frames.map(({ id, name }) => {
+      const item = element("li");
+      const button = element("button");
+      button.type = "button";
+      button.setAttribute("aria-pressed", String(String(id) === now));
+      const picture = element("img");
+      picture.alt = ""; picture.loading = "lazy"; picture.src = wornPicture("frame", id);
+      const words = element("span", "", name);
+      words.dataset.i18nSkip = "";
+      button.append(picture, words);
+      button.addEventListener("click", () => { dialog.close(); put(String(id)); });
+      item.append(button);
+      return item;
+    }));
   });
 }
 function pickPhoto(put) {

@@ -31,11 +31,13 @@ const ProfileWorn = (() => {
     const names = data?.frames?.[worn?.headFrame];
     return names ? { id: worn.headFrame, name: nameIn(data, names, locale) } : null;
   }
+  // all of them, to pick one from
+  const frames = (data, locale) => Object.keys(data?.frames || {}).map(Number).sort((a, b) => b - a).map((id) => frame(data, { headFrame: id }, locale));
   function badges(data, worn, locale) {
     return (worn?.shownBadges || []).filter((id) => data?.badges?.[id])
       .map((id) => ({ id, tier: data.badges[id][0], name: nameIn(data, data.badges[id][1], locale) }));
   }
-  return { TIERS, title, frame, badges };
+  return { TIERS, title, frame, frames, badges };
 })();
 if (typeof module !== "undefined") module.exports = ProfileWorn;
 
@@ -50,7 +52,6 @@ async function drawWorn({ worn }) {
   const title = pagePart("title");
   title.textContent = ProfileWorn.title(data, worn, locale);
   title.hidden = !title.textContent;
-  drawFrame(ProfileWorn.frame(data, worn, locale), asked);
   const list = ProfileWorn.badges(data, worn, locale).map(({ id, tier, name }) => {
     const item = element("li");
     item.dataset.tier = tier;
@@ -68,15 +69,21 @@ async function drawWorn({ worn }) {
   fixedCame();                                    // profile-tabs.js
 }
 
-// Around the picture once it is here; the picture itself is drawn anew by drawPicture (profile-page.js)
-function drawFrame(frame, asked) {
+// Around the picture once it is here: the frame picked for the page, "none", or else the one worn in the game. The
+// picture itself is drawn anew by drawPicture (profile-page.js)
+let frameDrawn = 0;
+async function drawFrame(picked) {
+  const id = picked === "none" ? 0 : Number(picked) || overviewSeen().worn?.headFrame || 0;
+  if (id === frameDrawn) return;
+  frameDrawn = id;
   const holder = pagePart("picture");
-  holder.classList.remove("has-frame");
-  holder.removeAttribute("title");
-  if (!frame) return;
+  const data = id ? await loadContentData("profile_worn.json") : null;
+  if (id !== frameDrawn) return;
+  const frame = ProfileWorn.frame(data, { headFrame: id }, window.AniipediaI18n?.locale || "en");
+  if (!frame) { holder.classList.remove("has-frame"); holder.removeAttribute("title"); return; }
   const picture = new Image();
   picture.addEventListener("load", () => {
-    if (asked !== wornAsked) return;
+    if (id !== frameDrawn) return;
     holder.style.setProperty("--pp-frame", `url("${picture.src}")`);
     holder.classList.add("has-frame");
     holder.title = frame.name;

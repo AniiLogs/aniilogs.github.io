@@ -91,14 +91,14 @@ body.has-page-wall .pp-share :is(.pp-visibility, .profile-share-note, .pp-report
 .pp-block[data-align="right"] { text-align: right; }
 
 /* ---- picture and name */
-/* the avatar frame from the game: a square of 288 with an opening of 170 in its middle, the picture just under its edge */
+/* an avatar frame of the game: a square of 288 with an opening of 170 in its middle, the picture just under its edge */
 .pp-face-place { --pp-face: 100cqw; position: relative; width: fit-content; }
-.pp-face-place:has(.has-frame:not(.no-frame)) { --pp-face: 69.4cqw; margin: calc(var(--pp-face) * 0.2) calc(var(--pp-face) * 0.22); }
+.pp-face-place:has(.has-frame) { --pp-face: 69.4cqw; margin: calc(var(--pp-face) * 0.2) calc(var(--pp-face) * 0.22); }
 [data-align="center"] > .pp-face-place { margin-inline: auto; }
 [data-align="right"] > .pp-face-place { margin-left: auto; }
 .pp-picture { position: relative; display: grid; place-items: center; }
 .pp-picture > * { width: var(--pp-face); height: var(--pp-face); border-radius: 50%; background: color-mix(in srgb, var(--pp-me) 20%, #fffaf0); box-shadow: 0 0 0 4px var(--cream), 0 6px 22px rgba(0, 0, 0, 0.35); object-fit: cover; }
-.pp-picture.has-frame:not(.no-frame)::after { content: ""; position: absolute; top: 50%; left: 50%; width: calc(var(--pp-face) * 1.655); aspect-ratio: 1; transform: translate(-50%, -50%); background: var(--pp-frame) center / contain no-repeat; pointer-events: none; }
+.pp-picture.has-frame::after { content: ""; position: absolute; top: 50%; left: 50%; width: calc(var(--pp-face) * 1.655); aspect-ratio: 1; transform: translate(-50%, -50%); background: var(--pp-frame) center / contain no-repeat; pointer-events: none; }
 .pp-letter { display: grid; place-items: center; color: var(--pp-me-ink); font-size: 3.2rem; font-weight: 800; text-shadow: none; }
 .pp-names h2 { margin: 0 0 0.3rem; color: var(--ink); font: var(--head-weight) clamp(1.7rem, 11cqw, 2.5rem) / 1.12 var(--face); letter-spacing: var(--head-space); text-transform: var(--head-case); overflow-wrap: anywhere; }
 .pp-names .profile-presence { padding-left: 0.15rem; background: none; color: inherit; }
@@ -393,6 +393,8 @@ body.has-page-wall .pp-share :is(.pp-visibility, .profile-share-note, .pp-report
 .pp-dialog-grid button { display: grid; width: 100%; height: 100%; justify-items: center; align-content: start; gap: 3px; padding: 8px 4px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); font: 650 0.82rem/1.25 var(--pp-sans); cursor: pointer; overflow-wrap: anywhere; }
 .pp-dialog-grid button:is(:hover, :focus-visible) { border-color: var(--teal); outline: none; background: color-mix(in srgb, var(--teal) 12%, transparent); }
 .pp-dialog-grid img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.pp-dialog-grid.is-frames img { width: 92px; height: 92px; border-radius: 0; object-fit: contain; }
+.pp-dialog-grid button[aria-pressed="true"] { border-color: var(--teal); }
 .pp-dialog-grid.is-photos img { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--line); }
 .pp-dialog-grid small { color: var(--ink-soft); font-weight: 500; }
 
