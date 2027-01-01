@@ -156,8 +156,8 @@
     "sha256": "ffce908e559b4c01246445641b104380a65aaf75d76709424d2ed7a366d0a61e"
   },
   "explorer/own-aniimo.js": {
-    "tag": "0.1.0",
-    "sha256": "4442e999f504770510a95b9a66cb0d4be24ad3720acfc290d45c31c43ea6fc8f"
+    "tag": "0.1.2-ring",
+    "sha256": "a6f83e729d00c366a27aefde7e28bdc3fd9e19c7a9eeb5e1c2808e5159a27944"
   },
   "explorer/party-picture.js": {
     "tag": "0.1.0",
