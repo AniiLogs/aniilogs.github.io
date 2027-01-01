@@ -73,7 +73,7 @@ import { cardPngResponse, createCardLetters, createPlacementLinks, escapeLinkHtm
 import { ANIIMO_CARD_PATH, ANIIMO_INDEX_VERSION, ANIIMO_PATH, aniimoLinkIndex, createAniimoLinks } from "./aniimo-links.js";
 import { createMapLinks, MAP_LINK_API_PATH, MAP_LINK_PATH } from "./map-links.js";
 import { createOutings, OUTINGS_PICTURE_PATH } from "./outings.js";
-import { copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fightLogChecks, interlinkCheckLimits, interlinkDpsChecks, interlinkVerdict, limitPreview, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
+import { bossRecords, copyAgreement, eggCheckLimits, eggMatchChecks, eggStandingChecks, fightLogChecks, interlinkCards, interlinkCheckLimits, interlinkVerdict, limitPreview, outliersOf, RETIRED_RULES, screenCheckLimits, screenChecks, staffReasons } from "./run-checks.js";
 import { fightStats, parseFightCsv } from "./fight-log.js";
 import { feedbackThreads } from "./feedback-threads.js";
 import { WAITING, discord, reviewConfig, reviewInteraction, syncReviews } from "./review-post.js";
@@ -3031,9 +3031,11 @@ const RUN_SCORE = (s) => `COALESCE(${s}.score, CASE WHEN ${s}.verify_state = 'ma
 
 const BETTER_INTERLINK = (b, c) => `(COALESCE(${b}.stars, -1) > COALESCE(${c}.stars, -1) OR (COALESCE(${b}.stars, -1) = COALESCE(${c}.stars, -1)
   AND (COALESCE(${RUN_SCORE(b)}, -1) > COALESCE(${RUN_SCORE(c)}, -1) OR (COALESCE(${RUN_SCORE(b)}, -1) = COALESCE(${RUN_SCORE(c)}, -1) AND ${b}.created_at < ${c}.created_at))))`;
+// an outlier staff haven't decided yet (run checks: no state, the outlier kept in the check)
+const WAITING_OUTLIER = (s) => `(${s}.verify_state IS NULL AND json_valid(COALESCE(${s}.verify_json, '{}')) AND json_extract(${s}.verify_json, '$.outlier[0]') IS NOT NULL)`;
 // the better run has its own pictures and is through its check (5 minutes in, not waiting for or failing a reading), so
 // the older proof is never gone before the run that replaces it has held up
-const PROVEN_BETTER = `b.evidence_key IS NOT NULL AND COALESCE(b.verify_state, '') NOT IN ('pending', 'mismatch', 'unreadable')
+const PROVEN_BETTER = `b.evidence_key IS NOT NULL AND COALESCE(b.verify_state, '') NOT IN ('pending', 'mismatch', 'unreadable') AND NOT ${WAITING_OUTLIER("b")}
   AND COALESCE(json_extract(b.verify_json, '$.queued'), 0) = 0 AND b.created_at < CAST(strftime('%s', 'now') AS INTEGER) - 300`;
 // a run holding its sender's best of a ladder's figure for that boss and week: its ladder's proof. A tie goes to the better run
 const SELF_FIGURE = (s, figure) => `(SELECT json_extract(me.value, '$.${figure}') FROM json_each(${s}.players_json) me WHERE json_extract(me.value, '$.self') = 1)`;
@@ -3058,7 +3060,7 @@ const NOBODYS_BEST = `(
     AND EXISTS (SELECT 1 FROM leaderboard_submissions b WHERE b.discord_id = c.discord_id AND b.kind = 'sim_run' AND b.cycle IS c.cycle AND b.trial IS c.trial
       AND b.difficulty IS c.difficulty AND b.status = 'visible' AND COALESCE(b.outcome, '') <> 'invalid' AND b.submission_id <> c.submission_id AND b.cleared = 1
       AND (COALESCE(c.cleared, 0) = 0 OR b.clear_time_s < c.clear_time_s OR (b.clear_time_s = c.clear_time_s AND b.created_at < c.created_at))))
-) AND COALESCE(c.verify_state, '') NOT IN ('pending', 'mismatch')
+) AND COALESCE(c.verify_state, '') NOT IN ('pending', 'mismatch') AND NOT ${WAITING_OUTLIER("c")}
   AND NOT (json_valid(c.verify_json) AND json_extract(c.verify_json, '$.reviewOnly.flags[0]') IS NOT NULL
     AND json_extract(c.verify_json, '$.reviewOnly.decision') IS NULL)`;     // a run waiting for staff keeps its pictures
 
@@ -6361,7 +6363,7 @@ async function submitLeaderboardRecord(request, env) {
   const moderatorHidden = await inheritModeration(env, submissionId).catch((error) => { console.error("Hiding a hidden run's copy failed", error); return false; });
   // runs its checks hold get a review thread on Discord, settled ones lose theirs
   if (record.kind === "sim_run") await reviewsInLine(env);
-  // the review-only checks (Egg Heist's figures, a result read off the screen, Interlink Avg DPS): listed for staff,
+  // the review-only checks (Egg Heist's figures, a result read off the screen, the fight log): listed for staff,
   // nothing else changes
   await reviewOnlyCheck(env, submissionId, record, existing).catch((error) => { console.error("Review-only checks failed", error); });
   try {
@@ -6374,7 +6376,10 @@ async function submitLeaderboardRecord(request, env) {
     // ... and while today's cap has room, up to 2 of the oldest queued runs (so a raised cap or the daily reset
     // works through the queue by itself)
     // ... and the run's other copies again (an agreeing copy verifies them all)
-    const checking = checkRun(env, submissionId, { fresh: true }).then(() => checkRunCopies(env, submissionId)).then(() => drainRunChecks(env, 2))
+    // ... and the boss's runs that stand differently with this one (checkOutliersAgain)
+    const kept = new Map();
+    const checking = checkRun(env, submissionId, { fresh: true, kept }).then(() => checkRunCopies(env, submissionId, kept))
+      .then(() => checkOutliersAgain(env, submissionId, kept)).then(() => drainRunChecks(env, 2))
       .catch((error) => console.error("Run checks failed", error));
     if (env.waitUntil) env.waitUntil(checking);
     else await checking;
@@ -6653,7 +6658,7 @@ function compareReading(row, result, battle) {
 //   - stars track score: each star is worth about 1,000, so stars = min(floor(score / 1000), the slot's cap), give or
 //     take one (36,230 with 6 stars fails);
 //   - the players' Avg DPS add up to about the team DPS (within 35%);
-//   - no player's Avg DPS is above the whole team's, nor above 3x an even share in a full party;
+//   - no player's Avg DPS is above the whole team's;
 //   - "cleared" only with the slot's full kill stars.
 // - notes: kept for staff, never a reason for anything - the players' Avg DPS against the meter's DPS (aLogs' own
 //   estimate, often far off), and the star cap aLogs read from the game against the rules' (else the game changed).
@@ -6686,10 +6691,9 @@ function freeRunChecks(row, cycle) {
     notes.push({ rule: "Avg DPS add up to the meter's DPS", sent: row.meterDps, expected: sum });
   }
   const team = Number(row.teamDps) || 0;
-  const share = players.length >= 4 && team > 0 ? (3 * team) / players.length : Infinity;
   for (const player of players) {
     const dps = Number(player.avgDps);
-    if (team > 0 && (dps > team * 1.1 || dps > share)) misread.push({ rule: "Avg DPS plausible", player: player.name || null, sent: dps, teamDps: team });
+    if (team > 0 && dps > team * 1.1) misread.push({ rule: "Avg DPS plausible", player: player.name || null, sent: dps, teamDps: team });
   }
   if (row.cleared === 1 && row.stars != null && Number(row.stars) < clear) misread.push({ rule: "cleared needs full stars", sent: row.stars, expected: clear });
   return { flags, misread, notes, cap };
@@ -6880,7 +6884,8 @@ async function aiReadingsLeft(env) {
 
 const RUN_CHECK_COLUMNS = `SELECT discord_id AS discordId, kind, cycle, boss_id AS bossId, score, stars, cleared,
   clear_time_s AS clearTimeS, team_dps AS teamDps, meter_dps AS meterDps, players_json AS playersJson, extra_json AS extraJson,
-  client_version AS version, verify_state AS verifyState, verify_json AS verifyJson FROM leaderboard_submissions WHERE submission_id = ?`;
+  client_version AS version, verify_state AS verifyState, verify_json AS verifyJson, boss_name AS bossName,
+  battle_evidence_key AS battleKey, proof_pruned_at AS prunedAt FROM leaderboard_submissions WHERE submission_id = ?`;
 // Writes a run's check. The review-only checks' part ($.reviewOnly, reviewOnlyCheck) is kept as it is.
 const saveRunCheck = (env, submissionId, state, detail) => {
   const text = JSON.stringify(detail);
@@ -6905,18 +6910,76 @@ async function runCopyRows(env, submissionId, row) {
   return { me, copies: [me, ...(results || []).map(({ playersJson, ...copy }) => ({ ...copy, players: parseJsonColumn(playersJson) || [] }))] };
 }
 
+// What the players of one fight reached, over all its weeks (run-checks.js bossRecords), for comparing a run with the best of
+// them: { runs: Map(id -> { state, listed, settled, counts, players }), records }. The fight is the boss with its second boss
+// of that week: a pair is compared with the same pair only, for two bosses at once give other numbers than one of them. kept:
+// a Map for one piece of work that checks several runs, so each fight is read once.
+const decidedOnDps = (check) => Boolean(check?.reviewOnly?.decision) && (check.reviewOnly.flags || []).some((flag) => RETIRED_RULES.includes(flag.rule));
+// once a run's pictures are deleted there is nothing staff could look at
+const picturesGone = (row) => Boolean(row.prunedAt) && !row.battleKey;
+async function bossField(env, { bossId, cycle }, { cycles = null, kept = null } = {}) {
+  const id = String(bossId);
+  const list = cycles || await interlinkCycles(env);
+  const fightOf = (week) => { const boss = week?.bosses.find((one) => String(one.id) === id); return boss ? `${id}+${boss.second?.id ?? ""}` : null; };
+  const key = fightOf(interlinkCycle(list, cycle));
+  if (!key) return null;
+  if (kept?.has(key)) return kept.get(key);
+  const weeks = list.filter((week) => fightOf(week) === key).map((week) => week.id);
+  const { results } = await env.DB.prepare(
+    `SELECT submission_id AS id, status, outcome, game_uid AS gameUid, verify_state AS state, players_json AS playersJson,
+       battle_evidence_key AS battleKey, proof_pruned_at AS prunedAt, json_extract(extra_json, '$.lineup') AS lineupJson, CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.reviewOnly') END AS reviewJson,
+       CASE WHEN json_valid(verify_json) THEN json_extract(verify_json, '$.outlier[0]') IS NOT NULL ELSE 0 END AS listed
+     FROM leaderboard_submissions WHERE mode = 'interlink' AND kind = 'interlink_run' AND status IN ('visible', 'hidden')
+       AND cycle IN (SELECT value FROM json_each(?)) AND boss_id = ?`,
+  ).bind(JSON.stringify(weeks), id).all();
+  const runs = new Map((results || []).map((row) => {
+    const reviewOnly = parseJsonColumn(row.reviewJson);
+    const { cards } = interlinkCards({ players: parseJsonColumn(row.playersJson) || [], lineup: parseJsonColumn(row.lineupJson) }, slotIsBot);
+    return [row.id, {
+      id: row.id, state: row.state ?? null, listed: Boolean(row.listed),
+      settled: row.state === "confirmed" || row.state === "rejected" || decidedOnDps({ reviewOnly }) || picturesGone(row),
+      counts: row.status === "visible" && row.outcome !== "invalid" && row.state !== "rejected" && reviewOnly?.decision?.decision !== "rejected",
+      players: cards.filter((item) => item.avgDps > 0).map(({ card, player, avgDps }) => ({ card, avgDps,
+        uid: player.uid || (player.self === true && row.gameUid) || null, name: player.name ? player.skel || nameSkeleton(player.name) : null })),
+    }];
+  }));
+  const field = { runs, records: bossRecords([...runs.values()]) };
+  kept?.set(key, field);
+  return field;
+}
+// A run comes in: the fight's other runs that now stand differently (others reached what one was listed for, or there are
+// players to compare with at last) are checked again, and the listed ones' numbers brought up to date. A tick stays.
+async function checkOutliersAgain(env, submissionId, kept) {
+  const rule = interlinkCheckLimits(env)?.outlier;
+  const row = rule && await env.DB.prepare("SELECT boss_id AS bossId, cycle FROM leaderboard_submissions WHERE submission_id = ?").bind(submissionId).first();
+  const field = row?.bossId ? await bossField(env, row, { kept }) : null;
+  const again = [...(field?.runs.values() || [])].filter((run) => run.id !== submissionId && (run.listed
+    || (!run.settled && run.state !== "mismatch" && run.state !== "match" && outliersOf(run.players, field.records, rule).length > 0)));
+  for (const { id } of again.slice(0, 20)) await checkRun(env, id, { kept });
+}
+
 // Checks one stored Interlink run and saves the outcome (interlinkVerdict). A run a staff member decided is left alone.
 // fresh: a new or re-sent run (readings made before are of other pictures). ai: read now while today's cap has room,
 // else queue the run ("pending" until it is read). dryRun: nothing is read or written. force: read its pictures again
-// (POST /api/admin/run-checks/<id>/read; a staff decision still stands). Returns what happened, counts-friendly:
+// (POST /api/admin/run-checks/<id>/read; a staff decision still stands). kept: see bossField. Returns what happened, counts-friendly:
 // { outcome, state, changed, misread: [rule], version, staff: [reason] } - or null for a run that isn't an Interlink run.
-async function checkRun(env, submissionId, { fresh = false, ai = true, dryRun = false, force = false, cycles = null, retryUnreadable = false } = {}) {
+async function checkRun(env, submissionId, { fresh = false, ai = true, dryRun = false, force = false, cycles = null, retryUnreadable = false, kept = null } = {}) {
   const row = await env.DB.prepare(RUN_CHECK_COLUMNS).bind(submissionId).first();
   if (!row || row.kind !== "interlink_run") return null;
   const before = parseJsonColumn(row.verifyJson) || {};
   const decided = row.verifyState === "confirmed" || row.verifyState === "rejected" || Boolean(before.review);
   if (decided && !force) return { outcome: "staff decided (left alone)", state: row.verifyState, changed: false, misread: [], version: row.version, staff: [] };
   const { flags, misread, notes, cap } = freeRunChecks(row, interlinkCycle(cycles || await interlinkCycles(env), row.cycle));
+  // far above what the best of the others reach in the same fight: staff look first. The rest of its check goes on as for any
+  // run, so it has its tick at once when it is no outlier any more. A stored run keeps the tick it has.
+  const rule = decided || decidedOnDps(before) || picturesGone(row) || (!fresh && row.verifyState === "match") ? null : interlinkCheckLimits(env)?.outlier;
+  const list = cycles || await interlinkCycles(env);
+  const field = rule && row.bossId ? await bossField(env, row, { cycles: list, kept }) : null;
+  const outlier = outliersOf(field?.runs.get(submissionId)?.players || [], field?.records, rule).map((flag) => ({ ...flag, boss: interlinkBossName(list, row.bossId, row.bossName, row.cycle) }));
+  if (outlier.length) {
+    const { meterFarOff, meter, sum } = interlinkCards({ players: parseJsonColumn(row.playersJson) || [], meterDps: row.meterDps });
+    if (meterFarOff) for (const flag of outlier) Object.assign(flag, { meterDps: meter, cardsSum: sum });
+  }
   const { me, copies } = await runCopyRows(env, submissionId, row);
   const agreement = copyAgreement(me, copies);
   const full = (parseJsonColumn(row.extraJson) || {}).proofFull || {};
@@ -6947,9 +7010,10 @@ async function checkRun(env, submissionId, { fresh = false, ai = true, dryRun = 
       // over today's cap: queued ("pending", still ranked); read when there's room - after the 00:00 UTC reset or a
       // higher VERIFY_DAILY_LIMIT, by the next runs that come in or an administrator's drain
       const queued = { rules: { flags, misread, notes }, ...(agreement.senders > 1 ? { copies: { senders: agreement.senders, agreeing: agreement.agreeing } } : {}),
-        reason, queued: true, ...(reading ? { model: VERIFY_MODEL, readings, reading } : {}) };
-      if (!decided) await saveRunCheck(env, submissionId, "pending", queued);
-      return { outcome: "waiting for a reading", state: "pending", changed: row.verifyState !== "pending", misread: misread.map((flag) => flag.rule), version: row.version, staff: [] };
+        reason, queued: true, ...(reading ? { model: VERIFY_MODEL, readings, reading } : {}), ...(outlier.length ? { outlier } : {}) };
+      const waiting = outlier.length ? null : "pending";
+      if (!decided) await saveRunCheck(env, submissionId, waiting, queued);
+      return { outcome: "waiting for a reading", state: waiting, changed: (row.verifyState ?? null) !== waiting, misread: misread.map((flag) => flag.rule), version: row.version, staff: outlier.length ? ["outlier"] : [] };
     }
     reading = await readRun(env, full);
     readings += 1;
@@ -6957,18 +7021,20 @@ async function checkRun(env, submissionId, { fresh = false, ai = true, dryRun = 
     verdict = judge();
   }
   const first = compared();
-  const state = decided ? row.verifyState : verdict.state;
+  const held = outlier.length > 0 && verdict.state !== "mismatch";               // (a mismatch is on the staff list already)
+  const state = decided ? row.verifyState : held ? null : verdict.state;
   const detail = {
     rules: { flags, misread, notes },
     ...(agreement.senders > 1 ? { copies: { senders: agreement.senders, agreeing: agreement.agreeing } } : {}),
-    ...(verdict.verifiedBy ? { verifiedBy: verdict.verifiedBy } : {}),
+    ...(verdict.verifiedBy && !held ? { verifiedBy: verdict.verifiedBy } : {}),
+    ...(held ? { outlier } : decided && before.outlier ? { outlier: before.outlier } : {}),
     ...(verdict.staff ? { staff: verdict.staff } : {}),
     ...(reason ? { reason } : {}),
     ...(reading ? { model: VERIFY_MODEL, readings, reading, checked: first.checked, differences: first.differences, ...(first.suspect ? { suspect: first.suspect } : {}) } : {}),
     ...(verdict.note ? { readingNote: verdict.note } : {}),
     ...(decided && before.review ? { review: before.review } : {}),
   };
-  const outcome = needs ? "would be read"
+  const outcome = held ? "staff list" : needs ? "would be read"
     : state === "match" ? (verdict.verifiedBy === "copies" ? "verified by copies" : "verified by the reading")
       : state === "mismatch" ? "staff list"
         : state === "unreadable" ? "no badge (picture unreadable)"
@@ -6977,7 +7043,7 @@ async function checkRun(env, submissionId, { fresh = false, ai = true, dryRun = 
               : verdict.note ? `no badge (${verdict.note})`
                 : reading ? "no badge (the reading differs only on time or Battle Data)" : "no badge (nothing to check it by)";
   const result = { outcome, state, changed: state !== (row.verifyState ?? null), misread: misread.map((flag) => flag.rule), readingNote: verdict.note || null, version: row.version,
-    staff: (verdict.staff || []).map((item) => (item.why === "impossible" ? item.rule : item.why)) };
+    staff: held ? ["outlier"] : (verdict.staff || []).map((item) => (item.why === "impossible" ? item.rule : item.why)) };
   if (dryRun || (!result.changed && stableJson(detail) === stableJson((({ reviewOnly: _review, ...rest }) => rest)(before)))) return result;
   try {
     await saveRunCheck(env, submissionId, state, detail);
@@ -6994,13 +7060,13 @@ async function checkRun(env, submissionId, { fresh = false, ai = true, dryRun = 
   return result;
 }
 // After a copy arrives, the run's other copies are checked again: an agreeing copy verifies them all.
-async function checkRunCopies(env, submissionId) {
+async function checkRunCopies(env, submissionId, kept = null) {
   const { results } = await env.DB.prepare(
     `SELECT o.submission_id AS id FROM leaderboard_submissions me JOIN leaderboard_submissions o
        ON json_extract(o.extra_json, '$.sharedRun') = json_extract(me.extra_json, '$.sharedRun') AND o.submission_id <> me.submission_id
      WHERE me.submission_id = ? AND json_extract(me.extra_json, '$.sharedRun') IS NOT NULL AND o.kind = 'interlink_run' LIMIT 12`,
   ).bind(submissionId).all();
-  for (const { id } of results || []) await checkRun(env, id);
+  for (const { id } of results || []) await checkRun(env, id, { kept });
 }
 
 // Reads the oldest queued runs while today's cap has room: up to max of them. Returns how many were read.
@@ -7371,7 +7437,7 @@ function runCheckBadge(state) {
   return state === "match" || state === "confirmed" ? "verified" : state === "pending" ? "pending" : null;
 }
 
-// Review-only checks (Egg Heist's figures, a result read off the screen, an Interlink run's Avg DPS and fight log): a run that fails
+// Review-only checks (Egg Heist's figures, a result read off the screen, an Interlink run's fight log): a run that fails
 // one is listed for staff and
 // nothing else changes - not its place, its visibility, or any badge. Their flags live in the check's JSON alone
 // ($.reviewOnly: { flags, decision? }); verify_state and the badge never see them. Run as a record is stored: a re-send
@@ -7383,8 +7449,6 @@ async function reviewOnlyCheck(env, submissionId, record, previous) {
   if (record.kind === "interlink_run") {
     const extra = parseJsonColumn(record.extraJson) || {};
     const limits = interlinkCheckLimits(env);
-    flags.push(...interlinkDpsChecks({ players: parseJsonColumn(record.playersJson) || [], lineup: extra.lineup, teamDps: record.teamDps, meterDps: record.meterDps },
-      limits, slotIsBot, partyBySeat));
     // the fight log's figures (stored with this send, or kept from an earlier one)
     flags.push(...fightLogChecks(extra.fightStats, limits));
   }
@@ -7406,6 +7470,7 @@ async function reviewOnlyCheck(env, submissionId, record, previous) {
   const before = (parseJsonColumn(stored?.verifyJson) || {}).reviewOnly || null;
   if (!flags.length && !before) return;
   if (before && stableJson(before.flags) === stableJson(flags)) return;
+  if (!flags.length && decidedOnDps({ reviewOnly: before })) return;           // what staff decided about its DPS stays
   if (!flags.length) {
     await env.DB.prepare("UPDATE leaderboard_submissions SET verify_json = json_remove(verify_json, '$.reviewOnly') WHERE submission_id = ? AND json_valid(verify_json)")
       .bind(submissionId).run();
@@ -7450,10 +7515,12 @@ const RUN_PLAYER_NAME = `COALESCE((SELECT character_name FROM game_characters gc
 const proofLinks = (submissionId) => ({ crop: `/api/leaderboard/submissions/${submissionId}/evidence`, full: `/api/leaderboard/submissions/${submissionId}/evidence?shot=full`,
   battleFull: `/api/leaderboard/submissions/${submissionId}/evidence?shot=battle_full` });
 
-// The runs waiting for a staff decision: possible cheats only - an Interlink run the checks put on the staff list, a
+// The runs waiting for a staff decision: possible cheats only - an Interlink run the checks put on the staff list, one far
+// above what the best of the others reach in the same fight (an outlier), a
 // Holo-Battle Sim run they hold off the boards, and any run a review-only check flagged - with no decision yet.
 const STAFF_LISTED = `((s.verify_state = 'mismatch' AND json_extract(s.verify_json, '$.review') IS NULL
     AND (s.kind = 'interlink_run' OR (s.kind = 'sim_run' AND json_extract(s.verify_json, '$.held') = 1)))
+  OR ${WAITING_OUTLIER("s")}
   OR (json_valid(s.verify_json) AND json_extract(s.verify_json, '$.reviewOnly.flags[0]') IS NOT NULL
     AND json_extract(s.verify_json, '$.reviewOnly.decision') IS NULL))`;
 // GET /api/admin/run-checks/staff[?count=1] (administrators and the owner): the list (newest first, at most 100), each
@@ -7477,7 +7544,7 @@ async function staffRunChecks(request, env) {
     count,
     runs: (results || []).map(({ playersJson, verifyJson, state, bossId, ...row }) => {
       const check = parseJsonColumn(verifyJson) || {};
-      const listed = state === "mismatch" && !check.review;
+      const listed = (state === "mismatch" || (state === null && check.outlier?.length)) && !check.review;
       const read = check.reading?.result || null;
       return {
         ...row, bossName: interlinkBossName(list, bossId, row.bossName, row.cycle),
@@ -7511,14 +7578,14 @@ async function reviewRunCheck(request, env, submissionId) {
   if (!["confirmed", "rejected"].includes(body.decision)) return json({ error: "decision must be confirmed or rejected." }, 400);
   const row = await env.DB.prepare(
     `SELECT verify_state AS state, verify_json AS verifyJson FROM leaderboard_submissions
-     WHERE submission_id = ? AND (verify_state IS NOT NULL OR (json_valid(verify_json) AND json_extract(verify_json, '$.reviewOnly') IS NOT NULL))`,
+     WHERE submission_id = ? AND (verify_state IS NOT NULL OR (json_valid(verify_json) AND (json_extract(verify_json, '$.reviewOnly') IS NOT NULL OR json_extract(verify_json, '$.outlier[0]') IS NOT NULL)))`,
   ).bind(submissionId).first();
   if (!row) return json({ error: "No check for this run." }, 404);
   const decision = { by: account.discordId, decision: body.decision, at: Math.floor(Date.now() / 1000) };
   const check = parseJsonColumn(row.verifyJson) || {};
   if (check.reviewOnly) check.reviewOnly = { ...check.reviewOnly, decision };
   // a review-only flag alone: the decision is recorded there and nothing else changes (not the state, so not the badge)
-  if (check.reviewOnly && row.state !== "mismatch") {
+  if (check.reviewOnly && row.state !== "mismatch" && !(row.state === null && check.outlier?.length)) {
     await env.DB.prepare("UPDATE leaderboard_submissions SET verify_json = ? WHERE submission_id = ?").bind(JSON.stringify(check), submissionId).run();
     return json({ ok: true, submissionId, state: row.state ?? null, reviewOnly: true });
   }
@@ -7537,10 +7604,21 @@ async function reviewRunCheck(request, env, submissionId) {
 // again with today's rules (checkRun), max runs a call (default 100, at most 300) in the order they were stored, after
 // the cursor the last call answered. A dry run unless apply is true. Never touches a run a staff member decided, never
 // reads a picture (a run that needs a reading is queued, with apply), and changes nothing but the check's own columns.
+// The fixed Avg DPS limits' flags (RETIRED_RULES) come off the review list where staff hadn't decided (retired: how many runs).
 // Counts only: per outcome, per staff reason, the misreads per rule and app build (for fixing the app's reader), and
 // the readings whose difference didn't count, per reason (readingAgainst).
 // retryUnreadable: true sets aside a stored reading that read nothing, so the run is read again (queued, with apply) -
 // for once the second reading works again.
+async function dropRetiredFlags(env, submissionId, check, dryRun) {
+  const flags = check?.reviewOnly?.flags || [];
+  const left = flags.filter((flag) => !RETIRED_RULES.includes(flag.rule));
+  if (check?.reviewOnly?.decision || left.length === flags.length) return false;
+  if (!dryRun) {
+    await env.DB.prepare(`UPDATE leaderboard_submissions SET verify_json = ${left.length ? "json_set(verify_json, '$.reviewOnly.flags', json(?))" : "json_remove(verify_json, ?)"} WHERE submission_id = ?`)
+      .bind(left.length ? JSON.stringify(left) : "$.reviewOnly", submissionId).run();
+  }
+  return true;
+}
 async function recheckRunChecks(request, env) {
   const account = await leaderboardAccount(request, env);
   if (!can(account, "logs.read")) return json({ error: "Access denied." }, 403);
@@ -7563,9 +7641,12 @@ async function recheckRunChecks(request, env) {
   const readingNotes = {};
   const was = {};
   let changed = 0;
+  let retired = 0;
+  const kept = new Map();
   for (const row of rows) {
-    const before = await env.DB.prepare("SELECT verify_state AS state FROM leaderboard_submissions WHERE submission_id = ?").bind(row.id).first();
-    const checked = await checkRun(env, row.id, { dryRun: !apply, ai: false, cycles, retryUnreadable: body.retryUnreadable === true });
+    const before = await env.DB.prepare("SELECT verify_state AS state, verify_json AS verifyJson FROM leaderboard_submissions WHERE submission_id = ?").bind(row.id).first();
+    if (await dropRetiredFlags(env, row.id, parseJsonColumn(before?.verifyJson), !apply)) retired += 1;
+    const checked = await checkRun(env, row.id, { dryRun: !apply, ai: false, cycles, retryUnreadable: body.retryUnreadable === true, kept });
     if (!checked) continue;
     outcomes[checked.outcome] = (outcomes[checked.outcome] || 0) + 1;
     if (checked.changed) {
@@ -7582,7 +7663,7 @@ async function recheckRunChecks(request, env) {
     }
   }
   const last = rows.at(-1);
-  return json({ dryRun: !apply, rows: rows.length, outcomes, changed, changes: was, staff, misread, readingNotes,
+  return json({ dryRun: !apply, rows: rows.length, outcomes, changed, changes: was, staff, retired, misread, readingNotes,
     next: (results || []).length > max && last ? `${last.at}.${last.id}` : null });
 }
 
@@ -7603,7 +7684,7 @@ async function previewRunCheckLimits(request, env) {
      WHERE kind IN ('eggheist_match', 'eggheist_season', 'interlink_run') OR (json_valid(extra_json) AND json_extract(extra_json, '$.screenCheck') IS NOT NULL)`,
   ).all();
   const rows = (results || []).map(({ extraJson, playersJson, ...row }) => ({ ...row, extra: parseJsonColumn(extraJson) || {}, players: parseJsonColumn(playersJson) || [] }));
-  return json(limitPreview(rows, { egg: body.egg ?? null, screen: body.screen ?? null, interlink: body.interlink ?? null }, slotIsBot, partyBySeat));
+  return json(limitPreview(rows, { egg: body.egg ?? null, screen: body.screen ?? null, interlink: body.interlink ?? null }, slotIsBot));
 }
 
 // POST /api/admin/run-checks/<id>/read (administrators and the owner): reads one Interlink run's pictures again now,
