@@ -214,5 +214,9 @@
  "runs.you": "Tú",
  "runs.blessings": "Bendiciones",
  "runs.season_buffs": "Ventajas de temporada",
- "runs.season_buffs_tip": "Las ventajas de temporada están activas de forma predeterminada. En el modo cooperativo, se aplicarán las ventajas de temporada del líder de la alineación."
+ "runs.season_buffs_tip": "Las ventajas de temporada están activas de forma predeterminada. En el modo cooperativo, se aplicarán las ventajas de temporada del líder de la alineación.",
+ "runs.fix_slipped": "aLogs leyó mal los datos de combate de esta partida en su momento: algunos números se corrieron un lugar. Ya están donde corresponden.",
+ "runs.fix_swapped": "En su momento, aLogs confundió las tarjetas de dos jugadores en esta partida. Cada jugador vuelve a tener sus propios números.",
+ "runs.fix_card": "En su momento, aLogs le dio a un jugador la tarjeta de otra persona en esta partida. Ya vuelve a tener sus propios números.",
+ "runs.fix_award": "En su momento, aLogs leyó mal el número de un premio en esta partida. Ya es correcto."
 }

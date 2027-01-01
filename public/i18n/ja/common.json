@@ -67,7 +67,6 @@
  "common.off": "オフ",
  "common.cancel": "キャンセル",
  "common.verified": "確認済み",
- "common.verified_another_player_s_copy_of": "確認済み：別のプレイヤーが送ったこのプレイのコピー、またはその画像で裏付けられています",
  "common.pending": "保留中",
  "common.pending_its_check_hasn_t_run": "保留中：まだチェックが行われていません",
  "common.invalid": "無効",
@@ -368,5 +367,9 @@
  "common.december_10_2026": "2026年12月10日",
  "common.search_several_tip": "「;」で区切ると、複数まとめて検索できます",
  "common.search_several_hint": "複数まとめて検索：a; b",
- "common.defeat": "失敗"
+ "common.defeat": "失敗",
+ "common.auto_verified": "自動確認済み",
+ "common.verified_by_name": "{name} が確認済み",
+ "common.verified_by_staff": "スタッフが確認済み",
+ "common.checked_and_corrected_by_claude": "Claude が確認・修正済み"
 }

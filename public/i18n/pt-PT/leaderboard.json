@@ -119,7 +119,6 @@
  "leaderboard.best_run_per_player_per_boss": "Melhor partida por jogador e por chefe",
  "leaderboard.ranked_by_score_pick_another_ladder": "Ordenado por pontuação; escolha outro ranking no menu de cada tabela",
  "leaderboard.only_what_the_result_screens_show": "Só o que os ecrãs de resultados mostram: pontuação, estrelas, tempo de conclusão, DPS da equipa e o DPS médio, dano de RUPTURA e cura de cada jogador.",
- "leaderboard.confirmed_by_another_player_s_copy": "confirmada pela cópia da partida de outro jogador ou pelas suas imagens ·",
  "leaderboard.its_check_hasn_t_run_yet": "a verificação ainda não foi feita ·",
  "leaderboard.sent_without_proof_pictures_no_badge": "enviada sem imagens de prova · sem insígnia: não confirmada por nenhum dos dois",
  "leaderboard.submitted": "Enviado",
@@ -281,7 +280,6 @@
  "leaderboard.name_1st_ranked_with_another_run": "<span>Nome (1.º)</span> classificado com outra partida",
  "leaderboard.verified_run_2": "<span>✓</span> partida verificada",
  "leaderboard.team_score": "<span>#</span><span>Equipa</span><span>Pontuação</span>",
- "leaderboard.confirmed_by_another_player_s_copy_2": "<span>✓</span> confirmada pela cópia da partida de outro jogador ou pelas suas imagens · <span>i</span> a verificação ainda não foi feita · <span>✕</span> enviada sem imagens de prova · sem insígnia: não confirmada por nenhum dos dois",
  "leaderboard.game_mode": "Modo de jogo",
  "leaderboard.board": "Tabela",
  "leaderboard.also_rank_players_who_aren_t": "Classificar também os jogadores que não estão associados: colegas de equipa conhecidos apenas pelo nome lido no ecrã e utilizadores da aplicação cujo nome de personagem nunca foi lido. Serve para detetar duplicados e nomes mal lidos. Sem isto, uma linha de equipa continua a listar os colegas não associados, mais esbatidos e sem classificação.",
@@ -505,5 +503,8 @@
  "leaderboard.egg_ties_rule": "Em caso de empate, fica à frente a maior percentagem de partidas com extração. As partidas cujo resultado ou formação não foi lido não contam.",
  "leaderboard.rows_one_player": "Aqui cada linha é um jogador: partidas a solo ou uma classificação com o valor próprio de cada jogador.",
  "leaderboard.points_per_season": "Os AniiPoints são contados por etapa ou temporada.",
- "leaderboard.team_size": "Tamanho da equipa"
+ "leaderboard.team_size": "Tamanho da equipa",
+ "leaderboard.legend_auto_verified": "verificado automaticamente: a cópia de outro jogador ou as imagens da partida confirmam-no ·",
+ "leaderboard.legend_staff": "verificado pela equipa ·",
+ "leaderboard.legend_claude": "verificado e corrigido pelo Claude ·"
 }

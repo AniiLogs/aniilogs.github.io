@@ -214,5 +214,9 @@
  "runs.you": "Você",
  "runs.blessings": "Bênçãos",
  "runs.season_buffs": "Bônus da temporada",
- "runs.season_buffs_tip": "Os Bônus da Temporada ficam ativos por padrão. No modo cooperativo, os Bônus da Temporada do líder da formação serão aplicados."
+ "runs.season_buffs_tip": "Os Bônus da Temporada ficam ativos por padrão. No modo cooperativo, os Bônus da Temporada do líder da formação serão aplicados.",
+ "runs.fix_slipped": "Na altura, o aLogs leu mal os dados de combate desta partida: alguns números ficaram deslocados uma posição. Já estão no lugar certo.",
+ "runs.fix_swapped": "Na altura, o aLogs trocou os cartões de dois jogadores nesta partida. Cada jogador voltou a ter os seus números.",
+ "runs.fix_card": "Na altura, o aLogs deu a um jogador o cartão de outra pessoa nesta partida. Já voltou a ter os seus números.",
+ "runs.fix_award": "Na altura, o aLogs leu mal o número de um prémio nesta partida. Já está certo."
 }

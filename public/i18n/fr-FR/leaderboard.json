@@ -119,7 +119,6 @@
  "leaderboard.best_run_per_player_per_boss": "Meilleure partie par joueur et par boss",
  "leaderboard.ranked_by_score_pick_another_ladder": "Classé par score ; choisissez une autre échelle dans le menu de chaque tableau",
  "leaderboard.only_what_the_result_screens_show": "Uniquement ce que montrent les écrans de résultats : score, étoiles, temps de victoire, DPS de l’équipe, ainsi que le DPS moyen, les dégâts de RUPTURE et les soins de chaque joueur.",
- "leaderboard.confirmed_by_another_player_s_copy": "confirmée par la copie de la partie d’un autre joueur ou par ses images ·",
  "leaderboard.its_check_hasn_t_run_yet": "sa vérification n’a pas encore eu lieu ·",
  "leaderboard.sent_without_proof_pictures_no_badge": "envoyée sans images de preuve · sans badge : confirmée par aucun des deux",
  "leaderboard.submitted": "Envoyé",
@@ -281,7 +280,6 @@
  "leaderboard.name_1st_ranked_with_another_run": "<span>Nom (1er)</span> classé avec une autre partie",
  "leaderboard.verified_run_2": "<span>✓</span> partie vérifiée",
  "leaderboard.team_score": "<span>#</span><span>Équipe</span><span>Score</span>",
- "leaderboard.confirmed_by_another_player_s_copy_2": "<span>✓</span> confirmée par la copie de la partie d’un autre joueur ou par ses images · <span>i</span> sa vérification n’a pas encore eu lieu · <span>✕</span> envoyée sans images de preuve · sans badge : confirmée par aucun des deux",
  "leaderboard.game_mode": "Mode de jeu",
  "leaderboard.board": "Tableau",
  "leaderboard.also_rank_players_who_aren_t": "Classer aussi les joueurs non liés : les coéquipiers connus seulement par le nom lu à l’écran, et les utilisateurs de l’application dont le nom de personnage n’a jamais été lu. Utile pour repérer les doublons et les noms mal lus. Sans cette option, une ligne d’équipe affiche quand même ses coéquipiers non liés, en plus discret et sans rang.",
@@ -505,5 +503,8 @@
  "leaderboard.egg_ties_rule": "En cas d’égalité, la plus grande part de matchs avec extraction l’emporte. Les matchs dont le résultat ou la composition n’a pas été lu ne comptent pas.",
  "leaderboard.rows_one_player": "Ici, chaque ligne est un joueur : parties en solo ou classement selon le chiffre propre à chaque joueur.",
  "leaderboard.points_per_season": "Les AniiPoints sont comptés par période ou par saison.",
- "leaderboard.team_size": "Taille de l’équipe"
+ "leaderboard.team_size": "Taille de l’équipe",
+ "leaderboard.legend_auto_verified": "vérifié automatiquement : la copie d'un autre joueur ou les images de la partie le confirment ·",
+ "leaderboard.legend_staff": "vérifié par l'équipe ·",
+ "leaderboard.legend_claude": "contrôlé et corrigé par Claude ·"
 }

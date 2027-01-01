@@ -137,7 +137,6 @@
  "home.time_up": "หมดเวลา",
  "home.quit_at_cleartimes": "ออกที่ {clearTimeS}",
  "home.no_clear": "ไม่เคลียร์",
- "home.confirmed_another_player_s_copy_of": "ยืนยันแล้ว: สำเนารอบนี้ของผู้เล่นอื่นตรงกัน หรือเว็บไซต์อ่านรูปภาพของรอบนี้อีกครั้งแล้วตรงกัน",
  "home.its_check_hasn_t_run_yet": "ยังไม่ได้ตรวจสอบ: เว็บไซต์จะอ่านรูปภาพของรอบนี้อีกครั้งในไม่ช้า",
  "home.new_best": "สถิติใหม่",
  "home.this_run_beat_one_of_the": "รอบนี้ทำได้ดีกว่าสถิติหนึ่งของผู้เล่นในตอนที่บันทึก",

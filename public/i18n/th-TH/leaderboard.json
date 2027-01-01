@@ -119,7 +119,6 @@
  "leaderboard.best_run_per_player_per_boss": "รอบที่ดีที่สุดของผู้เล่นแต่ละคนต่อบอสแต่ละตัว",
  "leaderboard.ranked_by_score_pick_another_ladder": "จัดอันดับตามคะแนน เลือกแลดเดอร์อื่นได้ในเมนูของแต่ละกระดาน",
  "leaderboard.only_what_the_result_screens_show": "เฉพาะสิ่งที่หน้าจอผลลัพธ์แสดง: คะแนน ดาว เวลาเคลียร์ DPS ทีม และ DPS เฉลี่ย ดาเมจทำลาย และการรักษาของผู้เล่นแต่ละคน",
- "leaderboard.confirmed_by_another_player_s_copy": "ยืนยันโดยสำเนารอบนี้ของผู้เล่นอื่นหรือโดยรูปภาพของรอบนี้ ·",
  "leaderboard.its_check_hasn_t_run_yet": "ยังไม่ได้ตรวจสอบ ·",
  "leaderboard.sent_without_proof_pictures_no_badge": "ส่งมาโดยไม่มีรูปภาพหลักฐาน · ไม่มีเครื่องหมาย: ไม่ได้รับการยืนยันจากทั้งสองอย่าง",
  "leaderboard.submitted": "ส่งเมื่อ",
@@ -281,7 +280,6 @@
  "leaderboard.name_1st_ranked_with_another_run": "<span>ชื่อ (อันดับ 1)</span> ได้อันดับด้วยรอบอื่น",
  "leaderboard.verified_run_2": "<span>✓</span> รอบที่ยืนยันแล้ว",
  "leaderboard.team_score": "<span>#</span><span>ทีม</span><span>คะแนน</span>",
- "leaderboard.confirmed_by_another_player_s_copy_2": "<span>✓</span> ยืนยันโดยสำเนารอบนี้ของผู้เล่นอื่นหรือโดยรูปภาพของรอบนี้ · <span>i</span> ยังไม่ได้ตรวจสอบ · <span>✕</span> ส่งมาโดยไม่มีรูปภาพหลักฐาน · ไม่มีเครื่องหมาย: ไม่ได้รับการยืนยันจากทั้งสองอย่าง",
  "leaderboard.game_mode": "โหมดเกม",
  "leaderboard.board": "กระดาน",
  "leaderboard.also_rank_players_who_aren_t": "จัดอันดับผู้เล่นที่ยังไม่ลิงก์ด้วย: เพื่อนร่วมทีมที่รู้จักเพียงชื่อที่อ่านจากหน้าจอ และผู้ใช้แอปที่ไม่เคยอ่านชื่อตัวละครได้ ใช้สำหรับหาชื่อซ้ำและชื่อที่อ่านผิด หากปิดไว้ แถวของทีมจะยังแสดงเพื่อนร่วมทีมที่ยังไม่ลิงก์ แบบจางลงและไม่มีอันดับ",
@@ -505,5 +503,8 @@
  "leaderboard.egg_ties_rule": "หากเท่ากัน ผู้ที่มีสัดส่วนแมตช์ที่หลบหนีสำเร็จสูงกว่าจะอยู่ก่อน แมตช์ที่อ่านผลหรือปาร์ตี้ไม่ได้จะไม่ถูกนับ",
  "leaderboard.rows_one_player": "ที่นี่แต่ละแถวคือผู้เล่นหนึ่งคน: รอบที่เล่นคนเดียว หรืออันดับตามตัวเลขของผู้เล่นแต่ละคนเอง",
  "leaderboard.points_per_season": "AniiPoints นับแยกตามช่วงหรือซีซัน",
- "leaderboard.team_size": "ขนาดทีม"
+ "leaderboard.team_size": "ขนาดทีม",
+ "leaderboard.legend_auto_verified": "ตรวจสอบอัตโนมัติแล้ว: ยืนยันด้วยบันทึกของผู้เล่นอื่นหรือภาพของรอบนั้น ·",
+ "leaderboard.legend_staff": "ตรวจสอบโดยทีมงาน ·",
+ "leaderboard.legend_claude": "Claude ตรวจสอบและแก้ไขแล้ว ·"
 }

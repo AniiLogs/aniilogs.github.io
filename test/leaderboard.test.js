@@ -4007,6 +4007,81 @@ test("the run viewer names an award as the game's cards do (Best DPS), for all t
   }
 });
 
+test("migration 0063: the corrected runs get their numbers, the orange tick and the note; the old ones are kept, a changed run is left alone, a re-send brings nothing back", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev, EVIDENCE: evidenceStore() });
+  const sql = readFileSync(resolve(import.meta.dirname, "..", "migrations", "0063_corrected_runs.sql"), "utf8");
+  const n = "(-?\\d+|NULL)";
+  const rows = [...sql.matchAll(new RegExp(`\\('([\\w-]+)', '(\\w+)', (\\d), ${Array(7).fill(n).join(", ")}\\)`, "gu"))]
+    .map(([, run, how, i, ...numbers]) => ({ run, how, i: Number(i), numbers: numbers.map((value) => (value === "NULL" ? null : Number(value))) }));
+  const runs = [...new Set(rows.map((row) => row.run))];
+  assert.deepEqual([rows.length, runs.length, [...new Set(rows.map((row) => row.how))].sort()], [55, 15, ["award", "card", "slipped", "swapped"]]);
+  const token = await namedToken(env, SESSIONS.dev);
+  const put = async (id, players, more = {}) => {
+    assert.equal((await call(env, "/api/leaderboard/submissions", { token, method: "POST", body: run(`r-${id}`, { players: [{ name: "DevOne", self: true, avgDps: 1 }], ...more }) })).status, 201);
+    sqlite.prepare("UPDATE leaderboard_submissions SET submission_id = ?, players_json = ?, team_dps = 777 WHERE client_run_id = ?").run(id, JSON.stringify(players), `r-${id}`);
+  };
+  const before = (id) => rows.filter((row) => row.run === id).map((row, i) => ({ name: `P${i}`, avgDps: row.numbers[0], breakValue: 1, damageTaken: 2, heal: 3, stat: "Most Healing", value: 3, ai: false }));
+  const [changed, ...rest] = runs;
+  for (const id of rest) await put(id, before(id));
+  await put(changed, before(changed).map((slot) => ({ ...slot, avgDps: 5 })));
+  const read = rest[1];
+  sqlite.prepare("UPDATE leaderboard_submissions SET score = NULL, stars = 17, verify_state = 'match', verify_json = ? WHERE submission_id = ?").run(JSON.stringify({ reading: { result: { score: 17050, stars: 17 } } }), read);
+  const row = (id) => sqlite.prepare("SELECT players_json AS players, verify_state AS state, verify_json AS json, team_dps AS team, score, stars FROM leaderboard_submissions WHERE submission_id = ?").get(id);
+  const untouched = row(changed);
+  sqlite.prepare("INSERT INTO leaderboard_submissions (submission_id, discord_id, mode, kind, client_run_id, verify_state, verify_json, created_at, updated_at) VALUES ('by-staff-00', ?, 'interlink', 'interlink_run', 'bs', 'confirmed', ?, 1, 1)")
+    .run(IDS.user, JSON.stringify({ review: { by: IDS.dev, decision: "confirmed", at: 1 } }));
+  sqlite.exec(sql);
+  assert.deepEqual(row(changed), untouched);
+  for (const id of rest) {
+    const now = row(id);
+    const fixed = rows.filter((one) => one.run === id);
+    const check = JSON.parse(now.json);
+    assert.deepEqual(JSON.parse(now.players), before(id).map((slot, i) => ({ ...slot, avgDps: fixed[i].numbers[1], breakValue: fixed[i].numbers[2], damageTaken: fixed[i].numbers[3], heal: fixed[i].numbers[4], value: fixed[i].numbers[5] ?? 3 })), id);
+    assert.deepEqual([now.state, now.team, check.review.by, check.correction], ["confirmed", fixed[0].numbers[6], "claude", fixed[0].how]);
+    assert.deepEqual([check.before.teamDps, check.before.players], [777, fixed.map((one) => [one.numbers[0], 1, 2, 3, 3])]);
+  }
+  assert.equal(row(read).score, 17050);                                          // the score only its picture had said
+  assert.equal(JSON.parse(row("by-staff-00").json).review.name, "DevOne");       // who verified a run before this
+  // what everybody is told: the tick and the note, never an account
+  const seen = await (await call(env, `/api/leaderboard/submissions/${read}/evidence?shot=list`)).json();
+  assert.equal(seen.correction, rows.find((one) => one.run === read).how);
+  assert.deepEqual([seen.canVerify, seen.check], [undefined, { by: "claude" }]);
+  // the run sent again by an old copy, and settled with it: the numbers stay
+  const was = row(read);
+  assert.ok([200, 201].includes((await call(env, "/api/leaderboard/submissions", { token, method: "POST", body: run(`r-${read}`, { players: before(read).map((slot) => ({ name: slot.name, avgDps: 999999 })), teamDps: 5 }) })).status));
+  assert.deepEqual([JSON.parse(row(read).players).map((slot) => slot.avgDps), row(read).team, row(read).state], [JSON.parse(was.players).map((slot) => slot.avgDps), was.team, "confirmed"]);
+});
+
+test("staff verify a run without a tick: blue, with their character's name; not for players, and an automatic tick needs none", async () => {
+  const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev });
+  const token = await namedToken(env, SESSIONS.user);
+  await namedToken(env, SESSIONS.dev);
+  assert.equal((await sendWithScreens(env, token, run("plain"))).status, 201);
+  const id = idOf(sqlite, "plain");
+  const list = async (session) => (await call(env, `/api/leaderboard/submissions/${id}/evidence?shot=list`, session ? { session } : {})).json();
+  const verify = (session, decision = "confirmed") => call(env, `/api/admin/run-checks/${id}`, { session, method: "POST", body: { decision } });
+  const entry = async () => (await (await call(env, "/api/leaderboard/entries?kind=interlink_run&best=0")).json()).entries.find((one) => one.submissionId === id);
+  assert.deepEqual([(await list()).canVerify, (await list(SESSIONS.user)).canVerify, (await list(SESSIONS.dev)).canVerify], [undefined, undefined, true]);
+  assert.equal((await entry()).check ?? null, null);
+  assert.equal((await verify(SESSIONS.user)).status, 403);
+  assert.equal((await verify(SESSIONS.dev, "rejected")).status, 404);            // nothing against it: nothing to reject
+  // one that waits for a reading: it waits no more
+  sqlite.prepare("UPDATE leaderboard_submissions SET verify_state = 'pending', verify_json = json_set(COALESCE(verify_json, '{}'), '$.queued', json('true')) WHERE submission_id = ?").run(id);
+  const answer = await (await verify(SESSIONS.dev)).json();
+  assert.deepEqual(answer.check, { by: "staff", name: "DevOne" });
+  assert.deepEqual((await entry()).check, { by: "staff", name: "DevOne" });
+  assert.equal(JSON.stringify(await entry()).includes(`"by":"${IDS.dev}"`), false);
+  assert.equal(stateOf(sqlite, "plain").check.queued, undefined);
+  assert.equal((await list(SESSIONS.dev)).canVerify, undefined);
+  const board = await (await call(env, "/api/leaderboard/interlink?cycle=3005")).json();
+  const mine = board.bosses.flatMap((boss) => boss.entries).find((one) => Object.values(one.proofIds || {}).includes(id));
+  assert.deepEqual(mine.checks.score, { by: "staff", name: "DevOne" });
+  // a run with its own tick
+  sqlite.prepare("UPDATE leaderboard_submissions SET verify_state = 'match' WHERE submission_id = ?").run(id);
+  assert.equal((await list(SESSIONS.dev)).canVerify, undefined);
+  assert.equal((await entry()).check, "verified");
+});
+
 test("migration 0062: the awards read off the runs' pictures go to their card, and only there", async () => {
   const { sqlite } = await setup();
   sqlite.exec("PRAGMA foreign_keys = OFF");
@@ -5564,7 +5639,7 @@ test("review-only checks: a flagged Egg Heist or screen-read run is listed for s
   assert.equal((await staff(plain)).count, 0);
   const listed = await staff(flagged);
   assert.equal(listed.count, 3);
-  assert.deepEqual(listed.runs.map((r) => r.decides), ["nothing", "nothing", "nothing"]);
+  assert.deepEqual(listed.runs.map((r) => r.decides), ["badge", "badge", "badge"]);
   const rules = (id) => stateOf(flagged.sqlite, id).check.reviewOnly.flags.map((flag) => flag.rule);
   assert.deepEqual(rules("egg-big"), ["egg loot", "egg time", "egg defeats"]);
   assert.deepEqual(rules("eggheist-S1"), ["egg points"]);

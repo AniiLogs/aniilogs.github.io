@@ -137,7 +137,6 @@
  "home.time_up": "時間切れ",
  "home.quit_at_cleartimes": "{clearTimeS}で離脱",
  "home.no_clear": "クリアなし",
- "home.confirmed_another_player_s_copy_of": "確認済み：別のプレイヤーが送ったこのプレイのコピーと一致したか、サイトが画像を読み直して一致しました。",
  "home.its_check_hasn_t_run_yet": "まだ確認されていません：サイトがまもなく画像を読み直します。",
  "home.new_best": "ベスト更新",
  "home.this_run_beat_one_of_the": "このプレイは記録された時点で、プレイヤーのベストのいずれかを更新しました。",

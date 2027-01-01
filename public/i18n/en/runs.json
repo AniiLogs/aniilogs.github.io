@@ -214,5 +214,9 @@
  "runs.you": "You",
  "runs.blessings": "Blessings",
  "runs.season_buffs": "Season Buffs",
- "runs.season_buffs_tip": "Season Buffs are active by default. In co-op, the team leader’s Season Buffs will apply."
+ "runs.season_buffs_tip": "Season Buffs are active by default. In co-op, the team leader’s Season Buffs will apply.",
+ "runs.fix_slipped": "aLogs misread this run's Battle Data back then: some numbers slipped one place. They are back where they belong.",
+ "runs.fix_swapped": "aLogs mixed up two players' cards in this run back then. Each player has their own numbers again.",
+ "runs.fix_card": "aLogs gave one player somebody else's card in this run back then. They have their own numbers again.",
+ "runs.fix_award": "aLogs misread an award's number in this run back then. It is right again."
 }

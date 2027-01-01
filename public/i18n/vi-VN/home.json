@@ -137,7 +137,6 @@
  "home.time_up": "hết giờ",
  "home.quit_at_cleartimes": "bỏ cuộc lúc {clearTimeS}",
  "home.no_clear": "không hoàn thành",
- "home.confirmed_another_player_s_copy_of": "Đã xác nhận: bản sao lượt chơi này của một người chơi khác khớp với nó, hoặc trang web đã đọc lại ảnh và kết quả trùng khớp.",
  "home.its_check_hasn_t_run_yet": "Chưa chạy kiểm tra: trang web sẽ sớm đọc lại ảnh của lượt này.",
  "home.new_best": "Kỷ lục mới",
  "home.this_run_beat_one_of_the": "Lượt này đã vượt một kỷ lục của người chơi vào lúc được ghi lại.",

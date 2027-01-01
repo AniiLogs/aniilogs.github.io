@@ -214,5 +214,9 @@
  "runs.you": "Bạn",
  "runs.blessings": "Phước Lành",
  "runs.season_buffs": "Bùa Lợi Mùa Giải",
- "runs.season_buffs_tip": "Bùa Lợi Mùa Giải mặc định có hiệu lực. Trong tổ đội, Bùa Lợi Mùa Giải của đội trưởng sẽ áp dụng cho toàn đội."
+ "runs.season_buffs_tip": "Bùa Lợi Mùa Giải mặc định có hiệu lực. Trong tổ đội, Bùa Lợi Mùa Giải của đội trưởng sẽ áp dụng cho toàn đội.",
+ "runs.fix_slipped": "Khi đó aLogs đọc sai dữ liệu chiến đấu của lượt này: một số con số bị lệch một vị trí. Giờ chúng đã về đúng chỗ.",
+ "runs.fix_swapped": "Khi đó aLogs nhầm thẻ của hai người chơi trong lượt này. Giờ mỗi người đã có lại số liệu của mình.",
+ "runs.fix_card": "Khi đó aLogs gán thẻ của người khác cho một người chơi trong lượt này. Giờ người đó đã có lại số liệu của mình.",
+ "runs.fix_award": "Khi đó aLogs đọc sai con số của một danh hiệu trong lượt này. Giờ đã đúng."
 }

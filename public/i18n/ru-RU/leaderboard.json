@@ -119,7 +119,6 @@
  "leaderboard.best_run_per_player_per_boss": "Лучший забег каждого игрока на каждого босса",
  "leaderboard.ranked_by_score_pick_another_ladder": "По очкам; другой рейтинг можно выбрать в меню каждой таблицы",
  "leaderboard.only_what_the_result_screens_show": "Только то, что показывают экраны результатов: очки, звезды, время прохождения, DPS команды, а также средний DPS, урон СОКРУШЕНИЯ и лечение каждого игрока.",
- "leaderboard.confirmed_by_another_player_s_copy": "подтвержден копией забега другого игрока или его изображениями ·",
  "leaderboard.its_check_hasn_t_run_yet": "проверка еще не проводилась ·",
  "leaderboard.sent_without_proof_pictures_no_badge": "отправлен без изображений-доказательств · без значка: не подтвержден ни тем, ни другим",
  "leaderboard.submitted": "Отправлено",
@@ -281,7 +280,6 @@
  "leaderboard.name_1st_ranked_with_another_run": "<span>Имя (1-й)</span> в рейтинге с другим забегом",
  "leaderboard.verified_run_2": "<span>✓</span> подтвержденный забег",
  "leaderboard.team_score": "<span>#</span><span>Команда</span><span>Очки</span>",
- "leaderboard.confirmed_by_another_player_s_copy_2": "<span>✓</span> подтвержден копией забега другого игрока или его изображениями · <span>i</span> проверка еще не проводилась · <span>✕</span> отправлен без изображений-доказательств · без значка: не подтвержден ни тем, ни другим",
  "leaderboard.game_mode": "Режим игры",
  "leaderboard.board": "Таблица",
  "leaderboard.also_rank_players_who_aren_t": "Также ранжировать непривязанных игроков: напарников, известных только по имени, прочитанному с экрана, и пользователей приложения, чье имя персонажа так и не было прочитано. Помогает находить дубли и неверно прочитанные имена. Без этого строка команды все равно показывает непривязанных напарников, бледнее и без места в рейтинге.",
@@ -505,5 +503,8 @@
  "leaderboard.egg_ties_rule": "При равенстве выше тот, у кого больше доля матчей с эвакуацией. Матчи, где не удалось прочитать итог или группу, не считаются.",
  "leaderboard.rows_one_player": "Здесь каждая строка — один игрок: одиночные забеги или рейтинг по собственным показателям игроков.",
  "leaderboard.points_per_season": "AniiPoints считаются за сплит или сезон.",
- "leaderboard.team_size": "Размер команды"
+ "leaderboard.team_size": "Размер команды",
+ "leaderboard.legend_auto_verified": "проверено автоматически: это подтверждает запись другого игрока или снимки забега ·",
+ "leaderboard.legend_staff": "проверено командой сайта ·",
+ "leaderboard.legend_claude": "проверено и исправлено Claude ·"
 }

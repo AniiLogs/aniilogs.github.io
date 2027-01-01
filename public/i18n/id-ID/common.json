@@ -67,7 +67,6 @@
  "common.off": "Nonaktif",
  "common.cancel": "Batal",
  "common.verified": "Terverifikasi",
- "common.verified_another_player_s_copy_of": "Terverifikasi: salinan run milik pemain lain atau gambarnya mengonfirmasinya",
  "common.pending": "Tertunda",
  "common.pending_its_check_hasn_t_run": "Tertunda: pemeriksaannya belum dijalankan",
  "common.invalid": "Tidak valid",
@@ -368,5 +367,9 @@
  "common.december_10_2026": "10 Desember 2026",
  "common.search_several_tip": "Beri ; di antara kata untuk mencari beberapa hal sekaligus",
  "common.search_several_hint": "Beberapa sekaligus: a; b",
- "common.defeat": "Kalah"
+ "common.defeat": "Kalah",
+ "common.auto_verified": "Terverifikasi otomatis",
+ "common.verified_by_name": "Diverifikasi oleh {name}",
+ "common.verified_by_staff": "Diverifikasi oleh staf",
+ "common.checked_and_corrected_by_claude": "Diperiksa dan diperbaiki oleh Claude"
 }

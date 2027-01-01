@@ -67,7 +67,6 @@
  "common.off": "Desativado",
  "common.cancel": "Cancelar",
  "common.verified": "Verificada",
- "common.verified_another_player_s_copy_of": "Verificada: a cópia da partida de outro jogador ou as suas imagens confirmam-na",
  "common.pending": "Pendente",
  "common.pending_its_check_hasn_t_run": "Pendente: a verificação ainda não foi feita",
  "common.invalid": "Inválida",
@@ -368,5 +367,9 @@
  "common.december_10_2026": "10 de dezembro de 2026",
  "common.search_several_tip": "Coloque ; entre as palavras para pesquisar várias coisas ao mesmo tempo",
  "common.search_several_hint": "Várias ao mesmo tempo: a; b",
- "common.defeat": "Derrota"
+ "common.defeat": "Derrota",
+ "common.auto_verified": "Verificado automaticamente",
+ "common.verified_by_name": "Verificado por {name}",
+ "common.verified_by_staff": "Verificado pela equipa",
+ "common.checked_and_corrected_by_claude": "Verificado e corrigido pelo Claude"
 }

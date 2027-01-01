@@ -132,9 +132,12 @@
         return;
       }
       const { comments, viewer } = state.data;
+      // a word from the site about the run itself (options.note): Claude's, on a run it corrected; no player wrote it
+      const note = options.note ? el("aside", { class: "cm-site-note" }, el("strong", {}, el("span", { class: "lb-check is-claude", "aria-hidden": "true", text: "✓" }),
+        el("span", { "data-i18n-skip": "", text: "Claude" })), el("p", { text: options.note })) : null;
       const list = comments.length ? el("div", { class: "cm-list" }, comments.map(commentNode))
         : el("p", { class: "cm-empty", text: "No comments yet." });
-      host.replaceChildren(el("div", { class: "cm-panel" }, viewer.following ? notificationSwitch(viewer) : null, list, composer(viewer)));
+      host.replaceChildren(el("div", { class: "cm-panel" }, viewer.following ? notificationSwitch(viewer) : null, note, list, composer(viewer)));
     }
 
     // "Notifications for this thread: On / Off", for signed-in accounts who follow it (on the run, or commented)

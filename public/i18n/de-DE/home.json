@@ -137,7 +137,6 @@
  "home.time_up": "Zeit abgelaufen",
  "home.quit_at_cleartimes": "abgebrochen bei {clearTimeS}",
  "home.no_clear": "kein Abschluss",
- "home.confirmed_another_player_s_copy_of": "Bestätigt: Die Kopie dieses Durchlaufs eines anderen Spielers stimmt überein, oder die Seite hat die Bilder erneut gelesen und sie passen.",
  "home.its_check_hasn_t_run_yet": "Die Prüfung ist noch nicht gelaufen: Die Seite liest die Bilder bald erneut.",
  "home.new_best": "Neuer Bestwert",
  "home.this_run_beat_one_of_the": "Dieser Durchlauf hat beim Erfassen einen der Bestwerte des Spielers übertroffen.",
