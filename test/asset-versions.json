@@ -87,6 +87,14 @@
     "tag": "0.2.8-two-places",
     "sha256": "dc8edfeab9e53e2aee1647bf3b41b60e54fb5b14fd1fb15a591168f1c69d8229"
   },
+  "explorer/card-draw.js": {
+    "tag": "0.1.0",
+    "sha256": "3ca0545baa8a1723332fa9f40ad346e03417845933c638abccddb9c31a85a05d"
+  },
+  "explorer/card-themes.js": {
+    "tag": "0.1.0",
+    "sha256": "bc4d8168ec90539b814f05cf8c10dde60121acd9c0789750992302f5709ca5eb"
+  },
   "explorer/checklist-collections.js": {
     "tag": "0.1.5-wearer-words",
     "sha256": "7069907ea38f53db4177e4db45bae4cf734462ce28da6bf3693ab7adbdbb2fa0"
@@ -148,8 +156,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.84-on-field",
-    "sha256": "c2259fe99ef55bbc5fce6ad4dd5ed1bfca81dbfb19bf062ad80a0a905ed3caef"
+    "tag": "0.8.90-team-card",
+    "sha256": "662664e4ca9e2e240b4501a1baa3de9e142e062d908209da4163ebd9de11ca55"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -180,16 +188,24 @@
     "sha256": "7bb955de2f7bce683861e0a192800424a5d094c7c11d62e0c5696caaa757b390"
   },
   "explorer/team-builder.js": {
-    "tag": "0.11.1-builds",
-    "sha256": "458caf09b68caf9071d09d54fa61bfb4637b7b60ba8b501930c49e5def5be4dd"
+    "tag": "0.11.2-card",
+    "sha256": "f199d35df5beb928e29c00b126dc33d63991e401f5c0771cd5c59d9aca5a5b17"
+  },
+  "explorer/team-card.css": {
+    "tag": "0.1.0",
+    "sha256": "b41923d3f3129fd1bc8b3d8e7316bd608023613be2b8d3271915f24c548c7fdb"
+  },
+  "explorer/team-card.js": {
+    "tag": "0.1.0",
+    "sha256": "9359fae5b34a56319b2e4fda7ded2ac853ba4f3c708a5b0906e9656068ad3a7a"
   },
   "explorer/team-columns.css": {
     "tag": "0.1.5-words",
     "sha256": "d23cd5c158467c0b48ed53212052789992d54359be81d21f9ab209d80b876e07"
   },
   "explorer/team-columns.js": {
-    "tag": "0.1.6-on-field",
-    "sha256": "d323a7e321ed5de02ecc295b684e03685dfa9f5322ae87f0e401633e925b5934"
+    "tag": "0.1.7-card",
+    "sha256": "cc21985781e6b7509893f58d74aa3277950a57372c44498f32302ce23c2af293"
   },
   "explorer/team-duel.css": {
     "tag": "0.1.1",
@@ -256,8 +272,8 @@
     "sha256": "52b32dd2a9cb0f335cea14f00d4c02048c898567cf937c26d7320ce4ddb543b3"
   },
   "explorer/team-teams.js": {
-    "tag": "0.1.5-builds",
-    "sha256": "d6b5925d4484f2e9d91e7d7e488e3043635b307fec435d550b9f9de8d5e4ccff"
+    "tag": "0.1.6-card",
+    "sha256": "3feed0c35db79d4ed26f18327b52266846b171fd028ac7e652e07acf106f41eb"
   },
   "explorer/type-matchups.js": {
     "tag": "0.2.3-aniilogs-page",

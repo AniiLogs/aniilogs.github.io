@@ -2525,7 +2525,8 @@
     const target = cardTarget(model.members[model.activeSlot], model.activeSlot);
     return [
       { id: "link", label: "Copy team link", run: async () => { await shareTeam(); const said = status; if (columnsOpen()) status = ""; return said; } },
-      { id: "card", label: "Generate Team Card", disabled: !window.AniilogsBuildCard || !formFor(target.member), run: () => makeShareCard(target) },
+      columnsOpen() ? { id: "card", label: "Generate Team Card", disabled: !model.members.some(formFor), run: () => { window.AniilogsTeamColumns.actions.card(); } }
+        : { id: "card", label: "Generate Team Card", disabled: !window.AniilogsBuildCard || !formFor(target.member), run: () => makeShareCard(target) },
     ];
   }
 
@@ -3662,7 +3663,7 @@
     get isTypes() { return viewState.page === "types"; },
     typesPage: () => (viewState.page === "types" ? renderTypesPage() : null),
     teamsOf, openMode, openTeam, newTeam, takeOutTeam, renameLoadout, saveViewState,
-    openDuel, goToPage, shareTeam, exportLoadout, importLoadout, loadGameTeams, importGameTeam, makeShareCard,
+    openDuel, goToPage, shareTeam, exportLoadout, importLoadout, loadGameTeams, importGameTeam,
   });
 
   window.AniilogsTeamBuilder = Object.freeze({ show, applyAddress, quickActions });

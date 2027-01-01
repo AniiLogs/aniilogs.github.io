@@ -1,6 +1,6 @@
-// Saved teams, the same team in another mode, import and export, the team card, PvP (sheets "teams", "copy", "import",
-// "card", "more", "pvp"). Part of the Team Builder as columns: see team-columns.js. The teams themselves, the files, the
-// links and the card's picture are made by team-builder.js.
+// Saved teams, the same team in another mode, import and export, PvP (sheets "teams", "copy", "import",
+// "more", "pvp"). Part of the Team Builder as columns: see team-columns.js. The teams themselves, the files, the
+// links are made by team-builder.js; the team card is team-card.js.
 (() => {
   "use strict";
 
@@ -9,7 +9,6 @@
   const { h, tx, actions, sheets, pieces } = C;
 
   const SEARCH_FROM = 9;       // this many teams and more get a search box
-  const DRAWING_EVERY = 2600;  // a message stays 2.8 seconds: while a card takes longer, it is said again
 
   const find = { text: "" };                      // what is typed in the search box of the teams
   const shots = { parties: [], busy: 0, note: "", mode: "", open: "", last: 0 };   // read from screenshots of the game
@@ -609,47 +608,6 @@
       T().exportLoadout();
       C.tellStatus();
     },
-  });
-
-  // ---- The team card -----------------------------------------------------------------------------------
-
-  // The picture opens in its own window when it is drawn.
-  let drawing = false;
-  async function drawCard(slot) {
-    closeAll();
-    if (drawing) return;   // pressed twice
-    drawing = true;
-    const say = () => C.toast(tx("team.drawing_card", "Drawing card…"));
-    say();
-    const again = window.setInterval(say, DRAWING_EVERY);
-    try {
-      const done = await T().makeShareCard({ member: C.member(slot), index: slot });
-      window.clearInterval(again);
-      C.hush();
-      if (!done) C.tellStatus();
-    } finally {
-      window.clearInterval(again);
-      drawing = false;
-    }
-  }
-
-  sheets.card = () => (C.filled().length ? {
-    title: tx("columns.whose_card", "Whose card?"),
-    focus: ".tct-who button",
-    body: h`<div data-i18n-skip><p class="tc-note">${tx("columns.whose_card_note", "A picture of one Aniimo's build, with the rest of the team below. Nothing is uploaded.")}</p>
-      <div class="tct-who">${C.filled().map((slot) => h`<button type="button" data-do="cardOf" data-slot="${slot}" style="--el:${C.at(slot).color}">${small(C.at(slot).id)}<span>${C.at(slot).name}</span></button>`)}</div></div>`,
-  } : null);
-
-  Object.assign(actions, {
-    card: () => {
-      const slots = C.filled();
-      const main = T().mainSlot();
-      if (!slots.length) return C.toast(tx("columns.nobody_in_team", "Nobody is in this team yet."));
-      if (main !== null && !slots.includes(main)) return C.toast(tx("columns.card_needs_main", "Choose your main Aniimo first: the card is about it."));
-      if (main !== null || slots.length === 1) return drawCard(main ?? slots[0]);
-      return C.openSheet("card");
-    },
-    cardOf: ({ slot }) => drawCard(Number(slot)),
   });
 
   // ---- More ----------------------------------------------------------------------------------------------
