@@ -5264,7 +5264,9 @@ async function ownBattleParties(request, env) {
 //     party: seen in one of the player's Battle Parties       everything from here on only when it was read: a part with
 //     gender: "m" | "f" | "" (it has none)                    anything wrong in it is left out like one that wasn't read
 //     star: [stage, step], perfect, personality: "ENTJ", potential: [6], stats: [6] (HP, ATK, P.DEF, REGEN, M.DEF, BREAK),
-//     skills: [2 picture names | null], ultimate: a picture's name, core_up, item: { icon, quality, level } | null (none) }
+//     skills: [2 picture names | null], ultimate: a picture's name, core_up, item: { icon, quality, level } | null (none),
+//     skill_ids: [2 skill numbers | null] (since aLogs 0.1.54, by the skills' names: some Aniimo have two with one picture),
+//     trait: a picture's name, grade: 1 Common, 2 Good, 3 Elite, 4 Perfect }
 // Pictures stay names here: which skill or item of the current data one is, the Team Builder finds out (own-aniimo.js), so
 // that a list sent on the day of a game update isn't cut down to what the site knew the day before. GET (signed in) gives
 // the lists back, each build with its `form` in place of the name, for the app itself (token) with the name too; nobody else
@@ -5275,7 +5277,9 @@ const isCp = (value) => isWhole(value, 1, 9999999);
 const isSix = (value, high) => Array.isArray(value) && value.length === 6 && value.every((one) => isWhole(one, 0, high));
 const SKILL_PICTURE = /^ui_skillicon_[a-z0-9_]{1,60}$/u;
 const ITEM_PICTURE = /^ui_item_\d{1,9}$/u;
+const TRAIT_PICTURE = /^ui_feature_[a-z0-9_]{1,60}$/u;
 const isSkill = (name) => typeof name === "string" && SKILL_PICTURE.test(name);
+const isSkillId = (id) => typeof id === "string" && /^\d{1,12}$/u.test(id);
 const OWN_ANIIMO_PARTS = {
   party: (value) => typeof value === "boolean",
   gender: (value) => ["m", "f", ""].includes(value),
@@ -5285,7 +5289,10 @@ const OWN_ANIIMO_PARTS = {
   potential: (value) => isSix(value, 20),
   stats: (value) => isSix(value, 9999999),
   skills: (value) => Array.isArray(value) && value.length === 2 && value.some(isSkill) && value.every((one) => one === null || isSkill(one)),
+  skill_ids: (value) => Array.isArray(value) && value.length === 2 && value.some(isSkillId) && value.every((one) => one === null || isSkillId(one)),
   ultimate: isSkill,
+  trait: (value) => typeof value === "string" && TRAIT_PICTURE.test(value),
+  grade: (value) => isWhole(value, 1, 4),
   core_up: (value) => typeof value === "boolean",
   item: (value) => value === null || (typeof value === "object" && ITEM_PICTURE.test(String(value.icon)) && isWhole(value.quality, 1, 9) && isWhole(value.level, 0, 50)),
 };
