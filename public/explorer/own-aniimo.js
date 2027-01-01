@@ -85,7 +85,12 @@
     const core = form.skills.find((skill) => skill.type === "skill" && skill.core);
     if (!build.skills) unread.push("skills");
     else {
-      const found = build.skills.map((picture) => (picture ? skillsWith(form, build.form, picture) : []));
+      // Two skills with one picture: the name under it told aLogs which (skill_ids, since 0.1.54).
+      const found = build.skills.map((picture, place) => {
+        const hits = picture ? skillsWith(form, build.form, picture) : [];
+        const named = hits.filter((skill) => String(skill.id) === build.skill_ids?.[place]);
+        return named.length ? named : hits;
+      });
       const picks = found.map((hits) => (hits.length === 1 ? hits[0] : null));
       const corePlace = core ? picks.indexOf(core) : -1;
       Object.assign(fields, { activeSkills: picks.map((skill) => (skill && skill !== core ? String(skill.id) : "")), corePlace });
@@ -106,9 +111,15 @@
     return { fields, unread, unclear };
   }
 
+  // What an item gives the Aniimo that is out, whoever of the team holds it: it shows in that Aniimo's stats on the game's
+  // page (Ring of Tidal Surge +15: 2 points each of ATK and BREAK potential). One list for each such item.
+  const giftsOf = (data) => Object.values(data.held_item_catalog).map((item) => [...(item.core_buffs || []), ...(item.tiers || []).flatMap((tier) => tier.buffs || [])]
+    .flatMap((buff) => buff.conditional_attributes || []).filter((gift) => gift.on === "active Aniimo").map(({ key, value }) => ({ key, value }))).filter((gifts) => gifts.length);
+
   // Do the numbers add up? The six stats worked out from what was read, compared with the six the game shows. What the
-  // game's page doesn't show is tried: which forms are researched (Form Research), then how many of its forms were caught
-  // (5 CP each). { differs, formResearch, formsCaught, prismanaCaught }; null when too little was read to tell.
+  // game's page doesn't show is tried: which forms are researched (Form Research), a teammate's item where they don't add up
+  // without it, then how many of its forms were caught (5 CP each). Only where nothing fits exactly may a stat be off by 1, as
+  // the game rounds one now and then. { differs, formResearch, formsCaught, prismanaCaught }; null when too little was read.
   function check(build, { fields, unread, unclear }, { data, aniilog, damage }) {
     const needed = ["potential", "star", "personality", "perfect", "item"];
     if (!build.stats || [...unread, ...unclear].some((part) => needed.includes(part))) return null;
@@ -119,12 +130,13 @@
     };
     const work = (more) => damage.statTotals(data, aniilog, String(build.form), { ...options, ...more });
     const research = (form.form_research || []).map((row) => String(row.form_id));
-    const fits = [];
-    for (let mix = 0; mix < 2 ** research.length; mix += 1) {
-      const formResearch = research.filter((_, index) => Math.floor(mix / 2 ** index) % 2);
-      const totals = work({ formResearch });
-      if (totals && STATS.every((stat, index) => totals.total[stat] === build.stats[index])) fits.push(formResearch);
-    }
+    const mixes = Array.from({ length: 2 ** research.length }, (_, mix) => research.filter((_form, index) => Math.floor(mix / 2 ** index) % 2));
+    const fitting = (extra, off) => mixes.filter((formResearch) => {
+      const totals = work({ formResearch, extra });
+      return totals && STATS.every((stat, index) => Math.abs(totals.total[stat] - build.stats[index]) <= off);
+    });
+    const tries = [0, 1].flatMap((off) => [[], ...giftsOf(data)].map((gifts) => [gifts, off]));
+    const fits = tries.reduce((found, [gifts, off]) => (found.length ? found : fitting(gifts, off)), []);
     const kin = aniilog.entries.filter((entry) => entry.base_id === aniilog.entries.find((own) => String(own.form_id) === String(build.form))?.base_id);
     const prismana = kin.filter((entry) => entry.form_key === "rainbow").length;
     // (for a second Core skill, Soleon's and Fennelun's, the game counts no CP)
