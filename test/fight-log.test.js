@@ -68,7 +68,6 @@ test("fight-log flags: a figure outside INTERLINK_CHECK_LIMITS' fight range, the
   const limits = interlinkCheckLimits({ INTERLINK_CHECK_LIMITS: JSON.stringify({ fight: {
     clockRate: { max: 1.1 }, hitMedian: { min: 10, max: 300000 }, drainMinS: { min: 5 }, nope: { max: 1 }, dps: {}, hits: { max: "9" } } }) });
   assert.deepEqual(limits.fight, { clockRate: { max: 1.1 }, hitMedian: { min: 10, max: 300000 }, drainMinS: { min: 5 } });
-  assert.equal(limits.maxPlayerAvgDps, null);                                         // the fight part alone turns the checks on
   const fast = fightStats(parseFightCsv(fight(200, { rate: 1.5 })));
   assert.deepEqual(fightLogChecks(fast, limits), [{ rule: "fight log", figure: "clockRate", sent: 1.5, max: 1.1 }]);
   // the clock read over less than CLOCK_SPAN_MIN_S says nothing

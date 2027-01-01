@@ -5603,57 +5603,114 @@ test("limit previews: counts and distributions only, for candidate limits sent i
   assert.equal(JSON.stringify(some).includes("UserOne"), false);
 });
 
-// made-up limits (the real ones are secrets)
-const INTERLINK_LIMITS = JSON.stringify({ maxPlayerAvgDps: 20000 });
-async function interlinkDpsWorld(extraEnv) {
-  const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev, ...extraEnv });
+// made-up numbers (the real ones are a secret)
+const COMPARED = JSON.stringify({ outlier: { top: 0.5, least: 2, others: 3, times: 4 } });
+test("run checks: a run far above what the best of the others reach at its boss waits for staff, and has its tick by itself once others reach it", async () => {
+  const AI = { async run(_model, options) {
+    const text = JSON.stringify(options);
+    return { response: /Battle Data/u.test(text) ? "{}" : '{"score": 15000, "stars": 15, "time": "150s"}' };
+  } };
+  const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev, AI });
   const token = await namedToken(env, SESSIONS.user);
-  const other = await namedToken(env, SESSIONS.dev);
-  // one run over the made-up limit, sent by two team-mates; one whose cards are ten times the meter's figure (still
-  // checked, with a hint for staff); one with no Avg DPS read (nothing to check)
-  const big = run("dps-big", { extra: { instanceId: "inst-1" } });
-  assert.equal((await sendWithScreens(env, token, big)).status, 201);
-  assert.equal((await sendWithScreens(env, other, { ...big, clientRunId: "dps-big-2" })).status, 201);
-  assert.equal((await sendWithScreens(env, token, run("dps-far", { meterDps: 2900 }))).status, 201);
-  assert.equal((await sendWithScreens(env, token, run("dps-none", { players: [{ name: "MinMax" }, { name: "Leonard", ai: true }] }))).status, 201);
-  // the two copies tie, and which of the two ranks first differs between two databases by chance: lists compared as
-  // sets, without the tie's rank and team number
-  const unordered = (value) => (Array.isArray(value) ? value.map(unordered).sort((x, y) => (JSON.stringify(x) < JSON.stringify(y) ? -1 : 1))
-    : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).filter(([key]) => key !== "rank" && key !== "team").map(([key, item]) => [key, unordered(item)])) : value);
-  const answers = async () => unordered(publicView({
-    interlink: await (await call(env, "/api/leaderboard/interlink?cycle=3005")).json(),
-    runs: await (await call(env, "/api/leaderboard/entries?kind=interlink_run&best=0")).json(),
-  }));
-  return { env, sqlite, answers };
-}
+  let count = 0;
+  const send = async (players, id = `cmp-${count += 1}`, more = {}) => {
+    const sum = players.reduce((total, player) => total + player.avgDps, 0);
+    const response = await sendWithScreens(env, token, run(id, { score: 15000, stars: 15, clearTimeS: 150, teamDps: sum, meterDps: sum, players, ...more }));
+    assert.equal(response.status, 201, await response.clone().text());
+    return id;
+  };
+  const at = (id) => { const row = sqlite.prepare("SELECT submission_id AS sid, verify_state AS state, verify_json AS json, status FROM leaderboard_submissions WHERE client_run_id = ?").get(id); return { ...row, check: JSON.parse(row.json) }; };
+  const staff = async () => (await call(env, "/api/admin/run-checks/staff", { session: SESSIONS.dev })).json();
+  const decide = (id, decision) => call(env, `/api/admin/run-checks/${at(id).sid}`, { session: SESSIONS.dev, method: "POST", body: { decision } });
+  const recheck = async (body) => (await call(env, "/api/admin/run-checks/recheck", { session: SESSIONS.dev, method: "POST", body })).json();
+  const mates = (...dps) => dps.map((avgDps, i) => ({ name: `Mate${"ABCDEFGH"[i]}`, uid: `30300000000${i}`, avgDps }));
+  const me = (avgDps) => ({ name: "MinMax", self: true, avgDps });
+  // without the secret: nobody is compared, whatever the number; one player doing nearly all of it is no misread
+  const solo = await send([me(900000), { name: "Flora", avgDps: 100 }, { name: "Mario", avgDps: 100 }, { name: "Tammy", avgDps: 100 }]);
+  assert.deepEqual([at(solo).check.rules.misread, at(solo).check.outlier], [[], undefined]);
+  assert.equal((await staff()).count, 0);
+  assert.equal(at(solo).state, "match");
+  env.INTERLINK_CHECK_LIMITS = COMPARED;
+  const gone = await send([{ name: "Xan", uid: "303000000007", avgDps: 900000 }]);
+  sqlite.prepare("UPDATE leaderboard_submissions SET verify_state = NULL, battle_evidence_key = NULL, proof_pruned_at = 1, status = 'hidden' WHERE client_run_id = ?").run(gone);
+  const early = await send([me(900000)]);                                        // no others yet: nothing to compare with
+  assert.equal(at(early).state, "match");
+  sqlite.prepare("UPDATE leaderboard_submissions SET verify_state = NULL WHERE client_run_id = ?").run(early);
+  // three others on the boss: the stored run stands out now (they average 1,000 and 800: 900)
+  const three = await send([me(10), ...mates(1000, 800, 600)]);
+  // ... but not one that has its tick, nor one whose pictures are gone
+  assert.deepEqual([at(solo).state, at(solo).check.outlier], ["match", undefined]);
+  assert.deepEqual([at(gone).state, at(gone).check.outlier], [null, undefined]);
+  assert.equal(at(early).state, null);
+  assert.deepEqual(at(early).check.outlier, [{ rule: "outlier", card: 1, sent: 900000, average: 900, boss: "Omega Infergon" }]);
+  assert.equal(at(three).check.outlier, undefined);
+  assert.equal(at(early).status, "visible");
+  const listed = await staff();
+  assert.deepEqual([listed.count, listed.runs[0].submissionId, listed.runs[0].decides], [1, at(early).sid, "badge"]);
+  assert.match(listed.runs[0].reasons.join(" "), /^Player 1: 900,000 DPS; the best of the others at Omega Infergon average 900\.$/u);
+  const dry = await recheck({});
+  assert.deepEqual([dry.staff, Object.keys(dry.changes).filter((move) => /^match/u.test(move))], [{ outlier: 1 }, []]);
+  // others reach such numbers: it leaves the list by itself and stands as it did
+  await send([me(10), ...mates(300000, 280000)]);
+  assert.deepEqual([at(early).check.outlier, at(early).state, (await staff()).count], [undefined, "match", 0]);
+  // an outlier staff confirm has its tick, one they reject has none and is no measure for anybody
+  const high = await send([me(5000000)]);
+  assert.deepEqual((await staff()).runs.map((item) => item.submissionId), [at(high).sid]);
+  assert.equal((await decide(high, "confirmed")).status, 200);
+  assert.deepEqual([at(high).state, (await staff()).count], ["confirmed", 0]);
+  const wrong = await send([{ name: "Zed", uid: "303000000009", avgDps: 90000000 }]);
+  assert.deepEqual((await staff()).runs.map((item) => item.submissionId), [at(wrong).sid]);
+  assert.equal((await decide(wrong, "rejected")).status, 200);
+  const after = await send([{ name: "Yan", uid: "303000000008", avgDps: 80000000 }]);
+  assert.deepEqual([at(wrong).state, (await staff()).runs.map((item) => item.submissionId)], ["rejected", [at(after).sid]]);
+  await recheck({ apply: true });
+  assert.deepEqual([at(high).state, at(wrong).state, at(after).state], ["confirmed", "rejected", null]);   // decisions stay
+});
 
-test("review-only Interlink Avg DPS: a run over the limit is listed for staff by card position, far from the meter with a hint; the public views are untouched", async () => {
-  const plain = await interlinkDpsWorld({});
-  const flagged = await interlinkDpsWorld({ INTERLINK_CHECK_LIMITS: INTERLINK_LIMITS });
-  const staff = async (world) => (await call(world.env, "/api/admin/run-checks/staff", { session: SESSIONS.dev })).json();
-  assert.equal((await staff(plain)).count, 0);
-  const listed = await staff(flagged);
-  assert.equal(listed.count, 3);                                                 // each sender's copy, and the far one
-  assert.deepEqual(listed.runs.map((r) => r.decides), ["nothing", "nothing", "nothing"]);
-  assert.deepEqual(listed.runs.map((r) => r.reasons.join(" ")).sort(), [
-    "Player 1's Avg DPS is 25,913; the limit for review is 20,000.",
-    "Player 1's Avg DPS is 25,913; the limit for review is 20,000.",
-    "Player 1's Avg DPS is 25,913; the limit for review is 20,000. aLogs' own estimate from the boss's HP bar is 2,900 for the team against the cards' 29,382: look at the Battle Data picture for a misread first.",
-  ]);
-  assert.deepEqual(stateOf(flagged.sqlite, "dps-big").check.reviewOnly.flags, [{ rule: "player avg dps", card: 1, sent: 25913, limit: 20000 }]);
-  assert.deepEqual(stateOf(flagged.sqlite, "dps-far").check.reviewOnly.flags,
-    [{ rule: "player avg dps", card: 1, sent: 25913, limit: 20000, meterDps: 2900, cardsSum: 29382 }]);
-  assert.equal(stateOf(flagged.sqlite, "dps-none").check.reviewOnly, undefined);
-  for (const id of ["dps-big", "dps-big-2", "dps-far", "dps-none"]) assert.equal(stateOf(flagged.sqlite, id).state, stateOf(plain.sqlite, id).state);
-  assert.deepEqual(await flagged.answers(), await plain.answers());
-  // a broken secret checks nothing
-  assert.equal((await staff(await interlinkDpsWorld({ INTERLINK_CHECK_LIMITS: "{nope" }))).count, 0);
-  // the preview counts the run once across its two copies, the run without Avg DPS and the one far from the meter
-  const preview = await (await call(plain.env, "/api/admin/run-checks/limits", { session: SESSIONS.dev, method: "POST", body: { interlink: JSON.parse(INTERLINK_LIMITS) } })).json();
-  const { copies, runs, runsChecked, noAvgDps, meterFarOff, runsFlagged } = preview.interlink;
-  assert.deepEqual({ copies, runs, runsChecked, noAvgDps, meterFarOff, runsFlagged }, { copies: 4, runs: 3, runsChecked: 2, noAvgDps: 1, meterFarOff: 1, runsFlagged: 2 });
-  assert.deepEqual(preview.interlink.flagged, { "player avg dps": 2 });
-  assert.equal(/MinMax|Leonard/u.test(JSON.stringify(preview)), false);
+test("run checks: a fight against two bosses is compared with the same pair only", async () => {
+  const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev, INTERLINK_CHECK_LIMITS: COMPARED });
+  const now = Math.floor(Date.now() / 1000);
+  const pair = { id: "80000124", name: "Alpha Grizbo", second: { id: "80000123", name: "Omega Jeburst" } };
+  const weeks = { 4005: pair, 4006: { id: pair.id, name: pair.name }, 4007: { ...pair, second: { id: "80000121", name: "Omega Tucking" } }, 4008: pair };
+  for (const [id, middle] of Object.entries(weeks)) {
+    sqlite.prepare("INSERT INTO interlink_cycles (id, season, start_at, end_at, bosses_json, updated_by, updated_at) VALUES (?, 3, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET bosses_json = excluded.bosses_json")
+      .run(id, now - 86400, now + 86400, JSON.stringify([{ id: "80000122", name: "Alpha One" }, middle, { id: "80000126", name: "Alpha Three" }]), IDS.dev, now);
+  }
+  const token = await namedToken(env, SESSIONS.user);
+  const send = async (id, cycle, ...dps) => assert.equal((await sendWithScreens(env, token, run(id, { cycle, boss: { id: pair.id, name: pair.name, level: 60 }, teamDps: dps.reduce((a, b) => a + b),
+    players: dps.map((avgDps, i) => ({ name: `Mate${"ABCD"[i]}${dps.length}`, uid: `3030000000${dps.length}${i}`, avgDps })) }))).status, 201);
+  await send("alone", "4006", 1000, 1000, 1000, 1000);
+  await send("other-pair", "4007", 1000, 1000, 1000, 1000);
+  await send("high", "4005", 90000);
+  assert.equal(stateOf(sqlite, "high").check.outlier, undefined);                // nobody else fought this pair
+  await send("same-pair", "4008", 2000, 1000, 1000);
+  assert.deepEqual(stateOf(sqlite, "high").check.outlier.map(({ sent, average, boss }) => [sent, average, boss]), [[90000, 1500, "Alpha Grizbo + Omega Jeburst"]]);
+});
+
+test("run checks: the fixed limits' old flags leave the review list with a recheck; what staff decided stays", async () => {
+  const { env, sqlite } = await setup({ EVIDENCE: evidenceStore(), LEADERBOARD_PUBLIC: "true", ADMIN_DISCORD_IDS: IDS.dev, INTERLINK_CHECK_LIMITS: COMPARED });
+  const token = await namedToken(env, SESSIONS.user);
+  const put = async (id, reviewOnly) => {
+    assert.equal((await sendWithScreens(env, token, run(id))).status, 201);
+    sqlite.prepare("UPDATE leaderboard_submissions SET verify_json = json_set(COALESCE(verify_json, '{}'), '$.reviewOnly', json(?)) WHERE client_run_id = ?").run(JSON.stringify(reviewOnly), id);
+  };
+  const old = { rule: "player avg dps", card: 1, sent: 25913, limit: 20000 };
+  const log = { rule: "fight log", figure: "clockRate", sent: 2, max: 1 };
+  const decision = { by: "1", decision: "confirmed", at: 1 };
+  await put("old", { flags: [old], at: 1 });
+  await put("both", { flags: [old, log], at: 1 });
+  await put("decided", { flags: [old], at: 1, decision });
+  const recheck = async (body) => (await call(env, "/api/admin/run-checks/recheck", { session: SESSIONS.dev, method: "POST", body })).json();
+  const kept = () => ["old", "both", "decided"].map((id) => stateOf(sqlite, id).check.reviewOnly);
+  const was = kept();
+  assert.equal((await recheck({})).retired, 2);
+  assert.deepEqual(kept(), was);                                                 // a dry run writes nothing
+  assert.equal((await recheck({ apply: true })).retired, 2);
+  assert.deepEqual(kept(), [undefined, { flags: [log], at: 1 }, { flags: [old], at: 1, decision }]);
+  assert.equal((await recheck({})).retired, 0);
+  // sent again: the decision is still there
+  assert.ok([200, 201].includes((await sendWithScreens(env, token, run("decided"))).status));
+  assert.deepEqual(kept()[2], { flags: [old], at: 1, decision });
 });
 
 test("run checks: a re-check can set aside readings that read nothing, so those runs are read again", async () => {
