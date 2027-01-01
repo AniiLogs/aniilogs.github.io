@@ -612,6 +612,7 @@
  "explorer.base_shiny_odds": "Базовый шанс искристости",
  "explorer.1_in_value_base_rate": "1 из {value} (базовый шанс)",
  "explorer.only_through_aniimo_transmog": "Только через трансмогрификацию анимо",
+ "explorer.tick_the_types_you_have": "Отметьте типы, которые у вас есть. «Искрист.» отметится вместе с ними.",
  "explorer.base_rate_from_the_game_tables": "Базовый шанс из таблиц игры; на сервере могут действовать бонусы.",
  "explorer.happy": "Радость",
  "explorer.alert": "Тревога",
