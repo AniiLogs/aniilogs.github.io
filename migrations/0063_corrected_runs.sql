@@ -67,8 +67,8 @@ DELETE FROM run_fix WHERE id IN (SELECT f.id FROM run_fix f LEFT JOIN leaderboar
 
 UPDATE leaderboard_submissions AS s SET
   verify_json = json_set(COALESCE(CASE WHEN json_valid(s.verify_json) THEN s.verify_json END, '{}'),
-    '$.before', json_object('state', s.verify_state, 'teamDps', s.team_dps, 'players', (SELECT json_group_array(json_array(json_extract(p.value, '$.avgDps'),
-      json_extract(p.value, '$.breakValue'), json_extract(p.value, '$.damageTaken'), json_extract(p.value, '$.heal'), json_extract(p.value, '$.value'))) FROM json_each(s.players_json) p)),
+    '$.before', json_object('state', s.verify_state, 'teamDps', s.team_dps, 'players', json((SELECT json_group_array(json_array(json_extract(p.value, '$.avgDps'),
+      json_extract(p.value, '$.breakValue'), json_extract(p.value, '$.damageTaken'), json_extract(p.value, '$.heal'), json_extract(p.value, '$.value'))) FROM json_each(s.players_json) p))),
     '$.correction', (SELECT how FROM run_fix f WHERE f.id = s.submission_id LIMIT 1),
     '$.review', json_object('by', 'claude', 'decision', 'confirmed', 'at', CAST(strftime('%s', 'now') AS INTEGER))),
   -- a score only the picture check had read stays (RUN_SCORE takes it from a "match" alone)
