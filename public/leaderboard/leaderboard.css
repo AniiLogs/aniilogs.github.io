@@ -104,7 +104,8 @@
 .lb-sort.is-active { color: var(--accent); }
 .lb-sort:hover, .lb-sort:focus-visible { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .lb-expand { color: var(--text); font-weight: 750; text-decoration: underline dotted; text-underline-offset: 3px; }
-.lb-you { margin-left: 0.45rem; border-radius: 999px; background: var(--accent-2); color: var(--on-highlight); font-size: 0.66rem; font-weight: 900; padding: 0.05rem 0.45rem; text-transform: uppercase; }
+/* the visitor's own name; */
+.lb-main .is-you { padding: 0 0.45rem; border-radius: 999px; background: var(--accent-2); color: var(--on-highlight); font-weight: 900; text-decoration: none; cursor: pointer; }
 .lb-empty { color: var(--muted); text-align: center; }
 
 .lb-detail td { white-space: normal; background: color-mix(in srgb, var(--panel-2) 70%, transparent); }
@@ -250,7 +251,7 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 .lb-who-name { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.3rem; min-width: 0; font-size: 0.9rem; font-weight: 800; line-height: 1.45rem; }
 .lb-who-name > .lb-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-who-name > :not(.lb-name) { flex: none; }
-.lb-who-name > .lb-you, .lb-who-name > .lb-mark, .lb-who-name > .lb-proof, .lb-who-name > .lb-check { margin-left: 0; }
+.lb-who-name > .lb-mark, .lb-who-name > .lb-proof, .lb-who-name > .lb-check { margin-left: 0; }
 .lb-who-name > .lb-proof { width: 1.3rem; height: 1.3rem; }
 .lb-who-name a { color: inherit; }
 .lb-who small { color: var(--muted); font-size: 0.75rem; }
@@ -290,7 +291,7 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
 /* View all up to 1200px wide (phones, tablets, small laptops: below that the regrouped table needs about 1010px and
    would scroll sideways; measured on a 25-team board): a block per team instead of the table (fullStack in leaderboard.js). The
    columns are fixed widths so the figures line up from block to block. The list always fits its panel (the owner: whole
-   on a phone, down to 360px): only the names' column gives way, a long name takes a second line there. */
+   on a phone, down to 360px): only the names' column gives way. */
 .lb-stack { display: none; }
 @media (max-width: 1200px) {
   .lb-table-wrap.has-stack .lb-table { display: none; }
@@ -307,6 +308,8 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-stack-list { display: grid; margin: 0; padding: 0; list-style: none; }
   .lb-stack-team { padding: 0 2px; border-bottom: 2px solid var(--line); }
   .lb-stack-team.is-own { background: color-mix(in srgb, var(--accent-2) 10%, transparent); }
+  .lb-stack-team { position: relative; }
+  .lb-stack-team a, .lb-stack-team button:not(.lb-open), .lb-stack-team .lb-check { position: relative; z-index: 2; }
   .lb-stack-rank { align-self: center; color: var(--accent-2); font-weight: 900; text-align: center; }
   .lb-stack-players { display: grid; min-width: 0; }
   .lb-stack-line { display: grid; grid-template-columns: minmax(0, 1fr) 45px 49px 35px; align-items: center; min-width: 0; }
@@ -319,8 +322,6 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-stack .lb-seat { width: 17px; height: 1.15rem; margin: 0; }
   .lb-stack .lb-seat img { height: 16px; }
   .lb-stack .lb-also-place { font-size: 10.5px; }
-  .lb-stack .lb-you { display: none; }
-  .lb-stack .is-own-name > .lb-name { color: var(--accent-2); }
   .lb-stack .lb-claimed { font-size: 0.9em; }
   .lb-stack .lb-who-name > .lb-proof { width: 1.1rem; height: 1.1rem; }
   .lb-stack-run { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: end; gap: 1px; padding: 0.2rem 0 0.15rem 0.3rem; border-left: var(--stack-line);
@@ -361,14 +362,18 @@ a.lb-character, .lb-players a { color: inherit; text-decoration: underline; text
   .lb-stack-icons:has(> .lb-party-tag)::before { flex-basis: 100%; content: ""; }
 }
 
-/* phones: a name in one boss's list may take two lines */
-@media (max-width: 430px) {
-  .lb-stack .lb-who-name > .lb-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.15; overflow-wrap: anywhere; white-space: normal; }
-}
-@media (max-width: 389px) {
-  .lb-stack { --stack-run: 6.1rem; }
-  .lb-stack .lb-who-name { font-size: 11px; gap: 2px; letter-spacing: -0.01em; }
-  .lb-stack-run { padding-left: 0.15rem; }
+/* phones: no Avg DPS, BREAK and healing in the list, only the one it is ranked by; the run has them all. The names get the room */
+@media (max-width: 640px) {
+  .lb-stack { --stack-run: 7.4rem; }
+  .lb-stack-line { grid-template-columns: minmax(0, 1fr); }
+  .has-figure .lb-stack-line { grid-template-columns: minmax(0, 1fr) 4.2rem; }
+  .lb-stack-num:not(.is-ranked), .lb-stack-head .lb-stack-line > span:not(:first-child, .is-ranked) { display: none; }
+  .lb-stack-num.is-ranked { color: var(--accent); font-size: 0.8rem; font-weight: 800; }
+  .lb-stack-head { font-size: 0.62rem; }
+  .lb-stack-head, .lb-stack-team { grid-template-columns: 1.3rem minmax(0, 1fr) var(--stack-run); }
+  .lb-stack .lb-who-name { gap: 0.3rem; font-size: 0.88rem; line-height: 1.6rem; }
+  .lb-stack-run { font-size: 0.74rem; }
+  .lb-stack-score { font-size: 0.95rem; }
 }
 
 /* phones: the page and its panel give their side room to the boards (a few pixels each side) */
@@ -708,10 +713,13 @@ span.lb-parse { display: inline-block; text-align: center; cursor: default; }
 .lb-row-rest .lb-party-tag { margin: 0; }
 .lb-row-rest .lb-check { margin: 0; }
 .lb-end.is-kill { color: var(--accent); }
-.lb-four { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+/* everyone's whole name on one line: a long one takes room from its neighbours; --fit: fitNames in leaderboard.js */
+.lb-four { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(max-content, 1fr)); gap: 0.4rem; min-width: 0; }
 .lb-seat4 { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; min-width: 0; }
-.lb-seat4 > .lb-who-name { justify-content: center; width: 100%; font-size: 0.78rem; line-height: 1.2; gap: 0.2rem; }
+.lb-seat4 > .lb-who-name { justify-content: center; width: 100%; font-size: calc(0.78rem * var(--fit, 1)); line-height: 1.2; gap: 0.2rem; }
 .lb-seat4 .lb-ai { display: none; }
+.lb-seat4 .lb-name, .lb-seat4 .player-name-text { overflow: visible; }
+.lb-seat4 .is-you { padding: 0 0.35rem; }
 /* an Aniimo's head, bare as on the game's Party screen: a circle or a frame means a player's profile picture */
 .lb-head-tile { display: block; width: 100%; height: 100%; background-repeat: no-repeat; }
 .lb-face { display: inline-grid; flex: none; place-items: center; width: 1.9rem; height: 1.9rem; }
@@ -823,7 +831,7 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
 .lb-mini > .lb-avatar-face .lb-aniimo-letters { font-size: 0.72rem; font-weight: 900; line-height: 1; }
 .lb-mini > .lb-avatar-frame { width: calc(var(--face) * 1.655); height: calc(var(--face) * 1.655); }
 .lb-seat4 .lb-mini { --face: 1rem; width: 1rem; height: 1rem; }
-.lb-seat4 > .lb-also-line { gap: 0.15rem; font-size: 0.74rem; }
+.lb-seat4 > .lb-also-line { gap: 0.15rem; font-size: calc(0.74rem * var(--fit, 1)); }
 .lb-seat4 .lb-mini.has-frame { --face: 0.85rem; }
 .lb-seat4 .lb-mini .lb-aniimo-letters { font-size: 0.62rem; }
 .lb-table td.lb-player > .lb-mini, .lb-table td > .lb-mini { margin-right: 0.4rem; }
@@ -858,11 +866,19 @@ button.lb-week-run:hover b { text-decoration: underline; text-underline-offset: 
 .lb-about > summary:hover, .lb-about[open] > summary { color: var(--text); }
 .lb-about-body { display: grid; gap: 0.6rem; padding: 0.3rem 0 0.6rem; }
 .lb-guide-link { color: var(--accent); font-weight: 700; }
+@media (max-width: 389px) {
+  .lb-table:has(th.lb-week-boss) .lb-claimed { display: none; }
+  .lb-table:has(th.lb-week-boss) .is-you { padding: 0 0.3rem; }
+}
 .lb-summary:empty { display: none; }
 
 @media (max-width: 1200px) {
   .lb-seat4 .lb-claimed, .lb-seat4 .lb-check { display: none; }
   .lb-boss .lb-stage-text h2 { font-size: 1.35rem; }
+}
+/* three narrow boards side by side: the names go under their pictures, where a whole one has room */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .lb-seat4 > .lb-who-name { flex-flow: column; justify-content: flex-start; gap: 2px; font-size: calc(0.72rem * var(--fit, 1)); }
 }
 @media (max-width: 900px) {
   .lb-bosses { grid-template-columns: minmax(0, 1fr); }

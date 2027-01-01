@@ -505,5 +505,6 @@
  "leaderboard.egg_ties_rule": "Bei Gleichstand zählt der höhere Anteil der Matches mit Extraktion. Matches, deren Ergebnis oder Team nicht gelesen wurde, zählen nicht.",
  "leaderboard.rows_one_player": "Hier ist jede Zeile ein Spieler: Solo-Durchläufe oder eine Rangliste der eigenen Werte jedes Spielers.",
  "leaderboard.points_per_season": "AniiPoints werden pro Teil oder Saison gezählt.",
- "leaderboard.team_size": "Teamgröße"
+ "leaderboard.team_size": "Teamgröße",
+ "leaderboard.you": "Du"
 }
