@@ -7,7 +7,7 @@ import test from "node:test";
 
 import { gizmoArts } from "../src/picture-reader.js";
 import { blank, madeUpFont, png, portrait } from "./made-up-art.js";
-import worker, { cardFigures, cardTotalDamage, clientVersionRank, collectionSummary, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
+import worker, { cardFigures, cardsAgainstAwards, cardTotalDamage, clientVersionRank, collectionSummary, leaderboardSubmission, LEAD_SURE, lineupDps, lineupWithLeads, mergedBuffs, mergedLineup, playedAtLocalAsUtc, playedAtShifts, settledRun, simCheckLimits, simRunChecks, simRunHeld } from "../src/index.js";
 
 const ORIGIN = "https://aniilogs.github.io";
 const IDS = { dev: "111111111111111111", dev2: "333333333333333333", user: "222222222222222222" };
@@ -4042,6 +4042,58 @@ test("the run viewer's highlights: only the game's ten titles, and no Most Hits 
   // they go with the card, so a name on two cards gives nobody the figures
   const card = (name, avgDps) => ({ name, avgDps, figures: cardFigures({ breakValue: avgDps * 2 }, "aLogs-0.1.50") });
   assert.deepEqual(lineupDps([{ name: "Ann" }, { name: "Bea" }], [card("Ann", 1), card("Ann", 2), card("Bea", 3)]).map((entry) => entry.breakValue), [undefined, 6]);
+});
+
+test("numbers that prove themselves wrong: a card goes to the player whose award it is, what fits no card is left out, the award stays", () => {
+  const card = (stat, value, avgDps, breakValue, damageTaken, heal = 0) => ({ stat, value, avgDps, breakValue, damageTaken, heal });
+  const numbers = (players) => players.map((slot) => [slot.avgDps, slot.breakValue, slot.damageTaken, slot.heal]);
+  const settle = (players, about = { seconds: 100 }) => {
+    const out = structuredClone(players);
+    cardsAgainstAwards(out, about);
+    const again = structuredClone(out);
+    cardsAgainstAwards(again, about);
+    assert.deepEqual(again, out);                                                // its own answer changes nothing
+    assert.deepEqual(out.map((slot) => [slot.stat, slot.value]), players.map((slot) => [slot.stat, slot.value]));
+    return numbers(out);
+  };
+  const right = [card("Total BREAK Damage", 900, 10, 900, 5), card("Total Damage Dealt", 2000, 20, 300, 6), card("Most Damage Taken", 70, 30, 200, 70), card("Targets Defeated", null, 40, 100, 8)];
+  assert.deepEqual(settle(right), numbers(right));
+  // the time is whole seconds, so a short run's damage / time is a little off; and a card without its number says nothing
+  const short = [card("Total Damage Dealt", 1630, 100, 1, 1), card("Total BREAK Damage", 5, 50, null, 1)];
+  assert.deepEqual(settle(short, { seconds: 17 }), numbers(short));
+  assert.deepEqual(settle([card("Total Damage Dealt", 9000, 20, 1, 1)], {}), [[20, 1, 1, 0]]);     // no time: nothing to tell it by
+  // two players with each other's card
+  const swapped = [right[0], { ...right[1], avgDps: 40, breakValue: 100, damageTaken: 8 }, right[2], { ...right[3], avgDps: 20, breakValue: 300, damageTaken: 6 }];
+  assert.deepEqual(settle(swapped), numbers(right));
+  // ... the left card against the other player's own award: theirs is unknown, and so is another one that fits nothing
+  const mixed = [card("Total BREAK Damage", 900, 10, 50, 5), card("Total Damage Dealt", 2000, 11, 300, 6), card("Total Damage Dealt", 9000, 20, 200, 7)];
+  assert.deepEqual(settle(mixed), [[null, null, null, null], [20, 200, 7, 0], [null, null, null, null]]);
+  // two cards it could be, or a card that is its own player's for sure: no move, the number is left out
+  assert.deepEqual(settle([card("Total BREAK Damage", 900, 10, 50, 5), card(null, null, 20, 900, 6), card(null, null, 30, 900, 7)])[0], [10, null, 5, 0]);
+  assert.deepEqual(settle([card("Total BREAK Damage", 900, 10, 50, 5), card("Total BREAK Damage", 900, 20, 900, 6)]), [[10, null, 5, 0], [20, 900, 6, 0]]);
+  // the award's number stands one row off: the rows below Avg DPS are unknown
+  assert.deepEqual(settle([card("Most Damage Taken", 70, 30, 70, 2)]), [[30, null, null, null]]);
+  // above the team's, or more than the boss has: left out, unless the award proves it
+  assert.deepEqual(settle([card(null, null, 500, 1, 1), card(null, null, 50, 1, 1)], { seconds: 100, teamDps: 60 }), [[null, 1, 1, 0], [50, 1, 1, 0]]);
+  assert.deepEqual(settle([card(null, null, 500, 1, 1), card(null, null, 50, 1, 1)], { seconds: 100, mostHp: 20000 }), [[null, 1, 1, 0], [50, 1, 1, 0]]);
+  assert.deepEqual(settle([card("Total Damage Dealt", 50000, 500, 1, 1)], { seconds: 100, teamDps: 60, mostHp: 20000 }), [[500, 1, 1, 0]]);
+});
+
+test("numbers that prove themselves wrong in a run that is sent: left out with the team's DPS that was only their sum; a right run as before", async () => {
+  const { env, sqlite } = await setup({ LEADERBOARD_PUBLIC: "true" });
+  const token = await namedToken(env, SESSIONS.dev);
+  const stored = async (id, players, more = {}) => {
+    const response = await call(env, "/api/leaderboard/submissions", { token, method: "POST", body: run(id, { clearTimeS: 100, teamDps: players.reduce((sum, player) => sum + player.avgDps, 0), players, ...more }) });
+    assert.equal(response.status, 201, await response.clone().text());
+    const row = sqlite.prepare("SELECT players_json AS p, team_dps AS team, score, stars FROM leaderboard_submissions WHERE client_run_id = ?").get(id);
+    return { ...row, p: JSON.parse(row.p).map((slot) => slot.avgDps) };
+  };
+  const own = { name: "DevOne", self: true, stat: "Total Damage Dealt", value: 200000, avgDps: 2000, breakValue: 5, damageTaken: 5, heal: 0 };
+  const mate = { name: "Flora", avgDps: 900, breakValue: 6, damageTaken: 6, heal: 0 };
+  assert.deepEqual(await stored("right", [own, mate]), { p: [2000, 900], team: 2900, score: 20000, stars: 20 });
+  assert.deepEqual(await stored("wrong", [{ ...own, avgDps: 70000 }, mate]), { p: [null, 900], team: null, score: 20000, stars: 20 });
+  // a team DPS of its own stays
+  assert.deepEqual(await stored("team", [{ ...own, avgDps: 70000 }, mate], { teamDps: 2900 }), { p: [null, 900], team: 2900, score: 20000, stars: 20 });
 });
 
 test("the Last Strike stamp: one for each boss, kept apart from the award, nobody's when more have it than there were bosses; a run without it as before", async () => {

@@ -4311,7 +4311,7 @@ async function runCopies(env, submissionId) {
   const linked = [...new Set([me, ...matches].map((row) => (parseJsonColumn(row.extraJson) || {}).sharedRun).filter((id) => typeof id === "string"))].slice(0, 40);
   const { results: rows } = await env.DB.prepare(
     `SELECT submission_id AS id, discord_id AS discordId, game_uid AS gameUid, players_json AS playersJson, extra_json AS extraJson,
-       client_version AS version, created_at AS at, cycle, boss_id AS bossId
+       client_version AS version, created_at AS at, cycle, boss_id AS bossId, clear_time_s AS clearTimeS, team_dps AS teamDps
      FROM leaderboard_submissions
      WHERE kind = 'interlink_run' AND (submission_id IN (${ids.map(() => "?").join(", ")})${linked.length
        ? ` OR json_extract(extra_json, '$.sharedRun') IN (${linked.map(() => "?").join(", ")})` : ""})
@@ -4342,6 +4342,7 @@ async function runCopies(env, submissionId) {
      GROUP BY 1 HAVING runs >= 3`,
   ).bind(JSON.stringify(senders), JSON.stringify((rows || []).map((row) => row.id)), JSON.stringify([...read])).all() : { results: [] };
   const met = (metNames || []).map((one) => [one.name, Number(one.runs)]);
+  const weeks = await interlinkCycles(env);
   return (rows || []).map((row) => {
     const extra = parseJsonColumn(row.extraJson) || {};
     return {
@@ -4350,7 +4351,8 @@ async function runCopies(env, submissionId) {
       // for the "I was in this run" notes (presenceNotesFor): the fight's instance, week and boss
       instanceId: typeof extra.instanceId === "string" && extra.instanceId ? extra.instanceId : null, cycle: row.cycle ?? null, bossId: row.bossId ?? null,
       copy: { id: row.id, discordId: row.discordId || null, gameUid: row.gameUid || null, ownName: (row.gameUid && named.get(String(row.gameUid))) || null, version: row.version,
-        at: row.at, players: parseJsonColumn(row.playersJson) || [], lineup: Array.isArray(extra.lineup) ? extra.lineup : null, mains: extra.mains || null, known, met },
+        at: row.at, players: parseJsonColumn(row.playersJson) || [], lineup: Array.isArray(extra.lineup) ? extra.lineup : null, mains: extra.mains || null, known, met,
+        seconds: row.clearTimeS, teamDps: row.teamDps, mostHp: bossMostHp(weeks, row.cycle, row.bossId) },
     };
   });
 }
@@ -4418,8 +4420,8 @@ async function corroborateRun(env, submissionId, { dryRun = false } = {}) {
       return { ...summary, members };
     }
     for (const { entry, next } of writes) {
-      const result = await env.DB.prepare("UPDATE leaderboard_submissions SET players_json = ? WHERE submission_id = ? AND players_json IS ?")
-        .bind(JSON.stringify(next), entry.copy.id, entry.row.playersJson).run();
+      const result = await env.DB.prepare("UPDATE leaderboard_submissions SET players_json = ?, team_dps = CASE WHEN ? THEN NULL ELSE team_dps END WHERE submission_id = ? AND players_json IS ?")
+        .bind(JSON.stringify(next), teamDpsGone(entry.copy.teamDps, entry.copy.players, next) ? 1 : 0, entry.copy.id, entry.row.playersJson).run();
       if (!Number(result?.meta?.changes)) continue;     // another request wrote it first: the next pass reads it again
       changed.add(entry.copy.id);
       for (const [key, value] of Object.entries(settledChanges(entry.copy.players, next))) summary[key] += value;
@@ -4453,6 +4455,7 @@ function stableJson(value) {
 // read: their values are the reads.
 //
 // 000. Numbers on the wrong players (cardsOnTheirPlayers): a copy that missed a card, or a run someone left before the end.
+//    Then numbers that prove themselves wrong (cardsAgainstAwards).
 // 00. A copy whose names sit on the wrong cards: two or more of its cards show another main than the Party screen has for the
 //    name on them, while another copy of the same cards has every name where the pictures say. It takes that copy's names
 //    (and its sender's mark goes with their name). With no such copy nothing moves: a wrong Party read looks the same.
@@ -4561,6 +4564,73 @@ function cardsOnTheirPlayers(work) {
     }
   }
 }
+// The most HP each Interlink boss has at any level (the game's boss data, build 4263658). Not here, for there it proves
+// nothing: Alpha Jartillary, which splits in two and takes a hit twice, and the bosses that come as a pair.
+const BOSS_MOST_HP = Object.freeze({
+  80000095: 22519498, 80000096: 47749660, 80000097: 43604064, 80000098: 24050481, 80000099: 31484140, 80000100: 47749660,
+  80000101: 47749660, 80000102: 47749660, 80000103: 47749660, 80000104: 47749660, 80000105: 47749660, 80000106: 47749660,
+  80000107: 47749660, 80000108: 47749660, 80000109: 47749660, 80000110: 47749660, 80000111: 47749660, 80000112: 47749660,
+  80000113: 47749660, 80000114: 47749660, 80000115: 47749660, 80000116: 47749660, 80000117: 47749660, 80000125: 47749660,
+  80000126: 47749660,
+});
+function bossMostHp(list, cycle, bossId) {
+  const boss = interlinkCycle(list, cycle)?.bosses.find((one) => String(one.id) === String(bossId));
+  return boss && !boss.second ? BOSS_MOST_HP[boss.id] ?? null : null;
+}
+// A run's numbers that prove themselves wrong (the owner, 1 Jan: old runs of early builds). An award repeats one of its
+// card's numbers: Total Damage Dealt / the run's time is the Avg DPS, Total BREAK Damage the BREAK, Most Damage Taken the damage
+// taken. Where they differ, and the award is exactly another card's, that card is the player's, and the player it stood with
+// gets the one that is left, unless their own award speaks against it. What fits no card is left out (null), never replaced
+// by another number; the award stays. Also left out: an Avg DPS above the whole team's, or for which the boss hasn't enough HP,
+// unless its award proves it. seconds: the run's time (whole seconds); mostHp: bossMostHp. Changes players in place; its own
+// answer fed back changes nothing.
+const AWARD_FIELDS = Object.freeze({ "Total BREAK Damage": "breakValue", "Most Damage Taken": "damageTaken" });
+export function cardsAgainstAwards(players, { seconds = null, teamDps = null, mostHp = null } = {}) {
+  if (!Array.isArray(players) || !players.every((slot) => slot && typeof slot === "object")) return;
+  const took = Number(seconds) || 0;
+  const fieldOf = (slot) => (slot.stat === RESULT_TOTAL_DAMAGE ? (took > 0 ? "avgDps" : null) : AWARD_FIELDS[slot.stat] ?? null);
+  // whether a player's award is this card's: null when it can't be told. near: the 2 % a read DPS may be off on its own card
+  const says = (slot, card, near = 0) => {
+    const field = fieldOf(slot);
+    if (!field || !(slot.value > 0) || !Number.isFinite(card[field])) return null;
+    if (field !== "avgDps") return Math.abs(slot.value - card[field]) <= Math.max(1, near * slot.value);
+    return card[field] > 0 && Math.abs(slot.value / card[field] - took) <= Math.max(1, near * took);
+  };
+  const own = players.map((slot) => says(slot, slot, slot.stat === RESULT_TOTAL_DAMAGE ? 0.02 : 0.002));
+  const wrong = own.flatMap((fits, i) => (fits === false ? [i] : []));
+  const claims = new Map(wrong.map((i) => [i, players.flatMap((card, j) => (j !== i && own[j] !== true && says(players[i], card) ? [j] : []))]).filter(([, cards]) => cards.length === 1).map(([i, [j]]) => [i, j]));
+  for (const [i, j] of [...claims]) if ([...claims].some(([other, card]) => other !== i && card === j)) claims.delete(i);
+  const blank = (slot, fields) => { for (const field of fields) if (slot[field] != null) slot[field] = null; };
+  if (claims.size) {
+    const onCard = [...BATTLE_DATA_FIELDS, "lastStrike"];
+    const cards = players.map((slot) => Object.fromEntries(onCard.filter((field) => Object.hasOwn(slot, field)).map((field) => [field, slot[field]])));
+    const put = (slot, values) => { for (const field of onCard) delete slot[field]; Object.assign(slot, Object.fromEntries(BATTLE_DATA_FIELDS.map((field) => [field, null])), values); };
+    const taken = new Set(claims.values());
+    const left = [...claims.keys()].filter((card) => !taken.has(card));
+    const without = [...taken].filter((i) => !claims.has(i));
+    const last = left.length === 1 && without.length === 1 && says(players[without[0]], cards[left[0]]) !== false ? without[0] : null;
+    players.forEach((slot, i) => {
+      if (claims.has(i)) put(slot, cards[claims.get(i)]);
+      else if (i === last) put(slot, cards[left[0]]);
+      else if (taken.has(i) || own[i] === false) put(slot, {});                  // the cards stand with the wrong players: whose is unknown
+    });
+  } else {
+    for (const i of wrong) {
+      const slot = players[i];
+      // the award's number in another of the card's rows: the rows below Avg DPS are shifted
+      const shifted = BATTLE_DATA_FIELDS.slice(1).some((field) => slot[field] === slot.value);
+      blank(slot, shifted ? BATTLE_DATA_FIELDS.slice(1) : [fieldOf(slot)]);
+    }
+  }
+  for (const slot of players) {
+    if (!(slot.avgDps > 0) || says(slot, slot, 0.02) === true && fieldOf(slot) === "avgDps") continue;
+    if ((teamDps > 0 && slot.avgDps > teamDps * 1.1) || (mostHp > 0 && took > 0 && slot.avgDps * took > mostHp * 1.05)) blank(slot, ["avgDps"]);
+  }
+}
+const dpsSum = (players) => (Array.isArray(players) ? players : []).reduce((sum, slot) => sum + (Number(slot?.avgDps) || 0), 0);
+// A team DPS that was only the sum of numbers now left out says nothing either
+const teamDpsGone = (teamDps, before, after) => Number(teamDps) > 0 && Math.abs(dpsSum(before) - teamDps) <= Math.max(4, teamDps * 0.005) && dpsSum(after) < dpsSum(before) * 0.995;
+
 export function settledRun(input) {
   const copies = [...(Array.isArray(input) ? input : [])].sort((a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
   const skelOf = (name) => (typeof name === "string" && name ? nameSkeleton(name) : null);
@@ -4587,6 +4657,7 @@ export function settledRun(input) {
   // what the app read, kept for slot.read
   const sent = work.map(({ players }) => players.map((slot) => (slot && typeof slot === "object" ? { name: slot.name ?? null, ai: slot.ai ?? null, self: slot.self ?? null } : null)));
   cardsOnTheirPlayers(work);
+  for (const { copy, players } of work) cardsAgainstAwards(players, copy);
   const known = new Set(copies.flatMap((copy) => copy.known || []).map((name) => nameSkeleton(name)));
   const met = new Map();                          // skeleton -> how many other runs of the senders have it
   for (const [name, runs] of copies.flatMap((copy) => copy.met || [])) met.set(nameSkeleton(name), Math.max(runs, met.get(nameSkeleton(name)) || 0));
@@ -7244,7 +7315,7 @@ async function readWaitingPictures(env, max) {
 // 5 s): so one run at a time, some seconds after the request that set it off, and at most one a minute an instance.
 const CATCH_UP = Object.freeze({ afterMs: 6000, everyMs: 60000 });
 // The naming rules' version (settledRun): raise it when they change, and every stored run is settled again, once.
-const RUN_RULES_VERSION = 2;
+const RUN_RULES_VERSION = 3;
 // The next stored runs to settle with these rules, max of them; how many were. Requests overlap: each takes its own part.
 export async function settleStoredRuns(env, max) {
   const state = await env.DB.prepare("SELECT version, after_id AS afterId FROM run_rules WHERE id = 1").first();
