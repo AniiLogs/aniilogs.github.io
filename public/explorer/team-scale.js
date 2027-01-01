@@ -140,7 +140,7 @@
     function others(id, options, rules = null) {
       const { kind } = rows.get(String(id));
       const same = { level: options.level, personality: options.personality || [], heldItems: options.heldItems || [] };
-      const training = rules ? { rules, ...same } : {
+      const training = rules ? { rules, ...same, extra: options.outside || [] } : {
         ...same, ...(options.extra?.length && { extra: options.extra }), starUp: options.starUp || null, useTemplate: Boolean(options.useTemplate), research: Boolean(options.formResearch?.length),
       };
       const key = JSON.stringify([kind, training]);
@@ -149,7 +149,7 @@
         const all = everyone.filter((row) => row.kind !== kind).map((row) => {
           if (rules) {
             const fixed = damage.fixedBuild(data, rules, row.id, row.role, same);
-            return fixed && totals(row, fixed);
+            return fixed && totals(row, { ...fixed, extra: [...(fixed.extra || []), ...training.extra] });
           }
           return totals(row, { ...training, potential: POTENTIAL_CAP, formResearch: training.research ? fullResearch(row) : [] });
         }).filter(Boolean);
@@ -164,27 +164,33 @@
     }
 
     // The bars of one Aniimo, one for each stat. options: damage-model.js statTotals options, its own potential in them.
+    // own: the same without what comes from outside the Aniimo (Form Research, a teammate's item, talents …); outside: the
+    // `extra` rows among that, which the others get too where the game fixes the builds.
     //   points: its potential; value: the stat; from, to: the stat at potential 0 and 20;
-    //   start, end, true: the places of from, to and value; knob: where the slider's knob stands;
+    //   own: the stat by itself, plus: what comes on top of it; start, end, true: the places of the stat by itself at
+    //   potential 0, at 20 and as it is; knob: where the slider's knob stands; sum: the place of the whole value;
     //   rank: 1 is the strongest of `of`; others: the places of all other Aniimo.
-    function bars(id, options, { rules = null } = {}) {
+    function bars(id, options, { rules = null, own = options, outside = [] } = {}) {
       const row = rows.get(String(id));
       if (!row) return null;
       const level = options.level;
-      const at = (potential) => totals(row, { ...options, potential });
-      const now = totals(row, options);
-      const low = rules ? now : at(0);
-      const high = rules ? now : at(POTENTIAL_CAP);
-      const compared = others(id, options, rules);
+      const range = (build) => {
+        const now = totals(row, build);
+        const at = (potential) => (rules ? now : totals(row, { ...build, potential }));
+        return { now, low: at(0), high: at(POTENTIAL_CAP) };
+      };
+      const { now, low, high } = range(options);
+      const mine = own === options ? { now, low, high } : range(own);
+      const compared = others(id, rules ? { ...options, outside } : options, rules);
       return STATS.map((stat) => {
         const points = Number(typeof options.potential === "object" ? options.potential?.[stat] : options.potential) || 0;
-        const start = place(stat, low[stat], level);
-        const end = place(stat, high[stat], level);
-        const real = place(stat, now[stat], level);
+        const start = place(stat, mine.low[stat], level);
+        const end = place(stat, mine.high[stat], level);
+        const real = place(stat, mine.now[stat], level);
         const { values, places } = compared[stat];
         return {
-          stat, points, value: now[stat], from: low[stat], to: high[stat], start, end, true: real,
-          knob: knob(start, end, real, points),
+          stat, points, value: now[stat], from: low[stat], to: high[stat], own: mine.now[stat], plus: now[stat] - mine.now[stat] || 0, start, end, true: real,
+          knob: knob(start, end, real, points), sum: place(stat, now[stat], level),
           rank: 1 + values.filter((value) => value > now[stat]).length, of: values.length + 1, others: places,
         };
       });

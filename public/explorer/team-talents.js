@@ -94,7 +94,7 @@
   C.gives.push(() => (board()?.list || []).filter((talent) => talent.adds && !talent.only_if && levelOf(talent) && counts(talent)).flatMap((talent) => {
     const at = levelOf(talent) - 1;
     const value = talent.gives ? talent.gives[at] : talent.values[at] / (talent.percent ? 100 : 1);
-    return talent.adds.map((key) => ({ key, value, source: say(talent.name) }));
+    return talent.adds.map((key) => ({ key, value, source: say(talent.name), from: "talents" }));
   }));
 
   // ---- Changes ---------------------------------------------------------------------------------
