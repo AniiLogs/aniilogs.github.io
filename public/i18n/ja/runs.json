@@ -171,7 +171,6 @@
  "runs.grenadier": "擲弾兵",
  "runs.rolling_aniipod": "アニポッド転がし",
  "runs.season_buff": "シーズンバフ",
- "runs.special_offering": "今期の特別提供",
  "runs.assist": "支援",
  "runs.value_more": "+{value}件",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,5 +211,8 @@
  "runs.highlight_best_strike_damage": "最強の一撃ダメージ",
  "runs.highlight_dealt_the_last_strike": "とどめの一撃を与える",
  "runs.damage_taken": "被ダメージ",
- "runs.you": "あなた"
+ "runs.you": "あなた",
+ "runs.blessings": "祝福",
+ "runs.season_buffs": "シーズンバフ",
+ "runs.season_buffs_tip": "シーズンバフはデフォルトで有効です。チームモード時はリーダーのシーズンバフが有効になります。"
 }

@@ -12,12 +12,12 @@
     "sha256": "ca3f86e757ccdf0f0b44f9965d1e002d8600aa104e54a848d6f9c0da47f11588"
   },
   "buff-info.css": {
-    "tag": "0.1.0",
-    "sha256": "4e75a589063fe04c0daac1e9fc4a6f587d9f87c752b6b26a93806b4fd0afb4a9"
+    "tag": "0.1.1-season",
+    "sha256": "5b6e23fc84e86d5fc2d98e9476b5f864f645edeb31d92be1d69e8b5428e496cc"
   },
   "buff-info.js": {
-    "tag": "0.1.4",
-    "sha256": "f3c284ad4b705f3d9950b8ac20f4b7411d91084f3eabb959619ec25e8bbdcfda"
+    "tag": "0.1.5-season",
+    "sha256": "7a5f9243a39839cc2dcfe40949e4c46acae0a90717d91f49d135d47b04c9d529"
   },
   "carry-in.js": {
     "tag": "0.1.0",
@@ -148,8 +148,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.80-awards",
-    "sha256": "69dc13f9d1fc238fb7c91559a15183d712ed06d059addd04ec6fce412d458b4e"
+    "tag": "0.8.81-season-buffs",
+    "sha256": "a3c7f494d9377a556b119b4448307659733b7fcd646bb257906bb1dfbb323056"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -320,8 +320,8 @@
     "sha256": "5c45be0a8038642f6fbaa94822191e2c7180690cab78886f6586f720ed050abc"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.4.8-names",
-    "sha256": "d426c70bbe20299a5717e560b9b50545a9532ec1ceefeea99277dfa8f48da2bb"
+    "tag": "0.4.9-season-buffs",
+    "sha256": "a57b0e277d3e76e5f7f21e7d80c48134516471f2af979455ef4c7e2337f7d2da"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -516,8 +516,8 @@
     "sha256": "52eb3ddcbedb081407facf2b7654b2b2fb84825c8c2fcc744b3a2a24727f9301"
   },
   "profile-runs.js": {
-    "tag": "0.1.9-pb",
-    "sha256": "1433b7e1b9c0ac55889dc3bd976fc0ddac31a4abe83e7407c3b6828d28a04ab5"
+    "tag": "0.1.10-season-buffs",
+    "sha256": "de3fa16ddd014e3a4f04f6c44f9946c3e11518bc9d269eff9c8a8bcd2507e3c8"
   },
   "profile-tabs.js": {
     "tag": "0.3.0-canvas",
@@ -536,8 +536,8 @@
     "sha256": "a86e6b363c107cb40bf928c0e607940de6897fe53e433dbacfafe28243fcaa7c"
   },
   "proof-viewer.js": {
-    "tag": "0.2.38-awards",
-    "sha256": "7f05422a37b6c71c2535181853de9e64c94a29c3ca3046fc6d447da2754f21c6"
+    "tag": "0.2.39-season-buffs",
+    "sha256": "fdc1183b6690ed876f2244304cc80f5031acd2665ca0e9760720b026fd641669"
   },
   "run-checks.css": {
     "tag": "0.1.0",

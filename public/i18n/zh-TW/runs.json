@@ -171,7 +171,6 @@
  "runs.grenadier": "擲彈手",
  "runs.rolling_aniipod": "滾謎立方",
  "runs.season_buff": "賽季增益",
- "runs.special_offering": "本期限定",
  "runs.assist": "援助",
  "runs.value_more": "+{value} 個",
  "runs.classname_aniimo_picker_input": "{className} aniimo-picker-input",
@@ -212,5 +211,8 @@
  "runs.highlight_best_strike_damage": "最強爆發傷害",
  "runs.highlight_dealt_the_last_strike": "造成終結一擊",
  "runs.damage_taken": "承受傷害",
- "runs.you": "你"
+ "runs.you": "你",
+ "runs.blessings": "祝福",
+ "runs.season_buffs": "賽季增益",
+ "runs.season_buffs_tip": "賽季增益預設生效，組隊模式下享有隊長的賽季增益。"
 }

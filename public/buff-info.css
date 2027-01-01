@@ -17,6 +17,8 @@
 .buff-tip-title { display: block; margin-bottom: 4px; font-weight: 700; }
 .buff-tip-note { color: var(--ink-soft); }
 /* where the site shows buffs: the run viewer's buff line (proof-viewer.js) and Battle History's team buffs (app.js) */
-.lb-buff-name.has-buff-tip { display: inline-flex; align-items: center; vertical-align: middle; }
+/* the name on the line of the words around it, its icon centred beside it */
+.lb-buff-name.has-buff-tip { display: inline-flex; align-items: baseline; }
+.lb-buff-name.has-buff-tip > .buff-icon { align-self: center; }
 .lb-buff-name.has-buff-tip .buff-label-name { text-decoration: underline dotted; text-underline-offset: 3px; }
 .lineup-chip > .buff-icon { align-self: center; margin-right: 0; }
