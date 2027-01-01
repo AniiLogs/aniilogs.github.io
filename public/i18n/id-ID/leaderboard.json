@@ -505,5 +505,6 @@
  "leaderboard.egg_ties_rule": "Jika seri, persentase match dengan ekstraksi yang lebih tinggi menang. Match yang hasil atau roster-nya tidak terbaca tidak dihitung.",
  "leaderboard.rows_one_player": "Di sini setiap baris adalah satu pemain: run solo, atau peringkat menurut angka milik tiap pemain.",
  "leaderboard.points_per_season": "AniiPoints dihitung per babak atau musim.",
- "leaderboard.team_size": "Ukuran tim"
+ "leaderboard.team_size": "Ukuran tim",
+ "leaderboard.you": "Kamu"
 }
