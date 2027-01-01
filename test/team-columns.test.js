@@ -140,3 +140,11 @@ test("a teammate's item: once, not from the reserve, and only where all of them 
   assert.deepEqual([gives([null, ring], { reserve: 1 }), gives([ring, null], { slot: 1, reserve: 1 })], [[], [0]]);
   assert.deepEqual([gives([null, ring], { main: true }), gives([null, ring], { duel: true })], [[], []]);
 });
+
+test("the player's own Aniimo: each line has its Core skill, enhanced or not, and nothing where nobody has read it", () => {
+  const [line] = code["team-picker"].match(/const core = fact\.core && build\.core_up[^\n]+/u);
+  const of = (build, core = { name: "Core" }) => new Function("build", "fact", "C", "T", `${line} return core;`)(build, { core },
+    { coreNow: (a) => ({ skill: a.core, enhanced: a.member.coreUpgraded }) }, () => ({ data: { forms: {} } }));
+  assert.deepEqual([of({ core_up: true }).enhanced, of({ core_up: false }).enhanced], [true, false]);
+  assert.deepEqual([of({}), of({ core_up: true }, null)], [false, null]);
+});

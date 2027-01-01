@@ -343,7 +343,8 @@
     <button type="button" class="tc-btn" data-do="tcpClear">${tx("common.clear", "Clear")}</button></div>`;
 
   // ---- The player's own Aniimo ---------------------------------------------------------------------------
-  // One row for each build: several of the same Aniimo are told apart by level, CP and the parties they are in.
+  // One row for each build: several of the same Aniimo are told apart by level, CP, the parties they are in and whether
+  // their Core skill is enhanced.
 
   function ownFound(all) {
     const asked = searches();
@@ -355,10 +356,12 @@
   function ownRow({ build, fact, key, parties }) {
     const here = C.filled().filter((slot) => C.member(slot).formId === build.form && C.member(slot).game?.cp === build.cp);
     const form = species().all.find((one) => one.base === fact.base).forms.length > 1 && formName(fact);
+    // (core_up isn't there: nobody has read it yet)
+    const core = fact.core && build.core_up !== undefined && C.coreNow({ core: fact.core, form: T().data.forms[build.form], member: { coreUpgraded: build.core_up } });
     return h`<button type="button" class="tc-choice tcp-mine ${here.length > 0 && "is-on"}" data-key="${key}" data-do="tcpMine" data-own-key="${key}" style="--el:${Site().iconColor(fact.elements[0]?.name)}">
       <span class="tcp-mine-face">${picture(fact, "small")}</span><span class="tcp-mine-text"><span class="tcp-mine-name"><strong>${fact.entry.name}${build.gender && C.genderMark({ gender: build.gender }, { press: false })}</strong><span class="tcp-elements">${roleSign(fact.entry)}${elementSigns(fact)}</span></span>
       <span class="tcp-mine-build"><b>${tx("common.lv_aniimolevel", "Lv {aniimoLevel}", { aniimoLevel: build.level })}</b><b>${C.cpText(build)}</b>${build.star?.[0] > 0 && h`<b>${C.starOf({ star: build.star[0], options: { starUp: { level: build.star[1] } } })}${build.star[0]}</b>`}${build.personality && h`<b>${C.lettersOf([...build.personality])}</b>`}</span>
-      ${(parties.length > 0 || form) && h`<small>${[form, parties.join(", ")].filter(Boolean).join(" · ")}</small>`}</span>${here.length > 0 && h`<em class="tcp-mine-place">${here.map(shortPlace).join(", ")}</em>`}</button>`;
+      ${(parties.length > 0 || form) && h`<small>${[form, parties.join(", ")].filter(Boolean).join(" · ")}</small>`}${core && h`<span class="tcp-mine-core" title="${core.skill.name}">${C.skillPicture(core.skill, core.enhanced)}</span>`}</span>${here.length > 0 && h`<em class="tcp-mine-place">${here.map(shortPlace).join(", ")}</em>`}</button>`;
   }
   // Of the ones that are in no party only those somebody built up; the others wait behind a button. While something is searched
   // or filtered, and for a player who has none built up yet, all of them.
