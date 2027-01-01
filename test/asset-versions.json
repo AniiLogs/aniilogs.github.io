@@ -224,12 +224,12 @@
     "sha256": "cd3ac91807da148d493bfb10b2582659032648acaecaccc61b55d5b152aff03f"
   },
   "explorer/team-picker.css": {
-    "tag": "0.1.1-builds",
-    "sha256": "421ed4ae224f014e3788b3f49645ac17e743603d213458091ba51d1f24602e3d"
+    "tag": "0.1.6-core",
+    "sha256": "e7685af818cac13bbaeb4d65d90b98d97cf2c621573f09c2f13b0d6911663949"
   },
   "explorer/team-picker.js": {
-    "tag": "0.1.2-builds",
-    "sha256": "0ff6063f3eedc96b27c6561e90fb8efd7a27ab0ad8a1a766b060c16d39e9b477"
+    "tag": "0.1.6-core",
+    "sha256": "6bbfdcf8aae57aa26d2b480b867444f90d9e3953b3d82003e0861728ffd72f46"
   },
   "explorer/team-scale.js": {
     "tag": "0.1.2",
