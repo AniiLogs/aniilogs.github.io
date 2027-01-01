@@ -1,17 +1,44 @@
-// game-audit: unaudited the Interlink bots' four names (Flora, Mario, Leonard, Tammy), from the owner's runs
+// game-audit: 4263658 undated the Interlink bots' four names in every language (sys_config_data BossRushPlayerBotList, avatar_robot_data)
 // Who is a bot in an Interlink run: ONE rule for every answer the site gives (the owner, 21 Nov). The app's `ai` flag is
 // read from the colour of a small mark and is sometimes wrong (11 real players flagged in 162 Party reads, 4 bots
 // flagged as players), so the site doesn't pass it on. A slot is a bot only when its name is one of the game's four
 // bot names (case and spaces folded) and nothing says it's a person: no UID, no account (the sender's own slot, a
 // confirmed teammate), and no CP (a bot's Party card has a level and no CP). Everything else is a real player. Stored
 // runs are never changed: this is how the site reads them.
-export const BOT_NAMES = Object.freeze(["flora", "mario", "leonard", "tammy"]);
-const fold = (name) => (typeof name === "string" ? name.normalize("NFKC").toLowerCase().replace(/\s+/gu, "") : "");
+// The four as the game calls them: a player's screens show them in the language their game runs in.
+const CALLED = Object.freeze([
+  "Mario", "マリオ", "마리오", "Марио", "มาริโอ", "马里奥", "馬里奧",
+  "Flora", "フルーラ", "플로라", "Флора", "ฟลอร่า", "芙洛拉",
+  "Leonard", "レナード", "레너드", "Леонард", "เลนเนิร์ด", "伦纳德", "倫納德",
+  "Tammy", "タイミ", "태미", "Тэмми", "แทมมี่", "苔米",
+]);
+// In Japanese aLogs up to 0.1.52 often read the headset sign behind a name as one more letter, ミ as 三, and the tick before
+// the name as a heart (which fold drops).
+const SIGN_READ = Object.freeze(["", "闪", "閃", "闷", "日", "汉", "タ", "ー"]);
+// What little it read of them now and then. That can be somebody's name too: a bot only beside two sure ones.
+const PARTS_READ = Object.freeze({ "タイ": "タイミ", "タ": "タイミ", "ダ": "タイミ", "夕": "タイミ", "自": "タイミ", "タe": "タイミ", "夕e": "タイミ", "夕自": "タイミ",
+  "夕往": "タイミ", "夛孑ミ": "タイミ", "タイミ75": "タイミ", "フルーっ": "フルーラ", "+ㅡㅏ": "+ㅡㅏ" });
+const plain = (name) => (typeof name === "string" ? name.normalize("NFKC").toLowerCase().replace(/\s+/gu, "") : "");
+const fold = (name) => plain(name).replaceAll("♡", "");
+const PARTS = new Map(Object.entries(PARTS_READ).map(([read, called]) => [fold(read), called]));
+// each way a bot's name stands in a run -> as the game calls it
+const SURE = new Map([
+  ...[["マリオ"], ["フルーラ"], ["レナード"], ["タイミ", "タイ三"]].flatMap(([called, ...read]) => [called, ...read].flatMap((name) => SIGN_READ.map((sign) => [fold(name + sign), called]))),
+  ...CALLED.map((called) => [fold(called), called]),
+]);
+// Party entries that are bots for sure, by their own names alone
+const sureIn = (party) => (Array.isArray(party) ? party.filter((one) => one && typeof one === "object" && SURE.has(fold(one.name)) && !Number.isInteger(one.cp) && one.self !== true).length : 0);
+// A bot's name as the game calls it, where the run has it misread; else as the run has it
+export function botName(name) {
+  const called = SURE.get(fold(name)) ?? PARTS.get(fold(name));
+  return called && fold(called) !== plain(name) ? called : String(name);
+}
 
 // slot: one of a run's players (players_json) or a Party entry (extra.lineup); party: the run's Party entries, where a
 // slot's CP is found by its name
 export function slotIsBot(slot, party = null) {
-  if (!slot || typeof slot !== "object" || !BOT_NAMES.includes(fold(slot.name))) return false;
+  if (!slot || typeof slot !== "object") return false;
+  if (!SURE.has(fold(slot.name)) && !(PARTS.has(fold(slot.name)) && sureIn(party) >= 2)) return false;
   if (slot.uid || slot.self === true || slot.confirmed === true || slot.confirmed === 1 || Number.isInteger(slot.cp)) return false;
   const entry = Array.isArray(party) ? party.find((other) => other && typeof other === "object" && fold(other.name) === fold(slot.name)) : null;
   return !(entry && (Number.isInteger(entry.cp) || entry.self === true));
@@ -240,8 +267,8 @@ export function lineupBySeat(players, party = null) {
   });
 }
 
-// The bots of a run, by the same rule: [{ name, seat? }] with each name as the run has it, in the stored players'
-// order, and its seat when one is known (cardSeats); [] when there are none. The boards list them on a team row (never
+// The bots of a run, by the same rule: [{ name, seat? }] with each name as the run has it (a misread one as the game
+// calls it), in the stored players' order, and its seat when one is known (cardSeats); [] when there are none. The boards list them on a team row (never
 // credited, ranked or counted).
 export function botsOf(players, party = null) {
   const list = parsed(players);
@@ -250,13 +277,18 @@ export function botsOf(players, party = null) {
   const seats = cardSeats(list, lineup);
   return list.map((player, index) => ({ player, seat: seats[index] }))
     .filter(({ player }) => player && typeof player === "object" && slotIsBot(player, lineup))
-    .map(({ player, seat }) => (seat ? { name: String(player.name), seat } : { name: String(player.name) }));
+    .map(({ player, seat }) => (seat ? { name: botName(player.name), seat } : { name: botName(player.name) }));
 }
 
 // The same rule in SQL, for a json_each row `slot` of a run `run`'s players_json (the boards' crediting)
+// (SQLite's lower() only knows A to Z: a name with other capitals is looked for with them too)
+const inSql = (names) => `(${[...new Set(names)].map((name) => `'${name}'`).join(", ")})`;
+const SURE_SQL = inSql([...SURE.keys(), ...CALLED.flatMap((called) => [called, called.toUpperCase()]).map((called) => called.replace(/[A-Z]/gu, (letter) => letter.toLowerCase()))]);
 export function botSql(slot, run) {
-  const name = (value) => `replace(lower(json_extract(${value}, '$.name')), ' ', '')`;
-  return `(${name(`${slot}.value`)} IN (${BOT_NAMES.map((bot) => `'${bot}'`).join(", ")})
+  const name = (value) => `replace(replace(lower(json_extract(${value}, '$.name')), ' ', ''), '♡', '')`;
+  return `((${name(`${slot}.value`)} IN ${SURE_SQL} OR (${name(`${slot}.value`)} IN ${inSql([...PARTS.keys(), ...Object.keys(PARTS_READ)])}
+      AND (SELECT COUNT(*) FROM json_each(${run}.extra_json, '$.lineup') sure WHERE ${name("sure.value")} IN ${SURE_SQL}
+        AND json_extract(sure.value, '$.cp') IS NULL AND COALESCE(json_extract(sure.value, '$.self'), 0) = 0) >= 2))
     AND json_extract(${slot}.value, '$.uid') IS NULL AND COALESCE(json_extract(${slot}.value, '$.self'), 0) = 0
     AND COALESCE(json_extract(${slot}.value, '$.confirmed'), 0) = 0 AND json_extract(${slot}.value, '$.cp') IS NULL
     AND NOT EXISTS (SELECT 1 FROM json_each(${run}.extra_json, '$.lineup') party
