@@ -11365,9 +11365,10 @@ async function submissionEvidence(request, env, submissionId) {
     const viewer = visible ? null : await viewerAccount();
     const hiddenBy = visible ? null : { hidden: true, ...(viewer?.developerModeAvailable && hiddenReason(row.moderationJson, viewer)
       ? { hiddenReason: hiddenReason(row.moderationJson, viewer) } : {}) };
+    const tick = runCheckBadge(row.verifyState, row.review);
     // staff verify a run that has no tick of its own (reviewRunCheck), from the viewer
     const canVerify = visible && row.verifyState !== "match" && row.verifyState !== "confirmed" && row.outcome !== "invalid" && can(await viewerAccount(), "logs.read");
-    const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(canVerify ? { canVerify } : {}),
+    const listed = json({ shots, ...(menu ? { menu: true } : {}), ...(tick ? { check: tick } : {}), ...(canVerify ? { canVerify } : {}),
       // what was wrong with a run Claude corrected (the note on its Comments tab)
       ...(correctedByClaude(row.review) && typeof row.correction === "string" ? { correction: row.correction } : {}), ...(run?.id ? { runProof: run.id } : {}), ...(hiddenBy || {}),
       ...(fight ? { fight } : {}), ...(lineup?.length ? { lineup } : {}), ...(teamDps ? { teamDps } : {}), ...(buffs.length ? { buffs } : {}), ...(breaks.length ? { breaks } : {}),

@@ -23,7 +23,7 @@ test("My runs: one proof viewer, shared by the leaderboards and the profile, loa
     assert.ok(shared > 0 && shared < page.indexOf(`<script src="${script}`), script);
     assert.match(page, /<link rel="stylesheet" href="\/proof-viewer\.css\?v=/u);
   }
-  assert.match(viewer, /window\.AniilogsProof = Object\.freeze\(\{ open: openProof, button: proofButton, checkBadge, partyPanel, allowDelete, allowModerate, readLeads, totalDamage \}\)/u);
+  assert.match(viewer, /window\.AniilogsProof = Object\.freeze\(\{ open: openProof, button: proofButton, checkBadge, checkLabel, partyPanel, allowDelete, allowModerate, readLeads, totalDamage \}\)/u);
   // the viewer opens on a click only, never when the pointer passes over the icon; its check badge sits after the tabs
   assert.doesNotMatch(viewer, /pointerenter|HOVER_OPEN_MS|hoverTimer/u);
   assert.match(viewerStyles, /\.lb-proof-tabs \.lb-check \{[^}]*margin-left: 2px;/u);

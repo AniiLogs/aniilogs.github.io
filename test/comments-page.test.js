@@ -52,7 +52,7 @@ test("a run link opens the viewer on the tab it names; the Comments tab can be p
   assert.match(boards, /proofViewer\.open\(runId, null, null, \{ \.\.\.\(tab \? \{ tab \} : \{\}\), link: \{ run: runId, ladder, code \} \}\)/u);
   const viewer = read("proof-viewer.js");
   assert.match(viewer, /options\?\.tab === "comments"/u);
-  assert.match(viewer, /window\.AniilogsComments\.mount\(commentsRun\)/u);
+  assert.match(viewer, /window\.AniilogsComments\.mount\(commentsRun, \{ note: CORRECTIONS\[details\.correction\] \}\)/u);
 });
 
 test("run checks for staff: on every page with the account menu, text only, the aLogs loader, the server decides who sees it", () => {

@@ -749,6 +749,7 @@
       const answer = response?.ok ? await response.json().catch(() => null) : null;
       if (!answer) { button.disabled = false; window.alert("Could not verify this run. Try again."); return; }
       delete details.canVerify;
+      details.check = answer.check;
       proofLists.delete(submissionId);
       button.remove();
       if (proofOpenFor !== submissionId) return;
@@ -986,8 +987,8 @@
       comments.tab.addEventListener("click", showComments);
       tabs.append(comments.tab);
     }
-    // the run check's badge beside the tabs
-    const badge = checkBadge(check);
+    // the run check's badge beside the tabs (a run opened from a link has it from the API alone)
+    const badge = checkBadge(details.check || check);
     if (badge) tabs.append(badge);
     // options.link (the boards): the run's Solo / Duo / Trio tag and a link to its place (leaderboard/share.js)
     const share = options?.link && window.AniilogsShare;

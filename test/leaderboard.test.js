@@ -4045,7 +4045,7 @@ test("migration 0063: the corrected runs get their numbers, the orange tick and 
   // what everybody is told: the tick and the note, never an account
   const seen = await (await call(env, `/api/leaderboard/submissions/${read}/evidence?shot=list`)).json();
   assert.equal(seen.correction, rows.find((one) => one.run === read).how);
-  assert.equal(seen.canVerify, undefined);
+  assert.deepEqual([seen.canVerify, seen.check], [undefined, { by: "claude" }]);
   // the run sent again by an old copy, and settled with it: the numbers stay
   const was = row(read);
   assert.ok([200, 201].includes((await call(env, "/api/leaderboard/submissions", { token, method: "POST", body: run(`r-${read}`, { players: before(read).map((slot) => ({ name: slot.name, avgDps: 999999 })), teamDps: 5 }) })).status));
@@ -5639,7 +5639,7 @@ test("review-only checks: a flagged Egg Heist or screen-read run is listed for s
   assert.equal((await staff(plain)).count, 0);
   const listed = await staff(flagged);
   assert.equal(listed.count, 3);
-  assert.deepEqual(listed.runs.map((r) => r.decides), ["nothing", "nothing", "nothing"]);
+  assert.deepEqual(listed.runs.map((r) => r.decides), ["badge", "badge", "badge"]);
   const rules = (id) => stateOf(flagged.sqlite, id).check.reviewOnly.flags.map((flag) => flag.rule);
   assert.deepEqual(rules("egg-big"), ["egg loot", "egg time", "egg defeats"]);
   assert.deepEqual(rules("eggheist-S1"), ["egg points"]);
