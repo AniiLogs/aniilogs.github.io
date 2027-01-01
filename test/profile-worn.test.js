@@ -8,7 +8,7 @@ import { cleanWorn, statsWithoutWorn, wornForProfile } from "../src/profile-worn
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const context = { module: { exports: {} } };
 vm.runInNewContext(read("public/profile-worn.js"), context);
-const { TIERS, title, frame, badges } = context.module.exports;
+const { TIERS, title, frame, frames, badges } = context.module.exports;
 
 const WORN = { titles: [1001, 1002], headFrame: 38, shownBadges: [101004, 0, 101021, 0] };
 
@@ -65,6 +65,8 @@ test("ids the list doesn't have yet are not shown, nor half a title", () => {
   assert.equal(frame(LIST, { headFrame: 99 }, "en"), null);
   assert.deepEqual([...badges(LIST, { shownBadges: [99, 8, 7] }, "de-DE")].map((badge) => ({ ...badge })), [{ id: 8, tier: 4, name: "Sturm" }, { id: 7, tier: 3, name: "Windjäger" }]);
   assert.deepEqual({ ...frame(LIST, { headFrame: 38 }, "ja") }, { id: 38, name: "枝" });
+  assert.equal(JSON.stringify(frames({ ...LIST, frames: { 3: ["Star"], 38: ["Boughs"] } }, "en")), '[{"id":38,"name":"Boughs"},{"id":3,"name":"Star"}]', "to pick from, newest first");
+  assert.equal(frames(null, "en").length, 0);
   // no list at all (not there, or no answer), or nothing worn
   for (const [list, worn] of [[null, WORN], [LIST, null], [LIST, {}]]) {
     assert.equal(title(list, worn, "en"), "");

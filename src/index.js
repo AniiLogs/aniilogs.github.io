@@ -9917,7 +9917,7 @@ async function interlinkMainRuns(env, list, { cycle = null, boss = null, party =
 // ?unlinked=1. The list of mains (with how many players each) always comes back, for the board's picker.
 const PER_ANIIMO_LIMIT = 200;
 // The profile picture beside every player's name on the boards (the owner, 30 Dec): the Aniimo picked on the profile and
-// the avatar frame the main character wears, with the part of the profile that shows it. Public profiles only (nobody
+// the frame picked there, or else the one the main character wears, with the part of the profile that shows it. Public profiles only (nobody
 // else has a profileId here); a player who picked none gets none, and the page shows their most used Aniimo. Every
 // object of the answer that names a player with a profile gets them.
 async function withPictures(env, answer) {
@@ -9937,8 +9937,8 @@ async function withPictures(env, answer) {
            gc.verified_at IS NOT NULL DESC, gc.last_seen_at DESC LIMIT 1) AS stats
       FROM profiles p WHERE p.is_public = 1 AND p.public_id IN (${list})`);
     const looks = new Map(found.map(({ id, prefs, stats }) => {
-      const picture = storedProfilePage(prefs)?.look.picture;
-      const frame = profileVisibility(1, prefs).parts.includes("about") ? wornForProfile(parseJsonColumn(stats) || {})?.headFrame : null;
+      const { picture, frame: picked } = storedProfilePage(prefs)?.look || {};
+      const frame = picked ? Number(picked) || null : profileVisibility(1, prefs).parts.includes("about") ? wornForProfile(parseJsonColumn(stats) || {})?.headFrame : null;
       return [id, { ...(picture ? { picture } : {}), ...(frame ? { frame } : {}) }];
     }));
     for (const row of rows) Object.assign(row, looks.get(row.profileId));

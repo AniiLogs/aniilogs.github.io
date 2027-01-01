@@ -2,7 +2,7 @@
 /* only the list: of the profile its background stays, and the site's bar over a page and the player search go (the
    search stays where it is the way on: signed out, or no such profile) */
 body.profile-history-view .pp:not(.is-gone) { display: contents; }
-body.profile-history-view :is(.pp:not(.is-gone) > :not(.pp-wall), .pp-reports, .pp-edit, .site-sidebar:not(.is-docked)) { display: none; }
+body.profile-history-view :is(.pp:not(.is-gone) > :not(.pp-wall), .pp-reports, .pp-edit) { display: none; }
 body.profile-history-view .profile-overview:not(:has(.pp.is-gone, .profile-signin:not([hidden]))) > .profile-search { display: none; }
 .rh { --pp-me: var(--teal); padding: 16px 22px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); color: var(--ink); }
 body.has-page-wall .rh { --ink: #f6f3ea; --ink-soft: #c3cfcd; --cream: #131f24; --paper: #0b1215; --mint: #62d9b3; --teal: #79e5c2; --gold: #f4bd4f; --coral: #f48972; --line: rgba(255, 255, 255, 0.17); }     /* as the profile's own parts on a background (profile-page.css) */

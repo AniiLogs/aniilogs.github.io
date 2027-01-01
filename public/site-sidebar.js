@@ -1,7 +1,7 @@
 // The site's own left column (the owner's MySpace model: some parts are the site's and fixed, some are the player's).
-// It sits beside the page on the Leaderboards and Profiles pages, outside the profile's own cards (never part of
-// Arrange cards). On narrow screens it folds into a one-line strip under the bar ("2 online · 5 joined this week") that
-// opens in place. Pages ask for it with <body data-site-sidebar="always"> or "profile" (only on a profile view).
+// It sits beside the page on the Leaderboards and Profiles pages, outside the part a player arranges. Without
+// room there, Leaderboards has a one-line strip under the bar ("2 online · 5 joined this week") that opens in place, and
+// Profiles leaves the lists out. Pages ask for it with <body data-site-sidebar="always"> or "profile" (only on a profile view).
 //
 // Panels: Online now and Recently joined (GET /api/profiles/directory: public profiles listed by their owners, the
 // rest only counted). More site panels join through window.AniiSiteSidebar.addPanel(id, title) -> its body element.
@@ -78,8 +78,8 @@
   // site-sidebar.css works out the column's width and place from the same numbers
   const wide = window.matchMedia("(min-width: 1644px)");
   function place() {
-    // a player's page keeps the middle and both sides to itself: the lists stand open at its foot
-    if (want === "profile") { sidebar.classList.add("is-foot"); main.append(sidebar); return; }
+    // on a player's page only beside it, never in it: a window without that margin doesn't show the lists
+    if (want === "profile" && !wide.matches) { sidebar.remove(); return; }
     sidebar.classList.toggle("is-docked", wide.matches);
     if (wide.matches) { if (sidebar.parentNode !== document.body) document.body.append(sidebar); }
     else if (sidebar.parentNode !== main) main.prepend(sidebar);
