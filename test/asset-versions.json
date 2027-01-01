@@ -316,8 +316,8 @@
     "sha256": "9a0385da60ee3c982c7af04e7568c25ccac9e3030fcc63f09da8fb5003032986"
   },
   "leaderboard/leaderboard.css": {
-    "tag": "0.4.7-names",
-    "sha256": "5c45be0a8038642f6fbaa94822191e2c7180690cab78886f6586f720ed050abc"
+    "tag": "0.4.8-ai",
+    "sha256": "4daec8395cf911cfabf7ed7d74200dc85c8587492f32995b1050ff936fd1b202"
   },
   "leaderboard/leaderboard.js": {
     "tag": "0.4.9-season-buffs",
