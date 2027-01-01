@@ -5,6 +5,7 @@
 //     neutral glyph when the game has no icon for the name (a read the app couldn't settle, "A or B") and fallback is
 //     set; null otherwise. A picture that doesn't load turns into the same glyph.
 //   kind(name) - "season" | "offering" | "effect" | "mechanic" | "assist" | null
+//   groups(buffs) - a run's buffs as [{ id, label, note, buffs }]: the picked Battle Buffs, the Season Buffs
 //   label(name, { level, kind, desc, note, className }) - the icon and the name together, with the pop-up (below)
 //   tip(node, { title, text, note }) - makes node show the pop-up: on hover or keyboard focus, and on a tap or click
 //     (a phone has no hover), closed by a tap elsewhere, Esc or moving away. Text only: pictures never open on hover.
@@ -264,5 +265,15 @@
     const forKind = known || kind(name);
     return tip(node, { title: [shown, KIND_LABELS[forKind]].filter(Boolean).join(" · "), text: desc, note });
   }
-  window.AniilogsBuffs = Object.freeze({ icon, kind, tip, label, KIND_LABELS });
+  // A run's buffs under the game's own two headings (gamestring_config_data BOSS_RUSH_BATTLE_BUFF and BOSS_RUSH_CHALLENGE_TIP1),
+  // never in one list: the Battle Buff the team picked, and the Season Buffs (season stars), which always apply
+  function groups(buffs) {
+    const season = (buff) => kind(buff.name) === "season";
+    return [
+      { id: "picked", label: "Battle Buffs", note: "Picked by the team on the Party screen.", buffs: buffs.filter((buff) => !season(buff)) },
+      { id: "season", label: "Season Buffs", note: "Season Buffs are active by default. In co-op, the team leader’s Season Buffs will apply.", buffs: buffs.filter(season) },
+    ].filter((group) => group.buffs.length);
+  }
+
+  window.AniilogsBuffs = Object.freeze({ icon, kind, tip, label, groups, KIND_LABELS });
 })();

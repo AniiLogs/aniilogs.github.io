@@ -212,5 +212,8 @@
  "runs.highlight_best_strike_damage": "最強爆發傷害",
  "runs.highlight_dealt_the_last_strike": "造成終結一擊",
  "runs.damage_taken": "承受傷害",
- "runs.you": "你"
+ "runs.you": "你",
+ "runs.battle_buffs": "戰鬥增益",
+ "runs.season_buffs": "賽季增益",
+ "runs.season_buffs_tip": "賽季增益預設生效，組隊模式下享有隊長的賽季增益。"
 }

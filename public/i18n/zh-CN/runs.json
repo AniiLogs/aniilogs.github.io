@@ -212,5 +212,8 @@
  "runs.highlight_best_strike_damage": "最强一击伤害",
  "runs.highlight_dealt_the_last_strike": "造成最后一击",
  "runs.damage_taken": "承伤",
- "runs.you": "你"
+ "runs.you": "你",
+ "runs.battle_buffs": "战斗增益",
+ "runs.season_buffs": "赛季增益",
+ "runs.season_buffs_tip": "赛季增益默认生效，组队模式下会生效队长的赛季增益。"
 }

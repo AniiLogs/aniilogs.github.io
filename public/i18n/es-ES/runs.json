@@ -212,5 +212,8 @@
  "runs.highlight_best_strike_damage": "Daño de mejor golpe",
  "runs.highlight_dealt_the_last_strike": "Infligió el último golpe",
  "runs.damage_taken": "Daño recibido",
- "runs.you": "Tú"
+ "runs.you": "Tú",
+ "runs.battle_buffs": "Ventajas de batalla",
+ "runs.season_buffs": "Ventajas de temporada",
+ "runs.season_buffs_tip": "Las ventajas de temporada están activas de forma predeterminada. En el modo cooperativo, se aplicarán las ventajas de temporada del líder de la alineación."
 }

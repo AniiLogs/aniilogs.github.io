@@ -212,5 +212,8 @@
  "runs.highlight_best_strike_damage": "Dano de melhor golpe",
  "runs.highlight_dealt_the_last_strike": "Desferiu o último golpe",
  "runs.damage_taken": "Dano recebido",
- "runs.you": "Você"
+ "runs.you": "Você",
+ "runs.battle_buffs": "Bônus da Batalha",
+ "runs.season_buffs": "Bônus da temporada",
+ "runs.season_buffs_tip": "Os Bônus da Temporada ficam ativos por padrão. No modo cooperativo, os Bônus da Temporada do líder da formação serão aplicados."
 }

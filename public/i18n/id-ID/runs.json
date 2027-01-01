@@ -212,5 +212,8 @@
  "runs.highlight_best_strike_damage": "Damage Hantam Terbaik",
  "runs.highlight_dealt_the_last_strike": "Memberikan Hantam Terakhir",
  "runs.damage_taken": "Damage Diterima",
- "runs.you": "Kamu"
+ "runs.you": "Kamu",
+ "runs.battle_buffs": "Buff Tempur",
+ "runs.season_buffs": "Buff Musim",
+ "runs.season_buffs_tip": "Buff Musim aktif secara default. Dalam mode co-op, Buff Musim milik pemimpin tim yang akan berlaku."
 }

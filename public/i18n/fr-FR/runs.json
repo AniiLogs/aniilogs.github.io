@@ -212,5 +212,8 @@
  "runs.highlight_best_strike_damage": "Dégâts de meilleur attaquant",
  "runs.highlight_dealt_the_last_strike": "A infligé la dernière frappe",
  "runs.damage_taken": "Dégâts subis",
- "runs.you": "Vous"
+ "runs.you": "Vous",
+ "runs.battle_buffs": "Buffs de combat",
+ "runs.season_buffs": "Buffs de saison",
+ "runs.season_buffs_tip": "Les Buffs de saison sont actifs par défaut. En coopération, les Buffs de saison du chef de la composition s'appliqueront."
 }

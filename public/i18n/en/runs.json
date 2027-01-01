@@ -212,5 +212,8 @@
  "runs.highlight_best_strike_damage": "Best Strike Damage",
  "runs.highlight_dealt_the_last_strike": "Dealt the Last Strike",
  "runs.damage_taken": "Damage Taken",
- "runs.you": "You"
+ "runs.you": "You",
+ "runs.battle_buffs": "Battle Buffs",
+ "runs.season_buffs": "Season Buffs",
+ "runs.season_buffs_tip": "Season Buffs are active by default. In co-op, the team leader’s Season Buffs will apply."
 }

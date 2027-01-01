@@ -162,10 +162,12 @@
     const cell = (label, ...children) => el("div", { class: "lb-party-cell", "data-label": label }, el("span", { class: "lb-party-value" }, ...children));
     const summary = [
       teamDps ? el("span", { class: "lb-party-sum" }, el("span", { class: "lb-party-sum-label", text: "Team avg DPS" }), ` ${number(teamDps)}`) : null,
-      // each buff with its full description on hover or a tap (Interlink: the game's text, with its icon)
-      buffs.length ? el("span", { class: "lb-party-sum lb-party-buffs" }, el("span", { class: "lb-party-sum-label", text: "Buffs" }), " ",
-        buffs.flatMap((b, index) => [index ? " · " : null, buffName(b.name, { level: Number.isInteger(b.level) ? b.level : null, id: b.id ?? null, desc: b.desc || "",
-          note: "Picked by the team on the Party screen." })]).filter(Boolean)) : null,
+      // each buff with its full description on hover or a tap (Interlink: the game's text, with its icon); Interlink's
+      // Season Buffs are a fact of their own beside the picked Battle Buff (the owner, 1 Jan)
+      ...(buffInfo ? buffInfo.groups(buffs) : buffs.length ? [{ label: "Buffs", note: "", buffs }] : []).map((group) => el("span", { class: "lb-party-sum lb-party-buffs" },
+        el("span", { class: "lb-party-sum-label", text: group.label }), " ",
+        group.buffs.flatMap((b, index) => [index ? " · " : null, buffName(b.name, { level: Number.isInteger(b.level) ? b.level : null, id: b.id ?? null, desc: b.desc || "",
+          note: group.note })]).filter(Boolean))),
       // then the week's effect and mechanic, each under its own label
       ...weekBuffs.map((buff) => el("span", { class: "lb-party-sum lb-party-buffs" },
         el("span", { class: "lb-party-sum-label", text: buff.kind === "effect" ? "Effect" : "Mechanic" }), " ",

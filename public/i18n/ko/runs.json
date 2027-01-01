@@ -212,5 +212,8 @@
  "runs.highlight_best_strike_damage": "최강의 일격 피해",
  "runs.highlight_dealt_the_last_strike": "마지막 일격 가함",
  "runs.damage_taken": "받은 피해",
- "runs.you": "나"
+ "runs.you": "나",
+ "runs.battle_buffs": "전투 버프",
+ "runs.season_buffs": "시즌 버프",
+ "runs.season_buffs_tip": "시즌 버프는 기본적으로 적용되며, 파티 모드에서는 파티장의 시즌 버프가 적용됩니다."
 }

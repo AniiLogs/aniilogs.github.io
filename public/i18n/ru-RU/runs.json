@@ -212,5 +212,8 @@
  "runs.highlight_best_strike_damage": "Урон от лучшего удара",
  "runs.highlight_dealt_the_last_strike": "Нанесение последнего удара",
  "runs.damage_taken": "Полученный урон",
- "runs.you": "Вы"
+ "runs.you": "Вы",
+ "runs.battle_buffs": "Боевые усиления",
+ "runs.season_buffs": "Сезонные усиления",
+ "runs.season_buffs_tip": "Сезонные усиления действуют по умолчанию. В совместном режиме применяется сезонное усиление лидера группы."
 }
