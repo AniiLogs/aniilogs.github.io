@@ -218,6 +218,7 @@ export const MESSAGES = Object.freeze({
   the_build_is_required: "The build is required.",
   the_card_at_that_seat_isnt_one_of: "The card at that seat isn't one of that account's characters (force: true links it anyway).",
   the_card_index_isnt_available: "The card index isn't available.",
+  the_checklist_isnt_available_right_now: "The checklist isn't available right now.",
   the_clip_cant_be_read: "The clip can't be read.",
   the_clip_is_too_large: "The clip is too large.",
   the_clip_must_be_an_mp4: "The clip must be an MP4.",
