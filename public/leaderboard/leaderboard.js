@@ -670,7 +670,8 @@
     await askMostUsed();
   }
   function playerPicture(entry, board, className = "lb-avatar") {
-    const own = simArt.forms[entry.picture] || simArt.icons[entry.mains?.[0]?.name || mostUsed.of.get(entry.profileId)];
+    const gameAvatar = /^avatar:(\d+)$/u.exec(entry.picture || "")?.[1];        // one of the game's avatars, picked in place of an Aniimo
+    const own = (gameAvatar && `assets/profile/looks/avatar-${gameAvatar}.webp`) || simArt.forms[entry.picture] || simArt.icons[entry.mains?.[0]?.name || mostUsed.of.get(entry.profileId)];
     const letter = el("span", { class: "lb-aniimo-letters", "data-i18n-skip": "", text: [...String(entry.discordName || entry.player || entry.name || "?")][0].toUpperCase() });
     const inside = el("span", { class: "lb-avatar-face" }, letter);
     const show = (head) => {

@@ -96,8 +96,8 @@
     "sha256": "bc4d8168ec90539b814f05cf8c10dde60121acd9c0789750992302f5709ca5eb"
   },
   "explorer/checklist-collections.js": {
-    "tag": "0.1.5-wearer-words",
-    "sha256": "7069907ea38f53db4177e4db45bae4cf734462ce28da6bf3693ab7adbdbb2fa0"
+    "tag": "0.1.8-own-pictures",
+    "sha256": "82ad9e114dc22a37c4b7003f5fc746d391493eefa4f1c63bd45a294a52e7c469"
   },
   "explorer/checklist.js": {
     "tag": "0.3.6-by-type",
@@ -156,8 +156,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.92-ticks",
-    "sha256": "29508969528720e849b031ae1c5f8997079f7e8b83818dbaf0aabdcf83722b58"
+    "tag": "0.8.93-looks",
+    "sha256": "4798be917857680d9c829e696529d13202cb13ee21ec38b357c496f84ea7f5e1"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -184,8 +184,8 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.22.5-rv-park",
-    "sha256": "7bb955de2f7bce683861e0a192800424a5d094c7c11d62e0c5696caaa757b390"
+    "tag": "0.22.7-own-pictures",
+    "sha256": "de77ebb6c00264e7b5bf873d26f3ca5367f9d57955df171ae16cd03f823e35a1"
   },
   "explorer/team-builder.js": {
     "tag": "0.11.2-card",
@@ -336,8 +336,8 @@
     "sha256": "4daec8395cf911cfabf7ed7d74200dc85c8587492f32995b1050ff936fd1b202"
   },
   "leaderboard/leaderboard.js": {
-    "tag": "0.4.10-ticks",
-    "sha256": "0c0ada2ff74e72d716d5125ed432f4d99b9a97642275b574bbd4a794bac3df6a"
+    "tag": "0.4.11-avatars",
+    "sha256": "73a8bb2b99f844d88397f9f58e8fe38440d777a7e8712f4cc77f5ef17ca549d7"
   },
   "leaderboard/share.css": {
     "tag": "0.1.0",
@@ -488,8 +488,8 @@
     "sha256": "9ee901a4559ddb8dbb8b8c19efaafd010508fab998008b5dfaeb22c5b3ebbf0f"
   },
   "profile-blocks.js": {
-    "tag": "0.2.1-canvas",
-    "sha256": "8d281acd772b293ce41e32ba55cddd7cec81abac092d73a6bf263c944cfc5bb0"
+    "tag": "0.2.2-cards",
+    "sha256": "322dbbd50a9f35965081a5ae457f5d669aca59dc43b2dcdbec21967e0fb5fd31"
   },
   "profile-collection.js": {
     "tag": "0.1.0-collection-lists",
@@ -500,24 +500,24 @@
     "sha256": "c80c917baa51f200f8054aa72ca8faaaa2dd4d8b70e3a52c3a8f08ca9548a448"
   },
   "profile-edit.js": {
-    "tag": "0.4.1-frames",
-    "sha256": "f48fd06fe23823ea63a92480ae6945df9aacc60f2c9d785b268e4fbf6dccfd5e"
+    "tag": "0.4.2-looks",
+    "sha256": "901e75c43b83e4a7a37db88e11463f42657e2becbe21b517a8cccfc549c8222f"
   },
   "profile-faces.js": {
-    "tag": "0.1.5-whole-aniimo",
-    "sha256": "934f57e7183eb7f2d8b7d1edaf66d2a64e321776300c0246696a76b8fc5a8a39"
+    "tag": "0.1.6-portraits",
+    "sha256": "686dec07ddec5fb88cda34b2a585d035945193cca23f65910aaef68a72e939f6"
   },
   "profile-first.js": {
     "tag": "0.1.0",
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-page.css": {
-    "tag": "0.6.3-frames",
-    "sha256": "4754a0932ce128f48965facc8331887a9cd470be5317de427e24e581d26475dc"
+    "tag": "0.6.5-looks",
+    "sha256": "48eeb6c7e0c8b2565b1e0c09644fbb691ebf923f02c12a1c10ef3d38c75e9573"
   },
   "profile-page.js": {
-    "tag": "0.6.2-frames",
-    "sha256": "df16812548764aba57f710fc84fe456de24440d945d55590a500675b4141175a"
+    "tag": "0.6.3-looks",
+    "sha256": "d8179708cc9d2eeb4586db0de71093e0acd001f7fb8eceb1cc8a5fe4ddfbc11b"
   },
   "profile-progress.js": {
     "tag": "0.1.0-numbers-history",
@@ -540,8 +540,8 @@
     "sha256": "8018e0ee25dc363db7c15af4f8457fb76927631034999717846ba18b7e82d5a0"
   },
   "profile-worn.js": {
-    "tag": "0.1.3-frames",
-    "sha256": "795032ad512d46b7bee7eb695a792c1e19fb7e288652fde07e870233e9cb9198"
+    "tag": "0.1.4-moving",
+    "sha256": "ffe2c9c97bb2193948b20674558c438c835182f4762e0333fd9b50ae0c4015de"
   },
   "profile.js": {
     "tag": "0.3.7-ticks",

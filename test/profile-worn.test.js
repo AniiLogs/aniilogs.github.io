@@ -8,7 +8,7 @@ import { cleanWorn, statsWithoutWorn, wornForProfile } from "../src/profile-worn
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const context = { module: { exports: {} } };
 vm.runInNewContext(read("public/profile-worn.js"), context);
-const { TIERS, title, frame, frames, badges } = context.module.exports;
+const { TIERS, MOVING, title, frame, frames, badges, looks } = context.module.exports;
 
 const WORN = { titles: [1001, 1002], headFrame: 38, shownBadges: [101004, 0, 101021, 0] };
 
@@ -79,4 +79,32 @@ test("each tier has its word in the site's catalogue", () => {
   const texts = new Set(Object.values(JSON.parse(read("public/i18n/en/home.json"))));
   assert.deepEqual(Object.keys(TIERS), ["1", "2", "3", "4"]);
   for (const word of [...Object.values(TIERS), "Badges", "About me, characters and badges"]) assert.ok(texts.has(word), word);
+});
+
+test("frames no player was seen with aren't there to pick, and the avatars and cards keep the game's order", () => {
+  const all = { ...LIST, frames: Object.fromEntries([18, 19, 27, 38, 39, 44, 45, 46, 49].map((id) => [id, [`Frame ${id}`]])) };
+  assert.equal(frames(all, "en").map(({ id }) => id).join(), "49,38,27,19,18");
+  assert.equal(frame(all, { headFrame: 45 }, "en").name, "Frame 45", "worn in the game, it still shows");
+  assert.equal(MOVING.join(), "18,19,27,49");
+  const list = { languages: LIST.languages, avatars: { 4: ["Helion", "Helion (de)"], 102: ["Star", "Stern"] }, cards: { 31: [["Emperor", "Empress"]] } };
+  assert.equal(JSON.stringify(looks(list, "avatars", LIST.languages[1])), '[{"id":4,"name":"Helion (de)"},{"id":102,"name":"Stern"}]');
+  assert.equal(looks(list, "cards", "en")[0].name, "Emperor");
+  assert.equal(looks(null, "cards", "en").length, 0);
+});
+
+test("a frame that moves shows its still picture first, then its loop; not for who asked for less motion, and the old picture while there is none", async () => {
+  const shown = async ({ less = false, there = () => true } = {}) => {
+    const drawn = [];
+    const holder = { style: { setProperty: (_, value) => drawn.push(/frame-[^.]+/u.exec(value)[0]) }, classList: { add() {}, remove() {} }, removeAttribute() {} };
+    class Image { addEventListener(event, act) { this[event] = act; } set src(value) { this.source = value; queueMicrotask(() => (there(value) ? this.load() : this.error())); } }
+    const page = { module: { exports: {} }, Image, queueMicrotask, contentFile: (path) => path, overviewSeen: () => ({ worn: null }), pagePart: () => holder,
+      loadContentData: async () => ({ languages: ["en"], frames: { 18: ["Plant"], 38: ["Boughs"] } }), window: { matchMedia: () => ({ matches: less }) } };
+    vm.createContext(page);
+    vm.runInContext(read("public/profile-worn.js"), page);
+    return { draw: async (id) => { await vm.runInContext(`drawFrame(${JSON.stringify(id)})`, page); return drawn.join(); } };
+  };
+  assert.equal(await (await shown()).draw("18"), "frame-18-still,frame-18-moving");
+  assert.equal(await (await shown({ less: true })).draw("18"), "frame-18-still");
+  assert.equal(await (await shown({ there: (path) => !/still|moving/u.test(path) })).draw("18"), "frame-18");
+  assert.equal(await (await shown()).draw("38"), "frame-38");
 });

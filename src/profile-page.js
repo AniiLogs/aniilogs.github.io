@@ -50,6 +50,8 @@ const PHOTO = /^photo:([A-Za-z0-9_-]{1,64})$/u;
 const PHOTO_ID = /^[A-Za-z0-9_-]{1,64}$/u;
 const FORM = /^\d{4,10}$/u;
 const FRAME = /^[1-9]\d{0,5}$/u;                 // an avatar frame of the game, by its id
+const AVATAR = /^avatar:[1-9]\d{0,5}$/u;         // one of the game's avatars as the picture, in place of an Aniimo
+const CARD = /^card:[1-9]\d{0,5}$/u;             // one of the game's profile cards as the cover
 export const HEADLINE_MAX = 80;
 export const LINE_MAX = 120;
 export const TITLE_MAX = 40;
@@ -237,8 +239,8 @@ function cleanBlocksPage(raw) {
   if (typeof look !== "object" || Array.isArray(look)) return null;
   const { background = "plains", color = "mint", font = "classic", picture = "", back = "glass", bar = "plain", corners = "round", cover = "", frame = "" } = look;
   if (!PAGE_BACKGROUNDS.includes(background) && !PHOTO.test(background)) return null;
-  if (cover && (cover === "plain" || !PAGE_BACKGROUNDS.includes(cover)) && !PHOTO.test(cover)) return null;
-  if (!COLORS.includes(color) || !PAGE_FONTS.includes(font) || (picture && !FORM.test(String(picture)))) return null;
+  if (cover && (cover === "plain" || !PAGE_BACKGROUNDS.includes(cover)) && !PHOTO.test(cover) && !CARD.test(cover)) return null;
+  if (!COLORS.includes(color) || !PAGE_FONTS.includes(font) || (picture && !FORM.test(String(picture)) && !AVATAR.test(String(picture)))) return null;
   if (!allowed("back", back) || !allowed("bar", bar) || !allowed("corners", corners) || (frame && frame !== "none" && !FRAME.test(String(frame)))) return null;
   if (raw.v === 2 && (!Array.isArray(raw.rows) || raw.rows.length > ROWS_MAX)) return null;
   const rows = raw.v === 2 ? raw.rows.map(cleanRow) : null;
@@ -293,7 +295,7 @@ export function olderPage(page) {
   const own = old.filter(({ block }) => Object.hasOwn(OWN_BLOCKS, block.type)).slice(0, OWN_BLOCKS_MAX);
   const off = hiddenOn(page);                      // the old page has no way to hide these: left out, the page with rows keeps them
   return {
-    look: { background: BACKGROUNDS.includes(background) || photoOf(background) ? background : "plain", color, font: FONTS.includes(font) ? font : "classic", ...(picture ? { picture } : {}) },
+    look: { background: BACKGROUNDS.includes(background) || photoOf(background) ? background : "plain", color, font: FONTS.includes(font) ? font : "classic", ...(FORM.test(picture || "") ? { picture } : {}) },
     status: off.has("social") ? "" : page.status, links: off.has("social") ? [] : page.links,
     headline: off.has("quote") ? "" : page.headline, line: off.has("quote") ? "" : page.line, tabbed: true,
     blocks: old.filter((entry) => SITE_BLOCKS.includes(entry.block.type) || own.includes(entry)).map(({ block }) => {

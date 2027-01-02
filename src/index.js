@@ -117,6 +117,7 @@ const PUBLIC_RELEASE_DATA = new Set([
   // player's lead Aniimo from the run's Party picture with them (public/party-portraits.js)
   "party_heads.json",
   "petmanual-artwork-manifest.remote.json",
+  "profile_looks.json", // the avatars and profile cards to pick on a profile page, in the 13 languages (public/profile-page.js)
   "profile_worn.json", // titles, avatar frames and badges by id, in the 13 languages (public/profile-worn.js)
   "rarity-manifest.remote.json",
   "team_builder_data.json",

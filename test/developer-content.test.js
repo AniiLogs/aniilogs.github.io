@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 
 import worker from "../src/index.js";
 
@@ -164,4 +164,16 @@ test("the formula guide's public copy is served to anyone; its code and other gu
     assert.equal(response.status, 404, path);
   }
   assert.ok(!reads.some((key) => key.includes("skill-code")));
+});
+
+test("every data file and kind of picture the site's own pages ask for is one the server hands out", async () => {
+  const f = await fixture();
+  f.env.CONTENT.get = async () => ({ body: "x", httpMetadata: {} });
+  const folder = new URL("../public/", import.meta.url);
+  const asked = new Set();
+  for (const name of (await readdir(folder)).filter((file) => file.endsWith(".js")))
+    for (const [, file] of (await readFile(new URL(name, folder), "utf8")).matchAll(/loadContentData\("([^"]+)"\)/gu)) asked.add(`data/${file}`);
+  assert.ok(asked.has("data/profile_looks.json") && asked.has("data/profile_worn.json"));
+  for (const path of [...asked, "assets/profile/worn/frame-18-moving.avif", "assets/profile/looks/card-26.webp"])
+    assert.equal((await worker.fetch(request(`/api/content/releases/3535596/${path}`), f.env)).status, 200, path);
 });
