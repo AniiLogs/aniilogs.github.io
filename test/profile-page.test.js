@@ -233,7 +233,7 @@ test("an Aniimo without a portrait shows the picture of its own page, and its he
   assert.deepEqual(run("head.webp", 2), ["head.webp", "is-head", false, false]);
   assert.deepEqual(run("head.webp", 3).slice(2), [true, true]);
   assert.deepEqual(run("", 2).slice(2), [true, true]);
-  assert.match(read("public/profile-faces.js"), /assets\/profile\/aniimo\/\$\{form\}\.webp`\), faceFile\(`assets\/aniimo-art\/large\/\$\{form\}\.webp`\), faceFile\(icons/u);
+  assert.match(read("public/profile-faces.js"), /faceFile\(portraitPath\(form\)\), faceFile\(`assets\/aniimo-art\/large\/\$\{form\}\.webp`\), faceFile\(icons/u);
 });
 
 test("Edit profile: after Preview the player is back on their own tab, with Cancel as well", () => {

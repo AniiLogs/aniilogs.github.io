@@ -128,6 +128,8 @@ function mostUsedAniimo(main) {
   ownPage.mostUsed = main;
   drawPicture((ownPage.edit?.page || ownPage.page).look.picture);
 }
+// "avatar:4", "card:31": the address of that picture of the game; "" for anything else
+const gameLook = (kind, value) => { const id = new RegExp(`^${kind}:(\\d+)$`, "u").exec(value || "")?.[1]; return id ? contentFile(`assets/profile/looks/${kind}-${id}.webp`) : ""; };
 function drawPicture(form) {
   const holder = pagePart("picture");
   const name = String(ownPage.overview?.profile?.displayName || "?");
@@ -148,6 +150,14 @@ function drawPicture(form) {
     picture.src = contentFile(ownPage.mostUsed.icon);
   }
   if (!form) return;
+  const gameAvatar = gameLook("avatar", form);
+  if (gameAvatar) {
+    const picture = element("img");
+    picture.alt = "";
+    picture.addEventListener("load", () => { if ((ownPage.edit?.page || ownPage.page).look.picture === form) holder.replaceChildren(picture); }, { once: true });
+    picture.src = gameAvatar;
+    return;
+  }
   void aniimoForms().then((forms) => {
     const known = forms.get(form);
     if (!known?.icon || (ownPage.edit?.page || ownPage.page).look.picture !== form) return;
@@ -189,14 +199,14 @@ async function drawLook(look) {
 const coverPictures = new Map();                 // what is picked -> its address, once it is here
 function drawCover(cover) {
   const node = sitePanel("cover");
-  node.dataset.cover = cover.startsWith("photo:") ? "photo" : cover;
+  node.dataset.cover = /^(?:photo|card):/u.test(cover) ? "photo" : cover;
   node.style.removeProperty("background-image");
   if (!cover || cover === "color") return;
   const show = () => { node.style.backgroundImage = `linear-gradient(transparent 35%, rgba(6, 12, 15, 0.72)), url("${coverPictures.get(cover)}")`; };
   if (coverPictures.has(cover)) { show(); return; }
   const photo = /^photo:(.+)$/u.exec(cover)?.[1];
   void (async () => {
-    const source = photo ? await photoSource({ id: photo, url: `/api/photos/${encodeURIComponent(photo)}` }).catch(() => "") : contentFile(`assets/profile/backgrounds/${cover}.webp`);
+    const source = photo ? await photoSource({ id: photo, url: `/api/photos/${encodeURIComponent(photo)}` }).catch(() => "") : gameLook("card", cover) || contentFile(`assets/profile/backgrounds/${cover}.webp`);
     if (!source) return;
     const picture = new Image();
     picture.addEventListener("load", () => {
@@ -416,7 +426,7 @@ function aniimoBody(block) {
         picture.parentElement?.classList.add(kept.look);
         picture.src = next;
       });
-      picture.src = contentFile(`assets/profile/aniimo/${known.id}.webp`);
+      picture.src = contentFile(portraitPath(known.id));
       aniimoPictures.set(block.id, kept);
     }
     if (kept.look) art.classList.add(kept.look);
@@ -889,31 +899,46 @@ function pickAniimo(put) {
     });
   });
 }
-// the avatar frames of the game, newest first, whichever the player has there
-function pickFrame(now, put) {
-  const dialog = pickerDialog("Pick a frame");
-  const list = element("ul", "pp-dialog-grid is-frames");
+// One of the game's pictures, whichever the player has there. rows: a promise of [{ id, name, source, moving }]; what moves
+// does so under the pointer, or with the keyboard on it: many at once would be a lot to load and to look at
+function pickGamePicture({ title, look, now, rows, put }) {
+  const dialog = pickerDialog(title);
+  const list = element("ul", `pp-dialog-grid ${look}`);
   const note = element("p", "pp-dialog-note", "Loading…");
   dialog.append(note, list);
-  void loadContentData("profile_worn.json").then((data) => {
-    const frames = ProfileWorn.frames(data, window.AniipediaI18n?.locale || "en");
-    note.textContent = frames.length ? "" : "The frames couldn't be loaded right now.";
-    list.append(...frames.map(({ id, name }) => {
+  void rows.then((found) => {
+    note.textContent = found.length ? "" : "The pictures couldn't be loaded right now.";
+    list.append(...found.map(({ id, name, source, moving }) => {
       const item = element("li");
       const button = element("button");
       button.type = "button";
-      button.setAttribute("aria-pressed", String(String(id) === now));
+      button.setAttribute("aria-pressed", String(id === now));
       const picture = element("img");
-      picture.alt = ""; picture.loading = "lazy"; picture.src = wornPicture("frame", id);
+      picture.alt = ""; picture.loading = "lazy"; picture.src = source;
       const words = element("span", "", name);
       words.dataset.i18nSkip = "";
       button.append(picture, words);
-      button.addEventListener("click", () => { dialog.close(); put(String(id)); });
+      if (moving) {
+        const move = async () => { if (await pictureLoaded(moving) && button.matches(":hover, :focus-visible")) picture.src = moving; };
+        const rest = () => { if (!button.matches(":hover, :focus-visible")) picture.src = source; };
+        for (const event of ["pointerenter", "focus"]) button.addEventListener(event, move);
+        for (const event of ["pointerleave", "blur"]) button.addEventListener(event, rest);
+      }
+      button.addEventListener("click", () => { dialog.close(); put(id); });
       item.append(button);
       return item;
     }));
   });
 }
+const pageLocale = () => window.AniipediaI18n?.locale || "en";
+// the avatar frames, newest first
+const pickFrame = (now, put) => pickGamePicture({ title: "Pick a frame", look: "is-frames", now, put, rows: loadContentData("profile_worn.json")
+  .then((data) => ProfileWorn.frames(data, pageLocale()).map(({ id, name }) => ({ id: String(id), name,
+    source: wornPicture("frame", ProfileWorn.MOVING.includes(id) ? `${id}-still` : id), moving: frameMoves(id) ? frameLoop(id) : "" }))) });
+const pickGameLook = (kind, title, look, now, put) => pickGamePicture({ title, look, now, put, rows: loadContentData("profile_looks.json")
+  .then((data) => ProfileWorn.looks(data, `${kind}s`, pageLocale()).map(({ id, name }) => ({ id: `${kind}:${id}`, name, source: gameLook(kind, `${kind}:${id}`) }))) });
+const pickAvatar = (now, put) => pickGameLook("avatar", "Pick an avatar", "is-avatars", now, put);
+const pickCard = (now, put) => pickGameLook("card", "Pick a profile card", "is-cards", now, put);
 function pickPhoto(put) {
   const dialog = pickerDialog("Pick a photo");
   const list = element("ul", "pp-dialog-grid is-photos");

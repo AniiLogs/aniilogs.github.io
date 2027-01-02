@@ -523,7 +523,7 @@ const AniiProfileBlocks = (() => {
   }
   function dress(page, key) {
     const { look: { cover, ...look } } = LOOKS[key];
-    const own = /^photo:/u;
+    const own = /^(?:photo|card):/u;
     const next = { ...page, look: { ...page.look, ...look, ...(own.test(page.look.background) ? { background: page.look.background } : {}) }, blocks: page.blocks.map((block) => Object.fromEntries(Object.entries(block).filter(([name]) => !LOOKED.includes(name)))) };
     return own.test(page.look.cover || "") ? next : setCover(next, cover);
   }

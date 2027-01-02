@@ -6357,6 +6357,9 @@ test("every board carries the Aniimo picked as the profile's picture: public pro
   const framed = (frame) => profile(1, { profilePage: { ...page, free: true }, profilePageFree: { v: 3, look: { picture: "1002100", frame }, status: "", links: [], headline: "", line: "", blocks: [] } });
   framed("38");
   assert.deepEqual(await rows(), both("DevOne", "pubdev01", "1002100", 38));
+  // one of the game's avatars in place of an Aniimo
+  profile(1, { profilePage: { ...page, free: true }, profilePageFree: { v: 3, look: { picture: "avatar:4", frame: "18" }, status: "", links: [], headline: "", line: "", blocks: [] } });
+  assert.deepEqual(await rows(), both("DevOne", "pubdev01", "avatar:4", 18));
   framed("none");
   assert.deepEqual(await rows(), both("DevOne", "pubdev01", "1002100", null));
   profile(1, {});                                                                    // none picked: the page shows their most used

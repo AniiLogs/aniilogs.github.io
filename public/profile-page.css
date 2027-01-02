@@ -395,6 +395,8 @@ body.has-page-wall .pp-share :is(.pp-visibility, .profile-share-note, .pp-report
 .pp-dialog-grid img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
 .pp-dialog-grid.is-frames img { width: 92px; height: 92px; border-radius: 0; object-fit: contain; }
 .pp-dialog-grid button[aria-pressed="true"] { border-color: var(--teal); }
+.pp-dialog-grid.is-cards { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.pp-dialog-grid.is-cards img { width: 100%; height: auto; aspect-ratio: 560 / 232; border-radius: 8px; }
 .pp-dialog-grid.is-photos img { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--line); }
 .pp-dialog-grid small { color: var(--ink-soft); font-weight: 500; }
 

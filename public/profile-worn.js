@@ -31,17 +31,34 @@ const ProfileWorn = (() => {
     const names = data?.frames?.[worn?.headFrame];
     return names ? { id: worn.headFrame, name: nameIn(data, names, locale) } : null;
   }
-  // all of them, to pick one from
-  const frames = (data, locale) => Object.keys(data?.frames || {}).map(Number).sort((a, b) => b - a).map((id) => frame(data, { headFrame: id }, locale));
+  // to pick one from: all but those no player has been seen with, and for which the game's files give no way to get them
+  const NOT_SEEN = Object.freeze([39, 44, 45, 46]);
+  const frames = (data, locale) => Object.keys(data?.frames || {}).map(Number).filter((id) => !NOT_SEEN.includes(id)).sort((a, b) => b - a).map((id) => frame(data, { headFrame: id }, locale));
+  // the four that move in the game (isDynamic in player_head_frame_data)
+  const MOVING = Object.freeze([18, 19, 27, 49]);
+  // the game's avatars or profile cards (data/profile_looks.json), in the game's own order
+  const looks = (data, kind, locale) => Object.entries(data?.[kind] || {}).map(([id, names]) => ({ id: Number(id), name: nameIn(data, names, locale) }));
   function badges(data, worn, locale) {
     return (worn?.shownBadges || []).filter((id) => data?.badges?.[id])
       .map((id) => ({ id, tier: data.badges[id][0], name: nameIn(data, data.badges[id][1], locale) }));
   }
-  return { TIERS, title, frame, frames, badges };
+  return { TIERS, MOVING, title, frame, frames, badges, looks };
 })();
 if (typeof module !== "undefined") module.exports = ProfileWorn;
 
 const wornPicture = (kind, id) => contentFile(`assets/profile/worn/${kind}-${id}.webp`);
+// A frame that moves has two more: -moving.avif, its loop made from the game's own parts (AVIF: a quarter of an animated
+// WebP, with soft edges), and -still.webp, the loop's first moment (it stands exactly where the loop does, the game's own small
+// picture doesn't). Who asked their device for less motion gets the still one, and so does a browser without moving AVIF.
+const lessMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const frameLoop = (id) => contentFile(`assets/profile/worn/frame-${id}-moving.avif`);
+const frameMoves = (id) => ProfileWorn.MOVING.includes(id) && !lessMotion();
+const pictureLoaded = (source) => new Promise((resolve) => {
+  const picture = new Image();
+  picture.addEventListener("load", () => resolve(source), { once: true });
+  picture.addEventListener("error", () => resolve(""), { once: true });
+  picture.src = source;
+});
 
 let wornAsked = 0;
 async function drawWorn({ worn }) {
@@ -81,12 +98,13 @@ async function drawFrame(picked) {
   if (id !== frameDrawn) return;
   const frame = ProfileWorn.frame(data, { headFrame: id }, window.AniipediaI18n?.locale || "en");
   if (!frame) { holder.classList.remove("has-frame"); holder.removeAttribute("title"); return; }
-  const picture = new Image();
-  picture.addEventListener("load", () => {
-    if (id !== frameDrawn) return;
-    holder.style.setProperty("--pp-frame", `url("${picture.src}")`);
+  const show = (source) => {
+    if (!source || id !== frameDrawn) return;
+    holder.style.setProperty("--pp-frame", `url("${source}")`);
     holder.classList.add("has-frame");
     holder.title = frame.name;
-  });
-  picture.src = wornPicture("frame", frame.id);
+  };
+  const moves = ProfileWorn.MOVING.includes(id);
+  show((moves && await pictureLoaded(wornPicture("frame", `${id}-still`))) || await pictureLoaded(wornPicture("frame", id)));
+  if (frameMoves(id) && id === frameDrawn) show(await pictureLoaded(frameLoop(id)));
 }

@@ -68,6 +68,10 @@ function aniimoFace(path) {
   putPicture(face, [faceFile(path)]);
   return face;
 }
+// An Aniimo in full, as the game's research book shows it. A drawing the game replaced has a new name here: browsers keep
+// the old one for a year.
+const REDRAWN = { 1061300: "-2" };
+const portraitPath = (form) => `assets/profile/aniimo/${form}${REDRAWN[form] || ""}.webp`;
 const posterFile = (poster) => poster && `${API_URL}/sim-art/boss/${encodeURIComponent(poster)}.webp`;
 function bossFace(bossId) {
   const form = AniiProfileFaces.BOSS_FORMS[bossId];
@@ -109,7 +113,7 @@ function trophyArt(trophy) {
   const mark = () => { art.classList.add("is-mark"); return trophyIcon(trophy.unit); };
   const form = AniiProfileFaces.BOSS_FORMS[trophy.context?.boss?.id];
   if (form) {
-    void faceList("/aniimo/icons").then((icons) => putPicture(art, [faceFile(`assets/profile/aniimo/${form}.webp`), faceFile(`assets/aniimo-art/large/${form}.webp`), faceFile(icons?.forms?.[form])], mark));      // newer ones have no portrait
+    void faceList("/aniimo/icons").then((icons) => putPicture(art, [faceFile(portraitPath(form)), faceFile(`assets/aniimo-art/large/${form}.webp`), faceFile(icons?.forms?.[form])], mark));      // newer ones have no portrait
   } else if (AniiProfileFaces.BOSS_POSTERS[trophy.context?.boss?.id]) {
     putPicture(art, [posterFile(AniiProfileFaces.BOSS_POSTERS[trophy.context.boss.id])], mark);
   } else if (trophy.mode === "sim" && trophy.context?.trial) {

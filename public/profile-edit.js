@@ -658,7 +658,7 @@ function linkFields(page) {
   return group;
 }
 const say = (name) => (text) => { ownPage.edit.page = { ...ownPage.edit.page, [name]: text }; };
-const changePicture = () => pickAniimo((form) => { const { page } = ownPage.edit; commit({ ...page, look: { ...page.look, picture: form } }, "picture"); });
+const wearPicture = (picture) => { const { page } = ownPage.edit; commit({ ...page, look: { ...page.look, picture } }, "picture"); };
 // choosing the trophies, or ordering the photos, on the page itself: then the block shows its switches
 function choose(id) {
   ownPage.edit.choosing = id;
@@ -699,10 +699,17 @@ function contentOf(block, page) {
       bare.disabled = look.frame === "none" || !(look.frame || worn);
       const game = worn && look.frame ? [panelButton("As in the game", () => frame("", "frame-game"), "frame-game")] : [];
       const pick = panelButton(Number(look.frame) ? "Pick another frame" : "Pick a frame", () => pickFrame(look.frame, (id) => frame(id, "frame-pick")), "frame-pick");
-      return [lookGroup("Picture", panelButton(look.picture ? "Pick another Aniimo" : "Pick an Aniimo", changePicture), none),
+      return [lookGroup("Picture", panelButton(/^\d/u.test(look.picture || "") ? "Pick another Aniimo" : "Pick an Aniimo", () => pickAniimo(wearPicture)),
+        panelButton("Pick an avatar", () => pickAvatar(look.picture, wearPicture), "avatar-pick"), none),
         lookGroup("Frame around the picture", pick, ...game, bare)];
     }
-    case "cover": return [lookGroup("Picture", ...placeChoices(look.cover, (cover) => commit(Blocks.setCover(page, cover), "cover", `cover-${cover}`), "cover"))];
+    case "cover": {
+      const put = (cover) => commit(Blocks.setCover(page, cover), "cover", `cover-${cover}`);
+      const card = lookChoice("Profile card", look.cover.startsWith("card:"), "is-word", () => pickCard(look.cover, put));
+      card.textContent = "Profile card";
+      card.dataset.tool = "cover-card";
+      return [lookGroup("Picture", ...placeChoices(look.cover, put, "cover"), card)];
+    }
     case "name": return [panelButton("Name and who can see your page", () => openEditTab("who"))];
     case "trophies": return trophyCard.owner ? [chooseButton("trophies", "Choose which trophies show")] : [];
     case "photos": return ownPage.overview.photos?.length ? [chooseButton("photos", "Order and captions")] : [];
