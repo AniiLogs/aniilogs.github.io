@@ -96,8 +96,8 @@
     "sha256": "bc4d8168ec90539b814f05cf8c10dde60121acd9c0789750992302f5709ca5eb"
   },
   "explorer/checklist-collections.js": {
-    "tag": "0.1.5-wearer-words",
-    "sha256": "7069907ea38f53db4177e4db45bae4cf734462ce28da6bf3693ab7adbdbb2fa0"
+    "tag": "0.1.7-own-pictures",
+    "sha256": "4e5cd2d5de93c67a238c006bf0a483f278522e6a2be72f906283823a20ef4c27"
   },
   "explorer/checklist.js": {
     "tag": "0.3.6-by-type",
@@ -184,8 +184,8 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.22.5-rv-park",
-    "sha256": "7bb955de2f7bce683861e0a192800424a5d094c7c11d62e0c5696caaa757b390"
+    "tag": "0.22.6-own-pictures",
+    "sha256": "994022824c97e4b38b2d5efbc96c73226ec811e40e432fec2eaedf370fcdcd05"
   },
   "explorer/team-builder.js": {
     "tag": "0.11.2-card",
