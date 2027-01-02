@@ -82,8 +82,8 @@ test("a page that follows the main character gets its list and is told whose it 
 
   // nothing new since: said without the list, but only about the same character's
   const same = `?character=main&uid=${MAIN}&since=${main.revision}`;
-  assert.deepEqual(await player.get(same), { revision: main.revision, unchanged: true, character: main.character });
-  assert.deepEqual(await player.get(`?uid=${MAIN}&since=${main.revision}`), { revision: main.revision, unchanged: true });
+  assert.deepEqual(await player.get(same), { revision: main.revision, unchanged: true, character: main.character, gender: null });
+  assert.deepEqual(await player.get(`?uid=${MAIN}&since=${main.revision}`), { revision: main.revision, unchanged: true, gender: null });
   assert.deepEqual(listed(await player.get(`?character=main&uid=${ALT}&since=${main.revision}`)), ["pin:before", "pin:game"]);
   assert.deepEqual(listed(await player.get(`?character=main&since=${main.revision}`)), ["pin:before", "pin:game"]);
   await player.app.marks(MAIN, ["pin:game:2"]);
@@ -165,7 +165,7 @@ test("a character that went to another account: its list goes along, and the pag
   const { revision } = await player.get(`?uid=${MAIN}`);
   sqlite.prepare("UPDATE game_characters SET discord_id = '333333333333333333' WHERE game_uid = ?").run(MAIN);
   assert.equal((await player.call(`/progress?uid=${MAIN}&since=${revision}`)).status, 404);
-  assert.deepEqual(await guest.get(`?uid=${MAIN}&since=${revision}`), { revision, unchanged: true });
+  assert.deepEqual(await guest.get(`?uid=${MAIN}&since=${revision}`), { revision, unchanged: true, gender: null });
   assert.deepEqual(listed(await guest.get("?character=main")), ["pin:game"]);
 });
 
@@ -235,7 +235,7 @@ function browser() {
   const signedIn = (person) => Object.values(person.everyone).find((one) => one.session === localStorage.getItem("aniilogs:auth:session:v1"));
   const open = async (person, { search = "", api = (...asked) => signedIn(person).call(...asked), app = false } = {}) => {
     localStorage.setItem("aniilogs:auth:session:v1", person.session);
-    const asked = [], redraws = [];
+    const asked = [], redraws = [], genders = [];
     let reloaded = 0;
     const window = {
       location: { search, reload: () => { reloaded += 1; } }, localStorage, sessionStorage: app ? tab : store(),
@@ -246,7 +246,7 @@ function browser() {
       "normalizeSelectionFloatingPosition", "normalizeThemeColors", "normalizeTrackingEntry"];
     const quiet = ["applyDeveloperVisibility", "applyBetaItemsVisibility", "configureTopbarAccount", "configureCloudSyncLink", "refreshAccountMenuCharacter",
       "forgetChecklistTicks", "noteCloudSyncTooBig", "renderTracking", "refreshAccountViews", "refreshVisibility", "clearAuthSession", "consumeAuthHandoff"];
-    const explorer = new Function("window", "document", "apiFetch", "redraw", ...names, ...quiet, `
+    const explorer = new Function("window", "document", "apiFetch", "redraw", "rememberCharacterGender", ...names, ...quiet, `
       const CLOUD_SYNC_ENABLED = true, els = {}, mainViewerResumeRequestV73604 = { hadRequest: false };
       const defaultPreferences = () => ({ language: "" }), savedLanguage = () => "", pickedLanguage = () => "", progressLanguage = () => "";
       const AUTH_SESSION_STORAGE_KEY = "aniilogs:auth:session:v1", updateRespawnBell = () => {}, refreshLuminCompletionViews = redraw, updateLocalStorageError = (error) => { throw error; };
@@ -272,12 +272,12 @@ function browser() {
       };`)(window, { hidden: false }, async (path, init = {}) => {
       asked.push(`${init.method || "GET"} ${path}`);
       return api(path, { method: init.method, body: init.body === undefined ? undefined : JSON.parse(init.body) });
-    }, (...args) => redraws.push(args), ...names.map(() => same), ...quiet.map(() => nothing));
+    }, (...args) => redraws.push(args), (...args) => genders.push(args), ...names.map(() => same), ...quiet.map(() => nothing));
     explorer.loadLocalTracking();
     await explorer.hydrateCloudProgress();
     await explorer.uploadCloudProgress();                             // (what the page does a moment after it opened)
     const look = async () => { explorer.state.cloudRefreshedAt = 0; await explorer.refreshCloudProgress(); };
-    return Object.assign(explorer, { asked, redraws, look, ticked: () => [...explorer.state.completed].sort(), reloads: () => reloaded });
+    return Object.assign(explorer, { asked, redraws, genders, look, ticked: () => [...explorer.state.completed].sort(), reloads: () => reloaded });
   };
   return { open, localStorage };
 }
@@ -598,4 +598,24 @@ test("inside aLogs the page shows the character being played, and an API from be
   await map.tick("pin:web");
   map = await pc.open(player);
   assert.deepEqual([map.shows(), map.ticked()], [MAIN, ["pin:web"]]);
+});
+
+test("the page is told whether the shown character is female or male, with each answer", async () => {
+  const { player, sqlite } = await site();
+  const gender = (uid, value) => sqlite.prepare("UPDATE game_characters SET stats_json = ? WHERE game_uid = ?").run(JSON.stringify({ gender: value }), uid);
+  const pc = browser();
+  assert.equal("gender" in await player.get(), false);              // no character: nobody's
+  await player.link(MAIN, "MainNA");
+  let map = await pc.open(player);
+  assert.deepEqual(map.genders.at(-1), [MAIN, null]);               // not read in the game yet
+  gender(MAIN, "male");
+  await map.look();                                                 // (no new tick: still told)
+  assert.deepEqual(map.genders.at(-1), [MAIN, "male"]);
+  assert.deepEqual([(await player.get(`?uid=${MAIN}`)).gender, (await player.get("?character=main")).gender], ["male", "male"]);
+  gender(MAIN, "something else");
+  assert.equal((await player.get(`?uid=${MAIN}`)).gender, null);
+  await player.link(ALT, "AltEU");
+  gender(ALT, "female");
+  map = await pc.open(player, { search: `?uid=${ALT}`, app: true });
+  assert.deepEqual(map.genders.at(-1), [ALT, "female"]);
 });

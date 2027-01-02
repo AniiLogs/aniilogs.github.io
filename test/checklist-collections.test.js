@@ -33,7 +33,7 @@ function collections(texts = {}, search = []) {
     Object, Map, Set, Math, String,
     window: { AniipediaI18n: { translateUid: (uid, text) => texts[uid] || text } },
     localStorage: { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
-    state: { checklistSearch: search },
+    state: { checklistSearch: search }, ACTIVE_CHARACTER: "", JSON, renderChecklist: () => {},
     searchText: (parts) => parts.flat().join(" ").toLowerCase(),
     searchHits: (text, words) => words.every((word) => text.includes(word)),
     changeChecklistView: () => {},
@@ -210,4 +210,24 @@ test("a moving frame stands still, moves under the mouse or a tap on its picture
   timers.at(-1)();
   assert.equal(picture.src, "still.webp");
   assert.equal(run("typeof addChecklistMotion"), "function");
+});
+
+test("clothes follow the character: its pieces and names, also with both shown; another choice is for the visit", () => {
+  const { run, stored } = collections();
+  const names = () => plain(run('checklistLook({ text: ["Hat", "20"], looks: { f: { name: ["Tiara", "21"] }, m: { name: ["Hat", "20"] } } }).names.map((name) => name[0])'));
+  const pieces = () => plain(run('checklistCollectionEntries("wardrobe").map((entry) => entry.id)'));
+  run('setChecklistWearer("m")');                                   // (chosen here before a character was known)
+  assert.equal(stored.get("aniilogs.checklist.wearer"), "m");
+  run('ACTIVE_CHARACTER = "11"; rememberCharacterGender("11", "female"); rememberCharacterGender("22", "male")');
+  assert.deepEqual([names(), pieces()], [["Tiara"], ["wear:1", "wear:3"]]);
+  run('setChecklistWearer("")');
+  assert.deepEqual([names(), pieces()], [["Tiara"], ["wear:1", "wear:2", "wear:3"]]);
+  run('setChecklistWearer("m")');
+  assert.deepEqual([names(), pieces()], [["Hat"], ["wear:2", "wear:3"]]);
+  run('ACTIVE_CHARACTER = "22"');                                   // another character: its own again
+  assert.deepEqual([names(), pieces()], [["Hat"], ["wear:2", "wear:3"]]);
+  run('checklistCollections.wearer = null; checklistCollections.genders = null; ACTIVE_CHARACTER = "11"');      // the next visit
+  assert.deepEqual([names(), pieces()], [["Tiara"], ["wear:1", "wear:3"]]);
+  run('rememberCharacterGender("11", null); localStorage.setItem("aniilogs.checklist.wearer", "")');
+  assert.deepEqual([names(), pieces()], [["Hat", "Tiara"], ["wear:1", "wear:2", "wear:3"]]);
 });
