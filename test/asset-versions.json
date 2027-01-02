@@ -512,8 +512,8 @@
     "sha256": "f0e8946b9d7b3a9c18b1a5ab3a522cf017707b4841eb78716db738937a8096f4"
   },
   "profile-page.css": {
-    "tag": "0.6.4-looks",
-    "sha256": "62bf2bb6dc16dcbd700966a9d3ce13bdd6a78d4bc778e866bcd2d6f68ed85a19"
+    "tag": "0.6.5-looks",
+    "sha256": "48eeb6c7e0c8b2565b1e0c09644fbb691ebf923f02c12a1c10ef3d38c75e9573"
   },
   "profile-page.js": {
     "tag": "0.6.3-looks",
