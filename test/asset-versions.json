@@ -40,8 +40,8 @@
     "sha256": "dac506ada814daa8b4ca3f99d996893ce4232798d14255b86476175c1f5cfcd9"
   },
   "explorer/alogs-ticks.js": {
-    "tag": "0.1.2",
-    "sha256": "dd202fb051e2f6d7a647159f997242fc3083cf47d6fa39bd87e043a77a239c6a"
+    "tag": "0.1.3",
+    "sha256": "037d30d89bd2f642c71d35ed25fe90307d2701ee530ddba3e05a15c6b6ba4222"
   },
   "explorer/aniilog-entry.css": {
     "tag": "0.1.4",
