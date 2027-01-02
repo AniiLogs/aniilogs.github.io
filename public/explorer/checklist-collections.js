@@ -5,9 +5,10 @@
 
 const CHECKLIST_NO_PLACE = "no-place";
 const CHECKLIST_WEARER_KEY = "aniilogs.checklist.wearer";
+const CHARACTER_GENDERS_KEY = "aniilogs:character-genders:v1";
 // open: which groups are unfolded, kept while the page is open; pieces: what is drawn already, by id
 const checklistCollections = {
-  request: null, tiles: null, lists: [], byList: new Map(), pages: [], areaList: null, worlds: [], prismana: new Set(), sanctums: [], open: new Map(), pieces: new Map(), part: "", wearer: null,
+  request: null, tiles: null, lists: [], byList: new Map(), pages: [], areaList: null, worlds: [], prismana: new Set(), sanctums: [], open: new Map(), pieces: new Map(), part: "", wearer: null, wearerOf: "", genders: null,
 };
 // A part with more than this starts with one group unfolded, a smaller one with all of them.
 const CHECKLIST_FOLD_FROM = 120;
@@ -168,26 +169,60 @@ function checklistCollection(id) {
   return checklistCollections.lists.find((list) => list.id === id);
 }
 
-// Some pieces fit only a female or only a male character ("f", "m"): whose the wardrobe shows, "" for both. Kept in
-// this browser, as it changes the totals.
-function checklistWearer() {
-  if (checklistCollections.wearer === null) {
+// Whether the shown character is female or male ("f", "m", "" when nobody knows): aLogs reads it in the game, the API
+// says it with the progress (app.js, readCloudProgress). Remembered for each character, so the next visit starts right.
+function characterGenders() {
+  if (!checklistCollections.genders) {
     try {
-      checklistCollections.wearer = localStorage.getItem(CHECKLIST_WEARER_KEY) || "";
+      checklistCollections.genders = new Map(Object.entries(JSON.parse(localStorage.getItem(CHARACTER_GENDERS_KEY)) || {}));
     } catch {
-      checklistCollections.wearer = "";
+      checklistCollections.genders = new Map();
     }
   }
-  return checklistCollections.wearer;
+  return checklistCollections.genders;
+}
+
+function checklistGender() {
+  const gender = characterGenders().get(ACTIVE_CHARACTER);
+  return gender === "f" || gender === "m" ? gender : "";
+}
+
+function rememberCharacterGender(uid, gender) {
+  const genders = characterGenders();
+  const known = { female: "f", male: "m" }[gender];
+  if (!uid || genders.get(uid) === known) return;
+  if (known) genders.set(uid, known);
+  else genders.delete(uid);
+  try {
+    localStorage.setItem(CHARACTER_GENDERS_KEY, JSON.stringify(Object.fromEntries(genders)));
+  } catch { /* (for this visit only) */ }
+  if (uid === ACTIVE_CHARACTER) renderChecklist();
+}
+
+// Some pieces fit only a female or only a male character ("f", "m"): whose the wardrobe shows, "" for both. It is the
+// shown character's own; another choice is for this visit. Without a known character the choice is kept in this browser.
+function checklistWearer() {
+  const gender = checklistGender();
+  if (checklistCollections.wearer !== null && checklistCollections.wearerOf === ACTIVE_CHARACTER) return checklistCollections.wearer;
+  if (gender) return gender;
+  try {
+    return localStorage.getItem(CHECKLIST_WEARER_KEY) || "";
+  } catch {
+    return "";
+  }
 }
 
 function setChecklistWearer(wearer) {
   checklistCollections.wearer = wearer;
+  checklistCollections.wearerOf = ACTIVE_CHARACTER;
   try {
-    localStorage.setItem(CHECKLIST_WEARER_KEY, wearer);
+    if (!checklistGender()) localStorage.setItem(CHECKLIST_WEARER_KEY, wearer);
   } catch { /* (for this visit only) */ }
   changeChecklistView();
 }
+
+// Whose name and picture a piece has that differs by it: the shown wardrobe's, with both shown the character's own.
+const checklistLooksOf = () => checklistWearer() || checklistGender();
 
 function checklistCollectionEntries(id) {
   const entries = checklistCollections.byList.get(id) || [];
@@ -203,9 +238,9 @@ function checklistCollectionMatches(entry) {
 }
 
 // A piece that looks and is called otherwise on a female and on a male character (looks.f, looks.m) is one tick: the
-// name and picture of whose wardrobe is shown, and both names, the picture's first, when it is everyone's.
+// name and picture of the character's gender, and both names, the picture's first, when nobody knows it.
 function checklistLook(entry) {
-  const look = entry.looks?.[checklistWearer()];
+  const look = entry.looks?.[checklistLooksOf()];
   if (look) return { names: [look.name], picture: look.icon ? look : entry };
   const names = [entry.text, entry.looks?.f?.name, entry.looks?.m?.name].filter(Boolean);
   return { names: names.filter(([name, uid], index) => names.findIndex((other) => other[0] === name && other[1] === uid) === index), picture: entry };
@@ -265,7 +300,7 @@ function checklistPicture(className, entry) {
 // hundreds).
 function checklistPiece(entry) {
   const done = checklistEntryDone(entry);
-  const wearer = checklistWearer();
+  const wearer = checklistLooksOf();
   const kept = checklistCollections.pieces.get(entry.id);
   if (kept?.done === done && (kept.wearer === wearer || !entry.looks)) return kept.piece;
   const piece = checklistElement("label", "checklist-piece");

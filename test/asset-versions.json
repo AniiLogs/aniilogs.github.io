@@ -76,8 +76,8 @@
     "sha256": "00d661813d04c1f400a4a5d7e803a411bf3efe9ada5254ca8f2956479ca8768c"
   },
   "explorer/app.js": {
-    "tag": "0.21.14-builds",
-    "sha256": "432ab90ceb5a0a829ffd6bc1c6b149d4a285ba4f4adb7ec02e0d64223435b65b"
+    "tag": "0.21.15-by-gender",
+    "sha256": "9a0bfe4b0a2e5c1b1405bb199d8275aa35cf01a1f120605c2c5b54a510f27cc0"
   },
   "explorer/bonuses.js": {
     "tag": "0.1.1-rv-park",
@@ -96,8 +96,8 @@
     "sha256": "bc4d8168ec90539b814f05cf8c10dde60121acd9c0789750992302f5709ca5eb"
   },
   "explorer/checklist-collections.js": {
-    "tag": "0.1.8-own-pictures",
-    "sha256": "82ad9e114dc22a37c4b7003f5fc746d391493eefa4f1c63bd45a294a52e7c469"
+    "tag": "0.1.9-by-gender",
+    "sha256": "8b324662054cb77032f4743e3351bea666941f60a6fb0b254c24e8db029921e1"
   },
   "explorer/checklist.js": {
     "tag": "0.3.6-by-type",

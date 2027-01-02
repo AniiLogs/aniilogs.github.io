@@ -2916,6 +2916,7 @@ async function readCloudProgress(since = 0) {
   if (response.status === 401) clearAuthSession();
   if (!response.ok) throw new Error(`Cloud progress returned ${response.status}`);
   const answer = await response.json();
+  if (answer.gender !== undefined) rememberCharacterGender(answer.character?.gameUid || ACTIVE_CHARACTER, answer.gender);
   // (only a page that follows the main character is told whose list it is, and only by an API that joins the rest to it)
   if (!answer.character) return answer;
   try {

@@ -1303,7 +1303,7 @@ async function storedProgressRow(env, scope) {
 async function progressScope(request, env, account, uid = new URL(request.url).searchParams.get("uid")) {
   if (!uid) return { scope: account.discordId };
   if (!/^\d{1,24}$/u.test(uid)) return { error: json({ error: "uid must be a game UID." }, 400) };
-  const owned = await env.DB.prepare("SELECT 1 AS ok FROM game_characters WHERE game_uid = ? AND discord_id = ?")
+  const owned = await env.DB.prepare("SELECT 1 AS ok, json_extract(stats_json, '$.gender') AS gender FROM game_characters WHERE game_uid = ? AND discord_id = ?")
     .bind(uid, account.discordId).first();
   if (!owned) return { error: json({ error: "That character isn't linked to this account." }, 404) };
   const now = Math.floor(Date.now() / 1000);
@@ -1325,8 +1325,10 @@ async function progressScope(request, env, account, uid = new URL(request.url).s
           AND NOT EXISTS (SELECT 1 FROM character_progress WHERE discord_id = ? AND game_uid <> ?)`,
     ).bind(uid, account.discordId, account.discordId, uid).run();
   }
-  return { scope: { uid, discordId: account.discordId } };
+  return { scope: { uid, discordId: account.discordId }, gender: knownGender(owned.gender) };
 }
+
+const knownGender = (gender) => (CHARACTER_GENDERS.includes(gender) ? gender : null);
 
 // Read-modify-write of one account's snapshot, retried when another write lands in between.
 async function updateProgress(env, scope, change) {
@@ -1414,6 +1416,7 @@ async function joinAccountProgress(env, discordId) {
 // ?character=main: the main character's list, the one the profile shows, and `character` says whose it is (null: no
 // character is linked, so it is the account's own); ?uid= then only names the one the page shows so far.
 // ?since=<revision>: a page that has that one is told so, without the list.
+// gender: the shown character's ("female", "male", null: not known), as some clothes differ by it; none without a character.
 async function getProgress(request, env) {
   const account = await currentAccount(request, env);
   if (!account) return json({ error: "Authentication required." }, 401);
@@ -1425,13 +1428,14 @@ async function getProgress(request, env) {
   const since = Number(query.get("since"));
   if (Number.isSafeInteger(since) && since > 0 && uid === (query.get("uid") || "")) {
     const now = await (uid
-      ? env.DB.prepare(`SELECT cp.revision FROM character_progress cp JOIN game_characters gc ON gc.game_uid = cp.game_uid
+      ? env.DB.prepare(`SELECT cp.revision, json_extract(gc.stats_json, '$.gender') AS gender FROM character_progress cp JOIN game_characters gc ON gc.game_uid = cp.game_uid
           WHERE cp.game_uid = ? AND gc.discord_id = ?`).bind(uid, account.discordId)
       : env.DB.prepare("SELECT revision FROM progress_snapshots WHERE discord_id = ?").bind(account.discordId)).first();
-    if (Number(now?.revision) === since) return json({ revision: since, unchanged: true, ...whose });
+    if (Number(now?.revision) === since) return json({ revision: since, unchanged: true, ...whose, ...(uid ? { gender: knownGender(now.gender) } : {}) });
   }
-  const { scope, error } = await progressScope(request, env, account, uid);
+  const { scope, error, gender } = await progressScope(request, env, account, uid);
   if (error) return error;
+  if (uid) whose.gender = gender;
   if (uid) {
     try {
       await joinAccountProgress(env, account.discordId);
