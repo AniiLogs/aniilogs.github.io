@@ -15,7 +15,7 @@ const line = (start) => page.split("\n").find((one) => one.startsWith(start));
 const BY_ALOGS = ["badge:101003", "title:2001", "avatar:2", "frame:18", "card:8", "home:40000006", "egg:5900510", "wear:811134", "wear:851002", "page:112101",
   "aniimo:1005100:standard", "aniimo:1005100:sparkling", "aniimo:1005100:type10", "aniimo:1005100:shadow", "aniimo:1021300:standard"];
 const BY_HAND = ["pin:country-of-time:chest:treasure:X:collected", "amber:sanctum:country-of-time:3000:X:collected", "sanctum-chests:300001", "area-aniimo:1:1005100",
-  "aniimo-special:1037100:seen", "aniimo:1021300:sparkling", "aniimo:1064400:sparkling", "wear:831006", "wear:843026", "wear:711056", "wear:816026", ""];
+  "aniimo-special:1037100:seen", "aniimo:1021300:sparkling", "aniimo:1064400:sparkling", "wear:831006", "wear:843026", "wear:711056", "wear:816026", "wear:813007", "wear:816122", ""];
 
 test("switched off, every tick is made by hand as before", () => {
   assert.equal(LOCK.on, false);
