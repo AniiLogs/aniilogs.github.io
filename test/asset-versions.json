@@ -96,8 +96,8 @@
     "sha256": "bc4d8168ec90539b814f05cf8c10dde60121acd9c0789750992302f5709ca5eb"
   },
   "explorer/checklist-collections.js": {
-    "tag": "0.1.7-own-pictures",
-    "sha256": "4e5cd2d5de93c67a238c006bf0a483f278522e6a2be72f906283823a20ef4c27"
+    "tag": "0.1.8-own-pictures",
+    "sha256": "82ad9e114dc22a37c4b7003f5fc746d391493eefa4f1c63bd45a294a52e7c469"
   },
   "explorer/checklist.js": {
     "tag": "0.3.6-by-type",
@@ -184,8 +184,8 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.22.6-own-pictures",
-    "sha256": "994022824c97e4b38b2d5efbc96c73226ec811e40e432fec2eaedf370fcdcd05"
+    "tag": "0.22.7-own-pictures",
+    "sha256": "de77ebb6c00264e7b5bf873d26f3ca5367f9d57955df171ae16cd03f823e35a1"
   },
   "explorer/team-builder.js": {
     "tag": "0.11.2-card",

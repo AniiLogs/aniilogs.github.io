@@ -211,7 +211,7 @@ function checklistLook(entry) {
   return { names: names.filter(([name, uid], index) => names.findIndex((other) => other[0] === name && other[1] === uid) === index), picture: entry };
 }
 
-// A frame that moves in the game stands still here until the mouse is on its row, or a finger taps its picture (the
+// A frame or a title's plate that moves in the game stands still here until the mouse is on its row, or a finger taps its picture (the
 // rest of the row ticks it). The moving file is asked for only then; without it the still picture stays.
 const CHECKLIST_MOVES_FOR = 6000;
 function addChecklistMotion(piece, picture, entry) {

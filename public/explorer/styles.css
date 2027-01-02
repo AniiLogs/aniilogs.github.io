@@ -3390,7 +3390,7 @@ html[style*="color-scheme: light"] .checklist-find .checklist-chest:not(.checkli
   border-radius: 50%;
 }
 
-/* a frame that moves: a small mark says so */
+/* a frame or a plate that moves: a small mark says so */
 .checklist-piece.is-moving {
   position: relative;
 }
@@ -3413,6 +3413,10 @@ html[style*="color-scheme: light"] .checklist-find .checklist-chest:not(.checkli
   content: "▶";
 }
 
+.checklist-piece.is-plate.is-moving::after {
+  left: 106px;
+}
+
 .checklist-piece .checklist-text {
   flex: 1 1 auto;
 }
@@ -3428,6 +3432,10 @@ html[style*="color-scheme: light"] .checklist-find .checklist-chest:not(.checkli
 
 .checklist-piece:not(.is-done) .checklist-icon {
   opacity: 0.72;
+}
+
+.checklist-piece.is-moving:hover .checklist-icon {
+  opacity: 1;
 }
 
 .checklist-piece-title b {
