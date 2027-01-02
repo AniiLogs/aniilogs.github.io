@@ -103,5 +103,6 @@
  "api.you_can_only_delete_your_own_photos": "你只能删除自己的照片。",
  "api.you_cant_report_your_own_comment": "你不能举报自己的评论。",
  "api.you_cant_report_your_own_page": "你不能举报自己的主页。",
- "api.you_dont_follow_this_thread": "你未关注此讨论。"
+ "api.you_dont_follow_this_thread": "你未关注此讨论。",
+ "api.alogs_ticks_this_by_itself": "此项由 aLogs 自动勾选：请在电脑上打开 aLogs 的“我的收藏”。"
 }

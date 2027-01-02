@@ -1,5 +1,6 @@
 // game-audit: unaudited release-data policies (build 3535596), Interlink and Holo-Battle Sim leaderboard rules from the game tables
 import { KEPT, withReadCache } from "./read-cache.js";
+import { ALOGS_TICKS } from "./alogs-ticks.js";
 import { commentsApi, commentsPath } from "./comments.js";
 import { KEEP_PAGE, cleanProfilePage, keptPage, layoutOfPage, pageForVisitor, pageWithoutWords, pageWithPhotos, placedPhotos, shownPhotos, storedProfilePage, withoutHiddenFacts, wordsOfPage } from "./profile-page.js";
 import { cleanWorn, statsWithoutWorn, wornForProfile } from "./profile-worn.js";
@@ -1256,6 +1257,18 @@ export function completionChanges(value) {
   return changes;
 }
 
+// What a browser sends without the ticks only aLogs makes (alogs-ticks.js): the ones already saved stay as they
+// are, whatever an old page, a browser's own copy or a made-up request says. The rest is taken as always.
+function withoutALogsTicks(progress) {
+  if (!ALOGS_TICKS.on) return progress;
+  const byHand = (id) => !ALOGS_TICKS.only(id);
+  return {
+    ...progress,
+    completed: progress.completed.filter(byHand),
+    ...(progress.completedChanges ? { completedChanges: Object.fromEntries(Object.entries(progress.completedChanges).filter(([id]) => byHand(id))) } : {}),
+  };
+}
+
 // Newest change wins per flag. A flag listed as completed without a logged change counts as set at time 0, so any
 // logged clear overrides it, and a flag missing from one side is not a clear.
 export function mergeCompletion(...snapshots) {
@@ -1476,8 +1489,9 @@ async function putProgress(request, env) {
   } catch (error) {
     return json({ error: error.message }, error instanceof RangeError ? 413 : 400);
   }
-  const progress = progressPayload(body.progress);
-  if (!progress) return json({ error: "Progress payload has an invalid shape." }, 400);
+  const sent = progressPayload(body.progress);
+  if (!sent) return json({ error: "Progress payload has an invalid shape." }, 400);
+  const progress = withoutALogsTicks(sent);
   let { scope, error } = await progressScope(request, env, account);
   if (error) return error;
   // Only the explicit owner mode endpoint may change this server-owned flag; an old tab's stale value is ignored.
@@ -1549,6 +1563,10 @@ async function patchCompletion(request, env) {
   const clear = completionIds(body?.clear);
   if (!set || !clear || !(set.length + clear.length)) {
     return json({ error: "Send set and/or clear as lists of completion ids." }, 400);
+  }
+  // (viaToken: the desktop app's own token; a browser's session comes as a bearer token too)
+  if (!account.viaToken && [...set, ...clear].some((id) => ALOGS_TICKS.only(id))) {
+    return json({ error: "aLogs ticks this by itself: open My Collections in aLogs on a PC." }, 403);
   }
   const { scope, error } = await progressScope(request, env, account);
   if (error) return error;

@@ -103,5 +103,6 @@
  "api.you_can_only_delete_your_own_photos": "削除できるのは自分の写真だけです。",
  "api.you_cant_report_your_own_comment": "自分のコメントは報告できません。",
  "api.you_cant_report_your_own_page": "自分のページは報告できません。",
- "api.you_dont_follow_this_thread": "このスレッドをフォローしていません。"
+ "api.you_dont_follow_this_thread": "このスレッドをフォローしていません。",
+ "api.alogs_ticks_this_by_itself": "これはaLogsが自動でチェックします。PCのaLogsで「マイコレクション」を開いてください。"
 }

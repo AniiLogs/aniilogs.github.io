@@ -109,7 +109,7 @@ test("Sparkling comes with the first of its types and goes with the last; by its
   let drawn = 0;
   const update = new Function("state", "checklistView", "setCompletion", "setLinkedCompletion", "persistLocalTracking", "isMapPinChecklistEntry",
     "refreshLuminCompletionViews", "renderChecklist", "renderSettings",
-    `const checklistSamePageIds = () => [];\n${block("function checklistSparklingTypes")}${block("function checklistSparklingStateId")}${block("function updateChecklistCompletion")}return updateChecklistCompletion;`)(
+    `const checklistSamePageIds = () => [], checklistTickedByALogs = () => false;\n${block("function checklistSparklingTypes")}${block("function checklistSparklingStateId")}${block("function updateChecklistCompletion")}return updateChecklistCompletion;`)(
     { completed }, view, set, set, () => {}, () => false, () => {}, () => { drawn += 1; }, () => {});
   const entry = form("7", ["standard", "sparkling", "type1", "type10", "dazzling", "shadow"]);
   const tick = (kind, on, one = entry) => {
@@ -191,7 +191,7 @@ test("a Journal page that lies in several places is done with one tick, and open
   const set = (id, on) => (on ? completed.add(id) : completed.delete(id));
   const { done, update } = new Function("state", "checklistView", "setLinkedCompletion", "checklistSparklingStateId", "checklistStateCounts",
     "persistLocalTracking", "isMapPinChecklistEntry", "refreshLuminCompletionViews",
-    `${block("const checklistPages")}${block("let checklistSamePages")}${block("function checklistEntryDone")}${block("function checklistSparklingTypes")}${block("function updateChecklistCompletion")}
+    `const checklistTickedByALogs = () => false;\n${block("const checklistPages")}${block("let checklistSamePages")}${block("function checklistEntryDone")}${block("function checklistSparklingTypes")}${block("function updateChecklistCompletion")}
     return { done: checklistEntryDone, update: updateChecklistCompletion };`)(
     { completed, checklistData: { entries: [here, there, other] } }, { kept: new Set(), openTypes: new Set(), asksType: "" }, set, () => "", () => true, () => {}, () => true, () => {});
   update(here, here.completion_states[0], true);

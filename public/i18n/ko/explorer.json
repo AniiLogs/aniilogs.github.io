@@ -2318,5 +2318,7 @@
  "explorer.al_must_have": "조건",
  "explorer.al_table": "표",
  "explorer.al_growth_in_all": "{parts}: 합계 {total}",
- "explorer.not_in_the_total": "합계에 포함되지 않음"
+ "explorer.not_in_the_total": "합계에 포함되지 않음",
+ "explorer.alogs_ticks_this_list": "이 목록은 aLogs가 자동으로 체크합니다. PC의 aLogs에서 '내 컬렉션'을 여세요.",
+ "explorer.what_alogs_cant_see_yet": "aLogs가 아직 읽을 수 없는 것은 여기서 체크할 수 있습니다."
 }

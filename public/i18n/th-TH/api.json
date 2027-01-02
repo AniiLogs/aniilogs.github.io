@@ -103,5 +103,6 @@
  "api.you_can_only_delete_your_own_photos": "คุณลบได้เฉพาะรูปภาพของตัวเอง",
  "api.you_cant_report_your_own_comment": "คุณรายงานความคิดเห็นของตัวเองไม่ได้",
  "api.you_cant_report_your_own_page": "คุณรายงานหน้าของตัวเองไม่ได้",
- "api.you_dont_follow_this_thread": "คุณไม่ได้ติดตามกระทู้นี้"
+ "api.you_dont_follow_this_thread": "คุณไม่ได้ติดตามกระทู้นี้",
+ "api.alogs_ticks_this_by_itself": "aLogs จะติ๊กสิ่งนี้เอง: เปิด “คอลเลกชันของฉัน” ใน aLogs บน PC"
 }

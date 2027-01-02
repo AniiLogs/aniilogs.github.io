@@ -335,6 +335,8 @@ function checklistPiece(entry) {
   input.type = "checkbox";
   input.checked = done;
   input.dataset.checklistKey = `find:${entry.id}`;
+  input.disabled = checklistTickedByALogs(entry.id);
+  piece.classList.toggle("is-by-alogs", input.disabled);
   input.addEventListener("change", () => updateChecklistCompletion(entry, entry.completion_states[0], input.checked));
   piece.append(text, input);
   checklistCollections.pieces.set(entry.id, { done, wearer, piece });
@@ -361,7 +363,9 @@ function renderChecklistPieceGroup(group, entries, shown, foldable) {
     heading.append(...name);
   }
   const bulk = checklistView.bulk?.id === group.id;
-  if (completed < total || bulk) {
+  if (completed < total && entries.some((entry) => checklistTickedByALogs(entry.id))) {
+    // (nothing to press: aLogs ticks them)
+  } else if (completed < total || bulk) {
     heading.append(checklistButton("checklist-group-action", bulk ? "Undo" : "Tick all",
       () => tickChecklistGroup(group.id, entries, bulk), `group:${group.id}`));
   } else {
@@ -419,7 +423,8 @@ function renderChecklistCollectionPage(list, more = []) {
     groups.forEach((row) => checklistCollections.open.set(row.group.id, !long || row === first));
   }
 
-  const out = [];
+  const byALogs = searching ? null : renderChecklistByALogs(inPart(part), true);
+  const out = byALogs ? [byALogs] : [];
   // (a part that is one group of the same name needs no second heading)
   if (!searching && !(groups.length === 1 && groups[0].group.label[0] === part.label[0])) {
     const { completed, total } = checklistFindProgress(inPart(part));

@@ -386,9 +386,25 @@ async function locateChecklistLuminEntry(entry) {
   focusSpawn(spawn);
 }
 
+// A tick only aLogs makes (alogs-ticks.js): shown, never pressed.
+const checklistTickedByALogs = (id) => Boolean(globalThis.AniiLogsTicks?.only(id));
+
+// Says above a list how it gets its ticks; null where they are made by hand. mixed: some of it aLogs can't see.
+function renderChecklistByALogs(entries, mixed = false) {
+  const ids = entries.flatMap((entry) => (entry.completion_states || []).map(({ id }) => id));
+  if (!ids.some(checklistTickedByALogs)) return null;
+  const note = checklistElement("p", "checklist-by-alogs");
+  note.append(checklistElement("span", "", "aLogs ticks this list for you: open My Collections in aLogs on a PC."));
+  if (mixed && !ids.every(checklistTickedByALogs)) note.append(checklistElement("span", "", "What aLogs can't see yet, you can tick here."));
+  const app = checklistElement("a", "", "Companion App");
+  app.href = "/companion/";
+  note.append(app);
+  return note;
+}
+
 function updateChecklistCompletion(entry, completionState, checked) {
   const completionId = String(completionState?.id || "").trim();
-  if (!completionId) return;
+  if (!completionId || checklistTickedByALogs(completionId)) return;
 
   // Sparkling goes by the form's types, as in the game: it comes with the first one and goes with the last, and is never ticked
   // by itself. A tap on it opens them. (Irisalis and Tempestra get theirs only through Aniimo Transmog and have no types.)
@@ -960,6 +976,7 @@ function renderChecklistFind(entry, { number = 0, withPlace = false } = {}) {
   // (each part by itself: a name with a colon in it isn't translated inside a longer text)
   input.setAttribute("aria-label", [completionState.label, entry.name].map((text) => text && window.AniipediaI18n.translate(text))
     .concat(number ? `#${number}` : "").filter(Boolean).join(" · "));
+  input.disabled = checklistTickedByALogs(completionState.id);
   input.addEventListener("change", () => updateChecklistCompletion(entry, completionState, input.checked));
   control.append(text, input);
   row.append(control);
@@ -988,6 +1005,7 @@ function tickChecklistGroup(id, entries, undo = false) {
   } else {
     const pages = new Set();                                 // (a page that lies in several places needs one tick)
     const ids = entries.filter((entry) => {
+      if (checklistTickedByALogs(entry.completion_states[0].id)) return false;
       const others = checklistSamePageIds(entry);
       if (checklistEntryDone(entry) || others.some((id) => pages.has(id))) return false;
       others.forEach((id) => pages.add(id));
@@ -1013,7 +1031,9 @@ function renderChecklistFindGroup(group, entries, numbers) {
   const heading = checklistElement("div", "checklist-group-heading");
   heading.append(checklistElement("h3", "", group.label), checklistElement("small", "", `${completed} / ${total}`));
   const bulk = checklistView.bulk?.id === group.id;
-  if (completed < total || bulk) {
+  if (completed < total && entries.some((entry) => checklistTickedByALogs(entry.completion_states[0].id))) {
+    // (nothing to press: aLogs ticks them)
+  } else if (completed < total || bulk) {
     heading.append(checklistButton("checklist-group-action", bulk ? "Undo" : "Tick all",
       () => tickChecklistGroup(group.id, entries, bulk), `group:${group.id}`));
   } else {
@@ -1087,6 +1107,8 @@ function renderChecklistFindsPage() {
     overview.append(names);
     list.push(overview);
   }
+  const byALogs = renderChecklistByALogs(area.entries);
+  if (byALogs) list.push(byALogs);
   const all = areas.reduce((sum, candidate) => sum + candidate.total, 0);
   if (state.checklistCategory === "ambers" && LUMIN_GOALS[mapId]) {
     list.push(renderChecklistLuminGoals(LUMIN_GOALS[mapId], areas.reduce((sum, candidate) => sum + candidate.completed, 0), all));
@@ -1170,6 +1192,7 @@ function renderChecklistTick(entry, completionState, className, text) {
   const done = state.completed.has(completionState.id);
   const button = checklistButton(className, text, () => updateChecklistCompletion(entry, completionState, !done), `state:${completionState.id}`);
   button.setAttribute("aria-pressed", String(done));
+  button.disabled = checklistTickedByALogs(completionState.id);
   // parts set apart with " · ", so each is put in the site's language on its own (localization.js)
   button.setAttribute("aria-label", [completionState.label, entry.name, entry.form_label].filter(Boolean).join(" · "));
   return button;
@@ -1275,7 +1298,8 @@ function renderChecklistAniimoPage() {
   const searching = state.checklistSearch.length > 0;
   setChecklistBar([...renderChecklistChips(regions, searching ? "" : checklistView.region, (id) => changeChecklistView({ region: id })),
     ...(checklistCollections.areaList ? [checklistByAreaChip()] : [])], "aniimo");
-  const list = [];
+  const byALogs = renderChecklistByALogs(entries);
+  const list = byALogs ? [byALogs] : [];
   regions.filter((region) => searching || region.id === checklistView.region).forEach((region) => {
     const forms = entries.filter((entry) => String(entry.research_country?.id || "") === region.id);
     const shown = forms.filter(checklistEntryMatches).filter((entry) => {

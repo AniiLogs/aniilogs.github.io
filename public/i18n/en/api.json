@@ -103,5 +103,6 @@
  "api.you_can_only_delete_your_own_photos": "You can only delete your own photos.",
  "api.you_cant_report_your_own_comment": "You can't report your own comment.",
  "api.you_cant_report_your_own_page": "You can't report your own page.",
- "api.you_dont_follow_this_thread": "You don't follow this thread."
+ "api.you_dont_follow_this_thread": "You don't follow this thread.",
+ "api.alogs_ticks_this_by_itself": "aLogs ticks this by itself: open My Collections in aLogs on a PC."
 }

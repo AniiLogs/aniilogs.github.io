@@ -2318,5 +2318,7 @@
  "explorer.al_must_have": "須具備",
  "explorer.al_table": "表格",
  "explorer.al_growth_in_all": "{parts}：合計 {total}",
- "explorer.not_in_the_total": "不計入總數"
+ "explorer.not_in_the_total": "不計入總數",
+ "explorer.alogs_ticks_this_list": "此清單由 aLogs 自動勾選：請在電腦上開啟 aLogs 的「我的收藏」。",
+ "explorer.what_alogs_cant_see_yet": "aLogs 暫時看不到的內容，可以在這裡手動勾選。"
 }

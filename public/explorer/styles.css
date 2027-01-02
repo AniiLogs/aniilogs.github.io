@@ -2809,6 +2809,43 @@ ul.team-skill-operations .team-skill-operation {
   color: var(--muted);
 }
 
+/* lists only aLogs ticks: how, above them; their ticks can be read, not pressed */
+.checklist-by-alogs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  padding: 8px 12px;
+}
+
+.checklist-by-alogs a {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.checklist-piece.is-by-alogs,
+.checklist-find-control:has(> input:disabled),
+:is(.checklist-pill, .checklist-type):disabled {
+  cursor: default;
+}
+
+.checklist-piece.is-by-alogs:hover {
+  border-color: var(--line);
+  border-left-color: var(--quality);
+}
+
+:is(.checklist-find-control, .checklist-piece) > input:disabled {
+  cursor: default;
+}
+
+:is(.checklist-find-control, .checklist-piece) > input:disabled:not(:checked) {
+  border-style: dashed;
+  opacity: 0.55;
+}
+
 .checklist-facts {
   display: flex;
   flex-wrap: wrap;

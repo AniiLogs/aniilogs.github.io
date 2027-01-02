@@ -27,6 +27,7 @@ export const MESSAGES = Object.freeze({
   a_valid_discord_user_id_is_required: "A valid Discord user ID is required.",
   access_denied: "Access denied.",
   action_must_be_grant_reject_or_transfer: "action must be grant, reject or transfer.",
+  alogs_ticks_this_by_itself: "aLogs ticks this by itself: open My Collections in aLogs on a PC.",
   administrator_access_required: "Administrator access required.",
   an_egg_heist_standing_needs_its_season_cycle: "An Egg Heist standing needs its season (cycle).",
   an_index_is_a_json_object: "An index is a JSON object.",
