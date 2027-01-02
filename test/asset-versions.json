@@ -39,6 +39,10 @@
     "tag": "2",
     "sha256": "dac506ada814daa8b4ca3f99d996893ce4232798d14255b86476175c1f5cfcd9"
   },
+  "explorer/alogs-ticks.js": {
+    "tag": "0.1.3",
+    "sha256": "037d30d89bd2f642c71d35ed25fe90307d2701ee530ddba3e05a15c6b6ba4222"
+  },
   "explorer/aniilog-entry.css": {
     "tag": "0.1.4",
     "sha256": "8c3d70568b71c0b5be68c3ce23d8385fa3a90d9a94f89605c09564ce0270ebb3"
@@ -96,12 +100,12 @@
     "sha256": "bc4d8168ec90539b814f05cf8c10dde60121acd9c0789750992302f5709ca5eb"
   },
   "explorer/checklist-collections.js": {
-    "tag": "0.1.9-by-gender",
-    "sha256": "8b324662054cb77032f4743e3351bea666941f60a6fb0b254c24e8db029921e1"
+    "tag": "0.1.10-by-alogs",
+    "sha256": "4c2864ea7a2f0c1901ebc2b8b0c8289a1b7b07164995659e1003207dd23ccbda"
   },
   "explorer/checklist.js": {
-    "tag": "0.3.6-by-type",
-    "sha256": "8869e1948d738c2ed5a68c6d13eb24420a862da368397a5eeaff33878ff88c8c"
+    "tag": "0.3.7-by-alogs",
+    "sha256": "7ae195c4200563e6d6ad5497eed2817ad0470c425d408c0c02914943a33ea3f8"
   },
   "explorer/damage-guide.js": {
     "tag": "0.1.21-break-damage",
@@ -156,8 +160,8 @@
     "sha256": "4810032abe9a207874be8db68d3a2a6e95757ec59594c920ad4fb2582b92f301"
   },
   "explorer/localization.js": {
-    "tag": "0.8.93-looks",
-    "sha256": "4798be917857680d9c829e696529d13202cb13ee21ec38b357c496f84ea7f5e1"
+    "tag": "0.8.93a-by-alogs",
+    "sha256": "a6099da4a858c4264a99f4e143d9c26b49c583c91049fa402f3db2b311a49d2d"
   },
   "explorer/lumin-routes.js": {
     "tag": "0.5.9-map-unlocks",
@@ -184,8 +188,8 @@
     "sha256": "7466b9d3b1bbdb17647e9ffabe052927ad41461b6685212cbbd7dbd3433d84b1"
   },
   "explorer/styles.css": {
-    "tag": "0.22.7-own-pictures",
-    "sha256": "de77ebb6c00264e7b5bf873d26f3ca5367f9d57955df171ae16cd03f823e35a1"
+    "tag": "0.22.8-by-alogs",
+    "sha256": "2e912e62363d718077256a3d76bb622e7cfcd85d87931139a10155a69614051e"
   },
   "explorer/team-builder.js": {
     "tag": "0.11.2-card",

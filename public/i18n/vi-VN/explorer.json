@@ -2318,5 +2318,7 @@
  "explorer.al_must_have": "Phải có",
  "explorer.al_table": "Bảng",
  "explorer.al_growth_in_all": "{parts}: tổng cộng {total}",
- "explorer.not_in_the_total": "Không tính vào tổng số"
+ "explorer.not_in_the_total": "Không tính vào tổng số",
+ "explorer.alogs_ticks_this_list": "aLogs tự đánh dấu danh sách này cho bạn: mở “Bộ sưu tập của tôi” trong aLogs trên PC.",
+ "explorer.what_alogs_cant_see_yet": "Những gì aLogs chưa thấy được, bạn có thể đánh dấu tại đây."
 }

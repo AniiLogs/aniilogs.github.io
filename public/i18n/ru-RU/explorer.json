@@ -2318,5 +2318,7 @@
  "explorer.al_must_have": "Должно быть",
  "explorer.al_table": "Таблица",
  "explorer.al_growth_in_all": "{parts}: всего {total}",
- "explorer.not_in_the_total": "Не входит в общий счёт"
+ "explorer.not_in_the_total": "Не входит в общий счёт",
+ "explorer.alogs_ticks_this_list": "aLogs сам отмечает этот список: откройте «Мои коллекции» в aLogs на ПК.",
+ "explorer.what_alogs_cant_see_yet": "То, что aLogs пока не видит, можно отметить здесь."
 }

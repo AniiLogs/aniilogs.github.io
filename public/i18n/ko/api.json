@@ -103,5 +103,6 @@
  "api.you_can_only_delete_your_own_photos": "내 사진만 삭제할 수 있습니다.",
  "api.you_cant_report_your_own_comment": "내 댓글은 신고할 수 없습니다.",
  "api.you_cant_report_your_own_page": "내 페이지는 신고할 수 없습니다.",
- "api.you_dont_follow_this_thread": "이 스레드를 팔로우하고 있지 않습니다."
+ "api.you_dont_follow_this_thread": "이 스레드를 팔로우하고 있지 않습니다.",
+ "api.alogs_ticks_this_by_itself": "이 항목은 aLogs가 자동으로 체크합니다. PC의 aLogs에서 '내 컬렉션'을 여세요."
 }

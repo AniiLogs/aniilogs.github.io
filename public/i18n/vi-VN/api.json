@@ -103,5 +103,6 @@
  "api.you_can_only_delete_your_own_photos": "Bạn chỉ có thể xóa ảnh của chính mình.",
  "api.you_cant_report_your_own_comment": "Bạn không thể báo cáo bình luận của chính mình.",
  "api.you_cant_report_your_own_page": "Bạn không thể báo cáo trang của chính mình.",
- "api.you_dont_follow_this_thread": "Bạn không theo dõi chuỗi bình luận này."
+ "api.you_dont_follow_this_thread": "Bạn không theo dõi chuỗi bình luận này.",
+ "api.alogs_ticks_this_by_itself": "aLogs tự đánh dấu mục này: mở “Bộ sưu tập của tôi” trong aLogs trên PC."
 }

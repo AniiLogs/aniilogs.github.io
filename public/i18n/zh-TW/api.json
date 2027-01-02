@@ -103,5 +103,6 @@
  "api.you_can_only_delete_your_own_photos": "你只能刪除自己的照片。",
  "api.you_cant_report_your_own_comment": "你不能檢舉自己的留言。",
  "api.you_cant_report_your_own_page": "你不能檢舉自己的主頁。",
- "api.you_dont_follow_this_thread": "你沒有追蹤這個討論串。"
+ "api.you_dont_follow_this_thread": "你沒有追蹤這個討論串。",
+ "api.alogs_ticks_this_by_itself": "此項由 aLogs 自動勾選：請在電腦上開啟 aLogs 的「我的收藏」。"
 }

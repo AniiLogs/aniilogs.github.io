@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import { ALOGS_TICKS } from "../src/alogs-ticks.js";
 import worker from "../src/index.js";
 
 await import("../public/explorer/progress-storage.js");
@@ -618,4 +619,31 @@ test("the page is told whether the shown character is female or male, with each 
   gender(ALT, "female");
   map = await pc.open(player, { search: `?uid=${ALT}`, app: true });
   assert.deepEqual(map.genders.at(-1), [ALT, "female"]);
+});
+
+test("ticks only aLogs makes: a browser can't set or clear them, by any way; aLogs can, and the map stays the player's", async (t) => {
+  const { player } = await site();
+  await player.link(MAIN, "MainNA");
+  const own = `?uid=${MAIN}`;
+  const has = () => player.app.reads(MAIN);
+  // as it is today, with the switch off: an old hand tick
+  await player.put(ticks("badge:1", "pin:a"), own);
+  ALOGS_TICKS.on = true;
+  t.after(() => { ALOGS_TICKS.on = false; });
+  const later = Date.now() + 1000;
+  const sent = (completed, completedChanges) => ({ schemaVersion: 1, tracking: [], completed, completedChanges, preferences: {} });
+  // a page's save, and one that adds what a browser kept: the map's tick is taken, the badge's isn't, and the old one stays
+  await player.put(sent(["badge:2", "pin:b"], { "badge:1": [0, later], "badge:2": [1, later], "pin:b": [1, later] }), own);
+  await player.put(sent(["home:5", "wear:831006"], { "home:5": [1, later] }), `${own}&join=1`);
+  await player.put(ticks("egg:7", "pin:c"), "?join=1");                                       // (the account's own list, that goes into the character's)
+  await player.get("?character=main");
+  assert.deepEqual(await has(), ["badge:1", "pin:a", "pin:b", "pin:c", "wear:831006"]);
+  // one by one, with the website's session: refused, and nothing of it is done
+  const refused = await player.call(`/progress/completed${own}`, { method: "PATCH", body: { set: ["pin:d", "badge:2"], clear: [] } });
+  assert.deepEqual([refused.status, (await refused.json()).code], [403, "alogs_ticks_this_by_itself"]);
+  assert.equal((await player.call(`/progress/completed${own}`, { method: "PATCH", body: { set: [], clear: ["badge:1"] } })).status, 403);
+  assert.equal((await player.call(`/progress/completed${own}`, { method: "PATCH", body: { set: ["pin:d"], clear: [] } })).status, 200);
+  // aLogs: what a list has, and what it hasn't
+  await player.app.marks(MAIN, ["badge:2"], ["badge:1"]);
+  assert.deepEqual(await has(), ["badge:2", "pin:a", "pin:b", "pin:c", "pin:d", "wear:831006"]);
 });

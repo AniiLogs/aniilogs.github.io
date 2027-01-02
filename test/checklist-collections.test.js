@@ -136,7 +136,7 @@ test("a picture that isn't there leaves its place to the name", () => {
     addEventListener(name, run) { (listeners[tag] ||= {})[name] = run; }, remove() { this.gone = true; } });
   const { run } = collections();
   const piece = run("(stubs) => { Object.assign(globalThis, stubs); return checklistPiece; }")({
-    checklistEntryDone: () => false, checklistElement: made, makeIcon: () => made("img"), updateChecklistCompletion() {}, checklistGameElement: made });
+    checklistEntryDone: () => false, checklistElement: made, makeIcon: () => made("img"), updateChecklistCompletion() {}, checklistTickedByALogs: () => false, checklistGameElement: made });
   const entry = (more) => ({ id: "home:" + JSON.stringify(more), text: ["A speaker", "1"], completion_states: [{ id: "home:1" }], ...more });
   const [icon] = piece(entry({ icon: "assets/gone.png" })).children;
   assert.equal(icon.tag, "img");

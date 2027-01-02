@@ -2318,5 +2318,7 @@
  "explorer.al_must_have": "Muss haben",
  "explorer.al_table": "Tabelle",
  "explorer.al_growth_in_all": "{parts}: insgesamt {total}",
- "explorer.not_in_the_total": "Zählt nicht zur Gesamtzahl"
+ "explorer.not_in_the_total": "Zählt nicht zur Gesamtzahl",
+ "explorer.alogs_ticks_this_list": "aLogs hakt diese Liste für dich ab: Öffne in aLogs am PC „Meine Sammlungen“.",
+ "explorer.what_alogs_cant_see_yet": "Was aLogs noch nicht sehen kann, kannst du hier abhaken."
 }

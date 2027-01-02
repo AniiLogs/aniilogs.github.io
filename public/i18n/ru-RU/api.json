@@ -103,5 +103,6 @@
  "api.you_can_only_delete_your_own_photos": "Удалять можно только свои фото.",
  "api.you_cant_report_your_own_comment": "Нельзя пожаловаться на свой комментарий.",
  "api.you_cant_report_your_own_page": "Нельзя пожаловаться на свою страницу.",
- "api.you_dont_follow_this_thread": "Вы не следите за этим обсуждением."
+ "api.you_dont_follow_this_thread": "Вы не следите за этим обсуждением.",
+ "api.alogs_ticks_this_by_itself": "aLogs отмечает это сам: откройте «Мои коллекции» в aLogs на ПК."
 }

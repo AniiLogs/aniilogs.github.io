@@ -2318,5 +2318,7 @@
  "explorer.al_must_have": "条件",
  "explorer.al_table": "表",
  "explorer.al_growth_in_all": "{parts}：合計{total}",
- "explorer.not_in_the_total": "合計には含まれません"
+ "explorer.not_in_the_total": "合計には含まれません",
+ "explorer.alogs_ticks_this_list": "このリストはaLogsが自動でチェックします。PCのaLogsで「マイコレクション」を開いてください。",
+ "explorer.what_alogs_cant_see_yet": "aLogsがまだ読み取れないものは、ここでチェックできます。"
 }

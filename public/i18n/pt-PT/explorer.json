@@ -2318,5 +2318,7 @@
  "explorer.al_must_have": "Tem de ter",
  "explorer.al_table": "Tabela",
  "explorer.al_growth_in_all": "{parts}: {total} no total",
- "explorer.not_in_the_total": "Não conta para o total"
+ "explorer.not_in_the_total": "Não conta para o total",
+ "explorer.alogs_ticks_this_list": "O aLogs marca esta lista por ti: abre “As minhas coleções” no aLogs num PC.",
+ "explorer.what_alogs_cant_see_yet": "O que o aLogs ainda não consegue ver, podes marcar aqui."
 }

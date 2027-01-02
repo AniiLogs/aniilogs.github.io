@@ -103,5 +103,6 @@
  "api.you_can_only_delete_your_own_photos": "Só pode eliminar as suas próprias fotos.",
  "api.you_cant_report_your_own_comment": "Não pode denunciar o seu próprio comentário.",
  "api.you_cant_report_your_own_page": "Não pode denunciar a sua própria página.",
- "api.you_dont_follow_this_thread": "Não segue esta conversa."
+ "api.you_dont_follow_this_thread": "Não segue esta conversa.",
+ "api.alogs_ticks_this_by_itself": "O aLogs marca isto sozinho: abre “As minhas coleções” no aLogs num PC."
 }

@@ -103,5 +103,6 @@
  "api.you_can_only_delete_your_own_photos": "Kamu hanya bisa menghapus fotomu sendiri.",
  "api.you_cant_report_your_own_comment": "Kamu tidak bisa melaporkan komentarmu sendiri.",
  "api.you_cant_report_your_own_page": "Kamu tidak bisa melaporkan halamanmu sendiri.",
- "api.you_dont_follow_this_thread": "Kamu tidak mengikuti utas ini."
+ "api.you_dont_follow_this_thread": "Kamu tidak mengikuti utas ini.",
+ "api.alogs_ticks_this_by_itself": "aLogs mencentang ini sendiri: buka “Koleksiku” di aLogs pada PC."
 }
