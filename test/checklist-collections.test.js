@@ -165,3 +165,49 @@ test("a Sanctum's chests stand where the Sanctum does, one tick for all of them"
   assert.deepEqual([row.category, row.source_label, row.large_area_id, row.x, row.completion_states[0].quantity], ["chests", "4 chests", "5", 1, 4]);
   assert.equal(run("checklistSanctumChests()[0] === checklistSanctumChests()[0]"), true);
 });
+
+test("a pair of two names shows the name and picture of whose wardrobe it is, both names for everyone, and is found by either", () => {
+  const { run } = collections();
+  const pair = '{ text: ["Hat", "20"], icon: "hat.png", looks: { f: { name: ["Tiara", "21"], icon: "tiara.png" }, m: { name: ["Hat", "20"], icon: "hat.png" } } }';
+  const look = () => plain(run(`(({ names, picture }) => [names.map((name) => name[0]), picture.icon])(checklistLook(${pair}))`));
+  assert.deepEqual(look(), [["Hat", "Tiara"], "hat.png"]);
+  run('setChecklistWearer("f")');
+  assert.deepEqual(look(), [["Tiara"], "tiara.png"]);
+  run('setChecklistWearer("m")');
+  assert.deepEqual(look(), [["Hat"], "hat.png"]);
+  assert.deepEqual(plain(run('checklistLook({ text: ["Cap", "22"], icon: "cap.png" }).names')), [["Cap", "22"]]);
+  for (const word of ["tiara", "hat"]) {
+    const found = collections({}, [word]);
+    assert.equal(found.run(`checklistCollectionMatches({ ...${pair}, place: { list: { label: [""] }, part: { label: [""] }, group: { label: [""] } } })`), true);
+  }
+});
+
+test("a moving frame stands still, moves under the mouse or a tap on its picture, and keeps the still one without its file", () => {
+  const { run } = collections();
+  const target = () => { const on = {}; return { on, addEventListener: (name, act) => { on[name] = act; }, classList: { add() {} } }; };
+  const files = []; const timers = [];
+  const add = new Function("contentUrl", "Image", "window", "setTimeout", "clearTimeout", "CHECKLIST_MOVES_FOR",
+    `${source.replaceAll("\r", "").match(/function addChecklistMotion[\s\S]*?\n\}\n/u)[0]}return addChecklistMotion;`)(
+    (path) => path, function File() { const file = target(); files.push(file); return file; }, { matchMedia: () => ({ matches: false }) },
+    (act) => timers.push(act), () => {}, 1);
+  const piece = target(); const picture = { ...target(), src: "still.webp" };
+  add(piece, picture, { moving: "moving.webp" });
+  assert.equal(files.length, 0);                              // asked for only when it is wanted
+  piece.on.pointerenter({ pointerType: "mouse" });
+  assert.equal(picture.src, "still.webp");                    // (not there yet, or not at all)
+  files[0].on.load();
+  assert.equal(picture.src, "./moving.webp");
+  piece.on.pointerleave({ pointerType: "mouse" });
+  assert.equal(picture.src, "still.webp");
+  let held = 0;
+  picture.on.pointerdown({ pointerType: "mouse" });
+  picture.on.click({ preventDefault: () => { held += 1; } });
+  assert.equal(held, 0);                                      // a click with the mouse ticks the row
+  picture.on.pointerdown({ pointerType: "touch" });
+  picture.on.click({ preventDefault: () => { held += 1; } });
+  files[1].on.load();
+  assert.deepEqual([held, picture.src], [1, "./moving.webp"]);
+  timers.at(-1)();
+  assert.equal(picture.src, "still.webp");
+  assert.equal(run("typeof addChecklistMotion"), "function");
+});

@@ -198,13 +198,60 @@ function checklistCollectionEntries(id) {
 function checklistCollectionMatches(entry) {
   if (!state.checklistSearch.length) return true;
   const { list, part, group } = entry.place;
-  return searchHits(searchText([entry.text, ...(entry.how || []), ...(entry.gives || []), entry.title, list.label, part.label, group.over, group.label]
+  return searchHits(searchText([entry.text, ...Object.values(entry.looks || {}).map((look) => look.name), ...(entry.how || []), ...(entry.gives || []), entry.title, list.label, part.label, group.over, group.label]
     .filter(Boolean).flatMap((text) => [text[0], checklistGameText(text)])), state.checklistSearch);
 }
 
-// A picture: a file of the site, or a tile of the sheet with the pictures only this page needs.
+// A piece that looks and is called otherwise on a female and on a male character (looks.f, looks.m) is one tick: the
+// name and picture of whose wardrobe is shown, and both names, the picture's first, when it is everyone's.
+function checklistLook(entry) {
+  const look = entry.looks?.[checklistWearer()];
+  if (look) return { names: [look.name], picture: look.icon ? look : entry };
+  const names = [entry.text, entry.looks?.f?.name, entry.looks?.m?.name].filter(Boolean);
+  return { names: names.filter(([name, uid], index) => names.findIndex((other) => other[0] === name && other[1] === uid) === index), picture: entry };
+}
+
+// A frame or a title's plate that moves in the game stands still here until the mouse is on its row, or a finger taps its picture (the
+// rest of the row ticks it). The moving file is asked for only then; without it the still picture stays.
+const CHECKLIST_MOVES_FOR = 6000;
+function addChecklistMotion(piece, picture, entry) {
+  const still = picture.src;
+  const moving = contentUrl(`./${entry.moving}`);
+  let wanted = false;
+  let timer = 0;
+  const stop = () => {
+    wanted = false;
+    clearTimeout(timer);
+    picture.src = still;
+  };
+  const play = () => {
+    clearTimeout(timer);
+    if (wanted) return;
+    wanted = true;
+    const file = new Image();
+    file.addEventListener("load", () => { if (wanted) picture.src = moving; }, { once: true });
+    file.src = moving;
+  };
+  piece.classList.add("is-moving");
+  piece.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) play();
+  });
+  piece.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") stop(); });
+  let finger = false;
+  picture.addEventListener("pointerdown", (event) => { finger = event.pointerType !== "mouse"; });
+  picture.addEventListener("click", (event) => {
+    if (!finger) return;
+    event.preventDefault();
+    play();
+    timer = setTimeout(stop, CHECKLIST_MOVES_FOR);
+  });
+}
+
+// A picture: a file of the site, or a tile of the sheet with the pictures only this page needs. The plain frame
+// has none in the game: an empty ring.
 function checklistPicture(className, entry) {
   const sheet = checklistCollections.tiles;
+  if (entry.blank) return checklistElement("span", `${className} checklist-blank is-${entry.blank}`);
   if (entry.tile === undefined || !sheet) return makeIcon(className, entry.icon);
   const picture = checklistElement("span", `${className} checklist-tile`);
   const rows = Math.ceil(sheet.count / sheet.columns);
@@ -218,20 +265,26 @@ function checklistPicture(className, entry) {
 // hundreds).
 function checklistPiece(entry) {
   const done = checklistEntryDone(entry);
+  const wearer = checklistWearer();
   const kept = checklistCollections.pieces.get(entry.id);
-  if (kept?.done === done) return kept.piece;
+  if (kept?.done === done && (kept.wearer === wearer || !entry.looks)) return kept.piece;
   const piece = checklistElement("label", "checklist-piece");
   piece.dataset.checklistEntryId = entry.id;
   piece.classList.toggle("is-done", done);
   if (entry.quality) piece.dataset.quality = entry.quality;
-  if (entry.icon || entry.tile !== undefined) {
-    const picture = checklistPicture("checklist-icon", entry);
+  const look = checklistLook(entry);
+  if (entry.shape) piece.classList.add(`is-${entry.shape}`);    // "card", "plate": pictures that are wider than high
+  if (entry.icon || entry.tile !== undefined || entry.blank) {
+    const picture = checklistPicture("checklist-icon", look.picture);
     // (one that isn't there leaves its place to the name, like an entry the game has no picture for)
     picture.addEventListener("error", () => picture.remove(), { once: true });
     piece.append(picture);
+    if (entry.moving && picture.src) addChecklistMotion(piece, picture, entry);
   }
   const text = checklistElement("span", "checklist-text");
-  text.append(checklistGameElement("strong", "", entry.text), ...(entry.how || []).map(checklistHow));
+  const name = checklistGameElement("strong", "", look.names[0]);
+  if (look.names[1]) name.textContent = [...new Set(look.names.map(checklistGameText))].join(" / ");
+  text.append(name, ...(entry.how || []).map(checklistHow));
   if (entry.title) {
     const title = checklistElement("small", "checklist-piece-title");
     title.append(checklistElement("span", "", "Title:"), " ", checklistGameElement("b", "", entry.title));
@@ -249,7 +302,7 @@ function checklistPiece(entry) {
   input.dataset.checklistKey = `find:${entry.id}`;
   input.addEventListener("change", () => updateChecklistCompletion(entry, entry.completion_states[0], input.checked));
   piece.append(text, input);
-  checklistCollections.pieces.set(entry.id, { done, piece });
+  checklistCollections.pieces.set(entry.id, { done, wearer, piece });
   return piece;
 }
 

@@ -3368,6 +3368,55 @@ html[style*="color-scheme: light"] .checklist-find .checklist-chest:not(.checkli
   height: 60px;
 }
 
+/* profile cards and the plates of titles are wider than high */
+.checklist-pieces.has-words:has(> .is-card) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr));
+}
+
+.checklist-piece.is-card .checklist-icon {
+  width: 132px;
+  height: 55px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.checklist-piece.is-plate .checklist-icon {
+  width: 112px;
+  height: 34px;
+}
+
+.checklist-blank.is-ring {
+  border: 2px dashed var(--muted);
+  border-radius: 50%;
+}
+
+/* a frame or a plate that moves: a small mark says so */
+.checklist-piece.is-moving {
+  position: relative;
+}
+
+.checklist-piece.is-moving::after {
+  position: absolute;
+  bottom: 5px;
+  left: 54px;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--background);
+  padding-left: 1px;
+  font-size: 8px;
+  line-height: 1;
+  pointer-events: none;
+  content: "▶";
+}
+
+.checklist-piece.is-plate.is-moving::after {
+  left: 106px;
+}
+
 .checklist-piece .checklist-text {
   flex: 1 1 auto;
 }
@@ -3383,6 +3432,10 @@ html[style*="color-scheme: light"] .checklist-find .checklist-chest:not(.checkli
 
 .checklist-piece:not(.is-done) .checklist-icon {
   opacity: 0.72;
+}
+
+.checklist-piece.is-moving:hover .checklist-icon {
+  opacity: 1;
 }
 
 .checklist-piece-title b {
